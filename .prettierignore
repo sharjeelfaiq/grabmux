@@ -6,3 +6,4 @@ package-lock.json
 LICENSE
 test-results
 playwright-report
+graphify-out
