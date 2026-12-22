@@ -1,0 +1,135 @@
+import { z } from 'zod'
+import type { Programs } from '../engines/store'
+import type { JobLog } from '../process/job-log'
+import { runProgram } from '../process/run-program'
+import { commonArgs } from './yt-dlp'
+
+const formatSchema = z.object({
+  format_id: z.string(),
+  ext: z.string(),
+  width: z.number().nullish(),
+  height: z.number().nullish(),
+  fps: z.number().nullish(),
+  vcodec: z.string().nullish(),
+  acodec: z.string().nullish(),
+  tbr: z.number().nullish(),
+  filesize: z.number().nullish(),
+  filesize_approx: z.number().nullish(),
+  dynamic_range: z.string().nullish(),
+  language_preference: z.number().nullish(),
+  has_drm: z.union([z.boolean(), z.string()]).nullish(),
+})
+export type VideoFormat = z.infer<typeof formatSchema>
+
+const detailsSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  channel: z.string().nullish(),
+  uploader: z.string().nullish(),
+  duration: z.number().nullish(),
+  thumbnail: z.string().nullish(),
+  live_status: z.string().nullish(),
+  formats: z.array(formatSchema).default([]),
+})
+
+export interface VideoDetails {
+  id: string
+  title: string
+  channel: string | null
+  durationSeconds: number | null
+  thumbnailUrl: string | null
+  /** Formats with video or audio that are not DRM-protected. */
+  formats: VideoFormat[]
+}
+
+export type NotSupportedReason = 'live' | 'upcoming' | 'drm'
+
+export type DetailsResult =
+  | { status: 'ok'; details: VideoDetails }
+  | { status: 'not-supported'; reason: NotSupportedReason }
+  | { status: 'failed'; output: string }
+
+const hasMedia = (format: VideoFormat) =>
+  (format.vcodec ?? 'none') !== 'none' || (format.acodec ?? 'none') !== 'none'
+
+/** Reads the JSON that yt-dlp prints for one video. */
+export function parseDetails(json: string): DetailsResult {
+  let value: unknown
+  try {
+    value = JSON.parse(json)
+  } catch {
+    return { status: 'failed', output: 'yt-dlp did not return readable video details.' }
+  }
+  const parsed = detailsSchema.safeParse(value)
+  if (!parsed.success) {
+    return {
+      status: 'failed',
+      output: `yt-dlp returned unexpected video details.\n${z.prettifyError(parsed.error)}`,
+    }
+  }
+  const video = parsed.data
+
+  // post_live: the stream has ended but YouTube has not finished the recording.
+  if (video.live_status === 'is_live' || video.live_status === 'post_live') {
+    return { status: 'not-supported', reason: 'live' }
+  }
+  if (video.live_status === 'is_upcoming') return { status: 'not-supported', reason: 'upcoming' }
+
+  const media = video.formats.filter(hasMedia)
+  const formats = media.filter((format) => format.has_drm !== true)
+  if (media.length > 0 && formats.length === 0) return { status: 'not-supported', reason: 'drm' }
+
+  return {
+    status: 'ok',
+    details: {
+      id: video.id,
+      title: video.title,
+      channel: video.channel ?? video.uploader ?? null,
+      durationSeconds: video.duration ?? null,
+      thumbnailUrl: video.thumbnail ?? null,
+      formats,
+    },
+  }
+}
+
+/** yt-dlp reports some unsupported videos as an error instead of JSON. */
+export function notSupportedReason(output: string): NotSupportedReason | undefined {
+  if (/\bDRM protected\b/i.test(output)) return 'drm'
+  if (/live event will begin|Premieres in|Premiere will begin/i.test(output)) return 'upcoming'
+  if (/live stream recording is not available|This live event has ended/i.test(output)) {
+    return 'live'
+  }
+  return undefined
+}
+
+export interface ReadDetailsRun {
+  result: Promise<DetailsResult>
+  stop: () => Promise<void>
+}
+
+/** Asks yt-dlp what a link points to. Nothing is downloaded. */
+export function readDetails(programs: Programs, link: string, log?: JobLog): ReadDetailsRun {
+  const json: string[] = []
+  const messages: string[] = []
+  const program = runProgram({
+    file: programs.ytDlp.path,
+    args: [...commonArgs(programs), '--dump-single-json'],
+    links: [link],
+    timeLimitMs: 90_000,
+    log,
+    logStdout: false,
+    onLine: (line, source) => (source === 'stdout' ? json : messages).push(line),
+  })
+  const result = program.finished.then(({ code, reason }): DetailsResult => {
+    const output = messages.join('\n')
+    if (code === 0) return parseDetails(json.join('\n'))
+    if (reason === 'time-limit') {
+      return { status: 'failed', output: `${output}\nReading the video details took too long.` }
+    }
+    const unsupported = notSupportedReason(output)
+    return unsupported
+      ? { status: 'not-supported', reason: unsupported }
+      : { status: 'failed', output }
+  })
+  return { result, stop: program.stop }
+}

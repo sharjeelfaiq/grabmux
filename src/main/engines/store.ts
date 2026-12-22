@@ -10,6 +10,8 @@ export type UpdatableEngine = (typeof UPDATABLE_ENGINES)[number]
 export interface Program {
   path: string
   version: string
+  /** Placed before every other option. Used by tests to replace YouTube with local files. */
+  leadingArgs?: readonly string[]
 }
 
 export interface Programs {

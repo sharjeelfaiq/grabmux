@@ -1,0 +1,25 @@
+{
+  "id": "sampleup_01",
+  "title": "Sample premiere",
+  "channel": "Sample channel",
+  "uploader": "Sample channel",
+  "duration": null,
+  "thumbnail": "https://i.ytimg.com/vi/sampleup_01/maxresdefault.jpg",
+  "live_status": "is_upcoming",
+  "formats": [
+    {
+      "format_id": "sb0",
+      "ext": "mhtml",
+      "width": 320,
+      "height": 180,
+      "fps": 0.1,
+      "vcodec": "none",
+      "acodec": "none",
+      "url": "https://rr1.googlevideo.example/sb0",
+      "protocol": "mhtml"
+    }
+  ],
+  "extractor": "youtube",
+  "extractor_key": "Youtube",
+  "_type": "video"
+}

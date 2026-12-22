@@ -1,0 +1,65 @@
+{
+  "id": "sampleno_01",
+  "title": "Sample without sizes",
+  "channel": "Sample channel",
+  "uploader": "Sample channel",
+  "duration": 90,
+  "thumbnail": "https://i.ytimg.com/vi/sampleno_01/maxresdefault.jpg",
+  "live_status": "not_live",
+  "formats": [
+    {
+      "format_id": "sb0",
+      "ext": "mhtml",
+      "width": 320,
+      "height": 180,
+      "fps": 0.1,
+      "vcodec": "none",
+      "acodec": "none",
+      "url": "https://rr1.googlevideo.example/sb0",
+      "protocol": "mhtml"
+    },
+    {
+      "format_id": "140",
+      "ext": "m4a",
+      "width": null,
+      "height": null,
+      "fps": null,
+      "vcodec": "none",
+      "acodec": "mp4a.40.2",
+      "filesize": null,
+      "abr": 129.5,
+      "tbr": 129.5,
+      "url": "https://rr1.googlevideo.example/140",
+      "protocol": "https"
+    },
+    {
+      "format_id": "136",
+      "ext": "mp4",
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "vcodec": "avc1.4d401f",
+      "acodec": "none",
+      "filesize": null,
+      "tbr": null,
+      "url": "https://rr1.googlevideo.example/136",
+      "protocol": "https"
+    },
+    {
+      "format_id": "135",
+      "ext": "mp4",
+      "width": 854,
+      "height": 480,
+      "fps": 30,
+      "vcodec": "avc1.4d401e",
+      "acodec": "none",
+      "filesize": 3000000,
+      "tbr": null,
+      "url": "https://rr1.googlevideo.example/135",
+      "protocol": "https"
+    }
+  ],
+  "extractor": "youtube",
+  "extractor_key": "Youtube",
+  "_type": "video"
+}
