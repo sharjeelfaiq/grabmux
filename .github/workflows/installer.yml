@@ -21,6 +21,10 @@ jobs:
   installer:
     runs-on: windows-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        # PowerShell would split options such as -c.compression.
+        shell: bash
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

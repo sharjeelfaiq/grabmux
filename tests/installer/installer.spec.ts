@@ -19,6 +19,8 @@ const program = join(process.env['LOCALAPPDATA']!, 'Programs', 'grabmux')
 const exe = join(program, 'Grabmux.exe')
 const data = join(process.env['APPDATA']!, 'grabmux')
 const link = join(process.env['APPDATA']!, 'Microsoft/Windows/Start Menu/Programs/Grabmux.lnk')
+/** The installer keeps a copy of itself, to make the next update smaller. */
+const ownCopy = join(process.env['LOCALAPPDATA']!, 'grabmux-updater')
 const videos = mkdtempSync(join(tmpdir(), 'grabmux-videos-'))
 const video = join(videos, 'My video.mkv')
 
@@ -103,6 +105,7 @@ test('an upgrade keeps settings and history', async () => {
 test('uninstalling asks about the data and never deletes a video', async () => {
   await uninstall('No')
   expect(existsSync(link)).toBe(false)
+  expect(existsSync(ownCopy)).toBe(false)
   expect(installedApps('HKCU')).not.toContain('Grabmux')
   expect(existsSync(join(data, 'grabmux.db'))).toBe(true)
 
