@@ -7,6 +7,7 @@ import {
   mkdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs'
@@ -36,7 +37,14 @@ function cached(name: string, args: string[]): string {
   mkdirSync(folder, { recursive: true })
   // Tests run side by side, so a clip appears under its name only when complete.
   const partial = join(folder, `${randomUUID()}-${name}`)
-  renameSync(makeMedia(partial, args), file)
+  makeMedia(partial, args)
+  try {
+    renameSync(partial, file)
+  } catch (error) {
+    // Another test was faster, and Windows does not replace a file that is being read.
+    rmSync(partial, { force: true })
+    if (!existsSync(file)) throw error
+  }
   return file
 }
 
