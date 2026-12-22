@@ -35,6 +35,7 @@ const byVideoPreference = (a: VideoFormat, b: VideoFormat) =>
 
 const byAudioPreference = (a: VideoFormat, b: VideoFormat) =>
   (b.language_preference ?? -1) - (a.language_preference ?? -1) ||
+  (b.audio_channels ?? 2) - (a.audio_channels ?? 2) ||
   codecRank(a.acodec, AUDIO_CODECS) - codecRank(b.acodec, AUDIO_CODECS) ||
   (b.tbr ?? 0) - (a.tbr ?? 0)
 

@@ -28,6 +28,13 @@ describe('listQualities', () => {
     expect(estimateAudioBytes({ ...sampleDetails('missing-size'), formats: [] })).toBeNull()
   })
 
+  it('counts the surround track that yt-dlp prefers over stereo', () => {
+    const details = sampleDetails('4k')
+    const stereo = details.formats.find((format) => format.format_id === '140')!
+    details.formats.push({ ...stereo, format_id: '258', audio_channels: 6, filesize: 29_000_000 })
+    expect(estimateAudioBytes(details)).toBe(29_000_000)
+  })
+
   it('estimates from the bitrate when YouTube gives no size', () => {
     const details = sampleDetails('missing-size')
     for (const format of details.formats) format.tbr = 800

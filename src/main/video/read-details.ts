@@ -12,6 +12,7 @@ const formatSchema = z.object({
   fps: z.number().nullish(),
   vcodec: z.string().nullish(),
   acodec: z.string().nullish(),
+  audio_channels: z.number().nullish(),
   tbr: z.number().nullish(),
   filesize: z.number().nullish(),
   filesize_approx: z.number().nullish(),
