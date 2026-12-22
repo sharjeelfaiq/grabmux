@@ -14,19 +14,22 @@ export const settingsSchema = z.object({
 })
 export type Settings = z.infer<typeof settingsSchema>
 
+const availableQuality = z.object({
+  resolution: z.number(),
+  label: z.string(),
+  estimatedBytes: z.number().nullable(),
+})
+
 export const videoSchema = z.object({
   id: z.string(),
   title: z.string(),
   channel: z.string().nullable(),
   durationSeconds: z.number().nullable(),
   thumbnailUrl: z.string().nullable(),
-  qualities: z.array(
-    z.object({
-      resolution: z.number(),
-      label: z.string(),
-      estimatedBytes: z.number().nullable(),
-    }),
-  ),
+  /** Highest first. */
+  qualities: z.array(availableQuality),
+  /** What 'Plays anywhere (MP4)' would save. */
+  compatible: availableQuality.nullable(),
   audioBytes: z.number().nullable(),
 })
 export type Video = z.infer<typeof videoSchema>

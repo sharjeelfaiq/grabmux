@@ -1,6 +1,7 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fakeDetails, linkOf, readCount, sampleVideo } from './fake-details'
 import { launchApp } from './launch'
+import { linkField, pasteLink } from './paste'
 
 let app: ElectronApplication
 let page: Page
@@ -10,17 +11,8 @@ test.beforeEach(async () => {
 })
 test.afterEach(() => app.close())
 
-const field = () => page.getByLabel('YouTube link')
-/** Pastes the way Ctrl+V does, without touching the real clipboard. */
-async function paste(text: string) {
-  await field().selectText()
-  await field().evaluate((input, text) => {
-    input.focus()
-    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
-    setValue.call(input, text)
-    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }))
-  }, text)
-}
+const field = () => linkField(page)
+const paste = (text: string) => pasteLink(page, text)
 
 test('shows the loading state and then the video', async () => {
   await fakeDetails(app, {

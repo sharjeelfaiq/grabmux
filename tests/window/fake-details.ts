@@ -1,5 +1,5 @@
 import type { ElectronApplication } from '@playwright/test'
-import type { DetailsReply, Video } from '../../src/shared/api'
+import type { DetailsReply, StartReply, Video } from '../../src/shared/api'
 
 export const sampleVideo: Video = {
   id: 'sample_0001',
@@ -13,6 +13,7 @@ export const sampleVideo: Video = {
     { resolution: 1080, label: '1080p', estimatedBytes: 190 * 1024 ** 2 },
     { resolution: 360, label: '360p', estimatedBytes: null },
   ],
+  compatible: { resolution: 1080, label: '1080p', estimatedBytes: 260 * 1024 ** 2 },
   audioBytes: 10 * 1024 ** 2,
 }
 
@@ -40,3 +41,19 @@ export async function fakeDetails(
 /** How often a video was read since fakeDetails was called. */
 export const readCount = (app: ElectronApplication) =>
   app.evaluate(() => (globalThis as { reads?: number }).reads)
+
+/** Answers "start a download" with the given replies and keeps what the page asked for. */
+export async function fakeStart(app: ElectronApplication, reply: StartReply): Promise<void> {
+  await app.evaluate(({ ipcMain }, reply) => {
+    const record = globalThis as { started?: unknown[] }
+    record.started = []
+    ipcMain.removeHandler('download:start')
+    ipcMain.handle('download:start', (_event, input) => {
+      record.started!.push(input)
+      return reply
+    })
+  }, reply)
+}
+
+export const startedDownloads = (app: ElectronApplication) =>
+  app.evaluate(() => (globalThis as { started?: unknown[] }).started)

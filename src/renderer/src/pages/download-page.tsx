@@ -1,15 +1,26 @@
 import type { ReactNode } from 'react'
+import type { Video } from '@shared/api'
 import { LinkField } from '@/components/link-field'
 import { PageLayout } from '@/components/page-layout'
+import { QualityPicker } from '@/components/quality-picker'
 import { Problem } from '@/components/problem'
 import { Button } from '@/components/ui/button'
 import { VideoSummary } from '@/components/video-summary'
 import { useAppStore } from '@/store/app-store'
+import { useDownloadStore } from '@/store/download-store'
 import { useVideoStore } from '@/store/video-store'
 
 export function DownloadPage() {
   return (
-    <PageLayout title="Download" footer={<SaveFolder />}>
+    <PageLayout
+      title="Download"
+      footer={
+        <>
+          <SaveFolder />
+          <DownloadButton />
+        </>
+      }
+    >
       <LinkField />
       <div className="mt-4 md:mt-6">
         <VideoArea />
@@ -44,7 +55,12 @@ function VideoArea() {
         </div>
       )
     case 'ready':
-      return <VideoSummary video={state.video} />
+      return (
+        <div className="space-y-4 md:space-y-6">
+          <VideoSummary video={state.video} />
+          <DownloadArea video={state.video} />
+        </div>
+      )
     case 'failed':
       return (
         <Problem title={state.title} message={state.message}>
@@ -56,6 +72,54 @@ function VideoArea() {
         </Problem>
       )
   }
+}
+
+function DownloadArea({ video }: { video: Video }) {
+  const { quality, chooseQuality } = useVideoStore()
+  const download = useDownloadStore((state) => state.download)
+  switch (download.status) {
+    case 'idle':
+    case 'starting':
+      return (
+        <>
+          <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
+          {download.status === 'idle' && download.refusal && (
+            <p role="alert" className="text-destructive">
+              {download.refusal}
+            </p>
+          )}
+        </>
+      )
+    case 'running':
+      return (
+        <div role="status">
+          <p>Downloading</p>
+          {download.warnings.map((warning) => (
+            <p key={warning}>{warning}</p>
+          ))}
+        </div>
+      )
+    case 'finished':
+      return <p role="status">Saved to {download.file}</p>
+    case 'failed':
+      return <Problem title="The download failed" message="Try to download the video again." />
+  }
+}
+
+function DownloadButton() {
+  const { state, quality } = useVideoStore()
+  const { download, start } = useDownloadStore()
+  const isBusy = download.status === 'starting' || download.status === 'running'
+  const video = state.status === 'ready' ? state.video : undefined
+  return (
+    <Button
+      variant="default"
+      disabled={!video || isBusy}
+      onClick={() => video && void start(video, quality)}
+    >
+      Download
+    </Button>
+  )
 }
 
 function Intro({ title, children }: { title: string; children: ReactNode }) {

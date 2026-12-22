@@ -53,7 +53,12 @@ it('reads a link, downloads it once at a time and reports the file', async () =>
   const reply = await backend['video:details']({ text: link })
   expect(reply).toMatchObject({
     status: 'ok',
-    video: { id: 'localvid_01', durationSeconds: 3, qualities: [{ label: '180p' }] },
+    video: {
+      id: 'localvid_01',
+      durationSeconds: 3,
+      qualities: [{ label: '180p' }],
+      compatible: { label: '180p' },
+    },
   })
 
   const started = await backend['download:start'](best)

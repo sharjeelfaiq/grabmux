@@ -1,4 +1,4 @@
-import { nearestResolution, type QualityChoice } from '@shared/quality'
+import { missingResolutionMessage, nearestResolution, type QualityChoice } from '@shared/quality'
 
 export interface DownloadSettings {
   /** yt-dlp options that pick the streams and the file type. */
@@ -31,7 +31,7 @@ export function downloadSettings(
         container: 'mkv',
         expects: video,
         ...(used !== wanted && {
-          message: `This video has no ${wanted}p version. Grabmux will save it at ${used}p.`,
+          message: missingResolutionMessage(wanted, used),
         }),
       }
     }

@@ -24,3 +24,6 @@ export function nearestResolution(
   const highestFirst = [...available].sort((a, b) => b - a)
   return highestFirst.find((resolution) => resolution <= wanted) ?? highestFirst.at(-1)
 }
+
+export const missingResolutionMessage = (wanted: number, used: number) =>
+  `This video has no ${wanted}p version. Grabmux will save it at ${used}p.`

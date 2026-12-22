@@ -17,7 +17,12 @@ import { JobLog } from '../process/job-log'
 import { downloadSettings } from '../video/download-settings'
 import { ProgressTracker } from '../video/progress'
 import { downloadVideo, type DownloadRun } from '../video/download-video'
-import { estimateAudioBytes, estimateSpaceNeeded, listQualities } from '../video/qualities'
+import {
+  estimateAudioBytes,
+  estimateSpaceNeeded,
+  listCompatible,
+  listQualities,
+} from '../video/qualities'
 import { readDetails, type ReadDetailsRun, type VideoDetails } from '../video/read-details'
 import { checkSaveFolder } from '../video/save-folder'
 
@@ -89,6 +94,7 @@ export class Backend implements Handlers {
         durationSeconds: details.durationSeconds,
         thumbnailUrl: details.thumbnailUrl,
         qualities: listQualities(details),
+        compatible: listCompatible(details)[0] ?? null,
         audioBytes: estimateAudioBytes(details),
       },
     }

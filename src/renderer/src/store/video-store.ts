@@ -1,6 +1,8 @@
 import type { DetailsReply, Video } from '@shared/api'
 import { checkVideoLink } from '@shared/video-link'
+import type { QualityChoice } from '@shared/quality'
 import { create } from 'zustand'
+import { useAppStore } from './app-store'
 
 export type VideoState =
   | { status: 'empty' }
@@ -12,6 +14,8 @@ export type VideoState =
 interface VideoStore {
   link: string
   state: VideoState
+  quality: QualityChoice
+  chooseQuality: (quality: QualityChoice) => void
   /** Half-typed links are not complained about until the user is done. */
   changeLink: (link: string, isDone: boolean) => void
   /** The user left the field, so an unfinished link is now a wrong one. */
@@ -36,12 +40,16 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     const reply = await window.grabmux
       .readDetails(link)
       .catch((): DetailsReply => ({ status: 'failed', output: '' }))
-    if (turn === newest) set({ state: describe(reply) })
+    if (turn !== newest) return
+    const quality = useAppStore.getState().settings?.defaultQuality ?? { kind: 'best' }
+    set({ state: describe(reply), quality })
   }
 
   return {
     link: '',
     state: { status: 'empty' },
+    quality: { kind: 'best' },
+    chooseQuality: (quality) => set({ quality }),
 
     changeLink: (link, isDone) => {
       const { link: before, state } = get()

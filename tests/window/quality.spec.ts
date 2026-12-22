@@ -1,0 +1,87 @@
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import type { GrabmuxApi } from '../../src/shared/api'
+import type { QualityChoice } from '../../src/shared/quality'
+import { fakeDetails, fakeStart, linkOf, sampleVideo, startedDownloads } from './fake-details'
+import { launchApp } from './launch'
+import { pasteLink } from './paste'
+
+let app: ElectronApplication
+let page: Page
+test.beforeEach(async () => {
+  app = await launchApp()
+  page = await app.firstWindow()
+  await fakeDetails(app, { sample_0001: { reply: { status: 'ok', video: sampleVideo } } })
+  await fakeStart(app, { ok: true, jobId: 'job', warnings: [] })
+})
+test.afterEach(() => app.close())
+
+const downloadButton = () =>
+  page.getByRole('contentinfo').getByRole('button', { name: 'Download', exact: true })
+
+async function expectSent(quality: QualityChoice) {
+  await downloadButton().click()
+  await expect.poll(() => startedDownloads(app)).toEqual([{ videoId: sampleVideo.id, quality }])
+  await expect(downloadButton()).toBeDisabled()
+}
+
+/** Remembers a quality the way Settings does, and opens the window again. */
+async function rememberQuality(defaultQuality: QualityChoice) {
+  await page.evaluate(async (defaultQuality) => {
+    const { grabmux } = window as unknown as { grabmux: GrabmuxApi }
+    await grabmux.setSettings({ defaultQuality })
+  }, defaultQuality)
+  await page.reload()
+}
+
+test('downloads the best quality with one click', async () => {
+  await expect(downloadButton()).toBeDisabled()
+  await pasteLink(page, linkOf('sample_0001'))
+  await expect(page.getByRole('radio', { name: 'Best quality 2160p, MKV' })).toBeChecked()
+  await expect(page.getByRole('group', { name: 'Quality' })).toContainText('about 640 MB')
+  await expectSent({ kind: 'best' })
+})
+
+test('lists the real resolutions with their sizes and sends the chosen one', async () => {
+  await pasteLink(page, linkOf('sample_0001'))
+  const list = page.getByLabel('Resolution', { exact: true })
+  await expect(list.locator('option')).toHaveText([
+    '2160p (about 640 MB)',
+    '1080p (about 190 MB)',
+    '360p (size unknown)',
+  ])
+  await list.selectOption('360')
+  await expect(page.getByRole('radio', { name: 'Choose a resolution' })).toBeChecked()
+  await expectSent({ kind: 'resolution', resolution: 360 })
+})
+
+test('sends the usual resolution when only the row is chosen', async () => {
+  await pasteLink(page, linkOf('sample_0001'))
+  await page.getByRole('radio', { name: 'Choose a resolution' }).check()
+  await expectSent({ kind: 'resolution', resolution: 1080 })
+})
+
+test('sends Plays anywhere', async () => {
+  await pasteLink(page, linkOf('sample_0001'))
+  await page.getByRole('radio', { name: 'Plays anywhere (MP4) 1080p' }).check()
+  await expectSent({ kind: 'compatible' })
+})
+
+test('says which lower resolution replaces a missing one', async () => {
+  await rememberQuality({ kind: 'resolution', resolution: 1440 })
+  await pasteLink(page, linkOf('sample_0001'))
+  await expect(page.getByRole('radio', { name: 'Choose a resolution' })).toBeChecked()
+  const note = page.getByText('This video has no 1440p version. Grabmux will save it at 1080p.')
+  await expect(note).toBeVisible()
+  await expect(page.getByLabel('Resolution', { exact: true })).toHaveValue('1080')
+  await page.getByRole('radio', { name: /Best quality/ }).check()
+  await expect(note).toHaveCount(0)
+})
+
+test('shows why a download was refused', async () => {
+  const message = 'The folder D:\\Gone was not found. Choose another folder.'
+  await fakeStart(app, { ok: false, problem: 'folder-missing', message })
+  await pasteLink(page, linkOf('sample_0001'))
+  await downloadButton().click()
+  await expect(page.getByRole('alert')).toHaveText(message)
+  await expect(downloadButton()).toBeEnabled()
+})

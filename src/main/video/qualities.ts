@@ -79,7 +79,7 @@ export function estimateAudioBytes(details: VideoDetails): number | null {
  */
 export function estimateSpaceNeeded(details: VideoDetails, choice: QualityChoice): number | null {
   if (choice.kind === 'audio') return estimateAudioBytes(details)
-  const qualities = listQualities(choice.kind === 'compatible' ? onlyCompatible(details) : details)
+  const qualities = choice.kind === 'compatible' ? listCompatible(details) : listQualities(details)
   const resolution =
     choice.kind === 'resolution'
       ? nearestResolution(
@@ -90,6 +90,9 @@ export function estimateSpaceNeeded(details: VideoDetails, choice: QualityChoice
   const bytes = qualities.find((quality) => quality.resolution === resolution)?.estimatedBytes
   return bytes == null ? null : bytes * 2
 }
+
+/** The resolutions of the widely supported formats, highest first. */
+export const listCompatible = (details: VideoDetails) => listQualities(onlyCompatible(details))
 
 /** Leaves out the formats that yt-dlp skips when H.264 and AAC are offered. */
 function onlyCompatible(details: VideoDetails): VideoDetails {
