@@ -1,0 +1,50 @@
+import { describe, expect, it, vi } from 'vitest'
+import { answerRequest } from '../../src/main/backend/answer-request'
+import type { Backend } from '../../src/main/backend/backend'
+import { downloadEventSchema, requests, type RequestName } from '../../src/shared/api'
+
+const fakeBackend = () => {
+  const handler = vi.fn(() => Promise.resolve('answer'))
+  const names = Object.keys(requests) as RequestName[]
+  const backend = Object.fromEntries(names.map((name) => [name, handler])) as unknown as Backend
+  return { backend, handler }
+}
+
+describe('answerRequest', () => {
+  it.each<[RequestName, unknown]>([
+    ['link:check', { text: 'https://youtu.be/x' }],
+    ['video:details', { text: '' }],
+    ['download:start', { videoId: 'x', quality: { kind: 'resolution', resolution: 1080 } }],
+    ['download:cancel', { jobId: 'x' }],
+    ['settings:get', undefined],
+    ['settings:set', { defaultQuality: { kind: 'audio' } }],
+  ])('passes a valid %s message on', async (name, message) => {
+    const { backend, handler } = fakeBackend()
+    expect(await answerRequest(backend, name, message)).toBe('answer')
+    expect(handler).toHaveBeenCalledExactlyOnceWith(message)
+  })
+
+  it.each<[RequestName, unknown]>([
+    ['link:check', undefined],
+    ['link:check', { text: 5 }],
+    ['link:check', { text: 'x'.repeat(4001) }],
+    ['video:details', { text: 'x', extra: '--exec' }],
+    ['download:start', { videoId: 'x' }],
+    ['download:start', { videoId: 'x', quality: { kind: '-f worst' } }],
+    ['download:start', { videoId: 'x', quality: { kind: 'resolution', resolution: '1080' } }],
+    ['download:cancel', { jobId: '' }],
+    ['settings:get', { all: true }],
+    // The page may not pick a folder by itself.
+    ['settings:set', { defaultQuality: { kind: 'best' }, saveFolder: 'C:\\Windows' }],
+  ])('refuses a wrong %s message: %j', async (name, message) => {
+    const { backend, handler } = fakeBackend()
+    await expect(answerRequest(backend, name, message)).rejects.toThrow('refused')
+    expect(handler).not.toHaveBeenCalled()
+  })
+})
+
+it('describes download events', () => {
+  const finished = { type: 'finished', jobId: 'x', file: 'C:\\a.mkv' }
+  expect(downloadEventSchema.parse(finished)).toEqual(finished)
+  expect(downloadEventSchema.safeParse({ type: 'finished', jobId: 'x' }).success).toBe(false)
+})

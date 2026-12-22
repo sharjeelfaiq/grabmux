@@ -1,5 +1,41 @@
 import { expect, test } from '@playwright/test'
+import type { GrabmuxApi } from '../../src/shared/api'
 import { launchApp } from './launch'
+
+test('connects the page to the backend and refuses wrong messages', async () => {
+  const app = await launchApp()
+  try {
+    const page = await app.firstWindow()
+    const result = await page.evaluate(async () => {
+      const { grabmux } = window as unknown as { grabmux: GrabmuxApi }
+      const refused = await grabmux
+        .setSettings({ defaultQuality: { kind: 'worst' } } as never)
+        .then(() => 'accepted', String)
+      return {
+        names: Object.keys(grabmux).sort(),
+        link: await grabmux.checkLink('https://youtu.be/aqz-KE-bpKQ'),
+        saved: await grabmux.setSettings({ defaultQuality: { kind: 'compatible' } }),
+        refused,
+        read: await grabmux.getSettings(),
+      }
+    })
+    expect(result.names).toEqual([
+      'cancelDownload',
+      'checkLink',
+      'getSettings',
+      'onDownloadEvent',
+      'readDetails',
+      'setSettings',
+      'startDownload',
+    ])
+    expect(result.link).toMatchObject({ ok: true, id: 'aqz-KE-bpKQ' })
+    expect(result.saved).toEqual({ saveFolder: null, defaultQuality: { kind: 'compatible' } })
+    expect(result.refused).toContain('refused')
+    expect(result.read).toEqual(result.saved)
+  } finally {
+    await app.close()
+  }
+})
 
 test('opens a safe Grabmux window', async () => {
   const app = await launchApp()

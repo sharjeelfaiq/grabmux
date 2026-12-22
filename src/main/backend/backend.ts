@@ -1,0 +1,141 @@
+import { randomUUID } from 'node:crypto'
+import { join } from 'node:path'
+import type {
+  DetailsReply,
+  DownloadEvent,
+  RequestInput,
+  RequestName,
+  RequestOutput,
+  StartReply,
+} from '@shared/api'
+import { checkVideoLink } from '@shared/video-link'
+import type { SettingsStore } from '../database/settings'
+import type { Programs } from '../engines/store'
+import { JobLog } from '../process/job-log'
+import { downloadSettings } from '../video/download-settings'
+import { downloadVideo, type DownloadRun } from '../video/download-video'
+import { estimateAudioBytes, listQualities } from '../video/qualities'
+import { readDetails, type ReadDetailsRun, type VideoDetails } from '../video/read-details'
+
+export interface BackendOptions {
+  programs: () => Promise<Programs>
+  settings: SettingsStore
+  defaultSaveFolder: string
+  logFolder: string
+  send: (event: DownloadEvent) => void
+}
+
+type Handlers = { [N in RequestName]: (input: RequestInput<N>) => Promise<RequestOutput<N>> }
+
+/** Does the work behind every request from the window. */
+export class Backend implements Handlers {
+  private reading: ReadDetailsRun | undefined
+  private latestRead = 0
+  private known: { details: VideoDetails; infoJson: string } | undefined
+  private active: { jobId: string; run: DownloadRun; done: Promise<void> } | undefined
+
+  constructor(private readonly options: BackendOptions) {}
+
+  async 'link:check'({ text }: { text: string }) {
+    return checkVideoLink(text)
+  }
+
+  async 'video:details'({ text }: { text: string }): Promise<DetailsReply> {
+    const link = checkVideoLink(text)
+    const turn = ++this.latestRead
+    void this.reading?.stop()
+    if (!link.ok) return { status: 'rejected', message: link.message }
+
+    const programs = await this.options.programs()
+    if (turn !== this.latestRead) return { status: 'replaced' }
+    const log = this.openLog(link.id)
+    const reading = readDetails(programs, link.url, log)
+    this.reading = reading
+    const result = await reading.result.finally(() => log.close())
+    if (turn !== this.latestRead) return { status: 'replaced' }
+
+    if (result.status !== 'ok') return result
+    const { details, infoJson } = result
+    this.known = { details, infoJson }
+    return {
+      status: 'ok',
+      video: {
+        id: details.id,
+        title: details.title,
+        channel: details.channel,
+        durationSeconds: details.durationSeconds,
+        thumbnailUrl: details.thumbnailUrl,
+        qualities: listQualities(details),
+        audioBytes: estimateAudioBytes(details),
+      },
+    }
+  }
+
+  async 'download:start'(input: RequestInput<'download:start'>): Promise<StartReply> {
+    const programs = await this.options.programs()
+    if (this.active) {
+      return { ok: false, problem: 'busy', message: 'Another download is still running.' }
+    }
+    if (this.known?.details.id !== input.videoId) {
+      return { ok: false, problem: 'details-missing', message: 'Paste the link again.' }
+    }
+    const { details, infoJson } = this.known
+    const settings = downloadSettings(
+      input.quality,
+      listQualities(details).map((quality) => quality.resolution),
+    )
+    const jobId = randomUUID()
+    const log = this.openLog(jobId)
+    const run = downloadVideo({
+      programs,
+      infoJson,
+      video: details,
+      settings,
+      saveFolder: this.options.settings.get().saveFolder ?? this.options.defaultSaveFolder,
+      log,
+      onLine: (line) => this.options.send({ type: 'progress', jobId, line }),
+    })
+    this.active = { jobId, run, done: this.finish(jobId, run, log) }
+    return { ok: true, jobId, ...(settings.message && { message: settings.message }) }
+  }
+
+  async 'download:cancel'({ jobId }: RequestInput<'download:cancel'>): Promise<null> {
+    if (this.active?.jobId === jobId) {
+      const { run, done } = this.active
+      await run.stop()
+      await done
+    }
+    return null
+  }
+
+  async 'settings:get'() {
+    return this.options.settings.get()
+  }
+
+  async 'settings:set'(input: RequestInput<'settings:set'>) {
+    return this.options.settings.set(input)
+  }
+
+  private async finish(jobId: string, run: DownloadRun, log: JobLog): Promise<void> {
+    let event: DownloadEvent
+    try {
+      const result = await run.result
+      if (result.status === 'saved') event = { type: 'finished', jobId, file: result.file }
+      else if (result.status === 'stopped') event = { type: 'cancelled', jobId }
+      else {
+        const output = result.step === 'check' ? JSON.stringify(result.problem) : result.output
+        event = { type: 'failed', jobId, step: result.step, output }
+      }
+    } catch (error) {
+      const output = error instanceof Error ? error.message : String(error)
+      event = { type: 'failed', jobId, step: 'download', output }
+    }
+    await log.close()
+    this.active = undefined
+    this.options.send(event)
+  }
+
+  private openLog(name: string): JobLog {
+    return new JobLog(join(this.options.logFolder, `${Date.now()}-${name}.log`))
+  }
+}

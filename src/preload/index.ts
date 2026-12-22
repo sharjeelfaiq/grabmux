@@ -1,2 +1,28 @@
-// The typed bridge between the window and the backend is added in GM-016.
-export {}
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import type {
+  DownloadEvent,
+  GrabmuxApi,
+  RequestInput,
+  RequestName,
+  RequestOutput,
+} from '@shared/api'
+
+const ask = <N extends RequestName>(name: N, input: RequestInput<N>): Promise<RequestOutput<N>> =>
+  ipcRenderer.invoke(name, input) as Promise<RequestOutput<N>>
+
+// Only these functions reach the page. ipcRenderer itself never does.
+const api: GrabmuxApi = {
+  checkLink: (text) => ask('link:check', { text }),
+  readDetails: (text) => ask('video:details', { text }),
+  startDownload: (input) => ask('download:start', input),
+  cancelDownload: (input) => ask('download:cancel', input),
+  getSettings: () => ask('settings:get', undefined),
+  setSettings: (input) => ask('settings:set', input),
+  onDownloadEvent: (listener) => {
+    const forward = (_event: IpcRendererEvent, message: DownloadEvent) => listener(message)
+    ipcRenderer.on('download:event', forward)
+    return () => ipcRenderer.off('download:event', forward)
+  },
+}
+
+contextBridge.exposeInMainWorld('grabmux', api)

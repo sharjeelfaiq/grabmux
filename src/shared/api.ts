@@ -1,0 +1,105 @@
+import { z } from 'zod'
+import { qualityChoiceSchema } from './quality'
+
+// Everything the window and the backend say to each other is described here.
+
+const jobId = z.string().min(1).max(64)
+const pastedText = z.string().max(4000)
+
+export const settingsSchema = z.object({
+  /** Null until the user chooses a folder. Windows Downloads is used then. */
+  saveFolder: z.string().nullable(),
+  defaultQuality: qualityChoiceSchema,
+})
+export type Settings = z.infer<typeof settingsSchema>
+
+export const videoSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  channel: z.string().nullable(),
+  durationSeconds: z.number().nullable(),
+  thumbnailUrl: z.string().nullable(),
+  qualities: z.array(
+    z.object({
+      resolution: z.number(),
+      label: z.string(),
+      estimatedBytes: z.number().nullable(),
+    }),
+  ),
+  audioBytes: z.number().nullable(),
+})
+export type Video = z.infer<typeof videoSchema>
+
+const linkReply = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), id: z.string(), url: z.string() }),
+  z.object({ ok: z.literal(false), problem: z.string(), message: z.string() }),
+])
+
+const detailsReply = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('ok'), video: videoSchema }),
+  z.object({ status: z.literal('rejected'), message: z.string() }),
+  z.object({
+    status: z.literal('not-supported'),
+    reason: z.enum(['live', 'upcoming', 'drm']),
+  }),
+  z.object({ status: z.literal('failed'), output: z.string() }),
+  /** A newer link was pasted before this one finished loading. */
+  z.object({ status: z.literal('replaced') }),
+])
+export type DetailsReply = z.infer<typeof detailsReply>
+
+const startReply = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), jobId, message: z.string().optional() }),
+  z.object({
+    ok: z.literal(false),
+    problem: z.enum(['busy', 'details-missing']),
+    message: z.string(),
+  }),
+])
+export type StartReply = z.infer<typeof startReply>
+
+/** Each request with the message it accepts and the answer it gives. */
+export const requests = {
+  'link:check': { input: z.strictObject({ text: pastedText }), output: linkReply },
+  'video:details': { input: z.strictObject({ text: pastedText }), output: detailsReply },
+  'download:start': {
+    input: z.strictObject({ videoId: z.string().min(1).max(64), quality: qualityChoiceSchema }),
+    output: startReply,
+  },
+  'download:cancel': { input: z.strictObject({ jobId }), output: z.null() },
+  'settings:get': { input: z.undefined(), output: settingsSchema },
+  'settings:set': {
+    input: z.strictObject({ defaultQuality: qualityChoiceSchema }),
+    output: settingsSchema,
+  },
+} as const
+
+export type RequestName = keyof typeof requests
+export type RequestInput<N extends RequestName> = z.infer<(typeof requests)[N]['input']>
+export type RequestOutput<N extends RequestName> = z.infer<(typeof requests)[N]['output']>
+
+export const DOWNLOAD_EVENT = 'download:event'
+export const downloadEventSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('progress'), jobId, line: z.string() }),
+  z.object({ type: z.literal('finished'), jobId, file: z.string() }),
+  z.object({ type: z.literal('cancelled'), jobId }),
+  z.object({
+    type: z.literal('failed'),
+    jobId,
+    step: z.enum(['download', 'merge', 'check']),
+    output: z.string(),
+  }),
+])
+export type DownloadEvent = z.infer<typeof downloadEventSchema>
+
+/** What the preload script puts on window.grabmux. */
+export interface GrabmuxApi {
+  checkLink(text: string): Promise<RequestOutput<'link:check'>>
+  readDetails(text: string): Promise<DetailsReply>
+  startDownload(input: RequestInput<'download:start'>): Promise<StartReply>
+  cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
+  getSettings(): Promise<Settings>
+  setSettings(input: RequestInput<'settings:set'>): Promise<Settings>
+  /** Returns a function that stops listening. */
+  onDownloadEvent(listener: (event: DownloadEvent) => void): () => void
+}
