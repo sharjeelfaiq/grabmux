@@ -48,7 +48,7 @@ Read this file before doing anything in this repository. The tickets live in the
 8. None of these may be added:
    - DRM bypass
    - private, members-only or purchased videos
-   - cookies or sign-in
+   - cookies or sign-in, except the optional YouTube sign-in below
    - telemetry
    - re-encoding
    - playlists
@@ -58,9 +58,22 @@ Read this file before doing anything in this repository. The tickets live in the
    - other sites
    - macOS, Linux, mobile or web versions
 
-   Exception approved by the owner on 2026-12-22: the development command
-   `npm run try` may use the owner's own YouTube session from
-   `.dev/youtube-cookies.txt`. The app itself must not use cookies or sign-in.
+### Optional YouTube sign-in
+
+Approved by the owner on 2026-12-22, because YouTube's bot check blocked every
+signed-out download on the owner's connection (GM-014).
+
+- Grabmux works without an account. Sign-in is offered only after YouTube's bot
+  check has stopped a download, and the user can always decline.
+- Before sign-in, warn that YouTube may ban the account and suggest a spare one.
+- The session stays on the PC, is stored encrypted, is sent only to YouTube, and
+  can be deleted in Settings. It never appears in logs.
+- Sign-in must not open private, members-only or purchased videos.
+- Do not promise that sign-in gets past the bot check.
+- Do not read or break the protection of another browser's cookies.
+
+Until this has its own ticket, only the development command `npm run try` uses a
+session, from `.dev/youtube-cookies.txt`.
 
 ## Never claim
 
