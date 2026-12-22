@@ -16,6 +16,9 @@ it('recognises the bot check', () => {
 it.each([
   ['folder', "EACCES: permission denied, mkdtemp 'D:\\Videos\\.grabmux-XXXXXX'"],
   ['disk-full', 'ENOSPC: no space left on device, write'],
+  ['folder', 'ERROR: unable to open for writing: [Errno 13] Permission denied'],
+  ['folder', 'ERROR: unable to write data: [Errno 22] Invalid argument'],
+  ['folder', "FileNotFoundError: [WinError 3] The system cannot find the path: 'video.webm'"],
   ['engine', 'spawn C:\\engines\\yt-dlp.exe ENOENT'],
   ['engine', 'Grabmux is missing ffmpeg. Reinstall Grabmux.'],
   ['network', 'Reading the video details took too long.'],

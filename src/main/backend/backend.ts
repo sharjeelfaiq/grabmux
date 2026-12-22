@@ -21,7 +21,7 @@ import { JobLog } from '../process/job-log'
 import { classifyFailure } from '../video/classify-failure'
 import { downloadSettings } from '../video/download-settings'
 import { ProgressTracker } from '../video/progress'
-import { downloadVideo, type DownloadRun } from '../video/download-video'
+import { downloadVideo, type DownloadResult, type DownloadRun } from '../video/download-video'
 import { bestAudio, estimateSpaceNeeded, listCompatible, listQualities } from '../video/qualities'
 import {
   readDetails,
@@ -29,7 +29,8 @@ import {
   type ReadDetailsRun,
   type VideoDetails,
 } from '../video/read-details'
-import { checkSaveFolder, folderExists, sizeOf } from '../video/save-folder'
+import { checkSaveFolder, folderExists, isTooFull, sizeOf } from '../video/save-folder'
+import { isInside } from '../video/work-folder'
 
 export interface BackendOptions {
   programs: () => Promise<Programs>
@@ -155,11 +156,11 @@ export class Backend implements Handlers {
       listQualities(details).map((quality) => quality.resolution),
     )
     const { saveFolder } = this.options.settings.get()
-    const target = JSON.stringify([details.id, input.quality, saveFolder])
+    const target = JSON.stringify([details.id, input.quality])
     const earlier = this.unfinished.get(target)
     const workFolder = earlier && (await folderExists(earlier)) ? earlier : undefined
     const needed = estimateSpaceNeeded(details, input.quality)
-    const present = workFolder ? await sizeOf(workFolder) : 0
+    const present = workFolder && isInside(workFolder, saveFolder) ? await sizeOf(workFolder) : 0
     const check = await checkSaveFolder(saveFolder, needed && Math.max(0, needed - present))
     if (!check.ok) return check
     const programs = await this.options.programs()
@@ -299,12 +300,13 @@ export class Backend implements Handlers {
         else this.unfinished.set(target, result.workFolder)
       } else {
         if (result.step === 'check') log.write(`Check: ${JSON.stringify(result.problem)}`)
-        const kind = result.step === 'check' ? 'check' : classifyFailure(result.output)
+        const kind = await failureKind(result)
         // Trying again cannot help, so the unfinished files have no use.
         if (FAILURES[kind].next === 'another-link') {
           await rm(result.workFolder, REMOVE).catch(() => undefined)
         }
-        const canResume = result.step === 'download' && FAILURES[kind].next !== 'another-link'
+        const isDamaged = kind === 'merge' || kind === 'check'
+        const canResume = !isDamaged && FAILURES[kind].next !== 'another-link'
         if (canResume) this.unfinished.set(target, result.workFolder)
         event = { type: 'failed', jobId, failure: this.failure(kind, log), canResume }
       }
@@ -312,7 +314,7 @@ export class Backend implements Handlers {
       const output = errorText(error)
       log.write(output)
       const failure = this.failure(classifyFailure(output), log)
-      event = { type: 'failed', jobId, failure, canResume: false }
+      event = { type: 'failed', jobId, failure, canResume: this.unfinished.has(target) }
     }
     clearInterval(timer)
     await log.close()
@@ -330,6 +332,16 @@ export class Backend implements Handlers {
   private openLog(name: string): JobLog {
     return new JobLog(join(this.options.logFolder, `${Date.now()}-${name}.log`))
   }
+}
+
+async function failureKind(
+  result: Extract<DownloadResult, { status: 'failed' }>,
+): Promise<FailureKind> {
+  if (result.step === 'check') return 'check'
+  const kind = classifyFailure(result.output)
+  // FFmpeg does not always say that the drive is full.
+  const isFull = kind === 'merge' && (await isTooFull(result.workFolder).catch(() => false))
+  return isFull ? 'disk-full' : kind
 }
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))

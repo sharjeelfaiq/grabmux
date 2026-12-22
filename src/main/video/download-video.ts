@@ -3,6 +3,7 @@ import { extname } from 'node:path'
 import { checkFile, type FileProblem } from './check-file'
 import { fetchStreams, createWorkFolder, findWorkFiles, type FetchOptions } from './fetch-streams'
 import { moveWithoutOverwriting, safeFileName } from './file-name'
+import { isInside, moveWorkFolder, trimUnfinished } from './work-folder'
 
 export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   video: { id: string; title: string; durationSeconds: number | null }
@@ -26,12 +27,36 @@ export interface DownloadRun {
 
 /** Downloads one video and saves it as one file in the chosen folder. */
 export function downloadVideo(request: DownloadRequest): DownloadRun {
+  const stopping = new AbortController()
   let stopped = false
   let stopCurrent: (() => Promise<void>) | undefined
 
   const run = async (): Promise<DownloadResult> => {
+    const { saveFolder, workFolder: earlier } = request
+    let workFolder: string
+    if (!earlier) workFolder = await createWorkFolder(saveFolder)
+    else if (isInside(earlier, saveFolder)) workFolder = earlier
+    else {
+      try {
+        workFolder = await moveWorkFolder(earlier, saveFolder, stopping.signal)
+      } catch (error) {
+        if (stopped) return { status: 'stopped', workFolder: earlier }
+        throw error
+      }
+    }
+    try {
+      if (earlier) await trimUnfinished(workFolder)
+      return await downloadInto(workFolder)
+    } catch (error) {
+      // The folder can disappear or be locked at any moment.
+      const output = error instanceof Error ? error.message : String(error)
+      request.log?.write(output)
+      return { status: 'failed', step: 'download', output, workFolder }
+    }
+  }
+
+  const downloadInto = async (workFolder: string): Promise<DownloadResult> => {
     const { settings, video, saveFolder } = request
-    const workFolder = request.workFolder ?? (await createWorkFolder(saveFolder))
     if (stopped) return { status: 'stopped', workFolder }
 
     const fetching = await fetchStreams({ ...request, workFolder })
@@ -68,6 +93,7 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
     result: run(),
     stop: async () => {
       stopped = true
+      stopping.abort()
       await stopCurrent?.()
     },
   }

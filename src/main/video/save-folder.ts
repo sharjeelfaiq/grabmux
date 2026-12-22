@@ -29,6 +29,10 @@ export async function sizeOf(folder: string): Promise<number> {
   return sizes.reduce((sum, size) => sum + size, 0)
 }
 
+/** True if the files in a folder could not be joined into one more file beside them. */
+export const isTooFull = async (folder: string): Promise<boolean> =>
+  (await freeBytesIn(folder)) < (await sizeOf(folder))
+
 /** Checks that a download can be saved, before any of it is downloaded. */
 export async function checkSaveFolder(
   folder: string,

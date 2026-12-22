@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import type { DownloadEvent, Progress } from '../../src/shared/api'
-import { fakeDetails, fakeStart, linkOf, sampleVideo } from './fake-details'
+import { fakeDetails, fakeStart, linkOf, sampleVideo, startedDownloads } from './fake-details'
 import { launchApp } from './launch'
 import { pasteLink } from './paste'
 
@@ -109,6 +109,26 @@ test('can keep the unfinished files', async () => {
   await page.getByRole('button', { name: 'Stop and keep files' }).click()
   await expect(page.getByRole('status')).toContainText('still in the save folder')
   expect(await asked()).toEqual([{ jobId: 'job', keepPartialFiles: true }])
+})
+
+test('pauses for a full drive and continues in another folder', async () => {
+  await app.evaluate(({ ipcMain }) => {
+    ipcMain.removeHandler('folder:choose')
+    ipcMain.handle('folder:choose', () => ({
+      saveFolder: 'E:\\Videos',
+      defaultQuality: { kind: 'best' },
+      saveFolderFound: true,
+    }))
+  })
+  const failure = { kind: 'disk-full', log: null } as const
+  await send({ type: 'failed', jobId: 'job', failure, canResume: true })
+  const problem = page.getByRole('alert')
+  await expect(problem).toContainText('The download is paused')
+  await problem.getByRole('button', { name: 'Change folder' }).click()
+  await expect(problem).toContainText('E:\\Videos')
+  await problem.getByRole('button', { name: 'Continue download' }).click()
+  await expect(page.getByRole('progressbar')).toBeVisible()
+  expect(await startedDownloads(app)).toHaveLength(2)
 })
 
 test('keeps following the download from other pages', async () => {

@@ -18,11 +18,14 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ['live', /live event has ended|live stream recording is not available/i],
   ['removed', /has been removed|has been terminated|no longer available/i],
   ['disk-full', /No space left on device|WinError 112\b|ENOSPC/],
-  ['folder', /Permission denied|No such file or directory|\b(EACCES|EPERM|ENOENT|EROFS|EBUSY)\b/],
+  [
+    'folder',
+    /unable to (write data|open for writing|rename file|create directory)|Permission denied|No such file or directory|\[WinError (3|5|21|32|1167)\]|\b(EACCES|EPERM|ENOENT|ENOTDIR|EROFS|EBUSY|EIO|UNKNOWN)\b/,
+  ],
   ['merge', /Postprocessing:/],
   [
     'network',
-    /getaddrinfo|Failed to (resolve|establish)|Unable to connect|Connection (aborted|reset|refused)|timed out|took too long|more expected|bytes missing|EOF occurred|HTTP Error 5\d\d/i,
+    /getaddrinfo|Failed to (resolve|establish)|Unable to connect|Connection (aborted|reset|refused)|timed out|took too long|more expected|bytes missing|not get any data|EOF occurred|HTTP Error 5\d\d/i,
   ],
   ['refused', /HTTP Error 403/],
   [

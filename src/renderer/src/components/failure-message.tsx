@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FAILURES, type Failure } from '@shared/failures'
 import { Problem } from '@/components/problem'
+import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
 
 interface FailureMessageProps {
@@ -16,6 +17,7 @@ export function FailureMessage(props: FailureMessageProps) {
   const { title, message, next } = FAILURES[kind]
   const steps = {
     'try-again': { label: 'Try again', run: props.onTryAgain },
+    continue: { label: 'Continue download', run: props.onTryAgain },
     'read-again': { label: 'Read the video again', run: props.onReadAgain },
     'another-link': { label: 'Use another link', run: props.onAnotherLink },
     none: undefined,
@@ -23,11 +25,18 @@ export function FailureMessage(props: FailureMessageProps) {
   const step = steps[next]
   return (
     <Problem title={title} message={message}>
+      {next === 'continue' && (
+        <div className="w-full min-w-0 pb-3">
+          <p className="text-[13px] text-muted-foreground">Save to</p>
+          <SaveFolderPath />
+        </div>
+      )}
       {step && (
         <Button variant="default" onClick={step.run}>
           {step.label}
         </Button>
       )}
+      {next === 'continue' && <ChangeFolderButton />}
       {log && <LogButtons key={log} log={log} />}
     </Problem>
   )

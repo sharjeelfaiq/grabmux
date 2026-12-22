@@ -65,6 +65,9 @@ export async function serveLocalVideo(
     }
     const size = statSync(file).size
     const start = Number(/bytes=(\d+)-/.exec(request.headers.range ?? '')?.[1] ?? 0)
+    if (start >= size) {
+      return response.writeHead(416, { 'Content-Range': `bytes */${size}` }).end()
+    }
     response.writeHead(request.headers.range ? 206 : 200, {
       'Content-Length': size - start,
       'Accept-Ranges': 'bytes',

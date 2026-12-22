@@ -5,9 +5,9 @@ interface Explanation {
   message: string
   /**
    * The one thing to do next: ask for another link, read this link again, start
-   * the same download again, or nothing that Grabmux can help with.
+   * the same download again, continue a paused one, or nothing that Grabmux can help with.
    */
-  next: 'another-link' | 'read-again' | 'try-again' | 'none'
+  next: 'another-link' | 'read-again' | 'try-again' | 'continue' | 'none'
 }
 
 /** Every way a video can fail, with the text that the window shows. */
@@ -90,13 +90,14 @@ export const FAILURES = {
   },
   'disk-full': {
     title: 'The drive is full',
-    message: 'Free some space on the drive of your save folder, then try again.',
-    next: 'try-again',
+    message: 'The download is paused. Free some space or choose another folder, then continue.',
+    next: 'continue',
   },
   folder: {
     title: 'The save folder cannot be used',
-    message: 'It may have been moved, locked or disconnected. Make it available, then try again.',
-    next: 'try-again',
+    message:
+      'The download is paused. The folder may be locked, moved or disconnected. Make it available or choose another one, then continue.',
+    next: 'continue',
   },
   merge: {
     title: 'Picture and sound could not be joined',
