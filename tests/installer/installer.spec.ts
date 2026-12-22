@@ -27,8 +27,16 @@ const video = join(videos, 'My video.mkv')
 
 const install = (version: string) => execFileSync(setup(version), ['/S'])
 const uninstaller = () => join(program, 'Uninstall Grabmux.exe')
-/** The uninstaller goes on in a copy of itself, so its end is seen from its result. */
-const expectRemoved = () => expect.poll(() => existsSync(program), { timeout: 60_000 }).toBe(false)
+/**
+ * The uninstaller goes on in a copy of itself, so its end is seen from its result.
+ * Leaving Windows' list of apps is its last step.
+ */
+const expectRemoved = () =>
+  expect
+    .poll(() => existsSync(program) || installedApps('HKCU').includes('Grabmux'), {
+      timeout: 60_000,
+    })
+    .toBe(false)
 
 function press(button: string, text: string) {
   const script = join(import.meta.dirname, 'press-button.ps1')
@@ -114,7 +122,6 @@ test('uninstalling asks about the data and never deletes a video', async () => {
   await uninstall('No')
   expect(existsSync(link)).toBe(false)
   expect(existsSync(ownCopy)).toBe(false)
-  expect(installedApps('HKCU')).not.toContain('Grabmux')
   expect(existsSync(join(data, 'grabmux.db'))).toBe(true)
 
   install('0.1.1')
