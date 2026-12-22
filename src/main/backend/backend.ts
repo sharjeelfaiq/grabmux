@@ -9,6 +9,7 @@ import type {
   RequestOutput,
   StartReply,
 } from '@shared/api'
+import { MAX_PASTED } from '@shared/api'
 import { checkVideoLink } from '@shared/video-link'
 import type { SettingsStore } from '../database/settings'
 import type { Programs } from '../engines/store'
@@ -23,6 +24,7 @@ import { checkSaveFolder } from '../video/save-folder'
 export interface BackendOptions {
   programs: () => Promise<Programs>
   settings: SettingsStore
+  readClipboard: () => Promise<string>
   /** Shows the Windows folder picker. Null when the user closes it. */
   pickFolder: (current: string) => Promise<string | null>
   logFolder: string
@@ -164,6 +166,10 @@ export class Backend implements Handlers {
     const { run, done } = this.active
     await run.stop()
     await done
+  }
+
+  async 'clipboard:read'() {
+    return (await this.options.readClipboard()).slice(0, MAX_PASTED)
   }
 
   async 'settings:get'() {

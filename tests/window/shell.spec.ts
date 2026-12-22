@@ -29,8 +29,10 @@ test('reaches every page with the keyboard', async () => {
     await expect(menu.locator('[aria-current=page]')).toHaveText('Download')
     await expect(page.getByRole('contentinfo')).toContainText(/Save to[A-Z]:\\/)
 
-    await page.keyboard.press('Tab')
-    await page.keyboard.press('Tab')
+    // The link field has the focus at the start, and the menu is just before it.
+    await expect(page.getByLabel('YouTube link')).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Shift+Tab')
     const settings = menu.getByRole('button', { name: 'Settings' })
     await expect(settings).toBeFocused()
     await expect(settings).toHaveCSS('outline-style', 'solid')

@@ -20,7 +20,8 @@ export function contentSecurityPolicy(devServerUrl?: string): string {
     "default-src 'none'",
     devOrigin ? "script-src 'self' 'unsafe-inline'" : "script-src 'self'",
     devOrigin ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'",
-    "img-src 'self' data:",
+    // YouTube's picture server, for the thumbnail of the pasted video.
+    "img-src 'self' data: https://i.ytimg.com",
     "font-src 'self'",
     devOrigin ? `connect-src 'self' ${devSocket}` : "connect-src 'none'",
     "base-uri 'none'",

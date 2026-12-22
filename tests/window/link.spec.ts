@@ -1,0 +1,94 @@
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { fakeDetails, linkOf, readCount, sampleVideo } from './fake-details'
+import { launchApp } from './launch'
+
+let app: ElectronApplication
+let page: Page
+test.beforeEach(async () => {
+  app = await launchApp()
+  page = await app.firstWindow()
+})
+test.afterEach(() => app.close())
+
+const field = () => page.getByLabel('YouTube link')
+/** Pastes the way Ctrl+V does, without touching the real clipboard. */
+async function paste(text: string) {
+  await field().selectText()
+  await field().evaluate((input, text) => {
+    input.focus()
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    setValue.call(input, text)
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }))
+  }, text)
+}
+
+test('shows the loading state and then the video', async () => {
+  await fakeDetails(app, {
+    sample_0001: { reply: { status: 'ok', video: sampleVideo }, delay: 400 },
+  })
+  await paste(linkOf('sample_0001'))
+  await expect(page.getByRole('status')).toContainText("Reading the video's details")
+  const video = page.getByRole('region', { name: 'Video' })
+  await expect(video.getByRole('heading')).toHaveText('A sample video')
+  await expect(video).toContainText('Sample channel')
+  await expect(video).toContainText('10:35')
+  await expect(video.locator('img')).toBeVisible()
+  await expect(page.getByRole('status')).toHaveCount(0)
+})
+
+test('says at once why a link is rejected', async () => {
+  await paste('https://www.youtube.com/@blender')
+  await expect(page.getByRole('alert')).toHaveText(
+    'This link opens a channel. Open one video from it and paste that link.',
+  )
+  await expect(field()).toHaveAttribute('aria-invalid', 'true')
+  await paste('')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('waits until a typed link is finished before complaining', async () => {
+  await field().pressSequentially('https://vim')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alert')).toBeVisible()
+})
+
+test('shows only the newest of two links', async () => {
+  const newer = { ...sampleVideo, id: 'sample_0002', title: 'The newer video' }
+  await fakeDetails(app, {
+    sample_0001: { reply: { status: 'ok', video: sampleVideo }, delay: 500 },
+    sample_0002: { reply: { status: 'ok', video: newer }, delay: 50 },
+  })
+  await paste(linkOf('sample_0001'))
+  await paste(linkOf('sample_0002'))
+  const title = page.getByRole('region', { name: 'Video' }).getByRole('heading')
+  await expect(title).toHaveText('The newer video')
+  await page.waitForTimeout(700)
+  await expect(title).toHaveText('The newer video')
+})
+
+test('offers another try after a failure, but not for a protected video', async () => {
+  await fakeDetails(app, { sample_0001: { reply: { status: 'failed', output: 'ERROR' } } })
+  await paste(linkOf('sample_0001'))
+  await expect(page.getByRole('alert')).toContainText('The video could not be read')
+  await fakeDetails(app, { sample_0001: { reply: { status: 'ok', video: sampleVideo } } })
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('region', { name: 'Video' })).toBeVisible()
+  expect(await readCount(app)).toBe(1)
+
+  await fakeDetails(app, { sample_0003: { reply: { status: 'not-supported', reason: 'drm' } } })
+  await paste(linkOf('sample_0003'))
+  await expect(page.getByRole('alert')).toContainText('does not support')
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+})
+
+test('reads the clipboard when Paste is pressed', async () => {
+  await fakeDetails(app, { sample_0001: { reply: { status: 'ok', video: sampleVideo } } })
+  await app.evaluate(({ ipcMain }, link) => {
+    ipcMain.removeHandler('clipboard:read')
+    ipcMain.handle('clipboard:read', () => ` ${link}\n`)
+  }, linkOf('sample_0001'))
+  await page.getByRole('button', { name: 'Paste' }).click()
+  await expect(field()).toHaveValue(linkOf('sample_0001'))
+  await expect(page.getByRole('region', { name: 'Video' })).toBeVisible()
+})

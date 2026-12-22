@@ -28,6 +28,7 @@ function createBackend(name: string, picked: string | null = null) {
   const backend = new Backend({
     programs: () => Promise.resolve(local.programs),
     settings: new SettingsStore(openDatabase(':memory:'), saveFolder),
+    readClipboard: () => Promise.resolve(''),
     pickFolder: () => Promise.resolve(picked),
     logFolder: join(root, 'logs'),
     send: (event) => events.push(event),

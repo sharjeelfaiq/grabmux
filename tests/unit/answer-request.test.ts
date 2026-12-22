@@ -18,6 +18,7 @@ describe('answerRequest', () => {
     ['download:cancel', { jobId: 'x', keepPartialFiles: true }],
     ['settings:get', undefined],
     ['folder:choose', undefined],
+    ['clipboard:read', undefined],
     ['settings:set', { defaultQuality: { kind: 'audio' } }],
   ])('passes a valid %s message on', async (name, message) => {
     const { backend, handler } = fakeBackend()

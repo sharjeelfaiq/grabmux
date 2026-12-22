@@ -4,7 +4,8 @@ import { qualityChoiceSchema } from './quality'
 // Everything the window and the backend say to each other is described here.
 
 const jobId = z.string().min(1).max(64)
-const pastedText = z.string().max(4000)
+export const MAX_PASTED = 4000
+const pastedText = z.string().max(MAX_PASTED)
 
 export const settingsSchema = z.object({
   /** Windows Downloads until the user chooses another folder. */
@@ -76,6 +77,8 @@ export const requests = {
     input: z.strictObject({ jobId, keepPartialFiles: z.boolean() }),
     output: z.null(),
   },
+  /** Text only, and only when the user presses Paste. */
+  'clipboard:read': { input: z.undefined(), output: pastedText },
   'settings:get': { input: z.undefined(), output: settingsSchema },
   'settings:set': {
     input: z.strictObject({ defaultQuality: qualityChoiceSchema }),
@@ -119,6 +122,7 @@ export interface GrabmuxApi {
   readDetails(text: string): Promise<DetailsReply>
   startDownload(input: RequestInput<'download:start'>): Promise<StartReply>
   cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
+  readClipboard(): Promise<string>
   getSettings(): Promise<Settings>
   setSettings(input: RequestInput<'settings:set'>): Promise<Settings>
   chooseSaveFolder(): Promise<Settings>

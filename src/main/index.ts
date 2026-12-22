@@ -1,5 +1,13 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog, screen, session, type OpenDialogOptions } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  dialog,
+  screen,
+  session,
+  type OpenDialogOptions,
+} from 'electron'
 import { DOWNLOAD_EVENT, type DownloadEvent } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { APP_URL, registerAppScheme, serveApp } from './app-protocol'
@@ -95,6 +103,7 @@ function startBackend(): void {
   backend = new Backend({
     programs: loadPrograms,
     settings: new SettingsStore(database, app.getPath('downloads')),
+    readClipboard: () => clipboard.readText(),
     pickFolder,
     logFolder: join(data, 'logs'),
     send: (event: DownloadEvent) => mainWindow?.webContents.send(DOWNLOAD_EVENT, event),
