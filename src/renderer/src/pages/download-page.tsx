@@ -4,9 +4,9 @@ import { LinkField } from '@/components/link-field'
 import { PageLayout } from '@/components/page-layout'
 import { QualityPicker } from '@/components/quality-picker'
 import { Problem } from '@/components/problem'
+import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
 import { VideoSummary } from '@/components/video-summary'
-import { useAppStore } from '@/store/app-store'
 import { useDownloadStore } from '@/store/download-store'
 import { useVideoStore } from '@/store/video-store'
 
@@ -16,7 +16,11 @@ export function DownloadPage() {
       title="Download"
       footer={
         <>
-          <SaveFolder />
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] text-muted-foreground">Save to</p>
+            <SaveFolderPath />
+          </div>
+          <ChangeFolderButton />
           <DownloadButton />
         </>
       }
@@ -127,18 +131,6 @@ function Intro({ title, children }: { title: string; children: ReactNode }) {
     <div className="max-w-[56ch] space-y-3 md:pt-8">
       <h2 className="font-display text-[26px] leading-tight font-semibold text-balance">{title}</h2>
       {children}
-    </div>
-  )
-}
-
-function SaveFolder() {
-  const saveFolder = useAppStore((state) => state.settings?.saveFolder)
-  return (
-    <div className="min-w-0 flex-1">
-      <p className="text-[13px] text-muted-foreground">Save to</p>
-      <p className="truncate" title={saveFolder}>
-        {saveFolder}
-      </p>
     </div>
   )
 }

@@ -7,6 +7,8 @@ import type {
   RequestInput,
   RequestName,
   RequestOutput,
+  Settings,
+  SettingsReply,
   StartReply,
 } from '@shared/api'
 import { MAX_PASTED } from '@shared/api'
@@ -24,7 +26,7 @@ import {
   listQualities,
 } from '../video/qualities'
 import { readDetails, type ReadDetailsRun, type VideoDetails } from '../video/read-details'
-import { checkSaveFolder } from '../video/save-folder'
+import { checkSaveFolder, folderExists } from '../video/save-folder'
 
 export interface BackendOptions {
   programs: () => Promise<Programs>
@@ -179,17 +181,17 @@ export class Backend implements Handlers {
   }
 
   async 'settings:get'() {
-    return this.options.settings.get()
+    return withFolderState(this.options.settings.get())
   }
 
   async 'settings:set'(input: RequestInput<'settings:set'>) {
-    return this.options.settings.set(input)
+    return withFolderState(this.options.settings.set(input))
   }
 
   async 'folder:choose'() {
     const current = this.options.settings.get()
     const saveFolder = await this.options.pickFolder(current.saveFolder)
-    return saveFolder ? this.options.settings.set({ saveFolder }) : current
+    return withFolderState(saveFolder ? this.options.settings.set({ saveFolder }) : current)
   }
 
   private async finish(
@@ -226,3 +228,8 @@ export class Backend implements Handlers {
     return new JobLog(join(this.options.logFolder, `${Date.now()}-${name}.log`))
   }
 }
+
+const withFolderState = async (settings: Settings): Promise<SettingsReply> => ({
+  ...settings,
+  saveFolderFound: await folderExists(settings.saveFolder),
+})

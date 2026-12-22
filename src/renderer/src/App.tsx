@@ -10,7 +10,13 @@ const PAGES = { download: DownloadPage, settings: SettingsPage, about: AboutPage
 export function App() {
   const page = useAppStore((state) => state.page)
   const loadSettings = useAppStore((state) => state.loadSettings)
-  useEffect(() => void loadSettings(), [loadSettings])
+  useEffect(() => {
+    void loadSettings()
+    // The folder may have been moved or restored while another app was in front.
+    const reload = () => void loadSettings()
+    window.addEventListener('focus', reload)
+    return () => window.removeEventListener('focus', reload)
+  }, [loadSettings])
 
   const CurrentPage = PAGES[page]
   return (

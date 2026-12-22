@@ -1,6 +1,7 @@
 import type { DownloadEvent, Progress, Video } from '@shared/api'
 import type { QualityChoice } from '@shared/quality'
 import { create } from 'zustand'
+import { useAppStore } from './app-store'
 
 export type DownloadState =
   | { status: 'idle'; refusal?: string }
@@ -45,6 +46,8 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
         const download: DownloadState = reply.ok
           ? { status: 'running', jobId: reply.jobId, warnings: reply.warnings, progress: null }
           : { status: 'idle', refusal: reply.message }
+        // A refusal can mean that the folder has just gone.
+        if (!reply.ok) void useAppStore.getState().loadSettings()
         set({ download })
       } catch {
         const refusal = 'The download could not be started. Close Grabmux, open it and try again.'

@@ -14,6 +14,9 @@ export const settingsSchema = z.object({
 })
 export type Settings = z.infer<typeof settingsSchema>
 
+const settingsReply = settingsSchema.extend({ saveFolderFound: z.boolean() })
+export type SettingsReply = z.infer<typeof settingsReply>
+
 const availableQuality = z.object({
   resolution: z.number(),
   label: z.string(),
@@ -82,13 +85,13 @@ export const requests = {
   },
   /** Text only, and only when the user presses Paste. */
   'clipboard:read': { input: z.undefined(), output: pastedText },
-  'settings:get': { input: z.undefined(), output: settingsSchema },
+  'settings:get': { input: z.undefined(), output: settingsReply },
   'settings:set': {
     input: z.strictObject({ defaultQuality: qualityChoiceSchema }),
-    output: settingsSchema,
+    output: settingsReply,
   },
   /** Opens the Windows folder picker. The page never names a folder itself. */
-  'folder:choose': { input: z.undefined(), output: settingsSchema },
+  'folder:choose': { input: z.undefined(), output: settingsReply },
 } as const
 
 export type RequestName = keyof typeof requests
@@ -126,9 +129,9 @@ export interface GrabmuxApi {
   startDownload(input: RequestInput<'download:start'>): Promise<StartReply>
   cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
   readClipboard(): Promise<string>
-  getSettings(): Promise<Settings>
-  setSettings(input: RequestInput<'settings:set'>): Promise<Settings>
-  chooseSaveFolder(): Promise<Settings>
+  getSettings(): Promise<SettingsReply>
+  setSettings(input: RequestInput<'settings:set'>): Promise<SettingsReply>
+  chooseSaveFolder(): Promise<SettingsReply>
   /** Returns a function that stops listening. */
   onDownloadEvent(listener: (event: DownloadEvent) => void): () => void
 }

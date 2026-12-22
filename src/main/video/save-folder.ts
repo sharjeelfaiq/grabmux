@@ -16,17 +16,19 @@ const freeBytesIn = async (folder: string) => {
   return bavail * bsize
 }
 
+export const folderExists = (folder: string): Promise<boolean> =>
+  stat(folder).then(
+    (found) => found.isDirectory(),
+    () => false,
+  )
+
 /** Checks that a download can be saved, before any of it is downloaded. */
 export async function checkSaveFolder(
   folder: string,
   neededBytes: number | null,
   freeBytes: (folder: string) => Promise<number> = freeBytesIn,
 ): Promise<FolderCheck> {
-  const isFolder = await stat(folder).then(
-    (found) => found.isDirectory(),
-    () => false,
-  )
-  if (!isFolder) {
+  if (!(await folderExists(folder))) {
     return {
       ok: false,
       problem: 'folder-missing',

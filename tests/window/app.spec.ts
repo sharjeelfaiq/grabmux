@@ -34,6 +34,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
     expect(result.saved).toEqual({
       saveFolder: expect.stringMatching(/^[A-Z]:\\/),
       defaultQuality: { kind: 'compatible' },
+      saveFolderFound: true,
     })
     expect(result.refused).toContain('refused')
     expect(result.read).toEqual(result.saved)

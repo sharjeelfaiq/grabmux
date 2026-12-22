@@ -1,4 +1,5 @@
-import type { Settings } from '@shared/api'
+import type { SettingsReply } from '@shared/api'
+import type { QualityChoice } from '@shared/quality'
 import { create } from 'zustand'
 
 export type Page = 'download' | 'settings' | 'about'
@@ -6,9 +7,11 @@ export type Page = 'download' | 'settings' | 'about'
 interface AppState {
   page: Page
   /** Null until the backend has answered. */
-  settings: Settings | null
+  settings: SettingsReply | null
   openPage: (page: Page) => void
   loadSettings: () => Promise<void>
+  chooseSaveFolder: () => Promise<void>
+  setDefaultQuality: (quality: QualityChoice) => Promise<void>
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -16,4 +19,7 @@ export const useAppStore = create<AppState>((set) => ({
   settings: null,
   openPage: (page) => set({ page }),
   loadSettings: async () => set({ settings: await window.grabmux.getSettings() }),
+  chooseSaveFolder: async () => set({ settings: await window.grabmux.chooseSaveFolder() }),
+  setDefaultQuality: async (defaultQuality) =>
+    set({ settings: await window.grabmux.setSettings({ defaultQuality }) }),
 }))
