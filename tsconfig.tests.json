@@ -13,6 +13,7 @@
     "vitest.config.ts",
     "playwright.config.ts",
     "playwright.packaged.config.ts",
+    "playwright.installer.config.ts",
     "src/main",
     "src/shared"
   ]

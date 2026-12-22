@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { FAILURES, type FailureKind } from '../../src/shared/failures'
@@ -66,10 +66,8 @@ test.beforeAll(() => {
   programs = fakeEngine(join(newProfile(), 'engine'), videos)
 })
 test.beforeEach(async () => {
-  const profile = newProfile()
-  folder = join(profile, 'saved')
-  mkdirSync(folder)
-  app = await launchApp(profile, [], programs)
+  folder = newProfile()
+  app = await launchApp(newProfile(), [], programs)
   page = await app.firstWindow()
   await app.evaluate(({ dialog }, folder) => {
     dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] })

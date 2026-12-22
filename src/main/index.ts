@@ -1,4 +1,4 @@
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import {
   app,
   BrowserWindow,
@@ -164,6 +164,7 @@ function startBackend(): void {
     writeClipboard: (text) => clipboard.writeText(text),
     pickFolder,
     logFolder: join(data, 'logs'),
+    ownFolders: app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data],
     send: (event: DownloadEvent) => mainWindow?.webContents.send(DOWNLOAD_EVENT, event),
   })
   connectBackend(backend, devServerUrl ?? APP_URL)

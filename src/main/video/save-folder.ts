@@ -1,19 +1,25 @@
 import { randomUUID } from 'node:crypto'
 import { readdir, rm, stat, statfs, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { isAbsolute, join, relative } from 'node:path'
 import { formatBytes } from '@shared/format-bytes'
 
 export type FolderCheck =
   | { ok: true; warning?: string }
   | {
       ok: false
-      problem: 'folder-missing' | 'folder-not-writable' | 'not-enough-space'
+      problem: 'folder-missing' | 'folder-not-writable' | 'folder-of-app' | 'not-enough-space'
       message: string
     }
 
 const freeBytesIn = async (folder: string) => {
   const { bavail, bsize } = await statfs(folder)
   return bavail * bsize
+}
+
+/** True for the folder itself and for everything inside it. */
+function contains(outer: string, folder: string): boolean {
+  const path = relative(outer.toLowerCase(), folder.toLowerCase())
+  return !path.startsWith('..') && !isAbsolute(path)
 }
 
 export const folderExists = (folder: string): Promise<boolean> =>
@@ -37,6 +43,8 @@ export const isTooFull = async (folder: string): Promise<boolean> =>
 export async function checkSaveFolder(
   folder: string,
   neededBytes: number | null,
+  /** Folders that are deleted when Grabmux is updated or uninstalled. */
+  ownFolders: readonly string[] = [],
   freeBytes: (folder: string) => Promise<number> = freeBytesIn,
 ): Promise<FolderCheck> {
   if (!(await folderExists(folder))) {
@@ -44,6 +52,14 @@ export async function checkSaveFolder(
       ok: false,
       problem: 'folder-missing',
       message: `The folder ${folder} was not found. Choose another folder.`,
+    }
+  }
+
+  if (ownFolders.some((own) => contains(own, folder))) {
+    return {
+      ok: false,
+      problem: 'folder-of-app',
+      message: `${folder} belongs to Grabmux itself, and videos there would be deleted with it. Choose another folder.`,
     }
   }
 

@@ -65,6 +65,7 @@ const startReply = z.discriminatedUnion('ok', [
       'files-missing',
       'folder-missing',
       'folder-not-writable',
+      'folder-of-app',
       'not-enough-space',
     ]),
     message: z.string(),

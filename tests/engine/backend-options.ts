@@ -9,6 +9,7 @@ const unused = () => Promise.reject(new Error('Not used in this test'))
 /** Windows features that a backend test does not need. */
 export const testOptions = {
   version: '1.2.3',
+  ownFolders: [],
   licenceFiles: {
     grabmux: 'grabmux.txt',
     'yt-dlp': 'yt-dlp.txt',

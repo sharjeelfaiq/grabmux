@@ -55,6 +55,8 @@ export interface BackendOptions {
   /** Shows the Windows folder picker. Null when the user closes it. */
   pickFolder: (current: string) => Promise<string | null>
   logFolder: string
+  /** Folders that are deleted together with Grabmux, so no video may go there. */
+  ownFolders: readonly string[]
   /** Replaces the waiting times after a lost connection in tests. */
   retrySleep?: string
   send: (event: DownloadEvent) => void
@@ -186,7 +188,11 @@ export class Backend implements Handlers {
         const message = 'The downloaded files are gone. Download the video again.'
         return { ok: false, problem: 'files-missing', message }
       }
-      const check = await checkSaveFolder(job.saveFolder, await sizeOf(job.workFolder))
+      const check = await checkSaveFolder(
+        job.saveFolder,
+        await sizeOf(job.workFolder),
+        this.options.ownFolders,
+      )
       if (!check.ok) return check
       this.mergeable.delete(jobId)
       return this.launch({ ...job, mergeOnly: true }, [])
@@ -225,7 +231,11 @@ export class Backend implements Handlers {
     const workFolder = earlier && (await folderExists(earlier)) ? earlier : undefined
     const needed = estimateSpaceNeeded(details, input.quality)
     const present = workFolder && isInside(workFolder, saveFolder) ? await sizeOf(workFolder) : 0
-    const check = await checkSaveFolder(saveFolder, needed && Math.max(0, needed - present))
+    const check = await checkSaveFolder(
+      saveFolder,
+      needed && Math.max(0, needed - present),
+      this.options.ownFolders,
+    )
     if (!check.ok) return check
     const warnings = [settings.message, check.warning].filter((text) => text !== undefined)
     return this.launch({ target, details, infoJson, settings, saveFolder, workFolder }, warnings)

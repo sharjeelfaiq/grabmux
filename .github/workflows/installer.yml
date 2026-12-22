@@ -1,0 +1,39 @@
+name: Installer
+
+# Installs, upgrades and uninstalls Grabmux on a clean machine. It is slow, so it runs
+# only when something about packaging changes, or by hand.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/installer.yml
+      - build/**
+      - electron-builder.yml
+      - engines.json
+      - package-lock.json
+      - playwright.installer.config.ts
+      - tests/installer/**
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v6
+        with:
+          path: vendor
+          key: engines-${{ hashFiles('engines.json') }}
+      - run: npm run engines
+      # Two versions, so that an upgrade can be tested. Compressing would only cost time.
+      - run: npm run installer -- -c.compression=store -c.extraMetadata.version=0.1.0
+      - run: npx electron-builder --win nsis --x64 --publish never -c.compression=store -c.extraMetadata.version=0.1.1
+      - run: npx playwright test --config playwright.installer.config.ts

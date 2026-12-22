@@ -21,3 +21,11 @@ electronFuses:
   onlyLoadAppFromAsar: true
 win:
   target: nsis
+nsis:
+  # One click, for the current user only, so Windows never asks for an administrator.
+  oneClick: true
+  perMachine: false
+  packElevateHelper: false
+  createDesktopShortcut: false
+  createStartMenuShortcut: true
+  artifactName: ${productName}-Setup-${version}.${ext}
