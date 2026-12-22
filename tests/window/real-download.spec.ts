@@ -51,7 +51,9 @@ async function save(name: string, choose: (page: Page) => Promise<void>) {
 
 test('saves a video from the window to a finished file', async () => {
   const { file, codecs } = await save('video', async (page) => {
-    await expect(page.getByRole('radio', { name: /Best quality/ })).toBeChecked({ timeout: STARTUP })
+    await expect(page.getByRole('radio', { name: /Best quality/ })).toBeChecked({
+      timeout: STARTUP,
+    })
   })
   expect(file).toMatch(/\.mkv$/)
   expect(codecs.sort()).toEqual(['opus', 'vp9'])
