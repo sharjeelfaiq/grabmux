@@ -27,8 +27,8 @@
       "vcodec": "none",
       "acodec": "mp4a.40.2",
       "filesize": null,
-      "abr": 129.5,
-      "tbr": 129.5,
+      "abr": null,
+      "tbr": null,
       "url": "https://rr1.googlevideo.example/140",
       "protocol": "https"
     },
