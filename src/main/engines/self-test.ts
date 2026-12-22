@@ -25,7 +25,8 @@ export async function selfTest(programs: Programs): Promise<void> {
     await Promise.all([
       expectOutput(programs.ytDlp.path, ['--ignore-config', '--version'], programs.ytDlp.version),
       expectOutput(programs.deno.path, ['--version'], `deno ${programs.deno.version} `),
-      expectOutput(programs.deno.path, ['eval', '--no-config', 'console.log(6 * 7)'], '42'),
+      // As text, because Deno colours numbers on a PC where FORCE_COLOR is set.
+      expectOutput(programs.deno.path, ['eval', '--no-config', 'console.log(`${6 * 7}`)'], '42'),
     ])
     await saveClip(programs, folder)
   } catch (error) {
