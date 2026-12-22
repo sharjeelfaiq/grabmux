@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Video } from '@shared/api'
+import { DownloadProgress } from '@/components/download-progress'
+import { FinishedDownload } from '@/components/finished-download'
 import { LinkField } from '@/components/link-field'
 import { PageLayout } from '@/components/page-layout'
 import { QualityPicker } from '@/components/quality-picker'
@@ -7,10 +9,19 @@ import { Problem } from '@/components/problem'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
 import { VideoSummary } from '@/components/video-summary'
-import { useDownloadStore } from '@/store/download-store'
+import {
+  useDownloadStore,
+  type FailedDownload,
+  type FinishedDownload as Finished,
+  type RunningDownload,
+} from '@/store/download-store'
 import { useVideoStore } from '@/store/video-store'
 
 export function DownloadPage() {
+  const download = useDownloadStore((state) => state.download)
+  if (download.status !== 'idle' && download.status !== 'starting') {
+    return <CurrentDownload download={download} />
+  }
   return (
     <PageLayout
       title="Download"
@@ -62,7 +73,7 @@ function VideoArea() {
       return (
         <div className="space-y-4 md:space-y-6">
           <VideoSummary video={state.video} />
-          <DownloadArea video={state.video} />
+          <ChooseQuality video={state.video} />
         </div>
       )
     case 'failed':
@@ -78,42 +89,48 @@ function VideoArea() {
   }
 }
 
-function DownloadArea({ video }: { video: Video }) {
+function ChooseQuality({ video }: { video: Video }) {
   const { quality, chooseQuality } = useVideoStore()
   const download = useDownloadStore((state) => state.download)
-  switch (download.status) {
-    case 'idle':
-    case 'starting':
-      return (
-        <>
-          <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
-          {download.status === 'idle' && download.refusal && (
-            <p role="alert" className="text-destructive">
-              {download.refusal}
-            </p>
-          )}
-        </>
-      )
-    case 'running':
-      return (
-        <div role="status">
-          <p>Downloading</p>
-          {download.warnings.map((warning) => (
-            <p key={warning}>{warning}</p>
-          ))}
-        </div>
-      )
-    case 'finished':
-      return <p role="status">Saved to {download.file}</p>
-    case 'failed':
-      return <Problem title="The download failed" message="Try to download the video again." />
-  }
+  return (
+    <>
+      {download.status === 'idle' && download.note && <p role="status">{download.note}</p>}
+      <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
+      {download.status === 'idle' && download.refusal && (
+        <p role="alert" className="text-destructive">
+          {download.refusal}
+        </p>
+      )}
+    </>
+  )
+}
+
+/** Replaces the page while there is a download to follow. */
+function CurrentDownload({ download }: { download: RunningDownload | Finished | FailedDownload }) {
+  const { start, clear } = useDownloadStore()
+  return (
+    <PageLayout title="Download">
+      <div className="space-y-6 md:space-y-8">
+        <VideoSummary video={download.video} />
+        {download.status === 'running' && <DownloadProgress download={download} />}
+        {download.status === 'finished' && <FinishedDownload download={download} />}
+        {download.status === 'failed' && (
+          <Problem title="The download failed" message="The video was not saved.">
+            <Button variant="default" onClick={() => void start(download.video, download.quality)}>
+              Try again
+            </Button>
+            <Button onClick={clear}>Choose another quality</Button>
+          </Problem>
+        )}
+      </div>
+    </PageLayout>
+  )
 }
 
 function DownloadButton() {
   const { state, quality } = useVideoStore()
   const { download, start } = useDownloadStore()
-  const isBusy = download.status === 'starting' || download.status === 'running'
+  const isBusy = download.status === 'starting'
   const video = state.status === 'ready' ? state.video : undefined
   return (
     <Button

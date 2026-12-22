@@ -1,0 +1,119 @@
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import type { DownloadEvent, Progress } from '../../src/shared/api'
+import { fakeDetails, fakeStart, linkOf, sampleVideo } from './fake-details'
+import { launchApp } from './launch'
+import { pasteLink } from './paste'
+
+let app: ElectronApplication
+let page: Page
+test.beforeEach(async () => {
+  app = await launchApp()
+  page = await app.firstWindow()
+  await fakeDetails(app, { sample_0001: { reply: { status: 'ok', video: sampleVideo } } })
+  await fakeStart(app, { ok: true, jobId: 'job', warnings: [] })
+  // Remembers what the page asks for and answers like the real backend.
+  await app.evaluate(({ ipcMain, BrowserWindow }) => {
+    const record = globalThis as { asked?: unknown[] }
+    record.asked = []
+    ipcMain.removeHandler('download:cancel')
+    ipcMain.handle('download:cancel', (event, input: { jobId: string }) => {
+      record.asked!.push(input)
+      BrowserWindow.fromWebContents(event.sender)!.webContents.send('download:event', {
+        type: 'cancelled',
+        jobId: input.jobId,
+      })
+      return null
+    })
+    ipcMain.removeHandler('download:open')
+    ipcMain.handle('download:open', (_event, input: { action: string }) => {
+      record.asked!.push(input)
+      return input.action === 'open' ? null : 'The file was moved, renamed or deleted.'
+    })
+  })
+  await pasteLink(page, linkOf('sample_0001'))
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
+})
+test.afterEach(() => app.close())
+
+const send = (event: DownloadEvent) =>
+  app.evaluate(
+    ({ BrowserWindow }, event) =>
+      BrowserWindow.getAllWindows()[0]!.webContents.send('download:event', event),
+    event,
+  )
+const report = (progress: Progress) => send({ type: 'progress', jobId: 'job', progress })
+const asked = () => app.evaluate(() => (globalThis as { asked?: unknown[] }).asked)
+
+test('shows percent, speed, time left and the current step', async () => {
+  const bar = page.getByRole('progressbar')
+  await expect(bar).toHaveAttribute('aria-valuenow', '0')
+  const bytesPerSecond = 6.2 * 1024 ** 2
+  await report({ step: 'video', percent: 42.7, bytesPerSecond, secondsLeft: 65 })
+  await expect(bar).toHaveAttribute('aria-valuenow', '42')
+  const panel = page.getByRole('region', { name: 'Download progress' })
+  await expect(panel).toContainText('42%')
+  await expect(panel).toContainText('6.2 MB per second')
+  await expect(panel).toContainText('about 2 min left')
+  await expect(panel.locator('[aria-current=step]')).toHaveText('Video')
+
+  // Another job's report must not show up here.
+  const other = { step: 'audio', percent: 90, bytesPerSecond, secondsLeft: 1 } as const
+  await send({ type: 'progress', jobId: 'other', progress: other })
+  await report({ step: 'merging', percent: 96, bytesPerSecond: null, secondsLeft: null })
+  await expect(panel).toContainText('96%')
+  await expect(panel.locator('[aria-current=step]')).toHaveText('Merging')
+  await report({ step: 'video', percent: null, bytesPerSecond, secondsLeft: null })
+  await expect(panel).toContainText('size unknown')
+})
+
+test('opens the finished file, and says when it is gone', async () => {
+  await send({ type: 'finished', jobId: 'job', file: 'D:\\Videos\\A sample video.mkv', bytes: 5e8 })
+  const result = page.getByRole('status')
+  await expect(result).toContainText('Saved and checked')
+  await expect(result).toContainText('D:\\Videos\\A sample video.mkv')
+  await page.getByRole('button', { name: 'Open file' }).click()
+  await page.getByRole('button', { name: 'Show in folder' }).click()
+  await expect(page.getByRole('alert')).toHaveText('The file was moved, renamed or deleted.')
+  expect(await asked()).toEqual([
+    { jobId: 'job', action: 'open' },
+    { jobId: 'job', action: 'show' },
+  ])
+  await page.getByRole('button', { name: 'Save another video' }).click()
+  await expect(page.getByLabel('YouTube link')).toHaveValue('')
+  await expect(page.getByLabel('YouTube link')).toBeFocused()
+})
+
+test('asks before it cancels', async () => {
+  const cancel = page.getByRole('button', { name: 'Cancel download' })
+  const dialog = page.getByRole('dialog', { name: 'Stop this download?' })
+  await cancel.click()
+  await expect(dialog.getByRole('button', { name: 'Keep downloading' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  expect(await asked()).toEqual([])
+
+  await cancel.click()
+  await dialog.getByRole('button', { name: 'Stop and delete files' }).click()
+  await expect(page.getByRole('status')).toContainText('the unfinished files were deleted')
+  expect(await asked()).toEqual([{ jobId: 'job', keepPartialFiles: false }])
+  await expect(page.getByRole('group', { name: 'Quality' })).toBeVisible()
+})
+
+test('can keep the unfinished files', async () => {
+  await page.getByRole('button', { name: 'Cancel download' }).click()
+  await page.getByRole('button', { name: 'Stop and keep files' }).click()
+  await expect(page.getByRole('status')).toContainText('still in the save folder')
+  expect(await asked()).toEqual([{ jobId: 'job', keepPartialFiles: true }])
+})
+
+test('keeps following the download from other pages', async () => {
+  const open = (name: string) => page.getByRole('navigation').getByRole('button', { name }).click()
+  await open('Settings')
+  await report({ step: 'audio', percent: 80, bytesPerSecond: null, secondsLeft: null })
+  await open('Download')
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '80')
+  await send({ type: 'failed', jobId: 'job', step: 'download', output: 'ERROR' })
+  await expect(page.getByRole('alert')).toContainText('The download failed')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('progressbar')).toBeVisible()
+})

@@ -18,6 +18,7 @@ describe('answerRequest', () => {
     ['download:cancel', { jobId: 'x', keepPartialFiles: true }],
     ['settings:get', undefined],
     ['folder:choose', undefined],
+    ['download:open', { jobId: 'x', action: 'show' }],
     ['clipboard:read', undefined],
     ['settings:set', { defaultQuality: { kind: 'audio' } }],
   ])('passes a valid %s message on', async (name, message) => {
@@ -36,6 +37,7 @@ describe('answerRequest', () => {
     ['download:start', { videoId: 'x', quality: { kind: 'resolution', resolution: '1080' } }],
     ['download:cancel', { jobId: '', keepPartialFiles: true }],
     ['download:cancel', { jobId: 'x' }],
+    ['download:open', { jobId: 'x', action: 'open', file: 'C:\\Windows\\notepad.exe' }],
     ['settings:get', { all: true }],
     // The page may not pick a folder by itself.
     ['folder:choose', { saveFolder: 'C:\\Windows' }],
@@ -48,7 +50,7 @@ describe('answerRequest', () => {
 })
 
 it('describes download events', () => {
-  const finished = { type: 'finished', jobId: 'x', file: 'C:\\a.mkv' }
+  const finished = { type: 'finished', jobId: 'x', file: 'C:\\a.mkv', bytes: 5 }
   expect(downloadEventSchema.parse(finished)).toEqual(finished)
   expect(downloadEventSchema.safeParse({ type: 'finished', jobId: 'x' }).success).toBe(false)
 })

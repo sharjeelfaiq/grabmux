@@ -45,6 +45,8 @@ async function startAndCancel(
   const backend = new Backend({
     programs: () => Promise.resolve(programs),
     settings: new SettingsStore(openDatabase(':memory:'), saveFolder),
+    openFile: () => Promise.resolve(''),
+    showInFolder: () => undefined,
     readClipboard: () => Promise.resolve(''),
     pickFolder: () => Promise.resolve(null),
     logFolder: join(root, 'logs'),

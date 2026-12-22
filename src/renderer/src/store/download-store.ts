@@ -3,36 +3,54 @@ import type { QualityChoice } from '@shared/quality'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
 
+export interface RunningDownload {
+  status: 'running'
+  jobId: string
+  video: Video
+  quality: QualityChoice
+  warnings: string[]
+  /** Null until the first report. */
+  progress: Progress | null
+  /** Set once the user has chosen to stop. */
+  isStopping: boolean
+  keepPartialFiles?: boolean
+}
+export interface FinishedDownload {
+  status: 'finished'
+  jobId: string
+  video: Video
+  file: string
+  bytes: number
+}
+export interface FailedDownload {
+  status: 'failed'
+  video: Video
+  quality: QualityChoice
+  step: 'download' | 'merge' | 'check'
+  output: string
+}
 export type DownloadState =
-  | { status: 'idle'; refusal?: string }
+  | { status: 'idle'; refusal?: string; note?: string }
   | { status: 'starting' }
-  | { status: 'running'; jobId: string; warnings: string[]; progress: Progress | null }
-  | { status: 'finished'; file: string }
-  | { status: 'failed'; step: 'download' | 'merge' | 'check'; output: string }
+  | RunningDownload
+  | FinishedDownload
+  | FailedDownload
 
 interface DownloadStore {
   download: DownloadState
   start: (video: Video, quality: QualityChoice) => Promise<void>
+  cancel: (keepPartialFiles: boolean) => Promise<void>
   /** Goes back to choosing a video. */
   clear: () => void
 }
 
 export const useDownloadStore = create<DownloadStore>((set, get) => {
-  const onEvent = (event: DownloadEvent) => {
+  window.grabmux.onDownloadEvent((event) => {
     const { download } = get()
-    if (download.status !== 'running' || download.jobId !== event.jobId) return
-    switch (event.type) {
-      case 'progress':
-        return set({ download: { ...download, progress: event.progress } })
-      case 'finished':
-        return set({ download: { status: 'finished', file: event.file } })
-      case 'cancelled':
-        return set({ download: { status: 'idle' } })
-      case 'failed':
-        return set({ download: { status: 'failed', step: event.step, output: event.output } })
+    if (download.status === 'running' && download.jobId === event.jobId) {
+      set({ download: afterEvent(download, event) })
     }
-  }
-  window.grabmux.onDownloadEvent(onEvent)
+  })
 
   return {
     download: { status: 'idle' },
@@ -43,18 +61,57 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
       set({ download: { status: 'starting' } })
       try {
         const reply = await window.grabmux.startDownload({ videoId: video.id, quality })
-        const download: DownloadState = reply.ok
-          ? { status: 'running', jobId: reply.jobId, warnings: reply.warnings, progress: null }
-          : { status: 'idle', refusal: reply.message }
-        // A refusal can mean that the folder has just gone.
-        if (!reply.ok) void useAppStore.getState().loadSettings()
-        set({ download })
+        if (reply.ok) {
+          const { jobId, warnings } = reply
+          const progress = null
+          set({
+            download: {
+              status: 'running',
+              jobId,
+              video,
+              quality,
+              warnings,
+              progress,
+              isStopping: false,
+            },
+          })
+        } else {
+          set({ download: { status: 'idle', refusal: reply.message } })
+          // A refusal can mean that the folder has just gone.
+          void useAppStore.getState().loadSettings()
+        }
       } catch {
         const refusal = 'The download could not be started. Close Grabmux, open it and try again.'
         set({ download: { status: 'idle', refusal } })
       }
     },
 
+    cancel: async (keepPartialFiles) => {
+      const { download } = get()
+      if (download.status !== 'running' || download.isStopping) return
+      set({ download: { ...download, isStopping: true, keepPartialFiles } })
+      await window.grabmux.cancelDownload({ jobId: download.jobId, keepPartialFiles })
+    },
+
     clear: () => set({ download: { status: 'idle' } }),
   }
 })
+
+function afterEvent(download: RunningDownload, event: DownloadEvent): DownloadState {
+  const { jobId, video, quality } = download
+  switch (event.type) {
+    case 'progress':
+      return { ...download, progress: event.progress }
+    case 'finished':
+      return { status: 'finished', jobId, video, file: event.file, bytes: event.bytes }
+    case 'cancelled':
+      return {
+        status: 'idle',
+        note: download.keepPartialFiles
+          ? 'The download was stopped. The unfinished files are still in the save folder.'
+          : 'The download was stopped and the unfinished files were deleted.',
+      }
+    case 'failed':
+      return { status: 'failed', video, quality, step: event.step, output: event.output }
+  }
+}

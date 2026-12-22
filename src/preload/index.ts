@@ -16,6 +16,7 @@ const api: GrabmuxApi = {
   readDetails: (text) => ask('video:details', { text }),
   startDownload: (input) => ask('download:start', input),
   cancelDownload: (input) => ask('download:cancel', input),
+  openDownload: (input) => ask('download:open', input),
   readClipboard: () => ask('clipboard:read', undefined),
   getSettings: () => ask('settings:get', undefined),
   chooseSaveFolder: () => ask('folder:choose', undefined),

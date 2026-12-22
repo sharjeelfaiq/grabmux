@@ -83,6 +83,11 @@ export const requests = {
     input: z.strictObject({ jobId, keepPartialFiles: z.boolean() }),
     output: z.null(),
   },
+  /** Works only for files saved since the app was opened. Answers with a problem or null. */
+  'download:open': {
+    input: z.strictObject({ jobId, action: z.enum(['open', 'show']) }),
+    output: z.string().nullable(),
+  },
   /** Text only, and only when the user presses Paste. */
   'clipboard:read': { input: z.undefined(), output: pastedText },
   'settings:get': { input: z.undefined(), output: settingsReply },
@@ -111,7 +116,7 @@ export type DownloadStep = Progress['step']
 export const DOWNLOAD_EVENT = 'download:event'
 export const downloadEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('progress'), jobId, progress: progressSchema }),
-  z.object({ type: z.literal('finished'), jobId, file: z.string() }),
+  z.object({ type: z.literal('finished'), jobId, file: z.string(), bytes: z.number() }),
   z.object({ type: z.literal('cancelled'), jobId }),
   z.object({
     type: z.literal('failed'),
@@ -128,6 +133,7 @@ export interface GrabmuxApi {
   readDetails(text: string): Promise<DetailsReply>
   startDownload(input: RequestInput<'download:start'>): Promise<StartReply>
   cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
+  openDownload(input: RequestInput<'download:open'>): Promise<string | null>
   readClipboard(): Promise<string>
   getSettings(): Promise<SettingsReply>
   setSettings(input: RequestInput<'settings:set'>): Promise<SettingsReply>

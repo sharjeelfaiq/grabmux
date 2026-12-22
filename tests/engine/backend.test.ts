@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
@@ -28,6 +28,8 @@ function createBackend(name: string, picked: string | null = null) {
   const backend = new Backend({
     programs: () => Promise.resolve(local.programs),
     settings: new SettingsStore(openDatabase(':memory:'), saveFolder),
+    openFile: () => Promise.resolve(''),
+    showInFolder: () => undefined,
     readClipboard: () => Promise.resolve(''),
     pickFolder: () => Promise.resolve(picked),
     logFolder: join(root, 'logs'),
@@ -72,7 +74,14 @@ it('reads a link, downloads it once at a time and reports the file', async () =>
     new Set(['video', 'audio', 'merging', 'checking']),
   )
   expect(event).toMatchObject({ type: 'finished', jobId: started.ok && started.jobId })
-  expect(event.type === 'finished' && existsSync(event.file)).toBe(true)
+  if (event.type !== 'finished') throw new Error('The download did not finish')
+  expect(event.bytes).toBe(statSync(event.file).size)
+
+  const { jobId } = event
+  expect(await backend['download:open']({ jobId, action: 'open' })).toBeNull()
+  rmSync(event.file)
+  expect(await backend['download:open']({ jobId, action: 'show' })).toContain('deleted')
+  expect(await backend['download:open']({ jobId: 'other', action: 'open' })).toContain('deleted')
 })
 
 it('answers only the newest link', async () => {

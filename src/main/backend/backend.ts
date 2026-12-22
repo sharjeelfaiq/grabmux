@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { rm } from 'node:fs/promises'
+import { rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type {
   DetailsReply,
@@ -31,6 +31,9 @@ import { checkSaveFolder, folderExists } from '../video/save-folder'
 export interface BackendOptions {
   programs: () => Promise<Programs>
   settings: SettingsStore
+  /** Opens a file in its usual program. Answers with a problem, or ''. */
+  openFile: (file: string) => Promise<string>
+  showInFolder: (file: string) => void
   readClipboard: () => Promise<string>
   /** Shows the Windows folder picker. Null when the user closes it. */
   pickFolder: (current: string) => Promise<string | null>
@@ -61,6 +64,7 @@ export class Backend implements Handlers {
   private latestRead = 0
   private known: { details: VideoDetails; infoJson: string } | undefined
   private active: ActiveDownload | undefined
+  private readonly saved = new Map<string, string>()
   private starting = false
   private closing = false
 
@@ -176,6 +180,18 @@ export class Backend implements Handlers {
     await done
   }
 
+  async 'download:open'({ jobId, action }: RequestInput<'download:open'>): Promise<string | null> {
+    const file = this.saved.get(jobId)
+    const isThere = file && (await stat(file).then(Boolean, () => false))
+    if (!isThere) return 'The file was moved, renamed or deleted.'
+    if (action === 'show') {
+      this.options.showInFolder(file)
+      return null
+    }
+    const problem = await this.options.openFile(file)
+    return problem ? 'Windows could not open this file. Try Show in folder.' : null
+  }
+
   async 'clipboard:read'() {
     return (await this.options.readClipboard()).slice(0, MAX_PASTED)
   }
@@ -203,8 +219,11 @@ export class Backend implements Handlers {
     let event: DownloadEvent
     try {
       const result = await run.result
-      if (result.status === 'saved') event = { type: 'finished', jobId, file: result.file }
-      else if (result.status === 'stopped') {
+      if (result.status === 'saved') {
+        const { file } = result
+        this.saved.set(jobId, file)
+        event = { type: 'finished', jobId, file, bytes: (await stat(file)).size }
+      } else if (result.status === 'stopped') {
         event = { type: 'cancelled', jobId }
         if (this.active?.keepPartialFiles === false) {
           const options = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }

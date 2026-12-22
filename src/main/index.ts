@@ -6,6 +6,7 @@ import {
   dialog,
   screen,
   session,
+  shell,
   type OpenDialogOptions,
 } from 'electron'
 import { DOWNLOAD_EVENT, type DownloadEvent } from '@shared/api'
@@ -103,6 +104,8 @@ function startBackend(): void {
   backend = new Backend({
     programs: loadPrograms,
     settings: new SettingsStore(database, app.getPath('downloads')),
+    openFile: (file) => shell.openPath(file),
+    showInFolder: (file) => shell.showItemInFolder(file),
     readClipboard: () => clipboard.readText(),
     pickFolder,
     logFolder: join(data, 'logs'),

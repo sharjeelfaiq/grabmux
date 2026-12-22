@@ -21,7 +21,7 @@ const downloadButton = () =>
 async function expectSent(quality: QualityChoice) {
   await downloadButton().click()
   await expect.poll(() => startedDownloads(app)).toEqual([{ videoId: sampleVideo.id, quality }])
-  await expect(downloadButton()).toBeDisabled()
+  await expect(page.getByRole('progressbar')).toBeVisible()
 }
 
 /** Remembers a quality the way Settings does, and opens the window again. */
