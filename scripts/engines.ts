@@ -1,12 +1,12 @@
 import { execFile } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { createReadStream, createWriteStream } from 'node:fs'
+import { createWriteStream } from 'node:fs'
 import { copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream } from 'node:stream/web'
 import { promisify } from 'node:util'
+import { sha256, type EngineRecord } from '../src/main/engines/record.ts'
 
 const run = promisify(execFile)
 
@@ -18,16 +18,8 @@ export interface EngineSource {
   folder?: string
 }
 
-export interface InstalledEngine {
-  version: string
+interface InstalledEngine extends EngineRecord {
   archiveSha256: string
-  files: Record<string, string>
-}
-
-export async function sha256(file: string): Promise<string> {
-  const hash = createHash('sha256')
-  await pipeline(createReadStream(file), hash)
-  return hash.digest('hex')
 }
 
 /** Saves a URL to a file and deletes it again unless the checksum matches. */
