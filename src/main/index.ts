@@ -5,6 +5,7 @@ import { APP_NAME } from '@shared/app-info'
 import { APP_URL, registerAppScheme, serveApp } from './app-protocol'
 import { Backend } from './backend/backend'
 import { connectBackend } from './backend/connect'
+import { askBeforeClosing } from './close-guard'
 import { openDatabase } from './database/open-database'
 import { SettingsStore } from './database/settings'
 import { engineFolders } from './engines/folders'
@@ -22,6 +23,7 @@ const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER
 registerAppScheme()
 
 let mainWindow: BrowserWindow | undefined
+let backend: Backend | undefined
 
 function createWindow(): void {
   const window = new BrowserWindow({
@@ -39,6 +41,20 @@ function createWindow(): void {
   })
   mainWindow = window
   window.once('closed', () => (mainWindow = undefined))
+  if (backend) {
+    askBeforeClosing(window, backend, async () => {
+      const { response } = await dialog.showMessageBox(window, {
+        type: 'question',
+        title: APP_NAME,
+        message: 'A download is still running.',
+        detail: 'If you close Grabmux now, the download stops.',
+        buttons: ['Keep downloading', 'Stop and close'],
+        defaultId: 0,
+        cancelId: 0,
+      })
+      return response === 1
+    })
+  }
   blockNavigation(window.webContents)
   window.once('ready-to-show', () => window.show())
   void window.loadURL(devServerUrl ?? APP_URL)
@@ -59,7 +75,7 @@ function startBackend(): void {
     })
     return programs
   }
-  const backend = new Backend({
+  backend = new Backend({
     programs: loadPrograms,
     settings: new SettingsStore(database),
     defaultSaveFolder: app.getPath('downloads'),

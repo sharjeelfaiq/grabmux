@@ -1,5 +1,12 @@
 import { execFileSync } from 'node:child_process'
-import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
+import {
+  createReadStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
@@ -23,6 +30,8 @@ export interface LocalVideo {
   server: Server
   requests: string[]
   infoJson: string
+  /** When true, the server sends the start of a file and then nothing. */
+  stalls: boolean
 }
 
 /**
@@ -43,6 +52,7 @@ export async function serveLocalVideo(
   make('opus.webm', [...AUDIO_INPUT, '-c:a', 'libopus'])
 
   const requests: string[] = []
+  const local = { stalls: false }
   const server = createServer((request, response) => {
     const name = (request.url ?? '').slice(1)
     requests.push(name)
@@ -58,6 +68,7 @@ export async function serveLocalVideo(
       'Accept-Ranges': 'bytes',
       ...(request.headers.range && { 'Content-Range': `bytes ${start}-${size - 1}/${size}` }),
     })
+    if (local.stalls) return response.write(readFileSync(file).subarray(start, start + 2048))
     createReadStream(file, { start }).pipe(response)
   })
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
@@ -93,7 +104,7 @@ export async function serveLocalVideo(
   writeFileSync(infoFile, infoJson)
 
   const version = 'test'
-  return {
+  return Object.assign(local, {
     server,
     requests,
     infoJson,
@@ -107,5 +118,5 @@ export async function serveLocalVideo(
       ffmpeg: { path: ffmpeg, version },
       ffprobe: { path: ffprobe, version },
     },
-  }
+  })
 }

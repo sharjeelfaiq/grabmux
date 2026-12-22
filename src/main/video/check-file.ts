@@ -61,9 +61,10 @@ export async function checkFile(
   file: string,
   expected: Expected,
   log?: JobLog,
+  onStart?: (stop: () => Promise<void>) => void,
 ): Promise<FileProblem | undefined> {
   const lines: string[] = []
-  const { code } = await runProgram({
+  const program = runProgram({
     file: ffprobe,
     args: [
       '-v',
@@ -80,7 +81,9 @@ export async function checkFile(
     onLine: (line, source) => {
       if (source === 'stdout') lines.push(line)
     },
-  }).finished
+  })
+  onStart?.(program.stop)
+  const { code } = await program.finished
   if (code !== 0) return { kind: 'unreadable' }
   try {
     return findProblem(JSON.parse(lines.join('\n')), expected)

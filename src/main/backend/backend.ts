@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type {
   DetailsReply,
@@ -28,6 +29,13 @@ export interface BackendOptions {
 
 const REPORT_EVERY_MS = 500
 
+interface ActiveDownload {
+  jobId: string
+  run: DownloadRun
+  done: Promise<void>
+  keepPartialFiles: boolean
+}
+
 type Handlers = { [N in RequestName]: (input: RequestInput<N>) => Promise<RequestOutput<N>> }
 
 /** Does the work behind every request from the window. */
@@ -35,7 +43,7 @@ export class Backend implements Handlers {
   private reading: ReadDetailsRun | undefined
   private latestRead = 0
   private known: { details: VideoDetails; infoJson: string } | undefined
-  private active: { jobId: string; run: DownloadRun; done: Promise<void> } | undefined
+  private active: ActiveDownload | undefined
 
   constructor(private readonly options: BackendOptions) {}
 
@@ -107,17 +115,31 @@ export class Backend implements Handlers {
       },
     })
     const timer = setInterval(report, REPORT_EVERY_MS)
-    this.active = { jobId, run, done: this.finish(jobId, run, log, timer) }
+    this.active = { jobId, run, done: this.finish(jobId, run, log, timer), keepPartialFiles: true }
     return { ok: true, jobId, ...(settings.message && { message: settings.message }) }
   }
 
-  async 'download:cancel'({ jobId }: RequestInput<'download:cancel'>): Promise<null> {
-    if (this.active?.jobId === jobId) {
-      const { run, done } = this.active
-      await run.stop()
-      await done
-    }
+  async 'download:cancel'(input: RequestInput<'download:cancel'>): Promise<null> {
+    if (this.active?.jobId === input.jobId) await this.stopDownload(input.keepPartialFiles)
     return null
+  }
+
+  get isDownloading(): boolean {
+    return this.active !== undefined
+  }
+
+  /** Stops every outside program. Partial files stay, so they can be resumed. */
+  async stopEverything(): Promise<void> {
+    this.latestRead++
+    await Promise.all([this.reading?.stop(), this.stopDownload(true)])
+  }
+
+  private async stopDownload(keepPartialFiles: boolean): Promise<void> {
+    if (!this.active) return
+    this.active.keepPartialFiles = keepPartialFiles
+    const { run, done } = this.active
+    await run.stop()
+    await done
   }
 
   async 'settings:get'() {
@@ -138,8 +160,13 @@ export class Backend implements Handlers {
     try {
       const result = await run.result
       if (result.status === 'saved') event = { type: 'finished', jobId, file: result.file }
-      else if (result.status === 'stopped') event = { type: 'cancelled', jobId }
-      else {
+      else if (result.status === 'stopped') {
+        event = { type: 'cancelled', jobId }
+        if (this.active?.keepPartialFiles === false) {
+          const options = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }
+          await rm(result.workFolder, options)
+        }
+      } else {
         const output = result.step === 'check' ? JSON.stringify(result.problem) : result.output
         event = { type: 'failed', jobId, step: result.step, output }
       }

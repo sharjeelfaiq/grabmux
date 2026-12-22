@@ -66,7 +66,10 @@ export const requests = {
     input: z.strictObject({ videoId: z.string().min(1).max(64), quality: qualityChoiceSchema }),
     output: startReply,
   },
-  'download:cancel': { input: z.strictObject({ jobId }), output: z.null() },
+  'download:cancel': {
+    input: z.strictObject({ jobId, keepPartialFiles: z.boolean() }),
+    output: z.null(),
+  },
   'settings:get': { input: z.undefined(), output: settingsSchema },
   'settings:set': {
     input: z.strictObject({ defaultQuality: qualityChoiceSchema }),

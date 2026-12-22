@@ -50,9 +50,10 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
       merged,
       { ...settings.expects, durationSeconds: video.durationSeconds },
       request.log,
+      (stop) => (stopCurrent = stop),
     )
-    if (problem) return { status: 'failed', step: 'check', problem, workFolder }
     if (stopped) return { status: 'stopped', workFolder }
+    if (problem) return { status: 'failed', step: 'check', problem, workFolder }
 
     const name = safeFileName(video.title, video.id, saveFolder)
     const file = await moveWithoutOverwriting(merged, saveFolder, name, extname(merged))
