@@ -21,7 +21,8 @@
     "test": "vitest run --project unit",
     "test:window": "electron-vite build && playwright test",
     "postinstall": "install-electron",
-    "test:engine": "vitest run --project engine"
+    "test:engine": "vitest run --project engine",
+    "try": "node scripts/run-try-download.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

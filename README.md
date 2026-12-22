@@ -47,6 +47,12 @@ npm run dev
 `npm run engines` downloads yt-dlp, Deno and FFmpeg into `vendor/`. It takes the
 versions, checksums and source links from [engines.json](engines.json).
 
+To run one real download without the window, use a video you own or may download:
+
+```
+npm run try -- "<link>" <best, compatible, audio or a resolution> "<folder>"
+```
+
 Contributors and AI agents should read [AGENTS.md](AGENTS.md) first.
 
 ## Licence
