@@ -4,6 +4,7 @@ import type { Programs } from '../engines/store'
 import type { JobLog } from '../process/job-log'
 import { runProgram, type RunResult } from '../process/run-program'
 import type { DownloadSettings } from './download-settings'
+import { isProgressLine, PROGRESS_ARGS } from './progress'
 import { commonArgs, isMessage } from './yt-dlp'
 
 const INFO_FILE = 'info.json'
@@ -63,6 +64,7 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
       '--keep-video',
       '--no-mtime',
       '--newline',
+      ...PROGRESS_ARGS,
       // A name relative to the working folder keeps "%" in folder names safe.
       '--output',
       'video.%(ext)s',
@@ -71,6 +73,7 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
     ],
     cwd: workFolder,
     log,
+    shouldLog: (line) => !isProgressLine(line),
     onLine: (line, source) => {
       if (!isMessage(line)) return
       if (source === 'stderr') messages.push(line)

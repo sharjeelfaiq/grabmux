@@ -120,7 +120,8 @@ export function readDetails(programs: Programs, link: string, log?: JobLog): Rea
     links: [link],
     timeLimitMs: 90_000,
     log,
-    logStdout: false,
+    // stdout is the JSON result, which is large.
+    shouldLog: (_line, source) => source === 'stderr',
     onLine: (line, source) => {
       if (source === 'stdout') json.push(line)
       else if (isMessage(line)) messages.push(line)

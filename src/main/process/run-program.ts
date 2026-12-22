@@ -14,8 +14,8 @@ export interface RunOptions {
   cwd?: string
   timeLimitMs?: number
   log?: JobLog
-  /** Set to false when stdout is a large result and not a message. */
-  logStdout?: boolean
+  /** Leaves out lines that are not worth keeping in the log. */
+  shouldLog?: (line: string, source: 'stdout' | 'stderr') => boolean
   onLine?: (line: string, source: 'stdout' | 'stderr') => void
 }
 
@@ -58,7 +58,7 @@ export function runProgram(options: RunOptions): RunningProgram {
     new Promise<void>((done) => {
       const lines = createInterface({ input: stream, crlfDelay: Infinity })
       lines.on('line', (line) => {
-        if (source === 'stderr' || options.logStdout !== false) log?.write(line)
+        if (options.shouldLog?.(line, source) ?? true) log?.write(line)
         onLine?.(line, source)
       })
       lines.once('close', () => done())

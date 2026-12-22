@@ -7,6 +7,8 @@ import { moveWithoutOverwriting, safeFileName } from './file-name'
 export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   video: { id: string; title: string; durationSeconds: number | null }
   saveFolder: string
+  /** Called when the merged file is about to be checked. */
+  onChecking?: () => void
 }
 
 export type DownloadResult =
@@ -42,6 +44,7 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
       return { status: 'failed', step, output, workFolder }
     }
 
+    request.onChecking?.()
     const problem = await checkFile(
       request.programs.ffprobe.path,
       merged,

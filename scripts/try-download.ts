@@ -7,6 +7,7 @@ import { JobLog } from '../src/main/process/job-log'
 import { runProgram } from '../src/main/process/run-program'
 import { downloadSettings } from '../src/main/video/download-settings'
 import { downloadVideo } from '../src/main/video/download-video'
+import { isProgressLine } from '../src/main/video/progress'
 import { listQualities } from '../src/main/video/qualities'
 import { readDetails } from '../src/main/video/read-details'
 import { SESSION_FILE, sessionArgs } from './youtube-session'
@@ -83,7 +84,7 @@ export async function tryDownload(
       settings,
       log,
       onLine: (line) => {
-        if (!/^\[download\]\s+[\d.]+%/.test(line) || line.includes(' 100% ')) print(line)
+        if (!isProgressLine(line)) print(line)
       },
     })
     onStop(download.stop)

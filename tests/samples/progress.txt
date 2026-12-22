@@ -1,0 +1,20 @@
+[info] localvid_01: Downloading 1 format(s): 243+251
+[download] Destination: video.f243.webm
+@progress {"id":"243","progress":{"downloaded_bytes": 1024, "total_bytes": 22471, "speed": 12251.382879310837}}
+@progress {"id":"243","progress":{"downloaded_bytes": 3072, "total_bytes": 22471, "speed": 12228.337965933119}}
+@progress {"id":"243","progress":{"downloaded_bytes": 7168, "total_bytes": 22471, "speed": 12273.539358905273}}
+@progress {"id":"243","progress":{"downloaded_bytes": 15360, "total_bytes": 22471, "speed": 12279.067435608024}}
+@progress {"id":"243","progress":{"downloaded_bytes": 22471, "total_bytes": 22471, "speed": 12281.995726005105}}
+@progress {"id":"243","progress":{"downloaded_bytes": 22471, "total_bytes": 22471, "speed": 12115.253821277707}}
+[download] Destination: video.f251.webm
+@progress {"id":"251","progress":{"downloaded_bytes": 1024, "total_bytes": 28984, "speed": 12269.617384994672}}
+@progress {"id":"251","progress":{"downloaded_bytes": 3072, "total_bytes": 28984, "speed": 12233.36509633433}}
+@progress {"id":"251","progress":{"downloaded_bytes": 7168, "total_bytes": 28984, "speed": 12259.121043890556}}
+@progress {"id":"251","progress":{"downloaded_bytes": 15360, "total_bytes": 28984, "speed": 12277.38261932449}}
+@progress {"id":"251","progress":{"downloaded_bytes": 27653, "total_bytes": 28984, "speed": 12281.297405496502}}
+@progress {"id":"251","progress":{"downloaded_bytes": 28984, "total_bytes": 28984, "speed": 12278.395588945863}}
+@progress {"id":"251","progress":{"downloaded_bytes": 28984, "total_bytes": 28984, "speed": 12260.184140809313}}
+@step {"status": "started", "postprocessor": "Merger"}
+[Merger] Merging formats into "video.mkv"
+@step {"status": "finished", "postprocessor": "Merger"}
+@step {"status": "started", "postprocessor": "MoveFiles"}

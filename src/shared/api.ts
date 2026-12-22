@@ -78,9 +78,19 @@ export type RequestName = keyof typeof requests
 export type RequestInput<N extends RequestName> = z.infer<(typeof requests)[N]['input']>
 export type RequestOutput<N extends RequestName> = z.infer<(typeof requests)[N]['output']>
 
+export const progressSchema = z.object({
+  step: z.enum(['video', 'audio', 'merging', 'checking']),
+  /** For the whole job. Null while the size is unknown. */
+  percent: z.number().min(0).max(100).nullable(),
+  bytesPerSecond: z.number().nullable(),
+  secondsLeft: z.number().nullable(),
+})
+export type Progress = z.infer<typeof progressSchema>
+export type DownloadStep = Progress['step']
+
 export const DOWNLOAD_EVENT = 'download:event'
 export const downloadEventSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('progress'), jobId, line: z.string() }),
+  z.object({ type: z.literal('progress'), jobId, progress: progressSchema }),
   z.object({ type: z.literal('finished'), jobId, file: z.string() }),
   z.object({ type: z.literal('cancelled'), jobId }),
   z.object({

@@ -2,7 +2,7 @@ import type { AvailableQuality } from '@shared/quality'
 import type { VideoDetails, VideoFormat } from './read-details'
 
 const present = (codec: string | null | undefined) => (codec ?? 'none') !== 'none'
-const hasVideo = (format: VideoFormat) => present(format.vcodec)
+export const hasVideo = (format: VideoFormat) => present(format.vcodec)
 const hasAudio = (format: VideoFormat) => present(format.acodec)
 
 function resolutionOf(format: VideoFormat): number | undefined {
@@ -11,7 +11,7 @@ function resolutionOf(format: VideoFormat): number | undefined {
   return width ? Math.min(width, height) : height
 }
 
-function bytesOf(format: VideoFormat, seconds: number | null): number | null {
+export function bytesOf(format: VideoFormat, seconds: number | null): number | null {
   if (format.filesize) return format.filesize
   if (format.filesize_approx) return format.filesize_approx
   return format.tbr && seconds ? Math.round((format.tbr * 1000 * seconds) / 8) : null

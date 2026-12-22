@@ -13,6 +13,7 @@ import type { SettingsStore } from '../database/settings'
 import type { Programs } from '../engines/store'
 import { JobLog } from '../process/job-log'
 import { downloadSettings } from '../video/download-settings'
+import { ProgressTracker } from '../video/progress'
 import { downloadVideo, type DownloadRun } from '../video/download-video'
 import { estimateAudioBytes, listQualities } from '../video/qualities'
 import { readDetails, type ReadDetailsRun, type VideoDetails } from '../video/read-details'
@@ -24,6 +25,8 @@ export interface BackendOptions {
   logFolder: string
   send: (event: DownloadEvent) => void
 }
+
+const REPORT_EVERY_MS = 500
 
 type Handlers = { [N in RequestName]: (input: RequestInput<N>) => Promise<RequestOutput<N>> }
 
@@ -86,6 +89,8 @@ export class Backend implements Handlers {
     )
     const jobId = randomUUID()
     const log = this.openLog(jobId)
+    const tracker = new ProgressTracker(details)
+    const report = () => this.options.send({ type: 'progress', jobId, progress: tracker.current })
     const run = downloadVideo({
       programs,
       infoJson,
@@ -93,9 +98,16 @@ export class Backend implements Handlers {
       settings,
       saveFolder: this.options.settings.get().saveFolder ?? this.options.defaultSaveFolder,
       log,
-      onLine: (line) => this.options.send({ type: 'progress', jobId, line }),
+      onLine: (line) => {
+        if (tracker.read(line)) report()
+      },
+      onChecking: () => {
+        tracker.checking()
+        report()
+      },
     })
-    this.active = { jobId, run, done: this.finish(jobId, run, log) }
+    const timer = setInterval(report, REPORT_EVERY_MS)
+    this.active = { jobId, run, done: this.finish(jobId, run, log, timer) }
     return { ok: true, jobId, ...(settings.message && { message: settings.message }) }
   }
 
@@ -116,7 +128,12 @@ export class Backend implements Handlers {
     return this.options.settings.set(input)
   }
 
-  private async finish(jobId: string, run: DownloadRun, log: JobLog): Promise<void> {
+  private async finish(
+    jobId: string,
+    run: DownloadRun,
+    log: JobLog,
+    timer: NodeJS.Timeout,
+  ): Promise<void> {
     let event: DownloadEvent
     try {
       const result = await run.result
@@ -130,6 +147,7 @@ export class Backend implements Handlers {
       const output = error instanceof Error ? error.message : String(error)
       event = { type: 'failed', jobId, step: 'download', output }
     }
+    clearInterval(timer)
     await log.close()
     this.active = undefined
     this.options.send(event)

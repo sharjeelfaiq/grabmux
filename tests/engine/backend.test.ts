@@ -45,7 +45,7 @@ function createBackend(name: string) {
 }
 
 it('reads a link, downloads it once at a time and reports the file', async () => {
-  const { backend, ended } = createBackend('normal')
+  const { backend, events, ended } = createBackend('normal')
   const best = { videoId: 'localvid_01', quality: { kind: 'best' } } as const
   expect(await backend['download:start'](best)).toMatchObject({ problem: 'details-missing' })
 
@@ -60,6 +60,10 @@ it('reads a link, downloads it once at a time and reports the file', async () =>
   expect(await backend['download:start'](best)).toMatchObject({ problem: 'busy' })
 
   const event = await ended()
+  const progress = events.flatMap((one) => (one.type === 'progress' ? [one.progress] : []))
+  expect(new Set(progress.map(({ step }) => step))).toEqual(
+    new Set(['video', 'audio', 'merging', 'checking']),
+  )
   expect(event).toMatchObject({ type: 'finished', jobId: started.ok && started.jobId })
   expect(event.type === 'finished' && existsSync(event.file)).toBe(true)
 })

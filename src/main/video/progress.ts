@@ -1,0 +1,137 @@
+import type { DownloadStep, Progress } from '@shared/api'
+import { z } from 'zod'
+import { bytesOf, hasVideo } from './qualities'
+import type { VideoDetails } from './read-details'
+
+const PROGRESS = '@progress '
+const STEP = '@step '
+
+/** Makes yt-dlp print its progress as JSON instead of text for people. */
+export const PROGRESS_ARGS = [
+  '--progress-template',
+  `download:${PROGRESS}{"id":%(info.format_id)j,"progress":%(progress.{downloaded_bytes,total_bytes,total_bytes_estimate,speed})j}`,
+  '--progress-template',
+  `postprocess:${STEP}%(progress.{status,postprocessor})j`,
+]
+
+export const isProgressLine = (line: string) => line.startsWith(PROGRESS) || line.startsWith(STEP)
+
+const amount = z.number().nonnegative().nullish().catch(null)
+const progressSchema = z.object({
+  id: z.string(),
+  progress: z.object({
+    downloaded_bytes: amount,
+    total_bytes: amount,
+    total_bytes_estimate: amount,
+    speed: amount,
+  }),
+})
+const stepSchema = z.object({ status: z.string(), postprocessor: z.string() })
+
+// Merging and checking are short, so downloading gets most of the bar.
+const DOWNLOADED = 96
+const MERGED = 98
+
+interface Stream {
+  step: 'video' | 'audio'
+  downloaded: number
+  total: number | null
+}
+
+/** Turns yt-dlp's output into one percentage for the whole job. */
+export class ProgressTracker {
+  private readonly streams = new Map<string, Stream>()
+  private highest = 0
+  private state: Progress = {
+    step: 'video',
+    percent: 0,
+    bytesPerSecond: null,
+    secondsLeft: null,
+  }
+
+  constructor(private readonly details: Pick<VideoDetails, 'formats' | 'durationSeconds'>) {}
+
+  get current(): Progress {
+    return { ...this.state }
+  }
+
+  /** Returns true when the job moved to another step. */
+  read(line: string): boolean {
+    const before = this.state.step
+    const plan = /^\[info\] .*: Downloading \d+ format\(s\): (\S+)$/.exec(line)?.[1]
+    if (plan) this.plan(plan.split('+'))
+    else if (line.startsWith(PROGRESS)) this.readProgress(line.slice(PROGRESS.length))
+    else if (line.startsWith(STEP)) this.readStep(line.slice(STEP.length))
+    return this.state.step !== before
+  }
+
+  checking(): void {
+    this.enter('checking', MERGED)
+  }
+
+  private plan(ids: string[]): void {
+    for (const id of ids) this.stream(id)
+    const first = ids[0]
+    if (first) this.state.step = this.stream(first).step
+  }
+
+  private stream(id: string): Stream {
+    const known = this.streams.get(id)
+    if (known) return known
+    const format = this.details.formats.find((candidate) => candidate.format_id === id)
+    const stream: Stream = {
+      step: !format || hasVideo(format) ? 'video' : 'audio',
+      downloaded: 0,
+      total: format ? bytesOf(format, this.details.durationSeconds) : null,
+    }
+    this.streams.set(id, stream)
+    return stream
+  }
+
+  private readProgress(text: string): void {
+    const parsed = progressSchema.safeParse(parseJson(text))
+    if (!parsed.success) return
+    const { id, progress } = parsed.data
+    const stream = this.stream(id)
+    stream.downloaded = progress.downloaded_bytes ?? stream.downloaded
+    stream.total = progress.total_bytes ?? progress.total_bytes_estimate ?? stream.total
+
+    const all = [...this.streams.values()]
+    const downloaded = all.reduce((sum, { downloaded }) => sum + downloaded, 0)
+    const total = all.some((one) => one.total === null)
+      ? null
+      : all.reduce((sum, one) => sum + Math.max(one.total ?? 0, one.downloaded), 0)
+    const speed = progress.speed || null
+    this.state = {
+      step: stream.step,
+      percent: total ? this.raise((downloaded / total) * DOWNLOADED) : null,
+      bytesPerSecond: speed,
+      secondsLeft: total !== null && speed ? Math.ceil((total - downloaded) / speed) : null,
+    }
+  }
+
+  private readStep(text: string): void {
+    const parsed = stepSchema.safeParse(parseJson(text))
+    if (!parsed.success || parsed.data.status !== 'started') return
+    if (/^(Merger|VideoRemuxer|Fixup)/.test(parsed.data.postprocessor)) {
+      this.enter('merging', DOWNLOADED)
+    }
+  }
+
+  private enter(step: DownloadStep, percent: number): void {
+    this.state = { step, percent: this.raise(percent), bytesPerSecond: null, secondsLeft: null }
+  }
+
+  private raise(percent: number): number {
+    this.highest = Math.max(this.highest, percent)
+    return this.highest
+  }
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
