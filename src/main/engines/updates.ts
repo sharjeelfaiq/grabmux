@@ -38,6 +38,7 @@ export class EngineUpdates {
           previous: previous[name] ?? null,
         }
       }),
+      isChecking: this.checking !== undefined,
       checkedAt: this.checkedAt,
       problem: this.problem,
     }

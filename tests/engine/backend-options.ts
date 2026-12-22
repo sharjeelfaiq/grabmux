@@ -1,6 +1,7 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { SessionStore } from '../../src/main/session/session-store'
+import { AppUpdates } from '../../src/main/app-updates'
 import type { BackendOptions } from '../../src/main/backend/backend'
 import { EngineUpdates } from '../../src/main/engines/updates'
 
@@ -9,6 +10,7 @@ const unused = () => Promise.reject(new Error('Not used in this test'))
 /** Windows features that a backend test does not need. */
 export const testOptions = {
   version: '1.2.3',
+  appUpdates: new AppUpdates('1.2.3', unused),
   ownFolders: [],
   licenceFiles: {
     grabmux: 'grabmux.txt',

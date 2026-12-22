@@ -110,20 +110,43 @@ test('shows the engine versions and checks for updates on request', async () => 
     })
     await openPage(page, 'Settings')
     await expect(page.getByRole('row', { name: 'yt-dlp' })).toContainText('2026.12.12')
-    await expect(page.getByRole('status')).toHaveText('Not checked for updates yet.')
+    const engine = page.locator('dd', { hasText: 'yt-dlp' }).getByRole('status')
+    await expect(engine).toHaveText('Not checked for updates yet.')
     await page.getByRole('button', { name: 'Check now' }).click()
     await expect(page.getByRole('row', { name: 'Deno' })).toContainText(
       'Version 2.9.10 is available',
     )
-    await expect(page.getByRole('status')).toContainText('Last checked')
+    await expect(engine).toContainText('Last checked')
     const install = page.getByRole('button', { name: 'Install update' })
     await install.click()
-    await expect(page.getByRole('status')).toContainText('Up to date')
+    await expect(engine).toContainText('Up to date')
     await expect(install).toHaveCount(0)
     const goBack = page.getByRole('row', { name: 'Deno' }).getByRole('button')
     await expect(goBack).toHaveText('Use version 2.9.8')
     await goBack.click()
     await expect(install).toBeVisible()
+  } finally {
+    await app.close()
+  }
+})
+
+test('waits for a check that is still running when Settings opens', async () => {
+  const app = await launchApp()
+  try {
+    const page = await app.firstWindow()
+    await app.evaluate(({ ipcMain }) => {
+      const status = { engines: [], isChecking: true, checkedAt: null, problem: null }
+      ipcMain.removeHandler('engines:get')
+      ipcMain.handle('engines:get', () => status)
+      ipcMain.removeHandler('engines:check')
+      ipcMain.handle('engines:check', async () => {
+        await new Promise((resolve) => setTimeout(resolve, 700))
+        return { ...status, isChecking: false, checkedAt: 1_798_000_000_000 }
+      })
+    })
+    await openPage(page, 'Settings')
+    await expect(page.getByText('Checking for updates')).toBeVisible()
+    await expect(page.getByRole('status').first()).toContainText('Last checked')
   } finally {
     await app.close()
   }

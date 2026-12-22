@@ -25,6 +25,7 @@ describe('answerRequest', () => {
     ['download:open', { jobId: 'x', action: 'show' }],
     ['clipboard:read', undefined],
     ['about:get', undefined],
+    ['app-update:install', undefined],
     ['licence:open', { name: 'ffmpeg' }],
     ['session:get', undefined],
     ['session:add', undefined],

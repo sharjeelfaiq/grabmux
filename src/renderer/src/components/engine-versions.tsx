@@ -1,16 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { EngineStatus } from '@shared/api'
 import { Button } from '@/components/ui/button'
-
-const dateText = (time: number) =>
-  new Date(time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+import { dateText } from '@/lib/date-text'
 
 export function EngineVersions() {
   const [status, setStatus] = useState<EngineStatus | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const hasUpdate = status?.engines.some(({ update }) => update !== null)
-  useEffect(() => void window.grabmux.getEngines().then(setStatus), [])
-
   const run = async (text: string, action: () => Promise<EngineStatus>) => {
     setBusy(text)
     try {
@@ -19,6 +15,14 @@ export function EngineVersions() {
       setBusy(null)
     }
   }
+
+  useEffect(() => {
+    void window.grabmux.getEngines().then((status) => {
+      setStatus(status)
+      // The check at the start is still running, so wait for its answer.
+      if (status.isChecking) void run('Checking for updates', window.grabmux.checkEngines)
+    })
+  }, [])
 
   return (
     <>

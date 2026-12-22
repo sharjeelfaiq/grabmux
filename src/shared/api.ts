@@ -86,6 +86,7 @@ const engineStatus = z.object({
       previous: z.string().nullable(),
     }),
   ),
+  isChecking: z.boolean(),
   /** When the last complete check ended, in milliseconds. */
   checkedAt: z.number().nullable(),
   problem: z.string().nullable(),
@@ -115,6 +116,18 @@ const about = z.object({
   ),
 })
 export type About = z.infer<typeof about>
+
+const appUpdateStatus = z.object({
+  installed: z.string(),
+  /** A newer version of Grabmux, if one was found. */
+  update: z.string().nullable(),
+  /** Percent, only while it is being downloaded. */
+  progress: z.number().nullable(),
+  isReady: z.boolean(),
+  checkedAt: z.number().nullable(),
+  problem: z.string().nullable(),
+})
+export type AppUpdateStatus = z.infer<typeof appUpdateStatus>
 
 /** Each request with the message it accepts and the answer it gives. */
 export const requests = {
@@ -151,6 +164,11 @@ export const requests = {
   'about:get': { input: z.undefined(), output: about },
   /** Opens a text that came with the app. Answers with a problem or null. */
   'licence:open': { input: z.strictObject({ name: licenceName }), output: z.string().nullable() },
+  'app-update:get': { input: z.undefined(), output: appUpdateStatus },
+  'app-update:check': { input: z.undefined(), output: appUpdateStatus },
+  'app-update:download': { input: z.undefined(), output: appUpdateStatus },
+  /** Restarts Grabmux, unless a video is being downloaded. */
+  'app-update:install': { input: z.undefined(), output: appUpdateStatus },
   'engines:get': { input: z.undefined(), output: engineStatus },
   'engines:check': { input: z.undefined(), output: engineStatus },
   /** Installs what the last check found. The page cannot name a file or address. */
@@ -213,6 +231,10 @@ export interface GrabmuxApi {
   setSettings(input: RequestInput<'settings:set'>): Promise<SettingsReply>
   getAbout(): Promise<About>
   openLicence(input: RequestInput<'licence:open'>): Promise<string | null>
+  getAppUpdate(): Promise<AppUpdateStatus>
+  checkAppUpdate(): Promise<AppUpdateStatus>
+  downloadAppUpdate(): Promise<AppUpdateStatus>
+  installAppUpdate(): Promise<AppUpdateStatus>
   getEngines(): Promise<EngineStatus>
   checkEngines(): Promise<EngineStatus>
   installEngines(): Promise<EngineStatus>

@@ -2,9 +2,9 @@ import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } fro
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
 
-const SHADCN = `MIT License
+const mit = (copyright: string) => `MIT License
 
-Copyright (c) 2023 shadcn
+${copyright}
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -24,6 +24,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.`
 
+const SHADCN = mit('Copyright (c) 2023 shadcn')
+
+/** MIT packages that come without their licence text. The names are from the packages. */
+const WITHOUT_TEXT: Record<string, string> = {
+  'lazy-val': mit('Copyright (c) Vladimir Krivosheev'),
+}
+
 /** Part of every build, although no module of theirs is listed. */
 const ALWAYS = ['electron', 'tailwindcss', 'vite']
 
@@ -35,28 +42,31 @@ export function packageOf(file: string): string | undefined {
   return /^(@[^/]+\/[^/]+|[^/]+)/.exec(path.slice(start + '/node_modules/'.length))?.[1]
 }
 
-/** The packages that are installed with the app instead of being bundled. */
+/** The folders of packages that are installed with the app instead of being bundled. */
 function installedPackages(root: string): string[] {
   const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8')) as {
     packages: Record<string, { dev?: boolean; optional?: boolean }>
   }
   return Object.entries(lock.packages)
     .filter(([path, { dev, optional }]) => path && !dev && !optional)
-    .map(([path]) => packageOf(`/${path}`)!)
+    .map(([path]) => path)
 }
 
 /** One text with the licence of every package. Stops the build if one is missing. */
 export function packageNotices(root: string, bundled: Iterable<string>): string {
-  const names = [...new Set([...bundled, ...installedPackages(root), ...ALWAYS])].sort()
-  const notices = names.map((name) => {
-    const folder = join(root, 'node_modules', name)
+  const others = [...bundled, ...ALWAYS].map((name) => `node_modules/${name}`)
+  const folders = [...new Set([...others, ...installedPackages(root)])].sort()
+  const notices = folders.map((path) => {
+    const name = packageOf(`/${path}`)!
+    const folder = join(root, path)
     const { version, license } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as {
       version: string
       license?: string
     }
     const file = readdirSync(folder).find((entry) => /^licen[cs]e(\.|$)/i.test(entry))
-    if (!file) throw new Error(`${name} has no licence text, so it cannot be shipped`)
-    return notice(`${name} ${version}`, license, readFileSync(join(folder, file), 'utf8'))
+    const text = file ? readFileSync(join(folder, file), 'utf8') : WITHOUT_TEXT[name]
+    if (!text) throw new Error(`${name} has no licence text, so it cannot be shipped`)
+    return notice(`${name} ${version}`, license, text)
   })
   return [
     'Grabmux includes these open source packages.',

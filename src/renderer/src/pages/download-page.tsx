@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Video } from '@shared/api'
+import { AppUpdateNotice } from '@/components/app-update'
 import { DownloadProgress } from '@/components/download-progress'
 import { FailureMessage } from '@/components/failure-message'
 import { FinishedDownload } from '@/components/finished-download'
@@ -38,6 +39,7 @@ export function DownloadPage() {
       }
     >
       <PermissionNotice />
+      <AppUpdateNotice />
       <LinkField />
       <div className="mt-4 md:mt-6">
         <VideoArea />

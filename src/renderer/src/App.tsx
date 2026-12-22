@@ -4,6 +4,7 @@ import { AboutPage } from '@/pages/about-page'
 import { DownloadPage } from '@/pages/download-page'
 import { SettingsPage } from '@/pages/settings-page'
 import { useAppStore } from '@/store/app-store'
+import { useAppUpdateStore } from '@/store/app-update-store'
 
 const PAGES = { download: DownloadPage, settings: SettingsPage, about: AboutPage }
 
@@ -17,6 +18,9 @@ export function App() {
     window.addEventListener('focus', reload)
     return () => window.removeEventListener('focus', reload)
   }, [loadSettings])
+
+  // A failed check is only mentioned in Settings.
+  useEffect(() => void useAppUpdateStore.getState().check(), [])
 
   const CurrentPage = PAGES[page]
   return (

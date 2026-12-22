@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { SessionReply } from '@shared/api'
+import { APP_NAME } from '@shared/app-info'
 import type { QualityChoice } from '@shared/quality'
+import { AppVersion } from '@/components/app-update'
 import { EngineVersions } from '@/components/engine-versions'
 import { PageLayout } from '@/components/page-layout'
 import { Row, Rows } from '@/components/rows'
@@ -58,6 +60,9 @@ export function SettingsPage() {
         </Row>
         <Row name="Download engine">
           <EngineVersions />
+        </Row>
+        <Row name={APP_NAME}>
+          <AppVersion />
         </Row>
         <SignInRow />
       </Rows>

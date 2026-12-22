@@ -2,8 +2,9 @@ import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { _electron, expect, test } from '@playwright/test'
+import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import SqliteDatabase from 'better-sqlite3'
+import { startUpdateServer } from '../update-server'
 
 // Installs, upgrades and removes the real Grabmux and its data for this Windows user.
 // It runs only on GitHub's own machines, never on somebody's PC.
@@ -51,11 +52,22 @@ const installedApps = (root: 'HKCU' | 'HKLM') =>
     '/s',
   ]).toString()
 
+const isRunning = () =>
+  execFileSync('tasklist', ['/FI', 'IMAGENAME eq Grabmux.exe']).toString().includes('Grabmux.exe')
+
 async function openApp() {
   const app = await _electron.launch({ executablePath: exe })
   const page = await app.firstWindow()
   await expect(page.getByRole('contentinfo')).toContainText('Save to')
   return { app, page, version: await app.evaluate(({ app }) => app.getVersion()) }
+}
+
+async function chooseFolder(app: ElectronApplication, page: Page) {
+  await app.evaluate(({ dialog }, folder) => {
+    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] })
+  }, videos)
+  await page.getByRole('button', { name: 'Change folder' }).click()
+  await expect(page.getByRole('contentinfo')).toContainText(videos)
 }
 
 test('installs for this user only, without asking for administrator rights', async () => {
@@ -75,11 +87,7 @@ test('installs for this user only, without asking for administrator rights', asy
 
   const { app, page, version } = await openApp()
   expect(version).toBe('0.1.0')
-  await app.evaluate(({ dialog }, folder) => {
-    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] })
-  }, videos)
-  await page.getByRole('button', { name: 'Change folder' }).click()
-  await expect(page.getByRole('contentinfo')).toContainText(videos)
+  await chooseFolder(app, page)
   await app.close()
   writeFileSync(video, 'a saved video')
 })
@@ -121,4 +129,45 @@ test('a silent uninstall asks nothing and keeps the data', async () => {
   execFileSync(uninstaller(), ['/S'])
   await expectRemoved()
   expect(existsSync(data)).toBe(true)
+})
+
+test('updates itself to a newer version, opens again and keeps the settings', async () => {
+  const name = 'Grabmux-Setup-0.1.1.exe'
+  const server = await startUpdateServer(
+    new Map([
+      ['latest.yml', { data: readFileSync(join(import.meta.dirname, '../../dist/latest.yml')) }],
+      [name, { data: readFileSync(setup('0.1.1')) }],
+    ]),
+  )
+  try {
+    install('0.1.0')
+    // The only change to the installed app: it looks here instead of on GitHub.
+    const config = join(program, 'resources', 'app-update.yml')
+    expect(readFileSync(config, 'utf8')).toContain('provider: github')
+    writeFileSync(
+      config,
+      `provider: generic\nurl: ${server.url}\nupdaterCacheDirName: grabmux-updater\n`,
+    )
+
+    const { app, page, version } = await openApp()
+    expect(version).toBe('0.1.0')
+    await chooseFolder(app, page)
+    const notice = page.getByRole('region', { name: 'New version' })
+    await notice.getByRole('button', { name: 'Download new version' }).click()
+    await expect(notice).toContainText('is ready to install', { timeout: 120_000 })
+    const closed = app.waitForEvent('close')
+    await notice.getByRole('button', { name: 'Restart and install' }).click()
+    await closed
+  } finally {
+    server.close()
+  }
+
+  await expect.poll(() => installedApps('HKCU'), { timeout: 120_000 }).toContain('0.1.1')
+  await expect.poll(isRunning, { timeout: 60_000 }).toBe(true)
+  execFileSync('taskkill', ['/F', '/T', '/IM', 'Grabmux.exe'])
+  await expect.poll(isRunning).toBe(false)
+  const { app, page, version } = await openApp()
+  expect(version).toBe('0.1.1')
+  await expect(page.getByRole('contentinfo')).toContainText(videos)
+  await app.close()
 })

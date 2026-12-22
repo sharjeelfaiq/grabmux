@@ -24,6 +24,7 @@ import { selfTest } from './engines/self-test'
 import { EngineStore, type Programs } from './engines/store'
 import type { Fetch } from './engines/releases'
 import { EngineUpdates } from './engines/updates'
+import { AppUpdates, loadUpdater } from './app-updates'
 import { licenceFiles } from './licences'
 import { SessionStore } from './session/session-store'
 import {
@@ -152,6 +153,12 @@ function startBackend(): void {
   void signIn.cleanUp().catch(() => undefined)
   backend = new Backend({
     version: app.getVersion(),
+    appUpdates: new AppUpdates(app.getVersion(), () => {
+      // Only the installed app can replace itself. Window tests bring their own settings.
+      if (app.isPackaged) return loadUpdater()
+      const testConfig = process.env['GRABMUX_TEST_APP_UPDATE']
+      return testConfig ? loadUpdater(testConfig) : Promise.reject(new Error('Not installed'))
+    }),
     licenceFiles: licenceFiles(),
     updates,
     session: signIn,

@@ -19,6 +19,11 @@ electronFuses:
   enableNodeOptionsEnvironmentVariable: false
   enableEmbeddedAsarIntegrityValidation: true
   onlyLoadAppFromAsar: true
+# Where Grabmux looks for its own new versions. Nothing is uploaded by a build.
+publish:
+  provider: github
+  owner: sharjeelfaiq
+  repo: grabmux
 win:
   target: nsis
 nsis:

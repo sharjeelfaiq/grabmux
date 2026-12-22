@@ -25,12 +25,13 @@
     "test:engine": "vitest run --project engine",
     "try": "node scripts/run-try-download.mjs",
     "measure": "node scripts/measure-speed.ts",
-    "pack": "electron-vite build && electron-builder --win dir --x64",
+    "pack": "electron-vite build && electron-builder --win dir --x64 --publish never",
     "installer": "electron-vite build && electron-builder --win nsis --x64 --publish never",
     "test:packaged": "npm run pack && playwright test --config playwright.packaged.config.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
+    "electron-updater": "^6.8.11",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -63,6 +64,9 @@
   },
   "overrides": {
     "app-builder-lib": {
+      "semver": "^7.8.6"
+    },
+    "electron-updater": {
       "semver": "^7.8.6"
     }
   }

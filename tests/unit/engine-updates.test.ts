@@ -49,6 +49,13 @@ describe('EngineUpdates', () => {
     )
   })
 
+  it('tells that a check is running', async () => {
+    const updates = updatesWith(github(newestYtDlp, sameDeno))
+    const check = updates.check()
+    expect((await updates.status()).isChecking).toBe(true)
+    expect((await check).isChecking).toBe(false)
+  })
+
   it('says so when an update cannot be installed', async () => {
     const broken = () => Promise.reject(new Error('wrong checksum'))
     const updates = updatesWith(github(newestYtDlp, sameDeno), broken)
@@ -74,6 +81,7 @@ describe('EngineUpdates', () => {
         { name: 'yt-dlp', installed: '2026.12.12', update: '2027.01.05', previous: null },
         { name: 'deno', installed: '2.9.9', update: null, previous: '2.9.8' },
       ],
+      isChecking: false,
       checkedAt: expect.any(Number) as number,
       problem: null,
     })

@@ -3,6 +3,7 @@ import { readFile, rm, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type {
   About,
+  AppUpdateStatus,
   DetailsReply,
   DownloadEvent,
   LicenceName,
@@ -18,6 +19,7 @@ import { MAX_PASTED } from '@shared/api'
 import { FAILURES, type Failure, type FailureKind } from '@shared/failures'
 import { checkVideoLink } from '@shared/video-link'
 import engines from '../../../engines.json'
+import type { AppUpdates } from '../app-updates'
 import type { SettingsStore } from '../database/settings'
 import type { Programs } from '../engines/store'
 import type { EngineUpdates } from '../engines/updates'
@@ -42,6 +44,7 @@ export interface BackendOptions {
   programs: () => Promise<Programs>
   settings: SettingsStore
   version: string
+  appUpdates: AppUpdates
   licenceFiles: Record<LicenceName, string>
   updates: EngineUpdates
   session: SessionStore
@@ -354,6 +357,32 @@ export class Backend implements Handlers {
   async 'licence:open'({ name }: RequestInput<'licence:open'>): Promise<string | null> {
     const problem = await this.options.openFile(this.options.licenceFiles[name])
     return problem ? 'Windows could not open this text. Install Grabmux again to repair it.' : null
+  }
+
+  async 'app-update:get'(): Promise<AppUpdateStatus> {
+    return Promise.resolve(this.options.appUpdates.status())
+  }
+
+  async 'app-update:check'(): Promise<AppUpdateStatus> {
+    return this.options.appUpdates.check()
+  }
+
+  async 'app-update:download'(): Promise<AppUpdateStatus> {
+    return this.options.appUpdates.download()
+  }
+
+  async 'app-update:install'(): Promise<AppUpdateStatus> {
+    const { appUpdates } = this.options
+    if (this.active || this.starting) {
+      const problem = 'A video is downloading. Install the new version when it has finished.'
+      return { ...appUpdates.status(), problem }
+    }
+    if (appUpdates.status().isReady) {
+      // Nothing can start any more, so the restart cannot stop a download.
+      await this.stopEverything()
+      await appUpdates.install()
+    }
+    return appUpdates.status()
   }
 
   async 'engines:get'() {

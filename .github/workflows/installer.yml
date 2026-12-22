@@ -12,7 +12,9 @@ on:
       - engines.json
       - package-lock.json
       - playwright.installer.config.ts
+      - src/main/app-updates.ts
       - tests/installer/**
+      - tests/update-server.ts
 
 permissions:
   contents: read

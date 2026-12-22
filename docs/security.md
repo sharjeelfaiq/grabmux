@@ -41,11 +41,16 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - FFmpeg changes only with a new version of Grabmux.
 - The checksum comes from GitHub as well, so it does not help if the yt-dlp or Deno
   account on GitHub is taken over.
-- Grabmux does not update itself yet. That is GM-042.
+- Grabmux finds its own new versions with electron-updater. It downloads and installs
+  nothing until the user chooses to, and the SHA-512 checksum must match the release.
+- The installer is not signed yet (GM-057). Until then the checksum has the same limit
+  as above: it does not help if Grabmux's own GitHub account is taken over.
 
 ## Privacy
 
 - There is no telemetry, no crash reporting and no Grabmux account or server.
+- electron-updater makes a random number for each PC and normally sends it with every
+  request. Grabmux sends the word `none` instead. A test checks this.
 - Settings and logs stay in Grabmux's data folder. Logs leave out stream addresses,
   which contain the user's IP address, and the name of the home folder.
 - The optional YouTube sign-in is newer than this ticket's "no account or cookies".
@@ -56,7 +61,7 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 ## Network contacts
 
 Measured in the packaged app while it read and downloaded one public video at the best
-quality, with a YouTube sign-in:
+quality, with a YouTube sign-in. `github.com` was added later, for GM-042:
 
 | Address             | Contacted by        | Why                     |
 | ------------------- | ------------------- | ----------------------- |
@@ -64,8 +69,9 @@ quality, with a YouTube sign-in:
 | `*.googlevideo.com` | yt-dlp              | YouTube's media servers |
 | `i.ytimg.com`       | The window          | The video's picture     |
 | `api.github.com`    | Grabmux, at startup | Newest yt-dlp and Deno  |
+| `github.com`        | Grabmux, at startup | Newest Grabmux          |
 
-- Installing an update also uses `github.com` and the server that it sends files from.
+- Installing any update also uses the server that `github.com` sends files from.
 - YouTube's picture server names `csp.withgoogle.com` as a place for error reports.
   Chromium notes the address. In the runs that were checked it sent nothing there.
 - Windows proxy detection may look up the name `wpad` on the local network.
@@ -84,7 +90,8 @@ Grabmux is built, on files from this repository and electron-builder's own tools
 | `plist`     | Same. It is used only for macOS builds, which Grabmux does not make      |
 | `minimatch` | Same. It only reads the file patterns in `electron-builder.yml`          |
 
-`semver` had a warning too and was fixed with an override in `package.json`. Check
+`semver` had a warning too, also inside electron-updater, and was fixed with overrides in
+`package.json`. Check
 again when electron-builder 27 is released.
 
 ## Found and fixed
