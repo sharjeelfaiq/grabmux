@@ -1,0 +1,64 @@
+# Rules for every agent working on Grabmux
+
+Read this file before doing anything in this repository. The tickets live in the
+"Grabmux" tab of the owner's Task Tracker sheet.
+
+## How to work
+
+1. Work in ID order, GM-001 to GM-058, one ticket at a time. Read the whole
+   ticket and its Remarks first.
+2. Set Status to In Progress and fill Started when you begin. Set Status to Done
+   and fill Completed only when every point in Outcome is met and all tests pass.
+   If you have no access to the sheet, tell the owner what to update.
+3. If a ticket needs the owner, set it to Blocked, say what is needed in Remarks,
+   and stop. Continue only if the owner says so.
+4. If a ticket and the requirements document disagree, follow the ticket and tell
+   the owner.
+5. Make one commit per ticket, starting with its ID (for example
+   `GM-003 Set up the Electron project`).
+
+## Product
+
+6. Grabmux is a free Windows 10 and 11 (64-bit) desktop app that saves single
+   public YouTube videos and Shorts at the best quality offered. It runs on the
+   user's PC with no server and no account.
+
+## Stack
+
+7. Ask the owner before changing any of this:
+   - TypeScript
+   - Electron
+   - React with Vite (electron-vite)
+   - Tailwind CSS
+   - shadcn/ui
+   - Zustand
+   - Zod
+   - SQLite with better-sqlite3
+   - yt-dlp.exe
+   - Deno
+   - FFmpeg and FFprobe (LGPL build)
+   - Vitest
+   - Playwright
+   - electron-builder
+   - electron-updater
+   - GitHub Actions
+
+## Never add
+
+8. None of these may be added:
+   - DRM bypass
+   - private, members-only or purchased videos
+   - cookies or sign-in
+   - telemetry
+   - re-encoding
+   - playlists
+   - channels
+   - live streams
+   - trimming or editing
+   - other sites
+   - macOS, Linux, mobile or web versions
+
+## Never claim
+
+9. Never claim that Grabmux avoids YouTube's bot check. This applies to the app,
+   the README, release notes and every other text.
