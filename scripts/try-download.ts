@@ -102,22 +102,24 @@ export async function tryDownload(
   }
 }
 
-export async function main(root: string, args: readonly string[]): Promise<void> {
+/** The engine for development commands, with the owner's test session if there is one. */
+export async function developmentPrograms(root: string): Promise<Programs> {
   const data = join(root, '.dev')
   const store = new EngineStore({ bundled: join(root, 'vendor'), data: join(data, 'engines') })
+  const programs = await store.prepare()
+  const session = await sessionArgs(join(data, SESSION_FILE))
+  if (session.length === 0) return programs
+  console.log('Using your YouTube test session.')
+  return { ...programs, ytDlp: { ...programs.ytDlp, leadingArgs: session } }
+}
+
+export async function main(root: string, args: readonly string[]): Promise<void> {
   let stop: (() => Promise<void>) | undefined
   process.once('SIGINT', () => void stop?.())
-  const loadPrograms = async (): Promise<Programs> => {
-    const programs = await store.prepare()
-    const session = await sessionArgs(join(data, SESSION_FILE))
-    if (session.length === 0) return programs
-    console.log('Using your YouTube test session.')
-    return { ...programs, ytDlp: { ...programs.ytDlp, leadingArgs: session } }
-  }
   const saved = await tryDownload(
     args,
-    loadPrograms,
-    join(data, 'logs'),
+    () => developmentPrograms(root),
+    join(root, '.dev', 'logs'),
     console.log,
     (current) => (stop = current),
   )

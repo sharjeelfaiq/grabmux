@@ -1,0 +1,83 @@
+# Reliability test
+
+The target is that at least 48 of 50 real videos (95%) download correctly. The owner
+approves the list and the test runs on a home connection. It is never automatic.
+
+**Status: the list is a suggestion and waits for the owner's approval.**
+
+## Run it
+
+```
+npm run reliability
+```
+
+- It downloads one video at a time with the same code as the app, checks the file,
+  writes down the result and deletes the file.
+- It waits 20 to 40 seconds between videos.
+- It stops at YouTube's bot check or when YouTube asks to slow down, and never tries
+  again by itself. Run the same command later: finished videos are not downloaded again.
+- It uses the test sign-in in `.dev/youtube-cookies.txt` if there is one.
+- Results stay in `.dev/reliability.json`. Delete that file to begin again.
+
+A video passes when the file has picture and sound, the right length, and the
+resolution and codecs that were asked for. Every video that fails is explained here.
+
+## Videos
+
+The videos are from the channels of Blender and NASA. Blender's, and most of NASA's,
+were found with YouTube's Creative Commons filter on 2026-12-22. The NASA Shorts were
+not checked for that. NASA says that its own material is generally free of copyright,
+but music or footage from others in it may not be.
+
+| Nr  | Video                                                                                                           | Channel          | Length  | Quality        |
+| --- | --------------------------------------------------------------------------------------------------------------- | ---------------- | ------- | -------------- |
+| 1   | [NASA's Mission to Asteroid Apophis](https://www.youtube.com/shorts/4e0DFvy2MyQ)                                | NASA Goddard     | Short   | Best           |
+| 2   | [Goddard Glossary: Coronagraph](https://www.youtube.com/shorts/HFnOZfDeKPU)                                     | NASA Goddard     | Short   | Best           |
+| 3   | [The Tale of the Phantom Planet](https://www.youtube.com/shorts/FP9HhLsSScM)                                    | NASA Goddard     | Short   | Best           |
+| 4   | [Goddard Glossary: Terminator](https://www.youtube.com/shorts/KsHNRgtsrNA)                                      | NASA Goddard     | Short   | Best           |
+| 5   | [Goddard Glossary: Albedo](https://www.youtube.com/shorts/WyaVlX3aB7Q)                                          | NASA Goddard     | Short   | Best           |
+| 6   | [Goddard Glossary: Umbra and Penumbra](https://www.youtube.com/shorts/sKd2G03702I)                              | NASA Goddard     | Short   | 1080p          |
+| 7   | [NASA’s Illuminate: Why Is the Sun "Smiling"?](https://www.youtube.com/shorts/qj1hvYi-hmA)                      | NASA Goddard     | Short   | 1080p          |
+| 8   | [NASA’s Illuminate: The Moon’s Tan Lines](https://www.youtube.com/shorts/TB64fBRlqK8)                           | NASA Goddard     | Short   | 720p           |
+| 9   | [NASA Experiment to Track Space ‘Doughnut’ Encircling Earth](https://www.youtube.com/shorts/aMu8p_LX6i8)        | NASA Goddard     | Short   | Plays anywhere |
+| 10  | [Behind the March 3rd Total Lunar Eclipse](https://www.youtube.com/shorts/6RdAf06UnCg)                          | NASA Goddard     | Short   | Plays anywhere |
+| 11  | [Visualizing NASA's Next Lunar Flyby](https://www.youtube.com/shorts/TseGuyuVWKM)                               | NASA Goddard     | Short   | Plays anywhere |
+| 12  | [NASA’s Illuminate: Sun Rips Comet’s Tail in Half](https://www.youtube.com/shorts/2LS180A0Q_E)                  | NASA Goddard     | Short   | Audio only     |
+| 13  | [Elephants Dream - 10 years of open movies](https://www.youtube.com/watch?v=kPdv44HtEoA)                        | Blender          | 0:37    | Best           |
+| 14  | [Blender 2.90 - Features Reel and Showcase](https://www.youtube.com/watch?v=ZbvTS1pmN0s)                        | Blender          | 1:00    | Best           |
+| 15  | [TDRS Video Clip](https://www.youtube.com/watch?v=xfUlJW1HJcw)                                                  | NASA STI Program | 1:02    | Best           |
+| 16  | [Blender 4.2 LTS - Showcase Reel](https://www.youtube.com/watch?v=jTVG5kdHRQQ)                                  | Blender          | 1:40    | Best           |
+| 17  | [Blender 5.2 LTS - Showcase Reel](https://www.youtube.com/watch?v=gqfLYIJMv7I)                                  | Blender          | 1:50    | Best           |
+| 18  | [Blender 3.6 LTS - Reel](https://www.youtube.com/watch?v=BnY2JdBrvaI)                                           | Blender          | 1:25    | Best           |
+| 19  | [Blender 4.0 - Reel](https://www.youtube.com/watch?v=eoY1Mc70uTo)                                               | Blender          | 1:25    | 2160p          |
+| 20  | [Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film](https://www.youtube.com/watch?v=aqz-KE-bpKQ) | Blender          | 10:35   | 1440p          |
+| 21  | [Blender 2.93 LTS - Features Reel Showcase](https://www.youtube.com/watch?v=fxNlpQYRz7s)                        | Blender          | 1:10    | 1080p          |
+| 22  | [Blender 3.0 - Features Reel Showcase](https://www.youtube.com/watch?v=QRqY_20ti9A)                             | Blender          | 1:33    | 1080p          |
+| 23  | [Blender 2.83 LTS - Features Showcase](https://www.youtube.com/watch?v=YbL-rJv3BpI)                             | Blender          | 1:06    | 720p           |
+| 24  | [Humane Rigging DVD Trailer](https://www.youtube.com/watch?v=ejNMjg5b1lg)                                       | Blender          | 1:34    | Plays anywhere |
+| 25  | [Blender Grease Pencil Reel](https://www.youtube.com/watch?v=hzqD4xcbEuE)                                       | Blender          | 2:18    | Plays anywhere |
+| 26  | [HERO Blender Grease Pencil Showcase](https://www.youtube.com/watch?v=pKmSdY56VtY)                              | Blender          | 3:57    | Best           |
+| 27  | [NASA ScienceCasts: T2AR on the ISS](https://www.youtube.com/watch?v=o77I18xl4H0)                               | NASA Science     | 1:36    | Best           |
+| 28  | [NASA ScienceCasts: A Sunset Sky Show](https://www.youtube.com/watch?v=25J4sDgj81A)                             | NASA Science     | 2:19    | Best           |
+| 29  | [NASA ScienceCasts: Eye on Neptune](https://www.youtube.com/watch?v=Jh_XdGEokfc)                                | NASA Science     | 3:15    | Best           |
+| 30  | [NASA - SDO Catches Surf Waves on the Sun](https://www.youtube.com/watch?v=IzGu9AdEqxA)                         | NASA Goddard     | 3:25    | Best           |
+| 31  | [Blender Demo Reel 2013](https://www.youtube.com/watch?v=1XZGulDxz9o)                                           | Blender          | 3:21    | Best           |
+| 32  | [NASA ScienceCasts: Solving Earth’s Mysteries](https://www.youtube.com/watch?v=LCJ78OY2jwc)                     | NASA Science     | 3:14    | 1080p          |
+| 33  | [NASA ScienceCasts: Something for Every Sky Watcher](https://www.youtube.com/watch?v=t8pNAuKnXEI)               | NASA Science     | 3:34    | 1080p          |
+| 34  | [Watching Rising Seas From Space](https://www.youtube.com/watch?v=z2UKvrU5rOk)                                  | NASAJPL Edu      | 1:59    | 1080p          |
+| 35  | [NASA ScienceCasts: Unlocking the Origins of the Universe](https://www.youtube.com/watch?v=RU-i523fflU)         | NASA Science     | 3:11    | 720p           |
+| 36  | [NASA ScienceCasts: Shedding Light on Black Holes](https://www.youtube.com/watch?v=lNIZ_xGt6o4)                 | NASA Science     | 4:07    | 720p           |
+| 37  | [ScienceCasts: Amazing Moons](https://www.youtube.com/watch?v=CQjZf2bW9XQ)                                      | NASA Science     | 4:17    | 480p           |
+| 38  | [NASA ScienceCasts: New Science from Jupiter](https://www.youtube.com/watch?v=txNjILemtsw)                      | NASA Science     | 4:48    | 480p           |
+| 39  | [ScienceCasts: Electric Blue Sunsets](https://www.youtube.com/watch?v=EAVJrLRBRPY)                              | NASA Science     | 3:36    | Plays anywhere |
+| 40  | [ScienceCasts: Readying the Webb Telescope for Launch](https://www.youtube.com/watch?v=pKzmqlkPvzo)             | NASA Science     | 3:37    | Plays anywhere |
+| 41  | [Picturing Earth: Astronaut Photography In Focus](https://www.youtube.com/watch?v=1TtdOVbWjXo)                  | NASA Earth       | 6:46    | Plays anywhere |
+| 42  | [NASA ScienceCasts: Big Questions About Small Worlds](https://www.youtube.com/watch?v=P4gXeF_SmsU)              | NASA Science     | 4:56    | Audio only     |
+| 43  | [Blender 4.0 New Features Official Overview](https://www.youtube.com/watch?v=LcQkk7NbOoY)                       | Blender          | 11:34   | 720p           |
+| 44  | [Blender Conference 2022 - Closing event](https://www.youtube.com/watch?v=rtklSKVBdVc)                          | Blender          | 12:34   | 480p           |
+| 45  | [Blender 3.6 LTS - New Features Overview](https://www.youtube.com/watch?v=0-LiGWgKRgk)                          | Blender          | 14:03   | 1080p          |
+| 46  | [The Secret of Making High-Quality Art](https://www.youtube.com/watch?v=qMH_J_vcoqE)                            | Blender          | 17:02   | 360p           |
+| 47  | [What's New in Blender 4.4! Official Overview](https://www.youtube.com/watch?v=-eqPs-boihU)                     | Blender          | 21:05   | Plays anywhere |
+| 48  | [World Building in Blender - Ian Hubert](https://www.youtube.com/watch?v=whPWKecazgM)                           | Blender          | 35:45   | 360p           |
+| 49  | [import bpy: modern add-on development](https://www.youtube.com/watch?v=GP53gDHGiIQ)                            | Blender          | 1:22:30 | 360p           |
+| 50  | [NASA ARSET: Global Air Quality Forecasting by NASA, Part 2/3](https://www.youtube.com/watch?v=OgWJtSx-sr0)     | NASA Video       | 1:42:12 | Audio only     |
