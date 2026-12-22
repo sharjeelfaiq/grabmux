@@ -58,6 +58,10 @@ Read this file before doing anything in this repository. The tickets live in the
    - other sites
    - macOS, Linux, mobile or web versions
 
+   Exception approved by the owner on 2026-12-22: the development command
+   `npm run try` may use the owner's own YouTube session from
+   `.dev/youtube-cookies.txt`. The app itself must not use cookies or sign-in.
+
 ## Never claim
 
 9. Never claim that Grabmux avoids YouTube's bot check. This applies to the app,

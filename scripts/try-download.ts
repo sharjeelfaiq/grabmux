@@ -9,6 +9,7 @@ import { downloadSettings } from '../src/main/video/download-settings'
 import { downloadVideo } from '../src/main/video/download-video'
 import { listQualities } from '../src/main/video/qualities'
 import { readDetails } from '../src/main/video/read-details'
+import { SESSION_FILE, sessionArgs } from './youtube-session'
 
 const USAGE = `Usage: npm run try -- <link> <quality> <folder>
   quality: best, compatible (Plays anywhere), audio, or a resolution such as 1080`
@@ -105,9 +106,16 @@ export async function main(root: string, args: readonly string[]): Promise<void>
   const store = new EngineStore({ bundled: join(root, 'vendor'), data: join(data, 'engines') })
   let stop: (() => Promise<void>) | undefined
   process.once('SIGINT', () => void stop?.())
+  const loadPrograms = async (): Promise<Programs> => {
+    const programs = await store.prepare()
+    const session = await sessionArgs(join(data, SESSION_FILE))
+    if (session.length === 0) return programs
+    console.log('Using your YouTube test session.')
+    return { ...programs, ytDlp: { ...programs.ytDlp, leadingArgs: session } }
+  }
   const saved = await tryDownload(
     args,
-    () => store.prepare(),
+    loadPrograms,
     join(data, 'logs'),
     console.log,
     (current) => (stop = current),
