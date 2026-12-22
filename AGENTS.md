@@ -6,7 +6,8 @@ Read this file before doing anything in this repository. The tickets live in the
 ## How to work
 
 1. Work in ID order, GM-001 to GM-058, one ticket at a time. Read the whole
-   ticket and its Remarks first.
+   ticket and its Remarks first. GM-059 was added later: do it straight after
+   GM-036.
 2. Set Status to In Progress and fill Started when you begin. Set Status to Done
    and fill Completed only when every point in Outcome is met and all tests pass.
    If you have no access to the sheet, tell the owner what to update.
@@ -72,7 +73,7 @@ signed-out download on the owner's connection (GM-014).
 - Do not promise that sign-in gets past the bot check.
 - Do not read or break the protection of another browser's cookies.
 
-Until this has its own ticket, only the development command `npm run try` uses a
+Until GM-059 is done, only the development command `npm run try` uses a
 session, from `.dev/youtube-cookies.txt`.
 
 ## Never claim
