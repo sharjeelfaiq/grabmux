@@ -209,6 +209,10 @@ export class Backend implements Handlers {
     return this.options.updates.check()
   }
 
+  async 'engines:install'() {
+    return this.options.updates.install()
+  }
+
   async 'folder:choose'() {
     const current = this.options.settings.get()
     const saveFolder = await this.options.pickFolder(current.saveFolder)

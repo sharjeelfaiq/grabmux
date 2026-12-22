@@ -21,6 +21,7 @@ const api: GrabmuxApi = {
   getSettings: () => ask('settings:get', undefined),
   getEngines: () => ask('engines:get', undefined),
   checkEngines: () => ask('engines:check', undefined),
+  installEngines: () => ask('engines:install', undefined),
   chooseSaveFolder: () => ask('folder:choose', undefined),
   setSettings: (input) => ask('settings:set', input),
   onDownloadEvent: (listener) => {

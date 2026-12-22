@@ -25,9 +25,32 @@ const program = (version: string) => ({ path: 'x', version })
 const programs = () =>
   Promise.resolve({ ytDlp: program('2026.12.12'), deno: program('2.9.9') } as Programs)
 
+const updatesWith = (fetch: Fetch, install = () => Promise.resolve()) =>
+  new EngineUpdates({ programs, fetch, install })
+
 describe('EngineUpdates', () => {
+  it('installs only what is newer', async () => {
+    const install = vi.fn(() => Promise.resolve())
+    const updates = updatesWith(github(newestYtDlp, sameDeno), install)
+    await updates.install()
+    expect(install).not.toHaveBeenCalled()
+    await updates.check()
+    await Promise.all([updates.install(), updates.install()])
+    expect(install).toHaveBeenCalledExactlyOnceWith(
+      'yt-dlp',
+      expect.objectContaining({ version: '2027.01.05', sha256: SUM }),
+    )
+  })
+
+  it('says so when an update cannot be installed', async () => {
+    const broken = () => Promise.reject(new Error('wrong checksum'))
+    const updates = updatesWith(github(newestYtDlp, sameDeno), broken)
+    await updates.check()
+    expect((await updates.install()).problem).toContain('keeps using the version it has')
+  })
+
   it('finds a newer version and leaves a current one alone', async () => {
-    const updates = new EngineUpdates(programs, github(newestYtDlp, sameDeno))
+    const updates = updatesWith(github(newestYtDlp, sameDeno))
     expect(await updates.status()).toMatchObject({ checkedAt: null, problem: null })
     expect(await updates.check()).toEqual({
       engines: [
@@ -41,7 +64,7 @@ describe('EngineUpdates', () => {
 
   it('never offers an older version', async () => {
     const older = release('yt-dlp/yt-dlp', '2026.09.30')
-    const { engines } = await new EngineUpdates(programs, github(older, sameDeno)).check()
+    const { engines } = await updatesWith(github(older, sameDeno)).check()
     expect(engines[0]?.update).toBeNull()
   })
 
@@ -50,7 +73,7 @@ describe('EngineUpdates', () => {
     ['rate-limited', github({ message: 'API rate limit exceeded' }, {}, 403)],
     ['answered by something else', () => Promise.resolve(new Response('<html>'))],
   ])('stays calm when %s', async (_name, fetch) => {
-    const status = await new EngineUpdates(programs, fetch).check()
+    const status = await updatesWith(fetch).check()
     expect(status.problem).toContain('could not check')
     expect(status.checkedAt).toBeNull()
     expect(status.engines.map(({ update }) => update)).toEqual([null, null])
@@ -58,7 +81,7 @@ describe('EngineUpdates', () => {
 
   it('asks GitHub once when two checks overlap', async () => {
     const fetch = github(newestYtDlp, sameDeno)
-    const updates = new EngineUpdates(programs, fetch)
+    const updates = updatesWith(fetch)
     await Promise.all([updates.check(), updates.check()])
     expect(fetch).toHaveBeenCalledTimes(2)
   })

@@ -7,13 +7,17 @@ const dateText = (time: number) =>
 
 export function EngineVersions() {
   const [status, setStatus] = useState<EngineStatus | null>(null)
-  const [isChecking, setIsChecking] = useState(false)
+  const [busy, setBusy] = useState<string | null>(null)
+  const hasUpdate = status?.engines.some(({ update }) => update !== null)
   useEffect(() => void window.grabmux.getEngines().then(setStatus), [])
 
-  const checkNow = async () => {
-    setIsChecking(true)
-    setStatus(await window.grabmux.checkEngines())
-    setIsChecking(false)
+  const run = async (text: string, action: () => Promise<EngineStatus>) => {
+    setBusy(text)
+    try {
+      setStatus(await action())
+    } finally {
+      setBusy(null)
+    }
   }
 
   return (
@@ -33,11 +37,23 @@ export function EngineVersions() {
       </table>
       {status && (
         <p role="status" className="text-muted-foreground">
-          {isChecking ? 'Checking for updates' : summary(status)}
+          {busy ?? summary(status)}
         </p>
       )}
-      <div className="pt-2">
-        <Button disabled={isChecking} onClick={() => void checkNow()}>
+      <div className="flex flex-wrap gap-2 pt-2">
+        {hasUpdate && (
+          <Button
+            variant="default"
+            disabled={busy !== null}
+            onClick={() => void run('Installing the update', window.grabmux.installEngines)}
+          >
+            Install update
+          </Button>
+        )}
+        <Button
+          disabled={busy !== null}
+          onClick={() => void run('Checking for updates', window.grabmux.checkEngines)}
+        >
           Check now
         </Button>
       </div>

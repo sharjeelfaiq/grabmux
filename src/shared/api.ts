@@ -113,6 +113,8 @@ export const requests = {
   },
   'engines:get': { input: z.undefined(), output: engineStatus },
   'engines:check': { input: z.undefined(), output: engineStatus },
+  /** Installs what the last check found. The page cannot name a file or address. */
+  'engines:install': { input: z.undefined(), output: engineStatus },
   /** Opens the Windows folder picker. The page never names a folder itself. */
   'folder:choose': { input: z.undefined(), output: settingsReply },
 } as const
@@ -157,6 +159,7 @@ export interface GrabmuxApi {
   setSettings(input: RequestInput<'settings:set'>): Promise<SettingsReply>
   getEngines(): Promise<EngineStatus>
   checkEngines(): Promise<EngineStatus>
+  installEngines(): Promise<EngineStatus>
   chooseSaveFolder(): Promise<SettingsReply>
   /** Returns a function that stops listening. */
   onDownloadEvent(listener: (event: DownloadEvent) => void): () => void

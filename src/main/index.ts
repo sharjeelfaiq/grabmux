@@ -20,6 +20,7 @@ import { openDatabase } from './database/open-database'
 import { SettingsStore } from './database/settings'
 import { engineFolders } from './engines/folders'
 import { EngineStore, type Programs } from './engines/store'
+import type { Fetch } from './engines/releases'
 import { EngineUpdates } from './engines/updates'
 import {
   applyContentSecurityPolicy,
@@ -110,7 +111,16 @@ function startBackend(): void {
     })
     return programs
   }
-  const updates = new EngineUpdates(loadPrograms, (url, init) => net.fetch(url, init))
+  const fetch: Fetch = (url, init) => net.fetch(url, init)
+  const updates = new EngineUpdates({
+    programs: loadPrograms,
+    fetch,
+    install: async (name, release) => {
+      await engines.install(name, release, fetch)
+      // The next request looks up the programs again and finds the new one.
+      programs = undefined
+    },
+  })
   // Runs once the window is visible, so it cannot slow the start down.
   if (!testPrograms) checkForUpdates = () => void updates.check().catch(() => undefined)
   backend = new Backend({

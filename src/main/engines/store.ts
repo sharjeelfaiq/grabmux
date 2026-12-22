@@ -1,6 +1,8 @@
 import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { installRelease } from './install'
 import { isIntact, readRecord, type EngineRecord } from './record'
+import type { Fetch, Release } from './releases'
 import { compareVersions } from './version'
 
 /** Programs that can be replaced without reinstalling Grabmux. */
@@ -55,6 +57,15 @@ export class EngineStore {
       ffmpeg: ffmpegProgram('ffmpeg.exe'),
       ffprobe: ffmpegProgram('ffprobe.exe'),
     }
+  }
+
+  /**
+   * Adds a version beside the current one and uses it from the next download on.
+   * A running download keeps the programs it started with.
+   */
+  async install(name: UpdatableEngine, release: Release, fetch: Fetch): Promise<void> {
+    await installRelease(`${name}.exe`, release, this.versionFolder(name, release.version), fetch)
+    await this.writeActive({ ...(await this.readActive()), [name]: release.version })
   }
 
   private async prepareEngine(name: UpdatableEngine, active?: string): Promise<Program> {

@@ -26,6 +26,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'chooseSaveFolder',
       'getEngines',
       'getSettings',
+      'installEngines',
       'onDownloadEvent',
       'openDownload',
       'readClipboard',

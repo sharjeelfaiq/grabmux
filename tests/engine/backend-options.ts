@@ -5,7 +5,7 @@ const unused = () => Promise.reject(new Error('Not used in this test'))
 
 /** Windows features that a backend test does not need. */
 export const testOptions = {
-  updates: new EngineUpdates(unused, unused),
+  updates: new EngineUpdates({ programs: unused, fetch: unused, install: unused }),
   pickFolder: () => Promise.resolve(null),
   openFile: () => Promise.resolve(''),
   showInFolder: () => undefined,

@@ -20,6 +20,7 @@ describe('answerRequest', () => {
     ['folder:choose', undefined],
     ['engines:get', undefined],
     ['engines:check', undefined],
+    ['engines:install', undefined],
     ['download:open', { jobId: 'x', action: 'show' }],
     ['clipboard:read', undefined],
     ['settings:set', { defaultQuality: { kind: 'audio' } }],
@@ -40,6 +41,7 @@ describe('answerRequest', () => {
     ['download:cancel', { jobId: '', keepPartialFiles: true }],
     ['download:cancel', { jobId: 'x' }],
     ['download:open', { jobId: 'x', action: 'open', file: 'C:\\Windows\\notepad.exe' }],
+    ['engines:install', { url: 'https://evil.example/x.exe' }],
     ['settings:get', { all: true }],
     // The page may not pick a folder by itself.
     ['folder:choose', { saveFolder: 'C:\\Windows' }],

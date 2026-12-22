@@ -100,6 +100,7 @@ test('shows the engine versions and checks for updates on request', async () => 
       }
       answer('engines:get', null, null)
       answer('engines:check', '2.9.10', 1_798_000_000_000)
+      answer('engines:install', null, 1_798_000_000_000)
     })
     await openPage(page, 'Settings')
     await expect(page.getByRole('row', { name: 'yt-dlp' })).toContainText('2026.12.12')
@@ -109,6 +110,10 @@ test('shows the engine versions and checks for updates on request', async () => 
       'Version 2.9.10 is available',
     )
     await expect(page.getByRole('status')).toContainText('Last checked')
+    const install = page.getByRole('button', { name: 'Install update' })
+    await install.click()
+    await expect(page.getByRole('status')).toContainText('Up to date')
+    await expect(install).toHaveCount(0)
   } finally {
     await app.close()
   }
