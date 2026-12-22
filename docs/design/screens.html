@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Grabmux screens</title>
+    <link rel="icon" href="logo.svg" />
+    <style>
+      :root {
+        --ink: #1d211f;
+        --ink-soft: #3a403c;
+        --muted: #565d58;
+        --paper: #f5f5f1;
+        --surface: #ffffff;
+        --line: #cfd2ca;
+        --edge: #7a817b;
+        --signal: #ffc629;
+        --signal-pale: #fff3c9;
+        --error: #a3261b;
+        --good: #1e6b43;
+        --focus: #0a5bd3;
+        --radius: 4px;
+        --text: 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+        --figures: Bahnschrift, 'Segoe UI', sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 32px;
+        background: #dfe1da;
+        color: var(--ink);
+        font: 15px/1.5 var(--text);
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      dl,
+      dd,
+      ol,
+      ul {
+        margin: 0;
+        padding: 0;
+      }
+      .sheet > h1 {
+        font: 600 28px/1.2 var(--figures);
+      }
+      .sheet > p {
+        max-width: 68ch;
+        margin-top: 8px;
+      }
+      .board {
+        margin-top: 40px;
+      }
+      .board > h2 {
+        font: 600 18px/1.3 var(--figures);
+      }
+      .board > p {
+        max-width: 68ch;
+        margin: 4px 0 12px;
+      }
+
+      /* The window */
+      .window {
+        container-type: inline-size;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 960px;
+        height: 680px;
+        border: 1px solid var(--edge);
+        background: var(--paper);
+      }
+      .window.small {
+        width: 640px;
+        height: 520px;
+      }
+      .titlebar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        padding-left: 12px;
+        background: var(--surface);
+        font-size: 12px;
+      }
+      .titlebar img {
+        width: 16px;
+      }
+      .titlebar svg {
+        margin-left: auto;
+      }
+      nav {
+        display: flex;
+        gap: 24px;
+        padding: 0 32px;
+        border-bottom: 1px solid var(--line);
+        background: var(--surface);
+      }
+      nav a {
+        padding: 12px 0 9px;
+        border-bottom: 3px solid transparent;
+        color: var(--muted);
+        text-decoration: none;
+      }
+      nav a:hover {
+        color: var(--ink);
+        text-decoration: underline;
+      }
+      nav a[aria-current] {
+        border-color: var(--signal);
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .page {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 24px 32px;
+      }
+      .footer {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 16px 32px;
+        border-top: 1px solid var(--line);
+        background: var(--surface);
+      }
+      .footer .folder {
+        flex: 1;
+        min-width: 0;
+      }
+      .folder small {
+        display: block;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .folder span {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      /* Controls */
+      button,
+      .button {
+        min-height: 40px;
+        padding: 8px 16px;
+        border: 1px solid var(--edge);
+        border-radius: var(--radius);
+        background: var(--surface);
+        color: var(--ink);
+        font: 15px/1.4 var(--text);
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--ink);
+        background: var(--paper);
+      }
+      button.main {
+        border-color: var(--ink);
+        background: var(--ink);
+        color: #fff;
+        font-weight: 600;
+      }
+      button.main:hover {
+        background: var(--ink-soft);
+      }
+      button:disabled {
+        border-color: var(--line);
+        background: var(--paper);
+        color: var(--muted);
+        cursor: default;
+      }
+      :focus-visible,
+      .focused {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .link-row label {
+        display: block;
+        margin-bottom: 4px;
+        font-weight: 600;
+      }
+      .link-row div {
+        display: flex;
+        gap: 8px;
+      }
+      input[type='text'],
+      select {
+        min-height: 40px;
+        padding: 8px 12px;
+        border: 1px solid var(--edge);
+        border-radius: var(--radius);
+        background: var(--surface);
+        color: var(--ink);
+        font: 15px/1.4 var(--text);
+      }
+      input[type='text'] {
+        flex: 1;
+        min-width: 0;
+      }
+      .link-row.wrong input {
+        border-color: var(--error);
+      }
+      .problem {
+        margin-top: 8px;
+        color: var(--error);
+      }
+
+      /* Empty and loading */
+      .empty {
+        max-width: 56ch;
+        margin-top: 56px;
+      }
+      .empty h3 {
+        font: 600 26px/1.25 var(--figures);
+      }
+      .empty h3 {
+        text-wrap: balance;
+      }
+      .empty p {
+        margin-top: 12px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+
+      /* Video details */
+      .video {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        gap: 24px;
+        margin-top: 24px;
+      }
+      .video:first-child {
+        margin-top: 0;
+      }
+      .thumb {
+        display: grid;
+        place-items: center;
+        aspect-ratio: 16 / 9;
+        border: 1px solid var(--line);
+        background: #e6e8e1;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .video h3 {
+        font-size: 19px;
+        line-height: 1.35;
+      }
+      .video p {
+        margin-top: 4px;
+        color: var(--muted);
+      }
+
+      fieldset {
+        margin: 24px 0 0;
+        padding: 0;
+        border: 0;
+      }
+      legend {
+        padding: 0 0 8px;
+        font-weight: 600;
+      }
+      .choice {
+        display: grid;
+        grid-template-columns: 20px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        min-height: 48px;
+        padding: 4px 16px;
+        border: 1px solid var(--line);
+        border-bottom-width: 0;
+        background: var(--surface);
+      }
+      .choice:first-of-type {
+        border-radius: var(--radius) var(--radius) 0 0;
+      }
+      .choice:last-of-type {
+        border-bottom-width: 1px;
+        border-radius: 0 0 var(--radius) var(--radius);
+      }
+      .choice:has(input:checked) {
+        background: var(--signal-pale);
+      }
+      .choice input {
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        accent-color: var(--ink);
+      }
+      .choice small {
+        margin-left: 8px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .choice select {
+        min-height: 36px;
+        margin-left: 8px;
+        padding: 4px 8px;
+      }
+      .size {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Download */
+      .status {
+        margin-top: 40px;
+      }
+      .status .percent {
+        font: 600 72px/1 var(--figures);
+        font-variant-numeric: tabular-nums;
+      }
+      .status .facts {
+        display: flex;
+        gap: 24px;
+        margin-top: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .bar {
+        height: 20px;
+        margin-top: 16px;
+        border: 2px solid var(--ink);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+      .bar div {
+        height: 100%;
+        background: var(--signal);
+      }
+      .steps {
+        display: flex;
+        gap: 32px;
+        margin-top: 12px;
+        list-style: none;
+        color: var(--muted);
+      }
+      .steps [aria-current] {
+        color: var(--ink);
+        font-weight: 600;
+        text-decoration: underline;
+        text-decoration-color: var(--signal);
+        text-decoration-thickness: 3px;
+        text-underline-offset: 5px;
+      }
+
+      .result {
+        margin-top: 32px;
+        padding-left: 20px;
+        border-left: 4px solid var(--good);
+      }
+      .result.failed {
+        border-color: var(--error);
+      }
+      .result h3 {
+        font: 600 26px/1.25 var(--figures);
+      }
+      .result p {
+        max-width: 62ch;
+        margin-top: 8px;
+        overflow-wrap: anywhere;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 20px;
+      }
+
+      .cover {
+        position: absolute;
+        inset: 32px 0 0;
+        display: grid;
+        place-items: center;
+        background: rgb(29 33 31 / 45%);
+      }
+      .dialog {
+        width: 568px;
+        max-width: calc(100% - 40px);
+        padding: 24px;
+        border: 1px solid var(--ink);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+      .dialog h3 {
+        font: 600 20px/1.3 var(--figures);
+      }
+      .dialog p {
+        margin-top: 8px;
+      }
+
+      /* Settings and About */
+      .rows > div {
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        gap: 24px;
+        padding: 20px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .rows > div:first-child {
+        padding-top: 0;
+      }
+      .rows > div:last-child {
+        border-bottom: 0;
+      }
+      .rows dt {
+        font-weight: 600;
+      }
+      .rows p + p {
+        margin-top: 4px;
+      }
+      .rows .actions {
+        margin-top: 12px;
+      }
+      .rows table {
+        border-collapse: collapse;
+      }
+      .rows td {
+        padding: 2px 32px 2px 0;
+      }
+
+      @container (max-width: 760px) {
+        nav,
+        .page,
+        .footer {
+          padding-left: 20px;
+          padding-right: 20px;
+        }
+        .page {
+          padding-top: 16px;
+        }
+        .video {
+          grid-template-columns: 144px 1fr;
+          gap: 16px;
+          margin-top: 16px;
+        }
+        .video h3 {
+          font-size: 16px;
+        }
+        fieldset {
+          margin-top: 16px;
+        }
+        .choice {
+          min-height: 44px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="sheet">
+      <h1>Grabmux screens</h1>
+      <p>
+        The design for version 1.0, drawn at the default window size (960 by 680). The video, sizes
+        and speeds are examples. The grey box is where the video's own thumbnail goes.
+      </p>
+      <div id="boards"></div>
+    </main>
+
+    <script>
+      const LINK = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'
+
+      const nav = (current, pages = ['Download', 'Settings', 'About']) =>
+        `<nav aria-label="Pages">${pages
+          .map(
+            (page) =>
+              `<a href="#boards" ${page === current ? 'aria-current="page"' : ''}>${page}</a>`,
+          )
+          .join('')}</nav>`
+
+      const frame = (page, body, { footer = '', extra = '', size = '', pages } = {}) => `
+        <div class="window ${size}">
+          <div class="titlebar">
+            <img src="logo.svg" alt="" />Grabmux
+            <svg width="138" height="32" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="M18 16h10M64 11h10v10H64zM110 11l10 10m0-10-10 10" />
+            </svg>
+          </div>
+          ${nav(page, pages)}
+          <div class="page">${body}</div>
+          ${footer}${extra}
+        </div>`
+
+      const linkRow = (value = '', problem = '', state = '') => `
+        <div class="link-row ${problem && 'wrong'}">
+          <label>YouTube link</label>
+          <div>
+            <input type="text" class="${state}" aria-label="YouTube link" value="${value}" placeholder="https://www.youtube.com/watch?v=" />
+            <button>Paste</button>
+          </div>
+          ${problem && `<p class="problem">${problem}</p>`}
+        </div>`
+
+      const footer = (button) => `
+        <div class="footer">
+          <div class="folder"><small>Save to</small><span>D:\\Videos</span></div>
+          <button>Change folder</button>
+          ${button}
+        </div>`
+
+      const video = `
+        <div class="video">
+          <div class="thumb">Video thumbnail</div>
+          <div>
+            <h3>Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film</h3>
+            <p>Blender</p>
+            <p>10:35</p>
+          </div>
+        </div>`
+
+      const choices = (name) => `
+        <fieldset>
+          <legend>Quality</legend>
+          <label class="choice"><input type="radio" name="${name}" checked />
+            <span>Best quality<small>2160p, MKV</small></span><span class="size">about 640 MB</span></label>
+          <label class="choice"><input type="radio" name="${name}" />
+            <span>Choose a resolution<select aria-label="Resolution">
+              <option>1440p</option><option selected>1080p</option><option>720p</option>
+              <option>480p</option><option>360p</option></select></span>
+            <span class="size">about 190 MB</span></label>
+          <label class="choice"><input type="radio" name="${name}" />
+            <span>Plays anywhere (MP4)<small>1080p</small></span><span class="size">about 260 MB</span></label>
+          <label class="choice"><input type="radio" name="${name}" />
+            <span>Audio only<small>original sound, not converted</small></span><span class="size">about 10 MB</span></label>
+        </fieldset>`
+
+      const progress = `
+        <div class="status">
+          <div class="percent">42%</div>
+          <div class="bar" role="progressbar" aria-label="Download" aria-valuenow="42"><div style="width: 42%"></div></div>
+          <ol class="steps"><li aria-current="step">Video</li><li>Audio</li><li>Merging</li><li>Checking</li></ol>
+          <div class="facts"><span>6.2 MB per second</span><span>1 min left</span></div>
+          <div class="actions"><button>Cancel download</button></div>
+        </div>`
+
+      const main = '<button class="main">Download</button>'
+      const off = '<button class="main" disabled>Download</button>'
+
+      const boards = [
+        [
+          'Empty',
+          'What the user sees first. The field has the keyboard focus.',
+          frame(
+            'Download',
+            `${linkRow('', '', 'focused')}
+            <div class="empty"><h3>Save a YouTube video or Short to this PC</h3>
+              <p>Paste the link of one public video above. Grabmux shows what it found before it downloads anything.</p>
+              <p class="muted">Download only videos you own or have permission to save.</p></div>`,
+            { footer: footer(off) },
+          ),
+        ],
+        [
+          'Link rejected',
+          'The reason appears under the field as soon as a link is pasted.',
+          frame(
+            'Download',
+            linkRow(
+              'https://www.youtube.com/@blender',
+              'This link opens a channel. Open one video from it and paste that link.',
+            ),
+            { footer: footer(off) },
+          ),
+        ],
+        [
+          'Loading',
+          'The field stays usable. Pasting another link replaces this one.',
+          frame(
+            'Download',
+            `${linkRow(LINK)}
+            <div class="empty" role="status"><h3>Reading the video's details</h3><p class="muted">This can take a few seconds.</p></div>`,
+            { footer: footer(off) },
+          ),
+        ],
+        [
+          'Video details',
+          'Best quality is already selected, so one click starts the download.',
+          frame('Download', linkRow(LINK) + video + choices('a'), { footer: footer(main) }),
+        ],
+        [
+          'Downloading',
+          'One bar covers the whole job. The current step is underlined.',
+          frame('Download', video + progress),
+        ],
+        [
+          'Cancel',
+          'Cancelling asks what to do with the unfinished files.',
+          frame('Download', video + progress, {
+            extra: `<div class="cover"><div class="dialog" role="dialog" aria-label="Stop this download?">
+            <h3>Stop this download?</h3><p>You can keep the unfinished files, or delete them to free the space.</p>
+            <div class="actions"><button class="main">Keep downloading</button><button>Stop and keep files</button><button>Stop and delete files</button></div></div></div>`,
+          }),
+        ],
+        [
+          'Finished',
+          '',
+          frame(
+            'Download',
+            `${video}<div class="result"><h3>Saved and checked</h3>
+            <p>D:\\Videos\\Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film.mkv</p>
+            <p class="muted">2160p with sound, 640 MB</p>
+            <div class="actions"><button class="main">Open file</button><button>Show in folder</button><button>Save another video</button></div></div>`,
+          ),
+        ],
+        [
+          'Failed',
+          'Every error has one plain message and one next step. The full log is one click away.',
+          frame(
+            'Download',
+            `${video}<div class="result failed"><h3>The connection dropped</h3>
+            <p>Grabmux tried 3 more times. The part you already have is kept, so the download can continue from there.</p>
+            <div class="actions"><button class="main">Try again</button><button>Open log</button><button>Copy log</button></div></div>`,
+          ),
+        ],
+        [
+          'Settings',
+          'The YouTube sign-in row appears only after a sign-in has been used (GM-059).',
+          frame(
+            'Settings',
+            `<dl class="rows">
+            <div><dt>Save folder</dt><dd><p>D:\\Videos</p><div class="actions"><button>Change folder</button></div></dd></div>
+            <div><dt>Default quality</dt><dd><select aria-label="Default quality"><option>Best quality</option></select></dd></div>
+            <div><dt>Download engine</dt><dd><table><tr><td>yt-dlp</td><td class="size">2026.12.12</td></tr><tr><td>Deno</td><td class="size">2.9.9</td></tr></table>
+              <p class="muted">Up to date. Last checked today at 14:20.</p>
+              <div class="actions"><button>Check now</button><button>Use the previous version</button></div></dd></div>
+            <div><dt>YouTube sign-in</dt><dd><p>A sign-in is saved on this PC. It is encrypted and sent only to YouTube.</p>
+              <div class="actions"><button>Delete sign-in</button></div></dd></div></dl>`,
+          ),
+        ],
+        [
+          'About',
+          '',
+          frame(
+            'About',
+            `<dl class="rows">
+            <div><dt>Grabmux</dt><dd><p>Version <span class="size">1.0.0</span></p><p>Free software under the GNU General Public License, version 3 or later.</p>
+              <div class="actions"><button>Read the licence</button></div></dd></div>
+            <div><dt>Included programs</dt><dd><p>yt-dlp, Deno and FFmpeg, each under its own licence.</p><div class="actions"><button>Read all notices</button></div></dd></div>
+            <div><dt>Permission</dt><dd><p>Download only videos you own or have permission to save.</p></dd></div>
+            <div><dt>Independence</dt><dd><p>Grabmux is not made, approved or sponsored by YouTube or Google.</p></dd></div></dl>`,
+          ),
+        ],
+        [
+          'Smallest window',
+          'At 640 by 520 the page scrolls and the Download button stays in view.',
+          frame('Download', linkRow(LINK) + video + choices('b'), {
+            footer: footer(main),
+            size: 'small',
+          }),
+        ],
+        [
+          'Room for version 1.1',
+          'Queue and History become two more pages in the same menu. They are not part of version 1.0.',
+          frame('Download', linkRow(LINK) + video, {
+            footer: footer(main),
+            size: 'small',
+            pages: ['Download', 'Queue', 'History', 'Settings', 'About'],
+          }),
+        ],
+      ]
+
+      document.getElementById('boards').innerHTML = boards
+        .map(
+          ([title, note, html], i) =>
+            `<section class="board" id="screen-${i + 1}"><h2>${i + 1}. ${title}</h2><p>${note}</p>${html}</section>`,
+        )
+        .join('')
+      document.addEventListener('click', (event) => {
+        if (event.target.closest('nav a')) event.preventDefault()
+      })
+    </script>
+  </body>
+</html>
