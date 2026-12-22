@@ -20,4 +20,10 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
+      - uses: actions/cache@v6
+        with:
+          path: vendor
+          key: engines-${{ hashFiles('engines.json') }}
+      - run: npm run engines
+      - run: npm run test:engine
       - run: npm run test:window

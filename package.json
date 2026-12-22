@@ -18,9 +18,10 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run",
+    "test": "vitest run --project unit",
     "test:window": "electron-vite build && playwright test",
-    "postinstall": "install-electron"
+    "postinstall": "install-electron",
+    "test:engine": "vitest run --project engine"
   },
   "dependencies": {
     "react": "^19.3.1",

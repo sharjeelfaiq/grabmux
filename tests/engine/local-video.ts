@@ -1,0 +1,107 @@
+import { execFileSync } from 'node:child_process'
+import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { join } from 'node:path'
+import type { Programs } from '../../src/main/engines/store'
+
+const vendor = join(import.meta.dirname, '../../vendor')
+export const ffmpeg = join(vendor, 'ffmpeg', 'ffmpeg.exe')
+export const ffprobe = join(vendor, 'ffmpeg', 'ffprobe.exe')
+
+/** Makes a short clip or tone with the bundled FFmpeg. */
+export function makeMedia(file: string, args: string[]): string {
+  execFileSync(ffmpeg, ['-v', 'error', '-y', ...args, file])
+  return file
+}
+
+export const VIDEO_INPUT = ['-f', 'lavfi', '-i', 'testsrc=size=320x180:rate=15:duration=3']
+export const AUDIO_INPUT = ['-f', 'lavfi', '-i', 'sine=frequency=440:duration=3']
+
+export interface LocalVideo {
+  programs: Programs
+  server: Server
+  requests: string[]
+}
+
+/**
+ * Starts a local web server with small streams and points the real yt-dlp at
+ * them. YouTube is never contacted.
+ */
+export async function serveLocalVideo(
+  dir: string,
+  change: (info: Record<string, unknown>) => void = () => undefined,
+): Promise<LocalVideo> {
+  mkdirSync(dir, { recursive: true })
+  const make = (name: string, args: string[]) => {
+    if (!existsSync(join(dir, name))) makeMedia(join(dir, name), args)
+  }
+  make('h264.mp4', [...VIDEO_INPUT, '-c:v', 'libopenh264'])
+  make('vp9.webm', [...VIDEO_INPUT, '-c:v', 'libvpx-vp9', '-deadline', 'realtime'])
+  make('aac.m4a', [...AUDIO_INPUT, '-c:a', 'aac'])
+  make('opus.webm', [...AUDIO_INPUT, '-c:a', 'libopus'])
+
+  const requests: string[] = []
+  const server = createServer((request, response) => {
+    const name = (request.url ?? '').slice(1)
+    requests.push(name)
+    const file = join(dir, name)
+    if (!/^[a-z0-9.]+$/.test(name) || !existsSync(file)) {
+      response.statusCode = 404
+      return response.end()
+    }
+    const size = statSync(file).size
+    const start = Number(/bytes=(\d+)-/.exec(request.headers.range ?? '')?.[1] ?? 0)
+    response.writeHead(request.headers.range ? 206 : 200, {
+      'Content-Length': size - start,
+      'Accept-Ranges': 'bytes',
+      ...(request.headers.range && { 'Content-Range': `bytes ${start}-${size - 1}/${size}` }),
+    })
+    createReadStream(file, { start }).pipe(response)
+  })
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+
+  const format = (format_id: string, file: string, codecs: { vcodec: string; acodec: string }) => ({
+    format_id,
+    url: `${base}/${file}`,
+    ext: file.split('.')[1],
+    protocol: 'http',
+    ...codecs,
+    ...(codecs.vcodec !== 'none' && { width: 320, height: 180, fps: 15 }),
+  })
+  const info: Record<string, unknown> = {
+    _type: 'video',
+    id: 'localvid_01',
+    title: 'Local: clip',
+    duration: 3,
+    extractor: 'youtube',
+    extractor_key: 'Youtube',
+    webpage_url: 'https://www.youtube.com/watch?v=localvid_01',
+    formats: [
+      format('140', 'aac.m4a', { vcodec: 'none', acodec: 'mp4a.40.2' }),
+      format('251', 'opus.webm', { vcodec: 'none', acodec: 'opus' }),
+      format('134', 'h264.mp4', { vcodec: 'avc1.42c00c', acodec: 'none' }),
+      format('243', 'vp9.webm', { vcodec: 'vp9', acodec: 'none' }),
+    ],
+  }
+  change(info)
+  const infoFile = join(dir, 'info.json')
+  writeFileSync(infoFile, JSON.stringify(info))
+
+  const version = 'test'
+  return {
+    server,
+    requests,
+    programs: {
+      ytDlp: {
+        path: join(vendor, 'yt-dlp', 'yt-dlp.exe'),
+        version,
+        leadingArgs: ['--load-info-json', infoFile],
+      },
+      deno: { path: join(vendor, 'deno', 'deno.exe'), version },
+      ffmpeg: { path: ffmpeg, version },
+      ffprobe: { path: ffprobe, version },
+    },
+  }
+}
