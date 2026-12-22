@@ -89,6 +89,14 @@ const engineStatus = z.object({
 })
 export type EngineStatus = z.infer<typeof engineStatus>
 
+const sessionReply = z.object({
+  isSaved: z.boolean(),
+  /** True when this request saved a new sign-in. */
+  isAdded: z.boolean(),
+  problem: z.string().nullable(),
+})
+export type SessionReply = z.infer<typeof sessionReply>
+
 /** Each request with the message it accepts and the answer it gives. */
 export const requests = {
   'link:check': { input: z.strictObject({ text: pastedText }), output: linkReply },
@@ -126,6 +134,11 @@ export const requests = {
   /** Installs what the last check found. The page cannot name a file or address. */
   'engines:install': { input: z.undefined(), output: engineStatus },
   'engines:use-previous': { input: z.strictObject({ name: engineName }), output: engineStatus },
+  /** The optional YouTube sign-in. Its content never reaches the page. */
+  'session:get': { input: z.undefined(), output: sessionReply },
+  /** Opens the Windows file picker. */
+  'session:add': { input: z.undefined(), output: sessionReply },
+  'session:delete': { input: z.undefined(), output: sessionReply },
   /** Opens the Windows folder picker. The page never names a folder itself. */
   'folder:choose': { input: z.undefined(), output: settingsReply },
 } as const
@@ -180,6 +193,9 @@ export interface GrabmuxApi {
   checkEngines(): Promise<EngineStatus>
   installEngines(): Promise<EngineStatus>
   usePreviousEngine(input: RequestInput<'engines:use-previous'>): Promise<EngineStatus>
+  getSession(): Promise<SessionReply>
+  addSession(): Promise<SessionReply>
+  deleteSession(): Promise<SessionReply>
   chooseSaveFolder(): Promise<SettingsReply>
   /** Returns a function that stops listening. */
   onDownloadEvent(listener: (event: DownloadEvent) => void): () => void

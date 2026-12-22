@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { failureMessage, FAILURES, type Failure } from '@shared/failures'
 import { Problem } from '@/components/problem'
+import { SignInDialog } from '@/components/sign-in-dialog'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
 
@@ -31,6 +32,7 @@ export function FailureMessage(props: FailureMessageProps) {
     'another-link': { label: 'Use another link', run: props.onAnotherLink },
     none: undefined,
   }
+  const [isSigningIn, setIsSigningIn] = useState(false)
   const step =
     kind === 'extraction' && props.failure.engineUpdate === 'available'
       ? { label: 'Install update and try again', run: props.onUpdate }
@@ -51,6 +53,20 @@ export function FailureMessage(props: FailureMessageProps) {
       )}
       {next === 'continue' && <ChangeFolderButton />}
       {props.onDeleteFiles && <Button onClick={props.onDeleteFiles}>Delete the files</Button>}
+      {props.failure.signIn && (
+        <Button onClick={() => setIsSigningIn(true)}>
+          {props.failure.signIn === 'none' ? 'Use a YouTube sign-in' : 'Replace the sign-in'}
+        </Button>
+      )}
+      {isSigningIn && (
+        <SignInDialog
+          onClose={() => setIsSigningIn(false)}
+          onAdded={() => {
+            setIsSigningIn(false)
+            props.onReadAgain()
+          }}
+        />
+      )}
       {log && <LogButtons key={log} log={log} />}
     </Problem>
   )

@@ -24,13 +24,25 @@ YouTube or Google.
 - DRM-protected videos (Grabmux does not try to get around the protection)
 - Playlists, channels and live streams
 - Sites other than YouTube
-- Signing in, or using your browser's cookies
 - Re-encoding, trimming and editing
 - Telemetry
 - macOS, Linux, mobile and web versions
 
 YouTube may sometimes ask to confirm that you are not a bot. Grabmux cannot
 prevent this.
+
+## Optional YouTube sign-in
+
+Grabmux works without an account. If YouTube's bot check stops a video, you can
+choose to use a sign-in. It may not get past the check.
+
+- YouTube may ban an account that is used this way. Use a spare one.
+- Google does not allow signing in inside apps like this, so you export the
+  youtube.com cookies from your browser to a file and choose that file.
+- Grabmux keeps an encrypted copy on your PC and sends it only to YouTube. yt-dlp
+  needs a readable copy while it reads a video, which is deleted straight after.
+- You can delete the sign-in in Settings. It does not open private, members-only
+  or purchased videos.
 
 ## Run it for development
 

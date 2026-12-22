@@ -24,6 +24,9 @@ describe('answerRequest', () => {
     ['engines:use-previous', { name: 'deno' }],
     ['download:open', { jobId: 'x', action: 'show' }],
     ['clipboard:read', undefined],
+    ['session:get', undefined],
+    ['session:add', undefined],
+    ['session:delete', undefined],
     ['download:merge-again', { jobId: 'x' }],
     ['download:delete-files', { jobId: 'x' }],
     ['log:show', { log: 'x.log', action: 'copy' }],
@@ -49,6 +52,7 @@ describe('answerRequest', () => {
     ['engines:use-previous', { name: '..\\evil' }],
     ['log:show', { log: 'x.log', action: 'delete' }],
     ['download:delete-files', { jobId: 'x', folder: 'C:\\Windows' }],
+    ['session:add', { file: 'C:\\cookies.txt' }],
     ['settings:get', { all: true }],
     // The page may not pick a folder by itself.
     ['folder:choose', { saveFolder: 'C:\\Windows' }],

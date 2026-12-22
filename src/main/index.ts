@@ -5,6 +5,7 @@ import {
   clipboard,
   dialog,
   net,
+  safeStorage,
   screen,
   session,
   shell,
@@ -23,6 +24,7 @@ import { selfTest } from './engines/self-test'
 import { EngineStore, type Programs } from './engines/store'
 import type { Fetch } from './engines/releases'
 import { EngineUpdates } from './engines/updates'
+import { SessionStore } from './session/session-store'
 import {
   applyContentSecurityPolicy,
   blockNavigation,
@@ -94,6 +96,18 @@ async function pickFolder(current: string): Promise<string | null> {
   return canceled ? null : (filePaths[0] ?? null)
 }
 
+async function pickSessionFile(): Promise<string | null> {
+  const options: OpenDialogOptions = {
+    title: 'Choose the cookies.txt file of your spare account',
+    filters: [{ name: 'Cookie file', extensions: ['txt'] }],
+    properties: ['openFile', 'dontAddToRecent'],
+  }
+  const { canceled, filePaths } = mainWindow
+    ? await dialog.showOpenDialog(mainWindow, options)
+    : await dialog.showOpenDialog(options)
+  return canceled ? null : (filePaths[0] ?? null)
+}
+
 function startBackend(): void {
   const data = app.getPath('userData')
   const database = openDatabase(join(data, 'grabmux.db'))
@@ -129,8 +143,15 @@ function startBackend(): void {
   })
   // Runs once the window is visible, so it cannot slow the start down.
   if (!testPrograms) checkForUpdates = () => void updates.check().catch(() => undefined)
+  const signIn = new SessionStore(join(data, 'youtube-session'), {
+    encrypt: (text) => safeStorage.encryptStringAsync(text),
+    decrypt: async (saved) => (await safeStorage.decryptStringAsync(saved)).result,
+  })
+  void signIn.cleanUp().catch(() => undefined)
   backend = new Backend({
     updates,
+    session: signIn,
+    pickSessionFile,
     programs: loadPrograms,
     settings: new SettingsStore(database, app.getPath('downloads')),
     openFile: (file) => shell.openPath(file),

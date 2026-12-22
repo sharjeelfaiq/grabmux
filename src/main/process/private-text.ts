@@ -12,4 +12,6 @@ const HOME = new RegExp([home.replaceAll('\\', '\\\\'), home].map(escape).join('
 export const hidePrivateText = (line: string): string =>
   line
     .replace(/(https?:\/\/[\w.-]+\.googlevideo\.com)\/[^\s"'<>]*/gi, '$1/...')
+    // yt-dlp repeats a damaged line of a cookie file in its warning.
+    .replace(/(skipping cookie file entry).*/i, '$1')
     .replace(HOME, '%USERPROFILE%')

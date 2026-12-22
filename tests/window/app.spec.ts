@@ -20,12 +20,15 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       }
     })
     expect(result.names).toEqual([
+      'addSession',
       'cancelDownload',
       'checkEngines',
       'checkLink',
       'chooseSaveFolder',
       'deleteFiles',
+      'deleteSession',
       'getEngines',
+      'getSession',
       'getSettings',
       'installEngines',
       'mergeAgain',

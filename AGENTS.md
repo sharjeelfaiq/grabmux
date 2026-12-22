@@ -73,8 +73,11 @@ signed-out download on the owner's connection (GM-014).
 - Do not promise that sign-in gets past the bot check.
 - Do not read or break the protection of another browser's cookies.
 
-Until GM-059 is done, only the development command `npm run try` uses a
-session, from `.dev/youtube-cookies.txt`.
+Google blocks signing in inside apps, so the user chooses a cookie file that they
+exported themselves. Do not disguise Grabmux as another browser to get around
+this. `src/main/session/session-store.ts` is the only place that handles the
+session. The development command `npm run try` uses its own, from
+`.dev/youtube-cookies.txt`.
 
 ## Never claim
 

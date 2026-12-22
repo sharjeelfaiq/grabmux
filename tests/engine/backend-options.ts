@@ -1,3 +1,6 @@
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { SessionStore } from '../../src/main/session/session-store'
 import type { BackendOptions } from '../../src/main/backend/backend'
 import { EngineUpdates } from '../../src/main/engines/updates'
 
@@ -12,6 +15,11 @@ export const testOptions = {
     previousVersions: unused,
     usePrevious: unused,
   }),
+  session: new SessionStore(join(tmpdir(), 'grabmux-no-session'), {
+    encrypt: unused,
+    decrypt: unused,
+  }),
+  pickSessionFile: () => Promise.resolve(null),
   pickFolder: () => Promise.resolve(null),
   openFile: () => Promise.resolve(''),
   showInFolder: () => undefined,

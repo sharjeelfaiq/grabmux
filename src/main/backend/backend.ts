@@ -7,6 +7,7 @@ import type {
   RequestInput,
   RequestName,
   RequestOutput,
+  SessionReply,
   Settings,
   SettingsReply,
   StartReply,
@@ -17,6 +18,7 @@ import { checkVideoLink } from '@shared/video-link'
 import type { SettingsStore } from '../database/settings'
 import type { Programs } from '../engines/store'
 import type { EngineUpdates } from '../engines/updates'
+import type { SessionStore } from '../session/session-store'
 import { JobLog } from '../process/job-log'
 import { classifyFailure } from '../video/classify-failure'
 import { downloadSettings, type DownloadSettings } from '../video/download-settings'
@@ -37,6 +39,9 @@ export interface BackendOptions {
   programs: () => Promise<Programs>
   settings: SettingsStore
   updates: EngineUpdates
+  session: SessionStore
+  /** Shows the Windows file picker for a cookie file. Null when the user closes it. */
+  pickSessionFile: () => Promise<string | null>
   /** Opens a file in its usual program. Answers with a problem, or ''. */
   openFile: (file: string) => Promise<string>
   showInFolder: (file: string) => void
@@ -92,6 +97,7 @@ export class Backend implements Handlers {
   private readonly unfinished = new Map<string, string>()
   /** Failed jobs whose streams were kept, by job. */
   private readonly mergeable = new Map<string, Job>()
+  private usedSession = false
   private starting = false
   private closing = false
 
@@ -115,6 +121,7 @@ export class Backend implements Handlers {
       const kind =
         result.status === 'not-supported' ? result.reason : classifyFailure(result.output)
       const failure = await this.failure(kind, log)
+      if (kind === 'bot-check') failure.signIn = this.usedSession ? 'not-accepted' : 'none'
       return turn === this.latestRead ? { status: 'failed', failure } : { status: 'replaced' }
     }
     const { details, infoJson } = result
@@ -143,8 +150,17 @@ export class Backend implements Handlers {
     try {
       const programs = await this.options.programs()
       if (turn !== this.latestRead) return undefined
-      this.reading = readDetails(programs, url, log)
-      return await this.reading.result
+      return await this.options.session.use(async (cookieFile) => {
+        // Another link may have arrived while the sign-in was being read.
+        if (turn !== this.latestRead) return undefined
+        this.usedSession = cookieFile !== undefined
+        this.reading = readDetails(cookieFile ? signedIn(programs, cookieFile) : programs, url, log)
+        const result = await this.reading.result
+        // The download itself comes from media servers that never see the sign-in.
+        return cookieFile && result.status === 'ok'
+          ? { ...result, infoJson: withoutCookies(result.infoJson) }
+          : result
+      })
     } catch (error) {
       const output = errorText(error)
       log.write(output)
@@ -257,6 +273,7 @@ export class Backend implements Handlers {
     this.closing = true
     this.latestRead++
     await Promise.all([this.reading?.stop(), this.stopDownload(true)])
+    await this.options.session.cleanUp().catch(() => undefined)
   }
 
   private async stopDownload(keepPartialFiles: boolean): Promise<void> {
@@ -316,6 +333,22 @@ export class Backend implements Handlers {
 
   async 'engines:use-previous'({ name }: RequestInput<'engines:use-previous'>) {
     return this.options.updates.usePrevious(name)
+  }
+
+  async 'session:get'(): Promise<SessionReply> {
+    return { isSaved: await this.options.session.isSaved(), isAdded: false, problem: null }
+  }
+
+  async 'session:add'(): Promise<SessionReply> {
+    const file = await this.options.pickSessionFile()
+    const problem = file ? await this.options.session.add(file) : null
+    const isAdded = file !== null && problem === null
+    return { isSaved: await this.options.session.isSaved(), isAdded, problem }
+  }
+
+  async 'session:delete'(): Promise<SessionReply> {
+    await this.options.session.delete()
+    return this['session:get']()
   }
 
   async 'folder:choose'() {
@@ -406,6 +439,19 @@ const hasBothStreams = (workFolder: string): Promise<boolean> =>
   findWorkFiles(workFolder, null).then(
     ({ streams }) => streams.length > 1,
     () => false,
+  )
+
+const signedIn = (programs: Programs, cookieFile: string): Programs => {
+  const { leadingArgs = [], ...ytDlp } = programs.ytDlp
+  return {
+    ...programs,
+    ytDlp: { ...ytDlp, leadingArgs: [...leadingArgs, '--cookies', cookieFile] },
+  }
+}
+
+const withoutCookies = (infoJson: string): string =>
+  JSON.stringify(
+    JSON.parse(infoJson, (key, value: unknown) => (key === 'cookies' ? undefined : value)),
   )
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))

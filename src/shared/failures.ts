@@ -129,6 +129,8 @@ export const failureSchema = z.object({
   log: z.string().nullable(),
   /** Set when YouTube may have changed: whether a newer download engine exists. */
   engineUpdate: z.enum(['available', 'none', 'unknown']).optional(),
+  /** Set after the bot check: whether a YouTube sign-in was in use. */
+  signIn: z.enum(['none', 'not-accepted']).optional(),
 })
 export type Failure = z.infer<typeof failureSchema>
 
@@ -139,8 +141,11 @@ const ENGINE_UPDATE = {
 }
 
 /** The message for one failure, with what is known about engine updates. */
-export function failureMessage({ kind, engineUpdate }: Failure): string {
+export function failureMessage({ kind, engineUpdate, signIn }: Failure): string {
   const { message } = FAILURES[kind]
+  if (kind === 'bot-check' && signIn === 'not-accepted') {
+    return `YouTube did not accept the saved sign-in, which may have expired. ${message}`
+  }
   // An update rarely changes the bot check, so it is mentioned without a promise.
   if (kind === 'bot-check' && engineUpdate === 'available') {
     return `${message} Settings also has a download engine update, which may not help here.`

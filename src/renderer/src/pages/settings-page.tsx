@@ -1,8 +1,11 @@
+import { useEffect, useState } from 'react'
+import type { SessionReply } from '@shared/api'
 import type { QualityChoice } from '@shared/quality'
 import { EngineVersions } from '@/components/engine-versions'
 import { PageLayout } from '@/components/page-layout'
 import { Row, Rows } from '@/components/rows'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
+import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { useAppStore } from '@/store/app-store'
 
@@ -56,7 +59,36 @@ export function SettingsPage() {
         <Row name="Download engine">
           <EngineVersions />
         </Row>
+        <SignInRow />
       </Rows>
     </PageLayout>
+  )
+}
+
+/** Shown only when there is a sign-in to delete. */
+function SignInRow() {
+  const [session, setSession] = useState<SessionReply | null>(null)
+  const [hasFailed, setHasFailed] = useState(false)
+  useEffect(() => void window.grabmux.getSession().then(setSession), [])
+  const remove = async () => {
+    try {
+      setSession(await window.grabmux.deleteSession())
+    } catch {
+      setHasFailed(true)
+    }
+  }
+  if (!session?.isSaved) return null
+  return (
+    <Row name="YouTube sign-in">
+      <p>A sign-in is saved on this PC. It is encrypted and sent only to YouTube.</p>
+      {hasFailed && (
+        <p role="alert" className="text-destructive">
+          The sign-in could not be deleted. Close Grabmux, open it and try again.
+        </p>
+      )}
+      <div className="pt-2">
+        <Button onClick={() => void remove()}>Delete sign-in</Button>
+      </div>
+    </Row>
   )
 }
