@@ -3,6 +3,7 @@ import { extname } from 'node:path'
 import { checkFile, type FileProblem } from './check-file'
 import { fetchStreams, createWorkFolder, findWorkFiles, type FetchOptions } from './fetch-streams'
 import { moveWithoutOverwriting, safeFileName } from './file-name'
+import { mergeStreams } from './merge-streams'
 import { isInside, moveWorkFolder, trimUnfinished } from './work-folder'
 
 export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
@@ -10,6 +11,8 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   saveFolder: string
   /** The folder of an earlier attempt, to go on from where that one stopped. */
   workFolder?: string
+  /** Only joins the streams that are already in that folder. */
+  mergeOnly?: boolean
   /** Called when the merged file is about to be checked. */
   onChecking?: () => void
 }
@@ -59,7 +62,8 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
     const { settings, video, saveFolder } = request
     if (stopped) return { status: 'stopped', workFolder }
 
-    const fetching = await fetchStreams({ ...request, workFolder })
+    const make = request.mergeOnly ? mergeStreams : fetchStreams
+    const fetching = await make({ ...request, workFolder })
     stopCurrent = fetching.stop
     if (stopped) await fetching.stop()
     const { code, reason, output } = await fetching.result
@@ -67,7 +71,8 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
 
     const { merged } = await findWorkFiles(workFolder, settings.container)
     if (code !== 0 || !merged) {
-      const step = /Postprocessing:/.test(output) ? 'merge' : 'download'
+      const isMerge = request.mergeOnly || /Postprocessing:/.test(output)
+      const step = isMerge ? 'merge' : 'download'
       return { status: 'failed', step, output, workFolder }
     }
 

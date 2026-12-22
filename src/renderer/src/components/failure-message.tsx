@@ -9,6 +9,9 @@ interface FailureMessageProps {
   onTryAgain: () => void
   onReadAgain: () => void
   onAnotherLink: () => void
+  /** Present when both streams were kept. */
+  onMergeAgain?: () => void
+  onDeleteFiles?: () => void
 }
 
 /** One plain message, one next step, and the log. */
@@ -18,6 +21,9 @@ export function FailureMessage(props: FailureMessageProps) {
   const steps = {
     'try-again': { label: 'Try again', run: props.onTryAgain },
     continue: { label: 'Continue download', run: props.onTryAgain },
+    'merge-again': props.onMergeAgain
+      ? { label: 'Merge again', run: props.onMergeAgain }
+      : { label: 'Try again', run: props.onTryAgain },
     'read-again': { label: 'Read the video again', run: props.onReadAgain },
     'another-link': { label: 'Use another link', run: props.onAnotherLink },
     none: undefined,
@@ -37,6 +43,7 @@ export function FailureMessage(props: FailureMessageProps) {
         </Button>
       )}
       {next === 'continue' && <ChangeFolderButton />}
+      {props.onDeleteFiles && <Button onClick={props.onDeleteFiles}>Delete the files</Button>}
       {log && <LogButtons key={log} log={log} />}
     </Problem>
   )

@@ -24,6 +24,8 @@ describe('answerRequest', () => {
     ['engines:use-previous', { name: 'deno' }],
     ['download:open', { jobId: 'x', action: 'show' }],
     ['clipboard:read', undefined],
+    ['download:merge-again', { jobId: 'x' }],
+    ['download:delete-files', { jobId: 'x' }],
     ['log:show', { log: 'x.log', action: 'copy' }],
     ['settings:set', { defaultQuality: { kind: 'audio' } }],
   ])('passes a valid %s message on', async (name, message) => {
@@ -46,6 +48,7 @@ describe('answerRequest', () => {
     ['engines:install', { url: 'https://evil.example/x.exe' }],
     ['engines:use-previous', { name: '..\\evil' }],
     ['log:show', { log: 'x.log', action: 'delete' }],
+    ['download:delete-files', { jobId: 'x', folder: 'C:\\Windows' }],
     ['settings:get', { all: true }],
     // The page may not pick a folder by itself.
     ['folder:choose', { saveFolder: 'C:\\Windows' }],

@@ -19,9 +19,10 @@ import type { Programs } from '../engines/store'
 import type { EngineUpdates } from '../engines/updates'
 import { JobLog } from '../process/job-log'
 import { classifyFailure } from '../video/classify-failure'
-import { downloadSettings } from '../video/download-settings'
+import { downloadSettings, type DownloadSettings } from '../video/download-settings'
 import { ProgressTracker } from '../video/progress'
 import { downloadVideo, type DownloadResult, type DownloadRun } from '../video/download-video'
+import { findWorkFiles } from '../video/fetch-streams'
 import { bestAudio, estimateSpaceNeeded, listCompatible, listQualities } from '../video/qualities'
 import {
   readDetails,
@@ -58,6 +59,18 @@ const BUSY: StartReply = {
   message: 'Another download is still running.',
 }
 
+/** What is needed to run a download, and to go on with it later. */
+interface Job {
+  /** The video and quality. A new attempt with the same target can use the old files. */
+  target: string
+  details: VideoDetails
+  infoJson: string
+  settings: DownloadSettings
+  saveFolder: string
+  workFolder?: string
+  mergeOnly?: boolean
+}
+
 interface ActiveDownload {
   jobId: string
   run: DownloadRun
@@ -77,6 +90,8 @@ export class Backend implements Handlers {
   private readonly logs = new Map<string, string>()
   /** Folders with unfinished files, by what was being downloaded. */
   private readonly unfinished = new Map<string, string>()
+  /** Failed jobs whose streams were kept, by job. */
+  private readonly mergeable = new Map<string, Job>()
   private starting = false
   private closing = false
 
@@ -137,10 +152,37 @@ export class Backend implements Handlers {
   }
 
   async 'download:start'(input: RequestInput<'download:start'>): Promise<StartReply> {
+    return this.oneAtATime(() => this.start(input))
+  }
+
+  async 'download:merge-again'({
+    jobId,
+  }: RequestInput<'download:merge-again'>): Promise<StartReply> {
+    return this.oneAtATime(async () => {
+      const job = this.mergeable.get(jobId)
+      if (!job?.workFolder || !(await folderExists(job.workFolder))) {
+        const message = 'The downloaded files are gone. Download the video again.'
+        return { ok: false, problem: 'files-missing', message }
+      }
+      const check = await checkSaveFolder(job.saveFolder, await sizeOf(job.workFolder))
+      if (!check.ok) return check
+      this.mergeable.delete(jobId)
+      return this.launch({ ...job, mergeOnly: true }, [])
+    })
+  }
+
+  async 'download:delete-files'({ jobId }: RequestInput<'download:delete-files'>): Promise<null> {
+    const folder = this.mergeable.get(jobId)?.workFolder
+    this.mergeable.delete(jobId)
+    if (folder) await rm(folder, REMOVE)
+    return null
+  }
+
+  private async oneAtATime(start: () => Promise<StartReply>): Promise<StartReply> {
     if (this.active || this.starting) return BUSY
     this.starting = true
     try {
-      return await this.start(input)
+      return await start()
     } finally {
       this.starting = false
     }
@@ -163,20 +205,22 @@ export class Backend implements Handlers {
     const present = workFolder && isInside(workFolder, saveFolder) ? await sizeOf(workFolder) : 0
     const check = await checkSaveFolder(saveFolder, needed && Math.max(0, needed - present))
     if (!check.ok) return check
+    const warnings = [settings.message, check.warning].filter((text) => text !== undefined)
+    return this.launch({ target, details, infoJson, settings, saveFolder, workFolder }, warnings)
+  }
+
+  private async launch(job: Job, warnings: string[]): Promise<StartReply> {
     const programs = await this.options.programs()
     if (this.closing) return BUSY
 
     const jobId = randomUUID()
     const log = this.openLog(jobId)
-    const tracker = new ProgressTracker(details)
+    const tracker = new ProgressTracker(job.details)
     const report = () => this.options.send({ type: 'progress', jobId, progress: tracker.current })
     const run = downloadVideo({
+      ...job,
       programs,
-      infoJson,
-      video: details,
-      settings,
-      saveFolder,
-      workFolder,
+      video: job.details,
       retrySleep: this.options.retrySleep,
       log,
       onLine: (line) => {
@@ -187,14 +231,14 @@ export class Backend implements Handlers {
         report()
       },
     })
+    if (job.mergeOnly) tracker.merging()
     const timer = setInterval(report, REPORT_EVERY_MS)
     this.active = {
       jobId,
       run,
-      done: this.finish(jobId, target, run, log, timer),
+      done: this.finish(jobId, job, run, log, timer),
       keepPartialFiles: true,
     }
-    const warnings = [settings.message, check.warning].filter((text) => text !== undefined)
     return { ok: true, jobId, warnings }
   }
 
@@ -281,11 +325,12 @@ export class Backend implements Handlers {
 
   private async finish(
     jobId: string,
-    target: string,
+    job: Job,
     run: DownloadRun,
     log: JobLog,
     timer: NodeJS.Timeout,
   ): Promise<void> {
+    const { target } = job
     let event: DownloadEvent
     try {
       const result = await run.result
@@ -301,20 +346,30 @@ export class Backend implements Handlers {
       } else {
         if (result.step === 'check') log.write(`Check: ${JSON.stringify(result.problem)}`)
         const kind = await failureKind(result)
-        // Trying again cannot help, so the unfinished files have no use.
-        if (FAILURES[kind].next === 'another-link') {
-          await rm(result.workFolder, REMOVE).catch(() => undefined)
-        }
         const isDamaged = kind === 'merge' || kind === 'check'
+        const { workFolder } = result
+        const canMergeAgain = isDamaged && (await hasBothStreams(workFolder))
+        if (canMergeAgain) this.mergeable.set(jobId, { ...job, workFolder })
+        // Trying again cannot help, so the unfinished files have no use.
+        if (FAILURES[kind].next === 'another-link' || (isDamaged && !canMergeAgain)) {
+          await rm(workFolder, REMOVE).catch(() => undefined)
+        }
         const canResume = !isDamaged && FAILURES[kind].next !== 'another-link'
-        if (canResume) this.unfinished.set(target, result.workFolder)
-        event = { type: 'failed', jobId, failure: this.failure(kind, log), canResume }
+        if (canResume) this.unfinished.set(target, workFolder)
+        event = {
+          type: 'failed',
+          jobId,
+          failure: this.failure(kind, log),
+          canResume,
+          canMergeAgain,
+        }
       }
     } catch (error) {
       const output = errorText(error)
       log.write(output)
       const failure = this.failure(classifyFailure(output), log)
-      event = { type: 'failed', jobId, failure, canResume: this.unfinished.has(target) }
+      const canResume = this.unfinished.has(target)
+      event = { type: 'failed', jobId, failure, canResume, canMergeAgain: false }
     }
     clearInterval(timer)
     await log.close()
@@ -339,10 +394,17 @@ async function failureKind(
 ): Promise<FailureKind> {
   if (result.step === 'check') return 'check'
   const kind = classifyFailure(result.output)
+  if (result.step === 'download' || kind === 'disk-full' || kind === 'engine') return kind
+  if (!(await folderExists(result.workFolder))) return 'folder'
   // FFmpeg does not always say that the drive is full.
-  const isFull = kind === 'merge' && (await isTooFull(result.workFolder).catch(() => false))
-  return isFull ? 'disk-full' : kind
+  return (await isTooFull(result.workFolder).catch(() => false)) ? 'disk-full' : 'merge'
 }
+
+const hasBothStreams = (workFolder: string): Promise<boolean> =>
+  findWorkFiles(workFolder, null).then(
+    ({ streams }) => streams.length > 1,
+    () => false,
+  )
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 

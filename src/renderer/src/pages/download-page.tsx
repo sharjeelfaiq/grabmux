@@ -109,7 +109,7 @@ function ChooseQuality({ video }: { video: Video }) {
 
 /** Replaces the page while there is a download to follow. */
 function CurrentDownload({ download }: { download: RunningDownload | Finished | FailedDownload }) {
-  const { start, clear } = useDownloadStore()
+  const { start, clear, mergeAgain, deleteFiles } = useDownloadStore()
   const { changeLink, readAgain } = useVideoStore()
   return (
     <PageLayout title="Download">
@@ -130,6 +130,8 @@ function CurrentDownload({ download }: { download: RunningDownload | Finished | 
                 clear()
                 changeLink('', true)
               }}
+              onMergeAgain={download.canMergeAgain ? () => void mergeAgain() : undefined}
+              onDeleteFiles={download.canMergeAgain ? () => void deleteFiles() : undefined}
             />
             {download.canResume && (
               <p>The unfinished files are kept, so the download can go on from where it stopped.</p>

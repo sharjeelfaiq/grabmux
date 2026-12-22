@@ -121,7 +121,7 @@ test('pauses for a full drive and continues in another folder', async () => {
     }))
   })
   const failure = { kind: 'disk-full', log: null } as const
-  await send({ type: 'failed', jobId: 'job', failure, canResume: true })
+  await send({ type: 'failed', jobId: 'job', failure, canResume: true, canMergeAgain: false })
   const problem = page.getByRole('alert')
   await expect(problem).toContainText('The download is paused')
   await problem.getByRole('button', { name: 'Change folder' }).click()
@@ -142,9 +142,35 @@ test('keeps following the download from other pages', async () => {
     jobId: 'job',
     failure: { kind: 'merge', log: null },
     canResume: false,
+    canMergeAgain: false,
   })
   await expect(page.getByRole('alert')).toContainText('could not be joined')
   await expect(page.getByRole('button', { name: 'Open log' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('progressbar')).toBeVisible()
+})
+
+test('offers to merge again or to delete the files', async () => {
+  await app.evaluate(({ ipcMain }) => {
+    const record = globalThis as { asked?: unknown[] }
+    ipcMain.removeHandler('download:merge-again')
+    ipcMain.handle('download:merge-again', (_event, input) => {
+      record.asked!.push(input)
+      return { ok: true, jobId: 'second', warnings: [] }
+    })
+    ipcMain.removeHandler('download:delete-files')
+    ipcMain.handle('download:delete-files', (_event, input) => {
+      record.asked!.push(input)
+      return null
+    })
+  })
+  const failed = { type: 'failed', failure: { kind: 'merge', log: null } } as const
+  const kept = { canResume: false, canMergeAgain: true }
+  await send({ ...failed, ...kept, jobId: 'job' })
+  await page.getByRole('button', { name: 'Merge again' }).click()
+  await expect(page.getByRole('progressbar')).toBeVisible()
+  await send({ ...failed, ...kept, jobId: 'second' })
+  await page.getByRole('button', { name: 'Delete the files' }).click()
+  await expect(page.getByRole('status')).toHaveText('The downloaded files were deleted.')
+  expect(await asked()).toEqual([{ jobId: 'job' }, { jobId: 'second' }])
 })

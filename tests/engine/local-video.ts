@@ -1,15 +1,20 @@
 import { execFileSync } from 'node:child_process'
+import { createHash, randomUUID } from 'node:crypto'
 import {
+  copyFileSync,
   createReadStream,
   existsSync,
   mkdirSync,
   readFileSync,
+  renameSync,
   statSync,
   writeFileSync,
 } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import engines from '../../engines.json' with { type: 'json' }
 import type { Programs } from '../../src/main/engines/store'
 
 const vendor = join(import.meta.dirname, '../../vendor')
@@ -19,6 +24,19 @@ export const ffprobe = join(vendor, 'ffmpeg', 'ffprobe.exe')
 /** Makes a short clip or tone with the bundled FFmpeg. */
 export function makeMedia(file: string, args: string[]): string {
   execFileSync(ffmpeg, ['-v', 'error', '-y', ...args, file])
+  return file
+}
+
+/** Makes each clip once per PC, because many tests use the same ones. */
+function cached(name: string, args: string[]): string {
+  const folder = join(tmpdir(), 'grabmux-test-media')
+  const key = createHash('sha256').update(JSON.stringify([engines.ffmpeg.version, args]))
+  const file = join(folder, `${key.digest('hex').slice(0, 16)}-${name}`)
+  if (existsSync(file)) return file
+  mkdirSync(folder, { recursive: true })
+  // Tests run side by side, so a clip appears under its name only when complete.
+  const partial = join(folder, `${randomUUID()}-${name}`)
+  renameSync(makeMedia(partial, args), file)
   return file
 }
 
@@ -45,9 +63,7 @@ export async function serveLocalVideo(
   change: (info: Record<string, unknown>) => void = () => undefined,
 ): Promise<LocalVideo> {
   mkdirSync(dir, { recursive: true })
-  const make = (name: string, args: string[]) => {
-    if (!existsSync(join(dir, name))) makeMedia(join(dir, name), args)
-  }
+  const make = (name: string, args: string[]) => copyFileSync(cached(name, args), join(dir, name))
   make('h264.mp4', [...VIDEO_INPUT, '-c:v', 'libopenh264'])
   make('vp9.webm', [...VIDEO_INPUT, '-c:v', 'libvpx-vp9', '-deadline', 'realtime'])
   make('aac.m4a', [...AUDIO_INPUT, '-c:a', 'aac'])

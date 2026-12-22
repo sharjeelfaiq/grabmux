@@ -13,7 +13,14 @@ export default defineConfig({
       {
         // Runs the real yt-dlp and FFmpeg from vendor/ against a local web server.
         resolve: resolveAlias,
-        test: { name: 'engine', include: ['tests/engine/**/*.test.ts'], testTimeout: 60_000 },
+        test: {
+          name: 'engine',
+          include: ['tests/engine/**/*.test.ts'],
+          testTimeout: 60_000,
+          hookTimeout: 60_000,
+          // Every file starts several large programs.
+          maxWorkers: 4,
+        },
       },
     ],
   },

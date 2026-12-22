@@ -7,7 +7,7 @@ interface Explanation {
    * The one thing to do next: ask for another link, read this link again, start
    * the same download again, continue a paused one, or nothing that Grabmux can help with.
    */
-  next: 'another-link' | 'read-again' | 'try-again' | 'continue' | 'none'
+  next: 'another-link' | 'read-again' | 'try-again' | 'continue' | 'merge-again' | 'none'
 }
 
 /** Every way a video can fail, with the text that the window shows. */
@@ -101,13 +101,13 @@ export const FAILURES = {
   },
   merge: {
     title: 'Picture and sound could not be joined',
-    message: 'Both were downloaded, but the finished video could not be made.',
-    next: 'try-again',
+    message: 'Both were downloaded, but the finished video could not be made from them.',
+    next: 'merge-again',
   },
   check: {
     title: 'The finished file is not complete',
     message: 'Grabmux checked it and found a problem, so it was not saved as a finished video.',
-    next: 'try-again',
+    next: 'merge-again',
   },
   engine: {
     title: 'Part of Grabmux is missing or damaged',

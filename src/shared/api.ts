@@ -60,6 +60,7 @@ const startReply = z.discriminatedUnion('ok', [
     problem: z.enum([
       'busy',
       'details-missing',
+      'files-missing',
       'folder-missing',
       'folder-not-writable',
       'not-enough-space',
@@ -100,6 +101,9 @@ export const requests = {
     input: z.strictObject({ jobId, keepPartialFiles: z.boolean() }),
     output: z.null(),
   },
+  'download:merge-again': { input: z.strictObject({ jobId }), output: startReply },
+  /** Deletes the streams that were kept for merging again. */
+  'download:delete-files': { input: z.strictObject({ jobId }), output: z.null() },
   /** Works only for files saved since the app was opened. Answers with a problem or null. */
   'download:open': {
     input: z.strictObject({ jobId, action: z.enum(['open', 'show']) }),
@@ -153,6 +157,8 @@ export const downloadEventSchema = z.discriminatedUnion('type', [
     failure: failureSchema,
     /** True when starting the same download again goes on from where it stopped. */
     canResume: z.boolean(),
+    /** True when both streams were kept, so joining them can be tried again. */
+    canMergeAgain: z.boolean(),
   }),
 ])
 export type DownloadEvent = z.infer<typeof downloadEventSchema>
@@ -163,6 +169,8 @@ export interface GrabmuxApi {
   readDetails(text: string): Promise<DetailsReply>
   startDownload(input: RequestInput<'download:start'>): Promise<StartReply>
   cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
+  mergeAgain(input: RequestInput<'download:merge-again'>): Promise<StartReply>
+  deleteFiles(input: RequestInput<'download:delete-files'>): Promise<null>
   openDownload(input: RequestInput<'download:open'>): Promise<string | null>
   showLog(input: RequestInput<'log:show'>): Promise<string | null>
   readClipboard(): Promise<string>

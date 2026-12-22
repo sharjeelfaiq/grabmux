@@ -77,6 +77,10 @@ export class ProgressTracker {
     return true
   }
 
+  merging(): void {
+    this.enter('merging', DOWNLOADED)
+  }
+
   checking(): void {
     this.enter('checking', MERGED)
   }

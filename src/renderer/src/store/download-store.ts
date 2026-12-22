@@ -1,4 +1,4 @@
-import type { DownloadEvent, Progress, Video } from '@shared/api'
+import type { DownloadEvent, Progress, StartReply, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import type { QualityChoice } from '@shared/quality'
 import { create } from 'zustand'
@@ -25,10 +25,12 @@ export interface FinishedDownload {
 }
 export interface FailedDownload {
   status: 'failed'
+  jobId: string
   video: Video
   quality: QualityChoice
   failure: Failure
   canResume: boolean
+  canMergeAgain: boolean
 }
 export type DownloadState =
   | { status: 'idle'; refusal?: string; note?: string }
@@ -40,6 +42,8 @@ export type DownloadState =
 interface DownloadStore {
   download: DownloadState
   start: (video: Video, quality: QualityChoice) => Promise<void>
+  mergeAgain: () => Promise<void>
+  deleteFiles: () => Promise<void>
   cancel: (keepPartialFiles: boolean) => Promise<void>
   /** Goes back to choosing a video. */
   clear: () => void
@@ -53,36 +57,52 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
     }
   })
 
+  const begin = async (
+    video: Video,
+    quality: QualityChoice,
+    ask: () => Promise<StartReply>,
+  ): Promise<void> => {
+    const { status } = get().download
+    if (status === 'starting' || status === 'running') return
+    set({ download: { status: 'starting' } })
+    try {
+      const reply = await ask()
+      if (reply.ok) {
+        const { jobId, warnings } = reply
+        const job = { jobId, video, quality, warnings }
+        set({ download: { status: 'running', ...job, progress: null, isStopping: false } })
+      } else {
+        set({ download: { status: 'idle', refusal: reply.message } })
+        // A refusal can mean that the folder has just gone.
+        void useAppStore.getState().loadSettings()
+      }
+    } catch {
+      const refusal = 'The download could not be started. Close Grabmux, open it and try again.'
+      set({ download: { status: 'idle', refusal } })
+    }
+  }
+
   return {
     download: { status: 'idle' },
 
-    start: async (video, quality) => {
-      const { status } = get().download
-      if (status === 'starting' || status === 'running') return
-      set({ download: { status: 'starting' } })
+    start: (video, quality) =>
+      begin(video, quality, () => window.grabmux.startDownload({ videoId: video.id, quality })),
+
+    mergeAgain: async () => {
+      const { download } = get()
+      if (download.status !== 'failed') return
+      const { jobId, video, quality } = download
+      await begin(video, quality, () => window.grabmux.mergeAgain({ jobId }))
+    },
+
+    deleteFiles: async () => {
+      const { download } = get()
+      if (download.status !== 'failed') return
       try {
-        const reply = await window.grabmux.startDownload({ videoId: video.id, quality })
-        if (reply.ok) {
-          const { jobId, warnings } = reply
-          const progress = null
-          set({
-            download: {
-              status: 'running',
-              jobId,
-              video,
-              quality,
-              warnings,
-              progress,
-              isStopping: false,
-            },
-          })
-        } else {
-          set({ download: { status: 'idle', refusal: reply.message } })
-          // A refusal can mean that the folder has just gone.
-          void useAppStore.getState().loadSettings()
-        }
+        await window.grabmux.deleteFiles({ jobId: download.jobId })
+        set({ download: { status: 'idle', note: 'The downloaded files were deleted.' } })
       } catch {
-        const refusal = 'The download could not be started. Close Grabmux, open it and try again.'
+        const refusal = 'Some files could not be deleted. They are still in the save folder.'
         set({ download: { status: 'idle', refusal } })
       }
     },
@@ -112,13 +132,9 @@ function afterEvent(download: RunningDownload, event: DownloadEvent): DownloadSt
           ? 'The download was stopped. The unfinished files are still in the save folder.'
           : 'The download was stopped and the unfinished files were deleted.',
       }
-    case 'failed':
-      return {
-        status: 'failed',
-        video,
-        quality,
-        failure: event.failure,
-        canResume: event.canResume,
-      }
+    case 'failed': {
+      const { failure, canResume, canMergeAgain } = event
+      return { status: 'failed', jobId, video, quality, failure, canResume, canMergeAgain }
+    }
   }
 }
