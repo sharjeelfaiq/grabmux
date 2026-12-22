@@ -6,7 +6,8 @@ import { _electron, type ElectronApplication } from '@playwright/test'
 const projectRoot = join(import.meta.dirname, '../..')
 
 /** Starts the built app with its own empty profile, never the user's. */
-export function launchApp(): Promise<ElectronApplication> {
-  const profile = mkdtempSync(join(tmpdir(), 'grabmux-test-'))
+export function launchApp(
+  profile = mkdtempSync(join(tmpdir(), 'grabmux-test-')),
+): Promise<ElectronApplication> {
   return _electron.launch({ args: [projectRoot, `--user-data-dir=${profile}`] })
 }

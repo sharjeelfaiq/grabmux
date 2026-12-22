@@ -12,6 +12,7 @@
     "engines.json",
     "vitest.config.ts",
     "playwright.config.ts",
+    "playwright.packaged.config.ts",
     "src/main",
     "src/shared"
   ]

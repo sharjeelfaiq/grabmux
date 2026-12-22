@@ -1,0 +1,28 @@
+import { existsSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { _electron, expect, test } from '@playwright/test'
+import SqliteDatabase from 'better-sqlite3'
+
+const folder = join(import.meta.dirname, '../../dist/win-unpacked')
+
+test('the packaged app opens, includes its programs and creates its database', async () => {
+  const profile = mkdtempSync(join(tmpdir(), 'grabmux-packaged-'))
+  const app = await _electron.launch({
+    executablePath: join(folder, 'Grabmux.exe'),
+    args: [`--user-data-dir=${profile}`],
+  })
+  try {
+    const page = await app.firstWindow()
+    await expect(page.getByRole('heading', { name: 'Grabmux' })).toBeVisible()
+    expect(await app.evaluate(({ app }) => app.isPackaged)).toBe(true)
+  } finally {
+    await app.close()
+  }
+  for (const file of ['yt-dlp/yt-dlp.exe', 'deno/deno.exe', 'ffmpeg/ffprobe.exe']) {
+    expect(existsSync(join(folder, 'resources/engines', file)), file).toBe(true)
+  }
+  const database = new SqliteDatabase(join(profile, 'grabmux.db'), { readonly: true })
+  expect(database.pragma('user_version', { simple: true })).toBeGreaterThan(0)
+  database.close()
+})

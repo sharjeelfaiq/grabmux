@@ -1,0 +1,37 @@
+export interface Migration {
+  version: number
+  sql: string
+}
+
+/** Add new entries at the end. Never change one that has been released. */
+export const migrations: readonly Migration[] = [
+  {
+    version: 1,
+    sql: `
+      CREATE TABLE settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      ) STRICT;
+
+      CREATE TABLE downloads (
+        id INTEGER PRIMARY KEY,
+        video_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        quality TEXT NOT NULL,
+        file_path TEXT NOT NULL,
+        finished_at TEXT NOT NULL
+      ) STRICT;
+
+      CREATE TABLE queue_items (
+        id INTEGER PRIMARY KEY,
+        position INTEGER NOT NULL,
+        video_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        quality TEXT NOT NULL,
+        state TEXT NOT NULL DEFAULT 'waiting'
+          CHECK (state IN ('waiting', 'running', 'failed', 'done')),
+        added_at TEXT NOT NULL
+      ) STRICT;
+    `,
+  },
+]

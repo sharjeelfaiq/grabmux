@@ -1,7 +1,8 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, session } from 'electron'
+import { app, BrowserWindow, dialog, session } from 'electron'
 import { APP_NAME } from '@shared/app-info'
 import { APP_URL, registerAppScheme, serveApp } from './app-protocol'
+import { openDatabase } from './database/open-database'
 import {
   applyContentSecurityPolicy,
   blockNavigation,
@@ -34,6 +35,16 @@ function createWindow(): void {
 }
 
 void app.whenReady().then(() => {
+  try {
+    const database = openDatabase(join(app.getPath('userData'), 'grabmux.db'))
+    app.once('quit', () => database.close())
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    dialog.showErrorBox('Grabmux could not open its settings', reason)
+    app.exit(1)
+    return
+  }
+
   const policy = contentSecurityPolicy(devServerUrl)
   denyPermissions(session.defaultSession)
   if (devServerUrl) applyContentSecurityPolicy(session.defaultSession, policy)

@@ -22,9 +22,12 @@
     "test:window": "electron-vite build && playwright test",
     "postinstall": "install-electron",
     "test:engine": "vitest run --project engine",
-    "try": "node scripts/run-try-download.mjs"
+    "try": "node scripts/run-try-download.mjs",
+    "pack": "electron-vite build && electron-builder --win dir --x64",
+    "test:packaged": "npm run pack && playwright test --config playwright.packaged.config.ts"
   },
   "dependencies": {
+    "better-sqlite3": "^13.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
@@ -32,11 +35,13 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
