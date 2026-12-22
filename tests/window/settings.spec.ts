@@ -79,3 +79,37 @@ test('reports a folder that is gone until another one is chosen', async () => {
     await app.close()
   }
 })
+
+test('shows the engine versions and checks for updates on request', async () => {
+  const app = await launchApp()
+  try {
+    const page = await app.firstWindow()
+    await app.evaluate(({ ipcMain }) => {
+      const engine = (name: string, installed: string, update: string | null) => ({
+        name,
+        installed,
+        update,
+      })
+      const answer = (channel: string, update: string | null, checkedAt: number | null) => {
+        ipcMain.removeHandler(channel)
+        ipcMain.handle(channel, () => ({
+          engines: [engine('yt-dlp', '2026.12.12', null), engine('deno', '2.9.9', update)],
+          checkedAt,
+          problem: null,
+        }))
+      }
+      answer('engines:get', null, null)
+      answer('engines:check', '2.9.10', 1_798_000_000_000)
+    })
+    await openPage(page, 'Settings')
+    await expect(page.getByRole('row', { name: 'yt-dlp' })).toContainText('2026.12.12')
+    await expect(page.getByRole('status')).toHaveText('Not checked for updates yet.')
+    await page.getByRole('button', { name: 'Check now' }).click()
+    await expect(page.getByRole('row', { name: 'Deno' })).toContainText(
+      'Version 2.9.10 is available',
+    )
+    await expect(page.getByRole('status')).toContainText('Last checked')
+  } finally {
+    await app.close()
+  }
+})

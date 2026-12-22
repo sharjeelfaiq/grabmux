@@ -6,6 +6,7 @@ import { Backend } from '../../src/main/backend/backend'
 import { openDatabase } from '../../src/main/database/open-database'
 import { SettingsStore } from '../../src/main/database/settings'
 import type { DownloadEvent } from '../../src/shared/api'
+import { testOptions } from './backend-options'
 import { serveLocalVideo, type LocalVideo } from './local-video'
 
 const link = 'https://youtu.be/localvid_01'
@@ -28,9 +29,7 @@ function createBackend(name: string, picked: string | null = null) {
   const backend = new Backend({
     programs: () => Promise.resolve(local.programs),
     settings: new SettingsStore(openDatabase(':memory:'), saveFolder),
-    openFile: () => Promise.resolve(''),
-    showInFolder: () => undefined,
-    readClipboard: () => Promise.resolve(''),
+    ...testOptions,
     pickFolder: () => Promise.resolve(picked),
     logFolder: join(root, 'logs'),
     send: (event) => events.push(event),

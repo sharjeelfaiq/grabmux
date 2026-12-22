@@ -15,6 +15,7 @@ import { MAX_PASTED } from '@shared/api'
 import { checkVideoLink } from '@shared/video-link'
 import type { SettingsStore } from '../database/settings'
 import type { Programs } from '../engines/store'
+import type { EngineUpdates } from '../engines/updates'
 import { JobLog } from '../process/job-log'
 import { downloadSettings } from '../video/download-settings'
 import { ProgressTracker } from '../video/progress'
@@ -26,6 +27,7 @@ import { checkSaveFolder, folderExists } from '../video/save-folder'
 export interface BackendOptions {
   programs: () => Promise<Programs>
   settings: SettingsStore
+  updates: EngineUpdates
   /** Opens a file in its usual program. Answers with a problem, or ''. */
   openFile: (file: string) => Promise<string>
   showInFolder: (file: string) => void
@@ -197,6 +199,14 @@ export class Backend implements Handlers {
 
   async 'settings:set'(input: RequestInput<'settings:set'>) {
     return withFolderState(this.options.settings.set(input))
+  }
+
+  async 'engines:get'() {
+    return this.options.updates.status()
+  }
+
+  async 'engines:check'() {
+    return this.options.updates.check()
   }
 
   async 'folder:choose'() {

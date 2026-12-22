@@ -18,6 +18,8 @@ describe('answerRequest', () => {
     ['download:cancel', { jobId: 'x', keepPartialFiles: true }],
     ['settings:get', undefined],
     ['folder:choose', undefined],
+    ['engines:get', undefined],
+    ['engines:check', undefined],
     ['download:open', { jobId: 'x', action: 'show' }],
     ['clipboard:read', undefined],
     ['settings:set', { defaultQuality: { kind: 'audio' } }],

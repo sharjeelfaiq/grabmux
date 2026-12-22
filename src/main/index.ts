@@ -4,6 +4,7 @@ import {
   BrowserWindow,
   clipboard,
   dialog,
+  net,
   screen,
   session,
   shell,
@@ -19,6 +20,7 @@ import { openDatabase } from './database/open-database'
 import { SettingsStore } from './database/settings'
 import { engineFolders } from './engines/folders'
 import { EngineStore, type Programs } from './engines/store'
+import { EngineUpdates } from './engines/updates'
 import {
   applyContentSecurityPolicy,
   blockNavigation,
@@ -38,6 +40,7 @@ if (!isOnlyCopy) app.quit()
 
 let mainWindow: BrowserWindow | undefined
 let backend: Backend | undefined
+let checkForUpdates = () => {}
 
 function createWindow(): void {
   const window = new BrowserWindow({
@@ -70,7 +73,10 @@ function createWindow(): void {
     })
   }
   blockNavigation(window.webContents)
-  window.once('ready-to-show', () => window.show())
+  window.once('ready-to-show', () => {
+    window.show()
+    checkForUpdates()
+  })
   void window.loadURL(devServerUrl ?? APP_URL)
 }
 
@@ -104,7 +110,11 @@ function startBackend(): void {
     })
     return programs
   }
+  const updates = new EngineUpdates(loadPrograms, (url, init) => net.fetch(url, init))
+  // Runs once the window is visible, so it cannot slow the start down.
+  if (!testPrograms) checkForUpdates = () => void updates.check().catch(() => undefined)
   backend = new Backend({
+    updates,
     programs: loadPrograms,
     settings: new SettingsStore(database, app.getPath('downloads')),
     openFile: (file) => shell.openPath(file),

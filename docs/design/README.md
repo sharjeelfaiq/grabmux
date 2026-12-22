@@ -34,6 +34,8 @@ Yellow never carries text or meaning alone. Version 1.0 has a light theme only.
 
 ## Rules
 
+- The window starts at 960 by 720 and can shrink to 640 by 440, which fits a small laptop
+  screen at 150% scaling.
 - One corner radius (4 px). Spacing steps: 4, 8, 12, 16, 24 and 32 px.
 - No icons where a word works. Nothing moves, grows or glows when pointed at.
 - The save folder and the Download button stay in view at every window size.

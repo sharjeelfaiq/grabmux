@@ -72,6 +72,21 @@ const startReply = z.discriminatedUnion('ok', [
 ])
 export type StartReply = z.infer<typeof startReply>
 
+const engineStatus = z.object({
+  engines: z.array(
+    z.object({
+      name: z.enum(['yt-dlp', 'deno']),
+      installed: z.string(),
+      /** A newer version that can be installed. */
+      update: z.string().nullable(),
+    }),
+  ),
+  /** When the last complete check ended, in milliseconds. */
+  checkedAt: z.number().nullable(),
+  problem: z.string().nullable(),
+})
+export type EngineStatus = z.infer<typeof engineStatus>
+
 /** Each request with the message it accepts and the answer it gives. */
 export const requests = {
   'link:check': { input: z.strictObject({ text: pastedText }), output: linkReply },
@@ -96,6 +111,8 @@ export const requests = {
     input: z.strictObject({ defaultQuality: qualityChoiceSchema }),
     output: settingsReply,
   },
+  'engines:get': { input: z.undefined(), output: engineStatus },
+  'engines:check': { input: z.undefined(), output: engineStatus },
   /** Opens the Windows folder picker. The page never names a folder itself. */
   'folder:choose': { input: z.undefined(), output: settingsReply },
 } as const
@@ -138,6 +155,8 @@ export interface GrabmuxApi {
   readClipboard(): Promise<string>
   getSettings(): Promise<SettingsReply>
   setSettings(input: RequestInput<'settings:set'>): Promise<SettingsReply>
+  getEngines(): Promise<EngineStatus>
+  checkEngines(): Promise<EngineStatus>
   chooseSaveFolder(): Promise<SettingsReply>
   /** Returns a function that stops listening. */
   onDownloadEvent(listener: (event: DownloadEvent) => void): () => void

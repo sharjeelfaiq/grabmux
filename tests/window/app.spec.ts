@@ -21,8 +21,10 @@ test('connects the page to the backend and refuses wrong messages', async () => 
     })
     expect(result.names).toEqual([
       'cancelDownload',
+      'checkEngines',
       'checkLink',
       'chooseSaveFolder',
+      'getEngines',
       'getSettings',
       'onDownloadEvent',
       'openDownload',

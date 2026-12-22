@@ -1,4 +1,5 @@
 import type { QualityChoice } from '@shared/quality'
+import { EngineVersions } from '@/components/engine-versions'
 import { PageLayout } from '@/components/page-layout'
 import { Row, Rows } from '@/components/rows'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
@@ -51,6 +52,9 @@ export function SettingsPage() {
             If a video does not have the chosen resolution, Grabmux uses the next lower one and
             tells you before the download starts.
           </p>
+        </Row>
+        <Row name="Download engine">
+          <EngineVersions />
         </Row>
       </Rows>
     </PageLayout>
