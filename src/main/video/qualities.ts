@@ -1,0 +1,73 @@
+import type { AvailableQuality } from '@shared/quality'
+import type { VideoDetails, VideoFormat } from './read-details'
+
+const present = (codec: string | null | undefined) => (codec ?? 'none') !== 'none'
+const hasVideo = (format: VideoFormat) => present(format.vcodec)
+const hasAudio = (format: VideoFormat) => present(format.acodec)
+
+function resolutionOf(format: VideoFormat): number | undefined {
+  const { width, height } = format
+  if (!height) return undefined
+  return width ? Math.min(width, height) : height
+}
+
+function bytesOf(format: VideoFormat, seconds: number | null): number | null {
+  if (format.filesize) return format.filesize
+  if (format.filesize_approx) return format.filesize_approx
+  return format.tbr && seconds ? Math.round((format.tbr * 1000 * seconds) / 8) : null
+}
+
+// yt-dlp prefers these codecs in this order when everything before them is equal.
+const VIDEO_CODECS = [/^av0?1/, /^vp0?9\.0?2/, /^vp0?9/, /^(hev|hvc|h265)/, /^(avc|h264)/]
+const AUDIO_CODECS = [/^opus/, /^vorbis/, /^(mp4a|aac)/]
+
+function codecRank(codec: string | null | undefined, order: RegExp[]): number {
+  const index = order.findIndex((pattern) => pattern.test(codec ?? ''))
+  return index === -1 ? order.length : index
+}
+
+/** Orders formats the way yt-dlp picks them, best first. */
+const byVideoPreference = (a: VideoFormat, b: VideoFormat) =>
+  (b.fps ?? 0) - (a.fps ?? 0) ||
+  Number(isHdr(b)) - Number(isHdr(a)) ||
+  codecRank(a.vcodec, VIDEO_CODECS) - codecRank(b.vcodec, VIDEO_CODECS) ||
+  (b.tbr ?? 0) - (a.tbr ?? 0)
+
+const byAudioPreference = (a: VideoFormat, b: VideoFormat) =>
+  (b.language_preference ?? -1) - (a.language_preference ?? -1) ||
+  codecRank(a.acodec, AUDIO_CODECS) - codecRank(b.acodec, AUDIO_CODECS) ||
+  (b.tbr ?? 0) - (a.tbr ?? 0)
+
+const isHdr = (format: VideoFormat) => (format.dynamic_range ?? 'SDR') !== 'SDR'
+
+/** Lists the resolutions the video really has, highest first. */
+export function listQualities(details: VideoDetails): AvailableQuality[] {
+  const byResolution = new Map<number, VideoFormat[]>()
+  for (const format of details.formats.filter(hasVideo)) {
+    const resolution = resolutionOf(format)
+    if (!resolution) continue
+    byResolution.set(resolution, [...(byResolution.get(resolution) ?? []), format])
+  }
+  const audioBytes = estimateAudioBytes(details)
+
+  return [...byResolution]
+    .sort(([a], [b]) => b - a)
+    .map(([resolution, formats]) => {
+      const video = formats.sort(byVideoPreference)[0]
+      const videoBytes = video ? bytesOf(video, details.durationSeconds) : null
+      const extraBytes = video && hasAudio(video) ? 0 : audioBytes
+      return {
+        resolution,
+        label: `${resolution}p`,
+        estimatedBytes: videoBytes === null || extraBytes === null ? null : videoBytes + extraBytes,
+      }
+    })
+}
+
+/** Estimated size of the best audio-only stream, or null if unknown. */
+export function estimateAudioBytes(details: VideoDetails): number | null {
+  const audio = details.formats
+    .filter((format) => hasAudio(format) && !hasVideo(format))
+    .sort(byAudioPreference)[0]
+  return audio ? bytesOf(audio, details.durationSeconds) : null
+}

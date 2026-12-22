@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest'
+import { estimateAudioBytes, listQualities } from '../../src/main/video/qualities'
+import { sampleDetails } from './samples'
+
+const list = (name: string) => listQualities(sampleDetails(name))
+
+describe('listQualities', () => {
+  it('lists a 4K video from the highest resolution down', () => {
+    expect(list('4k')).toEqual([
+      { resolution: 2160, label: '2160p', estimatedBytes: 709_000_000 },
+      { resolution: 1440, label: '1440p', estimatedBytes: 409_000_000 },
+      { resolution: 1080, label: '1080p', estimatedBytes: 119_000_000 },
+      { resolution: 720, label: '720p', estimatedBytes: 69_000_000 },
+      { resolution: 360, label: '360p', estimatedBytes: 40_000_000 },
+    ])
+  })
+
+  it('does not offer 1080p or more for an HD-only video', () => {
+    expect(list('hd-only').map((quality) => quality.label)).toEqual(['720p', '480p', '360p'])
+  })
+
+  it('labels a vertical video by its shorter side', () => {
+    expect(list('vertical').map((quality) => quality.label)).toEqual(['1080p', '720p'])
+  })
+
+  it('leaves the size unknown when either part is unknown', () => {
+    expect(list('missing-size').map((quality) => quality.estimatedBytes)).toEqual([null, null])
+    expect(estimateAudioBytes({ ...sampleDetails('missing-size'), formats: [] })).toBeNull()
+  })
+
+  it('estimates from the bitrate when YouTube gives no size', () => {
+    const details = sampleDetails('missing-size')
+    for (const format of details.formats) format.tbr = 800
+    expect(listQualities(details)[0]?.estimatedBytes).toBe(2 * ((800_000 * 90) / 8))
+  })
+})
