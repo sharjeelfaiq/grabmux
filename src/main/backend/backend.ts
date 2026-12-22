@@ -12,7 +12,7 @@ import type {
   StartReply,
 } from '@shared/api'
 import { MAX_PASTED } from '@shared/api'
-import type { Failure, FailureKind } from '@shared/failures'
+import { FAILURES, type Failure, type FailureKind } from '@shared/failures'
 import { checkVideoLink } from '@shared/video-link'
 import type { SettingsStore } from '../database/settings'
 import type { Programs } from '../engines/store'
@@ -47,6 +47,7 @@ export interface BackendOptions {
 }
 
 const REPORT_EVERY_MS = 500
+const REMOVE = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }
 
 const BUSY: StartReply = {
   ok: false,
@@ -276,13 +277,14 @@ export class Backend implements Handlers {
         event = { type: 'finished', jobId, file, bytes: (await stat(file)).size }
       } else if (result.status === 'stopped') {
         event = { type: 'cancelled', jobId }
-        if (this.active?.keepPartialFiles === false) {
-          const options = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }
-          await rm(result.workFolder, options)
-        }
+        if (this.active?.keepPartialFiles === false) await rm(result.workFolder, REMOVE)
       } else {
         if (result.step === 'check') log.write(`Check: ${JSON.stringify(result.problem)}`)
         const kind = result.step === 'check' ? 'check' : classifyFailure(result.output)
+        // Trying again cannot help, so the unfinished files have no use.
+        if (FAILURES[kind].next === 'another-link') {
+          await rm(result.workFolder, REMOVE).catch(() => undefined)
+        }
         event = { type: 'failed', jobId, failure: this.failure(kind, log) }
       }
     } catch (error) {

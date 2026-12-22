@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import type { FailureKind } from '@shared/failures'
+import { checkVideoLink } from '@shared/video-link'
 import type { Programs } from '../engines/store'
 import type { JobLog } from '../process/job-log'
 import { runProgram } from '../process/run-program'
@@ -30,6 +32,7 @@ const detailsSchema = z.object({
   duration: z.number().nullish(),
   thumbnail: z.string().nullish(),
   live_status: z.string().nullish(),
+  availability: z.string().nullish(),
   formats: z.array(formatSchema).default([]),
 })
 
@@ -43,7 +46,10 @@ export interface VideoDetails {
   formats: VideoFormat[]
 }
 
-export type NotSupportedReason = 'live' | 'upcoming' | 'drm'
+export type NotSupportedReason = Extract<
+  FailureKind,
+  'live' | 'upcoming' | 'drm' | 'private' | 'members-only' | 'purchase'
+>
 
 export type DetailsResult =
   /** infoJson is passed back to yt-dlp, so YouTube is asked only once per video. */
@@ -53,6 +59,12 @@ export type DetailsResult =
 
 const hasMedia = (format: VideoFormat) =>
   (format.vcodec ?? 'none') !== 'none' || (format.acodec ?? 'none') !== 'none'
+
+const RESTRICTED: Partial<Record<string, NotSupportedReason>> = {
+  private: 'private',
+  subscriber_only: 'members-only',
+  premium_only: 'purchase',
+}
 
 /** Reads the JSON that yt-dlp prints for one video. */
 export function parseDetails(json: string): DetailsResult {
@@ -70,6 +82,10 @@ export function parseDetails(json: string): DetailsResult {
     }
   }
   const video = parsed.data
+
+  // Someone signed in may be shown videos that are not public. Those stay out of scope.
+  const restricted = RESTRICTED[video.availability ?? '']
+  if (restricted) return { status: 'not-supported', reason: restricted }
 
   // post_live: the stream has ended but YouTube has not finished the recording.
   if (video.live_status === 'is_live' || video.live_status === 'post_live') {
@@ -119,7 +135,13 @@ export function readDetails(programs: Programs, link: string, log?: JobLog): Rea
   })
   const result = program.finished.then(({ code, reason }): DetailsResult => {
     const output = messages.join('\n')
-    if (code === 0) return parseDetails(json.join('\n'))
+    if (code === 0) {
+      const details = parseDetails(json.join('\n'))
+      const asked = checkVideoLink(link)
+      // For a film that must be paid for, yt-dlp returns its trailer instead.
+      const isOther = details.status === 'ok' && asked.ok && details.details.id !== asked.id
+      return isOther ? { status: 'not-supported', reason: 'purchase' } : details
+    }
     if (reason === 'time-limit') {
       return { status: 'failed', output: `${output}\nReading the video details took too long.` }
     }

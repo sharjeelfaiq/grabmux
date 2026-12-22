@@ -24,6 +24,15 @@ describe('parseDetails', () => {
     expect(parseDetails(sample(`${reason}.json`))).toEqual({ status: 'not-supported', reason })
   })
 
+  it.each([
+    ['private', 'private'],
+    ['subscriber_only', 'members-only'],
+    ['premium_only', 'purchase'],
+  ])('refuses a %s video that a signed-in user could open', (availability, reason) => {
+    const video = { ...(JSON.parse(sample('4k.json')) as object), availability }
+    expect(parseDetails(JSON.stringify(video))).toEqual({ status: 'not-supported', reason })
+  })
+
   it.each(['', 'null', '{"id":"x"}', '{"id":1,"title":"x"}'])('fails on %j', (text) => {
     expect(parseDetails(text).status).toBe('failed')
   })
