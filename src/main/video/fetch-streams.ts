@@ -9,6 +9,12 @@ import { commonArgs, isMessage } from './yt-dlp'
 
 const INFO_FILE = 'info.json'
 
+const RETRIES = '3'
+/** Seconds to wait before each new attempt: 5, 15 and 45. */
+const RETRY_SLEEP = 'exp=5:45:3'
+// yt-dlp puts a carriage return after "ERROR:", so that part is a line of its own.
+const GAVE_UP = /^\[download\] Got error: .*Giving up after \d+/
+
 /** The separate streams and the merged file in a job's temporary folder. */
 export interface WorkFiles {
   /** The finished file, if yt-dlp got that far. */
@@ -42,6 +48,8 @@ export interface FetchOptions {
   infoJson: string
   settings: DownloadSettings
   workFolder: string
+  /** Replaces the waiting times in tests, in yt-dlp's own notation. */
+  retrySleep?: string
   log?: JobLog
   onLine?: (line: string) => void
 }
@@ -54,7 +62,9 @@ export interface FetchRun {
 /** Downloads the streams into the job's folder and merges them there. */
 export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
   const { programs, settings, workFolder, log, onLine } = options
+  const { retrySleep = RETRY_SLEEP } = options
   const messages: string[] = []
+  let gaveUp = false
   await writeFile(join(workFolder, INFO_FILE), options.infoJson)
   const program = runProgram({
     file: programs.ytDlp.path,
@@ -63,6 +73,16 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
       ...settings.args,
       '--keep-video',
       '--no-mtime',
+      '--retries',
+      RETRIES,
+      '--fragment-retries',
+      RETRIES,
+      '--retry-sleep',
+      retrySleep,
+      '--retry-sleep',
+      `fragment:${retrySleep}`,
+      // A missing piece must stop the download, or the video would have a hole in it.
+      '--abort-on-unavailable-fragments',
       '--newline',
       ...PROGRESS_ARGS,
       // A name relative to the working folder keeps "%" in folder names safe.
@@ -78,10 +98,18 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
       if (!isMessage(line)) return
       if (source === 'stderr') messages.push(line)
       onLine?.(line)
+      // yt-dlp would go on with the other stream and wait just as long again.
+      if (GAVE_UP.test(line)) {
+        gaveUp = true
+        void program.stop()
+      }
     },
   })
   return {
-    result: program.finished.then((run) => ({ ...run, output: messages.join('\n') })),
+    result: program.finished.then((run) => ({
+      ...(gaveUp ? { code: 1, reason: 'exited' as const } : run),
+      output: messages.join('\n'),
+    })),
     stop: program.stop,
   }
 }

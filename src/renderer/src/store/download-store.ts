@@ -28,6 +28,7 @@ export interface FailedDownload {
   video: Video
   quality: QualityChoice
   failure: Failure
+  canResume: boolean
 }
 export type DownloadState =
   | { status: 'idle'; refusal?: string; note?: string }
@@ -112,6 +113,12 @@ function afterEvent(download: RunningDownload, event: DownloadEvent): DownloadSt
           : 'The download was stopped and the unfinished files were deleted.',
       }
     case 'failed':
-      return { status: 'failed', video, quality, failure: event.failure }
+      return {
+        status: 'failed',
+        video,
+        quality,
+        failure: event.failure,
+        canResume: event.canResume,
+      }
   }
 }

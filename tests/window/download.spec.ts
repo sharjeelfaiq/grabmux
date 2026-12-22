@@ -62,7 +62,12 @@ test('shows percent, speed, time left and the current step', async () => {
   await report({ step: 'merging', percent: 96, bytesPerSecond: null, secondsLeft: null })
   await expect(panel).toContainText('96%')
   await expect(panel.locator('[aria-current=step]')).toHaveText('Merging')
+  const waiting = { bytesPerSecond: null, secondsLeft: null, retry: { attempt: 2, of: 3 } }
+  await report({ step: 'video', percent: 60, ...waiting })
+  await expect(panel.getByRole('status')).toContainText('Trying again (2 of 3)')
+  await expect(panel).toContainText('60%')
   await report({ step: 'video', percent: null, bytesPerSecond, secondsLeft: null })
+  await expect(panel.getByRole('status')).toHaveCount(0)
   await expect(panel).toContainText('size unknown')
 })
 
@@ -112,7 +117,12 @@ test('keeps following the download from other pages', async () => {
   await report({ step: 'audio', percent: 80, bytesPerSecond: null, secondsLeft: null })
   await open('Download')
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '80')
-  await send({ type: 'failed', jobId: 'job', failure: { kind: 'merge', log: null } })
+  await send({
+    type: 'failed',
+    jobId: 'job',
+    failure: { kind: 'merge', log: null },
+    canResume: false,
+  })
   await expect(page.getByRole('alert')).toContainText('could not be joined')
   await expect(page.getByRole('button', { name: 'Open log' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Try again' }).click()

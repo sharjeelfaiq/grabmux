@@ -46,7 +46,12 @@ export function DownloadProgress({ download }: { download: RunningDownload }) {
           </li>
         ))}
       </ol>
-      <p className="mt-3 flex min-h-6 gap-6 tabular-nums">
+      {progress?.retry && (
+        <p role="status" className="mt-3">
+          The connection was lost. Trying again ({progress.retry.attempt} of {progress.retry.of}).
+        </p>
+      )}
+      <p className={cn('mt-3 flex min-h-6 gap-6 tabular-nums', progress?.retry && 'hidden')}>
         {progress?.bytesPerSecond ? (
           <span>{formatBytes(progress.bytesPerSecond)} per second</span>
         ) : null}

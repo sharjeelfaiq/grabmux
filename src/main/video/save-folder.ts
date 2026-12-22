@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { rm, stat, statfs, writeFile } from 'node:fs/promises'
+import { readdir, rm, stat, statfs, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { formatBytes } from '@shared/format-bytes'
 
@@ -21,6 +21,13 @@ export const folderExists = (folder: string): Promise<boolean> =>
     (found) => found.isDirectory(),
     () => false,
   )
+
+/** Bytes in the files directly inside a folder. */
+export async function sizeOf(folder: string): Promise<number> {
+  const names = await readdir(folder)
+  const sizes = await Promise.all(names.map(async (name) => (await stat(join(folder, name))).size))
+  return sizes.reduce((sum, size) => sum + size, 0)
+}
 
 /** Checks that a download can be saved, before any of it is downloaded. */
 export async function checkSaveFolder(

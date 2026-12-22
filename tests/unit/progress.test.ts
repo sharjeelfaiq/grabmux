@@ -19,6 +19,21 @@ function replay(formats: VideoFormat[], lines = recorded) {
 }
 
 describe('ProgressTracker', () => {
+  it('shows a retry until data arrives again', () => {
+    const lost = '[download] Got error: 20000 bytes read, 1627598 more expected. Retrying (1/3)...'
+    const more = '@progress {"id":"243","progress":{"status":"downloading","downloaded_bytes":9}}'
+    const [, , waiting, going] = replay([video], [recorded[0]!, more, lost, more])
+    expect(waiting).toMatchObject({ step: 'video', retry: { attempt: 1, of: 3 } })
+    expect(going).not.toHaveProperty('retry')
+  })
+
+  it('counts a stream that an earlier attempt finished', () => {
+    const done = '@progress {"id":"243","progress":{"status":"finished","total_bytes":75}}'
+    const plan = '[info] x: Downloading 1 format(s): 243+251'
+    const states = replay([video, { ...audio, filesize: 25 }], [plan, done])
+    expect(states[1]?.percent).toBeCloseTo(0.75 * 96, 5)
+  })
+
   it('covers the whole job and never goes backwards', () => {
     const states = replay([
       { ...video, filesize: 22_471 },

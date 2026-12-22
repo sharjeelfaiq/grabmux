@@ -136,6 +136,8 @@ export const progressSchema = z.object({
   percent: z.number().min(0).max(100).nullable(),
   bytesPerSecond: z.number().nullable(),
   secondsLeft: z.number().nullable(),
+  /** Set while waiting to connect again after the connection was lost. */
+  retry: z.object({ attempt: z.number(), of: z.number() }).optional(),
 })
 export type Progress = z.infer<typeof progressSchema>
 export type DownloadStep = Progress['step']
@@ -145,7 +147,13 @@ export const downloadEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('progress'), jobId, progress: progressSchema }),
   z.object({ type: z.literal('finished'), jobId, file: z.string(), bytes: z.number() }),
   z.object({ type: z.literal('cancelled'), jobId }),
-  z.object({ type: z.literal('failed'), jobId, failure: failureSchema }),
+  z.object({
+    type: z.literal('failed'),
+    jobId,
+    failure: failureSchema,
+    /** True when starting the same download again goes on from where it stopped. */
+    canResume: z.boolean(),
+  }),
 ])
 export type DownloadEvent = z.infer<typeof downloadEventSchema>
 

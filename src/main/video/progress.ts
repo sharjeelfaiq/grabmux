@@ -9,7 +9,7 @@ const STEP = '@step '
 /** Makes yt-dlp print its progress as JSON instead of text for people. */
 export const PROGRESS_ARGS = [
   '--progress-template',
-  `download:${PROGRESS}{"id":%(info.format_id)j,"progress":%(progress.{downloaded_bytes,total_bytes,total_bytes_estimate,speed})j}`,
+  `download:${PROGRESS}{"id":%(info.format_id)j,"progress":%(progress.{status,downloaded_bytes,total_bytes,total_bytes_estimate,speed})j}`,
   '--progress-template',
   `postprocess:${STEP}%(progress.{status,postprocessor})j`,
 ]
@@ -20,6 +20,7 @@ const amount = z.number().nonnegative().nullish().catch(null)
 const progressSchema = z.object({
   id: z.string(),
   progress: z.object({
+    status: z.string().nullish(),
     downloaded_bytes: amount,
     total_bytes: amount,
     total_bytes_estimate: amount,
@@ -62,7 +63,18 @@ export class ProgressTracker {
     if (plan) this.plan(plan.split('+'))
     else if (line.startsWith(PROGRESS)) this.readProgress(line.slice(PROGRESS.length))
     else if (line.startsWith(STEP)) this.readStep(line.slice(STEP.length))
+    else return this.readRetry(line)
     return this.state.step !== before
+  }
+
+  private readRetry(line: string): boolean {
+    const [, attempt, of] =
+      /^\[download\] Got error: .*Retrying .*\((\d+)\/(\d+)\)/.exec(line) ?? []
+    if (!attempt || !of) return false
+    const { step, percent } = this.state
+    const retry = { attempt: Number(attempt), of: Number(of) }
+    this.state = { step, percent, bytesPerSecond: null, secondsLeft: null, retry }
+    return true
   }
 
   checking(): void {
@@ -95,6 +107,8 @@ export class ProgressTracker {
     const stream = this.stream(id)
     stream.downloaded = progress.downloaded_bytes ?? stream.downloaded
     stream.total = progress.total_bytes ?? progress.total_bytes_estimate ?? stream.total
+    // A stream from an earlier attempt is reported as finished, without an amount.
+    if (progress.status === 'finished') stream.downloaded = stream.total ?? stream.downloaded
 
     const all = [...this.streams.values()]
     const downloaded = all.reduce((sum, { downloaded }) => sum + downloaded, 0)

@@ -131,6 +131,9 @@ function CurrentDownload({ download }: { download: RunningDownload | Finished | 
                 changeLink('', true)
               }}
             />
+            {download.canResume && (
+              <p>The unfinished files are kept, so the download can go on from where it stopped.</p>
+            )}
             <Button onClick={clear}>Back to the video</Button>
           </>
         )}

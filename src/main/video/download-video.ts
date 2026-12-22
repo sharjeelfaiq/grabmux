@@ -7,6 +7,8 @@ import { moveWithoutOverwriting, safeFileName } from './file-name'
 export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   video: { id: string; title: string; durationSeconds: number | null }
   saveFolder: string
+  /** The folder of an earlier attempt, to go on from where that one stopped. */
+  workFolder?: string
   /** Called when the merged file is about to be checked. */
   onChecking?: () => void
 }
@@ -29,7 +31,7 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
 
   const run = async (): Promise<DownloadResult> => {
     const { settings, video, saveFolder } = request
-    const workFolder = await createWorkFolder(saveFolder)
+    const workFolder = request.workFolder ?? (await createWorkFolder(saveFolder))
     if (stopped) return { status: 'stopped', workFolder }
 
     const fetching = await fetchStreams({ ...request, workFolder })

@@ -32,6 +32,8 @@ export interface LocalVideo {
   infoJson: string
   /** When true, the server sends the start of a file and then nothing. */
   stalls: boolean
+  /** How many of the next connections break after the first bytes. */
+  drops: number
 }
 
 /**
@@ -52,7 +54,7 @@ export async function serveLocalVideo(
   make('opus.webm', [...AUDIO_INPUT, '-c:a', 'libopus'])
 
   const requests: string[] = []
-  const local = { stalls: false }
+  const local = { stalls: false, drops: 0 }
   const server = createServer((request, response) => {
     const name = (request.url ?? '').slice(1)
     requests.push(name)
@@ -69,6 +71,11 @@ export async function serveLocalVideo(
       ...(request.headers.range && { 'Content-Range': `bytes ${start}-${size - 1}/${size}` }),
     })
     if (local.stalls) return response.write(readFileSync(file).subarray(start, start + 2048))
+    if (local.drops > 0) {
+      local.drops--
+      const part = readFileSync(file).subarray(start, start + 2048)
+      return response.write(part, () => setTimeout(() => response.destroy(), 50))
+    }
     createReadStream(file, { start }).pipe(response)
   })
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))

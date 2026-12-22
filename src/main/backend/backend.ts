@@ -29,7 +29,7 @@ import {
   type ReadDetailsRun,
   type VideoDetails,
 } from '../video/read-details'
-import { checkSaveFolder, folderExists } from '../video/save-folder'
+import { checkSaveFolder, folderExists, sizeOf } from '../video/save-folder'
 
 export interface BackendOptions {
   programs: () => Promise<Programs>
@@ -43,6 +43,8 @@ export interface BackendOptions {
   /** Shows the Windows folder picker. Null when the user closes it. */
   pickFolder: (current: string) => Promise<string | null>
   logFolder: string
+  /** Replaces the waiting times after a lost connection in tests. */
+  retrySleep?: string
   send: (event: DownloadEvent) => void
 }
 
@@ -72,6 +74,8 @@ export class Backend implements Handlers {
   private active: ActiveDownload | undefined
   private readonly saved = new Map<string, string>()
   private readonly logs = new Map<string, string>()
+  /** Folders with unfinished files, by what was being downloaded. */
+  private readonly unfinished = new Map<string, string>()
   private starting = false
   private closing = false
 
@@ -151,7 +155,12 @@ export class Backend implements Handlers {
       listQualities(details).map((quality) => quality.resolution),
     )
     const { saveFolder } = this.options.settings.get()
-    const check = await checkSaveFolder(saveFolder, estimateSpaceNeeded(details, input.quality))
+    const target = JSON.stringify([details.id, input.quality, saveFolder])
+    const earlier = this.unfinished.get(target)
+    const workFolder = earlier && (await folderExists(earlier)) ? earlier : undefined
+    const needed = estimateSpaceNeeded(details, input.quality)
+    const present = workFolder ? await sizeOf(workFolder) : 0
+    const check = await checkSaveFolder(saveFolder, needed && Math.max(0, needed - present))
     if (!check.ok) return check
     const programs = await this.options.programs()
     if (this.closing) return BUSY
@@ -166,6 +175,8 @@ export class Backend implements Handlers {
       video: details,
       settings,
       saveFolder,
+      workFolder,
+      retrySleep: this.options.retrySleep,
       log,
       onLine: (line) => {
         if (tracker.read(line)) report()
@@ -176,7 +187,12 @@ export class Backend implements Handlers {
       },
     })
     const timer = setInterval(report, REPORT_EVERY_MS)
-    this.active = { jobId, run, done: this.finish(jobId, run, log, timer), keepPartialFiles: true }
+    this.active = {
+      jobId,
+      run,
+      done: this.finish(jobId, target, run, log, timer),
+      keepPartialFiles: true,
+    }
     const warnings = [settings.message, check.warning].filter((text) => text !== undefined)
     return { ok: true, jobId, warnings }
   }
@@ -264,6 +280,7 @@ export class Backend implements Handlers {
 
   private async finish(
     jobId: string,
+    target: string,
     run: DownloadRun,
     log: JobLog,
     timer: NodeJS.Timeout,
@@ -271,6 +288,7 @@ export class Backend implements Handlers {
     let event: DownloadEvent
     try {
       const result = await run.result
+      this.unfinished.delete(target)
       if (result.status === 'saved') {
         const { file } = result
         this.saved.set(jobId, file)
@@ -278,6 +296,7 @@ export class Backend implements Handlers {
       } else if (result.status === 'stopped') {
         event = { type: 'cancelled', jobId }
         if (this.active?.keepPartialFiles === false) await rm(result.workFolder, REMOVE)
+        else this.unfinished.set(target, result.workFolder)
       } else {
         if (result.step === 'check') log.write(`Check: ${JSON.stringify(result.problem)}`)
         const kind = result.step === 'check' ? 'check' : classifyFailure(result.output)
@@ -285,12 +304,15 @@ export class Backend implements Handlers {
         if (FAILURES[kind].next === 'another-link') {
           await rm(result.workFolder, REMOVE).catch(() => undefined)
         }
-        event = { type: 'failed', jobId, failure: this.failure(kind, log) }
+        const canResume = result.step === 'download' && FAILURES[kind].next !== 'another-link'
+        if (canResume) this.unfinished.set(target, result.workFolder)
+        event = { type: 'failed', jobId, failure: this.failure(kind, log), canResume }
       }
     } catch (error) {
       const output = errorText(error)
       log.write(output)
-      event = { type: 'failed', jobId, failure: this.failure(classifyFailure(output), log) }
+      const failure = this.failure(classifyFailure(output), log)
+      event = { type: 'failed', jobId, failure, canResume: false }
     }
     clearInterval(timer)
     await log.close()
