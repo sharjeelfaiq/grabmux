@@ -34,14 +34,18 @@ prevent this.
 
 ## Run it for development
 
-You need 64-bit Windows 10 or 11, Git, and Node.js 22.12 or newer.
+You need 64-bit Windows 10 or 11, Git, and Node.js 22.18 or newer.
 
 ```
 git clone https://github.com/sharjeelfaiq/grabmux.git
 cd grabmux
 npm install
+npm run engines
 npm run dev
 ```
+
+`npm run engines` downloads yt-dlp, Deno and FFmpeg into `vendor/`. It takes the
+versions, checksums and source links from [engines.json](engines.json).
 
 Contributors and AI agents should read [AGENTS.md](AGENTS.md) first.
 

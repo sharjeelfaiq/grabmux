@@ -8,9 +8,10 @@
   "type": "module",
   "main": "out/main/index.js",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.18.0"
   },
   "scripts": {
+    "engines": "node scripts/fetch-engines.ts",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "typecheck": "tsc --build",

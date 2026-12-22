@@ -2,8 +2,17 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "allowImportingTsExtensions": true,
     "types": ["node", "electron-vite/node"],
     "paths": { "@shared/*": ["./src/shared/*"] }
   },
-  "include": ["tests", "vitest.config.ts", "playwright.config.ts", "src/main", "src/shared"]
+  "include": [
+    "tests",
+    "scripts",
+    "engines.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    "src/main",
+    "src/shared"
+  ]
 }
