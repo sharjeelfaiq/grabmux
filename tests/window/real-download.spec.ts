@@ -6,6 +6,10 @@ import { ffprobe, serveLocalVideo, type LocalVideo } from '../engine/local-video
 import { launchApp, newProfile } from './launch'
 import { linkField } from './paste'
 
+// Slow PCs need a while to start yt-dlp for the first time.
+const STARTUP = 40_000
+test.setTimeout(120_000)
+
 // The real window, backend and programs, with a small video from this PC.
 let local: LocalVideo
 let root: string
@@ -34,7 +38,7 @@ async function save(name: string, choose: (page: Page) => Promise<void>) {
     await linkField(page).fill('https://youtu.be/localvid_01')
     await choose(page)
     await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
-    await expect(page.getByRole('status')).toContainText('Saved and checked', { timeout: 25_000 })
+    await expect(page.getByRole('status')).toContainText('Saved and checked', { timeout: 40_000 })
   } finally {
     await app.close()
   }
@@ -47,7 +51,7 @@ async function save(name: string, choose: (page: Page) => Promise<void>) {
 
 test('saves a video from the window to a finished file', async () => {
   const { file, codecs } = await save('video', async (page) => {
-    await expect(page.getByRole('radio', { name: /Best quality/ })).toBeChecked()
+    await expect(page.getByRole('radio', { name: /Best quality/ })).toBeChecked({ timeout: STARTUP })
   })
   expect(file).toMatch(/\.mkv$/)
   expect(codecs.sort()).toEqual(['opus', 'vp9'])
