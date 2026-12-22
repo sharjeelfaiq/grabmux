@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -162,7 +163,8 @@ test('updates itself to a newer version, opens again and keeps the settings', as
     const notice = page.getByRole('region', { name: 'New version' })
     await notice.getByRole('button', { name: 'Download new version' }).click()
     await expect(notice).toContainText('is ready to install', { timeout: 120_000 })
-    const closed = app.waitForEvent('close')
+    // Playwright's own close event also waits for the installer, which goes on.
+    const closed = once(app.process(), 'exit', { signal: AbortSignal.timeout(30_000) })
     await notice.getByRole('button', { name: 'Restart and install' }).click()
     await closed
   } finally {

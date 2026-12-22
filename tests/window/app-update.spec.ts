@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto'
-import { rmSync, writeFileSync } from 'node:fs'
+import { once } from 'node:events'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { describeVersion, startUpdateServer, type Files } from '../update-server'
@@ -80,6 +81,19 @@ test('offers a new version, and never restarts during a download', async () => {
   await page.getByRole('button', { name: 'Cancel download' }).click()
   await page.getByRole('button', { name: 'Stop and delete files' }).click()
   await expect(page.getByRole('status').first()).toContainText('stopped')
+})
+
+test('closes itself and starts the installer', async () => {
+  // A small Windows program that ends at once stands in for the installer.
+  const data = readFileSync(join(process.env['SystemRoot']!, 'System32', 'where.exe'))
+  files.set(NAME, { data })
+  files.set('latest.yml', { data: describeVersion('9.9.9', NAME, data) })
+  await open()
+  await openPage('Settings')
+  await button('Download new version').click()
+  const closed = once(app.process(), 'exit', { signal: AbortSignal.timeout(10_000) })
+  await button('Restart and install').click()
+  await closed
 })
 
 test('refuses a damaged file', async () => {
