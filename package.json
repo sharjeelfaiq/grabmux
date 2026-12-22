@@ -23,6 +23,7 @@
     "postinstall": "install-electron",
     "test:engine": "vitest run --project engine",
     "try": "node scripts/run-try-download.mjs",
+    "measure": "node scripts/measure-speed.ts",
     "pack": "electron-vite build && electron-builder --win dir --x64",
     "test:packaged": "npm run pack && playwright test --config playwright.packaged.config.ts"
   },
