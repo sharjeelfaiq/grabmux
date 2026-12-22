@@ -65,7 +65,7 @@ export async function tryDownload(
       print(read.status === 'failed' ? `FAILED\n${read.output}` : `Not supported: ${read.reason}`)
       return false
     }
-    const { details } = read
+    const { details, infoJson } = read
     const qualities = listQualities(details)
     print(`${details.title} (${details.durationSeconds} seconds)`)
     print(`Available: ${qualities.map((quality) => quality.label).join(', ')}`)
@@ -77,7 +77,7 @@ export async function tryDownload(
     if (settings.message) print(settings.message)
     const download = downloadVideo({
       programs,
-      link: link.url,
+      infoJson,
       video: details,
       saveFolder,
       settings,

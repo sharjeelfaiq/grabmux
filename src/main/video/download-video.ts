@@ -30,8 +30,9 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
     const workFolder = await createWorkFolder(saveFolder)
     if (stopped) return { status: 'stopped', workFolder }
 
-    const fetching = fetchStreams({ ...request, workFolder })
+    const fetching = await fetchStreams({ ...request, workFolder })
     stopCurrent = fetching.stop
+    if (stopped) await fetching.stop()
     const { code, reason, output } = await fetching.result
     if (reason !== 'exited') return { status: 'stopped', workFolder }
 

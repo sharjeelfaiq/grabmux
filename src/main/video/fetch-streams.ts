@@ -1,10 +1,12 @@
-import { mkdtemp, readdir } from 'node:fs/promises'
+import { mkdtemp, readdir, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import type { Programs } from '../engines/store'
 import type { JobLog } from '../process/job-log'
 import { runProgram, type RunResult } from '../process/run-program'
 import type { DownloadSettings } from './download-settings'
-import { commonArgs } from './yt-dlp'
+import { commonArgs, isMessage } from './yt-dlp'
+
+const INFO_FILE = 'info.json'
 
 /** The separate streams and the merged file in a job's temporary folder. */
 export interface WorkFiles {
@@ -35,7 +37,8 @@ export async function findWorkFiles(
 
 export interface FetchOptions {
   programs: Programs
-  link: string
+  /** What yt-dlp returned when the details were read. */
+  infoJson: string
   settings: DownloadSettings
   workFolder: string
   log?: JobLog
@@ -48,9 +51,10 @@ export interface FetchRun {
 }
 
 /** Downloads the streams into the job's folder and merges them there. */
-export function fetchStreams(options: FetchOptions): FetchRun {
+export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
   const { programs, settings, workFolder, log, onLine } = options
   const messages: string[] = []
+  await writeFile(join(workFolder, INFO_FILE), options.infoJson)
   const program = runProgram({
     file: programs.ytDlp.path,
     args: [
@@ -62,11 +66,13 @@ export function fetchStreams(options: FetchOptions): FetchRun {
       // A name relative to the working folder keeps "%" in folder names safe.
       '--output',
       'video.%(ext)s',
+      '--load-info-json',
+      INFO_FILE,
     ],
-    links: [options.link],
     cwd: workFolder,
     log,
     onLine: (line, source) => {
+      if (!isMessage(line)) return
       if (source === 'stderr') messages.push(line)
       onLine?.(line)
     },

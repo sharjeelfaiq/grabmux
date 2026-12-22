@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { Programs } from '../engines/store'
 import type { JobLog } from '../process/job-log'
 import { runProgram } from '../process/run-program'
-import { commonArgs } from './yt-dlp'
+import { commonArgs, isMessage } from './yt-dlp'
 
 const formatSchema = z.object({
   format_id: z.string(),
@@ -45,7 +45,8 @@ export interface VideoDetails {
 export type NotSupportedReason = 'live' | 'upcoming' | 'drm'
 
 export type DetailsResult =
-  | { status: 'ok'; details: VideoDetails }
+  /** infoJson is passed back to yt-dlp, so YouTube is asked only once per video. */
+  | { status: 'ok'; details: VideoDetails; infoJson: string }
   | { status: 'not-supported'; reason: NotSupportedReason }
   | { status: 'failed'; output: string }
 
@@ -81,6 +82,7 @@ export function parseDetails(json: string): DetailsResult {
 
   return {
     status: 'ok',
+    infoJson: json,
     details: {
       id: video.id,
       title: video.title,
@@ -118,7 +120,10 @@ export function readDetails(programs: Programs, link: string, log?: JobLog): Rea
     timeLimitMs: 90_000,
     log,
     logStdout: false,
-    onLine: (line, source) => (source === 'stdout' ? json : messages).push(line),
+    onLine: (line, source) => {
+      if (source === 'stdout') json.push(line)
+      else if (isMessage(line)) messages.push(line)
+    },
   })
   const result = program.finished.then(({ code, reason }): DetailsResult => {
     const output = messages.join('\n')

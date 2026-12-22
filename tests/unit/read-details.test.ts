@@ -53,7 +53,10 @@ it('runs yt-dlp with only the options that Grabmux sets', async () => {
       ffprobe: { path: 'C:\\app\\ffmpeg\\ffprobe.exe', version: '1' },
     }
     const link = 'https://www.youtube.com/watch?v=samplehd_01'
-    expect((await readDetails(programs, link).result).status).toBe('ok')
+    const result = await readDetails(programs, link).result
+    expect(result.status === 'ok' && JSON.parse(result.infoJson)).toMatchObject({
+      id: 'samplehd_01',
+    })
     const args = JSON.parse(readFileSync(join(dir, 'args.json'), 'utf8')) as string[]
     expect(args).toEqual(
       expect.arrayContaining([

@@ -22,6 +22,7 @@ export interface LocalVideo {
   programs: Programs
   server: Server
   requests: string[]
+  infoJson: string
 }
 
 /**
@@ -77,7 +78,8 @@ export async function serveLocalVideo(
     duration: 3,
     extractor: 'youtube',
     extractor_key: 'Youtube',
-    webpage_url: 'https://www.youtube.com/watch?v=localvid_01',
+    // yt-dlp opens this address again if a stream fails, so it must stay local.
+    webpage_url: `${base}/watch`,
     formats: [
       format('140', 'aac.m4a', { vcodec: 'none', acodec: 'mp4a.40.2' }),
       format('251', 'opus.webm', { vcodec: 'none', acodec: 'opus' }),
@@ -87,12 +89,14 @@ export async function serveLocalVideo(
   }
   change(info)
   const infoFile = join(dir, 'info.json')
-  writeFileSync(infoFile, JSON.stringify(info))
+  const infoJson = JSON.stringify(info)
+  writeFileSync(infoFile, infoJson)
 
   const version = 'test'
   return {
     server,
     requests,
+    infoJson,
     programs: {
       ytDlp: {
         path: join(vendor, 'yt-dlp', 'yt-dlp.exe'),

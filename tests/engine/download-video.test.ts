@@ -6,7 +6,6 @@ import { downloadSettings } from '../../src/main/video/download-settings'
 import { downloadVideo } from '../../src/main/video/download-video'
 import { serveLocalVideo, type LocalVideo } from './local-video'
 
-const link = 'https://www.youtube.com/watch?v=localvid_01'
 const video = { id: 'localvid_01', title: 'Local: clip', durationSeconds: 3 }
 let root: string
 let local: LocalVideo
@@ -33,7 +32,7 @@ describe.concurrent('downloadVideo', () => {
     const settings = downloadSettings({ kind: 'best' }, [180])
     const result = await downloadVideo({
       programs: local.programs,
-      link,
+      infoJson: local.infoJson,
       video,
       saveFolder,
       settings,
@@ -53,7 +52,7 @@ describe.concurrent('downloadVideo', () => {
     const settings = downloadSettings({ kind: 'compatible' }, [180])
     const result = await downloadVideo({
       programs: local.programs,
-      link,
+      infoJson: local.infoJson,
       video,
       saveFolder,
       settings,
@@ -67,7 +66,7 @@ describe.concurrent('downloadVideo', () => {
     const settings = downloadSettings({ kind: 'audio' }, [180])
     const result = await downloadVideo({
       programs: local.programs,
-      link,
+      infoJson: local.infoJson,
       video,
       saveFolder,
       settings,
@@ -80,7 +79,7 @@ describe.concurrent('downloadVideo', () => {
     const settings = downloadSettings({ kind: 'best' }, [180])
     const result = await downloadVideo({
       programs: local.programs,
-      link,
+      infoJson: local.infoJson,
       video: { ...video, durationSeconds: 9 },
       saveFolder,
       settings,

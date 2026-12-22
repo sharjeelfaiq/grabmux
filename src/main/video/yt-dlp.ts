@@ -17,5 +17,11 @@ export function commonArgs(programs: Programs): string[] {
     'utf-8',
     '--color',
     'never',
+    '--verbose',
   ]
+}
+
+/** Technical details belong in the log, not in the text used to explain errors. */
+export function isMessage(line: string): boolean {
+  return !/^(\[debug\]|\s+(File |original url))/.test(line)
 }
