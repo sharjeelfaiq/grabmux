@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FAILURES, type Failure } from '@shared/failures'
+import { failureMessage, FAILURES, type Failure } from '@shared/failures'
 import { Problem } from '@/components/problem'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,9 @@ interface FailureMessageProps {
   onTryAgain: () => void
   onReadAgain: () => void
   onAnotherLink: () => void
+  onUpdate: () => void
+  /** Something else that went wrong while dealing with the failure. */
+  problem?: string
   /** Present when both streams were kept. */
   onMergeAgain?: () => void
   onDeleteFiles?: () => void
@@ -17,7 +20,7 @@ interface FailureMessageProps {
 /** One plain message, one next step, and the log. */
 export function FailureMessage(props: FailureMessageProps) {
   const { kind, log } = props.failure
-  const { title, message, next } = FAILURES[kind]
+  const { title, next } = FAILURES[kind]
   const steps = {
     'try-again': { label: 'Try again', run: props.onTryAgain },
     continue: { label: 'Continue download', run: props.onTryAgain },
@@ -28,9 +31,13 @@ export function FailureMessage(props: FailureMessageProps) {
     'another-link': { label: 'Use another link', run: props.onAnotherLink },
     none: undefined,
   }
-  const step = steps[next]
+  const step =
+    props.failure.engineUpdate === 'available'
+      ? { label: 'Install update and try again', run: props.onUpdate }
+      : steps[next]
   return (
-    <Problem title={title} message={message}>
+    <Problem title={title} message={failureMessage(props.failure)}>
+      {props.problem && <p className="w-full pb-3">{props.problem}</p>}
       {next === 'continue' && (
         <div className="w-full min-w-0 pb-3">
           <p className="text-[13px] text-muted-foreground">Save to</p>

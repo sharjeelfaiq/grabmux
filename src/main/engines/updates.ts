@@ -50,6 +50,17 @@ export class EngineUpdates {
     return this.status()
   }
 
+  /** Looks for a newer engine after YouTube may have changed. Never throws. */
+  async lookForFix(): Promise<'available' | 'none' | 'unknown'> {
+    try {
+      const { engines, problem } = await this.check()
+      if (engines.some(({ update }) => update !== null)) return 'available'
+      return problem ? 'unknown' : 'none'
+    } catch {
+      return 'unknown'
+    }
+  }
+
   /** Installs every newer version that was found. The old ones stay until then. */
   async install(): Promise<EngineStatus> {
     this.installing ??= this.installNewer().finally(() => (this.installing = undefined))

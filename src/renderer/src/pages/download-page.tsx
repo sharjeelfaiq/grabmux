@@ -45,7 +45,7 @@ export function DownloadPage() {
 }
 
 function VideoArea() {
-  const { state, changeLink, readAgain } = useVideoStore()
+  const { state, changeLink, readAgain, updateAndRead } = useVideoStore()
   switch (state.status) {
     case 'empty':
       return (
@@ -64,8 +64,16 @@ function VideoArea() {
     case 'loading':
       return (
         <div role="status">
-          <Intro title="Reading the video's details">
-            <p className="text-muted-foreground">This can take a few seconds.</p>
+          <Intro
+            title={
+              state.isUpdating ? 'Updating the download engine' : "Reading the video's details"
+            }
+          >
+            <p className="text-muted-foreground">
+              {state.isUpdating
+                ? 'Grabmux tests the update, then reads the video again.'
+                : 'This can take a few seconds.'}
+            </p>
           </Intro>
         </div>
       )
@@ -80,6 +88,8 @@ function VideoArea() {
       return (
         <FailureMessage
           failure={state.failure}
+          problem={state.problem}
+          onUpdate={() => void updateAndRead(state.failure)}
           onTryAgain={readAgain}
           onReadAgain={readAgain}
           onAnotherLink={() => {
@@ -110,7 +120,7 @@ function ChooseQuality({ video }: { video: Video }) {
 /** Replaces the page while there is a download to follow. */
 function CurrentDownload({ download }: { download: RunningDownload | Finished | FailedDownload }) {
   const { start, clear, mergeAgain, deleteFiles } = useDownloadStore()
-  const { changeLink, readAgain } = useVideoStore()
+  const { changeLink, readAgain, updateAndRead } = useVideoStore()
   return (
     <PageLayout title="Download">
       <div className="space-y-6 md:space-y-8">
@@ -121,6 +131,10 @@ function CurrentDownload({ download }: { download: RunningDownload | Finished | 
           <>
             <FailureMessage
               failure={download.failure}
+              onUpdate={() => {
+                clear()
+                void updateAndRead(download.failure)
+              }}
               onTryAgain={() => void start(download.video, download.quality)}
               onReadAgain={() => {
                 clear()

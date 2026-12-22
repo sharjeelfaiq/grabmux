@@ -85,7 +85,7 @@ export const FAILURES = {
   },
   extraction: {
     title: 'Grabmux could not read this video',
-    message: 'YouTube may have changed something. Check for a download engine update in Settings.',
+    message: 'YouTube may have changed something.',
     next: 'read-again',
   },
   'disk-full': {
@@ -127,5 +127,21 @@ export const failureSchema = z.object({
   kind: z.enum(Object.keys(FAILURES) as [FailureKind, ...FailureKind[]]),
   /** Names the log for "Open log" and "Copy log". Null if there is none. */
   log: z.string().nullable(),
+  /** Set when YouTube may have changed: whether a newer download engine exists. */
+  engineUpdate: z.enum(['available', 'none', 'unknown']).optional(),
 })
 export type Failure = z.infer<typeof failureSchema>
+
+const ENGINE_UPDATE = {
+  available: 'A download engine update is available and may fix this.',
+  none: 'The download engine is up to date, so a fix is not available yet. Try again later.',
+  unknown: 'Grabmux could not check for a download engine update. Try again when you are online.',
+}
+
+/** The message for one failure, with what is known about engine updates. */
+export function failureMessage({ kind, engineUpdate }: Failure): string {
+  const { message } = FAILURES[kind]
+  return kind === 'extraction' && engineUpdate
+    ? `${message} ${ENGINE_UPDATE[engineUpdate]}`
+    : message
+}

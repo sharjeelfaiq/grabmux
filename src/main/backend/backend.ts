@@ -114,7 +114,8 @@ export class Backend implements Handlers {
     if (result.status !== 'ok') {
       const kind =
         result.status === 'not-supported' ? result.reason : classifyFailure(result.output)
-      return { status: 'failed', failure: this.failure(kind, log) }
+      const failure = await this.failure(kind, log)
+      return turn === this.latestRead ? { status: 'failed', failure } : { status: 'replaced' }
     }
     const { details, infoJson } = result
     this.known = { details, infoJson }
@@ -359,7 +360,7 @@ export class Backend implements Handlers {
         event = {
           type: 'failed',
           jobId,
-          failure: this.failure(kind, log),
+          failure: await this.failure(kind, log),
           canResume,
           canMergeAgain,
         }
@@ -367,7 +368,7 @@ export class Backend implements Handlers {
     } catch (error) {
       const output = errorText(error)
       log.write(output)
-      const failure = this.failure(classifyFailure(output), log)
+      const failure = await this.failure(classifyFailure(output), log)
       const canResume = this.unfinished.has(target)
       event = { type: 'failed', jobId, failure, canResume, canMergeAgain: false }
     }
@@ -378,10 +379,11 @@ export class Backend implements Handlers {
   }
 
   /** The window gets a name for the log. Where it is stays here. */
-  private failure(kind: FailureKind, log: JobLog): Failure {
+  private async failure(kind: FailureKind, log: JobLog): Promise<Failure> {
     const name = basename(log.path)
     this.logs.set(name, log.path)
-    return { kind, log: name }
+    if (kind !== 'extraction') return { kind, log: name }
+    return { kind, log: name, engineUpdate: await this.options.updates.lookForFix() }
   }
 
   private openLog(name: string): JobLog {

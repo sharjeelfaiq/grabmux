@@ -96,6 +96,14 @@ describe('EngineUpdates', () => {
     expect(status.engines.map(({ update }) => update)).toEqual([null, null])
   })
 
+  it.each<[string, Fetch]>([
+    ['available', github(newestYtDlp, sameDeno)],
+    ['none', github(release('yt-dlp/yt-dlp', '2026.12.12'), sameDeno)],
+    ['unknown', () => Promise.reject(new TypeError('fetch failed'))],
+  ])('says whether a fix is %s', async (answer, fetch) => {
+    expect(await updatesWith(fetch).lookForFix()).toBe(answer)
+  })
+
   it('asks GitHub once when two checks overlap', async () => {
     const fetch = github(newestYtDlp, sameDeno)
     const updates = updatesWith(fetch)

@@ -8,9 +8,13 @@ import { useAppStore } from './app-store'
 export type VideoState =
   | { status: 'empty' }
   | { status: 'rejected'; message: string }
-  | { status: 'loading' }
+  | { status: 'loading'; isUpdating?: boolean }
   | { status: 'ready'; video: Video }
-  | { status: 'failed'; failure: Failure }
+  | {
+      status: 'failed'
+      failure: Failure
+      /** Why the update was not installed. */ problem?: string
+    }
 
 interface VideoStore {
   link: string
@@ -23,6 +27,8 @@ interface VideoStore {
   leaveLink: () => void
   pasteLink: () => Promise<void>
   readAgain: () => void
+  /** Installs the engine update that was found, then reads the video once more. */
+  updateAndRead: (failure: Failure) => Promise<void>
 }
 
 export const useVideoStore = create<VideoStore>((set, get) => {
@@ -75,6 +81,16 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     pasteLink: async () => get().changeLink((await window.grabmux.readClipboard()).trim(), true),
 
     readAgain: () => void read(get().link),
+
+    updateAndRead: async (failure) => {
+      const turn = ++newest
+      set({ state: { status: 'loading', isUpdating: true } })
+      const status = await window.grabmux.installEngines().catch(() => null)
+      if (turn !== newest) return
+      if (status && !status.problem) return read(get().link)
+      const problem = status?.problem ?? 'The update could not be installed.'
+      set({ state: { status: 'failed', failure, problem } })
+    },
   }
 })
 

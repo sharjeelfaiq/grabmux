@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Backend } from '../../src/main/backend/backend'
 import { openDatabase } from '../../src/main/database/open-database'
 import { SettingsStore } from '../../src/main/database/settings'
+import type { EngineUpdates } from '../../src/main/engines/updates'
 import type { DownloadEvent } from '../../src/shared/api'
 import { FAILURES, type FailureKind } from '../../src/shared/failures'
 import { testOptions } from '../engine/backend-options'
@@ -18,7 +19,7 @@ beforeAll(() => (root = mkdtempSync(join(tmpdir(), 'grabmux-unavailable-'))))
 afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }))
 
 /** A stand-in for yt-dlp that runs the given script and counts its runs. */
-function createBackend(name: string, script: string) {
+function createBackend(name: string, script: string, updates = testOptions.updates) {
   const dir = join(root, name)
   const saveFolder = join(dir, 'videos')
   mkdirSync(saveFolder, { recursive: true })
@@ -37,6 +38,7 @@ function createBackend(name: string, script: string) {
   const events: DownloadEvent[] = []
   const backend = new Backend({
     ...testOptions,
+    updates,
     programs: () =>
       Promise.resolve({
         ytDlp: { ...program, leadingArgs: [file] },
@@ -76,6 +78,23 @@ describe.concurrent('videos that cannot be downloaded', () => {
     expect(runCount()).toBe(1)
     expect(readdirSync(saveFolder)).toEqual([])
   })
+
+  it.each(['available', 'none'] as const)(
+    'looks for an engine update when YouTube cannot be read: %s',
+    async (engineUpdate) => {
+      const updates = { lookForFix: () => Promise.resolve(engineUpdate) } as EngineUpdates
+      const { backend, runCount } = createBackend(
+        `extraction-${engineUpdate}`,
+        `fail(${JSON.stringify(errorFor('extraction'))})`,
+        updates,
+      )
+      expect(await read(backend, 'samplehd_01')).toMatchObject({
+        failure: { kind: 'extraction', engineUpdate },
+      })
+      // The only retry is the one that the user starts after an update.
+      expect(runCount()).toBe(1)
+    },
+  )
 
   it('does not save the trailer in place of a paid film', async () => {
     const { backend } = createBackend(

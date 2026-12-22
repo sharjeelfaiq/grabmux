@@ -108,3 +108,31 @@ test('reads the clipboard when Paste is pressed', async () => {
   await expect(field()).toHaveValue(linkOf('sample_0001'))
   await expect(page.getByRole('region', { name: 'Video' })).toBeVisible()
 })
+
+test('installs an engine update and tries exactly once more', async () => {
+  const failed = (engineUpdate: 'available' | 'none') =>
+    ({ status: 'failed', failure: { kind: 'extraction', log: null, engineUpdate } }) as const
+  await fakeDetails(app, { sample_0001: { reply: failed('available') } })
+  await paste(linkOf('sample_0001'))
+  const problem = page.getByRole('alert')
+  await expect(problem).toContainText('update is available')
+
+  const answerInstall = (problem: string | null) =>
+    app.evaluate(({ ipcMain }, problem) => {
+      ipcMain.removeHandler('engines:install')
+      ipcMain.handle('engines:install', () => ({ engines: [], checkedAt: null, problem }))
+    }, problem)
+  const install = page.getByRole('button', { name: 'Install update and try again' })
+  await answerInstall("The yt-dlp update did not pass Grabmux's test.")
+  await install.click()
+  await expect(problem).toContainText('did not pass')
+  expect(await readCount(app)).toBe(1)
+
+  await answerInstall(null)
+  await fakeDetails(app, { sample_0001: { reply: failed('none') } })
+  await install.click()
+  await expect(problem).toContainText('a fix is not available yet')
+  await expect(install).toHaveCount(0)
+  await page.waitForTimeout(300)
+  expect(await readCount(app)).toBe(1)
+})
