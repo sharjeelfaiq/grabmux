@@ -17,6 +17,7 @@ const api: GrabmuxApi = {
   startDownload: (input) => ask('download:start', input),
   cancelDownload: (input) => ask('download:cancel', input),
   getSettings: () => ask('settings:get', undefined),
+  chooseSaveFolder: () => ask('folder:choose', undefined),
   setSettings: (input) => ask('settings:set', input),
   onDownloadEvent: (listener) => {
     const forward = (_event: IpcRendererEvent, message: DownloadEvent) => listener(message)

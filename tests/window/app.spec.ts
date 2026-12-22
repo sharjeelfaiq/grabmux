@@ -22,6 +22,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
     expect(result.names).toEqual([
       'cancelDownload',
       'checkLink',
+      'chooseSaveFolder',
       'getSettings',
       'onDownloadEvent',
       'readDetails',
@@ -29,9 +30,30 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'startDownload',
     ])
     expect(result.link).toMatchObject({ ok: true, id: 'aqz-KE-bpKQ' })
-    expect(result.saved).toEqual({ saveFolder: null, defaultQuality: { kind: 'compatible' } })
+    expect(result.saved).toEqual({
+      saveFolder: expect.stringMatching(/^[A-Z]:\\/),
+      defaultQuality: { kind: 'compatible' },
+    })
     expect(result.refused).toContain('refused')
     expect(result.read).toEqual(result.saved)
+  } finally {
+    await app.close()
+  }
+})
+
+test('saves the folder chosen in the Windows picker', async () => {
+  const app = await launchApp()
+  try {
+    const page = await app.firstWindow()
+    await app.evaluate(({ dialog }) => {
+      dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: ['D:\\Chosen'] })
+    })
+    const saveFolder = await page.evaluate(async () => {
+      const { grabmux } = window as unknown as { grabmux: GrabmuxApi }
+      await grabmux.chooseSaveFolder()
+      return (await grabmux.getSettings()).saveFolder
+    })
+    expect(saveFolder).toBe('D:\\Chosen')
   } finally {
     await app.close()
   }

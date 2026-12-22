@@ -7,8 +7,8 @@ const jobId = z.string().min(1).max(64)
 const pastedText = z.string().max(4000)
 
 export const settingsSchema = z.object({
-  /** Null until the user chooses a folder. Windows Downloads is used then. */
-  saveFolder: z.string().nullable(),
+  /** Windows Downloads until the user chooses another folder. */
+  saveFolder: z.string().min(1),
   defaultQuality: qualityChoiceSchema,
 })
 export type Settings = z.infer<typeof settingsSchema>
@@ -49,10 +49,16 @@ const detailsReply = z.discriminatedUnion('status', [
 export type DetailsReply = z.infer<typeof detailsReply>
 
 const startReply = z.discriminatedUnion('ok', [
-  z.object({ ok: z.literal(true), jobId, message: z.string().optional() }),
+  z.object({ ok: z.literal(true), jobId, warnings: z.array(z.string()) }),
   z.object({
     ok: z.literal(false),
-    problem: z.enum(['busy', 'details-missing']),
+    problem: z.enum([
+      'busy',
+      'details-missing',
+      'folder-missing',
+      'folder-not-writable',
+      'not-enough-space',
+    ]),
     message: z.string(),
   }),
 ])
@@ -75,6 +81,8 @@ export const requests = {
     input: z.strictObject({ defaultQuality: qualityChoiceSchema }),
     output: settingsSchema,
   },
+  /** Opens the Windows folder picker. The page never names a folder itself. */
+  'folder:choose': { input: z.undefined(), output: settingsSchema },
 } as const
 
 export type RequestName = keyof typeof requests
@@ -113,6 +121,7 @@ export interface GrabmuxApi {
   cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
   getSettings(): Promise<Settings>
   setSettings(input: RequestInput<'settings:set'>): Promise<Settings>
+  chooseSaveFolder(): Promise<Settings>
   /** Returns a function that stops listening. */
   onDownloadEvent(listener: (event: DownloadEvent) => void): () => void
 }

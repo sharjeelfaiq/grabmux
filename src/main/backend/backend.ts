@@ -16,18 +16,26 @@ import { JobLog } from '../process/job-log'
 import { downloadSettings } from '../video/download-settings'
 import { ProgressTracker } from '../video/progress'
 import { downloadVideo, type DownloadRun } from '../video/download-video'
-import { estimateAudioBytes, listQualities } from '../video/qualities'
+import { estimateAudioBytes, estimateSpaceNeeded, listQualities } from '../video/qualities'
 import { readDetails, type ReadDetailsRun, type VideoDetails } from '../video/read-details'
+import { checkSaveFolder } from '../video/save-folder'
 
 export interface BackendOptions {
   programs: () => Promise<Programs>
   settings: SettingsStore
-  defaultSaveFolder: string
+  /** Shows the Windows folder picker. Null when the user closes it. */
+  pickFolder: (current: string) => Promise<string | null>
   logFolder: string
   send: (event: DownloadEvent) => void
 }
 
 const REPORT_EVERY_MS = 500
+
+const BUSY: StartReply = {
+  ok: false,
+  problem: 'busy',
+  message: 'Another download is still running.',
+}
 
 interface ActiveDownload {
   jobId: string
@@ -44,6 +52,8 @@ export class Backend implements Handlers {
   private latestRead = 0
   private known: { details: VideoDetails; infoJson: string } | undefined
   private active: ActiveDownload | undefined
+  private starting = false
+  private closing = false
 
   constructor(private readonly options: BackendOptions) {}
 
@@ -83,10 +93,16 @@ export class Backend implements Handlers {
   }
 
   async 'download:start'(input: RequestInput<'download:start'>): Promise<StartReply> {
-    const programs = await this.options.programs()
-    if (this.active) {
-      return { ok: false, problem: 'busy', message: 'Another download is still running.' }
+    if (this.active || this.starting) return BUSY
+    this.starting = true
+    try {
+      return await this.start(input)
+    } finally {
+      this.starting = false
     }
+  }
+
+  private async start(input: RequestInput<'download:start'>): Promise<StartReply> {
     if (this.known?.details.id !== input.videoId) {
       return { ok: false, problem: 'details-missing', message: 'Paste the link again.' }
     }
@@ -95,6 +111,12 @@ export class Backend implements Handlers {
       input.quality,
       listQualities(details).map((quality) => quality.resolution),
     )
+    const { saveFolder } = this.options.settings.get()
+    const check = await checkSaveFolder(saveFolder, estimateSpaceNeeded(details, input.quality))
+    if (!check.ok) return check
+    const programs = await this.options.programs()
+    if (this.closing) return BUSY
+
     const jobId = randomUUID()
     const log = this.openLog(jobId)
     const tracker = new ProgressTracker(details)
@@ -104,7 +126,7 @@ export class Backend implements Handlers {
       infoJson,
       video: details,
       settings,
-      saveFolder: this.options.settings.get().saveFolder ?? this.options.defaultSaveFolder,
+      saveFolder,
       log,
       onLine: (line) => {
         if (tracker.read(line)) report()
@@ -116,7 +138,8 @@ export class Backend implements Handlers {
     })
     const timer = setInterval(report, REPORT_EVERY_MS)
     this.active = { jobId, run, done: this.finish(jobId, run, log, timer), keepPartialFiles: true }
-    return { ok: true, jobId, ...(settings.message && { message: settings.message }) }
+    const warnings = [settings.message, check.warning].filter((text) => text !== undefined)
+    return { ok: true, jobId, warnings }
   }
 
   async 'download:cancel'(input: RequestInput<'download:cancel'>): Promise<null> {
@@ -128,8 +151,9 @@ export class Backend implements Handlers {
     return this.active !== undefined
   }
 
-  /** Stops every outside program. Partial files stay, so they can be resumed. */
+  /** Stops every outside program for good. Partial files stay, so they can be resumed. */
   async stopEverything(): Promise<void> {
+    this.closing = true
     this.latestRead++
     await Promise.all([this.reading?.stop(), this.stopDownload(true)])
   }
@@ -148,6 +172,12 @@ export class Backend implements Handlers {
 
   async 'settings:set'(input: RequestInput<'settings:set'>) {
     return this.options.settings.set(input)
+  }
+
+  async 'folder:choose'() {
+    const current = this.options.settings.get()
+    const saveFolder = await this.options.pickFolder(current.saveFolder)
+    return saveFolder ? this.options.settings.set({ saveFolder }) : current
   }
 
   private async finish(

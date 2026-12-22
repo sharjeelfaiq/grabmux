@@ -17,6 +17,7 @@ describe('answerRequest', () => {
     ['download:start', { videoId: 'x', quality: { kind: 'resolution', resolution: 1080 } }],
     ['download:cancel', { jobId: 'x', keepPartialFiles: true }],
     ['settings:get', undefined],
+    ['folder:choose', undefined],
     ['settings:set', { defaultQuality: { kind: 'audio' } }],
   ])('passes a valid %s message on', async (name, message) => {
     const { backend, handler } = fakeBackend()
@@ -36,6 +37,7 @@ describe('answerRequest', () => {
     ['download:cancel', { jobId: 'x' }],
     ['settings:get', { all: true }],
     // The page may not pick a folder by itself.
+    ['folder:choose', { saveFolder: 'C:\\Windows' }],
     ['settings:set', { defaultQuality: { kind: 'best' }, saveFolder: 'C:\\Windows' }],
   ])('refuses a wrong %s message: %j', async (name, message) => {
     const { backend, handler } = fakeBackend()

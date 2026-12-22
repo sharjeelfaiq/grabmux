@@ -1,4 +1,4 @@
-import type { AvailableQuality } from '@shared/quality'
+import { nearestResolution, type AvailableQuality, type QualityChoice } from '@shared/quality'
 import type { VideoDetails, VideoFormat } from './read-details'
 
 const present = (codec: string | null | undefined) => (codec ?? 'none') !== 'none'
@@ -71,4 +71,37 @@ export function estimateAudioBytes(details: VideoDetails): number | null {
     .filter((format) => hasAudio(format) && !hasVideo(format))
     .sort(byAudioPreference)[0]
   return audio ? bytesOf(audio, details.durationSeconds) : null
+}
+
+/**
+ * Free space a download needs, or null if unknown. The streams stay on the drive
+ * until the merged file has been checked, so a video needs its size twice.
+ */
+export function estimateSpaceNeeded(details: VideoDetails, choice: QualityChoice): number | null {
+  if (choice.kind === 'audio') return estimateAudioBytes(details)
+  const qualities = listQualities(choice.kind === 'compatible' ? onlyCompatible(details) : details)
+  const resolution =
+    choice.kind === 'resolution'
+      ? nearestResolution(
+          choice.resolution,
+          qualities.map((quality) => quality.resolution),
+        )
+      : qualities[0]?.resolution
+  const bytes = qualities.find((quality) => quality.resolution === resolution)?.estimatedBytes
+  return bytes == null ? null : bytes * 2
+}
+
+/** Leaves out the formats that yt-dlp skips when H.264 and AAC are offered. */
+function onlyCompatible(details: VideoDetails): VideoDetails {
+  const keep = (formats: VideoFormat[], wanted: (format: VideoFormat) => boolean) =>
+    formats.some(wanted) ? formats.filter(wanted) : formats
+  const video = details.formats.filter(hasVideo)
+  const audio = details.formats.filter((format) => !hasVideo(format))
+  return {
+    ...details,
+    formats: [
+      ...keep(video, (format) => /^(avc|h264)/.test(format.vcodec ?? '')),
+      ...keep(audio, (format) => /^(mp4a|aac)/.test(format.acodec ?? '')),
+    ],
+  }
 }

@@ -44,8 +44,8 @@ async function startAndCancel(
   const events: DownloadEvent[] = []
   const backend = new Backend({
     programs: () => Promise.resolve(programs),
-    settings: new SettingsStore(openDatabase(':memory:')),
-    defaultSaveFolder: saveFolder,
+    settings: new SettingsStore(openDatabase(':memory:'), saveFolder),
+    pickFolder: () => Promise.resolve(null),
     logFolder: join(root, 'logs'),
     send: (event) => events.push(event),
   })

@@ -21,14 +21,14 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
 })
 
-function createBackend(name: string) {
+function createBackend(name: string, picked: string | null = null) {
   const saveFolder = join(root, name)
   mkdirSync(saveFolder)
   const events: DownloadEvent[] = []
   const backend = new Backend({
     programs: () => Promise.resolve(local.programs),
-    settings: new SettingsStore(openDatabase(':memory:')),
-    defaultSaveFolder: saveFolder,
+    settings: new SettingsStore(openDatabase(':memory:'), saveFolder),
+    pickFolder: () => Promise.resolve(picked),
     logFolder: join(root, 'logs'),
     send: (event) => events.push(event),
   })
@@ -56,7 +56,8 @@ it('reads a link, downloads it once at a time and reports the file', async () =>
   })
 
   const started = await backend['download:start'](best)
-  expect(started).toMatchObject({ ok: true })
+  // The local clip has no sizes in its details.
+  expect(started).toMatchObject({ ok: true, warnings: [expect.stringContaining('unknown')] })
   expect(await backend['download:start'](best)).toMatchObject({ problem: 'busy' })
 
   const event = await ended()
@@ -78,4 +79,34 @@ it('answers only the newest link', async () => {
   expect(first).toEqual({ status: 'replaced' })
   expect(second.status).toBe('rejected')
   expect(third.status).toBe('ok')
+})
+
+it('starts only one of two downloads asked for together', async () => {
+  const { backend, ended } = createBackend('together')
+  await backend['video:details']({ text: link })
+  const best = { videoId: 'localvid_01', quality: { kind: 'best' } } as const
+  const replies = await Promise.all([
+    backend['download:start'](best),
+    backend['download:start'](best),
+  ])
+  expect(replies.map(({ ok }) => ok)).toEqual([true, false])
+  expect(await ended()).toMatchObject({ type: 'finished' })
+})
+
+it('remembers a chosen folder and refuses to start when it is gone', async () => {
+  const picked = join(root, 'picked')
+  mkdirSync(picked)
+  const { backend } = createBackend('choose', picked)
+  expect(await backend['folder:choose']()).toMatchObject({ saveFolder: picked })
+  expect(await backend['settings:get']()).toMatchObject({ saveFolder: picked })
+  await backend['video:details']({ text: link })
+  rmSync(picked, { recursive: true })
+  expect(
+    await backend['download:start']({ videoId: 'localvid_01', quality: { kind: 'best' } }),
+  ).toMatchObject({ ok: false, problem: 'folder-missing' })
+})
+
+it('keeps the folder when the picker is closed', async () => {
+  const { backend, saveFolder } = createBackend('closed')
+  expect(await backend['folder:choose']()).toMatchObject({ saveFolder })
 })

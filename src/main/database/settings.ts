@@ -1,18 +1,22 @@
 import type { Database } from 'better-sqlite3'
 import { settingsSchema, type Settings } from '@shared/api'
 
-const DEFAULTS: Settings = { saveFolder: null, defaultQuality: { kind: 'best' } }
-
 /** Reads and saves settings. A value that no longer makes sense uses its default. */
 export class SettingsStore {
-  constructor(private readonly database: Database) {}
+  constructor(
+    private readonly database: Database,
+    private readonly defaultSaveFolder: string,
+  ) {}
 
   get(): Settings {
     const rows = this.database.prepare('SELECT key, value FROM settings').all() as {
       key: string
       value: string
     }[]
-    const settings: Settings = { ...DEFAULTS }
+    const settings: Settings = {
+      saveFolder: this.defaultSaveFolder,
+      defaultQuality: { kind: 'best' },
+    }
     for (const { key, value } of rows) {
       const saved = parseJson(value)
       if (saved === undefined) continue

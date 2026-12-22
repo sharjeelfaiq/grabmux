@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { openDatabase } from '../../src/main/database/open-database'
 import { SettingsStore } from '../../src/main/database/settings'
 
+const DOWNLOADS = 'C:\\Users\\me\\Downloads'
 let database: Database
 beforeEach(() => {
   database = openDatabase(':memory:')
@@ -10,11 +11,11 @@ beforeEach(() => {
 afterEach(() => database.close())
 
 it('starts with defaults and remembers changes', () => {
-  const store = new SettingsStore(database)
-  expect(store.get()).toEqual({ saveFolder: null, defaultQuality: { kind: 'best' } })
+  const store = new SettingsStore(database, DOWNLOADS)
+  expect(store.get()).toEqual({ saveFolder: DOWNLOADS, defaultQuality: { kind: 'best' } })
   store.set({ saveFolder: 'D:\\Videos' })
   store.set({ defaultQuality: { kind: 'resolution', resolution: 720 } })
-  expect(new SettingsStore(database).get()).toEqual({
+  expect(new SettingsStore(database, DOWNLOADS).get()).toEqual({
     saveFolder: 'D:\\Videos',
     defaultQuality: { kind: 'resolution', resolution: 720 },
   })
@@ -25,8 +26,8 @@ it('uses the default for a damaged value', () => {
   save.run('defaultQuality', '{"kind":"worst"}')
   save.run('saveFolder', 'not json')
   save.run('old', '1')
-  expect(new SettingsStore(database).get()).toEqual({
-    saveFolder: null,
+  expect(new SettingsStore(database, DOWNLOADS).get()).toEqual({
+    saveFolder: DOWNLOADS,
     defaultQuality: { kind: 'best' },
   })
 })

@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog, session } from 'electron'
+import { app, BrowserWindow, dialog, session, type OpenDialogOptions } from 'electron'
 import { DOWNLOAD_EVENT, type DownloadEvent } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { APP_URL, registerAppScheme, serveApp } from './app-protocol'
@@ -60,6 +60,18 @@ function createWindow(): void {
   void window.loadURL(devServerUrl ?? APP_URL)
 }
 
+async function pickFolder(current: string): Promise<string | null> {
+  const options: OpenDialogOptions = {
+    title: 'Choose where to save videos',
+    defaultPath: current,
+    properties: ['openDirectory'],
+  }
+  const { canceled, filePaths } = mainWindow
+    ? await dialog.showOpenDialog(mainWindow, options)
+    : await dialog.showOpenDialog(options)
+  return canceled ? null : (filePaths[0] ?? null)
+}
+
 function startBackend(): void {
   const data = app.getPath('userData')
   const database = openDatabase(join(data, 'grabmux.db'))
@@ -77,8 +89,8 @@ function startBackend(): void {
   }
   backend = new Backend({
     programs: loadPrograms,
-    settings: new SettingsStore(database),
-    defaultSaveFolder: app.getPath('downloads'),
+    settings: new SettingsStore(database, app.getPath('downloads')),
+    pickFolder,
     logFolder: join(data, 'logs'),
     send: (event: DownloadEvent) => mainWindow?.webContents.send(DOWNLOAD_EVENT, event),
   })
