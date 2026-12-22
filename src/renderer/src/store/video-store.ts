@@ -41,8 +41,8 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       .readDetails(link)
       .catch((): DetailsReply => ({ status: 'failed', output: '' }))
     if (turn !== newest) return
-    const quality = useAppStore.getState().settings?.defaultQuality ?? { kind: 'best' }
-    set({ state: describe(reply), quality })
+    const state = describe(reply)
+    set({ state, quality: startingQuality(state) })
   }
 
   return {
@@ -82,6 +82,13 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     readAgain: () => void read(get().link),
   }
 })
+
+/** The quality from Settings, or the best one if the video has no separate audio. */
+function startingQuality(state: VideoState): QualityChoice {
+  const saved = useAppStore.getState().settings?.defaultQuality ?? { kind: 'best' }
+  const isMissing = saved.kind === 'audio' && state.status === 'ready' && !state.video.audio
+  return isMissing ? { kind: 'best' } : saved
+}
 
 function describe(reply: DetailsReply): VideoState {
   switch (reply.status) {

@@ -16,7 +16,7 @@ interface QualityPickerProps {
 
 export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
   const name = useId()
-  const { qualities, compatible } = video
+  const { qualities, compatible, audio } = video
   const resolutions = qualities.map((quality) => quality.resolution)
   const wanted = choice.kind === 'resolution' ? choice.resolution : USUAL_RESOLUTION
   const used = nearestResolution(wanted, resolutions)
@@ -65,6 +65,11 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
         >
           Plays anywhere (MP4) {compatible && <Note>{compatible.label}</Note>}
         </Choice>
+        {audio && (
+          <Choice {...option('audio', { kind: 'audio' })} bytes={audio.estimatedBytes}>
+            Audio only <Note>original sound, not converted</Note>
+          </Choice>
+        )}
       </div>
       {choice.kind === 'resolution' && used !== undefined && used !== wanted && (
         <p role="status" className="mt-2">

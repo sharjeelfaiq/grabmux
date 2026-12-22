@@ -14,6 +14,7 @@ const DEFAULT_QUALITIES: { value: string; label: string; choice: QualityChoice }
     choice: { kind: 'resolution' as const, resolution },
   })),
   { value: 'compatible', label: 'Plays anywhere (MP4)', choice: { kind: 'compatible' } },
+  { value: 'audio', label: 'Audio only', choice: { kind: 'audio' } },
 ]
 const valueOf = (choice: QualityChoice) =>
   choice.kind === 'resolution' ? `${choice.resolution}` : choice.kind

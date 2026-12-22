@@ -66,6 +66,24 @@ test('sends Plays anywhere', async () => {
   await expectSent({ kind: 'compatible' })
 })
 
+test('sends Audio only, and leaves it out when there is no separate sound', async () => {
+  await rememberQuality({ kind: 'audio' })
+  await fakeDetails(app, {
+    sample_0001: { reply: { status: 'ok', video: sampleVideo } },
+    sample_0002: { reply: { status: 'ok', video: { ...sampleVideo, audio: null } } },
+  })
+  await pasteLink(page, linkOf('sample_0002'))
+  await expect(page.getByRole('radio', { name: /Best quality/ })).toBeChecked()
+  await expect(page.getByRole('radio', { name: /Audio only/ })).toHaveCount(0)
+
+  await pasteLink(page, linkOf('sample_0001'))
+  await expect(page.getByRole('radio', { name: /Audio only/ })).toBeChecked()
+  await expect(page.getByRole('group', { name: 'Quality' })).toContainText('about 10 MB')
+  await expectSent({ kind: 'audio' })
+  const panel = page.getByRole('region', { name: 'Download progress' })
+  await expect(panel.getByRole('listitem')).toHaveText(['Audio', 'Checking'])
+})
+
 test('says which lower resolution replaces a missing one', async () => {
   await rememberQuality({ kind: 'resolution', resolution: 1440 })
   await pasteLink(page, linkOf('sample_0001'))

@@ -65,13 +65,17 @@ export function listQualities(details: VideoDetails): AvailableQuality[] {
     })
 }
 
-/** Estimated size of the best audio-only stream, or null if unknown. */
-export function estimateAudioBytes(details: VideoDetails): number | null {
+/** The best audio-only stream, or null if the video has none. */
+export function bestAudio(details: VideoDetails): { estimatedBytes: number | null } | null {
   const audio = details.formats
     .filter((format) => hasAudio(format) && !hasVideo(format))
     .sort(byAudioPreference)[0]
-  return audio ? bytesOf(audio, details.durationSeconds) : null
+  return audio ? { estimatedBytes: bytesOf(audio, details.durationSeconds) } : null
 }
+
+/** Estimated size of the best audio-only stream, or null if unknown. */
+export const estimateAudioBytes = (details: VideoDetails) =>
+  bestAudio(details)?.estimatedBytes ?? null
 
 /**
  * Free space a download needs, or null if unknown. The streams stay on the drive

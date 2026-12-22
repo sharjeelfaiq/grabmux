@@ -15,7 +15,12 @@ const STEPS: { step: DownloadStep; label: string }[] = [
 ]
 
 export function DownloadProgress({ download }: { download: RunningDownload }) {
-  const { progress, warnings, isStopping } = download
+  const { progress, warnings, isStopping, quality } = download
+  // Sound on its own has no video stream, and nothing to merge it with.
+  const steps =
+    quality.kind === 'audio'
+      ? STEPS.filter(({ step }) => step === 'audio' || step === 'checking')
+      : STEPS
   const cancel = useDownloadStore((state) => state.cancel)
   const [isAsking, setIsAsking] = useState(false)
 
@@ -28,7 +33,7 @@ export function DownloadProgress({ download }: { download: RunningDownload }) {
     <section aria-label="Download progress">
       <ProgressBar progress={progress} />
       <ol className="mt-3 flex gap-6 text-muted-foreground md:gap-8">
-        {STEPS.map(({ step, label }) => (
+        {steps.map(({ step, label }) => (
           <li
             key={step}
             aria-current={progress?.step === step ? 'step' : undefined}

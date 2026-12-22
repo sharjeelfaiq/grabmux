@@ -92,8 +92,11 @@ function startBackend(): void {
   app.once('quit', () => database.close())
 
   const engines = new EngineStore(engineFolders())
+  // Window tests bring their own engine. The packaged app ignores this.
+  const testPrograms = app.isPackaged ? undefined : process.env['GRABMUX_TEST_PROGRAMS']
   let programs: Promise<Programs> | undefined
   const loadPrograms = () => {
+    if (testPrograms) return Promise.resolve(JSON.parse(testPrograms) as Programs)
     // A failed start is tried again on the next request.
     programs ??= engines.prepare().catch((error: unknown) => {
       programs = undefined

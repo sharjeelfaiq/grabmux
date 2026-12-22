@@ -33,7 +33,8 @@ export const videoSchema = z.object({
   qualities: z.array(availableQuality),
   /** What 'Plays anywhere (MP4)' would save. */
   compatible: availableQuality.nullable(),
-  audioBytes: z.number().nullable(),
+  /** Null when the video has no separate audio stream. */
+  audio: z.object({ estimatedBytes: z.number().nullable() }).nullable(),
 })
 export type Video = z.infer<typeof videoSchema>
 
