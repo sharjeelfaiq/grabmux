@@ -1,16 +1,19 @@
+import { rm } from 'node:fs/promises'
 import { extname } from 'node:path'
+import { checkFile, type FileProblem } from './check-file'
 import { fetchStreams, createWorkFolder, findWorkFiles, type FetchOptions } from './fetch-streams'
 import { moveWithoutOverwriting, safeFileName } from './file-name'
 
 export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
-  video: { id: string; title: string }
+  video: { id: string; title: string; durationSeconds: number | null }
   saveFolder: string
 }
 
 export type DownloadResult =
-  | { status: 'saved'; file: string; workFolder: string }
+  | { status: 'saved'; file: string }
   | { status: 'stopped'; workFolder: string }
   | { status: 'failed'; step: 'download' | 'merge'; output: string; workFolder: string }
+  | { status: 'failed'; step: 'check'; problem: FileProblem; workFolder: string }
 
 export interface DownloadRun {
   result: Promise<DownloadResult>
@@ -38,9 +41,20 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
       return { status: 'failed', step, output, workFolder }
     }
 
+    const problem = await checkFile(
+      request.programs.ffprobe.path,
+      merged,
+      { ...settings.expects, durationSeconds: video.durationSeconds },
+      request.log,
+    )
+    if (problem) return { status: 'failed', step: 'check', problem, workFolder }
+    if (stopped) return { status: 'stopped', workFolder }
+
     const name = safeFileName(video.title, video.id, saveFolder)
     const file = await moveWithoutOverwriting(merged, saveFolder, name, extname(merged))
-    return { status: 'saved', file, workFolder }
+    // The video is safe now, so a leftover folder is not worth an error.
+    await rm(workFolder, { recursive: true, force: true, maxRetries: 3 }).catch(() => undefined)
+    return { status: 'saved', file }
   }
 
   return {

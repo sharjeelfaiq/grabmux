@@ -7,7 +7,7 @@ import { downloadVideo } from '../../src/main/video/download-video'
 import { serveLocalVideo, type LocalVideo } from './local-video'
 
 const link = 'https://www.youtube.com/watch?v=localvid_01'
-const video = { id: 'localvid_01', title: 'Local: clip' }
+const video = { id: 'localvid_01', title: 'Local: clip', durationSeconds: 3 }
 let root: string
 let local: LocalVideo
 
@@ -26,7 +26,7 @@ const folder = (name: string) => {
 }
 
 describe.concurrent('downloadVideo', () => {
-  it('merges the best streams into one MKV and keeps the streams', async () => {
+  it('merges the best streams into one MKV and removes the temporary folder', async () => {
     // A percent sign and spaces must not confuse yt-dlp.
     const saveFolder = folder('100% best (ext)s')
     writeFileSync(join(saveFolder, 'Local clip [localvid_01].mkv'), 'already here')
@@ -42,7 +42,10 @@ describe.concurrent('downloadVideo', () => {
       status: 'saved',
       file: join(saveFolder, 'Local clip [localvid_01] (2).mkv'),
     })
-    expect(readdirSync(result.workFolder).sort()).toEqual(['video.f243.webm', 'video.f251.webm'])
+    expect(readdirSync(saveFolder).sort()).toEqual([
+      'Local clip [localvid_01] (2).mkv',
+      'Local clip [localvid_01].mkv',
+    ])
   })
 
   it('saves an MP4 for "Plays anywhere"', async () => {
@@ -56,7 +59,7 @@ describe.concurrent('downloadVideo', () => {
       settings,
     }).result
     expect(result).toMatchObject({ file: join(saveFolder, 'Local clip [localvid_01].mp4') })
-    expect(readdirSync(result.workFolder).sort()).toEqual(['video.f134.mp4', 'video.f140.m4a'])
+    expect(readdirSync(saveFolder)).toEqual(['Local clip [localvid_01].mp4'])
   })
 
   it('keeps the original type for audio only', async () => {
@@ -70,5 +73,23 @@ describe.concurrent('downloadVideo', () => {
       settings,
     }).result
     expect(result).toMatchObject({ file: join(saveFolder, 'Local clip [localvid_01].webm') })
+  })
+
+  it('keeps the streams and saves nothing when the check fails', async () => {
+    const saveFolder = folder('failed check')
+    const settings = downloadSettings({ kind: 'best' }, [180])
+    const result = await downloadVideo({
+      programs: local.programs,
+      link,
+      video: { ...video, durationSeconds: 9 },
+      saveFolder,
+      settings,
+    }).result
+    if (result.status !== 'failed') throw new Error('The check should have failed')
+    expect(result).toMatchObject({ step: 'check', problem: { kind: 'wrong-length' } })
+    expect(readdirSync(result.workFolder)).toEqual(
+      expect.arrayContaining(['video.f243.webm', 'video.f251.webm']),
+    )
+    expect(readdirSync(saveFolder)).toHaveLength(1)
   })
 })
