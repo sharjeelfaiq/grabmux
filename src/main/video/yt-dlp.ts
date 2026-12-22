@@ -7,6 +7,8 @@ export function commonArgs(programs: Programs): string[] {
     ...(programs.ytDlp.leadingArgs ?? []),
     '--ignore-config',
     '--no-plugin-dirs',
+    // The usual cache is shared with every other yt-dlp on the PC.
+    '--no-cache-dir',
     '--no-playlist',
     '--no-js-runtimes',
     '--js-runtimes',

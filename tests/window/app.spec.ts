@@ -79,6 +79,12 @@ test('opens a safe Grabmux window', async () => {
     await expect(page).toHaveTitle('Grabmux')
     await expect(page.getByRole('navigation', { name: 'Pages' })).toBeVisible()
 
+    // Its dictionaries would come from Google.
+    const checksSpelling = await app.evaluate(({ session }) =>
+      session.defaultSession.isSpellCheckerEnabled(),
+    )
+    expect(checksSpelling).toBe(false)
+
     // The page has no Node.js, cannot connect out and cannot leave the app.
     expect(await page.evaluate(() => typeof (globalThis as { require?: unknown }).require)).toBe(
       'undefined',

@@ -10,5 +10,11 @@ extraResources:
   - from: vendor
     to: engines
 npmRebuild: false
+# Grabmux.exe refuses to run as plain Node.js or to load changed app code.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
 win:
   target: nsis

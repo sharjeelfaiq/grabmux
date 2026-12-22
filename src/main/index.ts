@@ -30,6 +30,7 @@ import {
   blockNavigation,
   contentSecurityPolicy,
   denyPermissions,
+  disableSpellChecker,
   secureWebPreferences,
 } from './security'
 import { MIN_SIZE, startSize } from './window-size'
@@ -183,6 +184,7 @@ void app.whenReady().then(() => {
 
   const policy = contentSecurityPolicy(devServerUrl)
   denyPermissions(session.defaultSession)
+  disableSpellChecker(session.defaultSession)
   if (devServerUrl) applyContentSecurityPolicy(session.defaultSession, policy)
   else serveApp(join(import.meta.dirname, '../renderer'), policy)
   createWindow()

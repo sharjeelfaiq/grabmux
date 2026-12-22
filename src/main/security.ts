@@ -46,6 +46,11 @@ export function blockNavigation(contents: WebContents): void {
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))
 }
 
+/** Chromium fetches spelling dictionaries from Google, which Grabmux never contacts. */
+export function disableSpellChecker(session: Session): void {
+  session.setSpellCheckerEnabled(false)
+}
+
 export function denyPermissions(session: Session): void {
   session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
   session.setPermissionCheckHandler(() => false)
