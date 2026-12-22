@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "electron-vite/node"],
+    "paths": { "@shared/*": ["./src/shared/*"] }
+  },
+  "include": ["tests", "vitest.config.ts", "playwright.config.ts", "src/main", "src/shared"]
+}

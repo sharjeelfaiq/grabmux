@@ -1,0 +1,51 @@
+import type { Session, WebContents, WebPreferences } from 'electron'
+
+/** Safety settings shared by every window. Do not loosen these. */
+export const secureWebPreferences = {
+  contextIsolation: true,
+  sandbox: true,
+  nodeIntegration: false,
+  webSecurity: true,
+  webviewTag: false,
+} as const satisfies WebPreferences
+
+/**
+ * Packaged pages load only their own files. The development server also needs
+ * inline scripts and a socket for live reload.
+ */
+export function contentSecurityPolicy(devServerUrl?: string): string {
+  const devOrigin = devServerUrl ? new URL(devServerUrl).origin : undefined
+  const devSocket = devOrigin?.replace(/^http/, 'ws')
+  return [
+    "default-src 'none'",
+    devOrigin ? "script-src 'self' 'unsafe-inline'" : "script-src 'self'",
+    devOrigin ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    devOrigin ? `connect-src 'self' ${devSocket}` : "connect-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+  ].join('; ')
+}
+
+export function applyContentSecurityPolicy(session: Session, policy: string): void {
+  session.webRequest.onHeadersReceived((details, callback) => {
+    callback({
+      responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [policy] },
+    })
+  })
+}
+
+/** The window shows the app's own page and nothing else. */
+export function blockNavigation(contents: WebContents): void {
+  contents.on('will-navigate', (event) => event.preventDefault())
+  contents.on('will-redirect', (event) => event.preventDefault())
+  contents.on('will-attach-webview', (event) => event.preventDefault())
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
+}
+
+export function denyPermissions(session: Session): void {
+  session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
+  session.setPermissionCheckHandler(() => false)
+}

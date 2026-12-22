@@ -43,8 +43,6 @@ npm install
 npm run dev
 ```
 
-`npm run dev` works from ticket GM-003 onward, when the app project is added.
-
 Contributors and AI agents should read [AGENTS.md](AGENTS.md) first.
 
 ## Licence
