@@ -11,6 +11,10 @@ are for a mid-range laptop, which has not been measured yet.
 | Details within 10 seconds on a 20 Mbps connection | 16.0 to 20.6 s            | No, on a slower line    |
 | No freeze during a 4K download or merge           | Longest pause 27 ms       | Yes, with one exception |
 
+On 2026-12-22 the owner approved a limit of 25 seconds for video details on slow
+connections like this one. The target stays 10 seconds at 20 Mbps. That and a
+mid-range laptop are to be measured in GM-044.
+
 ## Window
 
 The first start of a freshly copied Grabmux took 1.1 to 1.5 s. One of 28 starts took
