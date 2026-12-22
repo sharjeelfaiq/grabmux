@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { latestRelease, type Fetch } from '../../src/main/engines/releases'
+import { SelfTestError } from '../../src/main/engines/self-test'
 import type { Programs } from '../../src/main/engines/store'
 import { EngineUpdates } from '../../src/main/engines/updates'
 
@@ -26,7 +27,13 @@ const programs = () =>
   Promise.resolve({ ytDlp: program('2026.12.12'), deno: program('2.9.9') } as Programs)
 
 const updatesWith = (fetch: Fetch, install = () => Promise.resolve()) =>
-  new EngineUpdates({ programs, fetch, install })
+  new EngineUpdates({
+    programs,
+    fetch,
+    install,
+    previousVersions: () => Promise.resolve({ deno: '2.9.8' }),
+    usePrevious: () => Promise.reject(new Error('missing')),
+  })
 
 describe('EngineUpdates', () => {
   it('installs only what is newer', async () => {
@@ -46,7 +53,17 @@ describe('EngineUpdates', () => {
     const broken = () => Promise.reject(new Error('wrong checksum'))
     const updates = updatesWith(github(newestYtDlp, sameDeno), broken)
     await updates.check()
-    expect((await updates.install()).problem).toContain('keeps using the version it has')
+    expect((await updates.install()).problem).toContain(
+      'could not be installed. Grabmux keeps using version 2026.12.12',
+    )
+  })
+
+  it('says so when an update fails the test, or when going back fails', async () => {
+    const failing = () => Promise.reject(new SelfTestError('no'))
+    const updates = updatesWith(github(newestYtDlp, sameDeno), failing)
+    await updates.check()
+    expect((await updates.install()).problem).toContain('did not pass')
+    expect((await updates.usePrevious('deno')).problem).toContain('nothing was changed')
   })
 
   it('finds a newer version and leaves a current one alone', async () => {
@@ -54,8 +71,8 @@ describe('EngineUpdates', () => {
     expect(await updates.status()).toMatchObject({ checkedAt: null, problem: null })
     expect(await updates.check()).toEqual({
       engines: [
-        { name: 'yt-dlp', installed: '2026.12.12', update: '2027.01.05' },
-        { name: 'deno', installed: '2.9.9', update: null },
+        { name: 'yt-dlp', installed: '2026.12.12', update: '2027.01.05', previous: null },
+        { name: 'deno', installed: '2.9.9', update: null, previous: '2.9.8' },
       ],
       checkedAt: expect.any(Number) as number,
       problem: null,

@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { installRelease } from './install'
 import { isIntact, readRecord, type EngineRecord } from './record'
@@ -30,22 +30,42 @@ export interface EngineFolders {
   data: string
 }
 
-type ActiveVersions = Partial<Record<UpdatableEngine, string>>
+type Versions = Partial<Record<UpdatableEngine, string>>
+
+/** Stored as active.json. */
+interface Choice {
+  active: Versions
+  /** The version that was in use before, so the user can go back to it. */
+  previous: Versions
+}
+
+const REMOVE = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }
 
 /** Keeps the user's yt-dlp and Deno copies and knows where every program is. */
 export class EngineStore {
+  private isCleanedUp = false
+
   constructor(private readonly folders: EngineFolders) {}
 
   /** Installs or repairs what is needed, then returns every program. */
   async prepare(): Promise<Programs> {
-    const active = await this.readActive()
+    const { active, previous } = await this.readChoice()
     const [ytDlp, deno, ffmpeg] = await Promise.all([
       this.prepareEngine('yt-dlp', active['yt-dlp']),
       this.prepareEngine('deno', active.deno),
       this.bundledRecord('ffmpeg'),
     ])
     if (active['yt-dlp'] !== ytDlp.version || active.deno !== deno.version) {
-      await this.writeActive({ 'yt-dlp': ytDlp.version, deno: deno.version })
+      await this.writeChoice({
+        active: { 'yt-dlp': ytDlp.version, deno: deno.version },
+        previous,
+      })
+    }
+    // Only at the start, when no download can be using an old version.
+    if (!this.isCleanedUp) {
+      this.isCleanedUp = true
+      await this.removeUnused('yt-dlp', [ytDlp.version, previous['yt-dlp']])
+      await this.removeUnused('deno', [deno.version, previous.deno])
     }
     const ffmpegProgram = (file: string): Program => ({
       path: join(this.folders.bundled, 'ffmpeg', file),
@@ -60,12 +80,65 @@ export class EngineStore {
   }
 
   /**
-   * Adds a version beside the current one and uses it from the next download on.
-   * A running download keeps the programs it started with.
+   * Adds a version beside the current one and uses it from the next download on,
+   * but only if it passes the test. A running download keeps its own programs.
    */
-  async install(name: UpdatableEngine, release: Release, fetch: Fetch): Promise<void> {
-    await installRelease(`${name}.exe`, release, this.versionFolder(name, release.version), fetch)
-    await this.writeActive({ ...(await this.readActive()), [name]: release.version })
+  async install(
+    name: UpdatableEngine,
+    release: Release,
+    fetch: Fetch,
+    test: (programs: Programs) => Promise<void>,
+  ): Promise<void> {
+    const programs = await this.prepare()
+    const folder = this.versionFolder(name, release.version)
+    await installRelease(`${name}.exe`, release, folder, fetch)
+    try {
+      const candidate = this.program(name, release.version)
+      await test({ ...programs, [name === 'deno' ? 'deno' : 'ytDlp']: candidate })
+    } catch (error) {
+      await rm(folder, REMOVE).catch(() => undefined)
+      throw error
+    }
+    await this.use(name, release.version)
+  }
+
+  /** The version of each engine that the user can go back to. */
+  async previousVersions(): Promise<Versions> {
+    const { active, previous } = await this.readChoice()
+    const usable: Versions = {}
+    for (const name of UPDATABLE_ENGINES) {
+      const version = previous[name]
+      if (!version || version === active[name]) continue
+      const bundled = await this.bundledRecord(name)
+      // An app update can bring a version that is newer than the previous one.
+      if (compareVersions(version, bundled.version) >= 0) usable[name] = version
+    }
+    return usable
+  }
+
+  async usePrevious(name: UpdatableEngine): Promise<void> {
+    const version = (await this.previousVersions())[name]
+    const folder = version && this.versionFolder(name, version)
+    const record = folder && (await readRecord(folder))
+    if (!version || !folder || !record || !(await isIntact(folder, record))) {
+      throw new Error(`There is no earlier ${name} to go back to`)
+    }
+    await this.use(name, version)
+  }
+
+  private async use(name: UpdatableEngine, version: string): Promise<void> {
+    const { active, previous } = await this.readChoice()
+    await this.writeChoice({
+      active: { ...active, [name]: version },
+      previous: { ...previous, [name]: active[name] },
+    })
+  }
+
+  private async removeUnused(name: UpdatableEngine, keep: (string | undefined)[]): Promise<void> {
+    const folder = join(this.folders.data, name)
+    for (const entry of await readdir(folder)) {
+      if (!keep.includes(entry)) await rm(join(folder, entry), REMOVE).catch(() => undefined)
+    }
   }
 
   private async prepareEngine(name: UpdatableEngine, active?: string): Promise<Program> {
@@ -112,25 +185,29 @@ export class EngineStore {
     return { path: join(this.versionFolder(name, version), `${name}.exe`), version }
   }
 
-  private async readActive(): Promise<ActiveVersions> {
+  private async readChoice(): Promise<Choice> {
     try {
-      const value: unknown = JSON.parse(
-        await readFile(join(this.folders.data, 'active.json'), 'utf8'),
-      )
-      const active: ActiveVersions = {}
-      for (const name of UPDATABLE_ENGINES) {
-        const version = (value as Record<string, unknown> | null)?.[name]
-        if (typeof version === 'string' && /^\d+(\.\d+)*$/.test(version)) active[name] = version
-      }
-      return active
+      const text = await readFile(join(this.folders.data, 'active.json'), 'utf8')
+      const value = JSON.parse(text) as Record<string, unknown> | null
+      return { active: safeVersions(value), previous: safeVersions(value?.['previous']) }
     } catch {
-      return {}
+      return { active: {}, previous: {} }
     }
   }
 
-  private async writeActive(active: ActiveVersions): Promise<void> {
+  private async writeChoice({ active, previous }: Choice): Promise<void> {
     const file = join(this.folders.data, 'active.json')
-    await writeFile(`${file}.partial`, JSON.stringify(active, null, 2) + '\n')
+    await writeFile(`${file}.partial`, JSON.stringify({ ...active, previous }, null, 2) + '\n')
     await rename(`${file}.partial`, file)
   }
+}
+
+/** Versions become folder names, so anything that is not a plain version is dropped. */
+function safeVersions(value: unknown): Versions {
+  const versions: Versions = {}
+  for (const name of UPDATABLE_ENGINES) {
+    const version = (value as Record<string, unknown> | null | undefined)?.[name]
+    if (typeof version === 'string' && /^\d+(\.\d+)*$/.test(version)) versions[name] = version
+  }
+  return versions
 }

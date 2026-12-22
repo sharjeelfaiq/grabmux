@@ -33,6 +33,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'readDetails',
       'setSettings',
       'startDownload',
+      'usePreviousEngine',
     ])
     expect(result.link).toMatchObject({ ok: true, id: 'aqz-KE-bpKQ' })
     expect(result.saved).toEqual({

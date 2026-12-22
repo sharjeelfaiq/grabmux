@@ -5,10 +5,12 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
-import { EngineStore } from '../../src/main/engines/store'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { EngineStore, type Programs } from '../../src/main/engines/store'
 
 const hashOf = (content: Buffer | string) => createHash('sha256').update(content).digest('hex')
+
+const passes = () => Promise.resolve()
 
 let root: string
 let data: string
@@ -57,7 +59,7 @@ const versions = (name: string) => readdirSync(join(data, name))
 
 it('puts a good update beside the old version and uses it next time', async () => {
   const before = await store.prepare()
-  await store.install('yt-dlp', release('2027.01.05', 'yt-dlp.exe'), fetch)
+  await store.install('yt-dlp', release('2027.01.05', 'yt-dlp.exe'), fetch, passes)
   const after = await store.prepare()
   expect(after.ytDlp.version).toBe('2027.01.05')
   expect(readFileSync(after.ytDlp.path, 'utf8')).toBe('new program')
@@ -72,7 +74,7 @@ it('takes the program out of a zip file', async () => {
   const tar = join(process.env['SystemRoot'] ?? 'C:\\Windows', 'System32', 'tar.exe')
   execFileSync(tar, ['-a', '-cf', join(root, 'deno.zip'), '-C', root, 'deno.exe'])
   served = readFileSync(join(root, 'deno.zip'))
-  await store.install('deno', release('2.10.0', 'deno.zip'), fetch)
+  await store.install('deno', release('2.10.0', 'deno.zip'), fetch, passes)
   const { deno } = await store.prepare()
   expect(readFileSync(deno.path, 'utf8')).toBe('new deno')
   expect(readdirSync(join(data, 'deno', '2.10.0')).sort()).toEqual(['deno.exe', 'installed.json'])
@@ -89,7 +91,39 @@ it.each([
     },
   ],
 ])('keeps the old version after %s', async (_name, broken) => {
-  await expect(store.install('yt-dlp', broken(), fetch)).rejects.toThrow()
+  await expect(store.install('yt-dlp', broken(), fetch, passes)).rejects.toThrow()
   expect((await store.prepare()).ytDlp.version).toBe('2026.12.12')
   expect(versions('yt-dlp')).toEqual(['2026.12.12'])
+})
+
+it('goes back when the new version fails its test', async () => {
+  const test = vi.fn((programs: Programs) => {
+    // The new program is tested together with the ones already in use.
+    expect(programs.ytDlp.version).toBe('2027.01.05')
+    expect(programs.deno.version).toBe('2.9.9')
+    return Promise.reject(new Error('broken'))
+  })
+  const broken = release('2027.01.05', 'yt-dlp.exe')
+  await expect(store.install('yt-dlp', broken, fetch, test)).rejects.toThrow('broken')
+  expect(test).toHaveBeenCalledOnce()
+  expect((await store.prepare()).ytDlp.version).toBe('2026.12.12')
+  expect(versions('yt-dlp')).toEqual(['2026.12.12'])
+  expect(await store.previousVersions()).toEqual({})
+})
+
+it('keeps the last working version and can return to it', async () => {
+  for (const version of ['2027.01.05', '2027.02.01']) {
+    await store.install('yt-dlp', release(version, 'yt-dlp.exe'), fetch, passes)
+  }
+  expect(await store.previousVersions()).toEqual({ 'yt-dlp': '2027.01.05' })
+
+  // The next start removes what is no longer needed, but never the last working one.
+  store = new EngineStore({ bundled: join(root, 'bundled'), data })
+  await store.prepare()
+  expect(versions('yt-dlp')).toEqual(['2027.01.05', '2027.02.01'])
+
+  await store.usePrevious('yt-dlp')
+  expect((await store.prepare()).ytDlp.version).toBe('2027.01.05')
+  expect(await store.previousVersions()).toEqual({ 'yt-dlp': '2027.02.01' })
+  await expect(store.usePrevious('deno')).rejects.toThrow('no earlier')
 })

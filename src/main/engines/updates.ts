@@ -1,5 +1,6 @@
 import type { EngineStatus } from '@shared/api'
 import { latestRelease, type Fetch, type Release } from './releases'
+import { SelfTestError } from './self-test'
 import { UPDATABLE_ENGINES, type Programs, type UpdatableEngine } from './store'
 import { compareVersions } from './version'
 
@@ -7,6 +8,8 @@ export interface EngineUpdatesOptions {
   programs: () => Promise<Programs>
   fetch: Fetch
   install: (name: UpdatableEngine, release: Release) => Promise<void>
+  previousVersions: () => Promise<Partial<Record<UpdatableEngine, string>>>
+  usePrevious: (name: UpdatableEngine) => Promise<void>
 }
 
 /** Knows which engine versions are installed and which newer ones exist. */
@@ -22,12 +25,18 @@ export class EngineUpdates {
 
   async status(): Promise<EngineStatus> {
     const programs = await this.options.programs()
+    const previous = await this.options.previousVersions()
     const installed = { 'yt-dlp': programs.ytDlp.version, deno: programs.deno.version }
     return {
       engines: UPDATABLE_ENGINES.map((name) => {
         const newest = this.newest.get(name)?.version
         const isNewer = newest !== undefined && compareVersions(newest, installed[name]) > 0
-        return { name, installed: installed[name], update: isNewer ? newest : null }
+        return {
+          name,
+          installed: installed[name],
+          update: isNewer ? newest : null,
+          previous: previous[name] ?? null,
+        }
       }),
       checkedAt: this.checkedAt,
       problem: this.problem,
@@ -48,15 +57,28 @@ export class EngineUpdates {
     return this.status()
   }
 
+  async usePrevious(name: UpdatableEngine): Promise<EngineStatus> {
+    await this.installing
+    this.problem = null
+    try {
+      await this.options.usePrevious(name)
+    } catch {
+      this.problem = `The earlier ${name} version is missing or damaged, so nothing was changed.`
+    }
+    return this.status()
+  }
+
   private async installNewer(): Promise<void> {
     this.problem = null
-    for (const { name, update } of (await this.status()).engines) {
+    for (const { name, installed, update } of (await this.status()).engines) {
       const release = this.newest.get(name)
       if (!update || !release) continue
       try {
         await this.options.install(name, release)
-      } catch {
-        this.problem = `The ${name} update could not be installed. Grabmux keeps using the version it has.`
+      } catch (error) {
+        const reason =
+          error instanceof SelfTestError ? "did not pass Grabmux's test" : 'could not be installed'
+        this.problem = `The ${name} update ${reason}. Grabmux keeps using version ${installed}.`
       }
     }
   }

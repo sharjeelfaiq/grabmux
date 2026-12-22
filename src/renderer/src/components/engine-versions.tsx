@@ -24,13 +24,29 @@ export function EngineVersions() {
     <>
       <table>
         <tbody>
-          {status?.engines.map(({ name, installed, update }) => (
+          {status?.engines.map(({ name, installed, update, previous }) => (
             <tr key={name}>
               <th scope="row" className="pr-8 text-left font-normal">
                 {name === 'deno' ? 'Deno' : name}
               </th>
               <td className="pr-8 tabular-nums">{installed}</td>
-              <td>{update && `Version ${update} is available`}</td>
+              <td className="pr-8">{update && `Version ${update} is available`}</td>
+              <td>
+                {previous && (
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    className="underline hover:text-muted-foreground"
+                    onClick={() =>
+                      void run('Changing the version', () =>
+                        window.grabmux.usePreviousEngine({ name }),
+                      )
+                    }
+                  >
+                    Use version {previous}
+                  </button>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -45,7 +61,9 @@ export function EngineVersions() {
           <Button
             variant="default"
             disabled={busy !== null}
-            onClick={() => void run('Installing the update', window.grabmux.installEngines)}
+            onClick={() =>
+              void run('Installing and testing the update', window.grabmux.installEngines)
+            }
           >
             Install update
           </Button>

@@ -72,13 +72,17 @@ const startReply = z.discriminatedUnion('ok', [
 ])
 export type StartReply = z.infer<typeof startReply>
 
+const engineName = z.enum(['yt-dlp', 'deno'])
+
 const engineStatus = z.object({
   engines: z.array(
     z.object({
-      name: z.enum(['yt-dlp', 'deno']),
+      name: engineName,
       installed: z.string(),
       /** A newer version that can be installed. */
       update: z.string().nullable(),
+      /** The version used before, which the user can go back to. */
+      previous: z.string().nullable(),
     }),
   ),
   /** When the last complete check ended, in milliseconds. */
@@ -115,6 +119,7 @@ export const requests = {
   'engines:check': { input: z.undefined(), output: engineStatus },
   /** Installs what the last check found. The page cannot name a file or address. */
   'engines:install': { input: z.undefined(), output: engineStatus },
+  'engines:use-previous': { input: z.strictObject({ name: engineName }), output: engineStatus },
   /** Opens the Windows folder picker. The page never names a folder itself. */
   'folder:choose': { input: z.undefined(), output: settingsReply },
 } as const
@@ -160,6 +165,7 @@ export interface GrabmuxApi {
   getEngines(): Promise<EngineStatus>
   checkEngines(): Promise<EngineStatus>
   installEngines(): Promise<EngineStatus>
+  usePreviousEngine(input: RequestInput<'engines:use-previous'>): Promise<EngineStatus>
   chooseSaveFolder(): Promise<SettingsReply>
   /** Returns a function that stops listening. */
   onDownloadEvent(listener: (event: DownloadEvent) => void): () => void

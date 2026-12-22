@@ -21,6 +21,7 @@ describe('answerRequest', () => {
     ['engines:get', undefined],
     ['engines:check', undefined],
     ['engines:install', undefined],
+    ['engines:use-previous', { name: 'deno' }],
     ['download:open', { jobId: 'x', action: 'show' }],
     ['clipboard:read', undefined],
     ['settings:set', { defaultQuality: { kind: 'audio' } }],
@@ -42,6 +43,7 @@ describe('answerRequest', () => {
     ['download:cancel', { jobId: 'x' }],
     ['download:open', { jobId: 'x', action: 'open', file: 'C:\\Windows\\notepad.exe' }],
     ['engines:install', { url: 'https://evil.example/x.exe' }],
+    ['engines:use-previous', { name: '..\\evil' }],
     ['settings:get', { all: true }],
     // The page may not pick a folder by itself.
     ['folder:choose', { saveFolder: 'C:\\Windows' }],

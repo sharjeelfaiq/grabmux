@@ -213,6 +213,10 @@ export class Backend implements Handlers {
     return this.options.updates.install()
   }
 
+  async 'engines:use-previous'({ name }: RequestInput<'engines:use-previous'>) {
+    return this.options.updates.usePrevious(name)
+  }
+
   async 'folder:choose'() {
     const current = this.options.settings.get()
     const saveFolder = await this.options.pickFolder(current.saveFolder)

@@ -19,6 +19,7 @@ import { askBeforeClosing } from './close-guard'
 import { openDatabase } from './database/open-database'
 import { SettingsStore } from './database/settings'
 import { engineFolders } from './engines/folders'
+import { selfTest } from './engines/self-test'
 import { EngineStore, type Programs } from './engines/store'
 import type { Fetch } from './engines/releases'
 import { EngineUpdates } from './engines/updates'
@@ -116,8 +117,13 @@ function startBackend(): void {
     programs: loadPrograms,
     fetch,
     install: async (name, release) => {
-      await engines.install(name, release, fetch)
+      await engines.install(name, release, fetch, selfTest)
       // The next request looks up the programs again and finds the new one.
+      programs = undefined
+    },
+    previousVersions: () => (testPrograms ? Promise.resolve({}) : engines.previousVersions()),
+    usePrevious: async (name) => {
+      await engines.usePrevious(name)
       programs = undefined
     },
   })

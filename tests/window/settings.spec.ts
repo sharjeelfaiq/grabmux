@@ -85,22 +85,28 @@ test('shows the engine versions and checks for updates on request', async () => 
   try {
     const page = await app.firstWindow()
     await app.evaluate(({ ipcMain }) => {
+      let channelInstalled = false
       const engine = (name: string, installed: string, update: string | null) => ({
         name,
         installed,
         update,
+        previous: channelInstalled ? '2.9.8' : null,
       })
       const answer = (channel: string, update: string | null, checkedAt: number | null) => {
         ipcMain.removeHandler(channel)
-        ipcMain.handle(channel, () => ({
-          engines: [engine('yt-dlp', '2026.12.12', null), engine('deno', '2.9.9', update)],
-          checkedAt,
-          problem: null,
-        }))
+        ipcMain.handle(channel, () => {
+          channelInstalled = channel === 'engines:install'
+          return {
+            engines: [engine('yt-dlp', '2026.12.12', null), engine('deno', '2.9.9', update)],
+            checkedAt,
+            problem: null,
+          }
+        })
       }
       answer('engines:get', null, null)
       answer('engines:check', '2.9.10', 1_798_000_000_000)
       answer('engines:install', null, 1_798_000_000_000)
+      answer('engines:use-previous', '2.9.10', 1_798_000_000_000)
     })
     await openPage(page, 'Settings')
     await expect(page.getByRole('row', { name: 'yt-dlp' })).toContainText('2026.12.12')
@@ -114,6 +120,10 @@ test('shows the engine versions and checks for updates on request', async () => 
     await install.click()
     await expect(page.getByRole('status')).toContainText('Up to date')
     await expect(install).toHaveCount(0)
+    const goBack = page.getByRole('row', { name: 'Deno' }).getByRole('button')
+    await expect(goBack).toHaveText('Use version 2.9.8')
+    await goBack.click()
+    await expect(install).toBeVisible()
   } finally {
     await app.close()
   }
