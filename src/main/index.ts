@@ -136,6 +136,7 @@ function startBackend(): void {
     openFile: (file) => shell.openPath(file),
     showInFolder: (file) => shell.showItemInFolder(file),
     readClipboard: () => clipboard.readText(),
+    writeClipboard: (text) => clipboard.writeText(text),
     pickFolder,
     logFolder: join(data, 'logs'),
     send: (event: DownloadEvent) => mainWindow?.webContents.send(DOWNLOAD_EVENT, event),

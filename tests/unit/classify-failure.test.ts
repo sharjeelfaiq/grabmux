@@ -1,0 +1,37 @@
+import { expect, it } from 'vitest'
+import { classifyFailure } from '../../src/main/video/classify-failure'
+import { FAILURES } from '../../src/shared/failures'
+import { sample } from './samples'
+
+const errors = JSON.parse(sample('errors.json')) as { kind: string; output: string }[]
+
+it.each(errors.map(({ kind, output }) => [kind, output]))('recognises %s: %s', (kind, output) => {
+  expect(classifyFailure(output)).toBe(kind)
+})
+
+it('recognises the bot check', () => {
+  expect(classifyFailure(sample('bot-check.txt'))).toBe('bot-check')
+})
+
+it.each([
+  ['folder', "EACCES: permission denied, mkdtemp 'D:\\Videos\\.grabmux-XXXXXX'"],
+  ['disk-full', 'ENOSPC: no space left on device, write'],
+  ['engine', 'spawn C:\\engines\\yt-dlp.exe ENOENT'],
+  ['engine', 'Grabmux is missing ffmpeg. Reinstall Grabmux.'],
+  ['network', 'Reading the video details took too long.'],
+  ['extraction', 'yt-dlp did not return readable video details.'],
+])('recognises a problem that Windows or Grabmux reports: %s', (kind, output) => {
+  expect(classifyFailure(output)).toBe(kind)
+})
+
+it('falls back to a general message', () => {
+  expect(classifyFailure('ERROR: something new')).toBe('unknown')
+  expect(classifyFailure('')).toBe('unknown')
+  // A warning about something that was worked around is not the reason.
+  expect(classifyFailure('WARNING: HTTP Error 403\nERROR: something new')).toBe('unknown')
+})
+
+it('never promises to get past the bot check', () => {
+  const { title, message } = FAILURES['bot-check']
+  expect(`${title} ${message}`).not.toMatch(/avoid|bypass|fix|cookie/i)
+})

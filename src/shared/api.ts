@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { failureSchema } from './failures'
 import { qualityChoiceSchema } from './quality'
 
 // Everything the window and the backend say to each other is described here.
@@ -46,11 +47,7 @@ const linkReply = z.discriminatedUnion('ok', [
 const detailsReply = z.discriminatedUnion('status', [
   z.object({ status: z.literal('ok'), video: videoSchema }),
   z.object({ status: z.literal('rejected'), message: z.string() }),
-  z.object({
-    status: z.literal('not-supported'),
-    reason: z.enum(['live', 'upcoming', 'drm']),
-  }),
-  z.object({ status: z.literal('failed'), output: z.string() }),
+  z.object({ status: z.literal('failed'), failure: failureSchema }),
   /** A newer link was pasted before this one finished loading. */
   z.object({ status: z.literal('replaced') }),
 ])
@@ -108,6 +105,11 @@ export const requests = {
     input: z.strictObject({ jobId, action: z.enum(['open', 'show']) }),
     output: z.string().nullable(),
   },
+  /** Works only for logs named in a failure. Answers with a problem or null. */
+  'log:show': {
+    input: z.strictObject({ log: z.string().max(200), action: z.enum(['open', 'copy']) }),
+    output: z.string().nullable(),
+  },
   /** Text only, and only when the user presses Paste. */
   'clipboard:read': { input: z.undefined(), output: pastedText },
   'settings:get': { input: z.undefined(), output: settingsReply },
@@ -143,12 +145,7 @@ export const downloadEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('progress'), jobId, progress: progressSchema }),
   z.object({ type: z.literal('finished'), jobId, file: z.string(), bytes: z.number() }),
   z.object({ type: z.literal('cancelled'), jobId }),
-  z.object({
-    type: z.literal('failed'),
-    jobId,
-    step: z.enum(['download', 'merge', 'check']),
-    output: z.string(),
-  }),
+  z.object({ type: z.literal('failed'), jobId, failure: failureSchema }),
 ])
 export type DownloadEvent = z.infer<typeof downloadEventSchema>
 
@@ -159,6 +156,7 @@ export interface GrabmuxApi {
   startDownload(input: RequestInput<'download:start'>): Promise<StartReply>
   cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
   openDownload(input: RequestInput<'download:open'>): Promise<string | null>
+  showLog(input: RequestInput<'log:show'>): Promise<string | null>
   readClipboard(): Promise<string>
   getSettings(): Promise<SettingsReply>
   setSettings(input: RequestInput<'settings:set'>): Promise<SettingsReply>

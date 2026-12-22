@@ -1,0 +1,122 @@
+[
+  {
+    "kind": "private",
+    "source": "yt-dlp issue 9810",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: Private video. Sign in if you've been granted access to this video"
+  },
+  {
+    "kind": "removed",
+    "source": "yt-dlp issue 8034",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: This video has been removed by the uploader"
+  },
+  {
+    "kind": "removed",
+    "source": "yt-dlp issue 9433",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: Video unavailable. This video is no longer available because the YouTube account associated with this video has been terminated."
+  },
+  {
+    "kind": "unavailable",
+    "source": "yt-dlp issue 14066",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: Video unavailable. This video is not available"
+  },
+  {
+    "kind": "members-only",
+    "source": "yt-dlp issue 18205",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: Join this channel to get access to members-only content like this video, and other exclusive perks."
+  },
+  {
+    "kind": "members-only",
+    "source": "yt-dlp issue 14949",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: This video is available to this channel's members on level: Assistant (or any higher level). Join this channel to get access to members-only content and other exclusive perks."
+  },
+  {
+    "kind": "purchase",
+    "source": "YouTube's message, quoted in OpenTubeX issue 4268",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: This video requires payment to watch."
+  },
+  {
+    "kind": "purchase",
+    "source": "yt-dlp issue 10427",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: This video is only available to Music Premium members"
+  },
+  {
+    "kind": "region",
+    "source": "yt-dlp issue 13217",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: Video unavailable. The uploader has not made this video available in your country"
+  },
+  {
+    "kind": "region",
+    "source": "yt-dlp issue 17884",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: The uploader has not made this video available in your country\nThis video is available in Japan.\nYou might want to use a VPN or a proxy server (with --proxy) to workaround."
+  },
+  {
+    "kind": "drm",
+    "source": "yt-dlp issue 17511",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: This video is DRM protected"
+  },
+  {
+    "kind": "live",
+    "source": "yt-dlp issue 16507",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: This live event has ended."
+  },
+  {
+    "kind": "upcoming",
+    "source": "yt-dlp issue 10582",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: This live event will begin in 7 hours."
+  },
+  {
+    "kind": "age-check",
+    "source": "yt-dlp issue 18197",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: Sign in to confirm your age. This video may be inappropriate for some users. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies."
+  },
+  {
+    "kind": "rate-limit",
+    "source": "yt-dlp issue 14921",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: Video unavailable. This content isn't available, try again later. The current session has been rate-limited by YouTube for up to an hour. It is recommended to use `-t sleep` to add a delay between video requests to avoid exceeding the rate limit."
+  },
+  {
+    "kind": "extraction",
+    "source": "yt-dlp issue 10930",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: Failed to extract any player response; please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using  yt-dlp -U"
+  },
+  {
+    "kind": "extraction",
+    "source": "yt-dlp issue 18181",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: Requested format is not available. Use --list-formats for a list of available formats"
+  },
+  {
+    "kind": "disk-full",
+    "source": "yt-dlp issue 6757",
+    "output": "ERROR: unable to write data: [Errno 28] No space left on device"
+  },
+  {
+    "kind": "network",
+    "source": "yt-dlp issue 17516",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: Unable to download API page: 4 bytes missing (caused by TransportError('4 bytes missing'))"
+  },
+  {
+    "kind": "network",
+    "source": "recorded with a proxy that does not exist",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: Unable to download API page: ('Unable to connect to proxy', NameResolutionError(\"HTTPSConnection(host='proxy.invalid', port=80): Failed to resolve 'proxy.invalid' ([Errno 11001] getaddrinfo failed)\")); please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using  yt-dlp -U"
+  },
+  {
+    "kind": "network",
+    "source": "recorded with a local server",
+    "output": "ERROR: [download] Got error: 20000 bytes read, 1612238 more expected. Giving up after 1 retries"
+  },
+  {
+    "kind": "network",
+    "source": "recorded with a local server",
+    "output": "ERROR: [download] Got error: HTTPConnection(host='127.0.0.1', port=9): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it. Giving up after 1 retries"
+  },
+  {
+    "kind": "refused",
+    "source": "recorded with a local server",
+    "output": "ERROR: unable to download video data: HTTP Error 403: Forbidden"
+  },
+  {
+    "kind": "merge",
+    "source": "recorded with a damaged stream",
+    "output": "ERROR: Postprocessing: Error opening input files: Invalid data found when processing input"
+  }
+]

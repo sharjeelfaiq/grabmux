@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { Programs } from '../../src/main/engines/store'
-import { notSupportedReason, parseDetails, readDetails } from '../../src/main/video/read-details'
+import { parseDetails, readDetails } from '../../src/main/video/read-details'
 import { sample, sampleDetails } from './samples'
 
 describe('parseDetails', () => {
@@ -27,13 +27,6 @@ describe('parseDetails', () => {
   it.each(['', 'null', '{"id":"x"}', '{"id":1,"title":"x"}'])('fails on %j', (text) => {
     expect(parseDetails(text).status).toBe('failed')
   })
-})
-
-it('recognises unsupported videos that yt-dlp reports as errors', () => {
-  expect(notSupportedReason('ERROR: [youtube] x: This video is DRM protected')).toBe('drm')
-  expect(notSupportedReason('ERROR: [youtube] x: Premieres in 3 hours')).toBe('upcoming')
-  expect(notSupportedReason('ERROR: This live event will begin in 2 days.')).toBe('upcoming')
-  expect(notSupportedReason(sample('bot-check.txt'))).toBeUndefined()
 })
 
 it('runs yt-dlp with only the options that Grabmux sets', async () => {

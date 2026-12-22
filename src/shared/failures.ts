@@ -1,0 +1,130 @@
+import { z } from 'zod'
+
+interface Explanation {
+  title: string
+  message: string
+  /**
+   * The one thing to do next: ask for another link, read this link again, start
+   * the same download again, or nothing that Grabmux can help with.
+   */
+  next: 'another-link' | 'read-again' | 'try-again' | 'none'
+}
+
+/** Every way a video can fail, with the text that the window shows. */
+export const FAILURES = {
+  private: {
+    title: 'This video is private',
+    message: 'Only people chosen by its owner can watch it, so Grabmux cannot save it.',
+    next: 'another-link',
+  },
+  removed: {
+    title: 'This video was removed',
+    message: 'It is no longer on YouTube, so it cannot be saved.',
+    next: 'another-link',
+  },
+  unavailable: {
+    title: 'YouTube says this video is not available',
+    message:
+      'It may have been removed, the link may be wrong, or it may not be shown where you are.',
+    next: 'another-link',
+  },
+  'members-only': {
+    title: 'This video is for channel members',
+    message: 'Only paying members of the channel can watch it. Grabmux saves public videos only.',
+    next: 'another-link',
+  },
+  purchase: {
+    title: 'This video has to be paid for',
+    message: 'YouTube sells or rents it, or shows it only to subscribers. Grabmux cannot save it.',
+    next: 'another-link',
+  },
+  region: {
+    title: 'This video is blocked in your country',
+    message: 'Its owner has not made it available where you are.',
+    next: 'another-link',
+  },
+  live: {
+    title: 'Live streams are not supported',
+    message: 'This is a live stream, or one that YouTube has not finished turning into a video.',
+    next: 'another-link',
+  },
+  upcoming: {
+    title: 'This video has not started yet',
+    message: 'Try again after it has been published.',
+    next: 'read-again',
+  },
+  drm: {
+    title: 'This video is not supported',
+    message: 'It is protected by DRM, which Grabmux does not support.',
+    next: 'another-link',
+  },
+  'age-check': {
+    title: 'YouTube asks for your age',
+    message: 'This video is shown only to signed-in adults, so Grabmux cannot save it.',
+    next: 'another-link',
+  },
+  'bot-check': {
+    title: 'YouTube asked for proof that you are not a bot',
+    message: 'Wait a while before you try again. If you use a VPN, turn it off first.',
+    next: 'read-again',
+  },
+  'rate-limit': {
+    title: 'YouTube is limiting your connection',
+    message: 'It has had too many requests from you. Wait an hour, then try again.',
+    next: 'read-again',
+  },
+  network: {
+    title: 'YouTube could not be reached',
+    message: 'Check your internet connection, then try again.',
+    next: 'try-again',
+  },
+  refused: {
+    title: 'YouTube refused to send the video',
+    message: 'Its download links may have expired. Read the video again to get new ones.',
+    next: 'read-again',
+  },
+  extraction: {
+    title: 'Grabmux could not read this video',
+    message: 'YouTube may have changed something. Check for a download engine update in Settings.',
+    next: 'read-again',
+  },
+  'disk-full': {
+    title: 'The drive is full',
+    message: 'Free some space on the drive of your save folder, then try again.',
+    next: 'try-again',
+  },
+  folder: {
+    title: 'The save folder cannot be used',
+    message: 'It may have been moved, locked or disconnected. Make it available, then try again.',
+    next: 'try-again',
+  },
+  merge: {
+    title: 'Picture and sound could not be joined',
+    message: 'Both were downloaded, but the finished video could not be made.',
+    next: 'try-again',
+  },
+  check: {
+    title: 'The finished file is not complete',
+    message: 'Grabmux checked it and found a problem, so it was not saved as a finished video.',
+    next: 'try-again',
+  },
+  engine: {
+    title: 'Part of Grabmux is missing or damaged',
+    message: 'Your antivirus may have removed it. Install Grabmux again to repair it.',
+    next: 'none',
+  },
+  unknown: {
+    title: 'Something went wrong',
+    message: 'Grabmux does not recognise this problem. Try again, and check the log if it returns.',
+    next: 'try-again',
+  },
+} as const satisfies Record<string, Explanation>
+
+export type FailureKind = keyof typeof FAILURES
+
+export const failureSchema = z.object({
+  kind: z.enum(Object.keys(FAILURES) as [FailureKind, ...FailureKind[]]),
+  /** Names the log for "Open log" and "Copy log". Null if there is none. */
+  log: z.string().nullable(),
+})
+export type Failure = z.infer<typeof failureSchema>

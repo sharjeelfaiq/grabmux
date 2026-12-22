@@ -32,6 +32,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'readClipboard',
       'readDetails',
       'setSettings',
+      'showLog',
       'startDownload',
       'usePreviousEngine',
     ])

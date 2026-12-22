@@ -1,4 +1,5 @@
 import type { DownloadEvent, Progress, Video } from '@shared/api'
+import type { Failure } from '@shared/failures'
 import type { QualityChoice } from '@shared/quality'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
@@ -26,8 +27,7 @@ export interface FailedDownload {
   status: 'failed'
   video: Video
   quality: QualityChoice
-  step: 'download' | 'merge' | 'check'
-  output: string
+  failure: Failure
 }
 export type DownloadState =
   | { status: 'idle'; refusal?: string; note?: string }
@@ -112,6 +112,6 @@ function afterEvent(download: RunningDownload, event: DownloadEvent): DownloadSt
           : 'The download was stopped and the unfinished files were deleted.',
       }
     case 'failed':
-      return { status: 'failed', video, quality, step: event.step, output: event.output }
+      return { status: 'failed', video, quality, failure: event.failure }
   }
 }

@@ -16,4 +16,5 @@ export const testOptions = {
   openFile: () => Promise.resolve(''),
   showInFolder: () => undefined,
   readClipboard: () => Promise.resolve(''),
+  writeClipboard: () => Promise.resolve(),
 } satisfies Partial<BackendOptions>

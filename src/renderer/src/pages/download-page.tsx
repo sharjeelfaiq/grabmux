@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import type { Video } from '@shared/api'
 import { DownloadProgress } from '@/components/download-progress'
+import { FailureMessage } from '@/components/failure-message'
 import { FinishedDownload } from '@/components/finished-download'
 import { LinkField } from '@/components/link-field'
 import { PageLayout } from '@/components/page-layout'
 import { QualityPicker } from '@/components/quality-picker'
-import { Problem } from '@/components/problem'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
 import { VideoSummary } from '@/components/video-summary'
@@ -45,7 +45,7 @@ export function DownloadPage() {
 }
 
 function VideoArea() {
-  const { state, readAgain } = useVideoStore()
+  const { state, changeLink, readAgain } = useVideoStore()
   switch (state.status) {
     case 'empty':
       return (
@@ -78,13 +78,15 @@ function VideoArea() {
       )
     case 'failed':
       return (
-        <Problem title={state.title} message={state.message}>
-          {state.canRetry && (
-            <Button variant="default" onClick={readAgain}>
-              Try again
-            </Button>
-          )}
-        </Problem>
+        <FailureMessage
+          failure={state.failure}
+          onTryAgain={readAgain}
+          onReadAgain={readAgain}
+          onAnotherLink={() => {
+            changeLink('', true)
+            document.getElementById('link')?.focus()
+          }}
+        />
       )
   }
 }
@@ -108,6 +110,7 @@ function ChooseQuality({ video }: { video: Video }) {
 /** Replaces the page while there is a download to follow. */
 function CurrentDownload({ download }: { download: RunningDownload | Finished | FailedDownload }) {
   const { start, clear } = useDownloadStore()
+  const { changeLink, readAgain } = useVideoStore()
   return (
     <PageLayout title="Download">
       <div className="space-y-6 md:space-y-8">
@@ -115,12 +118,21 @@ function CurrentDownload({ download }: { download: RunningDownload | Finished | 
         {download.status === 'running' && <DownloadProgress download={download} />}
         {download.status === 'finished' && <FinishedDownload download={download} />}
         {download.status === 'failed' && (
-          <Problem title="The download failed" message="The video was not saved.">
-            <Button variant="default" onClick={() => void start(download.video, download.quality)}>
-              Try again
-            </Button>
-            <Button onClick={clear}>Choose another quality</Button>
-          </Problem>
+          <>
+            <FailureMessage
+              failure={download.failure}
+              onTryAgain={() => void start(download.video, download.quality)}
+              onReadAgain={() => {
+                clear()
+                readAgain()
+              }}
+              onAnotherLink={() => {
+                clear()
+                changeLink('', true)
+              }}
+            />
+            <Button onClick={clear}>Back to the video</Button>
+          </>
         )}
       </div>
     </PageLayout>

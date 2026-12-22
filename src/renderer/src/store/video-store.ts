@@ -1,4 +1,5 @@
 import type { DetailsReply, Video } from '@shared/api'
+import type { Failure } from '@shared/failures'
 import { checkVideoLink } from '@shared/video-link'
 import type { QualityChoice } from '@shared/quality'
 import { create } from 'zustand'
@@ -9,7 +10,7 @@ export type VideoState =
   | { status: 'rejected'; message: string }
   | { status: 'loading' }
   | { status: 'ready'; video: Video }
-  | { status: 'failed'; title: string; message: string; canRetry: boolean }
+  | { status: 'failed'; failure: Failure }
 
 interface VideoStore {
   link: string
@@ -24,12 +25,6 @@ interface VideoStore {
   readAgain: () => void
 }
 
-const NOT_SUPPORTED = {
-  live: 'This is a live stream. Grabmux cannot save live streams.',
-  upcoming: 'This video has not started yet. Try again after it has been published.',
-  drm: 'This video is protected by DRM, which Grabmux does not support.',
-}
-
 export const useVideoStore = create<VideoStore>((set, get) => {
   // Only the answer to the newest link may be shown.
   let newest = 0
@@ -39,7 +34,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     set({ state: { status: 'loading' } })
     const reply = await window.grabmux
       .readDetails(link)
-      .catch((): DetailsReply => ({ status: 'failed', output: '' }))
+      .catch((): DetailsReply => ({ status: 'failed', failure: { kind: 'unknown', log: null } }))
     if (turn !== newest) return
     const state = describe(reply)
     set({ state, quality: startingQuality(state) })
@@ -96,20 +91,8 @@ function describe(reply: DetailsReply): VideoState {
       return { status: 'ready', video: reply.video }
     case 'rejected':
       return { status: 'rejected', message: reply.message }
-    case 'not-supported':
-      return {
-        status: 'failed',
-        title: 'This video cannot be saved',
-        message: NOT_SUPPORTED[reply.reason],
-        canRetry: reply.reason === 'upcoming',
-      }
     case 'failed':
-      return {
-        status: 'failed',
-        title: 'The video could not be read',
-        message: 'Check your internet connection, and that the video opens in your browser.',
-        canRetry: true,
-      }
+      return reply
     case 'replaced':
       return { status: 'loading' }
   }

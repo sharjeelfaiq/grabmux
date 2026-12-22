@@ -1,8 +1,9 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { JobLog } from '../../src/main/process/job-log'
+import { hidePrivateText } from '../../src/main/process/private-text'
 import { runProgram, type RunOptions } from '../../src/main/process/run-program'
 
 let dir: string
@@ -111,4 +112,17 @@ describe('runProgram', () => {
     await expect(program.finished).rejects.toThrow('ENOENT')
     await program.stop()
   })
+})
+
+it('hides the home folder and stream addresses in logs', () => {
+  const file = join(homedir(), 'Videos', 'a.mkv')
+  const hidden = '%USERPROFILE%'
+  expect(hidePrivateText(`saved ${file}`)).toBe(`saved ${join(hidden, 'Videos', 'a.mkv')}`)
+  expect(hidePrivateText(JSON.stringify([file]))).toBe(
+    JSON.stringify([join(hidden, 'Videos', 'a.mkv')]),
+  )
+  const stream = 'https://rr1---sn-x.googlevideo.com/videoplayback?ip=203.0.113.7&id=1'
+  expect(hidePrivateText(`[debug] Invoking http downloader on "${stream}"`)).toBe(
+    '[debug] Invoking http downloader on "https://rr1---sn-x.googlevideo.com/..."',
+  )
 })

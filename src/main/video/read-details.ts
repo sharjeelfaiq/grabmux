@@ -95,16 +95,6 @@ export function parseDetails(json: string): DetailsResult {
   }
 }
 
-/** yt-dlp reports some unsupported videos as an error instead of JSON. */
-export function notSupportedReason(output: string): NotSupportedReason | undefined {
-  if (/\bDRM protected\b/i.test(output)) return 'drm'
-  if (/live event will begin|Premieres in|Premiere will begin/i.test(output)) return 'upcoming'
-  if (/live stream recording is not available|This live event has ended/i.test(output)) {
-    return 'live'
-  }
-  return undefined
-}
-
 export interface ReadDetailsRun {
   result: Promise<DetailsResult>
   stop: () => Promise<void>
@@ -133,10 +123,7 @@ export function readDetails(programs: Programs, link: string, log?: JobLog): Rea
     if (reason === 'time-limit') {
       return { status: 'failed', output: `${output}\nReading the video details took too long.` }
     }
-    const unsupported = notSupportedReason(output)
-    return unsupported
-      ? { status: 'not-supported', reason: unsupported }
-      : { status: 'failed', output }
+    return { status: 'failed', output }
   })
   return { result, stop: program.stop }
 }

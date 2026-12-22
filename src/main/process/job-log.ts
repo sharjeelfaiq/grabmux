@@ -1,5 +1,6 @@
 import { createWriteStream, mkdirSync, type WriteStream } from 'node:fs'
 import { dirname } from 'node:path'
+import { hidePrivateText } from './private-text'
 
 /** One text file with everything the programs of one job printed. */
 export class JobLog {
@@ -14,7 +15,7 @@ export class JobLog {
   }
 
   write(line: string): void {
-    if (!this.failed && !this.stream.writableEnded) this.stream.write(`${line}\n`)
+    if (!this.failed && !this.stream.writableEnded) this.stream.write(`${hidePrivateText(line)}\n`)
   }
 
   close(): Promise<void> {

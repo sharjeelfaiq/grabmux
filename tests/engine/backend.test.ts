@@ -124,3 +124,34 @@ it('keeps the folder when the picker is closed', async () => {
   const { backend, saveFolder } = createBackend('closed')
   expect(await backend['folder:choose']()).toMatchObject({ saveFolder })
 })
+
+it('names the log of a failure, which can be opened and copied', async () => {
+  const copied: string[] = []
+  const opened: string[] = []
+  const broken = await serveLocalVideo(
+    join(root, 'server'),
+    (info) => (info.live_status = 'is_live'),
+  )
+  const backend = new Backend({
+    ...testOptions,
+    programs: () => Promise.resolve(broken.programs),
+    settings: new SettingsStore(openDatabase(':memory:'), root),
+    openFile: (file) => Promise.resolve(opened.push(file)).then(() => ''),
+    writeClipboard: (text) => Promise.resolve(copied.push(text)).then(() => undefined),
+    logFolder: join(root, 'failure logs'),
+    send: () => undefined,
+  })
+  try {
+    const reply = await backend['video:details']({ text: link })
+    if (reply.status !== 'failed') throw new Error('A live stream should be refused')
+    expect(reply.failure.kind).toBe('live')
+    const log = reply.failure.log!
+    expect(await backend['log:show']({ log, action: 'open' })).toBeNull()
+    expect(await backend['log:show']({ log, action: 'copy' })).toBeNull()
+    expect(opened).toEqual([join(root, 'failure logs', log)])
+    expect(copied[0]).toContain('--ignore-config')
+    expect(await backend['log:show']({ log: '../x.log', action: 'open' })).toContain('moved')
+  } finally {
+    broken.server.close()
+  }
+})

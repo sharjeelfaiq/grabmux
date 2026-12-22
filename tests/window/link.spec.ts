@@ -1,4 +1,5 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import type { FailureKind } from '../../src/shared/failures'
 import { fakeDetails, linkOf, readCount, sampleVideo } from './fake-details'
 import { launchApp } from './launch'
 import { linkField, pasteLink } from './paste'
@@ -59,19 +60,42 @@ test('shows only the newest of two links', async () => {
   await expect(title).toHaveText('The newer video')
 })
 
-test('offers another try after a failure, but not for a protected video', async () => {
-  await fakeDetails(app, { sample_0001: { reply: { status: 'failed', output: 'ERROR' } } })
+test('explains a failure and offers one next step and the log', async () => {
+  const failed = (kind: FailureKind) =>
+    ({ reply: { status: 'failed', failure: { kind, log: 'x.log' } } }) as const
+  await fakeDetails(app, { sample_0001: failed('network') })
+  await app.evaluate(({ ipcMain }) => {
+    const record = globalThis as { asked?: unknown[] }
+    record.asked = []
+    ipcMain.removeHandler('log:show')
+    ipcMain.handle('log:show', (_event, input) => {
+      record.asked!.push(input)
+      return null
+    })
+  })
   await paste(linkOf('sample_0001'))
-  await expect(page.getByRole('alert')).toContainText('The video could not be read')
+  const problem = page.getByRole('alert')
+  await expect(problem).toContainText('YouTube could not be reached')
+  await problem.getByRole('button', { name: 'Open log' }).click()
+  await problem.getByRole('button', { name: 'Copy log' }).click()
+  await expect(problem.getByRole('status')).toHaveText('The log was copied.')
+  expect(await app.evaluate(() => (globalThis as { asked?: unknown[] }).asked)).toEqual([
+    { log: 'x.log', action: 'open' },
+    { log: 'x.log', action: 'copy' },
+  ])
+
   await fakeDetails(app, { sample_0001: { reply: { status: 'ok', video: sampleVideo } } })
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('region', { name: 'Video' })).toBeVisible()
   expect(await readCount(app)).toBe(1)
 
-  await fakeDetails(app, { sample_0003: { reply: { status: 'not-supported', reason: 'drm' } } })
+  await fakeDetails(app, { sample_0003: failed('drm') })
   await paste(linkOf('sample_0003'))
-  await expect(page.getByRole('alert')).toContainText('does not support')
-  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+  await expect(problem).toContainText('does not support')
+  await expect(page.getByRole('button', { name: /again/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Use another link' }).click()
+  await expect(field()).toHaveValue('')
+  await expect(field()).toBeFocused()
 })
 
 test('reads the clipboard when Paste is pressed', async () => {

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { rm, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { readFile, rm, stat } from 'node:fs/promises'
+import { basename, join } from 'node:path'
 import type {
   DetailsReply,
   DownloadEvent,
@@ -12,16 +12,23 @@ import type {
   StartReply,
 } from '@shared/api'
 import { MAX_PASTED } from '@shared/api'
+import type { Failure, FailureKind } from '@shared/failures'
 import { checkVideoLink } from '@shared/video-link'
 import type { SettingsStore } from '../database/settings'
 import type { Programs } from '../engines/store'
 import type { EngineUpdates } from '../engines/updates'
 import { JobLog } from '../process/job-log'
+import { classifyFailure } from '../video/classify-failure'
 import { downloadSettings } from '../video/download-settings'
 import { ProgressTracker } from '../video/progress'
 import { downloadVideo, type DownloadRun } from '../video/download-video'
 import { bestAudio, estimateSpaceNeeded, listCompatible, listQualities } from '../video/qualities'
-import { readDetails, type ReadDetailsRun, type VideoDetails } from '../video/read-details'
+import {
+  readDetails,
+  type DetailsResult,
+  type ReadDetailsRun,
+  type VideoDetails,
+} from '../video/read-details'
 import { checkSaveFolder, folderExists } from '../video/save-folder'
 
 export interface BackendOptions {
@@ -32,6 +39,7 @@ export interface BackendOptions {
   openFile: (file: string) => Promise<string>
   showInFolder: (file: string) => void
   readClipboard: () => Promise<string>
+  writeClipboard: (text: string) => Promise<void>
   /** Shows the Windows folder picker. Null when the user closes it. */
   pickFolder: (current: string) => Promise<string | null>
   logFolder: string
@@ -62,6 +70,7 @@ export class Backend implements Handlers {
   private known: { details: VideoDetails; infoJson: string } | undefined
   private active: ActiveDownload | undefined
   private readonly saved = new Map<string, string>()
+  private readonly logs = new Map<string, string>()
   private starting = false
   private closing = false
 
@@ -77,15 +86,15 @@ export class Backend implements Handlers {
     void this.reading?.stop()
     if (!link.ok) return { status: 'rejected', message: link.message }
 
-    const programs = await this.options.programs()
-    if (turn !== this.latestRead) return { status: 'replaced' }
     const log = this.openLog(link.id)
-    const reading = readDetails(programs, link.url, log)
-    this.reading = reading
-    const result = await reading.result.finally(() => log.close())
-    if (turn !== this.latestRead) return { status: 'replaced' }
+    const result = await this.readLink(link.url, turn, log).finally(() => log.close())
+    if (!result || turn !== this.latestRead) return { status: 'replaced' }
 
-    if (result.status !== 'ok') return result
+    if (result.status !== 'ok') {
+      const kind =
+        result.status === 'not-supported' ? result.reason : classifyFailure(result.output)
+      return { status: 'failed', failure: this.failure(kind, log) }
+    }
     const { details, infoJson } = result
     this.known = { details, infoJson }
     return {
@@ -100,6 +109,24 @@ export class Backend implements Handlers {
         compatible: listCompatible(details)[0] ?? null,
         audio: bestAudio(details),
       },
+    }
+  }
+
+  /** Answers with nothing if a newer link arrived in the meantime. */
+  private async readLink(
+    url: string,
+    turn: number,
+    log: JobLog,
+  ): Promise<DetailsResult | undefined> {
+    try {
+      const programs = await this.options.programs()
+      if (turn !== this.latestRead) return undefined
+      this.reading = readDetails(programs, url, log)
+      return await this.reading.result
+    } catch (error) {
+      const output = errorText(error)
+      log.write(output)
+      return { status: 'failed', output }
     }
   }
 
@@ -189,6 +216,17 @@ export class Backend implements Handlers {
     return problem ? 'Windows could not open this file. Try Show in folder.' : null
   }
 
+  async 'log:show'({ log, action }: RequestInput<'log:show'>): Promise<string | null> {
+    const file = this.logs.get(log)
+    const text = file && (await readFile(file, 'utf8').catch(() => undefined))
+    if (!file || text === undefined) return 'The log was moved or deleted.'
+    if (action === 'copy') {
+      await this.options.writeClipboard(text)
+      return null
+    }
+    return (await this.options.openFile(file)) ? 'Windows could not open the log. Copy it.' : null
+  }
+
   async 'clipboard:read'() {
     return (await this.options.readClipboard()).slice(0, MAX_PASTED)
   }
@@ -243,12 +281,14 @@ export class Backend implements Handlers {
           await rm(result.workFolder, options)
         }
       } else {
-        const output = result.step === 'check' ? JSON.stringify(result.problem) : result.output
-        event = { type: 'failed', jobId, step: result.step, output }
+        if (result.step === 'check') log.write(`Check: ${JSON.stringify(result.problem)}`)
+        const kind = result.step === 'check' ? 'check' : classifyFailure(result.output)
+        event = { type: 'failed', jobId, failure: this.failure(kind, log) }
       }
     } catch (error) {
-      const output = error instanceof Error ? error.message : String(error)
-      event = { type: 'failed', jobId, step: 'download', output }
+      const output = errorText(error)
+      log.write(output)
+      event = { type: 'failed', jobId, failure: this.failure(classifyFailure(output), log) }
     }
     clearInterval(timer)
     await log.close()
@@ -256,10 +296,19 @@ export class Backend implements Handlers {
     this.options.send(event)
   }
 
+  /** The window gets a name for the log. Where it is stays here. */
+  private failure(kind: FailureKind, log: JobLog): Failure {
+    const name = basename(log.path)
+    this.logs.set(name, log.path)
+    return { kind, log: name }
+  }
+
   private openLog(name: string): JobLog {
     return new JobLog(join(this.options.logFolder, `${Date.now()}-${name}.log`))
   }
 }
+
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 const withFolderState = async (settings: Settings): Promise<SettingsReply> => ({
   ...settings,
