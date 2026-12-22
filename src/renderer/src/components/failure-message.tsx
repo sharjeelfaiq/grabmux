@@ -32,7 +32,7 @@ export function FailureMessage(props: FailureMessageProps) {
     none: undefined,
   }
   const step =
-    props.failure.engineUpdate === 'available'
+    kind === 'extraction' && props.failure.engineUpdate === 'available'
       ? { label: 'Install update and try again', run: props.onUpdate }
       : steps[next]
   return (

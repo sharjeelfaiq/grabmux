@@ -136,3 +136,16 @@ test('installs an engine update and tries exactly once more', async () => {
   await page.waitForTimeout(300)
   expect(await readCount(app)).toBe(1)
 })
+
+test('stops at the bot check and leaves the next try to the user', async () => {
+  const failure = { kind: 'bot-check', log: null, engineUpdate: 'available' } as const
+  await fakeDetails(app, { sample_0001: { reply: { status: 'failed', failure } } })
+  await paste(linkOf('sample_0001'))
+  const problem = page.getByRole('alert')
+  await expect(problem).toContainText('proof that you are not a bot')
+  await expect(problem).toContainText('If you use a VPN, turn it off')
+  await expect(problem).toContainText('may not help')
+  await expect(page.getByRole('button', { name: /Install update/ })).toHaveCount(0)
+  await page.waitForTimeout(500)
+  expect(await readCount(app)).toBe(1)
+})

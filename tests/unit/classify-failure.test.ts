@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { classifyFailure } from '../../src/main/video/classify-failure'
-import { FAILURES } from '../../src/shared/failures'
+import { failureMessage, FAILURES } from '../../src/shared/failures'
 import { sample } from './samples'
 
 const errors = JSON.parse(sample('errors.json')) as { kind: string; output: string }[]
@@ -35,6 +37,12 @@ it('falls back to a general message', () => {
 })
 
 it('never promises to get past the bot check', () => {
-  const { title, message } = FAILURES['bot-check']
-  expect(`${title} ${message}`).not.toMatch(/avoid|bypass|fix|cookie/i)
+  const { title } = FAILURES['bot-check']
+  for (const engineUpdate of ['available', 'none', 'unknown'] as const) {
+    const message = failureMessage({ kind: 'bot-check', log: null, engineUpdate })
+    expect(message).toMatch(/Wait a while.*VPN/)
+    expect(`${title} ${message}`).not.toMatch(/avoid|bypass|fix|cookie|sign in/i)
+  }
+  const readme = readFileSync(join(import.meta.dirname, '../../README.md'), 'utf8')
+  expect(readme).toMatch(/not a bot\. Grabmux cannot\s+prevent this/)
 })

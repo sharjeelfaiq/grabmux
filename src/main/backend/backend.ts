@@ -382,7 +382,7 @@ export class Backend implements Handlers {
   private async failure(kind: FailureKind, log: JobLog): Promise<Failure> {
     const name = basename(log.path)
     this.logs.set(name, log.path)
-    if (kind !== 'extraction') return { kind, log: name }
+    if (kind !== 'extraction' && kind !== 'bot-check') return { kind, log: name }
     return { kind, log: name, engineUpdate: await this.options.updates.lookForFix() }
   }
 

@@ -141,6 +141,10 @@ const ENGINE_UPDATE = {
 /** The message for one failure, with what is known about engine updates. */
 export function failureMessage({ kind, engineUpdate }: Failure): string {
   const { message } = FAILURES[kind]
+  // An update rarely changes the bot check, so it is mentioned without a promise.
+  if (kind === 'bot-check' && engineUpdate === 'available') {
+    return `${message} Settings also has a download engine update, which may not help here.`
+  }
   return kind === 'extraction' && engineUpdate
     ? `${message} ${ENGINE_UPDATE[engineUpdate]}`
     : message

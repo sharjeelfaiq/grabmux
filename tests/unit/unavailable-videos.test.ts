@@ -96,6 +96,26 @@ describe.concurrent('videos that cannot be downloaded', () => {
     },
   )
 
+  it('stops at the bot check after one attempt and one look for an update', async () => {
+    let looks = 0
+    const lookForFix = () => {
+      looks++
+      return Promise.resolve('available')
+    }
+    const { backend, saveFolder, runCount } = createBackend(
+      'bot-check',
+      `fail(${JSON.stringify(sample('bot-check.txt'))})`,
+      { lookForFix } as unknown as EngineUpdates,
+    )
+    expect(await read(backend, 'samplehd_01')).toMatchObject({
+      failure: { kind: 'bot-check', engineUpdate: 'available' },
+    })
+    // Long enough for a retry, if there were one.
+    await new Promise((done) => setTimeout(done, 500))
+    expect([runCount(), looks]).toEqual([1, 1])
+    expect(readdirSync(saveFolder)).toEqual([])
+  })
+
   it('does not save the trailer in place of a paid film', async () => {
     const { backend } = createBackend(
       'trailer',
