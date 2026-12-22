@@ -12,6 +12,7 @@ interface AppState {
   loadSettings: () => Promise<void>
   chooseSaveFolder: () => Promise<void>
   setDefaultQuality: (quality: QualityChoice) => Promise<void>
+  confirmNotice: () => Promise<void>
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -22,4 +23,6 @@ export const useAppStore = create<AppState>((set) => ({
   chooseSaveFolder: async () => set({ settings: await window.grabmux.chooseSaveFolder() }),
   setDefaultQuality: async (defaultQuality) =>
     set({ settings: await window.grabmux.setSettings({ defaultQuality }) }),
+  confirmNotice: async () =>
+    set({ settings: await window.grabmux.setSettings({ noticeRead: true }) }),
 }))

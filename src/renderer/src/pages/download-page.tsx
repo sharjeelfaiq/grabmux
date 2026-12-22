@@ -5,6 +5,7 @@ import { FailureMessage } from '@/components/failure-message'
 import { FinishedDownload } from '@/components/finished-download'
 import { LinkField } from '@/components/link-field'
 import { PageLayout } from '@/components/page-layout'
+import { PermissionNotice } from '@/components/permission-notice'
 import { QualityPicker } from '@/components/quality-picker'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
@@ -36,6 +37,7 @@ export function DownloadPage() {
         </>
       }
     >
+      <PermissionNotice />
       <LinkField />
       <div className="mt-4 md:mt-6">
         <VideoArea />
@@ -53,9 +55,6 @@ function VideoArea() {
           <p>
             Paste the link of one public video above. Grabmux shows what it found before it
             downloads anything.
-          </p>
-          <p className="text-muted-foreground">
-            Download only videos you own or have permission to save.
           </p>
         </Intro>
       )

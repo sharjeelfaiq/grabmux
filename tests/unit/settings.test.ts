@@ -12,12 +12,17 @@ afterEach(() => database.close())
 
 it('starts with defaults and remembers changes', () => {
   const store = new SettingsStore(database, DOWNLOADS)
-  expect(store.get()).toEqual({ saveFolder: DOWNLOADS, defaultQuality: { kind: 'best' } })
+  expect(store.get()).toEqual({
+    saveFolder: DOWNLOADS,
+    defaultQuality: { kind: 'best' },
+    noticeRead: false,
+  })
   store.set({ saveFolder: 'D:\\Videos' })
-  store.set({ defaultQuality: { kind: 'resolution', resolution: 720 } })
+  store.set({ defaultQuality: { kind: 'resolution', resolution: 720 }, noticeRead: true })
   expect(new SettingsStore(database, DOWNLOADS).get()).toEqual({
     saveFolder: 'D:\\Videos',
     defaultQuality: { kind: 'resolution', resolution: 720 },
+    noticeRead: true,
   })
 })
 
@@ -29,5 +34,6 @@ it('uses the default for a damaged value', () => {
   expect(new SettingsStore(database, DOWNLOADS).get()).toEqual({
     saveFolder: DOWNLOADS,
     defaultQuality: { kind: 'best' },
+    noticeRead: false,
   })
 })

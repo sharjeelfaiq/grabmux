@@ -16,6 +16,7 @@ export class SettingsStore {
     const settings: Settings = {
       saveFolder: this.defaultSaveFolder,
       defaultQuality: { kind: 'best' },
+      noticeRead: false,
     }
     for (const { key, value } of rows) {
       const saved = parseJson(value)

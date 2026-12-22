@@ -19,8 +19,18 @@ test('the packaged app opens, includes its programs and creates its database', a
   } finally {
     await app.close()
   }
-  for (const file of ['yt-dlp/yt-dlp.exe', 'deno/deno.exe', 'ffmpeg/ffprobe.exe']) {
-    expect(existsSync(join(folder, 'resources/engines', file)), file).toBe(true)
+  for (const file of [
+    'engines/yt-dlp/yt-dlp.exe',
+    'engines/deno/deno.exe',
+    'engines/ffmpeg/ffprobe.exe',
+    'engines/ffmpeg/LICENSE.txt',
+    'engines/licences/yt-dlp.txt',
+    'engines/licences/deno.txt',
+    'licences/grabmux.txt',
+    'licences/packages.txt',
+    '../LICENSES.chromium.html',
+  ]) {
+    expect(existsSync(join(folder, 'resources', file)), file).toBe(true)
   }
   const database = new SqliteDatabase(join(profile, 'grabmux.db'), { readonly: true })
   expect(database.pragma('user_version', { simple: true })).toBeGreaterThan(0)

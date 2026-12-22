@@ -24,6 +24,8 @@ describe('answerRequest', () => {
     ['engines:use-previous', { name: 'deno' }],
     ['download:open', { jobId: 'x', action: 'show' }],
     ['clipboard:read', undefined],
+    ['about:get', undefined],
+    ['licence:open', { name: 'ffmpeg' }],
     ['session:get', undefined],
     ['session:add', undefined],
     ['session:delete', undefined],
@@ -54,6 +56,8 @@ describe('answerRequest', () => {
     ['download:delete-files', { jobId: 'x', folder: 'C:\\Windows' }],
     ['session:add', { file: 'C:\\cookies.txt' }],
     ['settings:get', { all: true }],
+    ['licence:open', { name: '../../secret' }],
+    ['settings:set', { noticeRead: true, saveFolder: 'C:\\' }],
     // The page may not pick a folder by itself.
     ['folder:choose', { saveFolder: 'C:\\Windows' }],
     ['settings:set', { defaultQuality: { kind: 'best' }, saveFolder: 'C:\\Windows' }],

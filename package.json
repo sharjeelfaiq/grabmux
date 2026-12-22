@@ -14,6 +14,7 @@
     "engines": "node scripts/fetch-engines.ts",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
+    "sources": "node scripts/release-sources.ts",
     "typecheck": "tsc --build",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",

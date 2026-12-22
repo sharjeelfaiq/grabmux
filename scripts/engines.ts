@@ -16,6 +16,8 @@ export interface EngineSource {
   sha256: string
   files: string[]
   folder?: string
+  /** The licence text, when the download does not include it. */
+  licenceFile?: { url: string; sha256: string }
 }
 
 interface InstalledEngine extends EngineRecord {
@@ -63,6 +65,19 @@ async function isInstalled(dir: string, source: EngineSource): Promise<boolean> 
   } catch {
     return false
   }
+}
+
+/** Puts the licence text of one program in vendor/licences. */
+export async function installLicence(
+  vendor: string,
+  name: string,
+  { licenceFile }: EngineSource,
+): Promise<void> {
+  if (!licenceFile) return
+  const file = join(vendor, 'licences', `${name}.txt`)
+  if ((await sha256(file).catch(() => undefined)) === licenceFile.sha256) return
+  await mkdir(join(vendor, 'licences'), { recursive: true })
+  await downloadVerified(licenceFile.url, licenceFile.sha256, file)
 }
 
 /** Puts one program in vendor/<name>. Returns false if it was already there. */

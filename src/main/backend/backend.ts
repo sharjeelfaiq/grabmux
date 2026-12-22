@@ -2,8 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { readFile, rm, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type {
+  About,
   DetailsReply,
   DownloadEvent,
+  LicenceName,
   RequestInput,
   RequestName,
   RequestOutput,
@@ -15,6 +17,7 @@ import type {
 import { MAX_PASTED } from '@shared/api'
 import { FAILURES, type Failure, type FailureKind } from '@shared/failures'
 import { checkVideoLink } from '@shared/video-link'
+import engines from '../../../engines.json'
 import type { SettingsStore } from '../database/settings'
 import type { Programs } from '../engines/store'
 import type { EngineUpdates } from '../engines/updates'
@@ -38,6 +41,8 @@ import { isInside } from '../video/work-folder'
 export interface BackendOptions {
   programs: () => Promise<Programs>
   settings: SettingsStore
+  version: string
+  licenceFiles: Record<LicenceName, string>
   updates: EngineUpdates
   session: SessionStore
   /** Shows the Windows file picker for a cookie file. Null when the user closes it. */
@@ -317,6 +322,28 @@ export class Backend implements Handlers {
 
   async 'settings:set'(input: RequestInput<'settings:set'>) {
     return withFolderState(this.options.settings.set(input))
+  }
+
+  async 'about:get'(): Promise<About> {
+    // The page also works when a program is missing. Then it shows what came with the app.
+    const programs = await this.options.programs().catch(() => undefined)
+    return {
+      version: this.options.version,
+      programs: [
+        { name: 'yt-dlp', title: 'yt-dlp', program: programs?.ytDlp },
+        { name: 'deno', title: 'Deno', program: programs?.deno },
+        { name: 'ffmpeg', title: 'FFmpeg', program: programs?.ffmpeg },
+      ].map(({ name, title, program }) => {
+        const engine = name as keyof typeof engines
+        const { version, licence } = engines[engine]
+        return { name: engine, title, version: program?.version ?? version, licence }
+      }),
+    }
+  }
+
+  async 'licence:open'({ name }: RequestInput<'licence:open'>): Promise<string | null> {
+    const problem = await this.options.openFile(this.options.licenceFiles[name])
+    return problem ? 'Windows could not open this text. Install Grabmux again to repair it.' : null
   }
 
   async 'engines:get'() {

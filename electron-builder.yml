@@ -5,10 +5,13 @@ directories:
   output: dist
 files:
   - out/**
+  - '!out/licences'
   - package.json
 extraResources:
   - from: vendor
     to: engines
+  - from: out/licences
+    to: licences
 npmRebuild: false
 # Grabmux.exe refuses to run as plain Node.js or to load changed app code.
 electronFuses:

@@ -24,6 +24,7 @@ import { selfTest } from './engines/self-test'
 import { EngineStore, type Programs } from './engines/store'
 import type { Fetch } from './engines/releases'
 import { EngineUpdates } from './engines/updates'
+import { licenceFiles } from './licences'
 import { SessionStore } from './session/session-store'
 import {
   applyContentSecurityPolicy,
@@ -150,6 +151,8 @@ function startBackend(): void {
   })
   void signIn.cleanUp().catch(() => undefined)
   backend = new Backend({
+    version: app.getVersion(),
+    licenceFiles: licenceFiles(),
     updates,
     session: signIn,
     pickSessionFile,

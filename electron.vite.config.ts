@@ -2,14 +2,19 @@ import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'electron-vite'
+import { licences } from './scripts/licences'
 
 const shared = resolve(import.meta.dirname, 'src/shared')
 
+const licencesFor = licences(import.meta.dirname)
+
 export default defineConfig({
   main: {
+    plugins: [licencesFor('main')],
     resolve: { alias: { '@shared': shared } },
   },
   preload: {
+    plugins: [licencesFor('preload')],
     resolve: { alias: { '@shared': shared } },
     build: {
       // A sandboxed preload script must be one CommonJS file.
@@ -20,6 +25,6 @@ export default defineConfig({
     resolve: {
       alias: { '@shared': shared, '@': resolve(import.meta.dirname, 'src/renderer/src') },
     },
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), licencesFor('renderer')],
   },
 })

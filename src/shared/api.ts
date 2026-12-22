@@ -12,6 +12,8 @@ export const settingsSchema = z.object({
   /** Windows Downloads until the user chooses another folder. */
   saveFolder: z.string().min(1),
   defaultQuality: qualityChoiceSchema,
+  /** True once the user has confirmed the notice about permission. */
+  noticeRead: z.boolean(),
 })
 export type Settings = z.infer<typeof settingsSchema>
 
@@ -97,6 +99,22 @@ const sessionReply = z.object({
 })
 export type SessionReply = z.infer<typeof sessionReply>
 
+const licenceName = z.enum(['grabmux', 'yt-dlp', 'deno', 'ffmpeg', 'packages', 'chromium'])
+export type LicenceName = z.infer<typeof licenceName>
+
+const about = z.object({
+  version: z.string(),
+  programs: z.array(
+    z.object({
+      name: z.enum(['yt-dlp', 'deno', 'ffmpeg']),
+      title: z.string(),
+      version: z.string(),
+      licence: z.string(),
+    }),
+  ),
+})
+export type About = z.infer<typeof about>
+
 /** Each request with the message it accepts and the answer it gives. */
 export const requests = {
   'link:check': { input: z.strictObject({ text: pastedText }), output: linkReply },
@@ -126,9 +144,12 @@ export const requests = {
   'clipboard:read': { input: z.undefined(), output: pastedText },
   'settings:get': { input: z.undefined(), output: settingsReply },
   'settings:set': {
-    input: z.strictObject({ defaultQuality: qualityChoiceSchema }),
+    input: settingsSchema.omit({ saveFolder: true }).partial().strict(),
     output: settingsReply,
   },
+  'about:get': { input: z.undefined(), output: about },
+  /** Opens a text that came with the app. Answers with a problem or null. */
+  'licence:open': { input: z.strictObject({ name: licenceName }), output: z.string().nullable() },
   'engines:get': { input: z.undefined(), output: engineStatus },
   'engines:check': { input: z.undefined(), output: engineStatus },
   /** Installs what the last check found. The page cannot name a file or address. */
@@ -189,6 +210,8 @@ export interface GrabmuxApi {
   readClipboard(): Promise<string>
   getSettings(): Promise<SettingsReply>
   setSettings(input: RequestInput<'settings:set'>): Promise<SettingsReply>
+  getAbout(): Promise<About>
+  openLicence(input: RequestInput<'licence:open'>): Promise<string | null>
   getEngines(): Promise<EngineStatus>
   checkEngines(): Promise<EngineStatus>
   installEngines(): Promise<EngineStatus>

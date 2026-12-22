@@ -27,6 +27,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'chooseSaveFolder',
       'deleteFiles',
       'deleteSession',
+      'getAbout',
       'getEngines',
       'getSession',
       'getSettings',
@@ -34,6 +35,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'mergeAgain',
       'onDownloadEvent',
       'openDownload',
+      'openLicence',
       'readClipboard',
       'readDetails',
       'setSettings',
@@ -45,6 +47,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
     expect(result.saved).toEqual({
       saveFolder: expect.stringMatching(/^[A-Z]:\\/),
       defaultQuality: { kind: 'compatible' },
+      noticeRead: false,
       saveFolderFound: true,
     })
     expect(result.refused).toContain('refused')
