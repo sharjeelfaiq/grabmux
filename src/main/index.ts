@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog, session, type OpenDialogOptions } from 'electron'
+import { app, BrowserWindow, dialog, screen, session, type OpenDialogOptions } from 'electron'
 import { DOWNLOAD_EVENT, type DownloadEvent } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { APP_URL, registerAppScheme, serveApp } from './app-protocol'
@@ -17,10 +17,15 @@ import {
   denyPermissions,
   secureWebPreferences,
 } from './security'
+import { MIN_SIZE, startSize } from './window-size'
 
 const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
 
 registerAppScheme()
+
+// A second copy would share the database and the save folder with the first one.
+const isOnlyCopy = app.requestSingleInstanceLock()
+if (!isOnlyCopy) app.quit()
 
 let mainWindow: BrowserWindow | undefined
 let backend: Backend | undefined
@@ -28,11 +33,11 @@ let backend: Backend | undefined
 function createWindow(): void {
   const window = new BrowserWindow({
     title: APP_NAME,
-    width: 960,
-    height: 680,
-    minWidth: 640,
-    minHeight: 520,
+    ...startSize(screen.getPrimaryDisplay().workAreaSize),
+    minWidth: MIN_SIZE.width,
+    minHeight: MIN_SIZE.height,
     show: false,
+    backgroundColor: '#f5f5f1',
     autoHideMenuBar: true,
     webPreferences: {
       ...secureWebPreferences,
@@ -97,7 +102,13 @@ function startBackend(): void {
   connectBackend(backend, devServerUrl ?? APP_URL)
 }
 
+app.on('second-instance', () => {
+  if (mainWindow?.isMinimized()) mainWindow.restore()
+  mainWindow?.focus()
+})
+
 void app.whenReady().then(() => {
+  if (!isOnlyCopy) return
   try {
     startBackend()
   } catch (error) {

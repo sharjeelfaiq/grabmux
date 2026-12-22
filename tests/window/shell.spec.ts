@@ -1,0 +1,75 @@
+import { execFile } from 'node:child_process'
+import { createRequire } from 'node:module'
+import { promisify } from 'node:util'
+import { expect, test, type Page } from '@playwright/test'
+import { launchApp, newProfile, projectRoot } from './launch'
+
+const electronPath = createRequire(import.meta.url)('electron') as string
+
+/** Nothing is cut off sideways, and the menu is in view. */
+async function expectToFit(page: Page) {
+  for (const name of ['Download', 'Settings', 'About']) {
+    const item = page.getByRole('navigation').getByRole('button', { name })
+    await item.click()
+    await expect(item).toBeInViewport({ ratio: 1 })
+    const extra = await page.evaluate(() =>
+      [document.documentElement, document.querySelector('main')!].map(
+        (element) => element.scrollWidth - element.clientWidth,
+      ),
+    )
+    expect(extra).toEqual([0, 0])
+  }
+}
+
+test('reaches every page with the keyboard', async () => {
+  const app = await launchApp()
+  try {
+    const page = await app.firstWindow()
+    const menu = page.getByRole('navigation', { name: 'Pages' })
+    await expect(menu.locator('[aria-current=page]')).toHaveText('Download')
+    await expect(page.getByRole('contentinfo')).toContainText(/Save to[A-Z]:\\/)
+
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    const settings = menu.getByRole('button', { name: 'Settings' })
+    await expect(settings).toBeFocused()
+    await expect(settings).toHaveCSS('outline-style', 'solid')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached()
+
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Space')
+    await expect(page.getByRole('heading', { level: 1, name: 'About' })).toBeAttached()
+    await expect(menu.locator('[aria-current=page]')).toHaveText('About')
+  } finally {
+    await app.close()
+  }
+})
+
+test('stays usable at the smallest size and at 150% scaling', async () => {
+  const app = await launchApp(newProfile(), ['--force-device-scale-factor=1.5'])
+  try {
+    const page = await app.firstWindow()
+    expect(await page.evaluate(() => devicePixelRatio)).toBe(1.5)
+    await expectToFit(page)
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(1, 1))
+    await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThanOrEqual(640)
+    await expectToFit(page)
+  } finally {
+    await app.close()
+  }
+})
+
+test('runs only one copy at a time', async () => {
+  const profile = newProfile()
+  const app = await launchApp(profile)
+  try {
+    const page = await app.firstWindow()
+    const args = [projectRoot, `--user-data-dir=${profile}`]
+    await promisify(execFile)(electronPath, args, { timeout: 15_000 })
+    expect(app.windows()).toHaveLength(1)
+    await expect(page.getByRole('navigation')).toBeVisible()
+  } finally {
+    await app.close()
+  }
+})

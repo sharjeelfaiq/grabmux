@@ -3,11 +3,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron, type ElectronApplication } from '@playwright/test'
 
-const projectRoot = join(import.meta.dirname, '../..')
+export const projectRoot = join(import.meta.dirname, '../..')
+
+export const newProfile = () => mkdtempSync(join(tmpdir(), 'grabmux-test-'))
 
 /** Starts the built app with its own empty profile, never the user's. */
 export function launchApp(
-  profile = mkdtempSync(join(tmpdir(), 'grabmux-test-')),
+  profile = newProfile(),
+  extraArgs: string[] = [],
 ): Promise<ElectronApplication> {
-  return _electron.launch({ args: [projectRoot, `--user-data-dir=${profile}`] })
+  return _electron.launch({ args: [projectRoot, `--user-data-dir=${profile}`, ...extraArgs] })
 }

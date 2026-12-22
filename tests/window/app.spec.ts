@@ -64,7 +64,7 @@ test('opens a safe Grabmux window', async () => {
   try {
     const page = await app.firstWindow()
     await expect(page).toHaveTitle('Grabmux')
-    await expect(page.getByRole('heading', { name: 'Grabmux' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Pages' })).toBeVisible()
 
     // The page has no Node.js, cannot connect out and cannot leave the app.
     expect(await page.evaluate(() => typeof (globalThis as { require?: unknown }).require)).toBe(

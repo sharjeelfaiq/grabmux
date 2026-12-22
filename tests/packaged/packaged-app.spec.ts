@@ -14,7 +14,7 @@ test('the packaged app opens, includes its programs and creates its database', a
   })
   try {
     const page = await app.firstWindow()
-    await expect(page.getByRole('heading', { name: 'Grabmux' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Pages' })).toBeVisible()
     expect(await app.evaluate(({ app }) => app.isPackaged)).toBe(true)
   } finally {
     await app.close()
