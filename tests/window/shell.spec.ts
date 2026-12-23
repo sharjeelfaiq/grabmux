@@ -8,7 +8,7 @@ const electronPath = createRequire(import.meta.url)('electron') as string
 
 /** Nothing is cut off sideways, and the menu is in view. */
 async function expectToFit(page: Page) {
-  for (const name of ['Download', 'Settings', 'About']) {
+  for (const name of ['Download', 'Queue', 'Settings', 'About']) {
     const item = page.getByRole('navigation').getByRole('button', { name })
     await item.click()
     await expect(item).toBeInViewport({ ratio: 1 })

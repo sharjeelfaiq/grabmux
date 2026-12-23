@@ -27,6 +27,8 @@ interface VideoStore {
   leaveLink: () => void
   pasteLink: () => Promise<void>
   readAgain: () => void
+  /** Goes back to a video whose details are already known. */
+  showVideo: (video: Video, quality: QualityChoice) => void
   /** Installs the engine update that was found, then reads the video once more. */
   updateAndRead: (failure: Failure) => Promise<void>
 }
@@ -81,6 +83,12 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     pasteLink: async () => get().changeLink((await window.grabmux.readClipboard()).trim(), true),
 
     readAgain: () => void read(get().link),
+
+    showVideo: (video, quality) => {
+      newest++
+      const link = `https://www.youtube.com/watch?v=${video.id}`
+      set({ link, state: { status: 'ready', video }, quality })
+    },
 
     updateAndRead: async (failure) => {
       const turn = ++newest

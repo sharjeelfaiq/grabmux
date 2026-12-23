@@ -1,14 +1,20 @@
 import { cn } from '@/lib/utils'
 import { useAppStore, type Page } from '@/store/app-store'
+import { useQueueStore } from '@/store/queue-store'
 
 const PAGES: { page: Page; label: string }[] = [
   { page: 'download', label: 'Download' },
+  { page: 'queue', label: 'Queue' },
   { page: 'settings', label: 'Settings' },
   { page: 'about', label: 'About' },
 ]
 
+const NONE: never[] = []
+
 export function PageMenu() {
   const { page: current, openPage } = useAppStore()
+  const items = useQueueStore((state) => state.queue?.items ?? NONE)
+  const left = items.filter(({ state }) => state === 'waiting' || state === 'running').length
   return (
     <nav
       aria-label="Pages"
@@ -28,6 +34,7 @@ export function PageMenu() {
           )}
         >
           {label}
+          {page === 'queue' && left > 0 && ` (${left})`}
         </button>
       ))}
     </nav>

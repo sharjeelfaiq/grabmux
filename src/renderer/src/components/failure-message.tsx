@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { failureMessage, FAILURES, type Failure } from '@shared/failures'
 import { Problem } from '@/components/problem'
 import { SignInDialog } from '@/components/sign-in-dialog'
@@ -18,10 +18,9 @@ interface FailureMessageProps {
   onDeleteFiles?: () => void
 }
 
-/** One plain message, one next step, and the log. */
+/** Why one video failed, with the usual next step for it. */
 export function FailureMessage(props: FailureMessageProps) {
-  const { kind, log } = props.failure
-  const { title, next } = FAILURES[kind]
+  const { failure, problem, onDeleteFiles } = props
   const steps = {
     'try-again': { label: 'Try again', run: props.onTryAgain },
     continue: { label: 'Continue download', run: props.onTryAgain },
@@ -32,14 +31,45 @@ export function FailureMessage(props: FailureMessageProps) {
     'another-link': { label: 'Use another link', run: props.onAnotherLink },
     none: undefined,
   }
-  const [isSigningIn, setIsSigningIn] = useState(false)
   const step =
-    kind === 'extraction' && props.failure.engineUpdate === 'available'
+    failure.kind === 'extraction' && failure.engineUpdate === 'available'
       ? { label: 'Install update and try again', run: props.onUpdate }
-      : steps[next]
+      : steps[FAILURES[failure.kind].next]
   return (
-    <Problem title={title} message={failureMessage(props.failure)}>
-      {props.problem && <p className="w-full pb-3">{props.problem}</p>}
+    <FailureReport
+      failure={failure}
+      message={failureMessage(failure)}
+      note={problem}
+      step={step}
+      onSignedIn={props.onReadAgain}
+    >
+      {onDeleteFiles && <Button onClick={onDeleteFiles}>Delete the files</Button>}
+    </FailureReport>
+  )
+}
+
+interface FailureReportProps {
+  failure: Failure
+  message: string
+  note?: string
+  step?: { label: string; run: () => void }
+  onSignedIn: () => void
+  /** More buttons. */
+  children?: ReactNode
+}
+
+/** One plain message, one next step, and the log. */
+export function FailureReport(props: FailureReportProps) {
+  const { failure, message, note, step, onSignedIn, children } = props
+  const { title, next } = FAILURES[failure.kind]
+  const [isSigningIn, setIsSigningIn] = useState(false)
+  return (
+    <Problem title={title} message={message}>
+      {note && (
+        <div className="w-full pb-3">
+          <p className="max-w-[62ch]">{note}</p>
+        </div>
+      )}
       {next === 'continue' && (
         <div className="w-full min-w-0 pb-3">
           <p className="text-[13px] text-muted-foreground">Save to</p>
@@ -52,10 +82,10 @@ export function FailureMessage(props: FailureMessageProps) {
         </Button>
       )}
       {next === 'continue' && <ChangeFolderButton />}
-      {props.onDeleteFiles && <Button onClick={props.onDeleteFiles}>Delete the files</Button>}
-      {props.failure.signIn && (
+      {children}
+      {failure.signIn && (
         <Button onClick={() => setIsSigningIn(true)}>
-          {props.failure.signIn === 'none' ? 'Use a YouTube sign-in' : 'Replace the sign-in'}
+          {failure.signIn === 'none' ? 'Use a YouTube sign-in' : 'Replace the sign-in'}
         </Button>
       )}
       {isSigningIn && (
@@ -63,11 +93,11 @@ export function FailureMessage(props: FailureMessageProps) {
           onClose={() => setIsSigningIn(false)}
           onAdded={() => {
             setIsSigningIn(false)
-            props.onReadAgain()
+            onSignedIn()
           }}
         />
       )}
-      {log && <LogButtons key={log} log={log} />}
+      {failure.log && <LogButtons key={failure.log} log={failure.log} />}
     </Problem>
   )
 }

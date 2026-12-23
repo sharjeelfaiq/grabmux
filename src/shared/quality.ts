@@ -8,6 +8,20 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
 ])
 export type QualityChoice = z.infer<typeof qualityChoiceSchema>
 
+/** The name of a choice when no video is known. */
+export function qualityName(choice: QualityChoice): string {
+  switch (choice.kind) {
+    case 'best':
+      return 'Best quality'
+    case 'resolution':
+      return `${choice.resolution}p`
+    case 'compatible':
+      return 'Plays anywhere (MP4)'
+    case 'audio':
+      return 'Audio only'
+  }
+}
+
 export interface AvailableQuality {
   /** The shorter side in pixels, so a 1080 x 1920 Short is 1080. */
   resolution: number

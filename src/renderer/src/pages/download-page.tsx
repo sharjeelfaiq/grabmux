@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import type { Video } from '@shared/api'
+import type { QueueState, Video } from '@shared/api'
+import { FAILURES } from '@shared/failures'
 import { AppUpdateNotice } from '@/components/app-update'
 import { DownloadProgress } from '@/components/download-progress'
 import { FailureMessage } from '@/components/failure-message'
@@ -11,17 +12,19 @@ import { QualityPicker } from '@/components/quality-picker'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
 import { VideoSummary } from '@/components/video-summary'
+import { useAppStore } from '@/store/app-store'
 import {
   useDownloadStore,
   type FailedDownload,
   type FinishedDownload as Finished,
   type RunningDownload,
 } from '@/store/download-store'
+import { useQueueStore } from '@/store/queue-store'
 import { useVideoStore } from '@/store/video-store'
 
 export function DownloadPage() {
-  const download = useDownloadStore((state) => state.download)
-  if (download.status !== 'idle' && download.status !== 'starting') {
+  const { download, isAdding } = useDownloadStore()
+  if (download.status !== 'idle' && download.status !== 'starting' && !isAdding) {
     return <CurrentDownload download={download} />
   }
   return (
@@ -34,12 +37,13 @@ export function DownloadPage() {
             <SaveFolderPath />
           </div>
           <ChangeFolderButton />
-          <DownloadButton />
+          <DownloadButtons />
         </>
       }
     >
       <PermissionNotice />
       <AppUpdateNotice />
+      <CurrentWork />
       <LinkField />
       <div className="mt-4 md:mt-6">
         <VideoArea />
@@ -50,9 +54,20 @@ export function DownloadPage() {
 
 function VideoArea() {
   const { state, changeLink, readAgain, updateAndRead } = useVideoStore()
+  const { added, queue } = useQueueStore()
+  const isStopped = hasStopped(queue)
+  const openPage = useAppStore((app) => app.openPage)
   switch (state.status) {
     case 'empty':
-      return (
+      return added ? (
+        <div className="space-y-3">
+          <p role="status" className="wrap-anywhere">
+            Added to the queue: {added}
+          </p>
+          {/* A stopped queue already has this button above. */}
+          {!isStopped && <Button onClick={() => openPage('queue')}>Show queue</Button>}
+        </div>
+      ) : (
         <Intro title="Save a YouTube video or Short to this PC">
           <p>
             Paste the link of one public video above. Grabmux shows what it found before it
@@ -159,19 +174,78 @@ function CurrentDownload({ download }: { download: RunningDownload | Finished | 
   )
 }
 
-function DownloadButton() {
+/** While something is being downloaded, another video can only wait for its turn. */
+function DownloadButtons() {
   const { state, quality } = useVideoStore()
   const { download, start } = useDownloadStore()
-  const isBusy = download.status === 'starting'
+  const { queue, add } = useQueueStore()
+  const isBusy = download.status === 'running' || download.status === 'failed'
+  const canStart = !isBusy && !queue?.isRunning
   const video = state.status === 'ready' ? state.video : undefined
+  const isOff = !video || download.status === 'starting'
   return (
-    <Button
-      variant="default"
-      disabled={!video || isBusy}
-      onClick={() => video && void start(video, quality)}
-    >
-      Download
-    </Button>
+    <>
+      <Button
+        variant={canStart ? 'outline' : 'default'}
+        disabled={isOff}
+        onClick={() => video && void add(video, quality)}
+      >
+        Add to queue
+      </Button>
+      {canStart && (
+        <Button
+          variant="default"
+          disabled={isOff}
+          onClick={() => video && void start(video, quality)}
+        >
+          Download
+        </Button>
+      )}
+    </>
+  )
+}
+
+/** Without waiting videos, the reason for the stop does not matter any more. */
+const hasStopped = (queue: QueueState | null) =>
+  Boolean(queue?.stop && queue.items.some(({ state }) => state === 'waiting'))
+
+/** What goes on elsewhere while the user chooses another video. */
+function CurrentWork() {
+  const { download, isAdding, showDownload } = useDownloadStore()
+  const { queue, problem } = useQueueStore()
+  const openPage = useAppStore((state) => state.openPage)
+  const notices: { text: string; button: string; open: () => void }[] = []
+  if (isAdding && 'video' in download) {
+    const { title } = download.video
+    const text = {
+      running: `Downloading: ${title}`,
+      finished: `Saved and checked: ${title}`,
+      failed: `Not saved: ${title}`,
+    }[download.status]
+    notices.push({ text, button: 'Show download', open: showDownload })
+  }
+  if (queue?.stop && hasStopped(queue)) {
+    const text = `The queue stopped: ${FAILURES[queue.stop.failure.kind].title}`
+    notices.push({ text, button: 'Show queue', open: () => openPage('queue') })
+  }
+  return (
+    <>
+      {notices.map(({ text, button, open }) => (
+        <section
+          key={button}
+          aria-label={button}
+          className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-border pb-4"
+        >
+          <p className="line-clamp-2 min-w-0 flex-1 basis-60 wrap-anywhere">{text}</p>
+          <Button onClick={open}>{button}</Button>
+        </section>
+      ))}
+      {problem && (
+        <p role="alert" className="mb-4 text-destructive">
+          {problem}
+        </p>
+      )}
+    </>
   )
 }
 

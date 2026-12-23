@@ -59,6 +59,26 @@ export class DownloadQueue {
     return id
   }
 
+  /** Only waiting downloads have a place that can change. */
+  move(id: number, to: 'up' | 'down'): void {
+    const waiting = this.store.list().filter(({ state }) => state === 'waiting')
+    const index = waiting.findIndex((item) => item.id === id)
+    const other = index < 0 ? undefined : waiting[index + (to === 'up' ? -1 : 1)]
+    if (!other) return
+    this.store.swap(id, other.id)
+    this.report()
+  }
+
+  /** Takes out a download, unless it is running. */
+  remove(id: number): boolean {
+    const item = this.store.list().find((item) => item.id === id)
+    if (!item || item.state === 'running') return false
+    this.store.remove(id)
+    this.jobs.delete(id)
+    this.report()
+    return true
+  }
+
   /** Answers at once. The downloads go on until none is waiting. */
   start(): void {
     if (this.running || this.closed) return

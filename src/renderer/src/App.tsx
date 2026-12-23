@@ -2,11 +2,13 @@ import { useEffect } from 'react'
 import { PageMenu } from '@/components/page-menu'
 import { AboutPage } from '@/pages/about-page'
 import { DownloadPage } from '@/pages/download-page'
+import { QueuePage } from '@/pages/queue-page'
 import { SettingsPage } from '@/pages/settings-page'
 import { useAppStore } from '@/store/app-store'
 import { useAppUpdateStore } from '@/store/app-update-store'
+import { useQueueStore } from '@/store/queue-store'
 
-const PAGES = { download: DownloadPage, settings: SettingsPage, about: AboutPage }
+const PAGES = { download: DownloadPage, queue: QueuePage, settings: SettingsPage, about: AboutPage }
 
 export function App() {
   const page = useAppStore((state) => state.page)
@@ -18,6 +20,8 @@ export function App() {
     window.addEventListener('focus', reload)
     return () => window.removeEventListener('focus', reload)
   }, [loadSettings])
+
+  useEffect(() => void useQueueStore.getState().load(), [])
 
   // A failed check is only mentioned in Settings.
   useEffect(() => void useAppUpdateStore.getState().check(), [])

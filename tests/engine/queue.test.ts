@@ -24,6 +24,7 @@ beforeAll(() => {
     hidden_0001: { readError: isPrivate },
     blocked_001: { readError: sampleText('bot-check.txt') },
     hangs_00001: { download: 'hang' },
+    slow_000001: { readDelayMs: 20_000 },
   })
   programs = JSON.parse(engine) as Programs
 })
@@ -126,4 +127,52 @@ it('keeps an interrupted video for the next start when Grabmux closes', async ()
   const next = createBackend('closes', database)
   expect(await next.states()).toEqual(['waiting'])
   expect(next.backend.isDownloading).toBe(false)
+})
+
+it('cancels the current download at any moment, and goes on with the next one', async () => {
+  const { backend, read, add, states, ended, videos, saveFolder } = createBackend('cancels')
+  for (const id of ['hangs_00001', 'works_00001', 'works_00002']) await add(id)
+  await read('hangs_00001')
+  const direct = await backend['download:start']({ videoId: 'hangs_00001', quality: best })
+  if (!direct.ok) throw new Error(direct.message)
+  const [first, second] = (await backend['queue:get']()).items
+  await backend['queue:move']({ id: second!.id, to: 'up' })
+  await backend['queue:start']()
+
+  // It is waiting for the other download, so it has no job yet.
+  await backend['queue:cancel']({ id: second!.id, keepPartialFiles: false })
+  await expect.poll(states).toEqual(['running', 'waiting'])
+  await backend['download:cancel']({ jobId: direct.jobId, keepPartialFiles: false })
+
+  const jobId = async () => (await backend['queue:get']()).items[0]!.jobId
+  await expect.poll(jobId).not.toBeNull()
+  // Not the current one, so nothing happens.
+  await backend['queue:cancel']({ id: 999, keepPartialFiles: false })
+  expect(await states()).toEqual(['running', 'waiting'])
+  await backend['queue:cancel']({ id: first!.id, keepPartialFiles: false })
+  await ended()
+  expect(await states()).toEqual(['done'])
+  expect(videos()).toHaveLength(1)
+  expect(readdirSync(saveFolder).filter((name) => name.startsWith('.grabmux-'))).toEqual([])
+})
+
+it('cancels while the details are being read', async () => {
+  const database = openDatabase(':memory:')
+  const store = new QueueStore(database)
+  for (const id of ['slow_000001', 'works_00001']) store.add({ id, title: id }, best)
+  const { backend, states, ended } = createBackend('reading', database)
+  await backend['queue:start']()
+  await new Promise((done) => setTimeout(done, 300))
+  const [first] = (await backend['queue:get']()).items
+  await backend['queue:cancel']({ id: first!.id, keepPartialFiles: false })
+  await ended()
+  expect(await states()).toEqual(['done'])
+})
+
+it('still knows an earlier video after others were read', async () => {
+  const { backend, read, states } = createBackend('several')
+  await read('works_00001')
+  await read('works_00002')
+  await backend['queue:add']({ videoId: 'works_00001', quality: best })
+  expect(await states()).toEqual(['waiting'])
 })

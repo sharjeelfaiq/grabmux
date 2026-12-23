@@ -73,11 +73,12 @@ const startReply = z.discriminatedUnion('ok', [
 ])
 export type StartReply = z.infer<typeof startReply>
 
+const queueId = z.number().int().positive()
 const queueState = z.object({
   /** In the order in which they are downloaded. */
   items: z.array(
     z.object({
-      id: z.number(),
+      id: queueId,
       videoId: z.string(),
       title: z.string(),
       quality: qualityChoiceSchema,
@@ -178,6 +179,18 @@ export const requests = {
   },
   /** Starts the waiting downloads, or goes on after the queue stopped. */
   'queue:start': { input: z.undefined(), output: queueState },
+  /** Changes places with the waiting download before or after it. */
+  'queue:move': {
+    input: z.strictObject({ id: queueId, to: z.enum(['up', 'down']) }),
+    output: queueState,
+  },
+  /** Takes out a download that is not running. */
+  'queue:remove': { input: z.strictObject({ id: queueId }), output: queueState },
+  /** Stops the running download and takes it out. The queue goes on with the next one. */
+  'queue:cancel': {
+    input: z.strictObject({ id: queueId, keepPartialFiles: z.boolean() }),
+    output: queueState,
+  },
   /** Works only for files saved since the app was opened. Answers with a problem or null. */
   'download:open': {
     input: z.strictObject({ jobId, action: z.enum(['open', 'show']) }),
@@ -263,6 +276,9 @@ export interface GrabmuxApi {
   getQueue(): Promise<QueueState>
   addToQueue(input: RequestInput<'queue:add'>): Promise<QueueAddReply>
   startQueue(): Promise<QueueState>
+  moveInQueue(input: RequestInput<'queue:move'>): Promise<QueueState>
+  removeFromQueue(input: RequestInput<'queue:remove'>): Promise<QueueState>
+  cancelInQueue(input: RequestInput<'queue:cancel'>): Promise<QueueState>
   openDownload(input: RequestInput<'download:open'>): Promise<string | null>
   showLog(input: RequestInput<'log:show'>): Promise<string | null>
   readClipboard(): Promise<string>

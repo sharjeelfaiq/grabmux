@@ -158,3 +158,38 @@ describe('restart', () => {
     expect(second.started).toEqual(['c', 'd'])
   })
 })
+
+describe('changes', () => {
+  it('moves waiting downloads, and no others', async () => {
+    const { queue, add, states, finish, started } = createQueue({ a: failed('private') })
+    add('a')
+    await finish()
+    add('b', 'c', 'd')
+    const id = (video: string) => queue.state().items.find(({ videoId }) => videoId === video)!.id
+    queue.move(id('d'), 'up')
+    queue.move(id('b'), 'down')
+    expect(states()).toEqual(['a failed', 'd waiting', 'b waiting', 'c waiting'])
+    // Already first or last, not waiting, or unknown.
+    queue.move(id('d'), 'up')
+    queue.move(id('c'), 'down')
+    queue.move(id('a'), 'down')
+    queue.move(999, 'up')
+    expect(states()).toEqual(['a failed', 'd waiting', 'b waiting', 'c waiting'])
+    await finish()
+    expect(started).toEqual(['a', 'd', 'b', 'c'])
+  })
+
+  it('removes everything except the running download', async () => {
+    const { queue, add, states, finish } = createQueue()
+    add('a', 'b', 'c')
+    const [a, b] = queue.state().items
+    queue.start()
+    await expect.poll(() => states()[0]).toBe('a running')
+    expect(queue.remove(a!.id)).toBe(false)
+    expect(queue.remove(b!.id)).toBe(true)
+    await finish()
+    expect(states()).toEqual(['a done', 'c done'])
+    expect(queue.remove(a!.id)).toBe(true)
+    expect(states()).toEqual(['c done'])
+  })
+})

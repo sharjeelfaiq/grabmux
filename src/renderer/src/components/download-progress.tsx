@@ -2,12 +2,12 @@ import { useState } from 'react'
 import type { DownloadStep, Progress } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
 import { formatTimeLeft } from '@shared/format-time-left'
+import { StopDialog } from '@/components/stop-dialog'
 import { Button } from '@/components/ui/button'
-import { Dialog } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { useDownloadStore, type RunningDownload } from '@/store/download-store'
 
-const STEPS: { step: DownloadStep; label: string }[] = [
+export const STEPS: { step: DownloadStep; label: string }[] = [
   { step: 'video', label: 'Video' },
   { step: 'audio', label: 'Audio' },
   { step: 'merging', label: 'Merging' },
@@ -21,7 +21,7 @@ export function DownloadProgress({ download }: { download: RunningDownload }) {
     quality.kind === 'audio'
       ? STEPS.filter(({ step }) => step === 'audio' || step === 'checking')
       : STEPS
-  const cancel = useDownloadStore((state) => state.cancel)
+  const { cancel, addAnother } = useDownloadStore()
   const [isAsking, setIsAsking] = useState(false)
 
   const stop = (keepPartialFiles: boolean) => {
@@ -62,24 +62,16 @@ export function DownloadProgress({ download }: { download: RunningDownload }) {
           {warning}
         </p>
       ))}
-      <Button className="mt-5" disabled={isStopping} onClick={() => setIsAsking(true)}>
-        {isStopping ? 'Stopping' : 'Cancel download'}
-      </Button>
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Button disabled={isStopping} onClick={() => setIsAsking(true)}>
+          {isStopping ? 'Stopping' : 'Cancel download'}
+        </Button>
+        <Button disabled={isStopping} onClick={addAnother}>
+          Add another video
+        </Button>
+      </div>
 
-      {isAsking && (
-        <Dialog title="Stop this download?" onClose={() => setIsAsking(false)}>
-          <p className="mt-2">
-            You can keep the unfinished files, or delete them to free the space.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Button variant="default" onClick={() => setIsAsking(false)}>
-              Keep downloading
-            </Button>
-            <Button onClick={() => stop(true)}>Stop and keep files</Button>
-            <Button onClick={() => stop(false)}>Stop and delete files</Button>
-          </div>
-        </Dialog>
-      )}
+      {isAsking && <StopDialog onClose={() => setIsAsking(false)} onStop={stop} />}
     </section>
   )
 }

@@ -56,6 +56,19 @@ export class QueueStore {
       .run(state, failure, id)
   }
 
+  /** Lets two downloads change places. */
+  swap(one: number, other: number): void {
+    const positionOf = this.database
+      .prepare('SELECT position FROM queue_items WHERE id = ?')
+      .pluck()
+    const move = this.database.prepare('UPDATE queue_items SET position = ? WHERE id = ?')
+    this.database.transaction(() => {
+      const [first, second] = [positionOf.get(one), positionOf.get(other)]
+      move.run(second, one)
+      move.run(first, other)
+    })()
+  }
+
   remove(id: number): void {
     this.database.prepare('DELETE FROM queue_items WHERE id = ?').run(id)
   }

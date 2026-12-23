@@ -76,6 +76,8 @@ export interface BackendOptions {
 const REPORT_EVERY_MS = 500
 /** YouTube's stream addresses stop working after some hours. */
 const DETAILS_LAST_MS = 60 * 60 * 1000
+/** The answers for one 4K video can be a megabyte, so only the newest are kept. */
+const KNOWN_VIDEOS = 10
 const REMOVE = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }
 
 const BUSY: StartReply = {
@@ -129,7 +131,8 @@ type Handlers = { [N in RequestName]: (input: RequestInput<N>) => Promise<Reques
 export class Backend implements Handlers {
   private reading: ReadDetailsRun | undefined
   private latestRead = 0
-  private known: KnownVideo | undefined
+  /** The videos whose details were read last, by video. */
+  private readonly known = new Map<string, KnownVideo>()
   private active: ActiveDownload | undefined
   private readonly saved = new Map<string, string>()
   private readonly logs = new Map<string, string>()
@@ -138,7 +141,10 @@ export class Backend implements Handlers {
   /** Failed jobs whose streams were kept, by job. */
   private readonly mergeable = new Map<string, Job>()
   private readonly queue: DownloadQueue
-  private queueReading: ReadDetailsRun | undefined
+  /** The queued download that is running or getting ready. */
+  private queued:
+    | { id: number; cancelling: AbortController; reading?: ReadDetailsRun; jobId?: string }
+    | undefined
   /** Details of queued videos that were read before they were added. */
   private readonly queuedDetails = new Map<number, KnownVideo>()
   private starting = false
@@ -177,7 +183,7 @@ export class Backend implements Handlers {
       return turn === this.latestRead ? { status: 'failed', failure } : { status: 'replaced' }
     }
     const { details, infoJson } = result
-    this.known = { details, infoJson, readAt: Date.now() }
+    this.remember({ details, infoJson, readAt: Date.now() })
     return {
       status: 'ok',
       video: {
@@ -191,6 +197,14 @@ export class Backend implements Handlers {
         audio: bestAudio(details),
       },
     }
+  }
+
+  private remember(video: KnownVideo): void {
+    // Deleted first, so that it becomes the newest one.
+    this.known.delete(video.details.id)
+    this.known.set(video.details.id, video)
+    const [oldest] = this.known.keys()
+    if (oldest && this.known.size > KNOWN_VIDEOS) this.known.delete(oldest)
   }
 
   /** Answers with nothing if the details are not wanted any more. */
@@ -239,10 +253,8 @@ export class Backend implements Handlers {
   }
 
   async 'queue:add'({ videoId, quality }: RequestInput<'queue:add'>): Promise<QueueAddReply> {
-    const { known } = this
-    if (known?.details.id !== videoId) {
-      return Promise.resolve({ ok: false, message: 'Paste the link again.' })
-    }
+    const known = this.known.get(videoId)
+    if (!known) return Promise.resolve({ ok: false, message: 'Paste the link again.' })
     this.queuedDetails.set(this.queue.add(known.details, quality), known)
     return Promise.resolve({ ok: true, queue: this.queue.state() })
   }
@@ -252,10 +264,37 @@ export class Backend implements Handlers {
     return Promise.resolve(this.queue.state())
   }
 
+  async 'queue:move'({ id, to }: RequestInput<'queue:move'>): Promise<QueueState> {
+    this.queue.move(id, to)
+    return Promise.resolve(this.queue.state())
+  }
+
+  async 'queue:remove'({ id }: RequestInput<'queue:remove'>): Promise<QueueState> {
+    if (this.queue.remove(id)) this.queuedDetails.delete(id)
+    return Promise.resolve(this.queue.state())
+  }
+
+  async 'queue:cancel'({
+    id,
+    keepPartialFiles,
+  }: RequestInput<'queue:cancel'>): Promise<QueueState> {
+    const { queued } = this
+    if (queued?.id === id) {
+      queued.cancelling.abort()
+      await queued.reading?.stop()
+      if (queued.jobId) await this['download:cancel']({ jobId: queued.jobId, keepPartialFiles })
+    }
+    return this.queue.state()
+  }
+
   private async runQueued(
     item: SavedQueueItem,
     onJob: (jobId: string) => void,
   ): Promise<QueueOutcome> {
+    const cancelling = new AbortController()
+    const { signal } = cancelling
+    const queued: NonNullable<typeof this.queued> = { id: item.id, cancelling }
+    this.queued = queued
     let video = this.queuedDetails.get(item.id)
     this.queuedDetails.delete(item.id)
     if (!video || Date.now() - video.readAt > DETAILS_LAST_MS) {
@@ -263,10 +302,10 @@ export class Backend implements Handlers {
       const read = await this.readLink(
         `https://www.youtube.com/watch?v=${item.videoId}`,
         log,
-        () => !this.closing,
-        (run) => (this.queueReading = run),
+        () => !this.closing && !signal.aborted,
+        (run) => (queued.reading = run),
       ).finally(() => log.close())
-      if (!read) return { result: 'cancelled' }
+      if (!read || signal.aborted) return { result: 'cancelled' }
       const { result, usedSession } = read
       if (result.status !== 'ok') {
         return { result: 'failed', failure: await this.readFailure(result, usedSession, log) }
@@ -274,21 +313,32 @@ export class Backend implements Handlers {
       video = { ...result, readAt: Date.now() }
     }
 
-    const { reply, done } = await this.startInTurn(video, item.quality)
+    const launched = await this.startInTurn(video, item.quality, signal)
+    if (!launched) return { result: 'cancelled' }
+    const { reply, done } = launched
     if (!reply.ok) {
       const kind = reply.problem === 'not-enough-space' ? 'disk-full' : 'folder'
       return { result: 'failed', failure: { kind, log: null }, message: reply.message }
     }
+    queued.jobId = reply.jobId
     onJob(reply.jobId)
+    // Cancelled while the save folder was being checked.
+    if (signal.aborted) await this.stopDownload(false)
     const event = await done
     if (event?.type === 'failed') return { result: 'failed', failure: event.failure }
     return { result: event?.type === 'finished' ? 'saved' : 'cancelled' }
   }
 
   /** A download that was started without the queue goes first. */
-  private async startInTurn(video: KnownVideo, quality: QualityChoice): Promise<Launched> {
+  private async startInTurn(
+    video: KnownVideo,
+    quality: QualityChoice,
+    signal: AbortSignal,
+  ): Promise<Launched | undefined> {
+    const cancelled = new Promise<void>((done) => signal.addEventListener('abort', () => done()))
     for (;;) {
-      await this.active?.done
+      await Promise.race([this.active?.done, cancelled])
+      if (signal.aborted) return undefined
       const launched = await this.oneAtATime(() => this.start(video, quality))
       const { reply } = launched
       if (reply.ok || reply.problem !== 'busy' || this.closing) return launched
@@ -297,8 +347,8 @@ export class Backend implements Handlers {
   }
 
   async 'download:start'(input: RequestInput<'download:start'>): Promise<StartReply> {
-    const { known } = this
-    if (known?.details.id !== input.videoId) {
+    const known = this.known.get(input.videoId)
+    if (!known) {
       return { ok: false, problem: 'details-missing', message: 'Paste the link again.' }
     }
     return (await this.oneAtATime(() => this.start(known, input.quality))).reply
@@ -409,7 +459,7 @@ export class Backend implements Handlers {
     this.closing = true
     this.latestRead++
     this.queue.close()
-    await Promise.all([this.reading?.stop(), this.queueReading?.stop(), this.stopDownload(true)])
+    await Promise.all([this.reading?.stop(), this.queued?.reading?.stop(), this.stopDownload(true)])
     await this.options.session.cleanUp().catch(() => undefined)
   }
 

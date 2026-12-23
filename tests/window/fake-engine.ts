@@ -7,8 +7,11 @@ export const sampleText = (name: string) => readFileSync(join(samples, name), 'u
 
 /** What the stand-in for yt-dlp does with one video. */
 export interface Behaviour {
+  title?: string
   /** An error while the details are read. Without it they are read normally. */
   readError?: string
+  /** How long reading the details takes. */
+  readDelayMs?: number
   /** An error while downloading, "hang" to never finish, or "broken" for a damaged file. */
   download?: { error: string; keepsStreams?: boolean } | 'hang' | 'broken'
 }
@@ -25,7 +28,8 @@ if (!args.includes('--load-info-json')) {
   const id = new URL(args.at(-1)).searchParams.get('v')
   if (videos[id]?.readError) fail(videos[id].readError)
   const details = JSON.parse(readFileSync(join(here, 'details.json'), 'utf8'))
-  console.log(JSON.stringify({ ...details, id }))
+  await new Promise((done) => setTimeout(done, videos[id]?.readDelayMs ?? 0))
+  console.log(JSON.stringify({ ...details, id, title: videos[id]?.title ?? details.title }))
 } else {
   const { id } = JSON.parse(readFileSync('info.json', 'utf8'))
   const does = videos[id]?.download

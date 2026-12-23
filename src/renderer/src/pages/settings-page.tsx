@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { SessionReply } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
-import type { QualityChoice } from '@shared/quality'
+import { qualityName, type QualityChoice } from '@shared/quality'
 import { AppVersion } from '@/components/app-update'
 import { EngineVersions } from '@/components/engine-versions'
 import { PageLayout } from '@/components/page-layout'
@@ -12,15 +12,11 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { useAppStore } from '@/store/app-store'
 
 const RESOLUTIONS = [2160, 1440, 1080, 720, 480, 360]
-const DEFAULT_QUALITIES: { value: string; label: string; choice: QualityChoice }[] = [
-  { value: 'best', label: 'Best quality', choice: { kind: 'best' } },
-  ...RESOLUTIONS.map((resolution) => ({
-    value: `${resolution}`,
-    label: `${resolution}p`,
-    choice: { kind: 'resolution' as const, resolution },
-  })),
-  { value: 'compatible', label: 'Plays anywhere (MP4)', choice: { kind: 'compatible' } },
-  { value: 'audio', label: 'Audio only', choice: { kind: 'audio' } },
+const DEFAULT_QUALITIES: QualityChoice[] = [
+  { kind: 'best' },
+  ...RESOLUTIONS.map((resolution) => ({ kind: 'resolution' as const, resolution })),
+  { kind: 'compatible' },
+  { kind: 'audio' },
 ]
 const valueOf = (choice: QualityChoice) =>
   choice.kind === 'resolution' ? `${choice.resolution}` : choice.kind
@@ -43,13 +39,13 @@ export function SettingsPage() {
             className="min-h-10"
             value={valueOf(settings.defaultQuality)}
             onChange={({ target }) => {
-              const picked = DEFAULT_QUALITIES.find(({ value }) => value === target.value)
-              if (picked) void setDefaultQuality(picked.choice)
+              const picked = DEFAULT_QUALITIES.find((choice) => valueOf(choice) === target.value)
+              if (picked) void setDefaultQuality(picked)
             }}
           >
-            {DEFAULT_QUALITIES.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
+            {DEFAULT_QUALITIES.map((choice) => (
+              <option key={valueOf(choice)} value={valueOf(choice)}>
+                {qualityName(choice)}
               </option>
             ))}
           </NativeSelect>
