@@ -3,7 +3,7 @@
 Measured on 2026-12-22 with `npm run measure` (see `scripts/measure-speed.ts`).
 
 The PC is a desktop: AMD Ryzen 5 3600, 16 GB of memory, Windows 11 Pro. The targets
-are for a mid-range laptop. Its starts are below, and its video details are not measured yet.
+are for a mid-range laptop. Its results are below.
 
 | Target                                            | Result                    | Met                     |
 | ------------------------------------------------- | ------------------------- | ----------------------- |
@@ -12,8 +12,8 @@ are for a mid-range laptop. Its starts are below, and its video details are not 
 | No freeze during a 4K download or merge           | Longest pause 27 ms       | Yes, with one exception |
 
 On 2026-12-22 the owner approved a limit of 25 seconds for video details on slow
-connections like this one. The target stays 10 seconds at 20 Mbps. That and a
-mid-range laptop are to be measured in GM-044.
+connections like this one. The target stays 10 seconds at 20 Mbps. No connection
+that fast has been measured yet.
 
 ## Window
 
@@ -30,8 +30,9 @@ kits, 10 starts for each version:
 | 1.1     | 2.1, 1.9, 1.8, 1.7, 1.7, 1.8, 1.7, 1.9, 1.7 and 2.1 s | 10 of 10   |
 
 The installer had probably opened Grabmux once before the 5.6 s start, so the exception
-for the first start after installing does not cover it. Its cause is not known, and GM-044
-repeats the test.
+for the first start after installing does not cover it. Its cause is not known. In a second
+run on the same day all 20 starts were within 3 s: 1.5 to 2.6 s for 1.0 and 1.5 to 1.9 s
+for 1.1.
 
 New copies of Grabmux and of an empty Electron app were compared on the desktop PC, three
 of each. The first start took 0.9 to 1.4 s for Grabmux and 0.9 to 1.0 s for the empty app.
@@ -57,6 +58,17 @@ So the PC needs about 4 s, and the rest is waiting for the network. That suggest
 that 10 s is possible on a real 20 Mbps connection, but it has not been measured.
 yt-dlp has no option to keep the player scripts between runs, and asking YouTube for
 less could hide the best quality, so Grabmux keeps yt-dlp's own choices.
+
+The laptop took longer. Signed in, 4K downloads ran at 12.6 to
+13.6 Mbps:
+
+| Run                                | Details                                                         | Within 25 s |
+| ---------------------------------- | --------------------------------------------------------------- | ----------- |
+| 1.0                                | 16.3, 16.3, 19.4, 16.3 and 19.4 s                               | 5 of 5      |
+| 1.1                                | 20.1, 34.4, 38.8, 21.6, 21.6, 21.5, 17.9, 16.3, 16.8 and 15.3 s | 8 of 10     |
+| 1.1, mobile hotspot, not signed in | 54.3, 30.2 and 24.0 s                                           | 1 of 3      |
+
+The speed of the hotspot was not measured, and it is not known why these reads were slower.
 
 ## 4K download
 

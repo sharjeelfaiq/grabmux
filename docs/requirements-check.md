@@ -4,8 +4,9 @@ Checked on 2026-12-23 for GM-051. Every point of [requirements.md](requirements.
 ticket, code and test here. Code is in `src/` and tests are in `tests/`, unless the path
 says otherwise. Real videos are never part of the automatic tests.
 
-**Result: everything is built. Not proven yet: the acceptance tests on another PC (GM-044
-and GM-050), and everything on Windows 10 (GM-056).**
+**Result: everything is built. Version 1.0 passed on another PC (GM-044). Not proven yet:
+cancelling within 2 seconds there in version 1.1 (GM-050), and everything on Windows 10
+(GM-056).**
 
 ## Functional requirements
 
@@ -43,7 +44,7 @@ and GM-050), and everything on Windows 10 (GM-056).**
 
 | Area           | Tickets                | Code                                                            | Tests or measurements                                                                   |
 | -------------- | ---------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Speed          | GM-037, GM-044         | `scripts/measure-speed.ts`                                      | `docs/speed.md`. One laptop start was too slow, and GM-044 repeats the test             |
+| Speed          | GM-037, GM-044         | `scripts/measure-speed.ts`                                      | `docs/speed.md`. Video details took longer than 10 s on the laptop                      |
 | Responsiveness | GM-025, GM-037         | `main/process/run-program.ts`                                   | `docs/speed.md`                                                                         |
 | Reliability    | GM-043                 | `scripts/reliability.ts`                                        | `docs/reliability.md`: 50 of 50, signed in                                              |
 | Disk space     | GM-019                 | `main/video/save-folder.ts`, `main/video/qualities.ts`          | `unit/save-folder.test.ts`                                                              |
@@ -83,7 +84,16 @@ error in the real window and checks its message, next step and log.
 
 `scripts/acceptance.ts` runs all of these except the 50-video test on a PC without developer
 tools. "Trial run" is the run of 2026-12-23 on the developer's PC, signed in, without
-installing Grabmux. None of them has been run on another PC yet.
+installing Grabmux.
+
+On 2026-12-23 the tests also ran on a laptop (Core i5-10210U, Windows 11 Pro), signed in.
+It had developer tools on it, so it was not a clean PC. Version 1.0 passed everything.
+Version 1.1 passed everything except test 6: one cancel took 2.9 seconds. It took 0.4
+seconds in version 1.0. The cause is not known. On the developer's PC, 12 of 12 cancels in
+version 1.1 took 0.1 to 1.2 seconds, 6 of them with a fully busy processor. The owner
+watched the MP4 of test 3 play in both versions.
+
+On a mobile connection the same laptop saved 3 of 3 videos at 144p without a sign-in.
 
 | Test                         | Tickets        | Automatic test                                         | Trial run                                                      |
 | ---------------------------- | -------------- | ------------------------------------------------------ | -------------------------------------------------------------- |
@@ -107,7 +117,8 @@ installing Grabmux. None of them has been run on another PC yet.
   `engine/backend.test.ts`. The code was already right.
 - The README did not mention the queue, resuming, subtitles, history or updates. It does now.
 - At 20 Mbps at most, the trial run read video details in 8.4 to 11.5 seconds, and 2 of 10
-  reads took longer than 10 seconds. That is inside the 25 seconds for slow connections. The
-  laptop test shows whether the 10-second target is met there.
+  reads took longer than 10 seconds. That is inside the 25 seconds for slow connections. On
+  the laptop every read took longer than 10 seconds, and some longer than 25. See
+  `docs/speed.md`.
 
 Not tried with a real video: automatic captions and copy protection. Both have local tests.
