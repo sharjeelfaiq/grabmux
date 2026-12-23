@@ -1,0 +1,25 @@
+Grabmux test on another PC
+
+You need about 15 minutes, or more on slow internet, 3 GB of free space and an internet connection.
+The test downloads less than 500 MB. Ask the owner of the PC first.
+
+1. Plug in the USB stick and open this folder.
+2. Double-click the file that starts with "Grabmux-Setup".
+   If Windows shows a blue warning, choose "More info", then "Run anyway".
+3. Grabmux opens by itself. Close its window.
+4. Double-click "Start test".
+   Windows open and close by themselves. Do not click in them.
+5. At the end a short video opens. Look and listen.
+   Go back to the black window, type Y if it played with picture and sound,
+   or N if it did not, and press Enter.
+6. Wait for "Finished", then close the video and the black window.
+7. Check that this folder now has a file called "results".
+8. Remove Grabmux: Windows Settings, Apps, Installed apps, Grabmux, Uninstall.
+   Choose Yes when it asks about deleting the settings.
+9. Take the USB stick home. Tell Claude that the test is done.
+
+If the black window says that YouTube asked for proof that you are not a bot,
+do not start the test again. Bring the stick home.
+
+The USB stick has no YouTube sign-in on it. The test can use one only if you put
+a file named "youtube-cookies.txt" in this folder.
