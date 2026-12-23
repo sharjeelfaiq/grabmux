@@ -129,7 +129,7 @@ it('names the log of a failure, which can be opened and copied', async () => {
   const copied: string[] = []
   const opened: string[] = []
   const broken = await serveLocalVideo(
-    join(root, 'server'),
+    join(root, 'live server'),
     (info) => (info.live_status = 'is_live'),
   )
   const backend = new Backend({
@@ -153,5 +153,23 @@ it('names the log of a failure, which can be opened and copied', async () => {
     expect(await backend['log:show']({ log: '../x.log', action: 'open' })).toContain('moved')
   } finally {
     broken.server.close()
+  }
+})
+
+it('reports progress at least once a second, also when nothing arrives', async () => {
+  const { backend, events } = createBackend('steady')
+  await backend['video:details']({ text: link })
+  local.stalls = true
+  try {
+    const started = await backend['download:start']({
+      videoId: 'localvid_01',
+      quality: { kind: 'best' },
+    })
+    if (!started.ok) throw new Error(started.message)
+    await new Promise((done) => setTimeout(done, 3000))
+    expect(events.filter(({ type }) => type === 'progress').length).toBeGreaterThanOrEqual(3)
+    await backend['download:cancel']({ jobId: started.jobId, keepPartialFiles: false })
+  } finally {
+    local.stalls = false
   }
 })

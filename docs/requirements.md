@@ -1,0 +1,157 @@
+# Requirements
+
+What Grabmux has to do, updated on 2026-12-23 to match what was built. It is based on the
+owner's document of 2026-12-22. [Changes since then](#changes-since-the-first-document)
+are listed at the end. [requirements-check.md](requirements-check.md) names the code and
+the test for each point.
+
+Grabmux is a free Windows desktop app that saves a YouTube video at the highest quality
+YouTube offers. It uses yt-dlp to fetch the video and FFmpeg to merge it. It runs on the
+user's PC, with no server and no Grabmux account.
+
+## Scope
+
+| Included                                     | Not included                                                 |
+| -------------------------------------------- | ------------------------------------------------------------ |
+| Single public videos and Shorts              | Playlists, channels and live streams                         |
+| Best quality, or a chosen maximum resolution | Editing, trimming or re-encoding                             |
+| Audio-only download                          | Private, members-only, purchased or copy-protected videos    |
+| Progress, cancel and merging again           | Sites other than YouTube                                     |
+| Queue, resume, subtitles and history (1.1)   | macOS, Linux, mobile and web versions                        |
+| Windows 10 and 11, 64-bit                    | Any way around YouTube's bot check, or a promise to avoid it |
+
+## Functional requirements
+
+| ID  | Requirement                | Done when                                                                                   | Version |
+| --- | -------------------------- | ------------------------------------------------------------------------------------------- | ------- |
+| F1  | Accept a pasted link       | watch, youtu.be and Shorts links work. Anything else is rejected with a reason              | 1.0     |
+| F2  | Show what it points to     | Title, channel, length and picture appear before the download                               | 1.0     |
+| F3  | Offer quality choices      | Only resolutions the video really has are listed, with an estimated size when known         | 1.0     |
+| F4  | Default to best quality    | One click downloads the best video and audio available                                      | 1.0     |
+| F5  | Merge into one file        | The saved file plays with picture and sound, and temporary files are gone                   | 1.0     |
+| F6  | Show progress              | Percent, speed and time left update at least once a second                                  | 1.0     |
+| F7  | Cancel a download          | It stops within 2 seconds, and the user chooses to keep or delete partial files             | 1.0     |
+| F8  | Choose the save folder     | The choice is remembered. The default is the Windows Downloads folder                       | 1.0     |
+| F9  | Update the download engine | A newer yt-dlp or Deno is found at launch and installed without reinstalling Grabmux        | 1.0     |
+| F10 | Queue several links        | They run one at a time in order. One failed video does not stop the rest                    | 1.1     |
+| F11 | Resume after interruption  | A download continues from its partial file after a network drop, restart or crash           | 1.1     |
+| F12 | Save audio only            | The best audio stream is saved in its original codec                                        | 1.0     |
+| F13 | Save subtitles             | Chosen languages are saved beside the video or inside it, and automatic captions are marked | 1.1     |
+| F14 | Keep a local history       | Saved videos can be opened, shown in their folder, removed from the list or cleared         | 1.1     |
+
+## Quality rules
+
+Grabmux never re-encodes. YouTube sends its best video and audio separately, and FFmpeg
+joins them. The yt-dlp options are in `src/main/video/download-settings.ts`.
+
+| User picks           | Streams chosen                                                        | File            |
+| -------------------- | --------------------------------------------------------------------- | --------------- |
+| Best quality         | Best video plus best audio, any codec. This is the default            | MKV             |
+| Choose a resolution  | Best video at or below it, plus best audio                            | MKV             |
+| Plays anywhere (MP4) | H.264 video and AAC audio where YouTube offers them, usually to 1080p | MP4             |
+| Audio only           | Best audio stream                                                     | Original format |
+
+- If the chosen resolution is missing, the nearest lower one is used, and the window says
+  so before the download starts.
+- FFprobe checks every finished file for the expected streams and a length within 1 second
+  of the original.
+- Qualities that are copy-protected are not offered.
+
+## How it is built
+
+Grabmux runs yt-dlp, Deno and FFmpeg as separate programs, so the download engine can be
+replaced whenever YouTube changes.
+
+- The stack is listed in `AGENTS.md`.
+- yt-dlp and Deno are copied to the user's app-data folder, so updates need no
+  administrator rights. FFmpeg and FFprobe stay with the app.
+- Settings, queue, unfinished downloads and history are in one SQLite database.
+
+## Non-functional requirements
+
+| Area           | Requirement                                                                                                           |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Speed          | The window is usable within 3 seconds. Details appear within 10 seconds at 20 Mbps, or 25 seconds on slow connections |
+| Responsiveness | The window never freezes during a download or merge                                                                   |
+| Reliability    | At least 95% of a 50-video test set downloads correctly on a home connection                                          |
+| Disk space     | Free space is checked before starting, for the streams and the merged file together                                   |
+| Security       | Links never go through a shell. Engine updates come only from official releases and must match their checksum         |
+| Privacy        | No telemetry and no Grabmux account. History stays on the PC. The YouTube sign-in is optional, see `AGENTS.md`        |
+| Cost           | Free to use, with no server to run                                                                                    |
+| Recovery       | If a new engine fails its self-test, the previous version stays in use                                                |
+
+## Errors
+
+Every failure shows a plain message, one next step and the log.
+
+| Problem                                           | What Grabmux does                                                                                                                                         |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| YouTube asks for proof that the user is not a bot | Stops, also the queue, and looks for an engine update. Suggests waiting or turning off a VPN, and offers the optional sign-in. It never retries in a loop |
+| Private, removed, members-only, paid or blocked   | Says which. The queue goes on with the next video                                                                                                         |
+| Copy-protected (DRM)                              | Says that Grabmux does not save it, and never tries to                                                                                                    |
+| A video cannot be read after a change at YouTube  | Offers the engine update, then tries once more                                                                                                            |
+| The network drops                                 | Retries 3 times with growing delays, then keeps the partial file                                                                                          |
+| The drive is full or the folder cannot be used    | Pauses, and asks for free space or another folder                                                                                                         |
+| The merge or the check fails                      | Keeps both streams and offers to merge again without downloading                                                                                          |
+
+Grabmux must never claim to avoid the bot check, because YouTube applies it on its own
+servers.
+
+## Legal limits and risks
+
+YouTube's terms generally prohibit downloading without permission. A lawyer reviews the
+plan before any public release (GM-053).
+
+| Risk                            | Response                                                                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| YouTube's terms and copyright   | Tell users to download only videos they own or have permission to save. Do not use YouTube's name or logo in the branding |
+| Copy-protected video            | Never attempt it                                                                                                          |
+| YouTube bans a signed-in user   | Offer the sign-in only after a bot check, warn first and suggest a spare account                                          |
+| yt-dlp's licence                | The Windows program is GPLv3+. Run it as a separate program, include its licence and publish its source with each release |
+| FFmpeg's licence                | Ship an LGPL build with its notice and the matching source                                                                |
+| YouTube changes break downloads | Engine updates are separate from app releases (F9)                                                                        |
+
+## Licence and code signing
+
+Grabmux is GPL-3.0-or-later. [licences.md](licences.md) lists the duties for the programs it
+comes with. The installer is not signed yet. How to sign it is decided in GM-054.
+
+## Acceptance tests
+
+They run on clean PCs, with videos the owner may download. Windows 10 is tested before the
+first public release (GM-056).
+
+Version 1.0:
+
+1. A 4K video saves at 2160p with sound, confirmed by FFprobe.
+2. A 1080p choice saves at 1080p.
+3. "Plays anywhere" makes an MP4 that opens in the default Windows player.
+4. A vertical Short saves at its full resolution.
+5. A private video shows the right message and leaves no files behind.
+6. Cancelling stops within 2 seconds.
+7. A deliberately broken engine update rolls back.
+8. The 50-video test reaches 95%.
+
+Version 1.1 adds:
+
+9. An upgrade from 1.0 keeps the settings.
+10. The queue goes on after a failure.
+11. A download continues after Grabmux was ended by force.
+12. Subtitles save beside the video and inside it.
+13. History lists the saved videos, and clearing it deletes none.
+
+## Changes since the first document
+
+| First document                             | Now                                                                     | Decided in     |
+| ------------------------------------------ | ----------------------------------------------------------------------- | -------------- |
+| Settings and history in one JSON file      | A SQLite database, which also holds the queue and unfinished downloads  | GM-015         |
+| No account or cookies                      | An optional YouTube sign-in after a bot check. The owner approved it    | GM-059         |
+| Details within 10 seconds                  | The same at 20 Mbps, and 25 seconds on slow connections. Owner approved | GM-037         |
+| Copy-protected videos show "not supported" | They show "This video is copy-protected"                                | GM-060         |
+| Queue and resume in version 1              | In version 1.1. Audio only stayed in version 1.0                        | GM-026, GM-045 |
+| Updates only for the download engine       | Grabmux also finds new versions of itself and asks before installing    | GM-042         |
+| Open: will the source be open?             | Yes, GPL-3.0-or-later                                                   | GM-002         |
+| Tests on Windows 10 before version 1 ships | Windows 11 first, and Windows 10 before the public release              | GM-044, GM-056 |
+
+Still open: whether the name is free to use (GM-052), whether to publish (GM-053) and how
+to sign the installer (GM-054).

@@ -6,8 +6,18 @@ your PC at up to the best quality YouTube offers for that video.
 
 It runs on your computer. There is no Grabmux server and no account.
 
-Grabmux is in development. No version has been released yet, and parts of this
-description are still being built.
+No version has been released yet, and Grabmux has not been tested on Windows 10 yet.
+
+## What it does
+
+- Saves the best quality, a resolution you choose, an MP4 that plays in most players, or
+  only the sound. Nothing is re-encoded.
+- Checks every finished file for picture, sound and length.
+- Saves several videos one after another from a queue.
+- Continues an unfinished download after a lost connection, a restart or a crash.
+- Saves subtitles beside the video or inside it.
+- Lists the videos you saved. The list stays on your PC.
+- Finds updates for yt-dlp, Deno and itself, and installs them when you say so.
 
 ## Only download what you may download
 
@@ -69,7 +79,8 @@ To run one real download without the window, use a video you own or may download
 npm run try -- "<link>" <best, compatible, audio or a resolution> "<folder>"
 ```
 
-Contributors and AI agents should read [AGENTS.md](AGENTS.md) first.
+Contributors and AI agents should read [AGENTS.md](AGENTS.md) first. What Grabmux has to
+do is in [docs/requirements.md](docs/requirements.md).
 
 ## Licence
 
