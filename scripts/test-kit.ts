@@ -1,16 +1,31 @@
-// Makes dist/test-kit, a folder for a USB stick. It tests the installed Grabmux on a PC
-// that has no developer tools. Run `npm run test-kit`.
-import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+// Makes dist/test-kit-1.1, a folder for a USB stick. It installs version 1.0 and this one
+// on a PC that has no developer tools, and tests them.
+// Run `npm run test-kit -- <installer of version 1.0>`.
+import { execFileSync } from 'node:child_process'
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { join } from 'node:path'
 import { build } from 'vite'
 
-export async function main(root: string): Promise<void> {
-  const kit = join(root, 'dist', 'test-kit')
+const VERSION = '1.1.0'
+
+export async function main(root: string, [oldInstaller = '']: readonly string[]): Promise<void> {
+  if (!existsSync(oldInstaller)) throw new Error('Name the installer of version 1.0.')
+  execFileSync('npm', ['run', 'installer', '--', `-c.extraMetadata.version=${VERSION}`], {
+    cwd: root,
+    shell: true,
+    stdio: 'inherit',
+  })
+  const kit = join(root, 'dist', 'test-kit-1.1')
   rmSync(kit, { recursive: true, force: true })
   mkdirSync(kit, { recursive: true })
-  const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
-    version: string
-  }
   await build({
     configFile: false,
     logLevel: 'warn',
@@ -33,8 +48,8 @@ export async function main(root: string): Promise<void> {
     },
   )
   copyFileSync(process.execPath, join(program, 'node.exe'))
-  const installer = `Grabmux-Setup-${version}.exe`
-  copyFileSync(join(root, 'dist', installer), join(kit, installer))
+  copyFileSync(oldInstaller, join(program, 'old.exe'))
+  copyFileSync(join(root, 'dist', `Grabmux-Setup-${VERSION}.exe`), join(program, 'new.exe'))
   const start = [
     '@echo off',
     'title Grabmux test',

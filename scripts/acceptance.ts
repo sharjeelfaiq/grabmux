@@ -1,4 +1,4 @@
-// The acceptance test of GM-044. It drives the installed Grabmux on a PC without
+// The acceptance test of GM-044 and GM-050. It drives the installed Grabmux on a PC without
 // developer tools and writes the results to its own folder. `npm run test-kit` packs it.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -11,11 +11,13 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import { cpus, release, tmpdir, totalmem, version } from 'node:os'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
+import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { _electron, type ElectronApplication, type Page } from '@playwright/test'
 import { selfTest, SelfTestError } from '../src/main/engines/self-test'
@@ -32,6 +34,8 @@ const VIDEOS = {
   // yt-dlp's own tests name this one as private.
   private: 'yZIXLfi8CZQ',
   long: 'aqz-KE-bpKQ',
+  // 19 seconds, with English and German subtitles.
+  subtitled: 'jNQXAC9IVRw',
 }
 const MINUTE = 60_000
 
@@ -39,7 +43,9 @@ const kit = join(import.meta.dirname, '..')
 const results = join(kit, 'results.txt')
 const cookies = join(kit, 'youtube-cookies.txt')
 const installed = join(process.env['LOCALAPPDATA'] ?? '', 'Programs', 'grabmux', 'Grabmux.exe')
-const exe = process.argv[2] ?? installed
+// Without installing anything: the new and the old Grabmux.exe, for a try on the developer's PC.
+const [, , newExe, oldExe] = process.argv
+const exe = newExe ?? installed
 const engines = join(dirname(exe), 'resources', 'engines')
 const root = mkdtempSync(join(tmpdir(), 'grabmux-acceptance-'))
 const saved = join(root, 'videos')
@@ -84,9 +90,13 @@ function describePc(): void {
   write(`Developer tools found: ${tools.join(', ') || 'none'}`)
 }
 
-async function open(profile: string, env: Record<string, string> = {}): Promise<App> {
+async function open(
+  profile: string,
+  env: Record<string, string> = {},
+  executablePath = exe,
+): Promise<App> {
   const app = await _electron.launch({
-    executablePath: exe,
+    executablePath,
     args: [`--user-data-dir=${join(root, profile)}`],
     env: { ...(process.env as Record<string, string>), ...env },
   })
@@ -94,6 +104,44 @@ async function open(profile: string, env: Record<string, string> = {}): Promise<
   await page.getByLabel('YouTube link').fill('')
   await page.getByRole('button', { name: 'Change folder' }).waitFor()
   return { app, page }
+}
+
+const settingsOf = async ({ app, page }: App) => ({
+  settings: await page.evaluate(() =>
+    (window as unknown as { grabmux: GrabmuxApi }).grabmux.getSettings(),
+  ),
+  version: await app.evaluate(({ app }) => app.getVersion()),
+})
+
+/** Installs version 1.0, changes its settings, installs this version and compares them. */
+async function upgrade(): Promise<string> {
+  const install = (name: string) => {
+    if (!newExe) execFileSync(join(import.meta.dirname, name), ['/S'])
+  }
+  install('old.exe')
+  const old = await open('upgrade', {}, oldExe ?? exe)
+  const folder = join(root, 'kept folder')
+  mkdirSync(folder)
+  await answerPicker(old.app, folder)
+  await old.page.getByRole('button', { name: 'Change folder' }).click()
+  await old.page.getByRole('button', { name: 'I understand' }).click()
+  await old.page.getByRole('button', { name: 'I understand' }).waitFor({ state: 'detached' })
+  const before = await settingsOf(old)
+  await old.app.close()
+  if (before.settings.saveFolder !== folder || !before.settings.noticeRead) {
+    throw new Error('Version 1.0 did not save the settings')
+  }
+
+  install('new.exe')
+  const now = await open('upgrade')
+  const after = await settingsOf(now)
+  await now.app.close()
+  const text = `${before.version} to ${after.version}`
+  if (before.version === after.version) throw new Error(`The version stayed ${after.version}`)
+  if (JSON.stringify(after.settings) !== JSON.stringify(before.settings)) {
+    throw new Error(`${text} changed the settings`)
+  }
+  return `${text} kept the settings`
 }
 
 async function measureStarts(): Promise<string> {
@@ -178,11 +226,12 @@ async function signIn(window: App, id: string): Promise<number | string> {
 interface Stream {
   codec_type: string
   codec_name: string
+  tags?: { language?: string }
   width?: number
   height?: number
 }
 
-/** Downloads one video and returns its path and streams. */
+/** Downloads one video and returns its path, streams and subtitle files. */
 async function save(window: App, id: string, choose: (page: Page) => Promise<void>) {
   const { page } = window
   await readOrFail(window, id)
@@ -196,17 +245,28 @@ async function save(window: App, id: string, choose: (page: Page) => Promise<voi
     .first()
     .waitFor({ timeout: 30 * MINUTE })
   if (await failed.count()) throw new Error(await failed.innerText())
-  const added = readdirSync(saved).filter((name) => !before.includes(name))
+  return describeNew(before)
+}
+
+const isSubtitleFile = (name: string) => name.endsWith('.srt')
+
+function describeNew(before: string[]) {
+  const all = readdirSync(saved).filter((name) => !before.includes(name))
+  const subtitleFiles = all.filter(isSubtitleFile)
+  const added = all.filter((name) => !isSubtitleFile(name))
   if (added.length !== 1) throw new Error(`Expected one new file, found ${added.length}`)
   const file = join(saved, added[0]!)
-  const args = ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name,width,height']
+  const entries = 'stream=codec_type,codec_name,width,height:stream_tags=language'
+  const args = ['-v', 'error', '-show_entries', entries]
   const output = execFileSync(join(engines, 'ffmpeg/ffprobe.exe'), [...args, '-of', 'json', file])
   const { streams } = JSON.parse(output.toString()) as { streams: Stream[] }
   const video = streams.find((stream) => stream.codec_type === 'video')
   const audio = streams.find((stream) => stream.codec_type === 'audio')
   if (!video || !audio) throw new Error('The file has no picture or no sound')
   const size = `${video.width}x${video.height}`
-  return { file, size, text: `${size}, ${video.codec_name} and ${audio.codec_name}` }
+  const inside = streams.filter((stream) => stream.codec_type === 'subtitle')
+  const text = `${size}, ${video.codec_name} and ${audio.codec_name}`
+  return { file, size, text, inside, subtitleFiles }
 }
 
 /** Goes back to an empty link field, also after a check that failed. */
@@ -293,6 +353,124 @@ async function cancel(window: App): Promise<string> {
   return `stopped in ${seconds.toFixed(1)} s and left no files`
 }
 
+const chooseSubtitles = async (page: Page, place: RegExp) => {
+  const group = page.getByRole('group', { name: 'Subtitles' })
+  for (const name of ['English', 'German']) {
+    await group.getByRole('checkbox', { name, exact: true }).check()
+  }
+  await group.getByRole('radio', { name: place }).check()
+}
+
+async function saveSubtitlesBeside(window: App): Promise<string> {
+  const { inside, subtitleFiles } = await save(window, VIDEOS.subtitled, async (page) => {
+    await best(page)
+    await chooseSubtitles(page, /beside the video/)
+  })
+  const texts = subtitleFiles.map((name) => readFileSync(join(saved, name), 'utf8'))
+  if (texts.length !== 2 || !texts.every((text) => text.includes(' --> ')) || inside.length) {
+    throw new Error(`Found ${texts.length} subtitle files and ${inside.length} inside the video`)
+  }
+  return 'English and German are SRT files beside the video'
+}
+
+async function saveSubtitlesInside(window: App): Promise<string> {
+  const { inside, subtitleFiles } = await save(window, VIDEOS.subtitled, async (page) => {
+    await page.getByRole('radio', { name: /Plays anywhere/ }).check()
+    await chooseSubtitles(page, /Inside the video file/)
+  })
+  const languages = inside.map(({ tags }) => tags?.language).sort()
+  if (languages.join() !== 'deu,eng' || subtitleFiles.length) {
+    throw new Error(`Inside: ${languages.join() || 'none'}, beside: ${subtitleFiles.length}`)
+  }
+  return 'English and German are inside the MP4'
+}
+
+/** Adds two videos, makes the first one a private video, and runs the queue. */
+async function runQueue(window: App, reopen: () => Promise<App>): Promise<string> {
+  for (let count = 0; count < 2; count++) {
+    await readOrFail(window, VIDEOS.subtitled)
+    await window.page.getByRole('radio', { name: /Audio only/ }).check()
+    await window.page.getByRole('button', { name: 'Add to queue' }).click()
+    await window.page.getByText('Added to the queue').waitFor()
+  }
+  await window.app.close()
+  // A private video cannot be added, so this one becomes private while it waits.
+  const database = new DatabaseSync(join(root, 'main', 'grabmux.db'))
+  database
+    .prepare('UPDATE queue_items SET video_id = ? WHERE id = (SELECT min(id) FROM queue_items)')
+    .run(VIDEOS.private)
+  database.close()
+
+  const { page } = await reopen()
+  const before = readdirSync(saved)
+  await page
+    .getByRole('navigation')
+    .getByRole('button', { name: /^Queue/ })
+    .click()
+  await page.getByRole('button', { name: 'Start queue' }).click()
+  const rows = page.getByRole('list', { name: 'Videos in the queue' }).getByRole('listitem')
+  const ended = rows.filter({ hasText: /failed|saved and checked/ })
+  await ended.nth(1).waitFor({ timeout: 5 * MINUTE })
+  const [first = '', second = ''] = await rows.allInnerTexts()
+  const added = readdirSync(saved).length - before.length
+  if (!first.includes(FAILURES.private.title) || !second.includes('saved and checked')) {
+    throw new Error(`The queue shows: ${first} / ${second}`.replace(/\s+/g, ' '))
+  }
+  if (added !== 1) throw new Error(`Expected one new file, found ${added}`)
+  await page.getByRole('navigation').getByRole('button', { name: 'Download' }).click()
+  return 'the private video failed and the next one was saved'
+}
+
+/** Ends Grabmux by force during a download, opens it again and continues. */
+async function resume(window: App, proxy: Proxy, reopen: () => Promise<App>): Promise<string> {
+  await readOrFail(window, VIDEOS.fullHd)
+  await window.page.getByRole('radio', { name: /Choose a resolution/ }).check()
+  await window.page.getByLabel('Resolution', { exact: true }).selectOption('1080')
+  const before = readdirSync(saved)
+  await window.page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
+  await window.page.waitForFunction(
+    () => Number(document.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')) >= 40,
+    undefined,
+    { timeout: 10 * MINUTE },
+  )
+  // Playwright may have started it through another program, so its own id can be wrong.
+  process.kill(await window.app.evaluate(() => process.pid), 'SIGKILL')
+  await sleep(3000)
+
+  const { page } = await reopen()
+  await page.getByRole('button', { name: /^Continue: / }).click()
+  await page.getByRole('progressbar').waitFor({ timeout: 2 * MINUTE })
+  const from = proxy.traffic.bytes
+  const done = page.getByText('Saved and checked')
+  const failed = page.getByRole('alert')
+  await done
+    .or(failed)
+    .first()
+    .waitFor({ timeout: 10 * MINUTE })
+  if (await failed.count()) throw new Error(await failed.innerText())
+  const { file, text } = describeNew(before)
+  const share = (proxy.traffic.bytes - from) / statSync(file).size
+  const percent = `${Math.round(share * 100)}% of the file was downloaded after the restart`
+  if (share > 0.8) throw new Error(`It started again: ${percent}`)
+  return `${text}, ${percent}`
+}
+
+async function useHistory({ page }: App): Promise<string> {
+  const files = readdirSync(saved)
+  const videos = files.filter((name) => !isSubtitleFile(name))
+  await page.getByRole('navigation').getByRole('button', { name: 'History' }).click()
+  const rows = page.getByRole('list', { name: 'Saved videos' }).getByRole('listitem')
+  await rows.first().waitFor()
+  const listed = await rows.count()
+  if (listed !== videos.length) throw new Error(`${listed} listed, ${videos.length} saved`)
+  if (await rows.filter({ hasText: 'Missing' }).count()) throw new Error('A file is missing')
+  await page.getByRole('button', { name: 'Clear history' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Clear history' }).click()
+  await page.getByText('No saved videos in the list').waitFor()
+  if (readdirSync(saved).length !== files.length) throw new Error('Clearing it deleted files')
+  return `all ${listed} videos were listed, and clearing the list deleted none`
+}
+
 /** Opens the MP4 with Windows' own choice of player. Only a person can judge the result. */
 async function play(window: App): Promise<string> {
   const { file, text } = await save(window, VIDEOS.compatible, (page) =>
@@ -313,7 +491,19 @@ async function play(window: App): Promise<string> {
 
 async function testWithYouTube(): Promise<void> {
   const proxy = await startSlowProxy()
-  const window = await open('main', { HTTPS_PROXY: proxy.url, HTTP_PROXY: proxy.url })
+  const openMain = () => open('main', { HTTPS_PROXY: proxy.url, HTTP_PROXY: proxy.url })
+  let window = await openMain()
+  const reopen = async () => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return (window = await openMain())
+      } catch (error) {
+        // Windows needs a moment to end the old copy. Until then a new one closes itself.
+        if (attempt === 5) throw error
+        await sleep(3000)
+      }
+    }
+  }
   try {
     mkdirSync(saved)
     await answerPicker(window.app, saved)
@@ -328,7 +518,16 @@ async function testWithYouTube(): Promise<void> {
     await startAgain(window)
     await check('Cancel stops within 2 seconds', () => cancel(window))
     await startAgain(window)
+    await check('Subtitles save beside the video', () => saveSubtitlesBeside(window))
+    await startAgain(window)
+    await check('Subtitles save inside the video', () => saveSubtitlesInside(window))
+    await startAgain(window)
+    await check('The queue goes on after a failure', () => runQueue(window, reopen))
+    await startAgain(window)
+    await check('A download continues after a crash', () => resume(window, proxy, reopen))
+    await startAgain(window)
     await check('Plays anywhere opens in the default player', () => play(window))
+    await check('History lists the videos and clears', () => useHistory(window))
     const times = detailTimes.map((time) => time.toFixed(1)).join(', ')
     write(`INFO  Video details, at 20 Mbps at most (target 10 s): ${times} s`)
   } finally {
@@ -345,8 +544,9 @@ async function testWithYouTube(): Promise<void> {
 
 writeFileSync(results, `Grabmux acceptance test, ${new Date().toISOString()}\r\n`)
 try {
-  if (!existsSync(exe)) throw new Error('Grabmux is not installed. Do step 2 first.')
   describePc()
+  await check('An upgrade from version 1.0 keeps the settings', upgrade)
+  if (!existsSync(exe)) throw new Error('Grabmux was not installed.')
   await check('Window is usable within 3 seconds', measureStarts)
   await check('A broken engine update rolls back', breakEngine)
   await testWithYouTube()

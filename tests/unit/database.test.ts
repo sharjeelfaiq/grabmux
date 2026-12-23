@@ -3,8 +3,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Database } from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { HistoryStore } from '../../src/main/database/history'
 import { migrations } from '../../src/main/database/migrations'
 import { openDatabase } from '../../src/main/database/open-database'
+import { SettingsStore } from '../../src/main/database/settings'
+import { UnfinishedStore } from '../../src/main/database/unfinished'
+import { QueueStore } from '../../src/main/queue/queue-store'
 
 let dir: string
 let file: string
@@ -59,6 +63,24 @@ describe('openDatabase', () => {
     expect(version(upgraded)).toBe(migrations.length + 1)
     expect(upgraded.prepare('SELECT value FROM settings').pluck().get()).toBe('1')
     expect(upgraded.prepare('SELECT size FROM downloads').all()).toEqual([])
+  })
+
+  it('upgrades the database of version 1.0.0 and keeps its settings', () => {
+    // Version 1.0.0 had only the first migration.
+    const old = start(file, migrations.slice(0, 1))
+    const settings = {
+      saveFolder: 'D:\\Videos',
+      defaultQuality: { kind: 'resolution', resolution: 1080 },
+      noticeRead: true,
+    } as const
+    new SettingsStore(old, 'C:\\Default').set(settings)
+    old.close()
+    const upgraded = start(file)
+    expect(version(upgraded)).toBe(migrations.at(-1)?.version)
+    expect(new SettingsStore(upgraded, 'C:\\Default').get()).toEqual(settings)
+    expect(new HistoryStore(upgraded).list()).toEqual([])
+    expect(new QueueStore(upgraded).list()).toEqual([])
+    expect(new UnfinishedStore(upgraded).list()).toEqual([])
   })
 
   it('leaves the old data untouched when an upgrade fails', () => {

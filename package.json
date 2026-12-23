@@ -28,7 +28,7 @@
     "measure": "node scripts/measure-speed.ts",
     "pack": "electron-vite build && electron-builder --win dir --x64 --publish never",
     "installer": "electron-vite build && electron-builder --win nsis --x64 --publish never",
-    "test-kit": "npm run installer && node scripts/run-script.mjs test-kit.ts",
+    "test-kit": "node scripts/run-script.mjs test-kit.ts",
     "test:packaged": "npm run pack && playwright test --config playwright.packaged.config.ts"
   },
   "dependencies": {
