@@ -1,0 +1,64 @@
+name: Release
+
+# A version tag such as 1.2.0 runs every test, builds the installer from the tagged source and
+# makes a draft release. Only the owner publishes a draft, by hand, on its page.
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  installer:
+    uses: ./.github/workflows/installer.yml
+
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: The tag must be the version in package.json
+        run: test "$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      # Nothing here comes from a cache, so another workflow cannot change what is released.
+      - run: npm ci
+      - run: npm run engines
+      - run: npm run installer
+      - run: npm run sources
+      - run: npm run release-files
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: dist/release
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+
+  draft:
+    needs: [checks, installer, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - run: sha256sum --check SHA256SUMS.txt
+        working-directory: release
+      - run: >
+          gh release create "$GITHUB_REF_NAME" release/* --draft --verify-tag
+          --repo "$GITHUB_REPOSITORY" --title "Grabmux $GITHUB_REF_NAME"
+          --notes "Draft. The text for users is still missing."
+        env:
+          GH_TOKEN: ${{ github.token }}

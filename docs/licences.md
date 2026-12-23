@@ -14,11 +14,14 @@ are made during the build from the packages that are really in it
 
 ## With every release
 
-1. Run `npm run sources`. It fills `dist/sources` with the source code of yt-dlp and
-   FFmpeg, FFmpeg's build scripts and its build settings.
-2. Publish everything in that folder beside the installer, for as long as the installer
-   can be downloaded.
-3. Publish the source code of Grabmux itself for the same version.
+`.github/workflows/release.yml` puts these files into the draft of the release:
+
+1. The source code of yt-dlp and FFmpeg, FFmpeg's build scripts and its build settings
+   (`npm run sources`).
+2. All licence texts, in `licences.zip`.
+
+GitHub adds the source code of Grabmux itself for the same version. Keep all of it there for
+as long as the installer can be downloaded.
 
 ## When yt-dlp or Deno changes in `engines.json`
 

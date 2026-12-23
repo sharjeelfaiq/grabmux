@@ -1,6 +1,10 @@
 name: Checks
 
-on: push
+# A version tag runs them through release.yml.
+on:
+  workflow_call:
+  push:
+    branches: ['**']
 
 permissions:
   contents: read

@@ -1,10 +1,12 @@
 name: Installer
 
 # Installs, upgrades and uninstalls Grabmux on a clean machine. It is slow, so it runs
-# only when something about packaging changes, or by hand.
+# only when something about packaging changes, for a release, or by hand.
 on:
   workflow_dispatch:
+  workflow_call:
   push:
+    branches: ['**']
     paths:
       - .github/workflows/installer.yml
       - build/**
