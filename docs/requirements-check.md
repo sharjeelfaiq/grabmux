@@ -5,7 +5,8 @@ ticket, code and test here. Code is in `src/` and tests are in `tests/`, unless 
 says otherwise. Real videos are never part of the automatic tests.
 
 **Result: everything is built, and versions 1.0 and 1.1 passed on another PC with Windows 11
-(GM-044 and GM-050). Not proven yet: everything on Windows 10 (GM-056).**
+(GM-044 and GM-050). Nothing has been tested on Windows 10, so the first public release is
+for Windows 11 only.**
 
 ## Functional requirements
 

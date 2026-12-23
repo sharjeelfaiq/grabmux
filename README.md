@@ -1,12 +1,18 @@
 # Grabmux
 
-Grabmux is a free desktop app for Windows 10 and 11 (64-bit). You paste the link
+Grabmux is a free desktop app for Windows 11 (64-bit). You paste the link
 of one public YouTube video or Short, choose a quality, and it saves the file to
 your PC at up to the best quality YouTube offers for that video.
 
 It runs on your computer. There is no Grabmux server and no account.
 
-No version has been released yet, and Grabmux has not been tested on Windows 10 yet.
+It has not been tested on Windows 10.
+
+## Install it
+
+Download `Grabmux-Setup` from the [releases page](https://github.com/sharjeelfaiq/grabmux/releases/latest)
+and open it. The installer is not signed yet, so Windows warns about it. The release page
+explains the warning and how to check the file.
 
 ## What it does
 
@@ -59,7 +65,7 @@ choose to use a sign-in. It may not get past the check.
 
 ## Run it for development
 
-You need 64-bit Windows 10 or 11, Git, and Node.js 22.18 or newer.
+You need 64-bit Windows 11, Git, and Node.js 22.18 or newer.
 
 ```
 git clone https://github.com/sharjeelfaiq/grabmux.git

@@ -18,7 +18,7 @@ user's PC, with no server and no Grabmux account.
 | Audio-only download                          | Private, members-only, purchased or copy-protected videos    |
 | Progress, cancel and merging again           | Sites other than YouTube                                     |
 | Queue, resume, subtitles and history (1.1)   | macOS, Linux, mobile and web versions                        |
-| Windows 10 and 11, 64-bit                    | Any way around YouTube's bot check, or a promise to avoid it |
+| Windows 11, 64-bit                           | Any way around YouTube's bot check, or a promise to avoid it |
 
 ## Functional requirements
 
@@ -114,12 +114,13 @@ plan before any public release (GM-053).
 ## Licence and code signing
 
 Grabmux is GPL-3.0-or-later. [licences.md](licences.md) lists the duties for the programs it
-comes with. The installer is not signed yet. How to sign it is decided in GM-054.
+comes with. The first release is not signed, because SignPath accepts only projects that are
+already released. How to sign later releases is decided in GM-054.
 
 ## Acceptance tests
 
-They run on clean PCs, with videos the owner may download. Windows 10 is tested before the
-first public release (GM-056).
+They run on clean PCs, with videos the owner may download. No text may say that Grabmux works
+on Windows 10 until these tests have passed there.
 
 Version 1.0:
 
@@ -152,7 +153,7 @@ Version 1.1 adds:
 | Queue and resume in version 1              | In version 1.1. Audio only stayed in version 1.0                        | GM-026, GM-045 |
 | Updates only for the download engine       | Grabmux also finds new versions of itself and asks before installing    | GM-042         |
 | Open: will the source be open?             | Yes, GPL-3.0-or-later                                                   | GM-002         |
-| Tests on Windows 10 before version 1 ships | Windows 11 first, and Windows 10 before the public release              | GM-044, GM-056 |
+| Windows 10 and 11                          | Windows 11 only, until Windows 10 has been tested. Owner approved       | GM-056         |
 
 The name Grabmux stays (GM-052). Still open: whether to publish, including the lawyer's
 answer about the name (GM-053), and how to sign the installer (GM-054).

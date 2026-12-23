@@ -1,7 +1,7 @@
 name: Release
 
 # A version tag such as 1.2.0 runs every test, builds the installer from the tagged source and
-# makes a draft release. Only the owner publishes a draft, by hand, on its page.
+# makes a draft release with the text of .github/release-notes.md. Only the owner publishes a draft, by hand, on its page.
 on:
   push:
     tags: ['[0-9]+.[0-9]+.[0-9]+']
@@ -50,6 +50,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: release
@@ -58,7 +59,6 @@ jobs:
         working-directory: release
       - run: >
           gh release create "$GITHUB_REF_NAME" release/* --draft --verify-tag
-          --repo "$GITHUB_REPOSITORY" --title "Grabmux $GITHUB_REF_NAME"
-          --notes "Draft. The text for users is still missing."
+          --title "Grabmux $GITHUB_REF_NAME" --notes-file .github/release-notes.md
         env:
           GH_TOKEN: ${{ github.token }}

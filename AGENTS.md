@@ -20,7 +20,7 @@ Read this file before doing anything in this repository. The tickets live in the
 
 ## Product
 
-6. Grabmux is a free Windows 10 and 11 (64-bit) desktop app that saves single
+6. Grabmux is a free Windows 11 (64-bit) desktop app that saves single
    public YouTube videos and Shorts at the best quality offered. It runs on the
    user's PC with no server and no account.
 

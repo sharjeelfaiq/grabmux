@@ -1,0 +1,29 @@
+Grabmux saves single public YouTube videos and Shorts to your PC, at up to the best quality YouTube offers for that video. It is free, for Windows 11 (64-bit), and it has not been tested on Windows 10.
+
+**Download only videos you own or have permission to save.** YouTube's terms generally prohibit downloading without permission, and copyright still applies. Grabmux is an independent project. It is not made, approved or sponsored by YouTube or Google.
+
+## Install
+
+1. Download the file `Grabmux-Setup` that ends in `.exe`, below under Assets.
+2. Open it. Grabmux installs for your Windows user only and needs no administrator.
+
+**Windows will warn you.** This installer is not signed, so Windows does not know who made it. If you see "Windows protected your PC", choose "More info" and then "Run anyway". If Smart App Control is on, Windows may block the installer completely.
+
+To check that your file is the one published here, open PowerShell in the download folder, run `Get-FileHash .\Grabmux-Setup-*.exe`, and compare the result with `SHA256SUMS.txt`.
+
+## What it does
+
+- Saves the best quality, a resolution you choose, an MP4 that plays in most players, or only the sound. Nothing is re-encoded.
+- Saves several videos one after another, and continues unfinished downloads after a restart.
+- Saves subtitles beside the video or inside it.
+- Keeps a list of saved videos on your PC. There is no telemetry and no Grabmux account.
+
+## Limits
+
+- YouTube may ask to confirm that you are not a bot. Grabmux cannot prevent this, and on some connections it stops every video. You can then choose to use a YouTube sign-in, which may not help. YouTube may ban an account that is used this way.
+- Reading a video's details took between 8 and 54 seconds in our tests, depending on the connection.
+- Private, members-only, purchased and copy-protected videos, playlists, channels, live streams and other sites are not supported.
+
+## Licences
+
+Grabmux is GPL-3.0-or-later. It comes with yt-dlp, Deno and FFmpeg. `licences.zip` has all licence texts, and `SOURCES.txt` explains the source files below.
