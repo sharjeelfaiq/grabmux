@@ -5,6 +5,7 @@ import { useQueueStore } from '@/store/queue-store'
 const PAGES: { page: Page; label: string }[] = [
   { page: 'download', label: 'Download' },
   { page: 'queue', label: 'Queue' },
+  { page: 'history', label: 'History' },
   { page: 'settings', label: 'Settings' },
   { page: 'about', label: 'About' },
 ]

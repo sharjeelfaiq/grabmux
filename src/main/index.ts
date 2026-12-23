@@ -18,6 +18,7 @@ import { Backend } from './backend/backend'
 import { connectBackend } from './backend/connect'
 import { askBeforeClosing } from './close-guard'
 import { openDatabase } from './database/open-database'
+import { HistoryStore } from './database/history'
 import { SettingsStore } from './database/settings'
 import { UnfinishedStore } from './database/unfinished'
 import { QueueStore } from './queue/queue-store'
@@ -169,6 +170,7 @@ function startBackend(): void {
     settings: new SettingsStore(database, app.getPath('downloads')),
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
+    history: new HistoryStore(database),
     openFile: (file) => shell.openPath(file),
     showInFolder: (file) => shell.showItemInFolder(file),
     readClipboard: () => clipboard.readText(),

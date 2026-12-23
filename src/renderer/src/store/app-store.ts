@@ -2,7 +2,7 @@ import type { SettingsReply } from '@shared/api'
 import type { QualityChoice } from '@shared/quality'
 import { create } from 'zustand'
 
-export type Page = 'download' | 'queue' | 'settings' | 'about'
+export type Page = 'download' | 'queue' | 'history' | 'settings' | 'about'
 
 interface AppState {
   page: Page

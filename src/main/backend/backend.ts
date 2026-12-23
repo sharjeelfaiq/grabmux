@@ -8,6 +8,7 @@ import type {
   AppUpdateStatus,
   DetailsReply,
   DownloadEvent,
+  HistoryList,
   LicenceName,
   QueueAddReply,
   QueueState,
@@ -27,6 +28,7 @@ import type { SubtitleChoice, SubtitleTrack } from '@shared/subtitles'
 import { checkVideoLink } from '@shared/video-link'
 import engines from '../../../engines.json'
 import type { AppUpdates } from '../app-updates'
+import type { HistoryStore } from '../database/history'
 import type { SettingsStore } from '../database/settings'
 import type { UnfinishedDownload, UnfinishedStore } from '../database/unfinished'
 import type { Programs } from '../engines/store'
@@ -55,6 +57,7 @@ export interface BackendOptions {
   settings: SettingsStore
   queue: QueueStore
   unfinished: UnfinishedStore
+  history: HistoryStore
   version: string
   appUpdates: AppUpdates
   licenceFiles: Record<LicenceName, string>
@@ -538,9 +541,36 @@ export class Backend implements Handlers {
   }
 
   async 'download:open'({ jobId, action }: RequestInput<'download:open'>): Promise<string | null> {
-    const file = this.saved.get(jobId)
-    const isThere = file && (await stat(file).then(Boolean, () => false))
-    if (!isThere) return 'The file was moved, renamed or deleted.'
+    return this.openSaved(this.saved.get(jobId), action)
+  }
+
+  async 'history:get'(): Promise<HistoryList> {
+    return Promise.all(
+      this.options.history
+        .list()
+        .map(async (item) => ({ ...item, isMissing: !(await fileExists(item.file)) })),
+    )
+  }
+
+  async 'history:open'({ id, action }: RequestInput<'history:open'>): Promise<string | null> {
+    return this.openSaved(this.options.history.list().find((item) => item.id === id)?.file, action)
+  }
+
+  async 'history:remove'({ id }: RequestInput<'history:remove'>): Promise<HistoryList> {
+    this.options.history.remove(id)
+    return this['history:get']()
+  }
+
+  async 'history:clear'(): Promise<HistoryList> {
+    this.options.history.clear()
+    return this['history:get']()
+  }
+
+  private async openSaved(
+    file: string | undefined,
+    action: 'open' | 'show',
+  ): Promise<string | null> {
+    if (!file || !(await fileExists(file))) return 'The file was moved, renamed or deleted.'
     if (action === 'show') {
       this.options.showInFolder(file)
       return null
@@ -671,6 +701,12 @@ export class Backend implements Handlers {
       if (result.status === 'saved') {
         const { file, subtitles } = result
         this.saved.set(jobId, file)
+        try {
+          this.options.history.add(job.details, job.quality, file)
+        } catch (error) {
+          // The video is saved, and that matters more than the list.
+          log.write(`History: ${errorText(error)}`)
+        }
         const folder = this.active?.workFolder
         if (folder) this.options.unfinished.forget(folder)
         event = { type: 'finished', jobId, file, bytes: (await stat(file)).size, subtitles }
@@ -729,6 +765,12 @@ const findTracks = (details: VideoDetails, { languages }: SubtitleChoice): Subti
   languages.map(
     (id) =>
       details.subtitles.find((track) => track.id === id) ?? { id, name: id, isAutomatic: false },
+  )
+
+const fileExists = (file: string): Promise<boolean> =>
+  stat(file).then(
+    (found) => found.isFile(),
+    () => false,
   )
 
 const hasBothStreams = (workFolder: string): Promise<boolean> =>

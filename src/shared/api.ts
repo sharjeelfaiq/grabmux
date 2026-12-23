@@ -125,6 +125,21 @@ const unfinishedList = z.array(
 )
 export type UnfinishedList = z.infer<typeof unfinishedList>
 
+const historyId = z.number().int().positive()
+const historyList = z.array(
+  z.object({
+    id: historyId,
+    title: z.string(),
+    quality: qualityChoiceSchema,
+    file: z.string(),
+    /** In milliseconds. */
+    finishedAt: z.number(),
+    /** The file is not where it was saved. */
+    isMissing: z.boolean(),
+  }),
+)
+export type HistoryList = z.infer<typeof historyList>
+
 const engineName = z.enum(['yt-dlp', 'deno'])
 
 const engineStatus = z.object({
@@ -220,6 +235,16 @@ export const requests = {
     input: z.strictObject({ id: z.number().int().positive() }),
     output: unfinishedList,
   },
+  /** Saved videos, newest first. */
+  'history:get': { input: z.undefined(), output: historyList },
+  /** Answers with a problem or null. */
+  'history:open': {
+    input: z.strictObject({ id: historyId, action: z.enum(['open', 'show']) }),
+    output: z.string().nullable(),
+  },
+  /** These two change only the list. No video is deleted. */
+  'history:remove': { input: z.strictObject({ id: historyId }), output: historyList },
+  'history:clear': { input: z.undefined(), output: historyList },
   /** Works only for files saved since the app was opened. Answers with a problem or null. */
   'download:open': {
     input: z.strictObject({ jobId, action: z.enum(['open', 'show']) }),
@@ -320,6 +345,10 @@ export interface GrabmuxApi {
   cancelInQueue(input: RequestInput<'queue:cancel'>): Promise<QueueState>
   getUnfinished(): Promise<UnfinishedList>
   deleteUnfinished(input: RequestInput<'unfinished:delete'>): Promise<UnfinishedList>
+  getHistory(): Promise<HistoryList>
+  openFromHistory(input: RequestInput<'history:open'>): Promise<string | null>
+  removeFromHistory(input: RequestInput<'history:remove'>): Promise<HistoryList>
+  clearHistory(): Promise<HistoryList>
   openDownload(input: RequestInput<'download:open'>): Promise<string | null>
   showLog(input: RequestInput<'log:show'>): Promise<string | null>
   readClipboard(): Promise<string>
