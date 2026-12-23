@@ -6,11 +6,14 @@ const MAX_NAME = 200
 // Many Windows programs cannot open paths of 260 characters or more.
 const MAX_PATH = 255
 
-/** Builds "Title [id]" so that Windows accepts it in the given folder. */
-export function safeFileName(title: string, id: string, folder: string): string {
+/**
+ * Builds "Title [id]" so that Windows accepts it in the given folder. Files with the
+ * same name and a longer ending need extra room.
+ */
+export function safeFileName(title: string, id: string, folder: string, extraRoom = 0): string {
   const suffix = ` [${id}]`
   // Leaves room for " (99)" and the file type.
-  const room = Math.min(MAX_NAME, MAX_PATH - folder.length - 1) - suffix.length - 10
+  const room = Math.min(MAX_NAME, MAX_PATH - folder.length - 1) - suffix.length - 10 - extraRoom
 
   const clean = title
     .normalize('NFC')

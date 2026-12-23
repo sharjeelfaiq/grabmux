@@ -75,3 +75,47 @@ it('runs yt-dlp with only the options that Grabmux sets', async () => {
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+describe('subtitles', () => {
+  const listed = (lists: object) => {
+    const result = parseDetails(JSON.stringify({ id: 'a', title: 'A', ...lists }))
+    if (result.status !== 'ok') throw new Error(result.status)
+    return result.details.subtitles.map(({ id, name, isAutomatic }) =>
+      [id, name, isAutomatic ? 'automatic' : 'real'].join(' '),
+    )
+  }
+  const file = (name: string, url = 'https://example.com/a') => [{ ext: 'srt', name, url }]
+  const translated = 'https://example.com/a?lang=en&tlang=de'
+
+  it('lists real subtitles by name, and captions only in the spoken language', () => {
+    expect(
+      listed({
+        subtitles: {
+          'pt-BR': file('Portuguese (Brazil)'),
+          en: file('English'),
+          live_chat: [{ ext: 'json' }],
+          ko: [],
+          'b,ad': file('Bad'),
+        },
+        automatic_captions: {
+          'en-orig': file('English (Original)'),
+          en: file('English'),
+          de: file('German', translated),
+        },
+      }),
+    ).toEqual(['en English real', 'pt-BR Portuguese (Brazil) real', 'en-orig English automatic'])
+  })
+
+  it('lists captions without a mark for the original, but not one under a used name', () => {
+    const automatic_captions = { en: file('English'), fr: file('French') }
+    expect(listed({ subtitles: { fr: file('French') }, automatic_captions })).toEqual([
+      'fr French real',
+      'en English automatic',
+    ])
+  })
+
+  it.each([{}, { subtitles: null }, { subtitles: {}, automatic_captions: {} }, { subtitles: 'x' }])(
+    'accepts a video without subtitles: %j',
+    (lists) => expect(listed(lists)).toEqual([]),
+  )
+})

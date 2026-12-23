@@ -15,6 +15,7 @@ export const sampleVideo: Video = {
   ],
   compatible: { resolution: 1080, label: '1080p', estimatedBytes: 260 * 1024 ** 2 },
   audio: { estimatedBytes: 10 * 1024 ** 2 },
+  subtitles: [],
 }
 
 export const linkOf = (id: string) => `https://www.youtube.com/watch?v=${id}`

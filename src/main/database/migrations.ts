@@ -52,4 +52,11 @@ export const migrations: readonly Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    version: 4,
+    sql: `
+      ALTER TABLE queue_items ADD COLUMN subtitles TEXT;
+      ALTER TABLE unfinished_downloads ADD COLUMN subtitles TEXT;
+    `,
+  },
 ]

@@ -4,6 +4,7 @@ import { FAILURES } from '@shared/failures'
 import { formatBytes } from '@shared/format-bytes'
 import { formatTimeLeft } from '@shared/format-time-left'
 import { qualityName } from '@shared/quality'
+import { missingSubtitlesMessage } from '@shared/subtitles'
 import { RESTARTED, STEPS } from '@/components/download-progress'
 import { FailureReport } from '@/components/failure-message'
 import { PageLayout } from '@/components/page-layout'
@@ -86,7 +87,7 @@ export function QueuePage() {
 function QueueRow({ item, isFirst, isLast }: { item: Item; isFirst: boolean; isLast: boolean }) {
   const { remove, cancel, move } = useQueueStore()
   const [isAsking, setIsAsking] = useState(false)
-  const { id, title, quality, state, jobId } = item
+  const { id, title, quality, subtitles, state, jobId, missingSubtitles } = item
 
   /** A row that moves would otherwise lose the keyboard's place. */
   const moveTo = async ({ currentTarget }: MouseEvent<HTMLButtonElement>, to: 'up' | 'down') => {
@@ -102,8 +103,10 @@ function QueueRow({ item, isFirst, isLast }: { item: Item; isFirst: boolean; isL
       <div className="min-w-0 flex-1 basis-72">
         <p className="line-clamp-2 font-semibold wrap-anywhere">{title}</p>
         <p className="text-muted-foreground">
-          {qualityName(quality)}, <ItemState item={item} />
+          {qualityName(quality)}
+          {subtitles && ' with subtitles'}, <ItemState item={item} />
         </p>
+        {missingSubtitles.length > 0 && <p>{missingSubtitlesMessage(missingSubtitles)}</p>}
         {jobId && state === 'running' && <ItemProgress jobId={jobId} />}
       </div>
       <div className="flex flex-wrap gap-2">

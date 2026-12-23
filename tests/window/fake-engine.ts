@@ -13,6 +13,9 @@ export interface Behaviour {
   /** How long reading the details takes. */
   readDelayMs?: number
   /** An error while downloading, "hang" to never finish, or "broken" for a damaged file. */
+  /** By language, or null for one that cannot be downloaded. */
+  subtitles?: Record<string, string | null>
+  automaticCaptions?: Record<string, string | null>
   download?: { error: string; keepsStreams?: boolean } | 'hang' | 'broken'
 }
 
@@ -29,7 +32,19 @@ if (!args.includes('--load-info-json')) {
   if (videos[id]?.readError) fail(videos[id].readError)
   const details = JSON.parse(readFileSync(join(here, 'details.json'), 'utf8'))
   await new Promise((done) => setTimeout(done, videos[id]?.readDelayMs ?? 0))
-  console.log(JSON.stringify({ ...details, id, title: videos[id]?.title ?? details.title }))
+  const list = (texts) =>
+    Object.fromEntries(Object.keys(texts ?? {}).map((language) => [language, [{ name: names.of(language.split('-')[0]) }]]))
+  const names = new Intl.DisplayNames('en', { type: 'language' })
+  const { title = details.title, subtitles, automaticCaptions } = videos[id] ?? {}
+  console.log(JSON.stringify({ ...details, id, title, subtitles: list(subtitles), automatic_captions: list(automaticCaptions) }))
+} else if (args.includes('--skip-download')) {
+  const { id } = JSON.parse(readFileSync('info.json', 'utf8'))
+  const texts = { ...videos[id].automaticCaptions, ...videos[id].subtitles }
+  for (const language of args[args.indexOf('--sub-langs') + 1].split(',')) {
+    const text = texts[language]
+    if (text) writeFileSync('subs.' + language + '.srt', '1\\n00:00:00,500 --> 00:00:02,000\\n' + text + '\\n')
+    else console.error('WARNING: Unable to download video subtitles for ' + language)
+  }
 } else {
   const { id } = JSON.parse(readFileSync('info.json', 'utf8'))
   const does = videos[id]?.download

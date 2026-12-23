@@ -2,11 +2,20 @@ import { rm } from 'node:fs/promises'
 import { extname } from 'node:path'
 import type { RestartReason } from '@shared/api'
 import type { FailureKind } from '@shared/failures'
+import type { SubtitleResult } from '@shared/subtitles'
 import { checkFile, isDamagedInside, type FileProblem } from './check-file'
 import { classifyFailure } from './classify-failure'
 import { fetchStreams, createWorkFolder, findWorkFiles, type FetchOptions } from './fetch-streams'
 import { moveWithoutOverwriting, safeFileName } from './file-name'
 import { mergeStreams } from './merge-streams'
+import {
+  embedSubtitles,
+  fetchSubtitles,
+  longestSuffix,
+  saveBeside,
+  subtitleResult,
+  type WantedSubtitles,
+} from './subtitles'
 import { folderExists, isTooFull } from './save-folder'
 import { checkEarlierFiles, emptyWorkFolder, isInside, moveWorkFolder } from './work-folder'
 
@@ -23,10 +32,13 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   onRestart?: (reason: RestartReason) => void
   /** Called when the merged file is about to be checked. */
   onChecking?: () => void
+  subtitles?: WantedSubtitles
+  /** Called when the video is good and its subtitles come next. */
+  onSubtitles?: () => void
 }
 
 export type DownloadResult =
-  | { status: 'saved'; file: string }
+  | { status: 'saved'; file: string; subtitles?: SubtitleResult }
   | { status: 'stopped'; workFolder: string }
   | { status: 'failed'; step: 'download' | 'merge'; output: string; workFolder: string }
   | { status: 'failed'; step: 'check'; problem: FileProblem; workFolder: string }
@@ -129,11 +141,40 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
     if (stopped) return { status: 'stopped', workFolder }
     if (problem) return { status: 'failed', step: 'check', problem, workFolder }
 
-    const name = safeFileName(video.title, video.id, saveFolder)
-    const file = await moveWithoutOverwriting(merged, saveFolder, name, extname(merged))
+    const wanted = request.subtitles
+    let finished = merged
+    let found: Awaited<ReturnType<typeof fetchSubtitles>> = []
+    if (wanted) {
+      // From here on nothing that goes wrong may cost the user the video.
+      request.onSubtitles?.()
+      const options = { ...request, workFolder, onStart }
+      try {
+        found = await fetchSubtitles(options, wanted.tracks)
+        if (wanted.embed && found.length > 0 && !stopped) {
+          // Embedding needs room for a copy, and the separate streams have done their work.
+          await Promise.all(parts.map((part) => rm(part, { force: true })))
+          finished = (await embedSubtitles(options, merged, found, expected)) ?? merged
+        }
+      } catch (error) {
+        request.log?.write(`Subtitles: ${error instanceof Error ? error.message : String(error)}`)
+      }
+      if (stopped) return { status: 'stopped', workFolder }
+    }
+
+    const extraRoom = longestSuffix(wanted?.tracks ?? [])
+    const name = safeFileName(video.title, video.id, saveFolder, extraRoom)
+    const file = await moveWithoutOverwriting(finished, saveFolder, name, extname(finished))
+    const isEmbedded = finished !== merged
+    const saved = isEmbedded
+      ? found.map(({ track }) => track)
+      : await saveBeside(file, saveFolder, found)
     // The video is safe now, so a leftover folder is not worth an error.
     await rm(workFolder, { recursive: true, force: true, maxRetries: 3 }).catch(() => undefined)
-    return { status: 'saved', file }
+    return {
+      status: 'saved',
+      file,
+      ...(wanted && { subtitles: subtitleResult(wanted, saved, isEmbedded) }),
+    }
   }
 
   return {

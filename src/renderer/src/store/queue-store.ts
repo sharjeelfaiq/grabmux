@@ -1,8 +1,7 @@
 import type { Progress, QueueState, RequestInput, Video } from '@shared/api'
-import type { QualityChoice } from '@shared/quality'
 import { create } from 'zustand'
 import { useDownloadStore } from './download-store'
-import { useVideoStore } from './video-store'
+import { useVideoStore, type DownloadChoice } from './video-store'
 
 interface QueueStore {
   /** Null until the backend has answered. */
@@ -14,7 +13,7 @@ interface QueueStore {
   /** Why the last action did not work. */
   problem: string | null
   load: () => Promise<void>
-  add: (video: Video, quality: QualityChoice) => Promise<void>
+  add: (video: Video, choice: DownloadChoice) => Promise<void>
   start: () => Promise<void>
   move: (input: RequestInput<'queue:move'>) => Promise<void>
   remove: (id: number) => Promise<void>
@@ -45,10 +44,10 @@ export const useQueueStore = create<QueueStore>((set) => {
     load: () => change(() => window.grabmux.getQueue()),
     start,
 
-    add: async (video, quality) => {
+    add: async (video, choice) => {
       let refusal: string | undefined
       await change(async () => {
-        const reply = await window.grabmux.addToQueue({ videoId: video.id, quality })
+        const reply = await window.grabmux.addToQueue({ videoId: video.id, ...choice })
         if (reply.ok) return reply.queue
         refusal = reply.message
         return window.grabmux.getQueue()

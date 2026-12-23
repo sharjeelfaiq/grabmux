@@ -28,10 +28,11 @@ export const useUnfinishedStore = create<UnfinishedStore>((set, get) => {
       if (items) set({ items })
     },
 
-    goOn: async ({ videoId, quality }) => {
+    goOn: async ({ videoId, quality, subtitles }) => {
       set({ problem: null })
-      const video = await useVideoStore.getState().openVideo(videoId, quality)
-      if (video) await useDownloadStore.getState().start(video, quality)
+      const choice = { quality, subtitles }
+      const video = await useVideoStore.getState().openVideo(videoId, choice)
+      if (video) await useDownloadStore.getState().start(video, choice)
     },
 
     remove: async (id) => {

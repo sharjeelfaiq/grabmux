@@ -33,6 +33,7 @@ const stepSchema = z.object({ status: z.string(), postprocessor: z.string() })
 // Merging and checking are short, so downloading gets most of the bar.
 const DOWNLOADED = 96
 const MERGED = 98
+const CHECKED = 99
 
 interface Stream {
   step: 'video' | 'audio'
@@ -90,6 +91,10 @@ export class ProgressTracker {
 
   checking(): void {
     this.enter('checking', MERGED)
+  }
+
+  savingSubtitles(): void {
+    this.enter('subtitles', CHECKED)
   }
 
   private plan(ids: string[]): void {

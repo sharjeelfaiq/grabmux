@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { FailureKind } from '@shared/failures'
+import type { SubtitleTrack } from '@shared/subtitles'
 import { checkVideoLink } from '@shared/video-link'
 import type { Programs } from '../engines/store'
 import type { JobLog } from '../process/job-log'
@@ -24,6 +25,13 @@ const formatSchema = z.object({
 })
 export type VideoFormat = z.infer<typeof formatSchema>
 
+/** By language. A list that cannot be read must not stop the download of the video. */
+const subtitlesSchema = z
+  .record(z.string(), z.array(z.object({ name: z.string().nullish(), url: z.string().nullish() })))
+  .nullish()
+  .catch(null)
+type SubtitleLists = z.infer<typeof subtitlesSchema>
+
 const detailsSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
@@ -34,6 +42,8 @@ const detailsSchema = z.object({
   live_status: z.string().nullish(),
   availability: z.string().nullish(),
   formats: z.array(formatSchema).default([]),
+  subtitles: subtitlesSchema,
+  automatic_captions: subtitlesSchema,
 })
 
 export interface VideoDetails {
@@ -44,6 +54,8 @@ export interface VideoDetails {
   thumbnailUrl: string | null
   /** Formats with video or audio that are not DRM-protected. */
   formats: VideoFormat[]
+  /** Real subtitles first, then automatic captions. */
+  subtitles: SubtitleTrack[]
 }
 
 export type NotSupportedReason = Extract<
@@ -107,8 +119,35 @@ export function parseDetails(json: string): DetailsResult {
       durationSeconds: video.duration ?? null,
       thumbnailUrl: video.thumbnail ?? null,
       formats,
+      subtitles: listSubtitles(video.subtitles, video.automatic_captions),
     },
   }
+}
+
+/**
+ * YouTube offers its automatic captions in every language, as machine translations.
+ * Only those in the language that is spoken are listed.
+ */
+function listSubtitles(manual: SubtitleLists, automatic: SubtitleLists): SubtitleTrack[] {
+  const list = (lists: SubtitleLists, isAutomatic: boolean) =>
+    Object.entries(lists ?? {})
+      // The replay of a live chat is listed as if it were a language.
+      .filter(([id, files]) => /^\w[\w-]{0,63}$/.test(id) && id !== 'live_chat' && files.length > 0)
+      .filter(([, files]) => !files.some(({ url }) => /[?&]tlang=/.test(url ?? '')))
+      .map(([id, files]) => {
+        const name = files.find(({ name }) => name)?.name ?? id
+        return { id, name: name.replace(/ \(Original\)$/, ''), isAutomatic }
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, 'en'))
+  const real = list(manual, false)
+  const captions = list(automatic, true)
+  const originals = captions.filter(({ id }) => id.endsWith('-orig'))
+  return [
+    ...real,
+    ...(originals.length > 0 ? originals : captions).filter(
+      ({ id }) => !real.some((track) => track.id === id),
+    ),
+  ]
 }
 
 export interface ReadDetailsRun {

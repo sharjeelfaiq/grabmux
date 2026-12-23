@@ -23,6 +23,7 @@ import type {
 import { MAX_PASTED } from '@shared/api'
 import { FAILURES, type Failure, type FailureKind } from '@shared/failures'
 import type { QualityChoice } from '@shared/quality'
+import type { SubtitleChoice, SubtitleTrack } from '@shared/subtitles'
 import { checkVideoLink } from '@shared/video-link'
 import engines from '../../../engines.json'
 import type { AppUpdates } from '../app-updates'
@@ -105,12 +106,18 @@ interface ReadLink {
 /** What is needed to run a download, and to go on with it later. */
 interface Job {
   quality: QualityChoice
+  subtitles?: SubtitleChoice
   details: VideoDetails
   infoJson: string
   settings: DownloadSettings
   saveFolder: string
   workFolder?: string
   mergeOnly?: boolean
+}
+
+interface DownloadChoice {
+  quality: QualityChoice
+  subtitles?: SubtitleChoice
 }
 
 /** The answer for the window, and the end of the download if it started. */
@@ -198,6 +205,7 @@ export class Backend implements Handlers {
         qualities: listQualities(details),
         compatible: listCompatible(details)[0] ?? null,
         audio: bestAudio(details),
+        subtitles: details.subtitles,
       },
     }
   }
@@ -255,10 +263,14 @@ export class Backend implements Handlers {
     return Promise.resolve(this.queue.state())
   }
 
-  async 'queue:add'({ videoId, quality }: RequestInput<'queue:add'>): Promise<QueueAddReply> {
+  async 'queue:add'({
+    videoId,
+    quality,
+    subtitles,
+  }: RequestInput<'queue:add'>): Promise<QueueAddReply> {
     const known = this.known.get(videoId)
     if (!known) return Promise.resolve({ ok: false, message: 'Paste the link again.' })
-    this.queuedDetails.set(this.queue.add(known.details, quality), known)
+    this.queuedDetails.set(this.queue.add(known.details, quality, subtitles), known)
     return Promise.resolve({ ok: true, queue: this.queue.state() })
   }
 
@@ -316,7 +328,7 @@ export class Backend implements Handlers {
       video = { ...result, readAt: Date.now() }
     }
 
-    const launched = await this.startInTurn(video, item.quality, signal)
+    const launched = await this.startInTurn(video, item, signal)
     if (!launched) return { result: 'cancelled' }
     const { reply, done } = launched
     if (!reply.ok) {
@@ -329,20 +341,21 @@ export class Backend implements Handlers {
     if (signal.aborted) await this.stopDownload(false)
     const event = await done
     if (event?.type === 'failed') return { result: 'failed', failure: event.failure }
-    return { result: event?.type === 'finished' ? 'saved' : 'cancelled' }
+    if (event?.type !== 'finished') return { result: 'cancelled' }
+    return { result: 'saved', missingSubtitles: event.subtitles?.missing }
   }
 
   /** A download that was started without the queue goes first. */
   private async startInTurn(
     video: KnownVideo,
-    quality: QualityChoice,
+    choice: DownloadChoice,
     signal: AbortSignal,
   ): Promise<Launched | undefined> {
     const cancelled = new Promise<void>((done) => signal.addEventListener('abort', () => done()))
     for (;;) {
       await Promise.race([this.active?.done, cancelled])
       if (signal.aborted) return undefined
-      const launched = await this.oneAtATime(() => this.start(video, quality))
+      const launched = await this.oneAtATime(() => this.start(video, choice))
       const { reply } = launched
       if (reply.ok || reply.problem !== 'busy' || this.closing) return launched
       await sleep(100)
@@ -354,7 +367,7 @@ export class Backend implements Handlers {
     if (!known) {
       return { ok: false, problem: 'details-missing', message: 'Paste the link again.' }
     }
-    return (await this.oneAtATime(() => this.start(known, input.quality))).reply
+    return (await this.oneAtATime(() => this.start(known, input))).reply
   }
 
   async 'download:merge-again'({
@@ -425,7 +438,7 @@ export class Backend implements Handlers {
 
   private async start(
     { details, infoJson }: KnownVideo,
-    quality: QualityChoice,
+    { quality, subtitles }: DownloadChoice,
   ): Promise<Launched> {
     const settings = downloadSettings(
       quality,
@@ -443,7 +456,10 @@ export class Backend implements Handlers {
     )
     if (!check.ok) return refused(check)
     const warnings = [settings.message, check.warning].filter((text) => text !== undefined)
-    return this.launch({ quality, details, infoJson, settings, saveFolder, workFolder }, warnings)
+    return this.launch(
+      { quality, subtitles, details, infoJson, settings, saveFolder, workFolder },
+      warnings,
+    )
   }
 
   private async launch(job: Job, warnings: string[]): Promise<Launched> {
@@ -459,6 +475,11 @@ export class Backend implements Handlers {
       ...job,
       programs,
       video: job.details,
+      subtitles: job.subtitles && {
+        tracks: findTracks(job.details, job.subtitles),
+        // A file with only sound has no picture to show them on.
+        embed: job.subtitles.embed && job.quality.kind !== 'audio',
+      },
       retrySleep: this.options.retrySleep,
       log,
       onLine: (line) => {
@@ -466,8 +487,9 @@ export class Backend implements Handlers {
       },
       onWorkFolder: (folder) => {
         active.workFolder = folder
-        const { quality, details } = job
-        this.options.unfinished.save({ ...details, videoId: details.id, quality, folder })
+        const { quality, subtitles } = job
+        const { id: videoId, title } = job.details
+        this.options.unfinished.save({ videoId, title, quality, subtitles, folder })
       },
       onRestart: (reason) => {
         tracker.restart(reason)
@@ -475,6 +497,10 @@ export class Backend implements Handlers {
       },
       onChecking: () => {
         tracker.checking()
+        report()
+      },
+      onSubtitles: () => {
+        tracker.savingSubtitles()
         report()
       },
     })
@@ -643,11 +669,11 @@ export class Backend implements Handlers {
     try {
       const result = await run.result
       if (result.status === 'saved') {
-        const { file } = result
+        const { file, subtitles } = result
         this.saved.set(jobId, file)
         const folder = this.active?.workFolder
         if (folder) this.options.unfinished.forget(folder)
-        event = { type: 'finished', jobId, file, bytes: (await stat(file)).size }
+        event = { type: 'finished', jobId, file, bytes: (await stat(file)).size, subtitles }
       } else if (result.status === 'stopped') {
         event = { type: 'cancelled', jobId }
         if (this.active?.keepPartialFiles === false) await this.discard(result.workFolder)
@@ -697,6 +723,13 @@ export class Backend implements Handlers {
     return new JobLog(join(this.options.logFolder, `${Date.now()}-${name}.log`))
   }
 }
+
+/** YouTube may have removed a language since it was chosen. Then it is reported as missing. */
+const findTracks = (details: VideoDetails, { languages }: SubtitleChoice): SubtitleTrack[] =>
+  languages.map(
+    (id) =>
+      details.subtitles.find((track) => track.id === id) ?? { id, name: id, isAutomatic: false },
+  )
 
 const hasBothStreams = (workFolder: string): Promise<boolean> =>
   findWorkFiles(workFolder, null).then(

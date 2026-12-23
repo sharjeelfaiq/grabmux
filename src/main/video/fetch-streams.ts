@@ -8,7 +8,7 @@ import { isProgressLine, PROGRESS_ARGS } from './progress'
 import { chosenStreams, savePlan } from './stream-plan'
 import { commonArgs, isMessage } from './yt-dlp'
 
-const INFO_FILE = 'info.json'
+export const INFO_FILE = 'info.json'
 
 const RETRIES = '3'
 /** Seconds to wait before each new attempt: 5, 15 and 45. */

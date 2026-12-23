@@ -1,10 +1,9 @@
 import type { QueueState } from '@shared/api'
 import { failureMessage, type Failure, type FailureKind } from '@shared/failures'
-import type { QualityChoice } from '@shared/quality'
 import type { QueueStore, SavedQueueItem } from './queue-store'
 
 export type QueueOutcome =
-  | { result: 'saved' }
+  | { result: 'saved'; missingSubtitles?: string[] }
   /** The user cancelled this one. */
   | { result: 'cancelled' }
   /** The message replaces the usual one for this failure. */
@@ -29,6 +28,7 @@ export class DownloadQueue {
   private running = false
   private closed = false
   private readonly jobs = new Map<number, string>()
+  private readonly missingSubtitles = new Map<number, string[]>()
 
   constructor(
     private readonly store: QueueStore,
@@ -47,14 +47,16 @@ export class DownloadQueue {
   }
 
   state(): QueueState {
-    const items = this.store
-      .list()
-      .map((item) => ({ ...item, jobId: this.jobs.get(item.id) ?? null }))
+    const items = this.store.list().map((item) => ({
+      ...item,
+      jobId: this.jobs.get(item.id) ?? null,
+      missingSubtitles: this.missingSubtitles.get(item.id) ?? [],
+    }))
     return { items, isRunning: this.running, stop: this.stop }
   }
 
-  add(video: { id: string; title: string }, quality: QualityChoice): number {
-    const id = this.store.add(video, quality)
+  add(...input: Parameters<QueueStore['add']>): number {
+    const id = this.store.add(...input)
     this.report()
     return id
   }
@@ -118,7 +120,10 @@ export class DownloadQueue {
   }
 
   private finish(id: number, outcome: QueueOutcome): void {
-    if (outcome.result === 'saved') return this.store.setState(id, 'done')
+    if (outcome.result === 'saved') {
+      this.missingSubtitles.set(id, outcome.missingSubtitles ?? [])
+      return this.store.setState(id, 'done')
+    }
     this.jobs.delete(id)
     if (outcome.result === 'cancelled') return this.store.remove(id)
     const { failure, message = failureMessage(failure) } = outcome

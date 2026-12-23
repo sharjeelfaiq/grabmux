@@ -10,6 +10,7 @@ import { PageLayout } from '@/components/page-layout'
 import { PermissionNotice } from '@/components/permission-notice'
 import { QualityPicker } from '@/components/quality-picker'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
+import { SubtitlePicker } from '@/components/subtitle-picker'
 import { Button } from '@/components/ui/button'
 import { UnfinishedDownloads } from '@/components/unfinished-downloads'
 import { VideoSummary } from '@/components/video-summary'
@@ -21,7 +22,7 @@ import {
   type RunningDownload,
 } from '@/store/download-store'
 import { useQueueStore } from '@/store/queue-store'
-import { useVideoStore } from '@/store/video-store'
+import { currentChoice, useVideoStore } from '@/store/video-store'
 
 export function DownloadPage() {
   const { download, isAdding } = useDownloadStore()
@@ -127,6 +128,7 @@ function ChooseQuality({ video }: { video: Video }) {
     <>
       {download.status === 'idle' && download.note && <p role="status">{download.note}</p>}
       <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
+      <SubtitlePicker tracks={video.subtitles} />
       {download.status === 'idle' && download.refusal && (
         <p role="alert" className="text-destructive">
           {download.refusal}
@@ -154,7 +156,7 @@ function CurrentDownload({ download }: { download: RunningDownload | Finished | 
                 clear()
                 void updateAndRead(download.failure)
               }}
-              onTryAgain={() => void start(download.video, download.quality)}
+              onTryAgain={() => void start(download.video, download.choice)}
               onReadAgain={() => {
                 clear()
                 readAgain()
@@ -179,7 +181,7 @@ function CurrentDownload({ download }: { download: RunningDownload | Finished | 
 
 /** While something is being downloaded, another video can only wait for its turn. */
 function DownloadButtons() {
-  const { state, quality } = useVideoStore()
+  const state = useVideoStore((video) => video.state)
   const { download, start } = useDownloadStore()
   const { queue, add } = useQueueStore()
   const isBusy = download.status === 'running' || download.status === 'failed'
@@ -191,7 +193,7 @@ function DownloadButtons() {
       <Button
         variant={canStart ? 'outline' : 'default'}
         disabled={isOff}
-        onClick={() => video && void add(video, quality)}
+        onClick={() => video && void add(video, currentChoice())}
       >
         Add to queue
       </Button>
@@ -199,7 +201,7 @@ function DownloadButtons() {
         <Button
           variant="default"
           disabled={isOff}
-          onClick={() => video && void start(video, quality)}
+          onClick={() => video && void start(video, currentChoice())}
         >
           Download
         </Button>

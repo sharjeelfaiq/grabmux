@@ -1,15 +1,15 @@
 import type { DownloadEvent, Progress, StartReply, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
-import type { QualityChoice } from '@shared/quality'
+import type { SubtitleResult } from '@shared/subtitles'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
-import { useVideoStore } from './video-store'
+import { useVideoStore, type DownloadChoice } from './video-store'
 
 export interface RunningDownload {
   status: 'running'
   jobId: string
   video: Video
-  quality: QualityChoice
+  choice: DownloadChoice
   warnings: string[]
   /** Null until the first report. */
   progress: Progress | null
@@ -21,15 +21,16 @@ export interface FinishedDownload {
   status: 'finished'
   jobId: string
   video: Video
-  quality: QualityChoice
+  choice: DownloadChoice
   file: string
   bytes: number
+  subtitles?: SubtitleResult
 }
 export interface FailedDownload {
   status: 'failed'
   jobId: string
   video: Video
-  quality: QualityChoice
+  choice: DownloadChoice
   failure: Failure
   canResume: boolean
   canMergeAgain: boolean
@@ -47,7 +48,7 @@ interface DownloadStore {
   isAdding: boolean
   addAnother: () => void
   showDownload: () => void
-  start: (video: Video, quality: QualityChoice) => Promise<void>
+  start: (video: Video, choice: DownloadChoice) => Promise<void>
   mergeAgain: () => Promise<void>
   deleteFiles: () => Promise<void>
   cancel: (keepPartialFiles: boolean) => Promise<void>
@@ -65,14 +66,14 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
   })
 
   /** Another video may have been chosen in the meantime. */
-  const showVideo = ({ video, quality }: { video: Video; quality: QualityChoice }) => {
+  const showVideo = ({ video, choice }: { video: Video; choice: DownloadChoice }) => {
     if (get().isAdding) set({ isAdding: false })
-    else useVideoStore.getState().showVideo(video, quality)
+    else useVideoStore.getState().showVideo(video, choice)
   }
 
   const begin = async (
     video: Video,
-    quality: QualityChoice,
+    choice: DownloadChoice,
     ask: () => Promise<StartReply>,
   ): Promise<void> => {
     const { status } = get().download
@@ -82,18 +83,18 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
       const reply = await ask()
       if (reply.ok) {
         const { jobId, warnings } = reply
-        const job = { jobId, video, quality, warnings }
+        const job = { jobId, video, choice, warnings }
         set({ download: { status: 'running', ...job, progress: null, isStopping: false } })
       } else {
         set({ download: { status: 'idle', refusal: reply.message } })
-        showVideo({ video, quality })
+        showVideo({ video, choice })
         // A refusal can mean that the folder has just gone.
         void useAppStore.getState().loadSettings()
       }
     } catch {
       const refusal = 'The download could not be started. Close Grabmux, open it and try again.'
       set({ download: { status: 'idle', refusal } })
-      showVideo({ video, quality })
+      showVideo({ video, choice })
     }
   }
 
@@ -108,14 +109,14 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
 
     showDownload: () => set({ isAdding: false }),
 
-    start: (video, quality) =>
-      begin(video, quality, () => window.grabmux.startDownload({ videoId: video.id, quality })),
+    start: (video, choice) =>
+      begin(video, choice, () => window.grabmux.startDownload({ videoId: video.id, ...choice })),
 
     mergeAgain: async () => {
       const { download } = get()
       if (download.status !== 'failed') return
-      const { jobId, video, quality } = download
-      await begin(video, quality, () => window.grabmux.mergeAgain({ jobId }))
+      const { jobId, video, choice } = download
+      await begin(video, choice, () => window.grabmux.mergeAgain({ jobId }))
     },
 
     deleteFiles: async () => {
@@ -148,12 +149,14 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
 })
 
 function afterEvent(download: RunningDownload, event: DownloadEvent): DownloadState {
-  const { jobId, video, quality } = download
+  const { jobId, video, choice } = download
   switch (event.type) {
     case 'progress':
       return { ...download, progress: event.progress }
-    case 'finished':
-      return { status: 'finished', jobId, video, quality, file: event.file, bytes: event.bytes }
+    case 'finished': {
+      const { file, bytes, subtitles } = event
+      return { status: 'finished', jobId, video, choice, file, bytes, subtitles }
+    }
     case 'cancelled':
       return {
         status: 'idle',
@@ -163,7 +166,7 @@ function afterEvent(download: RunningDownload, event: DownloadEvent): DownloadSt
       }
     case 'failed': {
       const { failure, canResume, canMergeAgain } = event
-      return { status: 'failed', jobId, video, quality, failure, canResume, canMergeAgain }
+      return { status: 'failed', jobId, video, choice, failure, canResume, canMergeAgain }
     }
   }
 }

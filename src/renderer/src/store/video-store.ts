@@ -2,6 +2,7 @@ import type { DetailsReply, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import { checkVideoLink } from '@shared/video-link'
 import type { QualityChoice } from '@shared/quality'
+import type { SubtitleChoice } from '@shared/subtitles'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
 
@@ -16,11 +17,21 @@ export type VideoState =
       /** Why the update was not installed. */ problem?: string
     }
 
+export interface DownloadChoice {
+  quality: QualityChoice
+  subtitles?: SubtitleChoice
+}
+
 interface VideoStore {
   link: string
   state: VideoState
   quality: QualityChoice
   chooseQuality: (quality: QualityChoice) => void
+  /** The chosen subtitles. */
+  languages: string[]
+  embedSubtitles: boolean
+  chooseLanguage: (id: string, isWanted: boolean) => void
+  chooseEmbed: (embed: boolean) => void
   /** Half-typed links are not complained about until the user is done. */
   changeLink: (link: string, isDone: boolean) => void
   /** The user left the field, so an unfinished link is now a wrong one. */
@@ -28,9 +39,9 @@ interface VideoStore {
   pasteLink: () => Promise<void>
   readAgain: () => void
   /** Reads a video that was chosen before. Answers with nothing if it is not shown any more. */
-  openVideo: (videoId: string, quality: QualityChoice) => Promise<Video | null>
+  openVideo: (videoId: string, choice: DownloadChoice) => Promise<Video | null>
   /** Goes back to a video whose details are already known. */
-  showVideo: (video: Video, quality: QualityChoice) => void
+  showVideo: (video: Video, choice: DownloadChoice) => void
   /** Installs the engine update that was found, then reads the video once more. */
   updateAndRead: (failure: Failure) => Promise<void>
 }
@@ -47,7 +58,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       .catch((): DetailsReply => ({ status: 'failed', failure: { kind: 'unknown', log: null } }))
     if (turn !== newest) return
     const state = describe(reply)
-    set({ state, quality: startingQuality(state) })
+    set({ state, quality: startingQuality(state), languages: [] })
   }
 
   return {
@@ -55,6 +66,13 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     state: { status: 'empty' },
     quality: { kind: 'best' },
     chooseQuality: (quality) => set({ quality }),
+    languages: [],
+    embedSubtitles: false,
+    chooseLanguage: (id, isWanted) => {
+      const others = get().languages.filter((language) => language !== id)
+      set({ languages: isWanted ? [...others, id] : others })
+    },
+    chooseEmbed: (embedSubtitles) => set({ embedSubtitles }),
 
     changeLink: (link, isDone) => {
       const { link: before, state } = get()
@@ -86,19 +104,19 @@ export const useVideoStore = create<VideoStore>((set, get) => {
 
     readAgain: () => void read(get().link),
 
-    openVideo: async (videoId, quality) => {
+    openVideo: async (videoId, choice) => {
       const link = linkTo(videoId)
       set({ link })
       await read(link)
       const { link: current, state } = get()
       if (current !== link || state.status !== 'ready') return null
-      set({ quality })
+      set(toState(choice))
       return state.video
     },
 
-    showVideo: (video, quality) => {
+    showVideo: (video, choice) => {
       newest++
-      set({ link: linkTo(video.id), state: { status: 'ready', video }, quality })
+      set({ link: linkTo(video.id), state: { status: 'ready', video }, ...toState(choice) })
     },
 
     updateAndRead: async (failure) => {
@@ -111,6 +129,18 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       set({ state: { status: 'failed', failure, problem } })
     },
   }
+})
+
+/** What the user has chosen for the video on the page. */
+export function currentChoice(): DownloadChoice {
+  const { quality, languages, embedSubtitles: embed } = useVideoStore.getState()
+  return { quality, ...(languages.length > 0 && { subtitles: { languages, embed } }) }
+}
+
+const toState = ({ quality, subtitles }: DownloadChoice) => ({
+  quality,
+  languages: subtitles?.languages ?? [],
+  ...(subtitles && { embedSubtitles: subtitles.embed }),
 })
 
 const linkTo = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`

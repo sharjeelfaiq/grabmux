@@ -2,6 +2,8 @@ import type { Database } from 'better-sqlite3'
 import { z } from 'zod'
 import { failureSchema, type FailureKind } from '@shared/failures'
 import { qualityChoiceSchema, type QualityChoice } from '@shared/quality'
+import type { SubtitleChoice } from '@shared/subtitles'
+import { savedSubtitles, toColumn } from '../database/saved-subtitles'
 
 const stateSchema = z.enum(['waiting', 'running', 'failed', 'done'])
 export type QueueItemState = z.infer<typeof stateSchema>
@@ -13,6 +15,7 @@ const rowSchema = z.object({
   quality: z.string().transform((text) => qualityChoiceSchema.parse(JSON.parse(text))),
   state: stateSchema,
   failure: failureSchema.shape.kind.nullable().catch('unknown'),
+  subtitles: savedSubtitles,
 })
 
 export interface SavedQueueItem {
@@ -20,6 +23,7 @@ export interface SavedQueueItem {
   videoId: string
   title: string
   quality: QualityChoice
+  subtitles?: SubtitleChoice
   state: QueueItemState
   /** Why it failed. Null for every other state. */
   failure: FailureKind | null
@@ -40,13 +44,23 @@ export class QueueStore {
     })
   }
 
-  add(video: { id: string; title: string }, quality: QualityChoice): number {
+  add(
+    video: { id: string; title: string },
+    quality: QualityChoice,
+    subtitles?: SubtitleChoice,
+  ): number {
     const { lastInsertRowid } = this.database
       .prepare(
-        `INSERT INTO queue_items (position, video_id, title, quality, added_at)
-         SELECT coalesce(max(position), 0) + 1, ?, ?, ?, ? FROM queue_items`,
+        `INSERT INTO queue_items (position, video_id, title, quality, added_at, subtitles)
+         SELECT coalesce(max(position), 0) + 1, ?, ?, ?, ?, ? FROM queue_items`,
       )
-      .run(video.id, video.title, JSON.stringify(quality), new Date().toISOString())
+      .run(
+        video.id,
+        video.title,
+        JSON.stringify(quality),
+        new Date().toISOString(),
+        toColumn(subtitles),
+      )
     return Number(lastInsertRowid)
   }
 

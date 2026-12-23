@@ -12,6 +12,7 @@ export const STEPS: { step: DownloadStep; label: string }[] = [
   { step: 'audio', label: 'Audio' },
   { step: 'merging', label: 'Merging' },
   { step: 'checking', label: 'Checking' },
+  { step: 'subtitles', label: 'Subtitles' },
 ]
 
 export const RESTARTED: Record<RestartReason, string> = {
@@ -21,12 +22,13 @@ export const RESTARTED: Record<RestartReason, string> = {
 }
 
 export function DownloadProgress({ download }: { download: RunningDownload }) {
-  const { progress, warnings, isStopping, quality } = download
+  const { progress, warnings, isStopping, choice } = download
   // Sound on its own has no video stream, and nothing to merge it with.
-  const steps =
-    quality.kind === 'audio'
-      ? STEPS.filter(({ step }) => step === 'audio' || step === 'checking')
-      : STEPS
+  const unused: DownloadStep[] = [
+    ...(choice.quality.kind === 'audio' ? (['video', 'merging'] as const) : []),
+    ...(choice.subtitles ? [] : (['subtitles'] as const)),
+  ]
+  const steps = STEPS.filter(({ step }) => !unused.includes(step))
   const { cancel, addAnother } = useDownloadStore()
   const [isAsking, setIsAsking] = useState(false)
 

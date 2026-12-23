@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { failureSchema } from './failures'
 import { qualityChoiceSchema } from './quality'
+import { subtitleChoiceSchema, subtitleResultSchema, subtitleTrackSchema } from './subtitles'
 
 // Everything the window and the backend say to each other is described here.
 
@@ -38,6 +39,8 @@ export const videoSchema = z.object({
   compatible: availableQuality.nullable(),
   /** Null when the video has no separate audio stream. */
   audio: z.object({ estimatedBytes: z.number().nullable() }).nullable(),
+  /** Real subtitles first, then automatic captions. */
+  subtitles: z.array(subtitleTrackSchema),
 })
 export type Video = z.infer<typeof videoSchema>
 
@@ -73,6 +76,12 @@ const startReply = z.discriminatedUnion('ok', [
 ])
 export type StartReply = z.infer<typeof startReply>
 
+const downloadChoice = z.strictObject({
+  videoId: z.string().min(1).max(64),
+  quality: qualityChoiceSchema,
+  subtitles: subtitleChoiceSchema.optional(),
+})
+
 const queueId = z.number().int().positive()
 const queueState = z.object({
   /** In the order in which they are downloaded. */
@@ -86,6 +95,9 @@ const queueState = z.object({
       failure: failureSchema.shape.kind.nullable(),
       /** Names the download in progress reports, once it has started. */
       jobId: jobId.nullable(),
+      subtitles: subtitleChoiceSchema.optional(),
+      /** Languages that could not be saved with the video. */
+      missingSubtitles: z.array(z.string()),
     }),
   ),
   isRunning: z.boolean(),
@@ -106,6 +118,7 @@ const unfinishedList = z.array(
     videoId: z.string(),
     title: z.string(),
     quality: qualityChoiceSchema,
+    subtitles: subtitleChoiceSchema.optional(),
     /** What its files take up on the drive. */
     bytes: z.number(),
   }),
@@ -172,10 +185,7 @@ export type AppUpdateStatus = z.infer<typeof appUpdateStatus>
 export const requests = {
   'link:check': { input: z.strictObject({ text: pastedText }), output: linkReply },
   'video:details': { input: z.strictObject({ text: pastedText }), output: detailsReply },
-  'download:start': {
-    input: z.strictObject({ videoId: z.string().min(1).max(64), quality: qualityChoiceSchema }),
-    output: startReply,
-  },
+  'download:start': { input: downloadChoice, output: startReply },
   'download:cancel': {
     input: z.strictObject({ jobId, keepPartialFiles: z.boolean() }),
     output: z.null(),
@@ -185,10 +195,7 @@ export const requests = {
   'download:delete-files': { input: z.strictObject({ jobId }), output: z.null() },
   'queue:get': { input: z.undefined(), output: queueState },
   /** Adds the video whose details were read last. */
-  'queue:add': {
-    input: z.strictObject({ videoId: z.string().min(1).max(64), quality: qualityChoiceSchema }),
-    output: queueAddReply,
-  },
+  'queue:add': { input: downloadChoice, output: queueAddReply },
   /** Starts the waiting downloads, or goes on after the queue stopped. */
   'queue:start': { input: z.undefined(), output: queueState },
   /** Changes places with the waiting download before or after it. */
@@ -257,7 +264,7 @@ export type RequestInput<N extends RequestName> = z.infer<(typeof requests)[N]['
 export type RequestOutput<N extends RequestName> = z.infer<(typeof requests)[N]['output']>
 
 export const progressSchema = z.object({
-  step: z.enum(['video', 'audio', 'merging', 'checking']),
+  step: z.enum(['video', 'audio', 'merging', 'checking', 'subtitles']),
   /** For the whole job. Null while the size is unknown. */
   percent: z.number().min(0).max(100).nullable(),
   bytesPerSecond: z.number().nullable(),
@@ -274,7 +281,14 @@ export type DownloadStep = Progress['step']
 export const DOWNLOAD_EVENT = 'download:event'
 export const downloadEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('progress'), jobId, progress: progressSchema }),
-  z.object({ type: z.literal('finished'), jobId, file: z.string(), bytes: z.number() }),
+  z.object({
+    type: z.literal('finished'),
+    jobId,
+    file: z.string(),
+    bytes: z.number(),
+    /** Only if subtitles were chosen. */
+    subtitles: subtitleResultSchema.optional(),
+  }),
   z.object({ type: z.literal('cancelled'), jobId }),
   z.object({
     type: z.literal('failed'),
