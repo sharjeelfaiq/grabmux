@@ -12,6 +12,8 @@ export interface Behaviour {
   readError?: string
   /** How long reading the details takes. */
   readDelayMs?: number
+  /** Streams with at least this many lines are copy-protected, and yt-dlp leaves them out. */
+  protectedFrom?: number
   /** An error while downloading, "hang" to never finish, or "broken" for a damaged file. */
   /** By language, or null for one that cannot be downloaded. */
   subtitles?: Record<string, string | null>
@@ -35,7 +37,11 @@ if (!args.includes('--load-info-json')) {
   const list = (texts) =>
     Object.fromEntries(Object.keys(texts ?? {}).map((language) => [language, [{ name: names.of(language.split('-')[0]) }]]))
   const names = new Intl.DisplayNames('en', { type: 'language' })
-  const { title = details.title, subtitles, automaticCaptions } = videos[id] ?? {}
+  const { title = details.title, subtitles, automaticCaptions, protectedFrom } = videos[id] ?? {}
+  if (protectedFrom) {
+    details._has_drm = true
+    details.formats = details.formats.filter(({ height }) => !(height >= protectedFrom))
+  }
   console.log(JSON.stringify({ ...details, id, title, subtitles: list(subtitles), automatic_captions: list(automaticCaptions) }))
 } else if (args.includes('--skip-download')) {
   const { id } = JSON.parse(readFileSync('info.json', 'utf8'))

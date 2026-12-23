@@ -37,7 +37,8 @@ const PATTERNS: [FailureKind, RegExp][] = [
 
 /** Finds out what went wrong from what yt-dlp, FFmpeg or Windows said. */
 export function classifyFailure(output: string): FailureKind {
-  // Warnings often mention problems that yt-dlp then worked around.
-  const text = output.replace(/^WARNING: .*$/gm, '')
+  // Warnings often mention problems that yt-dlp then worked around. Only a warning tells
+  // that every stream is protected, because the error after it names no reason.
+  const text = output.replace(/^WARNING: (?!.*This video is DRM protected).*$/gim, '')
   return PATTERNS.find(([, pattern]) => pattern.test(text))?.[0] ?? 'unknown'
 }

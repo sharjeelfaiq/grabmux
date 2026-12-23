@@ -76,6 +76,12 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
           {missingResolutionMessage(wanted, used)}
         </p>
       )}
+      {video.isPartlyProtected && (
+        <p className="mt-2 text-muted-foreground">
+          Some versions of this video are copy-protected. Grabmux does not save those, so a quality
+          that YouTube shows may be missing here.
+        </p>
+      )}
     </fieldset>
   )
 }

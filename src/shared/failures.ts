@@ -54,8 +54,9 @@ export const FAILURES = {
     next: 'read-again',
   },
   drm: {
-    title: 'This video is not supported',
-    message: 'It is protected by DRM, which Grabmux does not support.',
+    title: 'This video is copy-protected',
+    message:
+      'YouTube sends it only with copy protection (DRM). Grabmux does not save protected videos.',
     next: 'another-link',
   },
   'age-check': {

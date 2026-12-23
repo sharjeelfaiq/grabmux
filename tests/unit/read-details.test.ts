@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { Programs } from '../../src/main/engines/store'
+import { listQualities } from '../../src/main/video/qualities'
 import { parseDetails, readDetails } from '../../src/main/video/read-details'
 import { sample, sampleDetails } from './samples'
 
@@ -118,4 +119,41 @@ describe('subtitles', () => {
     'accepts a video without subtitles: %j',
     (lists) => expect(listed(lists)).toEqual([]),
   )
+})
+
+describe('copy protection', () => {
+  const withDrm = (has_drm: true | 'maybe') => {
+    const info = JSON.parse(sample('4k.json')) as { formats: Record<string, unknown>[] }
+    const formats = info.formats.map((format) =>
+      Number(format['height']) >= 1440 ? { ...format, has_drm } : format,
+    )
+    return JSON.stringify({ ...info, formats })
+  }
+  const read = (json: string) => {
+    const result = parseDetails(json)
+    if (result.status !== 'ok') throw new Error(result.status)
+    return result
+  }
+
+  it.each([true, 'maybe'] as const)('offers only unprotected qualities: %s', (has_drm) => {
+    const { details, infoJson } = read(withDrm(has_drm))
+    expect(details.isPartlyProtected).toBe(true)
+    expect(listQualities(details)[0]?.label).toBe('1080p')
+    // yt-dlp gets this for the download, so it cannot pick a protected stream.
+    expect(infoJson).not.toContain('has_drm')
+    expect(infoJson).toContain('"format_id":"399"')
+    expect((JSON.parse(infoJson) as { title: string }).title).toBe(details.title)
+  })
+
+  it('knows when yt-dlp has already left out protected qualities', () => {
+    const info = JSON.parse(sample('4k.json')) as object
+    expect(read(JSON.stringify({ ...info, _has_drm: true })).details.isPartlyProtected).toBe(true)
+  })
+
+  it('leaves a video without protection as it is', () => {
+    const { details, infoJson } = read(sample('4k.json'))
+    expect(details.isPartlyProtected).toBe(false)
+    expect(listQualities(details)[0]?.label).toBe('2160p')
+    expect(infoJson).toBe(sample('4k.json'))
+  })
 })

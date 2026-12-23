@@ -21,6 +21,7 @@ const formatSchema = z.object({
   filesize_approx: z.number().nullish(),
   dynamic_range: z.string().nullish(),
   language_preference: z.number().nullish(),
+  /** True, or 'maybe' if yt-dlp is not sure. */
   has_drm: z.union([z.boolean(), z.string()]).nullish(),
 })
 export type VideoFormat = z.infer<typeof formatSchema>
@@ -42,6 +43,8 @@ const detailsSchema = z.object({
   live_status: z.string().nullish(),
   availability: z.string().nullish(),
   formats: z.array(formatSchema).default([]),
+  /** yt-dlp has already left out streams that are certainly protected. */
+  _has_drm: z.boolean().nullish().catch(null),
   subtitles: subtitlesSchema,
   automatic_captions: subtitlesSchema,
 })
@@ -54,6 +57,8 @@ export interface VideoDetails {
   thumbnailUrl: string | null
   /** Formats with video or audio that are not DRM-protected. */
   formats: VideoFormat[]
+  /** YouTube also has protected formats, which are not in the list. */
+  isPartlyProtected: boolean
   /** Real subtitles first, then automatic captions. */
   subtitles: SubtitleTrack[]
 }
@@ -106,12 +111,13 @@ export function parseDetails(json: string): DetailsResult {
   if (video.live_status === 'is_upcoming') return { status: 'not-supported', reason: 'upcoming' }
 
   const media = video.formats.filter(hasMedia)
-  const formats = media.filter((format) => format.has_drm !== true)
+  const formats = media.filter((format) => !format.has_drm)
+  const isFiltered = formats.length < media.length
   if (media.length > 0 && formats.length === 0) return { status: 'not-supported', reason: 'drm' }
 
   return {
     status: 'ok',
-    infoJson: json,
+    infoJson: isFiltered ? withoutProtected(value) : json,
     details: {
       id: video.id,
       title: video.title,
@@ -119,9 +125,16 @@ export function parseDetails(json: string): DetailsResult {
       durationSeconds: video.duration ?? null,
       thumbnailUrl: video.thumbnail ?? null,
       formats,
+      isPartlyProtected: isFiltered || video._has_drm === true,
       subtitles: listSubtitles(video.subtitles, video.automatic_captions),
     },
   }
+}
+
+/** yt-dlp gets this back for the download, so it cannot choose a protected stream. */
+function withoutProtected(info: unknown): string {
+  const { formats, ...rest } = info as { formats: { has_drm?: unknown }[] }
+  return JSON.stringify({ ...rest, formats: formats.filter((format) => !format.has_drm) })
 }
 
 /**
@@ -150,6 +163,12 @@ function listSubtitles(manual: SubtitleLists, automatic: SubtitleLists): Subtitl
   ]
 }
 
+/**
+ * yt-dlp picks streams even when it only reads the details, and downloads a piece of
+ * those that may be protected to test them. The end is what it uses by default.
+ */
+const UNPROTECTED_FIRST = 'bv*[has_drm!=?maybe]+ba[has_drm!=?maybe]/b[has_drm!=?maybe]/bv*+ba/b'
+
 export interface ReadDetailsRun {
   result: Promise<DetailsResult>
   stop: () => Promise<void>
@@ -161,7 +180,7 @@ export function readDetails(programs: Programs, link: string, log?: JobLog): Rea
   const messages: string[] = []
   const program = runProgram({
     file: programs.ytDlp.path,
-    args: [...commonArgs(programs), '--dump-single-json'],
+    args: [...commonArgs(programs), '-f', UNPROTECTED_FIRST, '--dump-single-json'],
     links: [link],
     timeLimitMs: 90_000,
     log,

@@ -91,7 +91,7 @@ test('explains a failure and offers one next step and the log', async () => {
 
   await fakeDetails(app, { sample_0003: failed('drm') })
   await paste(linkOf('sample_0003'))
-  await expect(problem).toContainText('does not support')
+  await expect(problem).toContainText('This video is copy-protected')
   await expect(page.getByRole('button', { name: /again/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Use another link' }).click()
   await expect(field()).toHaveValue('')

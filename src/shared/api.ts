@@ -35,6 +35,8 @@ export const videoSchema = z.object({
   thumbnailUrl: z.string().nullable(),
   /** Highest first. */
   qualities: z.array(availableQuality),
+  /** YouTube also has copy-protected versions, which are not offered. */
+  isPartlyProtected: z.boolean(),
   /** What 'Plays anywhere (MP4)' would save. */
   compatible: availableQuality.nullable(),
   /** Null when the video has no separate audio stream. */

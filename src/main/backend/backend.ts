@@ -206,6 +206,7 @@ export class Backend implements Handlers {
         durationSeconds: details.durationSeconds,
         thumbnailUrl: details.thumbnailUrl,
         qualities: listQualities(details),
+        isPartlyProtected: details.isPartlyProtected,
         compatible: listCompatible(details)[0] ?? null,
         audio: bestAudio(details),
         subtitles: details.subtitles,

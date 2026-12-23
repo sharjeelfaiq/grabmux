@@ -21,7 +21,8 @@ YouTube or Google.
 ## What it leaves out
 
 - Private, members-only and purchased videos
-- DRM-protected videos (Grabmux does not try to get around the protection)
+- Copy-protected (DRM) videos. If only some qualities of a video are protected,
+  Grabmux offers the others. It does not try to get around the protection.
 - Playlists, channels and live streams
 - Sites other than YouTube
 - Re-encoding, trimming and editing
