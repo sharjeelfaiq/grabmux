@@ -153,5 +153,5 @@ Version 1.1 adds:
 | Open: will the source be open?             | Yes, GPL-3.0-or-later                                                   | GM-002         |
 | Tests on Windows 10 before version 1 ships | Windows 11 first, and Windows 10 before the public release              | GM-044, GM-056 |
 
-Still open: whether the name is free to use (GM-052), whether to publish (GM-053) and how
-to sign the installer (GM-054).
+The name Grabmux stays (GM-052). Still open: whether to publish, including the lawyer's
+answer about the name (GM-053), and how to sign the installer (GM-054).
