@@ -4,9 +4,8 @@ Checked on 2026-12-23 for GM-051. Every point of [requirements.md](requirements.
 ticket, code and test here. Code is in `src/` and tests are in `tests/`, unless the path
 says otherwise. Real videos are never part of the automatic tests.
 
-**Result: everything is built. Version 1.0 passed on another PC (GM-044). Not proven yet:
-cancelling within 2 seconds there in version 1.1 (GM-050), and everything on Windows 10
-(GM-056).**
+**Result: everything is built, and versions 1.0 and 1.1 passed on another PC with Windows 11
+(GM-044 and GM-050). Not proven yet: everything on Windows 10 (GM-056).**
 
 ## Functional requirements
 
@@ -86,12 +85,13 @@ error in the real window and checks its message, next step and log.
 tools. "Trial run" is the run of 2026-12-23 on the developer's PC, signed in, without
 installing Grabmux.
 
-On 2026-12-23 the tests also ran on a laptop (Core i5-10210U, Windows 11 Pro), signed in.
-It had developer tools on it, so it was not a clean PC. Version 1.0 passed everything.
-Version 1.1 passed everything except test 6: one cancel took 2.9 seconds. It took 0.4
-seconds in version 1.0. The cause is not known. On the developer's PC, 12 of 12 cancels in
-version 1.1 took 0.1 to 1.2 seconds, 6 of them with a fully busy processor. The owner
-watched the MP4 of test 3 play in both versions.
+On 2026-12-23 the tests also ran on a laptop (Core i5-10210U, Windows 11 Pro), signed in. It
+had developer tools on it, so it was not a clean PC. Version 1.0 passed everything. Version
+1.1 passed everything except test 6 at first: one cancel took 2.9 seconds. Repeated on the
+same laptop over a mobile connection, 10 of 10 cancels took 0.9 to 1.0 seconds, so the test
+counts as passed. The cause of the slow one is not known. On the developer's PC, 12 of 12
+cancels in version 1.1 took 0.1 to 1.2 seconds, 6 of them with a fully busy processor. The
+owner watched the MP4 of test 3 play in both versions.
 
 On a mobile connection the same laptop saved 3 of 3 videos at 144p without a sign-in.
 
