@@ -53,7 +53,8 @@ const button = (name: string) => page.getByRole('main').getByRole('button', { na
 test('offers a new version, and never restarts during a download', async () => {
   await open(fakeEngine(join(newProfile(), 'engine'), { hangs_00001: { download: 'hang' } }))
   const notice = page.getByRole('region', { name: 'New version' })
-  await expect(notice).toContainText('Grabmux 9.9.9 is available.')
+  // The first start on a busy PC can be slow. After a failed check the notice never appears.
+  await expect(notice).toContainText('Grabmux 9.9.9 is available.', { timeout: 20_000 })
   expect(server.seen.some(({ path }) => path === NAME)).toBe(false)
 
   await notice.getByRole('button', { name: 'Download new version' }).click()
