@@ -43,7 +43,7 @@ and GM-050), and everything on Windows 10 (GM-056).**
 
 | Area           | Tickets                | Code                                                            | Tests or measurements                                                                   |
 | -------------- | ---------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Speed          | GM-037, GM-044         | `scripts/measure-speed.ts`                                      | `docs/speed.md`. The laptop is measured in GM-044                                       |
+| Speed          | GM-037, GM-044         | `scripts/measure-speed.ts`                                      | `docs/speed.md`. One laptop start was too slow, and GM-044 repeats the test             |
 | Responsiveness | GM-025, GM-037         | `main/process/run-program.ts`                                   | `docs/speed.md`                                                                         |
 | Reliability    | GM-043                 | `scripts/reliability.ts`                                        | `docs/reliability.md`: 50 of 50, signed in                                              |
 | Disk space     | GM-019                 | `main/video/save-folder.ts`, `main/video/qualities.ts`          | `unit/save-folder.test.ts`                                                              |

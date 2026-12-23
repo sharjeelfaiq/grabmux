@@ -69,16 +69,16 @@ replaced whenever YouTube changes.
 
 ## Non-functional requirements
 
-| Area           | Requirement                                                                                                           |
-| -------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Speed          | The window is usable within 3 seconds. Details appear within 10 seconds at 20 Mbps, or 25 seconds on slow connections |
-| Responsiveness | The window never freezes during a download or merge                                                                   |
-| Reliability    | At least 95% of a 50-video test set downloads correctly on a home connection                                          |
-| Disk space     | Free space is checked before starting, for the streams and the merged file together                                   |
-| Security       | Links never go through a shell. Engine updates come only from official releases and must match their checksum         |
-| Privacy        | No telemetry and no Grabmux account. History stays on the PC. The YouTube sign-in is optional, see `AGENTS.md`        |
-| Cost           | Free to use, with no server to run                                                                                    |
-| Recovery       | If a new engine fails its self-test, the previous version stays in use                                                |
+| Area           | Requirement                                                                                                                                                       |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Speed          | The window is usable within 3 seconds, except at the first start after installing. Details appear within 10 seconds at 20 Mbps, or 25 seconds on slow connections |
+| Responsiveness | The window never freezes during a download or merge                                                                                                               |
+| Reliability    | At least 95% of a 50-video test set downloads correctly on a home connection                                                                                      |
+| Disk space     | Free space is checked before starting, for the streams and the merged file together                                                                               |
+| Security       | Links never go through a shell. Engine updates come only from official releases and must match their checksum                                                     |
+| Privacy        | No telemetry and no Grabmux account. History stays on the PC. The YouTube sign-in is optional, see `AGENTS.md`                                                    |
+| Cost           | Free to use, with no server to run                                                                                                                                |
+| Recovery       | If a new engine fails its self-test, the previous version stays in use                                                                                            |
 
 ## Errors
 
@@ -147,6 +147,7 @@ Version 1.1 adds:
 | Settings and history in one JSON file      | A SQLite database, which also holds the queue and unfinished downloads  | GM-015         |
 | No account or cookies                      | An optional YouTube sign-in after a bot check. The owner approved it    | GM-059         |
 | Details within 10 seconds                  | The same at 20 Mbps, and 25 seconds on slow connections. Owner approved | GM-037         |
+| Every start within 3 seconds               | The first start after installing may take longer. Owner approved        | GM-044         |
 | Copy-protected videos show "not supported" | They show "This video is copy-protected"                                | GM-060         |
 | Queue and resume in version 1              | In version 1.1. Audio only stayed in version 1.0                        | GM-026, GM-045 |
 | Updates only for the download engine       | Grabmux also finds new versions of itself and asks before installing    | GM-042         |
