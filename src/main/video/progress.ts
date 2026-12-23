@@ -1,7 +1,8 @@
-import type { DownloadStep, Progress } from '@shared/api'
+import type { DownloadStep, Progress, RestartReason } from '@shared/api'
 import { z } from 'zod'
 import { bytesOf, hasVideo } from './qualities'
 import type { VideoDetails } from './read-details'
+import { chosenStreams } from './stream-plan'
 
 const PROGRESS = '@progress '
 const STEP = '@step '
@@ -39,28 +40,34 @@ interface Stream {
   total: number | null
 }
 
+const START: Progress = { step: 'video', percent: 0, bytesPerSecond: null, secondsLeft: null }
+
 /** Turns yt-dlp's output into one percentage for the whole job. */
 export class ProgressTracker {
   private readonly streams = new Map<string, Stream>()
   private highest = 0
-  private state: Progress = {
-    step: 'video',
-    percent: 0,
-    bytesPerSecond: null,
-    secondsLeft: null,
-  }
+  private state: Progress = START
+  private restarted: RestartReason | undefined
 
   constructor(private readonly details: Pick<VideoDetails, 'formats' | 'durationSeconds'>) {}
 
   get current(): Progress {
-    return { ...this.state }
+    return { ...this.state, ...(this.restarted && { restarted: this.restarted }) }
+  }
+
+  /** The earlier files could not be used, so everything is downloaded again. */
+  restart(reason: RestartReason): void {
+    this.restarted = reason
+    this.streams.clear()
+    this.highest = 0
+    this.state = START
   }
 
   /** Returns true when the job moved to another step. */
   read(line: string): boolean {
     const before = this.state.step
-    const plan = /^\[info\] .*: Downloading \d+ format\(s\): (\S+)$/.exec(line)?.[1]
-    if (plan) this.plan(plan.split('+'))
+    const chosen = chosenStreams(line)
+    if (chosen) this.plan(chosen)
     else if (line.startsWith(PROGRESS)) this.readProgress(line.slice(PROGRESS.length))
     else if (line.startsWith(STEP)) this.readStep(line.slice(STEP.length))
     else return this.readRetry(line)
@@ -88,7 +95,7 @@ export class ProgressTracker {
   private plan(ids: string[]): void {
     for (const id of ids) this.stream(id)
     const first = ids[0]
-    if (first) this.state.step = this.stream(first).step
+    if (first) this.state = { ...this.state, step: this.stream(first).step }
   }
 
   private stream(id: string): Stream {

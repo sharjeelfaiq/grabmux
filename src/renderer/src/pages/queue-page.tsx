@@ -4,7 +4,7 @@ import { FAILURES } from '@shared/failures'
 import { formatBytes } from '@shared/format-bytes'
 import { formatTimeLeft } from '@shared/format-time-left'
 import { qualityName } from '@shared/quality'
-import { STEPS } from '@/components/download-progress'
+import { RESTARTED, STEPS } from '@/components/download-progress'
 import { FailureReport } from '@/components/failure-message'
 import { PageLayout } from '@/components/page-layout'
 import { StopDialog } from '@/components/stop-dialog'
@@ -179,6 +179,7 @@ function ItemProgress({ jobId }: { jobId: string }) {
         <div className="h-full bg-signal" style={{ width: `${percent ?? 0}%` }} />
       </div>
       <p className="mt-1 tabular-nums">{report ? describe(report) : 'Starting'}</p>
+      {report?.restarted && <p>{RESTARTED[report.restarted]}</p>}
     </div>
   )
 }

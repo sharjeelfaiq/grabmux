@@ -78,6 +78,7 @@ it('continues in another folder after the drive was full', async () => {
   writeFileSync(
     script,
     `import { copyFileSync, writeFileSync } from 'node:fs'
+     console.log('[info] localvid_01: Downloading 1 format(s): 243+251')
      copyFileSync(${JSON.stringify(join(root, 'server', 'vp9.webm'))}, 'video.f243.webm')
      writeFileSync('video.f251.webm.part', '')
      console.error('ERROR: unable to write data: [Errno 28] No space left on device')

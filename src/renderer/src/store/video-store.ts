@@ -27,6 +27,8 @@ interface VideoStore {
   leaveLink: () => void
   pasteLink: () => Promise<void>
   readAgain: () => void
+  /** Reads a video that was chosen before. Answers with nothing if it is not shown any more. */
+  openVideo: (videoId: string, quality: QualityChoice) => Promise<Video | null>
   /** Goes back to a video whose details are already known. */
   showVideo: (video: Video, quality: QualityChoice) => void
   /** Installs the engine update that was found, then reads the video once more. */
@@ -84,10 +86,19 @@ export const useVideoStore = create<VideoStore>((set, get) => {
 
     readAgain: () => void read(get().link),
 
+    openVideo: async (videoId, quality) => {
+      const link = linkTo(videoId)
+      set({ link })
+      await read(link)
+      const { link: current, state } = get()
+      if (current !== link || state.status !== 'ready') return null
+      set({ quality })
+      return state.video
+    },
+
     showVideo: (video, quality) => {
       newest++
-      const link = `https://www.youtube.com/watch?v=${video.id}`
-      set({ link, state: { status: 'ready', video }, quality })
+      set({ link: linkTo(video.id), state: { status: 'ready', video }, quality })
     },
 
     updateAndRead: async (failure) => {
@@ -101,6 +112,8 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     },
   }
 })
+
+const linkTo = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`
 
 /** The quality from Settings, or the best one if the video has no separate audio. */
 function startingQuality(state: VideoState): QualityChoice {

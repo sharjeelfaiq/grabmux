@@ -35,7 +35,12 @@ const next = (sql: string) => [...migrations, { version: migrations.at(-1)!.vers
 describe('openDatabase', () => {
   it('creates a new database with every table', () => {
     const database = start(file)
-    expect(tables(database)).toEqual(['downloads', 'queue_items', 'settings'])
+    expect(tables(database)).toEqual([
+      'downloads',
+      'queue_items',
+      'settings',
+      'unfinished_downloads',
+    ])
     expect(version(database)).toBe(migrations.at(-1)?.version)
   })
 

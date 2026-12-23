@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { DownloadStep, Progress } from '@shared/api'
+import type { DownloadStep, Progress, RestartReason } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
 import { formatTimeLeft } from '@shared/format-time-left'
 import { StopDialog } from '@/components/stop-dialog'
@@ -13,6 +13,12 @@ export const STEPS: { step: DownloadStep; label: string }[] = [
   { step: 'merging', label: 'Merging' },
   { step: 'checking', label: 'Checking' },
 ]
+
+export const RESTARTED: Record<RestartReason, string> = {
+  changed:
+    'YouTube has changed the streams of this video since the last attempt, so the download started again.',
+  damaged: 'The unfinished files were damaged, so the download started again.',
+}
 
 export function DownloadProgress({ download }: { download: RunningDownload }) {
   const { progress, warnings, isStopping, quality } = download
@@ -57,6 +63,11 @@ export function DownloadProgress({ download }: { download: RunningDownload }) {
         ) : null}
         {progress?.secondsLeft != null && <span>{formatTimeLeft(progress.secondsLeft)}</span>}
       </p>
+      {progress?.restarted && (
+        <p role="status" className="mt-2">
+          {RESTARTED[progress.restarted]}
+        </p>
+      )}
       {warnings.map((warning) => (
         <p key={warning} className="mt-2">
           {warning}

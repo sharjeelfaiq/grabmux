@@ -5,6 +5,7 @@ import type { JobLog } from '../process/job-log'
 import { runProgram, type RunResult } from '../process/run-program'
 import type { DownloadSettings } from './download-settings'
 import { isProgressLine, PROGRESS_ARGS } from './progress'
+import { chosenStreams, savePlan } from './stream-plan'
 import { commonArgs, isMessage } from './yt-dlp'
 
 const INFO_FILE = 'info.json'
@@ -50,6 +51,8 @@ export interface FetchOptions {
   workFolder: string
   /** Replaces the waiting times in tests, in yt-dlp's own notation. */
   retrySleep?: string
+  /** Fetches exactly these streams, as yt-dlp names them, instead of choosing. */
+  streams?: string
   log?: JobLog
   onLine?: (line: string) => void
 }
@@ -65,12 +68,14 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
   const { retrySleep = RETRY_SLEEP } = options
   const messages: string[] = []
   let gaveUp = false
+  let planning: Promise<void> | undefined
   await writeFile(join(workFolder, INFO_FILE), options.infoJson)
   const program = runProgram({
     file: programs.ytDlp.path,
     args: [
       ...commonArgs(programs),
       ...settings.args,
+      ...(options.streams ? ['-f', options.streams] : []),
       '--keep-video',
       '--no-mtime',
       '--retries',
@@ -98,6 +103,11 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
       if (!isMessage(line)) return
       if (source === 'stderr') messages.push(line)
       onLine?.(line)
+      const chosen = chosenStreams(line)
+      // Without the plan, a later attempt only has to start from the beginning.
+      if (chosen) {
+        planning = savePlan(workFolder, options.infoJson, chosen).catch(() => undefined)
+      }
       // yt-dlp would go on with the other stream and wait just as long again.
       if (GAVE_UP.test(line)) {
         gaveUp = true
@@ -106,10 +116,13 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
     },
   })
   return {
-    result: program.finished.then((run) => ({
-      ...(gaveUp ? { code: 1, reason: 'exited' as const } : run),
-      output: messages.join('\n'),
-    })),
+    result: program.finished.then(async (run) => {
+      await planning
+      return {
+        ...(gaveUp ? { code: 1, reason: 'exited' as const } : run),
+        output: messages.join('\n'),
+      }
+    }),
     stop: program.stop,
   }
 }

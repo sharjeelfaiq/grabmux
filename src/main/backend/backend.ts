@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { readFile, rm, stat } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { isDeepStrictEqual } from 'node:util'
 import type {
   About,
   AppUpdateStatus,
@@ -17,6 +18,7 @@ import type {
   Settings,
   SettingsReply,
   StartReply,
+  UnfinishedList,
 } from '@shared/api'
 import { MAX_PASTED } from '@shared/api'
 import { FAILURES, type Failure, type FailureKind } from '@shared/failures'
@@ -25,6 +27,7 @@ import { checkVideoLink } from '@shared/video-link'
 import engines from '../../../engines.json'
 import type { AppUpdates } from '../app-updates'
 import type { SettingsStore } from '../database/settings'
+import type { UnfinishedDownload, UnfinishedStore } from '../database/unfinished'
 import type { Programs } from '../engines/store'
 import type { EngineUpdates } from '../engines/updates'
 import type { SessionStore } from '../session/session-store'
@@ -34,7 +37,7 @@ import { JobLog } from '../process/job-log'
 import { classifyFailure } from '../video/classify-failure'
 import { downloadSettings, type DownloadSettings } from '../video/download-settings'
 import { ProgressTracker } from '../video/progress'
-import { downloadVideo, type DownloadResult, type DownloadRun } from '../video/download-video'
+import { downloadVideo, failureKind, type DownloadRun } from '../video/download-video'
 import { findWorkFiles } from '../video/fetch-streams'
 import { bestAudio, estimateSpaceNeeded, listCompatible, listQualities } from '../video/qualities'
 import {
@@ -43,13 +46,14 @@ import {
   type ReadDetailsRun,
   type VideoDetails,
 } from '../video/read-details'
-import { checkSaveFolder, folderExists, isTooFull, sizeOf } from '../video/save-folder'
+import { checkSaveFolder, folderExists, sizeOf } from '../video/save-folder'
 import { isInside } from '../video/work-folder'
 
 export interface BackendOptions {
   programs: () => Promise<Programs>
   settings: SettingsStore
   queue: QueueStore
+  unfinished: UnfinishedStore
   version: string
   appUpdates: AppUpdates
   licenceFiles: Record<LicenceName, string>
@@ -100,8 +104,7 @@ interface ReadLink {
 
 /** What is needed to run a download, and to go on with it later. */
 interface Job {
-  /** The video and quality. A new attempt with the same target can use the old files. */
-  target: string
+  quality: QualityChoice
   details: VideoDetails
   infoJson: string
   settings: DownloadSettings
@@ -120,6 +123,8 @@ const refused = (reply: StartReply): Launched => ({ reply })
 interface ActiveDownload {
   jobId: string
   run: DownloadRun
+  /** Where its partial files are, once that is known. */
+  workFolder?: string
   /** Ends with the event that was sent to the window. */
   done: Promise<DownloadEvent>
   keepPartialFiles: boolean
@@ -136,8 +141,6 @@ export class Backend implements Handlers {
   private active: ActiveDownload | undefined
   private readonly saved = new Map<string, string>()
   private readonly logs = new Map<string, string>()
-  /** Folders with unfinished files, by what was being downloaded. */
-  private readonly unfinished = new Map<string, string>()
   /** Failed jobs whose streams were kept, by job. */
   private readonly mergeable = new Map<string, Job>()
   private readonly queue: DownloadQueue
@@ -378,8 +381,36 @@ export class Backend implements Handlers {
   async 'download:delete-files'({ jobId }: RequestInput<'download:delete-files'>): Promise<null> {
     const folder = this.mergeable.get(jobId)?.workFolder
     this.mergeable.delete(jobId)
-    if (folder) await rm(folder, REMOVE)
+    if (folder) await this.discard(folder)
     return null
+  }
+
+  /** The entry goes last, so files that could not be deleted can be deleted later. */
+  private async discard(workFolder: string): Promise<void> {
+    await rm(workFolder, REMOVE)
+    this.options.unfinished.forget(workFolder)
+  }
+
+  async 'unfinished:get'(): Promise<UnfinishedList> {
+    const queued = this.queue.state().items.filter(({ state }) => /waiting|running/.test(state))
+    const isQueued = ({ videoId, quality }: UnfinishedDownload) =>
+      queued.some((item) => item.videoId === videoId && isDeepStrictEqual(item.quality, quality))
+    const list: UnfinishedList = []
+    for (const item of this.options.unfinished.list()) {
+      const { folder, ...shown } = item
+      if (folder === this.active?.workFolder || isQueued(item)) continue
+      const bytes = await sizeOf(folder).catch(() => null)
+      if (bytes !== null) list.push({ ...shown, bytes })
+      // If the save folder is missing too, its drive may only be unplugged.
+      else if (await folderExists(dirname(folder))) this.options.unfinished.forget(folder)
+    }
+    return list
+  }
+
+  async 'unfinished:delete'({ id }: RequestInput<'unfinished:delete'>): Promise<UnfinishedList> {
+    const item = this.options.unfinished.list().find((item) => item.id === id)
+    if (item && item.folder !== this.active?.workFolder) await this.discard(item.folder)
+    return this['unfinished:get']()
   }
 
   private async oneAtATime(start: () => Promise<Launched>): Promise<Launched> {
@@ -401,8 +432,7 @@ export class Backend implements Handlers {
       listQualities(details).map((quality) => quality.resolution),
     )
     const { saveFolder } = this.options.settings.get()
-    const target = JSON.stringify([details.id, quality])
-    const earlier = this.unfinished.get(target)
+    const earlier = this.options.unfinished.find(details.id, quality)?.folder
     const workFolder = earlier && (await folderExists(earlier)) ? earlier : undefined
     const needed = estimateSpaceNeeded(details, quality)
     const present = workFolder && isInside(workFolder, saveFolder) ? await sizeOf(workFolder) : 0
@@ -413,7 +443,7 @@ export class Backend implements Handlers {
     )
     if (!check.ok) return refused(check)
     const warnings = [settings.message, check.warning].filter((text) => text !== undefined)
-    return this.launch({ target, details, infoJson, settings, saveFolder, workFolder }, warnings)
+    return this.launch({ quality, details, infoJson, settings, saveFolder, workFolder }, warnings)
   }
 
   private async launch(job: Job, warnings: string[]): Promise<Launched> {
@@ -424,6 +454,7 @@ export class Backend implements Handlers {
     const log = this.openLog(jobId)
     const tracker = new ProgressTracker(job.details)
     const report = () => this.options.send({ type: 'progress', jobId, progress: tracker.current })
+    const active: { workFolder?: string } = { workFolder: job.workFolder }
     const run = downloadVideo({
       ...job,
       programs,
@@ -433,6 +464,15 @@ export class Backend implements Handlers {
       onLine: (line) => {
         if (tracker.read(line)) report()
       },
+      onWorkFolder: (folder) => {
+        active.workFolder = folder
+        const { quality, details } = job
+        this.options.unfinished.save({ ...details, videoId: details.id, quality, folder })
+      },
+      onRestart: (reason) => {
+        tracker.restart(reason)
+        report()
+      },
       onChecking: () => {
         tracker.checking()
         report()
@@ -441,7 +481,7 @@ export class Backend implements Handlers {
     if (job.mergeOnly) tracker.merging()
     const timer = setInterval(report, REPORT_EVERY_MS)
     const done = this.finish(jobId, job, run, log, timer)
-    this.active = { jobId, run, done, keepPartialFiles: true }
+    this.active = Object.assign(active, { jobId, run, done, keepPartialFiles: true })
     return { reply: { ok: true, jobId, warnings }, done }
   }
 
@@ -599,19 +639,18 @@ export class Backend implements Handlers {
     log: JobLog,
     timer: NodeJS.Timeout,
   ): Promise<DownloadEvent> {
-    const { target } = job
     let event: DownloadEvent
     try {
       const result = await run.result
-      this.unfinished.delete(target)
       if (result.status === 'saved') {
         const { file } = result
         this.saved.set(jobId, file)
+        const folder = this.active?.workFolder
+        if (folder) this.options.unfinished.forget(folder)
         event = { type: 'finished', jobId, file, bytes: (await stat(file)).size }
       } else if (result.status === 'stopped') {
         event = { type: 'cancelled', jobId }
-        if (this.active?.keepPartialFiles === false) await rm(result.workFolder, REMOVE)
-        else this.unfinished.set(target, result.workFolder)
+        if (this.active?.keepPartialFiles === false) await this.discard(result.workFolder)
       } else {
         if (result.step === 'check') log.write(`Check: ${JSON.stringify(result.problem)}`)
         const kind = await failureKind(result)
@@ -621,10 +660,9 @@ export class Backend implements Handlers {
         if (canMergeAgain) this.mergeable.set(jobId, { ...job, workFolder })
         // Trying again cannot help, so the unfinished files have no use.
         if (FAILURES[kind].next === 'another-link' || (isDamaged && !canMergeAgain)) {
-          await rm(workFolder, REMOVE).catch(() => undefined)
+          await this.discard(workFolder).catch(() => undefined)
         }
         const canResume = !isDamaged && FAILURES[kind].next !== 'another-link'
-        if (canResume) this.unfinished.set(target, workFolder)
         event = {
           type: 'failed',
           jobId,
@@ -637,7 +675,7 @@ export class Backend implements Handlers {
       const output = errorText(error)
       log.write(output)
       const failure = await this.failure(classifyFailure(output), log)
-      const canResume = this.unfinished.has(target)
+      const canResume = this.options.unfinished.find(job.details.id, job.quality) !== undefined
       event = { type: 'failed', jobId, failure, canResume, canMergeAgain: false }
     }
     clearInterval(timer)
@@ -658,17 +696,6 @@ export class Backend implements Handlers {
   private openLog(name: string): JobLog {
     return new JobLog(join(this.options.logFolder, `${Date.now()}-${name}.log`))
   }
-}
-
-async function failureKind(
-  result: Extract<DownloadResult, { status: 'failed' }>,
-): Promise<FailureKind> {
-  if (result.step === 'check') return 'check'
-  const kind = classifyFailure(result.output)
-  if (result.step === 'download' || kind === 'disk-full' || kind === 'engine') return kind
-  if (!(await folderExists(result.workFolder))) return 'folder'
-  // FFmpeg does not always say that the drive is full.
-  return (await isTooFull(result.workFolder).catch(() => false)) ? 'disk-full' : 'merge'
 }
 
 const hasBothStreams = (workFolder: string): Promise<boolean> =>

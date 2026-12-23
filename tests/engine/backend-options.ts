@@ -4,6 +4,7 @@ import { SessionStore } from '../../src/main/session/session-store'
 import { AppUpdates } from '../../src/main/app-updates'
 import type { BackendOptions } from '../../src/main/backend/backend'
 import { openDatabase } from '../../src/main/database/open-database'
+import { UnfinishedStore } from '../../src/main/database/unfinished'
 import { QueueStore } from '../../src/main/queue/queue-store'
 import { EngineUpdates } from '../../src/main/engines/updates'
 
@@ -16,6 +17,10 @@ export const testOptions = {
   ownFolders: [],
   queue: new QueueStore(openDatabase(':memory:')),
   sendQueue: () => undefined,
+  // A new one each time, because many tests download the same video.
+  get unfinished() {
+    return new UnfinishedStore(openDatabase(':memory:'))
+  },
   licenceFiles: {
     grabmux: 'grabmux.txt',
     'yt-dlp': 'yt-dlp.txt',

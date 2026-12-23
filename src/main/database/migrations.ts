@@ -38,4 +38,18 @@ export const migrations: readonly Migration[] = [
     version: 2,
     sql: 'ALTER TABLE queue_items ADD COLUMN failure TEXT;',
   },
+  {
+    version: 3,
+    sql: `
+      CREATE TABLE unfinished_downloads (
+        id INTEGER PRIMARY KEY,
+        video_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        quality TEXT NOT NULL,
+        folder TEXT NOT NULL,
+        started_at TEXT NOT NULL,
+        UNIQUE (video_id, quality)
+      ) STRICT;
+    `,
+  },
 ]

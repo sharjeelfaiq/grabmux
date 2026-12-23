@@ -11,6 +11,7 @@ import { PermissionNotice } from '@/components/permission-notice'
 import { QualityPicker } from '@/components/quality-picker'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
+import { UnfinishedDownloads } from '@/components/unfinished-downloads'
 import { VideoSummary } from '@/components/video-summary'
 import { useAppStore } from '@/store/app-store'
 import {
@@ -24,6 +25,7 @@ import { useVideoStore } from '@/store/video-store'
 
 export function DownloadPage() {
   const { download, isAdding } = useDownloadStore()
+  const isEmpty = useVideoStore(({ state }) => state.status === 'empty')
   if (download.status !== 'idle' && download.status !== 'starting' && !isAdding) {
     return <CurrentDownload download={download} />
   }
@@ -47,6 +49,7 @@ export function DownloadPage() {
       <LinkField />
       <div className="mt-4 md:mt-6">
         <VideoArea />
+        {isEmpty && <UnfinishedDownloads />}
       </div>
     </PageLayout>
   )

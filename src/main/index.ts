@@ -19,6 +19,7 @@ import { connectBackend } from './backend/connect'
 import { askBeforeClosing } from './close-guard'
 import { openDatabase } from './database/open-database'
 import { SettingsStore } from './database/settings'
+import { UnfinishedStore } from './database/unfinished'
 import { QueueStore } from './queue/queue-store'
 import { engineFolders } from './engines/folders'
 import { selfTest } from './engines/self-test'
@@ -72,7 +73,7 @@ function createWindow(): void {
         type: 'question',
         title: APP_NAME,
         message: 'A download is still running.',
-        detail: 'If you close Grabmux now, the download stops.',
+        detail: 'If you close Grabmux now, the download stops. You can continue it next time.',
         buttons: ['Keep downloading', 'Stop and close'],
         defaultId: 0,
         cancelId: 0,
@@ -167,6 +168,7 @@ function startBackend(): void {
     programs: loadPrograms,
     settings: new SettingsStore(database, app.getPath('downloads')),
     queue: new QueueStore(database),
+    unfinished: new UnfinishedStore(database),
     openFile: (file) => shell.openPath(file),
     showInFolder: (file) => shell.showItemInFolder(file),
     readClipboard: () => clipboard.readText(),

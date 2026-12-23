@@ -23,6 +23,7 @@ export interface Expected {
 
 export type FileProblem =
   | { kind: 'unreadable' }
+  | { kind: 'damaged' }
   | { kind: 'no-video' }
   | { kind: 'no-audio' }
   | { kind: 'wrong-length'; actualSeconds: number | null; expectedSeconds: number }
@@ -90,4 +91,33 @@ export async function checkFile(
   } catch {
     return { kind: 'unreadable' }
   }
+}
+
+/** FFmpeg also reports odd time stamps, which play normally. */
+const HARMLESS = /non.monoton/i
+
+/** Reads streams from start to end, without decoding them, to find damaged places. */
+export async function isDamagedInside(
+  ffmpeg: string,
+  files: readonly string[],
+  log?: JobLog,
+  onStart?: (stop: () => Promise<void>) => void,
+): Promise<boolean> {
+  for (const file of files) {
+    let hasError = false
+    const program = runProgram({
+      file: ffmpeg,
+      args: [
+        ...['-nostdin', '-hide_banner', '-v', 'error', '-i', file],
+        ...['-map', '0', '-c', 'copy', '-f', 'null', '-'],
+      ],
+      log,
+      onLine: (line) => (hasError ||= !HARMLESS.test(line)),
+    })
+    onStart?.(program.stop)
+    const { code, reason } = await program.finished
+    if (reason !== 'exited') return false
+    if (code !== 0 || hasError) return true
+  }
+  return false
 }

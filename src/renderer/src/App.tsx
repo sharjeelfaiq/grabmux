@@ -7,6 +7,7 @@ import { SettingsPage } from '@/pages/settings-page'
 import { useAppStore } from '@/store/app-store'
 import { useAppUpdateStore } from '@/store/app-update-store'
 import { useQueueStore } from '@/store/queue-store'
+import { useUnfinishedStore } from '@/store/unfinished-store'
 
 const PAGES = { download: DownloadPage, queue: QueuePage, settings: SettingsPage, about: AboutPage }
 
@@ -22,6 +23,7 @@ export function App() {
   }, [loadSettings])
 
   useEffect(() => void useQueueStore.getState().load(), [])
+  useEffect(() => void useUnfinishedStore.getState().load(), [])
 
   // A failed check is only mentioned in Settings.
   useEffect(() => void useAppUpdateStore.getState().check(), [])

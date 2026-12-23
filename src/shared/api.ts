@@ -100,6 +100,18 @@ const queueAddReply = z.discriminatedUnion('ok', [
 ])
 export type QueueAddReply = z.infer<typeof queueAddReply>
 
+const unfinishedList = z.array(
+  z.object({
+    id: z.number().int().positive(),
+    videoId: z.string(),
+    title: z.string(),
+    quality: qualityChoiceSchema,
+    /** What its files take up on the drive. */
+    bytes: z.number(),
+  }),
+)
+export type UnfinishedList = z.infer<typeof unfinishedList>
+
 const engineName = z.enum(['yt-dlp', 'deno'])
 
 const engineStatus = z.object({
@@ -191,6 +203,16 @@ export const requests = {
     input: z.strictObject({ id: queueId, keepPartialFiles: z.boolean() }),
     output: queueState,
   },
+  /**
+   * Downloads that stopped before the end and are neither running nor in the queue.
+   * Starting one again with the same quality goes on from its files.
+   */
+  'unfinished:get': { input: z.undefined(), output: unfinishedList },
+  /** Deletes the partial files of one of them. */
+  'unfinished:delete': {
+    input: z.strictObject({ id: z.number().int().positive() }),
+    output: unfinishedList,
+  },
   /** Works only for files saved since the app was opened. Answers with a problem or null. */
   'download:open': {
     input: z.strictObject({ jobId, action: z.enum(['open', 'show']) }),
@@ -242,8 +264,11 @@ export const progressSchema = z.object({
   secondsLeft: z.number().nullable(),
   /** Set while waiting to connect again after the connection was lost. */
   retry: z.object({ attempt: z.number(), of: z.number() }).optional(),
+  /** Why the files of an earlier attempt could not be used. */
+  restarted: z.enum(['changed', 'damaged']).optional(),
 })
 export type Progress = z.infer<typeof progressSchema>
+export type RestartReason = NonNullable<Progress['restarted']>
 export type DownloadStep = Progress['step']
 
 export const DOWNLOAD_EVENT = 'download:event'
@@ -279,6 +304,8 @@ export interface GrabmuxApi {
   moveInQueue(input: RequestInput<'queue:move'>): Promise<QueueState>
   removeFromQueue(input: RequestInput<'queue:remove'>): Promise<QueueState>
   cancelInQueue(input: RequestInput<'queue:cancel'>): Promise<QueueState>
+  getUnfinished(): Promise<UnfinishedList>
+  deleteUnfinished(input: RequestInput<'unfinished:delete'>): Promise<UnfinishedList>
   openDownload(input: RequestInput<'download:open'>): Promise<string | null>
   showLog(input: RequestInput<'log:show'>): Promise<string | null>
   readClipboard(): Promise<string>
