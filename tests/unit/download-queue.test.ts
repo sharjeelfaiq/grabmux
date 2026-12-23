@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest'
+import { openDatabase } from '../../src/main/database/open-database'
+import { DownloadQueue, type QueueOutcome } from '../../src/main/queue/download-queue'
+import { QueueStore, type SavedQueueItem } from '../../src/main/queue/queue-store'
+import type { QueueState } from '../../src/shared/api'
+import { FAILURES, type FailureKind } from '../../src/shared/failures'
+
+const best = { kind: 'best' } as const
+const failed = (kind: FailureKind): QueueOutcome => ({
+  result: 'failed',
+  failure: { kind, log: null },
+})
+
+/** A queue whose downloads end as planned, by video. Everything else is saved. */
+function createQueue(plan: Record<string, QueueOutcome> = {}, database = openDatabase(':memory:')) {
+  const started: string[] = []
+  const reports: QueueState[] = []
+  let current = 0
+  let most = 0
+  const run = async (item: SavedQueueItem, onJob: (jobId: string) => void) => {
+    started.push(item.videoId)
+    most = Math.max(most, ++current)
+    onJob(`job-${item.videoId}`)
+    await new Promise((done) => setTimeout(done, 1))
+    current--
+    return plan[item.videoId] ?? { result: 'saved' as const }
+  }
+  const queue = new DownloadQueue(new QueueStore(database), run, (state) => reports.push(state))
+  const add = (...ids: string[]) =>
+    ids.forEach((id) => queue.add({ id, title: `Title ${id}` }, best))
+  const finish = async () => {
+    queue.start()
+    await expect.poll(() => queue.isRunning).toBe(false)
+  }
+  const states = () => queue.state().items.map(({ videoId, state }) => `${videoId} ${state}`)
+  return { queue, database, started, reports, add, finish, states, most: () => most }
+}
+
+describe('order', () => {
+  it('downloads in the order of adding, one at a time, after the user starts it', async () => {
+    const { queue, add, started, finish, states, most } = createQueue()
+    add('a', 'b', 'c')
+    await new Promise((done) => setTimeout(done, 20))
+    expect(started).toEqual([])
+    queue.start()
+    await finish()
+    expect(started).toEqual(['a', 'b', 'c'])
+    expect(most()).toBe(1)
+    expect(states()).toEqual(['a done', 'b done', 'c done'])
+  })
+
+  it('also downloads what is added while it runs', async () => {
+    const { queue, add, started, finish } = createQueue()
+    add('a')
+    queue.start()
+    add('b')
+    await finish()
+    expect(started).toEqual(['a', 'b'])
+  })
+
+  it('reports every change, with the name of the running download', async () => {
+    const { add, reports, finish } = createQueue()
+    add('a')
+    await finish()
+    expect(
+      reports.map(({ items, isRunning }) => [items[0]?.state, items[0]?.jobId, isRunning]),
+    ).toEqual([
+      ['waiting', null, false],
+      ['running', null, true],
+      ['running', 'job-a', true],
+      ['done', 'job-a', true],
+      ['done', 'job-a', false],
+    ])
+  })
+})
+
+describe('failure', () => {
+  it.each<FailureKind>(['private', 'removed', 'region', 'extraction', 'merge', 'unknown'])(
+    'goes on after "%s"',
+    async (kind) => {
+      const { queue, add, finish, states } = createQueue({ b: failed(kind) })
+      add('a', 'b', 'c')
+      await finish()
+      expect(states()).toEqual(['a done', 'b failed', 'c done'])
+      expect(queue.state()).toMatchObject({ stop: null, items: [{}, { failure: kind }, {}] })
+    },
+  )
+
+  it('goes on after an error that nobody expected', async () => {
+    const database = openDatabase(':memory:')
+    const run = (item: SavedQueueItem) =>
+      item.videoId === 'a'
+        ? Promise.reject(new Error('x'))
+        : Promise.resolve({ result: 'saved' as const })
+    const queue = new DownloadQueue(new QueueStore(database), run, () => undefined)
+    queue.add({ id: 'a', title: 'A' }, best)
+    queue.add({ id: 'b', title: 'B' }, best)
+    queue.start()
+    await expect.poll(() => queue.isRunning).toBe(false)
+    expect(queue.state().items.map(({ state }) => state)).toEqual(['failed', 'done'])
+  })
+
+  it('leaves out a download that the user cancelled, and goes on', async () => {
+    const { add, finish, states } = createQueue({ a: { result: 'cancelled' } })
+    add('a', 'b')
+    await finish()
+    expect(states()).toEqual(['b done'])
+  })
+})
+
+describe('bot check', () => {
+  // The others would fail for every video too, so nothing is gained by going on.
+  it.each<FailureKind>(['bot-check', 'rate-limit', 'network', 'disk-full', 'folder', 'engine'])(
+    'stops the whole queue at "%s", and goes on only when the user starts it',
+    async (kind) => {
+      const plan: Record<string, QueueOutcome> = { b: failed(kind) }
+      const { queue, add, started, finish, states } = createQueue(plan)
+      add('a', 'b', 'c')
+      await finish()
+      expect(started).toEqual(['a', 'b'])
+      expect(states()).toEqual(['a done', 'b waiting', 'c waiting'])
+      expect(queue.state().stop).toMatchObject({
+        failure: { kind },
+        message: FAILURES[kind].message,
+      })
+
+      delete plan['b']
+      await finish()
+      expect(started).toEqual(['a', 'b', 'b', 'c'])
+      expect(queue.state().stop).toBeNull()
+    },
+  )
+})
+
+describe('restart', () => {
+  it('keeps what is left, and waits for the user to start it', async () => {
+    const first = createQueue({ b: failed('private') })
+    first.add('a', 'b')
+    await first.finish()
+    first.add('c', 'd')
+    // Closed in the middle of c.
+    first.queue.start()
+    await expect.poll(() => first.started).toContain('c')
+    first.queue.close()
+    await new Promise((done) => setTimeout(done, 20))
+    expect(first.started).not.toContain('d')
+
+    const second = createQueue({}, first.database)
+    expect(second.states()).toEqual(['b failed', 'c waiting', 'd waiting'])
+    expect(second.queue.state()).toMatchObject({
+      isRunning: false,
+      stop: null,
+      items: [{ failure: 'private', title: 'Title b', quality: best, jobId: null }, {}, {}],
+    })
+    await new Promise((done) => setTimeout(done, 20))
+    expect(second.started).toEqual([])
+    await second.finish()
+    expect(second.started).toEqual(['c', 'd'])
+  })
+})

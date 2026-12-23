@@ -21,6 +21,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
     })
     expect(result.names).toEqual([
       'addSession',
+      'addToQueue',
       'cancelDownload',
       'checkAppUpdate',
       'checkEngines',
@@ -32,12 +33,14 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'getAbout',
       'getAppUpdate',
       'getEngines',
+      'getQueue',
       'getSession',
       'getSettings',
       'installAppUpdate',
       'installEngines',
       'mergeAgain',
       'onDownloadEvent',
+      'onQueueChange',
       'openDownload',
       'openLicence',
       'readClipboard',
@@ -45,6 +48,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'setSettings',
       'showLog',
       'startDownload',
+      'startQueue',
       'usePreviousEngine',
     ])
     expect(result.link).toMatchObject({ ok: true, id: 'aqz-KE-bpKQ' })

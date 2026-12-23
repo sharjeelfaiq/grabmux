@@ -1,0 +1,115 @@
+import type { QueueState } from '@shared/api'
+import { failureMessage, type Failure, type FailureKind } from '@shared/failures'
+import type { QualityChoice } from '@shared/quality'
+import type { QueueStore, SavedQueueItem } from './queue-store'
+
+export type QueueOutcome =
+  | { result: 'saved' }
+  /** The user cancelled this one. */
+  | { result: 'cancelled' }
+  /** The message replaces the usual one for this failure. */
+  | { result: 'failed'; failure: Failure; message?: string }
+
+/**
+ * These say something about YouTube, the connection or this PC, and nothing about
+ * the video. The next one would fail in the same way, or make a block worse.
+ */
+const STOPS_THE_QUEUE: ReadonlySet<FailureKind> = new Set<FailureKind>([
+  'bot-check',
+  'rate-limit',
+  'network',
+  'disk-full',
+  'folder',
+  'engine',
+])
+
+/** Runs the waiting downloads in order, one at a time, after the user starts it. */
+export class DownloadQueue {
+  private stop: QueueState['stop'] = null
+  private running = false
+  private closed = false
+  private readonly jobs = new Map<number, string>()
+
+  constructor(
+    private readonly store: QueueStore,
+    /** Downloads one item. It calls onJob when progress reports begin. */
+    private readonly run: (
+      item: SavedQueueItem,
+      onJob: (jobId: string) => void,
+    ) => Promise<QueueOutcome>,
+    private readonly onChange: (state: QueueState) => void,
+  ) {
+    store.restore()
+  }
+
+  get isRunning(): boolean {
+    return this.running
+  }
+
+  state(): QueueState {
+    const items = this.store
+      .list()
+      .map((item) => ({ ...item, jobId: this.jobs.get(item.id) ?? null }))
+    return { items, isRunning: this.running, stop: this.stop }
+  }
+
+  add(video: { id: string; title: string }, quality: QualityChoice): number {
+    const id = this.store.add(video, quality)
+    this.report()
+    return id
+  }
+
+  /** Answers at once. The downloads go on until none is waiting. */
+  start(): void {
+    if (this.running || this.closed) return
+    this.running = true
+    this.stop = null
+    void this.work()
+      .catch(() => {
+        // The database could not be read or written.
+        const failure: Failure = { kind: 'unknown', log: null }
+        this.stop = { failure, message: failureMessage(failure) }
+      })
+      .finally(() => {
+        this.running = false
+        if (!this.closed) this.report()
+      })
+  }
+
+  /** Nothing is saved after this, so an interrupted item waits again after a restart. */
+  close(): void {
+    this.closed = true
+  }
+
+  private async work(): Promise<void> {
+    while (!this.closed && !this.stop) {
+      const item = this.store.list().find(({ state }) => state === 'waiting')
+      if (!item) return
+      this.store.setState(item.id, 'running')
+      this.report()
+      const outcome = await this.run(item, (jobId) => {
+        this.jobs.set(item.id, jobId)
+        this.report()
+      }).catch((): QueueOutcome => ({ result: 'failed', failure: { kind: 'unknown', log: null } }))
+      if (this.closed) return
+      this.finish(item.id, outcome)
+      this.report()
+    }
+  }
+
+  private finish(id: number, outcome: QueueOutcome): void {
+    if (outcome.result === 'saved') return this.store.setState(id, 'done')
+    this.jobs.delete(id)
+    if (outcome.result === 'cancelled') return this.store.remove(id)
+    const { failure, message = failureMessage(failure) } = outcome
+    if (!STOPS_THE_QUEUE.has(failure.kind)) {
+      return this.store.setState(id, 'failed', failure.kind)
+    }
+    this.store.setState(id, 'waiting')
+    this.stop = { failure, message }
+  }
+
+  private report(): void {
+    this.onChange(this.state())
+  }
+}

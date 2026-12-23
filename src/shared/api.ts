@@ -73,6 +73,32 @@ const startReply = z.discriminatedUnion('ok', [
 ])
 export type StartReply = z.infer<typeof startReply>
 
+const queueState = z.object({
+  /** In the order in which they are downloaded. */
+  items: z.array(
+    z.object({
+      id: z.number(),
+      videoId: z.string(),
+      title: z.string(),
+      quality: qualityChoiceSchema,
+      state: z.enum(['waiting', 'running', 'failed', 'done']),
+      failure: failureSchema.shape.kind.nullable(),
+      /** Names the download in progress reports, once it has started. */
+      jobId: jobId.nullable(),
+    }),
+  ),
+  isRunning: z.boolean(),
+  /** Why the queue stopped before its end. Null while it runs and after a normal end. */
+  stop: z.object({ failure: failureSchema, message: z.string() }).nullable(),
+})
+export type QueueState = z.infer<typeof queueState>
+
+const queueAddReply = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), queue: queueState }),
+  z.object({ ok: z.literal(false), message: z.string() }),
+])
+export type QueueAddReply = z.infer<typeof queueAddReply>
+
 const engineName = z.enum(['yt-dlp', 'deno'])
 
 const engineStatus = z.object({
@@ -144,6 +170,14 @@ export const requests = {
   'download:merge-again': { input: z.strictObject({ jobId }), output: startReply },
   /** Deletes the streams that were kept for merging again. */
   'download:delete-files': { input: z.strictObject({ jobId }), output: z.null() },
+  'queue:get': { input: z.undefined(), output: queueState },
+  /** Adds the video whose details were read last. */
+  'queue:add': {
+    input: z.strictObject({ videoId: z.string().min(1).max(64), quality: qualityChoiceSchema }),
+    output: queueAddReply,
+  },
+  /** Starts the waiting downloads, or goes on after the queue stopped. */
+  'queue:start': { input: z.undefined(), output: queueState },
   /** Works only for files saved since the app was opened. Answers with a problem or null. */
   'download:open': {
     input: z.strictObject({ jobId, action: z.enum(['open', 'show']) }),
@@ -216,6 +250,8 @@ export const downloadEventSchema = z.discriminatedUnion('type', [
 ])
 export type DownloadEvent = z.infer<typeof downloadEventSchema>
 
+export const QUEUE_EVENT = 'queue:event'
+
 /** What the preload script puts on window.grabmux. */
 export interface GrabmuxApi {
   checkLink(text: string): Promise<RequestOutput<'link:check'>>
@@ -224,6 +260,9 @@ export interface GrabmuxApi {
   cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
   mergeAgain(input: RequestInput<'download:merge-again'>): Promise<StartReply>
   deleteFiles(input: RequestInput<'download:delete-files'>): Promise<null>
+  getQueue(): Promise<QueueState>
+  addToQueue(input: RequestInput<'queue:add'>): Promise<QueueAddReply>
+  startQueue(): Promise<QueueState>
   openDownload(input: RequestInput<'download:open'>): Promise<string | null>
   showLog(input: RequestInput<'log:show'>): Promise<string | null>
   readClipboard(): Promise<string>
@@ -245,4 +284,6 @@ export interface GrabmuxApi {
   chooseSaveFolder(): Promise<SettingsReply>
   /** Returns a function that stops listening. */
   onDownloadEvent(listener: (event: DownloadEvent) => void): () => void
+  /** Reports the whole queue after every change. Returns a function that stops listening. */
+  onQueueChange(listener: (queue: QueueState) => void): () => void
 }

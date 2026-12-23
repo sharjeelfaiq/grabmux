@@ -34,4 +34,8 @@ export const migrations: readonly Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    version: 2,
+    sql: 'ALTER TABLE queue_items ADD COLUMN failure TEXT;',
+  },
 ]

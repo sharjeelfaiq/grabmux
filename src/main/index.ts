@@ -11,7 +11,7 @@ import {
   shell,
   type OpenDialogOptions,
 } from 'electron'
-import { DOWNLOAD_EVENT, type DownloadEvent } from '@shared/api'
+import { DOWNLOAD_EVENT, QUEUE_EVENT, type DownloadEvent } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { APP_URL, registerAppScheme, serveApp } from './app-protocol'
 import { Backend } from './backend/backend'
@@ -19,6 +19,7 @@ import { connectBackend } from './backend/connect'
 import { askBeforeClosing } from './close-guard'
 import { openDatabase } from './database/open-database'
 import { SettingsStore } from './database/settings'
+import { QueueStore } from './queue/queue-store'
 import { engineFolders } from './engines/folders'
 import { selfTest } from './engines/self-test'
 import { EngineStore, type Programs } from './engines/store'
@@ -165,6 +166,7 @@ function startBackend(): void {
     pickSessionFile,
     programs: loadPrograms,
     settings: new SettingsStore(database, app.getPath('downloads')),
+    queue: new QueueStore(database),
     openFile: (file) => shell.openPath(file),
     showInFolder: (file) => shell.showItemInFolder(file),
     readClipboard: () => clipboard.readText(),
@@ -173,6 +175,7 @@ function startBackend(): void {
     logFolder: join(data, 'logs'),
     ownFolders: app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data],
     send: (event: DownloadEvent) => mainWindow?.webContents.send(DOWNLOAD_EVENT, event),
+    sendQueue: (queue) => mainWindow?.webContents.send(QUEUE_EVENT, queue),
   })
   connectBackend(backend, devServerUrl ?? APP_URL)
 }

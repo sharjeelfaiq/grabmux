@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { readFile, rm, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import type {
   About,
   AppUpdateStatus,
   DetailsReply,
   DownloadEvent,
   LicenceName,
+  QueueAddReply,
+  QueueState,
   RequestInput,
   RequestName,
   RequestOutput,
@@ -17,6 +20,7 @@ import type {
 } from '@shared/api'
 import { MAX_PASTED } from '@shared/api'
 import { FAILURES, type Failure, type FailureKind } from '@shared/failures'
+import type { QualityChoice } from '@shared/quality'
 import { checkVideoLink } from '@shared/video-link'
 import engines from '../../../engines.json'
 import type { AppUpdates } from '../app-updates'
@@ -24,6 +28,8 @@ import type { SettingsStore } from '../database/settings'
 import type { Programs } from '../engines/store'
 import type { EngineUpdates } from '../engines/updates'
 import type { SessionStore } from '../session/session-store'
+import { DownloadQueue, type QueueOutcome } from '../queue/download-queue'
+import type { QueueStore, SavedQueueItem } from '../queue/queue-store'
 import { JobLog } from '../process/job-log'
 import { classifyFailure } from '../video/classify-failure'
 import { downloadSettings, type DownloadSettings } from '../video/download-settings'
@@ -43,6 +49,7 @@ import { isInside } from '../video/work-folder'
 export interface BackendOptions {
   programs: () => Promise<Programs>
   settings: SettingsStore
+  queue: QueueStore
   version: string
   appUpdates: AppUpdates
   licenceFiles: Record<LicenceName, string>
@@ -63,15 +70,30 @@ export interface BackendOptions {
   /** Replaces the waiting times after a lost connection in tests. */
   retrySleep?: string
   send: (event: DownloadEvent) => void
+  sendQueue: (queue: QueueState) => void
 }
 
 const REPORT_EVERY_MS = 500
+/** YouTube's stream addresses stop working after some hours. */
+const DETAILS_LAST_MS = 60 * 60 * 1000
 const REMOVE = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }
 
 const BUSY: StartReply = {
   ok: false,
   problem: 'busy',
   message: 'Another download is still running.',
+}
+
+/** What yt-dlp said about one video. */
+interface KnownVideo {
+  details: VideoDetails
+  infoJson: string
+  readAt: number
+}
+
+interface ReadLink {
+  result: DetailsResult
+  usedSession: boolean
 }
 
 /** What is needed to run a download, and to go on with it later. */
@@ -86,10 +108,18 @@ interface Job {
   mergeOnly?: boolean
 }
 
+/** The answer for the window, and the end of the download if it started. */
+interface Launched {
+  reply: StartReply
+  done?: Promise<DownloadEvent>
+}
+const refused = (reply: StartReply): Launched => ({ reply })
+
 interface ActiveDownload {
   jobId: string
   run: DownloadRun
-  done: Promise<void>
+  /** Ends with the event that was sent to the window. */
+  done: Promise<DownloadEvent>
   keepPartialFiles: boolean
 }
 
@@ -99,7 +129,7 @@ type Handlers = { [N in RequestName]: (input: RequestInput<N>) => Promise<Reques
 export class Backend implements Handlers {
   private reading: ReadDetailsRun | undefined
   private latestRead = 0
-  private known: { details: VideoDetails; infoJson: string } | undefined
+  private known: KnownVideo | undefined
   private active: ActiveDownload | undefined
   private readonly saved = new Map<string, string>()
   private readonly logs = new Map<string, string>()
@@ -107,11 +137,20 @@ export class Backend implements Handlers {
   private readonly unfinished = new Map<string, string>()
   /** Failed jobs whose streams were kept, by job. */
   private readonly mergeable = new Map<string, Job>()
-  private usedSession = false
+  private readonly queue: DownloadQueue
+  private queueReading: ReadDetailsRun | undefined
+  /** Details of queued videos that were read before they were added. */
+  private readonly queuedDetails = new Map<number, KnownVideo>()
   private starting = false
   private closing = false
 
-  constructor(private readonly options: BackendOptions) {}
+  constructor(private readonly options: BackendOptions) {
+    this.queue = new DownloadQueue(
+      options.queue,
+      (item, onJob) => this.runQueued(item, onJob),
+      options.sendQueue,
+    )
+  }
 
   async 'link:check'({ text }: { text: string }) {
     return checkVideoLink(text)
@@ -124,18 +163,21 @@ export class Backend implements Handlers {
     if (!link.ok) return { status: 'rejected', message: link.message }
 
     const log = this.openLog(link.id)
-    const result = await this.readLink(link.url, turn, log).finally(() => log.close())
-    if (!result || turn !== this.latestRead) return { status: 'replaced' }
+    const read = await this.readLink(
+      link.url,
+      log,
+      () => turn === this.latestRead,
+      (run) => (this.reading = run),
+    ).finally(() => log.close())
+    if (!read || turn !== this.latestRead) return { status: 'replaced' }
 
+    const { result } = read
     if (result.status !== 'ok') {
-      const kind =
-        result.status === 'not-supported' ? result.reason : classifyFailure(result.output)
-      const failure = await this.failure(kind, log)
-      if (kind === 'bot-check') failure.signIn = this.usedSession ? 'not-accepted' : 'none'
+      const failure = await this.readFailure(result, read.usedSession, log)
       return turn === this.latestRead ? { status: 'failed', failure } : { status: 'replaced' }
     }
     const { details, infoJson } = result
-    this.known = { details, infoJson }
+    this.known = { details, infoJson, readAt: Date.now() }
     return {
       status: 'ok',
       video: {
@@ -151,55 +193,136 @@ export class Backend implements Handlers {
     }
   }
 
-  /** Answers with nothing if a newer link arrived in the meantime. */
+  /** Answers with nothing if the details are not wanted any more. */
   private async readLink(
     url: string,
-    turn: number,
     log: JobLog,
-  ): Promise<DetailsResult | undefined> {
+    isWanted: () => boolean,
+    onRun: (run: ReadDetailsRun) => void,
+  ): Promise<ReadLink | undefined> {
+    let usedSession = false
     try {
       const programs = await this.options.programs()
-      if (turn !== this.latestRead) return undefined
+      if (!isWanted()) return undefined
       return await this.options.session.use(async (cookieFile) => {
         // Another link may have arrived while the sign-in was being read.
-        if (turn !== this.latestRead) return undefined
-        this.usedSession = cookieFile !== undefined
-        this.reading = readDetails(cookieFile ? signedIn(programs, cookieFile) : programs, url, log)
-        const result = await this.reading.result
+        if (!isWanted()) return undefined
+        usedSession = cookieFile !== undefined
+        const run = readDetails(cookieFile ? signedIn(programs, cookieFile) : programs, url, log)
+        onRun(run)
+        const result = await run.result
         // The download itself comes from media servers that never see the sign-in.
         return cookieFile && result.status === 'ok'
-          ? { ...result, infoJson: withoutCookies(result.infoJson) }
-          : result
+          ? { usedSession, result: { ...result, infoJson: withoutCookies(result.infoJson) } }
+          : { usedSession, result }
       })
     } catch (error) {
       const output = errorText(error)
       log.write(output)
-      return { status: 'failed', output }
+      return { usedSession, result: { status: 'failed', output } }
+    }
+  }
+
+  private async readFailure(
+    result: Exclude<DetailsResult, { status: 'ok' }>,
+    usedSession: boolean,
+    log: JobLog,
+  ): Promise<Failure> {
+    const kind = result.status === 'not-supported' ? result.reason : classifyFailure(result.output)
+    const failure = await this.failure(kind, log)
+    if (kind === 'bot-check') failure.signIn = usedSession ? 'not-accepted' : 'none'
+    return failure
+  }
+
+  async 'queue:get'(): Promise<QueueState> {
+    return Promise.resolve(this.queue.state())
+  }
+
+  async 'queue:add'({ videoId, quality }: RequestInput<'queue:add'>): Promise<QueueAddReply> {
+    const { known } = this
+    if (known?.details.id !== videoId) {
+      return Promise.resolve({ ok: false, message: 'Paste the link again.' })
+    }
+    this.queuedDetails.set(this.queue.add(known.details, quality), known)
+    return Promise.resolve({ ok: true, queue: this.queue.state() })
+  }
+
+  async 'queue:start'(): Promise<QueueState> {
+    this.queue.start()
+    return Promise.resolve(this.queue.state())
+  }
+
+  private async runQueued(
+    item: SavedQueueItem,
+    onJob: (jobId: string) => void,
+  ): Promise<QueueOutcome> {
+    let video = this.queuedDetails.get(item.id)
+    this.queuedDetails.delete(item.id)
+    if (!video || Date.now() - video.readAt > DETAILS_LAST_MS) {
+      const log = this.openLog(item.videoId)
+      const read = await this.readLink(
+        `https://www.youtube.com/watch?v=${item.videoId}`,
+        log,
+        () => !this.closing,
+        (run) => (this.queueReading = run),
+      ).finally(() => log.close())
+      if (!read) return { result: 'cancelled' }
+      const { result, usedSession } = read
+      if (result.status !== 'ok') {
+        return { result: 'failed', failure: await this.readFailure(result, usedSession, log) }
+      }
+      video = { ...result, readAt: Date.now() }
+    }
+
+    const { reply, done } = await this.startInTurn(video, item.quality)
+    if (!reply.ok) {
+      const kind = reply.problem === 'not-enough-space' ? 'disk-full' : 'folder'
+      return { result: 'failed', failure: { kind, log: null }, message: reply.message }
+    }
+    onJob(reply.jobId)
+    const event = await done
+    if (event?.type === 'failed') return { result: 'failed', failure: event.failure }
+    return { result: event?.type === 'finished' ? 'saved' : 'cancelled' }
+  }
+
+  /** A download that was started without the queue goes first. */
+  private async startInTurn(video: KnownVideo, quality: QualityChoice): Promise<Launched> {
+    for (;;) {
+      await this.active?.done
+      const launched = await this.oneAtATime(() => this.start(video, quality))
+      const { reply } = launched
+      if (reply.ok || reply.problem !== 'busy' || this.closing) return launched
+      await sleep(100)
     }
   }
 
   async 'download:start'(input: RequestInput<'download:start'>): Promise<StartReply> {
-    return this.oneAtATime(() => this.start(input))
+    const { known } = this
+    if (known?.details.id !== input.videoId) {
+      return { ok: false, problem: 'details-missing', message: 'Paste the link again.' }
+    }
+    return (await this.oneAtATime(() => this.start(known, input.quality))).reply
   }
 
   async 'download:merge-again'({
     jobId,
   }: RequestInput<'download:merge-again'>): Promise<StartReply> {
-    return this.oneAtATime(async () => {
+    const launched = await this.oneAtATime(async () => {
       const job = this.mergeable.get(jobId)
       if (!job?.workFolder || !(await folderExists(job.workFolder))) {
         const message = 'The downloaded files are gone. Download the video again.'
-        return { ok: false, problem: 'files-missing', message }
+        return refused({ ok: false, problem: 'files-missing', message })
       }
       const check = await checkSaveFolder(
         job.saveFolder,
         await sizeOf(job.workFolder),
         this.options.ownFolders,
       )
-      if (!check.ok) return check
+      if (!check.ok) return refused(check)
       this.mergeable.delete(jobId)
       return this.launch({ ...job, mergeOnly: true }, [])
     })
+    return launched.reply
   }
 
   async 'download:delete-files'({ jobId }: RequestInput<'download:delete-files'>): Promise<null> {
@@ -209,8 +332,8 @@ export class Backend implements Handlers {
     return null
   }
 
-  private async oneAtATime(start: () => Promise<StartReply>): Promise<StartReply> {
-    if (this.active || this.starting) return BUSY
+  private async oneAtATime(start: () => Promise<Launched>): Promise<Launched> {
+    if (this.active || this.starting) return refused(BUSY)
     this.starting = true
     try {
       return await start()
@@ -219,34 +342,33 @@ export class Backend implements Handlers {
     }
   }
 
-  private async start(input: RequestInput<'download:start'>): Promise<StartReply> {
-    if (this.known?.details.id !== input.videoId) {
-      return { ok: false, problem: 'details-missing', message: 'Paste the link again.' }
-    }
-    const { details, infoJson } = this.known
+  private async start(
+    { details, infoJson }: KnownVideo,
+    quality: QualityChoice,
+  ): Promise<Launched> {
     const settings = downloadSettings(
-      input.quality,
+      quality,
       listQualities(details).map((quality) => quality.resolution),
     )
     const { saveFolder } = this.options.settings.get()
-    const target = JSON.stringify([details.id, input.quality])
+    const target = JSON.stringify([details.id, quality])
     const earlier = this.unfinished.get(target)
     const workFolder = earlier && (await folderExists(earlier)) ? earlier : undefined
-    const needed = estimateSpaceNeeded(details, input.quality)
+    const needed = estimateSpaceNeeded(details, quality)
     const present = workFolder && isInside(workFolder, saveFolder) ? await sizeOf(workFolder) : 0
     const check = await checkSaveFolder(
       saveFolder,
       needed && Math.max(0, needed - present),
       this.options.ownFolders,
     )
-    if (!check.ok) return check
+    if (!check.ok) return refused(check)
     const warnings = [settings.message, check.warning].filter((text) => text !== undefined)
     return this.launch({ target, details, infoJson, settings, saveFolder, workFolder }, warnings)
   }
 
-  private async launch(job: Job, warnings: string[]): Promise<StartReply> {
+  private async launch(job: Job, warnings: string[]): Promise<Launched> {
     const programs = await this.options.programs()
-    if (this.closing) return BUSY
+    if (this.closing) return refused(BUSY)
 
     const jobId = randomUUID()
     const log = this.openLog(jobId)
@@ -268,13 +390,9 @@ export class Backend implements Handlers {
     })
     if (job.mergeOnly) tracker.merging()
     const timer = setInterval(report, REPORT_EVERY_MS)
-    this.active = {
-      jobId,
-      run,
-      done: this.finish(jobId, job, run, log, timer),
-      keepPartialFiles: true,
-    }
-    return { ok: true, jobId, warnings }
+    const done = this.finish(jobId, job, run, log, timer)
+    this.active = { jobId, run, done, keepPartialFiles: true }
+    return { reply: { ok: true, jobId, warnings }, done }
   }
 
   async 'download:cancel'(input: RequestInput<'download:cancel'>): Promise<null> {
@@ -283,14 +401,15 @@ export class Backend implements Handlers {
   }
 
   get isDownloading(): boolean {
-    return this.active !== undefined
+    return this.active !== undefined || this.queue.isRunning
   }
 
   /** Stops every outside program for good. Partial files stay, so they can be resumed. */
   async stopEverything(): Promise<void> {
     this.closing = true
     this.latestRead++
-    await Promise.all([this.reading?.stop(), this.stopDownload(true)])
+    this.queue.close()
+    await Promise.all([this.reading?.stop(), this.queueReading?.stop(), this.stopDownload(true)])
     await this.options.session.cleanUp().catch(() => undefined)
   }
 
@@ -373,7 +492,7 @@ export class Backend implements Handlers {
 
   async 'app-update:install'(): Promise<AppUpdateStatus> {
     const { appUpdates } = this.options
-    if (this.active || this.starting) {
+    if (this.isDownloading || this.starting) {
       const problem = 'A video is downloading. Install the new version when it has finished.'
       return { ...appUpdates.status(), problem }
     }
@@ -429,7 +548,7 @@ export class Backend implements Handlers {
     run: DownloadRun,
     log: JobLog,
     timer: NodeJS.Timeout,
-  ): Promise<void> {
+  ): Promise<DownloadEvent> {
     const { target } = job
     let event: DownloadEvent
     try {
@@ -475,6 +594,7 @@ export class Backend implements Handlers {
     await log.close()
     this.active = undefined
     this.options.send(event)
+    return event
   }
 
   /** The window gets a name for the log. Where it is stays here. */

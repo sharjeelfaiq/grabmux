@@ -3,6 +3,8 @@ import { join } from 'node:path'
 import { SessionStore } from '../../src/main/session/session-store'
 import { AppUpdates } from '../../src/main/app-updates'
 import type { BackendOptions } from '../../src/main/backend/backend'
+import { openDatabase } from '../../src/main/database/open-database'
+import { QueueStore } from '../../src/main/queue/queue-store'
 import { EngineUpdates } from '../../src/main/engines/updates'
 
 const unused = () => Promise.reject(new Error('Not used in this test'))
@@ -12,6 +14,8 @@ export const testOptions = {
   version: '1.2.3',
   appUpdates: new AppUpdates('1.2.3', unused),
   ownFolders: [],
+  queue: new QueueStore(openDatabase(':memory:')),
+  sendQueue: () => undefined,
   licenceFiles: {
     grabmux: 'grabmux.txt',
     'yt-dlp': 'yt-dlp.txt',

@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type {
   DownloadEvent,
   GrabmuxApi,
+  QueueState,
   RequestInput,
   RequestName,
   RequestOutput,
@@ -18,6 +19,9 @@ const api: GrabmuxApi = {
   cancelDownload: (input) => ask('download:cancel', input),
   mergeAgain: (input) => ask('download:merge-again', input),
   deleteFiles: (input) => ask('download:delete-files', input),
+  getQueue: () => ask('queue:get', undefined),
+  addToQueue: (input) => ask('queue:add', input),
+  startQueue: () => ask('queue:start', undefined),
   openDownload: (input) => ask('download:open', input),
   showLog: (input) => ask('log:show', input),
   readClipboard: () => ask('clipboard:read', undefined),
@@ -41,6 +45,11 @@ const api: GrabmuxApi = {
     const forward = (_event: IpcRendererEvent, message: DownloadEvent) => listener(message)
     ipcRenderer.on('download:event', forward)
     return () => ipcRenderer.off('download:event', forward)
+  },
+  onQueueChange: (listener) => {
+    const forward = (_event: IpcRendererEvent, queue: QueueState) => listener(queue)
+    ipcRenderer.on('queue:event', forward)
+    return () => ipcRenderer.off('queue:event', forward)
   },
 }
 
