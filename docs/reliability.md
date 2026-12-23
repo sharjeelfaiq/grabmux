@@ -3,7 +3,7 @@
 The target is that at least 48 of 50 real videos (95%) download correctly. The owner
 approves the list and the test runs on a home connection. It is never automatic.
 
-**Status: the list is a suggestion and waits for the owner's approval.**
+**Result: 50 of 50 videos passed on 2026-12-23. The owner approved the list first.**
 
 ## Run it
 
@@ -21,6 +21,23 @@ npm run reliability
 
 A video passes when the file has picture and sound, the right length, and the
 resolution and codecs that were asked for. Every video that fails is explained here.
+
+## Result of 2026-12-23
+
+All 50 videos passed on the owner's PC and home connection, signed in with the test
+session, with yt-dlp 2026.12.12, Deno 2.9.9 and FFmpeg n9.1-7-gb19b76de55. YouTube's bot
+check did not appear in this run. That says nothing about other days or connections.
+
+Some files are smaller than the quality in the table, because Grabmux uses the next lower
+resolution when a video does not have the one that was asked for:
+
+- Video 19 was saved at 1080p instead of 2160p.
+- Videos 37, 38 and 44 were saved at 360p instead of 480p. The lists that YouTube gave
+  for 37 and 44 were read again, and neither had a 480p stream. Video 16, read the same
+  way, had one. So this run saved no file at 480p.
+
+The test compares each file with the resolutions that YouTube offered to yt-dlp. It cannot
+see whether YouTube's own player offers more.
 
 ## Videos
 
