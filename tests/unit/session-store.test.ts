@@ -135,10 +135,18 @@ it('keeps cookies that YouTube renewed, but not a lost sign-in', async () => {
   expect(await inUse()).toContain('renewed')
 })
 
+it('keeps only the cookies of youtube.com', async () => {
+  const other = (domain: string) => `${domain}\tTRUE\t/\tTRUE\t1900000000\tid\tother-value\n`
+  const others = ['.bank.example', '#HttpOnly_.google.com', '.notyoutube.com'].map(other).join('')
+  writeFileSync(file, cookies('secret-value').replaceAll('\n', '\r\n') + others)
+  expect(await session.add(file)).toBeNull()
+  expect(await inUse()).toBe(cookies('secret-value'))
+})
+
 it('refuses other files without repeating what is in them', async () => {
   writeFileSync(file, cookies('secret-value').replace('.youtube.com', '.bank.example'))
   const problem = await session.add(file)
-  expect(problem).toContain('other sites')
+  expect(problem).toContain('no readable cookies of youtube.com')
   expect(problem).not.toContain('secret-value')
   expect(await session.add(join(root, 'missing.txt'))).toContain('could not be read')
   expect(await session.isSaved()).toBe(false)

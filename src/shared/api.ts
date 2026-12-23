@@ -170,6 +170,9 @@ const sessionReply = z.object({
 })
 export type SessionReply = z.infer<typeof sessionReply>
 
+const extensionBrowser = z.enum(['chrome', 'firefox'])
+export type ExtensionBrowser = z.infer<typeof extensionBrowser>
+
 const licenceName = z.enum(['grabmux', 'yt-dlp', 'deno', 'ffmpeg', 'packages', 'chromium'])
 export type LicenceName = z.infer<typeof licenceName>
 
@@ -282,6 +285,11 @@ export const requests = {
   /** Opens the Windows file picker. */
   'session:add': { input: z.undefined(), output: sessionReply },
   'session:delete': { input: z.undefined(), output: sessionReply },
+  /** Opens an extension's page in the user's browser. Answers with a problem or null. */
+  'session:open-extension': {
+    input: z.strictObject({ browser: extensionBrowser }),
+    output: z.string().nullable(),
+  },
   /** Opens the Windows folder picker. The page never names a folder itself. */
   'folder:choose': { input: z.undefined(), output: settingsReply },
 } as const
@@ -369,6 +377,7 @@ export interface GrabmuxApi {
   getSession(): Promise<SessionReply>
   addSession(): Promise<SessionReply>
   deleteSession(): Promise<SessionReply>
+  openExtension(input: RequestInput<'session:open-extension'>): Promise<string | null>
   chooseSaveFolder(): Promise<SettingsReply>
   /** Returns a function that stops listening. */
   onDownloadEvent(listener: (event: DownloadEvent) => void): () => void

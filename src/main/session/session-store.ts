@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { sessionProblem } from './session-file'
+import { onlyYouTube, sessionProblem } from './session-file'
 
 const SAVED = 'session.bin'
 const REMOVE = { force: true, maxRetries: 5, retryDelay: 100 }
@@ -38,9 +38,10 @@ export class SessionStore {
   async add(file: string): Promise<string | null> {
     try {
       if ((await stat(file)).size > MAX_BYTES) return 'This is not a cookie file: it is too large.'
-      const text = (await readFile(file, 'utf8')).replace(/^\uFEFF/, '')
+      const text = onlyYouTube((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''))
       const problem = sessionProblem(text)
-      if (problem) return `This file cannot be used: ${problem}.`
+      if (problem)
+        return `This file cannot be used: ${problem}. Follow the steps again to make a new one.`
       this.generation++
       await this.save(text)
       return null

@@ -20,6 +20,9 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - Only Grabmux's own page is answered, never a frame inside it.
 - The page never sends a file path. It names a download or a log, and the backend
   opens it only if it made that file in this session.
+- The page cannot name a web address either. It can ask for one of two browser extensions,
+  and `src/main/session/extensions.ts` has their addresses. They open in the user's own
+  browser (GM-061).
 - What yt-dlp and GitHub return is checked with Zod too.
 
 ## Electron settings
@@ -57,7 +60,8 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   which contain the user's IP address, and the name of the home folder.
 - The optional YouTube sign-in is newer than this ticket's "no account or cookies".
   The owner approved it on 2026-12-22, and its rules are in `AGENTS.md`. It is stored
-  encrypted, never logged, and can be deleted. While yt-dlp reads a video there is a
+  encrypted, never logged, and can be deleted. Cookies of other sites in the chosen file
+  are left out before anything is saved. While yt-dlp reads a video there is a
   readable copy in Grabmux's data folder, which is deleted straight after.
 
 ## Network contacts

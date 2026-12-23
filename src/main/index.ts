@@ -172,6 +172,7 @@ function startBackend(): void {
     unfinished: new UnfinishedStore(database),
     history: new HistoryStore(database),
     openFile: (file) => shell.openPath(file),
+    openPage: (address) => shell.openExternal(address),
     showInFolder: (file) => shell.showItemInFolder(file),
     readClipboard: () => clipboard.readText(),
     writeClipboard: (text) => clipboard.writeText(text),

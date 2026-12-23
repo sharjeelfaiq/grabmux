@@ -48,6 +48,7 @@ const api: GrabmuxApi = {
   getSession: () => ask('session:get', undefined),
   addSession: () => ask('session:add', undefined),
   deleteSession: () => ask('session:delete', undefined),
+  openExtension: (input) => ask('session:open-extension', input),
   chooseSaveFolder: () => ask('folder:choose', undefined),
   setSettings: (input) => ask('settings:set', input),
   onDownloadEvent: (listener) => {

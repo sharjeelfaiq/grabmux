@@ -36,6 +36,39 @@ test('warns about the risk, and does nothing when the user declines', async () =
   }
 })
 
+test('gives every step, and opens the exact page of each extension', async () => {
+  const app = await launchApp()
+  try {
+    const page = await app.firstWindow()
+    await app.evaluate(({ shell }) => {
+      const record = globalThis as { pages?: string[] }
+      record.pages = []
+      shell.openExternal = (address) => Promise.resolve(void record.pages!.push(address))
+    })
+    const dialog = await openDialog(app, page)
+    await expect(dialog.getByRole('listitem')).toHaveCount(6)
+    for (const step of ['allow it in private', 'spare account', 'robots.txt', 'Do not sign out']) {
+      await expect(dialog.getByRole('list')).toContainText(step)
+    }
+    await dialog.getByRole('button', { name: 'Open page for Chrome or Edge' }).click()
+    await dialog.getByRole('button', { name: 'Open page for Firefox' }).click()
+    await expect
+      .poll(() => app.evaluate(() => (globalThis as { pages?: string[] }).pages))
+      .toEqual([
+        'https://chromewebstore.google.com/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc',
+        'https://addons.mozilla.org/firefox/addon/cookies-txt/',
+      ])
+
+    await app.evaluate(({ shell }) => {
+      shell.openExternal = () => Promise.reject(new Error('No browser'))
+    })
+    await dialog.getByRole('button', { name: 'Open page for Firefox' }).click()
+    await expect(dialog.getByRole('alert')).toContainText('could not open your browser')
+  } finally {
+    await app.close()
+  }
+})
+
 test('saves the sign-in encrypted, reads the video once more, and can delete it', async () => {
   const profile = newProfile()
   const file = join(profile, 'cookies.txt')

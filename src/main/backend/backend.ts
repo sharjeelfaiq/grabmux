@@ -33,6 +33,7 @@ import type { SettingsStore } from '../database/settings'
 import type { UnfinishedDownload, UnfinishedStore } from '../database/unfinished'
 import type { Programs } from '../engines/store'
 import type { EngineUpdates } from '../engines/updates'
+import { EXTENSION_PAGES } from '../session/extensions'
 import type { SessionStore } from '../session/session-store'
 import { DownloadQueue, type QueueOutcome } from '../queue/download-queue'
 import type { QueueStore, SavedQueueItem } from '../queue/queue-store'
@@ -67,6 +68,8 @@ export interface BackendOptions {
   pickSessionFile: () => Promise<string | null>
   /** Opens a file in its usual program. Answers with a problem, or ''. */
   openFile: (file: string) => Promise<string>
+  /** Opens a web page in the user's browser. Only for addresses in Grabmux's own code. */
+  openPage: (address: string) => Promise<void>
   showInFolder: (file: string) => void
   readClipboard: () => Promise<string>
   writeClipboard: (text: string) => Promise<void>
@@ -681,6 +684,15 @@ export class Backend implements Handlers {
   async 'session:delete'(): Promise<SessionReply> {
     await this.options.session.delete()
     return this['session:get']()
+  }
+
+  async 'session:open-extension'({
+    browser,
+  }: RequestInput<'session:open-extension'>): Promise<string | null> {
+    return this.options.openPage(EXTENSION_PAGES[browser]).then(
+      () => null,
+      () => 'Windows could not open your browser.',
+    )
   }
 
   async 'folder:choose'() {

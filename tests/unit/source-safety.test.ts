@@ -21,17 +21,24 @@ it('starts programs in two reviewed places, and never through a shell', () => {
   expect(filesWith(/shell: true|(?<!\.)\bexec\(|execSync|\beval\(|new Function/)).toEqual([])
 })
 
-it('names no web address except YouTube, GitHub and this PC', () => {
+it('names no web address except YouTube, GitHub, two extension pages and this PC', () => {
   const hosts = files.flatMap(({ text }) =>
     [...text.matchAll(/(?:https?|wss?):\/\/([\w.-]+)/g)].map((match) => match[1]),
   )
   expect([...new Set(hosts)].sort()).toEqual([
     '127.0.0.1',
+    'addons.mozilla.org',
     'api.github.com',
+    'chromewebstore.google.com',
     'github.com',
     'i.ytimg.com',
     'www.youtube.com',
   ])
+})
+
+it('opens web pages in one reviewed place', () => {
+  expect(filesWith(/openExternal/)).toEqual(['main/index.ts'])
+  expect(filesWith(/\.openPage\(/)).toEqual(['main/backend/backend.ts'])
 })
 
 it('gives the page no way to insert raw HTML', () => {

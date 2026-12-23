@@ -45,6 +45,7 @@ export const testOptions = {
   pickSessionFile: () => Promise.resolve(null),
   pickFolder: () => Promise.resolve(null),
   openFile: () => Promise.resolve(''),
+  openPage: () => Promise.resolve(),
   showInFolder: () => undefined,
   readClipboard: () => Promise.resolve(''),
   writeClipboard: () => Promise.resolve(),

@@ -39,8 +39,9 @@ YouTube or Google.
 - Telemetry
 - macOS, Linux, mobile and web versions
 
-YouTube may sometimes ask to confirm that you are not a bot. Grabmux cannot
-prevent this.
+YouTube may ask to confirm that you are not a bot. Grabmux cannot prevent this. It
+depends on YouTube, and on some connections it can happen with every video. Waiting or
+turning off a VPN may help. If not, you can try the optional sign-in below.
 
 ## Optional YouTube sign-in
 
@@ -49,7 +50,8 @@ choose to use a sign-in. It may not get past the check.
 
 - YouTube may ban an account that is used this way. Use a spare one.
 - Google does not allow signing in inside apps like this, so you export the
-  youtube.com cookies from your browser to a file and choose that file.
+  youtube.com cookies from your browser to a file and choose that file. Grabmux shows
+  each step when you need it.
 - Grabmux keeps an encrypted copy on your PC and sends it only to YouTube. yt-dlp
   needs a readable copy while it reads a video, which is deleted straight after.
 - You can delete the sign-in in Settings. It does not open private, members-only
