@@ -182,6 +182,7 @@ jobs:
           name: apk-arm64-v8a
           path: mobile/dist
       - run: bash scripts/release/test-signing.sh dist/grabmux-test-phone.apk
+      - run: bash scripts/release/check-app.sh dist/grabmux-test-phone.apk "$(jq -r .version package.json)" app.grabmux.dev
 
   # The owner makes the key on Windows, in Git Bash.
   make-key:
