@@ -1,0 +1,207 @@
+name: Android checks
+
+# Checks the Android app, builds it and tries it on an emulator. Used for each change and before
+# each release. Nothing here contacts YouTube, and nothing is published.
+on:
+  workflow_call:
+    outputs:
+      built:
+        description: True when there is an app file for a phone, also when a later test failed.
+        value: ${{ jobs.built.outputs.built }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: mobile
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            mobile/package-lock.json
+            shared/package-lock.json
+      # The tests run the real yt-dlp, FFmpeg and QuickJS, made for this computer.
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: |
+            mobile/engine/host
+            mobile/engine/assets/common
+          key: engine-host-${{ hashFiles('mobile/engines.json', 'mobile/scripts/engine/**') }}
+      - run: sudo apt-get install -y --no-install-recommends nasm && scripts/engine/build.sh host
+        if: steps.cache.outputs.cache-hit != 'true'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: |
+            mobile/engine/jniLibs
+            mobile/engine/assets
+            mobile/engine/licences
+          key: engine-${{ matrix.abi }}-${{ hashFiles('mobile/engines.json', 'mobile/scripts/engine/**') }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v7
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          python-version: '3.14'
+      - run: scripts/engine/build.sh ${{ matrix.abi }}
+        if: steps.cache.outputs.cache-hit != 'true'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: engine-${{ matrix.abi }}
+          path: |
+            mobile/engine/jniLibs
+            mobile/engine/assets
+            mobile/engine/licences
+          if-no-files-found: error
+          retention-days: 3
+
+  build:
+    needs: engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        include:
+          - abi: arm64-v8a
+            file: grabmux-test-phone.apk
+          # Only this one contains the tests that run on the emulator.
+          - abi: x86_64
+            file: grabmux-test-emulator.apk
+            tests: '1'
+    env:
+      EXPO_PUBLIC_DEVICE_TESTS: ${{ matrix.tests }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            mobile/package-lock.json
+            shared/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ matrix.abi }}-${{ hashFiles('mobile/package-lock.json') }}
+          restore-keys: gradle-
+      - uses: actions/download-artifact@v8
+        with:
+          name: engine-${{ matrix.abi }}
+          path: mobile/engine
+      - run: npm ci
+      - run: npm run prebuild
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=${{ matrix.abi }}
+        working-directory: mobile/android
+      - run: mkdir -p dist && mv android/app/build/outputs/apk/release/app-release.apk dist/${{ matrix.file }} && ls -l dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk-${{ matrix.abi }}
+          path: mobile/dist
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  # The oldest and the newest Android that Grabmux is for.
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 36]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk-x86_64
+          path: mobile/dist
+      - name: Let the emulator use the processor directly
+        run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          working-directory: mobile
+          script: |
+            bash scripts/emulator/open-app.sh
+            bash scripts/emulator/device-tests.sh
+            node scripts/emulator/app-tests.mjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: emulator-${{ matrix.api }}
+          path: mobile/test-results
+          retention-days: 7
+
+  # The way of docs/android/signing.md with a key that is thrown away, so that it is known to
+  # work before the owner's key is needed.
+  signing:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk-arm64-v8a
+          path: mobile/dist
+      - run: bash scripts/release/test-signing.sh dist/grabmux-test-phone.apk
+
+  # The owner makes the key on Windows, in Git Bash.
+  make-key:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      GRABMUX_KEY_PASSWORD: only for this test 1
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          bash scripts/release/make-key.sh ~/grabmux-key
+          test -s ~/grabmux-key/ANDROID_KEY.txt
+          grep -Eq '^[0-9a-f]{64}' ~/grabmux-key/certificate-sha256.txt
+
+  built:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      built: 'true'
+    steps:
+      - run: echo Built
+        working-directory: .

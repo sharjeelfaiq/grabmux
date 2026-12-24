@@ -5,17 +5,17 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 
 ## Pages
 
-| Address           | What it does                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------ |
-| `/`               | Says what Grabmux does, for whom, what it saves and what it leaves out                           |
-| `/download`       | Offers the newest installer, and explains the Windows warning, the checksum, updates and removal |
-| `/help`           | Guides, and a list of all messages of the app                                                    |
-| `/help/<message>` | One answer for each message in `shared/src/failures.ts`                                          |
-| `/releases`       | What is new in each published version, from GitHub                                               |
-| `/privacy`        | What the website and the app do with data                                                        |
-| `/terms`          | What Grabmux may be used for, no warranty, and its independence                                  |
-| `/licences`       | Grabmux, the programs it comes with, and the typefaces                                           |
-| any other         | "This page does not exist", with status 404                                                      |
+| Address           | What it does                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `/`               | Says what Grabmux does, for whom, what it saves and what it leaves out                                                         |
+| `/download`       | Offers the newest installer, and explains the Windows warning, the checksum, updates and removal. The same for the Android app |
+| `/help`           | Guides, and a list of all messages of the app                                                                                  |
+| `/help/<message>` | One answer for each message in `shared/src/failures.ts`                                                                        |
+| `/releases`       | What is new in each published version, from GitHub                                                                             |
+| `/privacy`        | What the website and the app do with data                                                                                      |
+| `/terms`          | What Grabmux may be used for, no warranty, and its independence                                                                |
+| `/licences`       | Grabmux, the programs it comes with, and the typefaces                                                                         |
+| any other         | "This page does not exist", with status 404                                                                                    |
 
 ## Where the facts come from
 
@@ -27,6 +27,10 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | Name, project address and feedback form        | `shared/src/app-info.ts`                                                 |
 | Titles and messages of the help                | `shared/src/failures.ts`                                                 |
 | Sites of yt-dlp, Deno and FFmpeg               | `desktop/engines.json`                                                   |
+
+Until the first Android version is published, the pages speak only of Windows. When it is, the same
+pages offer both apps, without another change. The texts about Android are where `android` from
+`website/src/lib/site.ts` is used.
 
 The rest of the text is in `website/src/app` and `website/src/content`. Change `LEGAL_CHANGED` in
 `website/src/lib/site.ts` whenever the privacy, terms or licence page changes.
@@ -53,7 +57,7 @@ npm run dev
 
 1. Vercel builds every change on `main` with `npm run deploy`, which runs the checks first. If a
    check fails, or GitHub gives no usable answer, the website that is online stays as it was.
-2. Vercel skips changes that touch only the app (`website/scripts/needs-build.ts`).
+2. Vercel skips changes that touch only the apps (`website/scripts/needs-build.ts`).
 3. When a release is published, `.github/workflows/website-release.yml` asks Vercel to build
    again, so the new version appears. The secret address for this is the GitHub secret
    `WEBSITE_BUILD_HOOK`. Without it, the workflow fails and GitHub tells the owner by email.

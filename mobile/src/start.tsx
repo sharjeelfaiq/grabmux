@@ -22,12 +22,13 @@ function chooseWords(): void {
 }
 
 /** Everything that has to be there before the first screen. */
-export function start(): void {
+export function start(changes: Partial<Parameters<typeof startBackend>[0]> = {}): void {
   chooseWords()
   registerWorkTask()
   const { client, useDownloads, lookForUpdates } = startBackend({
     version: Constants.expoConfig?.version ?? '0.0.0',
     isRelease: Constants.expoConfig?.extra?.['isRelease'] === true,
+    ...changes,
   })
   globalThis.grabmux = client
   setUseDownloads(useDownloads)

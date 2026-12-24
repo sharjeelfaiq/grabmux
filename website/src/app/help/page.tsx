@@ -4,7 +4,7 @@ import { MAX_LINKS } from '@app/video-link'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, Steps, TextLink, TextPage } from '@/components/parts'
 import { ANSWERS, GROUPS } from '@/content/problems'
-import { FEEDBACK_PAGE, pageMetadata } from '@/lib/site'
+import { android, FEEDBACK_PAGE, pageMetadata } from '@/lib/site'
 
 export const metadata = pageMetadata({
   path: '/help',
@@ -13,14 +13,44 @@ export const metadata = pageMetadata({
     'How to save your first video, choose the quality, use the queue and subtitles, continue a download, and what each message of Grabmux means.',
 })
 
-const GUIDES: { id: string; name: string; content: ReactNode }[] = [
+interface Guide {
+  id: string
+  name: string
+  content: ReactNode
+}
+
+const PHONE: Guide = {
+  id: 'phone',
+  name: 'What is different on a phone',
+  content: (
+    <Bullets>
+      <li>
+        In the YouTube app, choose “Share” and then Grabmux. You do not have to copy the link.
+      </li>
+      <li>
+        “Plays anywhere” is chosen at first, because many phones cannot play the best quality well.
+      </li>
+      <li>Files go to the folder Grabmux in your Downloads.</li>
+      <li>
+        A download goes on when you use other apps or turn the screen off. A notification shows how
+        far it is, and you can cancel it there.
+      </li>
+      <li>
+        Android 15 and newer allow about 6 hours of this a day while Grabmux is not on the screen.
+        After that, open Grabmux and choose “Continue”.
+      </li>
+    </Bullets>
+  ),
+}
+
+const GUIDES: Guide[] = [
   {
     id: 'first-video',
     name: 'Save your first video',
     content: (
       <>
         <Steps>
-          <li>Open Grabmux from the Start menu.</li>
+          <li>Open Grabmux{android ? '' : ' from the Start menu'}.</li>
           <li>Copy the address of a public YouTube video or Short from your browser.</li>
           <li>Choose “Paste link”. Reading the details can take a few seconds or longer.</li>
           <li>Look at the title and the picture, and choose the quality.</li>
@@ -113,6 +143,7 @@ const GUIDES: { id: string; name: string; content: ReactNode }[] = [
       </>
     ),
   },
+  ...(android ? [PHONE] : []),
   {
     id: 'install',
     name: 'Install, update or remove it',
@@ -123,6 +154,13 @@ const GUIDES: { id: string; name: string; content: ReactNode }[] = [
         <TextLink href="/download#check">how to check the file</TextLink>,{' '}
         <TextLink href="/download#updates">how updates work</TextLink> and{' '}
         <TextLink href="/download#remove">how to remove Grabmux</TextLink>.
+        {android && (
+          <>
+            {' '}
+            It also says{' '}
+            <TextLink href="/download#android-install">how to install it on a phone</TextLink>.
+          </>
+        )}
       </p>
     ),
   },

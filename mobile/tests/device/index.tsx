@@ -1,23 +1,28 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ComponentType } from 'react'
 import { Linking, Text } from 'react-native'
 import { loadApp } from '../../src/load-app'
 import { runAll } from './harness'
+import { useLocalVideo } from './local-video'
 import './programs'
 import './backend'
 
-/** This address starts the tests instead of the app. scripts/emulator opens it. */
-const ADDRESS = 'grabmux://device-tests'
-
-let App: ReturnType<typeof loadApp> | undefined
+/** These addresses start tests instead of the usual app. scripts/emulator opens them. */
+const TESTS = 'grabmux://device-tests'
+/** The whole app, but every link shows the clip of the video server. */
+const APP_WITH_CLIP = 'grabmux://device-app'
 
 export function AppOrTests() {
-  const [address, setAddress] = useState<string | null>()
-  useEffect(() => void Linking.getInitialURL().then(setAddress), [])
-  if (address === undefined) return null
-  if (address === ADDRESS) return <DeviceTests />
-  // Not before, because the tests start a backend of their own.
-  App ??= loadApp()
-  return <App />
+  const [Shown, setShown] = useState<ComponentType | null>(null)
+  useEffect(() => {
+    const choose = async (): Promise<ComponentType> => {
+      const address = await Linking.getInitialURL()
+      if (address === TESTS) return DeviceTests
+      if (address === APP_WITH_CLIP) return loadApp({ changePrograms: await useLocalVideo() })
+      return loadApp()
+    }
+    void choose().then((Chosen) => setShown(() => Chosen))
+  }, [])
+  return Shown && <Shown />
 }
 
 function DeviceTests() {

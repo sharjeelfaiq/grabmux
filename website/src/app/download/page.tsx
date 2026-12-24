@@ -1,3 +1,4 @@
+import { AndroidDownload } from '@/components/android-download'
 import { Page } from '@/components/page'
 import {
   MainButton,
@@ -9,11 +10,13 @@ import {
   TextPage,
 } from '@/components/parts'
 import { formatBytes } from '@app/format-bytes'
-import { ALL_VERSIONS, dayText, newest, pageMetadata, PROJECT } from '@/lib/site'
+import { ALL_VERSIONS, android, dayText, newest, pageMetadata, PROJECT } from '@/lib/site'
 
 export const metadata = pageMetadata({
   path: '/download',
-  title: 'Download Grabmux for Windows 11',
+  title: android
+    ? 'Download Grabmux for Windows 11 and Android'
+    : 'Download Grabmux for Windows 11',
   description: `Get Grabmux ${newest.version} for 64-bit Windows 11, free. Why Windows warns about the installer, how to check the file, and how to remove Grabmux again.`,
 })
 
@@ -24,11 +27,23 @@ export default function DownloadPage() {
     <Page path="/download">
       <TextPage
         title="Download Grabmux"
-        intro={<p>Free, for PCs with 64-bit Windows 11. It has not been tested on Windows 10.</p>}
+        intro={
+          <>
+            <p>Free, for PCs with 64-bit Windows 11. It has not been tested on Windows 10.</p>
+            {android && (
+              <p className="mt-2">
+                Do you want it on your phone?{' '}
+                <TextLink href="#android">Get the Android app</TextLink>.
+              </p>
+            )}
+          </>
+        }
       >
         <div className="mb-14 grid gap-x-12 gap-y-7 md:grid-cols-2 md:items-center">
           <div>
-            <MainButton href={newest.url}>Download Grabmux {newest.version}</MainButton>
+            <MainButton href={newest.url} system={android ? 'Windows' : undefined}>
+              Download Grabmux {newest.version}
+            </MainButton>
             <p className="mt-3 text-[15px] text-muted-foreground">
               {formatBytes(newest.bytes)}, published on{' '}
               <time dateTime={newest.publishedAt}>{dayText(newest.publishedAt)}</time>. The file
@@ -109,6 +124,7 @@ export default function DownloadPage() {
             </p>
           </Row>
         </Rows>
+        {android && <AndroidDownload app={android} />}
       </TextPage>
     </Page>
   )

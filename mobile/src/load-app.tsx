@@ -3,9 +3,9 @@ import { StartProblem } from './components/start-problem'
 import { start } from './start'
 
 /** The screens need the backend as soon as they are loaded, so it starts before them. */
-export function loadApp(): ComponentType {
+export function loadApp(changes?: Parameters<typeof start>[0]): ComponentType {
   try {
-    start()
+    start(changes)
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     return (require('./app') as typeof import('./app')).App
   } catch (error) {

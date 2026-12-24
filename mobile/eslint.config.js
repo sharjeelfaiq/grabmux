@@ -31,6 +31,7 @@ module.exports = tseslint.config(
         Buffer: 'readonly',
         URL: 'readonly',
         URLSearchParams: 'readonly',
+        setTimeout: 'readonly',
         setInterval: 'readonly',
         clearInterval: 'readonly',
       },

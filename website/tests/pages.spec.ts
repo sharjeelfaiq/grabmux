@@ -9,9 +9,10 @@ const files = readdirSync(out, { recursive: true, encoding: 'utf8' })
 const pages = files
   .filter((file) => file.endsWith('.html') && !/^(404|_not-found)/.test(file))
   .map((file) => `/${file.replaceAll('\\', '/').replace(/(^index)?\.html$/, '')}`)
-const { newest } = JSON.parse(
+type AppFile = { version: string; url: string; sha256: string; name: string }
+const { newest, android } = JSON.parse(
   readFileSync(path.join(import.meta.dirname, '../src/generated/releases.json'), 'utf8'),
-) as { newest: { version: string; url: string; sha256: string; name: string } }
+) as { newest: AppFile; android: AppFile | null }
 
 for (const address of pages) {
   test(`${address} is complete, accessible and loads only its own files`, async ({ page }) => {
@@ -82,14 +83,30 @@ test('no link inside the website is dead, and the sitemap has every page', async
 
 test('the download button leads to the installer of the newest version', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByText(`Version ${newest.version}`)).toBeVisible()
+  await expect(page.getByText(new RegExp(`version ${newest.version}`, 'i'))).toBeVisible()
   await page.getByRole('link', { name: 'Download for Windows 11' }).first().click()
   await expect(page).toHaveURL(/\/download$/)
-  const button = page.getByRole('link', { name: `Download Grabmux ${newest.version}` })
+  const button = page.getByRole('link', { name: `Download Grabmux ${newest.version}`, exact: true })
   await expect(button).toHaveAttribute('href', newest.url)
   await expect(page.getByText(newest.sha256)).toBeVisible()
   await expect(page.getByText(`Get-FileHash .\\${newest.name}`)).toBeVisible()
   await expect(page.getByText('Download only videos you own')).toBeVisible()
+})
+
+test('the Android app is offered only when it is published', async ({ page }) => {
+  await page.goto('/')
+  const button = page.getByRole('link', { name: 'Download for Android' })
+  if (!android) {
+    await expect(button).toHaveCount(0)
+    await expect(page.locator('body')).not.toContainText('Android')
+    return
+  }
+  await button.first().click()
+  await expect(page).toHaveURL(/\/download#android$/)
+  const file = page.getByRole('link', { name: `Download Grabmux ${android.version} for Android` })
+  await expect(file).toHaveAttribute('href', android.url)
+  await expect(page.getByText(android.sha256)).toBeVisible()
+  await expect(page.getByText('not on real phones yet')).toBeVisible()
 })
 
 test('the keyboard reaches the content first and shows where it is', async ({ page }) => {
@@ -100,8 +117,9 @@ test('the keyboard reaches the content first and shows where it is', async ({ pa
   await expect(skip).toBeInViewport()
   await page.keyboard.press('Enter')
   await expect(page.locator('main')).toBeFocused()
+  if (android) await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
-  const button = page.getByRole('link', { name: /^Download Grabmux/ })
+  const button = page.getByRole('link', { name: `Download Grabmux ${newest.version}`, exact: true })
   await expect(button).toBeFocused()
   await expect(button).toHaveCSS('outline-style', 'solid')
   await expect(page.getByRole('navigation').locator('[aria-current=page]')).toHaveText('Download')

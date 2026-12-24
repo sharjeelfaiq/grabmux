@@ -71,8 +71,10 @@ it('explains a wrong link beside the field', async () => {
 it('goes back one step at a time, and leaves the app only from the first page', async () => {
   await openPage('Settings')
   await press('About and licences')
-  expect(await screen.findByText(/yt-dlp \d/)).toBeOnTheScreen()
-  expect(screen.getByText(/^QuickJS \d/)).toBeOnTheScreen()
+  if (phone.hasEngine) {
+    expect(await screen.findByText(/^yt-dlp \d/)).toBeOnTheScreen()
+    expect(screen.getByText(/^QuickJS \d/)).toBeOnTheScreen()
+  }
   await act(async () => void goBack())
   expect(screen.getByRole('header', { name: 'Settings' })).toBeOnTheScreen()
   await act(async () => void goBack())

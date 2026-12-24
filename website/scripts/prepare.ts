@@ -35,10 +35,20 @@ async function ask(address: string): Promise<unknown> {
   }
 }
 
-/** Tests use a saved answer, so that they never depend on GitHub. */
+/** Tests use saved answers, so that they never depend on GitHub. A second file adds a release. */
+async function readSaved(files: string): Promise<unknown> {
+  const [answers, more] = await Promise.all(
+    files
+      .split(',')
+      .map(
+        async (file) => JSON.parse(await readFile(path.resolve(website, file), 'utf8')) as object,
+      ),
+  )
+  return more ? { ...answers, all: [more, ...(answers as { all: object[] }).all] } : answers
+}
 const saved = process.env.SAVED_RELEASES
 const answers: unknown = saved
-  ? JSON.parse(await readFile(path.resolve(website, saved), 'utf8'))
+  ? await readSaved(saved)
   : { latest: await ask(`${API}/latest`), all: await ask(`${API}?per_page=100`) }
 const releases = readReleases(answers)
 await writeFile(path.join(generated, 'releases.json'), JSON.stringify(releases, null, 2))
@@ -103,4 +113,5 @@ await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#ffc
   .jpeg({ quality: 88 })
   .toFile(path.join(website, 'public/share.jpg'))
 
-console.log(`Prepared the website for Grabmux ${releases.newest.version}`)
+const { newest, android } = releases
+console.log(`Prepared for ${newest.version}${android ? ` and Android ${android.version}` : ''}`)

@@ -7,28 +7,19 @@ import { selfTest } from '../../src/engines/self-test'
 import engine from '../../modules/grabmux-engine'
 import { videoInfo } from '../video-info'
 import { check, same, test, until } from './harness'
+import { control, SERVER, useLocalVideo } from './local-video'
 
 // The whole backend on Android. The streams come from scripts/emulator/video-server.mjs.
-const SERVER = 'http://10.0.2.2:8787'
 const LINK = 'https://youtu.be/localvid_01'
-const control = async (query: string) => void (await fetch(`${SERVER}/control?${query}`))
 
 let count = 0
 async function start() {
   await control('')
-  const file = `${engine.folders().files}/test-info.json`
-  await engine.writeText(file, JSON.stringify(videoInfo(SERVER)), false)
   return startBackend({
     version: '1.0.0',
     isRelease: false,
     databaseName: `test-${Date.now()}-${count++}.db`,
-    changePrograms: (programs) => {
-      const { leadingArgs = [], ...ytDlp } = programs.ytDlp
-      return {
-        ...programs,
-        ytDlp: { ...ytDlp, leadingArgs: [...leadingArgs, '--load-info-json', file] },
-      }
-    },
+    changePrograms: await useLocalVideo(),
   })
 }
 type Started = Awaited<ReturnType<typeof start>>

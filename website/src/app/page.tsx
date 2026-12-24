@@ -1,16 +1,19 @@
 import { AppPicture } from '@/components/app-picture'
 import { JoiningLines } from '@/components/joining-lines'
 import { Page } from '@/components/page'
-import { Bullets, MainButton, PermissionRule, Row, Rows, TextLink } from '@/components/parts'
+import { DownloadButtons } from '@/components/download-buttons'
+import { Bullets, PermissionRule, Row, Rows, TextLink } from '@/components/parts'
 import { formatBytes } from '@app/format-bytes'
-import { ADDRESS, APP_NAME, newest, pageMetadata, PROJECT } from '@/lib/site'
+import { ADDRESS, android, APP_NAME, newest, pageMetadata, PROJECT } from '@/lib/site'
 
-const description =
-  'Grabmux is a free app for Windows 11. Paste the link of a public YouTube video that you own or may save, choose the quality, and it saves the file to your PC.'
+const systems = android ? 'Windows 11 and Android' : 'Windows 11'
+const device = android ? 'PC or phone' : 'PC'
+
+const description = `Grabmux is a free app for ${systems}. Paste the link of a public YouTube video that you own or may save, choose the quality, and it saves the file to your ${device}.`
 
 export const metadata = pageMetadata({
   path: '/',
-  title: 'Grabmux for Windows 11: save your YouTube videos as files',
+  title: `Grabmux for ${systems}: save your YouTube videos as files`,
   description,
 })
 
@@ -22,7 +25,7 @@ const FACTS = {
   description,
   url: ADDRESS,
   applicationCategory: 'MultimediaApplication',
-  operatingSystem: 'Windows 11',
+  operatingSystem: android ? 'Windows 11, Android 10 or newer' : 'Windows 11',
   softwareVersion: newest.version,
   downloadUrl: newest.url,
   fileSize: formatBytes(newest.bytes),
@@ -43,18 +46,29 @@ export default function HomePage() {
       <div className="mx-auto grid max-w-[1120px] items-center gap-x-12 gap-y-10 px-5 pt-12 pb-16 md:pt-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:pb-20">
         <div>
           <h1 className="font-display text-[42px] text-wrap leading-[1.04] font-semibold md:text-[56px]">
-            Save your YouTube videos and Shorts to your PC
+            Save your YouTube videos and Shorts to your {device}
           </h1>
           <p className="mt-5 max-w-[50ch] text-[19px] text-muted-foreground">
-            Grabmux is a free app for Windows 11. Paste a link, choose the quality, and get one file
+            Grabmux is a free app for {systems}. Paste a link, choose the quality, and get one file
             in up to the best quality that YouTube offers for the video.
           </p>
           <div className="mt-7">
-            <MainButton href="/download">Download for Windows 11</MainButton>
+            <DownloadButtons />
           </div>
           <p className="mt-3 text-[15px] text-muted-foreground">
-            Version {newest.version}, {formatBytes(newest.bytes)}, no account needed. It runs on PCs
-            with 64-bit Windows 11, not on phones or Macs. Windows 10 has not been tested.
+            {android ? (
+              <>
+                Windows: version {newest.version}, {formatBytes(newest.bytes)}, for 64-bit Windows
+                11. Windows 10 has not been tested. Android: version {android.version},{' '}
+                {formatBytes(android.bytes)}, for Android 10 or newer, not tested on real phones
+                yet. No account needed. There is no version for iPhones or Macs.
+              </>
+            ) : (
+              <>
+                Version {newest.version}, {formatBytes(newest.bytes)}, no account needed. It runs on
+                PCs with 64-bit Windows 11, not on phones or Macs. Windows 10 has not been tested.
+              </>
+            )}
           </p>
           <div className="mt-7">
             <PermissionRule />
@@ -166,7 +180,7 @@ export default function HomePage() {
           <Row level={3} name="Collecting data">
             <p>
               Grabmux has no server, no account and no telemetry. Your settings, queue and history
-              stay on your PC. <TextLink href="/privacy">What it contacts, and why</TextLink>
+              stay on your {device}. <TextLink href="/privacy">What it contacts, and why</TextLink>
             </p>
           </Row>
         </Rows>
@@ -184,7 +198,7 @@ export default function HomePage() {
           </div>
           <div className="space-y-6 lg:pt-2">
             <PermissionRule />
-            <MainButton href="/download">Download for Windows 11</MainButton>
+            <DownloadButtons />
           </div>
         </div>
       </section>

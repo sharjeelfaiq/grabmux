@@ -11,11 +11,11 @@ export const ALL_VERSIONS = `${PROJECT}/releases`
 /** Where questions about privacy and copyright go. The owner chose it in GM-075. */
 export const CONTACT = `${PROJECT}/issues`
 
-const releases: Releases = saved
-export const { newest, versions } = releases
+const releases = saved as unknown as Releases
+export const { newest, android, versions } = releases
 
 /** The day the privacy, terms and licence pages were last changed. */
-export const LEGAL_CHANGED = '2026-12-24'
+export const LEGAL_CHANGED = android ? '2026-12-25' : '2026-12-24'
 
 export const dayText = (date: string) =>
   new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date))
