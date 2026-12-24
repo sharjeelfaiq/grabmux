@@ -10,5 +10,5 @@
       "@/*": ["./src/renderer/src/*"]
     }
   },
-  "include": ["src/renderer/src", "../shared/src"]
+  "include": ["src/renderer/src", "../shared/src/*.ts"]
 }

@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { savePlan } from '../../src/main/video/stream-plan'
-import { checkEarlierFiles, trimUnfinished } from '../../src/main/video/work-folder'
+import { savePlan } from '@shared/backend/video/stream-plan'
+import { checkEarlierFiles, trimUnfinished } from '@shared/backend/video/work-folder'
 
 let folder: string
 beforeEach(() => (folder = mkdtempSync(join(tmpdir(), 'grabmux-work-'))))

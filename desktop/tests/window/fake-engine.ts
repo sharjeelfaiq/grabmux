@@ -89,7 +89,7 @@ export function fakeEngine(folder: string, videos: Record<string, Behaviour>): s
   const version = 'test'
   return JSON.stringify({
     ytDlp: { path: process.execPath, version, leadingArgs: [script] },
-    deno: { path: process.execPath, version },
+    js: { path: process.execPath, version },
     ffmpeg: { path: ffmpeg, version },
     ffprobe: { path: ffprobe, version },
   })

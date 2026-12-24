@@ -3,9 +3,9 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { estimateSpaceNeeded } from '../../src/main/video/qualities'
-import type { VideoDetails, VideoFormat } from '../../src/main/video/read-details'
-import { checkSaveFolder } from '../../src/main/video/save-folder'
+import { estimateSpaceNeeded } from '@shared/backend/video/qualities'
+import type { VideoDetails, VideoFormat } from '@shared/backend/video/read-details'
+import { checkSaveFolder } from '../../src/main/platform/saving'
 import { formatBytes } from '../../../shared/src/format-bytes'
 
 const GB = 1024 ** 3

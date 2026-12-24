@@ -16,7 +16,7 @@
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["node"],
-    "paths": { "@shared/*": ["./src/*"] }
+    "paths": { "@shared/*": ["./src/*"], "@platform/*": ["./platform/*"] }
   },
-  "include": ["src", "tests", "vitest.config.ts"]
+  "include": ["src", "platform", "tests", "vitest.config.ts"]
 }

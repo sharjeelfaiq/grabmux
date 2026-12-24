@@ -2,10 +2,10 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { Backend } from '../../src/main/backend/backend'
+import { Backend } from '@shared/backend/backend'
 import { openDatabase } from '../../src/main/database/open-database'
-import { SettingsStore } from '../../src/main/database/settings'
-import type { EngineUpdates } from '../../src/main/engines/updates'
+import { SettingsStore } from '@shared/backend/database/settings'
+import type { EngineUpdates } from '@shared/backend/engines/updates'
 import type { DownloadEvent } from '../../../shared/src/api'
 import { FAILURES, type FailureKind } from '../../../shared/src/failures'
 import { testOptions } from '../engine/backend-options'
@@ -42,7 +42,7 @@ function createBackend(name: string, script: string, updates = testOptions.updat
     programs: () =>
       Promise.resolve({
         ytDlp: { ...program, leadingArgs: [file] },
-        deno: program,
+        js: program,
         ffmpeg: program,
         ffprobe: program,
       }),

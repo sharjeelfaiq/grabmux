@@ -35,7 +35,7 @@ the app, without a new version of Grabmux.
    - If a new yt-dlp made it worse, users can go back with "Use version ..." in Settings.
    - If only Grabmux has it, the fault is in Grabmux. Fix it and make a release.
 4. If yt-dlp has a new error text, add it to `desktop/tests/samples/errors.json` and to
-   `desktop/src/main/video/classify-failure.ts`, so that users see the right message.
+   `shared/src/backend/video/classify-failure.ts`, so that users see the right message.
 
 Never put a log with a cookie or a stream address in a public issue.
 

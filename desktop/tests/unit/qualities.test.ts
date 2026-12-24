@@ -5,7 +5,7 @@ import {
   estimateSpaceNeeded,
   listQualities,
   usableQuality,
-} from '../../src/main/video/qualities'
+} from '@shared/backend/video/qualities'
 import type { QualityChoice } from '../../../shared/src/quality'
 import { sampleDetails } from './samples'
 

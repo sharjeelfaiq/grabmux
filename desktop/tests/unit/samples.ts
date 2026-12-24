@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parseDetails, type VideoDetails } from '../../src/main/video/read-details'
+import { parseDetails, type VideoDetails } from '@shared/backend/video/read-details'
 
 export const sample = (name: string) =>
   readFileSync(join(import.meta.dirname, '../samples', name), 'utf8')

@@ -1,0 +1,31 @@
+import type { FolderCheck } from '@shared/backend/video/folders'
+
+/**
+ * Where partial files go. If this is not the save folder itself, a finished file is copied and
+ * not only moved, so for a moment there are two of it.
+ */
+export declare function workBase(saveFolder: string): string
+
+/** Checks that a download can be saved, before any of it is downloaded. */
+export declare function checkSaveFolder(
+  folder: string,
+  neededBytes: number | null,
+  /** Folders that are deleted when Grabmux is updated or uninstalled. */
+  ownFolders?: readonly string[],
+): Promise<FolderCheck>
+
+export declare function saveFolderExists(folder: string): Promise<boolean>
+
+/** Moves a file into the save folder under a free name and never replaces a file. */
+export declare function moveWithoutOverwriting(
+  source: string,
+  folder: string,
+  name: string,
+  extension: string,
+): Promise<string>
+
+/** The name of a saved file, without its ending. */
+export declare function savedName(file: string): string
+
+/** Null if the saved file is not there any more. */
+export declare function savedBytes(file: string): Promise<number | null>

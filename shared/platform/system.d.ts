@@ -1,0 +1,12 @@
+/** As it is called in messages. */
+export declare const SYSTEM: 'Windows' | 'Android'
+
+/** What yt-dlp calls the program that runs JavaScript for it. */
+export declare const JS_RUNTIME: 'deno' | 'quickjs'
+
+/** How long a file name may be in this folder, measured with nameLength. */
+export declare function nameRoom(folder: string): number
+export declare function nameLength(text: string): number
+
+/** Hides the user's name where it is a part of a path. */
+export declare function hideHome(line: string): string

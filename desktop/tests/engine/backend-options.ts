@@ -1,14 +1,16 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { SessionStore } from '../../src/main/session/session-store'
-import { AppUpdates } from '../../src/main/app-updates'
-import type { BackendOptions } from '../../src/main/backend/backend'
-import { HistoryStore } from '../../src/main/database/history'
+import { SessionStore } from '@shared/backend/session/session-store'
+import { AppUpdates } from '@shared/backend/app-updates'
+import type { BackendOptions } from '@shared/backend/backend'
+import { HistoryStore } from '@shared/backend/database/history'
 import { openDatabase } from '../../src/main/database/open-database'
-import { PictureStore } from '../../src/main/database/pictures'
-import { UnfinishedStore } from '../../src/main/database/unfinished'
-import { QueueStore } from '../../src/main/queue/queue-store'
-import { EngineUpdates } from '../../src/main/engines/updates'
+import { PictureStore } from '@shared/backend/database/pictures'
+import { UnfinishedStore } from '@shared/backend/database/unfinished'
+import { QueueStore } from '@shared/backend/queue/queue-store'
+import { engineInfo } from '../../src/main/engines/info'
+import { UPDATABLE_ENGINES } from '../../src/main/engines/store'
+import { EngineUpdates } from '@shared/backend/engines/updates'
 
 const unused = () => Promise.reject(new Error('Not used in this test'))
 
@@ -28,6 +30,7 @@ export const testOptions = {
   get unfinished() {
     return new UnfinishedStore(openDatabase(':memory:'))
   },
+  engines: engineInfo,
   licenceFiles: {
     grabmux: 'grabmux.txt',
     'yt-dlp': 'yt-dlp.txt',
@@ -37,8 +40,9 @@ export const testOptions = {
     chromium: 'chromium.html',
   },
   updates: new EngineUpdates({
+    engines: UPDATABLE_ENGINES,
     programs: unused,
-    fetch: unused,
+    newest: unused,
     install: unused,
     previousVersions: unused,
     usePrevious: unused,

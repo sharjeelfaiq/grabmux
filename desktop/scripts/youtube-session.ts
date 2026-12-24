@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { sessionProblem } from '../src/main/session/session-file'
+import { sessionProblem } from '@shared/backend/session/session-file'
 
 /** Where the owner's test session goes. The .dev folder is never committed. */
 export const SESSION_FILE = 'youtube-cookies.txt'

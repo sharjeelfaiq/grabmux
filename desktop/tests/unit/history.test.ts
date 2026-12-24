@@ -1,6 +1,6 @@
 import { beforeEach, expect, it } from 'vitest'
 import type { Database } from 'better-sqlite3'
-import { HistoryStore } from '../../src/main/database/history'
+import { HistoryStore } from '@shared/backend/database/history'
 import { openDatabase } from '../../src/main/database/open-database'
 
 let database: Database

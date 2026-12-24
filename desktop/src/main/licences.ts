@@ -4,7 +4,7 @@ import type { LicenceName } from '@shared/api'
 import { engineFolders } from './engines/folders'
 
 /** Where each licence text is, in the installed app and in the project. */
-export function licenceFiles(): Record<LicenceName, string> {
+export function licenceFiles(): Partial<Record<LicenceName, string>> {
   const { bundled } = engineFolders()
   const own = app.isPackaged
     ? join(process.resourcesPath, 'licences')

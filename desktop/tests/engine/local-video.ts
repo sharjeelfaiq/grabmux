@@ -16,7 +16,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import engines from '../../engines.json' with { type: 'json' }
-import type { Programs } from '../../src/main/engines/store'
+import type { Programs } from '@shared/backend/engines/programs'
 
 const vendor = join(import.meta.dirname, '../../vendor')
 export const ffmpeg = join(vendor, 'ffmpeg', 'ffmpeg.exe')
@@ -152,7 +152,7 @@ export async function serveLocalVideo(
         version,
         leadingArgs: ['--load-info-json', infoFile],
       },
-      deno: { path: join(vendor, 'deno', 'deno.exe'), version },
+      js: { path: join(vendor, 'deno', 'deno.exe'), version },
       ffmpeg: { path: ffmpeg, version },
       ffprobe: { path: ffprobe, version },
     },

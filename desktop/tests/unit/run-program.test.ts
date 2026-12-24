@@ -2,9 +2,10 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { JobLog } from '../../src/main/process/job-log'
-import { hidePrivateText } from '../../src/main/process/private-text'
-import { runProgram, type RunOptions } from '../../src/main/process/run-program'
+import { JobLog } from '../../src/main/platform/job-log'
+import { hidePrivateText } from '@shared/backend/private-text'
+import type { RunOptions } from '@shared/backend/running'
+import { runProgram } from '../../src/main/platform/run-program'
 
 let dir: string
 beforeEach(() => {

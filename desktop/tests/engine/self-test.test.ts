@@ -5,8 +5,10 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
-import { selfTest, SelfTestError } from '../../src/main/engines/self-test'
-import { EngineStore, type Programs } from '../../src/main/engines/store'
+import { SelfTestError } from '@shared/backend/engines/programs'
+import { selfTest } from '../../src/main/engines/self-test'
+import { type Programs } from '@shared/backend/engines/programs'
+import { EngineStore } from '../../src/main/engines/store'
 
 let root: string
 let store: EngineStore

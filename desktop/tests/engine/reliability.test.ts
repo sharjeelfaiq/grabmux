@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { testVideo } from '../../scripts/reliability'
-import type { Programs } from '../../src/main/engines/store'
+import type { Programs } from '@shared/backend/engines/programs'
 import type { QualityChoice } from '../../../shared/src/quality'
 import { fakeEngine, sampleText } from '../window/fake-engine'
 

@@ -1,0 +1,20 @@
+import { homedir } from 'node:os'
+
+export const SYSTEM = 'Windows'
+export const JS_RUNTIME = 'deno'
+
+const MAX_NAME = 200
+// Many Windows programs cannot open paths of 260 characters or more.
+const MAX_PATH = 255
+
+export const nameRoom = (folder: string): number => Math.min(MAX_NAME, MAX_PATH - folder.length - 1)
+
+export const nameLength = (text: string): number => text.length
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const home = homedir()
+// The folder also appears with doubled backslashes, inside JSON.
+const HOME = new RegExp([home.replaceAll('\\', '\\\\'), home].map(escape).join('|'), 'gi')
+
+/** The home folder usually contains the user's name. */
+export const hideHome = (line: string): string => line.replace(HOME, '%USERPROFILE%')

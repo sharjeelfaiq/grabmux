@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { AppUpdates, type Updater } from '../../src/main/app-updates'
+import { AppUpdates, type Updater } from '@shared/backend/app-updates'
 
 function updaterWith(changes: Partial<Updater> = {}, version = '1.1.0') {
   let report: (progress: { percent: number }) => void = () => undefined

@@ -8,7 +8,7 @@ import { pipeline } from 'node:stream/promises'
 import type { ReadableStream } from 'node:stream/web'
 import { promisify } from 'node:util'
 import { sha256, type EngineRecord } from './record'
-import type { Fetch, Release } from './releases'
+import type { Fetch, Release } from '@shared/backend/engines/releases'
 
 /** Stops a download that has gone quiet. A slow one may take as long as it needs. */
 const QUIET_MS = 30_000

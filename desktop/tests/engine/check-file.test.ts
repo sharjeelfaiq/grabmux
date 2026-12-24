@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { checkFile } from '../../src/main/video/check-file'
+import { checkFile } from '@shared/backend/video/check-file'
 import { AUDIO_INPUT, ffprobe, makeMedia, VIDEO_INPUT } from './local-video'
 
 let dir: string

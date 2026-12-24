@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { downloadSettings } from '../../src/main/video/download-settings'
+import { downloadSettings } from '@shared/backend/video/download-settings'
 import { qualityChoiceSchema } from '../../../shared/src/quality'
 
 const available = [2160, 1440, 1080, 720]

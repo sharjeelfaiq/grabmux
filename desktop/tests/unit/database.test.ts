@@ -3,12 +3,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Database } from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { HistoryStore } from '../../src/main/database/history'
-import { migrations } from '../../src/main/database/migrations'
+import { HistoryStore } from '@shared/backend/database/history'
+import { migrations } from '@shared/backend/database/migrations'
 import { openDatabase } from '../../src/main/database/open-database'
-import { SettingsStore } from '../../src/main/database/settings'
-import { UnfinishedStore } from '../../src/main/database/unfinished'
-import { QueueStore } from '../../src/main/queue/queue-store'
+import { SettingsStore } from '@shared/backend/database/settings'
+import { UnfinishedStore } from '@shared/backend/database/unfinished'
+import { QueueStore } from '@shared/backend/queue/queue-store'
 
 let dir: string
 let file: string

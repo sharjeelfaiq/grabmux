@@ -4,7 +4,11 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "allowImportingTsExtensions": true,
     "types": ["node", "electron-vite/node"],
-    "paths": { "@shared/*": ["../shared/src/*"], "zod": ["./node_modules/zod"] }
+    "paths": {
+      "@shared/*": ["../shared/src/*"],
+      "@platform/*": ["./src/main/platform/*"],
+      "zod": ["./node_modules/zod"]
+    }
   },
   "include": [
     "tests",

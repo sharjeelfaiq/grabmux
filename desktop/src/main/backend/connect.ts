@@ -1,7 +1,7 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { requests, type RequestName } from '@shared/api'
-import { answerRequest } from './answer-request'
-import type { Backend } from './backend'
+import { answerRequest } from '@shared/backend/answer-request'
+import type { Backend } from '@shared/backend/backend'
 
 /** Listens for the window's requests. Only the app's own page is answered. */
 export function connectBackend(backend: Backend, pageUrl: string): void {

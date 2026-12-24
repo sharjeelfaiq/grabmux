@@ -1,0 +1,37 @@
+import type { DownloadEvent, NoticePage } from '@shared/api'
+import { countVideos } from '@shared/count-videos'
+import { FAILURES } from '@shared/failures'
+import type { QueueRun } from '@shared/backend/queue/download-queue'
+
+export interface Notice {
+  title: string
+  body: string
+  /** Where a click leads. */
+  page: NoticePage
+}
+
+/** What to say about a download without the queue. The user stopped a cancelled one. */
+export function downloadNotice(title: string, event: DownloadEvent): Notice | undefined {
+  if (event.type === 'finished')
+    return { title: 'Saved and checked', body: title, page: 'download' }
+  if (event.type !== 'failed') return undefined
+  return {
+    title: FAILURES[event.failure.kind].title,
+    body: `Not saved: ${title}`,
+    page: 'download',
+  }
+}
+
+/** One message for the whole queue. Silent when the user removed everything. */
+export function queueNotice({ saved, failed, stop }: QueueRun): Notice | undefined {
+  const counts = [
+    saved > 0 && `${countVideos(saved)} saved`,
+    failed > 0 && `${failed} not saved`,
+  ].filter((text) => text !== false)
+  if (stop) {
+    const reason = FAILURES[stop.failure.kind].title
+    return { title: 'The queue stopped', body: [reason, ...counts].join('. '), page: 'queue' }
+  }
+  if (counts.length === 0) return undefined
+  return { title: 'The queue has ended', body: counts.join(', '), page: 'queue' }
+}

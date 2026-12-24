@@ -1,7 +1,7 @@
 import type { Database } from 'better-sqlite3'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { openDatabase } from '../../src/main/database/open-database'
-import { SettingsStore } from '../../src/main/database/settings'
+import { SettingsStore } from '@shared/backend/database/settings'
 
 const DOWNLOADS = 'C:\\Users\\me\\Downloads'
 let database: Database

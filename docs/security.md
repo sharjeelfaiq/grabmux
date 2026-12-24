@@ -5,7 +5,7 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 
 ## Programs are started safely
 
-- `desktop/src/main/process/run-program.ts` starts yt-dlp, FFmpeg and FFprobe directly, with
+- `desktop/src/main/platform/run-program.ts` starts yt-dlp, FFmpeg and FFprobe directly, with
   `shell: false`. It accepts only a full path to an `.exe` file, and links are placed
   after `--`, so a link can never be read as an option.
 - `desktop/src/main/engines/install.ts` runs Windows' own `tar.exe` on a checked zip file.
@@ -21,7 +21,7 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - The page never sends a file path. It names a download or a log, and the backend
   opens it only if it made that file in this session.
 - The page cannot name a web address either. It can ask for one of two browser extensions,
-  and `desktop/src/main/session/extensions.ts` has their addresses. They open in the user's own
+  and `shared/src/backend/session/extensions.ts` has their addresses. They open in the user's own
   browser (GM-061). It can also ask for the feedback form, whose fixed address in
   `shared/src/app-info.ts` never gets a video link, a log or anything else added (GM-071).
 - What yt-dlp and GitHub return is checked with Zod too.

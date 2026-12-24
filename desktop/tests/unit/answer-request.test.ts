@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { answerRequest } from '../../src/main/backend/answer-request'
-import type { Backend } from '../../src/main/backend/backend'
+import { answerRequest } from '@shared/backend/answer-request'
+import type { Backend } from '@shared/backend/backend'
 import { downloadEventSchema, requests, type RequestName } from '../../../shared/src/api'
 
 const fakeBackend = () => {

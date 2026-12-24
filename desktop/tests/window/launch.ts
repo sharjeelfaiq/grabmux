@@ -7,7 +7,7 @@ export const projectRoot = join(import.meta.dirname, '../..')
 
 // Programs that do not exist, so a test can never reach YouTube by mistake.
 const none = { path: 'C:\\not-there\\none.exe', version: '1.0' }
-const NO_PROGRAMS = JSON.stringify({ ytDlp: none, deno: none, ffmpeg: none, ffprobe: none })
+const NO_PROGRAMS = JSON.stringify({ ytDlp: none, js: none, ffmpeg: none, ffprobe: none })
 
 const profiles: string[] = []
 process.once('exit', () => {

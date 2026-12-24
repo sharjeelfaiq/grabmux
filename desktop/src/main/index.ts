@@ -24,25 +24,28 @@ import {
 import { APP_ID, APP_NAME } from '@shared/app-info'
 import { linkFromAddress } from '@shared/video-link'
 import { APP_URL, registerAppScheme, serveApp } from './app-protocol'
-import { Backend } from './backend/backend'
+import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './backend/connect'
 import { askBeforeClosing } from './close-guard'
 import { openDatabase } from './database/open-database'
-import { HistoryStore } from './database/history'
-import { PictureStore } from './database/pictures'
-import { SettingsStore } from './database/settings'
-import { UnfinishedStore } from './database/unfinished'
-import { QueueStore } from './queue/queue-store'
+import { HistoryStore } from '@shared/backend/database/history'
+import { PictureStore } from '@shared/backend/database/pictures'
+import { SettingsStore } from '@shared/backend/database/settings'
+import { UnfinishedStore } from '@shared/backend/database/unfinished'
+import { QueueStore } from '@shared/backend/queue/queue-store'
 import { engineFolders } from './engines/folders'
 import { selfTest } from './engines/self-test'
-import { EngineStore, type Programs } from './engines/store'
-import type { Fetch } from './engines/releases'
-import { EngineUpdates } from './engines/updates'
-import { AppUpdates, loadUpdater } from './app-updates'
+import type { Programs } from '@shared/backend/engines/programs'
+import { EngineStore, RELEASES, UPDATABLE_ENGINES } from './engines/store'
+import { engineInfo } from './engines/info'
+import { latestRelease, type Fetch } from '@shared/backend/engines/releases'
+import { EngineUpdates } from '@shared/backend/engines/updates'
+import { AppUpdates } from '@shared/backend/app-updates'
+import { loadUpdater } from './app-updates'
 import { createKeepAwake } from './keep-awake'
 import { licenceFiles } from './licences'
 import { createNotifier } from './notifications'
-import { SessionStore } from './session/session-store'
+import { SessionStore } from '@shared/backend/session/session-store'
 import {
   applyContentSecurityPolicy,
   blockNavigation,
@@ -52,7 +55,7 @@ import {
   secureWebPreferences,
 } from './security'
 import { showOnTaskbar } from './taskbar'
-import { fetchPicture } from './video/fetch-picture'
+import { fetchPicture } from '@shared/backend/video/fetch-picture'
 import { windowColours } from './window-colours'
 import { MIN_SIZE, startSize } from './window-size'
 
@@ -169,8 +172,9 @@ function startBackend(): void {
   }
   const fetch: Fetch = (url, init) => net.fetch(url, init)
   const updates = new EngineUpdates({
+    engines: UPDATABLE_ENGINES,
     programs: loadPrograms,
-    fetch,
+    newest: (name) => latestRelease(RELEASES[name], fetch),
     install: async (name, release) => {
       await engines.install(name, release, fetch, selfTest)
       // The next request looks up the programs again and finds the new one.
@@ -186,7 +190,7 @@ function startBackend(): void {
   if (!testPrograms) checkForUpdates = () => void updates.check().catch(() => undefined)
   const signIn = new SessionStore(join(data, 'youtube-session'), {
     encrypt: (text) => safeStorage.encryptStringAsync(text),
-    decrypt: async (saved) => (await safeStorage.decryptStringAsync(saved)).result,
+    decrypt: async (saved) => (await safeStorage.decryptStringAsync(Buffer.from(saved))).result,
   })
   void signIn.cleanUp().catch(() => undefined)
   const settings = new SettingsStore(database, app.getPath('downloads'))
@@ -199,6 +203,7 @@ function startBackend(): void {
       const testConfig = process.env['GRABMUX_TEST_APP_UPDATE']
       return testConfig ? loadUpdater(testConfig) : Promise.reject(new Error('Not installed'))
     }),
+    engines: engineInfo,
     licenceFiles: licenceFiles(),
     updates,
     session: signIn,

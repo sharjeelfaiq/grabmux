@@ -11,7 +11,13 @@ const licencesFor = licences(import.meta.dirname)
 export default defineConfig({
   main: {
     plugins: [licencesFor('main')],
-    resolve: { alias: { '@shared': shared } },
+    resolve: {
+      alias: {
+        '@shared': shared,
+        '@platform': resolve(import.meta.dirname, 'src/main/platform'),
+      },
+      dedupe: ['zod'],
+    },
   },
   preload: {
     plugins: [licencesFor('preload')],

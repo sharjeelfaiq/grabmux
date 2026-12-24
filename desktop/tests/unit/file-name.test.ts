@@ -1,8 +1,9 @@
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { moveWithoutOverwriting, safeFileName } from '../../src/main/video/file-name'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { safeFileName } from '@shared/backend/video/file-name'
+import { moveWithoutOverwriting } from '../../src/main/platform/saving'
 
 const id = 'aqz-KE-bpKQ'
 let dir: string
@@ -34,6 +35,21 @@ describe('safeFileName', () => {
     expect(name.replaceAll(family, '')).toBe(` [${id}]`)
     const deep = `C:\\${'x'.repeat(200)}`
     expect(join(deep, safeFileName('t'.repeat(300), id, deep)).length).toBeLessThan(255)
+  })
+
+  it.each([
+    ['a family', '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}'],
+    ['a flag', '\u{1F1F5}\u{1F1F0}'],
+    ['a coloured hand', '\u{1F44D}\u{1F3FD}'],
+    ['a heart', '\u2764\uFE0F'],
+    ['a letter with an accent', 'x\u0301'],
+    ['an Urdu letter with a vowel sign', '\u0628\u0650'],
+  ])('keeps %s whole also without a Segmenter, as on Android', (_name, character) => {
+    vi.stubGlobal('Intl', {})
+    const name = safeFileName(character.repeat(200), id, dir)
+    vi.unstubAllGlobals()
+    expect(name.length).toBeGreaterThan(170)
+    expect(name.replaceAll(character, '')).toBe(` [${id}]`)
   })
 })
 

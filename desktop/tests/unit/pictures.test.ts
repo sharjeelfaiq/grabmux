@@ -1,11 +1,11 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { Database } from 'better-sqlite3'
-import { HistoryStore } from '../../src/main/database/history'
+import { HistoryStore } from '@shared/backend/database/history'
 import { openDatabase } from '../../src/main/database/open-database'
-import { PictureStore } from '../../src/main/database/pictures'
-import type { Fetch } from '../../src/main/engines/releases'
-import { QueueStore } from '../../src/main/queue/queue-store'
-import { fetchPicture } from '../../src/main/video/fetch-picture'
+import { PictureStore } from '@shared/backend/database/pictures'
+import type { Fetch } from '@shared/backend/engines/releases'
+import { QueueStore } from '@shared/backend/queue/queue-store'
+import { fetchPicture } from '@shared/backend/video/fetch-picture'
 
 const jpeg = Buffer.from([0xff, 0xd8, 0xff])
 let database: Database
@@ -65,7 +65,7 @@ it('accepts only a small JPEG from the picture server', async () => {
       ),
     )
   const good = answer(jpeg)
-  expect(await fetchPicture('a/../b', good)).toEqual(jpeg)
+  expect(await fetchPicture('a/../b', good)).toEqual(new Uint8Array(jpeg))
   expect(good.mock.calls[0]![0]).toBe('https://i.ytimg.com/vi/a%2F..%2Fb/mqdefault.jpg')
   expect(good.mock.calls[0]![1]).toMatchObject({ credentials: 'omit', redirect: 'error' })
   expect(await fetchPicture('a', answer(jpeg, 'text/html'))).toBeNull()

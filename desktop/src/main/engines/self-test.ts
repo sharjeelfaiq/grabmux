@@ -4,16 +4,13 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { runProgram } from '../process/run-program'
-import { downloadSettings } from '../video/download-settings'
-import { downloadVideo } from '../video/download-video'
-import type { Programs } from './store'
+import { runProgram } from '../platform/run-program'
+import { downloadSettings } from '@shared/backend/video/download-settings'
+import { downloadVideo } from '@shared/backend/video/download-video'
+import { SelfTestError, type Programs } from '@shared/backend/engines/programs'
 
 const TIME_LIMIT_MS = 60_000
 const SECONDS = 1
-
-/** Thrown when an engine runs but does not do its job, or does not run at all. */
-export class SelfTestError extends Error {}
 
 /**
  * Proves that the programs work together: each one starts and reports the right
@@ -24,9 +21,9 @@ export async function selfTest(programs: Programs): Promise<void> {
   try {
     await Promise.all([
       expectOutput(programs.ytDlp.path, ['--ignore-config', '--version'], programs.ytDlp.version),
-      expectOutput(programs.deno.path, ['--version'], `deno ${programs.deno.version} `),
+      expectOutput(programs.js.path, ['--version'], `deno ${programs.js.version} `),
       // As text, because Deno colours numbers on a PC where FORCE_COLOR is set.
-      expectOutput(programs.deno.path, ['eval', '--no-config', 'console.log(`${6 * 7}`)'], '42'),
+      expectOutput(programs.js.path, ['eval', '--no-config', 'console.log(`${6 * 7}`)'], '42'),
     ])
     await saveClip(programs, folder)
   } catch (error) {

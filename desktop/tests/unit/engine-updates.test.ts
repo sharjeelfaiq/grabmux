@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { latestRelease, type Fetch } from '../../src/main/engines/releases'
-import { SelfTestError } from '../../src/main/engines/self-test'
-import type { Programs } from '../../src/main/engines/store'
-import { EngineUpdates } from '../../src/main/engines/updates'
+import { latestRelease, type Fetch } from '@shared/backend/engines/releases'
+import { SelfTestError } from '@shared/backend/engines/programs'
+import type { Programs } from '@shared/backend/engines/programs'
+import { RELEASES, UPDATABLE_ENGINES } from '../../src/main/engines/store'
+import { EngineUpdates } from '@shared/backend/engines/updates'
 
 const SUM = 'a'.repeat(64)
 const FILES = { 'yt-dlp/yt-dlp': 'yt-dlp.exe', 'denoland/deno': 'deno-x86_64-pc-windows-msvc.zip' }
@@ -24,12 +25,13 @@ const sameDeno = release('denoland/deno', 'v2.9.9')
 
 const program = (version: string) => ({ path: 'x', version })
 const programs = () =>
-  Promise.resolve({ ytDlp: program('2026.12.12'), deno: program('2.9.9') } as Programs)
+  Promise.resolve({ ytDlp: program('2026.12.12'), js: program('2.9.9') } as Programs)
 
 const updatesWith = (fetch: Fetch, install = () => Promise.resolve()) =>
   new EngineUpdates({
+    engines: UPDATABLE_ENGINES,
     programs,
-    fetch,
+    newest: (name) => latestRelease(RELEASES[name], fetch),
     install,
     previousVersions: () => Promise.resolve({ deno: '2.9.8' }),
     usePrevious: () => Promise.reject(new Error('missing')),
@@ -122,7 +124,9 @@ describe('EngineUpdates', () => {
 
 describe('latestRelease', () => {
   it('returns the official file with its checksum', async () => {
-    expect(await latestRelease('deno', github({}, release('denoland/deno', 'v2.10.0')))).toEqual({
+    expect(
+      await latestRelease(RELEASES.deno, github({}, release('denoland/deno', 'v2.10.0'))),
+    ).toEqual({
       version: '2.10.0',
       url: 'https://github.com/denoland/deno/releases/download/v2.10.0/deno-x86_64-pc-windows-msvc.zip',
       bytes: 5,
@@ -145,6 +149,6 @@ describe('latestRelease', () => {
       ),
     ],
   ])('refuses %s', async (_name, answer) => {
-    await expect(latestRelease('yt-dlp', github(answer, {}))).rejects.toThrow()
+    await expect(latestRelease(RELEASES['yt-dlp'], github(answer, {}))).rejects.toThrow()
   })
 })

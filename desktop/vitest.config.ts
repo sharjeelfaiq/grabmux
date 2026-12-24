@@ -2,7 +2,10 @@ import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 
 const resolveAlias = {
-  alias: { '@shared': resolve(import.meta.dirname, '../shared/src') },
+  alias: {
+    '@shared': resolve(import.meta.dirname, '../shared/src'),
+    '@platform': resolve(import.meta.dirname, 'src/main/platform'),
+  },
   dedupe: ['zod'],
 }
 

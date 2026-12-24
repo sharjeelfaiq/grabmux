@@ -5,17 +5,19 @@ Read this file before doing anything in this repository. The tickets live in the
 
 ## Where things are
 
-| Folder     | What is in it                                                                         |
-| ---------- | ------------------------------------------------------------------------------------- |
-| `desktop/` | The Windows app with its tests, scripts and settings. Run its commands there          |
-| `shared/`  | Code that both apps use, and partly the website: links, qualities, messages, settings |
-| `mobile/`  | The Android app with its tests, scripts and settings. Run its commands there          |
-| `website/` | https://grabmux.app. It is live, and a change on `main` rebuilds it                   |
-| `docs/`    | Documents about everything. `docs/android/` is about the Android app                  |
+| Folder     | What is in it                                                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `desktop/` | The Windows app with its tests, scripts and settings. Run its commands there                                                                     |
+| `shared/`  | Code that both apps use: `src/backend/` does all the work behind the screens, and the rest of `src/` is also used by the screens and the website |
+| `mobile/`  | The Android app with its tests, scripts and settings. Run its commands there                                                                     |
+| `website/` | https://grabmux.app. It is live, and a change on `main` rebuilds it                                                                              |
+| `docs/`    | Documents about everything. `docs/android/` is about the Android app                                                                             |
 
 Each folder has its own `package.json`. The top of the repository has none. `npm install` in
 `desktop/` also installs what `shared/` needs. Code in `shared/` never imports Electron, React or
-Expo, and a lint rule checks this. Its own checks run in `shared/` and are `npm run typecheck`,
+Expo, and a lint rule checks this. What Windows and Android do differently, like starting a program
+or saving a file, is behind `@platform/...`: `shared/platform/` describes these functions, and each
+app has its own in `desktop/src/main/platform/` and `mobile/src/platform/`. Its own checks run in `shared/` and are `npm run typecheck`,
 `npm run lint`, `npm run format:check` and `npm test`.
 
 ## How to work
@@ -94,7 +96,7 @@ signed-out download on the owner's connection (GM-014).
 
 Google blocks signing in inside apps, so the user chooses a cookie file that they
 exported themselves. Do not disguise Grabmux as another browser to get around
-this. `desktop/src/main/session/session-store.ts` is the only place that handles the
+this. `shared/src/backend/session/session-store.ts` is the only place that handles the
 session. The development command `npm run try` uses its own, from
 `desktop/.dev/youtube-cookies.txt`.
 

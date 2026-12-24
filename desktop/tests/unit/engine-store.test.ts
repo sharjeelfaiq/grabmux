@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { EngineStore } from '../../src/main/engines/store'
-import { compareVersions } from '../../src/main/engines/version'
+import { compareVersions } from '@shared/backend/engines/version'
 
 let root: string
 let bundled: string
@@ -46,12 +46,12 @@ describe('EngineStore', () => {
     const programs = await prepare()
     expect(programs).toEqual({
       ytDlp: { path: join(data, 'yt-dlp', '2026.12.12', 'yt-dlp.exe'), version: '2026.12.12' },
-      deno: { path: join(data, 'deno', '2.9.9', 'deno.exe'), version: '2.9.9' },
+      js: { path: join(data, 'deno', '2.9.9', 'deno.exe'), version: '2.9.9' },
       ffmpeg: { path: join(bundled, 'ffmpeg', 'ffmpeg.exe'), version: 'n9.1' },
       ffprobe: { path: join(bundled, 'ffmpeg', 'ffprobe.exe'), version: 'n9.1' },
     })
     expect(readFileSync(programs.ytDlp.path, 'utf8')).toBe('yt-dlp')
-    expect(readFileSync(programs.deno.path, 'utf8')).toBe('deno')
+    expect(readFileSync(programs.js.path, 'utf8')).toBe('deno')
     expect(existsSync(join(data, 'ffmpeg'))).toBe(false)
   })
 
@@ -67,9 +67,9 @@ describe('EngineStore', () => {
     ['damaged', (file: string) => writeFileSync(file, 'broken')],
     ['missing', (file: string) => rmSync(file)],
   ])('restores a %s copy', async (_name, damage) => {
-    const { deno } = await prepare()
+    const { js: deno } = await prepare()
     damage(deno.path)
-    expect(readFileSync((await prepare()).deno.path, 'utf8')).toBe('deno')
+    expect(readFileSync((await prepare()).js.path, 'utf8')).toBe('deno')
   })
 
   it('keeps using a newer version the user already has', async () => {

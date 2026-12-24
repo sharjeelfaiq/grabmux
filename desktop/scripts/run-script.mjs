@@ -7,6 +7,12 @@ const root = join(import.meta.dirname, '..')
 const [script, ...args] = process.argv.slice(2)
 const { module } = await runnerImport(join(import.meta.dirname, script), {
   configFile: false,
-  resolve: { alias: { '@shared': join(root, '../shared/src') } },
+  resolve: {
+    alias: {
+      '@shared': join(root, '../shared/src'),
+      '@platform': join(root, 'src/main/platform'),
+    },
+    dedupe: ['zod'],
+  },
 })
 await module.main(root, args)

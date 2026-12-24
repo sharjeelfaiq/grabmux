@@ -2,25 +2,17 @@ import { copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:
 import { join } from 'node:path'
 import { installRelease } from './install'
 import { isIntact, readRecord, type EngineRecord } from './record'
-import type { Fetch, Release } from './releases'
-import { compareVersions } from './version'
+import type { Program, Programs, UpdatableEngine } from '@shared/backend/engines/programs'
+import type { Fetch, Release, Source } from '@shared/backend/engines/releases'
+import { compareVersions } from '@shared/backend/engines/version'
 
 /** Programs that can be replaced without reinstalling Grabmux. */
-export const UPDATABLE_ENGINES = ['yt-dlp', 'deno'] as const
-export type UpdatableEngine = (typeof UPDATABLE_ENGINES)[number]
+export const UPDATABLE_ENGINES = ['yt-dlp', 'deno'] as const satisfies UpdatableEngine[]
 
-export interface Program {
-  path: string
-  version: string
-  /** Placed before every other option. Used by tests to replace YouTube with local files. */
-  leadingArgs?: readonly string[]
-}
-
-export interface Programs {
-  ytDlp: Program
-  deno: Program
-  ffmpeg: Program
-  ffprobe: Program
+/** Updates come from nowhere else. */
+export const RELEASES: Record<UpdatableEngine, Source> = {
+  'yt-dlp': { repo: 'yt-dlp/yt-dlp', asset: 'yt-dlp.exe' },
+  deno: { repo: 'denoland/deno', asset: 'deno-x86_64-pc-windows-msvc.zip' },
 }
 
 export interface EngineFolders {
@@ -73,7 +65,7 @@ export class EngineStore {
     })
     return {
       ytDlp,
-      deno,
+      js: deno,
       ffmpeg: ffmpegProgram('ffmpeg.exe'),
       ffprobe: ffmpegProgram('ffprobe.exe'),
     }
@@ -94,7 +86,7 @@ export class EngineStore {
     await installRelease(`${name}.exe`, release, folder, fetch)
     try {
       const candidate = this.program(name, release.version)
-      await test({ ...programs, [name === 'deno' ? 'deno' : 'ytDlp']: candidate })
+      await test({ ...programs, [name === 'deno' ? 'js' : 'ytDlp']: candidate })
     } catch (error) {
       await rm(folder, REMOVE).catch(() => undefined)
       throw error

@@ -2,14 +2,15 @@ import { mkdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { QualityChoice } from '../../shared/src/quality'
 import { checkVideoLink } from '../../shared/src/video-link'
-import { EngineStore, type Programs } from '../src/main/engines/store'
-import { JobLog } from '../src/main/process/job-log'
-import { runProgram } from '../src/main/process/run-program'
-import { downloadSettings } from '../src/main/video/download-settings'
-import { downloadVideo } from '../src/main/video/download-video'
-import { isProgressLine } from '../src/main/video/progress'
-import { listQualities } from '../src/main/video/qualities'
-import { readDetails } from '../src/main/video/read-details'
+import { type Programs } from '@shared/backend/engines/programs'
+import { EngineStore } from '../src/main/engines/store'
+import { JobLog } from '../src/main/platform/job-log'
+import { runProgram } from '../src/main/platform/run-program'
+import { downloadSettings } from '@shared/backend/video/download-settings'
+import { downloadVideo } from '@shared/backend/video/download-video'
+import { isProgressLine } from '@shared/backend/video/progress'
+import { listQualities } from '@shared/backend/video/qualities'
+import { readDetails } from '@shared/backend/video/read-details'
 import { SESSION_FILE, sessionArgs } from './youtube-session'
 
 const USAGE = `Usage: npm run try -- <link> <quality> <folder>
@@ -58,7 +59,7 @@ export async function tryDownload(
   const log = new JobLog(join(logFolder, `${Date.now()}-${link.id}.log`))
   try {
     const programs = await loadPrograms()
-    print(`yt-dlp ${programs.ytDlp.version}, Deno ${programs.deno.version}`)
+    print(`yt-dlp ${programs.ytDlp.version}, Deno ${programs.js.version}`)
     const reading = readDetails(programs, link.url, log)
     onStop(reading.stop)
     const read = await reading.result

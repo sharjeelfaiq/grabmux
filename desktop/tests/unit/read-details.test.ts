@@ -2,9 +2,9 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import type { Programs } from '../../src/main/engines/store'
-import { listQualities } from '../../src/main/video/qualities'
-import { parseDetails, readDetails } from '../../src/main/video/read-details'
+import type { Programs } from '@shared/backend/engines/programs'
+import { listQualities } from '@shared/backend/video/qualities'
+import { parseDetails, readDetails } from '@shared/backend/video/read-details'
 import { sample, sampleDetails } from './samples'
 
 describe('parseDetails', () => {
@@ -51,7 +51,7 @@ it('runs yt-dlp with only the options that Grabmux sets', async () => {
     )
     const programs: Programs = {
       ytDlp: { path: process.execPath, version: '1', leadingArgs: [script] },
-      deno: { path: 'C:\\engines\\deno.exe', version: '1' },
+      js: { path: 'C:\\engines\\deno.exe', version: '1' },
       ffmpeg: { path: 'C:\\app\\ffmpeg\\ffmpeg.exe', version: '1' },
       ffprobe: { path: 'C:\\app\\ffmpeg\\ffprobe.exe', version: '1' },
     }

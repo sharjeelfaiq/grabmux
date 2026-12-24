@@ -195,14 +195,23 @@ export type SessionReply = z.infer<typeof sessionReply>
 const extensionBrowser = z.enum(['chrome', 'firefox'])
 export type ExtensionBrowser = z.infer<typeof extensionBrowser>
 
-const licenceName = z.enum(['grabmux', 'yt-dlp', 'deno', 'ffmpeg', 'packages', 'chromium'])
+const licenceName = z.enum([
+  'grabmux',
+  'yt-dlp',
+  'deno',
+  'quickjs',
+  'python',
+  'ffmpeg',
+  'packages',
+  'chromium',
+])
 export type LicenceName = z.infer<typeof licenceName>
 
 const about = z.object({
   version: z.string(),
   programs: z.array(
     z.object({
-      name: z.enum(['yt-dlp', 'deno', 'ffmpeg']),
+      name: z.enum(['yt-dlp', 'deno', 'quickjs', 'python', 'ffmpeg']),
       title: z.string(),
       version: z.string(),
       licence: z.string(),

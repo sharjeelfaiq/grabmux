@@ -10,10 +10,10 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import { Backend } from '../../src/main/backend/backend'
+import { Backend } from '@shared/backend/backend'
 import { openDatabase } from '../../src/main/database/open-database'
-import { SettingsStore } from '../../src/main/database/settings'
-import { SessionStore } from '../../src/main/session/session-store'
+import { SettingsStore } from '@shared/backend/database/settings'
+import { SessionStore } from '@shared/backend/session/session-store'
 import { failureMessage } from '../../../shared/src/failures'
 import { testOptions } from '../engine/backend-options'
 import { sample } from './samples'
@@ -24,7 +24,7 @@ const cookies = (value: string) =>
 const flip = (text: string) => [...text].reverse().join('')
 const encryption = {
   encrypt: (text: string) => Promise.resolve(Buffer.from(flip(text))),
-  decrypt: (data: Buffer) => Promise.resolve(flip(data.toString())),
+  decrypt: (data: Uint8Array) => Promise.resolve(flip(data.toString())),
 }
 
 let root: string
@@ -60,7 +60,7 @@ function createBackend(script: string, picked: string | null = file) {
     ...testOptions,
     session,
     pickSessionFile: () => Promise.resolve(picked),
-    programs: () => Promise.resolve({ ytDlp, deno: program, ffmpeg: program, ffprobe: program }),
+    programs: () => Promise.resolve({ ytDlp, js: program, ffmpeg: program, ffprobe: program }),
     settings: new SettingsStore(openDatabase(':memory:'), root),
     logFolder: join(root, 'logs'),
     send: () => undefined,

@@ -6,7 +6,8 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { EngineStore, type Programs } from '../../src/main/engines/store'
+import { type Programs } from '@shared/backend/engines/programs'
+import { EngineStore } from '../../src/main/engines/store'
 
 const hashOf = (content: Buffer | string) => createHash('sha256').update(content).digest('hex')
 
@@ -66,7 +67,7 @@ it('puts a good update beside the old version and uses it next time', async () =
   // A download that is still running keeps its own copy.
   expect(readFileSync(before.ytDlp.path, 'utf8')).toBe('old')
   expect(versions('yt-dlp')).toEqual(['2026.12.12', '2027.01.05'])
-  expect(after.deno.version).toBe('2.9.9')
+  expect(after.js.version).toBe('2.9.9')
 })
 
 it('takes the program out of a zip file', async () => {
@@ -75,7 +76,7 @@ it('takes the program out of a zip file', async () => {
   execFileSync(tar, ['-a', '-cf', join(root, 'deno.zip'), '-C', root, 'deno.exe'])
   served = readFileSync(join(root, 'deno.zip'))
   await store.install('deno', release('2.10.0', 'deno.zip'), fetch, passes)
-  const { deno } = await store.prepare()
+  const { js: deno } = await store.prepare()
   expect(readFileSync(deno.path, 'utf8')).toBe('new deno')
   expect(readdirSync(join(data, 'deno', '2.10.0')).sort()).toEqual(['deno.exe', 'installed.json'])
 })
@@ -100,7 +101,7 @@ it('goes back when the new version fails its test', async () => {
   const test = vi.fn((programs: Programs) => {
     // The new program is tested together with the ones already in use.
     expect(programs.ytDlp.version).toBe('2027.01.05')
-    expect(programs.deno.version).toBe('2.9.9')
+    expect(programs.js.version).toBe('2.9.9')
     return Promise.reject(new Error('broken'))
   })
   const broken = release('2027.01.05', 'yt-dlp.exe')
