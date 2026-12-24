@@ -52,6 +52,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'onQueueChange',
       'openDownload',
       'openExtension',
+      'openFeedback',
       'openFromHistory',
       'openLicence',
       'readClipboard',

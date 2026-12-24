@@ -23,6 +23,7 @@ import type {
   UnfinishedList,
 } from '@shared/api'
 import { MAX_CLIPBOARD } from '@shared/api'
+import { FEEDBACK_PAGE } from '@shared/app-info'
 import { FAILURES, type Failure, type FailureKind } from '@shared/failures'
 import { withContainer, type QualityChoice } from '@shared/quality'
 import type { SubtitleChoice, SubtitleTrack } from '@shared/subtitles'
@@ -771,7 +772,16 @@ export class Backend implements Handlers {
   async 'session:open-extension'({
     browser,
   }: RequestInput<'session:open-extension'>): Promise<string | null> {
-    return this.options.openPage(EXTENSION_PAGES[browser]).then(
+    return this.openInBrowser(EXTENSION_PAGES[browser])
+  }
+
+  async 'feedback:open'(): Promise<string | null> {
+    return this.openInBrowser(FEEDBACK_PAGE)
+  }
+
+  /** Answers with a problem or null. */
+  private openInBrowser(address: string): Promise<string | null> {
+    return this.options.openPage(address).then(
       () => null,
       () => 'Windows could not open your browser.',
     )

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { failureMessage, FAILURES, type Failure } from '@shared/failures'
+import { FeedbackButton } from '@/components/feedback-button'
 import { Problem } from '@/components/problem'
 import { SignInDialog } from '@/components/sign-in-dialog'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
@@ -127,9 +128,16 @@ export function LogButtons({ log, title }: LogButtonsProps) {
       <Button variant="link" aria-label={labelOf('Copy log')} onClick={() => void use('copy')}>
         Copy log
       </Button>
+      {!title && <FeedbackButton variant="link" />}
       {note && (
         <p role="status" className="w-full text-muted-foreground">
           {note}
+        </p>
+      )}
+      {!title && (
+        <p className="w-full max-w-[62ch] text-sm text-muted-foreground">
+          The form needs a free GitHub account, and your answers are public. Read the log before you
+          share it. It names the video.
         </p>
       )}
     </>

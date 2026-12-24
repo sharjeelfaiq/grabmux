@@ -44,6 +44,7 @@ user's PC, with no server and no Grabmux account.
 | F18 | Paste several links        | Up to 100 links of single videos, one on each line, go to the queue together with the default quality. Each is read in its turn. Links that cannot be used are listed with the reason | After 1.4 |
 | F19 | Try again in the queue     | A failed video can wait in the queue again with the same choices and its kept files, unless the video itself is the reason. Its log can be opened and copied                          | After 1.4 |
 | F20 | Audio as M4A               | Audio only can be saved as M4A from YouTube's AAC stream, without conversion. If a video has none, the original format is used and the window says so                                 | After 1.4 |
+| F21 | Feedback form              | Settings and failure messages open the form on GitHub in the browser. Grabmux sends nothing itself and adds nothing to the address                                                    | After 1.4 |
 
 ## Quality rules
 

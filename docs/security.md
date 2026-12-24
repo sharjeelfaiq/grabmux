@@ -22,7 +22,8 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   opens it only if it made that file in this session.
 - The page cannot name a web address either. It can ask for one of two browser extensions,
   and `src/main/session/extensions.ts` has their addresses. They open in the user's own
-  browser (GM-061).
+  browser (GM-061). It can also ask for the feedback form, whose fixed address in
+  `src/shared/app-info.ts` never gets a video link, a log or anything else added (GM-071).
 - What yt-dlp and GitHub return is checked with Zod too.
 
 ## Electron settings
