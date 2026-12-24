@@ -1,5 +1,5 @@
 import type { ElectronApplication } from '@playwright/test'
-import type { DetailsReply, StartReply, Video } from '../../src/shared/api'
+import type { DetailsReply, StartReply, Video } from '../../../shared/src/api'
 
 export const sampleVideo: Video = {
   id: 'sample_0001',

@@ -6,7 +6,7 @@ import {
   listQualities,
   usableQuality,
 } from '../../src/main/video/qualities'
-import type { QualityChoice } from '../../src/shared/quality'
+import type { QualityChoice } from '../../../shared/src/quality'
 import { sampleDetails } from './samples'
 
 const list = (name: string) => listQualities(sampleDetails(name))

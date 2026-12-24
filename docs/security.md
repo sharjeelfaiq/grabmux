@@ -15,7 +15,7 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 
 ## Messages from the window are checked
 
-- Every request has a strict Zod schema in `desktop/src/shared/api.ts`. A message with a wrong
+- Every request has a strict Zod schema in `shared/src/api.ts`. A message with a wrong
   or extra field is refused before it reaches the backend.
 - Only Grabmux's own page is answered, never a frame inside it.
 - The page never sends a file path. It names a download or a log, and the backend
@@ -23,14 +23,14 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - The page cannot name a web address either. It can ask for one of two browser extensions,
   and `desktop/src/main/session/extensions.ts` has their addresses. They open in the user's own
   browser (GM-061). It can also ask for the feedback form, whose fixed address in
-  `desktop/src/shared/app-info.ts` never gets a video link, a log or anything else added (GM-071).
+  `shared/src/app-info.ts` never gets a video link, a log or anything else added (GM-071).
 - What yt-dlp and GitHub return is checked with Zod too.
 
 ## Addresses from other programs can only name a video
 
 - The installer registers `grabmux://` for this Windows user (GM-072). Any website can open
   such an address, although browsers normally ask the user first.
-- `desktop/src/shared/video-link.ts` accepts only `grabmux://video/` with a valid video ID and makes a
+- `shared/src/video-link.ts` accepts only `grabmux://video/` with a valid video ID and makes a
   normal YouTube link from it. Anything else only brings the window to the front.
 - Grabmux then reads the video's details, as after a paste, also with the optional sign-in.
   A download, the queue and the settings always need a click in the window.

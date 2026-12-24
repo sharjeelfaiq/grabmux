@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'electron-vite'
 import { licences } from './scripts/licences'
 
-const shared = resolve(import.meta.dirname, 'src/shared')
+const shared = resolve(import.meta.dirname, '../shared/src')
 
 const licencesFor = licences(import.meta.dirname)
 
@@ -15,7 +15,7 @@ export default defineConfig({
   },
   preload: {
     plugins: [licencesFor('preload')],
-    resolve: { alias: { '@shared': shared } },
+    resolve: { alias: { '@shared': shared }, dedupe: ['zod'] },
     build: {
       // A sandboxed preload script must be one CommonJS file.
       rollupOptions: { output: { format: 'cjs', entryFileNames: '[name].cjs' } },
@@ -24,7 +24,10 @@ export default defineConfig({
   renderer: {
     resolve: {
       alias: { '@shared': shared, '@': resolve(import.meta.dirname, 'src/renderer/src') },
+      dedupe: ['zod'],
     },
+    // The shared code is outside the folder of the desktop app.
+    server: { fs: { allow: [resolve(import.meta.dirname, '..')] } },
     plugins: [react(), tailwindcss(), licencesFor('renderer')],
   },
 })

@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { createNotifier, downloadNotice, queueNotice } from '../../src/main/notifications'
-import { APP_ID } from '../../src/shared/app-info'
-import { FAILURES } from '../../src/shared/failures'
+import { APP_ID } from '../../../shared/src/app-info'
+import { FAILURES } from '../../../shared/src/failures'
 
 const failure = { kind: 'private', log: null } as const
 const jobId = 'job'

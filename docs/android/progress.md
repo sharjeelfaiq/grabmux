@@ -8,7 +8,7 @@ owner can do it.
 | ------ | ------------------------------------------------------- | ----------- | ------------------------------------- |
 | GM-089 | Write down the rules for the Android app                | Done        | Waits for the owner's merge           |
 | GM-090 | Move the desktop app into its own folder                | In progress | Moved. Waits for the checks on GitHub |
-| GM-091 | Move the shared code to a shared folder                 | To do       |                                       |
+| GM-091 | Move the shared code to a shared folder                 | In progress | Moved. Waits for the checks on GitHub |
 | GM-092 | Keep Android and desktop releases apart                 | To do       |                                       |
 | GM-093 | Set up the Expo project and its checks                  | To do       |                                       |
 | GM-094 | Build the download programs for Android                 | To do       |                                       |

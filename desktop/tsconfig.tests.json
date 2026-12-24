@@ -4,7 +4,7 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "allowImportingTsExtensions": true,
     "types": ["node", "electron-vite/node"],
-    "paths": { "@shared/*": ["./src/shared/*"] }
+    "paths": { "@shared/*": ["../shared/src/*"], "zod": ["./node_modules/zod"] }
   },
   "include": [
     "tests",
@@ -16,6 +16,6 @@
     "playwright.installer.config.ts",
     "src/main",
     "src/renderer/src/lib/date-text.ts",
-    "src/shared"
+    "../shared/src"
   ]
 }

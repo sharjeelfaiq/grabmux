@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { FAILURES, type FailureKind } from '../../src/shared/failures'
+import { FAILURES, type FailureKind } from '../../../shared/src/failures'
 import errors from '../samples/errors.json' with { type: 'json' }
 import { linkOf } from './fake-details'
 import { fakeEngine, sampleText, type Behaviour } from './fake-engine'

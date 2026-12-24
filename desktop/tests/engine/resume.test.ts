@@ -7,7 +7,7 @@ import { openDatabase } from '../../src/main/database/open-database'
 import { SettingsStore } from '../../src/main/database/settings'
 import { UnfinishedStore } from '../../src/main/database/unfinished'
 import { QueueStore } from '../../src/main/queue/queue-store'
-import type { DownloadEvent } from '../../src/shared/api'
+import type { DownloadEvent } from '../../../shared/src/api'
 import { testOptions } from './backend-options'
 import { serveLocalVideo, type LocalVideo } from './local-video'
 

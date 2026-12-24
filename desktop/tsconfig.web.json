@@ -4,7 +4,11 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
     "types": ["vite/client"],
-    "paths": { "@shared/*": ["./src/shared/*"], "@/*": ["./src/renderer/src/*"] }
+    "paths": {
+      "@shared/*": ["../shared/src/*"],
+      "zod": ["./node_modules/zod"],
+      "@/*": ["./src/renderer/src/*"]
+    }
   },
-  "include": ["src/renderer/src", "src/shared"]
+  "include": ["src/renderer/src", "../shared/src"]
 }

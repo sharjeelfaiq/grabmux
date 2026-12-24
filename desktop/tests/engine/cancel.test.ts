@@ -7,7 +7,7 @@ import { Backend } from '../../src/main/backend/backend'
 import { openDatabase } from '../../src/main/database/open-database'
 import { SettingsStore } from '../../src/main/database/settings'
 import type { Programs } from '../../src/main/engines/store'
-import type { DownloadEvent } from '../../src/shared/api'
+import type { DownloadEvent } from '../../../shared/src/api'
 import { testOptions } from './backend-options'
 import { ffmpeg, serveLocalVideo, type LocalVideo } from './local-video'
 

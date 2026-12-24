@@ -22,8 +22,8 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { _electron, type ElectronApplication, type Page } from '@playwright/test'
 import { selfTest, SelfTestError } from '../src/main/engines/self-test'
 import { EngineStore } from '../src/main/engines/store'
-import type { GrabmuxApi } from '../src/shared/api'
-import { FAILURES } from '../src/shared/failures'
+import type { GrabmuxApi } from '../../shared/src/api'
+import { FAILURES } from '../../shared/src/failures'
 import { answerPicker, startSlowProxy, watchForFreezes } from './app-driver'
 
 const VIDEOS = {

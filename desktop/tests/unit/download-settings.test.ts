@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { downloadSettings } from '../../src/main/video/download-settings'
-import { qualityChoiceSchema } from '../../src/shared/quality'
+import { qualityChoiceSchema } from '../../../shared/src/quality'
 
 const available = [2160, 1440, 1080, 720]
 const asMkv = ['--merge-output-format', 'mkv', '--remux-video', 'mkv']

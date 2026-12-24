@@ -8,7 +8,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync } from 'no
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { _electron } from '@playwright/test'
-import type { GrabmuxApi } from '../src/shared/api.ts'
+import type { GrabmuxApi } from '../../shared/src/api.ts'
 import { ffmpeg, serveLocalVideo } from '../tests/engine/local-video.ts'
 import { answerPicker, startSlowProxy, watchForFreezes } from './app-driver.ts'
 

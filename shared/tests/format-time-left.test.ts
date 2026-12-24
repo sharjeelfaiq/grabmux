@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { formatTimeLeft } from '../../src/shared/format-time-left'
+import { formatTimeLeft } from '../src/format-time-left'
 
 it('writes the remaining time in calm steps', () => {
   expect([3, 41, 61, 600, 3700].map(formatTimeLeft)).toEqual([

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { showOnTaskbar } from '../../src/main/taskbar'
-import type { DownloadEvent, Progress } from '../../src/shared/api'
+import type { DownloadEvent, Progress } from '../../../shared/src/api'
 
 const jobId = 'job'
 const progress = (percent: number | null): DownloadEvent => {

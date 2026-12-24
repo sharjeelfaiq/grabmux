@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { answerRequest } from '../../src/main/backend/answer-request'
 import type { Backend } from '../../src/main/backend/backend'
-import { downloadEventSchema, requests, type RequestName } from '../../src/shared/api'
+import { downloadEventSchema, requests, type RequestName } from '../../../shared/src/api'
 
 const fakeBackend = () => {
   const handler = vi.fn(() => Promise.resolve('answer'))

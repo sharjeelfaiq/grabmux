@@ -5,13 +5,17 @@ Read this file before doing anything in this repository. The tickets live in the
 
 ## Where things are
 
-| Folder     | What is in it                                                                |
-| ---------- | ---------------------------------------------------------------------------- |
-| `desktop/` | The Windows app with its tests, scripts and settings. Run its commands there |
-| `website/` | https://grabmux.app. It is live, and a change on `main` rebuilds it          |
-| `docs/`    | Documents about everything. `docs/android/` is about the Android app         |
+| Folder     | What is in it                                                                         |
+| ---------- | ------------------------------------------------------------------------------------- |
+| `desktop/` | The Windows app with its tests, scripts and settings. Run its commands there          |
+| `shared/`  | Code that both apps use, and partly the website: links, qualities, messages, settings |
+| `website/` | https://grabmux.app. It is live, and a change on `main` rebuilds it                   |
+| `docs/`    | Documents about everything. `docs/android/` is about the Android app                  |
 
-Each app has its own `package.json`. The top of the repository has none.
+Each folder has its own `package.json`. The top of the repository has none. `npm install` in
+`desktop/` also installs what `shared/` needs. Code in `shared/` never imports Electron, React or
+Expo, and a lint rule checks this. Its own checks run in `shared/` and are `npm run typecheck`,
+`npm run lint`, `npm run format:check` and `npm test`.
 
 ## How to work
 
@@ -156,8 +160,8 @@ Before a website commit, run in `website/`: `npm run typecheck`, `npm run lint`,
 13. Change only what the ticket needs. No unrelated refactoring.
 14. Never put secrets, cookies or session data in code, documents, logs or output.
 15. Keep each fact in one place and import it from there: the app name in
-    `desktop/src/shared/app-info.ts`, messages between the page and the backend in
-    `desktop/src/shared/api.ts`, and program versions in `desktop/engines.json`.
+    `shared/src/app-info.ts`, messages between the page and the backend in
+    `shared/src/api.ts`, and program versions in `desktop/engines.json`.
 16. Before each commit to the desktop app, run in `desktop/`: `npm run typecheck`, `npm run lint`,
     `npm run format:check`, `npm test`, `npm run test:engine` and
     `npm run test:window`. For packaging changes, also run `npm run pack` and

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { classifyFailure } from '../../src/main/video/classify-failure'
-import { failureMessage, FAILURES } from '../../src/shared/failures'
+import { failureMessage, FAILURES } from '../../../shared/src/failures'
 import { sample } from './samples'
 
 const errors = JSON.parse(sample('errors.json')) as { kind: string; output: string }[]

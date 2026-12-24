@@ -14,7 +14,7 @@ import { Backend } from '../../src/main/backend/backend'
 import { openDatabase } from '../../src/main/database/open-database'
 import { SettingsStore } from '../../src/main/database/settings'
 import { SessionStore } from '../../src/main/session/session-store'
-import { failureMessage } from '../../src/shared/failures'
+import { failureMessage } from '../../../shared/src/failures'
 import { testOptions } from '../engine/backend-options'
 import { sample } from './samples'
 

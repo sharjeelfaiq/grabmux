@@ -10,8 +10,8 @@ import { downloadSettings } from '../src/main/video/download-settings'
 import { downloadVideo } from '../src/main/video/download-video'
 import { listQualities } from '../src/main/video/qualities'
 import { readDetails } from '../src/main/video/read-details'
-import { nearestResolution, type QualityChoice } from '../src/shared/quality'
-import { checkVideoLink } from '../src/shared/video-link'
+import { nearestResolution, type QualityChoice } from '../../shared/src/quality'
+import { checkVideoLink } from '../../shared/src/video-link'
 import { developmentPrograms } from './try-download'
 
 export interface TestVideo {

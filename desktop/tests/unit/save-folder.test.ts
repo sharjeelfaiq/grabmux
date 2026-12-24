@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { estimateSpaceNeeded } from '../../src/main/video/qualities'
 import type { VideoDetails, VideoFormat } from '../../src/main/video/read-details'
 import { checkSaveFolder } from '../../src/main/video/save-folder'
-import { formatBytes } from '../../src/shared/format-bytes'
+import { formatBytes } from '../../../shared/src/format-bytes'
 
 const GB = 1024 ** 3
 const free = (bytes: number) => () => Promise.resolve(bytes)

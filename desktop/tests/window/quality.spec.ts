@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import type { GrabmuxApi } from '../../src/shared/api'
-import type { QualityChoice } from '../../src/shared/quality'
+import type { GrabmuxApi } from '../../../shared/src/api'
+import type { QualityChoice } from '../../../shared/src/quality'
 import { fakeDetails, fakeStart, linkOf, sampleVideo, startedDownloads } from './fake-details'
 import { launchApp } from './launch'
 import { pasteLink } from './paste'

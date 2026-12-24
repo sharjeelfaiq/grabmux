@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { progressSchema } from '../../src/shared/api'
+import { progressSchema } from '../../../shared/src/api'
 import { ProgressTracker } from '../../src/main/video/progress'
 import type { VideoFormat } from '../../src/main/video/read-details'
 import { sample } from './samples'

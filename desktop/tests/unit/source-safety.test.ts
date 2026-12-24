@@ -3,13 +3,17 @@ import { join } from 'node:path'
 import { expect, it } from 'vitest'
 
 // These rules are explained in docs/security.md. Update both together.
-const root = join(import.meta.dirname, '../../src')
-const files = readdirSync(root, { recursive: true, encoding: 'utf8' })
-  .filter((name) => /\.(tsx?|html|css)$/.test(name))
-  .map((name) => ({
-    name: name.replaceAll('\\', '/'),
-    text: readFileSync(join(root, name), 'utf8'),
-  }))
+const filesIn = (root: string, prefix = '') =>
+  readdirSync(root, { recursive: true, encoding: 'utf8' })
+    .filter((name) => /\.(tsx?|html|css)$/.test(name))
+    .map((name) => ({
+      name: prefix + name.replaceAll('\\', '/'),
+      text: readFileSync(join(root, name), 'utf8'),
+    }))
+const files = [
+  ...filesIn(join(import.meta.dirname, '../../src')),
+  ...filesIn(join(import.meta.dirname, '../../../shared/src'), 'shared/'),
+]
 const filesWith = (pattern: RegExp) =>
   files.filter(({ text }) => pattern.test(text)).map(({ name }) => name)
 

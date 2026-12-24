@@ -22,7 +22,7 @@
     "format:check": "prettier --check . ../*.md ../docs ../.github",
     "test": "vitest run --project unit",
     "test:window": "electron-vite build && playwright test",
-    "postinstall": "install-electron",
+    "postinstall": "install-electron && npm ci --prefix ../shared",
     "test:engine": "vitest run --project engine",
     "try": "node scripts/run-script.mjs try-download.ts",
     "reliability": "node scripts/run-script.mjs reliability.ts",

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import type { GrabmuxApi } from '../../src/shared/api'
+import type { GrabmuxApi } from '../../../shared/src/api'
 import { launchApp } from './launch'
 
 test('connects the page to the backend and refuses wrong messages', async () => {

@@ -1,5 +1,5 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import type { DownloadEvent, Progress } from '../../src/shared/api'
+import type { DownloadEvent, Progress } from '../../../shared/src/api'
 import { fakeDetails, fakeStart, linkOf, sampleVideo, startedDownloads } from './fake-details'
 import { launchApp } from './launch'
 import { pasteLink } from './paste'

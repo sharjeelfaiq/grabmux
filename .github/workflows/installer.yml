@@ -17,6 +17,7 @@ on:
       - desktop/src/main/app-updates.ts
       - desktop/tests/installer/**
       - desktop/tests/update-server.ts
+      - shared/package-lock.json
 
 permissions:
   contents: read

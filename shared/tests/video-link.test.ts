@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  checkVideoLink,
-  linkFromAddress,
-  MAX_LINKS,
-  readSeveralLinks,
-} from '../../src/shared/video-link'
+import { checkVideoLink, linkFromAddress, MAX_LINKS, readSeveralLinks } from '../src/video-link'
 
 const accepted = {
   ok: true,

@@ -30,7 +30,7 @@ export async function main(root: string, [oldInstaller = '']: readonly string[])
     configFile: false,
     logLevel: 'warn',
     resolve: {
-      alias: { '@shared': join(root, 'src/shared'), '@playwright/test': 'playwright-core' },
+      alias: { '@shared': join(root, '../shared/src'), '@playwright/test': 'playwright-core' },
     },
     ssr: { noExternal: true, external: ['playwright-core'] },
     build: {

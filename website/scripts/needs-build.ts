@@ -8,7 +8,7 @@ import path from 'node:path'
 const project = path.join(import.meta.dirname, '../..')
 const USED = [
   'website',
-  'desktop/src/shared',
+  'shared/src',
   'desktop/src/renderer/src/styles.css',
   'docs/design',
   'desktop/build/icon.ico',
