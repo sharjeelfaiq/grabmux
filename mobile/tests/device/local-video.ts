@@ -6,13 +6,13 @@ import { videoInfo } from '../video-info'
 export const SERVER = 'http://10.0.2.2:8787'
 export const control = async (query: string) => void (await fetch(`${SERVER}/control?${query}`))
 
-/** Makes the real yt-dlp read the clip of the video server instead of a video on YouTube. */
 /** A video that no phone has room for. */
 const makeHuge = (info: ReturnType<typeof videoInfo>) => ({
   ...info,
   formats: info.formats.map((format) => ({ ...format, filesize: 5e12 })),
 })
 
+/** Makes the real yt-dlp read the clip of the video server instead of a video on YouTube. */
 export async function useLocalVideo(isHuge = false): Promise<(programs: Programs) => Programs> {
   const file = `${engine.folders().files}/test-info.json`
   await engine.writeText(

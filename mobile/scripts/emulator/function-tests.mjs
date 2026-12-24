@@ -157,6 +157,9 @@ test('says that the phone is full, and goes on when there is room', async () => 
   const filler = '/data/local/tmp/grabmux-filler'
   const before = saved().length
   await showClip()
+  // Most of the room goes first and at once, because the slow clip also comes to its end.
+  const free = Number(/\s(\d+)\s+\d+%/.exec(shell('df -k /data'))?.[1])
+  shell(`fallocate -l ${(free - 1_000_000) * 1024} ${filler}0`)
   await control('slow=1')
   await pressDownload()
   await waitFor(/^\d+%$/, 60)
@@ -168,7 +171,7 @@ test('says that the phone is full, and goes on when there is room', async () => 
     await waitFor('The phone is full', 120)
     picture('phone-is-full')
   } finally {
-    shell(`rm -f ${filler} ${filler}2`)
+    shell(`rm -f ${filler} ${filler}0 ${filler}2`)
   }
   await control('')
   await touch('Continue download')
