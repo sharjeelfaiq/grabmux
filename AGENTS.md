@@ -5,9 +5,8 @@ Read this file before doing anything in this repository. The tickets live in the
 
 ## How to work
 
-1. Work in ID order, GM-001 to GM-058, one ticket at a time. Read the whole
-   ticket and its Remarks first. GM-059 was added later: do it straight after
-   GM-036.
+1. Work in ID order, one ticket at a time. Read the whole ticket and its Remarks
+   first.
 2. Set Status to In Progress and fill Started when you begin. Set Status to Done
    and fill Completed only when every point in Outcome is met and all tests pass.
    If you have no access to the sheet, tell the owner what to update.
