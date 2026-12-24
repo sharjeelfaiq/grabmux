@@ -44,12 +44,12 @@ user's PC, with no server and no Grabmux account.
 Grabmux never re-encodes. YouTube sends its best video and audio separately, and FFmpeg
 joins them. The yt-dlp options are in `src/main/video/download-settings.ts`.
 
-| User picks           | Streams chosen                                                        | File            |
-| -------------------- | --------------------------------------------------------------------- | --------------- |
-| Best quality         | Best video plus best audio, any codec. This is the default            | MP4 or MKV      |
-| Choose a resolution  | Best video at or below it, plus best audio                            | MP4 or MKV      |
-| Plays anywhere (MP4) | H.264 video and AAC audio where YouTube offers them, usually to 1080p | MP4             |
-| Audio only           | Best audio stream                                                     | Original format |
+| User picks          | Streams chosen                                                        | File            |
+| ------------------- | --------------------------------------------------------------------- | --------------- |
+| Best quality        | Best video plus best audio, any codec. This is the default            | MP4 or MKV      |
+| Choose a resolution | Best video at or below it, plus best audio                            | MP4 or MKV      |
+| Plays anywhere      | H.264 video and AAC audio where YouTube offers them, usually to 1080p | MP4             |
+| Audio only          | Best audio stream                                                     | Original format |
 
 - MP4 is the default format, and Settings can change that. Both formats hold the same
   streams, so some players cannot play the best quality in either.

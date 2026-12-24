@@ -49,7 +49,7 @@ export function DownloadPage() {
       <AppUpdateNotice />
       <CurrentWork />
       <LinkField />
-      <div className="mt-4 md:mt-6">
+      <div className="mt-4">
         <VideoArea />
         {isEmpty && <UnfinishedDownloads />}
       </div>
@@ -100,8 +100,8 @@ function VideoArea() {
       )
     case 'ready':
       return (
-        <div className="space-y-4 md:space-y-6">
-          <VideoSummary video={state.video} />
+        <div className="space-y-4">
+          <VideoSummary video={state.video} isSmall />
           <ChooseQuality video={state.video} />
         </div>
       )
@@ -129,8 +129,10 @@ function ChooseQuality({ video }: { video: Video }) {
     <>
       {download.status === 'idle' && download.note && <p role="status">{download.note}</p>}
       <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
-      <FormatPicker />
-      <SubtitlePicker tracks={video.subtitles} />
+      <div className="divide-y divide-border rounded-md border border-border bg-card">
+        <FormatPicker />
+        <SubtitlePicker key={video.id} tracks={video.subtitles} />
+      </div>
       {download.status === 'idle' && download.refusal && (
         <p role="alert" className="text-destructive">
           {download.refusal}

@@ -22,7 +22,7 @@ const valueOf = (choice: QualityChoice) =>
   choice.kind === 'resolution' ? `${choice.resolution}` : choice.kind
 
 export function SettingsPage() {
-  const { settings, setDefaultQuality, setDefaultContainer } = useAppStore()
+  const { settings, setDefaultQuality, setDefaultContainer, openPage } = useAppStore()
   if (!settings) return <PageLayout title="Settings">{null}</PageLayout>
   return (
     <PageLayout title="Settings">
@@ -79,6 +79,9 @@ export function SettingsPage() {
         </Row>
         <SignInRow />
       </Rows>
+      <Button variant="link" className="-ml-2" onClick={() => openPage('about')}>
+        About and licences
+      </Button>
     </PageLayout>
   )
 }

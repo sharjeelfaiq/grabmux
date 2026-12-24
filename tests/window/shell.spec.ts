@@ -8,10 +8,11 @@ const electronPath = createRequire(import.meta.url)('electron') as string
 
 /** Nothing is cut off sideways, and the menu is in view. */
 async function expectToFit(page: Page) {
-  for (const name of ['Download', 'Queue', 'History', 'Settings', 'About']) {
-    const item = page.getByRole('navigation').getByRole('button', { name })
-    await item.click()
-    await expect(item).toBeInViewport({ ratio: 1 })
+  for (const name of ['Download', 'Queue', 'History', 'Settings', 'About and licences']) {
+    await page.getByRole('button', { name, exact: true }).first().click()
+    const current = page.getByRole('navigation').locator('[aria-current=page]')
+    await expect(current).toHaveText(name.startsWith('About') ? 'Settings' : name)
+    await expect(current).toBeInViewport({ ratio: 1 })
     const extra = await page.evaluate(() =>
       [document.documentElement, document.querySelector('main')!].map(
         (element) => element.scrollWidth - element.clientWidth,
@@ -34,17 +35,20 @@ test('reaches every page with the keyboard', async () => {
     await page.keyboard.press('Shift+Tab')
     await expect(page.getByRole('button', { name: 'I understand' })).toBeFocused()
     await page.keyboard.press('Shift+Tab')
-    await page.keyboard.press('Shift+Tab')
     const settings = menu.getByRole('button', { name: 'Settings' })
     await expect(settings).toBeFocused()
     await expect(settings).toHaveCSS('outline-style', 'solid')
     await page.keyboard.press('Enter')
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached()
 
-    await page.keyboard.press('Tab')
+    // About is a part of Settings, and the way back gets the focus.
+    await page.getByRole('button', { name: 'About and licences' }).focus()
     await page.keyboard.press('Space')
     await expect(page.getByRole('heading', { level: 1, name: 'About' })).toBeAttached()
-    await expect(menu.locator('[aria-current=page]')).toHaveText('About')
+    await expect(menu.locator('[aria-current=page]')).toHaveText('Settings')
+    await expect(page.getByRole('button', { name: 'Back to Settings' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached()
   } finally {
     await app.close()
   }

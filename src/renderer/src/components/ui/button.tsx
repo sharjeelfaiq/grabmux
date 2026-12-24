@@ -11,6 +11,8 @@ const buttonVariants = cva(
         default:
           'border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary-hover',
         outline: 'border-input bg-card hover:border-foreground hover:bg-background',
+        // For what is seldom needed, so that it does not compete with the other buttons.
+        link: 'border-transparent px-2 underline hover:text-muted-foreground',
       },
     },
     defaultVariants: { variant: 'outline' },

@@ -32,7 +32,7 @@ export function qualityName(choice: QualityChoice): string {
     case 'resolution':
       return `${choice.resolution}p${inContainer(choice.container)}`
     case 'compatible':
-      return 'Plays anywhere (MP4)'
+      return 'Plays anywhere'
     case 'audio':
       return 'Audio only'
   }

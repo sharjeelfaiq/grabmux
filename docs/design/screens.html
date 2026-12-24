@@ -212,6 +212,10 @@
         color: var(--error);
       }
 
+      .page a {
+        color: inherit;
+      }
+
       /* Empty and loading */
       .empty {
         max-width: 56ch;
@@ -272,8 +276,8 @@
         grid-template-columns: 20px minmax(0, 1fr) auto;
         align-items: center;
         gap: 12px;
-        min-height: 48px;
-        padding: 4px 16px;
+        min-height: 44px;
+        padding: 0 16px;
         border: 1px solid var(--line);
         border-bottom-width: 0;
         background: var(--surface);
@@ -303,6 +307,45 @@
         min-height: 36px;
         margin-left: 8px;
         padding: 4px 8px;
+      }
+      .video.brief {
+        grid-template-columns: 144px 1fr;
+        gap: 16px;
+      }
+      .video.brief,
+      .brief ~ fieldset,
+      .options {
+        margin-top: 16px;
+      }
+      .options {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+      .options div {
+        display: grid;
+        grid-template-columns: 80px minmax(0, 1fr);
+        gap: 16px;
+        padding: 10px 16px;
+      }
+      .options div + div {
+        border-top: 1px solid var(--line);
+      }
+      .options dt {
+        font-weight: 600;
+      }
+      .options dd {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 24px;
+        margin: 0;
+      }
+      .options small {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .options input {
+        accent-color: var(--ink);
       }
       .size {
         font-variant-numeric: tabular-nums;
@@ -455,8 +498,9 @@
     <main class="sheet">
       <h1>Grabmux screens</h1>
       <p>
-        The design for version 1.0, drawn at the default window size (960 by 680). The video, sizes
-        and speeds are examples. The grey box is where the video's own thumbnail goes.
+        The approved design with the changes of GM-063, drawn at the default window size (960 by
+        680). The video, sizes and speeds are examples. The grey box is where the video's own
+        thumbnail goes.
       </p>
       <div id="boards"></div>
     </main>
@@ -464,7 +508,7 @@
     <script>
       const LINK = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'
 
-      const nav = (current, pages = ['Download', 'Settings', 'About']) =>
+      const nav = (current, pages = ['Download', 'Queue', 'History', 'Settings']) =>
         `<nav aria-label="Pages">${pages
           .map(
             (page) =>
@@ -472,7 +516,7 @@
           )
           .join('')}</nav>`
 
-      const frame = (page, body, { footer = '', extra = '', size = '', pages } = {}) => `
+      const frame = (page, body, { footer = '', extra = '', size = '' } = {}) => `
         <div class="window ${size}">
           <div class="titlebar">
             <img src="logo.svg" alt="" />Grabmux
@@ -480,7 +524,7 @@
               <path d="M18 16h10M64 11h10v10H64zM110 11l10 10m0-10-10 10" />
             </svg>
           </div>
-          ${nav(page, pages)}
+          ${nav(page)}
           <div class="page">${body}</div>
           ${footer}${extra}
         </div>`
@@ -502,8 +546,8 @@
           ${button}
         </div>`
 
-      const video = `
-        <div class="video">
+      const video = (size = '') => `
+        <div class="video ${size}">
           <div class="thumb">Video thumbnail</div>
           <div>
             <h3>Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film</h3>
@@ -518,20 +562,18 @@
           <label class="choice"><input type="radio" name="${name}" checked />
             <span>Best quality<small>2160p</small></span><span class="size">about 640 MB</span></label>
           <label class="choice"><input type="radio" name="${name}" />
-            <span>Choose a resolution<select aria-label="Resolution">
-              <option>1440p</option><option selected>1080p</option><option>720p</option>
-              <option>480p</option><option>360p</option></select></span>
-            <span class="size">about 190 MB</span></label>
+            <span>Choose a resolution</span><select aria-label="Resolution"><option>1080p (about 190 MB)</option></select></label>
           <label class="choice"><input type="radio" name="${name}" />
-            <span>Plays anywhere (MP4)<small>1080p</small></span><span class="size">about 260 MB</span></label>
+            <span>Plays anywhere<small>1080p</small></span><span class="size">about 260 MB</span></label>
           <label class="choice"><input type="radio" name="${name}" />
             <span>Audio only<small>original sound, not converted</small></span><span class="size">about 10 MB</span></label>
         </fieldset>
-        <fieldset>
-          <legend>Format</legend>
-          <label class="choice"><input type="radio" name="${name}-format" checked /><span>MP4</span></label>
-          <label class="choice"><input type="radio" name="${name}-format" /><span>MKV</span></label>
-        </fieldset>`
+        <dl class="options">
+          <div><dt>Format</dt><dd><label><input type="radio" name="${name}-format" checked /> MP4</label>
+            <label><input type="radio" name="${name}-format" /> MKV</label>
+            <small>Same picture and sound. If a player cannot open the file, choose Plays anywhere.</small></dd></div>
+          <div><dt>Subtitles</dt><dd>None <a href="#screen-4">Choose subtitles</a></dd></div>
+        </dl>`
 
       const progress = `
         <div class="status">
@@ -583,17 +625,19 @@
         [
           'Video details',
           'Best quality is already selected, so one click starts the download.',
-          frame('Download', linkRow(LINK) + video + choices('a'), { footer: footer(main) }),
+          frame('Download', linkRow(LINK) + video('brief') + choices('a'), {
+            footer: footer(main),
+          }),
         ],
         [
           'Downloading',
           'One bar covers the whole job. The current step is underlined.',
-          frame('Download', video + progress),
+          frame('Download', video() + progress),
         ],
         [
           'Cancel',
           'Cancelling asks what to do with the unfinished files.',
-          frame('Download', video + progress, {
+          frame('Download', video() + progress, {
             extra: `<div class="cover"><div class="dialog" role="dialog" aria-label="Stop this download?">
             <h3>Stop this download?</h3><p>You can keep the unfinished files, or delete them to free the space.</p>
             <div class="actions"><button class="main">Keep downloading</button><button>Stop and keep files</button><button>Stop and delete files</button></div></div></div>`,
@@ -604,7 +648,7 @@
           '',
           frame(
             'Download',
-            `${video}<div class="result"><h3>Saved and checked</h3>
+            `${video()}<div class="result"><h3>Saved and checked</h3>
             <p>D:\\Videos\\Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film.mkv</p>
             <p class="muted">2160p with sound, 640 MB</p>
             <div class="actions"><button class="main">Open file</button><button>Show in folder</button><button>Save another video</button></div></div>`,
@@ -615,9 +659,9 @@
           'Every error has one plain message and one next step. The full log is one click away.',
           frame(
             'Download',
-            `${video}<div class="result failed"><h3>The connection dropped</h3>
+            `${video()}<div class="result failed"><h3>The connection dropped</h3>
             <p>Grabmux tried 3 more times. The part you already have is kept, so the download can continue from there.</p>
-            <div class="actions"><button class="main">Try again</button><button>Open log</button><button>Copy log</button></div></div>`,
+            <div class="actions"><button class="main">Try again</button><a href="#screen-8">Open log</a><a href="#screen-8">Copy log</a></div></div>`,
           ),
         ],
         [
@@ -633,16 +677,17 @@
               <p class="muted">Up to date. Last checked today at 14:20.</p>
               <div class="actions"><button>Check now</button><button>Use the previous version</button></div></dd></div>
             <div><dt>YouTube sign-in</dt><dd><p>A sign-in is saved on this PC. It is encrypted and sent only to YouTube.</p>
-              <div class="actions"><button>Delete sign-in</button></div></dd></div></dl>`,
+              <div class="actions"><button>Delete sign-in</button></div></dd></div></dl>
+            <p><a href="#screen-10">About and licences</a></p>`,
           ),
         ],
         [
           'About',
           '',
           frame(
-            'About',
-            `<dl class="rows">
-            <div><dt>Grabmux</dt><dd><p>Version <span class="size">1.0.0</span></p><p>Free software under the GNU General Public License, version 3 or later.</p>
+            'Settings',
+            `<p><a href="#screen-9">Back to Settings</a></p><dl class="rows">
+            <div><dt>Grabmux</dt><dd><p>Free software under the GNU General Public License, version 3 or later.</p>
               <div class="actions"><button>Read the licence</button></div></dd></div>
             <div><dt>Included programs</dt><dd><p>yt-dlp, Deno and FFmpeg, each under its own licence.</p><div class="actions"><button>Read all notices</button></div></dd></div>
             <div><dt>Permission</dt><dd><p>Download only videos you own or have permission to save.</p></dd></div>
@@ -652,18 +697,9 @@
         [
           'Smallest window',
           'At 640 by 520 the page scrolls and the Download button stays in view.',
-          frame('Download', linkRow(LINK) + video + choices('b'), {
+          frame('Download', linkRow(LINK) + video('brief') + choices('b'), {
             footer: footer(main),
             size: 'small',
-          }),
-        ],
-        [
-          'Room for version 1.1',
-          'Queue and History become two more pages in the same menu. They are not part of version 1.0.',
-          frame('Download', linkRow(LINK) + video, {
-            footer: footer(main),
-            size: 'small',
-            pages: ['Download', 'Queue', 'History', 'Settings', 'About'],
           }),
         ],
       ]

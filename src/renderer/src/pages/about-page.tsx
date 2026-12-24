@@ -4,8 +4,10 @@ import { APP_NAME } from '@shared/app-info'
 import { PageLayout } from '@/components/page-layout'
 import { Row, Rows } from '@/components/rows'
 import { Button } from '@/components/ui/button'
+import { useAppStore } from '@/store/app-store'
 
 export function AboutPage() {
+  const openPage = useAppStore((state) => state.openPage)
   const [about, setAbout] = useState<About | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   useEffect(() => void window.grabmux.getAbout().then(setAbout), [])
@@ -13,6 +15,9 @@ export function AboutPage() {
 
   return (
     <PageLayout title="About">
+      <Button variant="link" autoFocus className="mb-4 -ml-2" onClick={() => openPage('settings')}>
+        Back to Settings
+      </Button>
       {problem && (
         <p role="alert" className="pb-4 text-destructive">
           {problem}
@@ -20,7 +25,6 @@ export function AboutPage() {
       )}
       <Rows>
         <Row name={APP_NAME}>
-          {about && <p>Version {about.version}</p>}
           <p>Free software under the GNU General Public License, version 3 or later.</p>
           <div className="pt-2">
             <Button onClick={() => void read('grabmux')}>Read the licence</Button>

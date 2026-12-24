@@ -110,8 +110,12 @@ function LogButtons({ log }: { log: string }) {
   }
   return (
     <>
-      <Button onClick={() => void use('open')}>Open log</Button>
-      <Button onClick={() => void use('copy')}>Copy log</Button>
+      <Button variant="link" onClick={() => void use('open')}>
+        Open log
+      </Button>
+      <Button variant="link" onClick={() => void use('copy')}>
+        Copy log
+      </Button>
       {note && (
         <p role="status" className="w-full text-muted-foreground">
           {note}

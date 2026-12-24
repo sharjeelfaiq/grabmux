@@ -83,6 +83,9 @@ export function HistoryPage() {
   )
 }
 
+/** Keeps the backslash of a drive, such as D:\. */
+const folderOf = (file: string) => file.replace(/[^\\]+$/, '').replace(/(?<!:)\\$/, '')
+
 function HistoryRow({ item }: { item: HistoryList[number] }) {
   const { open, remove } = useHistoryStore()
   const { id, title, quality, file, finishedAt, isMissing } = item
@@ -93,7 +96,9 @@ function HistoryRow({ item }: { item: HistoryList[number] }) {
         <p className="text-muted-foreground">
           {dateText(finishedAt)}, {qualityName(quality)}
         </p>
-        <p className="text-[13px] wrap-anywhere text-muted-foreground">{file}</p>
+        <p title={file} className="text-[13px] wrap-anywhere text-muted-foreground">
+          {folderOf(file)}
+        </p>
         {isMissing && (
           <p className="text-destructive">Missing: the file was moved, renamed or deleted.</p>
         )}
@@ -115,8 +120,12 @@ function HistoryRow({ item }: { item: HistoryList[number] }) {
             </Button>
           </>
         )}
-        <Button aria-label={`Remove from list: ${title}`} onClick={() => void remove(id)}>
-          Remove from list
+        <Button
+          variant="link"
+          aria-label={`Remove from list: ${title}`}
+          onClick={() => void remove(id)}
+        >
+          Remove
         </Button>
       </div>
     </li>

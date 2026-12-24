@@ -15,9 +15,10 @@ test('shows the version and opens every licence text', async () => {
         return Promise.resolve(file.includes('chromium') ? 'No program' : '')
       }
     })
-    await page.getByRole('navigation').getByRole('button', { name: 'About' }).click()
+    await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
     const main = page.getByRole('main')
     await expect(main).toContainText(`Version ${await app.evaluate(({ app }) => app.getVersion())}`)
+    await main.getByRole('button', { name: 'About and licences' }).click()
     await expect(main).toContainText('LGPL-3.0-or-later')
     for (const name of [
       'Read the licence',
@@ -46,6 +47,8 @@ test('shows the version and opens every licence text', async () => {
     for (const name of ['react', 'react-dom', 'zustand', 'zod', 'better-sqlite3', 'electron']) {
       expect(packages).toMatch(new RegExp(`^${name} \\d`, 'm'))
     }
+    await main.getByRole('button', { name: 'Back to Settings' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached()
   } finally {
     await app.close()
   }

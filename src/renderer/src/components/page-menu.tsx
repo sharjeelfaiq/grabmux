@@ -7,13 +7,14 @@ const PAGES: { page: Page; label: string }[] = [
   { page: 'queue', label: 'Queue' },
   { page: 'history', label: 'History' },
   { page: 'settings', label: 'Settings' },
-  { page: 'about', label: 'About' },
 ]
 
 const NONE: never[] = []
 
 export function PageMenu() {
-  const { page: current, openPage } = useAppStore()
+  const { page: open, openPage } = useAppStore()
+  // About is a part of Settings.
+  const current = open === 'about' ? 'settings' : open
   const items = useQueueStore((state) => state.queue?.items ?? NONE)
   const left = items.filter(({ state }) => state === 'waiting' || state === 'running').length
   return (

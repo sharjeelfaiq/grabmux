@@ -33,7 +33,7 @@ test('changes the folder and the default quality, and keeps both after a restart
 
     await openPage(page, 'Settings')
     await expect(page.getByRole('main')).toContainText(folder)
-    await page.getByLabel('Default quality').selectOption('Plays anywhere (MP4)')
+    await page.getByLabel('Default quality').selectOption('Plays anywhere')
   } finally {
     await app.close()
   }

@@ -355,6 +355,7 @@ async function cancel(window: App): Promise<string> {
 
 const chooseSubtitles = async (page: Page, place: RegExp) => {
   const group = page.getByRole('group', { name: 'Subtitles' })
+  await group.getByRole('button', { name: 'Choose subtitles' }).click()
   for (const name of ['English', 'German']) {
     await group.getByRole('checkbox', { name, exact: true }).check()
   }

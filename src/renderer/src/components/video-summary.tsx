@@ -1,16 +1,31 @@
 import { useState } from 'react'
 import type { Video } from '@shared/api'
 import { formatDuration } from '@shared/format-duration'
+import { cn } from '@/lib/utils'
 
-export function VideoSummary({ video }: { video: Video }) {
+interface VideoSummaryProps {
+  video: Video
+  /** Leaves room for the choices below it. */
+  isSmall?: boolean
+}
+
+export function VideoSummary({ video, isSmall }: VideoSummaryProps) {
   return (
     <section
       aria-label="Video"
-      className="grid grid-cols-[144px_minmax(0,1fr)] gap-4 md:grid-cols-[240px_minmax(0,1fr)] md:gap-6"
+      className={cn(
+        'grid grid-cols-[144px_minmax(0,1fr)] gap-4',
+        !isSmall && 'md:grid-cols-[240px_minmax(0,1fr)] md:gap-6',
+      )}
     >
       <Thumbnail key={video.thumbnailUrl} url={video.thumbnailUrl} />
       <div className="space-y-1 break-words">
-        <h2 className="line-clamp-3 text-base leading-snug font-semibold md:text-[19px]">
+        <h2
+          className={cn(
+            'line-clamp-3 text-base leading-snug font-semibold md:text-[19px]',
+            isSmall && 'line-clamp-2',
+          )}
+        >
           {video.title}
         </h2>
         {video.channel && <p className="text-muted-foreground">{video.channel}</p>}

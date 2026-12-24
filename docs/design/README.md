@@ -39,4 +39,8 @@ Yellow never carries text or meaning alone. Version 1.0 has a light theme only.
 - One corner radius (4 px). Spacing steps: 4, 8, 12, 16, 24 and 32 px.
 - No icons where a word works. Nothing moves, grows or glows when pointed at.
 - The save folder and the Download button stay in view at every window size.
+- Quality, Format and Subtitles fit in the starting window once the permission notice is
+  confirmed. Subtitles are one line that opens when clicked.
+- What is seldom needed is a text link: the log, removing a video from History, and About,
+  which opens from Settings.
 - Each error shows one plain message, one next step, and the log.

@@ -45,6 +45,18 @@ test('downloads the best quality with one click', async () => {
   await expectSent({ kind: 'best', container: 'mp4' })
 })
 
+test('shows every choice at the usual window size', async () => {
+  await page.getByRole('button', { name: 'I understand' }).click()
+  // The room inside the window that opens on a normal screen.
+  await page.setViewportSize({ width: 944, height: 681 })
+  const video = { ...sampleVideo, subtitles: [{ id: 'en', name: 'English', isAutomatic: false }] }
+  await fakeDetails(app, { sample_0001: { reply: { status: 'ok', video } } })
+  await pasteLink(page, linkOf('sample_0001'))
+  for (const name of ['Quality', 'Format', 'Subtitles']) {
+    await expect(page.getByRole('group', { name })).toBeInViewport({ ratio: 1 })
+  }
+})
+
 test('lists the real resolutions with their sizes and sends the chosen one', async () => {
   await pasteLink(page, linkOf('sample_0001'))
   const list = page.getByLabel('Resolution', { exact: true })
@@ -75,7 +87,7 @@ test('sends MKV when it is chosen', async () => {
 
 test('sends Plays anywhere', async () => {
   await pasteLink(page, linkOf('sample_0001'))
-  await page.getByRole('radio', { name: 'Plays anywhere (MP4) 1080p' }).check()
+  await page.getByRole('radio', { name: 'Plays anywhere 1080p' }).check()
   await expect(format('MP4')).toHaveCount(0)
   await expect(page.getByText('Plays anywhere is always saved as MP4.')).toBeVisible()
   await expectSent({ kind: 'compatible' })
