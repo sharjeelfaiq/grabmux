@@ -56,7 +56,7 @@ test('continues after a crash', async () => {
   // Windows needs a moment to end the old copy. Until then a new one closes itself.
   await expect(open).toPass({ timeout: 20_000 })
   await expect(unfinished()).toContainText('Local: clip')
-  await expect(unfinished()).toContainText('Best quality')
+  await expect(unfinished()).toContainText('Best quality (MP4)')
   await unfinished().getByRole('button', { name: 'Continue: Local: clip' }).click()
   // The old yt-dlp still has the file, so Grabmux waits until its connection ends.
   await expect(page.getByRole('progressbar')).toBeVisible({ timeout: 40_000 })
@@ -64,7 +64,7 @@ test('continues after a crash', async () => {
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
   local.server.closeAllConnections()
   await expect(page.getByRole('status')).toContainText('Saved and checked', { timeout: 60_000 })
-  expect(readdirSync(folder)).toEqual(['Local clip [localvid_01].mkv'])
+  expect(readdirSync(folder)).toEqual(['Local clip [localvid_01].mp4'])
   await app.close()
 })
 

@@ -48,7 +48,7 @@ test('lists the languages and saves the chosen ones beside the video', async () 
   await download()
   await expect(saved()).toContainText('Subtitles beside the video: English, English (automatic).')
   const endings = readdirSync(folder).map((name) => name.split(']')[1])
-  expect(endings.sort()).toEqual(['.en-auto.srt', '.en.srt', '.mkv'])
+  expect(endings.sort()).toEqual(['.en-auto.srt', '.en.srt', '.mp4'])
 })
 
 test('puts them inside the video, and says which one is missing', async () => {
@@ -78,7 +78,7 @@ test('saves them for a video in the queue', async () => {
   await page.getByRole('button', { name: 'Add to queue' }).click()
   await page.getByRole('button', { name: 'Show queue' }).click()
   const row = page.getByRole('list', { name: 'Videos in the queue' }).getByRole('listitem')
-  await expect(row).toContainText('Best quality with subtitles, waiting')
+  await expect(row).toContainText('Best quality (MP4) with subtitles, waiting')
   await page.getByRole('button', { name: 'Start queue' }).click()
   await expect(row).toContainText('saved and checked')
   await expect(row).toContainText('These subtitles could not be saved: French.')

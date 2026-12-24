@@ -48,7 +48,7 @@ const openHistory = () =>
   page.getByRole('navigation').getByRole('button', { name: 'History' }).click()
 const button = (name: string) => page.getByRole('button', { name, exact: true })
 const rows = () => page.getByRole('list', { name: 'Saved videos' }).getByRole('listitem')
-const pathOf = (title: string, id: string) => join(folder, `${title} [${id}].mkv`)
+const pathOf = (title: string, id: string) => join(folder, `${title} [${id}].mp4`)
 const first = () => pathOf('First video', 'works_00001')
 
 async function save(id: string) {
@@ -68,7 +68,7 @@ test('lists saved videos after a restart, and opens them', async () => {
   await open()
   await openHistory()
   await expect(rows()).toContainText(['Second video', 'First video'])
-  await expect(rows().nth(1)).toContainText('Best quality')
+  await expect(rows().nth(1)).toContainText('Best quality (MP4)')
   await expect(rows().nth(1)).toContainText(String(new Date().getFullYear()))
   await expect(rows().nth(1)).toContainText(first())
   await button('Open file: First video').click()

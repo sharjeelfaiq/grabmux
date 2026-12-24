@@ -34,7 +34,7 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
       <legend className="pb-2 font-semibold">Quality</legend>
       <div className="divide-y divide-border overflow-hidden rounded-md border border-border bg-card">
         <Choice {...option('best', { kind: 'best' })} bytes={best?.estimatedBytes}>
-          Best quality <Note>{best && `${best.label}, `}MKV</Note>
+          Best quality {best && <Note>{best.label}</Note>}
         </Choice>
         {used !== undefined && (
           <Choice

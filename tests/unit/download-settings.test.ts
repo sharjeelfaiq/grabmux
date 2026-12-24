@@ -33,6 +33,19 @@ describe('downloadSettings', () => {
     expect(settings.message).toContain('720p')
   })
 
+  it('saves the same streams as MP4 when that format is chosen', () => {
+    const asMp4 = ['--merge-output-format', 'mp4', '--remux-video', 'mp4']
+    expect(downloadSettings({ kind: 'best', container: 'mp4' }, available)).toMatchObject({
+      args: ['-f', 'bv*+ba/b', ...asMp4],
+      container: 'mp4',
+    })
+    const choice = { kind: 'resolution', resolution: 1080, container: 'mp4' } as const
+    expect(downloadSettings(choice, available)).toMatchObject({
+      args: ['-f', 'bv*+ba/b', '-S', 'res:1080', ...asMp4],
+      container: 'mp4',
+    })
+  })
+
   it('saves an MP4 that plays anywhere', () => {
     expect(downloadSettings({ kind: 'compatible' }, available)).toMatchObject({
       args: ['-t', 'mp4'],
@@ -60,6 +73,7 @@ it('accepts only known choices', () => {
   for (const bad of [
     { kind: 'x' },
     { kind: 'resolution' },
+    { kind: 'best', container: 'avi' },
     { kind: 'resolution', resolution: '1' },
   ]) {
     expect(qualityChoiceSchema.safeParse(bad).success).toBe(false)

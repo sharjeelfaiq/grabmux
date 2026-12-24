@@ -1,7 +1,12 @@
 import type { DetailsReply, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import { checkVideoLink } from '@shared/video-link'
-import type { QualityChoice } from '@shared/quality'
+import {
+  DEFAULT_CONTAINER,
+  withContainer,
+  type Container,
+  type QualityChoice,
+} from '@shared/quality'
 import type { SubtitleChoice } from '@shared/subtitles'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
@@ -27,6 +32,9 @@ interface VideoStore {
   state: VideoState
   quality: QualityChoice
   chooseQuality: (quality: QualityChoice) => void
+  /** The file type, for the qualities that do not have a fixed one. */
+  container: Container
+  chooseContainer: (container: Container) => void
   /** The chosen subtitles. */
   languages: string[]
   embedSubtitles: boolean
@@ -58,7 +66,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       .catch((): DetailsReply => ({ status: 'failed', failure: { kind: 'unknown', log: null } }))
     if (turn !== newest) return
     const state = describe(reply)
-    set({ state, quality: startingQuality(state), languages: [] })
+    set({ state, quality: startingQuality(state), container: defaultContainer(), languages: [] })
   }
 
   return {
@@ -66,6 +74,8 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     state: { status: 'empty' },
     quality: { kind: 'best' },
     chooseQuality: (quality) => set({ quality }),
+    container: DEFAULT_CONTAINER,
+    chooseContainer: (container) => set({ container }),
     languages: [],
     embedSubtitles: false,
     chooseLanguage: (id, isWanted) => {
@@ -133,17 +143,22 @@ export const useVideoStore = create<VideoStore>((set, get) => {
 
 /** What the user has chosen for the video on the page. */
 export function currentChoice(): DownloadChoice {
-  const { quality, languages, embedSubtitles: embed } = useVideoStore.getState()
-  return { quality, ...(languages.length > 0 && { subtitles: { languages, embed } }) }
+  const { quality, container, languages, embedSubtitles: embed } = useVideoStore.getState()
+  const subtitles = languages.length > 0 && { subtitles: { languages, embed } }
+  return { quality: withContainer(quality, container), ...subtitles }
 }
 
 const toState = ({ quality, subtitles }: DownloadChoice) => ({
   quality,
+  container: ('container' in quality && quality.container) || defaultContainer(),
   languages: subtitles?.languages ?? [],
   ...(subtitles && { embedSubtitles: subtitles.embed }),
 })
 
 const linkTo = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`
+
+const defaultContainer = () =>
+  useAppStore.getState().settings?.defaultContainer ?? DEFAULT_CONTAINER
 
 /** The quality from Settings, or the best one if the video has no separate audio. */
 function startingQuality(state: VideoState): QualityChoice {

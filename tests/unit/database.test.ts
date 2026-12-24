@@ -77,10 +77,43 @@ describe('openDatabase', () => {
     old.close()
     const upgraded = start(file)
     expect(version(upgraded)).toBe(migrations.at(-1)?.version)
-    expect(new SettingsStore(upgraded, 'C:\\Default').get()).toEqual(settings)
+    expect(new SettingsStore(upgraded, 'C:\\Default').get()).toEqual({
+      ...settings,
+      defaultContainer: 'mp4',
+    })
     expect(new HistoryStore(upgraded).list()).toEqual([])
     expect(new QueueStore(upgraded).list()).toEqual([])
     expect(new UnfinishedStore(upgraded).list()).toEqual([])
+  })
+
+  it('marks what was saved before there was a choice of format as MKV', () => {
+    const old = start(file, migrations.slice(0, 4))
+    const video = { id: 'x', title: 'Title' }
+    const best = { kind: 'best' } as const
+    const resolution = { kind: 'resolution', resolution: 720 } as const
+    const audio = { kind: 'audio' } as const
+    const history = new HistoryStore(old)
+    for (const quality of [best, resolution, audio]) history.add(video, quality, 'C:\\a')
+    new QueueStore(old).add(video, best)
+    const partial = { videoId: 'x', title: 'Title', folder: 'C:\\b' }
+    new UnfinishedStore(old).save({ ...partial, quality: resolution })
+    old.close()
+
+    const upgraded = start(file)
+    const qualities = new HistoryStore(upgraded).list().map(({ quality }) => quality)
+    expect(qualities).toHaveLength(3)
+    expect(qualities).toEqual(
+      expect.arrayContaining([
+        { ...best, container: 'mkv' },
+        { ...resolution, container: 'mkv' },
+        audio,
+      ]),
+    )
+    expect(new QueueStore(upgraded).list()[0]?.quality).toEqual({ ...best, container: 'mkv' })
+    // Found by the choice that the window sends, so the download goes on from its files.
+    const unfinished = new UnfinishedStore(upgraded)
+    expect(unfinished.find('x', { ...resolution, container: 'mkv' })?.folder).toBe('C:\\b')
+    expect(unfinished.find('x', { ...resolution, container: 'mp4' })).toBeUndefined()
   })
 
   it('leaves the old data untouched when an upgrade fails', () => {

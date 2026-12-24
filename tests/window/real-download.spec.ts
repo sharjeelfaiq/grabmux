@@ -55,7 +55,7 @@ test('saves a video from the window to a finished file', async () => {
       timeout: STARTUP,
     })
   })
-  expect(file).toMatch(/\.mkv$/)
+  expect(file).toMatch(/\.mp4$/)
   expect(codecs.sort()).toEqual(['opus', 'vp9'])
 })
 

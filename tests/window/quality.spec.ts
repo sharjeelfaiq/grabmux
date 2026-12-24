@@ -18,6 +18,9 @@ test.afterEach(() => app.close())
 const downloadButton = () =>
   page.getByRole('contentinfo').getByRole('button', { name: 'Download', exact: true })
 
+const format = (name: 'MP4' | 'MKV') =>
+  page.getByRole('group', { name: 'Format' }).getByRole('radio', { name })
+
 async function expectSent(quality: QualityChoice) {
   await downloadButton().click()
   await expect.poll(() => startedDownloads(app)).toEqual([{ videoId: sampleVideo.id, quality }])
@@ -36,9 +39,10 @@ async function rememberQuality(defaultQuality: QualityChoice) {
 test('downloads the best quality with one click', async () => {
   await expect(downloadButton()).toBeDisabled()
   await pasteLink(page, linkOf('sample_0001'))
-  await expect(page.getByRole('radio', { name: 'Best quality 2160p, MKV' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Best quality 2160p' })).toBeChecked()
+  await expect(format('MP4')).toBeChecked()
   await expect(page.getByRole('group', { name: 'Quality' })).toContainText('about 640 MB')
-  await expectSent({ kind: 'best' })
+  await expectSent({ kind: 'best', container: 'mp4' })
 })
 
 test('lists the real resolutions with their sizes and sends the chosen one', async () => {
@@ -51,18 +55,29 @@ test('lists the real resolutions with their sizes and sends the chosen one', asy
   ])
   await list.selectOption('360')
   await expect(page.getByRole('radio', { name: 'Choose a resolution' })).toBeChecked()
-  await expectSent({ kind: 'resolution', resolution: 360 })
+  await expectSent({ kind: 'resolution', resolution: 360, container: 'mp4' })
 })
 
 test('sends the usual resolution when only the row is chosen', async () => {
   await pasteLink(page, linkOf('sample_0001'))
   await page.getByRole('radio', { name: 'Choose a resolution' }).check()
-  await expectSent({ kind: 'resolution', resolution: 1080 })
+  await expectSent({ kind: 'resolution', resolution: 1080, container: 'mp4' })
+})
+
+test('sends MKV when it is chosen', async () => {
+  await pasteLink(page, linkOf('sample_0001'))
+  await format('MKV').check()
+  await page.getByRole('radio', { name: 'Choose a resolution' }).check()
+  await expect(format('MKV')).toBeChecked()
+  await page.getByRole('radio', { name: /Best quality/ }).check()
+  await expectSent({ kind: 'best', container: 'mkv' })
 })
 
 test('sends Plays anywhere', async () => {
   await pasteLink(page, linkOf('sample_0001'))
   await page.getByRole('radio', { name: 'Plays anywhere (MP4) 1080p' }).check()
+  await expect(format('MP4')).toHaveCount(0)
+  await expect(page.getByText('Plays anywhere is always saved as MP4.')).toBeVisible()
   await expectSent({ kind: 'compatible' })
 })
 

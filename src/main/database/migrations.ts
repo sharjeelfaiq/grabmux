@@ -59,4 +59,16 @@ export const migrations: readonly Migration[] = [
       ALTER TABLE unfinished_downloads ADD COLUMN subtitles TEXT;
     `,
   },
+  {
+    // Until now these two qualities were always saved as MKV.
+    version: 5,
+    sql: `
+      UPDATE downloads SET quality = json_set(quality, '$.container', 'mkv')
+        WHERE json_extract(quality, '$.kind') IN ('best', 'resolution');
+      UPDATE queue_items SET quality = json_set(quality, '$.container', 'mkv')
+        WHERE json_extract(quality, '$.kind') IN ('best', 'resolution');
+      UPDATE unfinished_downloads SET quality = json_set(quality, '$.container', 'mkv')
+        WHERE json_extract(quality, '$.kind') IN ('best', 'resolution');
+    `,
+  },
 ]

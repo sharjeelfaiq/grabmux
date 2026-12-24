@@ -46,11 +46,13 @@ joins them. The yt-dlp options are in `src/main/video/download-settings.ts`.
 
 | User picks           | Streams chosen                                                        | File            |
 | -------------------- | --------------------------------------------------------------------- | --------------- |
-| Best quality         | Best video plus best audio, any codec. This is the default            | MKV             |
-| Choose a resolution  | Best video at or below it, plus best audio                            | MKV             |
+| Best quality         | Best video plus best audio, any codec. This is the default            | MP4 or MKV      |
+| Choose a resolution  | Best video at or below it, plus best audio                            | MP4 or MKV      |
 | Plays anywhere (MP4) | H.264 video and AAC audio where YouTube offers them, usually to 1080p | MP4             |
 | Audio only           | Best audio stream                                                     | Original format |
 
+- MP4 is the default format, and Settings can change that. Both formats hold the same
+  streams, so some players cannot play the best quality in either.
 - If the chosen resolution is missing, the nearest lower one is used, and the window says
   so before the download starts.
 - FFprobe checks every finished file for the expected streams and a length within 1 second
@@ -153,6 +155,7 @@ Version 1.1 adds:
 | Queue and resume in version 1              | In version 1.1. Audio only stayed in version 1.0                        | GM-026, GM-045 |
 | Updates only for the download engine       | Grabmux also finds new versions of itself and asks before installing    | GM-042         |
 | Open: will the source be open?             | Yes, GPL-3.0-or-later                                                   | GM-002         |
+| Best quality and resolutions only as MKV   | The user chooses MP4 or MKV, and MP4 is the default. The owner asked    | GM-062         |
 | Windows 10 and 11                          | Windows 11 only, until Windows 10 has been tested. Owner approved       | GM-056         |
 
 The name Grabmux stays (GM-052). Still open: whether to publish, including the lawyer's

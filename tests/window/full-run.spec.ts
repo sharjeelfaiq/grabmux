@@ -95,7 +95,7 @@ test('saves a video, and then only the sound of another one', async () => {
   await expect(page.getByRole('status')).toContainText('Saved and checked')
   await expect(page.getByRole('status')).toContainText('.m4a')
   const files = readdirSync(folder)
-  expect(files.map((name) => name.split('.').at(-1)).sort()).toEqual(['m4a', 'mkv'])
+  expect(files.map((name) => name.split('.').at(-1)).sort()).toEqual(['m4a', 'mp4'])
 })
 
 test('stops a running download and deletes or keeps its files', async () => {

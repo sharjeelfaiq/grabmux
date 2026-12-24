@@ -46,7 +46,7 @@ const openPage = (name: RegExp) =>
 const button = (name: string) => page.getByRole('button', { name, exact: true })
 const rows = () => page.getByRole('list', { name: 'Videos in the queue' }).getByRole('listitem')
 const titles = () => rows().locator('p:first-child').allInnerTexts()
-const videos = () => readdirSync(folder).filter((name) => name.endsWith('.mkv'))
+const videos = () => readdirSync(folder).filter((name) => name.endsWith('.mp4'))
 
 async function add(...ids: string[]) {
   for (const id of ids) {

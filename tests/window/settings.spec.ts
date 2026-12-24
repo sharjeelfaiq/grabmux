@@ -52,6 +52,31 @@ test('changes the folder and the default quality, and keeps both after a restart
   }
 })
 
+test('starts with MP4 and keeps another default format after a restart', async () => {
+  const profile = newProfile()
+  const format = (page: Page) => page.getByLabel('Default format')
+  let app = await launchApp(profile)
+  try {
+    const page = await app.firstWindow()
+    await openPage(page, 'Settings')
+    await expect(format(page)).toHaveValue('mp4')
+    await format(page).selectOption('MKV')
+    await expect(format(page)).toHaveValue('mkv')
+  } finally {
+    await app.close()
+  }
+
+  app = await launchApp(profile)
+  try {
+    const page = await app.firstWindow()
+    await fakeDetails(app, { sample_0001: { reply: { status: 'ok', video: sampleVideo } } })
+    await pasteLink(page, linkOf('sample_0001'))
+    await expect(page.getByRole('radio', { name: 'MKV' })).toBeChecked()
+  } finally {
+    await app.close()
+  }
+})
+
 test('reports a folder that is gone until another one is chosen', async () => {
   const profile = newProfile()
   const folder = join(profile, 'gone')

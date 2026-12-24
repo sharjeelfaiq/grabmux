@@ -57,7 +57,7 @@ if (!args.includes('--load-info-json')) {
   const progress = { status: 'downloading', downloaded_bytes: 50, total_bytes: 100, speed: 10 }
   console.log('@progress ' + JSON.stringify({ id: 'v', progress }))
   const isAudio = args[args.indexOf('-f') + 1] === 'ba'
-  const result = isAudio ? 'video.m4a' : 'video.mkv'
+  const result = isAudio ? 'video.m4a' : 'video.' + (args[args.indexOf('--remux-video') + 1] ?? 'mp4')
   if (does === 'hang') {
     writeFileSync('video.f1.mp4.part', 'half')
     setInterval(() => {}, 1000)
@@ -82,7 +82,9 @@ export function fakeEngine(folder: string, videos: Record<string, Behaviour>): s
   writeFileSync(join(folder, 'videos.json'), JSON.stringify(videos))
   const sound = ['-c:a', 'aac']
   makeMedia(join(folder, 'video.m4a'), [...AUDIO_INPUT, ...sound])
-  makeMedia(join(folder, 'video.mkv'), [...VIDEO_INPUT, ...AUDIO_INPUT, '-c:v', 'mpeg4', ...sound])
+  for (const name of ['video.mkv', 'video.mp4']) {
+    makeMedia(join(folder, name), [...VIDEO_INPUT, ...AUDIO_INPUT, '-c:v', 'mpeg4', ...sound])
+  }
 
   const version = 'test'
   return JSON.stringify({

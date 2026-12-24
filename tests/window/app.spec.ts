@@ -65,6 +65,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
     expect(result.saved).toEqual({
       saveFolder: expect.stringMatching(/^[A-Z]:\\/),
       defaultQuality: { kind: 'compatible' },
+      defaultContainer: 'mp4',
       noticeRead: false,
       saveFolderFound: true,
     })

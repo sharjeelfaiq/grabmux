@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { failureSchema } from './failures'
-import { qualityChoiceSchema } from './quality'
+import { containerSchema, qualityChoiceSchema } from './quality'
 import { subtitleChoiceSchema, subtitleResultSchema, subtitleTrackSchema } from './subtitles'
 
 // Everything the window and the backend say to each other is described here.
@@ -13,6 +13,7 @@ export const settingsSchema = z.object({
   /** Windows Downloads until the user chooses another folder. */
   saveFolder: z.string().min(1),
   defaultQuality: qualityChoiceSchema,
+  defaultContainer: containerSchema,
   /** True once the user has confirmed the notice about permission. */
   noticeRead: z.boolean(),
 })

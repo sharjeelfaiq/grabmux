@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { SessionReply } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
-import { qualityName, type QualityChoice } from '@shared/quality'
+import { containerSchema, qualityName, type QualityChoice } from '@shared/quality'
 import { AppVersion } from '@/components/app-update'
 import { EngineVersions } from '@/components/engine-versions'
 import { PageLayout } from '@/components/page-layout'
@@ -22,7 +22,7 @@ const valueOf = (choice: QualityChoice) =>
   choice.kind === 'resolution' ? `${choice.resolution}` : choice.kind
 
 export function SettingsPage() {
-  const { settings, setDefaultQuality } = useAppStore()
+  const { settings, setDefaultQuality, setDefaultContainer } = useAppStore()
   if (!settings) return <PageLayout title="Settings">{null}</PageLayout>
   return (
     <PageLayout title="Settings">
@@ -52,6 +52,23 @@ export function SettingsPage() {
           <p className="pt-1 text-muted-foreground">
             If a video does not have the chosen resolution, Grabmux uses the next lower one and
             tells you before the download starts.
+          </p>
+        </Row>
+        <Row name="Default format">
+          <NativeSelect
+            aria-label="Default format"
+            className="min-h-10"
+            value={settings.defaultContainer}
+            onChange={({ target }) => void setDefaultContainer(containerSchema.parse(target.value))}
+          >
+            {containerSchema.options.map((container) => (
+              <option key={container} value={container}>
+                {container.toUpperCase()}
+              </option>
+            ))}
+          </NativeSelect>
+          <p className="pt-1 text-muted-foreground">
+            Used for Best quality and for a chosen resolution.
           </p>
         </Row>
         <Row name="Download engine">

@@ -516,7 +516,7 @@
         <fieldset>
           <legend>Quality</legend>
           <label class="choice"><input type="radio" name="${name}" checked />
-            <span>Best quality<small>2160p, MKV</small></span><span class="size">about 640 MB</span></label>
+            <span>Best quality<small>2160p</small></span><span class="size">about 640 MB</span></label>
           <label class="choice"><input type="radio" name="${name}" />
             <span>Choose a resolution<select aria-label="Resolution">
               <option>1440p</option><option selected>1080p</option><option>720p</option>
@@ -526,6 +526,11 @@
             <span>Plays anywhere (MP4)<small>1080p</small></span><span class="size">about 260 MB</span></label>
           <label class="choice"><input type="radio" name="${name}" />
             <span>Audio only<small>original sound, not converted</small></span><span class="size">about 10 MB</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>Format</legend>
+          <label class="choice"><input type="radio" name="${name}-format" checked /><span>MP4</span></label>
+          <label class="choice"><input type="radio" name="${name}-format" /><span>MKV</span></label>
         </fieldset>`
 
       const progress = `
@@ -623,6 +628,7 @@
             `<dl class="rows">
             <div><dt>Save folder</dt><dd><p>D:\\Videos</p><div class="actions"><button>Change folder</button></div></dd></div>
             <div><dt>Default quality</dt><dd><select aria-label="Default quality"><option>Best quality</option></select></dd></div>
+            <div><dt>Default format</dt><dd><select aria-label="Default format"><option>MP4</option></select></dd></div>
             <div><dt>Download engine</dt><dd><table><tr><td>yt-dlp</td><td class="size">2026.12.12</td></tr><tr><td>Deno</td><td class="size">2.9.9</td></tr></table>
               <p class="muted">Up to date. Last checked today at 14:20.</p>
               <div class="actions"><button>Check now</button><button>Use the previous version</button></div></dd></div>

@@ -1,10 +1,11 @@
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { downloadSettings } from '../../src/main/video/download-settings'
 import { downloadVideo } from '../../src/main/video/download-video'
-import { serveLocalVideo, type LocalVideo } from './local-video'
+import { ffprobe, serveLocalVideo, type LocalVideo } from './local-video'
 
 const video = { id: 'localvid_01', title: 'Local: clip', durationSeconds: 3 }
 let root: string
@@ -45,6 +46,22 @@ describe.concurrent('downloadVideo', () => {
       'Local clip [localvid_01] (2).mkv',
       'Local clip [localvid_01].mkv',
     ])
+  })
+
+  it('puts the best streams into an MP4 without converting them', async () => {
+    const saveFolder = join(root, 'best mp4')
+    mkdirSync(saveFolder)
+    const result = await downloadVideo({
+      programs: local.programs,
+      infoJson: local.infoJson,
+      video,
+      saveFolder,
+      settings: downloadSettings({ kind: 'best', container: 'mp4' }, [180]),
+    }).result
+    const file = join(saveFolder, 'Local clip [localvid_01].mp4')
+    expect(result).toMatchObject({ status: 'saved', file })
+    const args = ['-v', 'error', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', file]
+    expect(execFileSync(ffprobe, args).toString().trim().split(/\s+/)).toEqual(['vp9', 'opus'])
   })
 
   it('saves an MP4 for "Plays anywhere"', async () => {

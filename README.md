@@ -18,6 +18,7 @@ explains the warning and how to check the file.
 
 - Saves the best quality, a resolution you choose, an MP4 that plays in most players, or
   only the sound. Nothing is re-encoded.
+- Saves the best quality or a chosen resolution as MP4, or as MKV if you prefer.
 - Checks every finished file for picture, sound and length.
 - Saves several videos one after another from a queue.
 - Continues an unfinished download after a lost connection, a restart or a crash.

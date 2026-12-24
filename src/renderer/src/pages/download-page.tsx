@@ -5,6 +5,7 @@ import { AppUpdateNotice } from '@/components/app-update'
 import { DownloadProgress } from '@/components/download-progress'
 import { FailureMessage } from '@/components/failure-message'
 import { FinishedDownload } from '@/components/finished-download'
+import { FormatPicker } from '@/components/format-picker'
 import { LinkField } from '@/components/link-field'
 import { PageLayout } from '@/components/page-layout'
 import { PermissionNotice } from '@/components/permission-notice'
@@ -128,6 +129,7 @@ function ChooseQuality({ video }: { video: Video }) {
     <>
       {download.status === 'idle' && download.note && <p role="status">{download.note}</p>}
       <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
+      <FormatPicker />
       <SubtitlePicker tracks={video.subtitles} />
       {download.status === 'idle' && download.refusal && (
         <p role="alert" className="text-destructive">

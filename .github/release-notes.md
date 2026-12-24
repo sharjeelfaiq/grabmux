@@ -14,6 +14,7 @@ To check that your file is the one published here, open PowerShell in the downlo
 ## What it does
 
 - Saves the best quality, a resolution you choose, an MP4 that plays in most players, or only the sound. Nothing is re-encoded.
+- Saves the best quality or a chosen resolution as MP4, or as MKV if you prefer.
 - Saves several videos one after another, and continues unfinished downloads after a restart.
 - Saves subtitles beside the video or inside it.
 - Keeps a list of saved videos on your PC. There is no telemetry and no Grabmux account.

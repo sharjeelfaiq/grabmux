@@ -29,16 +29,17 @@ for Windows 11 only.**
 
 ## Quality rules
 
-| Rule                                     | Tickets        | Code                              | Tests                                                      |
-| ---------------------------------------- | -------------- | --------------------------------- | ---------------------------------------------------------- |
-| Best quality is the default, as MKV      | GM-011, GM-023 | `main/video/download-settings.ts` | `unit/download-settings.test.ts`, `window/quality.spec.ts` |
-| Up to a resolution, as MKV               | GM-011, GM-023 | `main/video/download-settings.ts` | `unit/download-settings.test.ts`, `window/quality.spec.ts` |
-| Plays anywhere, as MP4                   | GM-011, GM-023 | `main/video/download-settings.ts` | `engine/download-video.test.ts`, `window/quality.spec.ts`  |
-| Audio only, in its original format       | GM-011, GM-026 | `main/video/download-settings.ts` | `engine/download-video.test.ts`                            |
-| Nothing is re-encoded                    | GM-011         | `main/video/download-settings.ts` | `unit/download-settings.test.ts`                           |
-| Nearest lower resolution, with a message | GM-011, GM-023 | `shared/quality.ts`               | `unit/download-settings.test.ts`, `window/quality.spec.ts` |
-| FFprobe checks streams and length        | GM-013         | `main/video/check-file.ts`        | `engine/check-file.test.ts`                                |
-| Copy-protected qualities are not offered | GM-060         | `main/video/read-details.ts`      | `engine/protected.test.ts`, `window/protected.spec.ts`     |
+| Rule                                     | Tickets        | Code                                                             | Tests                                                                                |
+| ---------------------------------------- | -------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Best quality is the default              | GM-011, GM-023 | `main/video/download-settings.ts`                                | `unit/download-settings.test.ts`, `window/quality.spec.ts`                           |
+| Up to a resolution                       | GM-011, GM-023 | `main/video/download-settings.ts`                                | `unit/download-settings.test.ts`, `window/quality.spec.ts`                           |
+| MP4 by default, or MKV                   | GM-062         | `shared/quality.ts`, `renderer/src/components/format-picker.tsx` | `engine/download-video.test.ts`, `window/quality.spec.ts`, `window/settings.spec.ts` |
+| Plays anywhere, as MP4                   | GM-011, GM-023 | `main/video/download-settings.ts`                                | `engine/download-video.test.ts`, `window/quality.spec.ts`                            |
+| Audio only, in its original format       | GM-011, GM-026 | `main/video/download-settings.ts`                                | `engine/download-video.test.ts`                                                      |
+| Nothing is re-encoded                    | GM-011         | `main/video/download-settings.ts`                                | `unit/download-settings.test.ts`                                                     |
+| Nearest lower resolution, with a message | GM-011, GM-023 | `shared/quality.ts`                                              | `unit/download-settings.test.ts`, `window/quality.spec.ts`                           |
+| FFprobe checks streams and length        | GM-013         | `main/video/check-file.ts`                                       | `engine/check-file.test.ts`                                                          |
+| Copy-protected qualities are not offered | GM-060         | `main/video/read-details.ts`                                     | `engine/protected.test.ts`, `window/protected.spec.ts`                               |
 
 ## Non-functional requirements
 
