@@ -5,7 +5,7 @@ import { Heading } from '../ui/text'
 
 interface PageLayoutProps {
   title: string
-  /** Hidden for a page whose content says enough. */
+  /** Hidden for a page whose content says enough. The menu names it for screen readers. */
   titleStyle?: 'normal' | 'big' | 'hidden'
   /** Above the title. */
   before?: ReactNode
@@ -24,7 +24,6 @@ export function PageLayout(props: PageLayoutProps) {
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: 16, paddingBottom: 24, alignItems: 'center' }}
         keyboardShouldPersistTaps="handled"
-        accessibilityLabel={titleStyle === 'hidden' ? title : undefined}
       >
         <View style={{ width: '100%', maxWidth: 720 }}>
           {before}

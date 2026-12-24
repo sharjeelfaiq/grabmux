@@ -46,11 +46,22 @@ export function newestApp(answer: unknown): AppRelease | null {
   return found.sort((a, b) => compareVersions(b.version, a.version))[0] ?? null
 }
 
+/** How it reaches GitHub. Tests on the emulator have a server of their own instead. */
+export interface Web {
+  fetch: (url: string, init?: RequestInit) => Promise<Response>
+  /** Answers with the checksum of what arrived. */
+  download: (url: string, target: string, maxBytes: number) => Promise<string>
+}
+const WEB: Web = {
+  fetch: (url, init) => fetch(url, init),
+  download: (url, target, maxBytes) => engine.download(url, target, maxBytes),
+}
+
 /**
  * Finds a newer version of Grabmux on GitHub and hands it to Android, which asks the user and
  * accepts only a file with the signature of the installed app.
  */
-export function createUpdater(installed: string, isRelease: boolean): Updater {
+export function createUpdater(installed: string, isRelease: boolean, web = WEB): Updater {
   const folder = join(engine.folders().cache, 'app-update')
   const file = join(folder, 'grabmux.apk')
   let newest: AppRelease | null = null
@@ -63,9 +74,12 @@ export function createUpdater(installed: string, isRelease: boolean): Updater {
     checkForUpdates: async () => {
       // A test version is another app, which the real one cannot replace.
       if (!isRelease) return null
-      const response = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=50`, {
-        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Grabmux' },
-      })
+      const response = await web.fetch(
+        `https://api.github.com/repos/${REPO}/releases?per_page=50`,
+        {
+          headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Grabmux' },
+        },
+      )
       if (!response.ok) throw new Error(`GitHub answered ${response.status}`)
       newest = newestApp(await response.json())
       if (!newest) return null
@@ -78,7 +92,7 @@ export function createUpdater(installed: string, isRelease: boolean): Updater {
       if (!newest) throw new Error('There is no new version')
       await rm(folder, { recursive: true, force: true })
       await mkdir(folder, { recursive: true })
-      const sum = await engine.download(newest.url, file, newest.bytes)
+      const sum = await web.download(newest.url, file, newest.bytes)
       if (sum !== newest.sha256) {
         await rm(folder, { recursive: true, force: true })
         throw new Error('The new version does not match its published checksum')

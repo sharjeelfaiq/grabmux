@@ -125,6 +125,13 @@ jobs:
       - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=${{ matrix.abi }}
         working-directory: mobile/android
       - run: mkdir -p dist && mv android/app/build/outputs/apk/release/app-release.apk dist/${{ matrix.file }} && ls -l dist
+      # The same app with a higher number, to test the update from one version to the next.
+      - if: matrix.tests
+        run: |
+          sed -i -E 's/versionCode [0-9]+/versionCode 990000/; s/versionName "[^"]+"/versionName "99.0.0"/' android/app/build.gradle
+          grep -q 'versionCode 990000' android/app/build.gradle
+          (cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=${{ matrix.abi }})
+          mv android/app/build/outputs/apk/release/app-release.apk dist/grabmux-test-next.apk
       - uses: actions/upload-artifact@v7
         with:
           name: apk-${{ matrix.abi }}
@@ -137,7 +144,7 @@ jobs:
   emulator:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
@@ -162,6 +169,7 @@ jobs:
             bash scripts/emulator/open-app.sh
             bash scripts/emulator/device-tests.sh
             node scripts/emulator/app-tests.mjs
+            node scripts/emulator/function-tests.mjs
       - uses: actions/upload-artifact@v7
         if: always()
         with:

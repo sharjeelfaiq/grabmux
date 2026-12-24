@@ -1,8 +1,11 @@
+import * as Clipboard from 'expo-clipboard'
 import { useEffect, useState, type ComponentType } from 'react'
 import { Linking, Text } from 'react-native'
+import engine from '../../modules/grabmux-engine'
+import type { Web } from '../../src/backend/app-updater'
 import { loadApp } from '../../src/load-app'
 import { runAll } from './harness'
-import { useLocalVideo } from './local-video'
+import { SERVER, useLocalVideo } from './local-video'
 import './programs'
 import './backend'
 
@@ -11,13 +14,31 @@ const TESTS = 'grabmux://device-tests'
 /** The whole app, but every link shows the clip of the video server. */
 const APP_WITH_CLIP = 'grabmux://device-app'
 
+const SEVERAL_LINKS = `https://youtu.be/othervid_01
+https://youtu.be/localvid_01
+https://example.com/video`
+
+/** The server of the tests has a newer version of this app. */
+const OWN_GITHUB: Web = {
+  fetch: () => fetch(`${SERVER}/releases`),
+  download: (_url, target, maxBytes) => engine.download(`${SERVER}/next.apk`, target, maxBytes),
+}
+
 export function AppOrTests() {
   const [Shown, setShown] = useState<ComponentType | null>(null)
   useEffect(() => {
     const choose = async (): Promise<ComponentType> => {
       const address = await Linking.getInitialURL()
       if (address === TESTS) return DeviceTests
-      if (address === APP_WITH_CLIP) return loadApp({ changePrograms: await useLocalVideo() })
+      if (address?.startsWith(APP_WITH_CLIP)) {
+        const wants = (what: string) => address.includes(what)
+        // Nothing outside the app can fill Android's clipboard, so the test asks for it here.
+        if (wants('clipboard')) await Clipboard.setStringAsync(SEVERAL_LINKS)
+        return loadApp({
+          changePrograms: await useLocalVideo(wants('huge')),
+          ...(wants('next') && { isRelease: true, web: OWN_GITHUB }),
+        })
+      }
       return loadApp()
     }
     void choose().then((Chosen) => setShown(() => Chosen))

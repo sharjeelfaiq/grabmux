@@ -1,0 +1,178 @@
+// Helpers for tests that use the real app on the running emulator as a person does: they touch what
+// is on the screen and read what Android shows. The video comes from video-server.mjs, never from YouTube.
+import { execFileSync, spawn } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+export const APP = 'app.grabmux.dev'
+export const LINK = 'https://youtu.be/localvid_01'
+export const results = join(import.meta.dirname, '../../test-results')
+export const pictures = join(results, 'pictures')
+mkdirSync(pictures, { recursive: true })
+
+export const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 64e6 })
+export const shell = (command) => adb('shell', command)
+export const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
+export const api = Number(shell('getprop ro.build.version.sdk'))
+
+export const picture = (name) =>
+  writeFileSync(
+    join(pictures, `${name}.png`),
+    execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6 }),
+  )
+
+/** Everything on the screen with its words and its place. */
+export function look() {
+  let xml = ''
+  try {
+    shell('uiautomator dump /sdcard/window.xml')
+    xml = shell('cat /sdcard/window.xml')
+  } catch {
+    // The screen was changing. The next look finds it.
+  }
+  const decode = (text) =>
+    text
+      .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+      .replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&')
+  return [...xml.matchAll(/<node [^>]*>/g)].map(([node]) => {
+    const value = (name) => decode(new RegExp(` ${name}="([^"]*)"`).exec(node)?.[1] ?? '')
+    const [left, top, right, bottom] = value('bounds').match(/\d+/g)?.map(Number) ?? []
+    return {
+      words: [value('text'), value('content-desc')].filter(Boolean),
+      isOn: value('selected') === 'true' || value('checked') === 'true',
+      type: value('class'),
+      box: { left, top, right, bottom },
+    }
+  })
+}
+export const matches = (wanted) => (words) =>
+  wanted instanceof RegExp ? wanted.test(words) : wanted === words
+export const find = (wanted) => look().find(({ words }) => words.some(matches(wanted)))
+
+export async function waitFor(wanted, seconds = 30) {
+  const end = Date.now() + seconds * 1000
+  while (Date.now() < end) {
+    const found = find(wanted)
+    if (found) return found
+    await sleep(500)
+  }
+  picture('not-found')
+  const words = look().flatMap(({ words }) => words)
+  throw new Error(`Not on the screen: ${wanted}\nThere is: ${words.join(' | ')}`)
+}
+export async function touch(wanted, seconds) {
+  const { box } = await waitFor(wanted, seconds)
+  shell(`input tap ${(box.left + box.right) >> 1} ${(box.top + box.bottom) >> 1}`)
+  await sleep(600)
+}
+/** Scrolls down until it is there. */
+export async function touchBelow(wanted) {
+  for (let i = 0; i < 12 && !find(wanted); i++) scroll()
+  await touch(wanted, 5)
+}
+export const size = () => {
+  const [, width, height] = /(\d+)x(\d+)/
+    .exec(shell('wm size').trim().split('\n').at(-1))
+    .map(Number)
+  return { width, height }
+}
+/** As a touch on its icon. */
+export const open = () => shell(`monkey -p ${APP} -c android.intent.category.LAUNCHER 1`)
+export function scroll() {
+  const { width, height } = size()
+  shell(
+    `input swipe ${width >> 1} ${Math.round(height * 0.6)} ${width >> 1} ${Math.round(height * 0.3)} 300`,
+  )
+}
+export const check = (is, text) => {
+  if (!is) throw new Error(text)
+}
+export const control = (query) => fetch(`http://127.0.0.1:8787/control?${query}`)
+export const share = (text) =>
+  shell(
+    `am start -W -n ${APP}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '${text}'`,
+  )
+export const saved = () =>
+  shell('ls /sdcard/Download/Grabmux 2>/dev/null || true').split(/\r?\n/).filter(Boolean)
+export const notices = () => shell('dumpsys notification --noredact')
+export const isWorking = () => /isForeground=true/.test(shell(`dumpsys activity services ${APP}`))
+
+const tests = []
+export const test = (name, run) => tests.push({ name, run })
+
+/** The menu has the same word, but only this one is a button. */
+export async function pressDownload() {
+  const isIt = ({ words, type }) => type === 'android.widget.Button' && words.includes('Download')
+  await until(() => look().some(isIt), 'a Download button', 15)
+  const { box } = look().find(isIt)
+  shell(`input tap ${(box.left + box.right) >> 1} ${(box.top + box.bottom) >> 1}`)
+  await sleep(600)
+}
+
+/** Ends the app and starts it again with what the test needs, see tests/device/index.tsx. */
+export async function restart(wants = '') {
+  shell(`am force-stop ${APP}`)
+  await control('')
+  shell(
+    `am start -W -n ${APP}/.MainActivity -a android.intent.action.VIEW -d 'grabmux://device-app${wants}'`,
+  )
+  await waitFor('YouTube link', 60)
+}
+/** Shows the clip on the page Download, ready to choose. */
+export async function showClip() {
+  await touch(/^Download$/)
+  const another = find('Save another video')
+  if (another) await touch('Save another video')
+  share(LINK)
+  await waitFor('Local: clip', 60)
+  await waitFor(/^Plays anywhere/)
+}
+export async function until(is, text, seconds = 60) {
+  const end = Date.now() + seconds * 1000
+  while (Date.now() < end) {
+    if (await is()) return
+    await sleep(500)
+  }
+  picture('too-late')
+  throw new Error(`It did not happen: ${text}`)
+}
+
+/** Runs what was given to test(), one after the other. */
+export async function runTests(title) {
+  const server = spawn('node', [join(import.meta.dirname, 'video-server.mjs')], { stdio: 'ignore' })
+  adb('logcat', '-c')
+  let failed = 0
+  try {
+    await sleep(1000)
+    for (const { name, run } of tests) {
+      const start = Date.now()
+      try {
+        await run()
+        console.log(`ok   ${name} (${Date.now() - start} ms)`)
+      } catch (error) {
+        failed++
+        console.log(`FAIL ${name}\n${error.message}`)
+        picture(`${title}-failed-${failed}`)
+      }
+    }
+  } finally {
+    server.kill()
+    const log = adb('logcat', '-d')
+    writeFileSync(join(results, `${title}-logcat.txt`), log)
+    const crashes = log
+      .split('\n')
+      .filter((line) =>
+        /FATAL EXCEPTION|ANR in app\.grabmux|ReactNativeJS.*(Error|Warning)/.test(line),
+      )
+    if (crashes.length > 0) {
+      failed++
+      console.log(`FAIL the log has errors\n${crashes.slice(0, 20).join('\n')}`)
+    }
+  }
+  console.log(`Android API ${api}: ${title}: ${tests.length} tests, ${failed} failed`)
+  process.exitCode = failed ? 1 : 0
+}

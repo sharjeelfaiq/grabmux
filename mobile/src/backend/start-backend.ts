@@ -31,7 +31,7 @@ import { EngineStore, YT_DLP } from '../engines/engine-store'
 import { selfTest } from '../engines/self-test'
 import { DOWNLOADS, savedFile } from '../platform/saving'
 import { showText } from '../store/text-store'
-import { createUpdater } from './app-updater'
+import { createUpdater, type Web } from './app-updater'
 import { Events } from './events'
 import { linkIn } from './opened-link'
 import { WorkNotice } from './work-notice'
@@ -68,6 +68,7 @@ interface StartOptions {
   /** Used by tests that replace YouTube with a server on the same computer. */
   changePrograms?: (programs: Programs) => Programs
   databaseName?: string
+  web?: Web
 }
 
 /** Opens the settings and makes the backend ready, as src/main/index.ts does on Windows. */
@@ -128,7 +129,7 @@ export function startBackend(options: StartOptions) {
   const backend: Backend = new Backend({
     version: options.version,
     appUpdates: new AppUpdates(options.version, () =>
-      Promise.resolve(createUpdater(options.version, options.isRelease)),
+      Promise.resolve(createUpdater(options.version, options.isRelease, options.web)),
     ),
     systemEndsApp: true,
     engines: engineInfo,

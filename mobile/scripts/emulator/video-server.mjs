@@ -1,5 +1,6 @@
 // Plays YouTube's media servers for the tests on the emulator, which finds this computer at
 // 10.0.2.2. It has only the clips of tests/device/media.
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
@@ -9,6 +10,26 @@ const media = join(import.meta.dirname, '../../tests/device/media')
 let control = new URLSearchParams()
 let requests = []
 
+const next = join(import.meta.dirname, '../../dist/grabmux-test-next.apk')
+function nextRelease() {
+  const file = readFileSync(next)
+  const tag = 'android-99.0.0'
+  const name = 'Grabmux-99.0.0.apk'
+  return {
+    tag_name: tag,
+    draft: false,
+    prerelease: false,
+    assets: [
+      {
+        name,
+        size: file.length,
+        digest: `sha256:${createHash('sha256').update(file).digest('hex')}`,
+        browser_download_url: `https://github.com/sharjeelfaiq/grabmux/releases/download/${tag}/${name}`,
+      },
+    ],
+  }
+}
+
 createServer((request, response) => {
   const { pathname, searchParams } = new URL(request.url ?? '/', 'http://localhost')
   if (pathname === '/control') {
@@ -16,6 +37,9 @@ createServer((request, response) => {
     requests = []
     return response.end('ok')
   }
+  // A newer version of the app, as GitHub would offer it.
+  if (pathname === '/releases') return response.end(JSON.stringify([nextRelease()]))
+  if (pathname === '/next.apk') return response.end(readFileSync(next))
   if (pathname === '/requests') return response.end(JSON.stringify(requests))
   if (!/^\/[a-z0-9]+\.(m4a|webm|mp4|srt)$/.test(pathname)) return response.writeHead(404).end()
   requests.push(`${pathname} ${request.headers.range ?? ''}`)
