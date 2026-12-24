@@ -101,8 +101,8 @@ servers.
 
 ## Legal limits and risks
 
-YouTube's terms generally prohibit downloading without permission. A lawyer reviews the
-plan before any public release (GM-053).
+YouTube's terms generally prohibit downloading without permission. A lawyer reviewed the
+plan before the first public release (GM-053).
 
 | Risk                            | Response                                                                                                                  |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -116,8 +116,8 @@ plan before any public release (GM-053).
 ## Licence and code signing
 
 Grabmux is GPL-3.0-or-later. [licences.md](licences.md) lists the duties for the programs it
-comes with. The first release is not signed, because SignPath accepts only projects that are
-already released. How to sign later releases is decided in GM-054.
+comes with. The first public release, 1.3.0, is not signed, because SignPath accepts only
+projects that are already released. How to sign later releases is decided in GM-054.
 
 ## Acceptance tests
 
@@ -158,5 +158,5 @@ Version 1.1 adds:
 | Best quality and resolutions only as MKV   | The user chooses MP4 or MKV, and MP4 is the default. The owner asked    | GM-062         |
 | Windows 10 and 11                          | Windows 11 only, until Windows 10 has been tested. Owner approved       | GM-056         |
 
-The name Grabmux stays (GM-052). Still open: whether to publish, including the lawyer's
-answer about the name (GM-053), and how to sign the installer (GM-054).
+The name Grabmux stays (GM-052), and version 1.3.0 was published after a legal review (GM-053,
+GM-056). Still open: how to sign the installer (GM-054).
