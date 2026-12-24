@@ -89,6 +89,13 @@ if [ ! -f "$libs/libgrabmux_ffmpeg.so" ]; then
     grep -qE '^License: LGPL version 2.1 or later' configure.log
     make -j"$jobs" > make.log 2>&1 || { grep -iE 'error|undefined' make.log | head -30; exit 1; }
     make install > /dev/null 2>&1
+    # A misspelled part would only be missing, without a word.
+    for part in $(printf '%s\n' "${FFMPEG_OPTIONS[@]}" | sed -n 's/^--enable-\(encoder\|decoder\|muxer\|demuxer\|filter\|protocol\)=\(.*\)/\1:\2/p'); do
+      for name in $(tr ',' ' ' <<< "${part#*:}"); do
+        grep -qiE "^#define CONFIG_${name}_${part%%:*} 1" config_components.h ||
+          { echo "FFmpeg has no ${part%%:*} $name"; exit 1; }
+      done
+    done
     cp "$build/ffmpeg-out/bin/ffmpeg" "$libs/libgrabmux_ffmpeg.so"
     cp "$build/ffmpeg-out/bin/ffprobe" "$libs/libgrabmux_ffprobe.so"
     cp -L "$build"/ffmpeg-out/lib/lib{avcodec,avfilter,avformat,avutil,swresample,swscale}.so* "$libs/"

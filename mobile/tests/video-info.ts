@@ -24,5 +24,6 @@ export function videoInfo(base: string) {
       format('134', 'h264.mp4', 'avc1.42c00c', 'none'),
       format('243', 'vp9.webm', 'vp9', 'none'),
     ],
+    subtitles: { en: [{ ext: 'srt', url: `${base}/en.srt`, name: 'English' }] },
   }
 }

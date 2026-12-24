@@ -74,10 +74,16 @@ async function touchBelow(wanted) {
   for (let i = 0; i < 12 && !find(wanted); i++) scroll()
   await touch(wanted, 5)
 }
-function scroll() {
+const size = () => {
   const [, width, height] = /(\d+)x(\d+)/
     .exec(shell('wm size').trim().split('\n').at(-1))
     .map(Number)
+  return { width, height }
+}
+/** As a touch on its icon. */
+const open = () => shell(`monkey -p ${APP} -c android.intent.category.LAUNCHER 1`)
+function scroll() {
+  const { width, height } = size()
   shell(
     `input swipe ${width >> 1} ${Math.round(height * 0.6)} ${width >> 1} ${Math.round(height * 0.3)} 300`,
   )
@@ -170,8 +176,32 @@ test('goes on behind other apps with the screen off, and tells when it ends', as
   await control('')
 })
 
+test('goes on after the app was swiped away, and shows the result when it is opened again', async () => {
+  const before = saved().length
+  open()
+  await touch('Save another video', 20)
+  await control('slow=1')
+  share(LINK)
+  await waitFor('Local: clip', 60)
+  await pressDownload()
+  await waitFor(/^\d+%$/, 30)
+  shell('input keyevent KEYCODE_APP_SWITCH')
+  await sleep(2500)
+  picture('recent-apps')
+  const { width, height } = size()
+  shell(`input swipe ${width >> 1} ${height >> 1} ${width >> 1} 50 150`)
+  await sleep(2000)
+  check(isWorking(), 'The download ended when the app was swiped away')
+  const end = Date.now() + 120_000
+  while (saved().length === before && Date.now() < end) await sleep(1000)
+  check(saved().length === before + 1, 'The video was not saved')
+  await control('')
+  open()
+  await waitFor('Saved and checked', 30)
+})
+
 test('is stopped from its notification', async () => {
-  shell(`monkey -p ${APP} -c android.intent.category.LAUNCHER 1`)
+  open()
   await touch('Save another video', 20)
   await control('slow=1')
   share(LINK)
@@ -187,6 +217,20 @@ test('is stopped from its notification', async () => {
   while (isWorking() && Date.now() < end) await sleep(500)
   check(!isWorking(), 'The download goes on')
   await control('')
+})
+
+test('starts quickly', async () => {
+  const times = []
+  for (let i = 0; i < 5; i++) {
+    shell(`am force-stop ${APP}`)
+    await sleep(1000)
+    const answer = shell(`am start -W -n ${APP}/.MainActivity`)
+    times.push(Number(/TotalTime: (\d+)/.exec(answer)?.[1]))
+  }
+  console.log(`     First picture after ${times.join(', ')} ms`)
+  await waitFor('YouTube link', 20)
+  const memory = /TOTAL PSS:\s+(\d+)|TOTAL\s+(\d+)/.exec(shell(`dumpsys meminfo ${APP}`))
+  console.log(`     Memory: ${Math.round(Number(memory?.[1] ?? memory?.[2]) / 1024)} MB`)
 })
 
 test('has every page, in light and dark, with large letters and sideways', async () => {

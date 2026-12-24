@@ -14,10 +14,10 @@ FFMPEG_OPTIONS=(
   --enable-shared
   --enable-small
   --disable-encoders
-  --enable-encoder=ass,mov_text,srt,ssa,subrip,text,webvtt
+  --enable-encoder=ass,movtext,srt,ssa,subrip,text,webvtt
   --disable-decoders
   --enable-decoder=aac,aac_latm,ac3,av1,eac3,h264,hevc,mp3,opus,vorbis,vp8,vp9
-  --enable-decoder=ass,mjpeg,movtext,png,srt,ssa,subrip,text,webvtt
+  --enable-decoder=ass,mjpeg,movtext,srt,ssa,subrip,text,webvtt
   --disable-muxers
   --enable-muxer=ass,ffmetadata,ipod,matroska,matroska_audio,mov,mp4,null,opus,srt,webm,webvtt
   --disable-demuxers

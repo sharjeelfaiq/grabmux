@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -100,6 +101,86 @@ withEngine('the backend', () => {
       saveFolder: 'Download/Grabmux',
       saveFolderFound: true,
     })
+  })
+
+  it('saves subtitles beside the video or inside it', async () => {
+    const { client } = start()
+    const reply = await client.readDetails(LINK)
+    if (reply.status !== 'ok') throw new Error(JSON.stringify(reply))
+    const [english] = reply.video.subtitles
+    const save = async (embed: boolean) => {
+      const end = ended(client)
+      jobOf(
+        await client.startDownload({
+          videoId: 'localvid_01',
+          quality: { kind: 'compatible' },
+          subtitles: { languages: [english!.id], embed },
+        }),
+      )
+      const event = await end
+      if (event.type !== 'finished') throw new Error(JSON.stringify(event))
+      return event
+    }
+    const beside = await save(false)
+    expect(beside.subtitles).toMatchObject({ place: 'beside', missing: [] })
+    const video = savedPath(beside.file)!
+    const text = readdirSync(join(video, '..')).filter((name) => name.endsWith('.srt'))
+    expect(text).toHaveLength(1)
+    expect(readFileSync(join(video, '..', text[0]!), 'utf8')).toContain('Hello')
+    expect((await save(true)).subtitles).toMatchObject({ place: 'inside' })
+  })
+
+  it('updates yt-dlp only to a file that works, and can go back', async () => {
+    const own = join(__dirname, '../../engine/assets/common/yt-dlp')
+    const version = '2099.01.02'
+    const next = join(phone.root, 'next-yt-dlp')
+    // The same program with another number in it.
+    execFileSync('python3', [
+      '-I',
+      '-c',
+      [
+        'import sys, zipfile, re',
+        'own, target, version = sys.argv[1:]',
+        "with zipfile.ZipFile(own) as old, open(target, 'wb') as file:",
+        "    file.write(b'#!/usr/bin/env python3\\n')",
+        "    with zipfile.ZipFile(file, 'w', zipfile.ZIP_DEFLATED) as new:",
+        '        for item in old.infolist():',
+        '            data = old.read(item)',
+        "            if item.filename == 'yt_dlp/version.py':",
+        "                data = re.sub(rb\"__version__ = '[^']+'\", b\"__version__ = '%s'\" % version.encode(), data)",
+        '            new.writestr(item.filename, data)',
+      ].join('\n'),
+      ...[own, next, version],
+    ])
+    const url = `https://github.com/yt-dlp/yt-dlp/releases/download/${version}/yt-dlp`
+    const offer = (file: Buffer) => {
+      phone.downloadsFromWeb.set(url, file)
+      const digest = `sha256:${createHash('sha256').update(file).digest('hex')}`
+      const asset = { name: 'yt-dlp', size: file.length, digest, browser_download_url: url }
+      const answer = { tag_name: version, draft: false, prerelease: false, assets: [asset] }
+      jest
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue({ ok: true, json: () => Promise.resolve(answer) } as Response)
+    }
+    const { client } = start()
+    const versionInUse = async () => (await client.getEngines()).engines[0]!.installed
+    const before = await versionInUse()
+
+    offer(Buffer.from('not a program'))
+    expect(await client.checkEngines()).toMatchObject({ engines: [{ update: version }] })
+    expect(await client.installEngines()).toMatchObject({ problem: expect.any(String) })
+    expect(await versionInUse()).toBe(before)
+
+    offer(readFileSync(next))
+    await client.checkEngines()
+    expect(await client.installEngines()).toMatchObject({
+      problem: null,
+      engines: [{ installed: version, previous: before }],
+    })
+    expect(await client.usePreviousEngine({ name: 'yt-dlp' })).toMatchObject({
+      engines: [{ installed: before, previous: version }],
+    })
+    jest.restoreAllMocks()
   })
 
   it('refuses a video that does not fit', async () => {

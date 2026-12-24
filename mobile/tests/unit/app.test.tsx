@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { ComponentType } from 'react'
-import { BackHandler } from 'react-native'
+import { BackHandler, StyleSheet } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import { setUseDownloads } from '@/store/save-folder'
 import { phone, savedPath } from '../native/engine'
@@ -80,6 +80,29 @@ it('goes back one step at a time, and leaves the app only from the first page', 
   await act(async () => void goBack())
   expect(screen.getByLabelText('YouTube link')).toBeOnTheScreen()
   expect(goBack()).toBe(false)
+})
+
+it('gives every control a name for screen readers and enough room for a finger', async () => {
+  await openPage('Settings')
+  await screen.findByText(/^yt-dlp /)
+  for (const page of ['Settings', 'Queue', 'History', 'Download']) {
+    await openPage(page)
+    const controls = (['button', 'tab', 'radio', 'combobox'] as const).flatMap((role) =>
+      screen.queryAllByRole(role),
+    )
+    expect(controls.length).toBeGreaterThan(4)
+    for (const control of controls) {
+      const { accessibilityLabel } = control.props as { accessibilityLabel?: string }
+      expect(accessibilityLabel || within(control).getAllByText(/./).length).toBeTruthy()
+      expect(StyleSheet.flatten(control.props.style as object)).toMatchObject({
+        minHeight: expect.any(Number),
+      })
+      const { minHeight } = StyleSheet.flatten(control.props.style as object) as {
+        minHeight: number
+      }
+      expect(minHeight).toBeGreaterThanOrEqual(48)
+    }
+  }
 })
 
 it('keeps what is chosen in Settings', async () => {

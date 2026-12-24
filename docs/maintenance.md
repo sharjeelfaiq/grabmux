@@ -159,6 +159,32 @@ Both apps are published on the same page of GitHub, so their releases must not b
 - The website knows Android versions by their tag (`shared/src/release-tags.ts`). Any other kind of
   tag stops its build, so use only these two.
 
+## Release the Android app
+
+The first time, make the signing key as [android/signing.md](android/signing.md) says.
+
+1. Put the new number into `version` of `mobile/package.json` and run `npm install` there. Each part can
+   go up to 99.
+2. Write what is new in `mobile/release-notes.md`, under "New in" and the number.
+3. When everything is on `main`, make the tag:
+
+   ```
+   git tag android-1.0.0
+   git push origin android-1.0.0
+   ```
+
+4. GitHub runs all tests, builds and signs the app, looks into it and makes a draft. This takes about
+   half an hour.
+5. Install the draft's `.apk` file on a phone over the version before it. Save one video.
+6. Publish the draft. **"Set as the latest release" stays off.**
+7. The website shows the new version a few minutes later. Look at https://grabmux.app/download.
+8. After the first version, change the sentences in `README.md` and `AGENTS.md` that say that the Android
+   app is not published yet.
+
+To try the app without a release, use the draft "Test build for Android" on the page of all releases.
+Each push to the branch `android` renews it. Its app is called Grabmux Test and is separate from the
+real one. Never publish that draft.
+
 ## When a published version is faulty
 
 Grabmux never installs an older version over a newer one, so taking a release back does not

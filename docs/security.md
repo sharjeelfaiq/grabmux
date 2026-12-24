@@ -100,6 +100,38 @@ pictures that Grabmux itself fetches for GM-064:
 - yt-dlp chooses its own YouTube addresses, so a new version can use others.
   `desktop/tests/unit/source-safety.test.ts` checks only the addresses in Grabmux's own code.
 
+## The Android app
+
+Checked on 2026-12-25 for GM-126, by reading the code and with `mobile/tests/unit/rules.test.ts` and
+the tests on the emulator. What is said above about requests, addresses, updates and privacy holds
+here too, because the same code in `shared/` does it. This is different:
+
+- **Programs:** `Programs.kt` is the only place that starts programs, never through a shell. It runs
+  only files that Android itself unpacked from the installed app and that no app can change. yt-dlp is
+  a script that this Python runs. The programs get an environment of their own, not the app's.
+- **Permissions:** the internet, a notification and a service while a video is being saved, and asking
+  Android to install a new version. No access to photos, videos, contacts, the place or other files.
+  `mobile/scripts/release/check-app.sh` stops a release that asks for anything else.
+- **Files:** it writes to Downloads through Android's media store and to a chosen folder through
+  Android's picker, so it never sees other files. Work files, logs and the database are in the app's own
+  folders. Android's backup is off, so they do not leave the phone.
+- **Other apps** can open Grabmux with a text, a `grabmux://` address or a page name. From a text it
+  takes only a link, which then has to be a YouTube video. A page name must be one of two. Nothing
+  starts by itself.
+- **The optional sign-in** is encrypted with a key that never leaves Android's Keystore. The copy of
+  the chosen file is deleted straight after reading.
+- **New versions** of Grabmux are found on GitHub and must match the published checksum. Android asks
+  the user and refuses an app that was not signed with the owner's key
+  ([android/signing.md](android/signing.md)).
+- **Clear text:** the app refuses addresses without HTTPS. Only the build for the emulator allows them,
+  for the video server of the tests.
+- **Network contacts:** the same as below, with one difference. It asks `api.github.com` for new
+  versions of yt-dlp and of Grabmux, and does not look for Deno. This is read from the code. It was
+  not measured on a phone.
+
+Found and fixed: on Android 10 to 12, another app could have sent the answer of Android's installer
+and opened a window through Grabmux. That answer now needs a permission that only Grabmux has.
+
 ## Dependency warnings
 
 `npm audit` reports nothing for the packages that are part of the app

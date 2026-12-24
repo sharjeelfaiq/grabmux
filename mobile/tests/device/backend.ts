@@ -68,6 +68,27 @@ for (const quality of [
   })
 }
 
+test('saves subtitles beside the video, under the same name', async () => {
+  const { client } = await start()
+  const reply = await client.readDetails(LINK)
+  check(reply.status === 'ok', JSON.stringify(reply))
+  const [english] = reply.video.subtitles
+  check(english, 'The clip has no subtitles')
+  const events: DownloadEvent[] = []
+  client.onDownloadEvent((event) => void events.push(event))
+  const job = await client.startDownload({
+    videoId: 'localvid_01',
+    quality: { kind: 'compatible' },
+    subtitles: { languages: [english.id], embed: false },
+  })
+  check(job.ok, JSON.stringify(job))
+  await until(() => events.some(({ type }) => type !== 'progress'), 'The end', 90_000)
+  const event = events.find(({ type }) => type !== 'progress')
+  check(event?.type === 'finished', JSON.stringify(event))
+  same(event.subtitles?.place, 'beside')
+  same(event.subtitles?.missing, [])
+})
+
 test('stops, keeps the files and goes on from them', async () => {
   const started = await start()
   const { client, backend } = started
