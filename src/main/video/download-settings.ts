@@ -48,7 +48,10 @@ export function downloadSettings(
     }
     case 'compatible':
       return { args: ['-t', 'mp4'], container: 'mp4', expects: video }
-    case 'audio':
-      return { args: ['-f', 'ba'], container: null, expects: { video: false, audio: true } }
+    case 'audio': {
+      // Another stream is chosen for M4A, so nothing has to be converted.
+      const streams = choice.format ? 'ba[ext=m4a][acodec^=mp4a]' : 'ba'
+      return { args: ['-f', streams], container: null, expects: { video: false, audio: true } }
+    }
   }
 }

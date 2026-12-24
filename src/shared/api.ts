@@ -29,6 +29,7 @@ export type Settings = z.infer<typeof settingsSchema>
 const settingsReply = settingsSchema.extend({ saveFolderFound: z.boolean() })
 export type SettingsReply = z.infer<typeof settingsReply>
 
+const availableSound = z.object({ estimatedBytes: z.number().nullable() }).nullable()
 const availableQuality = z.object({
   resolution: z.number(),
   label: z.string(),
@@ -48,7 +49,9 @@ export const videoSchema = z.object({
   /** What 'Plays anywhere' would save. */
   compatible: availableQuality.nullable(),
   /** Null when the video has no separate audio stream. */
-  audio: z.object({ estimatedBytes: z.number().nullable() }).nullable(),
+  audio: availableSound,
+  /** Null when none of its separate audio streams is AAC. */
+  audioM4a: availableSound,
   /** Real subtitles first, then automatic captions. */
   subtitles: z.array(subtitleTrackSchema),
 })

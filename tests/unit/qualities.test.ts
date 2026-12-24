@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { estimateAudioBytes, listQualities, usableQuality } from '../../src/main/video/qualities'
+import {
+  bestAudio,
+  estimateAudioBytes,
+  estimateSpaceNeeded,
+  listQualities,
+  usableQuality,
+} from '../../src/main/video/qualities'
 import type { QualityChoice } from '../../src/shared/quality'
 import { sampleDetails } from './samples'
 
@@ -66,5 +72,30 @@ describe('usableQuality', () => {
       kind: 'best',
       container: 'mkv',
     })
+  })
+})
+
+describe('M4A sound', () => {
+  const m4a = { kind: 'audio', format: 'm4a' } as const
+  const details = sampleDetails('4k')
+  const aac = details.formats.find(({ ext }) => ext === 'm4a')!
+  const withoutAac = { ...details, formats: details.formats.filter((format) => format !== aac) }
+
+  it('has the size of the AAC stream', () => {
+    const withSize = { ...withoutAac, formats: [...withoutAac.formats, { ...aac, filesize: 7 }] }
+    expect(bestAudio(withSize, 'm4a')).toEqual({ estimatedBytes: 7 })
+    expect(estimateSpaceNeeded(withSize, m4a)).toBe(7)
+    expect(estimateSpaceNeeded(withSize, { kind: 'audio' })).toBe(9_000_000)
+  })
+
+  it('is replaced by the original sound when the video has no AAC', () => {
+    expect(usableQuality(m4a, details, 'mp4')).toEqual(m4a)
+    expect(bestAudio(withoutAac, 'm4a')).toBeNull()
+    expect(usableQuality(m4a, withoutAac, 'mp4')).toEqual({ kind: 'audio' })
+  })
+
+  it('does not take Dolby sound, which has the same file ending', () => {
+    const dolby = { ...withoutAac, formats: [...withoutAac.formats, { ...aac, acodec: 'ec-3' }] }
+    expect(bestAudio(dolby, 'm4a')).toBeNull()
   })
 })

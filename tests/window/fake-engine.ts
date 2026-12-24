@@ -56,7 +56,7 @@ if (!args.includes('--load-info-json')) {
   const does = videos[id]?.download
   const progress = { status: 'downloading', downloaded_bytes: 50, total_bytes: 100, speed: 10 }
   console.log('@progress ' + JSON.stringify({ id: 'v', progress }))
-  const isAudio = args[args.indexOf('-f') + 1] === 'ba'
+  const isAudio = /^ba\\b/.test(args[args.indexOf('-f') + 1])
   const result = isAudio ? 'video.m4a' : 'video.' + (args[args.indexOf('--remux-video') + 1] ?? 'mp4')
   if (does === 'hang') {
     writeFileSync('video.f1.mp4.part', 'half')

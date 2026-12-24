@@ -20,9 +20,12 @@ const DEFAULT_QUALITIES: QualityChoice[] = [
   ...RESOLUTIONS.map((resolution) => ({ kind: 'resolution' as const, resolution })),
   { kind: 'compatible' },
   { kind: 'audio' },
+  { kind: 'audio', format: 'm4a' },
 ]
-const valueOf = (choice: QualityChoice) =>
-  choice.kind === 'resolution' ? `${choice.resolution}` : choice.kind
+function valueOf(choice: QualityChoice): string {
+  if (choice.kind === 'resolution') return `${choice.resolution}`
+  return choice.kind === 'audio' && choice.format ? choice.format : choice.kind
+}
 
 const THEMES: { value: Theme; label: string }[] = [
   { value: 'system', label: 'Same as Windows' },
@@ -65,7 +68,8 @@ export function SettingsPage() {
           </NativeSelect>
           <p className="pt-1 text-muted-foreground">
             If a video does not have the chosen resolution, Grabmux uses the next lower one and
-            tells you before the download starts.
+            tells you before the download starts. If it has no M4A sound, the original format is
+            used.
           </p>
         </Row>
         <Row name="Default format">

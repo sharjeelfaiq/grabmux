@@ -34,7 +34,7 @@ your answers are public.
 ## What it does
 
 - Saves the best quality, a resolution you choose, an MP4 that plays in most players, or
-  only the sound. Nothing is re-encoded.
+  only the sound, in its original format or as M4A. Nothing is re-encoded.
 - Saves the best quality or a chosen resolution as MP4, or as MKV if you prefer.
 - Checks every finished file for picture, sound and length.
 - Saves several videos one after another from a queue. You can paste up to 100 links at once,

@@ -16,7 +16,8 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
     container,
   }),
   z.object({ kind: z.literal('compatible') }),
-  z.object({ kind: z.literal('audio') }),
+  /** Without a format, the best sound in the format that YouTube uses for it. */
+  z.object({ kind: z.literal('audio'), format: z.literal('m4a').optional() }),
 ])
 export type QualityChoice = z.infer<typeof qualityChoiceSchema>
 
@@ -34,7 +35,7 @@ export function qualityName(choice: QualityChoice): string {
     case 'compatible':
       return 'Plays anywhere'
     case 'audio':
-      return 'Audio only'
+      return `Audio only${choice.format ? ' (M4A)' : ''}`
   }
 }
 
@@ -46,6 +47,19 @@ export interface AvailableQuality {
   label: string
   /** Estimated size of video plus audio, or null if it is unknown. */
   estimatedBytes: number | null
+}
+
+/** Which kinds of separate sound a video has. */
+interface AvailableSound {
+  audio: unknown
+  audioM4a: unknown
+}
+
+/** The choice itself, or what replaces it for a video that does not have this sound. */
+export function withAvailableSound(choice: QualityChoice, sound: AvailableSound): QualityChoice {
+  if (choice.kind !== 'audio') return choice
+  if (!sound.audio) return { kind: 'best' }
+  return choice.format && !sound.audioM4a ? { kind: 'audio' } : choice
 }
 
 /** Finds the resolution to use when the wanted one may be missing. */

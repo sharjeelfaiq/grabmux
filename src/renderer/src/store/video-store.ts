@@ -3,6 +3,7 @@ import type { Failure } from '@shared/failures'
 import { checkVideoLink, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
 import {
   DEFAULT_CONTAINER,
+  withAvailableSound,
   withContainer,
   type Container,
   type QualityChoice,
@@ -182,11 +183,10 @@ const linkTo = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`
 const defaultContainer = () =>
   useAppStore.getState().settings?.defaultContainer ?? DEFAULT_CONTAINER
 
-/** The quality from Settings, or the best one if the video has no separate audio. */
+/** The quality from Settings, or what replaces it if the video does not have this sound. */
 function startingQuality(state: VideoState): QualityChoice {
   const saved = useAppStore.getState().settings?.defaultQuality ?? { kind: 'best' }
-  const isMissing = saved.kind === 'audio' && state.status === 'ready' && !state.video.audio
-  return isMissing ? { kind: 'best' } : saved
+  return state.status === 'ready' ? withAvailableSound(saved, state.video) : saved
 }
 
 function describe(reply: DetailsReply): VideoState {

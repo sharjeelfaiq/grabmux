@@ -43,6 +43,7 @@ user's PC, with no server and no Grabmux account.
 | F17 | Tell when it ends          | The taskbar button shows the progress. While another window is in front, Windows tells when a download or the queue ends. This can be turned off                                      | After 1.4 |
 | F18 | Paste several links        | Up to 100 links of single videos, one on each line, go to the queue together with the default quality. Each is read in its turn. Links that cannot be used are listed with the reason | After 1.4 |
 | F19 | Try again in the queue     | A failed video can wait in the queue again with the same choices and its kept files, unless the video itself is the reason. Its log can be opened and copied                          | After 1.4 |
+| F20 | Audio as M4A               | Audio only can be saved as M4A from YouTube's AAC stream, without conversion. If a video has none, the original format is used and the window says so                                 | After 1.4 |
 
 ## Quality rules
 
@@ -55,6 +56,7 @@ joins them. The yt-dlp options are in `src/main/video/download-settings.ts`.
 | Choose a resolution | Best video at or below it, plus best audio                            | MP4 or MKV      |
 | Plays anywhere      | H.264 video and AAC audio where YouTube offers them, usually to 1080p | MP4             |
 | Audio only          | Best audio stream                                                     | Original format |
+| Audio only (M4A)    | Best AAC audio stream                                                 | M4A             |
 
 - MP4 is the default format, and Settings can change that. Both formats hold the same
   streams, so some players cannot play the best quality in either.

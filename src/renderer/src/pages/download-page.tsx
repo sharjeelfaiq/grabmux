@@ -135,7 +135,7 @@ function ChooseQuality({ video }: { video: Video }) {
       {download.status === 'idle' && download.note && <p role="status">{download.note}</p>}
       <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
       <div className="divide-y divide-border rounded-md border border-border bg-card">
-        <FormatPicker />
+        <FormatPicker video={video} />
         <SubtitlePicker key={video.id} tracks={video.subtitles} />
       </div>
       {download.status === 'idle' && download.refusal && (

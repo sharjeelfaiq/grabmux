@@ -112,6 +112,37 @@ test('sends Audio only, and leaves it out when there is no separate sound', asyn
   await expect(panel.getByRole('listitem')).toHaveText(['Audio', 'Checking'])
 })
 
+test('offers M4A for Audio only, with its own size', async () => {
+  await pasteLink(page, linkOf('sample_0001'))
+  await page.getByRole('radio', { name: /Audio only/ }).check()
+  const formats = page.getByRole('group', { name: 'Format' })
+  await expect(formats.getByRole('radio', { name: 'Original' })).toBeChecked()
+  await formats.getByRole('radio', { name: 'M4A' }).check()
+  await expect(page.getByRole('group', { name: 'Quality' })).toContainText('about 12 MB')
+  await expectSent({ kind: 'audio', format: 'm4a' })
+})
+
+test('uses M4A from Settings, and says so when a video does not have it', async () => {
+  await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+  const setting = page.getByLabel('Default quality', { exact: true })
+  await setting.selectOption('Audio only (M4A)')
+  await page.reload()
+  await fakeDetails(app, {
+    sample_0001: { reply: { status: 'ok', video: sampleVideo } },
+    sample_0002: { reply: { status: 'ok', video: { ...sampleVideo, audioM4a: null } } },
+  })
+  const formats = page.getByRole('group', { name: 'Format' })
+  await pasteLink(page, linkOf('sample_0001'))
+  await expect(formats.getByRole('radio', { name: 'M4A' })).toBeChecked()
+
+  await pasteLink(page, linkOf('sample_0002'))
+  await expect(formats).toContainText(
+    'This video has no M4A sound. Grabmux will save it in its original format.',
+  )
+  await expect(formats.getByRole('radio')).toHaveCount(0)
+  await expectSent({ kind: 'audio' })
+})
+
 test('says which lower resolution replaces a missing one', async () => {
   await rememberQuality({ kind: 'resolution', resolution: 1440 })
   await pasteLink(page, linkOf('sample_0001'))

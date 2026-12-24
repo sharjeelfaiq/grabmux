@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { downloadSettings } from '../../src/main/video/download-settings'
 import { downloadVideo } from '../../src/main/video/download-video'
-import { ffprobe, serveLocalVideo, type LocalVideo } from './local-video'
+import { ffmpeg, ffprobe, serveLocalVideo, type LocalVideo } from './local-video'
 
 const video = { id: 'localvid_01', title: 'Local: clip', durationSeconds: 3 }
 let root: string
@@ -89,6 +89,24 @@ describe.concurrent('downloadVideo', () => {
       settings,
     }).result
     expect(result).toMatchObject({ file: join(saveFolder, 'Local clip [localvid_01].webm') })
+  })
+
+  it('saves the AAC stream as it is for M4A', async () => {
+    const saveFolder = folder('m4a')
+    const result = await downloadVideo({
+      programs: local.programs,
+      infoJson: local.infoJson,
+      video,
+      saveFolder,
+      settings: downloadSettings({ kind: 'audio', format: 'm4a' }, [180]),
+    }).result
+    const file = join(saveFolder, 'Local clip [localvid_01].m4a')
+    expect(result).toMatchObject({ status: 'saved', file })
+    expect(readdirSync(saveFolder)).toHaveLength(1)
+    // The same sound data as on the server, so it was not converted.
+    const soundOf = (path: string) =>
+      execFileSync(ffmpeg, ['-v', 'error', '-i', path, '-c', 'copy', '-f', 'md5', '-']).toString()
+    expect(soundOf(file)).toBe(soundOf(join(root, 'server', 'aac.m4a')))
   })
 
   it('keeps the streams and saves nothing when the check fails', async () => {

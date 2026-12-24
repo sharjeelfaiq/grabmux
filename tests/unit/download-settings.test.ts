@@ -61,8 +61,21 @@ describe('downloadSettings', () => {
     })
   })
 
-  it.each(['best', 'compatible', 'audio'] as const)('never re-encodes for %s', (kind) => {
-    expect(downloadSettings({ kind }, available).args.join(' ')).not.toMatch(
+  it('takes another stream for M4A', () => {
+    expect(downloadSettings({ kind: 'audio', format: 'm4a' }, available)).toEqual({
+      args: ['-f', 'ba[ext=m4a][acodec^=mp4a]'],
+      container: null,
+      expects: { video: false, audio: true },
+    })
+  })
+
+  it.each([
+    { kind: 'best' },
+    { kind: 'compatible' },
+    { kind: 'audio' },
+    { kind: 'audio', format: 'm4a' },
+  ] as const)('never re-encodes for %j', (choice) => {
+    expect(downloadSettings(choice, available).args.join(' ')).not.toMatch(
       /recode|audio-format|-x\b/,
     )
   })
@@ -74,6 +87,7 @@ it('accepts only known choices', () => {
     { kind: 'x' },
     { kind: 'resolution' },
     { kind: 'best', container: 'avi' },
+    { kind: 'audio', format: 'mp3' },
     { kind: 'resolution', resolution: '1' },
   ]) {
     expect(qualityChoiceSchema.safeParse(bad).success).toBe(false)

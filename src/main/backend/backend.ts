@@ -234,6 +234,7 @@ export class Backend implements Handlers {
         isPartlyProtected: details.isPartlyProtected,
         compatible: listCompatible(details)[0] ?? null,
         audio: bestAudio(details),
+        audioM4a: bestAudio(details, 'm4a'),
         subtitles: details.subtitles,
       },
     }

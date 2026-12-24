@@ -7,7 +7,7 @@ export const sizeText = (bytes: number | null | undefined) =>
 
 /** What the choice takes up, as far as YouTube says. */
 export function estimatedBytes(video: Video, choice: QualityChoice): number | null | undefined {
-  const { qualities, compatible, audio } = video
+  const { qualities, compatible, audio, audioM4a } = video
   switch (choice.kind) {
     case 'best':
       return qualities[0]?.estimatedBytes
@@ -19,6 +19,6 @@ export function estimatedBytes(video: Video, choice: QualityChoice): number | nu
     case 'compatible':
       return compatible?.estimatedBytes
     case 'audio':
-      return audio?.estimatedBytes
+      return (choice.format ? audioM4a : audio)?.estimatedBytes
   }
 }

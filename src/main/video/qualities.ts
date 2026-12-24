@@ -1,5 +1,7 @@
 import {
   nearestResolution,
+  withAvailableSound,
+  withContainer,
   type AvailableQuality,
   type Container,
   type QualityChoice,
@@ -44,6 +46,10 @@ const byAudioPreference = (a: VideoFormat, b: VideoFormat) =>
   codecRank(a.acodec, AUDIO_CODECS) - codecRank(b.acodec, AUDIO_CODECS) ||
   (b.tbr ?? 0) - (a.tbr ?? 0)
 
+/** The same streams that yt-dlp picks from for M4A, see download-settings.ts. */
+const isM4a = (format: VideoFormat) =>
+  format.ext === 'm4a' && (format.acodec ?? '').startsWith('mp4a')
+
 const isHdr = (format: VideoFormat) => (format.dynamic_range ?? 'SDR') !== 'SDR'
 
 /** Lists the resolutions the video really has, highest first. */
@@ -70,10 +76,13 @@ export function listQualities(details: VideoDetails): AvailableQuality[] {
     })
 }
 
-/** The best audio-only stream, or null if the video has none. */
-export function bestAudio(details: VideoDetails): { estimatedBytes: number | null } | null {
+/** The best audio-only stream, or null if the video has none of that format. */
+export function bestAudio(
+  details: VideoDetails,
+  wanted?: 'm4a',
+): { estimatedBytes: number | null } | null {
   const audio = details.formats
-    .filter((format) => hasAudio(format) && !hasVideo(format))
+    .filter((format) => hasAudio(format) && !hasVideo(format) && (!wanted || isM4a(format)))
     .sort(byAudioPreference)[0]
   return audio ? { estimatedBytes: bytesOf(audio, details.durationSeconds) } : null
 }
@@ -84,7 +93,10 @@ export function usableQuality(
   details: VideoDetails,
   container: Container,
 ): QualityChoice {
-  if (choice.kind === 'audio' && !bestAudio(details)) return { kind: 'best', container }
+  if (choice.kind === 'audio') {
+    const sound = { audio: bestAudio(details), audioM4a: bestAudio(details, 'm4a') }
+    return withContainer(withAvailableSound(choice, sound), container)
+  }
   if (choice.kind !== 'resolution') return choice
   const available = listQualities(details).map(({ resolution }) => resolution)
   return {
@@ -102,7 +114,7 @@ export const estimateAudioBytes = (details: VideoDetails) =>
  * until the merged file has been checked, so a video needs its size twice.
  */
 export function estimateSpaceNeeded(details: VideoDetails, choice: QualityChoice): number | null {
-  if (choice.kind === 'audio') return estimateAudioBytes(details)
+  if (choice.kind === 'audio') return bestAudio(details, choice.format)?.estimatedBytes ?? null
   const qualities = choice.kind === 'compatible' ? listCompatible(details) : listQualities(details)
   const resolution =
     choice.kind === 'resolution'

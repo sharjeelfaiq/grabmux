@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
 import { missingResolutionMessage, nearestResolution, type QualityChoice } from '@shared/quality'
 import { NativeSelect } from '@/components/ui/native-select'
-import { sizeText } from '@/lib/size-text'
+import { estimatedBytes, sizeText } from '@/lib/size-text'
 import { cn } from '@/lib/utils'
 
 /** Shown in the list before the user has picked a resolution. */
@@ -64,8 +64,13 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
           Plays anywhere {compatible && <Note>{compatible.label}</Note>}
         </Choice>
         {audio && (
-          <Choice {...option('audio', { kind: 'audio' })} size={sizeText(audio.estimatedBytes)}>
-            Audio only <Note>original sound, not converted</Note>
+          <Choice
+            {...option('audio', { kind: 'audio' })}
+            size={sizeText(
+              choice.kind === 'audio' ? estimatedBytes(video, choice) : audio.estimatedBytes,
+            )}
+          >
+            Audio only <Note>YouTube's own sound, not converted</Note>
           </Choice>
         )}
       </div>
