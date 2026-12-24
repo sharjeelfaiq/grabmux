@@ -1,11 +1,18 @@
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo/android',
+  // The shared code uses the packages of this folder too.
+  modulePaths: ['<rootDir>/node_modules'],
   roots: ['<rootDir>/src', '<rootDir>/tests'],
   testMatch: ['<rootDir>/tests/unit/**/*.test.ts?(x)'],
   moduleNameMapper: {
     '^@shared/(.*)$': '<rootDir>/../shared/src/$1',
+    '^@platform/(.*)$': '<rootDir>/src/platform/$1',
     '^@/(.*)$': '<rootDir>/src/$1',
+    // What only Android has. Programs and files are real ones of this computer.
+    '(.*)/modules/grabmux-engine$': '<rootDir>/tests/native/engine.ts',
+    '^expo-sqlite$': '<rootDir>/tests/native/sqlite.ts',
     '^zod$': '<rootDir>/node_modules/zod',
+    '^zustand$': '<rootDir>/node_modules/zustand',
   },
 }

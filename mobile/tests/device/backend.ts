@@ -1,0 +1,144 @@
+import type { DownloadEvent } from '@shared/api'
+import type { QualityChoice } from '@shared/quality'
+import { startBackend } from '../../src/backend/start-backend'
+import { savedFile } from '../../src/platform/saving'
+import { EngineStore } from '../../src/engines/engine-store'
+import { selfTest } from '../../src/engines/self-test'
+import engine from '../../modules/grabmux-engine'
+import { videoInfo } from '../video-info'
+import { check, same, test, until } from './harness'
+
+// The whole backend on Android. The streams come from scripts/emulator/video-server.mjs.
+const SERVER = 'http://10.0.2.2:8787'
+const LINK = 'https://youtu.be/localvid_01'
+const control = async (query: string) => void (await fetch(`${SERVER}/control?${query}`))
+
+let count = 0
+async function start() {
+  await control('')
+  const file = `${engine.folders().files}/test-info.json`
+  await engine.writeText(file, JSON.stringify(videoInfo(SERVER)), false)
+  return startBackend({
+    version: '1.0.0',
+    isRelease: false,
+    databaseName: `test-${Date.now()}-${count++}.db`,
+    changePrograms: (programs) => {
+      const { leadingArgs = [], ...ytDlp } = programs.ytDlp
+      return {
+        ...programs,
+        ytDlp: { ...ytDlp, leadingArgs: [...leadingArgs, '--load-info-json', file] },
+      }
+    },
+  })
+}
+type Started = Awaited<ReturnType<typeof start>>
+
+async function download({ client }: Started, quality: QualityChoice) {
+  const events: DownloadEvent[] = []
+  const stop = client.onDownloadEvent((event) => void events.push(event))
+  const reply = await client.startDownload({ videoId: 'localvid_01', quality })
+  check(reply.ok, JSON.stringify(reply))
+  return {
+    events,
+    jobId: reply.jobId,
+    end: async () => {
+      await until(() => events.some(({ type }) => type !== 'progress'), 'The end', 90_000)
+      stop()
+      return events.find(({ type }) => type !== 'progress')!
+    },
+  }
+}
+
+test('passes its own test of the engine', async () => {
+  await selfTest(await new EngineStore().prepare())
+})
+
+for (const quality of [
+  { kind: 'compatible' },
+  { kind: 'best', container: 'mkv' },
+  { kind: 'audio', format: 'm4a' },
+] satisfies QualityChoice[]) {
+  test(`saves a video in Downloads: ${JSON.stringify(quality)}`, async () => {
+    const started = await start()
+    const { client } = started
+    const reply = await client.readDetails(LINK)
+    check(reply.status === 'ok', JSON.stringify(reply))
+    same(reply.video.title, 'Local: clip')
+    const { end, jobId } = await download(started, quality)
+    const event = await end()
+    check(event.type === 'finished', JSON.stringify(event))
+    const { address, name } = savedFile(event.file)
+    check(/^Local clip \[localvid_01\].*\.(mp4|mkv|m4a)$/.test(name), name)
+    same(await engine.savedBytes(address), event.bytes, 'The size of the saved file')
+    same((await client.getHistory()).length, 1, 'The length of the history')
+    const left = (await engine.list(engine.folders().work)).filter((it) => it.startsWith('.grab'))
+    same(left, [], 'What is left in the work folder')
+    check(jobId, 'No job')
+  })
+}
+
+test('stops, keeps the files and goes on from them', async () => {
+  const started = await start()
+  const { client, backend } = started
+  await client.readDetails(LINK)
+  await control('stalls=1')
+  const first = await download(started, { kind: 'compatible' })
+  const requests = async () => (await fetch(`${SERVER}/requests`)).text()
+  await until(async () => (await requests()).includes('.mp4'), 'The first request')
+  await until(async () => {
+    const [folder] = (await engine.list(engine.folders().work)).filter((it) => /^\.grab/.test(it))
+    if (!folder) return false
+    const names = await engine.list(`${engine.folders().work}/${folder}`)
+    return names.some((name) => name.endsWith('.part'))
+  }, 'The first partial file')
+  await backend.cancelCurrent()
+  same((await first.end()).type, 'cancelled', 'The end')
+  same(await engine.listPrograms(), [], 'What still runs')
+  same((await client.getUnfinished()).length, 1, 'The unfinished downloads')
+
+  await control('')
+  const second = await download(started, { kind: 'compatible' })
+  same((await second.end()).type, 'finished', 'The end')
+  same(await client.getUnfinished(), [], 'The unfinished downloads')
+})
+
+test('keeps settings, the queue and the sign-in where they are safe', async () => {
+  const { client } = await start()
+  same((await client.getSettings()).saveFolder, 'Download/Grabmux', 'The save folder')
+  await client.setSettings({
+    theme: 'dark',
+    defaultQuality: { kind: 'resolution', resolution: 720 },
+  })
+  const settings = await client.getSettings()
+  same([settings.theme, settings.defaultQuality], ['dark', { kind: 'resolution', resolution: 720 }])
+  await client.setSettings({ theme: 'system' })
+  const { queue } = await client.addLinksToQueue({
+    links: ['https://youtu.be/aqz-KE-bpKQ', 'https://youtu.be/aqz-KE-bpKQ'],
+  })
+  same(queue.items.length, 1, 'The length of the queue')
+
+  const file = `${engine.folders().files}/secret-test`
+  await engine.writeSecret(file, 'secret-value ä')
+  same(await engine.readSecret(file), 'secret-value ä', 'The secret')
+  check(!(await engine.readText(file)).includes('secret-value'), 'It is not encrypted')
+  await engine.remove(file)
+})
+
+test('writes names of files that Android accepts', async () => {
+  const { client } = await start()
+  const long =
+    '\u0648\u06cc\u0688\u06cc\u0648 \u{1F468}\u200D\u{1F469}\u200D\u{1F467} a/b:c*? '.repeat(30)
+  const file = `${engine.folders().files}/test-info.json`
+  await engine.writeText(file, JSON.stringify({ ...videoInfo(SERVER), title: long }), false)
+  const reply = await client.readDetails(LINK)
+  check(reply.status === 'ok', JSON.stringify(reply))
+  const events: DownloadEvent[] = []
+  client.onDownloadEvent((event) => void events.push(event))
+  await client.startDownload({ videoId: 'localvid_01', quality: { kind: 'audio' } })
+  await until(() => events.some(({ type }) => type !== 'progress'), 'The end', 60_000)
+  const event = events.at(-1)!
+  check(event.type === 'finished', JSON.stringify(event))
+  const { address, name } = savedFile(event.file)
+  check(name.includes('[localvid_01]') && !/[/:*?]/.test(name), name)
+  same(await engine.savedBytes(address), event.bytes, 'The size')
+})

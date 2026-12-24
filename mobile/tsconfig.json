@@ -13,8 +13,10 @@
     "types": ["node", "jest"],
     "paths": {
       "@shared/*": ["../shared/src/*"],
+      "@platform/*": ["./src/platform/*"],
       "@/*": ["./src/*"],
-      "zod": ["./node_modules/zod"]
+      "zod": ["./node_modules/zod"],
+      "zustand": ["./node_modules/zustand"]
     }
   },
   "include": [

@@ -2,7 +2,7 @@ export const SYSTEM = 'Android'
 export const JS_RUNTIME = 'quickjs'
 
 /** Android counts bytes, and adds some to the name while the file is being written. */
-export const nameRoom = (): number => 220
+export const nameRoom = (_folder: string): number => 220
 
 export function nameLength(text: string): number {
   let bytes = 0

@@ -26,6 +26,8 @@ const config: ExpoConfig = {
     // Android compares this number. Each part of the version has room for 99.
     versionCode: major * 10_000 + minor * 100 + patch,
     allowBackup: false,
+    // The share menu of other apps. It accepts text, which is then checked for a video link.
+    intentFilters: [{ action: 'SEND', category: ['DEFAULT'], data: [{ mimeType: 'text/plain' }] }],
     // Everything that Expo or a package would add without a need for it.
     blockedPermissions: [
       'android.permission.READ_EXTERNAL_STORAGE',

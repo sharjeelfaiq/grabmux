@@ -1,0 +1,145 @@
+import type { Programs } from '@shared/backend/engines/programs'
+import type { Release, Source } from '@shared/backend/engines/releases'
+import { compareVersions } from '@shared/backend/engines/version'
+import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import engines from '../../engines.json'
+import engine, { type EnginePaths } from '../../modules/grabmux-engine'
+
+/** Updates come from nowhere else. This file runs with any Python, so it is not made for Android. */
+export const YT_DLP: Source = { repo: 'yt-dlp/yt-dlp', asset: 'yt-dlp' }
+
+/** Stored as active.json. */
+interface Choice {
+  active?: string
+  /** The version that was in use before, so the user can go back to it. */
+  previous?: string
+}
+
+const BUNDLED = engines['yt-dlp'].version
+const FILE = 'yt-dlp'
+const RECORD = 'sha256.txt'
+const REMOVE = { recursive: true, force: true }
+
+const isVersion = (value: unknown): value is string =>
+  typeof value === 'string' && /^\d+(\.\d+)*$/.test(value)
+
+/**
+ * Knows where every program is, and keeps newer versions of yt-dlp beside the one that came with
+ * the app. Android runs the other programs only from the app itself.
+ */
+export class EngineStore {
+  private isCleanedUp = false
+
+  constructor(private readonly folder = join(engine.folders().files, 'yt-dlp')) {}
+
+  /** Unpacks or repairs what is needed, then returns every program. */
+  async prepare(): Promise<Programs> {
+    let paths = await engine.prepare(false)
+    if ((await engine.sha256(paths.ytDlp).catch(() => '')) !== engines['yt-dlp'].sha256) {
+      paths = await engine.prepare(true)
+      if ((await engine.sha256(paths.ytDlp)) !== engines['yt-dlp'].sha256) {
+        throw new Error('The copy of yt-dlp that came with Grabmux is damaged. Reinstall Grabmux.')
+      }
+    }
+    const { active, previous } = await this.readChoice()
+    // Only at the start, when no download can be using an old version.
+    if (!this.isCleanedUp) {
+      this.isCleanedUp = true
+      await this.removeUnused([active, previous])
+    }
+    // A newer copy that arrived with an app update replaces an older one.
+    if (active && compareVersions(active, BUNDLED) > 0 && (await this.isIntact(active))) {
+      return this.programs(paths, join(this.folder, active, FILE), active)
+    }
+    return this.programs(paths, paths.ytDlp, BUNDLED)
+  }
+
+  /** Uses a new version from the next download on, but only if it passes the test. */
+  async install(release: Release, test: (programs: Programs) => Promise<void>): Promise<void> {
+    const programs = await this.prepare()
+    const folder = join(this.folder, release.version)
+    const partial = `${folder}.partial`
+    try {
+      await rm(partial, REMOVE)
+      await mkdir(partial, { recursive: true })
+      const file = join(partial, FILE)
+      const sum = await engine.download(release.url, file, release.bytes)
+      if (sum !== release.sha256) {
+        throw new Error('The update does not match its published checksum')
+      }
+      await writeFile(join(partial, RECORD), sum)
+      await rm(folder, REMOVE)
+      await rename(partial, folder)
+      const paths = await engine.prepare(false)
+      await test(this.programs(paths, join(folder, FILE), release.version))
+    } catch (error) {
+      await rm(partial, REMOVE).catch(() => undefined)
+      await rm(folder, REMOVE).catch(() => undefined)
+      throw error
+    }
+    await this.writeChoice({ active: release.version, previous: programs.ytDlp.version })
+  }
+
+  /** The version that the user can go back to. */
+  async previousVersion(): Promise<string | undefined> {
+    const { active, previous } = await this.readChoice()
+    if (!previous || previous === active) return undefined
+    return compareVersions(previous, BUNDLED) >= 0 ? previous : undefined
+  }
+
+  async usePrevious(): Promise<void> {
+    const { active } = await this.readChoice()
+    const previous = await this.previousVersion()
+    if (!previous || (previous !== BUNDLED && !(await this.isIntact(previous)))) {
+      throw new Error('There is no earlier yt-dlp to go back to')
+    }
+    await this.writeChoice({ active: previous, previous: active })
+  }
+
+  private programs({ python, qjs, ffmpeg, ffprobe }: EnginePaths, file: string, version: string) {
+    return {
+      // yt-dlp is a Python program, so its file is the first thing that Python is told.
+      ytDlp: { path: python, version, leadingArgs: [file] },
+      js: { path: qjs, version: engines.quickjs.version },
+      ffmpeg: { path: ffmpeg, version: engines.ffmpeg.version },
+      ffprobe: { path: ffprobe, version: engines.ffmpeg.version },
+    }
+  }
+
+  private async isIntact(version: string): Promise<boolean> {
+    try {
+      const recorded = await readFile(join(this.folder, version, RECORD), 'utf8')
+      return (await engine.sha256(join(this.folder, version, FILE))) === recorded.trim()
+    } catch {
+      return false
+    }
+  }
+
+  private async removeUnused(keep: (string | undefined)[]): Promise<void> {
+    for (const name of await readdir(this.folder).catch(() => [])) {
+      if (name === 'active.json' || keep.includes(name)) continue
+      await rm(join(this.folder, name), REMOVE).catch(() => undefined)
+    }
+  }
+
+  private async readChoice(): Promise<Choice> {
+    try {
+      const value = JSON.parse(await readFile(join(this.folder, 'active.json'), 'utf8')) as Choice
+      // Versions become folder names, so anything that is not a plain version is dropped.
+      return {
+        ...(isVersion(value.active) && { active: value.active }),
+        ...(isVersion(value.previous) && { previous: value.previous }),
+      }
+    } catch {
+      return {}
+    }
+  }
+
+  private async writeChoice(choice: Choice): Promise<void> {
+    const file = join(this.folder, 'active.json')
+    await mkdir(this.folder, { recursive: true })
+    await writeFile(`${file}.partial`, JSON.stringify(choice, null, 2))
+    await rename(`${file}.partial`, file)
+  }
+}

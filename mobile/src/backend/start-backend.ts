@@ -1,0 +1,209 @@
+import {
+  DOWNLOAD_EVENT,
+  LINK_EVENT,
+  PAGE_EVENT,
+  QUEUE_EVENT,
+  type LicenceName,
+  type NoticePage,
+  type RequestName,
+} from '@shared/api'
+import { answerRequest } from '@shared/backend/answer-request'
+import { AppUpdates } from '@shared/backend/app-updates'
+import { Backend, type EngineInfo } from '@shared/backend/backend'
+import { HistoryStore } from '@shared/backend/database/history'
+import { PictureStore } from '@shared/backend/database/pictures'
+import { SettingsStore } from '@shared/backend/database/settings'
+import { UnfinishedStore } from '@shared/backend/database/unfinished'
+import type { Programs } from '@shared/backend/engines/programs'
+import { latestRelease } from '@shared/backend/engines/releases'
+import { EngineUpdates } from '@shared/backend/engines/updates'
+import { QueueStore } from '@shared/backend/queue/queue-store'
+import { SessionStore } from '@shared/backend/session/session-store'
+import { fetchPicture } from '@shared/backend/video/fetch-picture'
+import { createClient } from '@shared/client'
+import * as Clipboard from 'expo-clipboard'
+import { join } from 'node:path'
+import { Appearance, AppState, Linking } from 'react-native'
+import engines from '../../engines.json'
+import engine, { type Opened } from '../../modules/grabmux-engine'
+import { openDatabase } from '../database/open-database'
+import { EngineStore, YT_DLP } from '../engines/engine-store'
+import { selfTest } from '../engines/self-test'
+import { DOWNLOADS, savedFile } from '../platform/saving'
+import { showText } from '../store/text-store'
+import { createUpdater } from './app-updater'
+import { Events } from './events'
+import { linkIn } from './opened-link'
+import { WorkNotice } from './work-notice'
+
+const engineInfo: EngineInfo[] = [
+  { name: 'yt-dlp', title: 'yt-dlp', program: 'ytDlp', ...pick('yt-dlp') },
+  { name: 'python', title: 'Python', ...pick('python') },
+  { name: 'quickjs', title: 'QuickJS', program: 'js', ...pick('quickjs') },
+  { name: 'ffmpeg', title: 'FFmpeg', program: 'ffmpeg', ...pick('ffmpeg') },
+]
+
+function pick(name: keyof typeof engines) {
+  const { version, licence } = engines[name]
+  return { version, licence }
+}
+
+/** They are in the app as assets, see scripts/licences.mjs. */
+const LICENCES: Partial<Record<LicenceName, string>> = {
+  grabmux: 'licence:grabmux.txt',
+  'yt-dlp': 'licence:yt-dlp.txt',
+  python: 'licence:python.txt',
+  quickjs: 'licence:quickjs.txt',
+  ffmpeg: 'licence:ffmpeg.txt',
+  packages: 'licence:packages.txt',
+}
+
+interface StartOptions {
+  version: string
+  /** False for test versions, which are never replaced by a release. */
+  isRelease: boolean
+  /** Used by tests that replace YouTube with a server on the same computer. */
+  changePrograms?: (programs: Programs) => Programs
+  databaseName?: string
+}
+
+/** Opens the settings and makes the backend ready, as src/main/index.ts does on Windows. */
+export function startBackend(options: StartOptions) {
+  const { files } = engine.folders()
+  const events = new Events()
+  const database = openDatabase(options.databaseName ?? 'grabmux.db', files)
+  const store = new EngineStore()
+  const settings = new SettingsStore(database, DOWNLOADS)
+
+  let programs: Promise<Programs> | undefined
+  const loadPrograms = async () => {
+    // A failed start is tried again on the next request.
+    programs ??= store.prepare().catch((error: unknown) => {
+      programs = undefined
+      throw error
+    })
+    return options.changePrograms?.(await programs) ?? programs
+  }
+  const updates = new EngineUpdates({
+    engines: ['yt-dlp'],
+    programs: loadPrograms,
+    newest: () => latestRelease(YT_DLP, (url, init) => fetch(url, init)),
+    install: async (_name, release) => {
+      await store.install(release, selfTest)
+      // The next request looks up the programs again and finds the new one.
+      programs = undefined
+    },
+    previousVersions: async () => {
+      const version = await store.previousVersion()
+      return version ? { 'yt-dlp': version } : {}
+    },
+    usePrevious: async () => {
+      await store.usePrevious()
+      programs = undefined
+    },
+  })
+  const session = new SessionStore(join(files, 'youtube-session'), {
+    write: (file, text) => engine.writeSecret(file, text),
+    read: (file) => engine.readSecret(file),
+  })
+  void session.cleanUp().catch(() => undefined)
+
+  let waitingLink: string | undefined
+  /** A copy of the cookie file that the user chose. It must not stay. */
+  let pickedFile: string | null = null
+  const work = new WorkNotice(
+    () => backend.currentTitle,
+    () => void backend.cancelCurrent(),
+  )
+  const applyTheme = (theme: 'system' | 'light' | 'dark') =>
+    Appearance.setColorScheme(theme === 'system' ? 'unspecified' : theme)
+  applyTheme(settings.get().theme)
+
+  const backend: Backend = new Backend({
+    version: options.version,
+    appUpdates: new AppUpdates(options.version, () =>
+      Promise.resolve(createUpdater(options.version, options.isRelease)),
+    ),
+    systemEndsApp: true,
+    engines: engineInfo,
+    licenceFiles: LICENCES,
+    updates,
+    session,
+    pickSessionFile: async () => (pickedFile = await engine.pickFile()),
+    programs: loadPrograms,
+    settings,
+    applyTheme,
+    queue: new QueueStore(database),
+    unfinished: new UnfinishedStore(database),
+    history: new HistoryStore(database),
+    pictures: new PictureStore(database, (id) => fetchPicture(id, (url, init) => fetch(url, init))),
+    openFile: async (file) => {
+      if (file.startsWith('licence:')) {
+        showText({ title: 'Licence', text: await engine.readAsset(`licences/${file.slice(8)}`) })
+      } else if (file.endsWith('.log')) {
+        showText({ title: 'Log', text: await engine.readText(file) })
+      } else {
+        const { address, type } = savedFile(file)
+        await engine.openVideo(address, type)
+      }
+      return ''
+    },
+    openPage: async (address) => void (await Linking.openURL(address)),
+    showInFolder: (file) => {
+      const [folder] = savedFile(file).address.split('/document/')
+      const isChosen = folder?.includes('/tree/')
+      void engine.showFolder(isChosen && folder ? folder : null).catch(() => undefined)
+    },
+    takeLink: () => {
+      const link = waitingLink ?? null
+      waitingLink = undefined
+      return link
+    },
+    readClipboard: () => Clipboard.getStringAsync(),
+    writeClipboard: async (text) => void (await Clipboard.setStringAsync(text)),
+    pickFolder: () => engine.pickFolder(),
+    logFolder: join(files, 'logs'),
+    ownFolders: [],
+    send: (event) => {
+      work.show(event)
+      events.send(DOWNLOAD_EVENT, event)
+    },
+    sendQueue: (queue) => events.send(QUEUE_EVENT, queue),
+    keepAwake: work.keepAwake,
+    notify: ({ title, body, page }) => {
+      // The page itself tells the user when Grabmux is in front.
+      if (AppState.currentState !== 'active') {
+        void engine.notify(title, body, page).catch(() => undefined)
+      }
+    },
+  })
+
+  const readOpened = ({ text, page }: Opened) => {
+    const link = text && linkIn(text)
+    if (link) {
+      waitingLink = link
+      events.send(LINK_EVENT, null)
+    } else if (page) events.send(PAGE_EVENT, page as NoticePage)
+  }
+  engine.addListener('onOpened', readOpened)
+  void engine.takeOpened().then((opened) => opened && readOpened(opened))
+
+  const ask = async (name: RequestName, input: unknown): Promise<unknown> => {
+    try {
+      return await answerRequest(backend, name, input)
+    } finally {
+      if (name === 'session:add' && pickedFile) await engine.remove(pickedFile)
+    }
+  }
+  const client = createClient(ask, events.listen)
+  return {
+    backend,
+    client,
+    /** Goes back to the phone's Downloads, which Android's folder picker does not offer. */
+    useDownloads: () => {
+      settings.set({ saveFolder: DOWNLOADS })
+      return client.getSettings()
+    },
+    lookForUpdates: () => void updates.check().catch(() => undefined),
+  }
+}

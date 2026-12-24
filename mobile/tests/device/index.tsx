@@ -3,6 +3,7 @@ import { Linking, Text } from 'react-native'
 import { App } from '../../src/app'
 import { runAll } from './harness'
 import './programs'
+import './backend'
 
 /** This address starts the tests instead of the app. scripts/emulator opens it. */
 const ADDRESS = 'grabmux://device-tests'

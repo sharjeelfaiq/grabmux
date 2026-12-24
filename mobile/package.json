@@ -11,7 +11,8 @@
   },
   "scripts": {
     "start": "expo start",
-    "prebuild": "expo prebuild --platform android --clean --no-install",
+    "licences": "node scripts/licences.mjs",
+    "prebuild": "npm run licences && expo prebuild --platform android --clean --no-install",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",

@@ -1,0 +1,97 @@
+import type { DownloadEvent, Progress } from '@shared/api'
+import { formatTimeLeft } from '@shared/format-time-left'
+import { AppRegistry } from 'react-native'
+import engine from '../../modules/grabmux-engine'
+
+const TASK = 'GrabmuxWork'
+/** Android itself drops notifications that change more often. */
+const EVERY_MS = 1000
+const CANCEL = 'Cancel'
+
+let endTask: (() => void) | undefined
+
+/**
+ * While this task has not ended, the timers of React Native go on when another app is in front.
+ * The native part starts it together with the foreground service.
+ */
+export function registerWorkTask(): void {
+  AppRegistry.registerHeadlessTask(
+    TASK,
+    () => () =>
+      new Promise<void>((done) => {
+        endTask?.()
+        endTask = done
+      }),
+  )
+}
+
+function textOf({ percent, step, secondsLeft, retry }: Progress): string {
+  if (retry) return `The connection was lost. Trying again (${retry.attempt} of ${retry.of}).`
+  if (step === 'merging') return 'Joining picture and sound'
+  if (step === 'checking') return 'Checking the finished file'
+  if (step === 'subtitles') return 'Saving subtitles'
+  return [
+    percent === null ? 'Size unknown' : `${Math.floor(percent)}%`,
+    secondsLeft !== null && formatTimeLeft(secondsLeft),
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+
+/**
+ * Keeps the work going behind other apps, and shows it in a notification. Android has no
+ * taskbar, so this is also where the progress is.
+ */
+export class WorkNotice {
+  private isShown = false
+  private shownAt = 0
+  private isOver = false
+
+  constructor(
+    /** The title of the video that is being saved. */
+    private readonly title: () => string | undefined,
+    onCancel: () => void,
+  ) {
+    engine.addListener('onCancelWork', onCancel)
+    // Android ends the service itself. The download goes on for as long as Android lets it.
+    engine.addListener('onWorkTimeOver', () => {
+      this.isShown = false
+      this.isOver = true
+      endTask?.()
+    })
+  }
+
+  /** Told after everything that can start or end a download. */
+  readonly keepAwake = (hasWork: boolean): void => {
+    if (hasWork === this.isShown) return
+    if (!hasWork) {
+      this.isShown = false
+      this.isOver = false
+      endTask?.()
+      endTask = undefined
+      void engine.endWork().catch(() => undefined)
+      return
+    }
+    if (this.isOver) return
+    this.isShown = true
+    this.shownAt = 0
+    // Android refuses this when the app is not in front. The download still runs.
+    void engine.startWork(this.name(), 'Getting ready', null, CANCEL).catch(() => {
+      this.isShown = false
+    })
+  }
+
+  show(event: DownloadEvent): void {
+    if (event.type !== 'progress' || !this.isShown) return
+    if (Date.now() - this.shownAt < EVERY_MS) return
+    this.shownAt = Date.now()
+    const { progress } = event
+    void engine
+      .updateWork(this.name(), textOf(progress), progress.percent, CANCEL)
+      .catch(() => undefined)
+  }
+
+  private name(): string {
+    return this.title() ?? 'Downloading'
+  }
+}

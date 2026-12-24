@@ -87,6 +87,8 @@ export interface BackendOptions {
   applyTheme: (theme: Theme) => void
   version: string
   appUpdates: AppUpdates
+  /** Android asks the user first, and ends Grabmux itself if the answer is yes. */
+  systemEndsApp?: boolean
   /** The programs that download videos, for the page About. */
   engines: readonly EngineInfo[]
   licenceFiles: Partial<Record<LicenceName, string>>
@@ -169,6 +171,7 @@ const refused = (reply: StartReply): Launched => ({ reply })
 
 interface ActiveDownload {
   jobId: string
+  title: string
   run: DownloadRun
   /** Where its partial files are, once that is known. */
   workFolder?: string
@@ -597,7 +600,8 @@ export class Backend implements Handlers {
     if (job.mergeOnly) tracker.merging()
     const timer = setInterval(report, REPORT_EVERY_MS)
     const done = this.finish(jobId, job, run, log, timer)
-    this.active = Object.assign(active, { jobId, run, done, keepPartialFiles: true })
+    const { title } = job.details
+    this.active = Object.assign(active, { jobId, title, run, done, keepPartialFiles: true })
     this.updateAwake()
     return { reply: { ok: true, jobId, warnings }, done }
   }
@@ -605,6 +609,22 @@ export class Backend implements Handlers {
   async 'download:cancel'(input: RequestInput<'download:cancel'>): Promise<null> {
     if (this.active?.jobId === input.jobId) await this.stopDownload(input.keepPartialFiles)
     return null
+  }
+
+  /** The title of the video that is being saved now. */
+  get currentTitle(): string | undefined {
+    return (
+      this.active?.title ?? this.queue.state().items.find(({ state }) => state === 'running')?.title
+    )
+  }
+
+  /** Stops the running download, and the queue goes on. Partial files stay. */
+  async cancelCurrent(): Promise<void> {
+    const { queued, active } = this
+    // A download that was started without the queue goes first.
+    const isQueued = this.queue.isRunning && (!active || active.jobId === queued?.jobId)
+    if (queued && isQueued) await this['queue:cancel']({ id: queued.id, keepPartialFiles: true })
+    else await this.stopDownload(true)
   }
 
   get isDownloading(): boolean {
@@ -751,7 +771,7 @@ export class Backend implements Handlers {
     }
     if (appUpdates.status().isReady) {
       // Nothing can start any more, so the restart cannot stop a download.
-      await this.stopEverything()
+      if (!this.options.systemEndsApp) await this.stopEverything()
       await appUpdates.install()
     }
     return appUpdates.status()

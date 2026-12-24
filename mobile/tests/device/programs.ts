@@ -1,5 +1,6 @@
 import engine from '../../modules/grabmux-engine'
-import { runProgram, type RunOptions } from '../../src/platform/run-program'
+import type { RunOptions } from '@shared/backend/running'
+import { runProgram } from '../../src/platform/run-program'
 import { check, pause, same, test, until } from './harness'
 
 async function run(options: RunOptions) {
@@ -9,13 +10,13 @@ async function run(options: RunOptions) {
 }
 
 test('gets the engine ready, also a second time', async () => {
-  const first = await engine.prepare()
-  same(await engine.prepare(), first, 'The second answer')
+  const first = await engine.prepare(false)
+  same(await engine.prepare(false), first, 'The second answer')
   check((await engine.stat(first.ytDlp))?.isFile, 'yt-dlp is not there')
 })
 
 test('runs yt-dlp with Python, QuickJS and FFmpeg', async () => {
-  const { python, ytDlp, qjs, ffmpeg } = await engine.prepare()
+  const { python, ytDlp, qjs, ffmpeg } = await engine.prepare(false)
   const start = Date.now()
   const version = await run({ file: python, args: [ytDlp, '--ignore-config', '--version'] })
   same(version.code, 0, 'The exit code')
@@ -40,14 +41,14 @@ test('runs yt-dlp with Python, QuickJS and FFmpeg', async () => {
 })
 
 test('trusts the authorities of the phone and nobody else', async () => {
-  const { python } = await engine.prepare()
+  const { python } = await engine.prepare(false)
   const code = 'import ssl; print(len(ssl.create_default_context().get_ca_certs()))'
   const { lines } = await run({ file: python, args: ['-c', code] })
   check(Number(lines[0]) > 50, `Python knows ${lines[0]} authorities`)
 })
 
 test('has every part of Python that yt-dlp needs', async () => {
-  const { python } = await engine.prepare()
+  const { python } = await engine.prepare(false)
   const modules =
     'ssl, sqlite3, hashlib, lzma, bz2, zlib, ctypes, asyncio, http.cookiejar, xml.etree'
   const { code, lines } = await run({
@@ -58,7 +59,7 @@ test('has every part of Python that yt-dlp needs', async () => {
 })
 
 test('passes links on as they are, never to a shell and never as an option', async () => {
-  const { python } = await engine.prepare()
+  const { python } = await engine.prepare(false)
   const links = ['--exec=id', `a"b'c`, '; id', '$(id)', '`id` && id | id', '-U', 'ä 漢 🎬', '']
   const code = 'import sys, json; print(json.dumps(sys.argv[1:]))'
   const { lines } = await run({ file: python, args: ['-c', code], links })
@@ -66,7 +67,7 @@ test('passes links on as they are, never to a shell and never as an option', asy
 })
 
 test('refuses a program that did not come with the app', async () => {
-  const { ytDlp } = await engine.prepare()
+  const { ytDlp } = await engine.prepare(false)
   for (const file of ['/system/bin/sh', ytDlp, `${engine.folders().files}/x`]) {
     const answer = await run({ file, args: [] }).then(
       () => 'started',
@@ -77,7 +78,7 @@ test('refuses a program that did not come with the app', async () => {
 })
 
 test('stops a program and everything it started', async () => {
-  const { python, qjs } = await engine.prepare()
+  const { python, qjs } = await engine.prepare(false)
   const code = `import subprocess, sys; subprocess.Popen([sys.argv[1], "-e", "while (1) {}"]); print("up", flush=True); subprocess.run([sys.argv[1], "-e", "while (1) {}"])`
   let isUp = false
   const program = runProgram({ file: python, args: ['-c', code, qjs], onLine: () => (isUp = true) })
@@ -91,13 +92,13 @@ test('stops a program and everything it started', async () => {
 })
 
 test('ends a program after its time limit', async () => {
-  const { qjs } = await engine.prepare()
+  const { qjs } = await engine.prepare(false)
   const { reason, code } = await run({ file: qjs, args: ['-e', 'while (1) {}'], timeLimitMs: 300 })
   same([reason, code], ['time-limit', null], 'The result')
 })
 
 test('delivers all lines of a long output in order', async () => {
-  const { python } = await engine.prepare()
+  const { python } = await engine.prepare(false)
   const code = 'for i in range(20000): print(i)'
   const { lines } = await run({ file: python, args: ['-c', code] })
   check(

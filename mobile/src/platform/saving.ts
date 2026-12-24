@@ -19,7 +19,7 @@ const TYPES: Partial<Record<string, string>> = {
 const chosenFolder = (folder: string) => (folder === DOWNLOADS ? null : folder)
 
 /** Programs cannot write to Downloads or a chosen folder, so they work in the app's own one. */
-export const workBase = (): string => engine.folders().work
+export const workBase = (_saveFolder: string): string => engine.folders().work
 
 export async function saveFolderExists(folder: string): Promise<boolean> {
   const chosen = chosenFolder(folder)
@@ -37,6 +37,8 @@ export async function folderName(folder: string): Promise<string> {
 export async function checkSaveFolder(
   folder: string,
   neededBytes: number | null,
+  /** No folder that a user can choose belongs to the app itself. */
+  _ownFolders?: readonly string[],
 ): Promise<FolderCheck> {
   const chosen = chosenFolder(folder)
   const found = chosen === null ? null : await engine.describeFolder(chosen)
@@ -48,11 +50,7 @@ export async function checkSaveFolder(
         'The folder you chose was not found, or Grabmux may not use it any more. Choose another folder.',
     }
   }
-  const work = await checkSpace(
-    neededBytes,
-    () => engine.freeBytes(workBase()),
-    'the phone',
-  )
+  const work = await checkSpace(neededBytes, () => engine.freeBytes(workBase(folder)), 'the phone')
   // A memory card has its own room, and only the finished file goes there.
   if (!work.ok || neededBytes === null || found?.freeBytes == null) return work
   const { freeBytes } = found

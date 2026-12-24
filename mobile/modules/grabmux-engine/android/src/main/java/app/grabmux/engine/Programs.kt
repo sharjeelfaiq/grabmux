@@ -65,9 +65,10 @@ internal class Programs(
   fun list(): List<String> = File("/proc").listFiles { file -> file.name.all(Char::isDigit) }.orEmpty()
     .mapNotNull { process ->
       try {
-        val command = File(process, "cmdline").readText().split('\u0000').first()
-        command.takeIf { it.contains("/libgrabmux_") }?.substringAfterLast('/')
-      } catch (_: IOException) {
+        // Android shows an app only its own processes.
+        val program = File(Os.readlink("${process.path}/exe"))
+        program.name.takeIf { files.isOwnProgram(program) }
+      } catch (_: ErrnoException) {
         null
       }
     }
