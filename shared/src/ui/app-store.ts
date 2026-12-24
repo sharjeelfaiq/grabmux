@@ -1,3 +1,4 @@
+import './grabmux'
 import type { SettingsReply } from '@shared/api'
 import type { Container, QualityChoice } from '@shared/quality'
 import type { Theme } from '@shared/theme'
@@ -23,15 +24,14 @@ export const useAppStore = create<AppState>((set) => ({
   page: 'download',
   settings: null,
   openPage: (page) => set({ page }),
-  loadSettings: async () => set({ settings: await window.grabmux.getSettings() }),
-  chooseSaveFolder: async () => set({ settings: await window.grabmux.chooseSaveFolder() }),
+  loadSettings: async () => set({ settings: await grabmux.getSettings() }),
+  chooseSaveFolder: async () => set({ settings: await grabmux.chooseSaveFolder() }),
   setDefaultQuality: async (defaultQuality) =>
-    set({ settings: await window.grabmux.setSettings({ defaultQuality }) }),
+    set({ settings: await grabmux.setSettings({ defaultQuality }) }),
   setDefaultContainer: async (defaultContainer) =>
-    set({ settings: await window.grabmux.setSettings({ defaultContainer }) }),
-  setTheme: async (theme) => set({ settings: await window.grabmux.setSettings({ theme }) }),
+    set({ settings: await grabmux.setSettings({ defaultContainer }) }),
+  setTheme: async (theme) => set({ settings: await grabmux.setSettings({ theme }) }),
   setNotifications: async (notifications) =>
-    set({ settings: await window.grabmux.setSettings({ notifications }) }),
-  confirmNotice: async () =>
-    set({ settings: await window.grabmux.setSettings({ noticeRead: true }) }),
+    set({ settings: await grabmux.setSettings({ notifications }) }),
+  confirmNotice: async () => set({ settings: await grabmux.setSettings({ noticeRead: true }) }),
 }))

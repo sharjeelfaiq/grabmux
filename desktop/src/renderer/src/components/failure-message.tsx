@@ -115,7 +115,7 @@ interface LogButtonsProps {
 export function LogButtons({ log, title }: LogButtonsProps) {
   const [note, setNote] = useState<string | null>(null)
   const use = async (action: 'open' | 'copy') => {
-    const problem = await window.grabmux.showLog({ log, action })
+    const problem = await grabmux.showLog({ log, action })
     setNote(problem ?? (action === 'copy' ? 'The log was copied.' : null))
   }
   const labelOf = (name: string) => title && `${name}: ${title}`

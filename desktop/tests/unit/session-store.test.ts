@@ -14,6 +14,7 @@ import { Backend } from '@shared/backend/backend'
 import { openDatabase } from '../../src/main/database/open-database'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { SessionStore } from '@shared/backend/session/session-store'
+import { encryptedFiles } from '../../src/main/encrypted-files'
 import { failureMessage } from '../../../shared/src/failures'
 import { testOptions } from '../engine/backend-options'
 import { sample } from './samples'
@@ -24,7 +25,7 @@ const cookies = (value: string) =>
 const flip = (text: string) => [...text].reverse().join('')
 const encryption = {
   encrypt: (text: string) => Promise.resolve(Buffer.from(flip(text))),
-  decrypt: (data: Uint8Array) => Promise.resolve(flip(data.toString())),
+  decrypt: (data: Buffer) => Promise.resolve(flip(data.toString())),
 }
 
 let root: string
@@ -36,7 +37,7 @@ beforeEach(() => {
   folder = join(root, 'session')
   file = join(root, 'cookies.txt')
   writeFileSync(file, cookies('secret-value'))
-  session = new SessionStore(folder, encryption)
+  session = new SessionStore(folder, encryptedFiles(encryption))
 })
 afterEach(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }))
 
@@ -159,6 +160,6 @@ it('removes readable copies left by a crash, and works without a readable sign-i
   expect(readdirSync(folder)).toEqual([])
   await session.add(file)
   const broken = { ...encryption, decrypt: () => Promise.reject(new Error('other key')) }
-  session = new SessionStore(folder, broken)
+  session = new SessionStore(folder, encryptedFiles(broken))
   expect(await inUse()).toBeUndefined()
 })

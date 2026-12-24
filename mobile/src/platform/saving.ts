@@ -1,0 +1,94 @@
+import type { FolderCheck } from '@shared/backend/video/folders'
+import { checkSpace } from '@shared/backend/video/space'
+import engine from '../../modules/grabmux-engine'
+
+/** The phone's own Downloads, where nobody has to give a permission. */
+export const DOWNLOADS = 'Download/Grabmux'
+
+const TYPES: Partial<Record<string, string>> = {
+  mp4: 'video/mp4',
+  mkv: 'video/x-matroska',
+  webm: 'video/webm',
+  m4a: 'audio/mp4',
+  opus: 'audio/ogg',
+  ogg: 'audio/ogg',
+  mp3: 'audio/mpeg',
+  srt: 'application/x-subrip',
+}
+
+const chosenFolder = (folder: string) => (folder === DOWNLOADS ? null : folder)
+
+/** Programs cannot write to Downloads or a chosen folder, so they work in the app's own one. */
+export const workBase = (): string => engine.folders().work
+
+export async function saveFolderExists(folder: string): Promise<boolean> {
+  const chosen = chosenFolder(folder)
+  return chosen === null || (await engine.describeFolder(chosen)) !== null
+}
+
+/** How people call a save folder. */
+export async function folderName(folder: string): Promise<string> {
+  const chosen = chosenFolder(folder)
+  if (chosen === null) return 'Downloads/Grabmux'
+  const found = await engine.describeFolder(chosen)
+  return found?.path ?? found?.name ?? 'the chosen folder'
+}
+
+export async function checkSaveFolder(
+  folder: string,
+  neededBytes: number | null,
+): Promise<FolderCheck> {
+  const chosen = chosenFolder(folder)
+  const found = chosen === null ? null : await engine.describeFolder(chosen)
+  if (chosen !== null && !found) {
+    return {
+      ok: false,
+      problem: 'folder-missing',
+      message:
+        'The folder you chose was not found, or Grabmux may not use it any more. Choose another folder.',
+    }
+  }
+  const work = await checkSpace(
+    neededBytes,
+    () => engine.freeBytes(workBase()),
+    'the phone',
+  )
+  // A memory card has its own room, and only the finished file goes there.
+  if (!work.ok || neededBytes === null || found?.freeBytes == null) return work
+  const { freeBytes } = found
+  const card = await checkSpace(neededBytes / 2, () => Promise.resolve(freeBytes), found.name)
+  return card.ok ? work : card
+}
+
+/**
+ * A saved file is known by its address and its name together, because the address alone says
+ * nothing to people: content://media/external/downloads/12#Title%20[id].mp4
+ */
+export async function moveWithoutOverwriting(
+  source: string,
+  folder: string,
+  name: string,
+  extension: string,
+): Promise<string> {
+  const type = TYPES[extension.slice(1).toLowerCase()] ?? 'application/octet-stream'
+  const saved = await engine.saveVideo(source, chosenFolder(folder), `${name}${extension}`, type)
+  await engine.remove(source).catch(() => undefined)
+  return `${saved.uri}#${encodeURIComponent(saved.name)}`
+}
+
+const splitFile = (file: string) => {
+  const [address = '', name = ''] = file.split('#')
+  return { address, name: decodeURIComponent(name) }
+}
+
+/** The address for Android, and what kind of file it is. */
+export function savedFile(file: string): { address: string; name: string; type: string } {
+  const { address, name } = splitFile(file)
+  const ending = name.split('.').at(-1)?.toLowerCase() ?? ''
+  return { address, name, type: TYPES[ending] ?? 'application/octet-stream' }
+}
+
+export const savedName = (file: string): string => splitFile(file).name.replace(/\.[^.]*$/, '')
+
+export const savedBytes = (file: string): Promise<number | null> =>
+  engine.savedBytes(splitFile(file).address)

@@ -3,8 +3,8 @@ import { countVideos } from '@shared/count-videos'
 import { qualityName, withContainer } from '@shared/quality'
 import type { SeveralLinks as Links } from '@shared/video-link'
 import { Button } from '@/components/ui/button'
-import { useAppStore } from '@/store/app-store'
-import { useQueueStore } from '@/store/queue-store'
+import { useAppStore } from '@shared/ui/app-store'
+import { useQueueStore } from '@shared/ui/queue-store'
 
 /** What was found in a pasted list, before anything is added to the queue. */
 export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Links }) {

@@ -1,34 +1,5 @@
+import type { RunningProgram, RunOptions, RunResult } from '@shared/backend/running'
 import engine from '../../modules/grabmux-engine'
-
-type Source = 'stdout' | 'stderr'
-
-export interface RunOptions {
-  /** Full path of one of the app's own programs. Android refuses any other. */
-  file: string
-  /** Options chosen by Grabmux. Never put text typed by the user here. */
-  args: readonly string[]
-  /** Links typed by the user. They are always placed after "--". */
-  links?: readonly string[]
-  cwd?: string
-  timeLimitMs?: number
-  log?: { write: (line: string) => void }
-  /** Leaves out lines that are not worth keeping in the log. */
-  shouldLog?: (line: string, source: Source) => boolean
-  onLine?: (line: string, source: Source) => void
-}
-
-export interface RunResult {
-  /** Exit code, or null if the program was stopped. */
-  code: number | null
-  reason: 'exited' | 'stopped' | 'time-limit'
-}
-
-export interface RunningProgram {
-  /** Rejects only if the program could not be started. */
-  finished: Promise<RunResult>
-  /** Stops the program and everything it started. */
-  stop: () => Promise<void>
-}
 
 let lastId = 0
 

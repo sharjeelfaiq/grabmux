@@ -6,7 +6,7 @@ import { JoiningLines } from '@/components/joining-lines'
 import { StopDialog } from '@/components/stop-dialog'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { useDownloadStore, type RunningDownload } from '@/store/download-store'
+import { useDownloadStore, type RunningDownload } from '@shared/ui/download-store'
 
 export const RESTARTED: Record<RestartReason, string> = {
   changed:

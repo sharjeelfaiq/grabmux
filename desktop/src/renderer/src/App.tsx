@@ -5,11 +5,11 @@ import { DownloadPage } from '@/pages/download-page'
 import { HistoryPage } from '@/pages/history-page'
 import { QueuePage } from '@/pages/queue-page'
 import { SettingsPage } from '@/pages/settings-page'
-import { useAppStore } from '@/store/app-store'
-import { useAppUpdateStore } from '@/store/app-update-store'
-import { useDownloadStore } from '@/store/download-store'
-import { useQueueStore } from '@/store/queue-store'
-import { useUnfinishedStore } from '@/store/unfinished-store'
+import { useAppStore } from '@shared/ui/app-store'
+import { useAppUpdateStore } from '@shared/ui/app-update-store'
+import { useDownloadStore } from '@shared/ui/download-store'
+import { useQueueStore } from '@shared/ui/queue-store'
+import { useUnfinishedStore } from '@shared/ui/unfinished-store'
 
 const PAGES = {
   download: DownloadPage,
@@ -37,7 +37,7 @@ export function App() {
   // The user clicked a notification.
   useEffect(
     () =>
-      window.grabmux.onOpenPage((page) => {
+      grabmux.onOpenPage((page) => {
         if (page === 'download') useDownloadStore.getState().showDownload()
         openPage(page)
       }),
@@ -47,13 +47,13 @@ export function App() {
   // Another program asked for a video, before or after this page was loaded.
   useEffect(() => {
     const showLink = async () => {
-      const link = await window.grabmux.takeLink()
+      const link = await grabmux.takeLink()
       if (!link) return
       useDownloadStore.getState().showLink(link)
       openPage('download')
     }
     void showLink()
-    return window.grabmux.onLinkWaiting(() => void showLink())
+    return grabmux.onLinkWaiting(() => void showLink())
   }, [openPage])
 
   // A failed check is only mentioned in Settings.

@@ -3,9 +3,9 @@ import { APP_NAME } from '@shared/app-info'
 import { formatTimeLeft } from '@shared/format-time-left'
 import { Logo } from '@/components/logo'
 import { cn } from '@/lib/utils'
-import { useAppStore, type Page } from '@/store/app-store'
-import { useDownloadStore } from '@/store/download-store'
-import { useQueueStore } from '@/store/queue-store'
+import { useAppStore, type Page } from '@shared/ui/app-store'
+import { useDownloadStore } from '@shared/ui/download-store'
+import { useQueueStore } from '@shared/ui/queue-store'
 
 const PAGES: { page: Page; label: string }[] = [
   { page: 'download', label: 'Download' },

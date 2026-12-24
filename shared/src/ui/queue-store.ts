@@ -1,3 +1,4 @@
+import './grabmux'
 import type { Progress, QueueState, RequestInput, Video } from '@shared/api'
 import { create } from 'zustand'
 import { countVideos } from '@shared/count-videos'
@@ -25,8 +26,8 @@ interface QueueStore {
 }
 
 export const useQueueStore = create<QueueStore>((set) => {
-  window.grabmux.onQueueChange((queue) => set({ queue }))
-  window.grabmux.onDownloadEvent((event) => {
+  grabmux.onQueueChange((queue) => set({ queue }))
+  grabmux.onDownloadEvent((event) => {
     if (event.type !== 'progress') return
     set({ progress: { jobId: event.jobId, report: event.progress } })
   })
@@ -38,7 +39,7 @@ export const useQueueStore = create<QueueStore>((set) => {
       set({ problem: 'The queue could not be changed. Close Grabmux, open it and try again.' })
     }
   }
-  const start = () => change(() => window.grabmux.startQueue())
+  const start = () => change(() => grabmux.startQueue())
 
   /** The user is already downloading, so what was added simply takes its turn. */
   const goOn = async () => {
@@ -52,16 +53,16 @@ export const useQueueStore = create<QueueStore>((set) => {
     progress: null,
     added: null,
     problem: null,
-    load: () => change(() => window.grabmux.getQueue()),
+    load: () => change(() => grabmux.getQueue()),
     start,
 
     add: async (video, choice) => {
       let refusal: string | undefined
       await change(async () => {
-        const reply = await window.grabmux.addToQueue({ videoId: video.id, ...choice })
+        const reply = await grabmux.addToQueue({ videoId: video.id, ...choice })
         if (reply.ok) return reply.queue
         refusal = reply.message
-        return window.grabmux.getQueue()
+        return grabmux.getQueue()
       })
       if (refusal) set({ problem: refusal })
       if (useQueueStore.getState().problem) return
@@ -74,7 +75,7 @@ export const useQueueStore = create<QueueStore>((set) => {
       let added = 0
       let repeated = 0
       await change(async () => {
-        const reply = await window.grabmux.addLinksToQueue({ links })
+        const reply = await grabmux.addLinksToQueue({ links })
         ;({ added, repeated } = reply)
         return reply.queue
       })
@@ -86,9 +87,9 @@ export const useQueueStore = create<QueueStore>((set) => {
       await goOn()
     },
 
-    move: (input) => change(() => window.grabmux.moveInQueue(input)),
-    remove: (id) => change(() => window.grabmux.removeFromQueue({ id })),
-    retry: (id) => change(() => window.grabmux.retryInQueue({ id })),
-    cancel: (input) => change(() => window.grabmux.cancelInQueue(input)),
+    move: (input) => change(() => grabmux.moveInQueue(input)),
+    remove: (id) => change(() => grabmux.removeFromQueue({ id })),
+    retry: (id) => change(() => grabmux.retryInQueue({ id })),
+    cancel: (input) => change(() => grabmux.cancelInQueue(input)),
   }
 })

@@ -2,7 +2,7 @@ import type { SubtitleTrack } from '@shared/subtitles'
 import { useState } from 'react'
 import { OptionRow } from '@/components/option-row'
 import { RadioChoices } from '@/components/ui/radio-choices'
-import { useVideoStore } from '@/store/video-store'
+import { useVideoStore } from '@shared/ui/video-store'
 
 /** The languages this video has, and where to put the chosen ones. Closed at first. */
 export function SubtitlePicker({ tracks }: { tracks: SubtitleTrack[] }) {

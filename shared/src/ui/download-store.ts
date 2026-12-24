@@ -1,3 +1,4 @@
+import './grabmux'
 import type { DownloadEvent, Progress, StartReply, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import type { SubtitleResult } from '@shared/subtitles'
@@ -59,7 +60,7 @@ interface DownloadStore {
 }
 
 export const useDownloadStore = create<DownloadStore>((set, get) => {
-  window.grabmux.onDownloadEvent((event) => {
+  grabmux.onDownloadEvent((event) => {
     const { download } = get()
     if (download.status === 'running' && download.jobId === event.jobId) {
       set({ download: afterEvent(download, event) })
@@ -117,20 +118,20 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
     showDownload: () => set({ isAdding: false }),
 
     start: (video, choice) =>
-      begin(video, choice, () => window.grabmux.startDownload({ videoId: video.id, ...choice })),
+      begin(video, choice, () => grabmux.startDownload({ videoId: video.id, ...choice })),
 
     mergeAgain: async () => {
       const { download } = get()
       if (download.status !== 'failed') return
       const { jobId, video, choice } = download
-      await begin(video, choice, () => window.grabmux.mergeAgain({ jobId }))
+      await begin(video, choice, () => grabmux.mergeAgain({ jobId }))
     },
 
     deleteFiles: async () => {
       const { download } = get()
       if (download.status !== 'failed') return
       try {
-        await window.grabmux.deleteFiles({ jobId: download.jobId })
+        await grabmux.deleteFiles({ jobId: download.jobId })
         set({ download: { status: 'idle', note: 'The downloaded files were deleted.' } })
         showVideo(download)
       } catch {
@@ -144,7 +145,7 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
       const { download } = get()
       if (download.status !== 'running' || download.isStopping) return
       set({ download: { ...download, isStopping: true, keepPartialFiles } })
-      await window.grabmux.cancelDownload({ jobId: download.jobId, keepPartialFiles })
+      await grabmux.cancelDownload({ jobId: download.jobId, keepPartialFiles })
     },
 
     clear: () => {

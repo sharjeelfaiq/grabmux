@@ -7,8 +7,9 @@
     "paths": {
       "@shared/*": ["../shared/src/*"],
       "zod": ["./node_modules/zod"],
+      "zustand": ["./node_modules/zustand"],
       "@/*": ["./src/renderer/src/*"]
     }
   },
-  "include": ["src/renderer/src", "../shared/src/*.ts"]
+  "include": ["src/renderer/src", "../shared/src/*.ts", "../shared/src/ui"]
 }

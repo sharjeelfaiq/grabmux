@@ -47,10 +47,7 @@ export const testOptions = {
     previousVersions: unused,
     usePrevious: unused,
   }),
-  session: new SessionStore(join(tmpdir(), 'grabmux-no-session'), {
-    encrypt: unused,
-    decrypt: unused,
-  }),
+  session: new SessionStore(join(tmpdir(), 'grabmux-no-session'), { write: unused, read: unused }),
   pickSessionFile: () => Promise.resolve(null),
   pickFolder: () => Promise.resolve(null),
   openFile: () => Promise.resolve(''),

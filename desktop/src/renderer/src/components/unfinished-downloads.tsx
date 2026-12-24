@@ -1,9 +1,9 @@
 import { formatBytes } from '@shared/format-bytes'
 import { qualityName } from '@shared/quality'
 import { Button } from '@/components/ui/button'
-import { useDownloadStore } from '@/store/download-store'
-import { useQueueStore } from '@/store/queue-store'
-import { useUnfinishedStore } from '@/store/unfinished-store'
+import { useDownloadStore } from '@shared/ui/download-store'
+import { useQueueStore } from '@shared/ui/queue-store'
+import { useUnfinishedStore } from '@shared/ui/unfinished-store'
 
 /** Downloads that a restart, a crash or a lost connection stopped before the end. */
 export function UnfinishedDownloads() {

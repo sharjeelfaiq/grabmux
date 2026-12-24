@@ -1,3 +1,4 @@
+import './grabmux'
 import type { DetailsReply, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import { checkVideoLink, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
@@ -66,7 +67,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
   const read = async (link: string) => {
     const turn = ++newest
     set({ state: { status: 'loading' } })
-    const reply = await window.grabmux
+    const reply = await grabmux
       .readDetails(link)
       .catch((): DetailsReply => ({ status: 'failed', failure: { kind: 'unknown', log: null } }))
     if (turn !== newest) return
@@ -102,7 +103,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       }
       newest++
       // The backend stops reading the previous video when it gets another link.
-      if (state.status === 'loading') void window.grabmux.readDetails(link).catch(() => undefined)
+      if (state.status === 'loading') void grabmux.readDetails(link).catch(() => undefined)
       const isEmpty = check.problem === 'empty'
       set({
         state:
@@ -116,7 +117,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     },
 
     pasteLink: async () => {
-      const text = await window.grabmux.readClipboard()
+      const text = await grabmux.readClipboard()
       if (!get().pasteSeveral(text)) get().changeLink(text.trim(), true)
     },
 
@@ -155,7 +156,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     updateAndRead: async (failure) => {
       const turn = ++newest
       set({ state: { status: 'loading', isUpdating: true } })
-      const status = await window.grabmux.installEngines().catch(() => null)
+      const status = await grabmux.installEngines().catch(() => null)
       if (turn !== newest) return
       if (status && !status.problem) return read(get().link)
       const problem = status?.problem ?? 'The update could not be installed.'

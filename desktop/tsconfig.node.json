@@ -6,7 +6,8 @@
     "paths": {
       "@shared/*": ["../shared/src/*"],
       "@platform/*": ["./src/main/platform/*"],
-      "zod": ["./node_modules/zod"]
+      "zod": ["./node_modules/zod"],
+      "zustand": ["./node_modules/zustand"]
     }
   },
   "include": [

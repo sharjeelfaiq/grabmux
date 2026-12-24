@@ -16,12 +16,12 @@ export default defineConfig({
         '@shared': shared,
         '@platform': resolve(import.meta.dirname, 'src/main/platform'),
       },
-      dedupe: ['zod'],
+      dedupe: ['zod', 'zustand'],
     },
   },
   preload: {
     plugins: [licencesFor('preload')],
-    resolve: { alias: { '@shared': shared }, dedupe: ['zod'] },
+    resolve: { alias: { '@shared': shared }, dedupe: ['zod', 'zustand'] },
     build: {
       // A sandboxed preload script must be one CommonJS file.
       rollupOptions: { output: { format: 'cjs', entryFileNames: '[name].cjs' } },
@@ -30,7 +30,7 @@ export default defineConfig({
   renderer: {
     resolve: {
       alias: { '@shared': shared, '@': resolve(import.meta.dirname, 'src/renderer/src') },
-      dedupe: ['zod'],
+      dedupe: ['zod', 'zustand'],
     },
     // The shared code is outside the folder of the desktop app.
     server: { fs: { allow: [resolve(import.meta.dirname, '..')] } },

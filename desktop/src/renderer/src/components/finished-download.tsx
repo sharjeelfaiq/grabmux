@@ -3,8 +3,8 @@ import { formatBytes } from '@shared/format-bytes'
 import { missingSubtitlesMessage, type SubtitleResult } from '@shared/subtitles'
 import { Button } from '@/components/ui/button'
 import { VideoSummary } from '@/components/video-summary'
-import { useDownloadStore, type FinishedDownload as Finished } from '@/store/download-store'
-import { useVideoStore } from '@/store/video-store'
+import { useDownloadStore, type FinishedDownload as Finished } from '@shared/ui/download-store'
+import { useVideoStore } from '@shared/ui/video-store'
 
 export function FinishedDownload({ download }: { download: Finished }) {
   const clear = useDownloadStore((state) => state.clear)
@@ -13,7 +13,7 @@ export function FinishedDownload({ download }: { download: Finished }) {
 
   const { jobId, video, file, bytes, subtitles } = download
   const open = async (action: 'open' | 'show') =>
-    setProblem(await window.grabmux.openDownload({ jobId, action }))
+    setProblem(await grabmux.openDownload({ jobId, action }))
 
   return (
     <section role="status">

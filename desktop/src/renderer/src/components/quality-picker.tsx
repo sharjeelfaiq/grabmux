@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
 import { missingResolutionMessage, nearestResolution, type QualityChoice } from '@shared/quality'
 import { NativeSelect } from '@/components/ui/native-select'
-import { estimatedBytes, sizeText } from '@/lib/size-text'
+import { estimatedBytes, sizeText } from '@shared/ui/size-text'
 import { cn } from '@/lib/utils'
 
 /** Shown in the list before the user has picked a resolution. */

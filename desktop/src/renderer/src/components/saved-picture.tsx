@@ -6,7 +6,7 @@ export function SavedPicture({ videoId, className }: { videoId: string; classNam
   const [address, setAddress] = useState<string | null>(null)
   useEffect(() => {
     let isShown = true
-    void window.grabmux
+    void grabmux
       .getPicture({ videoId })
       .catch(() => null)
       .then((address) => isShown && setAddress(address))

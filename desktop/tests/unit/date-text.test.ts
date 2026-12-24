@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { dateInSentence, dayText } from '../../src/renderer/src/lib/date-text'
+import { dateInSentence, dayText } from '@shared/ui/date-text'
 
 it('names today and yesterday, and writes the date of other days', () => {
   const now = new Date(2027, 0, 1, 0, 30)

@@ -1,3 +1,4 @@
+import './grabmux'
 import type { AppUpdateStatus } from '@shared/api'
 import { create } from 'zustand'
 
@@ -22,15 +23,15 @@ export const useAppUpdateStore = create<AppUpdateState>((set) => ({
   check: async () => {
     set({ isChecking: true })
     try {
-      set({ status: await window.grabmux.checkAppUpdate() })
+      set({ status: await grabmux.checkAppUpdate() })
     } finally {
       set({ isChecking: false })
     }
   },
   download: async () => {
-    const show = async () => set({ status: await window.grabmux.getAppUpdate() })
+    const show = async () => set({ status: await grabmux.getAppUpdate() })
     const timer = setInterval(() => void show(), EVERY_MS)
-    const finished = window.grabmux.downloadAppUpdate()
+    const finished = grabmux.downloadAppUpdate()
     try {
       await show()
       await finished
@@ -39,6 +40,6 @@ export const useAppUpdateStore = create<AppUpdateState>((set) => ({
       await show()
     }
   },
-  install: async () => set({ status: await window.grabmux.installAppUpdate() }),
+  install: async () => set({ status: await grabmux.installAppUpdate() }),
   putOff: () => set({ isPutOff: true }),
 }))

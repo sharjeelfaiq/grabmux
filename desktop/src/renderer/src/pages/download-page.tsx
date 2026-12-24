@@ -18,16 +18,16 @@ import { Button } from '@/components/ui/button'
 import { UnfinishedDownloads } from '@/components/unfinished-downloads'
 import { VideoSummary } from '@/components/video-summary'
 import { NOTICE } from '@/lib/notice'
-import { estimatedBytes, sizeText } from '@/lib/size-text'
-import { useAppStore } from '@/store/app-store'
+import { estimatedBytes, sizeText } from '@shared/ui/size-text'
+import { useAppStore } from '@shared/ui/app-store'
 import {
   useDownloadStore,
   type FailedDownload,
   type FinishedDownload as Finished,
   type RunningDownload,
-} from '@/store/download-store'
-import { useQueueStore } from '@/store/queue-store'
-import { currentChoice, useVideoStore } from '@/store/video-store'
+} from '@shared/ui/download-store'
+import { useQueueStore } from '@shared/ui/queue-store'
+import { currentChoice, useVideoStore } from '@shared/ui/video-store'
 
 export function DownloadPage() {
   const { download, isAdding } = useDownloadStore()

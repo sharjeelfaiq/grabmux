@@ -11,7 +11,7 @@ interface Explanation {
 }
 
 /** Every way a video can fail, with the text that the window shows. */
-export const FAILURES = {
+const TEXTS = {
   private: {
     title: 'This video is private',
     message: 'Only people chosen by its owner can watch it, so Grabmux cannot save it.',
@@ -122,7 +122,17 @@ export const FAILURES = {
   },
 } as const satisfies Record<string, Explanation>
 
-export type FailureKind = keyof typeof FAILURES
+export type FailureKind = keyof typeof TEXTS
+export const FAILURES: Record<FailureKind, Explanation> = { ...TEXTS }
+
+/** For a system where some of these words are wrong. Called once, when the app starts. */
+export function rewordFailures(
+  words: Partial<Record<FailureKind, Partial<Pick<Explanation, 'title' | 'message'>>>>,
+): void {
+  for (const [kind, text] of Object.entries(words) as [FailureKind, object][]) {
+    FAILURES[kind] = { ...FAILURES[kind], ...text }
+  }
+}
 
 /** False when the video itself is the reason, so the next attempt would fail in the same way. */
 export const canTryAgain = (kind: FailureKind): boolean => FAILURES[kind].next !== 'another-link'

@@ -42,6 +42,7 @@ import { latestRelease, type Fetch } from '@shared/backend/engines/releases'
 import { EngineUpdates } from '@shared/backend/engines/updates'
 import { AppUpdates } from '@shared/backend/app-updates'
 import { loadUpdater } from './app-updates'
+import { encryptedFiles } from './encrypted-files'
 import { createKeepAwake } from './keep-awake'
 import { licenceFiles } from './licences'
 import { createNotifier } from './notifications'
@@ -188,10 +189,13 @@ function startBackend(): void {
   })
   // Runs once the window is visible, so it cannot slow the start down.
   if (!testPrograms) checkForUpdates = () => void updates.check().catch(() => undefined)
-  const signIn = new SessionStore(join(data, 'youtube-session'), {
-    encrypt: (text) => safeStorage.encryptStringAsync(text),
-    decrypt: async (saved) => (await safeStorage.decryptStringAsync(Buffer.from(saved))).result,
-  })
+  const signIn = new SessionStore(
+    join(data, 'youtube-session'),
+    encryptedFiles({
+      encrypt: (text) => safeStorage.encryptStringAsync(text),
+      decrypt: async (saved) => (await safeStorage.decryptStringAsync(saved)).result,
+    }),
+  )
   void signIn.cleanUp().catch(() => undefined)
   const settings = new SettingsStore(database, app.getPath('downloads'))
   nativeTheme.themeSource = settings.get().theme

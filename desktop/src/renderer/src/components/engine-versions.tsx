@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { EngineStatus } from '@shared/api'
 import { WithAction } from '@/components/rows'
 import { Button } from '@/components/ui/button'
-import { dateInSentence } from '@/lib/date-text'
+import { dateInSentence } from '@shared/ui/date-text'
 
 export function EngineVersions() {
   const [status, setStatus] = useState<EngineStatus | null>(null)
@@ -18,10 +18,10 @@ export function EngineVersions() {
   }
 
   useEffect(() => {
-    void window.grabmux.getEngines().then((status) => {
+    void grabmux.getEngines().then((status) => {
       setStatus(status)
       // The check at the start is still running, so wait for its answer.
-      if (status.isChecking) void run('Checking for updates', window.grabmux.checkEngines)
+      if (status.isChecking) void run('Checking for updates', grabmux.checkEngines)
     })
   }, [])
 
@@ -33,16 +33,14 @@ export function EngineVersions() {
             <Button
               variant="default"
               disabled={busy !== null}
-              onClick={() =>
-                void run('Installing and testing the update', window.grabmux.installEngines)
-              }
+              onClick={() => void run('Installing and testing the update', grabmux.installEngines)}
             >
               Install update
             </Button>
           )}
           <Button
             disabled={busy !== null}
-            onClick={() => void run('Checking for updates', window.grabmux.checkEngines)}
+            onClick={() => void run('Checking for updates', grabmux.checkEngines)}
           >
             Check now
           </Button>
@@ -65,9 +63,7 @@ export function EngineVersions() {
                     disabled={busy !== null}
                     className="underline hover:text-muted-foreground"
                     onClick={() =>
-                      void run('Changing the version', () =>
-                        window.grabmux.usePreviousEngine({ name }),
-                      )
+                      void run('Changing the version', () => grabmux.usePreviousEngine({ name }))
                     }
                   >
                     Use version {previous}

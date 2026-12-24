@@ -4,14 +4,14 @@ import { APP_NAME } from '@shared/app-info'
 import { PageLayout } from '@/components/page-layout'
 import { Row, Rows, WithAction } from '@/components/rows'
 import { Button } from '@/components/ui/button'
-import { useAppStore } from '@/store/app-store'
+import { useAppStore } from '@shared/ui/app-store'
 
 export function AboutPage() {
   const openPage = useAppStore((state) => state.openPage)
   const [about, setAbout] = useState<About | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
-  useEffect(() => void window.grabmux.getAbout().then(setAbout), [])
-  const read = async (name: LicenceName) => setProblem(await window.grabmux.openLicence({ name }))
+  useEffect(() => void grabmux.getAbout().then(setAbout), [])
+  const read = async (name: LicenceName) => setProblem(await grabmux.openLicence({ name }))
 
   return (
     <PageLayout

@@ -2,7 +2,7 @@ import type { ChangeEvent, ClipboardEvent, KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { useVideoStore } from '@/store/video-store'
+import { useVideoStore } from '@shared/ui/video-store'
 
 /** Large on the start page. The field itself stays the same one, so it keeps the focus. */
 export function LinkField({ isLarge }: { isLarge: boolean }) {

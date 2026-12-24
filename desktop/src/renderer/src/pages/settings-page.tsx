@@ -13,7 +13,7 @@ import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { RadioChoices } from '@/components/ui/radio-choices'
-import { useAppStore } from '@/store/app-store'
+import { useAppStore } from '@shared/ui/app-store'
 
 const RESOLUTIONS = [2160, 1440, 1080, 720, 480, 360]
 const DEFAULT_QUALITIES: QualityChoice[] = [
@@ -133,10 +133,10 @@ export function SettingsPage() {
 function SignInRow() {
   const [session, setSession] = useState<SessionReply | null>(null)
   const [hasFailed, setHasFailed] = useState(false)
-  useEffect(() => void window.grabmux.getSession().then(setSession), [])
+  useEffect(() => void grabmux.getSession().then(setSession), [])
   const remove = async () => {
     try {
-      setSession(await window.grabmux.deleteSession())
+      setSession(await grabmux.deleteSession())
     } catch {
       setHasFailed(true)
     }

@@ -8,10 +8,10 @@ const REMOVE = { force: true, maxRetries: 5, retryDelay: 100 }
 /** A cookie file is a few kilobytes. Anything much larger is another file. */
 const MAX_BYTES = 1024 * 1024
 
-/** Encrypts with a key that Windows or Android keeps for the user. */
-export interface Encryption {
-  encrypt: (text: string) => Promise<Uint8Array>
-  decrypt: (data: Uint8Array) => Promise<string>
+/** Files that are encrypted with a key that Windows or Android keeps for the user. */
+export interface SecretFiles {
+  write: (file: string, text: string) => Promise<void>
+  read: (file: string) => Promise<string>
 }
 
 /** Keeps the optional YouTube sign-in. Its content must never reach a log or the window. */
@@ -21,7 +21,7 @@ export class SessionStore {
 
   constructor(
     private readonly folder: string,
-    private readonly encryption: Encryption,
+    private readonly secrets: SecretFiles,
   ) {}
 
   /** Removes readable copies that a crash may have left behind. */
@@ -80,16 +80,16 @@ export class SessionStore {
   }
 
   private async read(): Promise<string | undefined> {
-    const data = await readFile(join(this.folder, SAVED)).catch(() => undefined)
+    const file = join(this.folder, SAVED)
+    if (!(await this.isSaved())) return undefined
     // Unreadable after a new installation, for example. Then Grabmux works signed out.
-    return data && (await this.encryption.decrypt(data).catch(() => undefined))
+    return this.secrets.read(file).catch(() => undefined)
   }
 
   private async save(text: string): Promise<void> {
-    const data = await this.encryption.encrypt(text)
     await mkdir(this.folder, { recursive: true })
     const partial = join(this.folder, `${randomUUID()}.partial`)
-    await writeFile(partial, data)
+    await this.secrets.write(partial, text)
     await rename(partial, join(this.folder, SAVED))
   }
 }

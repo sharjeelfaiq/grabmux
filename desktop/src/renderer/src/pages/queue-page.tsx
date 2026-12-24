@@ -14,8 +14,8 @@ import { ProgressLine } from '@/components/sidebar'
 import { StopDialog } from '@/components/stop-dialog'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { useAppStore } from '@/store/app-store'
-import { useQueueStore } from '@/store/queue-store'
+import { useAppStore } from '@shared/ui/app-store'
+import { useQueueStore } from '@shared/ui/queue-store'
 
 type Item = QueueState['items'][number]
 

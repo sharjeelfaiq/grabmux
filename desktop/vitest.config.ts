@@ -6,7 +6,7 @@ const resolveAlias = {
     '@shared': resolve(import.meta.dirname, '../shared/src'),
     '@platform': resolve(import.meta.dirname, 'src/main/platform'),
   },
-  dedupe: ['zod'],
+  dedupe: ['zod', 'zustand'],
 }
 
 export default defineConfig({

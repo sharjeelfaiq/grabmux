@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { SavedPicture } from '@/components/saved-picture'
 import { Button } from '@/components/ui/button'
-import { dateText } from '@/lib/date-text'
-import { useHistoryStore } from '@/store/history-store'
+import { dateText } from '@shared/ui/date-text'
+import { useHistoryStore } from '@shared/ui/history-store'
 
 const SHOWN = 3
 

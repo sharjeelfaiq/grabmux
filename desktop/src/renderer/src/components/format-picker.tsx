@@ -2,7 +2,7 @@ import type { Video } from '@shared/api'
 import { containerSchema } from '@shared/quality'
 import { OptionRow } from '@/components/option-row'
 import { RadioChoices } from '@/components/ui/radio-choices'
-import { useVideoStore } from '@/store/video-store'
+import { useVideoStore } from '@shared/ui/video-store'
 
 export const CONTAINER_CHOICES = containerSchema.options.map((value) => ({
   value,

@@ -1,0 +1,146 @@
+package app.grabmux.engine
+
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.database.Cursor
+import android.net.Uri
+import android.os.Environment
+import android.provider.DocumentsContract
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import java.io.File
+import java.io.IOException
+
+/**
+ * Finished videos, in the phone's Downloads or in a folder that the user chose. Android asks for
+ * no permission for this: the app sees only its own files and the chosen folder.
+ */
+internal class Saving(private val context: Context) {
+  private val resolver get() = context.contentResolver
+
+  /** Android itself changes the name if there is such a file already. */
+  fun toDownloads(source: File, name: String, type: String): Map<String, String> {
+    val values = ContentValues().apply {
+      put(MediaStore.Downloads.DISPLAY_NAME, name)
+      put(MediaStore.Downloads.MIME_TYPE, type)
+      put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER")
+      put(MediaStore.Downloads.IS_PENDING, 1)
+    }
+    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+      ?: throw IOException("EIO: Android gave no place in Downloads")
+    return fill(uri, source, name) {
+      resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+    }
+  }
+
+  /** The app that manages the folder also changes the name if there is such a file already. */
+  fun toFolder(source: File, tree: String, name: String, type: String): Map<String, String> {
+    val uri = DocumentsContract.createDocument(resolver, rootOf(Uri.parse(tree)), type, name)
+      ?: throw IOException("EACCES: the folder accepted no new file")
+    return fill(uri, source, name) {}
+  }
+
+  private fun fill(uri: Uri, source: File, name: String, finish: () -> Unit): Map<String, String> {
+    try {
+      val target = resolver.openFileDescriptor(uri, "w") ?: throw IOException("EIO: the new file could not be opened")
+      target.use {
+        java.io.FileOutputStream(it.fileDescriptor).use { output ->
+          source.inputStream().use { input -> input.copyTo(output, BUFFER) }
+          output.fd.sync()
+        }
+      }
+      finish()
+    } catch (error: Exception) {
+      delete(uri)
+      throw error
+    }
+    return mapOf("uri" to uri.toString(), "name" to (ask(uri, OpenableColumns.DISPLAY_NAME) { getString(0) } ?: name))
+  }
+
+  private fun delete(uri: Uri) = try {
+    if (DocumentsContract.isDocumentUri(context, uri)) DocumentsContract.deleteDocument(resolver, uri)
+    else resolver.delete(uri, null, null) > 0
+  } catch (_: Exception) {
+    false
+  }
+
+  /** Null if the file is not there any more. */
+  fun bytes(uri: String): Double? = ask(Uri.parse(uri), OpenableColumns.SIZE) { getLong(0).toDouble() }
+
+  private fun <T> ask(uri: Uri, column: String, read: Cursor.() -> T): T? = try {
+    resolver.query(uri, arrayOf(column), null, null, null)?.use { if (it.moveToFirst()) it.read() else null }
+  } catch (_: Exception) {
+    null
+  }
+
+  /** What is known about a chosen folder, or null if it is gone or may not be used any more. */
+  fun folder(tree: String): Map<String, Any?>? {
+    val uri = Uri.parse(tree)
+    if (resolver.persistedUriPermissions.none { it.uri == uri && it.isWritePermission }) return null
+    val root = rootOf(uri)
+    val name = ask(root, DocumentsContract.Document.COLUMN_DISPLAY_NAME) { getString(0) } ?: return null
+    return mapOf("name" to name, "path" to pathOf(uri), "freeBytes" to volumeOf(uri)?.let { Files.freeBytes(it.path) })
+  }
+
+  /** Keeps the permission for the folder, also after the phone restarts. */
+  fun keep(uri: Uri): String {
+    resolver.takePersistableUriPermission(
+      uri,
+      Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+    )
+    return uri.toString()
+  }
+
+  private fun rootOf(tree: Uri): Uri =
+    DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+
+  /** Such as "Movies/Clips". Only the phone's own storage and memory cards have a readable path. */
+  private fun pathOf(tree: Uri): String? =
+    if (tree.authority == STORAGE) DocumentsContract.getTreeDocumentId(tree).substringAfter(':').ifEmpty { null } else null
+
+  /** The app's own folder on the same memory, to ask how much room there is. */
+  private fun volumeOf(tree: Uri): File? {
+    if (tree.authority != STORAGE) return null
+    val volume = DocumentsContract.getTreeDocumentId(tree).substringBefore(':')
+    val own = context.getExternalFilesDirs(null).filterNotNull()
+    return if (volume == "primary") own.firstOrNull() else own.find { it.path.contains("/$volume/") }
+  }
+
+  /** Opens a saved file in the app that the user has for it. */
+  fun open(uri: String, type: String) = start(
+    Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(uri), type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+  )
+
+  fun share(uri: String, type: String) = start(
+    Intent.createChooser(
+      Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, Uri.parse(uri))
+        .apply { clipData = android.content.ClipData.newRawUri(null, Uri.parse(uri)) }
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+      null,
+    ),
+  )
+
+  /** Opens the phone's file app in the folder with the videos. */
+  fun showFolder(tree: String?) {
+    val folder =
+      if (tree != null) rootOf(Uri.parse(tree))
+      else DocumentsContract.buildDocumentUri(STORAGE, "primary:${Environment.DIRECTORY_DOWNLOADS}/$FOLDER")
+    try {
+      start(
+        Intent(Intent.ACTION_VIEW).setDataAndType(folder, DocumentsContract.Document.MIME_TYPE_DIR)
+          .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+      )
+    } catch (_: Exception) {
+      start(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS))
+    }
+  }
+
+  private fun start(intent: Intent) = context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+  private companion object {
+    const val FOLDER = "Grabmux"
+    const val STORAGE = "com.android.externalstorage.documents"
+    const val BUFFER = 1024 * 1024
+  }
+}

@@ -14,12 +14,12 @@ export function SignInDialog({ onClose, onAdded }: SignInDialogProps) {
   // Declining is the safe choice. In a small window the warning must stay in view.
   useEffect(() => decline.current?.focus({ preventScroll: true }), [])
   const choose = async () => {
-    const reply = await window.grabmux.addSession().catch(() => null)
+    const reply = await grabmux.addSession().catch(() => null)
     if (reply?.isAdded) onAdded()
     else setProblem(reply ? reply.problem : 'The sign-in could not be saved.')
   }
   const open = async (browser: ExtensionBrowser) => {
-    const problem = await window.grabmux.openExtension({ browser }).catch(() => null)
+    const problem = await grabmux.openExtension({ browser }).catch(() => null)
     setProblem(problem)
   }
   return (

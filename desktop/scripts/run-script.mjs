@@ -12,7 +12,7 @@ const { module } = await runnerImport(join(import.meta.dirname, script), {
       '@shared': join(root, '../shared/src'),
       '@platform': join(root, 'src/main/platform'),
     },
-    dedupe: ['zod'],
+    dedupe: ['zod', 'zustand'],
   },
 })
 await module.main(root, args)

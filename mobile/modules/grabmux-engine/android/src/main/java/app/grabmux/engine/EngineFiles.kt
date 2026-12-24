@@ -30,11 +30,11 @@ internal class EngineFiles(private val context: Context) {
 
   val runner = File(native, "libgrabmux_run.so")
 
-  /** Unpacks what has to be real files. Quick when that was done before. */
+  /** Unpacks what has to be real files. Quick when that was done before, unless it needs repair. */
   @Synchronized
-  fun prepare(): Map<String, String> {
+  fun prepare(repair: Boolean): Map<String, String> {
     listOf(root, temporary, links).forEach { it.mkdirs() }
-    if (!home.isDirectory) {
+    if (repair || !home.isDirectory) {
       val unfinished = File(root, "python.new")
       unfinished.deleteRecursively()
       unpack("python-${Build.SUPPORTED_ABIS[0]}.zip", unfinished)

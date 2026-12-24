@@ -6,7 +6,7 @@ export function FeedbackButton({ variant }: Pick<ComponentProps<typeof Button>, 
   const [problem, setProblem] = useState<string | null>(null)
   return (
     <>
-      <Button variant={variant} onClick={() => void window.grabmux.openFeedback().then(setProblem)}>
+      <Button variant={variant} onClick={() => void grabmux.openFeedback().then(setProblem)}>
         Open the feedback form
       </Button>
       {problem && (

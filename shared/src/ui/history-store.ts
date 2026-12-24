@@ -1,3 +1,4 @@
+import './grabmux'
 import type { HistoryList, RequestInput } from '@shared/api'
 import { create } from 'zustand'
 
@@ -12,7 +13,7 @@ interface HistoryStore {
 }
 
 export const useHistoryStore = create<HistoryStore>((set) => {
-  window.grabmux.onDownloadEvent((event) => {
+  grabmux.onDownloadEvent((event) => {
     if (event.type === 'finished') void useHistoryStore.getState().load()
   })
 
@@ -23,19 +24,19 @@ export const useHistoryStore = create<HistoryStore>((set) => {
       set({ problem: 'The history could not be used. Close Grabmux, open it and try again.' })
     }
   }
-  const load = () => change(() => window.grabmux.getHistory())
+  const load = () => change(() => grabmux.getHistory())
 
   return {
     items: null,
     problem: null,
     load,
     open: async (input) => {
-      const problem = await window.grabmux.openFromHistory(input)
+      const problem = await grabmux.openFromHistory(input)
       // A file that has just disappeared is marked in the list.
       await load()
       if (problem) set({ problem })
     },
-    remove: (id) => change(() => window.grabmux.removeFromHistory({ id })),
-    clear: () => change(() => window.grabmux.clearHistory()),
+    remove: (id) => change(() => grabmux.removeFromHistory({ id })),
+    clear: () => change(() => grabmux.clearHistory()),
   }
 })

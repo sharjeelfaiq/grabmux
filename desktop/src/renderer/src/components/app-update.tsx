@@ -2,9 +2,9 @@ import type { AppUpdateStatus } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { WithAction } from '@/components/rows'
 import { Button } from '@/components/ui/button'
-import { dateInSentence } from '@/lib/date-text'
+import { dateInSentence } from '@shared/ui/date-text'
 import { NOTICE } from '@/lib/notice'
-import { useAppUpdateStore } from '@/store/app-update-store'
+import { useAppUpdateStore } from '@shared/ui/app-update-store'
 
 /** Tells on the download page that a newer Grabmux exists. Silent in every other case. */
 export function AppUpdateNotice() {

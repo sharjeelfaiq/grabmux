@@ -5,9 +5,9 @@ import { PageLayout } from '@/components/page-layout'
 import { SavedPicture } from '@/components/saved-picture'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
-import { dayText, timeText } from '@/lib/date-text'
-import { useAppStore } from '@/store/app-store'
-import { useHistoryStore } from '@/store/history-store'
+import { dayText, timeText } from '@shared/ui/date-text'
+import { useAppStore } from '@shared/ui/app-store'
+import { useHistoryStore } from '@shared/ui/history-store'
 
 export function HistoryPage() {
   const { items, problem, load, clear } = useHistoryStore()

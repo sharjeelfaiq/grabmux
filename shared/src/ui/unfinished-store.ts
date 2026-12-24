@@ -1,3 +1,4 @@
+import './grabmux'
 import type { UnfinishedList } from '@shared/api'
 import { create } from 'zustand'
 import { useDownloadStore } from './download-store'
@@ -13,10 +14,10 @@ interface UnfinishedStore {
 }
 
 export const useUnfinishedStore = create<UnfinishedStore>((set, get) => {
-  window.grabmux.onDownloadEvent((event) => {
+  grabmux.onDownloadEvent((event) => {
     if (event.type !== 'progress') void get().load()
   })
-  window.grabmux.onQueueChange(() => void get().load())
+  grabmux.onQueueChange(() => void get().load())
 
   return {
     items: [],
@@ -24,7 +25,7 @@ export const useUnfinishedStore = create<UnfinishedStore>((set, get) => {
 
     load: async () => {
       // The list is only an offer, so a failure is not worth a message.
-      const items = await window.grabmux.getUnfinished().catch(() => null)
+      const items = await grabmux.getUnfinished().catch(() => null)
       if (items) set({ items })
     },
 
@@ -37,7 +38,7 @@ export const useUnfinishedStore = create<UnfinishedStore>((set, get) => {
 
     remove: async (id) => {
       try {
-        set({ items: await window.grabmux.deleteUnfinished({ id }), problem: null })
+        set({ items: await grabmux.deleteUnfinished({ id }), problem: null })
       } catch {
         set({ problem: 'Some files could not be deleted. They are still in the save folder.' })
       }
