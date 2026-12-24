@@ -143,19 +143,29 @@ test('has every page, in light and dark, with large letters and sideways', async
     }
   }
   await visit('light')
-  shell('cmd uimode night yes')
+  // The older one does not let a test change the phone, so the choice in the app is used there.
+  const isOld = api < 30
+  if (isOld) {
+    await touch('Settings')
+    await touchBelow('Dark')
+  } else shell('cmd uimode night yes')
   await sleep(1500)
   await visit('dark')
-  shell('cmd uimode night no')
+  if (isOld) {
+    await touch('Settings')
+    await touchBelow('Same as the phone')
+  } else shell('cmd uimode night no')
   shell('settings put system font_scale 1.3')
   await sleep(2500)
   await visit('large')
   shell('settings put system font_scale 1.0')
   shell('settings put system accelerometer_rotation 0')
   shell('settings put system user_rotation 1')
+  if (isOld) shell('wm set-user-rotation lock 1')
   await sleep(2500)
   await visit('sideways')
   shell('settings put system user_rotation 0')
+  if (isOld) shell('wm set-user-rotation lock 0')
   await sleep(1500)
 })
 

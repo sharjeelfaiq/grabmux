@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.core.view.WindowCompat
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.ReactContext
 import com.facebook.react.jstasks.HeadlessJsTaskConfig
@@ -152,6 +153,14 @@ class GrabmuxEngineModule : Module() {
     // What opened the app: a tap on a notification, or a link from another app
     AsyncFunction("takeOpened") { appContext.currentActivity?.intent?.let(::readOpened) }
     OnNewIntent { intent -> readOpened(intent)?.let { sendEvent("onOpened", it) } }
+
+    // Android's own Back, Home and Recent buttons. It does not colour them for the page behind them.
+    AsyncFunction("setButtonsForDark") { isDark: Boolean ->
+      appContext.currentActivity?.window?.let { window ->
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !isDark
+      }
+      Unit
+    }.runOnQueue(Queues.MAIN)
 
     // New versions
     AsyncFunction("download") Coroutine { address: String, target: String, maxBytes: Double ->

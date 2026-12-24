@@ -194,6 +194,7 @@ const engine = {
     events.emit('onDownloadBytes', { target, bytes: file.length })
     return createHash('sha256').update(file).digest('hex')
   },
+  setButtonsForDark: async () => undefined,
   install: async (file: string) => void phone.installed.push(file),
 }
 

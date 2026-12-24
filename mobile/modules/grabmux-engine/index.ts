@@ -103,6 +103,8 @@ declare class GrabmuxEngine extends NativeModule<Events> {
 
   /** Answers with the SHA-256 of what arrived. */
   download(address: string, target: string, maxBytes: number): Promise<string>
+  /** Colours Android's own Back, Home and Recent buttons for the page behind them. */
+  setButtonsForDark(isDark: boolean): Promise<void>
   /** Android asks the user. */
   install(file: string): Promise<void>
 }

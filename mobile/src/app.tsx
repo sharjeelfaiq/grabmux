@@ -6,12 +6,13 @@ import { useUnfinishedStore } from '@shared/ui/unfinished-store'
 import { StatusBar } from 'expo-status-bar'
 import { setBackgroundColorAsync } from 'expo-system-ui'
 import { useEffect, type ComponentType } from 'react'
-import { AppState, BackHandler, useWindowDimensions, View } from 'react-native'
+import { AppState, BackHandler, useColorScheme, useWindowDimensions, View } from 'react-native'
 import {
   initialWindowMetrics,
   SafeAreaProvider,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context'
+import engine from '../modules/grabmux-engine'
 import { Brand, PageMenu, RunningNow } from './components/menu'
 import { AboutPage } from './pages/about-page'
 import { DownloadPage } from './pages/download-page'
@@ -99,7 +100,9 @@ function useConnections(): void {
   useEffect(() => void useAppUpdateStore.getState().check(), [])
 
   useEffect(() => {
-    const back = BackHandler.addEventListener('hardwareBackPress', goBack)
+    // A function of its own each time. When Android makes the screen again, for example for larger
+    // letters, the old one goes last and would otherwise take the same handler away.
+    const back = BackHandler.addEventListener('hardwareBackPress', () => goBack())
     return () => back.remove()
   }, [])
 }
@@ -111,7 +114,11 @@ function Frame() {
   const isWide = useWindowDimensions().width >= WIDE
   const page = useAppStore((state) => state.page)
   const shown = useTextStore((state) => state.shown)
-  useEffect(() => void setBackgroundColorAsync(colours.background), [colours.background])
+  const isDark = useColorScheme() === 'dark'
+  useEffect(() => {
+    void setBackgroundColorAsync(colours.background)
+    void engine.setButtonsForDark(isDark)
+  }, [colours.background, isDark])
   const CurrentPage = PAGES[page]
   const content = shown ? <TextPage shown={shown} /> : <CurrentPage />
 

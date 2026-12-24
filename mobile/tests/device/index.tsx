@@ -24,6 +24,9 @@ const OWN_GITHUB: Web = {
   download: (_url, target, maxBytes) => engine.download(`${SERVER}/next.apk`, target, maxBytes),
 }
 
+/** Kept, because Android can make the screen again while the app stays. */
+let chosen: Promise<ComponentType> | undefined
+
 export function AppOrTests() {
   const [Shown, setShown] = useState<ComponentType | null>(null)
   useEffect(() => {
@@ -41,7 +44,8 @@ export function AppOrTests() {
       }
       return loadApp()
     }
-    void choose().then((Chosen) => setShown(() => Chosen))
+    chosen ??= choose()
+    void chosen.then((Chosen) => setShown(() => Chosen))
   }, [])
   return Shown && <Shown />
 }
