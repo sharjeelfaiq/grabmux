@@ -70,6 +70,16 @@ function accept(id: string): LinkCheck {
   return { ok: true, id, url: `https://www.youtube.com/watch?v=${id}` }
 }
 
+/**
+ * Reads an address such as grabmux://video/aqz-KE-bpKQ, which opens Grabmux from other programs.
+ * Any website can open one, so it can only name a video. build/installer.nsh registers it.
+ */
+export function linkFromAddress(address: string): string | undefined {
+  const id = /^grabmux:\/\/video\/(.+)$/.exec(address)?.[1]
+  const check = accept(id ?? '')
+  return check.ok ? check.url : undefined
+}
+
 function parseUrl(input: string): URL | undefined {
   if (/\s/.test(input)) return undefined
   const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(input)

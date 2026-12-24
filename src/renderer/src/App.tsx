@@ -44,6 +44,18 @@ export function App() {
     [openPage],
   )
 
+  // Another program asked for a video, before or after this page was loaded.
+  useEffect(() => {
+    const showLink = async () => {
+      const link = await window.grabmux.takeLink()
+      if (!link) return
+      useDownloadStore.getState().showLink(link)
+      openPage('download')
+    }
+    void showLink()
+    return window.grabmux.onLinkWaiting(() => void showLink())
+  }, [openPage])
+
   // A failed check is only mentioned in Settings.
   useEffect(() => void useAppUpdateStore.getState().check(), [])
 

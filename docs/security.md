@@ -26,6 +26,17 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   `src/shared/app-info.ts` never gets a video link, a log or anything else added (GM-071).
 - What yt-dlp and GitHub return is checked with Zod too.
 
+## Addresses from other programs can only name a video
+
+- The installer registers `grabmux://` for this Windows user (GM-072). Any website can open
+  such an address, although browsers normally ask the user first.
+- `src/shared/video-link.ts` accepts only `grabmux://video/` with a valid video ID and makes a
+  normal YouTube link from it. Anything else only brings the window to the front.
+- Grabmux then reads the video's details, as after a paste, also with the optional sign-in.
+  A download, the queue and the settings always need a click in the window.
+- Windows passes the address on after `--`, so nothing in it can act as an option of
+  `Grabmux.exe`.
+
 ## Electron settings
 
 - The settings from GM-003 still hold: context isolation, sandbox, no Node.js in the

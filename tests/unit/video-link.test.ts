@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { checkVideoLink, MAX_LINKS, readSeveralLinks } from '../../src/shared/video-link'
+import {
+  checkVideoLink,
+  linkFromAddress,
+  MAX_LINKS,
+  readSeveralLinks,
+} from '../../src/shared/video-link'
 
 const accepted = {
   ok: true,
@@ -108,5 +113,32 @@ describe('readSeveralLinks', () => {
     const found = readSeveralLinks(text)
     expect(found?.links).toHaveLength(MAX_LINKS)
     expect(found?.leftOut).toBe(7)
+  })
+})
+
+describe('linkFromAddress', () => {
+  it.each(['aqz-KE-bpKQ', '-----------', '___________'])('reads the video %s', (id) => {
+    expect(linkFromAddress(`grabmux://video/${id}`)).toBe(`https://www.youtube.com/watch?v=${id}`)
+  })
+
+  it.each([
+    '',
+    'aqz-KE-bpKQ',
+    'grabmux:',
+    'grabmux://video',
+    'grabmux://video/',
+    'grabmux://video/tooshort',
+    'grabmux://video/aqz-KE-bpKQ/',
+    'grabmux://video/aqz-KE-bpKQ?download=1',
+    'grabmux://video/aqz-KE-bpKQ" --exec=calc.exe',
+    'grabmux://video/aqz-KE-bpKQ\n',
+    'grabmux://video/../aqz-KE-bpKQ',
+    'grabmux://video/https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    'grabmux://download/aqz-KE-bpKQ',
+    ' grabmux://video/aqz-KE-bpKQ',
+    'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    '--url=grabmux://video/aqz-KE-bpKQ',
+  ])('ignores %j', (address) => {
+    expect(linkFromAddress(address)).toBeUndefined()
   })
 })

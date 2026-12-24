@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -61,6 +61,14 @@ const installedApps = (root: 'HKCU' | 'HKLM') =>
     '/s',
   ]).toString()
 
+/** What Windows starts for a grabmux:// address, or '' when nothing is registered. */
+function addressCommand(root: 'HKCU' | 'HKLM' = 'HKCU') {
+  const key = `${root}\\Software\\Classes\\grabmux\\shell\\open\\command`
+  const { stdout } = spawnSync('reg', ['query', key, '/ve'], { encoding: 'utf8' })
+  return /REG_SZ\s+(.*)/.exec(stdout)?.[1]?.trim() ?? ''
+}
+const ownCommand = `"${exe}" -- "%1"`
+
 const isRunning = () =>
   execFileSync('tasklist', ['/FI', 'IMAGENAME eq Grabmux.exe']).toString().includes('Grabmux.exe')
 
@@ -93,12 +101,22 @@ test('installs for this user only, without asking for administrator rights', asy
   expect(existsSync(link)).toBe(true)
   expect(installedApps('HKCU')).toContain('Grabmux')
   expect(installedApps('HKLM')).not.toContain('Grabmux')
+  expect(addressCommand()).toBe(ownCommand)
+  expect(addressCommand('HKLM')).toBe('')
 
   const { app, page, version } = await openApp()
   expect(version).toBe('0.1.0')
   await chooseFolder(app, page)
   await app.close()
   writeFileSync(video, 'a saved video')
+})
+
+test('Windows opens Grabmux for its address', async () => {
+  // It names no video, so YouTube is not contacted.
+  execFileSync('cmd', ['/c', 'start', '', 'grabmux://video/none'])
+  await expect.poll(isRunning, { timeout: 60_000 }).toBe(true)
+  execFileSync('taskkill', ['/F', '/T', '/IM', 'Grabmux.exe'])
+  await expect.poll(isRunning).toBe(false)
 })
 
 test('an upgrade keeps settings and history', async () => {
@@ -110,6 +128,7 @@ test('an upgrade keeps settings and history', async () => {
     .run('sample_0001', 'My video', 'best', video, '2026-12-22')
   add.close()
   install('0.1.1')
+  expect(addressCommand()).toBe(ownCommand)
   const { app, page, version } = await openApp()
   expect(version).toBe('0.1.1')
   await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(videos)
@@ -121,6 +140,7 @@ test('an upgrade keeps settings and history', async () => {
 
 test('uninstalling asks about the data and never deletes a video', async () => {
   await uninstall('No')
+  expect(addressCommand()).toBe('')
   expect(existsSync(link)).toBe(false)
   expect(existsSync(ownCopy)).toBe(false)
   expect(existsSync(join(data, 'grabmux.db'))).toBe(true)
@@ -136,6 +156,7 @@ test('a silent uninstall asks nothing and keeps the data', async () => {
   mkdirSync(data, { recursive: true })
   execFileSync(uninstaller(), ['/S'])
   await expectRemoved()
+  expect(addressCommand()).toBe('')
   expect(existsSync(data)).toBe(true)
 })
 
@@ -175,6 +196,7 @@ test('updates itself to a newer version, opens again and keeps the settings', as
   await expect.poll(isRunning, { timeout: 60_000 }).toBe(true)
   execFileSync('taskkill', ['/F', '/T', '/IM', 'Grabmux.exe'])
   await expect.poll(isRunning).toBe(false)
+  expect(addressCommand()).toBe(ownCommand)
   const { app, page, version } = await openApp()
   expect(version).toBe('0.1.1')
   await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(videos)

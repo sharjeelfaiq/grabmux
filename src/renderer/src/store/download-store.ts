@@ -47,6 +47,8 @@ interface DownloadStore {
   /** The user is choosing another video, so the download is only mentioned. */
   isAdding: boolean
   addAnother: () => void
+  /** Shows this video as if its link had been pasted. A download goes on. */
+  showLink: (link: string) => void
   showDownload: () => void
   start: (video: Video, choice: DownloadChoice) => Promise<void>
   mergeAgain: () => Promise<void>
@@ -105,6 +107,11 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
     addAnother: () => {
       set({ isAdding: true })
       useVideoStore.getState().changeLink('', true)
+    },
+
+    showLink: (link) => {
+      set({ isAdding: get().download.status !== 'idle' })
+      useVideoStore.getState().changeLink(link, true)
     },
 
     showDownload: () => set({ isAdding: false }),

@@ -14,8 +14,15 @@ import {
   shell,
   type OpenDialogOptions,
 } from 'electron'
-import { DOWNLOAD_EVENT, PAGE_EVENT, QUEUE_EVENT, type DownloadEvent } from '@shared/api'
+import {
+  DOWNLOAD_EVENT,
+  LINK_EVENT,
+  PAGE_EVENT,
+  QUEUE_EVENT,
+  type DownloadEvent,
+} from '@shared/api'
 import { APP_ID, APP_NAME } from '@shared/app-info'
+import { linkFromAddress } from '@shared/video-link'
 import { APP_URL, registerAppScheme, serveApp } from './app-protocol'
 import { Backend } from './backend/backend'
 import { connectBackend } from './backend/connect'
@@ -63,6 +70,11 @@ if (!isOnlyCopy) app.quit()
 let mainWindow: BrowserWindow | undefined
 let backend: Backend | undefined
 let checkForUpdates = () => {}
+
+/** Windows puts the address that opened Grabmux among the arguments. */
+const linkIn = (args: string[]) => args.map(linkFromAddress).find((link) => link !== undefined)
+/** Waits until the page asks for it, because the page may still be loading. */
+let waitingLink = linkIn(process.argv)
 
 function createWindow(): void {
   const window = new BrowserWindow({
@@ -201,6 +213,11 @@ function startBackend(): void {
     openFile: (file) => shell.openPath(file),
     openPage: (address) => shell.openExternal(address),
     showInFolder: (file) => shell.showItemInFolder(file),
+    takeLink: () => {
+      const link = waitingLink ?? null
+      waitingLink = undefined
+      return link
+    },
     readClipboard: () => clipboard.readText(),
     writeClipboard: (text) => clipboard.writeText(text),
     pickFolder,
@@ -222,9 +239,13 @@ function startBackend(): void {
   connectBackend(backend, devServerUrl ?? APP_URL)
 }
 
-app.on('second-instance', () => {
+app.on('second-instance', (_event, args) => {
   if (mainWindow?.isMinimized()) mainWindow.restore()
   mainWindow?.focus()
+  const link = linkIn(args)
+  if (!link) return
+  waitingLink = link
+  mainWindow?.webContents.send(LINK_EVENT)
 })
 
 void app.whenReady().then(() => {

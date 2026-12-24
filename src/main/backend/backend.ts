@@ -85,6 +85,8 @@ export interface BackendOptions {
   /** Opens a web page in the user's browser. Only for addresses in Grabmux's own code. */
   openPage: (address: string) => Promise<void>
   showInFolder: (file: string) => void
+  /** The video that another program asked for. Null when there is none, or it was taken. */
+  takeLink: () => string | null
   readClipboard: () => Promise<string>
   writeClipboard: (text: string) => Promise<void>
   /** Shows the Windows folder picker. Null when the user closes it. */
@@ -199,6 +201,10 @@ export class Backend implements Handlers {
 
   async 'link:check'({ text }: { text: string }) {
     return checkVideoLink(text)
+  }
+
+  async 'link:take'() {
+    return Promise.resolve(this.options.takeLink())
   }
 
   async 'video:details'({ text }: { text: string }): Promise<DetailsReply> {

@@ -48,6 +48,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'mergeAgain',
       'moveInQueue',
       'onDownloadEvent',
+      'onLinkWaiting',
       'onOpenPage',
       'onQueueChange',
       'openDownload',
@@ -64,6 +65,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'showLog',
       'startDownload',
       'startQueue',
+      'takeLink',
       'usePreviousEngine',
     ])
     expect(result.link).toMatchObject({ ok: true, id: 'aqz-KE-bpKQ' })

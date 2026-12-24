@@ -15,6 +15,7 @@ const ask = <N extends RequestName>(name: N, input: RequestInput<N>): Promise<Re
 // Only these functions reach the page. ipcRenderer itself never does.
 const api: GrabmuxApi = {
   checkLink: (text) => ask('link:check', { text }),
+  takeLink: () => ask('link:take', undefined),
   readDetails: (text) => ask('video:details', { text }),
   startDownload: (input) => ask('download:start', input),
   cancelDownload: (input) => ask('download:cancel', input),
@@ -65,6 +66,11 @@ const api: GrabmuxApi = {
     const forward = (_event: IpcRendererEvent, queue: QueueState) => listener(queue)
     ipcRenderer.on('queue:event', forward)
     return () => ipcRenderer.off('queue:event', forward)
+  },
+  onLinkWaiting: (listener) => {
+    const forward = () => listener()
+    ipcRenderer.on('link:waiting', forward)
+    return () => ipcRenderer.off('link:waiting', forward)
   },
   onOpenPage: (listener) => {
     const forward = (_event: IpcRendererEvent, page: NoticePage) => listener(page)

@@ -226,6 +226,8 @@ export type AppUpdateStatus = z.infer<typeof appUpdateStatus>
 /** Each request with the message it accepts and the answer it gives. */
 export const requests = {
   'link:check': { input: z.strictObject({ text: pastedText }), output: linkReply },
+  /** The video that another program asked Grabmux to show. Answers with each one only once. */
+  'link:take': { input: z.undefined(), output: z.string().nullable() },
   'video:details': { input: z.strictObject({ text: pastedText }), output: detailsReply },
   'download:start': { input: downloadChoice, output: startReply },
   'download:cancel': {
@@ -383,6 +385,9 @@ export type DownloadEvent = z.infer<typeof downloadEventSchema>
 
 export const QUEUE_EVENT = 'queue:event'
 
+/** Sent when 'link:take' has a new answer. */
+export const LINK_EVENT = 'link:waiting'
+
 /** Sent when the user clicked a notification. */
 export const PAGE_EVENT = 'page:open'
 export type NoticePage = 'download' | 'queue'
@@ -390,6 +395,7 @@ export type NoticePage = 'download' | 'queue'
 /** What the preload script puts on window.grabmux. */
 export interface GrabmuxApi {
   checkLink(text: string): Promise<RequestOutput<'link:check'>>
+  takeLink(): Promise<string | null>
   readDetails(text: string): Promise<DetailsReply>
   startDownload(input: RequestInput<'download:start'>): Promise<StartReply>
   cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
@@ -435,6 +441,8 @@ export interface GrabmuxApi {
   onDownloadEvent(listener: (event: DownloadEvent) => void): () => void
   /** Reports the whole queue after every change. Returns a function that stops listening. */
   onQueueChange(listener: (queue: QueueState) => void): () => void
+  /** Says that takeLink has a new link. Returns a function that stops listening. */
+  onLinkWaiting(listener: () => void): () => void
   /** Names the page to show. Returns a function that stops listening. */
   onOpenPage(listener: (page: NoticePage) => void): () => void
 }

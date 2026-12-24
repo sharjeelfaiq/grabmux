@@ -33,6 +33,7 @@ for Windows 11 only.**
 | F19 | GM-069                 | `main/queue/download-queue.ts`, `renderer/src/pages/queue-page.tsx`                                       | `unit/download-queue.test.ts`, `engine/queue.test.ts`, `window/queue.spec.ts`                                   |
 | F20 | GM-070                 | `main/video/download-settings.ts`, `main/video/qualities.ts`, `renderer/src/components/format-picker.tsx` | `unit/qualities.test.ts`, `engine/download-video.test.ts`, `window/quality.spec.ts`                             |
 | F21 | GM-071                 | `renderer/src/components/feedback-button.tsx`, `main/backend/backend.ts`                                  | `window/feedback.spec.ts`, `unit/answer-request.test.ts`                                                        |
+| F22 | GM-072                 | `shared/video-link.ts`, `main/index.ts`, `build/installer.nsh`                                            | `unit/video-link.test.ts`, `window/open-link.spec.ts`, `installer/installer.spec.ts`                            |
 
 ## Quality rules
 

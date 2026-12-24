@@ -13,6 +13,7 @@ const fakeBackend = () => {
 describe('answerRequest', () => {
   it.each<[RequestName, unknown]>([
     ['link:check', { text: 'https://youtu.be/x' }],
+    ['link:take', undefined],
     ['video:details', { text: '' }],
     ['download:start', { videoId: 'x', quality: { kind: 'resolution', resolution: 1080 } }],
     ['download:cancel', { jobId: 'x', keepPartialFiles: true }],

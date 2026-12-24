@@ -1,9 +1,18 @@
 ; Added to electron-builder's own installer script.
 
+; Windows opens grabmux:// addresses with Grabmux, for this user only. The address comes after
+; "--", so nothing in it can act as an option. src/shared/video-link.ts reads it.
+!macro customInstall
+  WriteRegStr HKCU "Software\Classes\grabmux" "" "URL:${PRODUCT_NAME}"
+  WriteRegStr HKCU "Software\Classes\grabmux" "URL Protocol" ""
+  WriteRegStr HKCU "Software\Classes\grabmux\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" -- "%1"'
+!macroend
+
 !macro customUnInstall
   ; The installer keeps a copy of itself here for the next update.
   ${ifNot} ${isUpdated}
     RMDir /r "$LOCALAPPDATA\${APP_PACKAGE_NAME}-updater"
+    DeleteRegKey HKCU "Software\Classes\grabmux"
   ${endIf}
 
   ; An update also runs the old uninstaller, and it must keep everything.

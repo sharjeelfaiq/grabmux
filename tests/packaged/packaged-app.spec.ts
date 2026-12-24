@@ -41,3 +41,23 @@ test('the packaged app opens, includes its programs and creates its database', a
   expect(database.pragma('user_version', { simple: true })).toBeGreaterThan(0)
   database.close()
 })
+
+test('the packaged app reads an address the way the installer passes it on', async () => {
+  const profile = mkdtempSync(join(tmpdir(), 'grabmux-packaged-'))
+  const app = await _electron.launch({
+    executablePath: join(folder, 'Grabmux.exe'),
+    // What follows "--" is never an option, whatever a website puts into the address.
+    args: [`--user-data-dir=${profile}`, '--', 'grabmux://video/sample_0001', '--mute-audio'],
+    // Nothing answers here, so the real yt-dlp cannot reach YouTube.
+    env: { ...(process.env as Record<string, string>), HTTPS_PROXY: 'http://127.0.0.1:9' },
+  })
+  try {
+    const page = await app.firstWindow()
+    await expect(page.getByLabel('YouTube link')).toHaveValue(
+      'https://www.youtube.com/watch?v=sample_0001',
+    )
+    expect(await app.evaluate(({ app }) => app.commandLine.hasSwitch('mute-audio'))).toBe(false)
+  } finally {
+    await app.close()
+  }
+})
