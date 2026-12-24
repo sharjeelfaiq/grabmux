@@ -1,0 +1,18 @@
+name: Android probe
+on:
+  push:
+    branches: [android-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          { ls -l /dev/kvm; nproc; free -g; df -h /; echo "SDK $ANDROID_HOME"; ls $ANDROID_HOME $ANDROID_HOME/ndk $ANDROID_HOME/platforms $ANDROID_HOME/build-tools; java -version; echo "NDK $ANDROID_NDK_HOME"; } > probe.txt 2>&1; cat probe.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: probe
+          path: probe.txt
+          retention-days: 1
