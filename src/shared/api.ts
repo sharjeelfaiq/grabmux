@@ -18,6 +18,8 @@ export const settingsSchema = z.object({
   /** True once the user has confirmed the notice about permission. */
   noticeRead: z.boolean(),
   theme: themeSchema,
+  /** Windows notifications when a download or the queue ends. */
+  notifications: z.boolean(),
 })
 export type Settings = z.infer<typeof settingsSchema>
 
@@ -350,6 +352,10 @@ export type DownloadEvent = z.infer<typeof downloadEventSchema>
 
 export const QUEUE_EVENT = 'queue:event'
 
+/** Sent when the user clicked a notification. */
+export const PAGE_EVENT = 'page:open'
+export type NoticePage = 'download' | 'queue'
+
 /** What the preload script puts on window.grabmux. */
 export interface GrabmuxApi {
   checkLink(text: string): Promise<RequestOutput<'link:check'>>
@@ -395,4 +401,6 @@ export interface GrabmuxApi {
   onDownloadEvent(listener: (event: DownloadEvent) => void): () => void
   /** Reports the whole queue after every change. Returns a function that stops listening. */
   onQueueChange(listener: (queue: QueueState) => void): () => void
+  /** Names the page to show. Returns a function that stops listening. */
+  onOpenPage(listener: (page: NoticePage) => void): () => void
 }

@@ -47,6 +47,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'mergeAgain',
       'moveInQueue',
       'onDownloadEvent',
+      'onOpenPage',
       'onQueueChange',
       'openDownload',
       'openExtension',
@@ -69,6 +70,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       defaultContainer: 'mp4',
       noticeRead: false,
       theme: 'system',
+      notifications: true,
       saveFolderFound: true,
     })
     expect(result.refused).toContain('refused')

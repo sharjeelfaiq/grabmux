@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type {
   DownloadEvent,
   GrabmuxApi,
+  NoticePage,
   QueueState,
   RequestInput,
   RequestName,
@@ -61,6 +62,11 @@ const api: GrabmuxApi = {
     const forward = (_event: IpcRendererEvent, queue: QueueState) => listener(queue)
     ipcRenderer.on('queue:event', forward)
     return () => ipcRenderer.off('queue:event', forward)
+  },
+  onOpenPage: (listener) => {
+    const forward = (_event: IpcRendererEvent, page: NoticePage) => listener(page)
+    ipcRenderer.on('page:open', forward)
+    return () => ipcRenderer.off('page:open', forward)
   },
 }
 

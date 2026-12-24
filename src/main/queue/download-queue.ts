@@ -9,6 +9,13 @@ export type QueueOutcome =
   /** The message replaces the usual one for this failure. */
   | { result: 'failed'; failure: Failure; message?: string }
 
+/** What happened between the start and the end of the queue. */
+export interface QueueRun {
+  saved: number
+  failed: number
+  stop: QueueState['stop']
+}
+
 /**
  * These say something about YouTube, the connection or this PC, and nothing about
  * the video. The next one would fail in the same way, or make a block worse.
@@ -27,6 +34,8 @@ export class DownloadQueue {
   private stop: QueueState['stop'] = null
   private running = false
   private closed = false
+  private saved = 0
+  private failed = 0
   private readonly jobs = new Map<number, string>()
   private readonly missingSubtitles = new Map<number, string[]>()
 
@@ -38,6 +47,7 @@ export class DownloadQueue {
       onJob: (jobId: string) => void,
     ) => Promise<QueueOutcome>,
     private readonly onChange: (state: QueueState) => void,
+    private readonly onEnd: (run: QueueRun) => void = () => undefined,
   ) {
     store.restore()
   }
@@ -86,6 +96,8 @@ export class DownloadQueue {
     if (this.running || this.closed) return
     this.running = true
     this.stop = null
+    this.saved = 0
+    this.failed = 0
     void this.work()
       .catch(() => {
         // The database could not be read or written.
@@ -94,7 +106,9 @@ export class DownloadQueue {
       })
       .finally(() => {
         this.running = false
-        if (!this.closed) this.report()
+        if (this.closed) return
+        this.report()
+        this.onEnd({ saved: this.saved, failed: this.failed, stop: this.stop })
       })
   }
 
@@ -121,6 +135,7 @@ export class DownloadQueue {
 
   private finish(id: number, outcome: QueueOutcome): void {
     if (outcome.result === 'saved') {
+      this.saved++
       this.missingSubtitles.set(id, outcome.missingSubtitles ?? [])
       return this.store.setState(id, 'done')
     }
@@ -128,6 +143,7 @@ export class DownloadQueue {
     if (outcome.result === 'cancelled') return this.store.remove(id)
     const { failure, message = failureMessage(failure) } = outcome
     if (!STOPS_THE_QUEUE.has(failure.kind)) {
+      this.failed++
       return this.store.setState(id, 'failed', failure.kind)
     }
     this.store.setState(id, 'waiting')

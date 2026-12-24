@@ -30,15 +30,26 @@ export function newProfile(): string {
 // The window and the backend find no server at all, on any PC.
 const NO_INTERNET = '--host-resolver-rules=MAP * ~NOTFOUND'
 
-/** Starts the built app with its own empty profile, never the user's. */
-export function launchApp(
+/**
+ * Starts the built app with its own empty profile, never the user's. Notifications are
+ * collected instead of appearing on the screen of the person who runs the tests.
+ */
+export async function launchApp(
   profile = newProfile(),
   extraArgs: string[] = [],
   testPrograms = NO_PROGRAMS,
   root = projectRoot,
 ): Promise<ElectronApplication> {
-  return _electron.launch({
+  const app = await _electron.launch({
     args: [root, `--user-data-dir=${profile}`, NO_INTERNET, ...extraArgs],
     env: { ...(process.env as Record<string, string>), GRABMUX_TEST_PROGRAMS: testPrograms },
   })
+  await app.evaluate(({ Notification }) => {
+    const shown: Electron.Notification[] = []
+    Object.assign(globalThis, { shownNotifications: shown })
+    Notification.prototype.show = function (this: Electron.Notification) {
+      shown.push(this)
+    }
+  })
+  return app
 }

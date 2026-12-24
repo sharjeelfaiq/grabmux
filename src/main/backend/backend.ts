@@ -37,6 +37,7 @@ import type { Programs } from '../engines/store'
 import type { EngineUpdates } from '../engines/updates'
 import { EXTENSION_PAGES } from '../session/extensions'
 import type { SessionStore } from '../session/session-store'
+import { downloadNotice, queueNotice, type Notice } from '../notifications'
 import { DownloadQueue, type QueueOutcome } from '../queue/download-queue'
 import type { QueueStore, SavedQueueItem } from '../queue/queue-store'
 import { JobLog } from '../process/job-log'
@@ -89,6 +90,8 @@ export interface BackendOptions {
   sendQueue: (queue: QueueState) => void
   /** Hears whether there is work that Windows must not interrupt by going to sleep. */
   keepAwake: (hasWork: boolean) => void
+  /** Tells the user outside the window that something has ended. */
+  notify: (notice: Notice) => void
 }
 
 const REPORT_EVERY_MS = 500
@@ -181,6 +184,7 @@ export class Backend implements Handlers {
         this.updateAwake()
         options.sendQueue(state)
       },
+      (run) => this.notify(queueNotice(run)),
     )
     options.pictures.prune()
   }
@@ -543,6 +547,10 @@ export class Backend implements Handlers {
     return this.active !== undefined || this.queue.isRunning
   }
 
+  private notify(notice: Notice | undefined): void {
+    if (notice && this.options.settings.get().notifications) this.options.notify(notice)
+  }
+
   /** Called after everything that can start or end a download. */
   private updateAwake(): void {
     this.options.keepAwake(this.isDownloading && !this.closing)
@@ -790,6 +798,8 @@ export class Backend implements Handlers {
     this.active = undefined
     this.updateAwake()
     this.options.send(event)
+    // The queue has one notification for all its videos.
+    if (this.queued?.jobId !== jobId) this.notify(downloadNotice(job.details.title, event))
     return event
   }
 

@@ -6,6 +6,7 @@ import {
   dialog,
   nativeTheme,
   net,
+  Notification,
   powerSaveBlocker,
   safeStorage,
   screen,
@@ -13,8 +14,8 @@ import {
   shell,
   type OpenDialogOptions,
 } from 'electron'
-import { DOWNLOAD_EVENT, QUEUE_EVENT, type DownloadEvent } from '@shared/api'
-import { APP_NAME } from '@shared/app-info'
+import { DOWNLOAD_EVENT, PAGE_EVENT, QUEUE_EVENT, type DownloadEvent } from '@shared/api'
+import { APP_ID, APP_NAME } from '@shared/app-info'
 import { APP_URL, registerAppScheme, serveApp } from './app-protocol'
 import { Backend } from './backend/backend'
 import { connectBackend } from './backend/connect'
@@ -33,6 +34,7 @@ import { EngineUpdates } from './engines/updates'
 import { AppUpdates, loadUpdater } from './app-updates'
 import { createKeepAwake } from './keep-awake'
 import { licenceFiles } from './licences'
+import { createNotifier } from './notifications'
 import { SessionStore } from './session/session-store'
 import {
   applyContentSecurityPolicy,
@@ -42,11 +44,15 @@ import {
   disableSpellChecker,
   secureWebPreferences,
 } from './security'
+import { showOnTaskbar } from './taskbar'
 import { fetchPicture } from './video/fetch-picture'
 import { windowColours } from './window-colours'
 import { MIN_SIZE, startSize } from './window-size'
 
 const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
+
+// Without it Windows does not show notifications. A development copy has no Start menu entry.
+app.setAppUserModelId(app.isPackaged ? APP_ID : process.execPath)
 
 registerAppScheme()
 
@@ -200,9 +206,18 @@ function startBackend(): void {
     pickFolder,
     logFolder: join(data, 'logs'),
     ownFolders: app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data],
-    send: (event: DownloadEvent) => mainWindow?.webContents.send(DOWNLOAD_EVENT, event),
+    send: (event: DownloadEvent) => {
+      if (!mainWindow) return
+      showOnTaskbar(mainWindow, event)
+      mainWindow.webContents.send(DOWNLOAD_EVENT, event)
+    },
     sendQueue: (queue) => mainWindow?.webContents.send(QUEUE_EVENT, queue),
     keepAwake: createKeepAwake(powerSaveBlocker),
+    notify: createNotifier(
+      () => mainWindow,
+      (text) => new Notification(text),
+      (window, page) => window.webContents.send(PAGE_EVENT, page),
+    ),
   })
   connectBackend(backend, devServerUrl ?? APP_URL)
 }

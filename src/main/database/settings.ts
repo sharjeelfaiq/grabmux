@@ -21,6 +21,7 @@ export class SettingsStore {
       defaultContainer: DEFAULT_CONTAINER,
       noticeRead: false,
       theme: DEFAULT_THEME,
+      notifications: true,
     }
     for (const { key, value } of rows) {
       const saved = parseJson(value)

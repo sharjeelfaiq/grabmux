@@ -15,6 +15,7 @@ interface AppState {
   setDefaultQuality: (quality: QualityChoice) => Promise<void>
   setDefaultContainer: (container: Container) => Promise<void>
   setTheme: (theme: Theme) => Promise<void>
+  setNotifications: (notifications: boolean) => Promise<void>
   confirmNotice: () => Promise<void>
 }
 
@@ -29,6 +30,8 @@ export const useAppStore = create<AppState>((set) => ({
   setDefaultContainer: async (defaultContainer) =>
     set({ settings: await window.grabmux.setSettings({ defaultContainer }) }),
   setTheme: async (theme) => set({ settings: await window.grabmux.setSettings({ theme }) }),
+  setNotifications: async (notifications) =>
+    set({ settings: await window.grabmux.setSettings({ notifications }) }),
   confirmNotice: async () =>
     set({ settings: await window.grabmux.setSettings({ noticeRead: true }) }),
 }))

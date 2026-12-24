@@ -30,8 +30,14 @@ const THEMES: { value: Theme; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ]
 
+const NOTIFICATIONS = [
+  { value: true, label: 'On' },
+  { value: false, label: 'Off' },
+]
+
 export function SettingsPage() {
-  const { settings, setDefaultQuality, setDefaultContainer, setTheme, openPage } = useAppStore()
+  const { settings, setDefaultQuality, setDefaultContainer, setTheme, setNotifications, openPage } =
+    useAppStore()
   if (!settings) return <PageLayout title="Settings">{null}</PageLayout>
   return (
     <PageLayout title="Settings">
@@ -80,6 +86,17 @@ export function SettingsPage() {
             chosen={settings.theme}
             onChange={(theme) => void setTheme(theme)}
           />
+        </Row>
+        <Row name="Notifications">
+          <RadioChoices
+            label="Notifications"
+            choices={NOTIFICATIONS}
+            chosen={settings.notifications}
+            onChange={(notifications) => void setNotifications(notifications)}
+          />
+          <p className="text-muted-foreground">
+            Windows tells you when a download or the queue ends while another window is in front.
+          </p>
         </Row>
         <Row name="Download engine">
           <EngineVersions />

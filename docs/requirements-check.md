@@ -28,6 +28,7 @@ for Windows 11 only.**
 | F14 | GM-049                 | `main/database/history.ts`, `renderer/src/pages/history-page.tsx`                       | `unit/history.test.ts`, `window/history.spec.ts`                                                                |
 | F15 | GM-064                 | `renderer/src/styles.css`, `main/window-colours.ts`                                     | `unit/colours.test.ts`, `window/theme.spec.ts`                                                                  |
 | F16 | GM-066                 | `main/keep-awake.ts`, `main/backend/backend.ts`                                         | `unit/keep-awake.test.ts`, `engine/keep-awake.test.ts`, `engine/merge-again.test.ts`, `window/full-run.spec.ts` |
+| F17 | GM-067                 | `main/taskbar.ts`, `main/notifications.ts`                                              | `unit/taskbar.test.ts`, `unit/notifications.test.ts`, `window/notifications.spec.ts`                            |
 
 ## Quality rules
 

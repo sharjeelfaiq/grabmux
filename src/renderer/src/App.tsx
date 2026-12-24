@@ -7,6 +7,7 @@ import { QueuePage } from '@/pages/queue-page'
 import { SettingsPage } from '@/pages/settings-page'
 import { useAppStore } from '@/store/app-store'
 import { useAppUpdateStore } from '@/store/app-update-store'
+import { useDownloadStore } from '@/store/download-store'
 import { useQueueStore } from '@/store/queue-store'
 import { useUnfinishedStore } from '@/store/unfinished-store'
 
@@ -21,6 +22,7 @@ const PAGES = {
 export function App() {
   const page = useAppStore((state) => state.page)
   const loadSettings = useAppStore((state) => state.loadSettings)
+  const openPage = useAppStore((state) => state.openPage)
   useEffect(() => {
     void loadSettings()
     // The folder may have been moved or restored while another app was in front.
@@ -31,6 +33,16 @@ export function App() {
 
   useEffect(() => void useQueueStore.getState().load(), [])
   useEffect(() => void useUnfinishedStore.getState().load(), [])
+
+  // The user clicked a notification.
+  useEffect(
+    () =>
+      window.grabmux.onOpenPage((page) => {
+        if (page === 'download') useDownloadStore.getState().showDownload()
+        openPage(page)
+      }),
+    [openPage],
+  )
 
   // A failed check is only mentioned in Settings.
   useEffect(() => void useAppUpdateStore.getState().check(), [])

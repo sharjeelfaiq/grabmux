@@ -82,6 +82,7 @@ describe('openDatabase', () => {
       ...settings,
       defaultContainer: 'mp4',
       theme: 'system',
+      notifications: true,
     })
     expect(new HistoryStore(upgraded).list()).toEqual([])
     expect(new QueueStore(upgraded).list()).toEqual([])
