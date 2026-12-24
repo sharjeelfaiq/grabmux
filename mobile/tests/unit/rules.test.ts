@@ -1,0 +1,111 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { newestApp } from '@/backend/app-updater'
+import { linkIn } from '@/backend/opened-link'
+import { COLOURS } from '@/ui/colours'
+
+const root = join(__dirname, '../..')
+
+describe('the colours', () => {
+  const styles = readFileSync(join(root, '../desktop/src/renderer/src/styles.css'), 'utf8')
+
+  it('are the ones of the desktop app', () => {
+    for (const [name, [light, dark]] of Object.entries(COLOURS)) {
+      const value = new RegExp(`--color-${name}: ([^;]+);`).exec(styles)?.[1] ?? ''
+      const found = value.match(/#[0-9a-f]{6}/g) ?? []
+      expect([name, found[0], found[1] ?? found[0]]).toEqual([name, light, dark])
+    }
+  })
+})
+
+describe('the source code', () => {
+  const files = [join(root, 'src'), join(root, 'modules')].flatMap((folder) =>
+    readdirSync(folder, { recursive: true, encoding: 'utf8' })
+      .filter((name) => /\.(tsx?|kt|xml)$/.test(name))
+      .map((name) => ({ name, text: readFileSync(join(folder, name), 'utf8') })),
+  )
+  const filesWith = (pattern: RegExp) =>
+    files.filter(({ text }) => pattern.test(text)).map(({ name }) => name.split('/').at(-1))
+
+  it('starts programs in one reviewed place, and never through a shell', () => {
+    expect(filesWith(/ProcessBuilder|Runtime\.getRuntime/)).toEqual(['Programs.kt'])
+    expect(filesWith(/"(\/system\/bin\/)?sh"|\beval\(|new Function/)).toEqual([])
+  })
+
+  it('names no web address except GitHub', () => {
+    const hosts = files.flatMap(({ text }) =>
+      [...text.matchAll(/(?:https?|wss?):\/\/([\w.-]+)/g)].map((match) => match[1]),
+    )
+    expect([...new Set(hosts)].sort()).toEqual([
+      'api.github.com',
+      'github.com',
+      // Only a name for the attributes of Android's own files, and an example of a link.
+      'schemas.android.com',
+      'www.youtube.com',
+    ])
+  })
+
+  it('opens web pages in one reviewed place', () => {
+    expect(filesWith(/Linking\.openURL/)).toEqual(['start-backend.ts'])
+    expect(filesWith(/WebView/)).toEqual([])
+  })
+})
+
+describe('what another app sends', () => {
+  it.each([
+    ['https://youtu.be/dQw4w9WgXcQ?si=x', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'],
+    ['A title https://www.youtube.com/shorts/dQw4w9WgXcQ', 'watch?v=dQw4w9WgXcQ'],
+    ['grabmux://video/dQw4w9WgXcQ', 'watch?v=dQw4w9WgXcQ'],
+  ])('finds the video in "%s"', (text, link) => {
+    expect(linkIn(text)).toContain(link)
+  })
+
+  it.each(['grabmux://settings', 'grabmux://video/../x', 'only words', ''])(
+    'finds nothing in "%s"',
+    (text) => expect(linkIn(text)).toBeUndefined(),
+  )
+
+  it('keeps another address, so that the page can explain it', () => {
+    expect(linkIn('Look: https://example.com/a')).toBe('https://example.com/a')
+  })
+})
+
+describe('new versions of the app', () => {
+  const release = (tag: string, change: object = {}, asset: object = {}) => {
+    const name = `Grabmux-${tag.replace('android-', '')}.apk`
+    return {
+      tag_name: tag,
+      draft: false,
+      prerelease: false,
+      assets: [
+        {
+          name,
+          size: 5,
+          digest: `sha256:${'a'.repeat(64)}`,
+          browser_download_url: `https://github.com/sharjeelfaiq/grabmux/releases/download/${tag}/${name}`,
+          ...asset,
+        },
+      ],
+      ...change,
+    }
+  }
+
+  it('takes the highest Android version and leaves out Windows and drafts', () => {
+    const found = newestApp([
+      release('1.6.0'),
+      release('android-1.9.0'),
+      release('android-1.10.0'),
+      release('android-2.0.0', { draft: true }),
+      release('android-3.0.0', { prerelease: true }),
+    ])
+    expect(found).toMatchObject({ version: '1.10.0', bytes: 5 })
+  })
+
+  it.each([
+    ['has no checksum', { digest: null }],
+    ['is somewhere else', { browser_download_url: 'https://example.com/Grabmux-1.0.0.apk' }],
+    ['has another name', { name: 'other.apk' }],
+  ])('refuses a file that %s', (_name, asset) => {
+    expect(newestApp([release('android-1.0.0', {}, asset)])).toBeNull()
+  })
+})

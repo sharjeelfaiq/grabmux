@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { StartReply } from '@shared/api'
 import { phone, savedPath } from '../native/engine'
@@ -165,11 +166,79 @@ withEngine('the backend', () => {
     expect(useTextStore.getState().shown?.text).toContain('yt-dlp version')
   })
 
+  it('keeps a sign-in without the cookies of other sites, and deletes the chosen file', async () => {
+    const { client } = start()
+    const row = (site: string, name: string) =>
+      [site, 'TRUE', '/', 'TRUE', '2000000000', name, 'secret-value'].join('\t')
+    const chosen = join(phone.root, 'cache', 'picked')
+    const cookies = ['LOGIN_INFO', '__Secure-3PAPISID', 'SAPISID', 'SID'].map((name) =>
+      row('.youtube.com', name),
+    )
+    writeFileSync(
+      chosen,
+      ['# Netscape HTTP Cookie File', ...cookies, row('.example.com', 'OTHER')].join('\n'),
+    )
+    phone.picks.push(chosen)
+    expect(await client.addSession()).toEqual({ isSaved: true, isAdded: true, problem: null })
+    expect(existsSync(chosen)).toBe(false)
+    const folder = join(phone.root, 'files/youtube-session')
+    const files = readdirSync(folder).map((name) => readFileSync(join(folder, name), 'utf8'))
+    expect(files.join()).not.toContain('secret-value')
+    const plain = files.map((text) => Buffer.from(text, 'base64').toString()).join()
+    expect(plain).toContain('LOGIN_INFO')
+    expect(plain).not.toContain('example.com')
+    expect(await client.deleteSession()).toMatchObject({ isSaved: false })
+
+    phone.picks.push(null)
+    expect(await client.addSession()).toMatchObject({ isAdded: false, problem: null })
+  })
+
   it('names every program, and finds the text of each licence', async () => {
     const { client } = start()
     const { programs, version } = await client.getAbout()
     expect(version).toBe('1.0.0')
     expect(programs.map(({ title }) => title)).toEqual(['yt-dlp', 'Python', 'QuickJS', 'FFmpeg'])
     expect(existsSync(join(phone.root, 'files/engine/bin/ffmpeg'))).toBe(true)
+  })
+})
+
+describe('a new version of the app', () => {
+  const file = Buffer.from('a new app')
+  const name = 'Grabmux-1.1.0.apk'
+  const url = `https://github.com/sharjeelfaiq/grabmux/releases/download/android-1.1.0/${name}`
+  const offer = (sum: string) => {
+    phone.downloadsFromWeb.set(url, file)
+    const asset = {
+      name,
+      size: file.length,
+      digest: `sha256:${sum}`,
+      browser_download_url: url,
+    }
+    const answer = [
+      { tag_name: 'android-1.1.0', draft: false, prerelease: false, assets: [asset] },
+      { tag_name: '1.6.0', draft: false, prerelease: false, assets: [] },
+    ]
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, json: () => Promise.resolve(answer) } as Response)
+  }
+  afterEach(() => void jest.restoreAllMocks())
+
+  it('is offered, downloaded only when asked, checked, and given to Android', async () => {
+    offer(createHash('sha256').update(file).digest('hex'))
+    const { client } = start()
+    expect(await client.checkAppUpdate()).toMatchObject({ update: '1.1.0', isReady: false })
+    expect(existsSync(join(phone.root, 'cache/app-update/grabmux.apk'))).toBe(false)
+    expect(await client.downloadAppUpdate()).toMatchObject({ isReady: true, problem: null })
+    await client.installAppUpdate()
+    expect(phone.installed).toEqual([join(phone.root, 'cache/app-update/grabmux.apk')])
+  })
+
+  it('is refused when it is not the published file', async () => {
+    offer('b'.repeat(64))
+    const { client } = start()
+    await client.checkAppUpdate()
+    expect(await client.downloadAppUpdate()).toMatchObject({ isReady: false })
+    expect(existsSync(join(phone.root, 'cache/app-update'))).toBe(false)
   })
 })

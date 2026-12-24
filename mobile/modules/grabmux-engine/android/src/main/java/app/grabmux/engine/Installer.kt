@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageInstaller
 import android.os.Build
+import androidx.core.content.ContextCompat
 import java.io.File
 
 /**
@@ -50,9 +51,9 @@ internal class Installer(private val context: Context, private val onProblem: (S
         context.unregisterReceiver(this)
       }
     }
-    val filter = IntentFilter(ANSWER)
-    if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-    else @Suppress("UnspecifiedRegisterReceiverFlag") context.registerReceiver(receiver, filter)
+    // Another app must not be able to send this answer, because it can open a window. On versions
+    // of Android without this flag, ContextCompat asks for a permission that only Grabmux has.
+    ContextCompat.registerReceiver(context, receiver, IntentFilter(ANSWER), ContextCompat.RECEIVER_NOT_EXPORTED)
   }
 
   private companion object {

@@ -58,6 +58,9 @@ const LICENCES: Partial<Record<LicenceName, string>> = {
   packages: 'licence:packages.txt',
 }
 
+/** Any app can open Grabmux and write something here. */
+const isNoticePage = (page: string): page is NoticePage => page === 'download' || page === 'queue'
+
 interface StartOptions {
   version: string
   /** False for test versions, which are never replaced by a release. */
@@ -186,7 +189,7 @@ export function startBackend(options: StartOptions) {
     if (link) {
       waitingLink = link
       events.send(LINK_EVENT, null)
-    } else if (page) events.send(PAGE_EVENT, page as NoticePage)
+    } else if (page && isNoticePage(page)) events.send(PAGE_EVENT, page)
   }
   engine.addListener('onOpened', readOpened)
   void engine.takeOpened().then((opened) => opened && readOpened(opened))
