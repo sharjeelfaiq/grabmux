@@ -21,17 +21,36 @@ internal class Saving(private val context: Context) {
 
   /** Android itself changes the name if there is such a file already. */
   fun toDownloads(source: File, name: String, type: String): Map<String, String> {
+    val uri = namesFrom(name).firstNotNullOfOrNull { placeInDownloads(it, type) }
+      ?: throw IOException("EIO: Android gave no place in Downloads")
+    return fill(uri, source, name) {
+      resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+    }
+  }
+
+  /**
+   * Null when Android refuses the name. Android 10 does so for a file that was deleted without its
+   * media store, for example before Grabmux was installed again, and newer versions after 32 copies.
+   */
+  private fun placeInDownloads(name: String, type: String): Uri? {
     val values = ContentValues().apply {
       put(MediaStore.Downloads.DISPLAY_NAME, name)
       put(MediaStore.Downloads.MIME_TYPE, type)
       put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER")
       put(MediaStore.Downloads.IS_PENDING, 1)
     }
-    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-      ?: throw IOException("EIO: Android gave no place in Downloads")
-    return fill(uri, source, name) {
-      resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+    return try {
+      resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+    } catch (_: IllegalStateException) {
+      null
     }
+  }
+
+  /** The name itself, then "name (1).mp4" and so on. */
+  private fun namesFrom(name: String): Sequence<String> {
+    val stem = name.substringBeforeLast('.')
+    val ending = name.removePrefix(stem)
+    return sequenceOf(name) + (1..MOST_COPIES).asSequence().map { "$stem ($it)$ending" }
   }
 
   /** The app that manages the folder also changes the name if there is such a file already. */
@@ -140,6 +159,7 @@ internal class Saving(private val context: Context) {
 
   private companion object {
     const val FOLDER = "Grabmux"
+    const val MOST_COPIES = 500
     const val STORAGE = "com.android.externalstorage.documents"
     const val BUFFER = 1024 * 1024
   }

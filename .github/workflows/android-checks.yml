@@ -165,11 +165,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           working-directory: mobile
-          script: |
-            bash scripts/emulator/open-app.sh
-            bash scripts/emulator/device-tests.sh
-            node scripts/emulator/app-tests.mjs
-            node scripts/emulator/function-tests.mjs
+          script: bash scripts/emulator/run-all.sh
       - uses: actions/upload-artifact@v7
         if: always()
         with:
