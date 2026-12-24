@@ -1,3 +1,4 @@
+import { androidVersion } from '../../../shared/src/release-tags.ts'
 import { z } from 'zod'
 
 /** What the website needs from GitHub's answer. Everything else in it is ignored. */
@@ -18,7 +19,16 @@ const releaseSchema = z.object({
   body: z.string().nullable(),
   assets: z.array(assetSchema),
 })
-const answersSchema = z.object({ latest: releaseSchema, all: z.array(releaseSchema) })
+/** The Android app is published in the same place. Its versions are not for this page. */
+const isForAndroid = (release: unknown): boolean =>
+  androidVersion(String((release as { tag_name?: unknown } | null)?.tag_name)) !== undefined
+const answersSchema = z.object({
+  latest: releaseSchema,
+  all: z
+    .array(z.unknown())
+    .transform((releases) => releases.filter((release) => !isForAndroid(release)))
+    .pipe(z.array(releaseSchema)),
+})
 
 export interface Installer {
   version: string

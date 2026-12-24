@@ -142,6 +142,23 @@ videos, so it runs only on the owner's PC and never automatically.
 Never change or delete the files of a published release. Installed copies need `latest.yml`
 and the installer, and the licences require the source files to stay there.
 
+## Windows and Android releases
+
+Both apps are published on the same page of GitHub, so their releases must not be mixed up.
+
+|                             | Windows                         | Android                                          |
+| --------------------------- | ------------------------------- | ------------------------------------------------ |
+| Tag                         | A plain number, such as `1.6.0` | `android-` and a number, such as `android-1.0.0` |
+| Workflow                    | `.github/workflows/release.yml` | `.github/workflows/android-release.yml`          |
+| "Set as the latest release" | On                              | **Always off**                                   |
+
+- Installed Windows copies and the website ask GitHub for the latest release. If an Android version
+  were marked as the latest, Windows copies would find no update and the website would not build.
+  It would keep showing the version from before.
+- If it happened, edit the newest Windows release and turn on "Set as the latest release".
+- The website knows Android versions by their tag (`shared/src/release-tags.ts`). Any other kind of
+  tag stops its build, so use only these two.
+
 ## When a published version is faulty
 
 Grabmux never installs an older version over a newer one, so taking a release back does not

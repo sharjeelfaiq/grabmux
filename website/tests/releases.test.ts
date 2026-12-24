@@ -40,6 +40,24 @@ test('leaves out a draft', () => {
   expect(readReleases(answers).versions[0]!.version).toBe('1.4.1')
 })
 
+test('leaves out versions for Android, also when they are the newest', () => {
+  const android = {
+    ...answers.all[0]!,
+    tag_name: 'android-1.0.0',
+    published_at: '2027-01-31T10:00:00Z',
+    html_url: 'https://github.com/sharjeelfaiq/grabmux/releases/tag/android-1.0.0',
+    assets: [],
+  }
+  const without = readReleases(answers)
+  answers.all.unshift(android)
+  expect(readReleases(answers)).toEqual(without)
+})
+
+test('stops when a version for Android was marked as the latest one', () => {
+  answers.latest.tag_name = 'android-1.0.0'
+  expect(() => readReleases(answers)).toThrow()
+})
+
 test.each<[string, (release: Release) => void]>([
   ['the newest version is a draft', (release) => (release.draft = true)],
   ['the installer is missing', (release) => (release.assets = [])],
