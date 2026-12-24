@@ -9,6 +9,7 @@ import {
   control,
   find,
   isWorking,
+  look,
   notices,
   open,
   picture,
@@ -109,10 +110,24 @@ test('is stopped from its notification', async () => {
   await control('slow=1')
   await pressDownload()
   await waitFor(/^\d+%$/, 30)
-  shell('cmd statusbar expand-notifications')
+  // With a finger, because Android 10 otherwise still describes the app behind the notifications.
+  const { width, height } = size()
+  shell(`input swipe ${width >> 1} 2 ${width >> 1} ${Math.round(height * 0.7)} 400`)
   await sleep(1500)
   picture('notification')
-  await touch(/^cancel$/i, 15)
+  const cancel = /^cancel$/i
+  if (!find(cancel)) {
+    // The notification is folded. Pulling at it shows its button.
+    // The last one, because above it can be the news of an earlier download that ended.
+    await waitFor(/Local: clip/, 15)
+    const { box } = look().findLast(({ words }) =>
+      words.some((text) => text.includes('Local: clip')),
+    )
+    shell(`input swipe ${width >> 1} ${box.top} ${width >> 1} ${box.top + 500} 600`)
+    await sleep(1000)
+    picture('notification-open')
+  }
+  await touch(cancel, 15)
   shell('cmd statusbar collapse')
   const end = Date.now() + 30_000
   while (isWorking() && Date.now() < end) await sleep(500)

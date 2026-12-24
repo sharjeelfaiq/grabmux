@@ -141,7 +141,7 @@ export async function until(is, text, seconds = 60) {
   throw new Error(`It did not happen: ${text}`)
 }
 
-/** Runs what was given to test(), one after the other. */
+/** Runs what was given to test(), one after the other. A test returns why it does not suit this phone. */
 export async function runTests(title) {
   const server = spawn('node', [join(import.meta.dirname, 'video-server.mjs')], { stdio: 'ignore' })
   adb('logcat', '-c')
@@ -151,12 +151,17 @@ export async function runTests(title) {
     for (const { name, run } of tests) {
       const start = Date.now()
       try {
-        await run()
-        console.log(`ok   ${name} (${Date.now() - start} ms)`)
+        const reason = await run()
+        console.log(
+          reason ? `not here: ${name}. ${reason}` : `ok   ${name} (${Date.now() - start} ms)`,
+        )
       } catch (error) {
         failed++
         console.log(`FAIL ${name}\n${error.message}`)
         picture(`${title}-failed-${failed}`)
+        // So that the next test does not find the notifications over the app or a slow video.
+        shell('cmd statusbar collapse')
+        await control('').catch(() => {})
       }
     }
   } finally {

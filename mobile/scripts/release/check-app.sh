@@ -13,8 +13,7 @@ has "native-code: 'arm64-v8a'"
 ! grep -q application-debuggable <<< "$facts" || { echo 'The app can be debugged'; exit 1; }
 
 # Only these. A package that asks for more must be noticed.
-expected="android.permission.ACCESS_NETWORK_STATE
-android.permission.FOREGROUND_SERVICE
+expected="android.permission.FOREGROUND_SERVICE
 android.permission.FOREGROUND_SERVICE_DATA_SYNC
 android.permission.INTERNET
 android.permission.POST_NOTIFICATIONS

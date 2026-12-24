@@ -177,7 +177,7 @@ test('says that the phone is full, and goes on when there is room', async () => 
 })
 
 test('downloads also when the person refuses notifications, and says so in Settings', async () => {
-  if (api < 33) return
+  if (api < 33) return 'This Android has no such question'
   shell(`pm clear ${APP}`)
   await restart()
   await touch('I understand')
