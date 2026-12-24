@@ -51,6 +51,8 @@ test('saves subtitles beside the video', async () => {
 })
 
 test('saves an MKV file in the best quality with subtitles inside', async () => {
+  // The app remembers the choices of the last test for the same link.
+  await restart()
   const before = saved()
   await showClip()
   await touch(/^Best quality/)

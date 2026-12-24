@@ -110,10 +110,14 @@ test('is stopped from its notification', async () => {
   await control('slow=1')
   await pressDownload()
   await waitFor(/^\d+%$/, 30)
-  // With a finger, because Android 10 otherwise still describes the app behind the notifications.
   const { width, height } = size()
-  shell(`input swipe ${width >> 1} 2 ${width >> 1} ${Math.round(height * 0.7)} 400`)
-  await sleep(1500)
+  // Android 10 goes on describing the app behind the notifications until a finger touches them.
+  for (let i = 0; i < 4 && !find(/^(Manage|Clear all)$/i); i++) {
+    shell('cmd statusbar expand-notifications')
+    await sleep(1500)
+    if (i > 0)
+      shell(`input swipe ${width >> 1} ${height >> 1} ${width >> 1} ${(height >> 1) - 60} 200`)
+  }
   picture('notification')
   const cancel = /^cancel$/i
   if (!find(cancel)) {

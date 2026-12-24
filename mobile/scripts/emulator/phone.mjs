@@ -124,7 +124,11 @@ export async function restart(wants = '') {
 }
 /** Shows the clip on the page Download, ready to choose. */
 export async function showClip() {
-  await touch(/^Download$/)
+  // The page in the menu, which is the last one. The button for the video has the same word.
+  await waitFor(/^Download$/)
+  const { box } = look().findLast(({ words }) => words.includes('Download'))
+  shell(`input tap ${(box.left + box.right) >> 1} ${(box.top + box.bottom) >> 1}`)
+  await sleep(600)
   const another = find('Save another video')
   if (another) await touch('Save another video')
   share(LINK)
@@ -171,7 +175,7 @@ export async function runTests(title) {
     const crashes = log
       .split('\n')
       .filter((line) =>
-        /FATAL EXCEPTION|ANR in app\.grabmux|ReactNativeJS.*(Error|Warning)/.test(line),
+        /Process: app\.grabmux|ANR in app\.grabmux|ReactNativeJS.*(Error|Warning)/.test(line),
       )
     if (crashes.length > 0) {
       failed++

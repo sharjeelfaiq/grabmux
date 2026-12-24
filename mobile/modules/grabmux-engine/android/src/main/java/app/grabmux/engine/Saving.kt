@@ -46,11 +46,21 @@ internal class Saving(private val context: Context) {
     }
   }
 
-  /** The name itself, then "name (1).mp4" and so on. */
+  private fun isInDownloads(name: String): Boolean =
+    resolver.query(
+      MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+      arrayOf(MediaStore.Downloads._ID),
+      "${MediaStore.Downloads.DISPLAY_NAME} = ? AND ${MediaStore.Downloads.RELATIVE_PATH} = ?",
+      arrayOf(name, "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER/"),
+      null,
+    )?.use { it.count > 0 } ?: false
+
+  /** The name itself, then "name (1).mp4" and so on, without those that Grabmux used already. */
   private fun namesFrom(name: String): Sequence<String> {
     val stem = name.substringBeforeLast('.')
     val ending = name.removePrefix(stem)
-    return sequenceOf(name) + (1..MOST_COPIES).asSequence().map { "$stem ($it)$ending" }
+    return sequenceOf(name) +
+      (1..MOST_COPIES).asSequence().map { "$stem ($it)$ending" }.filterNot(::isInDownloads)
   }
 
   /** The app that manages the folder also changes the name if there is such a file already. */
