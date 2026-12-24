@@ -1,6 +1,6 @@
 {
   "name": "grabmux",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "private": true,
   "description": "Windows desktop app that saves single public YouTube videos and Shorts at the best quality offered",
   "license": "GPL-3.0-or-later",

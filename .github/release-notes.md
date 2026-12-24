@@ -2,6 +2,15 @@ Grabmux saves single public YouTube videos and Shorts to your PC, at up to the b
 
 **Download only videos you own or have permission to save.** YouTube's terms generally prohibit downloading without permission, and copyright still applies. Grabmux is an independent project. It is not made, approved or sponsored by YouTube or Google.
 
+## New in 1.5.0
+
+- Paste up to 100 links at once, one on each line, and add them to the queue together. Links that cannot be used are listed with the reason.
+- A failed video in the queue has a "Try again" button, which keeps your choices. The button is left out when the video itself is the reason, for example because it is private.
+- Audio only can be saved as M4A, which more players can open. It is YouTube's own sound and is not converted.
+- The taskbar shows the progress. Windows tells you when a download or the queue ends while another window is in front. You can turn these messages off in Settings.
+- Your PC no longer goes to sleep by itself during a download. On battery, some laptops may still do so.
+- Settings and error messages have a link to the feedback form. Grabmux sends nothing by itself.
+
 ## New in 1.4.1
 
 - Grabmux has its own icon in the Start menu, on the taskbar and on the installer. Windows may show the old one for a while after the update.
@@ -27,7 +36,7 @@ To check that your file is the one published here, open PowerShell in the downlo
 
 ## What it does
 
-- Saves the best quality, a resolution you choose, an MP4 that plays in most players, or only the sound. Nothing is re-encoded.
+- Saves the best quality, a resolution you choose, an MP4 that plays in most players, or only the sound, in its original format or as M4A. Nothing is re-encoded.
 - Saves the best quality or a chosen resolution as MP4, or as MKV if you prefer.
 - Saves several videos one after another, and continues unfinished downloads after a restart.
 - Saves subtitles beside the video or inside it.
