@@ -30,6 +30,15 @@ function nextRelease() {
   }
 }
 
+/** GitHub refuses many questions without an account from one address, and here many share one. */
+async function askGitHub(path, response) {
+  const token = process.env.GITHUB_TOKEN
+  const answer = await fetch(`https://api.github.com${path}`, {
+    headers: { 'User-Agent': 'Grabmux', ...(token && { Authorization: `Bearer ${token}` }) },
+  })
+  response.writeHead(answer.status).end(await answer.text())
+}
+
 createServer((request, response) => {
   const { pathname, searchParams } = new URL(request.url ?? '/', 'http://localhost')
   if (pathname === '/control') {
@@ -39,6 +48,11 @@ createServer((request, response) => {
   }
   // A newer version of the app, as GitHub would offer it.
   if (pathname === '/releases') return response.end(JSON.stringify([nextRelease()]))
+  if (pathname.startsWith('/github/repos/')) {
+    return askGitHub(pathname.slice('/github'.length), response).catch(() =>
+      response.writeHead(502).end(),
+    )
+  }
   if (pathname === '/next.apk') return response.end(readFileSync(next))
   if (pathname === '/requests') return response.end(JSON.stringify(requests))
   if (!/^\/[a-z0-9]+\.(m4a|webm|mp4|srt)$/.test(pathname)) return response.writeHead(404).end()

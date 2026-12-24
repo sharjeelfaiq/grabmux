@@ -1,8 +1,9 @@
 import type { DownloadEvent } from '@shared/api'
+import { latestRelease } from '@shared/backend/engines/releases'
 import type { QualityChoice } from '@shared/quality'
 import { startBackend } from '../../src/backend/start-backend'
 import { savedFile } from '../../src/platform/saving'
-import { EngineStore } from '../../src/engines/engine-store'
+import { EngineStore, YT_DLP } from '../../src/engines/engine-store'
 import { selfTest } from '../../src/engines/self-test'
 import engine from '../../modules/grabmux-engine'
 import { videoInfo } from '../video-info'
@@ -42,6 +43,30 @@ async function download({ client }: Started, quality: QualityChoice) {
 
 test('passes its own test of the engine', async () => {
   await selfTest(await new EngineStore().prepare())
+})
+
+test('replaces yt-dlp with the newest one from GitHub, and goes back', async () => {
+  const folder = `${engine.folders().files}/engine-test-${Date.now()}`
+  const open = () => new EngineStore(folder, '2000.1.1')
+  // GitHub answers few questions without an account, so the computer of the tests asks it.
+  const release = await latestRelease(YT_DLP, (url, init) =>
+    fetch(`${SERVER}/github${new URL(url).pathname}`, init),
+  )
+  const refused = await open()
+    .install({ ...release, sha256: '0'.repeat(64) }, selfTest)
+    .catch((error: Error) => error.message)
+  check(String(refused).includes('checksum'), `With another checksum: ${String(refused)}`)
+  same((await open().prepare()).ytDlp.version, '2000.1.1', 'After the refused one')
+
+  await open().install(release, selfTest)
+  const { ytDlp } = await open().prepare()
+  same(ytDlp.version, release.version, 'The version in use')
+  check(ytDlp.leadingArgs?.[0]?.startsWith(folder), `It runs ${String(ytDlp.leadingArgs)}`)
+  await selfTest(await open().prepare())
+  console.log(`DEVICE-INFO yt-dlp ${release.version} came from GitHub`)
+
+  await open().usePrevious()
+  same((await open().prepare()).ytDlp.version, '2000.1.1', 'After going back')
 })
 
 for (const quality of [

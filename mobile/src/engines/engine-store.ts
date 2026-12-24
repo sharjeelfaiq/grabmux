@@ -31,7 +31,11 @@ const isVersion = (value: unknown): value is string =>
 export class EngineStore {
   private isCleanedUp = false
 
-  constructor(private readonly folder = join(engine.folders().files, 'yt-dlp')) {}
+  constructor(
+    private readonly folder = join(engine.folders().files, 'yt-dlp'),
+    /** Another one only in tests, so that the newest version counts as newer. */
+    private readonly bundled = BUNDLED,
+  ) {}
 
   /** Unpacks or repairs what is needed, then returns every program. */
   async prepare(): Promise<Programs> {
@@ -49,10 +53,10 @@ export class EngineStore {
       await this.removeUnused([active, previous])
     }
     // A newer copy that arrived with an app update replaces an older one.
-    if (active && compareVersions(active, BUNDLED) > 0 && (await this.isIntact(active))) {
+    if (active && compareVersions(active, this.bundled) > 0 && (await this.isIntact(active))) {
       return this.programs(paths, join(this.folder, active, FILE), active)
     }
-    return this.programs(paths, paths.ytDlp, BUNDLED)
+    return this.programs(paths, paths.ytDlp, this.bundled)
   }
 
   /** Uses a new version from the next download on, but only if it passes the test. */
@@ -85,13 +89,13 @@ export class EngineStore {
   async previousVersion(): Promise<string | undefined> {
     const { active, previous } = await this.readChoice()
     if (!previous || previous === active) return undefined
-    return compareVersions(previous, BUNDLED) >= 0 ? previous : undefined
+    return compareVersions(previous, this.bundled) >= 0 ? previous : undefined
   }
 
   async usePrevious(): Promise<void> {
     const { active } = await this.readChoice()
     const previous = await this.previousVersion()
-    if (!previous || (previous !== BUNDLED && !(await this.isIntact(previous)))) {
+    if (!previous || (previous !== this.bundled && !(await this.isIntact(previous)))) {
       throw new Error('There is no earlier yt-dlp to go back to')
     }
     await this.writeChoice({ active: previous, previous: active })
