@@ -71,4 +71,13 @@ export const migrations: readonly Migration[] = [
         WHERE json_extract(quality, '$.kind') IN ('best', 'resolution');
     `,
   },
+  {
+    version: 6,
+    sql: `
+      CREATE TABLE pictures (
+        video_id TEXT PRIMARY KEY,
+        jpeg BLOB NOT NULL
+      ) STRICT;
+    `,
+  },
 ]

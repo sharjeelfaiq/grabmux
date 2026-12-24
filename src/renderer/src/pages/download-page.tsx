@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
 import type { QueueState, Video } from '@shared/api'
 import { FAILURES } from '@shared/failures'
+import { qualityName } from '@shared/quality'
 import { AppUpdateNotice } from '@/components/app-update'
 import { DownloadProgress } from '@/components/download-progress'
 import { FailureMessage } from '@/components/failure-message'
@@ -10,11 +10,14 @@ import { LinkField } from '@/components/link-field'
 import { PageLayout } from '@/components/page-layout'
 import { PermissionNotice } from '@/components/permission-notice'
 import { QualityPicker } from '@/components/quality-picker'
-import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
+import { SaveFolderLine } from '@/components/save-folder'
+import { SavedLast } from '@/components/saved-last'
 import { SubtitlePicker } from '@/components/subtitle-picker'
 import { Button } from '@/components/ui/button'
 import { UnfinishedDownloads } from '@/components/unfinished-downloads'
 import { VideoSummary } from '@/components/video-summary'
+import { NOTICE } from '@/lib/notice'
+import { estimatedBytes, sizeText } from '@/lib/size-text'
 import { useAppStore } from '@/store/app-store'
 import {
   useDownloadStore,
@@ -27,97 +30,91 @@ import { currentChoice, useVideoStore } from '@/store/video-store'
 
 export function DownloadPage() {
   const { download, isAdding } = useDownloadStore()
-  const isEmpty = useVideoStore(({ state }) => state.status === 'empty')
+  const status = useVideoStore(({ state }) => state.status)
   if (download.status !== 'idle' && download.status !== 'starting' && !isAdding) {
     return <CurrentDownload download={download} />
   }
+  const isStart = status === 'empty' || status === 'rejected'
   return (
     <PageLayout
-      title="Download"
+      title={isStart ? 'Save a YouTube video or Short to this PC' : 'Download'}
+      titleStyle={isStart ? 'big' : 'hidden'}
       footer={
-        <>
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] text-muted-foreground">Save to</p>
-            <SaveFolderPath />
-          </div>
-          <ChangeFolderButton />
-          <DownloadButtons />
-        </>
+        !isStart && (
+          <>
+            <PermissionNotice isSmall />
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <SaveFolderLine className="flex-1 basis-48" />
+              {status === 'ready' && <DownloadButtons />}
+            </div>
+          </>
+        )
       }
     >
-      <PermissionNotice />
-      <AppUpdateNotice />
-      <CurrentWork />
-      <LinkField />
-      <div className="mt-4">
-        <VideoArea />
-        {isEmpty && <UnfinishedDownloads />}
-      </div>
+      {isStart && (
+        <p className="mb-4 text-muted-foreground md:mb-6 md:text-[17px]">
+          Paste the link of one public video. You see what was found before anything is downloaded.
+        </p>
+      )}
+      <LinkField isLarge={isStart} />
+      {isStart && <SaveFolderLine className="mt-3" />}
+      <Notices />
+      {isStart ? (
+        <>
+          <PermissionNotice />
+          <UnfinishedDownloads />
+          <SavedLast />
+        </>
+      ) : (
+        <div className="mt-3 md:mt-4">
+          <VideoArea />
+        </div>
+      )}
     </PageLayout>
   )
 }
 
 function VideoArea() {
   const { state, changeLink, readAgain, updateAndRead } = useVideoStore()
-  const { added, queue } = useQueueStore()
-  const isStopped = hasStopped(queue)
-  const openPage = useAppStore((app) => app.openPage)
   switch (state.status) {
     case 'empty':
-      return added ? (
-        <div className="space-y-3">
-          <p role="status" className="wrap-anywhere">
-            Added to the queue: {added}
-          </p>
-          {/* A stopped queue already has this button above. */}
-          {!isStopped && <Button onClick={() => openPage('queue')}>Show queue</Button>}
-        </div>
-      ) : (
-        <Intro title="Save a YouTube video or Short to this PC">
-          <p>
-            Paste the link of one public video above. Grabmux shows what it found before it
-            downloads anything.
-          </p>
-        </Intro>
-      )
     case 'rejected':
       return null
     case 'loading':
       return (
-        <div role="status">
-          <Intro
-            title={
-              state.isUpdating ? 'Updating the download engine' : "Reading the video's details"
-            }
-          >
-            <p className="text-muted-foreground">
-              {state.isUpdating
-                ? 'Grabmux tests the update, then reads the video again.'
-                : 'This can take a few seconds.'}
-            </p>
-          </Intro>
+        <div role="status" className="md:pt-8">
+          <h2 className="font-display text-[26px] leading-[1.1] font-semibold md:text-4xl">
+            {state.isUpdating ? 'Updating the download engine' : "Reading the video's details"}
+          </h2>
+          <p className="mt-3 text-muted-foreground md:text-[17px]">
+            {state.isUpdating
+              ? 'Grabmux tests the update, then reads the video again.'
+              : 'This can take a few seconds.'}
+          </p>
         </div>
       )
     case 'ready':
       return (
         <div className="space-y-4">
-          <VideoSummary video={state.video} isSmall />
+          <VideoSummary video={state.video} size="small" />
           <ChooseQuality video={state.video} />
         </div>
       )
     case 'failed':
       return (
-        <FailureMessage
-          failure={state.failure}
-          problem={state.problem}
-          onUpdate={() => void updateAndRead(state.failure)}
-          onTryAgain={readAgain}
-          onReadAgain={readAgain}
-          onAnotherLink={() => {
-            changeLink('', true)
-            document.getElementById('link')?.focus()
-          }}
-        />
+        <div className="md:pt-8">
+          <FailureMessage
+            failure={state.failure}
+            problem={state.problem}
+            onUpdate={() => void updateAndRead(state.failure)}
+            onTryAgain={readAgain}
+            onReadAgain={readAgain}
+            onAnotherLink={() => {
+              changeLink('', true)
+              document.getElementById('link')?.focus()
+            }}
+          />
+        </div>
       )
   }
 }
@@ -146,12 +143,23 @@ function ChooseQuality({ video }: { video: Video }) {
 function CurrentDownload({ download }: { download: RunningDownload | Finished | FailedDownload }) {
   const { start, clear, mergeAgain, deleteFiles } = useDownloadStore()
   const { changeLink, readAgain, updateAndRead } = useVideoStore()
+  const { quality } = download.choice
   return (
-    <PageLayout title="Download">
+    <PageLayout
+      title={download.status === 'running' ? 'Downloading' : 'Download'}
+      titleStyle={download.status === 'running' ? 'normal' : 'hidden'}
+    >
       <div className="space-y-6 md:space-y-8">
-        <VideoSummary video={download.video} />
+        {download.status === 'finished' ? (
+          <FinishedDownload download={download} />
+        ) : (
+          <VideoSummary video={download.video} size="medium">
+            <p className="text-muted-foreground">
+              {qualityName(quality)}, {sizeText(estimatedBytes(download.video, quality))}
+            </p>
+          </VideoSummary>
+        )}
         {download.status === 'running' && <DownloadProgress download={download} />}
-        {download.status === 'finished' && <FinishedDownload download={download} />}
         {download.status === 'failed' && (
           <>
             <FailureMessage
@@ -218,11 +226,13 @@ function DownloadButtons() {
 const hasStopped = (queue: QueueState | null) =>
   Boolean(queue?.stop && queue.items.some(({ state }) => state === 'waiting'))
 
-/** What goes on elsewhere while the user chooses another video. */
-function CurrentWork() {
+/** What the user should know while choosing a video. */
+function Notices() {
   const { download, isAdding, showDownload } = useDownloadStore()
-  const { queue, problem } = useQueueStore()
+  const { queue, added, problem } = useQueueStore()
+  const isEmpty = useVideoStore(({ state }) => state.status === 'empty')
   const openPage = useAppStore((state) => state.openPage)
+  const showQueue = { button: 'Show queue', open: () => openPage('queue') }
   const notices: { text: string; button: string; open: () => void }[] = []
   if (isAdding && 'video' in download) {
     const { title } = download.video
@@ -235,34 +245,31 @@ function CurrentWork() {
   }
   if (queue?.stop && hasStopped(queue)) {
     const text = `The queue stopped: ${FAILURES[queue.stop.failure.kind].title}`
-    notices.push({ text, button: 'Show queue', open: () => openPage('queue') })
+    notices.push({ text, ...showQueue })
   }
   return (
     <>
+      <AppUpdateNotice />
+      {isEmpty && added && (
+        <div className={NOTICE}>
+          <p role="status" className="line-clamp-2 min-w-0 flex-1 basis-60 wrap-anywhere">
+            Added to the queue: {added}
+          </p>
+          {/* A stopped queue already has this button below. */}
+          {!hasStopped(queue) && <Button onClick={showQueue.open}>{showQueue.button}</Button>}
+        </div>
+      )}
       {notices.map(({ text, button, open }) => (
-        <section
-          key={button}
-          aria-label={button}
-          className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-border pb-4"
-        >
+        <section key={button} aria-label={button} className={NOTICE}>
           <p className="line-clamp-2 min-w-0 flex-1 basis-60 wrap-anywhere">{text}</p>
           <Button onClick={open}>{button}</Button>
         </section>
       ))}
       {problem && (
-        <p role="alert" className="mb-4 text-destructive">
+        <p role="alert" className="mt-4 text-destructive">
           {problem}
         </p>
       )}
     </>
-  )
-}
-
-function Intro({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="max-w-[56ch] space-y-3 md:pt-8">
-      <h2 className="font-display text-[26px] leading-tight font-semibold text-balance">{title}</h2>
-      {children}
-    </div>
   )
 }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { formatBytes } from '@shared/format-bytes'
 import { missingSubtitlesMessage, type SubtitleResult } from '@shared/subtitles'
 import { Button } from '@/components/ui/button'
+import { VideoSummary } from '@/components/video-summary'
 import { useDownloadStore, type FinishedDownload as Finished } from '@/store/download-store'
 import { useVideoStore } from '@/store/video-store'
 
@@ -10,15 +11,17 @@ export function FinishedDownload({ download }: { download: Finished }) {
   const changeLink = useVideoStore((state) => state.changeLink)
   const [problem, setProblem] = useState<string | null>(null)
 
-  const { jobId, file, bytes, subtitles } = download
+  const { jobId, video, file, bytes, subtitles } = download
   const open = async (action: 'open' | 'show') =>
     setProblem(await window.grabmux.openDownload({ jobId, action }))
 
   return (
-    <section role="status" className="border-l-4 border-success pl-5">
-      <h2 className="font-display text-[26px] leading-tight font-semibold">Saved and checked</h2>
-      <p className="mt-2 max-w-[62ch] wrap-anywhere">{file}</p>
-      <p className="mt-2 text-muted-foreground">{formatBytes(bytes)}</p>
+    <section role="status">
+      <h2 className="mb-4 font-display text-[26px] leading-tight font-semibold text-success">
+        Saved and checked
+      </h2>
+      <VideoSummary video={video} size="large" extra={formatBytes(bytes)} />
+      <p className="mt-4 wrap-anywhere">{file}</p>
       {subtitles && <Subtitles result={subtitles} />}
       <div className="mt-5 flex flex-wrap gap-2">
         <Button variant="default" onClick={() => void open('open')}>

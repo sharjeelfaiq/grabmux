@@ -73,7 +73,7 @@ test.beforeEach(async () => {
     dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] })
   }, folder)
   await page.getByRole('button', { name: 'Change folder' }).click()
-  await expect(page.getByRole('contentinfo')).toContainText(folder)
+  await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(folder)
 })
 test.afterEach(() => app.close())
 

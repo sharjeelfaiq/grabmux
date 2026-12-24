@@ -37,7 +37,8 @@ async function rememberQuality(defaultQuality: QualityChoice) {
 }
 
 test('downloads the best quality with one click', async () => {
-  await expect(downloadButton()).toBeDisabled()
+  // There is nothing to download yet.
+  await expect(downloadButton()).toHaveCount(0)
   await pasteLink(page, linkOf('sample_0001'))
   await expect(page.getByRole('radio', { name: 'Best quality 2160p' })).toBeChecked()
   await expect(format('MP4')).toBeChecked()

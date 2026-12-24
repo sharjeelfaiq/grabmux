@@ -5,6 +5,7 @@ import { AppUpdates } from '../../src/main/app-updates'
 import type { BackendOptions } from '../../src/main/backend/backend'
 import { HistoryStore } from '../../src/main/database/history'
 import { openDatabase } from '../../src/main/database/open-database'
+import { PictureStore } from '../../src/main/database/pictures'
 import { UnfinishedStore } from '../../src/main/database/unfinished'
 import { QueueStore } from '../../src/main/queue/queue-store'
 import { EngineUpdates } from '../../src/main/engines/updates'
@@ -19,6 +20,8 @@ export const testOptions = {
   queue: new QueueStore(openDatabase(':memory:')),
   sendQueue: () => undefined,
   history: new HistoryStore(openDatabase(':memory:')),
+  pictures: new PictureStore(openDatabase(':memory:'), () => Promise.resolve(null)),
+  applyTheme: () => undefined,
   // A new one each time, because many tests download the same video.
   get unfinished() {
     return new UnfinishedStore(openDatabase(':memory:'))

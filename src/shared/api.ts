@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { failureSchema } from './failures'
 import { containerSchema, qualityChoiceSchema } from './quality'
 import { subtitleChoiceSchema, subtitleResultSchema, subtitleTrackSchema } from './subtitles'
+import { themeSchema } from './theme'
 
 // Everything the window and the backend say to each other is described here.
 
@@ -16,6 +17,7 @@ export const settingsSchema = z.object({
   defaultContainer: containerSchema,
   /** True once the user has confirmed the notice about permission. */
   noticeRead: z.boolean(),
+  theme: themeSchema,
 })
 export type Settings = z.infer<typeof settingsSchema>
 
@@ -132,6 +134,7 @@ const historyId = z.number().int().positive()
 const historyList = z.array(
   z.object({
     id: historyId,
+    videoId: z.string(),
     title: z.string(),
     quality: qualityChoiceSchema,
     file: z.string(),
@@ -268,6 +271,11 @@ export const requests = {
     input: settingsSchema.omit({ saveFolder: true }).partial().strict(),
     output: settingsReply,
   },
+  /** The saved small picture of a video in the queue or the history, as an address. */
+  'picture:get': {
+    input: z.strictObject({ videoId: z.string().min(1).max(64) }),
+    output: z.string().nullable(),
+  },
   'about:get': { input: z.undefined(), output: about },
   /** Opens a text that came with the app. Answers with a problem or null. */
   'licence:open': { input: z.strictObject({ name: licenceName }), output: z.string().nullable() },
@@ -303,6 +311,8 @@ export const progressSchema = z.object({
   step: z.enum(['video', 'audio', 'merging', 'checking', 'subtitles']),
   /** For the whole job. Null while the size is unknown. */
   percent: z.number().min(0).max(100).nullable(),
+  /** For the picture or the sound alone, while its size is known. */
+  streamPercent: z.number().min(0).max(100).optional(),
   bytesPerSecond: z.number().nullable(),
   secondsLeft: z.number().nullable(),
   /** Set while waiting to connect again after the connection was lost. */
@@ -360,6 +370,7 @@ export interface GrabmuxApi {
   openFromHistory(input: RequestInput<'history:open'>): Promise<string | null>
   removeFromHistory(input: RequestInput<'history:remove'>): Promise<HistoryList>
   clearHistory(): Promise<HistoryList>
+  getPicture(input: RequestInput<'picture:get'>): Promise<string | null>
   openDownload(input: RequestInput<'download:open'>): Promise<string | null>
   showLog(input: RequestInput<'log:show'>): Promise<string | null>
   readClipboard(): Promise<string>

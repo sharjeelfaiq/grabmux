@@ -5,11 +5,15 @@ import { formatBytes } from '@shared/format-bytes'
 import { formatTimeLeft } from '@shared/format-time-left'
 import { qualityName } from '@shared/quality'
 import { missingSubtitlesMessage } from '@shared/subtitles'
-import { RESTARTED, STEPS } from '@/components/download-progress'
+import { RESTARTED } from '@/components/download-progress'
 import { FailureReport } from '@/components/failure-message'
+import { stepName } from '@/components/joining-lines'
 import { PageLayout } from '@/components/page-layout'
+import { SavedPicture } from '@/components/saved-picture'
+import { ProgressLine } from '@/components/sidebar'
 import { StopDialog } from '@/components/stop-dialog'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { useAppStore } from '@/store/app-store'
 import { useQueueStore } from '@/store/queue-store'
 
@@ -30,14 +34,14 @@ export function QueuePage() {
         // After a stop, the button is beside the explanation.
         isIdle &&
         !stop && (
-          <>
+          <div className="flex items-center gap-4">
             <p className="min-w-0 flex-1">
               The queue is not running. Videos are saved one at a time, from top to bottom.
             </p>
             <Button variant="default" onClick={() => void start()}>
               Start queue
             </Button>
-          </>
+          </div>
         )
       }
     >
@@ -59,7 +63,7 @@ export function QueuePage() {
         {items.length > 0 ? (
           <ol
             aria-label="Videos in the queue"
-            className="divide-y divide-border rounded-md border border-border bg-card"
+            className="divide-y divide-border overflow-hidden rounded-md border border-border bg-card"
           >
             {items.map((item) => (
               <QueueRow
@@ -71,13 +75,16 @@ export function QueuePage() {
             ))}
           </ol>
         ) : (
-          <div className="max-w-[56ch] space-y-3 md:pt-8">
-            <h2 className="font-display text-[26px] leading-tight font-semibold">
-              The queue is empty
-            </h2>
+          <div className="max-w-[56ch] space-y-3">
+            <h2 className="text-[19px] font-semibold">The queue is empty</h2>
             <p>Paste a link on the Download page, then choose Add to queue.</p>
             <Button onClick={() => openPage('download')}>Go to Download</Button>
           </div>
+        )}
+        {isRunning && (
+          <p className="text-muted-foreground">
+            Videos are saved one at a time, from top to bottom.
+          </p>
         )}
       </div>
     </PageLayout>
@@ -87,7 +94,7 @@ export function QueuePage() {
 function QueueRow({ item, isFirst, isLast }: { item: Item; isFirst: boolean; isLast: boolean }) {
   const { remove, cancel, move } = useQueueStore()
   const [isAsking, setIsAsking] = useState(false)
-  const { id, title, quality, subtitles, state, jobId, missingSubtitles } = item
+  const { id, videoId, title, quality, subtitles, state, jobId, missingSubtitles } = item
 
   /** A row that moves would otherwise lose the keyboard's place. */
   const moveTo = async ({ currentTarget }: MouseEvent<HTMLButtonElement>, to: 'up' | 'down') => {
@@ -99,20 +106,27 @@ function QueueRow({ item, isFirst, isLast }: { item: Item; isFirst: boolean; isL
   }
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-      <div className="min-w-0 flex-1 basis-72">
+    <li
+      className={cn(
+        'flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5',
+        state === 'running' && 'bg-signal-pale',
+      )}
+    >
+      <SavedPicture videoId={videoId} />
+      <div className="min-w-0 flex-1 basis-48">
         <p className="line-clamp-2 font-semibold wrap-anywhere">{title}</p>
-        <p className="text-muted-foreground">
+        <p className={cn(state !== 'running' && 'text-muted-foreground')}>
           {qualityName(quality)}
-          {subtitles && ' with subtitles'}, <ItemState item={item} />
+          {subtitles && ' with subtitles'}, <ItemState item={item} isNext={isFirst} />
         </p>
         {missingSubtitles.length > 0 && <p>{missingSubtitlesMessage(missingSubtitles)}</p>}
         {jobId && state === 'running' && <ItemProgress jobId={jobId} />}
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap">
         {state === 'waiting' && (
           <>
             <Button
+              variant="link"
               aria-label={`Move up: ${title}`}
               disabled={isFirst}
               onClick={(event) => void moveTo(event, 'up')}
@@ -120,6 +134,7 @@ function QueueRow({ item, isFirst, isLast }: { item: Item; isFirst: boolean; isL
               Move up
             </Button>
             <Button
+              variant="link"
               aria-label={`Move down: ${title}`}
               disabled={isLast}
               onClick={(event) => void moveTo(event, 'down')}
@@ -139,7 +154,7 @@ function QueueRow({ item, isFirst, isLast }: { item: Item; isFirst: boolean; isL
             Cancel
           </Button>
         ) : (
-          <Button aria-label={`Remove: ${title}`} onClick={() => void remove(id)}>
+          <Button variant="link" aria-label={`Remove: ${title}`} onClick={() => void remove(id)}>
             Remove
           </Button>
         )}
@@ -157,11 +172,11 @@ function QueueRow({ item, isFirst, isLast }: { item: Item; isFirst: boolean; isL
   )
 }
 
-function ItemState({ item: { state, failure, jobId } }: { item: Item }) {
-  if (state === 'waiting') return 'waiting'
+function ItemState({ item: { state, failure, jobId }, isNext }: { item: Item; isNext: boolean }) {
+  if (state === 'waiting') return isNext ? 'next' : 'waiting'
   if (state === 'done') return <span className="text-success">saved and checked</span>
   if (state === 'running') return jobId ? 'downloading' : 'getting ready'
-  return <span className="text-destructive">failed: {FAILURES[failure ?? 'unknown'].title}</span>
+  return <span className="text-destructive">not saved: {FAILURES[failure ?? 'unknown'].title}</span>
 }
 
 function ItemProgress({ jobId }: { jobId: string }) {
@@ -177,9 +192,8 @@ function ItemProgress({ jobId }: { jobId: string }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent === null ? undefined : Math.floor(percent)}
-        className="h-3 overflow-hidden rounded-md border border-foreground bg-card"
       >
-        <div className="h-full bg-signal" style={{ width: `${percent ?? 0}%` }} />
+        <ProgressLine percent={percent} className="h-3" />
       </div>
       <p className="mt-1 tabular-nums">{report ? describe(report) : 'Starting'}</p>
       {report?.restarted && <p>{RESTARTED[report.restarted]}</p>}
@@ -191,7 +205,7 @@ function describe({ step, percent, bytesPerSecond, secondsLeft, retry }: Progres
   if (retry) return `The connection was lost. Trying again (${retry.attempt} of ${retry.of}).`
   return [
     percent === null ? 'Size unknown' : `${Math.floor(percent)}%`,
-    STEPS.find((one) => one.step === step)?.label,
+    stepName(step),
     bytesPerSecond && `${formatBytes(bytesPerSecond)} per second`,
     secondsLeft !== null && formatTimeLeft(secondsLeft),
   ]

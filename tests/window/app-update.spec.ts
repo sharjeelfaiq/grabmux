@@ -71,7 +71,7 @@ test('offers a new version, and never restarts during a download', async () => {
     dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] })
   }, folder)
   await page.getByRole('button', { name: 'Change folder' }).click()
-  await expect(page.getByRole('contentinfo')).toContainText(folder)
+  await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(folder)
   await pasteLink(page, linkOf('hangs_00001'))
   await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
   await expect(page.getByRole('region', { name: 'Download progress' })).toContainText('%')

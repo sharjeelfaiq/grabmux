@@ -4,6 +4,7 @@ import {
   BrowserWindow,
   clipboard,
   dialog,
+  nativeTheme,
   net,
   safeStorage,
   screen,
@@ -19,6 +20,7 @@ import { connectBackend } from './backend/connect'
 import { askBeforeClosing } from './close-guard'
 import { openDatabase } from './database/open-database'
 import { HistoryStore } from './database/history'
+import { PictureStore } from './database/pictures'
 import { SettingsStore } from './database/settings'
 import { UnfinishedStore } from './database/unfinished'
 import { QueueStore } from './queue/queue-store'
@@ -38,6 +40,8 @@ import {
   disableSpellChecker,
   secureWebPreferences,
 } from './security'
+import { fetchPicture } from './video/fetch-picture'
+import { windowColours } from './window-colours'
 import { MIN_SIZE, startSize } from './window-size'
 
 const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
@@ -59,15 +63,26 @@ function createWindow(): void {
     minWidth: MIN_SIZE.width,
     minHeight: MIN_SIZE.height,
     show: false,
-    backgroundColor: '#f5f5f1',
     autoHideMenuBar: true,
+    // The page fills the whole window, and Windows draws its three buttons on top.
+    titleBarStyle: 'hidden',
+    ...windowColours(nativeTheme.shouldUseDarkColors),
     webPreferences: {
       ...secureWebPreferences,
       preload: join(import.meta.dirname, '../preload/index.cjs'),
     },
   })
   mainWindow = window
-  window.once('closed', () => (mainWindow = undefined))
+  const recolour = () => {
+    const { backgroundColor, titleBarOverlay } = windowColours(nativeTheme.shouldUseDarkColors)
+    window.setBackgroundColor(backgroundColor)
+    window.setTitleBarOverlay(titleBarOverlay)
+  }
+  nativeTheme.on('updated', recolour)
+  window.once('closed', () => {
+    nativeTheme.off('updated', recolour)
+    mainWindow = undefined
+  })
   if (backend) {
     askBeforeClosing(window, backend, async () => {
       const { response } = await dialog.showMessageBox(window, {
@@ -154,6 +169,8 @@ function startBackend(): void {
     decrypt: async (saved) => (await safeStorage.decryptStringAsync(saved)).result,
   })
   void signIn.cleanUp().catch(() => undefined)
+  const settings = new SettingsStore(database, app.getPath('downloads'))
+  nativeTheme.themeSource = settings.get().theme
   backend = new Backend({
     version: app.getVersion(),
     appUpdates: new AppUpdates(app.getVersion(), () => {
@@ -167,10 +184,12 @@ function startBackend(): void {
     session: signIn,
     pickSessionFile,
     programs: loadPrograms,
-    settings: new SettingsStore(database, app.getPath('downloads')),
+    settings,
+    applyTheme: (theme) => (nativeTheme.themeSource = theme),
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
     history: new HistoryStore(database),
+    pictures: new PictureStore(database, (videoId) => fetchPicture(videoId, fetch)),
     openFile: (file) => shell.openPath(file),
     openPage: (address) => shell.openExternal(address),
     showInFolder: (file) => shell.showItemInFolder(file),

@@ -1,5 +1,6 @@
 import type { SettingsReply } from '@shared/api'
 import type { Container, QualityChoice } from '@shared/quality'
+import type { Theme } from '@shared/theme'
 import { create } from 'zustand'
 
 export type Page = 'download' | 'queue' | 'history' | 'settings' | 'about'
@@ -13,6 +14,7 @@ interface AppState {
   chooseSaveFolder: () => Promise<void>
   setDefaultQuality: (quality: QualityChoice) => Promise<void>
   setDefaultContainer: (container: Container) => Promise<void>
+  setTheme: (theme: Theme) => Promise<void>
   confirmNotice: () => Promise<void>
 }
 
@@ -26,6 +28,7 @@ export const useAppStore = create<AppState>((set) => ({
     set({ settings: await window.grabmux.setSettings({ defaultQuality }) }),
   setDefaultContainer: async (defaultContainer) =>
     set({ settings: await window.grabmux.setSettings({ defaultContainer }) }),
+  setTheme: async (theme) => set({ settings: await window.grabmux.setSettings({ theme }) }),
   confirmNotice: async () =>
     set({ settings: await window.grabmux.setSettings({ noticeRead: true }) }),
 }))

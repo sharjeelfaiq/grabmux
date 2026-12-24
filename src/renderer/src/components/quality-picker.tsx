@@ -1,8 +1,8 @@
 import { useId, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
-import { formatBytes } from '@shared/format-bytes'
 import { missingResolutionMessage, nearestResolution, type QualityChoice } from '@shared/quality'
 import { NativeSelect } from '@/components/ui/native-select'
+import { sizeText } from '@/lib/size-text'
 import { cn } from '@/lib/utils'
 
 /** Shown in the list before the user has picked a resolution. */
@@ -102,7 +102,7 @@ function Choice({ name, checked, onSelect, size, children }: ChoiceProps) {
           name={name}
           checked={checked}
           onChange={onSelect}
-          className="size-4.5 accent-primary"
+          className="size-4.5 accent-mark"
         />
         <span>{children}</span>
       </label>
@@ -114,6 +114,3 @@ function Choice({ name, checked, onSelect, size, children }: ChoiceProps) {
 const Note = ({ children }: { children: ReactNode }) => (
   <span className="ml-1 text-sm text-muted-foreground">{children}</span>
 )
-
-const sizeText = (bytes: number | null | undefined) =>
-  bytes ? `about ${formatBytes(bytes)}` : 'size unknown'

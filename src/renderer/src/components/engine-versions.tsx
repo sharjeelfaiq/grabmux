@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { EngineStatus } from '@shared/api'
+import { WithAction } from '@/components/rows'
 import { Button } from '@/components/ui/button'
-import { dateText } from '@/lib/date-text'
+import { dateInSentence } from '@/lib/date-text'
 
 export function EngineVersions() {
   const [status, setStatus] = useState<EngineStatus | null>(null)
@@ -25,16 +26,38 @@ export function EngineVersions() {
   }, [])
 
   return (
-    <>
+    <WithAction
+      action={
+        <>
+          {hasUpdate && (
+            <Button
+              variant="default"
+              disabled={busy !== null}
+              onClick={() =>
+                void run('Installing and testing the update', window.grabmux.installEngines)
+              }
+            >
+              Install update
+            </Button>
+          )}
+          <Button
+            disabled={busy !== null}
+            onClick={() => void run('Checking for updates', window.grabmux.checkEngines)}
+          >
+            Check now
+          </Button>
+        </>
+      }
+    >
       <table>
         <tbody>
           {status?.engines.map(({ name, installed, update, previous }) => (
             <tr key={name}>
-              <th scope="row" className="pr-8 text-left font-normal">
+              <th scope="row" className="pr-4 text-left font-normal">
                 {name === 'deno' ? 'Deno' : name}
               </th>
-              <td className="pr-8 tabular-nums">{installed}</td>
-              <td className="pr-8">{update && `Version ${update} is available`}</td>
+              <td className="pr-4 tabular-nums">{installed}</td>
+              <td className="pr-4">{update && `Version ${update} is available`}</td>
               <td>
                 {previous && (
                   <button
@@ -60,26 +83,7 @@ export function EngineVersions() {
           {busy ?? summary(status)}
         </p>
       )}
-      <div className="flex flex-wrap gap-2 pt-2">
-        {hasUpdate && (
-          <Button
-            variant="default"
-            disabled={busy !== null}
-            onClick={() =>
-              void run('Installing and testing the update', window.grabmux.installEngines)
-            }
-          >
-            Install update
-          </Button>
-        )}
-        <Button
-          disabled={busy !== null}
-          onClick={() => void run('Checking for updates', window.grabmux.checkEngines)}
-        >
-          Check now
-        </Button>
-      </div>
-    </>
+    </WithAction>
   )
 }
 
@@ -87,5 +91,5 @@ function summary({ engines, checkedAt, problem }: EngineStatus): string {
   if (problem) return problem
   if (checkedAt === null) return 'Not checked for updates yet.'
   const isCurrent = engines.every(({ update }) => update === null)
-  return `${isCurrent ? 'Up to date. ' : ''}Last checked ${dateText(checkedAt)}.`
+  return `${isCurrent ? 'Up to date. ' : ''}Last checked ${dateInSentence(checkedAt)}.`
 }

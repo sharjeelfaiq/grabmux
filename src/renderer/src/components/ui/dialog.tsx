@@ -16,7 +16,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
       ref={dialog}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto w-142 max-w-[calc(100%-40px)] rounded-md border border-foreground bg-card p-6 text-foreground backdrop:bg-foreground/45"
+      className="m-auto w-142 max-w-[calc(100%-40px)] rounded-md border border-input bg-card p-6 text-foreground [app-region:no-drag] backdrop:bg-backdrop"
     >
       <h2 id={titleId} className="font-display text-xl font-semibold">
         {title}

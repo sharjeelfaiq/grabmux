@@ -79,9 +79,16 @@ export class ProgressTracker {
     const [, attempt, of] =
       /^\[download\] Got error: .*Retrying .*\((\d+)\/(\d+)\)/.exec(line) ?? []
     if (!attempt || !of) return false
-    const { step, percent } = this.state
+    const { step, percent, streamPercent } = this.state
     const retry = { attempt: Number(attempt), of: Number(of) }
-    this.state = { step, percent, bytesPerSecond: null, secondsLeft: null, retry }
+    this.state = {
+      step,
+      percent,
+      ...(streamPercent !== undefined && { streamPercent }),
+      bytesPerSecond: null,
+      secondsLeft: null,
+      retry,
+    }
     return true
   }
 
@@ -132,9 +139,11 @@ export class ProgressTracker {
       ? null
       : all.reduce((sum, one) => sum + Math.max(one.total ?? 0, one.downloaded), 0)
     const speed = progress.speed || null
+    const { downloaded: done, total: size } = stream
     this.state = {
       step: stream.step,
       percent: total ? this.raise((downloaded / total) * DOWNLOADED) : null,
+      ...(size && { streamPercent: Math.min(100, (done / size) * 100) }),
       bytesPerSecond: speed,
       secondsLeft: total !== null && speed ? Math.ceil((total - downloaded) / speed) : null,
     }

@@ -25,10 +25,12 @@ import { MAX_PASTED } from '@shared/api'
 import { FAILURES, type Failure, type FailureKind } from '@shared/failures'
 import type { QualityChoice } from '@shared/quality'
 import type { SubtitleChoice, SubtitleTrack } from '@shared/subtitles'
+import type { Theme } from '@shared/theme'
 import { checkVideoLink } from '@shared/video-link'
 import engines from '../../../engines.json'
 import type { AppUpdates } from '../app-updates'
 import type { HistoryStore } from '../database/history'
+import type { PictureStore } from '../database/pictures'
 import type { SettingsStore } from '../database/settings'
 import type { UnfinishedDownload, UnfinishedStore } from '../database/unfinished'
 import type { Programs } from '../engines/store'
@@ -59,6 +61,9 @@ export interface BackendOptions {
   queue: QueueStore
   unfinished: UnfinishedStore
   history: HistoryStore
+  pictures: PictureStore
+  /** Shows the window in light or dark colours. */
+  applyTheme: (theme: Theme) => void
   version: string
   appUpdates: AppUpdates
   licenceFiles: Record<LicenceName, string>
@@ -172,6 +177,7 @@ export class Backend implements Handlers {
       (item, onJob) => this.runQueued(item, onJob),
       options.sendQueue,
     )
+    options.pictures.prune()
   }
 
   async 'link:check'({ text }: { text: string }) {
@@ -278,6 +284,7 @@ export class Backend implements Handlers {
     const known = this.known.get(videoId)
     if (!known) return Promise.resolve({ ok: false, message: 'Paste the link again.' })
     this.queuedDetails.set(this.queue.add(known.details, quality, subtitles), known)
+    void this.options.pictures.save(videoId)
     return Promise.resolve({ ok: true, queue: this.queue.state() })
   }
 
@@ -292,7 +299,10 @@ export class Backend implements Handlers {
   }
 
   async 'queue:remove'({ id }: RequestInput<'queue:remove'>): Promise<QueueState> {
-    if (this.queue.remove(id)) this.queuedDetails.delete(id)
+    if (this.queue.remove(id)) {
+      this.queuedDetails.delete(id)
+      this.options.pictures.prune()
+    }
     return Promise.resolve(this.queue.state())
   }
 
@@ -562,12 +572,19 @@ export class Backend implements Handlers {
 
   async 'history:remove'({ id }: RequestInput<'history:remove'>): Promise<HistoryList> {
     this.options.history.remove(id)
+    this.options.pictures.prune()
     return this['history:get']()
   }
 
   async 'history:clear'(): Promise<HistoryList> {
     this.options.history.clear()
+    this.options.pictures.prune()
     return this['history:get']()
+  }
+
+  async 'picture:get'({ videoId }: RequestInput<'picture:get'>): Promise<string | null> {
+    const jpeg = await this.options.pictures.get(videoId)
+    return jpeg && `data:image/jpeg;base64,${jpeg.toString('base64')}`
   }
 
   private async openSaved(
@@ -603,7 +620,9 @@ export class Backend implements Handlers {
   }
 
   async 'settings:set'(input: RequestInput<'settings:set'>) {
-    return withFolderState(this.options.settings.set(input))
+    const settings = this.options.settings.set(input)
+    this.options.applyTheme(settings.theme)
+    return withFolderState(settings)
   }
 
   async 'about:get'(): Promise<About> {
@@ -716,6 +735,7 @@ export class Backend implements Handlers {
         this.saved.set(jobId, file)
         try {
           this.options.history.add(job.details, job.quality, file)
+          void this.options.pictures.save(job.details.id)
         } catch (error) {
           // The video is saved, and that matters more than the list.
           log.write(`History: ${errorText(error)}`)

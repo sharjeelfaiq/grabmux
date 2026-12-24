@@ -1,9 +1,11 @@
 import type { ChangeEvent, KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 import { useVideoStore } from '@/store/video-store'
 
-export function LinkField() {
+/** Large on the start page. The field itself stays the same one, so it keeps the focus. */
+export function LinkField({ isLarge }: { isLarge: boolean }) {
   const { link, state, changeLink, leaveLink, pasteLink } = useVideoStore()
   const problem = state.status === 'rejected' ? state.message : undefined
 
@@ -17,13 +19,13 @@ export function LinkField() {
 
   return (
     <div>
-      <label htmlFor="link" className="mb-1 block font-semibold">
+      <label htmlFor="link" className="sr-only">
         YouTube link
       </label>
       <div className="flex gap-2">
         <Input
           id="link"
-          className="flex-1"
+          className={cn('flex-1', isLarge && 'min-h-12 px-4 text-[17px] md:min-h-14')}
           autoFocus
           autoComplete="off"
           spellCheck={false}
@@ -36,7 +38,13 @@ export function LinkField() {
           aria-invalid={problem ? true : undefined}
           aria-describedby={problem && 'link-problem'}
         />
-        <Button onClick={() => void pasteLink()}>Paste</Button>
+        <Button
+          variant={isLarge ? 'default' : 'outline'}
+          className={cn(isLarge && 'min-h-12 px-5 text-[17px] md:min-h-14 md:px-6')}
+          onClick={() => void pasteLink()}
+        >
+          {isLarge ? 'Paste link' : 'Paste'}
+        </Button>
       </div>
       {problem && (
         <p id="link-problem" role="alert" className="mt-2 text-destructive">

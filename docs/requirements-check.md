@@ -26,6 +26,7 @@ for Windows 11 only.**
 | F12 | GM-011, GM-026         | `main/video/download-settings.ts`, `main/video/check-file.ts`                           | `engine/download-video.test.ts`, `window/real-download.spec.ts`                                              |
 | F13 | GM-048                 | `main/video/subtitles.ts`, `renderer/src/components/subtitle-picker.tsx`                | `engine/subtitles.test.ts`, `unit/read-details.test.ts`, `window/subtitles.spec.ts`                          |
 | F14 | GM-049                 | `main/database/history.ts`, `renderer/src/pages/history-page.tsx`                       | `unit/history.test.ts`, `window/history.spec.ts`                                                             |
+| F15 | GM-064                 | `renderer/src/styles.css`, `main/window-colours.ts`                                     | `unit/colours.test.ts`, `window/theme.spec.ts`                                                               |
 
 ## Quality rules
 

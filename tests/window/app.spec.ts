@@ -37,6 +37,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'getAppUpdate',
       'getEngines',
       'getHistory',
+      'getPicture',
       'getQueue',
       'getSession',
       'getSettings',
@@ -67,6 +68,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       defaultQuality: { kind: 'compatible' },
       defaultContainer: 'mp4',
       noticeRead: false,
+      theme: 'system',
       saveFolderFound: true,
     })
     expect(result.refused).toContain('refused')

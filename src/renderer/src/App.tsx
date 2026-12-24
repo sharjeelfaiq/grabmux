@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { PageMenu } from '@/components/page-menu'
+import { Sidebar } from '@/components/sidebar'
 import { AboutPage } from '@/pages/about-page'
 import { DownloadPage } from '@/pages/download-page'
 import { HistoryPage } from '@/pages/history-page'
@@ -37,9 +37,13 @@ export function App() {
 
   const CurrentPage = PAGES[page]
   return (
-    <div className="flex h-full flex-col">
-      <PageMenu />
-      <CurrentPage />
+    <div className="grid h-full grid-cols-[128px_minmax(0,1fr)] grid-rows-[32px_minmax(0,1fr)] md:grid-cols-[184px_minmax(0,1fr)]">
+      {/* The title bar. Windows draws its three buttons on the right end. */}
+      <div className="col-span-2 bg-sidebar [app-region:drag]" />
+      <Sidebar />
+      <div className="flex min-h-0 flex-col">
+        <CurrentPage />
+      </div>
     </div>
   )
 }

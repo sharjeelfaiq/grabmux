@@ -1,11 +1,11 @@
 import type { SubtitleTrack } from '@shared/subtitles'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { OptionRow } from '@/components/option-row'
+import { RadioChoices } from '@/components/ui/radio-choices'
 import { useVideoStore } from '@/store/video-store'
 
 /** The languages this video has, and where to put the chosen ones. Closed at first. */
 export function SubtitlePicker({ tracks }: { tracks: SubtitleTrack[] }) {
-  const name = useId()
   const [isOpen, setIsOpen] = useState(false)
   const { quality, languages, embedSubtitles, chooseLanguage, chooseEmbed } = useVideoStore()
   if (tracks.length === 0) {
@@ -17,10 +17,6 @@ export function SubtitlePicker({ tracks }: { tracks: SubtitleTrack[] }) {
   }
   const chosen = tracks.filter(({ id }) => languages.includes(id)).map(nameOf)
   const isSoundOnly = quality.kind === 'audio'
-  const places = [
-    { embed: false, label: 'As SRT files beside the video' },
-    { embed: true, label: 'Inside the video file' },
-  ]
   return (
     <OptionRow name="Subtitles">
       <div className="flex items-baseline gap-x-6">
@@ -44,7 +40,7 @@ export function SubtitlePicker({ tracks }: { tracks: SubtitleTrack[] }) {
                     type="checkbox"
                     checked={languages.includes(track.id)}
                     onChange={({ target }) => chooseLanguage(track.id, target.checked)}
-                    className="size-4.5 shrink-0 accent-primary"
+                    className="size-4.5 shrink-0 accent-mark"
                   />
                   <span className="min-w-0 wrap-anywhere">{nameOf(track)}</span>
                 </label>
@@ -52,23 +48,16 @@ export function SubtitlePicker({ tracks }: { tracks: SubtitleTrack[] }) {
             ))}
           </ul>
           {languages.length > 0 && !isSoundOnly && (
-            <div
-              role="radiogroup"
-              aria-label="Where to save the subtitles"
-              className="mt-2 flex flex-wrap gap-x-6 border-t border-border pt-2"
-            >
-              {places.map(({ embed, label }) => (
-                <label key={label} className="flex items-center gap-3 py-1">
-                  <input
-                    type="radio"
-                    name={name}
-                    checked={embedSubtitles === embed}
-                    onChange={() => chooseEmbed(embed)}
-                    className="size-4.5 accent-primary"
-                  />
-                  {label}
-                </label>
-              ))}
+            <div className="mt-2 border-t border-border pt-2">
+              <RadioChoices
+                label="Where to save the subtitles"
+                choices={[
+                  { value: false, label: 'As SRT files beside the video' },
+                  { value: true, label: 'Inside the video file' },
+                ]}
+                chosen={embedSubtitles}
+                onChange={chooseEmbed}
+              />
             </div>
           )}
           {tracks.some(({ isAutomatic }) => isAutomatic) && (

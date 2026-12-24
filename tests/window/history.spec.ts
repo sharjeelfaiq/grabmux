@@ -47,7 +47,7 @@ test.afterEach(() => app.close())
 const openHistory = () =>
   page.getByRole('navigation').getByRole('button', { name: 'History' }).click()
 const button = (name: string) => page.getByRole('button', { name, exact: true })
-const rows = () => page.getByRole('list', { name: 'Saved videos' }).getByRole('listitem')
+const rows = () => page.getByRole('region', { name: 'Saved videos' }).getByRole('listitem')
 const pathOf = (title: string, id: string) => join(folder, `${title} [${id}].mp4`)
 const first = () => pathOf('First video', 'works_00001')
 
@@ -69,13 +69,35 @@ test('lists saved videos after a restart, and opens them', async () => {
   await openHistory()
   await expect(rows()).toContainText(['Second video', 'First video'])
   await expect(rows().nth(1)).toContainText('Best quality (MP4)')
-  await expect(rows().nth(1)).toContainText(String(new Date().getFullYear()))
+  await expect(page.getByRole('list', { name: 'Today' }).getByRole('listitem')).toHaveCount(2)
   const place = rows().nth(1).getByText(folder, { exact: true })
   await expect(place).toHaveAttribute('title', first())
   await button('Open file: First video').click()
   await button('Show in folder: First video').click()
   const opened = () => app.evaluate(() => (globalThis as { opened?: string[] }).opened)
   await expect.poll(opened).toEqual([`open ${first()}`, `show ${first()}`])
+})
+
+test('keeps a small picture of each video on this PC', async () => {
+  const picture = () => rows().locator('img')
+  await app.evaluate(({ net }) => {
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9])
+    const headers = { 'content-type': 'image/jpeg' }
+    net.fetch = () => Promise.resolve(new Response(jpeg, { headers }))
+  })
+  await save('works_00001')
+  await openHistory()
+  await expect(picture()).toHaveAttribute('src', /^data:image\/jpeg;base64,/)
+  // The next start has no internet, so the picture can only come from this PC.
+  await app.close()
+  await open()
+  await expect(page.getByRole('region', { name: 'Saved last' })).toContainText('First video')
+  await button('Open file: First video').click()
+  await expect
+    .poll(() => app.evaluate(() => (globalThis as { opened?: string[] }).opened))
+    .toEqual([`open ${first()}`])
+  await openHistory()
+  await expect(picture()).toHaveCount(1)
 })
 
 test('marks a missing file, and finds it again', async () => {

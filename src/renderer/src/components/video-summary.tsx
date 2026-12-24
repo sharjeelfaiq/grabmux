@@ -1,40 +1,44 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
 import { formatDuration } from '@shared/format-duration'
 import { cn } from '@/lib/utils'
 
-interface VideoSummaryProps {
-  video: Video
+const LAYOUTS = {
   /** Leaves room for the choices below it. */
-  isSmall?: boolean
+  small:
+    'grid grid-cols-[112px_minmax(0,1fr)] items-center gap-3 md:grid-cols-[200px_minmax(0,1fr)] md:gap-5',
+  medium:
+    'grid grid-cols-[144px_minmax(0,1fr)] items-center gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:gap-6',
+  /** The picture above the text. It shrinks in a low window, so the buttons stay in view. */
+  large: 'space-y-4 [&>:first-child]:w-[min(100%,clamp(200px,180vh-690px,600px))]',
 }
 
-export function VideoSummary({ video, isSmall }: VideoSummaryProps) {
+interface VideoSummaryProps {
+  video: Video
+  size: keyof typeof LAYOUTS
+  /** Shown after the length. */
+  extra?: string
+  /** One more line. */
+  children?: ReactNode
+}
+
+export function VideoSummary({ video, size, extra, children }: VideoSummaryProps) {
+  const { title, channel, durationSeconds, thumbnailUrl } = video
+  const facts = [channel, durationSeconds !== null && formatDuration(durationSeconds), extra]
   return (
-    <section
-      aria-label="Video"
-      className={cn(
-        'grid grid-cols-[144px_minmax(0,1fr)] gap-4',
-        !isSmall && 'md:grid-cols-[240px_minmax(0,1fr)] md:gap-6',
-      )}
-    >
-      <Thumbnail key={video.thumbnailUrl} url={video.thumbnailUrl} />
-      <div className="space-y-1 break-words">
+    <section aria-label="Video" className={LAYOUTS[size]}>
+      <Thumbnail key={thumbnailUrl} url={thumbnailUrl} />
+      <div className="min-w-0 space-y-1 break-words">
         <h2
           className={cn(
-            'line-clamp-3 text-base leading-snug font-semibold md:text-[19px]',
-            isSmall && 'line-clamp-2',
+            'text-base leading-snug font-semibold md:text-[19px]',
+            size === 'small' ? 'line-clamp-2' : 'line-clamp-3',
           )}
         >
-          {video.title}
+          {title}
         </h2>
-        {video.channel && <p className="text-muted-foreground">{video.channel}</p>}
-        {video.durationSeconds !== null && (
-          <p className="text-muted-foreground">
-            <span className="sr-only">Length: </span>
-            {formatDuration(video.durationSeconds)}
-          </p>
-        )}
+        <p className="text-muted-foreground">{facts.filter(Boolean).join(', ')}</p>
+        {children}
       </div>
     </section>
   )
@@ -43,7 +47,7 @@ export function VideoSummary({ video, isSmall }: VideoSummaryProps) {
 function Thumbnail({ url }: { url: string | null }) {
   const [isBroken, setIsBroken] = useState(false)
   return (
-    <div className="grid aspect-video place-items-center self-start overflow-hidden border border-border bg-muted text-[13px] text-muted-foreground">
+    <div className="grid aspect-video place-items-center overflow-hidden rounded-md border border-border bg-muted text-[13px] text-muted-foreground">
       {url && !isBroken ? (
         <img
           src={url}

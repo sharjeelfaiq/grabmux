@@ -17,15 +17,17 @@ it('starts with defaults and remembers changes', () => {
     defaultQuality: { kind: 'best' },
     defaultContainer: 'mp4',
     noticeRead: false,
+    theme: 'system',
   })
   store.set({ saveFolder: 'D:\\Videos' })
   store.set({ defaultQuality: { kind: 'resolution', resolution: 720 }, noticeRead: true })
-  store.set({ defaultContainer: 'mkv' })
+  store.set({ defaultContainer: 'mkv', theme: 'dark' })
   expect(new SettingsStore(database, DOWNLOADS).get()).toEqual({
     saveFolder: 'D:\\Videos',
     defaultQuality: { kind: 'resolution', resolution: 720 },
     defaultContainer: 'mkv',
     noticeRead: true,
+    theme: 'dark',
   })
 })
 
@@ -34,11 +36,13 @@ it('uses the default for a damaged value', () => {
   save.run('defaultQuality', '{"kind":"worst"}')
   save.run('saveFolder', 'not json')
   save.run('defaultContainer', '"avi"')
+  save.run('theme', '"blue"')
   save.run('old', '1')
   expect(new SettingsStore(database, DOWNLOADS).get()).toEqual({
     saveFolder: DOWNLOADS,
     defaultQuality: { kind: 'best' },
     defaultContainer: 'mp4',
     noticeRead: false,
+    theme: 'system',
   })
 })

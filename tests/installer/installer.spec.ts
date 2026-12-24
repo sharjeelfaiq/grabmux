@@ -67,7 +67,7 @@ const isRunning = () =>
 async function openApp() {
   const app = await _electron.launch({ executablePath: exe })
   const page = await app.firstWindow()
-  await expect(page.getByRole('contentinfo')).toContainText('Save to')
+  await expect(page.getByRole('group', { name: 'Save folder' })).toContainText('Save to')
   return { app, page, version: await app.evaluate(({ app }) => app.getVersion()) }
 }
 
@@ -76,7 +76,7 @@ async function chooseFolder(app: ElectronApplication, page: Page) {
     dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] })
   }, videos)
   await page.getByRole('button', { name: 'Change folder' }).click()
-  await expect(page.getByRole('contentinfo')).toContainText(videos)
+  await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(videos)
 }
 
 test('installs for this user only, without asking for administrator rights', async () => {
@@ -112,7 +112,7 @@ test('an upgrade keeps settings and history', async () => {
   install('0.1.1')
   const { app, page, version } = await openApp()
   expect(version).toBe('0.1.1')
-  await expect(page.getByRole('contentinfo')).toContainText(videos)
+  await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(videos)
   await app.close()
   const database = new SqliteDatabase(join(data, 'grabmux.db'), { readonly: true })
   expect(database.prepare('SELECT title FROM downloads').pluck().all()).toEqual(['My video'])
@@ -177,6 +177,6 @@ test('updates itself to a newer version, opens again and keeps the settings', as
   await expect.poll(isRunning).toBe(false)
   const { app, page, version } = await openApp()
   expect(version).toBe('0.1.1')
-  await expect(page.getByRole('contentinfo')).toContainText(videos)
+  await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(videos)
   await app.close()
 })

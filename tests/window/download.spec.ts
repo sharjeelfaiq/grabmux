@@ -134,8 +134,11 @@ test('pauses for a full drive and continues in another folder', async () => {
 test('keeps following the download from other pages', async () => {
   const open = (name: string) => page.getByRole('navigation').getByRole('button', { name }).click()
   await open('Settings')
-  await report({ step: 'audio', percent: 80, bytesPerSecond: null, secondsLeft: null })
-  await open('Download')
+  await report({ step: 'audio', percent: 80, bytesPerSecond: null, secondsLeft: 65 })
+  const running = page.getByRole('button', { name: /^Now downloading: A sample video/ })
+  await expect(running).toContainText('80%, about 2 min left')
+  await running.click()
+  await expect(running).toHaveCount(0)
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '80')
   await send({
     type: 'failed',

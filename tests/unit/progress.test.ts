@@ -46,6 +46,8 @@ describe('ProgressTracker', () => {
     // The video is less than half of the bytes, so finishing it is not half the job.
     const videoDone = states.filter(({ step }) => step === 'video').at(-1)
     expect(videoDone?.percent).toBeCloseTo((22_471 / 51_455) * 96, 1)
+    expect(videoDone?.streamPercent).toBe(100)
+    expect(states.at(-1)).not.toHaveProperty('streamPercent')
     expect([...new Set(states.map(({ step }) => step))]).toEqual([
       'video',
       'audio',

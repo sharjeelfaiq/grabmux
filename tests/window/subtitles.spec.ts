@@ -87,7 +87,7 @@ test('saves them for a video in the queue', async () => {
   await page.getByRole('button', { name: 'Add to queue' }).click()
   await page.getByRole('button', { name: 'Show queue' }).click()
   const row = page.getByRole('list', { name: 'Videos in the queue' }).getByRole('listitem')
-  await expect(row).toContainText('Best quality (MP4) with subtitles, waiting')
+  await expect(row).toContainText('Best quality (MP4) with subtitles, next')
   await page.getByRole('button', { name: 'Start queue' }).click()
   await expect(row).toContainText('saved and checked')
   await expect(row).toContainText('These subtitles could not be saved: French.')

@@ -64,7 +64,11 @@ export function FailureReport(props: FailureReportProps) {
   const { title, next } = FAILURES[failure.kind]
   const [isSigningIn, setIsSigningIn] = useState(false)
   return (
-    <Problem title={title} message={message}>
+    <Problem
+      title={title}
+      message={message}
+      extra={failure.log && <LogButtons key={failure.log} log={failure.log} />}
+    >
       {note && (
         <div className="w-full pb-3">
           <p className="max-w-[62ch]">{note}</p>
@@ -97,7 +101,6 @@ export function FailureReport(props: FailureReportProps) {
           }}
         />
       )}
-      {failure.log && <LogButtons key={failure.log} log={failure.log} />}
     </Problem>
   )
 }
@@ -110,6 +113,7 @@ function LogButtons({ log }: { log: string }) {
   }
   return (
     <>
+      <p className="text-muted-foreground">For a problem report:</p>
       <Button variant="link" onClick={() => void use('open')}>
         Open log
       </Button>

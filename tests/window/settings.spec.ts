@@ -23,13 +23,13 @@ test('changes the folder and the default quality, and keeps both after a restart
   let app = await launchApp(profile)
   try {
     const page = await app.firstWindow()
-    const footer = page.getByRole('contentinfo')
+    const place = page.getByRole('group', { name: 'Save folder' })
     await answerPicker(app, folder)
-    await footer.getByRole('button', { name: 'Change folder' }).click()
-    await expect(footer).toContainText(folder)
+    await place.getByRole('button', { name: 'Change folder' }).click()
+    await expect(place).toContainText(folder)
     await answerPicker(app, null)
-    await footer.getByRole('button', { name: 'Change folder' }).click()
-    await expect(footer).toContainText(folder)
+    await place.getByRole('button', { name: 'Change folder' }).click()
+    await expect(place).toContainText(folder)
 
     await openPage(page, 'Settings')
     await expect(page.getByRole('main')).toContainText(folder)
@@ -41,7 +41,7 @@ test('changes the folder and the default quality, and keeps both after a restart
   app = await launchApp(profile)
   try {
     const page = await app.firstWindow()
-    await expect(page.getByRole('contentinfo')).toContainText(folder)
+    await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(folder)
     await fakeDetails(app, { sample_0001: { reply: { status: 'ok', video: sampleVideo } } })
     await pasteLink(page, linkOf('sample_0001'))
     await expect(page.getByRole('radio', { name: /Plays anywhere/ })).toBeChecked()
@@ -54,14 +54,15 @@ test('changes the folder and the default quality, and keeps both after a restart
 
 test('starts with MP4 and keeps another default format after a restart', async () => {
   const profile = newProfile()
-  const format = (page: Page) => page.getByLabel('Default format')
+  const format = (page: Page, name: string) =>
+    page.getByRole('radiogroup', { name: 'Default format' }).getByRole('radio', { name })
   let app = await launchApp(profile)
   try {
     const page = await app.firstWindow()
     await openPage(page, 'Settings')
-    await expect(format(page)).toHaveValue('mp4')
-    await format(page).selectOption('MKV')
-    await expect(format(page)).toHaveValue('mkv')
+    await expect(format(page, 'MP4')).toBeChecked()
+    await format(page, 'MKV').click()
+    await expect(format(page, 'MKV')).toBeChecked()
   } finally {
     await app.close()
   }
@@ -88,7 +89,7 @@ test('reports a folder that is gone until another one is chosen', async () => {
     const page = await app.firstWindow()
     await answerPicker(app, folder)
     await page.getByRole('button', { name: 'Change folder' }).click()
-    await expect(page.getByRole('contentinfo')).toContainText(folder)
+    await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(folder)
     rmSync(folder, { recursive: true })
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     const warning = page.getByText('This folder was not found. Choose another one.')

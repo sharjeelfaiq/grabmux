@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react'
 import type { SessionReply } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
-import { containerSchema, qualityName, type QualityChoice } from '@shared/quality'
+import { qualityName, type QualityChoice } from '@shared/quality'
+import type { Theme } from '@shared/theme'
 import { AppVersion } from '@/components/app-update'
 import { EngineVersions } from '@/components/engine-versions'
+import { CONTAINER_CHOICES } from '@/components/format-picker'
 import { PageLayout } from '@/components/page-layout'
-import { Row, Rows } from '@/components/rows'
+import { Row, Rows, WithAction } from '@/components/rows'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
+import { RadioChoices } from '@/components/ui/radio-choices'
 import { useAppStore } from '@/store/app-store'
 
 const RESOLUTIONS = [2160, 1440, 1080, 720, 480, 360]
@@ -21,17 +24,22 @@ const DEFAULT_QUALITIES: QualityChoice[] = [
 const valueOf = (choice: QualityChoice) =>
   choice.kind === 'resolution' ? `${choice.resolution}` : choice.kind
 
+const THEMES: { value: Theme; label: string }[] = [
+  { value: 'system', label: 'Same as Windows' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+]
+
 export function SettingsPage() {
-  const { settings, setDefaultQuality, setDefaultContainer, openPage } = useAppStore()
+  const { settings, setDefaultQuality, setDefaultContainer, setTheme, openPage } = useAppStore()
   if (!settings) return <PageLayout title="Settings">{null}</PageLayout>
   return (
     <PageLayout title="Settings">
       <Rows>
         <Row name="Save folder">
-          <SaveFolderPath />
-          <div className="pt-2">
-            <ChangeFolderButton />
-          </div>
+          <WithAction action={<ChangeFolderButton />}>
+            <SaveFolderPath />
+          </WithAction>
         </Row>
         <Row name="Default quality">
           <NativeSelect
@@ -55,21 +63,23 @@ export function SettingsPage() {
           </p>
         </Row>
         <Row name="Default format">
-          <NativeSelect
-            aria-label="Default format"
-            className="min-h-10"
-            value={settings.defaultContainer}
-            onChange={({ target }) => void setDefaultContainer(containerSchema.parse(target.value))}
-          >
-            {containerSchema.options.map((container) => (
-              <option key={container} value={container}>
-                {container.toUpperCase()}
-              </option>
-            ))}
-          </NativeSelect>
-          <p className="pt-1 text-muted-foreground">
+          <RadioChoices
+            label="Default format"
+            choices={CONTAINER_CHOICES}
+            chosen={settings.defaultContainer}
+            onChange={(container) => void setDefaultContainer(container)}
+          />
+          <p className="text-muted-foreground">
             Used for Best quality and for a chosen resolution.
           </p>
+        </Row>
+        <Row name="Theme">
+          <RadioChoices
+            label="Theme"
+            choices={THEMES}
+            chosen={settings.theme}
+            onChange={(theme) => void setTheme(theme)}
+          />
         </Row>
         <Row name="Download engine">
           <EngineVersions />
@@ -79,9 +89,11 @@ export function SettingsPage() {
         </Row>
         <SignInRow />
       </Rows>
-      <Button variant="link" className="-ml-2" onClick={() => openPage('about')}>
-        About and licences
-      </Button>
+      <div className="border-t border-border pt-2">
+        <Button variant="link" className="-ml-2" onClick={() => openPage('about')}>
+          About and licences
+        </Button>
+      </div>
     </PageLayout>
   )
 }
@@ -101,15 +113,14 @@ function SignInRow() {
   if (!session?.isSaved) return null
   return (
     <Row name="YouTube sign-in">
-      <p>A sign-in is saved on this PC. It is encrypted and sent only to YouTube.</p>
+      <WithAction action={<Button onClick={() => void remove()}>Delete sign-in</Button>}>
+        <p>A sign-in is saved on this PC. It is encrypted and sent only to YouTube.</p>
+      </WithAction>
       {hasFailed && (
         <p role="alert" className="text-destructive">
           The sign-in could not be deleted. Close Grabmux, open it and try again.
         </p>
       )}
-      <div className="pt-2">
-        <Button onClick={() => void remove()}>Delete sign-in</Button>
-      </div>
     </Row>
   )
 }

@@ -69,7 +69,7 @@ test('shows the permission notice until it is confirmed', async () => {
   app = await launchApp(profile)
   try {
     const page = await app.firstWindow()
-    await expect(page.getByRole('contentinfo')).toContainText('Save to')
+    await expect(page.getByRole('group', { name: 'Save folder' })).toContainText('Save to')
     await expect(page.getByRole('region', { name: 'Before you start' })).toHaveCount(0)
   } finally {
     await app.close()

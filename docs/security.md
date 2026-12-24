@@ -56,6 +56,9 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   request. Grabmux sends the word `none` instead. A test checks this.
 - Settings, the queue, the list of unfinished downloads, the history and logs stay in
   Grabmux's data folder. The user can clear the history, which deletes no video.
+- When a video joins the queue or is saved, Grabmux fetches its small picture once and
+  keeps it in the same database. It is deleted with the video's last entry in the queue
+  and the history, or at the next start. Opening these lists contacts nobody.
 - Logs leave out stream addresses,
   which contain the user's IP address, and the name of the home folder.
 - The optional YouTube sign-in is newer than this ticket's "no account or cookies".
@@ -67,13 +70,14 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 ## Network contacts
 
 Measured in the packaged app while it read and downloaded one public video at the best
-quality, with a YouTube sign-in. `github.com` was added later, for GM-042:
+quality, with a YouTube sign-in. `github.com` was added later, for GM-042, and the small
+pictures that Grabmux itself fetches for GM-064:
 
 | Address             | Contacted by        | Why                     |
 | ------------------- | ------------------- | ----------------------- |
 | `www.youtube.com`   | yt-dlp              | Details and subtitles   |
 | `*.googlevideo.com` | yt-dlp              | YouTube's media servers |
-| `i.ytimg.com`       | The window          | The video's picture     |
+| `i.ytimg.com`       | The window, Grabmux | The video's picture     |
 | `api.github.com`    | Grabmux, at startup | Newest yt-dlp and Deno  |
 | `github.com`        | Grabmux, at startup | Newest Grabmux          |
 

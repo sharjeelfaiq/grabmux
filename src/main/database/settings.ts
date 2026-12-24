@@ -1,6 +1,7 @@
 import type { Database } from 'better-sqlite3'
 import { settingsSchema, type Settings } from '@shared/api'
 import { DEFAULT_CONTAINER } from '@shared/quality'
+import { DEFAULT_THEME } from '@shared/theme'
 
 /** Reads and saves settings. A value that no longer makes sense uses its default. */
 export class SettingsStore {
@@ -19,6 +20,7 @@ export class SettingsStore {
       defaultQuality: { kind: 'best' },
       defaultContainer: DEFAULT_CONTAINER,
       noticeRead: false,
+      theme: DEFAULT_THEME,
     }
     for (const { key, value } of rows) {
       const saved = parseJson(value)

@@ -31,6 +31,7 @@ const api: GrabmuxApi = {
   openFromHistory: (input) => ask('history:open', input),
   removeFromHistory: (input) => ask('history:remove', input),
   clearHistory: () => ask('history:clear', undefined),
+  getPicture: (input) => ask('picture:get', input),
   openDownload: (input) => ask('download:open', input),
   showLog: (input) => ask('log:show', input),
   readClipboard: () => ask('clipboard:read', undefined),

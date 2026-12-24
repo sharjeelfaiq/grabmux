@@ -15,6 +15,7 @@
     "playwright.packaged.config.ts",
     "playwright.installer.config.ts",
     "src/main",
+    "src/renderer/src/lib/date-text.ts",
     "src/shared"
   ]
 }

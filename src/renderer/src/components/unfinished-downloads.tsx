@@ -13,7 +13,7 @@ export function UnfinishedDownloads() {
   const isBusy = isDownloading || isQueueRunning
   if (items.length === 0 && !problem) return null
   return (
-    <section aria-labelledby="unfinished" className="mt-8">
+    <section aria-labelledby="unfinished" className="mt-9">
       <h2 id="unfinished" className="font-semibold">
         Unfinished downloads
       </h2>

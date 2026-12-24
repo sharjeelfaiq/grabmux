@@ -28,12 +28,16 @@ test('reaches every page with the keyboard', async () => {
     const page = await app.firstWindow()
     const menu = page.getByRole('navigation', { name: 'Pages' })
     await expect(menu.locator('[aria-current=page]')).toHaveText('Download')
-    await expect(page.getByRole('contentinfo')).toContainText(/Save to[A-Z]:\\/)
+    await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(/Save to[A-Z]:\\/)
 
-    // The link field has the focus at the start. The notice and the menu are before it.
-    await expect(page.getByLabel('YouTube link')).toBeFocused()
-    await page.keyboard.press('Shift+Tab')
-    await expect(page.getByRole('button', { name: 'I understand' })).toBeFocused()
+    // The link field has the focus at the start. The menu is before it, the notice after it.
+    const link = page.getByLabel('YouTube link')
+    await expect(link).toBeFocused()
+    for (const name of ['Paste link', 'Change folder', 'I understand']) {
+      await page.keyboard.press('Tab')
+      await expect(page.getByRole('button', { name })).toBeFocused()
+    }
+    await link.focus()
     await page.keyboard.press('Shift+Tab')
     const settings = menu.getByRole('button', { name: 'Settings' })
     await expect(settings).toBeFocused()
@@ -44,7 +48,7 @@ test('reaches every page with the keyboard', async () => {
     // About is a part of Settings, and the way back gets the focus.
     await page.getByRole('button', { name: 'About and licences' }).focus()
     await page.keyboard.press('Space')
-    await expect(page.getByRole('heading', { level: 1, name: 'About' })).toBeAttached()
+    await expect(page.getByRole('heading', { level: 1, name: 'About and licences' })).toBeAttached()
     await expect(menu.locator('[aria-current=page]')).toHaveText('Settings')
     await expect(page.getByRole('button', { name: 'Back to Settings' })).toBeFocused()
     await page.keyboard.press('Enter')

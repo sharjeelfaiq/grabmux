@@ -4,6 +4,7 @@ import { qualityChoiceSchema, type QualityChoice } from '@shared/quality'
 
 const rowSchema = z.object({
   id: z.number(),
+  video_id: z.string(),
   title: z.string(),
   quality: z.string().transform((text) => qualityChoiceSchema.parse(JSON.parse(text))),
   file_path: z.string(),
@@ -12,6 +13,7 @@ const rowSchema = z.object({
 
 export interface SavedVideo {
   id: number
+  videoId: string
   title: string
   quality: QualityChoice
   file: string
@@ -29,8 +31,8 @@ export class HistoryStore {
     return rows.flatMap((row) => {
       const parsed = rowSchema.safeParse(row)
       if (!parsed.success) return []
-      const { file_path: file, finished_at: finishedAt, ...item } = parsed.data
-      return [{ ...item, file, finishedAt }]
+      const { video_id: videoId, file_path: file, finished_at: finishedAt, ...item } = parsed.data
+      return [{ ...item, videoId, file, finishedAt }]
     })
   }
 

@@ -41,6 +41,7 @@ describe('openDatabase', () => {
     const database = start(file)
     expect(tables(database)).toEqual([
       'downloads',
+      'pictures',
       'queue_items',
       'settings',
       'unfinished_downloads',
@@ -80,6 +81,7 @@ describe('openDatabase', () => {
     expect(new SettingsStore(upgraded, 'C:\\Default').get()).toEqual({
       ...settings,
       defaultContainer: 'mp4',
+      theme: 'system',
     })
     expect(new HistoryStore(upgraded).list()).toEqual([])
     expect(new QueueStore(upgraded).list()).toEqual([])
