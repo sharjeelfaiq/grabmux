@@ -26,6 +26,7 @@ const api: GrabmuxApi = {
   startQueue: () => ask('queue:start', undefined),
   moveInQueue: (input) => ask('queue:move', input),
   removeFromQueue: (input) => ask('queue:remove', input),
+  retryInQueue: (input) => ask('queue:retry', input),
   cancelInQueue: (input) => ask('queue:cancel', input),
   getUnfinished: () => ask('unfinished:get', undefined),
   deleteUnfinished: (input) => ask('unfinished:delete', input),

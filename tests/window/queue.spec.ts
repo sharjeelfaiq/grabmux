@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs'
+import { readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { FAILURES } from '../../src/shared/failures'
@@ -11,17 +11,20 @@ import { linkField, pasteLink } from './paste'
 // The real window and backend. Only yt-dlp is replaced, so YouTube is never contacted.
 const refused = errors.find(({ kind }) => kind === 'private')!.output
 let programs: string
+let engine: string
 let profile: string
 let folder: string
 let app: ElectronApplication
 let page: Page
 test.beforeAll(() => {
-  programs = fakeEngine(join(newProfile(), 'engine'), {
+  engine = join(newProfile(), 'engine')
+  programs = fakeEngine(engine, {
     works_00001: { title: 'First video' },
     works_00002: { title: 'Second video' },
     works_00003: { title: 'Third video' },
     refused_001: { title: 'Refused video', download: { error: refused } },
     blocked_001: { title: 'Blocked video', download: { error: sampleText('bot-check.txt') } },
+    broken_0001: { title: 'Broken video', download: { error: 'ERROR: something new' } },
     hangs_00001: { title: 'Endless video', download: 'hang' },
   })
 })
@@ -161,4 +164,33 @@ test('keeps the queue after a restart, and waits for the user', async () => {
   await button('Start queue').click()
   await expect(rows()).toContainText(['saved and checked', 'saved and checked'])
   expect(videos()).toHaveLength(2)
+})
+
+test('tries a failed video again, but not a private one', async () => {
+  await pasteLink(page, linkOf('broken_0001'))
+  await page.getByRole('radio', { name: /Audio only/ }).check()
+  await button('Add to queue').click()
+  await add('refused_001')
+  await openPage(/^Queue/)
+  await button('Start queue').click()
+  await expect(rows().nth(1)).toContainText(FAILURES.private.title)
+  await expect(button('Try again: Refused video')).toHaveCount(0)
+  await expect(button('Open log: Refused video')).toBeVisible()
+
+  await app.evaluate(({ clipboard }) => {
+    clipboard.writeText = (text) => {
+      Object.assign(globalThis, { copied: text })
+      return Promise.resolve()
+    }
+  })
+  await button('Copy log: Broken video').click()
+  await expect(rows().first().getByRole('status')).toHaveText('The log was copied.')
+  const copied = await app.evaluate(() => (globalThis as { copied?: string }).copied)
+  expect(copied).toContain('something new')
+
+  // YouTube is fine again.
+  writeFileSync(join(engine, 'videos.json'), '{"broken_0001":{"title":"Broken video"}}')
+  await button('Try again: Broken video').click()
+  await expect(rows().first()).toContainText('Audio only, saved and checked')
+  await expect(rows().first().getByRole('button', { name: /log/ })).toHaveCount(0)
 })

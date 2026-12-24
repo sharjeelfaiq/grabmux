@@ -103,6 +103,8 @@ const queueState = z.object({
       quality: qualityChoiceSchema,
       state: z.enum(['waiting', 'running', 'failed', 'done']),
       failure: failureSchema.shape.kind.nullable(),
+      /** Names the log of a failure since the app was opened. */
+      log: failureSchema.shape.log,
       /** Names the download in progress reports, once it has started. */
       jobId: jobId.nullable(),
       subtitles: subtitleChoiceSchema.optional(),
@@ -250,6 +252,11 @@ export const requests = {
   },
   /** Takes out a download that is not running. */
   'queue:remove': { input: z.strictObject({ id: queueId }), output: queueState },
+  /**
+   * Lets a failed download wait again with the same choices. It starts at once if nothing
+   * else is waiting.
+   */
+  'queue:retry': { input: z.strictObject({ id: queueId }), output: queueState },
   /** Stops the running download and takes it out. The queue goes on with the next one. */
   'queue:cancel': {
     input: z.strictObject({ id: queueId, keepPartialFiles: z.boolean() }),
@@ -389,6 +396,7 @@ export interface GrabmuxApi {
   startQueue(): Promise<QueueState>
   moveInQueue(input: RequestInput<'queue:move'>): Promise<QueueState>
   removeFromQueue(input: RequestInput<'queue:remove'>): Promise<QueueState>
+  retryInQueue(input: RequestInput<'queue:retry'>): Promise<QueueState>
   cancelInQueue(input: RequestInput<'queue:cancel'>): Promise<QueueState>
   getUnfinished(): Promise<UnfinishedList>
   deleteUnfinished(input: RequestInput<'unfinished:delete'>): Promise<UnfinishedList>

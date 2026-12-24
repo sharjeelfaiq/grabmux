@@ -42,6 +42,7 @@ user's PC, with no server and no Grabmux account.
 | F16 | Keep the PC awake          | Windows does not go to sleep by itself during a download, a merge or the queue. The screen may turn off                                                                               | After 1.4 |
 | F17 | Tell when it ends          | The taskbar button shows the progress. While another window is in front, Windows tells when a download or the queue ends. This can be turned off                                      | After 1.4 |
 | F18 | Paste several links        | Up to 100 links of single videos, one on each line, go to the queue together with the default quality. Each is read in its turn. Links that cannot be used are listed with the reason | After 1.4 |
+| F19 | Try again in the queue     | A failed video can wait in the queue again with the same choices and its kept files, unless the video itself is the reason. Its log can be opened and copied                          | After 1.4 |
 
 ## Quality rules
 

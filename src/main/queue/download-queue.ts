@@ -1,5 +1,5 @@
 import type { QueueState } from '@shared/api'
-import { failureMessage, type Failure, type FailureKind } from '@shared/failures'
+import { canTryAgain, failureMessage, type Failure, type FailureKind } from '@shared/failures'
 import type { QueueStore, SavedQueueItem } from './queue-store'
 
 export type QueueOutcome =
@@ -38,6 +38,7 @@ export class DownloadQueue {
   private failed = 0
   private readonly jobs = new Map<number, string>()
   private readonly missingSubtitles = new Map<number, string[]>()
+  private readonly logs = new Map<number, string>()
 
   constructor(
     private readonly store: QueueStore,
@@ -61,6 +62,7 @@ export class DownloadQueue {
       ...item,
       jobId: this.jobs.get(item.id) ?? null,
       missingSubtitles: this.missingSubtitles.get(item.id) ?? [],
+      log: this.logs.get(item.id) ?? null,
     }))
     return { items, isRunning: this.running, stop: this.stop }
   }
@@ -98,8 +100,20 @@ export class DownloadQueue {
     if (!item || item.state === 'running') return false
     this.store.remove(id)
     this.jobs.delete(id)
+    this.logs.delete(id)
     this.report()
     return true
+  }
+
+  /** Never starts other videos that the user has not started yet. */
+  retry(id: number): void {
+    const items = this.store.list()
+    const item = items.find((item) => item.id === id)
+    if (item?.state !== 'failed' || !canTryAgain(item.failure ?? 'unknown')) return
+    this.logs.delete(id)
+    this.store.setState(id, 'waiting')
+    this.report()
+    if (!items.some(({ state }) => state === 'waiting')) this.start()
   }
 
   /** Answers at once. The downloads go on until none is waiting. */
@@ -155,6 +169,7 @@ export class DownloadQueue {
     const { failure, message = failureMessage(failure) } = outcome
     if (!STOPS_THE_QUEUE.has(failure.kind)) {
       this.failed++
+      if (failure.log) this.logs.set(id, failure.log)
       return this.store.setState(id, 'failed', failure.kind)
     }
     this.store.setState(id, 'waiting')

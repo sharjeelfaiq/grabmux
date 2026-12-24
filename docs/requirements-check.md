@@ -30,6 +30,7 @@ for Windows 11 only.**
 | F16 | GM-066                 | `main/keep-awake.ts`, `main/backend/backend.ts`                                                | `unit/keep-awake.test.ts`, `engine/keep-awake.test.ts`, `engine/merge-again.test.ts`, `window/full-run.spec.ts` |
 | F17 | GM-067                 | `main/taskbar.ts`, `main/notifications.ts`                                                     | `unit/taskbar.test.ts`, `unit/notifications.test.ts`, `window/notifications.spec.ts`                            |
 | F18 | GM-068                 | `shared/video-link.ts`, `renderer/src/components/several-links.tsx`, `main/backend/backend.ts` | `unit/video-link.test.ts`, `unit/qualities.test.ts`, `engine/queue.test.ts`, `window/several-links.spec.ts`     |
+| F19 | GM-069                 | `main/queue/download-queue.ts`, `renderer/src/pages/queue-page.tsx`                            | `unit/download-queue.test.ts`, `engine/queue.test.ts`, `window/queue.spec.ts`                                   |
 
 ## Quality rules
 

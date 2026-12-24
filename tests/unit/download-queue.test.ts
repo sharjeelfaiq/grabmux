@@ -193,3 +193,49 @@ describe('changes', () => {
     expect(states()).toEqual(['c done'])
   })
 })
+
+describe('trying again', () => {
+  const ids = (queue: DownloadQueue) =>
+    Object.fromEntries(queue.state().items.map(({ videoId, id }) => [videoId, id]))
+
+  it('starts a failed video again with the same choices, and forgets the old log', async () => {
+    const plan: Record<string, QueueOutcome> = {
+      a: { result: 'failed', failure: { kind: 'unknown', log: 'a.log' } },
+    }
+    const { queue, started, finish, states } = createQueue(plan)
+    const quality = { kind: 'resolution', resolution: 720, container: 'mkv' } as const
+    const subtitles = { languages: ['en'], embed: true }
+    queue.add({ id: 'a', title: 'A' }, quality, subtitles)
+    await finish()
+    expect(queue.state().items[0]).toMatchObject({ state: 'failed', log: 'a.log' })
+
+    delete plan['a']
+    queue.retry(ids(queue)['a']!)
+    await expect.poll(states).toEqual(['a done'])
+    expect(started).toEqual(['a', 'a'])
+    expect(queue.state().items[0]).toMatchObject({ quality, subtitles, log: null, failure: null })
+  })
+
+  it('waits for the user when other videos are waiting', async () => {
+    const { queue, add, started, finish, states } = createQueue({ a: failed('unknown') })
+    add('a')
+    await finish()
+    add('b')
+    queue.retry(ids(queue)['a']!)
+    await new Promise((done) => setTimeout(done, 20))
+    expect(queue.isRunning).toBe(false)
+    expect(started).toEqual(['a'])
+    expect(states()).toEqual(['a waiting', 'b waiting'])
+  })
+
+  it('does nothing when the video itself is the reason, or when it has not failed', async () => {
+    const { queue, add, finish, states } = createQueue({ a: failed('private') })
+    add('a', 'b')
+    await finish()
+    queue.retry(ids(queue)['a']!)
+    queue.retry(ids(queue)['b']!)
+    queue.retry(999)
+    expect(states()).toEqual(['a failed', 'b done'])
+    expect(queue.isRunning).toBe(false)
+  })
+})

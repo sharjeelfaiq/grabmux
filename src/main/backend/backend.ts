@@ -345,6 +345,11 @@ export class Backend implements Handlers {
     return Promise.resolve(this.queue.state())
   }
 
+  async 'queue:retry'({ id }: RequestInput<'queue:retry'>): Promise<QueueState> {
+    this.queue.retry(id)
+    return Promise.resolve(this.queue.state())
+  }
+
   async 'queue:cancel'({
     id,
     keepPartialFiles,

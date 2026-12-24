@@ -124,6 +124,9 @@ export const FAILURES = {
 
 export type FailureKind = keyof typeof FAILURES
 
+/** False when the video itself is the reason, so the next attempt would fail in the same way. */
+export const canTryAgain = (kind: FailureKind): boolean => FAILURES[kind].next !== 'another-link'
+
 export const failureSchema = z.object({
   kind: z.enum(Object.keys(FAILURES) as [FailureKind, ...FailureKind[]]),
   /** Names the log for "Open log" and "Copy log". Null if there is none. */

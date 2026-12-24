@@ -20,6 +20,7 @@ interface QueueStore {
   start: () => Promise<void>
   move: (input: RequestInput<'queue:move'>) => Promise<void>
   remove: (id: number) => Promise<void>
+  retry: (id: number) => Promise<void>
   cancel: (input: RequestInput<'queue:cancel'>) => Promise<void>
 }
 
@@ -87,6 +88,7 @@ export const useQueueStore = create<QueueStore>((set) => {
 
     move: (input) => change(() => window.grabmux.moveInQueue(input)),
     remove: (id) => change(() => window.grabmux.removeFromQueue({ id })),
+    retry: (id) => change(() => window.grabmux.retryInQueue({ id })),
     cancel: (input) => change(() => window.grabmux.cancelInQueue(input)),
   }
 })

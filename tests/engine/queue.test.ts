@@ -23,6 +23,7 @@ beforeAll(() => {
     refused_001: { download: { error: isPrivate } },
     hidden_0001: { readError: isPrivate },
     blocked_001: { readError: sampleText('bot-check.txt') },
+    broken_0001: { download: { error: 'ERROR: something new', keepsStreams: true } },
     hangs_00001: { download: 'hang' },
     slow_000001: { readDelayMs: 20_000 },
   })
@@ -226,4 +227,24 @@ it('refuses everything that is not the link of one video', async () => {
   const links = ['https://www.youtube.com/playlist?list=PL1', 'https://vimeo.com/1', '--exec=calc']
   expect(await backend['queue:add-links']({ links })).toMatchObject({ added: 0, repeated: 0 })
   expect(await states()).toEqual([])
+})
+
+it('tries a failed video again in the same work folder, and shows the log of each attempt', async () => {
+  const { backend, add, states, ended, saveFolder } = createBackend('again')
+  const workFolders = () => readdirSync(saveFolder).filter((name) => name.startsWith('.grabmux-'))
+  const first = async () => (await backend['queue:get']()).items[0]!
+  await add('broken_0001')
+  await backend['queue:start']()
+  await ended()
+  expect(await first()).toMatchObject({ state: 'failed', failure: 'unknown' })
+  const { id, log } = await first()
+  expect(await backend['log:show']({ log: log!, action: 'copy' })).toBeNull()
+  const kept = workFolders()
+  expect(kept).toHaveLength(1)
+
+  expect(await backend['queue:retry']({ id })).toMatchObject({ isRunning: true })
+  await ended()
+  expect(await states()).toEqual(['failed'])
+  expect(workFolders()).toEqual(kept)
+  expect((await first()).log).not.toBe(log)
 })

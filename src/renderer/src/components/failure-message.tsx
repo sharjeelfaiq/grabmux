@@ -105,19 +105,26 @@ export function FailureReport(props: FailureReportProps) {
   )
 }
 
-function LogButtons({ log }: { log: string }) {
+interface LogButtonsProps {
+  log: string
+  /** Tells the buttons of a list apart, for screen readers. */
+  title?: string
+}
+
+export function LogButtons({ log, title }: LogButtonsProps) {
   const [note, setNote] = useState<string | null>(null)
   const use = async (action: 'open' | 'copy') => {
     const problem = await window.grabmux.showLog({ log, action })
     setNote(problem ?? (action === 'copy' ? 'The log was copied.' : null))
   }
+  const labelOf = (name: string) => title && `${name}: ${title}`
   return (
     <>
-      <p className="text-muted-foreground">For a problem report:</p>
-      <Button variant="link" onClick={() => void use('open')}>
+      {!title && <p className="text-muted-foreground">For a problem report:</p>}
+      <Button variant="link" aria-label={labelOf('Open log')} onClick={() => void use('open')}>
         Open log
       </Button>
-      <Button variant="link" onClick={() => void use('copy')}>
+      <Button variant="link" aria-label={labelOf('Copy log')} onClick={() => void use('copy')}>
         Copy log
       </Button>
       {note && (

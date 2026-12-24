@@ -1,12 +1,12 @@
 import { useState, type MouseEvent } from 'react'
 import type { Progress, QueueState } from '@shared/api'
-import { FAILURES } from '@shared/failures'
+import { canTryAgain, FAILURES } from '@shared/failures'
 import { formatBytes } from '@shared/format-bytes'
 import { formatTimeLeft } from '@shared/format-time-left'
 import { qualityName } from '@shared/quality'
 import { missingSubtitlesMessage } from '@shared/subtitles'
 import { RESTARTED } from '@/components/download-progress'
-import { FailureReport } from '@/components/failure-message'
+import { FailureReport, LogButtons } from '@/components/failure-message'
 import { stepName } from '@/components/joining-lines'
 import { PageLayout } from '@/components/page-layout'
 import { SavedPicture } from '@/components/saved-picture'
@@ -95,9 +95,10 @@ export function QueuePage() {
 }
 
 function QueueRow({ item, isFirst, isLast }: { item: Item; isFirst: boolean; isLast: boolean }) {
-  const { remove, cancel, move } = useQueueStore()
+  const { remove, cancel, move, retry } = useQueueStore()
   const [isAsking, setIsAsking] = useState(false)
-  const { id, videoId, title, quality, subtitles, state, jobId, missingSubtitles } = item
+  const { id, videoId, title, quality, subtitles, state, jobId, missingSubtitles, failure, log } =
+    item
 
   /** A row that moves would otherwise lose the keyboard's place. */
   const moveTo = async ({ currentTarget }: MouseEvent<HTMLButtonElement>, to: 'up' | 'down') => {
@@ -147,6 +148,12 @@ function QueueRow({ item, isFirst, isLast }: { item: Item; isFirst: boolean; isL
             </Button>
           </>
         )}
+        {state === 'failed' && canTryAgain(failure ?? 'unknown') && (
+          <Button aria-label={`Try again: ${title}`} onClick={() => void retry(id)}>
+            Try again
+          </Button>
+        )}
+        {state === 'failed' && log && <LogButtons key={log} log={log} title={title} />}
         {state === 'running' ? (
           <Button
             aria-label={`Cancel: ${title}`}
