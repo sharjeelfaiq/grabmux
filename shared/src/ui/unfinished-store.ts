@@ -2,6 +2,7 @@ import './grabmux'
 import type { UnfinishedList } from '@shared/api'
 import { create } from 'zustand'
 import { useDownloadStore } from './download-store'
+import { words } from './words'
 import { useVideoStore } from './video-store'
 
 interface UnfinishedStore {
@@ -40,7 +41,9 @@ export const useUnfinishedStore = create<UnfinishedStore>((set, get) => {
       try {
         set({ items: await grabmux.deleteUnfinished({ id }), problem: null })
       } catch {
-        set({ problem: 'Some files could not be deleted. They are still in the save folder.' })
+        set({
+          problem: `Some files could not be deleted. They are still ${words.unfinishedPlace}.`,
+        })
       }
     },
   }

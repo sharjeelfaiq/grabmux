@@ -5,6 +5,8 @@ import { subtitleChoiceSchema, subtitleResultSchema, subtitleTrackSchema } from 
 import { themeSchema } from './theme'
 import { MAX_LINKS } from './video-link'
 
+export { DOWNLOAD_EVENT, QUEUE_EVENT, LINK_EVENT, PAGE_EVENT } from './events'
+
 // Everything the window and the backend say to each other is described here.
 
 const jobId = z.string().min(1).max(64)
@@ -368,7 +370,6 @@ export type Progress = z.infer<typeof progressSchema>
 export type RestartReason = NonNullable<Progress['restarted']>
 export type DownloadStep = Progress['step']
 
-export const DOWNLOAD_EVENT = 'download:event'
 export const downloadEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('progress'), jobId, progress: progressSchema }),
   z.object({
@@ -392,13 +393,6 @@ export const downloadEventSchema = z.discriminatedUnion('type', [
 ])
 export type DownloadEvent = z.infer<typeof downloadEventSchema>
 
-export const QUEUE_EVENT = 'queue:event'
-
-/** Sent when 'link:take' has a new answer. */
-export const LINK_EVENT = 'link:waiting'
-
-/** Sent when the user clicked a notification. */
-export const PAGE_EVENT = 'page:open'
 export type NoticePage = 'download' | 'queue'
 
 /** What the preload script puts on window.grabmux. */

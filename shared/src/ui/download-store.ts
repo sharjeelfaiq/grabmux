@@ -4,6 +4,7 @@ import type { Failure } from '@shared/failures'
 import type { SubtitleResult } from '@shared/subtitles'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
+import { words } from './words'
 import { useVideoStore, type DownloadChoice } from './video-store'
 
 export interface RunningDownload {
@@ -135,7 +136,7 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
         set({ download: { status: 'idle', note: 'The downloaded files were deleted.' } })
         showVideo(download)
       } catch {
-        const refusal = 'Some files could not be deleted. They are still in the save folder.'
+        const refusal = `Some files could not be deleted. They are still ${words.unfinishedPlace}.`
         set({ download: { status: 'idle', refusal } })
         showVideo(download)
       }
@@ -169,7 +170,7 @@ function afterEvent(download: RunningDownload, event: DownloadEvent): DownloadSt
       return {
         status: 'idle',
         note: download.keepPartialFiles
-          ? 'The download was stopped. The unfinished files are still in the save folder.'
+          ? `The download was stopped. The unfinished files are still ${words.unfinishedPlace}.`
           : 'The download was stopped and the unfinished files were deleted.',
       }
     case 'failed': {

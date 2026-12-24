@@ -4,6 +4,7 @@ module.exports = {
   // The shared code uses the packages of this folder too.
   modulePaths: ['<rootDir>/node_modules'],
   roots: ['<rootDir>/src', '<rootDir>/tests'],
+  setupFiles: ['<rootDir>/tests/native/setup.ts'],
   testMatch: ['<rootDir>/tests/unit/**/*.test.ts?(x)'],
   moduleNameMapper: {
     '^@shared/(.*)$': '<rootDir>/../shared/src/$1',

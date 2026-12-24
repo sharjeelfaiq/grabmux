@@ -1,16 +1,13 @@
-import {
-  DOWNLOAD_EVENT,
-  LINK_EVENT,
-  PAGE_EVENT,
-  QUEUE_EVENT,
-  type DownloadEvent,
-  type GrabmuxApi,
-  type NoticePage,
-  type QueueState,
-  type RequestInput,
-  type RequestName,
-  type RequestOutput,
+import type {
+  DownloadEvent,
+  GrabmuxApi,
+  NoticePage,
+  QueueState,
+  RequestInput,
+  RequestName,
+  RequestOutput,
 } from '@shared/api'
+import { DOWNLOAD_EVENT, LINK_EVENT, PAGE_EVENT, QUEUE_EVENT } from '@shared/events'
 
 type Ask = (name: RequestName, input: unknown) => Promise<unknown>
 /** Answers with a function that stops listening. */

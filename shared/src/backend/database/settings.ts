@@ -8,6 +8,8 @@ export class SettingsStore {
   constructor(
     private readonly database: Database,
     private readonly defaultSaveFolder: string,
+    /** What suits this kind of device better than the usual defaults. */
+    private readonly defaults: Partial<Settings> = {},
   ) {}
 
   get(): Settings {
@@ -22,6 +24,7 @@ export class SettingsStore {
       noticeRead: false,
       theme: DEFAULT_THEME,
       notifications: true,
+      ...this.defaults,
     }
     for (const { key, value } of rows) {
       const saved = parseJson(value)

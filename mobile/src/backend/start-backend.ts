@@ -73,7 +73,10 @@ export function startBackend(options: StartOptions) {
   const events = new Events()
   const database = openDatabase(options.databaseName ?? 'grabmux.db', files)
   const store = new EngineStore()
-  const settings = new SettingsStore(database, DOWNLOADS)
+  const settings = new SettingsStore(database, DOWNLOADS, {
+    // Many phones cannot play the best formats of YouTube smoothly, or at all.
+    defaultQuality: { kind: 'compatible' },
+  })
 
   let programs: Promise<Programs> | undefined
   const loadPrograms = async () => {

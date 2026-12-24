@@ -21,11 +21,17 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'automatic',
   scheme: 'grabmux',
   extra: { isRelease },
+  icon: './assets/icon.png',
   android: {
     package: isRelease ? 'app.grabmux' : 'app.grabmux.dev',
     // Android compares this number. Each part of the version has room for 99.
     versionCode: major * 10_000 + minor * 100 + patch,
     allowBackup: false,
+    adaptiveIcon: {
+      foregroundImage: './assets/icon-front.png',
+      monochromeImage: './assets/icon-front.png',
+      backgroundColor: '#1d211f',
+    },
     // The share menu of other apps. It accepts text, which is then checked for a video link.
     intentFilters: [{ action: 'SEND', category: ['DEFAULT'], data: [{ mimeType: 'text/plain' }] }],
     // Everything that Expo or a package would add without a need for it.
@@ -37,6 +43,26 @@ const config: ExpoConfig = {
     ],
   },
   plugins: [
+    // On Android the name of a font is the name of its file.
+    [
+      'expo-font',
+      {
+        fonts: [
+          './assets/fonts/Selawik-Regular.ttf',
+          './assets/fonts/Selawik-Semibold.ttf',
+          './assets/fonts/DINish-Semibold.ttf',
+        ],
+      },
+    ],
+    [
+      'expo-splash-screen',
+      {
+        image: './assets/splash.png',
+        imageWidth: 112,
+        backgroundColor: '#eef0ea',
+        dark: { image: './assets/splash.png', backgroundColor: '#101312' },
+      },
+    ],
     [
       'expo-build-properties',
       {
