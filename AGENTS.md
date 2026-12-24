@@ -9,6 +9,7 @@ Read this file before doing anything in this repository. The tickets live in the
 | ---------- | ------------------------------------------------------------------------------------- |
 | `desktop/` | The Windows app with its tests, scripts and settings. Run its commands there          |
 | `shared/`  | Code that both apps use, and partly the website: links, qualities, messages, settings |
+| `mobile/`  | The Android app with its tests, scripts and settings. Run its commands there          |
 | `website/` | https://grabmux.app. It is live, and a change on `main` rebuilds it                   |
 | `docs/`    | Documents about everything. `docs/android/` is about the Android app                  |
 
@@ -165,4 +166,6 @@ Before a website commit, run in `website/`: `npm run typecheck`, `npm run lint`,
 16. Before each commit to the desktop app, run in `desktop/`: `npm run typecheck`, `npm run lint`,
     `npm run format:check`, `npm test`, `npm run test:engine` and
     `npm run test:window`. For packaging changes, also run `npm run pack` and
-    `npm run test:packaged`. Report any check you could not run.
+    `npm run test:packaged`. Before each commit to the Android app, run in `mobile/`:
+    `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm test`. GitHub builds the
+    Android app and tries it on an emulator. Report any check you could not run.

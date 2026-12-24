@@ -1,0 +1,50 @@
+import type { ExpoConfig } from 'expo/config'
+import project from './package.json'
+
+/** The same as in shared/src/app-info.ts, which Expo cannot read here. A test compares them. */
+const APP_NAME = 'Grabmux'
+
+/**
+ * Only a release build is the real app. Every other build is a separate app, so that it can be
+ * on the same phone and never replaces the real one.
+ */
+const isRelease = process.env['GRABMUX_BUILD'] === 'release'
+
+const [major = 0, minor = 0, patch = 0] = project.version.split('.').map(Number)
+
+const config: ExpoConfig = {
+  name: isRelease ? APP_NAME : `${APP_NAME} Test`,
+  slug: 'grabmux',
+  version: project.version,
+  platforms: ['android'],
+  orientation: 'default',
+  userInterfaceStyle: 'automatic',
+  scheme: 'grabmux',
+  extra: { isRelease },
+  android: {
+    package: isRelease ? 'app.grabmux' : 'app.grabmux.dev',
+    // Android compares this number. Each part of the version has room for 99.
+    versionCode: major * 10_000 + minor * 100 + patch,
+    allowBackup: false,
+    // Everything that Expo or a package would add without a need for it.
+    blockedPermissions: [
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.VIBRATE',
+    ],
+  },
+  plugins: [
+    [
+      'expo-build-properties',
+      {
+        android: {
+          minSdkVersion: 29,
+          // Android runs a program only from a real file, so the engine must not stay packed.
+          useLegacyPackaging: true,
+        },
+      },
+    ],
+  ],
+}
+export default config

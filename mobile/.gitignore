@@ -1,0 +1,12 @@
+# Expo makes the Android project from app.config.ts before each build.
+/android
+.expo/
+expo-env.d.ts
+# The programs for Android, made by scripts/engine.
+/engine/
+
+# Keys never belong into this repository.
+*.jks
+*.keystore
+*.p12
+*.pem
