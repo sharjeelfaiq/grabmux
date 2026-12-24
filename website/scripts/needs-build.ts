@@ -8,11 +8,11 @@ import path from 'node:path'
 const project = path.join(import.meta.dirname, '../..')
 const USED = [
   'website',
-  'src/shared',
-  'src/renderer/src/styles.css',
+  'desktop/src/shared',
+  'desktop/src/renderer/src/styles.css',
   'docs/design',
-  'build/icon.ico',
-  'engines.json',
+  'desktop/build/icon.ico',
+  'desktop/engines.json',
 ]
 
 function reason(): string | undefined {

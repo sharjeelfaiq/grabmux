@@ -14,12 +14,16 @@ jobs:
   checks:
     runs-on: windows-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: desktop
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: desktop/package-lock.json
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
@@ -27,8 +31,8 @@ jobs:
       - run: npm test
       - uses: actions/cache@v6
         with:
-          path: vendor
-          key: engines-${{ hashFiles('engines.json') }}
+          path: desktop/vendor
+          key: engines-${{ hashFiles('desktop/engines.json') }}
       - run: npm run engines
       - run: npm run test:engine
       - run: npm run test:window

@@ -10,7 +10,7 @@ Grabmux is GPL-3.0-or-later. It starts these programs as separate programs:
 
 Electron's and Chromium's notices are beside `Grabmux.exe`. Notices for the npm packages
 are made during the build from the packages that are really in it
-(`scripts/licences.ts`). The build stops when a package has no licence text.
+(`desktop/scripts/licences.ts`). The build stops when a package has no licence text.
 
 ## With every release
 
@@ -23,7 +23,7 @@ are made during the build from the packages that are really in it
 GitHub adds the source code of Grabmux itself for the same version. Keep all of it there for
 as long as the installer can be downloaded.
 
-## When yt-dlp or Deno changes in `engines.json`
+## When yt-dlp or Deno changes in `desktop/engines.json`
 
 Change the address and checksum in its `licenceFile` too. `npm run engines` refuses a
 text that does not match.

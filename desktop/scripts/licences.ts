@@ -97,7 +97,7 @@ export function licences(root: string) {
       const folder = join(root, 'out', 'licences')
       mkdirSync(folder, { recursive: true })
       writeFileSync(join(folder, 'packages.txt'), packageNotices(root, bundled))
-      copyFileSync(join(root, 'LICENSE'), join(folder, 'grabmux.txt'))
+      copyFileSync(join(root, '../LICENSE'), join(folder, 'grabmux.txt'))
     },
   })
 }

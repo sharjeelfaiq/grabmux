@@ -16,8 +16,8 @@ npm run reliability
 - It waits 20 to 40 seconds between videos.
 - It stops at YouTube's bot check or when YouTube asks to slow down, and never tries
   again by itself. Run the same command later: finished videos are not downloaded again.
-- It uses the test sign-in in `.dev/youtube-cookies.txt` if there is one.
-- Results stay in `.dev/reliability.json`. Delete that file to begin again.
+- It uses the test sign-in in `desktop/.dev/youtube-cookies.txt` if there is one.
+- Results stay in `desktop/.dev/reliability.json`. Delete that file to begin again.
 
 A video passes when the file has picture and sound, the right length, and the
 resolution and codecs that were asked for. Every video that fails is explained here.

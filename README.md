@@ -92,17 +92,19 @@ You need 64-bit Windows 11, Git, and Node.js 22.18 or newer.
 
 ```
 git clone https://github.com/sharjeelfaiq/grabmux.git
-cd grabmux
+cd grabmux/desktop
 npm install
 npm run engines
 npm run dev
 ```
 
-`npm run engines` downloads yt-dlp, Deno and FFmpeg into `vendor/`. It takes the
-versions, checksums and source links from [engines.json](engines.json).
+`npm run engines` downloads yt-dlp, Deno and FFmpeg into `desktop/vendor/`. It takes the
+versions, checksums and source links from [desktop/engines.json](desktop/engines.json).
 
-To build the installer, run `npm run installer`. It is written to `dist/` and is not
+To build the installer, run `npm run installer`. It is written to `desktop/dist/` and is not
 signed, so Windows warns about it.
+
+All commands run in `desktop/`. The other folders are explained in [AGENTS.md](AGENTS.md).
 
 To run one real download without the window, use a video you own or may download:
 

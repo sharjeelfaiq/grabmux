@@ -30,7 +30,7 @@ await cp(join(dist, 'sources'), folder, { recursive: true })
 
 const unpacked = join(dist, 'win-unpacked')
 const texts = [
-  [join(root, 'LICENSE'), 'grabmux.txt'],
+  [join(root, '../LICENSE'), 'grabmux.txt'],
   [join(unpacked, 'resources', 'licences', 'packages.txt'), 'packages.txt'],
   [join(unpacked, 'resources', 'engines', 'licences', 'yt-dlp.txt'), 'yt-dlp.txt'],
   [join(unpacked, 'resources', 'engines', 'licences', 'deno.txt'), 'deno.txt'],

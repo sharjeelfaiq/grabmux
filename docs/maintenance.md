@@ -1,6 +1,6 @@
 # Maintenance guide
 
-How to keep Grabmux working after its release. The commands run in the project folder, in
+How to keep Grabmux working after its release. The commands run in `desktop/`, in
 PowerShell. They need the setup in the [README](../README.md) and GitHub's `gh` program,
 signed in as the owner.
 
@@ -34,14 +34,14 @@ the app, without a new version of Grabmux.
      itself. It never installs yt-dlp's nightly versions.
    - If a new yt-dlp made it worse, users can go back with "Use version ..." in Settings.
    - If only Grabmux has it, the fault is in Grabmux. Fix it and make a release.
-4. If yt-dlp has a new error text, add it to `tests/samples/errors.json` and to
-   `src/main/video/classify-failure.ts`, so that users see the right message.
+4. If yt-dlp has a new error text, add it to `desktop/tests/samples/errors.json` and to
+   `desktop/src/main/video/classify-failure.ts`, so that users see the right message.
 
 Never put a log with a cookie or a stream address in a public issue.
 
 ## Update yt-dlp, Deno and FFmpeg
 
-`engines.json` names the versions that come with the installer. Updating them helps people
+`desktop/engines.json` names the versions that come with the installer. Updating them helps people
 who install Grabmux for the first time. yt-dlp and Deno also update inside the app, but
 FFmpeg changes only with a new version of Grabmux.
 
@@ -55,7 +55,7 @@ FFmpeg changes only with a new version of Grabmux.
    ($yt.assets + $deno.assets) | Where-Object name -in $files | Format-List name, digest
    ```
 
-2. In `engines.json`, change `version`, `url`, `sha256` (without `sha256:`), `source` and the
+2. In `desktop/engines.json`, change `version`, `url`, `sha256` (without `sha256:`), `source` and the
    address in `licenceFile`.
 3. The licence text has its own checksum. Download it from the new address and copy the
    result, in small letters, to the `sha256` in `licenceFile`:
@@ -108,8 +108,8 @@ Run it before a release that changes how videos are read, downloaded or joined. 
 videos, so it runs only on the owner's PC and never automatically.
 [reliability.md](reliability.md) has the steps, the list and the last result.
 
-- Delete `.dev/reliability.json` first, or finished videos are skipped.
-- An old sign-in in `.dev/youtube-cookies.txt` stops working after a while. Export a new file
+- Delete `desktop/.dev/reliability.json` first, or finished videos are skipped.
+- An old sign-in in `desktop/.dev/youtube-cookies.txt` stops working after a while. Export a new file
   from a spare account, or delete it to test without a sign-in.
 - If a video was removed from YouTube, replace it in the list with a similar one that you may
   download.

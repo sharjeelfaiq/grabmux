@@ -9,14 +9,14 @@ on:
     branches: ['**']
     paths:
       - .github/workflows/installer.yml
-      - build/**
-      - electron-builder.yml
-      - engines.json
-      - package-lock.json
-      - playwright.installer.config.ts
-      - src/main/app-updates.ts
-      - tests/installer/**
-      - tests/update-server.ts
+      - desktop/build/**
+      - desktop/electron-builder.yml
+      - desktop/engines.json
+      - desktop/package-lock.json
+      - desktop/playwright.installer.config.ts
+      - desktop/src/main/app-updates.ts
+      - desktop/tests/installer/**
+      - desktop/tests/update-server.ts
 
 permissions:
   contents: read
@@ -29,17 +29,19 @@ jobs:
       run:
         # PowerShell would split options such as -c.compression.
         shell: bash
+        working-directory: desktop
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: desktop/package-lock.json
       - run: npm ci
       - uses: actions/cache@v6
         with:
-          path: vendor
-          key: engines-${{ hashFiles('engines.json') }}
+          path: desktop/vendor
+          key: engines-${{ hashFiles('desktop/engines.json') }}
       - run: npm run engines
       # Two versions, so that an upgrade can be tested. Compressing would only cost time.
       - run: npm run installer -- -c.compression=store -c.extraMetadata.version=0.1.0

@@ -144,7 +144,7 @@ async function streamsOf(ffprobe: string, file: string): Promise<Stream[]> {
 }
 
 export async function main(root: string): Promise<void> {
-  const videos = readList(readFileSync(join(root, 'docs', 'reliability.md'), 'utf8'))
+  const videos = readList(readFileSync(join(root, '../docs', 'reliability.md'), 'utf8'))
   const file = join(root, '.dev', 'reliability.json')
   const results = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Results) : {}
   const programs = await developmentPrograms(root)

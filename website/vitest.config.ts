@@ -5,7 +5,7 @@ const here = import.meta.dirname
 export default defineConfig({
   resolve: {
     alias: {
-      '@app': path.join(here, '../src/shared'),
+      '@app': path.join(here, '../desktop/src/shared'),
       '@': path.join(here, 'src'),
       zod: path.join(here, 'node_modules/zod'),
     },

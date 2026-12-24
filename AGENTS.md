@@ -3,6 +3,16 @@
 Read this file before doing anything in this repository. The tickets live in the
 "Grabmux" tab of the owner's Task Tracker sheet.
 
+## Where things are
+
+| Folder     | What is in it                                                                |
+| ---------- | ---------------------------------------------------------------------------- |
+| `desktop/` | The Windows app with its tests, scripts and settings. Run its commands there |
+| `website/` | https://grabmux.app. It is live, and a change on `main` rebuilds it          |
+| `docs/`    | Documents about everything. `docs/android/` is about the Android app         |
+
+Each app has its own `package.json`. The top of the repository has none.
+
 ## How to work
 
 1. Work in ID order, one ticket at a time. Read the whole ticket and its Remarks
@@ -79,9 +89,9 @@ signed-out download on the owner's connection (GM-014).
 
 Google blocks signing in inside apps, so the user chooses a cookie file that they
 exported themselves. Do not disguise Grabmux as another browser to get around
-this. `src/main/session/session-store.ts` is the only place that handles the
+this. `desktop/src/main/session/session-store.ts` is the only place that handles the
 session. The development command `npm run try` uses its own, from
-`.dev/youtube-cookies.txt`.
+`desktop/.dev/youtube-cookies.txt`.
 
 ### Opening videos from other programs
 
@@ -146,9 +156,9 @@ Before a website commit, run in `website/`: `npm run typecheck`, `npm run lint`,
 13. Change only what the ticket needs. No unrelated refactoring.
 14. Never put secrets, cookies or session data in code, documents, logs or output.
 15. Keep each fact in one place and import it from there: the app name in
-    `src/shared/app-info.ts`, messages between the page and the backend in
-    `src/shared/api.ts`, and program versions in `engines.json`.
-16. Before each commit, run `npm run typecheck`, `npm run lint`,
+    `desktop/src/shared/app-info.ts`, messages between the page and the backend in
+    `desktop/src/shared/api.ts`, and program versions in `desktop/engines.json`.
+16. Before each commit to the desktop app, run in `desktop/`: `npm run typecheck`, `npm run lint`,
     `npm run format:check`, `npm test`, `npm run test:engine` and
     `npm run test:window`. For packaging changes, also run `npm run pack` and
     `npm run test:packaged`. Report any check you could not run.

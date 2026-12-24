@@ -10,7 +10,7 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | `/`               | Says what Grabmux does, for whom, what it saves and what it leaves out                           |
 | `/download`       | Offers the newest installer, and explains the Windows warning, the checksum, updates and removal |
 | `/help`           | Guides, and a list of all messages of the app                                                    |
-| `/help/<message>` | One answer for each message in `src/shared/failures.ts`                                          |
+| `/help/<message>` | One answer for each message in `desktop/src/shared/failures.ts`                                  |
 | `/releases`       | What is new in each published version, from GitHub                                               |
 | `/privacy`        | What the website and the app do with data                                                        |
 | `/terms`          | What Grabmux may be used for, no warranty, and its independence                                  |
@@ -22,11 +22,11 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | Fact                                           | Source                                                                   |
 | ---------------------------------------------- | ------------------------------------------------------------------------ |
 | Version, date, size, checksum, installer, news | GitHub's newest published releases, read by `website/scripts/prepare.ts` |
-| Colours                                        | `src/renderer/src/styles.css`                                            |
-| Logo, icon and pictures                        | `docs/design` and `build/icon.ico`                                       |
-| Name, project address and feedback form        | `src/shared/app-info.ts`                                                 |
-| Titles and messages of the help                | `src/shared/failures.ts`                                                 |
-| Sites of yt-dlp, Deno and FFmpeg               | `engines.json`                                                           |
+| Colours                                        | `desktop/src/renderer/src/styles.css`                                    |
+| Logo, icon and pictures                        | `docs/design` and `desktop/build/icon.ico`                               |
+| Name, project address and feedback form        | `desktop/src/shared/app-info.ts`                                         |
+| Titles and messages of the help                | `desktop/src/shared/failures.ts`                                         |
+| Sites of yt-dlp, Deno and FFmpeg               | `desktop/engines.json`                                                   |
 
 The rest of the text is in `website/src/app` and `website/src/content`. Change `LEGAL_CHANGED` in
 `website/src/lib/site.ts` whenever the privacy, terms or licence page changes.

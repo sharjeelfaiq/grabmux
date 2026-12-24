@@ -10,7 +10,7 @@ import {
   type TestVideo,
 } from '../../scripts/reliability'
 
-const list = readFileSync(join(import.meta.dirname, '../../docs/reliability.md'), 'utf8')
+const list = readFileSync(join(import.meta.dirname, '../../../docs/reliability.md'), 'utf8')
 const videos = readList(list)
 const noPause = () => Promise.resolve()
 const passed: Outcome = { result: 'passed', file: 'av1' }

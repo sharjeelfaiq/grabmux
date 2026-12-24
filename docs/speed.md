@@ -1,6 +1,6 @@
 # Speed
 
-Measured on 2026-12-22 with `npm run measure` (see `scripts/measure-speed.ts`).
+Measured on 2026-12-22 with `npm run measure` (see `desktop/scripts/measure-speed.ts`).
 
 The PC is a desktop: AMD Ryzen 5 3600, 16 GB of memory, Windows 11 Pro. The targets
 are for a mid-range laptop. Its results are below.

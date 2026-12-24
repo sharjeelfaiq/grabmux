@@ -5,32 +5,32 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 
 ## Programs are started safely
 
-- `src/main/process/run-program.ts` starts yt-dlp, FFmpeg and FFprobe directly, with
+- `desktop/src/main/process/run-program.ts` starts yt-dlp, FFmpeg and FFprobe directly, with
   `shell: false`. It accepts only a full path to an `.exe` file, and links are placed
   after `--`, so a link can never be read as an option.
-- `src/main/engines/install.ts` runs Windows' own `tar.exe` on a checked zip file.
+- `desktop/src/main/engines/install.ts` runs Windows' own `tar.exe` on a checked zip file.
 - yt-dlp ignores its settings files, plugins and shared cache on the PC. It starts Deno
   itself, without access to files or the network.
-- `tests/unit/source-safety.test.ts` fails if any other file starts programs.
+- `desktop/tests/unit/source-safety.test.ts` fails if any other file starts programs.
 
 ## Messages from the window are checked
 
-- Every request has a strict Zod schema in `src/shared/api.ts`. A message with a wrong
+- Every request has a strict Zod schema in `desktop/src/shared/api.ts`. A message with a wrong
   or extra field is refused before it reaches the backend.
 - Only Grabmux's own page is answered, never a frame inside it.
 - The page never sends a file path. It names a download or a log, and the backend
   opens it only if it made that file in this session.
 - The page cannot name a web address either. It can ask for one of two browser extensions,
-  and `src/main/session/extensions.ts` has their addresses. They open in the user's own
+  and `desktop/src/main/session/extensions.ts` has their addresses. They open in the user's own
   browser (GM-061). It can also ask for the feedback form, whose fixed address in
-  `src/shared/app-info.ts` never gets a video link, a log or anything else added (GM-071).
+  `desktop/src/shared/app-info.ts` never gets a video link, a log or anything else added (GM-071).
 - What yt-dlp and GitHub return is checked with Zod too.
 
 ## Addresses from other programs can only name a video
 
 - The installer registers `grabmux://` for this Windows user (GM-072). Any website can open
   such an address, although browsers normally ask the user first.
-- `src/shared/video-link.ts` accepts only `grabmux://video/` with a valid video ID and makes a
+- `desktop/src/shared/video-link.ts` accepts only `grabmux://video/` with a valid video ID and makes a
   normal YouTube link from it. Anything else only brings the window to the front.
 - Grabmux then reads the video's details, as after a paste, also with the optional sign-in.
   A download, the queue and the settings always need a click in the window.
@@ -43,7 +43,7 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   page, no navigation, no new windows, no permissions and a strict content policy.
   Tests cover them.
 - `Grabmux.exe` cannot be used as plain Node.js, ignores `NODE_OPTIONS` and refuses
-  changed app code (`electronFuses` in `electron-builder.yml`).
+  changed app code (`electronFuses` in `desktop/electron-builder.yml`).
 - Its debugging options still work, because the packaged app test needs them. Using
   them takes someone who can already start programs as this Windows user.
 
@@ -98,7 +98,7 @@ pictures that Grabmux itself fetches for GM-064:
   Chromium notes the address. In the runs that were checked it sent nothing there.
 - Windows proxy detection may look up the name `wpad` on the local network.
 - yt-dlp chooses its own YouTube addresses, so a new version can use others.
-  `tests/unit/source-safety.test.ts` checks only the addresses in Grabmux's own code.
+  `desktop/tests/unit/source-safety.test.ts` checks only the addresses in Grabmux's own code.
 
 ## Dependency warnings
 
@@ -110,10 +110,10 @@ Grabmux is built, on files from this repository and electron-builder's own tools
 | ----------- | ------------------------------------------------------------------------ |
 | `tar`       | The fix is a new major version that electron-builder does not accept yet |
 | `plist`     | Same. It is used only for macOS builds, which Grabmux does not make      |
-| `minimatch` | Same. It only reads the file patterns in `electron-builder.yml`          |
+| `minimatch` | Same. It only reads the file patterns in `desktop/electron-builder.yml`  |
 
 `semver` had a warning too, also inside electron-updater, and was fixed with overrides in
-`package.json`. Check
+`desktop/package.json`. Check
 again when electron-builder 27 is released.
 
 ## Found and fixed

@@ -43,6 +43,6 @@ it('never promises to get past the bot check', () => {
     expect(message).toMatch(/Wait a while.*VPN/)
     expect(`${title} ${message}`).not.toMatch(/avoid|bypass|fix|cookie|sign in/i)
   }
-  const readme = readFileSync(join(import.meta.dirname, '../../README.md'), 'utf8')
+  const readme = readFileSync(join(import.meta.dirname, '../../../README.md'), 'utf8')
   expect(readme).toMatch(/not a bot\. Grabmux cannot\s+prevent this/)
 })

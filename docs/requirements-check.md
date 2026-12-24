@@ -1,7 +1,7 @@
 # Requirements check
 
 Checked on 2026-12-23 for GM-051. Every point of [requirements.md](requirements.md) has its
-ticket, code and test here. Code is in `src/` and tests are in `tests/`, unless the path
+ticket, code and test here. Code is in `desktop/src/` and tests are in `desktop/tests/`, unless the path
 says otherwise. Real videos are never part of the automatic tests.
 
 **Result: everything is built, and versions 1.0 and 1.1 passed on another PC with Windows 11
@@ -33,7 +33,7 @@ for Windows 11 only.**
 | F19 | GM-069                 | `main/queue/download-queue.ts`, `renderer/src/pages/queue-page.tsx`                                       | `unit/download-queue.test.ts`, `engine/queue.test.ts`, `window/queue.spec.ts`                                   |
 | F20 | GM-070                 | `main/video/download-settings.ts`, `main/video/qualities.ts`, `renderer/src/components/format-picker.tsx` | `unit/qualities.test.ts`, `engine/download-video.test.ts`, `window/quality.spec.ts`                             |
 | F21 | GM-071                 | `renderer/src/components/feedback-button.tsx`, `main/backend/backend.ts`                                  | `window/feedback.spec.ts`, `unit/answer-request.test.ts`                                                        |
-| F22 | GM-072                 | `shared/video-link.ts`, `main/index.ts`, `build/installer.nsh`                                            | `unit/video-link.test.ts`, `window/open-link.spec.ts`, `installer/installer.spec.ts`                            |
+| F22 | GM-072                 | `shared/video-link.ts`, `main/index.ts`, `desktop/build/installer.nsh`                                    | `unit/video-link.test.ts`, `window/open-link.spec.ts`, `installer/installer.spec.ts`                            |
 
 ## Quality rules
 
@@ -53,9 +53,9 @@ for Windows 11 only.**
 
 | Area           | Tickets                | Code                                                            | Tests or measurements                                                                   |
 | -------------- | ---------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Speed          | GM-037, GM-044         | `scripts/measure-speed.ts`                                      | `docs/speed.md`. Video details took longer than 10 s on the laptop                      |
+| Speed          | GM-037, GM-044         | `desktop/scripts/measure-speed.ts`                              | `docs/speed.md`. Video details took longer than 10 s on the laptop                      |
 | Responsiveness | GM-025, GM-037         | `main/process/run-program.ts`                                   | `docs/speed.md`                                                                         |
-| Reliability    | GM-043                 | `scripts/reliability.ts`                                        | `docs/reliability.md`: 50 of 50, signed in                                              |
+| Reliability    | GM-043                 | `desktop/scripts/reliability.ts`                                | `docs/reliability.md`: 50 of 50, signed in                                              |
 | Disk space     | GM-019                 | `main/video/save-folder.ts`, `main/video/qualities.ts`          | `unit/save-folder.test.ts`                                                              |
 | Security       | GM-007, GM-028, GM-038 | `main/process/run-program.ts`, `main/engines/install.ts`        | `unit/run-program.test.ts`, `unit/source-safety.test.ts`, `unit/engine-install.test.ts` |
 | Privacy        | GM-038, GM-049, GM-059 | `main/session/session-store.ts`, `main/process/private-text.ts` | `unit/session-store.test.ts`, `unit/source-safety.test.ts`, `docs/security.md`          |
@@ -64,7 +64,7 @@ for Windows 11 only.**
 
 ## Errors
 
-All messages are in `src/shared/failures.ts`. `window/full-run.spec.ts` causes every kind of
+All messages are in `desktop/src/shared/failures.ts`. `window/full-run.spec.ts` causes every kind of
 error in the real window and checks its message, next step and log.
 
 | Problem                               | Tickets                | Code                                                                     | Tests                                                                               |
@@ -80,18 +80,18 @@ error in the real window and checks its message, next step and log.
 
 ## Risks
 
-| Risk                            | Tickets        | Code or document                                                        | Tests                                                         |
-| ------------------------------- | -------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------- |
-| YouTube's terms and copyright   | GM-040, GM-053 | `renderer/src/components/permission-notice.tsx`, `README.md`            | `window/about.spec.ts`. The legal review is GM-053            |
-| Copy-protected video            | GM-031, GM-060 | `main/video/read-details.ts`                                            | `engine/protected.test.ts`                                    |
-| A banned YouTube account        | GM-059         | `renderer/src/components/sign-in-dialog.tsx`                            | `window/sign-in.spec.ts`                                      |
-| yt-dlp's licence                | GM-040, GM-055 | `scripts/licences.ts`, `scripts/release-sources.ts`, `docs/licences.md` | `unit/licences.test.ts`, `packaged/packaged-app.spec.ts`      |
-| FFmpeg's licence                | GM-005, GM-040 | `scripts/engines.ts`, `scripts/release-sources.ts`                      | `unit/engines-script.test.ts`: a GPL build is refused         |
-| YouTube changes break downloads | GM-027, GM-035 | `main/engines/updates.ts`                                               | `unit/engine-updates.test.ts`, `window/engine-update.spec.ts` |
+| Risk                            | Tickets        | Code or document                                                                        | Tests                                                         |
+| ------------------------------- | -------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| YouTube's terms and copyright   | GM-040, GM-053 | `renderer/src/components/permission-notice.tsx`, `README.md`                            | `window/about.spec.ts`. The legal review is GM-053            |
+| Copy-protected video            | GM-031, GM-060 | `main/video/read-details.ts`                                                            | `engine/protected.test.ts`                                    |
+| A banned YouTube account        | GM-059         | `renderer/src/components/sign-in-dialog.tsx`                                            | `window/sign-in.spec.ts`                                      |
+| yt-dlp's licence                | GM-040, GM-055 | `desktop/scripts/licences.ts`, `desktop/scripts/release-sources.ts`, `docs/licences.md` | `unit/licences.test.ts`, `packaged/packaged-app.spec.ts`      |
+| FFmpeg's licence                | GM-005, GM-040 | `desktop/scripts/engines.ts`, `desktop/scripts/release-sources.ts`                      | `unit/engines-script.test.ts`: a GPL build is refused         |
+| YouTube changes break downloads | GM-027, GM-035 | `main/engines/updates.ts`                                                               | `unit/engine-updates.test.ts`, `window/engine-update.spec.ts` |
 
 ## Acceptance tests
 
-`scripts/acceptance.ts` runs all of these except the 50-video test on a PC without developer
+`desktop/scripts/acceptance.ts` runs all of these except the 50-video test on a PC without developer
 tools. "Trial run" is the run of 2026-12-23 on the developer's PC, signed in, without
 installing Grabmux.
 

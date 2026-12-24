@@ -51,7 +51,7 @@ user's PC, with no server and no Grabmux account. This document is about the des
 ## Quality rules
 
 Grabmux never re-encodes. YouTube sends its best video and audio separately, and FFmpeg
-joins them. The yt-dlp options are in `src/main/video/download-settings.ts`.
+joins them. The yt-dlp options are in `desktop/src/main/video/download-settings.ts`.
 
 | User picks          | Streams chosen                                                        | File            |
 | ------------------- | --------------------------------------------------------------------- | --------------- |

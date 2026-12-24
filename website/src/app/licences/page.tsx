@@ -1,4 +1,4 @@
-import engines from '../../../../engines.json'
+import engines from '../../../../desktop/engines.json'
 import { LegalPage } from '@/components/legal-page'
 import { Row, TextLink } from '@/components/parts'
 import { newest, pageMetadata, PROJECT } from '@/lib/site'

@@ -45,7 +45,7 @@ await writeFile(path.join(generated, 'releases.json'), JSON.stringify(releases, 
 
 // ---- Colours
 
-const appStyles = await readFile(path.join(project, 'src/renderer/src/styles.css'), 'utf8')
+const appStyles = await readFile(path.join(project, 'desktop/src/renderer/src/styles.css'), 'utf8')
 const colours = appStyles.match(/^ {2}--color-.+;$/gm) ?? []
 if (colours.length < 15) throw new Error("The colours were not found in the app's styles.css")
 await writeFile(path.join(generated, 'colours.css'), `@theme {\n${colours.join('\n')}\n}\n`)
@@ -63,7 +63,7 @@ for (const name of ['Selawik', 'DINish']) {
 
 const logo = await readFile(path.join(project, 'docs/design/logo.svg'))
 await writeFile(path.join(pages, 'icon.svg'), logo)
-await copyFile(path.join(project, 'build/icon.ico'), path.join(pages, 'favicon.ico'))
+await copyFile(path.join(project, 'desktop/build/icon.ico'), path.join(pages, 'favicon.ico'))
 const logoAt = (size: number) => sharp(logo, { density: (72 * size) / 32 }).resize(size)
 await logoAt(180)
   .flatten({ background: '#1d211f' })
