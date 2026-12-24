@@ -2,6 +2,16 @@ Grabmux saves single public YouTube videos and Shorts to your PC, at up to the b
 
 **Download only videos you own or have permission to save.** YouTube's terms generally prohibit downloading without permission, and copyright still applies. Grabmux is an independent project. It is not made, approved or sponsored by YouTube or Google.
 
+## New in 1.4.0
+
+- A new design with a light and a dark theme. Grabmux follows Windows, and you can choose one in Settings.
+- The menu is on the left and shows a running download while you are on another page.
+- The start page shows the videos you saved last.
+- The queue and the history show a small picture of each video. The pictures stay on your PC. Videos saved with an earlier version show "No picture".
+- Quality, format and subtitles are easier to find, and subtitles open only when you need them.
+
+After this update, version 1.3.0 cannot open your settings and history any more.
+
 ## Install
 
 1. Download the file `Grabmux-Setup` that ends in `.exe`, below under Assets.

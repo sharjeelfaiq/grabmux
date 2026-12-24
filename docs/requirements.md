@@ -22,23 +22,23 @@ user's PC, with no server and no Grabmux account.
 
 ## Functional requirements
 
-| ID  | Requirement                | Done when                                                                                   | Version   |
-| --- | -------------------------- | ------------------------------------------------------------------------------------------- | --------- |
-| F1  | Accept a pasted link       | watch, youtu.be and Shorts links work. Anything else is rejected with a reason              | 1.0       |
-| F2  | Show what it points to     | Title, channel, length and picture appear before the download                               | 1.0       |
-| F3  | Offer quality choices      | Only resolutions the video really has are listed, with an estimated size when known         | 1.0       |
-| F4  | Default to best quality    | One click downloads the best video and audio available                                      | 1.0       |
-| F5  | Merge into one file        | The saved file plays with picture and sound, and temporary files are gone                   | 1.0       |
-| F6  | Show progress              | Percent, speed and time left update at least once a second                                  | 1.0       |
-| F7  | Cancel a download          | It stops within 2 seconds, and the user chooses to keep or delete partial files             | 1.0       |
-| F8  | Choose the save folder     | The choice is remembered. The default is the Windows Downloads folder                       | 1.0       |
-| F9  | Update the download engine | A newer yt-dlp or Deno is found at launch and installed without reinstalling Grabmux        | 1.0       |
-| F10 | Queue several links        | They run one at a time in order. One failed video does not stop the rest                    | 1.1       |
-| F11 | Resume after interruption  | A download continues from its partial file after a network drop, restart or crash           | 1.1       |
-| F12 | Save audio only            | The best audio stream is saved in its original codec                                        | 1.0       |
-| F13 | Save subtitles             | Chosen languages are saved beside the video or inside it, and automatic captions are marked | 1.1       |
-| F14 | Keep a local history       | Saved videos can be opened, shown in their folder, removed from the list or cleared         | 1.1       |
-| F15 | Light and dark themes      | Grabmux follows Windows, and Settings can choose light or dark                              | After 1.3 |
+| ID  | Requirement                | Done when                                                                                   | Version |
+| --- | -------------------------- | ------------------------------------------------------------------------------------------- | ------- |
+| F1  | Accept a pasted link       | watch, youtu.be and Shorts links work. Anything else is rejected with a reason              | 1.0     |
+| F2  | Show what it points to     | Title, channel, length and picture appear before the download                               | 1.0     |
+| F3  | Offer quality choices      | Only resolutions the video really has are listed, with an estimated size when known         | 1.0     |
+| F4  | Default to best quality    | One click downloads the best video and audio available                                      | 1.0     |
+| F5  | Merge into one file        | The saved file plays with picture and sound, and temporary files are gone                   | 1.0     |
+| F6  | Show progress              | Percent, speed and time left update at least once a second                                  | 1.0     |
+| F7  | Cancel a download          | It stops within 2 seconds, and the user chooses to keep or delete partial files             | 1.0     |
+| F8  | Choose the save folder     | The choice is remembered. The default is the Windows Downloads folder                       | 1.0     |
+| F9  | Update the download engine | A newer yt-dlp or Deno is found at launch and installed without reinstalling Grabmux        | 1.0     |
+| F10 | Queue several links        | They run one at a time in order. One failed video does not stop the rest                    | 1.1     |
+| F11 | Resume after interruption  | A download continues from its partial file after a network drop, restart or crash           | 1.1     |
+| F12 | Save audio only            | The best audio stream is saved in its original codec                                        | 1.0     |
+| F13 | Save subtitles             | Chosen languages are saved beside the video or inside it, and automatic captions are marked | 1.1     |
+| F14 | Keep a local history       | Saved videos can be opened, shown in their folder, removed from the list or cleared         | 1.1     |
+| F15 | Light and dark themes      | Grabmux follows Windows, and Settings can choose light or dark                              | 1.4     |
 
 ## Quality rules
 
