@@ -1,8 +1,7 @@
 # Requirements
 
-What Grabmux has to do, updated on 2026-12-24 to match what was built. Only the points
-marked as [planned](#planned) are not built yet. It is based on the owner's document of
-2026-12-22. [Changes since then](#changes-since-the-first-document)
+What Grabmux has to do, updated on 2026-12-24 to match what was built. It is based on the
+owner's document of 2026-12-22. [Changes since then](#changes-since-the-first-document)
 are listed at the end. [requirements-check.md](requirements-check.md) names the code and
 the test for each point.
 
@@ -20,7 +19,6 @@ user's PC, with no server and no Grabmux account.
 | Progress, cancel and merging again           | Sites other than YouTube                                     |
 | Queue, resume, subtitles and history (1.1)   | macOS, Linux, mobile and web versions                        |
 | Windows 11, 64-bit                           | Any way around YouTube's bot check, or a promise to avoid it |
-| Opening a video from Chrome (planned)        | Downloading inside the browser                               |
 
 ## Functional requirements
 
@@ -48,16 +46,6 @@ user's PC, with no server and no Grabmux account.
 | F20 | Audio as M4A               | Audio only can be saved as M4A from YouTube's AAC stream, without conversion. If a video has none, the original format is used and the window says so                                 | 1.5     |
 | F21 | Feedback form              | Settings and failure messages open the form on GitHub in the browser. Grabmux sends nothing itself and adds nothing to the address                                                    | 1.5     |
 | F22 | Open a video from a link   | `grabmux://video/<video ID>` opens Grabmux and shows that video, also when Grabmux is already open. It never starts a download by itself. The installer registers the address         | 1.6     |
-
-### Planned
-
-The owner approved this direction on 2026-12-24. Each point moves to the table above, and gets
-its row in [requirements-check.md](requirements-check.md), when its ticket is finished.
-
-| ID  | Requirement         | Done when                                                                                                                                                           | Ticket |
-| --- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| F23 | Bookmark for Chrome | One click on a bookmark shows the YouTube video or Short of the current tab in Grabmux. It needs no extension                                                       | GM-073 |
-| F24 | Chrome extension    | A toolbar button and a right-click entry on YouTube links do the same. It downloads nothing and reads no cookies. The owner has not decided yet whether to build it | GM-074 |
 
 ## Quality rules
 
@@ -133,7 +121,6 @@ plan before the first public release (GM-053).
 | YouTube bans a signed-in user   | Offer the sign-in only after a bot check, warn first and suggest a spare account                                          |
 | yt-dlp's licence                | The Windows program is GPLv3+. Run it as a separate program, include its licence and publish its source with each release |
 | FFmpeg's licence                | Ship an LGPL build with its notice and the matching source                                                                |
-| Chrome Web Store rules          | Its rules forbid extensions that only open another app. F22 and F23 do not need it. F24 would be installed by hand        |
 | YouTube changes break downloads | Engine updates are separate from app releases (F9)                                                                        |
 
 ## Licence and code signing
@@ -181,7 +168,7 @@ Version 1.1 adds:
 | Open: will the source be open?             | Yes, GPL-3.0-or-later                                                   | GM-002         |
 | Best quality and resolutions only as MKV   | The user chooses MP4 or MKV, and MP4 is the default. The owner asked    | GM-062         |
 | Windows 10 and 11                          | Windows 11 only, until Windows 10 has been tested. Owner approved       | GM-056         |
-| A desktop app only                         | Also opens a video from a link. Sending one from Chrome is planned      | GM-072         |
+| A desktop app only                         | Also opens a video from a link such as `grabmux://video/<video ID>`     | GM-072         |
 
 The name Grabmux stays (GM-052), and version 1.3.0 was published after a legal review (GM-053,
 GM-056). The installer stays unsigned for now (GM-054).

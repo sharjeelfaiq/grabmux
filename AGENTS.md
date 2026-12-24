@@ -21,8 +21,7 @@ Read this file before doing anything in this repository. The tickets live in the
 
 6. Grabmux is a free Windows 11 (64-bit) desktop app that saves single
    public YouTube videos and Shorts at the best quality offered. It runs on the
-   user's PC with no server and no account. An optional bookmark or
-   Chrome extension may send videos to it, see below.
+   user's PC with no server and no account.
 
 ## Stack
 
@@ -79,19 +78,14 @@ this. `src/main/session/session-store.ts` is the only place that handles the
 session. The development command `npm run try` uses its own, from
 `.dev/youtube-cookies.txt`.
 
-### Sending videos from Chrome
+### Opening videos from other programs
 
-Approved by the owner on 2026-12-24 (GM-072 to GM-074).
+An address such as `grabmux://video/<video ID>` opens Grabmux with that video (GM-072).
 
-- The bookmark and the extension only tell the Grabmux app which video to show. The app
-  does all reading and downloading, and works fully without them.
-- An address that opens Grabmux only shows the video. It never starts a download, adds
-  to the queue or changes a setting, because any website can open such an address.
-- The extension asks for `activeTab` and `contextMenus` only. It never reads cookies,
-  sign-in data or the browsing history, and contacts no server.
-- The Chrome Web Store does not allow an extension that only opens another app, or one
-  that helps to download copyrighted videos without permission. Do not submit it there
-  unless the owner decides to, and never disguise what it does.
+- It only shows the video. It never starts a download, adds to the queue or changes a
+  setting, because any website can open such an address.
+- The owner dropped the planned Chrome extension and bookmark on 2026-12-24. Do not build
+  one unless the owner asks.
 
 ## Never claim
 
