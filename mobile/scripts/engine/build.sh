@@ -34,12 +34,13 @@ case $abi in
   *) echo "Unknown processor $abi" >&2 && exit 1 ;;
 esac
 if [ "$abi" = host ]; then
-  CC=cc AR=ar STRIP=strip link=()
+  CC=cc AR=ar STRIP=strip link=() threads=-lpthread
 else
   api=29 # Android 10
   ndk=${ANDROID_NDK:-$ANDROID_HOME/ndk/29.0.14206865}
   tools=$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin
   CC=$tools/$triple$api-clang AR=$tools/llvm-ar STRIP=$tools/llvm-strip
+  threads= # Part of the C library of Android.
   # Newer phones have memory pages of 16 KB.
   link=(-Wl,-z,max-page-size=16384)
 fi
@@ -55,7 +56,7 @@ if [ ! -f "$libs/libgrabmux_qjs.so" ]; then
     "$CC" -O2 -flto -fPIE -pie -fwrapv -funsigned-char -D_GNU_SOURCE \
       "-DCONFIG_VERSION=\"$(cat VERSION)\"" \
       qjs.c repl.c quickjs.c quickjs-libc.c dtoa.c libregexp.c libunicode.c cutils.c \
-      -o qjs-app -lm -ldl -lpthread "${link[@]}"
+      -o qjs-app -lm -ldl $threads "${link[@]}"
     "$STRIP" qjs-app
     cp qjs-app "$libs/libgrabmux_qjs.so"
     cp LICENSE "$licences/quickjs.txt"
