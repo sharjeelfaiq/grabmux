@@ -23,6 +23,10 @@ buttons at the top right. The video pictures are from NASA.
 Two lines join into one, because Grabmux takes the video and the sound and merges them
 into one file. It does not use YouTube's name, logo or colours. File: [logo.svg](logo.svg).
 
+`build/icon.ico` has the same drawing in nine sizes, for Windows and the installer. At 16
+pixels its outer lines are half a pixel further out, so that they stay sharp. If the logo
+changes, make the icon again.
+
 ## Type
 
 - Segoe UI Variable for all text. Windows already has it, and it stays sharp at every

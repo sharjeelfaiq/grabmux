@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron, expect, test } from '@playwright/test'
@@ -19,6 +19,11 @@ test('the packaged app opens, includes its programs and creates its database', a
   } finally {
     await app.close()
   }
+  // Without build/icon.ico, electron-builder quietly uses Electron's icon.
+  const icon = readFileSync(join(import.meta.dirname, '../../build/icon.ico'))
+  const largest = icon.subarray(icon.lastIndexOf('\x89PNG', undefined, 'latin1'))
+  expect(largest.length).toBeGreaterThan(1000)
+  expect(readFileSync(join(folder, 'Grabmux.exe')).includes(largest)).toBe(true)
   for (const file of [
     'engines/yt-dlp/yt-dlp.exe',
     'engines/deno/deno.exe',

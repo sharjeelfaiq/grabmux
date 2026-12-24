@@ -6,13 +6,30 @@ your PC at up to the best quality YouTube offers for that video.
 
 It runs on your computer. There is no Grabmux server and no account.
 
-It has not been tested on Windows 10.
+**[Download Grabmux for Windows 11](https://github.com/sharjeelfaiq/grabmux/releases/latest)**
+
+| Choose the quality                                                                                                                 | Watch the download                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![The Download page in the light theme, with the qualities, formats and sizes of one video](docs/design/pictures/light-video.webp) | ![A running download in the dark theme, with the video and the sound as two lines that join into one](docs/design/pictures/dark-downloading.webp) |
+
+The pictures show the app with sample data and a video by NASA. Grabmux follows the light or
+dark setting of Windows.
 
 ## Install it
 
-Download `Grabmux-Setup` from the [releases page](https://github.com/sharjeelfaiq/grabmux/releases/latest)
-and open it. The installer is not signed yet, so Windows warns about it. The release page
-explains the warning and how to check the file.
+1. Open the [download page](https://github.com/sharjeelfaiq/grabmux/releases/latest). Under
+   Assets, choose the `Grabmux-Setup` file that ends in `.exe`.
+2. Open the file. The installer is not signed, so Windows warns about it. The download page
+   explains the warning and how to check the file.
+3. Open Grabmux from the Start menu and paste a link.
+
+It has not been tested on Windows 10.
+
+## Tell us how it went
+
+[Fill in the feedback form](https://github.com/sharjeelfaiq/grabmux/issues/new?template=feedback.yml)
+to report a problem, suggest a change or say what worked. You need a free GitHub account, and
+your answers are public.
 
 ## What it does
 
