@@ -1,9 +1,11 @@
 // The functions of the desktop app, one by one. The numbers are in docs/android/requirements.md.
 import {
   APP,
+  adb,
   api,
   check,
   control,
+  find,
   isWorking,
   open,
   picture,
@@ -31,6 +33,35 @@ test('saves only the sound', async () => {
   await waitFor('Saved and checked', 90)
   const [file] = saved().filter((name) => !before.includes(name))
   check(/\.(webm|opus|m4a)$/.test(file), `Saved as ${file}`)
+})
+
+test('opens and shares the saved video, and opens its folder and the feedback form', async () => {
+  // Android's log tells what the app asked for, whichever apps this phone has.
+  const press = async (label, expected) => {
+    adb('logcat', '-c')
+    await touchBelow(label)
+    const asked = () =>
+      adb('logcat', '-d')
+        .split('\n')
+        .filter((line) => / START u0 /.test(line))
+    await until(() => asked().some((line) => expected.test(line)), `${label}: ${expected}`, 20)
+    await sleep(2500)
+    picture(`pressed-${label.toLowerCase().replaceAll(' ', '-')}`)
+    // Some of these apps have several pages of their own.
+    shell(`am start -n ${APP}/.MainActivity`)
+    await sleep(1000)
+  }
+  await press('Open file', /act=android\.intent\.action\.VIEW .*typ=audio\//)
+  await press('Share', /act=android\.intent\.action\.CHOOSER/)
+  await press(
+    'Show in folder',
+    /act=android\.intent\.action\.VIEW .*typ=vnd\.android\.document\/directory/,
+  )
+  await touch('Settings')
+  await press(
+    'Open the feedback form',
+    /act=android\.intent\.action\.VIEW dat=https:\/\/github\.com/,
+  )
 })
 
 test('saves subtitles beside the video', async () => {
@@ -65,6 +96,43 @@ test('saves an MKV file in the best quality with subtitles inside', async () => 
   await waitFor(/^Subtitles inside the video: English/)
   const files = saved().filter((name) => !before.includes(name))
   check(files.length === 1 && files[0].endsWith('.mkv'), `Saved: ${files.join(', ')}`)
+})
+
+test('saves in a folder that the person chose, and says when it is gone', async () => {
+  const folder = '/sdcard/Download/Chosen'
+  shell(`rm -rf ${folder}; mkdir -p ${folder}`)
+  const files = () => shell(`ls ${folder} 2>/dev/null || true`).split(/\r?\n/).filter(Boolean)
+  await restart()
+  await touch('Settings')
+  await touch('Change folder')
+  await touch('Chosen', 20)
+  picture('folder-chosen')
+  await touch(/^(use this folder|allow access to .*)$/i, 20)
+  await touch(/^allow$/i, 20)
+  await waitFor(/Chosen$/, 20)
+  const before = saved().length
+  await showClip()
+  await touchBelow('Choose subtitles')
+  await touchBelow('English')
+  await pressDownload()
+  await waitFor('Saved and checked', 90)
+  check(
+    files().some((name) => name.endsWith('.mp4')),
+    `In the folder: ${files().join(', ')}`,
+  )
+  check(
+    files().some((name) => name.endsWith('.en.srt')),
+    `In the folder: ${files().join(', ')}`,
+  )
+  check(saved().length === before, 'It is in Downloads as well')
+
+  shell(`rm -rf ${folder}`)
+  await restart()
+  await touch('Settings')
+  await waitFor('This folder was not found. Choose another one.', 20)
+  picture('folder-gone')
+  await touch('Use Downloads')
+  await waitFor('Downloads/Grabmux', 10)
 })
 
 test('stops a download, keeps its files and goes on from them after a restart', async () => {
@@ -114,11 +182,8 @@ test('adds a video to the queue, changes the order and removes one', async () =>
   await waitFor(/^Audio only.*next$/)
   await touchBelow(/^Move down: /)
   await waitFor(/^Plays anywhere.*next$/)
-  for (let left = 2; left > 0; left--) {
-    // Rows of finished videos have the same button.
-    await touchBelow(/^Move up: /)
-    await touch(/^Remove: /)
-  }
+  for (let i = 0; i < 6 && !find('The queue is empty'); i++) await touch(/^Remove: /)
+  await waitFor('The queue is empty', 5)
 })
 
 test('refuses a playlist, another site and a video that does not fit', async () => {
