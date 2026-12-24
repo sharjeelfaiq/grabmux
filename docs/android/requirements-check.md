@@ -29,6 +29,12 @@ video on YouTube.** That is GM-131, and only the owner can do it.
 | Sign-in       | `src/components/sign-in-dialog.tsx`, `Secrets.kt`                          | `unit/backend.test.ts`                      | `device/backend.ts`: the encryption         |
 | New versions  | `src/backend/app-updater.ts`, `Installer.kt`                               | `unit/backend.test.ts`                      | Needs two published versions                |
 
+## Try one real video on the emulator
+
+Put `[real video]` into the message of a commit to the branch. After the usual tests, the app then reads
+and saves one freely licensed video from YouTube. It is never part of the automatic tests, because
+YouTube often refuses the addresses of data centres. That says nothing about a phone at home.
+
 ## Not tested anywhere yet
 
 - A real video from YouTube, and whether YouTube's bot check stops it on a phone (GM-097).

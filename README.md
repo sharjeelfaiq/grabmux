@@ -112,6 +112,22 @@ To run one real download without the window, use a video you own or may download
 npm run try -- "<link>" <best, compatible, audio or a resolution> "<folder>"
 ```
 
+### The Android app
+
+It is in `mobile/`. Its programs are built from source with `mobile/scripts/engine/build.sh`, which needs
+Linux and the Android NDK, so GitHub does this for every change. On any Linux computer you can run the
+tests, which use the real screens, yt-dlp and FFmpeg:
+
+```
+cd grabmux/mobile
+npm install
+scripts/engine/build.sh host
+npm test
+```
+
+To see the screens in a browser with sample data, build the page of `mobile/tests/preview/` with
+`../desktop/node_modules/.bin/vite build --config tests/preview/vite.config.mjs`.
+
 Contributors and AI agents should read [AGENTS.md](AGENTS.md) first. What Grabmux has to
 do is in [docs/requirements.md](docs/requirements.md). How to update it and make a release is
 in [docs/maintenance.md](docs/maintenance.md).
