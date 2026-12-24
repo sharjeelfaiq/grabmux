@@ -1,0 +1,52 @@
+name: Feedback
+description: Say what worked, report a problem or suggest a change
+title: 'Feedback: '
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying Grabmux. Only two answers are required.
+
+        **Everything you write here is public.** Leave out email addresses, passwords and private links. Never add a YouTube sign-in file (cookies).
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is this about?
+      options:
+        - Something went wrong
+        - I have a suggestion
+        - It worked, and I want to say how it went
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: What happened, or what would you change?
+      description: If something went wrong, say what you clicked and copy the message that Grabmux showed.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Optional. Drag a picture into this box. First check that it shows nothing private, such as your name in a folder path.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Optional. If Grabmux showed a problem, click "Copy log" there and paste it here. It names the video.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Grabmux version
+      description: It is in Settings, beside Grabmux.
+      placeholder: 1.4.0
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows version
+      options:
+        - Windows 11
+        - Windows 10 (Grabmux has not been tested on it)
+        - I do not know
