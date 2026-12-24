@@ -1,0 +1,74 @@
+# The Android app
+
+What the Android app has to do, and how each function of the desktop app works on a phone. The
+owner asked on 2026-12-25 for an app like the desktop app with all its functions, built with
+React Native and Expo (GM-089). [../requirements.md](../requirements.md) describes the functions
+themselves. Their numbers, F1 to F22, are the same here.
+
+It runs on Android 10 and newer, on 64-bit phones and tablets. The phone does all the work. There
+is no server and no Grabmux account.
+
+## Functions
+
+| ID  | Function                   | On Android                                                                                                                                                     | Ticket         |
+| --- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| F1  | Accept a pasted link       | The same                                                                                                                                                       | GM-107         |
+| F2  | Show what it points to     | The same                                                                                                                                                       | GM-107         |
+| F3  | Offer quality choices      | The same                                                                                                                                                       | GM-108         |
+| F4  | Default to best quality    | "Plays anywhere" is the default, because it opens in almost every player on a phone. Best quality is one tap away                                              | GM-108         |
+| F5  | Merge into one file        | The same                                                                                                                                                       | GM-098, GM-104 |
+| F6  | Show progress              | The same                                                                                                                                                       | GM-109         |
+| F7  | Cancel a download          | The same, also from the notification                                                                                                                           | GM-102, GM-109 |
+| F8  | Choose the save folder     | The default is `Download/Grabmux`. Another folder is chosen with Android's own picker                                                                          | GM-101, GM-110 |
+| F9  | Update the download engine | yt-dlp is replaced inside the app. Android runs programs only from an installed app, so Python, QuickJS and FFmpeg come with a new version of Grabmux          | GM-100, GM-119 |
+| F10 | Queue several links        | The same                                                                                                                                                       | GM-113         |
+| F11 | Resume after interruption  | The same                                                                                                                                                       | GM-112         |
+| F12 | Save audio only            | The same                                                                                                                                                       | GM-108         |
+| F13 | Save subtitles             | The same                                                                                                                                                       | GM-115         |
+| F14 | Keep a local history       | The same. "Show in folder" opens Android's Files app, and a video can also be shared with another app                                                          | GM-116         |
+| F15 | Light and dark themes      | It follows the phone                                                                                                                                           | GM-106         |
+| F16 | Keep the PC awake          | A foreground service keeps the work going with the screen off and in other apps. Android 15 and newer allow about 6 hours a day while the app is not on screen | GM-102         |
+| F17 | Tell when it ends          | A notification shows the progress, because Android has no taskbar. Another one tells when a download or the queue ends                                         | GM-102, GM-117 |
+| F18 | Paste several links        | The same                                                                                                                                                       | GM-114         |
+| F19 | Try again in the queue     | The same                                                                                                                                                       | GM-113         |
+| F20 | Audio as M4A               | The same                                                                                                                                                       | GM-108         |
+| F21 | Feedback form              | The same                                                                                                                                                       | GM-121         |
+| F22 | Open a video from a link   | `grabmux://video/<video ID>` works, and Grabmux is in the share menu of other apps. Neither starts a download                                                  | GM-118         |
+| -   | Optional YouTube sign-in   | The same rules. The cookie file is chosen with Android's file picker, and the key that protects it stays in Android's Keystore                                 | GM-120         |
+| -   | Updates of Grabmux itself  | It finds a newer Android version on GitHub, checks it and gives it to Android's installer, which asks the user                                                 | GM-123         |
+| -   | Installer                  | One signed APK file. Android installs, updates and removes it                                                                                                  | GM-128         |
+
+## Things that Android does not have
+
+| On Windows                                  | On Android                                                                                         |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Progress on the taskbar button              | The progress is in a notification                                                                  |
+| A question before closing during a download | Not needed. The download goes on when Grabmux is closed or swiped away, and can be cancelled there |
+| Sizes of the window                         | The screens fit from 320 dp width to a tablet, upright and sideways                                |
+| Any folder on any drive                     | Android's own folder picker does not offer every folder, for example not the top of the storage    |
+| Replacing every program of the engine       | Only yt-dlp can be replaced by itself, see F9                                                      |
+
+## Rules that stay
+
+- Nothing is re-encoded, and FFprobe checks every finished file.
+- One download runs at a time.
+- Only single public videos and Shorts of YouTube. No playlists, channels, live streams or private,
+  members-only, purchased or copy-protected videos.
+- No telemetry, no server, no account. The app contacts only YouTube and its media servers, and
+  GitHub for updates.
+- YouTube's bot check can stop a download on a phone too. Grabmux cannot prevent this and never
+  claims to.
+- Updates of yt-dlp come only from its official releases and must match their checksum.
+
+## Decisions
+
+The owner asked on 2026-12-25 to use the recommended answer whenever a question comes up.
+
+| Question                                   | Answer                                                                                                                                                                        |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kotlin or React Native?                    | React Native with Expo. The owner decided. Only what React Native cannot do is in Kotlin                                                                                      |
+| One repository or two?                     | One. The owner decided                                                                                                                                                        |
+| App ID                                     | `app.grabmux`, like the address of the website. Test builds are `app.grabmux.dev`, so both can be on one phone                                                                |
+| Ready-made engine library or own programs? | Own ones. The library `youtubedl-android` has not changed since November 2025, its FFmpeg has GPL parts and its updates have no checksum. The desktop app allows none of this |
+| JavaScript program for yt-dlp              | QuickJS instead of Deno, because Deno has no version for Android                                                                                                              |
+| Where does the backend run?                | In the app's own JavaScript, with the code of the desktop app. A foreground service keeps it running                                                                          |

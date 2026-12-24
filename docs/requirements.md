@@ -7,7 +7,8 @@ the test for each point.
 
 Grabmux is a free Windows desktop app that saves a YouTube video at the highest quality
 YouTube offers. It uses yt-dlp to fetch the video and FFmpeg to merge it. It runs on the
-user's PC, with no server and no Grabmux account.
+user's PC, with no server and no Grabmux account. This document is about the desktop app.
+[android/requirements.md](android/requirements.md) says how the Android app does the same.
 
 ## Scope
 
@@ -17,7 +18,7 @@ user's PC, with no server and no Grabmux account.
 | Best quality, or a chosen maximum resolution | Editing, trimming or re-encoding                             |
 | Audio-only download                          | Private, members-only, purchased or copy-protected videos    |
 | Progress, cancel and merging again           | Sites other than YouTube                                     |
-| Queue, resume, subtitles and history (1.1)   | macOS, Linux, mobile and web versions                        |
+| Queue, resume, subtitles and history (1.1)   | macOS, Linux, iPhone and web versions                        |
 | Windows 11, 64-bit                           | Any way around YouTube's bot check, or a promise to avoid it |
 
 ## Functional requirements
@@ -169,6 +170,7 @@ Version 1.1 adds:
 | Best quality and resolutions only as MKV   | The user chooses MP4 or MKV, and MP4 is the default. The owner asked    | GM-062         |
 | Windows 10 and 11                          | Windows 11 only, until Windows 10 has been tested. Owner approved       | GM-056         |
 | A desktop app only                         | Also opens a video from a link such as `grabmux://video/<video ID>`     | GM-072         |
+| No mobile version                          | An Android app with the same functions. The owner asked                 | GM-089         |
 
 The name Grabmux stays (GM-052), and version 1.3.0 was published after a legal review (GM-053,
 GM-056). The installer stays unsigned for now (GM-054).

@@ -19,13 +19,14 @@ Read this file before doing anything in this repository. The tickets live in the
 
 ## Product
 
-6. Grabmux is a free Windows 11 (64-bit) desktop app that saves single
-   public YouTube videos and Shorts at the best quality offered. It runs on the
-   user's PC with no server and no account.
+6. Grabmux is a free app that saves single public YouTube videos and Shorts at the
+   best quality offered. It runs on the user's own device with no server and no
+   account. There is a desktop app for Windows 11 (64-bit) and, since GM-089, an
+   Android app with the same functions. The Android app is not published yet.
 
 ## Stack
 
-7. Ask the owner before changing any of this:
+7. Ask the owner before changing any of this. The desktop app uses:
    - TypeScript
    - Electron
    - React with Vite (electron-vite)
@@ -43,6 +44,10 @@ Read this file before doing anything in this repository. The tickets live in the
    - electron-updater
    - GitHub Actions
 
+   The Android app uses TypeScript, React Native with Expo, a small Expo module in
+   Kotlin, Zustand, Zod, SQLite, yt-dlp, Python, QuickJS, FFmpeg and FFprobe (LGPL
+   build), Jest and GitHub Actions.
+
 ## Never add
 
 8. None of these may be added:
@@ -56,7 +61,7 @@ Read this file before doing anything in this repository. The tickets live in the
    - live streams
    - trimming or editing
    - other sites
-   - macOS, Linux, mobile or web versions
+   - macOS, Linux, iPhone or web versions
 
 ### Optional YouTube sign-in
 
@@ -86,6 +91,22 @@ An address such as `grabmux://video/<video ID>` opens Grabmux with that video (G
   setting, because any website can open such an address.
 - The owner dropped the planned Chrome extension and bookmark on 2026-12-24. Do not build
   one unless the owner asks.
+
+## The Android app
+
+Approved by the owner on 2026-12-25 (GM-089). The tickets are GM-089 to GM-134.
+[docs/android/requirements.md](docs/android/requirements.md) says how each function of the
+desktop app works on a phone, and [docs/android/progress.md](docs/android/progress.md) says how
+far each ticket is.
+
+- It has the functions of the desktop app and follows its decisions. Where Android has no such
+  thing, it uses the closest one.
+- Everything under "Never add" and "Never claim" holds for it too, and so do the rules for the
+  optional sign-in and for opening videos from other programs.
+- One repository holds everything: the desktop app, the Android app, what both share, and the
+  website. No second repository.
+- Only the owner makes and keeps the signing key, publishes a version and answers for legal
+  questions. No key or password is ever put into this repository, which is public.
 
 ## The website
 

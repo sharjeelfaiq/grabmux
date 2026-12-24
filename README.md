@@ -66,7 +66,7 @@ YouTube or Google.
 - Sites other than YouTube
 - Re-encoding, trimming and editing
 - Telemetry
-- macOS, Linux, mobile and web versions
+- macOS, Linux, iPhone and web versions. An Android app is being built and is not published yet.
 
 YouTube may ask to confirm that you are not a bot. Grabmux cannot prevent this. It
 depends on YouTube, and on some connections it can happen with every video. Waiting or
