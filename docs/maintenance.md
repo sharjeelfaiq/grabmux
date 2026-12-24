@@ -153,8 +153,9 @@ repair the PCs that have it.
 
 ## Signing
 
-The installer is not signed yet, so there is nothing to renew. GM-054 decides how it will be
-signed and GM-057 sets it up. This part is completed then.
+The installer is not signed, so there is nothing to renew. The owner decided on 2026-12-24 to
+leave it so for now (GM-054). Windows therefore warns about it, and the release page explains
+the warning. Signing it later needs a new ticket, which also adds the renewal steps here.
 
 SignPath Foundation signs open source projects for free. It answered on 2026-12-24 that it
 decides only after an application, and that new or little-known projects are generally not

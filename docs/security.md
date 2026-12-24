@@ -46,7 +46,7 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   account on GitHub is taken over.
 - Grabmux finds its own new versions with electron-updater. It downloads and installs
   nothing until the user chooses to, and the SHA-512 checksum must match the release.
-- The installer is not signed yet (GM-057). Until then the checksum has the same limit
+- The installer is not signed (GM-054). Until it is, the checksum has the same limit
   as above: it does not help if Grabmux's own GitHub account is taken over.
 
 ## Privacy

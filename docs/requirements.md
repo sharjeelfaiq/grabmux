@@ -117,7 +117,8 @@ plan before the first public release (GM-053).
 
 Grabmux is GPL-3.0-or-later. [licences.md](licences.md) lists the duties for the programs it
 comes with. The first public release, 1.3.0, is not signed, because SignPath accepts only
-projects that are already released. How to sign later releases is decided in GM-054.
+projects that are already released. Later releases stay unsigned too until the owner decides
+otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 
 ## Acceptance tests
 
@@ -159,4 +160,4 @@ Version 1.1 adds:
 | Windows 10 and 11                          | Windows 11 only, until Windows 10 has been tested. Owner approved       | GM-056         |
 
 The name Grabmux stays (GM-052), and version 1.3.0 was published after a legal review (GM-053,
-GM-056). Still open: how to sign the installer (GM-054).
+GM-056). The installer stays unsigned for now (GM-054).
