@@ -6,6 +6,7 @@ import {
   dialog,
   nativeTheme,
   net,
+  powerSaveBlocker,
   safeStorage,
   screen,
   session,
@@ -30,6 +31,7 @@ import { EngineStore, type Programs } from './engines/store'
 import type { Fetch } from './engines/releases'
 import { EngineUpdates } from './engines/updates'
 import { AppUpdates, loadUpdater } from './app-updates'
+import { createKeepAwake } from './keep-awake'
 import { licenceFiles } from './licences'
 import { SessionStore } from './session/session-store'
 import {
@@ -200,6 +202,7 @@ function startBackend(): void {
     ownFolders: app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data],
     send: (event: DownloadEvent) => mainWindow?.webContents.send(DOWNLOAD_EVENT, event),
     sendQueue: (queue) => mainWindow?.webContents.send(QUEUE_EVENT, queue),
+    keepAwake: createKeepAwake(powerSaveBlocker),
   })
   connectBackend(backend, devServerUrl ?? APP_URL)
 }

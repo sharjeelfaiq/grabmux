@@ -39,6 +39,7 @@ your answers are public.
 - Checks every finished file for picture, sound and length.
 - Saves several videos one after another from a queue.
 - Continues an unfinished download after a lost connection, a restart or a crash.
+- Keeps the PC from going to sleep by itself while it downloads. The screen can still turn off.
 - Saves subtitles beside the video or inside it.
 - Lists the videos you saved. The list stays on your PC.
 - Finds updates for yt-dlp, Deno and itself, and installs them when you say so.

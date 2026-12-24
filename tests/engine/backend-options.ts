@@ -19,6 +19,7 @@ export const testOptions = {
   ownFolders: [],
   queue: new QueueStore(openDatabase(':memory:')),
   sendQueue: () => undefined,
+  keepAwake: () => undefined,
   history: new HistoryStore(openDatabase(':memory:')),
   pictures: new PictureStore(openDatabase(':memory:'), () => Promise.resolve(null)),
   applyTheme: () => undefined,

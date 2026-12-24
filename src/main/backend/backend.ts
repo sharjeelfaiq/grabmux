@@ -87,6 +87,8 @@ export interface BackendOptions {
   retrySleep?: string
   send: (event: DownloadEvent) => void
   sendQueue: (queue: QueueState) => void
+  /** Hears whether there is work that Windows must not interrupt by going to sleep. */
+  keepAwake: (hasWork: boolean) => void
 }
 
 const REPORT_EVERY_MS = 500
@@ -175,7 +177,10 @@ export class Backend implements Handlers {
     this.queue = new DownloadQueue(
       options.queue,
       (item, onJob) => this.runQueued(item, onJob),
-      options.sendQueue,
+      (state) => {
+        this.updateAwake()
+        options.sendQueue(state)
+      },
     )
     options.pictures.prune()
   }
@@ -525,6 +530,7 @@ export class Backend implements Handlers {
     const timer = setInterval(report, REPORT_EVERY_MS)
     const done = this.finish(jobId, job, run, log, timer)
     this.active = Object.assign(active, { jobId, run, done, keepPartialFiles: true })
+    this.updateAwake()
     return { reply: { ok: true, jobId, warnings }, done }
   }
 
@@ -537,12 +543,18 @@ export class Backend implements Handlers {
     return this.active !== undefined || this.queue.isRunning
   }
 
+  /** Called after everything that can start or end a download. */
+  private updateAwake(): void {
+    this.options.keepAwake(this.isDownloading && !this.closing)
+  }
+
   /** Stops every outside program for good. Partial files stay, so they can be resumed. */
   async stopEverything(): Promise<void> {
     this.closing = true
     this.latestRead++
     this.queue.close()
     await Promise.all([this.reading?.stop(), this.queued?.reading?.stop(), this.stopDownload(true)])
+    this.updateAwake()
     await this.options.session.cleanUp().catch(() => undefined)
   }
 
@@ -776,6 +788,7 @@ export class Backend implements Handlers {
     clearInterval(timer)
     await log.close()
     this.active = undefined
+    this.updateAwake()
     this.options.send(event)
     return event
   }

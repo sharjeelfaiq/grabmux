@@ -31,12 +31,14 @@ async function createBackend(name: string, video: LocalVideo) {
   mkdirSync(saveFolder)
   const events: DownloadEvent[] = []
   const engine = { programs: video.programs }
+  const awake: boolean[] = []
   const backend = new Backend({
     ...testOptions,
     programs: () => Promise.resolve(engine.programs),
     settings: new SettingsStore(openDatabase(':memory:'), saveFolder),
     logFolder: join(root, 'logs'),
     send: (event) => events.push(event),
+    keepAwake: (hasWork) => awake.push(hasWork),
   })
   onTestFinished(() => backend.stopEverything())
   await backend['video:details']({ text: 'https://youtu.be/localvid_01' })
@@ -48,7 +50,7 @@ async function createBackend(name: string, video: LocalVideo) {
   }
   const start = (quality: QualityChoice) =>
     backend['download:start']({ videoId: 'localvid_01', quality })
-  return { backend, engine, saveFolder, ended, start }
+  return { backend, engine, saveFolder, awake, ended, start }
 }
 
 /** Both streams arrive, and then the merge fails. */
@@ -78,10 +80,13 @@ async function failToMerge(name: string) {
 }
 
 it('makes the video from the streams it already has', async () => {
-  const { backend, jobId, ended, saveFolder } = await failToMerge('success')
+  const { backend, jobId, ended, saveFolder, awake } = await failToMerge('success')
   local.requests.length = 0
+  awake.length = 0
   const again = await ended(await backend['download:merge-again']({ jobId }))
   expect(again).toMatchObject({ type: 'finished' })
+  // Merging alone also keeps the PC awake.
+  expect(awake).toEqual([true, false])
   expect(local.requests).toEqual([])
   expect(readdirSync(saveFolder)).toEqual(['Local clip [localvid_01].mkv'])
   expect(await backend['download:merge-again']({ jobId })).toMatchObject({

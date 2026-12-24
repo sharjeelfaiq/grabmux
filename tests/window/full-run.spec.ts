@@ -98,7 +98,12 @@ test('saves a video, and then only the sound of another one', async () => {
   expect(files.map((name) => name.split('.').at(-1)).sort()).toEqual(['m4a', 'mp4'])
 })
 
+/** Electron numbers the requests from 0, and this test makes two. */
+const isKeptAwake = () =>
+  app.evaluate(({ powerSaveBlocker }) => [0, 1, 2].some((id) => powerSaveBlocker.isStarted(id)))
+
 test('stops a running download and deletes or keeps its files', async () => {
+  expect(await isKeptAwake()).toBe(false)
   await pasteLink(page, linkOf('hangs_00001'))
   for (const [button, left] of [
     ['Stop and keep files', 1],
@@ -107,10 +112,12 @@ test('stops a running download and deletes or keeps its files', async () => {
     await download()
     await expect(page.getByRole('region', { name: 'Download progress' })).toContainText('%')
     await expect.poll(() => readdirSync(folder)).toHaveLength(1)
+    expect(await isKeptAwake()).toBe(true)
     await page.getByRole('button', { name: 'Cancel download' }).click()
     await page.getByRole('button', { name: button }).click()
     await expect(page.getByRole('status')).toContainText('stopped')
     expect(readdirSync(folder)).toHaveLength(left)
+    expect(await isKeptAwake()).toBe(false)
   }
 })
 

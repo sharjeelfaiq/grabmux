@@ -10,23 +10,24 @@ for Windows 11 only.**
 
 ## Functional requirements
 
-| ID  | Tickets                | Code                                                                                    | Tests                                                                                                        |
-| --- | ---------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| F1  | GM-008, GM-022         | `shared/video-link.ts`, `renderer/src/components/link-field.tsx`                        | `unit/video-link.test.ts`, `window/link.spec.ts`                                                             |
-| F2  | GM-009, GM-022         | `main/video/read-details.ts`, `renderer/src/components/video-summary.tsx`               | `unit/read-details.test.ts`, `window/link.spec.ts`                                                           |
-| F3  | GM-010, GM-023         | `main/video/qualities.ts`, `renderer/src/components/quality-picker.tsx`                 | `unit/qualities.test.ts`, `window/quality.spec.ts`                                                           |
-| F4  | GM-011, GM-023         | `main/video/download-settings.ts`, `renderer/src/pages/download-page.tsx`               | `unit/download-settings.test.ts`, `window/quality.spec.ts`                                                   |
-| F5  | GM-012, GM-013         | `main/video/download-video.ts`, `main/video/check-file.ts`                              | `engine/download-video.test.ts`, `engine/check-file.test.ts`, `window/real-download.spec.ts`                 |
-| F6  | GM-017, GM-025         | `main/video/progress.ts`, `renderer/src/components/download-progress.tsx`               | `unit/progress.test.ts`, `engine/backend.test.ts`, `window/download.spec.ts`                                 |
-| F7  | GM-018, GM-025         | `main/process/run-program.ts`, `renderer/src/components/stop-dialog.tsx`                | `engine/cancel.test.ts`, `unit/close-guard.test.ts`, `window/full-run.spec.ts`                               |
-| F8  | GM-019, GM-024         | `main/video/save-folder.ts`, `main/database/settings.ts`                                | `unit/save-folder.test.ts`, `unit/settings.test.ts`, `window/settings.spec.ts`                               |
-| F9  | GM-027, GM-028, GM-029 | `main/engines/updates.ts`, `main/engines/install.ts`, `main/engines/self-test.ts`       | `unit/engine-updates.test.ts`, `unit/engine-install.test.ts`, `window/engine-update.spec.ts`                 |
-| F10 | GM-045, GM-046         | `main/queue/download-queue.ts`, `renderer/src/pages/queue-page.tsx`                     | `unit/download-queue.test.ts`, `engine/queue.test.ts`, `window/queue.spec.ts`                                |
-| F11 | GM-032, GM-047         | `main/video/work-folder.ts`, `main/video/stream-plan.ts`, `main/database/unfinished.ts` | `engine/network-drops.test.ts`, `engine/resume.test.ts`, `unit/work-folder.test.ts`, `window/resume.spec.ts` |
-| F12 | GM-011, GM-026         | `main/video/download-settings.ts`, `main/video/check-file.ts`                           | `engine/download-video.test.ts`, `window/real-download.spec.ts`                                              |
-| F13 | GM-048                 | `main/video/subtitles.ts`, `renderer/src/components/subtitle-picker.tsx`                | `engine/subtitles.test.ts`, `unit/read-details.test.ts`, `window/subtitles.spec.ts`                          |
-| F14 | GM-049                 | `main/database/history.ts`, `renderer/src/pages/history-page.tsx`                       | `unit/history.test.ts`, `window/history.spec.ts`                                                             |
-| F15 | GM-064                 | `renderer/src/styles.css`, `main/window-colours.ts`                                     | `unit/colours.test.ts`, `window/theme.spec.ts`                                                               |
+| ID  | Tickets                | Code                                                                                    | Tests                                                                                                           |
+| --- | ---------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| F1  | GM-008, GM-022         | `shared/video-link.ts`, `renderer/src/components/link-field.tsx`                        | `unit/video-link.test.ts`, `window/link.spec.ts`                                                                |
+| F2  | GM-009, GM-022         | `main/video/read-details.ts`, `renderer/src/components/video-summary.tsx`               | `unit/read-details.test.ts`, `window/link.spec.ts`                                                              |
+| F3  | GM-010, GM-023         | `main/video/qualities.ts`, `renderer/src/components/quality-picker.tsx`                 | `unit/qualities.test.ts`, `window/quality.spec.ts`                                                              |
+| F4  | GM-011, GM-023         | `main/video/download-settings.ts`, `renderer/src/pages/download-page.tsx`               | `unit/download-settings.test.ts`, `window/quality.spec.ts`                                                      |
+| F5  | GM-012, GM-013         | `main/video/download-video.ts`, `main/video/check-file.ts`                              | `engine/download-video.test.ts`, `engine/check-file.test.ts`, `window/real-download.spec.ts`                    |
+| F6  | GM-017, GM-025         | `main/video/progress.ts`, `renderer/src/components/download-progress.tsx`               | `unit/progress.test.ts`, `engine/backend.test.ts`, `window/download.spec.ts`                                    |
+| F7  | GM-018, GM-025         | `main/process/run-program.ts`, `renderer/src/components/stop-dialog.tsx`                | `engine/cancel.test.ts`, `unit/close-guard.test.ts`, `window/full-run.spec.ts`                                  |
+| F8  | GM-019, GM-024         | `main/video/save-folder.ts`, `main/database/settings.ts`                                | `unit/save-folder.test.ts`, `unit/settings.test.ts`, `window/settings.spec.ts`                                  |
+| F9  | GM-027, GM-028, GM-029 | `main/engines/updates.ts`, `main/engines/install.ts`, `main/engines/self-test.ts`       | `unit/engine-updates.test.ts`, `unit/engine-install.test.ts`, `window/engine-update.spec.ts`                    |
+| F10 | GM-045, GM-046         | `main/queue/download-queue.ts`, `renderer/src/pages/queue-page.tsx`                     | `unit/download-queue.test.ts`, `engine/queue.test.ts`, `window/queue.spec.ts`                                   |
+| F11 | GM-032, GM-047         | `main/video/work-folder.ts`, `main/video/stream-plan.ts`, `main/database/unfinished.ts` | `engine/network-drops.test.ts`, `engine/resume.test.ts`, `unit/work-folder.test.ts`, `window/resume.spec.ts`    |
+| F12 | GM-011, GM-026         | `main/video/download-settings.ts`, `main/video/check-file.ts`                           | `engine/download-video.test.ts`, `window/real-download.spec.ts`                                                 |
+| F13 | GM-048                 | `main/video/subtitles.ts`, `renderer/src/components/subtitle-picker.tsx`                | `engine/subtitles.test.ts`, `unit/read-details.test.ts`, `window/subtitles.spec.ts`                             |
+| F14 | GM-049                 | `main/database/history.ts`, `renderer/src/pages/history-page.tsx`                       | `unit/history.test.ts`, `window/history.spec.ts`                                                                |
+| F15 | GM-064                 | `renderer/src/styles.css`, `main/window-colours.ts`                                     | `unit/colours.test.ts`, `window/theme.spec.ts`                                                                  |
+| F16 | GM-066                 | `main/keep-awake.ts`, `main/backend/backend.ts`                                         | `unit/keep-awake.test.ts`, `engine/keep-awake.test.ts`, `engine/merge-again.test.ts`, `window/full-run.spec.ts` |
 
 ## Quality rules
 
