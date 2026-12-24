@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { estimateAudioBytes, listQualities } from '../../src/main/video/qualities'
+import { estimateAudioBytes, listQualities, usableQuality } from '../../src/main/video/qualities'
+import type { QualityChoice } from '../../src/shared/quality'
 import { sampleDetails } from './samples'
 
 const list = (name: string) => listQualities(sampleDetails(name))
@@ -39,5 +40,31 @@ describe('listQualities', () => {
     const details = sampleDetails('missing-size')
     for (const format of details.formats) format.tbr = 800
     expect(listQualities(details)[0]?.estimatedBytes).toBe(2 * ((800_000 * 90) / 8))
+  })
+})
+
+describe('usableQuality', () => {
+  const use = (choice: QualityChoice, name = '4k') =>
+    usableQuality(choice, sampleDetails(name), 'mkv')
+
+  it('keeps a choice that the video has', () => {
+    const choice = { kind: 'resolution', resolution: 1080, container: 'mp4' } as const
+    expect(use(choice)).toEqual(choice)
+    expect(use({ kind: 'audio' })).toEqual({ kind: 'audio' })
+    expect(use({ kind: 'compatible' })).toEqual({ kind: 'compatible' })
+  })
+
+  it('names the next lower resolution, and the lowest if there is none', () => {
+    expect(use({ kind: 'resolution', resolution: 1000 })).toMatchObject({ resolution: 720 })
+    expect(use({ kind: 'resolution', resolution: 100 })).toMatchObject({ resolution: 360 })
+  })
+
+  it('saves the video if its sound does not come alone', () => {
+    const details = sampleDetails('4k')
+    const formats = details.formats.filter(({ vcodec }) => (vcodec ?? 'none') !== 'none')
+    expect(usableQuality({ kind: 'audio' }, { ...details, formats }, 'mkv')).toEqual({
+      kind: 'best',
+      container: 'mkv',
+    })
   })
 })

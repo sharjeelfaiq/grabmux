@@ -22,6 +22,7 @@ const api: GrabmuxApi = {
   deleteFiles: (input) => ask('download:delete-files', input),
   getQueue: () => ask('queue:get', undefined),
   addToQueue: (input) => ask('queue:add', input),
+  addLinksToQueue: (input) => ask('queue:add-links', input),
   startQueue: () => ask('queue:start', undefined),
   moveInQueue: (input) => ask('queue:move', input),
   removeFromQueue: (input) => ask('queue:remove', input),

@@ -1,5 +1,6 @@
 import type { BrowserWindow, Notification } from 'electron'
 import type { DownloadEvent, NoticePage } from '@shared/api'
+import { countVideos } from '@shared/count-videos'
 import { FAILURES } from '@shared/failures'
 import type { QueueRun } from './queue/download-queue'
 
@@ -25,7 +26,7 @@ export function downloadNotice(title: string, event: DownloadEvent): Notice | un
 /** One message for the whole queue. Silent when the user removed everything. */
 export function queueNotice({ saved, failed, stop }: QueueRun): Notice | undefined {
   const counts = [
-    saved > 0 && `${saved} ${saved === 1 ? 'video' : 'videos'} saved`,
+    saved > 0 && `${countVideos(saved)} saved`,
     failed > 0 && `${failed} not saved`,
   ].filter((text) => text !== false)
   if (stop) {

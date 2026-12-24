@@ -12,6 +12,7 @@ import { PermissionNotice } from '@/components/permission-notice'
 import { QualityPicker } from '@/components/quality-picker'
 import { SaveFolderLine } from '@/components/save-folder'
 import { SavedLast } from '@/components/saved-last'
+import { AddLinksButton, SeveralLinks } from '@/components/several-links'
 import { SubtitlePicker } from '@/components/subtitle-picker'
 import { Button } from '@/components/ui/button'
 import { UnfinishedDownloads } from '@/components/unfinished-downloads'
@@ -30,7 +31,8 @@ import { currentChoice, useVideoStore } from '@/store/video-store'
 
 export function DownloadPage() {
   const { download, isAdding } = useDownloadStore()
-  const status = useVideoStore(({ state }) => state.status)
+  const video = useVideoStore(({ state }) => state)
+  const { status } = video
   if (download.status !== 'idle' && download.status !== 'starting' && !isAdding) {
     return <CurrentDownload download={download} />
   }
@@ -46,6 +48,9 @@ export function DownloadPage() {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <SaveFolderLine className="flex-1 basis-48" />
               {status === 'ready' && <DownloadButtons />}
+              {status === 'several' && video.found.links.length > 0 && (
+                <AddLinksButton links={video.found.links} />
+              )}
             </div>
           </>
         )
@@ -54,6 +59,7 @@ export function DownloadPage() {
       {isStart && (
         <p className="mb-4 text-muted-foreground md:mb-6 md:text-[17px]">
           Paste the link of one public video. You see what was found before anything is downloaded.
+          Several links, one on each line, go to the queue.
         </p>
       )}
       <LinkField isLarge={isStart} />
@@ -100,6 +106,8 @@ function VideoArea() {
           <ChooseQuality video={state.video} />
         </div>
       )
+    case 'several':
+      return <SeveralLinks found={state.found} />
     case 'failed':
       return (
         <div className="md:pt-8">

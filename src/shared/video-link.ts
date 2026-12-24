@@ -81,3 +81,30 @@ function parseUrl(input: string): URL | undefined {
     return undefined
   }
 }
+
+/** More than this would keep the queue busy for many hours. */
+export const MAX_LINKS = 100
+
+export interface SeveralLinks {
+  /** Each video once, in the order of the text. */
+  links: string[]
+  refused: { text: string; message: string }[]
+  /** How many usable links there were beyond the limit. */
+  leftOut: number
+}
+
+/** Reads a list with one link on each line. Null for one line, or when no line is a link. */
+export function readSeveralLinks(text: string): SeveralLinks | null {
+  const lines = text.split(/[\r\n]+/).flatMap((line) => line.trim() || [])
+  const checks = lines.map((line) => ({ line, check: checkVideoLink(line) }))
+  const isList = checks.some(({ check }) => check.ok || check.problem !== 'not-a-link')
+  if (lines.length < 2 || !isList) return null
+  const links = [...new Set(checks.flatMap(({ check }) => (check.ok ? check.url : [])))]
+  return {
+    links: links.slice(0, MAX_LINKS),
+    refused: checks.flatMap(({ line, check }) =>
+      check.ok ? [] : { text: line, message: check.message },
+    ),
+    leftOut: Math.max(0, links.length - MAX_LINKS),
+  }
+}

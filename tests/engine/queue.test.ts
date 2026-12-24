@@ -176,3 +176,54 @@ it('still knows an earlier video after others were read', async () => {
   await backend['queue:add']({ videoId: 'works_00001', quality: best })
   expect(await states()).toEqual(['waiting'])
 })
+
+it('adds links without reading them, and reads each one when its turn comes', async () => {
+  const { backend, database, read, states, ended, videos } = createBackend('links')
+  const link = (id: string) => `https://www.youtube.com/watch?v=${id}`
+  await read('works_00001')
+  await backend['queue:add']({ videoId: 'works_00001', quality: best })
+  const changes = {
+    defaultQuality: { kind: 'resolution', resolution: 1000 },
+    defaultContainer: 'mkv',
+  }
+  new SettingsStore(database, '').set(changes as never)
+
+  const links = [
+    'works_00001',
+    'works_00002',
+    'hidden_0001',
+    'works_00002',
+    'blocked_001',
+    'works_00003',
+  ]
+  const reply = await backend['queue:add-links']({ links: links.map(link) })
+  expect(reply).toMatchObject({ added: 4, repeated: 1 })
+  // Nothing was asked from YouTube yet, so only the links are known.
+  expect(reply.queue.items.slice(1).map(({ title }) => title)).toEqual([
+    'https://www.youtube.com/watch?v=works_00002',
+    'https://www.youtube.com/watch?v=hidden_0001',
+    'https://www.youtube.com/watch?v=blocked_001',
+    'https://www.youtube.com/watch?v=works_00003',
+  ])
+
+  await backend['queue:start']()
+  await ended()
+  // One at a time, on after a private video, and no further than the bot check.
+  expect(await states()).toEqual(['done', 'done', 'failed', 'waiting', 'waiting'])
+  expect(videos()).toHaveLength(2)
+  const { items } = await backend['queue:get']()
+  const details = JSON.parse(sampleText('4k.json')) as { title: string }
+  expect(items[1]).toMatchObject({ title: details.title })
+  // The video has no such resolution, so the row names the one that is saved.
+  const { quality } = items[1]!
+  expect(quality).toMatchObject({ kind: 'resolution', container: 'mkv' })
+  expect(quality.kind === 'resolution' && quality.resolution).toBeLessThan(1000)
+  expect(items[4]).toMatchObject({ title: 'https://www.youtube.com/watch?v=works_00003' })
+})
+
+it('refuses everything that is not the link of one video', async () => {
+  const { backend, states } = createBackend('wrong links')
+  const links = ['https://www.youtube.com/playlist?list=PL1', 'https://vimeo.com/1', '--exec=calc']
+  expect(await backend['queue:add-links']({ links })).toMatchObject({ added: 0, repeated: 0 })
+  expect(await states()).toEqual([])
+})

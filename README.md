@@ -37,7 +37,8 @@ your answers are public.
   only the sound. Nothing is re-encoded.
 - Saves the best quality or a chosen resolution as MP4, or as MKV if you prefer.
 - Checks every finished file for picture, sound and length.
-- Saves several videos one after another from a queue.
+- Saves several videos one after another from a queue. You can paste up to 100 links at once,
+  one on each line.
 - Continues an unfinished download after a lost connection, a restart or a crash.
 - Keeps the PC from going to sleep by itself while it downloads. The screen can still turn off.
 - Shows the progress on the taskbar and tells you when a download or the queue ends.

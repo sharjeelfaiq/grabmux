@@ -64,6 +64,18 @@ export class QueueStore {
     return Number(lastInsertRowid)
   }
 
+  /** Adds all of them or none. */
+  addAll(videos: readonly { id: string; title: string }[], quality: QualityChoice): void {
+    this.database.transaction(() => videos.forEach((video) => this.add(video, quality)))()
+  }
+
+  /** Corrects what was not known before the video was read. */
+  describe(id: number, title: string, quality: QualityChoice): void {
+    this.database
+      .prepare('UPDATE queue_items SET title = ?, quality = ? WHERE id = ?')
+      .run(title, JSON.stringify(quality), id)
+  }
+
   setState(id: number, state: QueueItemState, failure: FailureKind | null = null): void {
     this.database
       .prepare('UPDATE queue_items SET state = ?, failure = ? WHERE id = ?')

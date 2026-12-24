@@ -1,6 +1,6 @@
 import type { DetailsReply, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
-import { checkVideoLink } from '@shared/video-link'
+import { checkVideoLink, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
 import {
   DEFAULT_CONTAINER,
   withContainer,
@@ -16,6 +16,8 @@ export type VideoState =
   | { status: 'rejected'; message: string }
   | { status: 'loading'; isUpdating?: boolean }
   | { status: 'ready'; video: Video }
+  /** The user pasted a list, which can only go to the queue. */
+  | { status: 'several'; found: SeveralLinks }
   | {
       status: 'failed'
       failure: Failure
@@ -45,6 +47,8 @@ interface VideoStore {
   /** The user left the field, so an unfinished link is now a wrong one. */
   leaveLink: () => void
   pasteLink: () => Promise<void>
+  /** Takes over pasted text with several links. False for everything else. */
+  pasteSeveral: (text: string) => boolean
   readAgain: () => void
   /** Reads a video that was chosen before. Answers with nothing if it is not shown any more. */
   openVideo: (videoId: string, choice: DownloadChoice) => Promise<Video | null>
@@ -110,7 +114,25 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       if (state.status === 'empty') changeLink(link, true)
     },
 
-    pasteLink: async () => get().changeLink((await window.grabmux.readClipboard()).trim(), true),
+    pasteLink: async () => {
+      const text = await window.grabmux.readClipboard()
+      if (!get().pasteSeveral(text)) get().changeLink(text.trim(), true)
+    },
+
+    pasteSeveral: (text) => {
+      const found = readSeveralLinks(text)
+      if (!found) return false
+      const [only, ...others] = found.links
+      if (only && others.length === 0 && found.refused.length === 0) {
+        // The same link twice is one link.
+        get().changeLink(only, true)
+      } else {
+        // Also stops the reading of an earlier link.
+        get().changeLink('', true)
+        set({ state: { status: 'several', found } })
+      }
+      return true
+    },
 
     readAgain: () => void read(get().link),
 

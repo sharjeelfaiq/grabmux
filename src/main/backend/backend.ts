@@ -10,6 +10,7 @@ import type {
   DownloadEvent,
   HistoryList,
   LicenceName,
+  QueueAddLinksReply,
   QueueAddReply,
   QueueState,
   RequestInput,
@@ -21,9 +22,9 @@ import type {
   StartReply,
   UnfinishedList,
 } from '@shared/api'
-import { MAX_PASTED } from '@shared/api'
+import { MAX_CLIPBOARD } from '@shared/api'
 import { FAILURES, type Failure, type FailureKind } from '@shared/failures'
-import type { QualityChoice } from '@shared/quality'
+import { withContainer, type QualityChoice } from '@shared/quality'
 import type { SubtitleChoice, SubtitleTrack } from '@shared/subtitles'
 import type { Theme } from '@shared/theme'
 import { checkVideoLink } from '@shared/video-link'
@@ -46,7 +47,13 @@ import { downloadSettings, type DownloadSettings } from '../video/download-setti
 import { ProgressTracker } from '../video/progress'
 import { downloadVideo, failureKind, type DownloadRun } from '../video/download-video'
 import { findWorkFiles } from '../video/fetch-streams'
-import { bestAudio, estimateSpaceNeeded, listCompatible, listQualities } from '../video/qualities'
+import {
+  bestAudio,
+  estimateSpaceNeeded,
+  listCompatible,
+  listQualities,
+  usableQuality,
+} from '../video/qualities'
 import {
   readDetails,
   type DetailsResult,
@@ -297,6 +304,29 @@ export class Backend implements Handlers {
     return Promise.resolve({ ok: true, queue: this.queue.state() })
   }
 
+  async 'queue:add-links'({ links }: RequestInput<'queue:add-links'>): Promise<QueueAddLinksReply> {
+    const { defaultQuality, defaultContainer } = this.options.settings.get()
+    const present = new Set(
+      this.queue
+        .state()
+        .items.filter(({ state }) => /waiting|running/.test(state))
+        .map(({ videoId }) => videoId),
+    )
+    // By video, so that each one is added once.
+    const wanted = new Map(
+      links.map(checkVideoLink).flatMap((link) => (link.ok ? [[link.id, link.url]] : [])),
+    )
+    // The link stands in for the title until the video is read.
+    const videos = [...wanted]
+      .filter(([id]) => !present.has(id))
+      .map(([id, title]) => ({ id, title }))
+    if (videos.length > 0) {
+      this.queue.addAll(videos, withContainer(defaultQuality, defaultContainer))
+    }
+    const added = videos.length
+    return Promise.resolve({ queue: this.queue.state(), added, repeated: wanted.size - added })
+  }
+
   async 'queue:start'(): Promise<QueueState> {
     this.queue.start()
     return Promise.resolve(this.queue.state())
@@ -336,6 +366,7 @@ export class Backend implements Handlers {
     const { signal } = cancelling
     const queued: NonNullable<typeof this.queued> = { id: item.id, cancelling }
     this.queued = queued
+    let choice: DownloadChoice = item
     let video = this.queuedDetails.get(item.id)
     this.queuedDetails.delete(item.id)
     if (!video || Date.now() - video.readAt > DETAILS_LAST_MS) {
@@ -352,9 +383,15 @@ export class Backend implements Handlers {
         return { result: 'failed', failure: await this.readFailure(result, usedSession, log) }
       }
       video = { ...result, readAt: Date.now() }
+      const { details } = video
+      const { defaultContainer } = this.options.settings.get()
+      const quality = usableQuality(item.quality, details, defaultContainer)
+      choice = { quality, subtitles: item.subtitles }
+      void this.options.pictures.save(item.videoId)
+      this.queue.describe(item.id, details.title, quality)
     }
 
-    const launched = await this.startInTurn(video, item, signal)
+    const launched = await this.startInTurn(video, choice, signal)
     if (!launched) return { result: 'cancelled' }
     const { reply, done } = launched
     if (!reply.ok) {
@@ -632,7 +669,7 @@ export class Backend implements Handlers {
   }
 
   async 'clipboard:read'() {
-    return (await this.options.readClipboard()).slice(0, MAX_PASTED)
+    return (await this.options.readClipboard()).slice(0, MAX_CLIPBOARD)
   }
 
   async 'settings:get'() {

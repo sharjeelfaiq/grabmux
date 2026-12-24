@@ -77,7 +77,10 @@ export function QueuePage() {
         ) : (
           <div className="max-w-[56ch] space-y-3">
             <h2 className="text-[19px] font-semibold">The queue is empty</h2>
-            <p>Paste a link on the Download page, then choose Add to queue.</p>
+            <p>
+              Paste a link on the Download page, then choose Add to queue. You can also paste
+              several links, one on each line.
+            </p>
             <Button onClick={() => openPage('download')}>Go to Download</Button>
           </div>
         )}
@@ -112,7 +115,8 @@ function QueueRow({ item, isFirst, isLast }: { item: Item; isFirst: boolean; isL
         state === 'running' && 'bg-signal-pale',
       )}
     >
-      <SavedPicture videoId={videoId} />
+      {/* A video from a list has its title and its picture only after it was read. */}
+      <SavedPicture key={title} videoId={videoId} />
       <div className="min-w-0 flex-1 basis-48">
         <p className="line-clamp-2 font-semibold wrap-anywhere">{title}</p>
         <p className={cn(state !== 'running' && 'text-muted-foreground')}>

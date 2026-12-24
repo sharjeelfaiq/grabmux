@@ -1,4 +1,4 @@
-import type { ChangeEvent, KeyboardEvent } from 'react'
+import type { ChangeEvent, ClipboardEvent, KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -6,12 +6,16 @@ import { useVideoStore } from '@/store/video-store'
 
 /** Large on the start page. The field itself stays the same one, so it keeps the focus. */
 export function LinkField({ isLarge }: { isLarge: boolean }) {
-  const { link, state, changeLink, leaveLink, pasteLink } = useVideoStore()
+  const { link, state, changeLink, leaveLink, pasteLink, pasteSeveral } = useVideoStore()
   const problem = state.status === 'rejected' ? state.message : undefined
 
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { inputType } = event.nativeEvent as InputEvent
     changeLink(event.target.value, /^insertFrom(Paste|Drop)/.test(inputType))
+  }
+  // The field has one line, so it would join the links of a list into one.
+  const onPaste = (event: ClipboardEvent) => {
+    if (pasteSeveral(event.clipboardData.getData('text'))) event.preventDefault()
   }
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Enter') changeLink(link, true)
@@ -33,6 +37,7 @@ export function LinkField({ isLarge }: { isLarge: boolean }) {
           placeholder="https://www.youtube.com/watch?v="
           value={link}
           onChange={onChange}
+          onPaste={onPaste}
           onKeyDown={onKeyDown}
           onBlur={leaveLink}
           aria-invalid={problem ? true : undefined}

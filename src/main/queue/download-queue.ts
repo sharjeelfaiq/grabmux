@@ -71,6 +71,17 @@ export class DownloadQueue {
     return id
   }
 
+  /** One report for all of them. */
+  addAll(...input: Parameters<QueueStore['addAll']>): void {
+    this.store.addAll(...input)
+    this.report()
+  }
+
+  describe(...input: Parameters<QueueStore['describe']>): void {
+    this.store.describe(...input)
+    this.report()
+  }
+
   /** Only waiting downloads have a place that can change. */
   move(id: number, to: 'up' | 'down'): void {
     const waiting = this.store.list().filter(({ state }) => state === 'waiting')

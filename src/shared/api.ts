@@ -3,11 +3,14 @@ import { failureSchema } from './failures'
 import { containerSchema, qualityChoiceSchema } from './quality'
 import { subtitleChoiceSchema, subtitleResultSchema, subtitleTrackSchema } from './subtitles'
 import { themeSchema } from './theme'
+import { MAX_LINKS } from './video-link'
 
 // Everything the window and the backend say to each other is described here.
 
 const jobId = z.string().min(1).max(64)
-export const MAX_PASTED = 4000
+const MAX_PASTED = 4000
+/** Room for a long list of links. */
+export const MAX_CLIPBOARD = 20_000
 const pastedText = z.string().max(MAX_PASTED)
 
 export const settingsSchema = z.object({
@@ -119,6 +122,14 @@ const queueAddReply = z.discriminatedUnion('ok', [
 ])
 export type QueueAddReply = z.infer<typeof queueAddReply>
 
+const queueAddLinksReply = z.object({
+  queue: queueState,
+  added: z.number(),
+  /** How many were in the queue already. */
+  repeated: z.number(),
+})
+export type QueueAddLinksReply = z.infer<typeof queueAddLinksReply>
+
 const unfinishedList = z.array(
   z.object({
     id: z.number().int().positive(),
@@ -222,6 +233,14 @@ export const requests = {
   'queue:get': { input: z.undefined(), output: queueState },
   /** Adds the video whose details were read last. */
   'queue:add': { input: downloadChoice, output: queueAddReply },
+  /**
+   * Adds videos that were not read yet, with the quality and format from Settings. A video
+   * that already waits in the queue is not added again.
+   */
+  'queue:add-links': {
+    input: z.strictObject({ links: z.array(z.string().max(200)).min(1).max(MAX_LINKS) }),
+    output: queueAddLinksReply,
+  },
   /** Starts the waiting downloads, or goes on after the queue stopped. */
   'queue:start': { input: z.undefined(), output: queueState },
   /** Changes places with the waiting download before or after it. */
@@ -267,7 +286,7 @@ export const requests = {
     output: z.string().nullable(),
   },
   /** Text only, and only when the user presses Paste. */
-  'clipboard:read': { input: z.undefined(), output: pastedText },
+  'clipboard:read': { input: z.undefined(), output: z.string().max(MAX_CLIPBOARD) },
   'settings:get': { input: z.undefined(), output: settingsReply },
   'settings:set': {
     input: settingsSchema.omit({ saveFolder: true }).partial().strict(),
@@ -366,6 +385,7 @@ export interface GrabmuxApi {
   deleteFiles(input: RequestInput<'download:delete-files'>): Promise<null>
   getQueue(): Promise<QueueState>
   addToQueue(input: RequestInput<'queue:add'>): Promise<QueueAddReply>
+  addLinksToQueue(input: RequestInput<'queue:add-links'>): Promise<QueueAddLinksReply>
   startQueue(): Promise<QueueState>
   moveInQueue(input: RequestInput<'queue:move'>): Promise<QueueState>
   removeFromQueue(input: RequestInput<'queue:remove'>): Promise<QueueState>

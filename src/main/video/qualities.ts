@@ -1,4 +1,9 @@
-import { nearestResolution, type AvailableQuality, type QualityChoice } from '@shared/quality'
+import {
+  nearestResolution,
+  type AvailableQuality,
+  type Container,
+  type QualityChoice,
+} from '@shared/quality'
 import type { VideoDetails, VideoFormat } from './read-details'
 
 const present = (codec: string | null | undefined) => (codec ?? 'none') !== 'none'
@@ -71,6 +76,21 @@ export function bestAudio(details: VideoDetails): { estimatedBytes: number | nul
     .filter((format) => hasAudio(format) && !hasVideo(format))
     .sort(byAudioPreference)[0]
   return audio ? { estimatedBytes: bytesOf(audio, details.durationSeconds) } : null
+}
+
+/** What a quality that was chosen before the video was read means for this video. */
+export function usableQuality(
+  choice: QualityChoice,
+  details: VideoDetails,
+  container: Container,
+): QualityChoice {
+  if (choice.kind === 'audio' && !bestAudio(details)) return { kind: 'best', container }
+  if (choice.kind !== 'resolution') return choice
+  const available = listQualities(details).map(({ resolution }) => resolution)
+  return {
+    ...choice,
+    resolution: nearestResolution(choice.resolution, available) ?? choice.resolution,
+  }
 }
 
 /** Estimated size of the best audio-only stream, or null if unknown. */

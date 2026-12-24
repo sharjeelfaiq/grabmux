@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkVideoLink } from '../../src/shared/video-link'
+import { checkVideoLink, MAX_LINKS, readSeveralLinks } from '../../src/shared/video-link'
 
 const accepted = {
   ok: true,
@@ -56,5 +56,57 @@ describe('checkVideoLink', () => {
     const result = checkVideoLink(link)
     expect(result).toMatchObject({ ok: false, problem })
     expect(!result.ok && result.message.length).toBeGreaterThan(20)
+  })
+})
+
+describe('readSeveralLinks', () => {
+  const idOf = (n: number) => `video_${`${n}`.padStart(5, '0')}`
+  const watch = (id: string) => `https://www.youtube.com/watch?v=${id}`
+
+  it('takes each video once and keeps the order', () => {
+    const text = `\r\n  https://youtu.be/${idOf(2)}?t=3 \r\n\n${watch(idOf(1))}\nyoutube.com/shorts/${idOf(2)}\n`
+    expect(readSeveralLinks(text)).toEqual({
+      links: [watch(idOf(2)), watch(idOf(1))],
+      refused: [],
+      leftOut: 0,
+    })
+  })
+
+  it('names every line that cannot be used, with its reason', () => {
+    const lines = [
+      watch(idOf(1)),
+      'my notes',
+      'https://www.youtube.com/playlist?list=PL123',
+      'https://www.youtube.com/@BlenderOfficial',
+      'https://vimeo.com/1084537',
+    ]
+    const found = readSeveralLinks(lines.join('\n'))
+    expect(found?.links).toEqual([watch(idOf(1))])
+    expect(found?.refused.map(({ text }) => text)).toEqual(lines.slice(1))
+    expect(found?.refused[1]?.message).toContain('playlist')
+    expect(found?.refused[2]?.message).toContain('channel')
+  })
+
+  it('still explains a list without any usable link', () => {
+    const list = 'https://www.youtube.com/playlist?list=PL123'
+    expect(readSeveralLinks(`${list}\n${list}`)).toMatchObject({ links: [], refused: [{}, {}] })
+  })
+
+  it('leaves one line and ordinary text alone', () => {
+    for (const text of [
+      '',
+      watch(idOf(1)),
+      `\n${watch(idOf(1))}\n`,
+      'some words\nand more words',
+    ]) {
+      expect(readSeveralLinks(text)).toBeNull()
+    }
+  })
+
+  it('says how many are over the limit', () => {
+    const text = Array.from({ length: MAX_LINKS + 7 }, (_, n) => watch(idOf(n))).join('\n')
+    const found = readSeveralLinks(text)
+    expect(found?.links).toHaveLength(MAX_LINKS)
+    expect(found?.leftOut).toBe(7)
   })
 })
