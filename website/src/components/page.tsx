@@ -1,0 +1,85 @@
+import type { ReactNode } from 'react'
+import { Logo } from '@/components/logo'
+import { APP_NAME, FEEDBACK_PAGE, PROJECT } from '@/lib/site'
+
+const PAGES = [
+  { path: '/download', name: 'Download' },
+  { path: '/help', name: 'Help' },
+  { path: '/releases', name: 'Release notes' },
+]
+const LEGAL = [
+  { path: '/privacy', name: 'Privacy' },
+  { path: '/terms', name: 'Terms' },
+  { path: '/licences', name: 'Licences' },
+]
+
+/** Every page: the header, the content and the footer. */
+export function Page({ path, children }: { path: string; children: ReactNode }) {
+  /** Pages below Help keep Help marked. */
+  const current = (page: string) =>
+    path === page ? 'page' : path.startsWith(`${page}/`) ? 'true' : undefined
+  return (
+    <>
+      <a
+        href="#content"
+        className="absolute top-2 left-2 z-10 -translate-y-20 rounded-md bg-background px-4 py-2 focus:translate-y-0"
+      >
+        Skip to the content
+      </a>
+      <header className="border-b border-border bg-sidebar">
+        <div className="mx-auto flex max-w-[1120px] flex-wrap items-stretch justify-between gap-x-8 px-5">
+          <a
+            href="/"
+            aria-current={path === '/' ? 'page' : undefined}
+            className="flex items-center gap-3 py-3 font-display text-[21px] font-semibold"
+          >
+            <Logo className="size-8" />
+            {APP_NAME}
+          </a>
+          <nav aria-label="Main" className="-mx-3 flex">
+            {PAGES.map(({ path: page, name }) => (
+              <a
+                key={page}
+                href={page}
+                aria-current={current(page)}
+                className="flex items-center border-y-4 border-transparent px-3 py-2 text-muted-foreground hover:text-foreground hover:underline hover:underline-offset-3 aria-[current]:border-b-signal aria-[current]:font-semibold aria-[current]:text-foreground"
+              >
+                {name}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </header>
+      <main id="content" tabIndex={-1} className="outline-none">
+        {children}
+      </main>
+      <footer className="border-t border-border bg-sidebar">
+        <div className="mx-auto max-w-[1120px] px-5 py-10 text-[15px]">
+          <ul className="flex flex-wrap gap-x-7 gap-y-1">
+            {LEGAL.map(({ path: page, name }) => (
+              <li key={page}>
+                <a href={page} aria-current={current(page)} className="inline-block py-1 text-link">
+                  {name}
+                </a>
+              </li>
+            ))}
+            <li>
+              <a href={PROJECT} className="inline-block py-1 text-link">
+                Source code on GitHub
+              </a>
+            </li>
+            <li>
+              <a href={FEEDBACK_PAGE} className="inline-block py-1 text-link">
+                Give feedback
+              </a>
+            </li>
+          </ul>
+          <p className="mt-5 max-w-[68ch] text-muted-foreground">
+            Grabmux is an independent project. It is not made, approved or sponsored by YouTube or
+            Google. The videos in the pictures are by NASA, which does not endorse Grabmux.
+          </p>
+        </div>
+      </footer>
+    </>
+  )
+}

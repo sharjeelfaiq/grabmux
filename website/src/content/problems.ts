@@ -1,0 +1,184 @@
+import type { FailureKind } from '@app/failures'
+
+export interface Answer {
+  group: 'video' | 'youtube' | 'pc'
+  /** What the message means, beyond what the app already says. */
+  meaning: string
+  steps: string[]
+  more?: string
+}
+
+export const GROUPS = {
+  video: 'The video itself',
+  youtube: 'YouTube or your connection',
+  pc: 'Your PC or the finished file',
+} as const
+
+/** One answer for each problem that the app can show. A missing one stops the type check. */
+export const ANSWERS: Record<FailureKind, Answer> = {
+  private: {
+    group: 'video',
+    meaning:
+      'The owner of the video limits who can watch it. Grabmux saves public videos only, also when you use a YouTube sign-in.',
+    steps: [
+      'If the video is yours, change who can watch it in YouTube Studio, or download it there.',
+      'If it is not yours, ask its owner for the file.',
+    ],
+  },
+  removed: {
+    group: 'video',
+    meaning: 'YouTube no longer has the video, so there is nothing left to download.',
+    steps: [
+      'Check that the link is the one you wanted.',
+      'Ask the owner whether they still have it.',
+    ],
+  },
+  unavailable: {
+    group: 'video',
+    meaning: 'YouTube did not say more than this. Several reasons can lead to the same answer.',
+    steps: [
+      'Open the link in your browser. If the video does not play there, Grabmux cannot save it either.',
+      'Copy the address again from the browser and paste it into Grabmux.',
+    ],
+  },
+  'members-only': {
+    group: 'video',
+    meaning:
+      'The channel shows this video only to people who pay for a membership. Grabmux does not save such videos, also not for members.',
+    steps: ['Watch it on YouTube, or ask the channel for the file.'],
+  },
+  purchase: {
+    group: 'video',
+    meaning:
+      'Films, shows and some other videos have to be bought, rented or watched with a subscription. Grabmux does not save them, also not after you paid.',
+    steps: ['Watch it on YouTube or where you bought it.'],
+  },
+  region: {
+    group: 'video',
+    meaning:
+      'The owner chose the countries where the video can be watched, and yours is not one of them.',
+    steps: ['Ask the owner whether they can make it available where you are.'],
+  },
+  live: {
+    group: 'video',
+    meaning:
+      'Grabmux saves finished videos. After a live stream ends, YouTube needs some time to turn it into one.',
+    steps: [
+      'Wait until the stream has ended and can be watched from start to end on YouTube.',
+      'Then paste the link again.',
+    ],
+  },
+  upcoming: {
+    group: 'video',
+    meaning: 'The page of the video exists already, but the video itself is not published yet.',
+    steps: ['Wait until it has been published.', 'Choose “Read the video again”.'],
+  },
+  drm: {
+    group: 'video',
+    meaning:
+      'DRM is a lock that lets only certain players show a video. Grabmux does not save locked videos and does not try to get around the lock.',
+    steps: ['Watch it on YouTube.'],
+    more: 'Sometimes only some qualities of a video are locked. Grabmux then offers the others and tells you that a quality may be missing.',
+  },
+  'age-check': {
+    group: 'video',
+    meaning:
+      'YouTube shows this video only to people who are signed in and old enough. Grabmux does not save it.',
+    steps: ['If the video is yours, download it in YouTube Studio.'],
+  },
+  'bot-check': {
+    group: 'youtube',
+    meaning:
+      'YouTube sometimes wants proof that a person is asking. It decides this on its own servers. Grabmux cannot prevent it, and on some connections it happens with every video.',
+    steps: [
+      'Wait a while before you try again.',
+      'If you use a VPN, turn it off.',
+      'Then choose “Read the video again”.',
+    ],
+    more: 'After this message, Grabmux also offers an optional YouTube sign-in. It does not always get past the check, and YouTube may ban an account that is used this way. If you try it, use a spare account and never your main one. Your answer can always be no.',
+  },
+  'rate-limit': {
+    group: 'youtube',
+    meaning: 'YouTube received many requests from your connection and has slowed it down for now.',
+    steps: ['Wait an hour.', 'Choose “Read the video again”.'],
+  },
+  network: {
+    group: 'youtube',
+    meaning:
+      'When the connection drops during a download, Grabmux tries three more times and waits longer each time. After that it stops and keeps the unfinished file, so the download can go on from where it was.',
+    steps: [
+      'Open youtube.com in your browser to check your connection.',
+      'If you use a VPN, a proxy or a firewall, check that it lets Grabmux through.',
+      'Choose “Try again”.',
+    ],
+  },
+  refused: {
+    group: 'youtube',
+    meaning: "YouTube's download links work only for a while. They may have run out.",
+    steps: ['Choose “Read the video again” to get new links.', 'Start the download again.'],
+  },
+  extraction: {
+    group: 'youtube',
+    meaning:
+      'YouTube changes its pages from time to time. The download engine, yt-dlp, then needs an update. Grabmux itself usually does not.',
+    steps: [
+      'If the button “Install update and try again” is there, choose it.',
+      'If not, open Settings, choose “Check now” under Download engine, and install an update if there is one.',
+      'If the engine is up to date, there is no fix yet. Try again later.',
+    ],
+  },
+  'disk-full': {
+    group: 'pc',
+    meaning:
+      'There is not enough space for the picture, the sound and the finished file. What was downloaded is kept.',
+    steps: [
+      'Free some space, or choose “Change folder” to save to another drive.',
+      'Choose “Continue download”.',
+    ],
+  },
+  folder: {
+    group: 'pc',
+    meaning: 'Grabmux could not write to the folder that you chose. What was downloaded is kept.',
+    steps: [
+      'If the folder is on a USB stick, another drive or a network, connect it again.',
+      'If the folder is locked or gone, choose “Change folder” and pick another one.',
+      'Choose “Continue download”.',
+    ],
+  },
+  merge: {
+    group: 'pc',
+    meaning:
+      'YouTube sends its best picture and sound apart. Both arrived, but putting them into one file failed. Both files are kept.',
+    steps: [
+      'Check that the drive has free space.',
+      'Choose “Merge again”. Nothing is downloaded a second time.',
+      'If it fails again, start the download again. If that fails too, copy the log and tell us in the feedback form.',
+    ],
+  },
+  check: {
+    group: 'pc',
+    meaning:
+      'Grabmux looks at every finished file for picture, sound and the right length. Something was missing, so it did not call the video saved.',
+    steps: [
+      'Choose “Merge again” if the button is there. Nothing is downloaded a second time.',
+      'If that does not help, start the download again.',
+    ],
+  },
+  engine: {
+    group: 'pc',
+    meaning:
+      'Grabmux checks its own programs before it uses them. One of them is missing or was changed, so it is not used.',
+    steps: [
+      'Download the installer again from this website and check it as described there.',
+      'Install it over the present version. Your settings and history stay.',
+    ],
+  },
+  unknown: {
+    group: 'pc',
+    meaning: 'This is a problem that Grabmux has no better words for yet.',
+    steps: [
+      'Choose “Try again”.',
+      'If it returns, choose “Copy log” and tell us about it in the feedback form. Read the log first, because it names the video and the form is public.',
+    ],
+  },
+}

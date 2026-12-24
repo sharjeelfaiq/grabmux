@@ -5,6 +5,7 @@ on:
   workflow_call:
   push:
     branches: ['**']
+    paths-ignore: ['website/**', 'docs/website.md', '.github/workflows/website.yml']
 
 permissions:
   contents: read

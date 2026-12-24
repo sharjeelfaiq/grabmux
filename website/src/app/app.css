@@ -1,0 +1,44 @@
+@import 'tailwindcss';
+@import '../generated/colours.css';
+
+/* The type and shape of the app. docs/design/README.md explains the typefaces. */
+@theme {
+  --font-sans: var(--font-selawik), 'Segoe UI', system-ui, sans-serif;
+  --font-display: var(--font-dinish), Bahnschrift, 'Segoe UI', sans-serif;
+  --radius-*: initial;
+  --radius-md: 4px;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+  html {
+    scroll-padding-top: 24px;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background font-sans text-[17px] leading-[1.55] text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+@utility text-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  &:hover {
+    color: var(--color-muted-foreground);
+  }
+}

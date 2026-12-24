@@ -1,0 +1,19 @@
+name: Show the new version on the website
+
+# Runs when the owner publishes a release. Run it by hand after changing which one is the latest.
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask Vercel to build the website again
+        run: curl --fail --silent --show-error --retry 3 --output /dev/null --request POST "$HOOK"
+        env:
+          HOOK: ${{ secrets.WEBSITE_BUILD_HOOK }}

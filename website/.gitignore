@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
+
+# Made by scripts/prepare.ts
+src/generated/
+src/app/icon.svg
+src/app/favicon.ico
+src/app/apple-icon.png
+public/

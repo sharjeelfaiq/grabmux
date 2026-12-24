@@ -1,0 +1,42 @@
+name: Website checks
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'website/**'
+      - 'src/shared/**'
+      - 'src/renderer/src/styles.css'
+      - 'docs/design/**'
+      - 'build/icon.ico'
+      - 'engines.json'
+      - '.github/workflows/website.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: website
+    env:
+      SAVED_RELEASES: tests/saved-releases.json
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npm run prepare-files
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:pages

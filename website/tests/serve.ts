@@ -1,0 +1,41 @@
+/** Serves out/ with the addresses and headers of vercel.json, for the tests on this PC. */
+import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import path from 'node:path'
+
+const website = path.join(import.meta.dirname, '..')
+const out = path.join(website, 'out')
+const { headers } = JSON.parse(await readFile(path.join(website, 'vercel.json'), 'utf8')) as {
+  headers: { source: string; headers: { key: string; value: string }[] }[]
+}
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+}
+
+createServer(async (request, response) => {
+  const { pathname } = new URL(request.url!, 'http://localhost')
+  for (const { source, headers: list } of headers) {
+    if (!new RegExp(`^${source}$`).test(pathname)) continue
+    for (const { key, value } of list) {
+      // A test on http:// must not be sent to https://.
+      if (key === 'Strict-Transport-Security') continue
+      response.setHeader(key, value.replace('; upgrade-insecure-requests', ''))
+    }
+  }
+  const name = pathname === '/' ? 'index.html' : pathname.slice(1)
+  const file = path.join(out, path.extname(name) ? name : `${name}.html`)
+  const isInside = file.startsWith(out + path.sep)
+  const found = isInside ? await readFile(file).catch(() => null) : null
+  response.statusCode = found ? 200 : 404
+  response.setHeader('Content-Type', (found && TYPES[path.extname(file)]) || TYPES['.html']!)
+  response.end(found ?? (await readFile(path.join(out, '404.html'))))
+}).listen(Number(process.env.PORT ?? 4180), '127.0.0.1')

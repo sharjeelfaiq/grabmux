@@ -1,0 +1,184 @@
+import type { ReactNode } from 'react'
+import { FAILURES, type FailureKind } from '@app/failures'
+import { MAX_LINKS } from '@app/video-link'
+import { Page } from '@/components/page'
+import { Bullets, Row, Rows, Steps, TextLink, TextPage } from '@/components/parts'
+import { ANSWERS, GROUPS } from '@/content/problems'
+import { FEEDBACK_PAGE, pageMetadata } from '@/lib/site'
+
+export const metadata = pageMetadata({
+  path: '/help',
+  title: 'Help with Grabmux',
+  description:
+    'How to save your first video, choose the quality, use the queue and subtitles, continue a download, and what each message of Grabmux means.',
+})
+
+const GUIDES: { id: string; name: string; content: ReactNode }[] = [
+  {
+    id: 'first-video',
+    name: 'Save your first video',
+    content: (
+      <>
+        <Steps>
+          <li>Open Grabmux from the Start menu.</li>
+          <li>Copy the address of a public YouTube video or Short from your browser.</li>
+          <li>Choose “Paste link”. Reading the details can take a few seconds or longer.</li>
+          <li>Look at the title and the picture, and choose the quality.</li>
+          <li>Choose “Download”.</li>
+        </Steps>
+        <p>
+          Files go to your Downloads folder unless you choose another one with “Change”, beside
+          “Save to”. Save only videos that you own or have permission to save.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'quality',
+    name: 'Choose quality and format',
+    content: (
+      <>
+        <Bullets>
+          <li>
+            <strong className="font-semibold">Best quality</strong> takes the best picture and sound
+            that YouTube offers for the video.
+          </li>
+          <li>
+            <strong className="font-semibold">Choose a resolution</strong> makes a smaller file, for
+            example with 1080p or 720p.
+          </li>
+          <li>
+            <strong className="font-semibold">Plays anywhere</strong> makes an MP4 that most players
+            can open, usually up to 1080p.
+          </li>
+          <li>
+            <strong className="font-semibold">Audio only</strong> saves the sound in its original
+            format or as M4A.
+          </li>
+        </Bullets>
+        <p>
+          MP4 and MKV hold the same picture and sound. If your player cannot open the file, changing
+          between them seldom helps. Choose “Plays anywhere” instead.
+        </p>
+        <p>You can set your usual quality and format in Settings.</p>
+      </>
+    ),
+  },
+  {
+    id: 'queue',
+    name: 'Save several videos',
+    content: (
+      <>
+        <p>
+          Choose “Add to queue” instead of “Download”. Or paste up to {MAX_LINKS} links together,
+          one on each line. Grabmux lists the links that it cannot use and says why.
+        </p>
+        <p>
+          On the Queue page, choose “Start queue”. The videos are saved one at a time, from top to
+          bottom, and you can change their order. If one fails, the next one follows. Where another
+          attempt can help, the failed one has a “Try again” button.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'subtitles',
+    name: 'Save subtitles',
+    content: (
+      <>
+        <p>
+          Below the quality, open “Choose subtitles” and select the languages. They are saved as SRT
+          files beside the video or inside the video file.
+        </p>
+        <p>
+          Languages marked “automatic” were made by YouTube with speech recognition, so they can
+          have mistakes.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'continue',
+    name: 'Continue a download',
+    content: (
+      <>
+        <p>
+          After a lost connection, a restart or a crash, the Download page lists the video under
+          “Unfinished downloads”. Choose “Continue” to go on from where it stopped, or “Delete
+          files” to free the space.
+        </p>
+        <p>
+          When you cancel a download yourself, Grabmux asks whether to keep the unfinished files.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'install',
+    name: 'Install, update or remove it',
+    content: (
+      <p>
+        The Download page explains{' '}
+        <TextLink href="/download#warning">why Windows warns you</TextLink>,{' '}
+        <TextLink href="/download#check">how to check the file</TextLink>,{' '}
+        <TextLink href="/download#updates">how updates work</TextLink> and{' '}
+        <TextLink href="/download#remove">how to remove Grabmux</TextLink>.
+      </p>
+    ),
+  },
+]
+
+const kinds = Object.keys(FAILURES) as FailureKind[]
+
+export default function HelpPage() {
+  return (
+    <Page path="/help">
+      <TextPage
+        title="Help"
+        intro={
+          <p>
+            Does Grabmux show a message? <TextLink href="#messages">Find it by its title</TextLink>.
+          </p>
+        }
+      >
+        <Rows>
+          {GUIDES.map(({ id, name, content }) => (
+            <Row key={id} id={id} name={name}>
+              {content}
+            </Row>
+          ))}
+        </Rows>
+
+        <h2
+          id="messages"
+          className="mt-16 mb-6 font-display text-[32px] leading-[1.1] font-semibold md:text-[42px]"
+        >
+          What the messages mean
+        </h2>
+        <Rows>
+          {(Object.keys(GROUPS) as (keyof typeof GROUPS)[]).map((group) => (
+            <Row key={group} level={3} name={GROUPS[group]}>
+              <ul className="space-y-1">
+                {kinds
+                  .filter((kind) => ANSWERS[kind].group === group)
+                  .map((kind) => (
+                    <li key={kind}>
+                      <a href={`/help/${kind}`} className="inline-block py-0.5 text-link">
+                        {FAILURES[kind].title}
+                      </a>
+                    </li>
+                  ))}
+              </ul>
+            </Row>
+          ))}
+        </Rows>
+
+        <p className="mt-10 max-w-[66ch]">
+          Is your question not here?{' '}
+          <TextLink href={FEEDBACK_PAGE}>Ask in the feedback form</TextLink>. It needs a free GitHub
+          account, and what you write there is public.
+        </p>
+      </TextPage>
+    </Page>
+  )
+}

@@ -87,6 +87,25 @@ An address such as `grabmux://video/<video ID>` opens Grabmux with that video (G
 - The owner dropped the planned Chrome extension and bookmark on 2026-12-24. Do not build
   one unless the owner asks.
 
+## The website
+
+Approved by the owner on 2026-12-24 (GM-075). It is in `website/`, with its own `package.json`,
+and is published at https://grabmux.app by Vercel. [docs/website.md](docs/website.md) explains
+it.
+
+- It explains Grabmux and offers the installer. It never downloads, reads or embeds videos.
+- It has no accounts, forms, cookies or visitor statistics, and it ships no scripts.
+- It is made of static pages with Next.js, TypeScript and Tailwind CSS.
+- Everything on it must be true for the newest published version. "Never claim" below applies
+  to it too.
+- The rule "only videos you own or have permission to save" stands near every download button.
+- YouTube is named only to say what Grabmux works with. Its logo and colours are not used.
+- Questions about privacy and copyright go to the public issues on GitHub.
+- Facts come from the app's own files, so do not copy them: see the table in docs/website.md.
+
+Before a website commit, run in `website/`: `npm run typecheck`, `npm run lint`,
+`npm run format:check`, `npm test`, `npm run build` and `npm run test:pages`.
+
 ## Never claim
 
 9. Never claim that Grabmux avoids YouTube's bot check. This applies to the app,

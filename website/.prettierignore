@@ -1,0 +1,10 @@
+node_modules
+.next
+out
+public
+src/generated
+package-lock.json
+next-env.d.ts
+test-results
+playwright-report
+tests/saved-releases.json

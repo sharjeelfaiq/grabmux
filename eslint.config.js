@@ -10,6 +10,8 @@ export default tseslint.config(
       'out',
       'dist',
       'vendor',
+      // The website has its own checks.
+      'website',
       'test-results',
       'playwright-report',
       // Vite writes this copy of its settings during a build and then deletes it.

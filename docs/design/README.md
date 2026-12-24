@@ -60,6 +60,21 @@ Grabmux follows the light or dark setting of Windows. Settings can choose one of
   test checks this.
 - Text on yellow is always `#171b18`. Yellow never carries meaning alone.
 
+## The website
+
+https://grabmux.app belongs to the app: the same logo, colours, 4 px corners and one yellow
+button for the main action. It follows the light or dark setting of the visitor.
+
+- Segoe UI Variable and Bahnschrift come with Windows, are missing on phones and Macs, and may
+  not be copied to a web server. The website uses Selawik, which Microsoft published as an open
+  font close to Segoe UI, and DINish, which follows the same DIN road signs as Bahnschrift. Both
+  have the SIL Open Font License and are stored in `website/fonts`.
+- The two joining lines of the logo are the main motif, where the page explains that picture and
+  sound become one file.
+- Lists look like the rows of the app's Settings: a name on the left, its meaning on the right.
+- The pictures are the real ones from `pictures/`. Phones get the part beside the menu.
+- No icon sets, no rows of equal cards, no badges and nothing that moves.
+
 ## Rules
 
 - The window starts at 960 by 720 and can shrink to 640 by 440, which fits a small laptop
