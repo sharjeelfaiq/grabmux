@@ -1,0 +1,46 @@
+{
+  "yt-dlp": {
+    "version": "2026.12.12",
+    "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp",
+    "sha256": "64dc23fcd1838b1c085d20b4e60c63add7d8847f93348f58f28dc91ddf9a07cf",
+    "licence": "Unlicense, with parts under ISC and MIT",
+    "licenceFile": {
+      "url": "https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.12.12/THIRD_PARTY_LICENSES.txt",
+      "sha256": "510233b06ab5222b087d3384ac82ee3f369fde9991fb71e08175d88b72383584"
+    },
+    "homepage": "https://github.com/yt-dlp/yt-dlp",
+    "source": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.tar.gz"
+  },
+  "python": {
+    "version": "3.14.11",
+    "files": {
+      "arm64-v8a": {
+        "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-aarch64-linux-android.tar.gz",
+        "sha256": "7d4ee7897a964d7045a4f0938d19491583a5e747165d69ad25dfa038189e8ab4"
+      },
+      "x86_64": {
+        "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-x86_64-linux-android.tar.gz",
+        "sha256": "01b813a6500a0408a5294883dec293ccd8aff1c8a906e4701aa097176c4b0cd0"
+      }
+    },
+    "licence": "PSF-2.0",
+    "homepage": "https://www.python.org",
+    "source": "https://github.com/python/cpython/archive/refs/tags/v3.14.11.tar.gz"
+  },
+  "quickjs": {
+    "version": "2026-06-04",
+    "url": "https://github.com/bellard/quickjs/archive/1eb38629d6544e532ce929bc1617a9d1123f3969.tar.gz",
+    "sha256": "38259343bf36b41c0bfca0f8f2311996d9c741a0b203c91b750d0e1ffff19859",
+    "licence": "MIT",
+    "homepage": "https://bellard.org/quickjs/",
+    "source": "https://github.com/bellard/quickjs/archive/1eb38629d6544e532ce929bc1617a9d1123f3969.tar.gz"
+  },
+  "ffmpeg": {
+    "version": "n9.1-7-gb19b76de55",
+    "url": "https://github.com/FFmpeg/FFmpeg/archive/b19b76de5528db185d0887a931957afbb16d3194.tar.gz",
+    "sha256": "aab7b57247ee1720666494eb857fe779e43ff41284c897ac08f9b64de5b0b3e5",
+    "licence": "LGPL-2.1-or-later",
+    "homepage": "https://ffmpeg.org",
+    "source": "https://github.com/FFmpeg/FFmpeg/archive/b19b76de5528db185d0887a931957afbb16d3194.tar.gz"
+  }
+}

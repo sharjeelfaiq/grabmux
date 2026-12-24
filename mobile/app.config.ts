@@ -42,6 +42,8 @@ const config: ExpoConfig = {
           minSdkVersion: 29,
           // Android runs a program only from a real file, so the engine must not stay packed.
           useLegacyPackaging: true,
+          // The tests on the emulator talk to a small server on the same computer.
+          usesCleartextTraffic: process.env['EXPO_PUBLIC_DEVICE_TESTS'] === '1',
         },
       },
     ],

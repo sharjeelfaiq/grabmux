@@ -10,9 +10,9 @@ owner can do it.
 | GM-090 | Move the desktop app into its own folder                | In progress | Moved. Waits for the checks on GitHub                                                                                |
 | GM-091 | Move the shared code to a shared folder                 | In progress | Moved. Waits for the checks on GitHub                                                                                |
 | GM-092 | Keep Android and desktop releases apart                 | In progress | Built and tested here. Waits for the checks on GitHub, and must reach main before an Android release                 |
-| GM-093 | Set up the Expo project and its checks | In progress | Built. The first build on GitHub is running |
-| GM-094 | Build the download programs for Android                 | To do       |                                                                                                                      |
-| GM-095 | Build a safe runner for programs on Android             | To do       |                                                                                                                      |
+| GM-093 | Set up the Expo project and its checks                  | In progress | Built. The first build on GitHub is running                                                                          |
+| GM-094 | Build the download programs for Android                 | In progress | Written. Works on Linux. The first build for Android is running on GitHub                                            |
+| GM-095 | Build a safe runner for programs on Android             | In progress | Written. The first test on the emulator is running on GitHub                                                         |
 | GM-096 | Make a trial app for the owner's phone                  | To do       |                                                                                                                      |
 | GM-097 | Try 10 real videos on the owner's phone                 | Owner       | Owner, 2026-12-25: does not hold up the public release                                                               |
 | GM-098 | Share the desktop backend with the Android app          | To do       |                                                                                                                      |
