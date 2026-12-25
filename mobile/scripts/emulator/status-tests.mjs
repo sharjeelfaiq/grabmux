@@ -129,7 +129,8 @@ test('explains a full phone, and leaves no broken file', async () => {
   const filler = '/data/local/tmp/grabmux-filler'
   const free = () => Number(/\s(\d+)\s+\d+%/.exec(shell('df -k /data'))?.[1])
   const before = ours().length
-  shell(`fallocate -l 700M ${large}`)
+  // The shared storage of Android 10 knows no fallocate.
+  shell(`truncate -s 700M ${large}`)
   await openStatuses()
   await until(() => tiles().length === 3, 'the large video', 30)
   try {
