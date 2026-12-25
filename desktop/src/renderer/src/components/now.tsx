@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import { formatDuration } from '@shared/format-duration'
 import { qualityName } from '@shared/quality'
+import { speedText } from '@shared/speed-limit'
 import { Frame, LargeImage, Tag, useLargePicture, useSavedPicture } from '@/components/picture'
 import { DiscardDialog, StopDialog } from '@/components/stop-dialog'
 import { Button } from '@/components/ui/button'
 import { useDownloadStore, type RunningDownload } from '@shared/ui/download-store'
 import { amountText, percentOf, progressText, RESTARTED } from '@shared/ui/progress-text'
 import { useQueueStore } from '@shared/ui/queue-store'
-import { canFinish, useRunningNow, type RunningCard } from '@shared/ui/running-now'
+import { canFinish, liftSpeedLimit, useRunningNow, type RunningCard } from '@shared/ui/running-now'
 
 /** The video that is being saved now, whether from the queue or not. */
 export function DownloadingNow() {
@@ -32,6 +33,7 @@ function OwnDownload({ download }: { download: RunningDownload }) {
   const { video, choice, progress, warnings, isStopping } = download
   return (
     <Running
+      jobId={download.jobId}
       videoId={video.id}
       small={video.thumbnailUrl}
       title={video.title}
@@ -55,6 +57,7 @@ function QueuedDownload({ item, progress }: Queued) {
   const { id, videoId, title, quality, subtitles, jobId } = item
   return (
     <Running
+      jobId={jobId}
       videoId={videoId}
       small={small}
       title={title}
@@ -70,6 +73,7 @@ function QueuedDownload({ item, progress }: Queued) {
 
 function Running(props: RunningCard) {
   const { title, about, progress, step, warnings, isStopping, hasFiles, onStop, onFinish } = props
+  const { jobId } = props
   const Asking = onFinish ? DiscardDialog : StopDialog
   const [isAsking, setIsAsking] = useState(false)
   return (
@@ -82,6 +86,14 @@ function Running(props: RunningCard) {
             {step ?? progressText(progress)}
           </p>
           <p className="text-sm text-muted-foreground">{about}</p>
+          {progress?.speedLimit && jobId && (
+            <Extra>
+              Limited to {speedText(progress.speedLimit)}.{' '}
+              <Button variant="link" className="min-h-0 py-0" onClick={() => liftSpeedLimit(jobId)}>
+                No limit for this one
+              </Button>
+            </Extra>
+          )}
           {progress?.restarted && (
             <Extra>
               <span role="status">{RESTARTED[progress.restarted]}</span>

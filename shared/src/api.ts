@@ -98,6 +98,7 @@ export interface GrabmuxApi {
   startDownload(input: RequestInput<'download:start'>): Promise<StartReply>
   cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
   finishRecording(input: RequestInput<'download:finish'>): Promise<null>
+  liftSpeedLimit(input: RequestInput<'download:lift-limit'>): Promise<null>
   mergeAgain(input: RequestInput<'download:merge-again'>): Promise<StartReply>
   deleteFiles(input: RequestInput<'download:delete-files'>): Promise<null>
   getQueue(): Promise<QueueState>

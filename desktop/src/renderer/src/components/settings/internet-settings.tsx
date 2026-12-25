@@ -1,6 +1,40 @@
 import { Row, Rows } from '@/components/rows'
 import { Switch } from '@/components/ui/switch'
+import { TextField } from '@/components/ui/text-field'
+import { readSpeedLimit } from '@shared/speed-limit'
 import { useAppStore } from '@shared/ui/app-store'
+import { SPEED, startOf, typeSpeed } from '@shared/ui/speed-choice'
+import { useState } from 'react'
+
+function SpeedLimit({ usual }: { usual: string }) {
+  const [text, setText] = useState(usual)
+  const isWrong = readSpeedLimit(text) === undefined
+  return (
+    <Row
+      name={SPEED.name}
+      note={SPEED.note}
+      control={
+        <span className="flex items-center gap-2">
+          <TextField
+            aria-label={SPEED.label}
+            aria-invalid={isWrong}
+            inputMode="decimal"
+            className="w-24"
+            placeholder={SPEED.none}
+            value={text}
+            onChange={({ target }) => {
+              setText(target.value)
+              typeSpeed(target.value)
+            }}
+          />
+          {SPEED.unit}
+        </span>
+      }
+    >
+      {isWrong && <p role="alert">{SPEED.problem}</p>}
+    </Row>
+  )
+}
 
 export function InternetSettings() {
   const { settings, setOnlyFreeConnection } = useAppStore()
@@ -18,6 +52,7 @@ export function InternetSettings() {
           />
         }
       />
+      <SpeedLimit usual={startOf(settings)} />
     </Rows>
   )
 }

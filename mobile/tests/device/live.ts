@@ -1,9 +1,6 @@
 import type { DownloadEvent } from '@shared/api'
-import engine from '../../modules/grabmux-engine'
-import { startBackend } from '../../src/backend/start-backend'
-import { runProgram } from '../../src/platform/run-program'
 import { check, same, test, until } from './harness'
-import { SERVER } from './local-video'
+import { often, withOwnServer } from './own-server'
 
 // The recorder itself is tested in desktop/tests/engine/live-streams.test.ts. Here it runs with the
 // Python and the FFmpeg of the phone.
@@ -40,56 +37,30 @@ const INFO = {
 }
 
 test('records a stream that is still running, until the user ends it', async () => {
-  const { python, ffmpeg } = await engine.prepare(false)
-  const folder = `${engine.folders().files}/live-test`
-  await engine.makeFolder(folder)
-  for (const name of ['h264.mp4', 'aac.m4a']) {
-    await engine.download(`${SERVER}/${name}`, `${folder}/${name}`, 1e6)
-  }
-  const again = ['-stream_loop', '19', '-i']
-  const cut = runProgram({
-    file: ffmpeg,
-    args: [
-      ...['-v', 'error', '-nostdin', '-y', ...again, 'h264.mp4', ...again, 'aac.m4a', '-c', 'copy'],
-      ...['-f', 'hls', '-hls_time', '3', '-hls_list_size', '0', 'all.m3u8'],
-    ],
-    cwd: folder,
-  })
-  same((await cut.finished).code, 0, 'Cutting the stream')
-  await engine.writeText(`${folder}/info.json`, JSON.stringify(INFO), false)
-  const server = runProgram({ file: python, args: ['-c', STREAM], cwd: folder })
-  try {
-    const { client } = await startBackend({
-      version: '1.0.0',
-      isRelease: false,
-      databaseName: `live-${Date.now()}.db`,
-      changePrograms: (programs) => {
-        const { leadingArgs = [], ...ytDlp } = programs.ytDlp
-        const args = [...leadingArgs, '--load-info-json', `${folder}/info.json`]
-        return { ...programs, ytDlp: { ...ytDlp, leadingArgs: args } }
-      },
-    })
-    const events: DownloadEvent[] = []
-    client.onDownloadEvent((event) => void events.push(event))
-    const read = await client.readDetails('https://www.youtube.com/live/localvid_01')
-    check(read.status === 'ok' && read.video.isLive, JSON.stringify(read))
-    const quality = { kind: 'compatible' } as const
-    const reply = await client.startDownload({ videoId: 'localvid_01', quality })
-    check(reply.ok, JSON.stringify(reply))
-    const seconds = () => {
-      const last = events.at(-1)
-      if (last && last.type !== 'progress') throw new Error(JSON.stringify(last))
-      return last?.progress.recorded?.seconds ?? 0
-    }
-    await until(() => seconds() >= 9, 'Nine recorded seconds', 60_000)
-    await client.finishRecording({ jobId: reply.jobId })
-    const event = events.at(-1)
-    check(event?.type === 'finished', JSON.stringify(event))
-    same(event.notes, [], 'What did not work')
-    const [saved] = await client.getHistory()
-    check((saved?.durationSeconds ?? 0) >= 9, JSON.stringify(saved))
-  } finally {
-    await server.stop()
-  }
-  await engine.remove(folder)
+  const cut = ['-f', 'hls', '-hls_time', '3', '-hls_list_size', '0', 'all.m3u8']
+  const make = [...often(20), '-c', 'copy', ...cut]
+  await withOwnServer(
+    { name: 'live-test', make, serve: ['-c', STREAM], info: INFO },
+    async (client) => {
+      const events: DownloadEvent[] = []
+      client.onDownloadEvent((event) => void events.push(event))
+      const read = await client.readDetails('https://www.youtube.com/live/localvid_01')
+      check(read.status === 'ok' && read.video.isLive, JSON.stringify(read))
+      const quality = { kind: 'compatible' } as const
+      const reply = await client.startDownload({ videoId: 'localvid_01', quality })
+      check(reply.ok, JSON.stringify(reply))
+      const seconds = () => {
+        const last = events.at(-1)
+        if (last && last.type !== 'progress') throw new Error(JSON.stringify(last))
+        return last?.progress.recorded?.seconds ?? 0
+      }
+      await until(() => seconds() >= 9, 'Nine recorded seconds', 60_000)
+      await client.finishRecording({ jobId: reply.jobId })
+      const event = events.at(-1)
+      check(event?.type === 'finished', JSON.stringify(event))
+      same(event.notes, [], 'What did not work')
+      const [saved] = await client.getHistory()
+      check((saved?.durationSeconds ?? 0) >= 9, JSON.stringify(saved))
+    },
+  )
 })

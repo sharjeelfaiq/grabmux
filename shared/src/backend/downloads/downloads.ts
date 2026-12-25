@@ -32,6 +32,7 @@ type DownloadOptions = Pick<
 
 interface ActiveDownload extends RunningJob {
   run: DownloadRun
+  liftLimit: () => void
   /** Ends with the event that was sent to the window. */
   done: Promise<DownloadEvent>
 }
@@ -46,6 +47,8 @@ const NOT_IN_QUEUE = {
 export class Downloads {
   private active: ActiveDownload | undefined
   private starting = false
+  /** The folders of downloads whose speed limit the user took away. */
+  private readonly withoutLimit = new Set<string>()
   private readonly ended: EndedJobs = { savedFiles: new Map(), mergeable: new Map() }
 
   constructor(
@@ -167,6 +170,13 @@ export class Downloads {
     await done
   }
 
+  /** The running download goes on from its files without a limit, also after a pause. */
+  liftLimit(jobId: string): void {
+    if (this.active?.jobId !== jobId) return
+    this.withoutLimit.add(this.active.workFolder ?? '')
+    this.active.liftLimit()
+  }
+
   /** The same for a recording, and what was downloaded of any other video stays for later. */
   async stopForLater(): Promise<void> {
     if (this.active?.job.details.isLive) await this.finishRecording()
@@ -207,10 +217,14 @@ export class Downloads {
       keepPartialFiles: true,
       isQueued,
     }
+    const lifting = new AbortController()
+    const { speedLimit: megabytes } = this.options.settings.get()
+    const hasLimit = megabytes !== null && !this.withoutLimit.has(job.workFolder ?? '')
     const { run, stopReports } = runJob(job, {
       programs,
       log,
       retrySleep: this.options.retrySleep,
+      speedLimit: hasLimit ? { megabytes, lifted: lifting.signal } : undefined,
       onProgress: (progress) => this.options.send({ type: 'progress', jobId, progress }),
       onWorkFolder: (folder) => {
         running.workFolder = folder
@@ -223,7 +237,7 @@ export class Downloads {
       },
     })
     const done = this.finish(running, run, stopReports)
-    this.active = Object.assign(running, { run, done })
+    this.active = Object.assign(running, { run, done, liftLimit: () => lifting.abort() })
     this.onChange()
     return { reply: { ok: true, jobId, warnings }, done }
   }

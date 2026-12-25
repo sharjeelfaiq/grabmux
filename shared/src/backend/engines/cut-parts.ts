@@ -65,6 +65,17 @@ def cut_parts():
             *(('-request_size', str(size)) if size else ()),
         ]}}
 
+    def slowly(self, info):
+        # FFmpeg knows no limit in bytes, but it can read only so many seconds of the video in one.
+        # It reads picture and sound side by side, so both count.
+        limit = self.params.get('ratelimit')
+        length = info.get('duration') or 0
+        rate = 0
+        for one in info.get('requested_formats') or [info]:
+            size = one.get('filesize') or one.get('filesize_approx') or 0
+            rate += (one.get('tbr') or 0) * 125 or (size / length if length else 0)
+        return ['-readrate', f'{limit / rate:.3f}'] if limit and rate else []
+
     def _call_downloader(self, tmpfilename, info_dict):
         wanted = info_dict.get('section_start')
         if wanted is None:
@@ -81,11 +92,13 @@ def cut_parts():
         # Sites round the length of a video, so its end is wherever it ends.
         if info.get('section_end') and info['section_end'] >= (info.get('duration') or float('inf')):
             info = {**info, 'section_end': None}
+        more = {'_i': slowly(self, info)}
         if info.get('ext') == 'flac':
             # Only then does the file know its own length. The sound stays the same to the last bit.
-            usual = self._configuration_args
-            self._configuration_args = lambda keys, *args, **kwargs: [
-                *usual(keys, *args, **kwargs), *(['-c:a', 'flac'] if '_o' in keys else [])]
+            more['_o'] = ['-c:a', 'flac']
+        usual = self._configuration_args
+        self._configuration_args = lambda keys, *args, **kwargs: [
+            *usual(keys, *args, **kwargs), *(arg for key in keys for arg in more.get(key, []))]
         self._debug_cmd = lambda *args, **kwargs: None
         self.to_screen('@part ' + json.dumps(wanted if first is None else first))
         return plain(self, tmpfilename, info)

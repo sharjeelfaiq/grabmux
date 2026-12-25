@@ -21,6 +21,7 @@ type RunningNow =
 
 /** What the card of a running download is told. */
 export interface RunningCard {
+  jobId: string | null
   videoId: string
   small: string | null
   title: string
@@ -41,6 +42,9 @@ export interface RunningCard {
 /** Whether a recording can end now with a file. Later that file is being made. */
 export const canFinish = ({ progress, isStopping, onFinish }: RunningCard): boolean =>
   onFinish !== undefined && !isStopping && (!progress || progress.recorded !== undefined)
+
+/** Takes the speed limit away from the running download only. */
+export const liftSpeedLimit = (jobId: string) => void grabmux.liftSpeedLimit({ jobId })
 
 /** What is being downloaded, with or without the queue. */
 export function useRunningNow(): RunningNow | null {

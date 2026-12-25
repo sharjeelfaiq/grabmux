@@ -42,6 +42,7 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     startDownload: (input) => ask('download:start', input),
     cancelDownload: (input) => ask('download:cancel', input),
     finishRecording: (input) => ask('download:finish', input),
+    liftSpeedLimit: (input) => ask('download:lift-limit', input),
     mergeAgain: (input) => ask('download:merge-again', input),
     deleteFiles: (input) => ask('download:delete-files', input),
     getQueue: () => ask('queue:get', undefined),

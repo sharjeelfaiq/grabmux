@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { usualContainerSchema, qualityChoiceSchema } from '../quality'
 import { subtitleFormatSchema, usualLanguagesSchema } from '../subtitles'
 import { sponsorKindSchema, sponsorWishSchema } from '../sponsors'
+import { speedLimitSchema } from '../speed-limit'
 import { themeSchema } from '../theme'
 
 /** Room for a long list of links. */
@@ -36,6 +37,8 @@ export const settingsSchema = z.object({
   copiedLinks: copiedLinksSchema,
   /** Downloads wait while the connection can cost data. */
   onlyFreeConnection: z.boolean(),
+  /** For everything that is downloaded, except the recording of a stream. */
+  speedLimit: speedLimitSchema,
   /** Title, channel, date and link are written into each saved file. */
   fileDetails: z.boolean(),
   /** Writes the chapters of a video into its file. */

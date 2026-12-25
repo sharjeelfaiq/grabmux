@@ -235,6 +235,15 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 - A stream that has just ended is saved like a video, if the site already has it. Members-only and other protected
   streams are refused like such videos.
 
+### Speed
+
+- Settings, Internet can limit the speed, from 0.1 to 1000 MB per second. There is no limit at the start. It counts for
+  downloads that begin after the change, and the time left takes it into account.
+- While a video is downloaded, the app says that there is a limit, and one button takes it away for this video. The
+  download goes on from its files, also after a change of the connection. A part of a video starts again.
+- A part is downloaded by FFmpeg, which knows no limit in bytes. There, the limit follows from what the site says about
+  the size of the video. Recordings of live streams are never slowed down.
+
 ### Clips and links with a start time
 
 - The link of a YouTube clip shows its video, with the clip as the chosen part. One button changes to the whole video and

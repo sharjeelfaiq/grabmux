@@ -4,6 +4,7 @@ import type { JobLog } from '@platform/job-log'
 import type { Programs } from '../engines/programs'
 import { detailsOfPart } from '../video/cut-part'
 import { downloadVideo, type DownloadRun } from '../video/download-video'
+import type { SpeedLimit } from '../video/fetch-streams'
 import { ProgressTracker } from '../video/progress'
 import type { VideoDetails } from '../video/parse-details'
 import type { Job } from './job'
@@ -15,6 +16,7 @@ interface JobRun {
   log: JobLog
   /** Replaces the waiting times after a lost connection in tests. */
   retrySleep: string | undefined
+  speedLimit: SpeedLimit | undefined
   onProgress: (progress: Progress) => void
   /** Called with the folder for the partial files, as soon as it is known. */
   onWorkFolder: (folder: string) => void
@@ -23,7 +25,7 @@ interface JobRun {
 /** Starts a job and reports how far it is, until stopReports is called. */
 export function runJob(
   job: Job,
-  { programs, log, retrySleep, onProgress, onWorkFolder }: JobRun,
+  { programs, log, retrySleep, speedLimit, onProgress, onWorkFolder }: JobRun,
 ): { run: DownloadRun; stopReports: () => void } {
   const { details, part, fetchesPart, settings, split, sponsors } = job
   const isMadeAgain =
@@ -36,7 +38,12 @@ export function runJob(
     isMadeAgain,
   )
   const isLive = details.isLive === true
-  const report = () => onProgress(tracker.current)
+  const report = () => {
+    const progress = tracker.current
+    const isLimited = /^(video|audio)$/.test(progress.step) && speedLimit?.lifted.aborted === false
+    onProgress({ ...progress, ...(isLimited && { speedLimit: speedLimit.megabytes }) })
+  }
+  speedLimit?.lifted.addEventListener('abort', report, { once: true })
   const run = downloadVideo({
     ...job,
     programs,
@@ -61,6 +68,7 @@ export function runJob(
       embed: job.subtitles.embed && job.quality.kind !== 'audio',
     },
     retrySleep,
+    speedLimit,
     log,
     onLine: (line) => {
       if (tracker.read(line)) report()

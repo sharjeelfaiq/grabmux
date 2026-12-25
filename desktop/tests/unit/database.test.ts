@@ -91,6 +91,7 @@ describe('openDatabase', () => {
       notifications: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
+      speedLimit: null,
       fileDetails: true,
       chapters: true,
       soundCover: 'whole',

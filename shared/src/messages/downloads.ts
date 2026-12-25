@@ -77,6 +77,8 @@ export const progressSchema = z.object({
       waits: z.boolean(),
     })
     .optional(),
+  /** The speed limit of this download, in megabytes per second, while there is one. */
+  speedLimit: z.number().optional(),
   /** Why the files of an earlier attempt could not be used. */
   restarted: z.enum(['changed', 'damaged']).optional(),
 })
@@ -139,6 +141,8 @@ export const downloadRequests = {
   },
   /** Ends the recording of a stream and saves what there is. */
   'download:finish': { input: z.strictObject({ jobId }), output: z.null() },
+  /** The running download goes on from its files, as fast as possible. */
+  'download:lift-limit': { input: z.strictObject({ jobId }), output: z.null() },
   'download:merge-again': { input: z.strictObject({ jobId }), output: startReply },
   /** Deletes the streams that were kept for merging again. */
   'download:delete-files': { input: z.strictObject({ jobId }), output: z.null() },

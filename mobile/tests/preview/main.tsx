@@ -32,6 +32,7 @@ const settings: SettingsReply = {
   notifications: true,
   copiedLinks: 'fill',
   onlyFreeConnection: false,
+  speedLimit: is('limited') ? 2 : null,
   fileDetails: true,
   chapters: true,
   soundCover: 'whole',
@@ -174,6 +175,7 @@ const progress = {
   streamPercent: 45,
   bytesPerSecond: 6.2e6,
   secondsLeft: 47,
+  ...(is('limited') && { speedLimit: 2 }),
 }
 
 const marks = [0, 2, 4].map((id) => ({

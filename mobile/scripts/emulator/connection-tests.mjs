@@ -19,6 +19,7 @@ import {
   sleep,
   test,
   touch,
+  touchBelow,
   until,
   waitFor,
 } from './phone.mjs'
@@ -96,6 +97,25 @@ test('saves one video with mobile data when the person allows it', async () => {
     shell('svc wifi enable')
   }
   await switchOnlyWifi()
+})
+
+test('has a speed limit that can be taken away while a video is downloaded', async () => {
+  const before = saved().length
+  await openSettings('Internet')
+  await touchBelow('Speed limit, in MB per second')
+  shell('input text 0.1')
+  shell('input keyevent KEYCODE_BACK')
+  await sleep(1000)
+  picture('speed-limit')
+  await showClip()
+  await control('slow=1')
+  await pressDownload()
+  await waitFor(/^Limited to 0\.1 MB per second/, 60)
+  picture('limited')
+  await touch('No limit for this one')
+  await until(() => !find(/^Limited to/), 'the end of the limit')
+  await control('')
+  await until(() => saved().length === before + 1, 'the saved video', 120)
 })
 
 await runTests('connection')

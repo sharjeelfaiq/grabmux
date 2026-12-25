@@ -1,9 +1,10 @@
 import { formatDuration } from '@shared/format-duration'
 import { qualityName } from '@shared/quality'
+import { speedText } from '@shared/speed-limit'
 import { useDownloadStore, type RunningDownload } from '@shared/ui/download-store'
 import { amountText, percentOf, progressText, RESTARTED } from '@shared/ui/progress-text'
 import { useQueueStore } from '@shared/ui/queue-store'
-import { canFinish, useRunningNow, type RunningCard } from '@shared/ui/running-now'
+import { canFinish, liftSpeedLimit, useRunningNow, type RunningCard } from '@shared/ui/running-now'
 import { useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../ui/button'
@@ -34,6 +35,7 @@ function OwnDownload({ download }: { download: RunningDownload }) {
   const { video, choice, progress, warnings, isStopping } = download
   return (
     <Running
+      jobId={download.jobId}
       videoId={video.id}
       small={video.thumbnailUrl}
       title={video.title}
@@ -58,7 +60,7 @@ function QueuedDownload({ item, progress }: Queued) {
   const about = subtitles ? `${qualityName(quality)} with subtitles` : qualityName(quality)
   return (
     <Running
-      {...{ videoId, small, title, about, progress }}
+      {...{ jobId, videoId, small, title, about, progress }}
       seconds={null}
       step={jobId ? undefined : 'Getting ready'}
       hasFiles={jobId !== null}
@@ -69,6 +71,7 @@ function QueuedDownload({ item, progress }: Queued) {
 
 function Running(props: RunningCard) {
   const { title, about, progress, step, warnings, isStopping, hasFiles, onStop, onFinish } = props
+  const { jobId } = props
   const Asking = onFinish ? DiscardDialog : StopDialog
   const [isAsking, setIsAsking] = useState(false)
   return (
@@ -99,6 +102,16 @@ function Running(props: RunningCard) {
         <Button variant="default" onPress={onFinish}>
           Stop and save
         </Button>
+      )}
+      {progress?.speedLimit && jobId && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Text size="small" style={{ flex: 1 }}>
+            Limited to {speedText(progress.speedLimit)}.
+          </Text>
+          <Button isSmall onPress={() => liftSpeedLimit(jobId)}>
+            No limit for this one
+          </Button>
+        </View>
       )}
       {progress?.restarted && <Status size="small">{RESTARTED[progress.restarted]}</Status>}
       {warnings?.map((warning) => (

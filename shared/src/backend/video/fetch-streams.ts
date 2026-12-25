@@ -53,6 +53,12 @@ export async function findWorkFiles(
   }
 }
 
+/** A limit that can be taken away while the download runs. */
+export interface SpeedLimit {
+  megabytes: number
+  lifted: AbortSignal
+}
+
 export interface FetchOptions {
   programs: Programs
   /** What yt-dlp returned when the details were read. */
@@ -65,6 +71,7 @@ export interface FetchOptions {
   streams?: string
   /** Downloads only this part, see engines/cut-parts.ts. */
   part?: Part
+  speedLimit?: SpeedLimit
   log?: JobLog
   onLine?: (line: string) => void
 }
@@ -95,63 +102,80 @@ const partArgs = ({ start, end }: Part, { expects }: DownloadSettings) => [
 
 /** Downloads the streams into the job's folder and merges them there. */
 export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
-  const { programs, settings, workFolder, part, log, onLine } = options
+  const { programs, settings, workFolder, part, speedLimit, log, onLine } = options
   const { retrySleep = RETRY_SLEEP } = options
+  const isLimited = () => speedLimit !== undefined && !speedLimit.lifted.aborted
   const messages: string[] = []
   let gaveUp = false
   let startsAt = part?.start
   let planning: Promise<void> | undefined
   await writeFile(join(workFolder, INFO_FILE), options.infoJson)
-  const program = runProgram({
-    file: programs.ytDlp.path,
-    args: [
-      ...commonArgs(programs, part && programs.ytDlp.keep),
-      ...settings.args,
-      ...(options.streams ? ['-f', options.streams] : []),
-      ...(part ? partArgs(part, settings) : []),
-      '--keep-video',
-      '--no-mtime',
-      '--retries',
-      RETRIES,
-      '--fragment-retries',
-      RETRIES,
-      '--retry-sleep',
-      retrySleep,
-      '--retry-sleep',
-      `fragment:${retrySleep}`,
-      // A missing piece must stop the download, or the video would have a hole in it.
-      '--abort-on-unavailable-fragments',
-      '--newline',
-      ...PROGRESS_ARGS,
-      // A name relative to the working folder keeps "%" in folder names safe.
-      '--output',
-      'video.%(ext)s',
-      '--load-info-json',
-      INFO_FILE,
-    ],
-    cwd: workFolder,
-    log,
-    shouldLog: (line) => !isProgressLine(line) && !(part && isPartProgress(line)),
-    onLine: (line, source) => {
-      if (!isMessage(line)) return
-      onLine?.(line)
-      if (part && isPartProgress(line)) return
-      if (source === 'stderr') messages.push(line)
-      startsAt = Number(PART_START.exec(line)?.[1] ?? startsAt)
-      const chosen = chosenStreams(line)
-      // Without the plan, a later attempt only has to start from the beginning.
-      if (chosen) {
-        planning = savePlan(workFolder, options.infoJson, chosen).catch(() => undefined)
-      }
-      // yt-dlp would go on with the other stream and wait just as long again.
-      if (GAVE_UP.test(line)) {
-        gaveUp = true
-        void program.stop()
-      }
-    },
-  })
+  const start = () =>
+    runProgram({
+      file: programs.ytDlp.path,
+      args: [
+        ...commonArgs(programs, part && programs.ytDlp.keep),
+        ...settings.args,
+        ...(options.streams ? ['-f', options.streams] : []),
+        ...(part ? partArgs(part, settings) : []),
+        ...(isLimited() ? ['--limit-rate', `${speedLimit!.megabytes}M`] : []),
+        '--keep-video',
+        '--no-mtime',
+        '--retries',
+        RETRIES,
+        '--fragment-retries',
+        RETRIES,
+        '--retry-sleep',
+        retrySleep,
+        '--retry-sleep',
+        `fragment:${retrySleep}`,
+        // A missing piece must stop the download, or the video would have a hole in it.
+        '--abort-on-unavailable-fragments',
+        '--newline',
+        ...PROGRESS_ARGS,
+        // A name relative to the working folder keeps "%" in folder names safe.
+        '--output',
+        'video.%(ext)s',
+        '--load-info-json',
+        INFO_FILE,
+      ],
+      cwd: workFolder,
+      log,
+      shouldLog: (line) => !isProgressLine(line) && !(part && isPartProgress(line)),
+      onLine: (line, source) => {
+        if (!isMessage(line)) return
+        onLine?.(line)
+        if (part && isPartProgress(line)) return
+        if (source === 'stderr') messages.push(line)
+        startsAt = Number(PART_START.exec(line)?.[1] ?? startsAt)
+        const chosen = chosenStreams(line)
+        // Without the plan, a later attempt only has to start from the beginning.
+        if (chosen) {
+          planning = savePlan(workFolder, options.infoJson, chosen).catch(() => undefined)
+        }
+        // yt-dlp would go on with the other stream and wait just as long again.
+        if (GAVE_UP.test(line)) {
+          gaveUp = true
+          void program.stop()
+        }
+      },
+    })
+  let wasLimited = isLimited()
+  let isStopped = false
+  let program = start()
+  const lift = () => void program.stop()
+  if (wasLimited) speedLimit?.lifted.addEventListener('abort', lift, { once: true })
+  /** Without its limit, yt-dlp goes on from the files that it has. */
+  const finished = async (): Promise<RunResult> => {
+    const run = await program.finished
+    speedLimit?.lifted.removeEventListener('abort', lift)
+    if (run.reason !== 'stopped' || !wasLimited || isLimited() || isStopped || gaveUp) return run
+    wasLimited = false
+    program = start()
+    return program.finished
+  }
   return {
-    result: program.finished.then(async (run) => {
+    result: finished().then(async (run) => {
       await planning
       return {
         ...(gaveUp ? { code: 1, reason: 'exited' as const } : run),
@@ -159,6 +183,9 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
         ...(part && { startsAt }),
       }
     }),
-    stop: program.stop,
+    stop: () => {
+      isStopped = true
+      return program.stop()
+    },
   }
 }

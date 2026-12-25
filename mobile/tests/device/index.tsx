@@ -15,6 +15,7 @@ import './packages'
 import './backend'
 import './parts'
 import './live'
+import './speed-limit'
 
 /** These addresses start tests instead of the usual app. scripts/emulator opens them. */
 const TESTS = 'grabmux://device-tests'
