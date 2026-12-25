@@ -27,6 +27,8 @@ unpack() { # name: a clean copy of the sources
   tar xzf "$sources/$1.tar.gz" -C "$build/$1" --strip-components=1
 }
 
+source "$here/packages.sh"
+
 case $abi in
   arm64-v8a) triple=aarch64-linux-android arch=aarch64 cpu=armv8-a ;;
   x86_64) triple=x86_64-linux-android arch=x86_64 cpu=x86-64 ;;
@@ -190,7 +192,8 @@ if [ ! -f "$assets/python-$abi.zip" ]; then
   # Some libraries are there under two names. One is enough, and it is the one that is a real file.
   find "$prefix/lib" -maxdepth 1 -name 'lib*.so' -type f -exec cp {} "$libs/" ';'
   "$STRIP" "$libs/libgrabmux_python.so"
-  python3.14 "$here/pack-python.py" "$prefix/lib/python3.14" "$assets/python-$abi.zip"
+  build_packages "$prefix"
+  python3.14 "$here/pack-python.py" "$prefix/lib/python3.14" "$site" "$assets/python-$abi.zip"
   cp "$prefix/lib/python3.14/LICENSE.txt" "$licences/python.txt"
 fi
 

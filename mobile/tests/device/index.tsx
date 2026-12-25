@@ -9,6 +9,7 @@ import { SERVER, useLocalVideo } from './local-video'
 import './programs'
 import './ffmpeg-parts'
 import './streams'
+import './packages'
 import './backend'
 
 /** These addresses start tests instead of the usual app. scripts/emulator opens them. */

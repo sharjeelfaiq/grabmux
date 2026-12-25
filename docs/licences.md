@@ -26,6 +26,19 @@ It starts these programs as separate programs. Their versions, addresses and che
 | LAME    | LGPL-2.0-or-later. It is a part of FFmpeg and writes MP3             | `licences/ffmpeg.txt`  |
 | Opus    | BSD-3-Clause. It is a part of FFmpeg and writes Opus                 | `licences/ffmpeg.txt`  |
 
+Python for Android also gets packages that yt-dlp uses. Their texts are in `licences/python.txt`:
+
+| Package          | Licence                                                           | For                                                |
+| ---------------- | ----------------------------------------------------------------- | -------------------------------------------------- |
+| curl_cffi        | MIT                                                               | Requests that look like those of a usual browser   |
+| curl-impersonate | MIT, and parts under curl, Apache-2.0, ISC, BSD-3-Clause and Zlib | The library inside curl_cffi, built by its authors |
+| cffi and libffi  | MIT-0 and MIT                                                     | curl_cffi needs them                               |
+| pycryptodomex    | BSD-2-Clause and public domain. Without its elliptic curves       | Fast reading of encrypted streams                  |
+| mutagen          | GPL-2.0-or-later                                                  | Covers in sound files                              |
+
+pycparser only helps to build cffi and is not in the app. `mobile/scripts/engine/certifi.py` takes the
+place of the package certifi, so that all of them trust the authorities of the phone.
+
 `mobile/scripts/release/release-files.mjs` puts the source code of everything in
 `mobile/engines.json`, the build scripts and all licence texts beside the app of each release.
 

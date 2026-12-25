@@ -25,7 +25,9 @@ const notice = (title, licence, text) =>
 /** What is inside a program has its text below the text of the program. */
 const PARTS = {
   'yt-dlp': [],
-  python: ['openssl'],
+  python: [
+    ...['openssl', 'curl_cffi', 'curl-impersonate', 'cffi', 'libffi', 'pycryptodomex', 'mutagen'],
+  ],
   quickjs: [],
   ffmpeg: ['lame', 'opus', 'libxml2', 'openssl'],
 }

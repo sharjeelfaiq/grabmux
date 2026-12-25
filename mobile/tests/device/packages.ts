@@ -1,0 +1,65 @@
+import engine from '../../modules/grabmux-engine'
+import { runProgram } from '../../src/platform/run-program'
+import { check, same, test } from './harness'
+
+async function python(args: string[]) {
+  const { python: file } = await engine.prepare(false)
+  const lines: string[] = []
+  const program = runProgram({ file, args, onLine: (line) => lines.push(line) })
+  return { code: (await program.finished).code, text: lines.join('\n') }
+}
+
+const LIBRARIES = ['Cryptodome', 'certifi-phone', 'curl_cffi', 'mutagen']
+
+test('gives yt-dlp its optional packages, also after yt-dlp was replaced', async () => {
+  const { ytDlp } = await engine.prepare(false)
+  const newer = `${engine.folders().work}/newer/yt-dlp`
+  await engine.makeFolder(`${engine.folders().work}/newer`)
+  await engine.copy(ytDlp, newer)
+  for (const file of [ytDlp, newer]) {
+    const args = [file, '--ignore-config', '--verbose', '--simulate', 'http://127.0.0.1:9/nothing']
+    const { text } = await python(args)
+    const listed = /Optional libraries: (.*)/.exec(text)?.[1] ?? ''
+    for (const name of LIBRARIES) check(listed.includes(name), `${name} is not in ${listed}`)
+    check(!/broken|unsupported/.test(listed), listed)
+    check(/Request Handlers: .*curl_cffi/.test(text), text)
+  }
+  await engine.remove(`${engine.folders().work}/newer`)
+  const { text } = await python([ytDlp, '--ignore-config', '--list-impersonate-targets'])
+  const usable = text.split('\n').filter((line) => /curl_cffi\s*$/.test(line))
+  check(usable.length > 10 && !text.includes('unavailable'), text)
+  console.log(`DEVICE-INFO yt-dlp can look like ${usable.length} browsers`)
+})
+
+test('uses the packages for what yt-dlp needs them', async () => {
+  const code = `import os, sys
+from Cryptodome.Cipher import AES, Blowfish, PKCS1_OAEP, PKCS1_v1_5
+from Cryptodome.Hash import CMAC, SHA1
+from Cryptodome.PublicKey import RSA
+key, text = os.urandom(16), os.urandom(4096)
+for mode in (AES.MODE_CBC, AES.MODE_ECB):
+    more = () if mode == AES.MODE_ECB else (key,)
+    assert AES.new(key, mode, *more).decrypt(AES.new(key, mode, *more).encrypt(text)) == text
+sealed, tag = AES.new(key, AES.MODE_GCM, nonce=key).encrypt_and_digest(text)
+assert AES.new(key, AES.MODE_GCM, nonce=key).decrypt_and_verify(sealed, tag) == text
+assert len(Blowfish.new(key, Blowfish.MODE_CBC).encrypt(text)) == 4096
+assert len(CMAC.new(key, ciphermod=AES).update(text).digest()) == 16
+pair = RSA.generate(1024)
+assert PKCS1_v1_5.new(pair).decrypt(PKCS1_v1_5.new(pair).encrypt(b"x"), None) == b"x"
+assert PKCS1_OAEP.new(pair).decrypt(PKCS1_OAEP.new(pair).encrypt(b"x")) == b"x"
+import mutagen.flac, mutagen.id3, mutagen.mp4, mutagen.oggopus, mutagen.oggvorbis
+from curl_cffi import requests
+site = "https://raw.githubusercontent.com/sharjeelfaiq/grabmux/main/README.md"
+print(requests.get(site, impersonate="chrome").status_code)
+try:
+    requests.get(site, impersonate="chrome", verify=sys.argv[1])
+    print("trusts everybody")
+except requests.exceptions.RequestException as error:
+    print("refused")`
+  const nothing = `${engine.folders().work}/nobody.pem`
+  await engine.makeFolder(engine.folders().work)
+  await engine.writeText(nothing, '', false)
+  const answer = await python(['-c', code, nothing])
+  same([answer.code, answer.text], [0, '200\nrefused'], 'The answer')
+  await engine.remove(nothing)
+})

@@ -28,8 +28,9 @@ const TITLES = {
   opus: 'Opus',
   openssl: 'OpenSSL',
 }
+const included = Object.entries(engines).filter(([, { onlyForBuild }]) => !onlyForBuild)
 const sources = await Promise.all(
-  Object.entries(engines).map(async ([name, { version, licence, source }]) => {
+  included.map(async ([name, { version, licence, source }]) => {
     const file = `${name}-${version}-source.tar.gz`
     execFileSync('curl', ['-fsSL', '--retry', '3', '-o', join(folder, file), source])
     return `${TITLES[name] ?? name} ${version}: ${licence}\n${file}\n  from ${source}\n  SHA-256 ${await sum(file)}`
