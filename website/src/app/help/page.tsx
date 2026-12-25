@@ -5,7 +5,7 @@ import { Page } from '@/components/page'
 import { Bullets, Row, Rows, Steps, TextLink, TextPage } from '@/components/parts'
 import { TellUs } from '@/components/tell-us'
 import { ANSWERS, GROUPS } from '@/content/problems'
-import { android, hasSites, pageMetadata } from '@/lib/site'
+import { android, hasSites, isAndroidAhead, pageMetadata } from '@/lib/site'
 
 export const metadata = pageMetadata({
   path: '/help',
@@ -14,10 +14,9 @@ export const metadata = pageMetadata({
     'How to save your first video, choose the quality, use the queue and subtitles, continue a download, and what each message of Grabmux means.',
 })
 
-/** What the published version calls its buttons and parts, before and since GM-139. */
-const NAMES = hasSites
-  ? { paste: '“Paste”', folder: '“Goes to”', subtitles: '“Subtitles”' }
-  : { paste: '“Paste link”', folder: '“Save to”', subtitles: '“Choose subtitles”' }
+/** What the published versions call a button or part, before and since GM-139. */
+const named = (before: string, since: string) =>
+  hasSites ? since : isAndroidAhead ? `${before} (on a phone: ${since})` : before
 
 interface Guide {
   id: string
@@ -33,6 +32,12 @@ const PHONE: Guide = {
       <li>
         In the YouTube app, choose “Share” and then Grabmux. You do not have to copy the link.
       </li>
+      {isAndroidAhead && (
+        <li>
+          On a phone, Grabmux also saves videos from TikTok, Facebook and Instagram.{' '}
+          <TextLink href="/sites">What works on each site</TextLink>
+        </li>
+      )}
       <li>
         “Plays anywhere” is chosen at first, because many phones cannot play the best quality well.
       </li>
@@ -58,13 +63,17 @@ const GUIDES: Guide[] = [
         <Steps>
           <li>Open Grabmux{android ? '' : ' from the Start menu'}.</li>
           <li>Copy the address of a public YouTube video or Short from your browser.</li>
-          <li>Choose {NAMES.paste}. Reading the details can take a few seconds or longer.</li>
+          <li>
+            Choose {named('“Paste link”', '“Paste”')}. Reading the details can take a few seconds or
+            longer.
+          </li>
           <li>Look at the title and the picture, and choose the quality.</li>
           <li>Choose “Download”.</li>
         </Steps>
         <p>
-          Files go to your Downloads folder unless you choose another one with “Change”, beside
-          {NAMES.folder}. Save only videos that you own or have permission to save.
+          Files go to your Downloads folder unless you choose another one with “Change”, beside{' '}
+          {named('“Save to”', '“Goes to”')}. Save only videos that you own or have permission to
+          save.
         </p>
       </>
     ),
@@ -118,7 +127,8 @@ const GUIDES: Guide[] = [
           </li>
           <li>
             <strong className="font-semibold">Audio only</strong> saves the sound in its original
-            format or as M4A.
+            format or as M4A.{hasSites && ' Or as MP3, which is converted.'}
+            {isAndroidAhead && ' On a phone also as MP3, which is converted.'}
           </li>
         </Bullets>
         <p>
@@ -139,10 +149,16 @@ const GUIDES: Guide[] = [
           one on each line. Grabmux lists the links that it cannot use and says why.
         </p>
         <p>
-          {hasSites ? 'Under “Next”,' : 'On the Queue page,'} choose “Start queue”. The videos are
-          saved one at a time, from top to bottom, and you can change their order
-          {hasSites && ' with “Change list”'}. If one fails, the next one follows. Where another
-          attempt can help, the failed one has a “Try again” button.
+          {hasSites
+            ? 'Under “Next”,'
+            : isAndroidAhead
+              ? 'On the Queue page, on a phone under “Next”,'
+              : 'On the Queue page,'}{' '}
+          choose “Start queue”. The videos are saved one at a time, from top to bottom, and you can
+          change their order
+          {hasSites && ' with “Change list”'}
+          {isAndroidAhead && ', on a phone with “Change list”'}. If one fails, the next one follows.
+          Where another attempt can help, the failed one has a “Try again” button.
         </p>
       </>
     ),
@@ -153,8 +169,8 @@ const GUIDES: Guide[] = [
     content: (
       <>
         <p>
-          Below the quality, open {NAMES.subtitles} and select the languages. They are saved as SRT
-          files beside the video or inside the video file.
+          Below the quality, open {named('“Choose subtitles”', '“Subtitles”')} and select the
+          languages. They are saved as SRT files beside the video or inside the video file.
         </p>
         <p>
           Languages marked “automatic” were made by YouTube with speech recognition, so they can
@@ -170,8 +186,9 @@ const GUIDES: Guide[] = [
       <>
         <p>
           After a lost connection, a restart or a crash,{' '}
-          {hasSites ? 'Grabmux' : 'the Download page'} lists the video under “Unfinished downloads”.
-          Choose “Continue” to go on from where it stopped, or “Delete files” to free the space.
+          {hasSites || isAndroidAhead ? 'Grabmux' : 'the Download page'} lists the video under
+          “Unfinished downloads”. Choose “Continue” to go on from where it stopped, or “Delete
+          files” to free the space.
         </p>
         <p>
           When you cancel a download yourself, Grabmux asks whether to keep the unfinished files.
