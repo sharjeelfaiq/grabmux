@@ -1,6 +1,7 @@
 import {
   DEFAULT_CONTAINER,
   withContainer,
+  withSounds,
   type Container,
   type QualityChoice,
 } from '@shared/quality'
@@ -20,6 +21,9 @@ export interface Choices {
   /** The file type, for the qualities that do not have a fixed one. */
   container: Container
   chooseContainer: (container: Container) => void
+  /** The languages of the sound. Empty for the one that the site plays by itself. */
+  sounds: string[]
+  chooseSounds: (sounds: string[]) => void
   /** The chosen subtitles. */
   languages: string[]
   embedSubtitles: boolean
@@ -31,7 +35,10 @@ export interface Choices {
 }
 
 type Change = Partial<
-  Pick<Choices, 'quality' | 'container' | 'languages' | 'embedSubtitles' | 'subtitleFormat'>
+  Pick<
+    Choices,
+    'quality' | 'container' | 'sounds' | 'languages' | 'embedSubtitles' | 'subtitleFormat'
+  >
 >
 
 /** This part of a store. */
@@ -40,6 +47,8 @@ export const createChoices = (set: (change: Change) => void, get: () => Choices)
   chooseQuality: (quality) => set({ quality }),
   container: DEFAULT_CONTAINER,
   chooseContainer: (container) => set({ container }),
+  sounds: [],
+  chooseSounds: (sounds) => set({ sounds }),
   languages: [],
   embedSubtitles: false,
   subtitleFormat: 'srt',
@@ -54,17 +63,19 @@ export const createChoices = (set: (change: Change) => void, get: () => Choices)
 export function chosenIn({
   quality,
   container,
+  sounds,
   languages,
   embedSubtitles: embed,
   subtitleFormat: format,
 }: Choices): DownloadChoice {
   const subtitles = languages.length > 0 && { subtitles: { languages, embed, format } }
-  return { quality: withContainer(quality, container), ...subtitles }
+  return { quality: withSounds(withContainer(quality, container), sounds), ...subtitles }
 }
 
 /** Shows a choice that was made before, for a video whose details can be known. */
 export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video | null) => ({
   quality,
+  sounds: quality.sounds ?? [],
   container: ('container' in quality && quality.container) || defaultContainer(),
   languages: languagesOf(subtitles, video),
   ...(subtitles && {

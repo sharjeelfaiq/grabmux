@@ -96,7 +96,13 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     const state = describe(reply)
     const videos = videosOf(state)
     const parts = videos.map(({ id }) => id)
-    set({ state, parts, quality: startingQuality(state), container: defaultContainer() })
+    set({
+      state,
+      parts,
+      quality: startingQuality(state),
+      sounds: [],
+      container: defaultContainer(),
+    })
     set(usualSubtitles(videos.length === 1 ? videos[0] : undefined))
     for (const video of videos) if (!video.thumbnailUrl) void addPicture(video)
   }

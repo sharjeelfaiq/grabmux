@@ -3,11 +3,12 @@ import type { Video } from '@shared/api'
 import { isMusic, siteOf } from '@shared/sites'
 import { subtitlesText, type Choices } from '@shared/ui/choices'
 import { CONTAINER_CHOICES } from '@shared/ui/settings-choices'
+import { soundList } from '@shared/ui/sound-choices'
 import { QualityPicker } from '@/components/quality-picker'
 import { RadioChoices } from '@/components/ui/radio-choices'
 
 /** What can be opened from the choices for a video. */
-export type ChoiceStep = 'subtitles' | 'more'
+export type ChoiceStep = 'sound' | 'subtitles' | 'more'
 
 interface VideoChoicesProps {
   video: Video
@@ -24,6 +25,9 @@ export function VideoChoices({ video, choices, hasSubtitles, open }: VideoChoice
     <>
       <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
       <div className="divide-y divide-border border-y border-border">
+        {video.sounds && (
+          <Wish name="Sound" value={soundList(video, choices).text} onOpen={() => open('sound')} />
+        )}
         {hasSubtitles && !isMusic(siteOf(video.id)) && (
           <Wish
             name="Subtitles"

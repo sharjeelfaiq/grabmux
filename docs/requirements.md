@@ -136,6 +136,18 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 - A language that is missing never stops a video. The app names it, and says whether the video does not have it or the
   site was asked too often. Grabmux does not try again by itself.
 
+### Languages of the sound
+
+- If a site offers the sound in several languages, the panel has a line for it. The list says which one is the original,
+  which ones are dubbed, which of these by a machine, and which have descriptions for people who cannot see the picture.
+  This is what YouTube says about them.
+- Without a choice, the original is saved. Up to five languages fit into one video file, and players start with the first
+  one that was chosen. A file with only sound has one language.
+- The language is written into the file, whether or not the other details are. Nothing is converted for it.
+- For lists and the queue, one language can be chosen before the videos are read. A video without it gets its usual sound,
+  and the app says so. Tracks with descriptions are never taken for such a wish.
+- Settings have no language of the sound, so that nobody gets a dubbed video without asking for it.
+
 ### Vimeo and Dailymotion
 
 - Public videos of both sites with all resolutions and subtitles. No sign-in is offered, because both show them to

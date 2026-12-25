@@ -184,19 +184,20 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
   /** Changes the good file as the user wants. A step that fails leaves it as it was. */
   const improve = async (video: MergedVideo) => {
     const { settings, fileDetails, chapters = [], cover } = request
+    const { mp3Kbps, sounds, lacksSound } = settings
     const hasChapters = chapters.length > 0
-    const notes: SavedNote[] = []
+    const hasFacts = fileDetails !== undefined || hasChapters || sounds !== undefined
+    const notes: SavedNote[] = lacksSound ? ['other-language'] : []
     let finished = video
-    const { mp3Kbps } = settings
     if (mp3Kbps) {
       const mp3 = await convertToMp3(video, mp3Kbps)
       if (mp3) finished = { ...video, merged: mp3, parts: [...video.parts, video.merged] }
       else notes.push('original-sound')
     }
     // Each copy needs room, and the separate streams have done their work.
-    if ((fileDetails || hasChapters || cover) && !stopped) await deleteParts(video.parts)
-    if ((fileDetails || hasChapters) && !stopped) {
-      if (!(await writeDetails(finished, fileDetails, chapters))) {
+    if ((hasFacts || cover) && !stopped) await deleteParts(video.parts)
+    if (hasFacts && !stopped) {
+      if (!(await writeDetails(finished, fileDetails, chapters, sounds))) {
         if (fileDetails) notes.push('no-details')
         if (hasChapters) notes.push('no-chapters')
       }

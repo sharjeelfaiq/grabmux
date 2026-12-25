@@ -3,10 +3,11 @@ import { RadioChoices } from '@/components/ui/radio-choices'
 import { qualityName } from '@shared/quality'
 import type { Choices } from '@shared/ui/choices'
 import { CONTAINER_CHOICES, generalChoices, qualityValue } from '@shared/ui/settings-choices'
+import { generalSounds } from '@shared/ui/sound-choices'
 
 type GeneralQualityProps = Pick<
   Choices,
-  'quality' | 'chooseQuality' | 'container' | 'chooseContainer'
+  'quality' | 'chooseQuality' | 'container' | 'chooseContainer' | 'sounds' | 'chooseSounds'
 > & {
   /** Of a site that has no pictures to choose. */
   isOnlySound?: boolean
@@ -16,6 +17,7 @@ type GeneralQualityProps = Pick<
 export function GeneralQuality(choices: GeneralQualityProps) {
   const { quality, chooseQuality, container, chooseContainer, isOnlySound } = choices
   const general = generalChoices(quality, isOnlySound)
+  const sound = generalSounds(choices)
   return (
     <>
       <NativeSelect
@@ -32,6 +34,19 @@ export function GeneralQuality(choices: GeneralQualityProps) {
           </option>
         ))}
       </NativeSelect>
+      {!isOnlySound && (
+        <NativeSelect
+          aria-label="Language of the sound"
+          value={sound.value}
+          onChange={({ target }) => sound.choose(target.value)}
+        >
+          {sound.options.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </NativeSelect>
+      )}
       {(quality.kind === 'best' || quality.kind === 'resolution') && (
         <RadioChoices
           label="File type"

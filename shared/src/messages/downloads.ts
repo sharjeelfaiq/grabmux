@@ -34,7 +34,7 @@ export const downloadChoice = z.strictObject({
 
 /** What did not work, although the file is good and was saved. */
 export const savedNotes = z.array(
-  z.enum(['original-sound', 'no-details', 'no-chapters', 'no-cover']),
+  z.enum(['original-sound', 'other-language', 'no-details', 'no-chapters', 'no-cover']),
 )
 export type SavedNote = z.infer<typeof savedNotes>[number]
 

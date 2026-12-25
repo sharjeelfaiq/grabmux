@@ -1,5 +1,7 @@
 import { rename, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
+import { threeLetterCode } from '@shared/language-codes'
+import { soundName, type SoundTrack } from '@shared/sound-languages'
 import { linkTo } from '@shared/video-link'
 import { errorText } from '../error-text'
 import { chaptersFile, type Chapter } from './chapters'
@@ -33,6 +35,7 @@ export async function writeDetails(
   video: MergedVideo,
   details: FileDetails | undefined,
   chapters: readonly Chapter[] = [],
+  sounds: readonly SoundTrack[] = [],
 ): Promise<boolean> {
   const ending = extname(video.merged)
   try {
@@ -44,6 +47,7 @@ export async function writeDetails(
         ...(chapters.length > 0 ? ['-f', 'ffmetadata', '-i', list, '-map_chapters', '1'] : []),
         ...COPY_ALL,
         ...(details ? tagArgs(details, ending) : []),
+        ...languageArgs(sounds, ending),
         ...startFast(ending),
       ],
     })
@@ -53,6 +57,18 @@ export async function writeDetails(
     video.request.log?.write(`Details: ${errorText(error)}`)
     return false
   }
+}
+
+/** With these, players name the languages and start with the first one. */
+function languageArgs(sounds: readonly SoundTrack[], ending: string): string[] {
+  const [first] = sounds
+  // An MP3 has one language, in a place for the whole file.
+  if (first && ending === '.mp3') return ['-metadata', `language=${threeLetterCode(first.id)}`]
+  return sounds.flatMap((track, index) => [
+    ...[`-metadata:s:a:${index}`, `language=${threeLetterCode(track.id)}`],
+    ...[`-metadata:s:a:${index}`, `title=${soundName(track)}`],
+    ...[`-disposition:a:${index}`, index === 0 ? 'default' : '0'],
+  ])
 }
 
 function tagArgs({ title, channel, publishedOn, link }: FileDetails, ending: string): string[] {

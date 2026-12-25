@@ -8,6 +8,8 @@ import {
   type Container,
   type QualityChoice,
 } from '@shared/quality'
+import { wantedSounds } from '@shared/sound-languages'
+import { inOneLanguage, listSounds } from './list-sounds'
 import type { VideoDetails, VideoFormat } from './parse-details'
 import { hasAudio, hasVideo } from './site-formats'
 
@@ -94,6 +96,13 @@ function soundInside(details: VideoDetails, wanted?: 'm4a'): { estimatedBytes: n
   return has ? { estimatedBytes: null } : null
 }
 
+/** The languages of the sound, with the size of the best stream of each. */
+export const soundsOf = ({ formats, durationSeconds }: VideoDetails) =>
+  listSounds(formats, (all) => {
+    const [best] = all.filter((format) => !hasVideo(format)).sort(byAudioPreference)
+    return best ? bytesOf(best, durationSeconds) : null
+  })
+
 /** What a download has to know about the streams of a video. */
 export const soundOf = ({ formats }: VideoDetails) => ({
   isInside: !formats.some((format) => hasAudio(format) && !hasVideo(format)),
@@ -141,6 +150,16 @@ export function estimateSpaceNeeded(details: VideoDetails, choice: QualityChoice
 
 /** What has to be downloaded for it. */
 export function estimateDownload(details: VideoDetails, choice: QualityChoice): number | null {
+  const { found } = wantedSounds(soundsOf(details), choice.sounds ?? [])
+  const [first, ...others] = choice.kind === 'audio' ? found.slice(0, 1) : found
+  if (!first) return estimateUsual(details, choice)
+  const own = { ...details, formats: inOneLanguage(details.formats, first.id) }
+  return [estimateUsual(own, choice), ...others.map((track) => track.estimatedBytes)].reduce(
+    (sum, bytes) => (sum === null || bytes === null ? null : sum + bytes),
+  )
+}
+
+function estimateUsual(details: VideoDetails, choice: QualityChoice): number | null {
   if (choice.kind === 'audio') {
     const wanted = choice.format === 'm4a' ? choice.format : undefined
     return bestAudio(details, wanted)?.estimatedBytes ?? null

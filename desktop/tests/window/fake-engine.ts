@@ -28,6 +28,8 @@ export interface Behaviour {
   automaticCaptions?: Record<string, string | null>
   /** What a machine makes of those. */
   translations?: Record<string, string | null>
+  /** Languages of the sound with what YouTube writes beside them. */
+  sounds?: Record<string, string>
   download?: { error: string; keepsStreams?: boolean } | 'hang' | 'broken'
   /** The behaviour is that of a playlist with this many videos. Every seventh is private. */
   listOf?: number
@@ -125,6 +127,13 @@ if (args.at(-1).includes('/results?')) {
   if (protectedFrom) {
     details._has_drm = true
     details.formats = details.formats.filter(({ height }) => !(height >= protectedFrom))
+  }
+  const { sounds } = videos[id] ?? {}
+  if (sounds) {
+    const one = details.formats.find(({ vcodec, acodec }) => vcodec === 'none' && acodec !== 'none')
+    const inLanguage = ([language, format_note], place) =>
+      ({ ...one, format_id: 'sound-' + place, language, format_note, language_preference: /original/.test(format_note) ? 10 : -1 })
+    details.formats = [...details.formats.filter((format) => format.vcodec !== 'none'), ...Object.entries(sounds).map(inLanguage)]
   }
   const isPost = details._type === 'playlist'
   console.log(JSON.stringify(isPost ? details : { ...details, id, title, subtitles: list(subtitles), automatic_captions: { ...list(automaticCaptions), ...list(translations, 'https://example.com/?tlang=x') } }))

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { languagesText, soundLanguagesSchema } from './sound-languages'
 
 /** The file type of a video. Both keep YouTube's picture and sound as they are. */
 export const containerSchema = z.enum(['mp4', 'mkv'])
@@ -13,15 +14,18 @@ export const DEFAULT_MP3_LEVEL: Mp3Level = 'high'
 
 /** Settings keep the file type apart from the quality. A download without one is an MKV. */
 const container = containerSchema.optional()
+/** Without one, the sound that the site plays by itself, which is the original where a site says so. */
+const sounds = soundLanguagesSchema.optional()
 
 export const qualityChoiceSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('best'), container }),
+  z.object({ kind: z.literal('best'), container, sounds }),
   z.object({
     kind: z.literal('resolution'),
     resolution: z.int().positive().max(20_000),
     container,
+    sounds,
   }),
-  z.object({ kind: z.literal('compatible') }),
+  z.object({ kind: z.literal('compatible'), sounds }),
   /**
    * Without a format, the best sound in the format that YouTube uses for it. MP3 is the only one that
    * is converted, and the only one with a level.
@@ -30,6 +34,7 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
     kind: z.literal('audio'),
     format: z.enum(['m4a', 'mp3']).optional(),
     level: mp3Level.optional(),
+    sounds,
   }),
 ])
 export type QualityChoice = z.infer<typeof qualityChoiceSchema>
@@ -47,8 +52,21 @@ export const mp3Bytes = (level: Mp3Level, seconds: number | null): number | null
 export const withContainer = (choice: QualityChoice, container: Container): QualityChoice =>
   choice.kind === 'best' || choice.kind === 'resolution' ? { ...choice, container } : choice
 
+/** The same with these languages of the sound, or with none. */
+export function withSounds(
+  choice: QualityChoice,
+  wanted: readonly string[] | undefined,
+): QualityChoice {
+  const without = { ...choice }
+  delete without.sounds
+  return wanted?.length ? { ...without, sounds: [...wanted] } : without
+}
+
 /** The name of a choice when no video is known. */
-export function qualityName(choice: QualityChoice): string {
+export const qualityName = (choice: QualityChoice): string =>
+  choice.sounds ? `${nameOf(choice)}, ${languagesText(choice.sounds)} sound` : nameOf(choice)
+
+function nameOf(choice: QualityChoice): string {
   switch (choice.kind) {
     case 'best':
       return `Best quality${inContainer(choice.container)}`
@@ -85,7 +103,10 @@ interface AvailableSound {
 }
 
 /** The choice itself, or what replaces it for a video that does not have this. */
-export function withAvailableSound(choice: QualityChoice, sound: AvailableSound): QualityChoice {
+export const withAvailableSound = (choice: QualityChoice, sound: AvailableSound): QualityChoice =>
+  withSounds(available(choice, sound), choice.sounds)
+
+function available(choice: QualityChoice, sound: AvailableSound): QualityChoice {
   if (!sound.hasPicture) {
     const isM4a = choice.kind === 'audio' && choice.format === 'm4a' && sound.audioM4a
     return isM4a || mp3LevelOf(choice) ? choice : { kind: 'audio' }

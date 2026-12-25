@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { failureSchema } from '../failures'
+import { soundTrackSchema } from '../sound-languages'
 import { subtitleTrackSchema } from '../subtitles'
 
 const pastedText = z.string().max(4000)
@@ -34,6 +35,8 @@ export const videoSchema = z.object({
   audio: availableSound,
   /** Null when none of its separate audio streams is AAC. */
   audioM4a: availableSound,
+  /** The languages of the sound. Missing unless there are several. */
+  sounds: z.array(soundTrackSchema).optional(),
   /** Real subtitles first, then automatic captions. */
   subtitles: z.array(subtitleTrackSchema),
   /** What YouTube can translate by machine. Missing when there is nothing. */

@@ -26,7 +26,9 @@ const formatSchema = z.object({
   filesize: z.number().nullish(),
   filesize_approx: z.number().nullish(),
   dynamic_range: z.string().nullish(),
+  language: z.string().nullish(),
   language_preference: z.number().nullish(),
+  format_note: z.string().nullish(),
   /** True, or 'maybe' if yt-dlp is not sure. */
   has_drm: z.union([z.boolean(), z.string()]).nullish(),
 })

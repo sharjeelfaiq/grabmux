@@ -64,6 +64,11 @@ const video: Video = {
   compatible: quality(1080, '1080p', 2.9e8),
   audio: { estimatedBytes: 1.2e7 },
   audioM4a: { estimatedBytes: 1.2e7 },
+  sounds: [
+    { id: 'en', name: 'English', kind: 'original', estimatedBytes: 9_800_000 },
+    { id: 'de', name: 'German', kind: 'machine', estimatedBytes: 9_700_000 },
+    { id: 'hi', name: 'Hindi', kind: 'dubbed', estimatedBytes: 9_600_000 },
+  ],
   subtitles: [
     { id: 'en', name: 'English', isAutomatic: false },
     { id: 'ur', name: 'Urdu', isAutomatic: true },

@@ -2,6 +2,7 @@ import type { Video } from '@shared/api'
 import { isMusic, siteOf } from '@shared/sites'
 import { subtitlesText, type Choices } from '@shared/ui/choices'
 import { CONTAINER_CHOICES } from '@shared/ui/settings-choices'
+import { soundList } from '@shared/ui/sound-choices'
 import { useState, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
@@ -12,9 +13,11 @@ import { Lines } from '../ui/layout'
 import { Sheet, SheetTitle } from '../ui/sheet'
 import { Text } from '../ui/text'
 import { QualityPicker } from './quality-picker'
+import { SoundPicker } from './sound-picker'
 import { SubtitlePicker } from './subtitle-picker'
 
 const STEPS = {
+  sound: { title: 'Language of the sound', done: 'Use this sound' },
   subtitles: { title: 'Subtitles', done: 'Use these subtitles' },
   more: { title: 'More choices', done: 'Use these choices' },
 }
@@ -57,9 +60,9 @@ export function ChoicePanel(props: ChoicePanelProps) {
             Back
           </Button>
         </SheetTitle>
-        {step === 'subtitles' ? (
-          <SubtitlePicker video={video} choices={choices} />
-        ) : (
+        {step === 'sound' && <SoundPicker video={video} choices={choices} />}
+        {step === 'subtitles' && <SubtitlePicker video={video} choices={choices} />}
+        {step === 'more' && (
           <>
             <Text isBold>File type</Text>
             <RadioChoices
@@ -82,6 +85,14 @@ export function ChoicePanel(props: ChoicePanelProps) {
       <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
       <Lines>
         {[
+          video.sounds && (
+            <Wish
+              key="sound"
+              name="Sound"
+              value={soundList(video, choices).text}
+              onOpen={() => setStep('sound')}
+            />
+          ),
           hasSubtitles && !isMusic(siteOf(video.id)) && (
             <Wish
               key="subtitles"

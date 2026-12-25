@@ -3,7 +3,7 @@ import { countVideos } from '@shared/count-videos'
 import { useDownloadStore } from './download-store'
 import { asOne, photosText } from './post'
 import { useQueueStore } from './queue-store'
-import { estimatedBytes, sizeText } from './size-text'
+import { estimatedBytes, extraSoundBytes, sizeText } from './size-text'
 import { currentChoice, useVideoStore, videosOf } from './video-store'
 
 /** While something is being downloaded, another video can only wait for its turn. */
@@ -12,12 +12,14 @@ export function useDownloadButtons() {
   const { download, start } = useDownloadStore()
   const { queue, add, addPost } = useQueueStore()
   const quality = useVideoStore((video) => video.quality)
+  const sounds = useVideoStore((video) => video.sounds)
   const parts = useVideoStore((video) => video.parts)
   const videos = videosOf(state).filter(({ id }) => parts.includes(id))
   const [video, ...others] = videos
   const isSeveral = others.length > 0
   const count = isSeveral ? ` ${countVideos(videos.length)}` : ''
-  const bytes = video && estimatedBytes(asOne(videos), quality)
+  const usual = video && estimatedBytes(asOne(videos), quality)
+  const bytes = usual && usual + extraSoundBytes(video, quality, sounds)
   return {
     canStart: download.status !== 'running' && !queue?.isRunning,
     isOff: !video || download.status === 'starting',
