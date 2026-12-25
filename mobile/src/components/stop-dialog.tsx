@@ -19,3 +19,16 @@ export function StopDialog({ onClose, onStop }: StopDialogProps) {
     </Dialog>
   )
 }
+
+/** What was recorded of a stream can also be saved, with the button beside this one. */
+export function DiscardDialog({ onClose, onStop }: StopDialogProps) {
+  return (
+    <Dialog title="Delete this recording?" onClose={onClose}>
+      <Text>Everything that was recorded so far is deleted.</Text>
+      <Button variant="default" onPress={onClose}>
+        Keep recording
+      </Button>
+      <Button onPress={() => onStop(false)}>Stop and delete</Button>
+    </Dialog>
+  )
+}

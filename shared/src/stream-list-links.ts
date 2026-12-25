@@ -49,7 +49,7 @@ export const isClips = (listId: string): boolean => /^(twitch|kick):.+\/clips$/.
 /** What someone has to know who opens the page of a channel. */
 export function noteOfStreams(listId: string, count: number): string | null {
   if (!/^(twitch|kick):/.test(listId) || listId.startsWith('twitch:collections/')) return null
-  if (!isClips(listId)) return 'A stream that is still running cannot be saved yet.'
+  if (!isClips(listId)) return 'To record a stream while it runs, paste the link of the channel.'
   const which = listId.startsWith('kick:') ? 'newest' : 'most watched'
   return count >= MOST_CLIPS ? `Only the ${MOST_CLIPS} ${which} clips are listed.` : null
 }

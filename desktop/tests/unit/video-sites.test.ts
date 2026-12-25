@@ -117,8 +117,8 @@ describe('Twitch and Kick', () => {
     expect(read('kick', 'clip').details.id).toBe('kick:kiteclub/clip_01KITE0000000000000000001')
   })
 
-  it('refuses what is still running, and what is only for subscribers', () => {
-    expect(readSample('twitch', 'running')).toEqual({ status: 'not-supported', reason: 'live' })
+  it('reads a stream that is still running, and refuses what is only for subscribers', () => {
+    expect(read('twitch', 'running').details).toMatchObject({ isLive: true, durationSeconds: null })
     const reason = 'members-only'
     expect(readSample('kick', 'subscribers')).toEqual({ status: 'not-supported', reason })
   })

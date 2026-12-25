@@ -97,6 +97,7 @@ export interface GrabmuxApi {
   stopSearch(): Promise<null>
   startDownload(input: RequestInput<'download:start'>): Promise<StartReply>
   cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
+  finishRecording(input: RequestInput<'download:finish'>): Promise<null>
   mergeAgain(input: RequestInput<'download:merge-again'>): Promise<StartReply>
   deleteFiles(input: RequestInput<'download:delete-files'>): Promise<null>
   getQueue(): Promise<QueueState>
@@ -116,6 +117,7 @@ export interface GrabmuxApi {
   retryInQueue(input: RequestInput<'queue:retry'>): Promise<QueueState>
   cancelInQueue(input: RequestInput<'queue:cancel'>): Promise<QueueState>
   getUnfinished(): Promise<UnfinishedList>
+  saveRecording(input: RequestInput<'unfinished:save'>): Promise<StartReply>
   deleteUnfinished(input: RequestInput<'unfinished:delete'>): Promise<UnfinishedList>
   getHistory(): Promise<HistoryList>
   openFromHistory(input: RequestInput<'history:open'>): Promise<string | null>

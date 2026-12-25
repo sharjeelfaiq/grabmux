@@ -52,10 +52,12 @@ export const videoSchema = z.object({
   /** What YouTube can translate by machine. Missing when there is nothing. */
   translations: z.array(subtitleTrackSchema).optional(),
   chapters: z.array(chapterSchema),
-  /** A part of it cannot be downloaded alone, so Grabmux downloads the whole video and cuts it. */
   /** The link was that of a clip, which is this part of the video. */
   clip: z.object({ start: z.number(), end: z.number() }).optional(),
+  /** A part of it cannot be downloaded alone, so Grabmux downloads the whole video and cuts it. */
   isOnlyWhole: z.literal(true).optional(),
+  /** It is a stream that is still running. The sizes are those of an hour. */
+  isLive: z.literal(true).optional(),
 })
 export type Video = z.infer<typeof videoSchema>
 

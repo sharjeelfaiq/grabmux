@@ -6,6 +6,7 @@ import type { FailureKind } from '@shared/failures'
 import { isMusic, partFor, videoIdFor, type Site } from '@shared/sites'
 import type { SubtitleTrack } from '@shared/subtitles'
 import { usableFormats } from './site-formats'
+import { complete, recordable, withLiveNames } from './live-streams'
 import { listBehind, problemOfTrack, withTrackFacts } from './music'
 import { problemOfPost, withPostNames } from './post-names'
 import { photosIn, withStoryNames } from './stories'
@@ -83,6 +84,8 @@ export interface VideoDetails {
   /** YouTube makes these from its automatic captions when they are asked for. */
   translations: SubtitleTrack[]
   chapters: Chapter[]
+  /** It is a stream that is still running. */
+  isLive?: true
   /** The link was that of a clip, which is this part of this video. */
   clip?: { id: string; start: number; end: number }
 }
@@ -174,10 +177,10 @@ export function parseDetails(json: string, site: Site = 'youtube'): DetailsResul
 function withOwnNames(value: unknown, site: Site): unknown {
   if (site === 'vimeo') return withVimeoFacts(value)
   if (site === 'dailymotion') return withCaptionsApart(value)
-  if (site === 'twitch' || site === 'kick') return withStreamNames(value)
+  if (site === 'twitch' || site === 'kick') return withLiveNames(withStreamNames(value), site)
   if (isPostSite(site)) return withPostLink(value)
   if (isMusic(site)) return withTrackFacts(value)
-  return withPostNames(withStoryNames(value), site)
+  return withLiveNames(withPostNames(withStoryNames(value), site), site)
 }
 
 /** A post can have several parts. Those with a video are videos, and the others are photos. */
@@ -223,13 +226,14 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
   const restricted = RESTRICTED[video.availability ?? '']
   if (restricted) return { status: 'not-supported', reason: restricted }
 
-  // post_live: the stream has ended but YouTube has not finished the recording.
-  if (video.live_status === 'is_live' || video.live_status === 'post_live') {
-    return { status: 'not-supported', reason: 'live' }
-  }
   if (video.live_status === 'is_upcoming') return { status: 'not-supported', reason: 'upcoming' }
 
-  const media = usableFormats(site, video.formats)
+  const isLive = video.live_status === 'is_live'
+  // The stream has ended, but YouTube has not finished the video of it.
+  const isEnding = video.live_status === 'post_live'
+  const usable = usableFormats(site, video.formats)
+  const media = isLive ? recordable(site, usable) : isEnding ? complete(usable) : usable
+  if ((isLive || isEnding) && media.length === 0) return { status: 'not-supported', reason: 'live' }
   if (media.length === 0 && site !== 'youtube')
     return { status: 'not-supported', reason: 'no-video' }
   const formats = media.filter((format) => !format.has_drm)
@@ -240,7 +244,7 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
     status: 'ok',
     ...(video.availability === 'public' && { isPublic: true }),
     infoJson:
-      isFiltered || site !== 'youtube' || json === undefined
+      isFiltered || isLive || isEnding || site !== 'youtube' || json === undefined
         ? JSON.stringify(withFormats(value, formats))
         : json,
     details: {
@@ -248,15 +252,19 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
       title: video.title,
       channel: video.channel ?? video.uploader ?? null,
       publishedOn: dayOf(video.upload_date),
-      durationSeconds: video.duration ?? null,
+      durationSeconds: isLive ? null : (video.duration ?? null),
       thumbnailUrl: pictureOf(video),
       coverUrl: video.thumbnail ?? pictureOf(video),
       formats,
       isPartlyProtected: isFiltered || video._has_drm === true,
       isHeldBack: false,
-      subtitles: listSubtitles(video.subtitles, video.automatic_captions),
-      translations: listTranslations(video.subtitles, video.automatic_captions),
-      chapters: chaptersOf(video.chapters, video.duration),
+      ...(isLive
+        ? { isLive, subtitles: [], translations: [], chapters: [] }
+        : {
+            subtitles: listSubtitles(video.subtitles, video.automatic_captions),
+            translations: listTranslations(video.subtitles, video.automatic_captions),
+            chapters: chaptersOf(video.chapters, video.duration),
+          }),
       ...(video.grabmux_clip && { clip: video.grabmux_clip }),
     },
   }

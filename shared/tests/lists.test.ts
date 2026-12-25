@@ -171,6 +171,12 @@ describe('a list on Vimeo or Dailymotion', () => {
     ['https://www.dailymotion.com/kites', ...person],
     ['https://www.dailymotion.com/user/kites/videos', ...person],
     ['https://www.twitch.tv/KiteClub', ...streamer],
+    [
+      'https://www.tiktok.com/@maker/live',
+      'profile',
+      'tiktok:@maker',
+      'https://www.tiktok.com/@maker',
+    ],
     ['https://m.twitch.tv/kiteclub/videos', ...streamer],
     ['https://www.twitch.tv/kiteclub/about', ...streamer],
     [

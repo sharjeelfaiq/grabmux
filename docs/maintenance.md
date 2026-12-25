@@ -206,6 +206,15 @@ Leaving out sponsor parts joins pieces of the same file with FFmpeg's `concat`, 
 changes its address or its answer, the app says that it cannot be reached and saves whole videos. Then compare
 `shared/src/backend/sponsor-block.ts` with https://wiki.sponsor.ajay.app/w/API_Docs and with `sponsorblock.py` of yt-dlp.
 
+### Live streams
+
+`shared/src/backend/engines/record-live.ts` is another file of that plugin. yt-dlp lets FFmpeg record a stream, and that
+ends at the first break of the connection. The file fetches the pieces of the stream itself, writes each one at once,
+asks the site again when an address is used up, and prints lines that begin with `@live`. It also reads from the page of
+Facebook whether a stream still runs, which yt-dlp does not say. After an update of yt-dlp,
+`desktop/tests/engine/live-streams.test.ts` must pass. It records from a server on the same PC. Real sites have to be
+tried by hand: record a minute of a public stream on each one.
+
 ### Clips of YouTube
 
 yt-dlp gives a clip its own name and length, although it reads the whole video. `shared/src/backend/engines/clips.ts`

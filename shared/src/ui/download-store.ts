@@ -1,10 +1,19 @@
 import './grabmux'
-import type { DownloadEvent, Progress, SavedNote, StartReply, Video } from '@shared/api'
+import type {
+  DownloadEvent,
+  Progress,
+  SavedNote,
+  StartReply,
+  UnfinishedList,
+  Video,
+} from '@shared/api'
 import type { Failure } from '@shared/failures'
+import { linkTo } from '@shared/video-link'
 import type { SubtitleResult } from '@shared/subtitles'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
 import { useUndoStore } from './undo-store'
+import { videoOfRecording } from './live'
 import { words } from './words'
 import { useVideoStore, type DownloadChoice } from './video-store'
 
@@ -62,6 +71,12 @@ interface DownloadStore {
   mergeAgain: () => Promise<void>
   deleteFiles: () => Promise<void>
   cancel: (keepPartialFiles: boolean) => Promise<void>
+  /** Ends the recording of a stream, which is saved then. */
+  finishRecording: () => Promise<void>
+  /** Saves a recording that did not come to its end. Answers with a problem or null. */
+  saveRecording: (item: UnfinishedList[number]) => Promise<string | null>
+  /** After a failure. What was recorded of a stream is only saved again. */
+  tryAgain: () => Promise<void>
   /** Goes back to choosing, with the video that was not saved or was stopped. */
   goBack: () => void
   /** The user has seen how the download ended. */
@@ -79,8 +94,12 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
     }
   })
 
-  const showVideo = ({ video, choice }: { video: Video; choice: DownloadChoice }) =>
-    useVideoStore.getState().showVideo(video, choice)
+  const showVideo = ({ video, choice }: { video: Video; choice: DownloadChoice }) => {
+    const { showVideo, changeLink } = useVideoStore.getState()
+    // The stream may have ended since.
+    if (video.isLive) changeLink(linkTo(video.id), true)
+    else showVideo(video, choice)
+  }
 
   /** The download can go on from its files. */
   const offerUndo = ({ video, choice }: RunningDownload) => {
@@ -153,6 +172,36 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
       await grabmux.cancelDownload({ jobId: download.jobId, keepPartialFiles })
     },
 
+    finishRecording: async () => {
+      const { download } = get()
+      if (download.status !== 'running' || download.isStopping) return
+      set({ download: { ...download, isStopping: true, keepPartialFiles: false } })
+      await grabmux.finishRecording({ jobId: download.jobId })
+    },
+
+    saveRecording: async (item) => {
+      const before = get().download
+      if (before.status === 'starting' || before.status === 'running') return null
+      set({ download: { status: 'starting' } })
+      const { id, quality } = item
+      const reply = await grabmux.saveRecording({ id }).catch(() => null)
+      if (!reply?.ok) {
+        set({ download: before })
+        return reply?.message ?? 'The recording could not be saved. Try it again.'
+      }
+      const { jobId, warnings } = reply
+      const job = { jobId, video: videoOfRecording(item), choice: { quality }, warnings }
+      set({ download: { status: 'running', ...job, progress: null, isStopping: false } })
+      return null
+    },
+
+    tryAgain: async () => {
+      const { download, start, mergeAgain } = get()
+      if (download.status !== 'failed') return
+      const { video, choice, canMergeAgain } = download
+      await (video.isLive && canMergeAgain ? mergeAgain() : start(video, choice))
+    },
+
     goBack: () => {
       const { download } = get()
       set({ download: { status: 'idle' } })
@@ -196,6 +245,8 @@ function afterEvent(download: RunningDownload, event: DownloadEvent): DownloadSt
       return { status: 'finished', jobId, video, choice, file, bytes, files, subtitles, notes }
     }
     case 'cancelled':
+      if (video.isLive)
+        return { status: 'idle', note: 'The recording was stopped. Nothing was saved.' }
       return {
         status: 'idle',
         stopped: { video, choice },

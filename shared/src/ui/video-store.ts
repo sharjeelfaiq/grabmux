@@ -2,6 +2,7 @@ import './grabmux'
 import type { DetailsReply, KeptList, Post, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import { readListLink, type ListLink } from '@shared/list-link'
+import { isLivePage } from '@shared/live'
 import { checkVideoLink, linkTo, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
 import { wordsIn } from '@shared/search'
 import { isStory } from '@shared/sites'
@@ -94,6 +95,10 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       .catch((): DetailsReply => ({ status: 'failed', failure: { kind: 'unknown', log: null } }))
     if (turn !== newest) return
     if (reply.status === 'list') return get().changeLink(reply.link, true)
+    const videosOfChannel = readListLink(link)
+    if (reply.status === 'failed' && reply.failure.kind === 'not-live' && videosOfChannel) {
+      return set({ state: { status: 'list', list: videosOfChannel } })
+    }
     const state = describe(reply)
     const videos = videosOf(state)
     const parts = videos.map(({ id }) => id)
@@ -108,6 +113,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       isExact: false,
       split: null,
       keepsSponsors: false,
+      limit: null,
       container: defaultContainer(),
     })
     set(usualSubtitles(videos.length === 1 ? videos[0] : undefined))
@@ -145,7 +151,8 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       const { link: before, state } = get()
       set({ link })
       const check = checkVideoLink(link)
-      if (check.ok) {
+      // A name of a channel can go on, so its stream opens only when the user has typed all of it.
+      if (check.ok && (isDone || !isLivePage(check.id))) {
         const previous = checkVideoLink(before)
         const isSame = previous.ok && previous.id === check.id
         const isRetry = isDone && state.status === 'failed'
@@ -156,7 +163,6 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       // The backend stops reading the previous video when it gets another link.
       if (state.status === 'loading') void grabmux.readDetails(link).catch(() => undefined)
       const list = readListLink(link)
-      // A name of a channel can go on, so it opens only when the user has typed all of it.
       if (list && (isDone || list.kind === 'playlist')) {
         useAppStore.getState().openPage('home')
         if (state.status !== 'list' || state.list.url !== list.url) {
@@ -165,7 +171,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
         return
       }
       // For words, the field offers a search in place of a complaint.
-      const isFine = check.problem === 'empty' || wordsIn(link) !== undefined
+      const isFine = check.ok || check.problem === 'empty' || wordsIn(link) !== undefined
       set({
         state:
           isDone && !isFine ? { status: 'rejected', message: check.message } : { status: 'empty' },

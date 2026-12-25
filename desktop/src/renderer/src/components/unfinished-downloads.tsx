@@ -6,7 +6,7 @@ import { useUnfinishedStore } from '@shared/ui/unfinished-store'
 
 /** Downloads that a restart, a crash or a lost connection stopped before the end. */
 export function UnfinishedDownloads() {
-  const { items, problem, goOn, remove } = useUnfinishedStore()
+  const { items, problem, goOn, saveRecording, remove } = useUnfinishedStore()
   const isBusy = useIsDownloading()
   if (items.length === 0 && !problem) return null
   return (
@@ -36,11 +36,11 @@ export function UnfinishedDownloads() {
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
-                  aria-label={`Continue: ${item.title}`}
+                  aria-label={`${item.isRecording ? 'Save recording' : 'Continue'}: ${item.title}`}
                   disabled={isBusy}
-                  onClick={() => void goOn(item)}
+                  onClick={() => void (item.isRecording ? saveRecording(item) : goOn(item))}
                 >
-                  Continue
+                  {item.isRecording ? 'Save recording' : 'Continue'}
                 </Button>
                 <Button
                   aria-label={`Delete files: ${item.title}`}

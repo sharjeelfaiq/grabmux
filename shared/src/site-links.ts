@@ -1,4 +1,5 @@
 import { problem, video, type SiteLinks, type Target } from './link-parts'
+import { LIVE_PAGE } from './live'
 import { CLIP, isClip, type Site } from './sites'
 import { MUSIC_SITE_LINKS } from './music-site-links'
 import { POST_SITE_LINKS } from './post-site-links'
@@ -20,13 +21,12 @@ function readYouTube(url: URL, [first = '', second = '']: string[]): Target {
       return !id && url.searchParams.has('list') ? problem('playlist') : video(id, YOUTUBE_ID)
     }
     case 'shorts':
+    case 'live':
       return video(second, YOUTUBE_ID)
     case 'clip':
       return video(second, YOUTUBE_CLIP, CLIP)
     case 'playlist':
       return problem('playlist')
-    case 'live':
-      return problem('live')
     case 'channel':
     case 'c':
     case 'user':
@@ -35,6 +35,9 @@ function readYouTube(url: URL, [first = '', second = '']: string[]): Target {
       return problem(first.startsWith('@') ? 'channel' : 'no-video')
   }
 }
+
+/** A stream has only the page of its account. */
+const TIKTOK_LIVE = /^@[\w.-]{1,40}\/live$/
 
 function readTikTok(url: URL, parts: string[]): Target {
   const [first = '', second, third] = parts
@@ -53,7 +56,7 @@ function readTikTok(url: URL, parts: string[]): Target {
   if (first === 'music' || first === 'sticker' || first === 'tag') return problem('list')
   if (!first.startsWith('@')) return problem('no-video')
   if (second === 'video' || second === 'photo') return video(third, NUMBER)
-  if (second === 'live') return problem('live')
+  if (second === 'live') return video(first + LIVE_PAGE, TIKTOK_LIVE)
   return problem(second === 'playlist' || second === 'collection' ? 'playlist' : 'channel')
 }
 
@@ -99,7 +102,7 @@ function readFacebook(url: URL, parts: string[]): Target {
   }
   if (second === 'videos') return third ? video(parts.at(-1), NUMBER) : problem('channel')
   if (second === 'posts') return post(first, parts.at(-1))
-  return problem(second === 'live' ? 'live' : 'channel')
+  return problem('channel')
 }
 
 const INSTAGRAM_ID = /^[\w-]{5,60}$/
@@ -180,6 +183,7 @@ const LINKS: Record<Site, SiteLinks> = {
     hosts: /^((www|m|vm|vt)\.)?tiktok\.com$/,
     read: readTikTok,
     link: (id) => {
+      if (id.startsWith('@')) return `https://www.tiktok.com/${id}`
       const [kind, short] = id.split('/')
       if (!short) return `https://www.tiktok.com/@/video/${id}`
       return kind === 't'

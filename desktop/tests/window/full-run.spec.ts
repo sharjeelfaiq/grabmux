@@ -44,6 +44,7 @@ const CAUSES: Record<
   password: reading('password'),
   'wrong-password': reading('wrong-password'),
   live: reading('live'),
+  'not-live': reading('not-live'),
   upcoming: reading('upcoming'),
   drm: reading('drm'),
   'age-check': reading('age-check'),

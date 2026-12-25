@@ -55,7 +55,8 @@ export async function endOfJob(
     const output = errorText(error)
     log.write(output)
     const failure = await logs.failure(classifyFailure(output), log, job.details.id)
-    const canResume = options.unfinished.find(job.details.id, job.quality) !== undefined
+    const canResume =
+      !job.details.isLive && options.unfinished.find(job.details.id, job.quality) !== undefined
     return { type: 'failed', jobId, failure, canResume, canMergeAgain: false }
   }
 }
@@ -64,13 +65,16 @@ async function saved(
   { history, pictures, unfinished }: EndOptions,
   { jobId, job, log, workFolder }: RunningJob,
   { savedFiles }: EndedJobs,
-  { file, files, subtitles, notes }: Result<'saved'>,
+  { file, files, subtitles, notes, recordedSeconds }: Result<'saved'>,
 ): Promise<DownloadEvent> {
   savedFiles.set(jobId, file)
   try {
     const isOriginal = notes.includes('original-sound')
     const quality = isOriginal ? withOwnPieces({ kind: 'audio' }, job.quality) : job.quality
-    history.add(job.details, files ? quality : withSplit(quality, undefined), file, files)
+    const details = job.details.isLive
+      ? { ...job.details, durationSeconds: recordedSeconds ?? null }
+      : job.details
+    history.add(details, files ? quality : withSplit(quality, undefined), file, files)
     void pictures.save(job.details.id)
   } catch (error) {
     // The video is saved, and that matters more than the list.
@@ -93,11 +97,13 @@ async function failed(
   const kind = await failureKind(result)
   const isDamaged = kind === 'merge' || kind === 'check'
   const { workFolder } = result
-  const canMergeAgain = isDamaged && (await hasBothStreams(workFolder))
+  // What was recorded cannot be downloaded again, whatever went wrong after it.
+  const { isLive } = job.details
+  const canMergeAgain = (isLive || isDamaged) && (await hasStreams(workFolder, isLive ? 1 : 2))
   if (canMergeAgain) mergeable.set(jobId, { ...job, workFolder })
   // Trying again cannot help or begins again, so the unfinished files have no use.
-  const isUseless = FAILURES[kind].next === 'another-link' || job.fetchesPart
-  if (isUseless || (isDamaged && !canMergeAgain)) {
+  const isUseless = FAILURES[kind].next === 'another-link' || job.fetchesPart || isLive
+  if (!canMergeAgain && (isUseless || isDamaged)) {
     await discard(unfinished, workFolder).catch(() => undefined)
   }
   const canResume = !isDamaged && !isUseless
@@ -105,8 +111,8 @@ async function failed(
   return { type: 'failed', jobId, failure, canResume, canMergeAgain }
 }
 
-const hasBothStreams = (workFolder: string): Promise<boolean> =>
+const hasStreams = (workFolder: string, count: number): Promise<boolean> =>
   findWorkFiles(workFolder, { container: null }).then(
-    ({ streams }) => streams.length > 1,
+    ({ streams }) => streams.length >= count,
     () => false,
   )

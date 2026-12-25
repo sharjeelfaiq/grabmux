@@ -217,6 +217,24 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
   check expects its length.
 - Without parts or without an answer, the whole video is saved, and the app says which of both it was.
 
+### Live streams
+
+- A link to a stream that is running shows "Live now" and offers "Record from now", with the qualities of the stream and
+  their size for an hour. Nothing from before that moment is fetched. This works for YouTube, Twitch, Kick, TikTok and
+  Facebook. A channel link of Twitch and Kick, and `@name/live` of TikTok, opens the running stream. Without one, it shows
+  the list of the channel.
+- While it records, the app shows the recorded time and the size in place of a percentage. "Stop and save" ends it
+  within a few seconds and always gives a file that plays. If the stream ends, the recording is saved by itself.
+- If the connection or the stream breaks off, Grabmux waits up to 3 minutes and goes on. Then it saves what it has. The
+  app says when something is missing.
+- The user can choose a longest time or size. The recording also ends, and is saved, before the drive is full.
+- Cancel asks first, because a recording cannot be made again. When the app is closed, it saves the recording. After a
+  crash, "Save recording" makes the file from what is there.
+- Streams are not put into the queue, because they do not wait. Parts, chapters, subtitles and sponsor parts are not
+  offered for them.
+- A stream that has just ended is saved like a video, if the site already has it. Members-only and other protected
+  streams are refused like such videos.
+
 ### Clips and links with a start time
 
 - The link of a YouTube clip shows its video, with the clip as the chosen part. One button changes to the whole video and

@@ -70,5 +70,5 @@ export function moreText(video: Video, choices: Choices, ofPicture: string): str
 }
 
 /** Sound has only this choice there, and only when it has chapters. */
-export const hasMoreChoices = ({ chapters }: Video, { quality }: Choices): boolean =>
-  quality.kind !== 'audio' || canSplit(chapters)
+export const hasMoreChoices = ({ chapters, isLive }: Video, { quality }: Choices): boolean =>
+  !isLive && (quality.kind !== 'audio' || canSplit(chapters))

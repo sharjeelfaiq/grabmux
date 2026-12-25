@@ -45,14 +45,14 @@ is no server and no Grabmux account.
 [The desktop document](../requirements.md#more-sites-and-functions) lists what comes next, F25 to F44,
 with its rules (GM-135). The Android app gets the same. Differences known so far:
 
-| ID  | Difference on Android                                                                                                                                 |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F25 | Android says whether a connection costs data. Windows says whether a connection is metered                                                            |
-| F26 | A preview that needs a newer Python than the one in the app is refused                                                                                |
-| F38 | An exact cut uses the video encoder of the phone. Some phones with Android 10 cannot read AV1 there. Then the normal cut is saved, and a note says so |
-| F39 | Android 15 and newer limit work in the background to about 6 hours a day                                                                              |
-| F41 | A start at a chosen time needs a permission for exact alarms, which is asked for only when it is used                                                 |
-| F43 | Android only. No open folder with WhatsApp statuses is known on Windows                                                                               |
+| ID  | Difference on Android                                                                                                                                                                  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F25 | Android says whether a connection costs data. Windows says whether a connection is metered                                                                                             |
+| F26 | A preview that needs a newer Python than the one in the app is refused                                                                                                                 |
+| F38 | An exact cut uses the video encoder of the phone. Some phones with Android 10 cannot read AV1 there. Then the normal cut is saved, and a note says so                                  |
+| F39 | Android 15 and newer limit work in the background to about 6 hours a day. The app says so before a recording, and saves it when the time is over. The notification has "Stop and save" |
+| F41 | A start at a chosen time needs a permission for exact alarms, which is asked for only when it is used                                                                                  |
+| F43 | Android only. No open folder with WhatsApp statuses is known on Windows                                                                                                                |
 
 ### WhatsApp statuses (F43)
 

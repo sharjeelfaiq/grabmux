@@ -53,7 +53,7 @@ it.each([
   ['https://kiteclub.bandcamp.com/', 'channel', 'Single tracks work'],
   ['https://kiteclub.bandcamp.com/track/--exec%20x', 'no-video', 'Bandcamp'],
   ['https://kiteclub.bandcamp.com.example.org/track/red', 'other-site', 'another site'],
-  ['https://www.mixcloud.com/live/KiteClub/', 'live', 'still running yet'],
+  ['https://www.mixcloud.com/live/KiteClub/', 'live', 'cannot record streams of Mixcloud'],
   ['https://www.mixcloud.com/KiteClub/favorites/', 'list', 'Mixcloud'],
   ['https://www.mixcloud.com/KiteClub/%E0%A4%A/', 'no-video', 'Mixcloud'],
   ['https://www.mixcloud.com/discover/kites/', 'no-video', 'Mixcloud'],

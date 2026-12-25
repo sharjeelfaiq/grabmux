@@ -9,6 +9,8 @@ import { setSaveStatus } from './store/save-status'
 /** What is different on a phone from what the desktop app says. */
 function chooseWords(): void {
   words.unfinishedPlace = 'on this phone'
+  words.whileRecording =
+    ' You can use other apps meanwhile, but newer versions of Android allow that for only about six hours a day. Keep Grabmux on the screen for a longer recording.'
   words.updateReady = '. Android asks you before it installs it.'
   rewordFailures({
     'disk-full': {

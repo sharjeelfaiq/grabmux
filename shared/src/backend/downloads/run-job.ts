@@ -35,11 +35,25 @@ export function runJob(
     detailsOfPart(details, fetchesPart ? part : undefined),
     isMadeAgain,
   )
+  const isLive = details.isLive === true
   const report = () => onProgress(tracker.current)
   const run = downloadVideo({
     ...job,
     programs,
     video: job.details,
+    live: isLive
+      ? {
+          limit: job.quality.limit,
+          onRecorded: (recorded) => {
+            tracker.recording(recorded)
+            report()
+          },
+          onJoining: () => {
+            tracker.merging()
+            report()
+          },
+        }
+      : undefined,
     subtitles: job.subtitles && {
       ...findTracks(job.details, job.subtitles),
       format: job.subtitles.format,

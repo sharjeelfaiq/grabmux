@@ -26,7 +26,7 @@ import { linkFromAddress } from '@shared/video-link'
 import { APP_URL, registerAppScheme, serveApp } from './app-protocol'
 import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './backend/connect'
-import { askBeforeClosing } from './close-guard'
+import { askBeforeClosing, closeQuestion } from './close-guard'
 import { openDatabase } from './database/open-database'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
@@ -114,14 +114,13 @@ function createWindow(): void {
     nativeTheme.off('updated', recolour)
     mainWindow = undefined
   })
-  if (backend) {
-    askBeforeClosing(window, backend, async () => {
+  const work = backend
+  if (work) {
+    askBeforeClosing(window, work, async () => {
       const { response } = await dialog.showMessageBox(window, {
         type: 'question',
         title: APP_NAME,
-        message: 'A download is still running.',
-        detail: 'If you close Grabmux now, the download stops. You can continue it next time.',
-        buttons: ['Keep downloading', 'Stop and close'],
+        ...closeQuestion(work.isRecording),
         defaultId: 0,
         cancelId: 0,
       })

@@ -21,7 +21,7 @@ export function estimatedBytes(video: Video, choice: QualityChoice): number | nu
       return compatible?.estimatedBytes
     case 'audio': {
       const level = mp3LevelOf(choice)
-      if (level) return mp3Bytes(level, video.durationSeconds)
+      if (level) return mp3Bytes(level, video.isLive ? 3600 : video.durationSeconds)
       return (choice.format ? audioM4a : audio)?.estimatedBytes
     }
   }

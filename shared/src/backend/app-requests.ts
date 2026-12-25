@@ -31,6 +31,10 @@ export class AppRequests {
   'engines:use-channel': Answer<'engines:use-channel'> = ({ channel }) =>
     this.options.updates.useChannel(channel)
 
+  'app-update:get': Answer<'app-update:get'> = async () => this.options.appUpdates.status()
+  'app-update:check': Answer<'app-update:check'> = () => this.options.appUpdates.check()
+  'app-update:download': Answer<'app-update:download'> = () => this.options.appUpdates.download()
+
   'session:get': Answer<'session:get'> = () => sessionState(this.options)
   'session:add': Answer<'session:add'> = async ({ site }) => {
     const reply = await addSession(this.options, site)

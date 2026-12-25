@@ -352,6 +352,22 @@ if (is('search')) {
 }
 if (is('video'))
   useVideoStore.setState({ link, parts: [video.id], state: { status: 'ready', video } })
+const live: Video = {
+  ...{ id: 'twitch:nasa/live', title: 'Spacewalk outside the station', channel: 'NASA' },
+  ...{ durationSeconds: null, isLive: true, hasPicture: true, thumbnailUrl: photo('9') },
+  qualities: [quality(1080, '1080p60', 2.7e9), quality(720, '720p', 1.4e9)],
+  ...{ isPartlyProtected: false, heldBack: null, chapters: [], subtitles: [] },
+  compatible: quality(1080, '1080p60', 2.7e9),
+  ...{ audio: null, audioM4a: null },
+}
+if (is('live')) {
+  const onTwitch = 'https://www.twitch.tv/nasa'
+  useVideoStore.setState({
+    link: onTwitch,
+    parts: [live.id],
+    state: { status: 'ready', video: live },
+  })
+}
 if (is('beside')) useVideoStore.setState({ link: `${link}&list=PLabcdefghijkl` })
 if (is('playlist')) {
   useVideoStore.getState().changeLink('https://www.youtube.com/playlist?list=PLabcdefghijkl', true)
@@ -415,9 +431,15 @@ if (is('downloading') || is('settings')) {
     download: {
       status: 'running',
       jobId: 'job',
-      video,
+      video: is('recording') ? live : video,
       choice: is('subtitles') ? { ...choice, subtitles: { languages: ['en'] } } : choice,
-      progress,
+      progress: is('recording')
+        ? {
+            step: 'recording',
+            percent: null,
+            recorded: { seconds: 3725, bytes: 1.5e9, waits: false },
+          }
+        : progress,
       warnings: [],
       isStopping: false,
     } as never,

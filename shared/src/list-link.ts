@@ -1,3 +1,4 @@
+import { LIVE_PAGE } from './live'
 import { parseUrl } from './parse-url'
 import { musicListIn } from './music-list-links'
 import { readSiteLink } from './site-links'
@@ -88,7 +89,7 @@ function tikTokListIn({ pathname }: URL): ListLink | undefined {
   const [account = '', part, name = '', ...others] = namesIn(pathname)
   if (!ACCOUNT.test(account) || others.length > 0) return undefined
   const url = `https://www.tiktok.com/${account}`
-  if (!part) return { kind: 'profile', id: `tiktok:${account}`, url }
+  if (!part || `/${part}` === LIVE_PAGE) return { kind: 'profile', id: `tiktok:${account}`, url }
   const [, number] = (part === 'collection' && /.-(\d{5,25})$/.exec(name)) || []
   if (!number) return undefined
   return {
@@ -149,7 +150,11 @@ function dailymotionListIn(url: URL): ListLink | undefined {
 /** Only the site's own addresses are neither a video nor a list. */
 function isListPage(url: URL): boolean {
   const target = readSiteLink(url)?.target
-  return target !== undefined && 'problem' in target && /^(playlist|channel)$/.test(target.problem)
+  if (!target) return false
+  // The page of a channel is that of its stream too.
+  return 'id' in target
+    ? target.id.endsWith(LIVE_PAGE)
+    : /^(playlist|channel)$/.test(target.problem)
 }
 
 /** The list that a link opens. */

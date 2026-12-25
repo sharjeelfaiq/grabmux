@@ -5,6 +5,7 @@ import { CUT_PARTS } from './cut-parts'
 import { MUSIC_LISTS } from './music-lists'
 import { NAME_LISTS } from './name-lists'
 import { POST_SITES } from './post-sites'
+import { RECORD_LIVE } from './record-live'
 import { SAY_PUBLIC } from './say-public'
 
 /** What makes yt-dlp keep YouTube's player between two videos. Used only while a video is read. */
@@ -123,6 +124,7 @@ export async function keepPlayers(folders: KeptPlayers): Promise<KeptPlayers | u
     await put('music_lists.py', MUSIC_LISTS)
     await put('cut_parts.py', CUT_PARTS)
     await put('clips.py', CLIPS)
+    await put('record_live.py', RECORD_LIVE)
     return folders
   } catch {
     return undefined

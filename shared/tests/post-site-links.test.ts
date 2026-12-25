@@ -63,7 +63,7 @@ it.each([
   ['https://www.snapchat.com/spotlight/--exec', 'no-video', 'Snapchat'],
   ['https://www.linkedin.com/in/kite-club/', 'channel', 'LinkedIn'],
   ['https://www.linkedin.com/learning/kites/welcome', 'sold', 'LinkedIn sells'],
-  [`https://www.linkedin.com/events/${POST}/`, 'live', 'still running yet'],
+  [`https://www.linkedin.com/events/${POST}/`, 'live', 'cannot record streams of LinkedIn'],
   ['https://www.linkedin.com/jobs/view/1', 'no-video', 'LinkedIn'],
   ['https://www.linkedin.com/posts/kiteclub_red-kites', 'no-video', 'LinkedIn'],
   ['https://bsky.app/profile/kites.example', 'channel', 'Bluesky'],

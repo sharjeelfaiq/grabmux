@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { recordingLimitSchema, type RecordingLimit } from './live'
 import { partSchema, partText, type Part } from './part'
 import { pictureWishSchema, wishNames, type PictureWish } from './picture'
 import { splitSchema, type Split } from './split'
@@ -35,6 +36,8 @@ const part = partSchema.optional()
 const split = splitSchema.optional()
 /** Without it, what Settings say about the parts that viewers have marked. */
 const keepsSponsors = z.literal(true).optional()
+/** Of a stream that is still running. Without it, the recording ends with the stream. */
+const limit = recordingLimitSchema.optional()
 
 export const qualityChoiceSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -46,6 +49,7 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
     part,
     split,
     keepsSponsors,
+    limit,
   }),
   z.object({
     kind: z.literal('resolution'),
@@ -57,8 +61,9 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
     part,
     split,
     keepsSponsors,
+    limit,
   }),
-  z.object({ kind: z.literal('compatible'), sounds, maxMb, part, split, keepsSponsors }),
+  z.object({ kind: z.literal('compatible'), sounds, maxMb, part, split, keepsSponsors, limit }),
   /**
    * Without a format, the best sound in the format that YouTube uses for it. MP3 is the only one that
    * is converted, and the only one with a level.
@@ -71,6 +76,7 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
     part,
     split,
     keepsSponsors,
+    limit,
   }),
 ])
 export type QualityChoice = z.infer<typeof qualityChoiceSchema>
@@ -135,11 +141,20 @@ function withSponsors(choice: QualityChoice, keepsSponsors: true | undefined): Q
   return keepsSponsors ? { ...without, keepsSponsors } : without
 }
 
-type OwnPieces = Pick<QualityChoice, 'part' | 'split' | 'keepsSponsors'>
+function withLimit(choice: QualityChoice, limit: RecordingLimit | undefined): QualityChoice {
+  const without = { ...choice }
+  delete without.limit
+  return limit ? { ...without, limit } : without
+}
+
+type OwnPieces = Pick<QualityChoice, 'part' | 'split' | 'keepsSponsors' | 'limit'>
 
 /** What belongs to one video alone, taken over from the choice that it had. */
 export const withOwnPieces = (choice: QualityChoice, own: OwnPieces) =>
-  withSponsors(withSplit(withPart(choice, own.part), own.split), own.keepsSponsors)
+  withLimit(
+    withSponsors(withSplit(withPart(choice, own.part), own.split), own.keepsSponsors),
+    own.limit,
+  )
 
 /** The name of a choice when no video is known. */
 export const qualityName = (choice: QualityChoice): string =>

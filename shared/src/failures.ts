@@ -76,9 +76,16 @@ const TEXTS = {
     next: 'another-link',
   },
   live: {
-    title: 'Live streams are not supported',
-    message: 'This is a live stream, or one that YouTube has not finished turning into a video.',
+    title: 'This live stream cannot be saved now',
+    message:
+      'Grabmux records running streams of YouTube, Twitch, Kick, TikTok and Facebook, when you open their link on its own. After a stream has ended, its site can need some hours to make a video of it.',
     next: 'another-link',
+  },
+  'not-live': {
+    title: 'This channel is not live now',
+    message:
+      'Open the link again when the stream has started. Streams that have ended are saved like other videos, if the site keeps them.',
+    next: 'read-again',
   },
   upcoming: {
     title: 'This video has not started yet',

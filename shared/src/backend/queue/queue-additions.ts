@@ -1,4 +1,10 @@
-import type { QueueAddLinksReply, QueueAddReply, QueueSaveReply, RequestInput } from '@shared/api'
+import type {
+  QueueAddLinksReply,
+  QueueAddReply,
+  QueueSaveReply,
+  RequestInput,
+  StartReply,
+} from '@shared/api'
 import { isDeepStrictEqual } from 'node:util'
 import { withContainer, withPart, type QualityChoice } from '@shared/quality'
 import { isMusic, siteOf } from '@shared/sites'
@@ -30,6 +36,8 @@ export class QueueAdditions {
   add({ videoId, quality, subtitles, parts, start }: RequestInput<'queue:add'>): QueueAddReply {
     const known = this.readings.find(videoId)
     if (!known) return { ok: false, message: 'Paste the link again.' }
+    if (known.details.isLive)
+      return { ok: false, message: 'A live stream cannot wait in the queue.' }
     const qualities = parts?.map((part) => withPart(quality, part)) ?? [quality]
     const ids = qualities.map((one) => this.queue.add(known.details, one, subtitles))
     for (const id of ids) this.details.keep(id, known)
@@ -113,6 +121,13 @@ export class QueueAdditions {
     }
     this.queue.startOnly(id)
     return { queue: this.queue.state(), outcome: isBusy ? 'waiting' : 'started' }
+  }
+
+  /** Later a stream would be another one, so only a finished video can wait. */
+  waitFor(message: string, video: KnownVideo, choice: DownloadChoice): StartReply {
+    if (video.details.isLive) return { ok: false, problem: 'cannot-record', message }
+    this.wait(video, choice)
+    return { ok: false, problem: 'waits', message }
   }
 
   /** Keeps a video whose details are known until the connection costs no data. */

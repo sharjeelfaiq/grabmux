@@ -10,6 +10,7 @@ import {
   type QualityChoice,
 } from '@shared/quality'
 import type { Video } from '@shared/api'
+import type { RecordingLimit } from '@shared/live'
 import type { PictureWish } from '@shared/picture'
 import { trackName, usualTracks, type SubtitleChoice, type SubtitleFormat } from '@shared/subtitles'
 import { canSplit, type Split } from '@shared/split'
@@ -46,6 +47,9 @@ export interface Choices {
   /** The parts that viewers have marked stay as they are in this video. */
   keepsSponsors: boolean
   chooseSponsors: (keepsSponsors: boolean) => void
+  /** When the recording of a stream ends by itself. Null for the end of the stream. */
+  limit: RecordingLimit | null
+  chooseLimit: (limit: RecordingLimit | null) => void
   /** The languages of the sound. Empty for the one that the site plays by itself. */
   sounds: string[]
   chooseSounds: (sounds: string[]) => void
@@ -70,6 +74,7 @@ type Change = Partial<
     | 'isExact'
     | 'split'
     | 'keepsSponsors'
+    | 'limit'
     | 'sounds'
     | 'languages'
     | 'embedSubtitles'
@@ -106,6 +111,8 @@ export const createChoices = (set: (change: Change) => void, get: () => Choices)
   chooseSplit: (split) => set({ split, pieces: [], isExact: false }),
   keepsSponsors: false,
   chooseSponsors: (keepsSponsors) => set({ keepsSponsors }),
+  limit: null,
+  chooseLimit: (limit) => set({ limit }),
   sounds: [],
   chooseSounds: (sounds) => set({ sounds }),
   languages: [],
@@ -133,6 +140,7 @@ export function chosenIn(choices: Choices, video?: Video | null): DownloadChoice
     part,
     split: isSplit ? split : undefined,
     keepsSponsors: choices.keepsSponsors || undefined,
+    limit: (video?.isLive && choices.limit) || undefined,
   })
   return { quality, ...subtitles }
 }
@@ -145,6 +153,7 @@ export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video 
   isExact: quality.part?.isExact === true,
   split: quality.split ?? null,
   keepsSponsors: quality.keepsSponsors === true,
+  limit: quality.limit ?? null,
   picture: ('picture' in quality && quality.picture) || {},
   maxMb: (quality.kind !== 'audio' && quality.maxMb) || null,
   container: ('container' in quality && quality.container) || defaultContainer(),
@@ -159,7 +168,7 @@ export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video 
 export function toGeneralChoices(choice: DownloadChoice) {
   const choices = toChoices(choice)
   const { success } = usualContainerSchema.safeParse(choices.container)
-  const whole = { pieces: [], isExact: false, split: null, keepsSponsors: false }
+  const whole = { pieces: [], isExact: false, split: null, keepsSponsors: false, limit: null }
   return { ...choices, ...whole, picture: {}, ...(!success && { container: defaultContainer() }) }
 }
 

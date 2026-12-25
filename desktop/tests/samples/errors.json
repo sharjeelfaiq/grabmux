@@ -65,6 +65,11 @@
     "output": "ERROR: [youtube] xxxxxxxxxxx: This live event has ended."
   },
   {
+    "kind": "not-live",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitch:stream] somebody: The channel is not currently live"
+  },
+  {
     "kind": "upcoming",
     "source": "yt-dlp issue 10582",
     "output": "ERROR: [youtube] xxxxxxxxxxx: This live event will begin in 7 hours."

@@ -17,6 +17,7 @@ import { fetchStreams, createWorkFolder, findWorkFiles, type FetchOptions } from
 import { checkMerged, deleteParts, saveVideo, type MergedVideo } from './finish-video'
 import { addFacts, addRest, convert } from './improve-video'
 import { mergeStreams } from './merge-streams'
+import { recordLive, type RecordOptions } from './record-live'
 import type { ListPlace } from './list-folder'
 import type { SponsorPlan } from './sponsor-parts'
 import { saveSplit, splitVideo, type SavedPiece, type SplitPlan } from './split-video'
@@ -47,6 +48,8 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   workFolder?: string
   /** Only joins the streams that are already in that folder. */
   mergeOnly?: boolean
+  /** The video is a stream that is still running, and it is recorded until this or until it ends. */
+  live?: Pick<RecordOptions, 'limit' | 'onRecorded' | 'onJoining'>
   /** Called with the folder for the partial files, as soon as it is known. */
   onWorkFolder?: (workFolder: string) => void
   /** Called when the earlier files cannot be used and the download starts again. */
@@ -81,6 +84,8 @@ export type DownloadResult =
       file: string
       /** All of them, if the video was split. */
       files?: SavedPiece[]
+      /** How long the recording of a stream is, as far as that is known. */
+      recordedSeconds?: number
       subtitles?: SubtitleResult
       /** What did not work, although the file is good. */
       notes: SavedNote[]
@@ -106,6 +111,8 @@ const isDamage = async (result: FailedDownload): Promise<boolean> =>
 export interface DownloadRun {
   result: Promise<DownloadResult>
   stop: () => Promise<void>
+  /** Ends a recording and saves what there is. Nothing else can be finished early. */
+  finish: () => Promise<void>
 }
 
 /** Downloads one video and saves it as one file in the chosen folder. */
@@ -113,6 +120,8 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
   const stopping = new AbortController()
   let stopped = false
   let stopCurrent: (() => Promise<void>) | undefined
+  let finishRecording: (() => Promise<void>) | undefined
+  let isFinishing = false
 
   const run = async (): Promise<DownloadResult> => {
     const { saveFolder, workFolder: earlier } = request
@@ -162,13 +171,16 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
   const downloadInto = async (workFolder: string, streams?: string): Promise<DownloadResult> => {
     if (stopped) return { status: 'stopped', workFolder }
 
-    const make = request.mergeOnly ? mergeStreams : fetchStreams
-    const { part, fetchesPart } = request
+    const { part, fetchesPart, live } = request
     const fetched = fetchesPart ? part : undefined
-    const fetching = await make({ ...request, workFolder, streams, part: fetched })
+    const options = { ...request, workFolder, streams, part: fetched }
+    const recording = live && recordLive({ ...options, ...live })
+    finishRecording = recording?.finish
+    if (isFinishing) await finishRecording?.()
+    const fetching = recording ?? (await (request.mergeOnly ? mergeStreams : fetchStreams)(options))
     stopCurrent = fetching.stop
     if (stopped) await fetching.stop()
-    const { code, reason, output, startsAt = 0 } = await fetching.result
+    const { code, reason, output, startsAt = 0, ...rest } = await fetching.result
     if (reason !== 'exited') return { status: 'stopped', workFolder }
 
     const { merged, streams: parts } = await findWorkFiles(workFolder, request.settings)
@@ -202,7 +214,11 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
       video = cut
     }
 
-    return finish(video)
+    const { notes = [], recordedSeconds } = rest
+    const result = await finish(video)
+    return result.status === 'saved'
+      ? { ...result, notes: [...notes, ...result.notes], ...(live && { recordedSeconds }) }
+      : result
   }
 
   /** Changes the good video as the user wants, and saves it. */
@@ -246,6 +262,10 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
       stopped = true
       stopping.abort()
       await stopCurrent?.()
+    },
+    finish: async () => {
+      isFinishing = true
+      await finishRecording?.()
     },
   }
 }

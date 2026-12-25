@@ -3,6 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import type { DownloadEvent, RequestInput } from '@shared/api'
 import { FAILURES, isAboutDevice } from '@shared/failures'
 import { engineLine } from '../engines/version'
+import { errorText } from '../error-text'
 import type { FailedVideos } from '../failed-videos'
 import type { Logs } from '../logs'
 import type { BackendOptions } from '../options'
@@ -10,7 +11,8 @@ import type { KnownVideo } from '../reading/readings'
 import type { DownloadRun } from '../video/download-video'
 import { endOfJob, type EndedJobs, type RunningJob } from './end-of-job'
 import { busy, refused, type DownloadChoice, type Job, type Launched } from './job'
-import { prepareJob, prepareMerge } from './prepare-job'
+import { coverOf, prepareJob, prepareMerge } from './prepare-job'
+import { noteRecording, readRecording } from './recordings'
 import { runJob } from './run-job'
 import { discard } from './unfinished-files'
 
@@ -33,6 +35,12 @@ interface ActiveDownload extends RunningJob {
   /** Ends with the event that was sent to the window. */
   done: Promise<DownloadEvent>
 }
+
+const NOT_IN_QUEUE = {
+  ok: false,
+  problem: 'cannot-record',
+  message: 'This is a live stream. Open its link on its own to record it.',
+} as const
 
 /** Runs one download at a time, with or without the queue. */
 export class Downloads {
@@ -62,11 +70,17 @@ export class Downloads {
     return this.active !== undefined || this.starting
   }
 
+  /** A stream is being recorded, which can be ended without losing it. */
+  get isRecording(): boolean {
+    return this.active?.job.details.isLive === true
+  }
+
   savedFile(jobId: string): string | undefined {
     return this.ended.savedFiles.get(jobId)
   }
 
   start(video: KnownVideo, choice: DownloadChoice, isQueued = false): Promise<Launched> {
+    if (isQueued && video.details.isLive) return Promise.resolve(refused(NOT_IN_QUEUE))
     return this.oneAtATime(async () => {
       const prepared = await prepareJob(this.options, video, choice)
       if (!prepared.ok) return refused(prepared.reply)
@@ -105,6 +119,18 @@ export class Downloads {
     })
   }
 
+  /** Saves a recording that was left behind when Grabmux ended. */
+  saveRecording(id: number): Promise<Launched> {
+    return this.oneAtATime(async () => {
+      const item = this.options.unfinished.list().find((item) => item.id === id)
+      const job = item && (await readRecording(item.folder))
+      const cover = job && coverOf(this.options, job)
+      const prepared = await prepareMerge(this.options, job && { ...job, cover })
+      if (!prepared.ok) return refused(prepared.reply)
+      return this.launch(prepared.job, prepared.warnings)
+    })
+  }
+
   /** Deletes the streams that were kept for merging again. */
   async deleteFiles(jobId: string): Promise<void> {
     const folder = this.ended.mergeable.get(jobId)?.workFolder
@@ -120,10 +146,31 @@ export class Downloads {
   async pause(): Promise<Job | undefined> {
     // Joining the streams needs no connection.
     if (!this.active || this.active.job.mergeOnly) return undefined
+    // Later the stream would be another one.
+    if (this.active.job.details.isLive) {
+      await this.finishRecording()
+      return undefined
+    }
     const { job, done } = this.active
     this.active.waits = true
     await this.stop(true)
     return (await done).type === 'cancelled' ? job : undefined
+  }
+
+  /** Ends the recording of a stream, and saves what there is. */
+  async finishRecording(jobId = this.active?.jobId): Promise<void> {
+    if (!this.active || this.active.jobId !== jobId) return
+    // Without anything recorded, there is nothing to keep.
+    this.active.keepPartialFiles = false
+    const { run, done } = this.active
+    await run.finish()
+    await done
+  }
+
+  /** The same for a recording, and what was downloaded of any other video stays for later. */
+  async stopForLater(): Promise<void> {
+    if (this.active?.job.details.isLive) await this.finishRecording()
+    else await this.stop(true)
   }
 
   async stop(keepPartialFiles: boolean): Promise<void> {
@@ -170,6 +217,9 @@ export class Downloads {
         const { quality, subtitles } = job
         const { id: videoId, title } = job.details
         this.options.unfinished.save({ videoId, title, quality, subtitles, folder })
+        if (job.details.isLive && !job.mergeOnly) {
+          noteRecording(folder, job).catch((error: unknown) => log.write(errorText(error)))
+        }
       },
     })
     const done = this.finish(running, run, stopReports)
@@ -197,7 +247,8 @@ export class Downloads {
   /** Keeps the list of failed downloads true, before the window asks for it. */
   private noteEnd({ job, isQueued }: RunningJob, event: DownloadEvent): void {
     if (event.type === 'finished') this.failed.solve(job.details.id)
-    if (event.type !== 'failed' || isQueued) return
+    // A stream can only be recorded while it runs, so there is nothing to try again later.
+    if (event.type !== 'failed' || isQueued || job.details.isLive) return
     // Such a download is only paused, and is listed with the unfinished ones.
     const isPaused = FAILURES[event.failure.kind].next === 'continue'
     if (!isPaused) this.failed.add(job.details, job, event.failure)

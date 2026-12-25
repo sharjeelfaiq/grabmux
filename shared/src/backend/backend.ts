@@ -92,13 +92,16 @@ export class Backend extends AppRequests implements Handlers {
       return { ok: false, problem: 'details-missing', message: 'Paste the link again.' }
     }
     if (!(await this.guard.mayDownload())) {
-      this.queue.additions.wait(known, input)
-      return { ok: false, problem: 'waits', message: this.guard.reason }
+      return this.queue.additions.waitFor(this.guard.reason, known, input)
     }
     return (await this.downloads.start(known, input)).reply
   }
   'download:merge-again': Answer<'download:merge-again'> = async ({ jobId }) =>
     (await this.downloads.mergeAgain(jobId)).reply
+  'download:finish': Answer<'download:finish'> = async ({ jobId }) => {
+    await this.downloads.finishRecording(jobId)
+    return null
+  }
   'download:delete-files': Answer<'download:delete-files'> = async ({ jobId }) => {
     await this.downloads.deleteFiles(jobId)
     return null
@@ -112,6 +115,8 @@ export class Backend extends AppRequests implements Handlers {
 
   'unfinished:get': Answer<'unfinished:get'> = () =>
     listUnfinished(this.options.unfinished, this.queue.state(), this.downloads.current?.workFolder)
+  'unfinished:save': Answer<'unfinished:save'> = async ({ id }) =>
+    (await this.downloads.saveRecording(id)).reply
   'unfinished:delete': Answer<'unfinished:delete'> = async ({ id }) => {
     await deleteUnfinished(this.options.unfinished, id, this.downloads.current?.workFolder)
     return this['unfinished:get']()
@@ -164,9 +169,6 @@ export class Backend extends AppRequests implements Handlers {
   'clipboard:take-link': Answer<'clipboard:take-link'> = () =>
     takeCopiedLink(this.options, this.readings.latestVideo)
 
-  'app-update:get': Answer<'app-update:get'> = async () => this.options.appUpdates.status()
-  'app-update:check': Answer<'app-update:check'> = () => this.options.appUpdates.check()
-  'app-update:download': Answer<'app-update:download'> = () => this.options.appUpdates.download()
   'app-update:install': Answer<'app-update:install'> = async (): Promise<AppUpdateStatus> => {
     const { appUpdates } = this.options
     if (this.isDownloading || this.downloads.isBusy) {
@@ -187,6 +189,10 @@ export class Backend extends AppRequests implements Handlers {
     return this.downloads.current !== undefined || this.queue.isRunning
   }
 
+  get isRecording(): boolean {
+    return this.downloads.isRecording
+  }
+
   /** Of the video that is being saved now. */
   get currentTitle(): string | undefined {
     return this.downloads.current?.title ?? this.queue.runningTitle
@@ -198,7 +204,7 @@ export class Backend extends AppRequests implements Handlers {
     // A download that was started without the queue goes first.
     const isQueued = this.queue.isRunning && (!current || current.jobId === this.queue.jobId)
     if (isQueued) await this.queue.cancelRunning()
-    else await this.downloads.stop(true)
+    else await this.downloads.stopForLater()
   }
 
   /**
@@ -219,7 +225,7 @@ export class Backend extends AppRequests implements Handlers {
       this.lists.close(),
       this.lists.kept.stop(),
       this.queue.stopReading(),
-      this.downloads.stop(true),
+      this.downloads.stopForLater(),
     ])
     this.updateAwake()
     await this.options.sessions.cleanUp().catch(() => undefined)

@@ -33,12 +33,13 @@ type Prepared =
 
 /** Turns a choice into a job, if there is a folder with enough room for it. */
 export async function prepareJob(
-  { programs, settings: store, unfinished, ownFolders, fetchCover, sponsorBlock }: JobOptions,
+  options: JobOptions,
   { details, infoJson }: KnownVideo,
   { quality, subtitles, place }: DownloadChoice,
 ): Promise<Prepared> {
+  const { programs, settings: store, unfinished, ownFolders, sponsorBlock } = options
   const { part } = quality
-  const { durationSeconds } = details
+  const { durationSeconds, isLive } = details
   if (part && durationSeconds !== null && part.start >= durationSeconds) {
     const message = `This video ends at ${timeText(durationSeconds)}, before the part that you chose.`
     return { ok: false, reply: { ok: false, problem: 'wrong-part', message } }
@@ -58,21 +59,20 @@ export async function prepareJob(
     },
   )
   const saved = store.get()
-  const { saveFolder, soundCover, videoCover } = saved
-  const sponsors = quality.keepsSponsors
-    ? undefined
-    : planSponsors(saved.sponsorParts, await sponsorBlock.find(saved, details))
+  const { saveFolder } = saved
+  const sponsors =
+    quality.keepsSponsors || isLive
+      ? undefined
+      : planSponsors(saved.sponsorParts, await sponsorBlock.find(saved, details))
   const fileDetails = saved.fileDetails ? fileDetailsOf(details) : undefined
-  const hasCover = settings.expects.video ? videoCover : soundCover !== 'none'
-  const cover = hasCover
-    ? {
-        isSquare: !settings.expects.video && soundCover === 'square',
-        get: () => fetchCover(details.id, details.coverUrl),
-      }
-    : undefined
   const earlier = unfinished.find(details.id, quality)?.folder
   const workFolder = earlier && (await folderExists(earlier)) ? earlier : undefined
-  const needed = spaceFor(details, ofPart, quality, canFetch, split, sponsors)
+  if (isLive && workFolder) return { ok: false, reply: RECORDING_LEFT }
+  if (isLive && !(await programs()).ytDlp.keep) return { ok: false, reply: NO_RECORDER }
+  // Nobody knows how long a stream runs. The recording ends before the drive is full.
+  const needed = isLive
+    ? ROOM_TO_RECORD
+    : spaceFor(details, ofPart, quality, canFetch, split, sponsors)
   const present = workFolder && isInside(workFolder, saveFolder) ? await sizeOf(workFolder) : 0
   const check = await checkSaveFolder(
     saveFolder,
@@ -94,7 +94,7 @@ export async function prepareJob(
       sponsors,
       fileDetails,
       chapters: saved.chapters ? details.chapters : undefined,
-      cover,
+      cover: coverOf(options, { details, settings }),
       saveFolder,
       naming: saved,
       place,
@@ -103,6 +103,34 @@ export async function prepareJob(
     warnings: [settings.message, check.warning, quality.split && !split && NO_CHAPTERS].filter(
       (text) => typeof text === 'string',
     ),
+  }
+}
+
+const ROOM_TO_RECORD = 1_000_000_000
+const RECORDING_LEFT = {
+  ok: false,
+  problem: 'cannot-record',
+  message:
+    'An earlier recording of this stream is not saved yet. Save it or delete it under "Unfinished downloads" on the first page, then record again.',
+} as const
+const NO_RECORDER = {
+  ok: false,
+  problem: 'cannot-record',
+  message:
+    'Grabmux could not prepare its recorder. Close Grabmux, open it again and try once more.',
+} as const
+
+/** The picture for the file, as Settings say. */
+export function coverOf(
+  { settings: store, fetchCover }: Pick<BackendOptions, 'settings' | 'fetchCover'>,
+  { details, settings }: Pick<Job, 'details' | 'settings'>,
+): Job['cover'] {
+  const { soundCover, videoCover } = store.get()
+  const hasPicture = settings.expects.video
+  if (hasPicture ? !videoCover : soundCover === 'none') return undefined
+  return {
+    isSquare: !hasPicture && soundCover === 'square',
+    get: () => fetchCover(details.id, details.coverUrl),
   }
 }
 

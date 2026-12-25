@@ -33,12 +33,22 @@ export function useDownloadButtons() {
   const usual = video && estimatedBytes(withWishes(asOne(videos), choices), quality)
   const each = usual && usual + extraSoundBytes(ofPart(video, choices), quality, sounds)
   const times = hasParts ? timesOfLongest(chosen, video?.durationSeconds ?? null) : 1
+  const isLive = video?.isLive === true && !isSeveral
+  const canStart = download.status !== 'running' && !queue?.isRunning
   const bytes = each && each * (split?.times ?? times)
   return {
-    canStart: download.status !== 'running' && !queue?.isRunning,
-    isOff: !video || problem !== null || !!split?.problem || download.status === 'starting',
-    startLabel: `Download${split ? ` ${countFiles(split.files)}` : count}${bytes ? `, ${sizeText(bytes)}` : ''}`,
-    addLabel: `Add${count} to queue`,
+    canStart,
+    isOff:
+      !video ||
+      (isLive && !canStart) ||
+      problem !== null ||
+      !!split?.problem ||
+      download.status === 'starting',
+    startLabel: isLive
+      ? 'Record from now'
+      : `Download${split ? ` ${countFiles(split.files)}` : count}${bytes ? `, ${sizeText(bytes)}` : ''}`,
+    /** Later the stream would be another one, so it cannot wait. */
+    addLabel: isLive ? null : `Add${count} to queue`,
     start: async () => {
       if (isSeveral) return addPost(videos, currentChoice(), true)
       if (video && hasParts) return addParts(video, currentChoice(), chosen, true)
@@ -56,8 +66,12 @@ export function useDownloadButtons() {
 export function useReadVideo(video: Video, post: Post | undefined) {
   const parts = useVideoStore((state) => state.parts)
   const chosen = post?.videos.filter(({ id }) => parts.includes(id)) ?? []
+  const several = post && post.videos.length > 1 ? post : null
   return {
-    several: post && post.videos.length > 1 ? post : null,
+    several,
+    /** A single stream that is still running, or a single video. */
+    isLive: !several && video.isLive === true,
+    isFinished: !several && !video.isLive,
     photos: post ? photosText(post) : null,
     /** Its qualities are the choices for all of them. */
     chosen: chosen.length > 0 ? asOne(chosen) : video,

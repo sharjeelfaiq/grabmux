@@ -1,10 +1,12 @@
 import type { DownloadStep, Progress, RestartReason, SavedNote } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
+import { formatDuration } from '@shared/format-duration'
 import { formatTimeLeft } from '@shared/format-time-left'
 
 const STEP_NAMES: Record<DownloadStep, string> = {
   video: 'Downloading the video',
   audio: 'Downloading the sound',
+  recording: 'Recording',
   merging: 'Joining picture and sound',
   checking: 'Checking the file',
   converting: 'Converting the sound',
@@ -37,6 +39,12 @@ export const SAVED_NOTES: Record<SavedNote, string> = {
     'SponsorBlock could not be reached, so Grabmux saved the whole video with everything in it.',
   'sponsors-left':
     'Not every marked part could be left out without converting the video, so the file still has some of them.',
+  'live-lost':
+    'The stream could not be reached any more, so the recording ends there. Everything before that was saved.',
+  'live-gap':
+    'The connection was gone for a while during the recording, so a piece of the stream is missing.',
+  'live-limit': 'The recording ended at the limit that you chose.',
+  'live-full': 'The recording ended early, because the drive was almost full.',
   'no-cover':
     'The picture of the video could not be added as cover. Nothing else is missing from the file.',
 }
@@ -47,14 +55,16 @@ export const RESTARTED: Record<RestartReason, string> = {
   damaged: 'The unfinished files were damaged, so the download started again.',
 }
 
-export const percentText = (percent: number | null): string =>
+const percentText = (percent: number | null): string =>
   percent === null ? 'Size unknown' : `${Math.floor(percent)}%`
 
 /** What is being done, how fast it is and how long it takes. The percentage stands beside it. */
 export function progressText(progress: Progress | null): string {
   if (!progress) return 'Starting'
-  const { step, bytesPerSecond, secondsLeft, retry } = progress
+  const { step, bytesPerSecond, secondsLeft, retry, recorded } = progress
   if (retry) return `The connection was lost. Trying again (${retry.attempt} of ${retry.of}).`
+  if (recorded?.waits) return 'Nothing new is coming from the stream. Grabmux waits for it.'
+  if (recorded) return `Recording, ${formatBytes(recorded.bytes)} so far`
   return [
     STEP_NAMES[step],
     bytesPerSecond && `${formatBytes(bytesPerSecond)} per second`,
@@ -64,6 +74,10 @@ export function progressText(progress: Progress | null): string {
     .join(', ')
 }
 
+/** On the picture: how much is done, or how much of a stream was recorded. */
+export const amountText = (progress: Progress | null): string =>
+  progress?.recorded ? formatDuration(progress.recorded.seconds) : percentText(percentOf(progress))
+
 /** Before the first report nothing is known. Later, null means an unknown size. */
 export const percentOf = (progress: Progress | null): number | null =>
   progress ? progress.percent : 0
@@ -71,7 +85,8 @@ export const percentOf = (progress: Progress | null): number | null =>
 /** For the small line on the pages that do not show the download itself. */
 export function shortProgressText(progress: Progress | null): string {
   return [
-    percentText(percentOf(progress)),
+    progress?.recorded && 'Recording',
+    amountText(progress),
     progress?.secondsLeft != null && formatTimeLeft(progress.secondsLeft),
   ]
     .filter(Boolean)

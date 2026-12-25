@@ -5,6 +5,7 @@ import type { QueueState, UnfinishedList } from '@shared/api'
 import type { UnfinishedDownload, UnfinishedStore } from '../database/unfinished'
 import { isInQueue } from '../queue/queue-store'
 import { folderExists, sizeOf } from '../video/folders'
+import { isRecording } from './recordings'
 
 const REMOVE = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }
 
@@ -28,7 +29,10 @@ export async function listUnfinished(
     const { folder, ...shown } = item
     if (folder === activeFolder || isQueued(item)) continue
     const bytes = await sizeOf(folder).catch(() => null)
-    if (bytes !== null) list.push({ ...shown, bytes })
+    if (bytes !== null) {
+      const isStream = await isRecording(folder)
+      list.push({ ...shown, bytes, ...(isStream && { isRecording: true as const }) })
+    }
     // If the save folder is missing too, its drive may only be unplugged.
     else if (await folderExists(dirname(folder))) store.forget(folder)
   }

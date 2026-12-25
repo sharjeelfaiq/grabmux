@@ -6,6 +6,7 @@ import { ChoicePanel } from '@/components/choice-panel'
 import { FailureMessage } from '@/components/failure-message'
 import { Frame, LargeImage, Tag, useLargePicture } from '@/components/picture'
 import { ListPanel } from '@/components/list-panel'
+import { LiveChoices } from '@/components/live-choices'
 import { BackToResults, closePanel, Footer, Simple } from '@/components/panel-parts'
 import { PostVideos } from '@/components/post-videos'
 import { SavedBefore } from '@/components/saved-before'
@@ -144,7 +145,7 @@ function PlaylistBeside() {
 }
 
 function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
-  const { several, photos, chosen } = useReadVideo(video, post)
+  const { several, isLive, isFinished, photos, chosen } = useReadVideo(video, post)
   const choices = useVideoStore()
   const download = useDownloadStore((state) => state.download)
   return (
@@ -152,7 +153,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
       label={several ? postTitle(several) : 'Video'}
       video={chosen}
       choices={choices}
-      hasSubtitles={!several}
+      hasSubtitles={isFinished}
       hasSeveralParts
       onClose={closePanel}
       head={
@@ -169,9 +170,9 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
           )}
           <BackToResults />
           <PlaylistBeside />
-          {!several && <VideoOffers video={video} />}
+          {isFinished && <VideoOffers video={video} />}
           <CopiedNote />
-          {!several && <SavedBefore />}
+          {isFinished && <SavedBefore />}
           {photos && <p className="text-muted-foreground">{photos}</p>}
         </>
       }
@@ -181,6 +182,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
         </Footer>
       }
     >
+      {isLive && <LiveChoices choices={choices} />}
       {download.status === 'idle' && download.refusal && (
         <p role="alert" className="text-destructive">
           {download.refusal}
@@ -191,7 +193,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
 }
 
 function VideoHead({ video }: { video: Video }) {
-  const { id, title, thumbnailUrl, durationSeconds } = video
+  const { id, title, thumbnailUrl, durationSeconds, isLive } = video
   const picture = useLargePicture(id, thumbnailUrl)
   return (
     <section
@@ -206,6 +208,7 @@ function VideoHead({ video }: { video: Video }) {
         {durationSeconds !== null && (
           <Tag className="right-2 bottom-2">{formatDuration(durationSeconds)}</Tag>
         )}
+        {isLive && <Tag className="right-2 bottom-2">Live now</Tag>}
       </Frame>
       <div className="min-w-0">
         <h2 className="line-clamp-3 text-xl leading-tight font-bold wrap-anywhere">{title}</h2>
@@ -221,7 +224,7 @@ function VideoHead({ video }: { video: Video }) {
 /** While something is being downloaded, another video can only wait for its turn. */
 function DownloadButtons() {
   const { canStart, isOff, start, add, startLabel, addLabel } = useDownloadButtons()
-  if (!canStart) {
+  if (!canStart && addLabel) {
     return (
       <Button variant="default" size="large" disabled={isOff} onClick={() => void add()}>
         {addLabel}
@@ -230,9 +233,11 @@ function DownloadButtons() {
   }
   return (
     <>
-      <Button className="min-h-13" disabled={isOff} onClick={() => void add()}>
-        {addLabel}
-      </Button>
+      {addLabel && (
+        <Button className="min-h-13" disabled={isOff} onClick={() => void add()}>
+          {addLabel}
+        </Button>
+      )}
       <Button variant="default" size="large" disabled={isOff} onClick={() => void start()}>
         {startLabel}
       </Button>

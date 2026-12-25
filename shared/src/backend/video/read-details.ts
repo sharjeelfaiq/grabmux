@@ -86,8 +86,9 @@ export function readDetails(programs: Programs, link: string, asked: Asked = {})
   // Only YouTube has a player that is worth keeping. For the others, the same folder has the file that
   // tells whether someone signed in was shown a public video.
   const site = siteOfLink(link)
-  // The other files know where Kick has its newer clips, and how to read some sites with posts.
-  const isHelped = /^(youtube|kick|snapchat|linkedin|bluesky)$/.test(site)
+  // The other files know where Kick has its newer clips, how to read some sites with posts, and
+  // whether a video of Facebook is a stream that still runs.
+  const isHelped = /^(youtube|kick|facebook|snapchat|linkedin|bluesky)$/.test(site)
   const isSignedIn = programs.ytDlp.leadingArgs?.includes('--cookies')
   const keep = isHelped || isSignedIn ? programs.ytDlp.keep : undefined
   let isStopped = false

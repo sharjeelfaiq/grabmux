@@ -110,9 +110,9 @@ function Subtitles({ result: { saved, missing, place } }: { result: SubtitleResu
 }
 
 function Failed({ download }: { download: FailedDownload }) {
-  const { start, goBack, close, mergeAgain, deleteFiles } = useDownloadStore()
+  const { tryAgain, goBack, close, mergeAgain, deleteFiles } = useDownloadStore()
   const { changeLink, readAgain, updateAndRead } = useVideoStore()
-  const { video, choice, failure, canMergeAgain, canResume } = download
+  const { video, failure, canMergeAgain, canResume } = download
   return (
     <Ended video={video}>
       <p className="mb-1.5 line-clamp-2 font-semibold wrap-anywhere">{video.title}</p>
@@ -122,7 +122,7 @@ function Failed({ download }: { download: FailedDownload }) {
           goBack()
           void updateAndRead(failure)
         }}
-        onTryAgain={() => void start(video, choice)}
+        onTryAgain={() => void tryAgain()}
         onReadAgain={() => {
           goBack()
           readAgain()

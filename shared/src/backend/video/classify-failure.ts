@@ -33,6 +33,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ['purchase', /requires payment|Premium members/i],
   ['region', /in your country|geo.?restrict|withheld in/i],
   ['drm', /DRM protected/i],
+  ['not-live', /not currently live|This livestream has ended/i],
   ['upcoming', /live event will begin|Premieres in|Premiere will begin/i],
   [
     'live',

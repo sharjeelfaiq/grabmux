@@ -107,10 +107,18 @@ export const ANSWERS: Record<FailureKind, Answer> = {
   live: {
     group: 'video',
     meaning:
-      'Grabmux saves finished videos. After a live stream ends, YouTube needs some time to turn it into one.',
+      'The link opens a live stream. Grabmux saves finished videos, and after a stream has ended, its site can need some hours to make one of it.',
     steps: [
-      'Wait until the stream has ended and can be watched from start to end on YouTube.',
+      'Wait until the stream has ended and can be watched from start to end on its site.',
       'Then paste the link again.',
+    ],
+  },
+  'not-live': {
+    group: 'video',
+    meaning: 'The link opens a page for live streams, and this channel is not live now.',
+    steps: [
+      'Open the channel on its site and look for a recording of the stream.',
+      'If there is one, paste the link of that recording.',
     ],
   },
   upcoming: {

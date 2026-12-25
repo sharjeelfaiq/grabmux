@@ -1,10 +1,9 @@
-import type { Progress } from '@shared/api'
 import { formatDuration } from '@shared/format-duration'
 import { qualityName } from '@shared/quality'
 import { useDownloadStore, type RunningDownload } from '@shared/ui/download-store'
-import { percentOf, percentText, progressText, RESTARTED } from '@shared/ui/progress-text'
+import { amountText, percentOf, progressText, RESTARTED } from '@shared/ui/progress-text'
 import { useQueueStore } from '@shared/ui/queue-store'
-import { useRunningNow } from '@shared/ui/running-now'
+import { canFinish, useRunningNow, type RunningCard } from '@shared/ui/running-now'
 import { useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../ui/button'
@@ -12,7 +11,7 @@ import { useColours } from '../ui/colours'
 import { Stack } from '../ui/layout'
 import { Heading, Status, Text } from '../ui/text'
 import { FILL, Frame, LargeImage, Tag, useLargePicture, useSavedPicture } from './picture'
-import { StopDialog } from './stop-dialog'
+import { DiscardDialog, StopDialog } from './stop-dialog'
 
 /** The video that is being saved now, whether from the queue or not. */
 export function DownloadingNow() {
@@ -20,7 +19,7 @@ export function DownloadingNow() {
   if (!running) return null
   return (
     <Stack>
-      <Heading>Downloading now</Heading>
+      <Heading>{running.isLive ? 'Recording now' : 'Downloading now'}</Heading>
       {running.from === 'download' ? (
         <OwnDownload download={running.download} />
       ) : (
@@ -31,7 +30,7 @@ export function DownloadingNow() {
 }
 
 function OwnDownload({ download }: { download: RunningDownload }) {
-  const cancel = useDownloadStore((state) => state.cancel)
+  const { cancel, finishRecording } = useDownloadStore()
   const { video, choice, progress, warnings, isStopping } = download
   return (
     <Running
@@ -45,6 +44,7 @@ function OwnDownload({ download }: { download: RunningDownload }) {
       isStopping={isStopping}
       hasFiles
       onStop={(keep) => void cancel(keep)}
+      onFinish={video.isLive && (() => void finishRecording())}
     />
   )
 }
@@ -67,24 +67,9 @@ function QueuedDownload({ item, progress }: Queued) {
   )
 }
 
-interface RunningProps {
-  videoId: string
-  small: string | null
-  title: string
-  about: string
-  seconds: number | null
-  progress: Progress | null
-  /** In place of what the progress says. */
-  step?: string
-  warnings?: string[]
-  isStopping?: boolean
-  /** Before the download starts there are no files to ask about. */
-  hasFiles: boolean
-  onStop: (keepPartialFiles: boolean) => void
-}
-
-function Running(props: RunningProps) {
-  const { title, about, progress, step, warnings, isStopping, hasFiles, onStop } = props
+function Running(props: RunningCard) {
+  const { title, about, progress, step, warnings, isStopping, hasFiles, onStop, onFinish } = props
+  const Asking = onFinish ? DiscardDialog : StopDialog
   const [isAsking, setIsAsking] = useState(false)
   return (
     <Stack>
@@ -110,6 +95,11 @@ function Running(props: RunningProps) {
           {isStopping ? 'Stopping' : 'Cancel'}
         </Button>
       </View>
+      {canFinish(props) && (
+        <Button variant="default" onPress={onFinish}>
+          Stop and save
+        </Button>
+      )}
       {progress?.restarted && <Status size="small">{RESTARTED[progress.restarted]}</Status>}
       {warnings?.map((warning) => (
         <Text key={warning} size="small">
@@ -117,10 +107,11 @@ function Running(props: RunningProps) {
         </Text>
       ))}
       <Text size="small" tone="muted">
-        The download goes on when you use other apps or turn the screen off.
+        {onFinish ? 'The recording' : 'The download'} goes on when you use other apps or turn the
+        screen off.
       </Text>
       {isAsking && (
-        <StopDialog
+        <Asking
           onClose={() => setIsAsking(false)}
           onStop={(keepPartialFiles) => {
             setIsAsking(false)
@@ -133,14 +124,15 @@ function Running(props: RunningProps) {
 }
 
 /** The picture gets its colours back from left to right while the video is saved. */
-function SavingPicture({ videoId, small, seconds, progress }: RunningProps) {
+function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
   const colours = useColours()
   const picture = useLargePicture(videoId, small)
   const [width, setWidth] = useState(0)
   // A phone on its side would show nothing but the picture.
   const maxWidth = Math.max(260, useWindowDimensions().height * 0.8)
   const percent = percentOf(progress)
-  const saved = `${percent ?? 0}%` as const
+  // Of a stream, everything so far is there.
+  const saved = `${progress?.recorded ? 100 : (percent ?? 0)}%` as const
   return (
     <View style={{ maxWidth }} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
       <Frame hasPicture={picture.url !== null}>
@@ -168,12 +160,14 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningProps) {
           accessibilityRole="progressbar"
           accessibilityLabel="Download"
           accessibilityValue={
-            percent === null ? undefined : { min: 0, max: 100, now: Math.floor(percent) }
+            percent === null
+              ? { text: amountText(progress) }
+              : { min: 0, max: 100, now: Math.floor(percent) }
           }
           style={FILL}
         >
           <Tag isLarge style={{ top: 10, left: 10 }}>
-            {percentText(percent)}
+            {amountText(progress)}
           </Tag>
         </View>
         {seconds !== null && <Tag style={{ right: 10, bottom: 10 }}>{formatDuration(seconds)}</Tag>}

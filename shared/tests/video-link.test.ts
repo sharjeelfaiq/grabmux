@@ -26,6 +26,7 @@ describe('checkVideoLink', () => {
     'https://youtu.be/aqz-KE-bpKQ?si=abc&t=3',
     'https://www.youtube.com/shorts/aqz-KE-bpKQ',
     'https://youtube.com/shorts/aqz-KE-bpKQ?feature=share',
+    'https://www.youtube.com/live/aqz-KE-bpKQ?si=abc',
     'www.youtube.com/watch?v=aqz-KE-bpKQ',
     'youtu.be/aqz-KE-bpKQ',
     '  HTTPS://WWW.YOUTUBE.COM/watch?v=aqz-KE-bpKQ \n',
@@ -52,7 +53,6 @@ describe('checkVideoLink', () => {
     ['https://www.youtube.com/channel/UC123', 'channel'],
     ['https://www.youtube.com/c/Blender', 'channel'],
     ['https://www.youtube.com/user/Blender', 'channel'],
-    ['https://www.youtube.com/live/aqz-KE-bpKQ', 'live'],
     ['https://www.youtube.com/', 'no-video'],
     ['https://www.youtube.com/watch', 'no-video'],
     ['https://www.youtube.com/watch?v=tooshort', 'no-video'],
@@ -65,6 +65,8 @@ describe('checkVideoLink', () => {
     expect(!result.ok && result.message.length).toBeGreaterThan(20)
   })
 })
+
+const liveOn = (site: string, url: string) => [`${site}:kiteclub/live`, url] as const
 
 describe('links of other sites', () => {
   const tiktok = [
@@ -193,6 +195,18 @@ describe('links of other sites', () => {
     [`https://kick.com/KiteClub/videos/${KICK}?t=60`, ...onKick],
     ['https://kick.com/kiteclub/clips/clip_01KITE0001', ...kickClip],
     ['https://kick.com/kiteclub?clip=clip_01KITE0001', ...kickClip],
+    // The page of a channel is that of its running stream too.
+    ['https://www.twitch.tv/KiteClub', ...liveOn('twitch', 'https://www.twitch.tv/kiteclub')],
+    [
+      'https://player.twitch.tv/?channel=kiteclub&parent=example.org',
+      ...liveOn('twitch', 'https://www.twitch.tv/kiteclub'),
+    ],
+    ['https://kick.com/KiteClub', ...liveOn('kick', 'https://kick.com/kiteclub')],
+    [
+      'https://www.tiktok.com/@maker/live?lang=en',
+      'tiktok:@maker/live',
+      'https://www.tiktok.com/@maker/live',
+    ],
   ])('understands %s', (link, id, url) => {
     expect(checkVideoLink(link)).toEqual({ ok: true, id, url })
     // The name alone is enough to find the video again, and its link leads to the same name.
@@ -202,7 +216,6 @@ describe('links of other sites', () => {
 
   it.each([
     ['https://www.tiktok.com/@maker', 'channel', 'profile'],
-    ['https://www.tiktok.com/@maker/live', 'live', 'live'],
     ['https://www.tiktok.com/@maker/playlist/Kites-123456', 'playlist', 'playlist'],
     ['https://www.tiktok.com/', 'no-video', 'TikTok'],
     ['https://www.tiktok.com/@maker/video/--exec', 'no-video', 'TikTok'],
@@ -242,7 +255,6 @@ describe('links of other sites', () => {
     ['https://www.dailymotion.com/video/kABCdefGHIjklMNOpqr', 'private', 'only public videos'],
     ['https://www.dailymotion.com/kites/playlists', 'channel', 'Dailymotion at the moment'],
     ['https://www.dailymotion.com/search/kites/videos', 'no-video', 'Dailymotion'],
-    ['https://player.twitch.tv/?channel=kiteclub&parent=example.org', 'live', 'still running yet'],
     ['https://www.twitch.tv/directory/game/Kites', 'no-video', 'Twitch'],
     ['https://www.twitch.tv/videos/--exec', 'no-video', 'Twitch'],
     ['https://clips.twitch.tv/', 'no-video', 'Twitch'],

@@ -12,7 +12,14 @@ import type { VideoDetails } from '../video/parse-details'
 import { hasVideo } from '../video/site-formats'
 
 /** What the page Download shows about a video. */
-export const videoForPage = (details: VideoDetails, usedSession: boolean): Video => ({
+export function videoForPage(details: VideoDetails, usedSession: boolean): Video {
+  if (!details.isLive) return describe(details, usedSession)
+  // Nobody knows how long the stream will run, so the sizes are those of an hour.
+  const ofAnHour = describe({ ...details, durationSeconds: 3600 }, usedSession)
+  return { ...ofAnHour, durationSeconds: null, isLive: true }
+}
+
+const describe = (details: VideoDetails, usedSession: boolean): Video => ({
   ...severalSounds(details),
   ...severalVersions(details),
   id: details.id,

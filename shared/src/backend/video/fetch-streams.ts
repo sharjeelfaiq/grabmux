@@ -4,6 +4,7 @@ import type { Programs } from '../engines/programs'
 import type { JobLog } from '@platform/job-log'
 import { runProgram } from '@platform/run-program'
 import { workBase } from '@platform/saving'
+import type { SavedNote } from '@shared/api'
 import type { Part } from '@shared/part'
 import type { RunResult } from '../running'
 import { OF_PART } from './ffmpeg-args'
@@ -70,7 +71,15 @@ export interface FetchOptions {
 
 export interface FetchRun {
   /** With where the file begins in the video, if only a part was downloaded. */
-  result: Promise<RunResult & { output: string; startsAt?: number }>
+  result: Promise<
+    RunResult & {
+      output: string
+      startsAt?: number
+      /** Of the recording of a stream. */
+      recordedSeconds?: number
+      notes?: SavedNote[]
+    }
+  >
   stop: () => Promise<void>
 }
 

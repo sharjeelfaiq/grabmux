@@ -13,12 +13,16 @@ export interface QualityTile {
   isChosen: boolean
 }
 
-const size = (bytes: number | null | undefined) => (bytes ? formatBytes(bytes) : 'Size unknown')
+const sizeIn =
+  ({ isLive }: Video) =>
+  (bytes: number | null | undefined) =>
+    bytes ? `${formatBytes(bytes)}${isLive ? ' an hour' : ''}` : 'Size unknown'
 
 /** The resolutions of a video, with the best one first. A quality that it lacks is not there. */
 export function pictureTiles(video: Video, chosen: QualityChoice): QualityTile[] {
   const { qualities, compatible, hasPicture } = video
   if (!hasPicture) return []
+  const size = sizeIn(video)
   const used = resolutionFor(video, chosen)
   const isBest = chosen.kind === 'best' || (used !== undefined && used === qualities[0]?.resolution)
   const tiles = qualities.map(({ resolution, label, estimatedBytes: bytes }, index): QualityTile =>
@@ -65,7 +69,7 @@ export function soundTiles(video: Video, chosen: QualityChoice): QualityTile[] {
     const isChosen = chosen.kind === 'audio' && value === format
     // The size of an MP3 depends on its level.
     const choice = isChosen ? chosen : withSoundFormat(value)
-    const note = size(estimatedBytes(video, choice))
+    const note = sizeIn(video)(estimatedBytes(video, choice))
     return { key: value, label, note, choice, isChosen }
   })
 }

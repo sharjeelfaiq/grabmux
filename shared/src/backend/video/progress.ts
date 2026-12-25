@@ -117,6 +117,14 @@ export class ProgressTracker {
     return true
   }
 
+  recording({ seconds, bytes, waits }: NonNullable<Progress['recorded']>): void {
+    const recorded = { seconds, bytes, waits }
+    this.state = {
+      ...{ step: 'recording', percent: null, bytesPerSecond: null, secondsLeft: null },
+      recorded,
+    }
+  }
+
   merging(): void {
     this.enter('merging', DOWNLOADED)
   }
