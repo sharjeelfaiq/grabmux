@@ -124,33 +124,21 @@ const ENCODER = ['-c:v', 'h264_mediacodec', '-ndk_async', '1', '-pix_fmt', 'nv12
 test('cuts a video exactly with the encoder and decoder of Android', async () => {
   const { ffmpeg } = await engine.prepare(false)
   const folder = await folderWith('exact-cut', ['h264.mp4', 'vp9.webm', 'av1.mp4', 'aac.m4a'])
-  const problems: string[] = []
-  const cut = async (name: string, file: string, encoder: string[], target = 'cut.mp4') => {
+  for (const file of ['h264.mp4', 'vp9.webm', 'av1.mp4']) {
     const decoder = file === 'av1.mp4' ? ['-c:v', 'av1_mediacodec'] : []
     const input = [...decoder, '-ss', '0.4', '-i', file, '-ss', '0.4', '-i', 'aac.m4a']
-    const output = ['-map', '0:v', '-map', '1:a', '-t', '0.8', ...encoder, '-c:a', 'aac', target]
-    const start = Date.now()
-    const lines: string[] = []
-    const args = ['-v', 'verbose', '-nostdin', '-y', ...input, ...output]
-    const onLine = (line: string) => lines.push(line)
-    const program = runProgram({ file: ffmpeg, args, cwd: folder, timeLimitMs: 15_000, onLine })
-    const { code, reason } = await program.finished
-    const found = code === 0 ? await look(target, folder) : { codecs: [], seconds: 0 }
-    const isRight = found.codecs.join() === 'h264,aac' && Math.abs(found.seconds - 0.8) < 0.15
-    const facts = `${name} ${file}: ${reason} ${code} ${found.codecs.join()} ${found.seconds} s`
-    console.log(`DEVICE-INFO cut ${facts}, ${Date.now() - start} ms`)
-    if (!isRight) for (const line of lines.slice(-25)) console.log(`DEVICE-INFO   ${line}`)
-    return isRight ? undefined : facts
+    const output = ['-map', '0:v', '-map', '1:a', '-t', '0.8', ...ENCODER, '-c:a', 'aac', 'cut.mp4']
+    const { code, text } = await run(ffmpeg, [...QUIET, ...input, ...output], folder)
+    // Android 10 may have no decoder for AV1. The app must then say so and never wait forever.
+    if (file === 'av1.mp4' && /Failed to create media decoder for type video\/av01/.test(text)) {
+      console.log('DEVICE-INFO This device cannot cut AV1 exactly')
+      check(code !== 0, text)
+      continue
+    }
+    check(code === 0, `${file}: ${text}`)
+    const cut = await look('cut.mp4', folder)
+    same(cut.codecs, ['h264', 'aac'], file)
+    check(Math.abs(cut.seconds - 0.8) < 0.15, `${file}: ${cut.seconds} s`)
   }
-  for (const file of ['h264.mp4', 'vp9.webm', 'av1.mp4']) {
-    const problem = await cut('async', file, ENCODER)
-    if (problem) problems.push(problem)
-  }
-  // DIAGNOSIS, to be removed again.
-  const plain = ['-c:v', 'h264_mediacodec', '-pix_fmt', 'nv12', '-b:v', '1M']
-  await cut('no-header', 'h264.mp4', [...plain, '-flags:v', '-global_header'])
-  await cut('mpegts', 'h264.mp4', plain, 'cut.ts')
-  await cut('plain', 'h264.mp4', plain)
-  check(problems.length === 0, problems.join('\n'))
   await engine.remove(folder)
 })

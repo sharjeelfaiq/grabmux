@@ -38,7 +38,7 @@ FFMPEG_OPTIONS=(
   --enable-protocol=crypto,file,http,httpproxy,https,pipe,tcp,tls
 )
 # An exact cut makes a part of the picture again. Android has its own encoder for H.264, and its
-# decoder for AV1, because the one of FFmpeg needs a graphics chip.
+# decoder for AV1, because the one of FFmpeg needs a graphics chip. Android 10 may have none for AV1.
 FFMPEG_ANDROID_OPTIONS=(
   --enable-jni
   --enable-mediacodec
