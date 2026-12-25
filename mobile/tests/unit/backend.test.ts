@@ -7,6 +7,7 @@ import { phone, savedPath } from '../native/engine'
 import { startBackend } from '../../src/backend/start-backend'
 import { savedName } from '../../src/platform/saving'
 import { useTextStore } from '../../src/store/text-store'
+import { startLater } from '../start-later'
 import { ended, serveVideo, until, type LocalVideo } from './helpers'
 
 // The whole backend with the real yt-dlp, FFmpeg and QuickJS of scripts/engine/build.sh host.
@@ -18,12 +19,17 @@ jest.setTimeout(20_000)
 
 let video: LocalVideo
 let count = 0
-const start = () =>
+const start = (seconds = 0) =>
   startBackend({
     version: '1.0.0',
     isRelease: true,
     databaseName: `test-${count++}.db`,
-    changePrograms: video.changePrograms,
+    changePrograms: (usual) => {
+      const programs = video.changePrograms(usual)
+      const { leadingArgs = [], ...ytDlp } = programs.ytDlp
+      if (seconds === 0) return programs
+      return { ...programs, ytDlp: { ...ytDlp, leadingArgs: startLater(seconds, leadingArgs) } }
+    },
   })
 const jobOf = (reply: StartReply) => {
   if (!reply.ok) throw new Error(reply.message)
@@ -263,7 +269,7 @@ case "$*" in *--rm-cache-dir*) ;; *) echo 'WARNING: [youtube] localvid_01: n cha
   })
 
   it('saves a video while its details are still being read, and nothing else', async () => {
-    const { client } = start()
+    const { client } = start(1)
     // It waits in the queue, but the user has not started it.
     await client.addLinksToQueue({ links: ['https://youtu.be/othervid_01'] })
     const reading = client.readDetails(LINK)
@@ -285,7 +291,7 @@ case "$*" in *--rm-cache-dir*) ;; *) echo 'WARNING: [youtube] localvid_01: n cha
 
   it('lets a video wait for the download that is running, and names it meanwhile', async () => {
     video.stalls = true
-    const { client } = start()
+    const { client } = start(1)
     await client.readDetails(LINK)
     const stopped = ended(client)
     const choice = { videoId: 'localvid_01', quality: { kind: 'audio' } } as const
