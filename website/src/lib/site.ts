@@ -20,6 +20,12 @@ export const LEGAL_CHANGED = '2026-12-25'
 /** Whether the newest version is one of those that SITES_SINCE in releases.ts explains. */
 export const hasSites = isSinceSites(newest.version)
 
+/**
+ * While the Android app is published and Windows still has the version before that. Android has the
+ * other sites, MP3 and the new design since its first version.
+ */
+export const isAndroidAhead = android !== null && !hasSites
+
 export const dayText = (date: string) =>
   new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date))
 
