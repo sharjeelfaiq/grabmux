@@ -63,10 +63,11 @@ async function saved(
   { history, pictures, unfinished }: EndOptions,
   { jobId, job, log, workFolder }: RunningJob,
   { savedFiles }: EndedJobs,
-  { file, subtitles, isOriginal }: Result<'saved'>,
+  { file, subtitles, notes }: Result<'saved'>,
 ): Promise<DownloadEvent> {
   savedFiles.set(jobId, file)
   try {
+    const isOriginal = notes.includes('original-sound')
     history.add(job.details, isOriginal ? { kind: 'audio' } : job.quality, file)
     void pictures.save(job.details.id)
   } catch (error) {
@@ -75,7 +76,7 @@ async function saved(
   }
   if (workFolder) unfinished.forget(workFolder)
   const bytes = (await savedBytes(file)) ?? 0
-  return { type: 'finished', jobId, file, bytes, subtitles, isOriginal }
+  return { type: 'finished', jobId, file, bytes, subtitles, notes }
 }
 
 async function failed(

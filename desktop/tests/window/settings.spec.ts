@@ -52,6 +52,22 @@ test('changes the folder and the default quality, and keeps both after a restart
   }
 })
 
+test('writes details into the files until that is turned off', async () => {
+  const app = await launchApp()
+  try {
+    const page = await app.firstWindow()
+    await openPage(page, 'Settings')
+    const details = page.getByRole('radiogroup', { name: 'Details in the file' })
+    await expect(details.getByRole('radio', { name: 'On' })).toBeChecked()
+    await details.getByRole('radio', { name: 'Off' }).check()
+    await page.reload()
+    await openPage(page, 'Settings')
+    await expect(details.getByRole('radio', { name: 'Off' })).toBeChecked()
+  } finally {
+    await app.close()
+  }
+})
+
 test('starts with MP4 and keeps another default format after a restart', async () => {
   const profile = newProfile()
   const format = (page: Page, name: string) =>

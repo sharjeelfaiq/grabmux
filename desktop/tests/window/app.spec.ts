@@ -97,6 +97,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       notifications: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
+      fileDetails: true,
       saveFolderFound: true,
     })
     expect(result.refused).toContain('refused')

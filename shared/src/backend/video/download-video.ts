@@ -1,12 +1,13 @@
-import type { RestartReason } from '@shared/api'
+import type { RestartReason, SavedNote } from '@shared/api'
 import type { FailureKind } from '@shared/failures'
 import type { SubtitleResult } from '@shared/subtitles'
 import { errorText } from '../error-text'
 import type { FileProblem } from './check-file'
 import { classifyFailure } from './classify-failure'
 import { convertToMp3 } from './convert-sound'
+import { writeDetails, type FileDetails } from './file-details'
 import { fetchStreams, createWorkFolder, findWorkFiles, type FetchOptions } from './fetch-streams'
-import { addSubtitles, checkMerged, saveVideo, type MergedVideo } from './finish-video'
+import { addSubtitles, checkMerged, deleteParts, saveVideo, type MergedVideo } from './finish-video'
 import { mergeStreams } from './merge-streams'
 import type { WantedSubtitles } from './subtitles'
 import { folderExists, isTooFull } from './folders'
@@ -27,6 +28,8 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   onChecking?: () => void
   /** Called while the sound is converted, with how much of it is done, from 0 to 1. */
   onConverting?: (done: number) => void
+  /** Written into the file. Nothing is written without them. */
+  fileDetails?: FileDetails
   subtitles?: WantedSubtitles
   /** Called when the video is good and its subtitles come next. */
   onSubtitles?: () => void
@@ -37,8 +40,8 @@ export type DownloadResult =
       status: 'saved'
       file: string
       subtitles?: SubtitleResult
-      /** The sound could not be converted, so it was saved as it is. */
-      isOriginal?: boolean
+      /** What did not work, although the file is good. */
+      notes: SavedNote[]
     }
   | { status: 'stopped'; workFolder: string }
   | { status: 'failed'; step: 'download' | 'merge'; output: string; workFolder: string }
@@ -139,15 +142,31 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
     if (stopped) return { status: 'stopped', workFolder }
     if (problem) return { status: 'failed', step: 'check', problem, workFolder }
 
-    const { mp3Kbps } = request.settings
-    const converted = mp3Kbps && (await convertToMp3(video, mp3Kbps))
+    const { finished, notes } = await improve(video)
     if (stopped) return { status: 'stopped', workFolder }
-    const finished = converted ? { ...video, merged: converted, parts: [...parts, merged] } : video
 
     const withSubtitles = await addSubtitles(finished)
     if (stopped) return { status: 'stopped', workFolder }
-    const saved = await saveVideo(finished, withSubtitles)
-    return { status: 'saved', ...saved, ...(mp3Kbps && !converted && { isOriginal: true }) }
+    return { status: 'saved', ...(await saveVideo(finished, withSubtitles)), notes }
+  }
+
+  /** Changes the good file as the user wants. A step that fails leaves it as it was. */
+  const improve = async (video: MergedVideo) => {
+    const { settings, fileDetails } = request
+    const notes: SavedNote[] = []
+    let finished = video
+    const { mp3Kbps } = settings
+    if (mp3Kbps) {
+      const mp3 = await convertToMp3(video, mp3Kbps)
+      if (mp3) finished = { ...video, merged: mp3, parts: [...video.parts, video.merged] }
+      else notes.push('original-sound')
+    }
+    if (fileDetails && !stopped) {
+      // The copy needs room, and the separate streams have done their work.
+      await deleteParts(video.parts)
+      if (!(await writeDetails(finished, fileDetails))) notes.push('no-details')
+    }
+    return { finished, notes }
   }
 
   return {

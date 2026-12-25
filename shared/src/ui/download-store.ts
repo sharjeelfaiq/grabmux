@@ -1,5 +1,5 @@
 import './grabmux'
-import type { DownloadEvent, Progress, StartReply, Video } from '@shared/api'
+import type { DownloadEvent, Progress, SavedNote, StartReply, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import type { SubtitleResult } from '@shared/subtitles'
 import { create } from 'zustand'
@@ -28,7 +28,7 @@ export interface FinishedDownload {
   file: string
   bytes: number
   subtitles?: SubtitleResult
-  isOriginal?: boolean
+  notes?: SavedNote[]
 }
 export interface FailedDownload {
   status: 'failed'
@@ -187,8 +187,8 @@ function afterEvent(download: RunningDownload, event: DownloadEvent): DownloadSt
     case 'progress':
       return { ...download, progress: event.progress }
     case 'finished': {
-      const { file, bytes, subtitles, isOriginal } = event
-      return { status: 'finished', jobId, video, choice, file, bytes, subtitles, isOriginal }
+      const { file, bytes, subtitles, notes } = event
+      return { status: 'finished', jobId, video, choice, file, bytes, subtitles, notes }
     }
     case 'cancelled':
       return {

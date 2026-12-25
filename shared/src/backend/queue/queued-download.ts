@@ -77,8 +77,8 @@ export class QueuedDownload {
       return { result: 'cancelled', keptFiles: current.keepsFiles }
     }
     const { isHeldBack } = found.video.details
-    const { subtitles, isOriginal } = event
-    return { result: 'saved', missingSubtitles: subtitles?.missing, isHeldBack, isOriginal }
+    const { subtitles, notes } = event
+    return { result: 'saved', missingSubtitles: subtitles?.missing, isHeldBack, notes }
   }
 
   async cancel({ id, keepPartialFiles }: RequestInput<'queue:cancel'>): Promise<void> {

@@ -1,9 +1,9 @@
-import type { QueueState } from '@shared/api'
+import type { QueueState, SavedNote } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import type { SavedQueueItem } from './queue-store'
 
 export type QueueOutcome =
-  | { result: 'saved'; missingSubtitles?: string[]; isHeldBack?: boolean; isOriginal?: boolean }
+  | { result: 'saved'; missingSubtitles?: string[]; isHeldBack?: boolean; notes?: SavedNote[] }
   /** The user cancelled this one. It can go on later if its files were kept. */
   | { result: 'cancelled'; keptFiles?: boolean }
   /** It keeps its place, and goes on when it may be downloaded again. */

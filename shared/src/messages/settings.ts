@@ -27,6 +27,8 @@ export const settingsSchema = z.object({
   copiedLinks: copiedLinksSchema,
   /** Downloads wait while the connection can cost data. */
   onlyFreeConnection: z.boolean(),
+  /** Title, channel, date and link are written into each saved file. */
+  fileDetails: z.boolean(),
 })
 export type Settings = z.infer<typeof settingsSchema>
 

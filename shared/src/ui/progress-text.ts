@@ -1,4 +1,4 @@
-import type { DownloadStep, Progress, RestartReason } from '@shared/api'
+import type { DownloadStep, Progress, RestartReason, SavedNote } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
 import { formatTimeLeft } from '@shared/format-time-left'
 
@@ -12,8 +12,12 @@ const STEP_NAMES: Record<DownloadStep, string> = {
 }
 export const stepName = (step: DownloadStep): string => STEP_NAMES[step]
 
-export const SAVED_ORIGINAL =
-  'The MP3 could not be made, so Grabmux saved the original sound. Nothing is missing from it.'
+export const SAVED_NOTES: Record<SavedNote, string> = {
+  'original-sound':
+    'The MP3 could not be made, so Grabmux saved the original sound. Nothing is missing from it.',
+  'no-details':
+    'The title, channel and date could not be written into the file. Its picture and sound are complete.',
+}
 
 export const RESTARTED: Record<RestartReason, string> = {
   changed:

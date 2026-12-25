@@ -5,7 +5,7 @@ import { SITE_IDS } from '../sites'
 import { videoIdSchema } from './video-id'
 import { subtitleChoiceSchema } from '../subtitles'
 import { MAX_LINKS } from '../video-link'
-import { downloadChoice, jobId } from './downloads'
+import { downloadChoice, jobId, savedNotes } from './downloads'
 import { videoSchema } from './videos'
 
 const queueId = z.number().int().positive()
@@ -30,8 +30,7 @@ const queueState = z.object({
       missingSubtitles: z.array(z.string()),
       /** It was saved in a low quality, and YouTube may have held back a better one. */
       isHeldBack: z.boolean(),
-      /** Its sound could not be converted, so it was saved as it is. */
-      isOriginal: z.boolean(),
+      notes: savedNotes,
     }),
   ),
   isRunning: z.boolean(),

@@ -23,6 +23,16 @@ describe('parseDetails', () => {
     expect(details.formats.map((f) => f.format_id)).not.toContain('sb0')
   })
 
+  it.each([
+    ['20261225', '2026-12-25'],
+    ['soon', null],
+    [undefined, null],
+    [20261225, null],
+  ])('reads %j as the day %j', (upload_date, publishedOn) => {
+    const video = { ...(JSON.parse(sample('4k.json')) as object), upload_date }
+    expect(parseDetails(JSON.stringify(video))).toMatchObject({ details: { publishedOn } })
+  })
+
   it.each(['live', 'upcoming', 'drm'])('reports a %s video as not supported', (reason) => {
     expect(parseDetails(sample(`${reason}.json`))).toEqual({ status: 'not-supported', reason })
   })

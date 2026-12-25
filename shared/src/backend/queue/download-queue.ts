@@ -1,4 +1,4 @@
-import type { QueueState } from '@shared/api'
+import type { QueueState, SavedNote } from '@shared/api'
 import { canTryAgain, failureMessage, type Failure, type FailureKind } from '@shared/failures'
 import { BlockedSites } from './blocked-sites'
 import type { RemovedRow } from '../database/removed-rows'
@@ -37,7 +37,7 @@ export class DownloadQueue {
   private readonly jobs = new Map<number, string>()
   private readonly missingSubtitles = new Map<number, string[]>()
   private readonly heldBack = new Set<number>()
-  private readonly originals = new Set<number>()
+  private readonly notes = new Map<number, SavedNote[]>()
   private readonly logs = new Map<number, string>()
   private readonly removed: { row: RemovedRow; wasCancelled: boolean }[] = []
 
@@ -69,7 +69,7 @@ export class DownloadQueue {
       jobId: this.jobs.get(item.id) ?? null,
       missingSubtitles: this.missingSubtitles.get(item.id) ?? [],
       isHeldBack: this.heldBack.has(item.id),
-      isOriginal: this.originals.has(item.id),
+      notes: this.notes.get(item.id) ?? [],
       log: this.logs.get(item.id) ?? null,
     }))
     const hold = this.held === null ? null : (this.parts.describeHold?.(this.held) ?? null)
@@ -307,7 +307,7 @@ export class DownloadQueue {
       this.saved++
       this.missingSubtitles.set(id, outcome.missingSubtitles ?? [])
       if (outcome.isHeldBack) this.heldBack.add(id)
-      if (outcome.isOriginal) this.originals.add(id)
+      this.notes.set(id, outcome.notes ?? [])
       return this.store.setState(id, 'done')
     }
     this.jobs.delete(id)

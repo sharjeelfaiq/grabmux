@@ -92,6 +92,9 @@ export const themeChoices = (system: string): { value: Theme; label: string }[] 
   { value: 'dark', label: 'Dark' },
 ]
 
+export const FILE_DETAILS_NOTE =
+  'Title, channel, date and link are written into each file, so that players can show them. Picture and sound stay as they are.'
+
 export const ON_OR_OFF = [
   { value: true, label: 'On' },
   { value: false, label: 'Off' },

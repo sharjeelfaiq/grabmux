@@ -30,6 +30,7 @@ export class SettingsStore {
       notifications: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
+      fileDetails: true,
       ...this.defaults,
     }
     for (const { key, value } of rows) {

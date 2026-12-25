@@ -1,7 +1,7 @@
 import { formatBytes } from '@shared/format-bytes'
 import { missingSubtitlesMessage, type SubtitleResult } from '@shared/subtitles'
 import { saveAnotherVideo, type FinishedDownload as Finished } from '@shared/ui/download-store'
-import { SAVED_ORIGINAL } from '@shared/ui/progress-text'
+import { SAVED_NOTES } from '@shared/ui/progress-text'
 import { useState } from 'react'
 import engine from '../../modules/grabmux-engine'
 import { savedFile } from '../platform/saving'
@@ -22,7 +22,7 @@ export async function share(file: string): Promise<string | null> {
 export function FinishedDownload({ download }: { download: Finished }) {
   const [problem, setProblem] = useState<string | null>(null)
 
-  const { jobId, video, file, bytes, subtitles, isOriginal } = download
+  const { jobId, video, file, bytes, subtitles, notes } = download
   const open = async (action: 'open' | 'show') =>
     setProblem(await grabmux.openDownload({ jobId, action }).catch(() => CANNOT_OPEN))
 
@@ -33,7 +33,9 @@ export function FinishedDownload({ download }: { download: Finished }) {
       </Heading>
       <VideoSummary video={video} size="large" extra={formatBytes(bytes)} />
       <Text>{savedFile(file).name}</Text>
-      {isOriginal && <Text>{SAVED_ORIGINAL}</Text>}
+      {notes?.map((note) => (
+        <Text key={note}>{SAVED_NOTES[note]}</Text>
+      ))}
       {subtitles && <Subtitles result={subtitles} />}
       <Wrap>
         <Button variant="default" onPress={() => void open('open')}>

@@ -17,6 +17,7 @@ const settings: SettingsReply = {
   notifications: true,
   copiedLinks: 'fill',
   onlyFreeConnection: false,
+  fileDetails: true,
 }
 
 const quality = (resolution: number, label: string, estimatedBytes: number) => ({
@@ -76,7 +77,7 @@ const queued = (id: number, title: string, state: QueueState['items'][number]['s
     missingSubtitles: [],
     isStarted: false,
     isHeldBack: false,
-    isOriginal: false,
+    notes: [],
   }) satisfies QueueState['items'][number]
 const queue: QueueState = {
   items:

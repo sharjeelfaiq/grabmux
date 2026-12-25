@@ -38,7 +38,8 @@ export const expectedOf = ({ settings, video }: DownloadRequest): Expected => ({
   durationSeconds: video.durationSeconds,
 })
 
-const deleteParts = (parts: string[]) => Promise.all(parts.map((part) => rm(part, { force: true })))
+export const deleteParts = (parts: string[]) =>
+  Promise.all(parts.map((part) => rm(part, { force: true })))
 
 export async function checkMerged(
   { request, merged, parts, isStopped, onStart }: MergedVideo,

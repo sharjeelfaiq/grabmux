@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button'
 import { NOTICE } from '@/lib/notice'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@shared/ui/app-store'
-import { progressText, RESTARTED, SAVED_ORIGINAL } from '@shared/ui/progress-text'
+import { progressText, RESTARTED, SAVED_NOTES } from '@shared/ui/progress-text'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { waitingVideos } from '@shared/ui/queue-view'
 
@@ -176,7 +176,9 @@ function QueueRow({ item, isFirst, isLast, isNext }: QueueRowProps) {
         </p>
         {missingSubtitles.length > 0 && <p>{missingSubtitlesMessage(missingSubtitles)}</p>}
         {item.isHeldBack && <p>{SAVED_LOW}</p>}
-        {item.isOriginal && <p>{SAVED_ORIGINAL}</p>}
+        {item.notes.map((note) => (
+          <p key={note}>{SAVED_NOTES[note]}</p>
+        ))}
         {jobId && state === 'running' && <ItemProgress jobId={jobId} />}
       </div>
       <div className="flex flex-wrap">

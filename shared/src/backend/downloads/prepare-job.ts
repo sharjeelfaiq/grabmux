@@ -3,6 +3,7 @@ import { checkSaveFolder } from '@platform/saving'
 import type { BackendOptions } from '../options'
 import type { KnownVideo } from '../reading/readings'
 import { downloadSettings } from '../video/download-settings'
+import { fileDetailsOf } from '../video/file-details'
 import { folderExists, sizeOf } from '../video/folders'
 import { estimateSpaceNeeded, listQualities, soundOf } from '../video/qualities'
 import { isInside } from '../video/work-folder'
@@ -23,7 +24,8 @@ export async function prepareJob(
     listQualities(details).map((quality) => quality.resolution),
     soundOf(details),
   )
-  const { saveFolder } = store.get()
+  const { saveFolder, fileDetails: writesDetails } = store.get()
+  const fileDetails = writesDetails ? fileDetailsOf(details) : undefined
   const earlier = unfinished.find(details.id, quality)?.folder
   const workFolder = earlier && (await folderExists(earlier)) ? earlier : undefined
   const needed = estimateSpaceNeeded(details, quality)
@@ -36,7 +38,7 @@ export async function prepareJob(
   if (!check.ok) return { ok: false, reply: check }
   return {
     ok: true,
-    job: { quality, subtitles, details, infoJson, settings, saveFolder, workFolder },
+    job: { quality, subtitles, details, infoJson, settings, fileDetails, saveFolder, workFolder },
     warnings: [settings.message, check.warning].filter((text) => text !== undefined),
   }
 }

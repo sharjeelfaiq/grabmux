@@ -18,6 +18,7 @@ import { SITES } from '@shared/sites'
 import {
   AUDIO_CHOICES,
   CONTAINER_CHOICES,
+  FILE_DETAILS_NOTE,
   ON_OR_OFF,
   qualityValue,
   RESOLUTION_CHOICES,
@@ -52,6 +53,7 @@ export function SettingsPage() {
     setNotifications,
     setCopiedLinks,
     setOnlyFreeConnection,
+    setFileDetails,
     openPage,
   } = useAppStore()
   if (!settings) return <PageLayout title="Settings">{null}</PageLayout>
@@ -97,6 +99,15 @@ export function SettingsPage() {
           <p className="text-muted-foreground">
             Used for Best quality and for a chosen resolution.
           </p>
+        </Row>
+        <Row name="Details in the file">
+          <RadioChoices
+            label="Details in the file"
+            choices={ON_OR_OFF}
+            chosen={settings.fileDetails}
+            onChange={(isOn) => void setFileDetails(isOn)}
+          />
+          <p className="text-muted-foreground">{FILE_DETAILS_NOTE}</p>
         </Row>
         <Row name="Data use">
           <RadioChoices

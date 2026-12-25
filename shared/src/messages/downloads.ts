@@ -32,6 +32,10 @@ export const downloadChoice = z.strictObject({
   subtitles: subtitleChoiceSchema.optional(),
 })
 
+/** What did not work, although the file is good and was saved. */
+export const savedNotes = z.array(z.enum(['original-sound', 'no-details']))
+export type SavedNote = z.infer<typeof savedNotes>[number]
+
 export const progressSchema = z.object({
   step: z.enum(['video', 'audio', 'merging', 'checking', 'converting', 'subtitles']),
   /** For the whole job. Null while the size is unknown. */
@@ -58,8 +62,7 @@ export const downloadEventSchema = z.discriminatedUnion('type', [
     bytes: z.number(),
     /** Only if subtitles were chosen. */
     subtitles: subtitleResultSchema.optional(),
-    /** The sound could not be converted, so it was saved as it is. */
-    isOriginal: z.boolean().optional(),
+    notes: savedNotes.optional(),
   }),
   z.object({
     type: z.literal('cancelled'),

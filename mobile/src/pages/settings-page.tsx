@@ -7,6 +7,7 @@ import { useAppStore } from '@shared/ui/app-store'
 import {
   AUDIO_CHOICES,
   CONTAINER_CHOICES,
+  FILE_DETAILS_NOTE,
   ON_OR_OFF,
   qualityValue,
   RESOLUTION_CHOICES,
@@ -52,6 +53,7 @@ export function SettingsPage() {
     setTheme,
     setCopiedLinks,
     setOnlyFreeConnection,
+    setFileDetails,
     openPage,
   } = useAppStore()
   if (!settings) return <PageLayout title="Settings">{null}</PageLayout>
@@ -92,6 +94,17 @@ export function SettingsPage() {
             />
             <Text size="small" tone="muted">
               Used for Best quality and for a chosen resolution.
+            </Text>
+          </Row>,
+          <Row key="details" name="Details in the file">
+            <RadioChoices
+              label="Details in the file"
+              choices={ON_OR_OFF}
+              chosen={settings.fileDetails}
+              onChange={(isOn) => void setFileDetails(isOn)}
+            />
+            <Text size="small" tone="muted">
+              {FILE_DETAILS_NOTE}
             </Text>
           </Row>,
           <Row key="data" name="Download only on Wi-Fi">

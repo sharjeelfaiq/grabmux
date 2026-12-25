@@ -118,6 +118,9 @@ separately, and FFmpeg joins them. The yt-dlp options are in `shared/src/backend
 - An MP3 is made from the finished and checked original, by `convert-sound.ts` beside that file. The
   original is deleted only after the MP3 was checked too. If the MP3 cannot be made, the original is
   saved instead, and the app says so.
+- Title, channel, date and the plain link of the video are written into the file, unless the user turns
+  that off in Settings (GM-178). `file-details.ts` does it with FFmpeg, which only copies the picture
+  and the sound. If it fails, the file is saved without them, and the app says so.
 - Qualities that are copy-protected are not offered.
 
 ## How it is built

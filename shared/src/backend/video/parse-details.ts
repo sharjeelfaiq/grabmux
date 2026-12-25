@@ -37,6 +37,7 @@ const detailsSchema = z.object({
   channel: z.string().nullish(),
   uploader: z.string().nullish(),
   duration: z.number().nullish(),
+  upload_date: z.string().nullish().catch(null),
   thumbnail: z.string().nullish(),
   thumbnails: z
     .array(z.object({ url: z.string(), width: z.number().nullish() }))
@@ -56,6 +57,8 @@ export interface VideoDetails {
   id: string
   title: string
   channel: string | null
+  /** The day it was published, like 2026-12-25. */
+  publishedOn: string | null
   durationSeconds: number | null
   /** Its picture, in a size that is good for the lists. */
   thumbnailUrl: string | null
@@ -200,6 +203,7 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
       id: videoIdFor(site, video.id),
       title: video.title,
       channel: video.channel ?? video.uploader ?? null,
+      publishedOn: dayOf(video.upload_date),
       durationSeconds: video.duration ?? null,
       thumbnailUrl: pictureOf(video),
       formats,
@@ -208,6 +212,11 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
       subtitles: listSubtitles(video.subtitles, video.automatic_captions),
     },
   }
+}
+
+function dayOf(date: string | null | undefined): string | null {
+  const [, year, month, day] = /^(\d{4})(\d\d)(\d\d)$/.exec(date ?? '') ?? []
+  return year ? `${year}-${month}-${day}` : null
 }
 
 /** yt-dlp gets this back for the download, so it cannot choose a stream that was left out. */

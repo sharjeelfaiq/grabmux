@@ -27,6 +27,7 @@ import {
   test,
   touch,
   touchBelow,
+  until,
   waitFor,
 } from './phone.mjs'
 
@@ -55,6 +56,10 @@ test('asks for notifications once, saves the video and opens it', async () => {
   await waitFor('Saved and checked', 90)
   picture('saved')
   check(saved().length === before + 1, `In the folder: ${saved().join(', ')}`)
+  // Android's own players and galleries take the title and the artist from here.
+  const list = 'content query --uri content://media/external/video/media --projection title:artist'
+  const isKnown = () => /title=Local: clip, artist=Grabmux tests/.test(shell(list))
+  await until(isKnown, 'Android knows the title and the channel', 20)
 })
 
 test('goes on behind other apps with the screen off, and tells when it ends', async () => {

@@ -106,8 +106,15 @@ test('asks before it cancels', async () => {
 
 test('says when the original sound was saved instead of an MP3', async () => {
   const file = 'D:\\Videos\\A sample video.webm'
-  await send({ type: 'finished', jobId: 'job', file, bytes: 5e6, isOriginal: true })
+  await send({
+    type: 'finished',
+    jobId: 'job',
+    file,
+    bytes: 5e6,
+    notes: ['original-sound', 'no-details'],
+  })
   await expect(page.getByRole('status')).toContainText('Grabmux saved the original sound')
+  await expect(page.getByRole('status')).toContainText('could not be written into the file')
 })
 
 test('can keep the unfinished files', async () => {

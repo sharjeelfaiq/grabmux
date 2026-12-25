@@ -64,7 +64,7 @@ withEngine('saving the sound as MP3', () => {
     await client.startDownload({ videoId: 'localvid_01', quality })
     const event = await end
     if (event.type !== 'finished') throw new Error(JSON.stringify(event))
-    expect(event.isOriginal).toBeUndefined()
+    expect(event.notes).toEqual([])
     expect(soundOf(savedPath(event.file)!)).toBe(sound)
     expect(steps).toContain('converting')
     expect(await client.getHistory()).toMatchObject([{ quality }])
@@ -90,7 +90,7 @@ withEngine('saving the sound as MP3', () => {
     await client.startDownload({ videoId: 'localvid_01', quality })
     const event = await end
     if (event.type !== 'finished') throw new Error(JSON.stringify(event))
-    expect(event.isOriginal).toBe(true)
+    expect(event.notes).toEqual(['original-sound'])
     expect(soundOf(savedPath(event.file)!)).not.toContain('mp3')
     expect(await client.getHistory()).toMatchObject([{ quality: { kind: 'audio' } }])
   })

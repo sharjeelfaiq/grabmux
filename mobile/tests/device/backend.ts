@@ -106,7 +106,7 @@ for (const quality of [
     check(event.type === 'finished', JSON.stringify(event))
     const { address, name } = savedFile(event.file)
     check(/^Local clip \[localvid_01\].*\.(mp4|mkv|m4a|mp3)$/.test(name), name)
-    check(event.isOriginal !== true, 'The sound was not converted')
+    same(event.notes, [], 'What did not work')
     same(await engine.savedBytes(address), event.bytes, 'The size of the saved file')
     same((await client.getHistory()).length, 1, 'The length of the history')
     const left = (await engine.list(engine.folders().work)).filter((it) => it.startsWith('.grab'))

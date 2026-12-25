@@ -8,7 +8,7 @@ import { canChange, useChangeStore } from '@shared/ui/change-store'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
 import { SAVED_LOW } from '@shared/ui/held-back'
 import { useAppStore } from '@shared/ui/app-store'
-import { progressText, RESTARTED, SAVED_ORIGINAL } from '@shared/ui/progress-text'
+import { progressText, RESTARTED, SAVED_NOTES } from '@shared/ui/progress-text'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { waitingVideos } from '@shared/ui/queue-view'
 import { useState } from 'react'
@@ -177,7 +177,9 @@ function QueueRow({ item, isFirst, isLast, isNext }: QueueRowProps) {
       </View>
       {missingSubtitles.length > 0 && <Text>{missingSubtitlesMessage(missingSubtitles)}</Text>}
       {item.isHeldBack && <Text>{SAVED_LOW}</Text>}
-      {item.isOriginal && <Text>{SAVED_ORIGINAL}</Text>}
+      {item.notes.map((note) => (
+        <Text key={note}>{SAVED_NOTES[note]}</Text>
+      ))}
       {jobId && state === 'running' && <ItemProgress jobId={jobId} />}
       <Wrap
         gap={4}
