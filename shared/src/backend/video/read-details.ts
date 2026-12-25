@@ -37,6 +37,16 @@ function noteHeldBack(result: DetailsResult, output: string): DetailsResult {
 const NOT_SOLVED = /challenge solving failed|Signature solving failed/
 const NO_FOLDER = 'Invalid plugin directory'
 
+/**
+ * A post of these sites can link to any page, which yt-dlp would then read too. Only the site itself
+ * knows where its short links lead, so yt-dlp has to follow those. problemOfPost looks at the end.
+ */
+function onlyFrom(site: Site, link: string): string[] {
+  if (site === 'x') return ['--use-extractors', 'twitter,twitter:shortener']
+  if (site !== 'reddit') return []
+  return ['--use-extractors', link.includes('/comments/') ? 'reddit' : 'reddit,generic']
+}
+
 const siteOfLink = (link: string): Site => {
   const check = checkVideoLink(link)
   return check.ok ? siteOf(check.id) : 'youtube'
@@ -93,6 +103,7 @@ function runOnce(
       ...extraArgs,
       // Otherwise one photo in a post would hide its videos.
       ...(site === 'youtube' ? [] : ['--ignore-no-formats-error']),
+      ...onlyFrom(site, link),
       '-f',
       UNPROTECTED_FIRST,
       '--dump-single-json',

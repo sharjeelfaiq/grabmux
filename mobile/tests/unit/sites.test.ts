@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { startBackend } from '../../src/backend/start-backend'
 import { savedName } from '../../src/platform/saving'
 import { phone, savedPath } from '../native/engine'
-import { postInfo, tikTokInfo } from '../video-info'
+import { postInfo, tikTokInfo, xInfo } from '../video-info'
 import { ended, serveVideo, until, type LocalVideo } from './helpers'
 
 // The real yt-dlp and FFmpeg with a clip in the form of TikTok. The site itself is never contacted.
@@ -70,6 +70,29 @@ withEngine('a video of TikTok', () => {
     await client.startQueue()
     await until(async () => (await client.getQueue()).items[0]?.state === 'done')
     expect((await client.getQueue()).items).toMatchObject([{ videoId: ID, title: 'Local: clip' }])
+  })
+})
+
+withEngine('a video of X', () => {
+  beforeEach(async () => (video = await serveVideo(xInfo)))
+
+  it.each([
+    [{ kind: 'best', container: 'mkv' }, 'mkv', ['h264', 'aac']],
+    [{ kind: 'compatible' }, 'mp4', ['h264', 'aac']],
+    [{ kind: 'audio', format: 'm4a' }, 'm4a', ['aac']],
+  ] as const)('gets the ID of its post, and is saved as %j', async (quality, ending, streams) => {
+    const { client } = start()
+    const reply = await client.readDetails('https://twitter.com/kites/status/1900000000000000001')
+    const id = 'x:1900000000000000001'
+    expect(reply).toMatchObject({ video: { id, title: 'Local: clip', channel: 'Kite Club' } })
+    const end = ended(client)
+    expect(await client.startDownload({ videoId: id, quality })).toMatchObject({ ok: true })
+    const event = await end
+    if (event.type !== 'finished') throw new Error(JSON.stringify(event))
+    expect(savedName(event.file)).toMatch(/^Local clip \[1900000000000000001\]/)
+    const file = savedPath(event.file)!
+    expect(file).toMatch(new RegExp(`\\.${ending}$`))
+    expect(streamsOf(file).sort()).toEqual([...streams].sort())
   })
 })
 

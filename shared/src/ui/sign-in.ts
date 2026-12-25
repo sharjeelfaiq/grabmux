@@ -5,7 +5,7 @@ import { create } from 'zustand'
 
 /** As in "Use an Instagram sign-in". */
 export const signInOf = (site: Site): string =>
-  `${site === 'instagram' ? 'an' : 'a'} ${SITES[site]} sign-in`
+  `${site === 'instagram' || site === 'x' ? 'an' : 'a'} ${SITES[site]} sign-in`
 
 /** What both apps say before a sign-in is added. */
 export function signInTexts(site: Site) {

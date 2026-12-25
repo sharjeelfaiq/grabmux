@@ -73,6 +73,33 @@ friends = {**product(), 'audience': 'besties'}
 said = story('', product(), photo, friends)
 answers['story'] = [[one['availability'] for one in said['entries']], said['grabmux_photos']]
 answers['story that is a photo'] = story('3000000000000000001', product(), photo)
+
+from yt_dlp.extractor.reddit import RedditIE
+from yt_dlp.extractor.twitter import TwitterIE
+
+def account(**said):
+    return {'core': {'user_results': {'result': {'legacy': {'name': 'Kites', **said}}}}}
+def tweet(said, quoted=None):
+    result = {'__typename': 'Tweet', **account(**said), 'legacy': {'full_text': 'Kites'}}
+    if quoted is not None:
+        result['quoted_status_result'] = {'result': {**account(**quoted), 'legacy': {}}}
+    TwitterIE._call_graphql_api = lambda *args, **kwargs: {'tweetResult': {'result': result}}
+    return TwitterIE(quiet)._real_extract('https://x.com/i/status/1900000000000000001')
+quiet = YoutubeDL({'quiet': True, 'no_warnings': True, 'ignore_no_formats_error': True})
+note('x public', tweet({'protected': False}))
+note('x protected', tweet({'protected': True}))
+note('x silent', tweet({}))
+note('x quotes a protected one', tweet({'protected': False}, {'protected': True}))
+
+def reddit(**said):
+    post = {'url': 'https://v.redd.it/kite', 'title': 'Kites', **said}
+    RedditIE._download_json = lambda *args, **kwargs: [{'data': {'children': [{'data': post}]}}]
+    RedditIE._request_webpage = lambda *args, **kwargs: None
+    return RedditIE(quiet)._real_extract('https://www.reddit.com/comments/1kite01/')
+note('reddit public', reddit(subreddit_type='public'))
+note('reddit restricted', reddit(subreddit_type='restricted'))
+note('reddit private', reddit(subreddit_type='private'))
+note('reddit silent', reddit())
 print(json.dumps(answers))
 `
 
@@ -93,6 +120,14 @@ run('says for each site whether everyone can see a video, or nothing', () => {
     'facebook public': 'public',
     'facebook mixed': 'private',
     'facebook silent': null,
+    'x public': 'public',
+    'x protected': 'private',
+    'x silent': null,
+    'x quotes a protected one': 'private',
+    'reddit public': 'public',
+    'reddit restricted': 'public',
+    'reddit private': 'private',
+    'reddit silent': null,
     story: [['public', 'private'], 1],
     'story that is a photo': null,
   })

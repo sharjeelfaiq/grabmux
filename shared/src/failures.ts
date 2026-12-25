@@ -95,6 +95,12 @@ const TEXTS = {
     message: 'Grabmux saves videos and their sound, not photos or text.',
     next: 'another-link',
   },
+  elsewhere: {
+    title: 'There is no video of YouTube in this post',
+    message:
+      'It only links to another page. If the video is there, open that page and paste its own link here.',
+    next: 'another-link',
+  },
   'bot-check': {
     title: 'YouTube asked for proof that you are not a bot',
     message:

@@ -73,6 +73,8 @@ describe('links of other sites', () => {
   ]
   const facebook = ['facebook:900000000000001', 'https://www.facebook.com/watch/?v=900000000000001']
   const instagram = ['instagram:CKitePost01', 'https://www.instagram.com/p/CKitePost01/']
+  const onX = ['x:1900000000000000001', 'https://x.com/i/status/1900000000000000001']
+  const onReddit = ['reddit:1kite01', 'https://www.reddit.com/comments/1kite01/']
   const post = 'pfbid0abcdefghijklmnopqrstuvwxyz'
   it.each([
     ['https://www.tiktok.com/@maker/video/7300000000000000001?_r=1&u_code=x&user_id=1', ...tiktok],
@@ -136,6 +138,26 @@ describe('links of other sites', () => {
       'instagram:share/reel/AbCdEf123',
       'https://www.instagram.com/share/reel/AbCdEf123/',
     ],
+    ['https://x.com/kites/status/1900000000000000001?s=46&t=abc', ...onX],
+    ['https://twitter.com/kites/status/1900000000000000001/video/2', ...onX],
+    ['https://mobile.twitter.com/kites/status/1900000000000000001/photo/1', ...onX],
+    ['https://x.com/i/web/status/1900000000000000001', ...onX],
+    ['https://t.co/AbCdEf1234', 'x:t.co/AbCdEf1234', 'https://t.co/AbCdEf1234'],
+    ['https://www.reddit.com/r/kites/comments/1kite01/a_red_kite/?utm_source=share', ...onReddit],
+    ['https://old.reddit.com/r/kites/comments/1kite01/a_red_kite/abc1234/', ...onReddit],
+    ['https://www.reddit.com/user/kite_maker/comments/1kite01/', ...onReddit],
+    ['https://www.reddit.com/gallery/1kite01', ...onReddit],
+    ['https://redd.it/1kite01', ...onReddit],
+    [
+      'https://v.redd.it/abc123kite456',
+      'reddit:v.redd.it/abc123kite456',
+      'https://v.redd.it/abc123kite456',
+    ],
+    [
+      'https://www.reddit.com/r/kites/s/AbCdEf1234',
+      'reddit:r/kites/s/AbCdEf1234',
+      'https://www.reddit.com/r/kites/s/AbCdEf1234/',
+    ],
   ])('understands %s', (link, id, url) => {
     expect(checkVideoLink(link)).toEqual({ ok: true, id, url })
     // The name alone is enough to find the video again, and its link leads to the same name.
@@ -162,7 +184,19 @@ describe('links of other sites', () => {
     ['https://www.tiktok.com/music/Kite-song-7300000000000000001', 'list', 'TikTok at the moment'],
     ['https://www.tiktok.com/sticker/Kite-hat-7300001', 'list', 'Single videos work'],
     ['https://www.tiktok.com/tag/kites', 'list', 'Single videos work'],
-    ['https://x.com/kites/status/123456', 'other-site', 'cannot save from X yet'],
+    ['https://x.com/kites', 'channel', 'lists of X at the moment'],
+    ['https://x.com/i/broadcasts/1abcKite', 'live', 'live'],
+    ['https://x.com/i/spaces/1abcKite', 'live', 'live'],
+    ['https://x.com/hashtag/kites', 'list', 'Single videos work'],
+    ['https://x.com/home', 'no-video', 'X'],
+    ['https://x.com/kites/status/--exec', 'no-video', 'X'],
+    ['https://x.com.example.org/kites/status/1900000000000000001', 'other-site', 'another site'],
+    ['https://notx.com/kites/status/1900000000000000001', 'other-site', 'another site'],
+    ['https://www.reddit.com/r/kites/', 'channel', 'lists of Reddit at the moment'],
+    ['https://www.reddit.com/user/kite_maker/', 'channel', 'lists of Reddit at the moment'],
+    ['https://www.reddit.com/', 'no-video', 'Reddit'],
+    ['https://i.redd.it/kite.jpg', 'no-video', 'Reddit'],
+    ['https://www.reddit.com/r/kites/comments/..%2F..', 'no-video', 'Reddit'],
     ['https://www.snapchat.com/spotlight/abc', 'other-site', 'Snapchat yet'],
     [
       'https://tiktok.com.example.org/@maker/video/7300000000000000001',

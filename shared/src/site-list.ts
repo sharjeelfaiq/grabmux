@@ -54,6 +54,18 @@ export const SITE_FACTS: Record<Site, SiteFacts> = {
     signIn: 'Often needed. Instagram asks for it after a few videos, and always for stories.',
     tried: { windows: null, android: '2026-12-25' },
   },
+  x: {
+    works: ['Videos and GIFs in public posts', 'All videos of one post', SOUND],
+    not: ['Accounts and lists', 'Live streams and Spaces', 'Photos', 'Protected accounts'],
+    signIn: 'Seldom needed. X asks for it for posts for adults.',
+    tried: { windows: null, android: null },
+  },
+  reddit: {
+    works: ['Videos that were uploaded to Reddit', 'All videos of one post', SOUND],
+    not: ['Communities and people', 'Videos of other sites', 'Photos', 'Private communities'],
+    signIn: 'Sometimes needed. Reddit refuses many connections without one.',
+    tried: { windows: null, android: null },
+  },
 }
 
 /** One sentence about the last try on one system. */

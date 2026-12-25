@@ -99,7 +99,56 @@ def facebook():
     FacebookIE._extract_from_url = wrapped
 
 
-for add in (instagram, tiktok, facebook):
+
+def found(answer, name):
+    """Every value with this name, wherever it is in the answer."""
+    if isinstance(answer, dict):
+        for key, value in answer.items():
+            if key == name:
+                yield value
+            yield from found(value, name)
+    elif isinstance(answer, list):
+        for value in answer:
+            yield from found(value, name)
+
+
+# An answer can also have other posts, like one that is quoted. All of them have to be for everyone.
+def add_answer_from(owner, loader, name, open_values):
+    before = owner._real_extract
+
+    @functools.wraps(before)
+    def wrapped(self, url):
+        said = []
+        load = getattr(self, loader)
+
+        def loading(*args, **kwargs):
+            loaded = load(*args, **kwargs)
+            said.extend(found(loaded, name))
+            return loaded
+        setattr(self, loader, loading)
+        try:
+            info = before(self, url)
+        finally:
+            delattr(self, loader)
+        if isinstance(info, dict):
+            is_public = all(one in open_values for one in said) if said else None
+            info['availability'] = {True: 'public', False: 'private'}.get(is_public)
+        return info
+    owner._real_extract = wrapped
+
+
+def x():
+    from yt_dlp.extractor.twitter import TwitterIE
+    add_answer_from(TwitterIE, '_call_graphql_api', 'protected', (False,))
+
+
+def reddit():
+    from yt_dlp.extractor.reddit import RedditIE
+    # In a restricted community everyone can read, and some can write.
+    add_answer_from(RedditIE, '_download_json', 'subreddit_type', ('public', 'restricted', 'archived', 'user'))
+
+
+for add in (instagram, tiktok, facebook, x, reddit):
     with contextlib.suppress(Exception):
         add()
 `.trimStart()

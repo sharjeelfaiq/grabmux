@@ -137,7 +137,7 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   encrypted, never logged, and can be deleted. Cookies of other sites in the chosen file
   are left out before anything is saved. While yt-dlp reads a video there is a
   readable copy in Grabmux's data folder, which is deleted straight after.
-- The same holds for the optional sign-ins of TikTok, Facebook and Instagram (GM-149). Each one is a
+- The same holds for the optional sign-ins of the other sites (GM-149). Each one is a
   file of its own, so yt-dlp never gets the cookies of two sites together. A guest asks first, and the
   sign-in is sent only when the site wants one. What the site then does not call public is refused.
 - A failed download stays in the history with the name of its log (GM-239). The log is deleted together

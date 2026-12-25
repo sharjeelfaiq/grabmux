@@ -4,11 +4,14 @@ export const SITES = {
   tiktok: 'TikTok',
   facebook: 'Facebook',
   instagram: 'Instagram',
+  x: 'X',
+  reddit: 'Reddit',
 } as const
 export type Site = keyof typeof SITES
 export const SITE_IDS = Object.keys(SITES) as [Site, ...Site[]]
+export const SITE_NAMES = Object.values(SITES).join(', ')
 
-/** As in a sentence: "YouTube, TikTok, Facebook or Instagram". */
+/** As in a sentence: "YouTube, TikTok, Facebook, Instagram, X or Reddit". */
 export const ALL_SITES = Object.values(SITES)
   .join(', ')
   .replace(/, (?=\w+$)/, ' or ')

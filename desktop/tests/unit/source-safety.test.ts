@@ -43,8 +43,10 @@ it('names no web address except the known sites, our website, the form and this 
     ...(REPORT_PAGE ? ['tally.so'] : []),
     'www.facebook.com',
     'www.instagram.com',
+    'www.reddit.com',
     'www.tiktok.com',
     'www.youtube.com',
+    'x.com',
   ])
 })
 

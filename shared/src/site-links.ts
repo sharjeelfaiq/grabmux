@@ -144,6 +144,39 @@ function readInstagram(_url: URL, parts: string[]): Target {
   return problem(first && first !== 'explore' ? 'channel' : 'no-video')
 }
 
+/** The addresses of X that are neither a post nor an account. */
+const X_PAGES = /^(|home|explore|i|intent|share|settings|messages|notifications|login|tos|privacy)$/
+
+function readX(url: URL, [first = '', second = '', third, fourth]: string[]): Target {
+  if (/(^|\.)t\.co$/i.test(url.hostname)) return video(first, SHORT, 't.co/')
+  if (first === 'statuses') return video(second, NUMBER)
+  if (first === 'i' && second === 'web') return video(fourth, NUMBER)
+  // What comes after it names one photo or video of the post. Grabmux shows all of its videos.
+  if (second === 'status') return video(third, NUMBER)
+  if (first === 'i' && (second === 'broadcasts' || second === 'spaces')) return problem('live')
+  if (first === 'hashtag' || first === 'search') return problem('list')
+  return problem(X_PAGES.test(first) ? 'no-video' : 'channel')
+}
+
+const REDDIT_ID = /^[a-z0-9]{2,12}$/i
+
+function readReddit(url: URL, parts: string[]): Target {
+  const [first = '', second = '', third, fourth] = parts
+  const [host = ''] = url.hostname.toLowerCase().split('.redd.it')
+  if (host === 'v') return video(first, SHORT, 'v.redd.it/')
+  if (/(^|\.)redd\.it$/i.test(url.hostname)) {
+    return host === 'i' || host === 'preview' ? problem('no-video') : video(first, REDDIT_ID)
+  }
+  if (first === 'comments' || first === 'gallery') return video(second, REDDIT_ID)
+  if (first === 'video') return video(second, SHORT, 'v.redd.it/')
+  // A community, or a person.
+  if (!/^(r|u|user)$/.test(first) || !NAME.test(second)) return problem('no-video')
+  if (third === 'comments') return video(fourth, REDDIT_ID)
+  // The Share button makes such links.
+  if (third === 's') return video(fourth, SHORT, `${first}/${second}/s/`)
+  return problem('channel')
+}
+
 const LINKS: Record<Site, SiteLinks> = {
   youtube: {
     hosts: /^((www|m|music)\.)?youtube\.com$|^(www\.)?youtu\.be$/,
@@ -175,6 +208,19 @@ const LINKS: Record<Site, SiteLinks> = {
     read: readInstagram,
     link: (id) => `https://www.instagram.com/${id.includes('/') ? id : `p/${id}`}/`,
   },
+  x: {
+    hosts: /^((www|m|mobile)\.)?(x|twitter)\.com$|^t\.co$/,
+    read: readX,
+    link: (id) => (id.startsWith('t.co/') ? `https://${id}` : `https://x.com/i/status/${id}`),
+  },
+  reddit: {
+    hosts: /^((www|old|new|np|m|i|sh)\.)?reddit\.com$|^((www|v|i|preview)\.)?redd\.it$/,
+    read: readReddit,
+    link: (id) => {
+      if (id.startsWith('v.redd.it/')) return `https://${id}`
+      return `https://www.reddit.com/${id.includes('/') ? id : `comments/${id}`}/`
+    },
+  },
 }
 
 /** What a link points to, if it belongs to one of the sites. */
@@ -191,9 +237,7 @@ export const linkOnSite = (site: Site, id: string): string => LINKS[site].link(i
 
 /** Sites that many people ask for. Their links get an answer of their own. */
 const LATER: [name: string, hosts: RegExp][] = [
-  ['X', /(^|\.)(x|twitter)\.com$/],
   ['Vimeo', /(^|\.)vimeo\.com$/],
-  ['Reddit', /(^|\.)(reddit\.com|redd\.it)$/],
   ['Dailymotion', /(^|\.)(dailymotion\.com|dai\.ly)$/],
   ['Pinterest', /(^|\.)(pinterest\.[a-z.]+|pin\.it)$/],
   ['Snapchat', /(^|\.)snapchat\.com$/],

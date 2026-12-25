@@ -48,10 +48,10 @@ it('keeps one sign-in for each site, and never the cookies of another one', asyn
     expect(text).not.toMatch(/bank|fake/)
   }
   await sessions.of('tiktok').delete()
-  expect(await sessions.saved()).toEqual(['youtube', 'facebook', 'instagram'])
+  expect(await sessions.saved()).toEqual(SITE_IDS.filter((site) => site !== 'tiktok'))
 })
 
-it.each(['tiktok', 'facebook', 'instagram'] as const)(
+it.each(SITE_IDS.filter((site) => site !== 'youtube'))(
   'refuses a file from someone who was not signed in to %s',
   async (site) => {
     write(row(`.${site}.com`, 'csrftoken'))

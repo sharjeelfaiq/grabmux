@@ -14,7 +14,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ],
   [
     'private',
-    /private video|video is private|permission to view this post|registered users who follow this account/i,
+    /private video|video is private|permission to view this post|registered users who follow this account|protected tweet|limits who can view|Private subreddit/i,
   ],
   [
     'no-video',
@@ -23,15 +23,22 @@ const PATTERNS: [FailureKind, RegExp][] = [
   // Facebook and Instagram often do not say whether a video is gone or only for people signed in.
   [
     'sign-in',
-    /login page|log in to (continue|access)|content is unreachable|Log ?in for access|logged.in|login required|registered users|empty media response|requiring login/i,
+    /login page|log in to (continue|access)|content is unreachable|Log ?in for access|logged.in|login required|registered users|empty media response|requiring login|requires authentication|authentication is required|need to log in|opted in is required|HTTP Error 403: Blocked/i,
   ],
   ['members-only', /members-only|this channel's members/i],
   ['purchase', /requires payment|Premium members/i],
-  ['region', /in your country|geo.?restriction/i],
+  ['region', /in your country|geo.?restriction|withheld in/i],
   ['drm', /DRM protected/i],
   ['upcoming', /live event will begin|Premieres in|Premiere will begin/i],
-  ['live', /live event has ended|live stream recording is not available/i],
-  ['removed', /has been removed|has been terminated|no longer available/i],
+  [
+    'live',
+    /live event has ended|live stream recording is not available|extractor \(Twitter(Broadcast|Spaces)\)/i,
+  ],
+  ['elsewhere', /No suitable extractor/i],
+  [
+    'removed',
+    /has been removed|has been terminated|no longer available|deleted by the|suspended account|\[twitter\] \d+: Suspended|no longer exists|violated the/i,
+  ],
   // TikTok names only a number, such as 203009 for a short drama, and yt-dlp asks to report each.
   ['withheld', /not available, status code \d+/i],
   ['disk-full', /No space left on device|WinError 112\b|ENOSPC/],
@@ -51,7 +58,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ],
   [
     'unavailable',
-    /video (is )?(unavailable|not available)|Unsupported URL|blocked from accessing this post/i,
+    /(video|tweet) (is )?(unavailable|not available)|Unsupported URL|blocked from accessing this post/i,
   ],
 ]
 

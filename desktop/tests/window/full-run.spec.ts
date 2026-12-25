@@ -44,6 +44,7 @@ const CAUSES: Record<Exclude<FailureKind, 'engine' | 'not-public' | 'story'>, Be
   'age-check': reading('age-check'),
   'sign-in': reading('sign-in'),
   'no-video': reading('no-video'),
+  elsewhere: reading('elsewhere'),
   'bot-check': { readError: sampleText('bot-check.txt') },
   'rate-limit': reading('rate-limit'),
   extraction: reading('extraction'),

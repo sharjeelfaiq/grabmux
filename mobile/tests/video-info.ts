@@ -73,6 +73,23 @@ export function tikTokInfo(base: string) {
   }
 }
 
+/** The same clip as X would have it: named by its file, and a sound stream without a codec. */
+export function xInfo(base: string) {
+  const { formats, ...video } = videoInfo(base)
+  const [aac, , h264] = formats
+  return {
+    ...video,
+    ...{ subtitles: {}, channel: undefined, uploader: 'Kite Club' },
+    ...{ id: '1800000000000000001', display_id: '1900000000000000001' },
+    title: 'Kite Club - Local: clip',
+    ...{ extractor: 'twitter', extractor_key: 'Twitter' },
+    formats: [
+      { ...aac, format_id: 'hls-audio-128000-Audio', ext: 'mp4', acodec: undefined, tbr: 128 },
+      { ...h264, format_id: 'hls-2200' },
+    ],
+  }
+}
+
 /** A post with a photo between two videos, as Instagram would have it. */
 export function postInfo(base: string) {
   const video = tikTokInfo(base)

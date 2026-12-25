@@ -27,6 +27,8 @@ body:
         - TikTok
         - Facebook
         - Instagram
+        - X
+        - Reddit
         - None of them, or another one
   - type: textarea
     id: story

@@ -213,5 +213,75 @@
     "kind": "extraction",
     "source": "yt-dlp code",
     "output": "ERROR: [TikTok] 7300000000000000001: Unexpected response from webpage request; please report this issue"
+  },
+  {
+    "kind": "sign-in",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: NSFW tweet requires authentication. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (twitter) to provide account credentials."
+  },
+  {
+    "kind": "private",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: You are not authorized to view this protected tweet. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (twitter) to provide account credentials."
+  },
+  {
+    "kind": "private",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: Twitter API says: You’re unable to view this Post because this account owner limits who can view their Posts"
+  },
+  {
+    "kind": "sign-in",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: Twitter API says: Age-restricted adult content. This content might not be appropriate for people under 18 years old. To view this media, you’ll need to log in to X"
+  },
+  {
+    "kind": "removed",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: Twitter API says: This Post was deleted by the Post author"
+  },
+  {
+    "kind": "removed",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: Twitter API says: This Post is from a suspended account"
+  },
+  {
+    "kind": "removed",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: Twitter API says: This Post is from an account that no longer exists"
+  },
+  {
+    "kind": "removed",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: Suspended"
+  },
+  {
+    "kind": "unavailable",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: Requested tweet is unavailable"
+  },
+  {
+    "kind": "elsewhere",
+    "source": "yt-dlp code",
+    "output": "ERROR: No suitable extractor found for URL https://www.example.com/video/1"
+  },
+  {
+    "kind": "live",
+    "source": "yt-dlp code",
+    "output": "ERROR: No suitable extractor (TwitterBroadcast) found for URL https://twitter.com/i/broadcasts/1abc"
+  },
+  {
+    "kind": "sign-in",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [Reddit] 1kite01: Account authentication is required. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (reddit) to provide account credentials"
+  },
+  {
+    "kind": "sign-in",
+    "source": "yt-dlp code",
+    "output": "ERROR: [Reddit] 1kite01: Quarantined subreddit; an account that has opted in is required"
+  },
+  {
+    "kind": "private",
+    "source": "yt-dlp code",
+    "output": "ERROR: [Reddit] 1kite01: Private subreddit; an account that has been approved is required"
   }
 ]

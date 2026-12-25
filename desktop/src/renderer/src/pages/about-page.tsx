@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { APP_NAME } from '@shared/app-info'
+import { SITE_NAMES } from '@shared/sites'
 import { Row, Rows, TextPage } from '@/components/rows'
 import { Button } from '@/components/ui/button'
 import { createAbout } from '@shared/ui/about'
@@ -65,8 +66,8 @@ export function AboutPage() {
         </Row>
         <Row name="Independence">
           <p>
-            Grabmux is not made, approved or sponsored by YouTube, TikTok, Facebook, Instagram or
-            the companies behind them.
+            Grabmux is not made, approved or sponsored by the sites that it works with ({SITE_NAMES}
+            ) or by the companies behind them.
           </p>
         </Row>
       </Rows>

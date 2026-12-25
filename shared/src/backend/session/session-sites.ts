@@ -12,6 +12,8 @@ export const SESSION_SITES: Record<Site, SessionSite> = {
   tiktok: { host: 'tiktok.com', proof: ['sessionid'] },
   facebook: { host: 'facebook.com', proof: ['c_user', 'xs'] },
   instagram: { host: 'instagram.com', proof: ['sessionid'] },
+  x: { host: 'x.com', proof: ['auth_token'] },
+  reddit: { host: 'reddit.com', proof: ['reddit_session'] },
 }
 
 /** Whether a cookie of this domain belongs to the site. */

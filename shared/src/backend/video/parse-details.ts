@@ -4,6 +4,7 @@ import type { FailureKind } from '@shared/failures'
 import { partFor, videoIdFor, type Site } from '@shared/sites'
 import type { SubtitleTrack } from '@shared/subtitles'
 import { usableFormats } from './site-formats'
+import { problemOfPost, withPostNames } from './post-names'
 import { photosIn, withStoryNames } from './stories'
 
 const formatSchema = z.object({
@@ -79,7 +80,16 @@ export interface VideoDetails {
 
 type NotSupportedReason = Extract<
   FailureKind,
-  'live' | 'upcoming' | 'drm' | 'private' | 'members-only' | 'purchase' | 'no-video' | 'not-public'
+  | 'live'
+  | 'upcoming'
+  | 'drm'
+  | 'private'
+  | 'members-only'
+  | 'purchase'
+  | 'no-video'
+  | 'not-public'
+  | 'elsewhere'
+  | 'unavailable'
 >
 
 export interface ReadVideo {
@@ -134,7 +144,9 @@ export function parseDetails(json: string, site: Site = 'youtube'): DetailsResul
   }
   // A single story that is a photo.
   if (value === null && site === 'instagram') return { status: 'not-supported', reason: 'no-video' }
-  const named = withStoryNames(value)
+  const problem = problemOfPost(value, site)
+  if (problem) return { status: 'not-supported', reason: problem }
+  const named = withPostNames(withStoryNames(value), site)
   const post = postSchema.safeParse(named)
   return post.success
     ? parsePost(post.data, site, photosIn(named))
