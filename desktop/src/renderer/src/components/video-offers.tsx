@@ -1,0 +1,51 @@
+import { useEffect } from 'react'
+import type { Video } from '@shared/api'
+import { linkOffer } from '@shared/ui/link-offer'
+import { useSponsorLine } from '@shared/ui/sponsor-store'
+import { useVideoStore } from '@shared/ui/video-store'
+import { Button } from '@/components/ui/button'
+
+interface OfferProps {
+  text: string
+  action?: string
+  choose: () => void
+}
+
+const Offer = ({ text, action, choose }: OfferProps) => (
+  <div className="flex items-center justify-between gap-3">
+    <p>{text}</p>
+    {action && (
+      <Button className="shrink-0" onClick={choose}>
+        {action}
+      </Button>
+    )}
+  </div>
+)
+
+/** The link says which part of the video it means. */
+function OfferPart({ video }: { video: Video }) {
+  const store = useVideoStore()
+  const offer = linkOffer(store.link, video, store)
+  return offer && <Offer {...offer} />
+}
+
+/** What viewers have marked in this video, and what Grabmux does with it. */
+function OfferSponsors({ video }: { video: Video }) {
+  const { line, look } = useSponsorLine(video)
+  useEffect(look)
+  return (
+    line && (
+      <div role="status">
+        <Offer {...line} />
+      </div>
+    )
+  )
+}
+
+/** Below a video: what else can be done with this one. */
+export const VideoOffers = ({ video }: { video: Video }) => (
+  <>
+    <OfferPart video={video} />
+    <OfferSponsors video={video} />
+  </>
+)

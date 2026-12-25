@@ -3,9 +3,8 @@ import {
   usualContainerSchema,
   withContainer,
   withMaxMb,
-  withPart,
+  withOwnPieces,
   withPicture,
-  withSplit,
   withSounds,
   type Container,
   type QualityChoice,
@@ -44,6 +43,9 @@ export interface Choices {
   /** One file for each chapter, or null for a single file. */
   split: Split | null
   chooseSplit: (split: Split | null) => void
+  /** The parts that viewers have marked stay as they are in this video. */
+  keepsSponsors: boolean
+  chooseSponsors: (keepsSponsors: boolean) => void
   /** The languages of the sound. Empty for the one that the site plays by itself. */
   sounds: string[]
   chooseSounds: (sounds: string[]) => void
@@ -67,6 +69,7 @@ type Change = Partial<
     | 'pieces'
     | 'isExact'
     | 'split'
+    | 'keepsSponsors'
     | 'sounds'
     | 'languages'
     | 'embedSubtitles'
@@ -101,6 +104,8 @@ export const createChoices = (set: (change: Change) => void, get: () => Choices)
   split: null,
   // It is about the whole video.
   chooseSplit: (split) => set({ split, pieces: [], isExact: false }),
+  keepsSponsors: false,
+  chooseSponsors: (keepsSponsors) => set({ keepsSponsors }),
   sounds: [],
   chooseSounds: (sounds) => set({ sounds }),
   languages: [],
@@ -115,17 +120,21 @@ export const createChoices = (set: (change: Change) => void, get: () => Choices)
 })
 
 export function chosenIn(choices: Choices, video?: Video | null): DownloadChoice {
-  const { quality, container, picture, maxMb, sounds, languages } = choices
+  const { quality: wanted, container, picture, maxMb, sounds, languages } = choices
   const { embedSubtitles: embed, subtitleFormat: format } = choices
   const subtitles = languages.length > 0 && { subtitles: { languages, embed, format } }
-  const inFile = withMaxMb(withPicture(withContainer(quality, container), picture), maxMb)
+  const inFile = withMaxMb(withPicture(withContainer(wanted, container), picture), maxMb)
   // Several parts are several files, see partsIn.
   const { parts } = partsIn(choices, video?.durationSeconds ?? null)
   const part = parts.length === 1 ? parts[0] : undefined
   const { split } = choices
   const isSplit = split && !part && (!video || canSplit(video.chapters))
-  const whole = withSplit(withSounds(inFile, sounds), isSplit ? split : undefined)
-  return { quality: withPart(whole, part), ...subtitles }
+  const quality = withOwnPieces(withSounds(inFile, sounds), {
+    part,
+    split: isSplit ? split : undefined,
+    keepsSponsors: choices.keepsSponsors || undefined,
+  })
+  return { quality, ...subtitles }
 }
 
 /** Shows a choice that was made before, for a video whose details can be known. */
@@ -135,6 +144,7 @@ export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video 
   pieces: toPieces(quality.part),
   isExact: quality.part?.isExact === true,
   split: quality.split ?? null,
+  keepsSponsors: quality.keepsSponsors === true,
   picture: ('picture' in quality && quality.picture) || {},
   maxMb: (quality.kind !== 'audio' && quality.maxMb) || null,
   container: ('container' in quality && quality.container) || defaultContainer(),
@@ -149,7 +159,7 @@ export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video 
 export function toGeneralChoices(choice: DownloadChoice) {
   const choices = toChoices(choice)
   const { success } = usualContainerSchema.safeParse(choices.container)
-  const whole = { pieces: [], isExact: false, split: null }
+  const whole = { pieces: [], isExact: false, split: null, keepsSponsors: false }
   return { ...choices, ...whole, picture: {}, ...(!success && { container: defaultContainer() }) }
 }
 

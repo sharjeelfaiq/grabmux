@@ -1,5 +1,6 @@
 import type { Database } from 'better-sqlite3'
 import { afterEach, beforeEach, expect, it } from 'vitest'
+import { USUAL_SPONSORS } from '@shared/sponsors'
 import { openDatabase } from '../../src/main/database/open-database'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { USUAL_NAMING } from '@shared/naming'
@@ -19,6 +20,7 @@ it('starts with defaults and remembers changes', () => {
     defaultContainer: 'mp4',
     noticeRead: false,
     storyNoticeRead: false,
+    ...USUAL_SPONSORS,
     theme: 'system',
     notifications: true,
     copiedLinks: 'fill',
@@ -41,6 +43,7 @@ it('starts with defaults and remembers changes', () => {
     defaultContainer: 'mkv',
     noticeRead: true,
     storyNoticeRead: false,
+    ...USUAL_SPONSORS,
     theme: 'dark',
     notifications: false,
     copiedLinks: 'off',
@@ -71,6 +74,7 @@ it('uses the default for a damaged value', () => {
     defaultContainer: 'mp4',
     noticeRead: false,
     storyNoticeRead: false,
+    ...USUAL_SPONSORS,
     theme: 'system',
     notifications: true,
     copiedLinks: 'fill',

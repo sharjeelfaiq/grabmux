@@ -26,6 +26,7 @@ import {
 import { settingsRequests, type SettingsReply } from './messages/settings'
 import { updateRequests, type AppUpdateStatus, type EngineStatus } from './messages/updates'
 import { sessionRequests, type SessionReply } from './messages/session'
+import { sponsorRequests, type SponsorReply } from './messages/sponsors'
 import { aboutRequests, type About } from './messages/about'
 import type { ChannelTab } from './list-link'
 import type { OutageNews } from './outage'
@@ -43,6 +44,7 @@ export * from './messages/saved-videos'
 export * from './messages/settings'
 export * from './messages/updates'
 export * from './messages/session'
+export * from './messages/sponsors'
 export * from './messages/about'
 
 /** Each request with the message it accepts and the answer it gives. */
@@ -57,6 +59,7 @@ export const requests = {
   ...settingsRequests,
   ...updateRequests,
   ...sessionRequests,
+  ...sponsorRequests,
   ...aboutRequests,
 } as const
 
@@ -147,6 +150,7 @@ export interface GrabmuxApi {
   getSession(): Promise<SessionReply>
   addSession(input: RequestInput<'session:add'>): Promise<SessionReply>
   deleteSession(input: RequestInput<'session:delete'>): Promise<SessionReply>
+  findSponsors(input: RequestInput<'sponsors:find'>): Promise<SponsorReply>
   getOutage(): Promise<OutageNews | null>
   closeOutage(input: RequestInput<'outage:close'>): Promise<null>
   openFeedback(): Promise<string | null>

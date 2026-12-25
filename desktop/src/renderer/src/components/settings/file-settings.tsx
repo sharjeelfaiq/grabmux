@@ -15,6 +15,7 @@ import {
   SOUND_COVERS,
 } from '@shared/ui/settings-choices'
 import { PickOne } from './pick-one'
+import { SponsorSettings } from './sponsor-settings'
 import { SubtitleSettings } from './subtitle-settings'
 
 export function FileSettings() {
@@ -84,6 +85,7 @@ export function FileSettings() {
           />
         }
       />
+      <SponsorSettings />
       <SubtitleSettings settings={settings} />
       <Row
         name="Cover of sound files"

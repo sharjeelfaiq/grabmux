@@ -1,3 +1,5 @@
+import engine from '../../modules/grabmux-engine'
+
 export const SYSTEM = 'Android'
 /** What downloads wait for when they must not cost data. */
 export const CONNECTION = 'Wi-Fi'
@@ -14,6 +16,8 @@ export function nameLength(text: string): number {
   }
   return bytes
 }
+
+export const sha256 = (text: string): Promise<string> => engine.sha256OfText(text)
 
 /** The app's folders on Android say nothing about the user. */
 export const hideHome = (line: string): string => line

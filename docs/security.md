@@ -162,6 +162,12 @@ pictures that Grabmux itself fetches for GM-064:
 | `api.github.com`    | Grabmux, at startup | Newest yt-dlp and Deno  |
 | `github.com`        | Grabmux, at startup | Newest Grabmux          |
 
+Since GM-194, Grabmux asks `sponsor.ajay.app` (SponsorBlock) about videos of YouTube, but only after the user turned on
+"Sponsor parts" and read who is asked. It sends the first four characters of the SHA-256 of the video ID, without
+cookies, and always asks for all kinds of parts. The answer is about every video with the same four characters, so the
+service does not learn which one it is. It is checked with Zod, and only times and known kinds are used. This is read
+from the code and tested in `desktop/tests/unit/sponsors.test.ts`.
+
 Since GM-229, Grabmux also asks `raw.githubusercontent.com` for the notice, at startup and after a
 failed download. This is read from the code and was not measured again.
 

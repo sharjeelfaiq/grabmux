@@ -23,6 +23,7 @@ import type { EngineInfo } from '@shared/backend/options'
 import { OutageNotice } from '@shared/backend/outage-notice'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import { Sessions } from '@shared/backend/session/sessions'
+import { SponsorBlock } from '@shared/backend/sponsor-block'
 import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
 import { createClient } from '@shared/client'
 import { isStatus } from '@shared/status'
@@ -168,6 +169,7 @@ export function startBackend(options: StartOptions) {
     failed: new FailedStore(database),
     kept: new KeptListStore(database),
     pictures,
+    sponsorBlock: new SponsorBlock({ fetch: (url, init) => fetch(url, init) }),
     fetchCover: (id, address) => fetchCover(id, address, (url, init) => fetch(url, init)),
     openFile: async (file) => {
       if (file.startsWith('licence:')) {

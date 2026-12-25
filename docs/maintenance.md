@@ -202,6 +202,10 @@ picture before the chosen time. After an update of yt-dlp or FFmpeg, `desktop/te
 
 Splitting a video into its chapters uses the same cut, see `split-video.ts` and `desktop/tests/engine/split.test.ts`.
 
+Leaving out sponsor parts joins pieces of the same file with FFmpeg's `concat`, see `sponsor-parts.ts`. If SponsorBlock
+changes its address or its answer, the app says that it cannot be reached and saves whole videos. Then compare
+`shared/src/backend/sponsor-block.ts` with https://wiki.sponsor.ajay.app/w/API_Docs and with `sponsorblock.py` of yt-dlp.
+
 ### Clips of YouTube
 
 yt-dlp gives a clip its own name and length, although it reads the whole video. `shared/src/backend/engines/clips.ts`

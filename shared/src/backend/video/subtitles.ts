@@ -13,7 +13,8 @@ import { runProgram } from '@platform/run-program'
 import { moveWithoutOverwriting, savedName } from '@platform/saving'
 import { COPY_ALL } from './ffmpeg-args'
 import { checkFile, type Expected } from './check-file'
-import { cutSubtitles, type Cut } from './cut-subtitles'
+import { cutSubtitles } from './cut-subtitles'
+import type { Cut } from './cuts'
 import { INFO_FILE } from './fetch-streams'
 import { commonArgs } from './yt-dlp'
 
@@ -29,8 +30,8 @@ export interface WantedSubtitles {
 interface Options {
   programs: Programs
   workFolder: string
-  /** The file has only this piece of the video. */
-  cut?: Cut
+  /** The file has only these pieces of the video. */
+  cuts?: readonly Cut[]
   log?: JobLog
   onStart: (stop: () => Promise<void>) => void
 }
@@ -58,13 +59,13 @@ export async function fetchSubtitles(
   options: Options,
   wanted: WantedSubtitles,
 ): Promise<FetchedSubtitles> {
-  const { programs, workFolder, cut, log, onStart } = options
+  const { programs, workFolder, cuts, log, onStart } = options
   const { tracks, embed, format = 'srt' } = wanted
   if (tracks.length === 0) return { files: [], refused: [], silent: [] }
   // Inside a video, they are written in the way of that file.
   const last = embed ? 'srt' : format
   // Grabmux can cut only this type.
-  const type = cut ? 'srt' : last
+  const type = cuts ? 'srt' : last
   const refused = new Set<string>()
   const program = runProgram({
     file: programs.ytDlp.path,
@@ -112,13 +113,13 @@ export async function fetchSubtitles(
     refused: tracks.filter(({ id }) => refused.has(id)),
     silent: [],
   }
-  return cut ? cutFetched(all, options, wanted) : all
+  return cuts ? cutFetched(all, options, wanted) : all
 }
 
 /** The same for one piece of the video, in the work folder of that piece. They have to be SRT. */
 export async function cutFetched(
   { files, refused }: FetchedSubtitles,
-  { programs, workFolder, cut = { from: 0, to: Infinity }, log, onStart }: Options,
+  { programs, workFolder, cuts = [{ from: 0, to: Infinity }], log, onStart }: Options,
   { embed, format = 'srt' }: WantedSubtitles,
 ): Promise<FetchedSubtitles> {
   const silent: SubtitleTrack[] = []
@@ -126,7 +127,7 @@ export async function cutFetched(
   for (const { track, file } of files) {
     const output = join(workFolder, basename(file))
     const how = { ffmpeg: programs.ffmpeg.path, output, log, onStart }
-    const own = await cutSubtitles(file, cut, embed ? 'srt' : format, how)
+    const own = await cutSubtitles(file, cuts, embed ? 'srt' : format, how)
     if (own) all.push({ track, file: own })
     else silent.push(track)
   }

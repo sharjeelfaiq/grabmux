@@ -9,6 +9,7 @@ const STEP_NAMES: Record<DownloadStep, string> = {
   checking: 'Checking the file',
   converting: 'Converting the sound',
   cutting: 'Cutting the part',
+  removing: 'Leaving out the marked parts',
   splitting: 'Making a file for each chapter',
   subtitles: 'Adding the subtitles',
 }
@@ -30,6 +31,12 @@ export const SAVED_NOTES: Record<SavedNote, string> = {
     'The chapters could not be written into the file. Its picture and sound are complete.',
   'not-split':
     'The video could not be split into its chapters, so Grabmux saved it as one file. Nothing is missing from it.',
+  'no-sponsors':
+    'SponsorBlock knows none of the parts that you chose in this video, so Grabmux saved it whole.',
+  'sponsors-unknown':
+    'SponsorBlock could not be reached, so Grabmux saved the whole video with everything in it.',
+  'sponsors-left':
+    'Not every marked part could be left out without converting the video, so the file still has some of them.',
   'no-cover':
     'The picture of the video could not be added as cover. Nothing else is missing from the file.',
 }

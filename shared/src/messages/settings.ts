@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { usualContainerSchema, qualityChoiceSchema } from '../quality'
 import { subtitleFormatSchema, usualLanguagesSchema } from '../subtitles'
+import { sponsorKindSchema, sponsorWishSchema } from '../sponsors'
 import { themeSchema } from '../theme'
 
 /** Room for a long list of links. */
@@ -46,6 +47,11 @@ export const settingsSchema = z.object({
   subtitleFormat: subtitleFormatSchema,
   /** Inside the video in place of a file beside it. */
   embedSubtitles: z.boolean(),
+  /** What happens with the parts that viewers have marked in videos of YouTube. */
+  sponsorParts: sponsorWishSchema,
+  sponsorKinds: z.array(sponsorKindSchema),
+  /** True once the user has read which service is asked about them. */
+  sponsorNoticeRead: z.boolean(),
   /** What the name of a file begins with. The title is always in it. */
   fileName: fileNameSchema,
   idInName: z.boolean(),

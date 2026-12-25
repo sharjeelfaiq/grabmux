@@ -9,6 +9,7 @@ import { KeptListStore } from '@shared/backend/database/kept-lists'
 import { openDatabase } from '../../src/main/database/open-database'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { OutageNotice } from '@shared/backend/outage-notice'
+import { SponsorBlock } from '@shared/backend/sponsor-block'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import { engineInfo } from '../../src/main/engines/info'
@@ -32,6 +33,7 @@ export const testOptions = {
   failed: new FailedStore(openDatabase(':memory:')),
   kept: new KeptListStore(openDatabase(':memory:')),
   pictures: new PictureStore(openDatabase(':memory:'), () => Promise.resolve(null)),
+  sponsorBlock: new SponsorBlock({ fetch: unused }),
   fetchCover: () => Promise.resolve(null),
   applyTheme: () => undefined,
   // A new one each time, because many tests download the same video.

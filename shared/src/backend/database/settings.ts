@@ -3,6 +3,7 @@ import { settingsSchema, type Settings } from '@shared/api'
 import { USUAL_NAMING } from '@shared/naming'
 import { DEFAULT_CONTAINER } from '@shared/quality'
 import { SITE_IDS } from '@shared/sites'
+import { USUAL_SPONSORS } from '@shared/sponsors'
 import { DEFAULT_THEME } from '@shared/theme'
 import type { Database } from './database'
 
@@ -52,6 +53,7 @@ export class SettingsStore {
       subtitleLanguages: [],
       subtitleFormat: 'srt',
       embedSubtitles: false,
+      ...USUAL_SPONSORS,
       ...USUAL_NAMING,
       ...this.defaults,
     }

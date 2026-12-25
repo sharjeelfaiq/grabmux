@@ -33,9 +33,20 @@ const maxMb = maxMbSchema.optional()
 const part = partSchema.optional()
 /** Without one, a single file. */
 const split = splitSchema.optional()
+/** Without it, what Settings say about the parts that viewers have marked. */
+const keepsSponsors = z.literal(true).optional()
 
 export const qualityChoiceSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('best'), container, sounds, picture, maxMb, part, split }),
+  z.object({
+    kind: z.literal('best'),
+    container,
+    sounds,
+    picture,
+    maxMb,
+    part,
+    split,
+    keepsSponsors,
+  }),
   z.object({
     kind: z.literal('resolution'),
     resolution: z.int().positive().max(20_000),
@@ -45,8 +56,9 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
     maxMb,
     part,
     split,
+    keepsSponsors,
   }),
-  z.object({ kind: z.literal('compatible'), sounds, maxMb, part, split }),
+  z.object({ kind: z.literal('compatible'), sounds, maxMb, part, split, keepsSponsors }),
   /**
    * Without a format, the best sound in the format that YouTube uses for it. MP3 is the only one that
    * is converted, and the only one with a level.
@@ -58,6 +70,7 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
     sounds,
     part,
     split,
+    keepsSponsors,
   }),
 ])
 export type QualityChoice = z.infer<typeof qualityChoiceSchema>
@@ -115,9 +128,18 @@ export function withSplit(choice: QualityChoice, split: Split | undefined): Qual
   return split ? { ...without, split } : without
 }
 
+/** The same with its sponsor parts, or as Settings say. */
+function withSponsors(choice: QualityChoice, keepsSponsors: true | undefined): QualityChoice {
+  const without = { ...choice }
+  delete without.keepsSponsors
+  return keepsSponsors ? { ...without, keepsSponsors } : without
+}
+
+type OwnPieces = Pick<QualityChoice, 'part' | 'split' | 'keepsSponsors'>
+
 /** What belongs to one video alone, taken over from the choice that it had. */
-export const withOwnPieces = (choice: QualityChoice, { part, split }: QualityChoice) =>
-  withSplit(withPart(choice, part), split)
+export const withOwnPieces = (choice: QualityChoice, own: OwnPieces) =>
+  withSponsors(withSplit(withPart(choice, own.part), own.split), own.keepsSponsors)
 
 /** The name of a choice when no video is known. */
 export const qualityName = (choice: QualityChoice): string =>

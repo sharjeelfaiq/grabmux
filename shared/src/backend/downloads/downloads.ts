@@ -21,6 +21,7 @@ type DownloadOptions = Pick<
   | 'history'
   | 'pictures'
   | 'fetchCover'
+  | 'sponsorBlock'
   | 'unfinished'
   | 'ownFolders'
   | 'retrySleep'

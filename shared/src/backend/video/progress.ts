@@ -126,7 +126,10 @@ export class ProgressTracker {
   }
 
   /** Takes how much is done, from 0 to 1. Returns true when this step has just begun. */
-  converting(done: number, step: 'converting' | 'cutting' | 'splitting' = 'converting'): boolean {
+  converting(
+    done: number,
+    step: 'converting' | 'cutting' | 'removing' | 'splitting' = 'converting',
+  ): boolean {
     const isNew = this.state.step !== step
     this.enter(step, this.downloaded + done * (MERGED - this.downloaded))
     this.state = { ...this.state, streamPercent: done * 100 }

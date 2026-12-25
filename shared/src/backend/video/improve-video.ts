@@ -5,6 +5,7 @@ import { cutExactly } from './cut-part'
 import type { DownloadRequest } from './download-video'
 import { writeDetails } from './file-details'
 import { addSubtitles, deleteParts, type AddedSubtitles, type MergedVideo } from './finish-video'
+import { removeSponsors, withMarks } from './sponsor-parts'
 import type { FetchedSubtitles } from './subtitles'
 
 /** What a step made of the video, and what did not work. The file is good in any case. */
@@ -26,9 +27,23 @@ export async function convert(video: MergedVideo, request: DownloadRequest): Pro
     if (exact) finished = exact
     else notes.push('not-exact')
   }
+  const { sponsors, chapters = [], video: facts } = finished.request
+  if (sponsors?.note) notes.push(sponsors.note)
+  if (sponsors?.parts.length && !video.isStopped()) {
+    if (sponsors.how === 'mark') {
+      const marked = withMarks(chapters, sponsors.parts, facts)
+      finished = { ...finished, request: { ...finished.request, chapters: marked } }
+    } else {
+      // The copy needs room, and the separate streams have done their work.
+      await deleteParts(finished.parts.filter((file) => file !== video.merged))
+      const removed = await removeSponsors(finished)
+      finished = removed.video
+      if (!removed.isComplete) notes.push('sponsors-left')
+    }
+  }
   if (mp3Kbps) {
-    const mp3 = await convertToMp3(video, mp3Kbps)
-    if (mp3) finished = { ...video, merged: mp3, parts: [...video.parts, video.merged] }
+    const mp3 = await convertToMp3(finished, mp3Kbps)
+    if (mp3) finished = { ...finished, merged: mp3, parts: [...finished.parts, finished.merged] }
     else notes.push('original-sound')
   }
   return { video: finished, notes }

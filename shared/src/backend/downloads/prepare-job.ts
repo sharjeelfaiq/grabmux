@@ -1,13 +1,15 @@
-import type { StartReply } from '@shared/api'
+import type { SponsorReply, StartReply } from '@shared/api'
 import { checkSaveFolder } from '@platform/saving'
 import { timeText } from '@shared/part'
 import type { QualityChoice } from '@shared/quality'
+import type { SponsorWish } from '@shared/sponsors'
 import type { BackendOptions } from '../options'
 import type { KnownVideo } from '../reading/readings'
 import { detailsOfPart, fetchesPart } from '../video/cut-part'
 import { downloadSettings } from '../video/download-settings'
 import type { VideoDetails } from '../video/parse-details'
 import { planSplit, shareOf, type SplitPlan } from '../video/split-video'
+import type { SponsorPlan } from '../video/sponsor-parts'
 import { fileDetailsOf } from '../video/file-details'
 import { folderExists, sizeOf } from '../video/folders'
 import {
@@ -24,14 +26,14 @@ import type { DownloadChoice, Job } from './job'
 
 type JobOptions = Pick<
   BackendOptions,
-  'programs' | 'settings' | 'unfinished' | 'ownFolders' | 'fetchCover'
+  'programs' | 'settings' | 'unfinished' | 'ownFolders' | 'fetchCover' | 'sponsorBlock'
 >
 type Prepared =
   { ok: true; job: Job; warnings: string[] } | { ok: false; reply: StartReply & { ok: false } }
 
 /** Turns a choice into a job, if there is a folder with enough room for it. */
 export async function prepareJob(
-  { programs, settings: store, unfinished, ownFolders, fetchCover }: JobOptions,
+  { programs, settings: store, unfinished, ownFolders, fetchCover, sponsorBlock }: JobOptions,
   { details, infoJson }: KnownVideo,
   { quality, subtitles, place }: DownloadChoice,
 ): Promise<Prepared> {
@@ -57,6 +59,9 @@ export async function prepareJob(
   )
   const saved = store.get()
   const { saveFolder, soundCover, videoCover } = saved
+  const sponsors = quality.keepsSponsors
+    ? undefined
+    : planSponsors(saved.sponsorParts, await sponsorBlock.find(saved, details))
   const fileDetails = saved.fileDetails ? fileDetailsOf(details) : undefined
   const hasCover = settings.expects.video ? videoCover : soundCover !== 'none'
   const cover = hasCover
@@ -67,7 +72,7 @@ export async function prepareJob(
     : undefined
   const earlier = unfinished.find(details.id, quality)?.folder
   const workFolder = earlier && (await folderExists(earlier)) ? earlier : undefined
-  const needed = spaceFor(details, ofPart, quality, canFetch, split)
+  const needed = spaceFor(details, ofPart, quality, canFetch, split, sponsors)
   const present = workFolder && isInside(workFolder, saveFolder) ? await sizeOf(workFolder) : 0
   const check = await checkSaveFolder(
     saveFolder,
@@ -86,6 +91,7 @@ export async function prepareJob(
       part,
       fetchesPart: canFetch,
       split,
+      sponsors,
       fileDetails,
       chapters: saved.chapters ? details.chapters : undefined,
       cover,
@@ -102,6 +108,14 @@ export async function prepareJob(
 
 const NO_CHAPTERS = 'This video has no chapters any more, so Grabmux saves it as one file.'
 
+/** Nothing while the user does not want this. Without an answer, the whole video is saved. */
+function planSponsors(how: SponsorWish, found: SponsorReply): SponsorPlan | undefined {
+  if (how === 'off' || found.status === 'off') return undefined
+  if (found.status === 'unreachable') return { how, parts: [], note: 'sponsors-unknown' }
+  const { parts } = found
+  return { how, parts, ...(parts.length === 0 && { note: 'no-sponsors' as const }) }
+}
+
 /** A video that has to be downloaded whole needs room for itself and for the part. */
 function spaceFor(
   whole: VideoDetails,
@@ -109,8 +123,13 @@ function spaceFor(
   quality: QualityChoice,
   fetchesPart: boolean,
   split: SplitPlan | undefined,
+  sponsors: SponsorPlan | undefined,
 ): number | null {
-  const needed = estimateSpaceNeeded(ofPart, quality)
+  const isShortened = sponsors?.how === 'remove' && sponsors.parts.length > 0
+  // The shorter file is made while the longer one is still there.
+  const copy = isShortened ? estimateDownload(ofPart, quality) : 0
+  const saved = estimateSpaceNeeded(ofPart, quality)
+  const needed = saved === null || copy === null ? null : saved + copy
   if (split) {
     const bytes = estimateDownload(whole, quality)
     // The files of the chapters are made while the whole video is still there.

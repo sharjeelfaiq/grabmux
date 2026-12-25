@@ -107,6 +107,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       pieces: usualPieces(videos.length === 1 ? videos[0] : undefined),
       isExact: false,
       split: null,
+      keepsSponsors: false,
       container: defaultContainer(),
     })
     set(usualSubtitles(videos.length === 1 ? videos[0] : undefined))

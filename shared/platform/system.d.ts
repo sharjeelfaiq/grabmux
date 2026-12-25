@@ -11,5 +11,8 @@ export declare const JS_RUNTIME: 'deno' | 'quickjs'
 export declare function nameRoom(folder: string): number
 export declare function nameLength(text: string): number
 
+/** In small hexadecimal letters. */
+export declare function sha256(text: string): Promise<string>
+
 /** Hides the user's name where it is a part of a path. */
 export declare function hideHome(line: string): string

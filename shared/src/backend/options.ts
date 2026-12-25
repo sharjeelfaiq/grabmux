@@ -15,6 +15,7 @@ import type { Notice } from './notices'
 import type { OutageNotice } from './outage-notice'
 import type { QueueStore } from './queue/queue-store'
 import type { Sessions } from './session/sessions'
+import type { SponsorBlock } from './sponsor-block'
 
 export interface EngineInfo {
   name: About['programs'][number]['name']
@@ -53,6 +54,7 @@ export interface BackendOptions {
   updates: EngineUpdates
   sessions: Sessions
   outage: OutageNotice
+  sponsorBlock: SponsorBlock
   /** Shows the file picker of the system for a cookie file. Null when the user closes it. */
   pickSessionFile: () => Promise<string | null>
   /** Opens a file in its usual program. Answers with a problem, or ''. */

@@ -10,6 +10,7 @@ import type { FileDetails } from '../video/file-details'
 import type { ListPlace } from '../video/list-folder'
 import type { VideoDetails } from '../video/parse-details'
 import type { SplitPlan } from '../video/split-video'
+import type { SponsorPlan } from '../video/sponsor-parts'
 
 /** What the user chose for one video. */
 export interface DownloadChoice {
@@ -28,6 +29,7 @@ export interface Job extends DownloadChoice {
   /** Only the part is downloaded, and not the whole video. */
   fetchesPart?: boolean
   split?: SplitPlan
+  sponsors?: SponsorPlan
   fileDetails?: FileDetails
   chapters?: Chapter[]
   cover?: Cover

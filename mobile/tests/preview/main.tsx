@@ -6,10 +6,12 @@ import type {
   SearchReply,
   QueueState,
   SettingsReply,
+  SponsorReply,
   Video,
 } from '@shared/api'
 import { rewordFailures } from '@shared/failures'
 import { USUAL_NAMING } from '@shared/naming'
+import { USUAL_SPONSORS } from '@shared/sponsors'
 import { AppRegistry } from 'react-native'
 
 // The hash names the scene, for example #queue. Everything below is sample data. The query may name
@@ -37,6 +39,8 @@ const settings: SettingsReply = {
   subtitleLanguages: is('files') ? ['en', 'hi'] : [],
   subtitleFormat: 'srt',
   embedSubtitles: false,
+  ...USUAL_SPONSORS,
+  ...(is('sponsors') && { sponsorParts: 'remove' }),
   ...USUAL_NAMING,
   ...(is('naming') && { fileName: 'channel', siteFolders: true, channelFolders: true }),
 }
@@ -315,6 +319,13 @@ globalThis.grabmux = new Proxy({} as GrabmuxApi, {
     return () => Promise.resolve(answers[name] ?? null)
   },
 })
+answers.findSponsors = {
+  status: 'found',
+  parts: [
+    { kind: 'sponsor', start: 30, end: 75 },
+    { kind: 'interaction', start: 200, end: 210 },
+  ],
+} satisfies SponsorReply
 rewordFailures({})
 
 const { App } = await import('../../src/app')

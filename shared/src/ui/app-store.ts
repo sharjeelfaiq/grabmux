@@ -16,6 +16,9 @@ export const pageAbove = (page: Page): Page =>
 /** What Settings say about subtitles. */
 type SubtitleSettings = Pick<Settings, 'subtitleLanguages' | 'subtitleFormat' | 'embedSubtitles'>
 
+/** What they say about the parts that viewers have marked. */
+type SponsorSettings = Pick<Settings, 'sponsorParts' | 'sponsorKinds' | 'sponsorNoticeRead'>
+
 interface AppState {
   page: Page
   /** Which part of Settings is open, also after its other pages. */
@@ -37,6 +40,7 @@ interface AppState {
   setCover: (cover: Partial<Pick<Settings, 'soundCover' | 'videoCover'>>) => Promise<void>
   setSubtitles: (wish: Partial<SubtitleSettings>) => Promise<void>
   setNaming: (naming: Partial<Naming>) => Promise<void>
+  setSponsors: (wish: Partial<SponsorSettings>) => Promise<void>
   confirmNotice: () => Promise<void>
   confirmStoryNotice: () => Promise<void>
 }
@@ -66,6 +70,7 @@ export const useAppStore = create<AppState>((set) => ({
   setCover: async (cover) => set({ settings: await grabmux.setSettings(cover) }),
   setSubtitles: async (wish) => set({ settings: await grabmux.setSettings(wish) }),
   setNaming: async (naming) => set({ settings: await grabmux.setSettings(naming) }),
+  setSponsors: async (wish) => set({ settings: await grabmux.setSettings(wish) }),
   confirmNotice: async () => set({ settings: await grabmux.setSettings({ noticeRead: true }) }),
   confirmStoryNotice: async () =>
     set({ settings: await grabmux.setSettings({ storyNoticeRead: true }) }),

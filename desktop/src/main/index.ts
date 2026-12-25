@@ -62,6 +62,7 @@ import {
   secureWebPreferences,
 } from './security'
 import { showOnTaskbar } from './taskbar'
+import { SponsorBlock } from '@shared/backend/sponsor-block'
 import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
 import { windowColours } from './window-colours'
 import { MIN_SIZE, startSize } from './window-size'
@@ -247,6 +248,7 @@ function startBackend(): void {
     pictures: new PictureStore(database, (videoId, address) =>
       fetchPicture(videoId, address, fetch),
     ),
+    sponsorBlock: new SponsorBlock({ fetch }),
     fetchCover: (videoId, address) => fetchCover(videoId, address, fetch),
     openFile: (file) => shell.openPath(file),
     openPage: (address) => shell.openExternal(address),

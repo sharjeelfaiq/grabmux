@@ -39,6 +39,7 @@ it('names no web address except the known sites, our website, the form and this 
     'github.com',
     'grabmux.app',
     'i.ytimg.com',
+    'sponsor.ajay.app',
     'raw.githubusercontent.com',
     ...(REPORT_PAGE ? ['tally.so'] : []),
     'player.vimeo.com',

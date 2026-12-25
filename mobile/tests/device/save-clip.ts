@@ -1,11 +1,15 @@
-import type { DownloadEvent } from '@shared/api'
+import type { DownloadEvent, Settings } from '@shared/api'
 import type { QualityChoice } from '@shared/quality'
 import { startBackend } from '../../src/backend/start-backend'
 import { check, until } from './harness'
 import { control, useLocalVideo } from './local-video'
 
 /** Reads and saves the clip of the video server with the real backend, and waits until it is saved. */
-export async function saveClip(quality: QualityChoice, how?: Parameters<typeof useLocalVideo>[0]) {
+export async function saveClip(
+  quality: QualityChoice,
+  how?: Parameters<typeof useLocalVideo>[0],
+  settings: Partial<Omit<Settings, 'saveFolder'>> = {},
+) {
   await control('')
   const { client } = startBackend({
     version: '1.0.0',
@@ -13,6 +17,7 @@ export async function saveClip(quality: QualityChoice, how?: Parameters<typeof u
     databaseName: `clip-${Date.now()}.db`,
     changePrograms: await useLocalVideo(how),
   })
+  await client.setSettings(settings)
   const reply = await client.readDetails('https://youtu.be/localvid_01')
   check(reply.status === 'ok', JSON.stringify(reply))
   const events: DownloadEvent[] = []

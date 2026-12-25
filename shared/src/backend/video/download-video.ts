@@ -10,7 +10,7 @@ import type { FileProblem } from './check-file'
 import { classifyFailure } from './classify-failure'
 import type { Chapter } from './chapters'
 import { cutWhole, requestOfPart } from './cut-part'
-import type { Cut } from './cut-subtitles'
+import type { Cut } from './cuts'
 import type { Cover } from './cover'
 import type { FileDetails } from './file-details'
 import { fetchStreams, createWorkFolder, findWorkFiles, type FetchOptions } from './fetch-streams'
@@ -18,6 +18,7 @@ import { checkMerged, deleteParts, saveVideo, type MergedVideo } from './finish-
 import { addFacts, addRest, convert } from './improve-video'
 import { mergeStreams } from './merge-streams'
 import type { ListPlace } from './list-folder'
+import type { SponsorPlan } from './sponsor-parts'
 import { saveSplit, splitVideo, type SavedPiece, type SplitPlan } from './split-video'
 import type { WantedSubtitles } from './subtitles'
 import { folderExists, isTooFull } from './folders'
@@ -40,8 +41,8 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   part?: Part
   /** Only the part is downloaded. Without it, the whole video is, and then cut. */
   fetchesPart?: boolean
-  /** Which piece of the video the file has, as soon as that is known. */
-  cut?: Cut
+  /** Which pieces of the video the file has, as soon as that is known. */
+  cuts?: readonly Cut[]
   /** The folder of an earlier attempt, to go on from where that one stopped. */
   workFolder?: string
   /** Only joins the streams that are already in that folder. */
@@ -56,9 +57,13 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   onConverting?: (done: number) => void
   /** The same while a part is cut out of the video. */
   onCutting?: (done: number) => void
+  /** What viewers have marked, and what happens with it. */
+  sponsors?: SponsorPlan
+  /** The same while those parts are left out. */
+  onRemoving?: (done: number) => void
   /** Saved as one file for each of these chapters. */
   split?: SplitPlan
-  /** The same while the files of the chapters are made. */
+  /** The same while those files are made. */
   onSplitting?: (done: number) => void
   /** Written into the file. Nothing is written without them. */
   fileDetails?: FileDetails
@@ -203,10 +208,10 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
   /** Changes the good video as the user wants, and saves it. */
   const finish = async (video: MergedVideo): Promise<DownloadResult> => {
     const { workFolder, merged } = video
-    const { split, settings } = request
     const isStopped = { status: 'stopped', workFolder } as const
     const { video: finished, notes } = await convert(video, request)
     if (stopped) return isStopped
+    const { split, settings } = finished.request
     let pieces: Awaited<ReturnType<typeof splitVideo>>
     if (split) {
       request.onSplitting?.(0)

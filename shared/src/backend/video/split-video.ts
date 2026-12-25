@@ -93,6 +93,8 @@ export async function splitVideo(
   const pieces: Piece[] = []
   const notes = new Set<SavedNote>()
   const { subtitles: wanted } = request
+  // All of them were left out as sponsor parts.
+  if (chapters.length === 0) return undefined
   const cover = request.cover && { ...request.cover, get: once(request.cover.get) }
   try {
     const subtitles =
@@ -143,13 +145,15 @@ async function cutChapter(
   const part = { start: startSeconds, end: isLast ? null : endSeconds }
   const cut = await cutOut(video, part, join(folder, `video${extname(video.merged)}`))
   if (!cut) return undefined
-  const { fileDetails } = cut.request
+  const { fileDetails, sponsors } = cut.request
+  const isMarked = sponsors?.how === 'mark' && sponsors.parts.length > 0
   const own = {
     ...cut,
     workFolder: folder,
     request: {
       ...cut.request,
-      chapters: undefined,
+      // Without marks, it is one chapter from its beginning to its end.
+      chapters: isMarked ? cut.request.chapters : undefined,
       // All of this is one step for the user.
       onSubtitles: undefined,
       fileDetails: fileDetails && { ...fileDetails, title, album: whole, track: Number(number) },

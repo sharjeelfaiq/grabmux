@@ -1,5 +1,4 @@
-import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -10,10 +9,10 @@ import { downloadVideo, type DownloadRequest } from '@shared/backend/video/downl
 import { planSplit } from '@shared/backend/video/split-video'
 import type { QualityChoice } from '@shared/quality'
 import type { Split } from '@shared/split'
-import { ffprobe, makeMedia, serveLocalVideo, type LocalVideo } from './local-video'
+import { look, SECONDS, serveMinute } from './local-minute'
+import type { LocalVideo } from './local-video'
 
-// A minute with a full picture every two seconds, so each chapter begins at the right place.
-const SECONDS = 60
+// All of them begin at a full picture.
 const chapter = (title: string, startSeconds: number, endSeconds: number): Chapter => ({
   ...{ title, startSeconds, endSeconds },
 })
@@ -33,23 +32,7 @@ vi.mock('@platform/saving', async (original) => ({ ...(await original<typeof sav
 
 beforeAll(async () => {
   root = mkdtempSync(join(tmpdir(), 'grabmux-split-'))
-  const server = join(root, 'server')
-  local = await serveLocalVideo(server, (info) => {
-    const [{ url }] = info['formats'] as [{ url: string }]
-    info['duration'] = SECONDS
-    info['subtitles'] = { en: [{ ext: 'srt', url: `${new URL(url).origin}/en.srt` }] }
-  })
-  const picture = [
-    ...['-f', 'lavfi', '-i', `testsrc=size=320x180:rate=25:duration=${SECONDS}`, '-g', '50'],
-  ]
-  const sound = ['-f', 'lavfi', '-i', `sine=frequency=440:duration=${SECONDS}`]
-  makeMedia(join(server, 'h264.mp4'), [...picture, '-pix_fmt', 'yuv420p', '-c:v', 'libopenh264'])
-  makeMedia(join(server, 'vp9.webm'), [
-    ...[...picture, '-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8'],
-  ])
-  makeMedia(join(server, 'aac.m4a'), [...sound, '-c:a', 'aac'])
-  makeMedia(join(server, 'opus.webm'), [...sound, '-c:a', 'libopus'])
-  writeFileSync(join(server, 'en.srt'), '1\n00:00:12,000 --> 00:00:14,000\nHello\n')
+  local = await serveMinute(join(root, 'server'))
 }, 60_000)
 afterAll(() => {
   local.server.close()
@@ -81,23 +64,6 @@ async function save(name: string, quality: QualityChoice, how?: How) {
   return { ...result, saveFolder, folders: readdirSync(saveFolder) }
 }
 
-function look(file: string) {
-  const show = ['-show_entries', 'stream=codec_name:format=duration:format_tags', '-show_chapters']
-  const { streams, format, chapters } = JSON.parse(
-    execFileSync(ffprobe, ['-v', 'error', ...show, '-of', 'json', file]).toString(),
-  ) as {
-    streams: { codec_name: string }[]
-    format: { duration: string; tags?: Record<string, string> }
-    chapters: object[]
-  }
-  return {
-    codecs: streams.map(({ codec_name }) => codec_name),
-    seconds: Math.round(Number(format.duration)),
-    tags: format.tags ?? {},
-    chapters: chapters.length,
-  }
-}
-
 const FOLDER = 'A concert [localvid_01]'
 const NAMES = ['01 - Intro', '02 - Song one two', '03 - Intro', '04 - Last']
 
@@ -115,7 +81,7 @@ describe.concurrent('one file for each chapter', () => {
     expect(files?.map(({ title }) => title)).toEqual(CHAPTERS.map(({ title }) => title))
     const found = files!.map(({ file }) => look(file))
     expect(found.map(({ seconds }) => seconds)).toEqual([10, 20, 10, 20])
-    for (const one of found) expect(one).toMatchObject({ codecs, chapters: 0 })
+    for (const one of found) expect(one).toMatchObject({ codecs, chapters: [] })
     const { tags } = found[1]!
     const lower = Object.fromEntries(Object.entries(tags).map(([k, v]) => [k.toLowerCase(), v]))
     expect(lower).toMatchObject({ title: 'Song: one/two?', album: 'A concert' })
@@ -130,7 +96,7 @@ describe.concurrent('one file for each chapter', () => {
       ...[`${two}.mkv`, `${three}.mkv`, `${FOLDER}.mkv`],
     ])
     expect(files![0]).toEqual({ title: 'Whole video', file })
-    expect(look(file)).toMatchObject({ seconds: SECONDS, chapters: 4 })
+    expect(look(file)).toMatchObject({ seconds: SECONDS, chapters: { length: 4 } })
   })
 
   it('cuts the subtitles too, and asks the site for them once', async () => {

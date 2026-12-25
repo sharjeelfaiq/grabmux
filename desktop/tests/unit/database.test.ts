@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Database } from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { USUAL_SPONSORS } from '@shared/sponsors'
 import { HistoryStore } from '@shared/backend/database/history'
 import { migrations } from '@shared/backend/database/migrations'
 import { openDatabase } from '../../src/main/database/open-database'
@@ -99,6 +100,7 @@ describe('openDatabase', () => {
       embedSubtitles: false,
       ...USUAL_NAMING,
       storyNoticeRead: false,
+      ...USUAL_SPONSORS,
     })
     expect(new HistoryStore(upgraded).list()).toEqual([])
     expect(new QueueStore(upgraded).list()).toEqual([])

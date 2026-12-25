@@ -46,6 +46,9 @@ export class AppRequests {
     return null
   }
 
+  'sponsors:find': Answer<'sponsors:find'> = (video) =>
+    this.options.sponsorBlock.find(this.options.settings.get(), video)
+
   'about:get': Answer<'about:get'> = () => describeApp(this.options)
   'licence:open': Answer<'licence:open'> = ({ name }) => openLicence(this.options, name)
   'feedback:open': Answer<'feedback:open'> = () => openPage(this.options, 'feedback')

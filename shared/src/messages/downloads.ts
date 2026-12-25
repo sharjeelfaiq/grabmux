@@ -39,6 +39,7 @@ export const savedNotes = z.array(
   z.enum([
     ...['original-sound', 'other-language', 'other-picture', 'over-limit', 'not-exact'],
     ...['no-details', 'no-chapters', 'no-cover', 'not-split'],
+    ...['no-sponsors', 'sponsors-unknown', 'sponsors-left'],
   ] as const),
 )
 export type SavedNote = z.infer<typeof savedNotes>[number]
@@ -51,6 +52,7 @@ export const progressSchema = z.object({
     'checking',
     'converting',
     'cutting',
+    'removing',
     'splitting',
     'subtitles',
   ]),

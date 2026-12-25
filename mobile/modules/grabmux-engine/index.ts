@@ -72,6 +72,7 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   cut(path: string, bytes: number): Promise<void>
   freeBytes(path: string): Promise<number>
   sha256(path: string): Promise<string>
+  sha256OfText(text: string): Promise<string>
   /** The length of a file without the zeros at its end. */
   endOfData(path: string): Promise<number>
   readAsset(name: string): Promise<string>

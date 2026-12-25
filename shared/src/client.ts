@@ -74,6 +74,7 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     restoreHistory: () => ask('history:restore', undefined),
     forgetRemoved: (input) => ask('removed:forget', input),
     getPicture: (input) => ask('picture:get', input),
+    findSponsors: (input) => ask('sponsors:find', input),
     openDownload: (input) => ask('download:open', input),
     showLog: (input) => ask('log:show', input),
     readClipboard: () => ask('clipboard:read', undefined),

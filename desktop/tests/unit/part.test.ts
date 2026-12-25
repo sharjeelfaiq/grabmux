@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import type { Video } from '@shared/api'
-import { chaptersIn, detailsOfPart } from '@shared/backend/video/cut-part'
+import { detailsOfPart } from '@shared/backend/video/cut-part'
+import { chaptersIn } from '@shared/backend/video/cuts'
 import { cutSrt } from '@shared/backend/video/cut-subtitles'
 import type { VideoDetails } from '@shared/backend/video/parse-details'
 import { partInName, partText, readTime, timeText } from '@shared/part'
@@ -51,12 +52,12 @@ const chapters = [
 ]
 
 it('counts the chapters from the beginning of the part', () => {
-  expect(chaptersIn(chapters, 50, 80)).toEqual([
+  expect(chaptersIn(chapters, [{ from: 50, to: 80 }])).toEqual([
     { title: 'One', startSeconds: 0, endSeconds: 10 },
     { title: 'Two', startSeconds: 10, endSeconds: 30 },
   ])
   // Only a trace of the chapter before.
-  expect(chaptersIn(chapters, 59.8, Infinity)).toHaveLength(1)
+  expect(chaptersIn(chapters, [{ from: 59.8, to: Infinity }])).toHaveLength(1)
 })
 
 it('expects only the share of the part of every size', () => {
@@ -75,11 +76,11 @@ it('cuts subtitles, and shortens the lines at its ends', () => {
     '3\r\n01:00:00,000 --> 01:00:02,000\r\nLong after',
     'no time',
   ].join('\r\n\r\n')
-  expect(cutSrt(text, { from: 10, to: 20 })).toBe(
+  expect(cutSrt(text, [{ from: 10, to: 20 }])).toBe(
     '1\n00:00:00,000 --> 00:00:01,000\nAt the start\nof it\n',
   )
-  expect(cutSrt(text, { from: 3595.25, to: Infinity })).toContain('00:00:04,750 --> 00:00:06,750')
-  expect(cutSrt(text, { from: 20, to: 30 })).toBe('')
+  expect(cutSrt(text, [{ from: 3595.25, to: Infinity }])).toContain('00:00:04,750 --> 00:00:06,750')
+  expect(cutSrt(text, [{ from: 20, to: 30 }])).toBe('')
 })
 
 const video = {

@@ -24,6 +24,34 @@ for (const part of [
   })
 }
 
+// More about sponsor parts is tested in desktop/tests/engine/sponsors.test.ts.
+test('leaves out what SponsorBlock tells about this video', async () => {
+  const usual = globalThis.fetch
+  const asked: string[] = []
+  const segments = [{ category: 'sponsor', segment: [2, 3], videoDuration: 3 }]
+  globalThis.fetch = (input, init) => {
+    const url = String(input)
+    if (!url.startsWith('https://sponsor.ajay.app/')) return usual(input, init)
+    asked.push(url.split('?')[0]!)
+    return Promise.resolve(new Response(JSON.stringify([{ videoID: 'localvid_01', segments }])))
+  }
+  try {
+    const quality = { kind: 'best', container: 'mp4' } as const
+    const { event } = await saveClip(quality, {}, { sponsorParts: 'remove' })
+    same(event.notes, [], 'What did not work')
+    const whole = await saveClip(
+      { ...quality, keepsSponsors: true },
+      {},
+      { sponsorParts: 'remove' },
+    )
+    check(event.bytes < whole.event.bytes, `${event.bytes} of ${whole.event.bytes} bytes`)
+  } finally {
+    globalThis.fetch = usual
+  }
+  // The beginning of the code of localvid_01, and nothing else.
+  same(asked, ['https://sponsor.ajay.app/api/skipSegments/fa49'], 'The question')
+})
+
 // More about chapters is tested in desktop/tests/engine/split.test.ts.
 test('saves one file for each chapter, and can take a saved file back', async () => {
   const quality = { kind: 'best', container: 'mp4', split: {} } as const

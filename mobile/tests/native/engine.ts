@@ -149,6 +149,7 @@ const engine = {
   cut: async (path: string, bytes: number) => fs.truncateSync(path, bytes),
   freeBytes: () => Promise.resolve(phone.freeBytes),
   sha256: async (path: string) => createHash('sha256').update(fs.readFileSync(path)).digest('hex'),
+  sha256OfText: async (text: string) => createHash('sha256').update(text).digest('hex'),
   endOfData: async (path: string) => fs.readFileSync(path).findLastIndex((byte) => byte !== 0) + 1,
   readAsset: async (name: string) => fs.readFileSync(join(__dirname, '../../engine', name), 'utf8'),
   copyAsset: async (name: string, target: string) =>

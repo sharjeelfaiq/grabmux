@@ -201,6 +201,22 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
   to the save folder, the others are taken back, and the next try needs no new download.
 - The history has one entry for all files. It lists them, and each one can be opened.
 
+### Sponsor parts
+
+- Off by default, and only for videos of YouTube. Settings, Files can mark the parts as chapters or remove them. The user
+  chooses which kinds count: sponsor, own advertising, requests to subscribe, beginning, end, preview, greeting, jokes
+  and asides, and talking in a music video. The first three are chosen at the start.
+- The parts come from [SponsorBlock](https://sponsor.ajay.app), where viewers mark them. The first time, the app says
+  which server is asked and what it gets, and asks nobody before the user agrees. The data is under CC BY-NC-SA 4.0, so
+  Settings names SponsorBlock.
+- Below the video, the app says how many parts were found, how long they are and of what kind. One button saves this
+  video unchanged. Parts that were marked for a video of another length are ignored, with the limits of yt-dlp.
+- Removing converts nothing. What follows begins at the full picture before the end of a part, so a few seconds of the
+  part can stay. The app says so. Sound is cut at the right place. A part stays if no full picture follows soon enough.
+- Chapters, subtitles, parts of a video and one file for each chapter are counted in the shorter video, and the file
+  check expects its length.
+- Without parts or without an answer, the whole video is saved, and the app says which of both it was.
+
 ### Clips and links with a start time
 
 - The link of a YouTube clip shows its video, with the clip as the chosen part. One button changes to the whole video and
