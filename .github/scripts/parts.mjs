@@ -30,7 +30,6 @@ export const PARTS = {
     'desktop/engines.json',
     'desktop/package-lock.json',
     'desktop/playwright.installer.config.ts',
-    'desktop/scripts/published-versions.ts',
     'desktop/src/main/app-updates.ts',
     'desktop/src/main/database',
     'desktop/src/main/encrypted-files.ts',
@@ -41,6 +40,7 @@ export const PARTS = {
     'shared/src/backend/app-updates.ts',
     'shared/src/backend/database',
     'shared/src/backend/session',
+    'shared/tests/old-databases.ts',
   ],
   mobile: [
     'mobile',

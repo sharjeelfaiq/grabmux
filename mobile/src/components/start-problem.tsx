@@ -4,8 +4,14 @@ import { useColours } from '../ui/colours'
 import { Stack } from '../ui/layout'
 import { Heading, Text } from '../ui/text'
 
+interface Props {
+  reason: string
+  /** The reason is already written for the user. */
+  isExplained?: boolean
+}
+
 /** Without its settings and lists nothing else works, so this replaces the whole app. */
-export function StartProblem({ reason }: { reason: string }) {
+export function StartProblem({ reason, isExplained = false }: Props) {
   const colours = useColours()
   return (
     <ScrollView
@@ -14,14 +20,20 @@ export function StartProblem({ reason }: { reason: string }) {
     >
       <Stack>
         <Heading>{APP_NAME} could not start</Heading>
-        <Text>
-          Its settings could not be opened. Close {APP_NAME} and open it again. If this stays, check
-          that the phone has free space.
-        </Text>
+        {isExplained ? (
+          <Text selectable>{reason}</Text>
+        ) : (
+          <Text>
+            Its settings could not be opened. Close {APP_NAME} and open it again. If this stays,
+            check that the phone has free space.
+          </Text>
+        )}
         <Text>Your saved videos are not affected.</Text>
-        <Text size="small" tone="muted" selectable>
-          {reason}
-        </Text>
+        {!isExplained && (
+          <Text size="small" tone="muted" selectable>
+            {reason}
+          </Text>
+        )}
       </Stack>
     </ScrollView>
   )

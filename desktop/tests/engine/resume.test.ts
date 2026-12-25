@@ -1,17 +1,19 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, expect, it, onTestFinished } from 'vitest'
 import { Backend } from '@shared/backend/backend'
 import { openDatabase } from '../../src/main/database/open-database'
 import { SettingsStore } from '@shared/backend/database/settings'
+import { migrations } from '@shared/backend/database/migrations'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { QueueStore } from '@shared/backend/queue/queue-store'
+import type { QualityChoice } from '@shared/quality'
 import type { DownloadEvent } from '../../../shared/src/api'
 import { testOptions } from './backend-options'
 import { serveLocalVideo, type LocalVideo } from './local-video'
 
-const best = { kind: 'best' } as const
+const best: QualityChoice = { kind: 'best' }
 type Format = Record<string, unknown>
 let root: string
 let local: LocalVideo
@@ -63,8 +65,8 @@ async function startApp(name: string, video: LocalVideo) {
   }
   onTestFinished(close)
   await backend['video:details']({ text: 'https://youtu.be/localvid_01' })
-  const download = async () => {
-    const reply = await backend['download:start']({ videoId: 'localvid_01', quality: best })
+  const download = async (quality = best) => {
+    const reply = await backend['download:start']({ videoId: 'localvid_01', quality })
     if (!reply.ok) throw new Error(reply.message)
     const last = () => events.findLast((e) => e.jobId === reply.jobId && e.type !== 'progress')
     await expect.poll(last, { timeout: 30_000 }).toBeDefined()
@@ -108,6 +110,28 @@ it('goes on after a restart with the same streams, even if there is a better one
   expect(new Set(withBetter.requests)).toEqual(new Set(['vp9.webm', 'opus.webm']))
   expect(restarted()).toBeUndefined()
   expect(await backend['unfinished:get']()).toEqual([])
+  expect(readdirSync(saveFolder)).toEqual(['Local clip [localvid_01].mkv'])
+})
+
+it('goes on after an update of Grabmux', async () => {
+  const part = await interrupt('updated')
+  const before = readFileSync(part).length
+  // The same files, but remembered in the way of an earlier version.
+  const file = join(root, 'updated.db')
+  rmSync(file)
+  const old = openDatabase(file, migrations.slice(0, 4))
+  old
+    .prepare(
+      `INSERT INTO unfinished_downloads (video_id, title, quality, folder, started_at)
+       VALUES ('localvid_01', 'Local: clip', '{"kind":"best"}', ?, '2026-12-22')`,
+    )
+    .run(dirname(part))
+  old.close()
+  const range = firstRange(local)
+  const { download, restarted, saveFolder } = await startApp('updated', local)
+  expect(await download({ kind: 'best', container: 'mkv' })).toMatchObject({ type: 'finished' })
+  expect(range()).toBe(`bytes=${before - 1024}-`)
+  expect(restarted()).toBeUndefined()
   expect(readdirSync(saveFolder)).toEqual(['Local clip [localvid_01].mkv'])
 })
 

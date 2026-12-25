@@ -1,3 +1,4 @@
+import { DatabaseProblem } from '@shared/backend/database/migrate'
 import type { ComponentType } from 'react'
 import { StartProblem } from './components/start-problem'
 import { start } from './start'
@@ -10,6 +11,7 @@ export function loadApp(changes?: Parameters<typeof start>[0]): ComponentType {
     return (require('./app') as typeof import('./app')).App
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
-    return () => <StartProblem reason={reason} />
+    const isExplained = error instanceof DatabaseProblem
+    return () => <StartProblem reason={reason} isExplained={isExplained} />
   }
 }

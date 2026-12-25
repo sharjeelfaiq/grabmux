@@ -1,7 +1,8 @@
 name: Installer
 
-# Installs, upgrades and uninstalls Grabmux on a clean machine. It is slow, so it runs
-# only when something about packaging changes, for a release, or by hand.
+# Installs, upgrades and uninstalls Grabmux on a clean machine, and practises the update from every
+# published version. It is slow, so it runs only when something about packaging or the saved data
+# changes, for a release, or by hand.
 on:
   workflow_dispatch:
   workflow_call:
@@ -34,4 +35,88 @@ jobs:
       # Two versions, so that an upgrade can be tested. Compressing would only cost time.
       - run: npm run installer -- -c.compression=store -c.extraMetadata.version=0.1.0
       - run: npx electron-builder --win nsis --x64 --publish never -c.compression=store -c.extraMetadata.version=0.1.1
-      - run: npx playwright test --config playwright.installer.config.ts
+      - run: npx playwright test --config playwright.installer.config.ts installer.spec
+
+  # The page of releases is the list, so each new version is added by itself.
+  published:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      versions: ${{ steps.list.outputs.versions }}
+    steps:
+      - id: list
+        run: |
+          versions=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq \
+            '[.[] | select((.draft or .prerelease) | not) | .tag_name | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))]')
+          echo "versions=$versions" | tee -a "$GITHUB_OUTPUT"
+          test "$versions" != '[]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  next:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - uses: actions/cache@v6
+        with:
+          path: desktop/vendor
+          key: engines-${{ hashFiles('desktop/engines.json') }}
+      - run: npm run engines
+      - run: npm run installer -- -c.compression=store -c.extraMetadata.version=99.0.0
+      - uses: actions/upload-artifact@v7
+        with:
+          name: next-installer
+          path: |
+            desktop/dist/Grabmux-Setup-99.0.0.exe
+            desktop/dist/latest.yml
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  update:
+    name: update from ${{ matrix.version }}
+    needs: [published, next]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # So that a long list leaves room for other tests.
+      max-parallel: 4
+      matrix:
+        version: ${{ fromJSON(needs.published.outputs.versions) }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    env:
+      UPDATE_FROM: ${{ matrix.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: next-installer
+          path: desktop/dist
+      - run: |
+          gh release download "$UPDATE_FROM" --pattern "Grabmux-Setup-$UPDATE_FROM.exe" --pattern SHA256SUMS.txt --dir dist
+          cd dist && sha256sum --check --ignore-missing SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+      - run: npx playwright test --config playwright.installer.config.ts updates.spec

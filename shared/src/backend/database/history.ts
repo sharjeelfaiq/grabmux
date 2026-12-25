@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { qualityChoiceSchema, type QualityChoice } from '@shared/quality'
 import type { Database } from './database'
+import { letGoOfCopy } from './migrate'
 
 const rowSchema = z.object({
   id: z.number(),
@@ -47,9 +48,11 @@ export class HistoryStore {
 
   remove(id: number): void {
     this.database.prepare('DELETE FROM downloads WHERE id = ?').run(id)
+    letGoOfCopy(this.database)
   }
 
   clear(): void {
     this.database.prepare('DELETE FROM downloads').run()
+    letGoOfCopy(this.database)
   }
 }

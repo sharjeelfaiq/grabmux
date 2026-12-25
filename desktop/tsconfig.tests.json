@@ -21,6 +21,7 @@
     "playwright.installer.config.ts",
     "src/main",
 
-    "../shared/src"
+    "../shared/src",
+    "../shared/tests/old-databases.ts"
   ]
 }
