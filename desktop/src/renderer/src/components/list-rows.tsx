@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ListEntry } from '@shared/api'
 import { formatDuration } from '@shared/format-duration'
 import type { PlacedEntry } from '@shared/list-filter'
-import { listProblem } from '@shared/ui/list-store'
+import { listProblem } from '@shared/ui/list-texts'
 import { useSavedMark } from '@shared/ui/saved-before'
 import { Tick } from '@/components/ui/tick'
 

@@ -1,9 +1,9 @@
 import type { ListEntry } from '@shared/api'
 import { formatDuration } from '@shared/format-duration'
-import type { ListLink } from '@shared/list-link'
-import { useChannelStore } from '@shared/ui/channel-store'
+import { useChannelStore, type OpenedList } from '@shared/ui/channel-store'
 import { useSpaceProblem } from '@shared/ui/list-space'
-import { listProblem, useListStore, useListTexts } from '@shared/ui/list-store'
+import { useListStore } from '@shared/ui/list-store'
+import { listProblem, useListTexts, waitingTexts } from '@shared/ui/list-texts'
 import { useSavedMark } from '@shared/ui/saved-before'
 import { useEffect } from 'react'
 import { FlatList, Image, Pressable, View } from 'react-native'
@@ -15,34 +15,33 @@ import { Stack, Wrap } from '../ui/layout'
 import { Sheet, SheetTitle } from '../ui/sheet'
 import { Alert, Status, Text } from '../ui/text'
 import { FailureMessage } from './failure-message'
+import { KeepList } from './kept-lists'
 import { ListChoices } from './list-choices'
 import { closePanel, CloseButton, Footer, Simple } from './panel-parts'
 
 const ROW = 72
 
 /** The videos of a playlist or a channel, to choose which of them go to the queue. */
-export function ListPanel({ list }: { list: ListLink }) {
+export function ListPanel({ opened }: { opened: OpenedList }) {
   const { name, open, close } = useChannelStore()
-  const { facts, refusal } = useListStore()
+  const list = useListStore()
   useEffect(() => {
-    void open(list)
+    void open(opened)
     return close
-  }, [list, open, close])
-  const title = facts?.title ?? name
-  if (title) return <Videos title={title} />
+  }, [opened, open, close])
+  const known = list.facts?.title ?? name
+  if (known) return <Videos title={known} />
+  const { title, reading } = waitingTexts(opened, list)
   return (
-    <Simple
-      title={refusal?.status === 'failed' ? `Problem with this ${list.kind}` : WORD[list.kind]}
-    >
-      {refusal ? (
-        <Refusal onTryAgain={() => void open(list)} />
+    <Simple title={title}>
+      {list.refusal ? (
+        <Refusal onTryAgain={() => void open(opened)} />
       ) : (
-        <Status tone="muted">Reading the {list.kind}...</Status>
+        <Status tone="muted">{reading}</Status>
       )}
     </Simple>
   )
 }
-const WORD = { playlist: 'Playlist', channel: 'Channel' }
 
 /** Why the list is not shown. */
 function Refusal({ onTryAgain }: { onTryAgain: () => void }) {
@@ -51,7 +50,6 @@ function Refusal({ onTryAgain }: { onTryAgain: () => void }) {
   return (
     <FailureMessage
       failure={refusal.failure}
-      onUpdate={onTryAgain}
       onTryAgain={onTryAgain}
       onReadAgain={onTryAgain}
       onAnotherLink={closePanel}
@@ -107,6 +105,7 @@ function Head({ title }: { title: string }) {
       </SheetTitle>
       {facts !== '' && <Text tone="muted">{facts}</Text>}
       <ChannelParts />
+      <KeepList />
       {refusal && <Refusal onTryAgain={() => void (tab && choose(tab))} />}
       {progress && !refusal && (
         <Status size="small" tone="muted">

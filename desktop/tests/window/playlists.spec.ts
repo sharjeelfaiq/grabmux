@@ -217,3 +217,26 @@ test('offers the playlist beside a video that was opened in it', async () => {
   await button(page, 'Show the playlist').click()
   await expect(ticks()).toHaveCount(7)
 })
+
+test('installs an update for a list, and only then reads it again', async () => {
+  await app.evaluate(({ ipcMain }) => {
+    let isInstalled = false
+    const failure = { kind: 'extraction', log: null, engineUpdate: 'available' }
+    const list = { title: 'Kites', owner: null, count: 0, entries: [], isCutOff: false }
+    ipcMain.removeHandler('list:open')
+    ipcMain.handle('list:open', () =>
+      isInstalled ? { status: 'ok', ...list, isComplete: true } : { status: 'failed', failure },
+    )
+    ipcMain.removeHandler('engines:install')
+    ipcMain.handle('engines:install', async () => {
+      await new Promise((done) => setTimeout(done, 300))
+      isInstalled = true
+      return { engines: [], checkedAt: null, problem: null }
+    })
+  })
+  await pasteLink(page, listLink(SHORT))
+  await button(page, 'Install update and try again').click()
+  await expect(panel(page)).toContainText('Grabmux tests the update, then goes on.')
+  await expect(panel(page).getByRole('heading', { name: 'Kites', exact: true })).toBeVisible()
+  await expect(panel(page).getByRole('alert')).toHaveCount(0)
+})

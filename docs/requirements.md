@@ -245,6 +245,22 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 - They stay known after they were taken out of the history, until "Forget these videos" in Settings.
 - A single link to a saved video shows where the file is, and it can be downloaded again.
 
+### Lists that the user keeps
+
+- "Keep this list" puts a playlist or a part of a channel on the page Home, with its quality and the
+  name of its folder inside the save folder. What the list has at that moment does not count as new.
+- "Look for new videos" asks YouTube for one list or for all, one after the other. Grabmux never looks
+  by itself, because more requests make a block more likely.
+- What was found is shown with ticks and without asking again. Nothing is saved without a press. A new
+  video counts as new until it is saved, goes to the queue or is left out with "Do not show these
+  again".
+- A channel has its newest videos first, so the look ends after five known ones in a row. A playlist
+  can get a new video at any place, so it is read to its end.
+- A list that YouTube does not show any more is marked, and stays until the user removes it.
+- A bot check, a lost connection or a full drive ends the look, and the user can go on from there. A
+  list that has another problem is marked, and the look goes on with the next one.
+- Changing or removing a list touches no files.
+
 ## Acceptance tests
 
 They run on clean PCs, with videos the owner may download. No text may say that Grabmux works

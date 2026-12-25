@@ -5,6 +5,7 @@ import { AppUpdates } from '@shared/backend/app-updates'
 import type { BackendOptions } from '@shared/backend/backend'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
+import { KeptListStore } from '@shared/backend/database/kept-lists'
 import { openDatabase } from '../../src/main/database/open-database'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { OutageNotice } from '@shared/backend/outage-notice'
@@ -29,6 +30,7 @@ export const testOptions = {
   notify: () => undefined,
   history: new HistoryStore(openDatabase(':memory:')),
   failed: new FailedStore(openDatabase(':memory:')),
+  kept: new KeptListStore(openDatabase(':memory:')),
   pictures: new PictureStore(openDatabase(':memory:'), () => Promise.resolve(null)),
   fetchCover: () => Promise.resolve(null),
   applyTheme: () => undefined,

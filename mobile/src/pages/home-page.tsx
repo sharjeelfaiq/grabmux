@@ -5,6 +5,7 @@ import { onStarted, useHome } from '@shared/ui/home'
 import { useEffect, useRef, type ComponentRef } from 'react'
 import { AppState, ScrollView, useWindowDimensions, View } from 'react-native'
 import { AppUpdateNotice } from '../components/app-update'
+import { KeptLists } from '../components/kept-lists'
 import { LastDownload } from '../components/last-download'
 import { LinkBar } from '../components/link-bar'
 import { NextList, QueueNotices } from '../components/next-list'
@@ -107,6 +108,7 @@ function Library() {
           <DownloadingNow />
           {queue && <NextList queue={queue} />}
           <UnfinishedDownloads />
+          <KeptLists />
         </Narrow>
         <Saved />
       </ScrollView>

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { KeptPanel } from '@/components/kept-panel'
 import { ChangePanel } from '@/components/change-panel'
 import { TopBar } from '@/components/top-bar'
 import { UndoBar } from '@/components/undo-bar'
@@ -9,10 +10,7 @@ import { SettingsPage } from '@/pages/settings-page'
 import { SitesPage } from '@/pages/sites-page'
 import { useAppStore } from '@shared/ui/app-store'
 import { offerCopiedLink } from '@shared/ui/copied-link'
-import { useAppUpdateStore } from '@shared/ui/app-update-store'
-import { useOutageStore } from '@shared/ui/outage-store'
-import { useQueueStore } from '@shared/ui/queue-store'
-import { useUnfinishedStore } from '@shared/ui/unfinished-store'
+import { loadAtStart } from '@shared/ui/load-at-start'
 import { useVideoStore } from '@shared/ui/video-store'
 
 export function App() {
@@ -27,8 +25,7 @@ export function App() {
     return () => window.removeEventListener('focus', reload)
   }, [loadSettings])
 
-  useEffect(() => void useQueueStore.getState().load(), [])
-  useEffect(() => void useUnfinishedStore.getState().load(), [])
+  useEffect(loadAtStart, [])
 
   // The user clicked a notification.
   useEffect(() => grabmux.onOpenPage(() => openPage('home')), [openPage])
@@ -50,10 +47,6 @@ export function App() {
     }
   }, [])
 
-  // A failed check is only mentioned in Settings.
-  useEffect(() => void useAppUpdateStore.getState().check(), [])
-  useEffect(() => void useOutageStore.getState().load(), [])
-
   return (
     <div className="flex h-full flex-col">
       {/* The title bar. Windows draws its three buttons on the right end. */}
@@ -71,6 +64,7 @@ export function App() {
       <UndoBar />
       <VideoPanel />
       <ChangePanel />
+      <KeptPanel />
     </div>
   )
 }

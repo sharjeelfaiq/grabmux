@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { failureMessage, explain, type Failure } from '@shared/failures'
 import {
-  nextStep,
   showLog,
-  type FailureActions,
+  useNextStep,
+  type FailureMessageProps,
   type LogButtonsProps,
   type NextStep,
 } from '@shared/ui/failure-step'
@@ -16,23 +16,15 @@ import { SignInDialog } from '@/components/sign-in-dialog'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
 
-interface FailureMessageProps extends FailureActions {
-  failure: Failure
-  /** Something else that went wrong while dealing with the failure. */
-  problem?: string
-  onDeleteFiles?: () => void
-}
-
 /** Why one video failed, with the usual next step for it. */
 export function FailureMessage(props: FailureMessageProps) {
-  const { failure, problem, onDeleteFiles } = props
+  const { failure, onDeleteFiles, onReadAgain } = props
   return (
     <FailureReport
       failure={failure}
       message={failureMessage(failure)}
-      note={problem}
-      step={nextStep(failure, props)}
-      onSignedIn={props.onReadAgain}
+      {...useNextStep(props)}
+      onSignedIn={onReadAgain}
     >
       {onDeleteFiles && <Button onClick={onDeleteFiles}>Delete the files</Button>}
     </FailureReport>

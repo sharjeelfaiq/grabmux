@@ -116,6 +116,8 @@ export const queueRequests = {
   'queue:add-list': {
     input: z.strictObject({
       name: z.string().max(500),
+      /** The list that the user keeps, whose new videos these are. */
+      keptId: z.number().int().positive().optional(),
       quality: qualityChoiceSchema,
       /** Writes the place in the list before the name of each file. */
       isNumbered: z.boolean(),

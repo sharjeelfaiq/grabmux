@@ -14,7 +14,7 @@ import type { QueuedDetails } from './queued-details'
 /** Puts videos into the queue, whatever is known about them. */
 export class QueueAdditions {
   constructor(
-    private readonly options: Pick<BackendOptions, 'queue' | 'settings' | 'pictures'>,
+    private readonly options: Pick<BackendOptions, 'queue' | 'settings' | 'pictures' | 'kept'>,
     private readonly queue: DownloadQueue,
     private readonly readings: Readings,
     private readonly details: QueuedDetails,
@@ -59,6 +59,10 @@ export class QueueAdditions {
   addList(input: RequestInput<'queue:add-list'>): QueueAddLinksReply {
     const { videos, repeated } = newVideos(input.videos, this.queue.state().items)
     const [first] = videos
+    if (input.keptId !== undefined) {
+      const added = input.videos.map(({ id }) => id)
+      this.options.kept.skip(input.keptId, added)
+    }
     if (first) {
       const longest = Math.max(...input.videos.map(({ place }) => place))
       const digits = input.isNumbered ? `${longest}`.length : 0

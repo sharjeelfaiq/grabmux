@@ -30,6 +30,7 @@ import { askBeforeClosing } from './close-guard'
 import { openDatabase } from './database/open-database'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
+import { KeptListStore } from '@shared/backend/database/kept-lists'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
@@ -242,6 +243,7 @@ function startBackend(): void {
     unfinished: new UnfinishedStore(database),
     history: new HistoryStore(database),
     failed: new FailedStore(database),
+    kept: new KeptListStore(database),
     pictures: new PictureStore(database, (videoId, address) =>
       fetchPicture(videoId, address, fetch),
     ),

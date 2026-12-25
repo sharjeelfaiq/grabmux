@@ -1,6 +1,4 @@
 import type { AppUpdateStatus, DownloadEvent, QueueState, StartReply } from '@shared/api'
-import { MAX_CLIPBOARD } from '@shared/api'
-import { checkVideoLink } from '@shared/video-link'
 import { AppRequests } from './app-requests'
 import type { Handlers } from './answer-request'
 import { ConnectionGuard } from './connection'
@@ -16,14 +14,7 @@ import { Readings } from './reading/readings'
 import { VideoLists } from './reading/video-lists'
 import { SavedVideos } from './saved-videos'
 import { StayAwake } from './stay-awake'
-import {
-  changeSettings,
-  chooseSaveFolder,
-  copyLink,
-  spaceProblem,
-  takeCopiedLink,
-  withFolderState,
-} from './user-settings'
+import { changeSettings, spaceProblem, takeCopiedLink } from './user-settings'
 
 export type { BackendOptions } from './options'
 
@@ -78,9 +69,6 @@ export class Backend extends AppRequests implements Handlers {
     options.pictures.prune()
   }
 
-  'link:check': Answer<'link:check'> = async ({ text }) => checkVideoLink(text)
-  'link:take': Answer<'link:take'> = async () => this.options.takeLink()
-  'link:copy': Answer<'link:copy'> = ({ videoId }) => copyLink(this.options, videoId)
   'video:details': Answer<'video:details'> = (input) => this.readings.readForPage(input)
   'list:open': Answer<'list:open'> = (input) => this.lists.open(input)
   'list:tabs': Answer<'list:tabs'> = (input) => this.lists.tabs(input)
@@ -88,6 +76,14 @@ export class Backend extends AppRequests implements Handlers {
   'list:space': Answer<'list:space'> = ({ bytes }) => spaceProblem(this.options, bytes)
   'list:read-video': Answer<'list:read-video'> = (input) => this.lists.videos.read(input)
   'list:close': Answer<'list:close'> = () => this.lists.close()
+  'kept:get': Answer<'kept:get'> = async () => this.lists.kept.list()
+  'kept:add': Answer<'kept:add'> = async (input) => this.lists.kept.add(input)
+  'kept:change': Answer<'kept:change'> = async (input) => this.lists.kept.change(input)
+  'kept:remove': Answer<'kept:remove'> = async (input) => this.lists.kept.remove(input)
+  'kept:look': Answer<'kept:look'> = (input) => this.lists.kept.look(input)
+  'kept:stop': Answer<'kept:stop'> = () => this.lists.kept.stop()
+  'kept:show': Answer<'kept:show'> = async (input) => this.lists.kept.show(input)
+  'kept:skip': Answer<'kept:skip'> = async (input) => this.lists.kept.skip(input)
 
   'download:start': Answer<'download:start'> = async (input): Promise<StartReply> => {
     const known = this.readings.find(input.videoId)
@@ -159,15 +155,11 @@ export class Backend extends AppRequests implements Handlers {
   }
   'picture:get': Answer<'picture:get'> = ({ videoId }) => this.saved.picture(videoId)
 
-  'settings:get': Answer<'settings:get'> = async () => withFolderState(this.options.settings.get())
   'settings:set': Answer<'settings:set'> = async (input) => {
     const settings = await changeSettings(this.options, input)
     this.guard.applySetting()
     return settings
   }
-  'folder:choose': Answer<'folder:choose'> = () => chooseSaveFolder(this.options)
-  'clipboard:read': Answer<'clipboard:read'> = async () =>
-    (await this.options.readClipboard()).slice(0, MAX_CLIPBOARD)
   'clipboard:take-link': Answer<'clipboard:take-link'> = () =>
     takeCopiedLink(this.options, this.readings.latestVideo)
 
@@ -224,6 +216,7 @@ export class Backend extends AppRequests implements Handlers {
     await Promise.all([
       this.readings.close(),
       this.lists.close(),
+      this.lists.kept.stop(),
       this.queue.stopReading(),
       this.downloads.stop(true),
     ])

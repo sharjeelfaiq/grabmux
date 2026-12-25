@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { NO_FILTER, type ListOrder, type Period } from '@shared/list-filter'
-import { useListStore, useListTexts } from '@shared/ui/list-store'
+import { useListStore } from '@shared/ui/list-store'
+import { useListTexts } from '@shared/ui/list-texts'
 import { ORDERS, periodChoices } from '@shared/ui/list-view'
 import { FailureMessage } from '@/components/failure-message'
 import { GeneralQuality } from '@/components/general-quality'
@@ -15,7 +16,7 @@ export function ListChoices() {
   const [isOpen, setIsOpen] = useState(false)
   const fields = useId()
   const list = useListStore()
-  const { of, tickAll, tickNew, tickFirst, changeFilter } = list
+  const { of, kept, tickAll, tickNew, tickFirst, changeFilter } = list
   const { view, savedBefore } = useListTexts()
   return (
     <>
@@ -24,6 +25,7 @@ export function ListChoices() {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {of === 'channel' &&
+          !kept &&
           [10, 50].map((count) => (
             <Button key={count} onClick={() => tickFirst(count)}>
               Newest {count}
@@ -56,7 +58,7 @@ export function ListChoices() {
 }
 
 function Fields() {
-  const { of, entries, filter, changeFilter, isComplete, isNumbered, number } = useListStore()
+  const { of, kept, entries, filter, changeFilter, isComplete, isNumbered, number } = useListStore()
   const { order, changeOrder } = useListStore()
   const { view, order: numbered } = useListTexts()
   return (
@@ -114,10 +116,13 @@ function Fields() {
           {view.problem}
         </p>
       )}
-      <label className="flex cursor-pointer items-center gap-3">
-        <Tick checked={isNumbered} onChange={number} />
-        {numbered}
-      </label>
+      {/* The numbers would begin again with each new video. */}
+      {!kept && (
+        <label className="flex cursor-pointer items-center gap-3">
+          <Tick checked={isNumbered} onChange={number} />
+          {numbered}
+        </label>
+      )}
       <Places />
     </div>
   )
@@ -185,7 +190,6 @@ function Missing() {
       {readProblem && (
         <FailureMessage
           failure={readProblem}
-          onUpdate={readOn}
           onTryAgain={readOn}
           onReadAgain={readOn}
           onAnotherLink={closePanel}

@@ -1,6 +1,7 @@
 import type {
   GrabmuxApi,
   HistoryList,
+  KeptList,
   ListReply,
   QueueState,
   SettingsReply,
@@ -232,6 +233,35 @@ if (is('channel')) {
   } satisfies ListReply
   answers.channelTabs = ['shorts', 'streams', 'playlists']
 }
+if (is('kept')) {
+  const kept = {
+    quality: { kind: 'best' },
+    folder: 'NASA',
+    lookedAt: Date.now() - 3e6,
+    isGone: false,
+    found: 0,
+  } as const
+  const at = (path: string) => `https://www.youtube.com/${path}`
+  answers.getKeptLists = [
+    { ...kept, id: 1, link: at('@NASA/videos'), title: 'NASA', found: 3 },
+    { ...kept, id: 2, link: at('@NASA/shorts'), title: 'NASA' },
+    {
+      ...kept,
+      id: 3,
+      link: at('playlist?list=PLabcdefghijkl'),
+      title: 'Old lectures',
+      isGone: true,
+    },
+  ] satisfies KeptList[]
+  const list = answers.openList as Extract<ListReply, { status: 'ok' }>
+  answers.showNew = {
+    ...list,
+    title: 'NASA',
+    owner: null,
+    count: 3,
+    entries: list.entries.slice(0, 3),
+  }
+}
 globalThis.grabmux = new Proxy({} as GrabmuxApi, {
   get: (_target, name: keyof GrabmuxApi) => {
     if (name.startsWith('on')) return () => () => undefined
@@ -268,6 +298,15 @@ if (is('channel')) {
   useVideoStore
     .getState()
     .changeLink(`https://www.youtube.com/@NASA${is('lists') ? '/playlists' : ''}`, true)
+}
+if (is('new') || is('change')) {
+  const { useKeptStore } = await import('@shared/ui/kept-store')
+  setTimeout(() => {
+    const [first] = useKeptStore.getState().lists
+    if (!first) return
+    if (is('new')) useVideoStore.getState().showNew(first)
+    else useKeptStore.getState().change(first)
+  }, 300)
 }
 if (is('many')) {
   const { useListStore } = await import('@shared/ui/list-store')

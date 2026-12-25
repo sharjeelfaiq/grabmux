@@ -3,7 +3,7 @@ import { failureSchema } from '../failures'
 import { CHANNEL_TABS } from '../list-link'
 import { videoIdSchema } from './video-id'
 
-const listEntry = z.object({
+export const listEntry = z.object({
   /** The name of the video in Grabmux, see sites.ts. */
   id: z.string(),
   /** Missing when the site does not show it any more. */
@@ -29,7 +29,7 @@ const listPart = z.object({
 })
 export type ListPart = z.infer<typeof listPart>
 
-const listReply = z.discriminatedUnion('status', [
+export const listReply = z.discriminatedUnion('status', [
   listPart.extend({
     status: z.literal('ok'),
     title: z.string(),

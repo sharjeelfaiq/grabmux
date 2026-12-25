@@ -3,6 +3,7 @@ import { ALL_SITES } from '@shared/sites'
 import { AppUpdateNotice } from '@/components/app-update'
 import { LastDownload } from '@/components/last-download'
 import { LinkField } from '@/components/link-field'
+import { KeptLists } from '@/components/kept-lists'
 import { LargeLines, Logo } from '@/components/logo'
 import { NextList, QueueNotices } from '@/components/next-list'
 import { DownloadingNow } from '@/components/now'
@@ -80,6 +81,7 @@ function Library() {
           </div>
         )}
         <UnfinishedDownloads />
+        <KeptLists />
         <Saved />
       </main>
     </>

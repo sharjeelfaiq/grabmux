@@ -110,6 +110,8 @@ test('reads the dates that a list does not tell, when the user wants it', async 
   await expect(save('2 videos')).toBeEnabled({ timeout: 20_000 })
   await expect(panel(page)).toContainText('does not tell the date: 1 video.')
   await expect(rows()).toHaveText([/^1\./, /^4\./])
+  // Another date would stop the reading before the last video.
+  await expect(status('read...')).toHaveCount(0)
   await page.getByLabel('Date').selectOption('In 2020')
   await expect(rows()).toHaveText([/^2\./, /^5\./])
 })

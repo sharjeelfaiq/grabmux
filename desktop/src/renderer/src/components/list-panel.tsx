@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
-import type { ListLink } from '@shared/list-link'
-import { useChannelStore } from '@shared/ui/channel-store'
+import { useChannelStore, type OpenedList } from '@shared/ui/channel-store'
 import { useSpaceProblem } from '@shared/ui/list-space'
-import { useListStore, useListTexts } from '@shared/ui/list-store'
+import { useListStore } from '@shared/ui/list-store'
+import { useListTexts, waitingTexts } from '@shared/ui/list-texts'
 import { FailureMessage } from '@/components/failure-message'
+import { KeepList } from '@/components/kept-lists'
 import { ListChoices } from '@/components/list-choices'
 import { ListRows } from '@/components/list-rows'
 import { closePanel, Footer, Simple } from '@/components/panel-parts'
@@ -12,30 +13,28 @@ import { Button } from '@/components/ui/button'
 import { RadioChoices } from '@/components/ui/radio-choices'
 
 /** The videos of a playlist or a channel, to choose which of them go to the queue. */
-export function ListPanel({ list }: { list: ListLink }) {
+export function ListPanel({ opened }: { opened: OpenedList }) {
   const { name, open, close } = useChannelStore()
-  const { facts, refusal } = useListStore()
+  const list = useListStore()
   useEffect(() => {
-    void open(list)
+    void open(opened)
     return close
-  }, [list, open, close])
-  const title = facts?.title ?? name
-  if (title) return <Videos title={title} />
+  }, [opened, open, close])
+  const known = list.facts?.title ?? name
+  if (known) return <Videos title={known} />
+  const { title, reading } = waitingTexts(opened, list)
   return (
-    <Simple
-      title={refusal?.status === 'failed' ? `Problem with this ${list.kind}` : WORD[list.kind]}
-    >
-      {refusal ? (
-        <Refusal onTryAgain={() => void open(list)} />
+    <Simple title={title}>
+      {list.refusal ? (
+        <Refusal onTryAgain={() => void open(opened)} />
       ) : (
         <p role="status" className="text-muted-foreground">
-          Reading the {list.kind}...
+          {reading}
         </p>
       )}
     </Simple>
   )
 }
-const WORD = { playlist: 'Playlist', channel: 'Channel' }
 
 /** Why the list is not shown. */
 function Refusal({ onTryAgain }: { onTryAgain: () => void }) {
@@ -44,7 +43,6 @@ function Refusal({ onTryAgain }: { onTryAgain: () => void }) {
     return (
       <FailureMessage
         failure={refusal.failure}
-        onUpdate={onTryAgain}
         onTryAgain={onTryAgain}
         onReadAgain={onTryAgain}
         onAnotherLink={closePanel}
@@ -71,6 +69,7 @@ function Videos({ title }: { title: string }) {
         <p className="mt-1 text-sm text-muted-foreground">{facts}</p>
       </div>
       <ChannelParts />
+      <KeepList />
       {refusal ? (
         <Refusal onTryAgain={() => void (tab && choose(tab))} />
       ) : isComplete && entries.length === 0 ? (

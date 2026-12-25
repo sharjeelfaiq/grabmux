@@ -12,6 +12,7 @@ import { AppUpdates } from '@shared/backend/app-updates'
 import { Backend } from '@shared/backend/backend'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
+import { KeptListStore } from '@shared/backend/database/kept-lists'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
@@ -165,6 +166,7 @@ export function startBackend(options: StartOptions) {
     unfinished: new UnfinishedStore(database),
     history,
     failed: new FailedStore(database),
+    kept: new KeptListStore(database),
     pictures,
     fetchCover: (id, address) => fetchCover(id, address, (url, init) => fetch(url, init)),
     openFile: async (file) => {

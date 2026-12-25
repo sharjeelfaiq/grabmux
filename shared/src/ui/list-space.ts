@@ -1,7 +1,8 @@
 import './grabmux'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
-import { bytesOf, useListStore } from './list-store'
+import { useListStore } from './list-store'
+import { bytesOf } from './list-texts'
 
 /** What is wrong with the save folder for the videos with a tick, or nothing. */
 export const useSpaceProblem = create<{ problem: string | null }>((set) => {

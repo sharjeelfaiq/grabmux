@@ -42,6 +42,7 @@ describe('openDatabase', () => {
     expect(tables(database)).toEqual([
       'downloads',
       'failed_downloads',
+      'kept_lists',
       'pictures',
       'queue_groups',
       'queue_items',

@@ -1,5 +1,5 @@
 import './grabmux'
-import type { DetailsReply, Post, Video } from '@shared/api'
+import type { DetailsReply, KeptList, Post, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import { readListLink, type ListLink } from '@shared/list-link'
 import { checkVideoLink, linkTo, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
@@ -7,6 +7,7 @@ import { isStory } from '@shared/sites'
 import { withAvailableSound, type QualityChoice } from '@shared/quality'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
+import { installFix } from './failure-step'
 import { loadPicture } from './picture'
 import {
   chosenIn,
@@ -25,7 +26,7 @@ export type VideoState =
   | { status: 'loading'; isUpdating?: boolean }
   | { status: 'ready'; video: Video; post?: Post }
   /** The link opens a list of videos, see list-store.ts. */
-  | { status: 'list'; list: ListLink }
+  | { status: 'list'; list: ListLink; kept?: KeptList }
   /** The user pasted several links, which can only go to the queue. */
   | { status: 'several'; found: SeveralLinks }
   | {
@@ -59,6 +60,8 @@ interface VideoStore extends Choices {
   readWithoutSignIn: () => void
   /** Shows a video whose download goes on. Answers with nothing if it is not shown any more. */
   openVideo: (videoId: string, choice: DownloadChoice) => Promise<Video | null>
+  /** Shows the new videos of a list that the user keeps. */
+  showNew: (kept: KeptList) => void
   /** Goes back to a video whose details are already known. */
   showVideo: (video: Video, choice: DownloadChoice) => void
   /** Installs the engine update or the preview that was offered, then reads the video once more. */
@@ -195,6 +198,12 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       return videosOf(state).find(({ id }) => id === videoId) ?? state.video
     },
 
+    showNew: (kept) => {
+      const list = readListLink(kept.link)
+      get().changeLink('', true)
+      if (list) set({ state: { status: 'list', list, kept } })
+    },
+
     showVideo: (video, choice) => {
       newest++
       useAppStore.getState().openPage('home')
@@ -205,14 +214,9 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     updateAndRead: async (failure) => {
       const turn = ++newest
       set({ state: { status: 'loading', isUpdating: true } })
-      const install = () =>
-        failure.engineUpdate === 'preview'
-          ? grabmux.useEngineChannel({ channel: 'preview' })
-          : grabmux.installEngines()
-      const status = await install().catch(() => null)
+      const problem = await installFix(failure)
       if (turn !== newest) return
-      if (status && !status.problem) return read(get().link)
-      const problem = status?.problem ?? 'The update could not be installed.'
+      if (problem === null) return read(get().link)
       set({ state: { status: 'failed', failure, problem } })
     },
   }

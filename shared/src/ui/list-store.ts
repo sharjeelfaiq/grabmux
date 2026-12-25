@@ -1,19 +1,13 @@
 import './grabmux'
-import { MAX_FROM_LIST, type ListEntry, type ListPart, type ListReply } from '@shared/api'
-import { countVideos } from '@shared/count-videos'
-import type { FailureKind } from '@shared/failures'
-import { formatBytes } from '@shared/format-bytes'
-import type { ListOrder } from '@shared/list-filter'
+import type { KeptList, ListEntry, ListPart, ListReply } from '@shared/api'
 import { readListLink, tabIn, type ListLink } from '@shared/list-link'
-import { roughSize } from '@shared/list-size'
-import type { QualityChoice } from '@shared/quality'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
 import { chosenIn, createChoices, toChoices, type Choices } from './choices'
 import { useHistoryStore } from './history-store'
 import { useQueueStore } from './queue-store'
-import { useSavedNames, wasSaved } from './saved-before'
-import { createView, NEW_VIEW, shownOf, viewTexts, type ListView } from './list-view'
+import { wasSaved } from './saved-before'
+import { createView, NEW_VIEW, shownOf, type ListView } from './list-view'
 import { readPlaces, type Places } from './ticked-range'
 
 /** More than this is asked once more, because it can take many hours. */
@@ -23,8 +17,12 @@ const NEWEST = 10
 
 type Facts = Pick<Extract<ListReply, { status: 'ok' }>, 'title' | 'owner' | 'count'>
 
-interface ListStore extends Choices, ListView {
+export interface ListStore extends Choices, ListView {
   of: ListLink['kind']
+  /** Its address, as short as possible. */
+  link: string
+  /** Only the new videos of a list that the user keeps are shown. */
+  kept: KeptList | null
   /** It has playlists in place of videos, and one of them can be opened. */
   hasPlaylists: boolean
   /** Null while nothing is known about it. */
@@ -40,7 +38,7 @@ interface ListStore extends Choices, ListView {
   isNumbered: boolean
   number: (isNumbered: boolean) => void
   /** False when a channel does not have this part. */
-  open: (link: string) => Promise<boolean>
+  open: (link: string, kept?: KeptList) => Promise<boolean>
   close: () => void
   tick: (id: string, isWanted: boolean) => void
   tickAll: (isWanted: boolean) => void
@@ -62,6 +60,8 @@ interface ListStore extends Choices, ListView {
 
 const NOTHING = {
   of: 'playlist' as const,
+  link: '',
+  kept: null,
   hasPlaylists: false,
   asked: null,
   facts: null,
@@ -76,7 +76,7 @@ const NOTHING = {
 const all: Places = () => true
 const none: Places = () => false
 
-const canBeSaved = ({ problem, playlist }: ListEntry) => !problem && !playlist
+export const canBeSaved = ({ problem, playlist }: ListEntry) => !problem && !playlist
 const isNew = ({ id }: ListEntry) => !wasSaved(id)
 
 export const useListStore = create<ListStore>((set, get) => {
@@ -127,22 +127,23 @@ export const useListStore = create<ListStore>((set, get) => {
     ...NOTHING,
     ...createView(set, get, tickFirstOnes),
     number: (isNumbered) => set({ isNumbered }),
-    open: async (link) => {
+    open: async (link, kept) => {
       const turn = ++newest
       const list = readListLink(link)
       const of = list?.kind ?? 'playlist'
       places = all
-      most = of === 'channel' ? NEWEST : Infinity
+      most = of === 'channel' && !kept ? NEWEST : Infinity
       onlyNew = true
       isByHand = false
       get().stopReading()
-      const usual = useAppStore.getState().settings?.defaultQuality
+      const usual = kept?.quality ?? useAppStore.getState().settings?.defaultQuality
       const hasPlaylists = list !== undefined && tabIn(list) === 'playlists'
-      set({ ...NOTHING, of, hasPlaylists, ...(usual && toChoices({ quality: usual })) })
+      const about = { of, hasPlaylists, link: list?.url ?? link, kept: kept ?? null }
+      set({ ...NOTHING, ...about, ...(usual && toChoices({ quality: usual })) })
       const [reply] = await Promise.all([
-        grabmux
-          .openList({ link })
-          .catch((): ListReply => ({ status: 'failed', failure: { kind: 'unknown', log: null } })),
+        (kept ? grabmux.showNew({ id: kept.id }) : grabmux.openList({ link })).catch(
+          (): ListReply => ({ status: 'failed', failure: { kind: 'unknown', log: null } }),
+        ),
         // Files may have been moved, and what was saved before gets no tick.
         useHistoryStore.getState().load(),
       ])
@@ -194,7 +195,7 @@ export const useListStore = create<ListStore>((set, get) => {
     asked: null,
     forgetAsked: () => set({ asked: null }),
     save: async (start) => {
-      const { facts, isNumbered, asked } = get()
+      const { facts, isNumbered, asked, kept } = get()
       const wanted = wantedOf(get())
       if (wanted.length > MANY && asked?.start !== start) return set({ asked: { start } })
       const videos = wanted.map(({ id, title, place }) => ({
@@ -202,88 +203,21 @@ export const useListStore = create<ListStore>((set, get) => {
         title: (title ?? id).slice(0, 500),
         place,
       }))
-      const name = (facts?.title ?? '').slice(0, 500)
       const { quality } = chosenIn(get())
-      await useQueueStore.getState().addList({ name, quality, isNumbered, start, videos })
+      const name = (kept?.folder ?? facts?.title ?? '').slice(0, 500)
+      const list = { name, quality, isNumbered, start, videos }
+      await useQueueStore.getState().addList({ ...list, ...(kept && { keptId: kept.id }) })
     },
   }
 })
 
 /** Each video with a tick once, because a list can have the same one twice. Hidden ones do not count. */
-function wantedOf(list: Pick<ListStore, 'entries' | 'ticked' | 'filter' | 'order' | 'wasRead'>) {
+export function wantedOf(
+  list: Pick<ListStore, 'entries' | 'ticked' | 'filter' | 'order' | 'wasRead'>,
+) {
   const first = new Map<string, ListEntry & { place: number }>()
   for (const { entry, place } of shownOf(list).videos) {
     if (list.ticked.has(entry.id) && !first.has(entry.id)) first.set(entry.id, { ...entry, place })
   }
   return [...first.values()]
-}
-
-const PROBLEMS: Partial<Record<FailureKind, string>> = {
-  private: 'Private',
-  removed: 'Removed',
-  'members-only': 'For members of the channel',
-  live: 'Live now',
-  upcoming: 'Not started yet',
-}
-/** Why a video of a list has no tick. */
-export const listProblem = (kind: FailureKind): string => PROBLEMS[kind] ?? 'Private or removed'
-
-/** The words around the list, and what the button does. */
-export function useListTexts() {
-  const list = useListStore()
-  const { facts, entries, isComplete, isCutOff, of, hasPlaylists } = list
-  const count = isComplete ? entries.length : (facts?.count ?? entries.length)
-  const wanted = wantedOf(list)
-  const isTooMany = wanted.length > MAX_FROM_LIST
-  const known = useSavedNames()
-  const savedBefore = shownOf(list).videos.filter(
-    ({ entry }) => canBeSaved(entry) && known.has(entry.id),
-  ).length
-  const size = wanted.length > 0 ? sizeOf(bytesOf(list), list.quality) : null
-  const countAll = hasPlaylists ? countPlaylists : countVideos
-  return {
-    facts: [facts?.owner, isComplete || facts?.count ? countAll(count) : null]
-      .filter(Boolean)
-      .join(', '),
-    /** Null when everything is there. */
-    progress: isComplete ? null : `${countAll(entries.length)} so far...`,
-    problem: isCutOff
-      ? `The rest of this ${of} could not be read. Open it again to try once more.`
-      : isTooMany
-        ? `Up to ${MAX_FROM_LIST} videos can be added together. Choose fewer.`
-        : null,
-    count: countVideos(wanted.length),
-    canAdd: wanted.length > 0 && !isTooMany,
-    size,
-    empty: entries.length > 0 ? 'No video matches.' : `This ${of} has no videos.`,
-    folder: `The files get a folder with the name of the ${of}.`,
-    order: NUMBERED[of === 'channel' && list.order === 'list' ? 'newest' : list.order](of),
-    videos: shownOf(list).videos,
-    /** Null when none of them was saved before. */
-    savedBefore: savedBefore > 0 ? `Saved before: ${countVideos(savedBefore)}` : null,
-    view: viewTexts(list),
-    /** Before very many videos are saved. */
-    question: list.asked && `${countVideos(wanted.length)} can take many hours. ${size} Go on?`,
-  }
-}
-
-const NUMBERED: Record<ListOrder, (of: ListLink['kind']) => string> = {
-  list: () => 'Number the files in the order of the playlist',
-  reverse: (of) =>
-    `Number the files, the ${of === 'channel' ? 'oldest' : 'last of the playlist'} first`,
-  newest: () => 'Number the files, the newest first',
-}
-const countPlaylists = (count: number) => `${count} ${count === 1 ? 'playlist' : 'playlists'}`
-
-/** What those with a tick take up together, as far as the list tells. */
-export const bytesOf = (list: ListStore): number | null =>
-  roughSize(
-    wantedOf(list).map(({ durationSeconds }) => durationSeconds),
-    list.quality,
-  )
-
-function sizeOf(bytes: number | null, { kind }: QualityChoice): string {
-  if (bytes === null) return 'The size is not known before the videos are read.'
-  const size = `Roughly ${formatBytes(bytes)}`
-  return kind === 'best' ? `${size}, or much more if the videos are in 4K.` : `${size}.`
 }

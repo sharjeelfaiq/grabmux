@@ -1,5 +1,6 @@
 import { NO_FILTER } from '@shared/list-filter'
-import { useListStore, useListTexts } from '@shared/ui/list-store'
+import { useListStore } from '@shared/ui/list-store'
+import { useListTexts } from '@shared/ui/list-texts'
 import { ORDERS, periodChoices } from '@shared/ui/list-view'
 import { useState, type ReactNode } from 'react'
 import { View, type TextInputProps } from 'react-native'
@@ -17,13 +18,14 @@ import { closePanel } from './panel-parts'
 export function ListChoices() {
   const [isOpen, setIsOpen] = useState(false)
   const list = useListStore()
-  const { of, tickAll, tickNew, tickFirst, changeFilter } = list
+  const { of, kept, tickAll, tickNew, tickFirst, changeFilter } = list
   const { view, savedBefore } = useListTexts()
   return (
     <>
       <GeneralQuality {...list} />
       <Wrap>
         {of === 'channel' &&
+          !kept &&
           [10, 50].map((count) => (
             <Button key={count} isSmall onPress={() => tickFirst(count)}>
               Newest {count}
@@ -68,7 +70,7 @@ export function ListChoices() {
 }
 
 function Fields() {
-  const { of, entries, filter, changeFilter, isComplete, isNumbered, number } = useListStore()
+  const { of, kept, entries, filter, changeFilter, isComplete, isNumbered, number } = useListStore()
   const { order, changeOrder } = useListStore()
   const { view, order: numbered } = useListTexts()
   return (
@@ -107,9 +109,12 @@ function Fields() {
           <Select label="Order" value={order} options={ORDERS[of]} onChange={changeOrder} />
         </Titled>
       )}
-      <Choice isMany isChosen={isNumbered} onChoose={() => number(!isNumbered)}>
-        <Text style={{ flex: 1 }}>{numbered}</Text>
-      </Choice>
+      {/* The numbers would begin again with each new video. */}
+      {!kept && (
+        <Choice isMany isChosen={isNumbered} onChoose={() => number(!isNumbered)}>
+          <Text style={{ flex: 1 }}>{numbered}</Text>
+        </Choice>
+      )}
       <Places />
     </Stack>
   )
@@ -174,7 +179,6 @@ function Missing() {
       {readProblem && (
         <FailureMessage
           failure={readProblem}
-          onUpdate={readOn}
           onTryAgain={readOn}
           onReadAgain={readOn}
           onAnotherLink={closePanel}

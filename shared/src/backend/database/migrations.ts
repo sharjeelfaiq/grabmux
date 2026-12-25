@@ -124,4 +124,22 @@ export const migrations: readonly Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    // Playlists and channels whose new videos the user wants to get later.
+    version: 11,
+    sql: `
+      CREATE TABLE kept_lists (
+        id INTEGER PRIMARY KEY,
+        link TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL,
+        quality TEXT NOT NULL,
+        folder TEXT NOT NULL,
+        looked_at TEXT,
+        is_gone INTEGER NOT NULL DEFAULT 0,
+        known TEXT NOT NULL,
+        taken TEXT NOT NULL DEFAULT '[]',
+        found TEXT NOT NULL DEFAULT '[]'
+      ) STRICT;
+    `,
+  },
 ]

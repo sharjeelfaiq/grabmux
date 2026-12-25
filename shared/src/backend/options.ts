@@ -4,6 +4,7 @@ import type { AppUpdates } from './app-updates'
 import type { WatchConnection } from './connection'
 import type { FailedStore } from './database/failed'
 import type { HistoryStore } from './database/history'
+import type { KeptListStore } from './database/kept-lists'
 import type { PictureStore } from './database/pictures'
 import type { Picture } from './video/fetch-picture'
 import type { SettingsStore } from './database/settings'
@@ -33,6 +34,8 @@ export interface BackendOptions {
   unfinished: UnfinishedStore
   history: HistoryStore
   failed: FailedStore
+  /** Playlists and channels that the user keeps. */
+  kept: KeptListStore
   pictures: PictureStore
   /** Gets the large picture of a video. Null when there is no usable one. */
   fetchCover: (videoId: string, address: string | null) => Promise<Picture | null>

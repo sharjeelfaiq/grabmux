@@ -49,7 +49,7 @@ export function VideoPanel() {
         <Reading />
       )
     case 'list':
-      return <ListPanel list={state.list} />
+      return <ListPanel opened={state} />
     case 'several':
       return (
         <Simple

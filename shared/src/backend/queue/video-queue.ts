@@ -19,7 +19,10 @@ import type { SavedQueueItem } from './queue-store'
 import { QueuedDetails } from './queued-details'
 import { QueuedDownload } from './queued-download'
 
-type QueueOptions = Pick<BackendOptions, 'queue' | 'settings' | 'pictures' | 'queuePauseMs'>
+type QueueOptions = Pick<
+  BackendOptions,
+  'queue' | 'settings' | 'pictures' | 'kept' | 'queuePauseMs'
+>
 
 /** Between two videos of one site. */
 const PAUSE_MS = 2000

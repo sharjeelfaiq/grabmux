@@ -1,5 +1,4 @@
 import type { ListEntry, ListPart, ListReply, RequestInput } from '@shared/api'
-import type { Failure } from '@shared/failures'
 import { readListLink, tabLink, type ChannelTab, type ListLink } from '@shared/list-link'
 import { engineLine } from '../engines/version'
 import { errorText } from '../error-text'
@@ -8,16 +7,13 @@ import type { Logs } from '../logs'
 import type { BackendOptions } from '../options'
 import { classifyFailure } from '../video/classify-failure'
 import { readList, readWhichExist, type ListFacts } from '../video/read-list'
+import { KeptLists, type ShownList } from './kept-lists'
+import { isNotShown, lacksTab, namesOf, refusedAsGuest } from './list-answers'
 import { ListVideos } from './list-videos'
 import type { Readings } from './readings'
 
 /** As many as YouTube tells at once. */
 const PART = 100
-
-/** For a wrong name YouTube has no words of its own. */
-const NOT_SHOWN =
-  /playlist does not exist|playlist type is unviewable|playlist is private|channel does not exist|HTTP Error 40[04]\b/i
-const NO_TAB = /This channel does not have a \w+ tab/
 
 const NOT_SHOWN_TEXT: Record<ListLink['kind'], string> = {
   playlist: 'YouTube does not show this playlist. It is private, or the link is wrong.',
@@ -25,16 +21,6 @@ const NOT_SHOWN_TEXT: Record<ListLink['kind'], string> = {
 }
 
 const OTHER_TABS = ['shorts', 'streams', 'playlists'] as const
-
-/** yt-dlp adds the part to the name of a channel, like "NASA - Videos". */
-const namesOf = (asked: ListLink, facts: ListFacts): ListFacts =>
-  asked.kind === 'channel' ? { ...facts, title: facts.owner ?? facts.title, owner: null } : facts
-
-/** Lists are always read as a guest, so a sign-in would not help them. */
-const refusedAsGuest = (failure: Failure): ListReply => ({
-  status: 'failed',
-  failure: { ...failure, signIn: undefined },
-})
 
 /** One list that is read, or was read to its end. */
 class OpenList {
@@ -46,6 +32,14 @@ class OpenList {
   isClosed = false
   stop: () => Promise<void> = () => Promise.resolve()
   private waiting: (() => void)[] = []
+
+  constructor(private readonly asked: ListLink) {}
+
+  /** Once something is known about it. */
+  get shown(): ShownList | undefined {
+    const { asked, facts, entries } = this
+    return facts && { link: asked.url, title: namesOf(asked, facts).title, entries }
+  }
 
   /** Something new is known. */
   tell(): void {
@@ -75,19 +69,22 @@ export class VideoLists {
 
   /** For what a list does not tell about its videos. */
   readonly videos: ListVideos
+  /** Those that the user keeps. */
+  readonly kept: KeptLists
 
   constructor(
-    private readonly options: Pick<BackendOptions, 'programs' | 'settings'>,
+    private readonly options: Pick<BackendOptions, 'programs' | 'settings' | 'kept'>,
     private readonly logs: Logs,
     readings: Readings,
     private readonly closing: AbortSignal,
   ) {
     this.videos = new ListVideos(readings)
+    this.kept = new KeptLists(options, logs, () => this.shown, closing)
   }
 
   async open({ link }: RequestInput<'list:open'>): Promise<ListReply> {
     const asked = readListLink(link)
-    const list = asked && new OpenList()
+    const list = asked && new OpenList(asked)
     // From here on, closing means this one.
     await this.change(list)
     if (!asked || !list) {
@@ -108,12 +105,16 @@ export class VideoLists {
     if (list.isClosed) return { status: 'replaced' }
     const { facts, problem } = list
     if (facts) return { status: 'ok', ...namesOf(asked, facts), ...part }
-    if (problem && NO_TAB.test(problem)) return { status: 'no-tab' }
-    if (problem && NOT_SHOWN.test(problem)) {
+    if (problem && lacksTab(problem)) return { status: 'no-tab' }
+    if (problem && isNotShown(problem)) {
       return { status: 'rejected', message: NOT_SHOWN_TEXT[asked.kind] }
     }
     const kind = classifyFailure(problem ?? '')
     return refusedAsGuest(await this.logs.failure(kind, log, asked.id))
+  }
+
+  private get shown(): ShownList | undefined {
+    return this.current?.shown
   }
 
   /** Asked beside the first part, so that nobody waits for it. */

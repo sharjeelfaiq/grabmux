@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import { videoRequests, type DetailsReply, type Video } from './messages/videos'
+import { keptListRequests, type KeptList, type LookReply } from './messages/kept-lists'
 import { listRequests, type ListPart, type ListReply, type ListVideoReply } from './messages/lists'
 import {
   downloadRequests,
@@ -33,6 +34,7 @@ import type { OutageNews } from './outage'
 export { DOWNLOAD_EVENT, QUEUE_EVENT, LINK_EVENT, PAGE_EVENT } from './events'
 export * from './messages/videos'
 export * from './messages/lists'
+export * from './messages/kept-lists'
 export * from './messages/downloads'
 export * from './messages/queue'
 export * from './messages/saved-videos'
@@ -45,6 +47,7 @@ export * from './messages/about'
 export const requests = {
   ...videoRequests,
   ...listRequests,
+  ...keptListRequests,
   ...downloadRequests,
   ...queueRequests,
   ...savedVideoRequests,
@@ -76,6 +79,14 @@ export interface GrabmuxApi {
   readListVideo(input: RequestInput<'list:read-video'>): Promise<ListVideoReply>
   checkSpace(input: RequestInput<'list:space'>): Promise<string | null>
   closeList(): Promise<null>
+  getKeptLists(): Promise<KeptList[]>
+  keepList(input: RequestInput<'kept:add'>): Promise<KeptList[]>
+  changeKeptList(input: RequestInput<'kept:change'>): Promise<KeptList[]>
+  removeKeptList(input: RequestInput<'kept:remove'>): Promise<KeptList[]>
+  lookForNew(input: RequestInput<'kept:look'>): Promise<LookReply>
+  stopLooking(): Promise<null>
+  showNew(input: RequestInput<'kept:show'>): Promise<ListReply>
+  skipNew(input: RequestInput<'kept:skip'>): Promise<KeptList[]>
   startDownload(input: RequestInput<'download:start'>): Promise<StartReply>
   cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
   mergeAgain(input: RequestInput<'download:merge-again'>): Promise<StartReply>

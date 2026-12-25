@@ -1,5 +1,6 @@
 import { useDownloadStore } from './download-store'
 import { useHistoryStore } from './history-store'
+import { useKeptStore } from './kept-store'
 import { listedVideos } from './queue-view'
 import { useQueueStore } from './queue-store'
 import { useRunningNow } from './running-now'
@@ -11,6 +12,7 @@ export function useHome() {
   const { queue, problem: queueProblem } = useQueueStore()
   const unfinished = useUnfinishedStore((state) => state.items)
   const download = useDownloadStore((state) => state.download)
+  const hasKept = useKeptStore(({ lists }) => lists.length > 0)
   const hasNow = useRunningNow() !== null
   const hasNext =
     queue !== null && listedVideos(queue, download.status === 'running').rows.length > 0
@@ -18,6 +20,7 @@ export function useHome() {
     items?.length === 0 &&
     failed.length === 0 &&
     unfinished.length === 0 &&
+    !hasKept &&
     !hasNow &&
     !hasNext &&
     !queueProblem &&

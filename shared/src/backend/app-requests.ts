@@ -1,15 +1,26 @@
+import { MAX_CLIPBOARD } from '@shared/api'
+import { checkVideoLink } from '@shared/video-link'
 import { describeApp, openLicence } from './about'
 import type { Handlers } from './answer-request'
 import { forgetBotCheck } from './bot-checks'
 import { openPage } from './open-page'
 import type { BackendOptions } from './options'
 import { addSession, deleteSession, sessionState } from './session/session-requests'
+import { chooseSaveFolder, copyLink, withFolderState } from './user-settings'
 
 type Answer<N extends keyof Handlers> = Handlers[N]
 
-/** Answers the requests about Grabmux itself, which have nothing to do with a video. */
+/** Answers the requests that need nothing of what is being read or saved. */
 export class AppRequests {
   constructor(protected readonly options: BackendOptions) {}
+
+  'link:check': Answer<'link:check'> = async ({ text }) => checkVideoLink(text)
+  'link:take': Answer<'link:take'> = async () => this.options.takeLink()
+  'link:copy': Answer<'link:copy'> = ({ videoId }) => copyLink(this.options, videoId)
+  'clipboard:read': Answer<'clipboard:read'> = async () =>
+    (await this.options.readClipboard()).slice(0, MAX_CLIPBOARD)
+  'settings:get': Answer<'settings:get'> = async () => withFolderState(this.options.settings.get())
+  'folder:choose': Answer<'folder:choose'> = () => chooseSaveFolder(this.options)
 
   'engines:get': Answer<'engines:get'> = () => this.options.updates.status()
   'engines:check': Answer<'engines:check'> = () => this.options.updates.check()

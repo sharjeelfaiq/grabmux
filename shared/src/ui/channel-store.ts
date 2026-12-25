@@ -1,13 +1,21 @@
 import './grabmux'
+import type { KeptList } from '@shared/api'
 import { CHANNEL_TABS, tabIn, tabLink, type ChannelTab, type ListLink } from '@shared/list-link'
 import { create } from 'zustand'
 import { useListStore } from './list-store'
 
-const TAB_NAMES: Record<ChannelTab, string> = {
+export const TAB_NAMES: Record<ChannelTab, string> = {
   videos: 'Videos',
   shorts: 'Shorts',
   streams: 'Live',
   playlists: 'Playlists',
+}
+
+/** What the panel for lists shows. */
+export interface OpenedList {
+  list: ListLink
+  /** Only the new videos of a list that the user keeps. */
+  kept?: KeptList
 }
 
 interface ChannelStore {
@@ -18,8 +26,11 @@ interface ChannelStore {
   tab: ChannelTab | null
   /** A playlist of the channel is open. */
   isInPlaylist: boolean
-  /** Opens a playlist, or the first part of a channel that has something. */
-  open: (list: ListLink) => Promise<void>
+  /**
+   * Opens a playlist, or the first part of a channel that has something. Of a list that the user
+   * keeps, only the new videos.
+   */
+  open: (opened: OpenedList) => Promise<void>
   choose: (tab: ChannelTab) => Promise<void>
   openPlaylist: (link: string) => Promise<void>
   close: () => void
@@ -39,11 +50,11 @@ export const useChannelStore = create<ChannelStore>((set, get) => {
 
   return {
     ...NOTHING,
-    open: async (list) => {
+    open: async ({ list, kept }) => {
       const turn = ++newest
       set(NOTHING)
-      channel = list.kind === 'channel' ? list : undefined
-      if (!channel) return void (await useListStore.getState().open(list.url))
+      channel = list.kind === 'channel' && !kept ? list : undefined
+      if (!channel) return void (await useListStore.getState().open(list.url, kept))
 
       const wanted = tabIn(list) ?? 'videos'
       const known = new Set<ChannelTab>(['videos', wanted])

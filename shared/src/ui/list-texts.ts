@@ -1,0 +1,91 @@
+import { MAX_FROM_LIST } from '@shared/api'
+import { countVideos } from '@shared/count-videos'
+import type { FailureKind } from '@shared/failures'
+import { formatBytes } from '@shared/format-bytes'
+import type { ListOrder } from '@shared/list-filter'
+import type { ListLink } from '@shared/list-link'
+import { roughSize } from '@shared/list-size'
+import type { QualityChoice } from '@shared/quality'
+import type { OpenedList } from './channel-store'
+import { canBeSaved, useListStore, wantedOf, type ListStore } from './list-store'
+import { shownOf, viewTexts } from './list-view'
+import { useSavedNames } from './saved-before'
+
+const PROBLEMS: Partial<Record<FailureKind, string>> = {
+  private: 'Private',
+  removed: 'Removed',
+  'members-only': 'For members of the channel',
+  live: 'Live now',
+  upcoming: 'Not started yet',
+}
+/** Why a video of a list has no tick. */
+export const listProblem = (kind: FailureKind): string => PROBLEMS[kind] ?? 'Private or removed'
+
+const WORD = { playlist: 'Playlist', channel: 'Channel' }
+/** The words before anything of the list is known. */
+export const waitingTexts = ({ list: { kind } }: OpenedList, { refusal }: ListStore) => ({
+  title: refusal?.status === 'failed' ? `Problem with this ${kind}` : WORD[kind],
+  reading: `Reading the ${kind}...`,
+})
+
+/** The words around the list, and what the button does. */
+export function useListTexts() {
+  const list = useListStore()
+  const { facts, entries, isComplete, isCutOff, of, hasPlaylists, kept } = list
+  const count = isComplete ? entries.length : (facts?.count ?? entries.length)
+  const wanted = wantedOf(list)
+  const isTooMany = wanted.length > MAX_FROM_LIST
+  const known = useSavedNames()
+  const savedBefore = shownOf(list).videos.filter(
+    ({ entry }) => canBeSaved(entry) && known.has(entry.id),
+  ).length
+  const size = wanted.length > 0 ? sizeOf(bytesOf(list), list.quality) : null
+  const countAll = hasPlaylists ? countPlaylists : countVideos
+  return {
+    facts: [facts?.owner, isComplete || facts?.count ? countAll(count) : null]
+      .filter(Boolean)
+      .join(', '),
+    /** Null when everything is there. */
+    progress: isComplete ? null : `${countAll(entries.length)} so far...`,
+    problem: isCutOff
+      ? `The rest of this ${of} could not be read. Open it again to try once more.`
+      : isTooMany
+        ? `Up to ${MAX_FROM_LIST} videos can be added together. Choose fewer.`
+        : null,
+    count: countVideos(wanted.length),
+    canAdd: wanted.length > 0 && !isTooMany,
+    size,
+    empty: entries.length > 0 ? 'No video matches.' : `This ${of} has no videos.`,
+    folder: kept
+      ? `The files go into the folder ${kept.folder}.`
+      : `The files get a folder with the name of the ${of}.`,
+    order: NUMBERED[of === 'channel' && list.order === 'list' ? 'newest' : list.order](of),
+    videos: shownOf(list).videos,
+    /** Null when none of them was saved before. */
+    savedBefore: savedBefore > 0 ? `Saved before: ${countVideos(savedBefore)}` : null,
+    view: viewTexts(list),
+    /** Before very many videos are saved. */
+    question: list.asked && `${countVideos(wanted.length)} can take many hours. ${size} Go on?`,
+  }
+}
+
+const NUMBERED: Record<ListOrder, (of: ListLink['kind']) => string> = {
+  list: () => 'Number the files in the order of the playlist',
+  reverse: (of) =>
+    `Number the files, the ${of === 'channel' ? 'oldest' : 'last of the playlist'} first`,
+  newest: () => 'Number the files, the newest first',
+}
+const countPlaylists = (count: number) => `${count} ${count === 1 ? 'playlist' : 'playlists'}`
+
+/** What those with a tick take up together, as far as the list tells. */
+export const bytesOf = (list: ListStore): number | null =>
+  roughSize(
+    wantedOf(list).map(({ durationSeconds }) => durationSeconds),
+    list.quality,
+  )
+
+function sizeOf(bytes: number | null, { kind }: QualityChoice): string {
+  if (bytes === null) return 'The size is not known before the videos are read.'
+  const size = `Roughly ${formatBytes(bytes)}`
+  return kind === 'best' ? `${size}, or much more if the videos are in 4K.` : `${size}.`
+}
