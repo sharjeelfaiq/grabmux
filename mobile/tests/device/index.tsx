@@ -8,6 +8,9 @@ import { runAll } from './harness'
 import { SERVER, useLocalVideo } from './local-video'
 import { measureSpeed } from './speed'
 import './programs'
+import './ffmpeg-parts'
+import './streams'
+import './packages'
 import './backend'
 
 /** These addresses start tests instead of the usual app. scripts/emulator opens them. */

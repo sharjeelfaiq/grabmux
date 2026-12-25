@@ -93,6 +93,21 @@ Take it only from [BtbN's builds](https://github.com/BtbN/FFmpeg-Builds/releases
 
 - `buildScripts` uses the same `autobuild-...` name as `url`.
 
+### The engine of the Android app
+
+`mobile/engines.json` names everything that is built or packed for Android. Change `version`, `url`,
+`sha256` and `source` together, with a checksum of a file that you downloaded yourself. GitHub then
+builds the engine, and its virtual phones test each part.
+
+- `curl_cffi` and `curl-impersonate` belong together. `scripts/build.py` in curl_cffi names the
+  version of the library that it needs. yt-dlp accepts only some versions of curl_cffi, which are in
+  its file `yt_dlp/networking/_curlcffi.py`. Update them when sites start to refuse the app, because
+  the browsers that they look like become old.
+- `cffi` has the same version in both of its files.
+- `openssl` is the version inside Python for Android. The build stops when they differ.
+- The build also stops when FFmpeg is not under the LGPL, when a file does not fit phones with memory
+  pages of 16 KB, and when a library is missing.
+
 ## Update Electron and the other packages
 
 Electron contains Chromium, so its updates fix security faults. The Electron team supports

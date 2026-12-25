@@ -38,7 +38,7 @@ jobs:
             mobile/engine/host
             mobile/engine/assets/common
           key: engine-host-${{ hashFiles('mobile/engines.json', 'mobile/scripts/engine/**') }}
-      - run: sudo apt-get install -y --no-install-recommends nasm && scripts/engine/build.sh host
+      - run: sudo apt-get install -y --no-install-recommends nasm pkg-config zlib1g-dev libssl-dev && scripts/engine/build.sh host
         if: steps.cache.outputs.cache-hit != 'true'
       - run: npm ci
       - run: npm run typecheck

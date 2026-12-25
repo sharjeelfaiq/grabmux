@@ -42,5 +42,109 @@
     "licence": "LGPL-2.1-or-later",
     "homepage": "https://ffmpeg.org",
     "source": "https://github.com/FFmpeg/FFmpeg/archive/b19b76de5528db185d0887a931957afbb16d3194.tar.gz"
+  },
+  "lame": {
+    "version": "3.100",
+    "url": "https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz",
+    "mirror": "http://archive.ubuntu.com/ubuntu/pool/main/l/lame/lame_3.100.orig.tar.gz",
+    "sha256": "ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e",
+    "licence": "LGPL-2.0-or-later",
+    "homepage": "https://lame.sourceforge.io",
+    "source": "https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz"
+  },
+  "opus": {
+    "version": "1.6.1",
+    "url": "https://github.com/xiph/opus/archive/refs/tags/v1.6.1.tar.gz",
+    "sha256": "bf0b97ec7a65890b8db90ef94c4d6c18de12584c3085031953a10986f5917745",
+    "licence": "BSD-3-Clause",
+    "homepage": "https://opus-codec.org",
+    "source": "https://github.com/xiph/opus/archive/refs/tags/v1.6.1.tar.gz"
+  },
+  "openssl": {
+    "version": "3.5.10",
+    "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz",
+    "sha256": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03",
+    "licence": "Apache-2.0",
+    "homepage": "https://www.openssl.org",
+    "source": "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz"
+  },
+  "libxml2": {
+    "version": "2.15.4",
+    "url": "https://github.com/GNOME/libxml2/archive/refs/tags/v2.15.4.tar.gz",
+    "sha256": "bb01bd9ac9a7403f9706816fd6d3e7888041d32b0211075feb20e755d2a9f29d",
+    "licence": "MIT",
+    "homepage": "https://gitlab.gnome.org/GNOME/libxml2",
+    "source": "https://github.com/GNOME/libxml2/archive/refs/tags/v2.15.4.tar.gz"
+  },
+  "curl_cffi": {
+    "version": "0.17.1",
+    "url": "https://files.pythonhosted.org/packages/f9/9f/6768cb0e1d4925ae3e6414d55bbe0292d8bdbf48168f49da79c8a0b36d83/curl_cffi-0.17.1.tar.gz",
+    "sha256": "ff04c638ce020e3b2925184f83aa7ef8039557b94c0e3dacf39cc6040a59f254",
+    "licence": "MIT",
+    "homepage": "https://github.com/lexiforest/curl_cffi",
+    "source": "https://files.pythonhosted.org/packages/f9/9f/6768cb0e1d4925ae3e6414d55bbe0292d8bdbf48168f49da79c8a0b36d83/curl_cffi-0.17.1.tar.gz"
+  },
+  "curl-impersonate": {
+    "version": "2.4.2",
+    "files": {
+      "arm64-v8a": {
+        "url": "https://github.com/lexiforest/curl-impersonate/releases/download/v2.4.2/libcurl-impersonate-v2.4.2.aarch64-linux-android.tar.gz",
+        "sha256": "24462fd213dcbd143e1f57f566419fb7e7d63e6ddf1e5daf93daac15a9d942f0"
+      },
+      "x86_64": {
+        "url": "https://github.com/lexiforest/curl-impersonate/releases/download/v2.4.2/libcurl-impersonate-v2.4.2.x86_64-linux-android.tar.gz",
+        "sha256": "0a1cd8424939200b1ba88064a0595f3fbb0706a695914273400025d6ea3760e4"
+      }
+    },
+    "licence": "MIT, and parts under curl, Apache-2.0, ISC, BSD-3-Clause and Zlib",
+    "homepage": "https://github.com/lexiforest/curl-impersonate",
+    "source": "https://github.com/lexiforest/curl-impersonate/archive/refs/tags/v2.4.2.tar.gz"
+  },
+  "cffi": {
+    "version": "2.1.1",
+    "url": "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz",
+    "sha256": "dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be",
+    "files": {
+      "build": {
+        "url": "https://files.pythonhosted.org/packages/e9/02/4e7d553a7ac4b4238b38b3c1b80d486e9d4436f8d2acbf87a0997fe3f402/cffi-2.1.1-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "sha256": "b0431303acaea1089ad4b3e9ce4e6518193def1118d4073ca848635ee4ea2e96"
+      }
+    },
+    "licence": "MIT-0",
+    "homepage": "https://github.com/python-cffi/cffi",
+    "source": "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz"
+  },
+  "libffi": {
+    "version": "3.8.3",
+    "url": "https://github.com/libffi/libffi/releases/download/v3.8.3/libffi-3.8.3.tar.gz",
+    "sha256": "ec4eced49619165c5a18a66b00a0a501250e74eb1b0e7b6547c8beabf95a98e2",
+    "licence": "MIT",
+    "homepage": "https://sourceware.org/libffi/",
+    "source": "https://github.com/libffi/libffi/releases/download/v3.8.3/libffi-3.8.3.tar.gz"
+  },
+  "pycryptodomex": {
+    "version": "3.24.2",
+    "url": "https://files.pythonhosted.org/packages/f3/c2/f5855412372e47d635599a97c00cfcf9fc40accac9436a11bf9ded19f859/pycryptodomex-3.24.2.tar.gz",
+    "sha256": "e4dbc29e2575365d15e272f769329106277649aea081e2119cf43d66950f8f8f",
+    "licence": "BSD-2-Clause and public domain",
+    "homepage": "https://www.pycryptodome.org",
+    "source": "https://files.pythonhosted.org/packages/f3/c2/f5855412372e47d635599a97c00cfcf9fc40accac9436a11bf9ded19f859/pycryptodomex-3.24.2.tar.gz"
+  },
+  "mutagen": {
+    "version": "1.48.1",
+    "url": "https://files.pythonhosted.org/packages/47/d8/a29e4e3991765e7ce4ed1f7e4074fe1ba9da03e0048639734de60f9cadb9/mutagen-1.48.1-py3-none-any.whl",
+    "sha256": "4f077fe87d3fc7fba259aa63d8c026b18382ca6a42ef37c61e16f1b1b5b82fe7",
+    "licence": "GPL-2.0-or-later",
+    "homepage": "https://github.com/quodlibet/mutagen",
+    "source": "https://files.pythonhosted.org/packages/df/70/1675da133ea92227da41bf5b24e1c66be597ff736a1533ade41da986852f/mutagen-1.48.1.tar.gz"
+  },
+  "pycparser": {
+    "version": "3.12",
+    "url": "https://files.pythonhosted.org/packages/b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl",
+    "sha256": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e",
+    "licence": "BSD-3-Clause",
+    "homepage": "https://github.com/eliben/pycparser",
+    "source": "https://github.com/eliben/pycparser/archive/refs/tags/release_v3.12.tar.gz",
+    "onlyForBuild": true
   }
 }
