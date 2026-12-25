@@ -57,7 +57,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
       {step === 'more' ? (
         <MoreChoices choices={choices} />
       ) : (
-        <SubtitlePicker tracks={video.subtitles} choices={choices} />
+        <SubtitlePicker video={video} choices={choices} />
       )}
     </Panel>
   )

@@ -27,6 +27,9 @@ it('starts with defaults and remembers changes', () => {
     chapters: true,
     soundCover: 'whole',
     videoCover: false,
+    subtitleLanguages: [],
+    subtitleFormat: 'srt',
+    embedSubtitles: false,
     ...USUAL_NAMING,
   })
   store.set({ saveFolder: 'D:\\Videos' })
@@ -46,6 +49,9 @@ it('starts with defaults and remembers changes', () => {
     chapters: true,
     soundCover: 'whole',
     videoCover: false,
+    subtitleLanguages: [],
+    subtitleFormat: 'srt',
+    embedSubtitles: false,
     ...USUAL_NAMING,
   })
 })
@@ -73,6 +79,9 @@ it('uses the default for a damaged value', () => {
     chapters: true,
     soundCover: 'whole',
     videoCover: false,
+    subtitleLanguages: [],
+    subtitleFormat: 'srt',
+    embedSubtitles: false,
     ...USUAL_NAMING,
   })
 })

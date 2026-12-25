@@ -4,8 +4,17 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
-import { pasteLink } from './paste'
-import { button, downloadButton, lastDownload, panel, queueRows, saveTo } from './screen'
+import { pasteLines, pasteLink } from './paste'
+import {
+  button,
+  downloadButton,
+  goHome,
+  lastDownload,
+  openSettings,
+  panel,
+  queueRows,
+  saveTo,
+} from './screen'
 
 // The real window, backend and FFmpeg. Only yt-dlp is replaced.
 let programs: string
@@ -17,6 +26,7 @@ test.beforeAll(() => {
     several_001: {
       subtitles: { en: 'Hello', de: 'Hallo', fr: null },
       automaticCaptions: { 'en-orig': 'hello' },
+      translations: { hi: 'namaste', ta: null, tr: 'merhaba' },
     },
     nothing_001: {},
   })
@@ -44,7 +54,8 @@ test('lists the languages and saves the chosen ones beside the video', async () 
   await expect(panel(page).getByRole('radio')).toHaveCount(0)
   await language('English').check()
   await language('English (automatic)').check()
-  await expect(place('SRT files beside it')).toBeChecked()
+  await expect(place('Files beside it')).toBeChecked()
+  await expect(place('SRT')).toBeChecked()
   await use()
   await expect(wish()).toContainText('English, English (automatic)')
   await downloadButton(page).click()
@@ -64,7 +75,7 @@ test('puts them inside the video, and says which one is missing', async () => {
   await use()
   await downloadButton(page).click()
   await expect(lastDownload(page)).toContainText('Subtitles inside the video: German.')
-  await expect(lastDownload(page)).toContainText('These subtitles could not be saved: French.')
+  await expect(lastDownload(page)).toContainText('These subtitles could not be saved: French')
   await expect(lastDownload(page)).toContainText('The video is complete.')
   expect(readdirSync(folder)).toHaveLength(1)
 })
@@ -88,5 +99,57 @@ test('saves them for a video in the queue', async () => {
   await button(page, 'Start queue').click()
   // It stays in the list, because there is something to say about it.
   await expect(queueRows(page)).toContainText('saved and checked')
-  await expect(queueRows(page)).toContainText('These subtitles could not be saved: French.')
+  await expect(queueRows(page)).toContainText('These subtitles could not be saved: French')
+})
+
+test('finds a machine translation, and saves it as VTT', async () => {
+  await pasteLink(page, linkOf('several_001'))
+  await wish().click()
+  await expect(panel(page).getByRole('checkbox')).toHaveCount(4)
+  await button(page, 'Show machine translations').click()
+  await expect(panel(page).getByRole('checkbox')).toHaveCount(7)
+  const search = panel(page).getByRole('textbox', { name: 'Find a language' })
+  await search.fill('tam')
+  await expect(panel(page).getByRole('checkbox')).toHaveCount(5)
+  await language('Tamil (machine translation)').check()
+  await search.fill('HIN')
+  // What was chosen stays in sight.
+  await expect(panel(page).getByRole('checkbox')).toHaveCount(6)
+  await language('Hindi (machine translation)').check()
+  await search.fill('klingon')
+  await expect(panel(page).getByRole('checkbox')).toHaveCount(6)
+  await place('VTT').check()
+  await expect(panel(page)).toContainText('VTT is for web pages.')
+  await use()
+  await expect(wish()).toContainText('Hindi (machine translation), Tamil (machine translation)')
+  await downloadButton(page).click()
+  await expect(lastDownload(page)).toContainText('beside the video: Hindi (machine translation).')
+  await expect(lastDownload(page)).toContainText('Tamil (machine translation) (asked too often')
+  const endings = readdirSync(folder).map((name) => name.split(']')[1])
+  expect(endings.sort()).toEqual(['.hi-translated.vtt', '.mp4'])
+})
+
+test('remembers up to three languages', async () => {
+  await openSettings(page, 'Files')
+  const add = page.getByRole('combobox', { name: 'Add a subtitle language' })
+  for (const name of ['German', 'Hindi', 'French']) await add.selectOption(name)
+  await expect(add).toHaveCount(0)
+  await button(page, 'Remove French').click()
+  await page
+    .getByRole('combobox', { name: 'Place of subtitles' })
+    .selectOption('LRC beside the video')
+  await goHome(page)
+
+  await pasteLink(page, linkOf('several_001'))
+  await expect(wish()).toContainText('German, no Hindi')
+  await downloadButton(page).click()
+  await expect(lastDownload(page)).toContainText('Subtitles beside the video: German.')
+  expect(readdirSync(folder).some((name) => name.endsWith('.de.lrc'))).toBe(true)
+  await button(page, 'Close').click()
+
+  await pasteLines(page, linkOf('several_001'), linkOf('nothing_001'))
+  await button(page, 'Add 2 videos to queue').click()
+  await button(page, 'Start queue').click()
+  await expect(queueRows(page).first()).toContainText('saved: Hindi (this video has none).')
+  await expect(queueRows(page).last()).toContainText('German (this video has none), Hindi (this')
 })

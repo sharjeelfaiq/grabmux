@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { containerSchema, qualityChoiceSchema } from '../quality'
+import { subtitleFormatSchema, usualLanguagesSchema } from '../subtitles'
 import { themeSchema } from '../theme'
 
 /** Room for a long list of links. */
@@ -40,6 +41,11 @@ export const settingsSchema = z.object({
   chapters: z.boolean(),
   soundCover: soundCoverSchema,
   videoCover: z.boolean(),
+  /** Chosen by themselves if a video has them, as codes like "en". */
+  subtitleLanguages: usualLanguagesSchema,
+  subtitleFormat: subtitleFormatSchema,
+  /** Inside the video in place of a file beside it. */
+  embedSubtitles: z.boolean(),
   /** What the name of a file begins with. The title is always in it. */
   fileName: fileNameSchema,
   idInName: z.boolean(),

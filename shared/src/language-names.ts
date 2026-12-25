@@ -17,6 +17,12 @@ const BY_CODE = new Map(
     }),
 )
 
+/** Those that can be chosen in Settings, by name. */
+export const LANGUAGES = [...BY_CODE]
+  .filter(([code]) => code !== 'nb')
+  .map(([value, label]) => ({ value, label }))
+  .sort((a, b) => a.label.localeCompare(b.label, 'en'))
+
 /** "pt-BR" is "Portuguese (BR)". A code without a name stays as it is. */
 export function languageName(id: string): string {
   const [code = '', region] = id.replace(/-(auto|x-autogen)$/, '').split(/[-_]/)

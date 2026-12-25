@@ -13,6 +13,9 @@ export type Page = 'home' | 'settings' | 'sites' | 'about'
 export const pageAbove = (page: Page): Page =>
   page === 'about' || page === 'sites' ? 'settings' : 'home'
 
+/** What Settings say about subtitles. */
+type SubtitleSettings = Pick<Settings, 'subtitleLanguages' | 'subtitleFormat' | 'embedSubtitles'>
+
 interface AppState {
   page: Page
   /** Which part of Settings is open, also after its other pages. */
@@ -32,6 +35,7 @@ interface AppState {
   setFileDetails: (fileDetails: boolean) => Promise<void>
   setChapters: (chapters: boolean) => Promise<void>
   setCover: (cover: Partial<Pick<Settings, 'soundCover' | 'videoCover'>>) => Promise<void>
+  setSubtitles: (wish: Partial<SubtitleSettings>) => Promise<void>
   setNaming: (naming: Partial<Naming>) => Promise<void>
   confirmNotice: () => Promise<void>
   confirmStoryNotice: () => Promise<void>
@@ -60,6 +64,7 @@ export const useAppStore = create<AppState>((set) => ({
     set({ settings: await grabmux.setSettings({ fileDetails }) }),
   setChapters: async (chapters) => set({ settings: await grabmux.setSettings({ chapters }) }),
   setCover: async (cover) => set({ settings: await grabmux.setSettings(cover) }),
+  setSubtitles: async (wish) => set({ settings: await grabmux.setSettings(wish) }),
   setNaming: async (naming) => set({ settings: await grabmux.setSettings(naming) }),
   confirmNotice: async () => set({ settings: await grabmux.setSettings({ noticeRead: true }) }),
   confirmStoryNotice: async () =>

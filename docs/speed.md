@@ -84,7 +84,8 @@ What yt-dlp 2026.12.12 does for one video, from its source:
 | Deno, once for each player that has streams   | 1                   | 2                  |
 
 - Both apps do the same. Since GM-220 the Android app kept the prepared player, but still fetched the script for every video. It now uses the same plugin.
-- Comments, translated subtitles and other extras are not fetched.
+- Comments and other extras are not fetched. YouTube's list of machine translations is part of the page of the
+  video. A translation itself is fetched only if the user chose it, with a pause of two seconds between subtitles.
 - With a sign-in, the TV app and the web page each need their own version of the script. The only
   official option that avoids the second one leaves out the streams of the web page. Some accounts
   get streams there that the TV app does not have, so Grabmux does not use it.

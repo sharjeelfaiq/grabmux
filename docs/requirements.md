@@ -125,6 +125,17 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 - yt-dlp marks its code for the lists of one sound, effect or tag on TikTok and for Instagram profiles
   as not working, and has none for Facebook pages. Links to them get a message that says so.
 
+### Subtitles
+
+- YouTube's machine translations are behind a button, with a field to find a language, and are marked in the list and in
+  the name of the file. YouTube makes them from its automatic captions, so a video without those has none. Settings never
+  choose a translation by themselves.
+- Files are SRT, VTT, ASS or LRC. Inside a video, subtitles are kept in the way of that file, whatever was chosen.
+- Settings can remember up to three languages. Real subtitles are taken before automatic captions, and any region of a
+  language counts. In the queue and in lists, each video is looked at when its turn comes.
+- A language that is missing never stops a video. The app names it, and says whether the video does not have it or the
+  site was asked too often. Grabmux does not try again by itself.
+
 ### Vimeo and Dailymotion
 
 - Public videos of both sites with all resolutions and subtitles. No sign-in is offered, because both show them to

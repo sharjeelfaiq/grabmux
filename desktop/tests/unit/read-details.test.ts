@@ -130,6 +130,23 @@ describe('subtitles', () => {
     ).toEqual(['en English real', 'pt-BR Portuguese (Brazil) real', 'en-orig English automatic'])
   })
 
+  it('keeps the translations apart, without those that are there as real subtitles', () => {
+    const lists = {
+      subtitles: { fr: file('French') },
+      automatic_captions: {
+        'en-orig': file('English (Original)'),
+        hi: file('Hindi', translated),
+        fr: file('French', translated),
+        de: file('German', translated),
+      },
+    }
+    const result = parseDetails(JSON.stringify({ id: 'a', title: 'A', ...lists }))
+    expect(result.status === 'ok' && result.details.translations).toEqual([
+      { id: 'de', name: 'German', isAutomatic: true, isTranslated: true },
+      { id: 'hi', name: 'Hindi', isAutomatic: true, isTranslated: true },
+    ])
+  })
+
   it('lists captions without a mark for the original, but not one under a used name', () => {
     const automatic_captions = { en: file('English'), fr: file('French') }
     expect(listed({ subtitles: { fr: file('French') }, automatic_captions })).toEqual([

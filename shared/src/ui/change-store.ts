@@ -38,7 +38,7 @@ export const useChangeStore = create<ChangeStore>((set, get) => ({
     const [first] = useQueueStore.getState().queue?.items.filter(isWaiting) ?? []
     const like = item ?? first
     if (!like) return
-    set({ ...toChoices(like), target: { item: item ?? null, video }, problem: null })
+    set({ ...toChoices(like, video), target: { item: item ?? null, video }, problem: null })
   },
 
   openGroup: (group) => {
@@ -56,6 +56,8 @@ export const useChangeStore = create<ChangeStore>((set, get) => ({
       id: item?.id ?? null,
       ...(group && { groupId: group.id }),
       ...chosenIn(get()),
+      // They can be changed only when it is known which ones the video has.
+      ...(item && !target.video && { subtitles: item.subtitles }),
     }
     const reply = await grabmux.changeInQueue(input).catch(() => null)
     if (reply) useQueueStore.setState({ queue: reply.queue })

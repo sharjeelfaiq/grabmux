@@ -27,7 +27,7 @@ export function VideoChoices({ video, choices, hasSubtitles, open }: VideoChoice
         {hasSubtitles && !isMusic(siteOf(video.id)) && (
           <Wish
             name="Subtitles"
-            value={subtitlesText(video.subtitles, choices)}
+            value={subtitlesText(video, choices)}
             onOpen={video.subtitles.length > 0 ? () => open('subtitles') : undefined}
           />
         )}

@@ -1,5 +1,5 @@
 import type { Progress } from '@shared/api'
-import type { SubtitleChoice, SubtitleTrack } from '@shared/subtitles'
+import { usualTracks, type SubtitleChoice, type SubtitleTrack } from '@shared/subtitles'
 import type { JobLog } from '@platform/job-log'
 import type { Programs } from '../engines/programs'
 import { downloadVideo, type DownloadRun } from '../video/download-video'
@@ -31,7 +31,8 @@ export function runJob(
     programs,
     video: job.details,
     subtitles: job.subtitles && {
-      tracks: findTracks(job.details, job.subtitles),
+      ...findTracks(job.details, job.subtitles),
+      format: job.subtitles.format,
       // A file with only sound has no picture to show them on.
       embed: job.subtitles.embed && job.quality.kind !== 'audio',
     },
@@ -63,8 +64,15 @@ export function runJob(
 }
 
 /** YouTube may have removed a language since it was chosen. Then it is reported as missing. */
-const findTracks = (details: VideoDetails, { languages }: SubtitleChoice): SubtitleTrack[] =>
-  languages.map(
-    (id) =>
-      details.subtitles.find((track) => track.id === id) ?? { id, name: id, isAutomatic: false },
-  )
+function findTracks(
+  { subtitles, translations }: VideoDetails,
+  { languages, isUsual }: SubtitleChoice,
+): { tracks: SubtitleTrack[]; notOffered?: string[] } {
+  if (isUsual) {
+    const { found, missing } = usualTracks(subtitles, languages)
+    return { tracks: found, notOffered: missing }
+  }
+  const all = [...subtitles, ...translations]
+  const unknown = (id: string) => ({ id, name: id, isAutomatic: false })
+  return { tracks: languages.map((id) => all.find((track) => track.id === id) ?? unknown(id)) }
+}

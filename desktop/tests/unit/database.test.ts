@@ -94,6 +94,9 @@ describe('openDatabase', () => {
       chapters: true,
       soundCover: 'whole',
       videoCover: false,
+      subtitleLanguages: [],
+      subtitleFormat: 'srt',
+      embedSubtitles: false,
       ...USUAL_NAMING,
       storyNoticeRead: false,
     })

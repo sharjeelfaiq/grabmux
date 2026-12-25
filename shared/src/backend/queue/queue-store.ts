@@ -86,10 +86,14 @@ export class QueueStore {
   }
 
   /** Adds all of them or none, and answers with their numbers. */
-  addAll(videos: readonly NewItem[], quality: QualityChoice, groupId?: number): number[] {
+  addAll(
+    videos: readonly (NewItem & { subtitles?: SubtitleChoice })[],
+    quality: QualityChoice,
+    groupId?: number,
+  ): number[] {
     const ids: number[] = []
     this.database.transaction(() =>
-      videos.forEach((video) => ids.push(this.add(video, quality, undefined, groupId))),
+      videos.forEach((video) => ids.push(this.add(video, quality, video.subtitles, groupId))),
     )()
     return ids
   }

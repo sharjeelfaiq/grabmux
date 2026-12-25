@@ -21,6 +21,13 @@ const BY_TWO_LETTERS = new Map(
 
 /** The code for a subtitle track. "und" means that the language is not known. */
 export function threeLetterCode(id: string): string {
-  const [language = ''] = id.toLowerCase().split('-')
+  const [language = ''] = id.toLowerCase().split(/[-_]/)
   return BY_TWO_LETTERS.get(language) ?? (/^[a-z]{3}$/.test(language) ? language : 'und')
+}
+
+/** Whether a track of any site is in this language, whatever its region. */
+export function isInLanguage(id: string, language: string): boolean {
+  // Norwegian has a code of its own for how most people write it.
+  const codeOf = (one: string) => threeLetterCode(one).replace('nob', 'nor')
+  return codeOf(language) !== 'und' && codeOf(id) === codeOf(language)
 }

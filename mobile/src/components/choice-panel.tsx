@@ -58,7 +58,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
           </Button>
         </SheetTitle>
         {step === 'subtitles' ? (
-          <SubtitlePicker tracks={video.subtitles} choices={choices} />
+          <SubtitlePicker video={video} choices={choices} />
         ) : (
           <>
             <Text isBold>File type</Text>
@@ -86,7 +86,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
             <Wish
               key="subtitles"
               name="Subtitles"
-              value={subtitlesText(video.subtitles, choices)}
+              value={subtitlesText(video, choices)}
               onOpen={video.subtitles.length > 0 ? () => setStep('subtitles') : undefined}
             />
           ),

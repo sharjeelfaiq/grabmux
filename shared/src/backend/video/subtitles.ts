@@ -1,6 +1,12 @@
 import { rm, stat } from 'node:fs/promises'
 import { extname, join } from 'node:path'
-import { trackName, type SubtitleResult, type SubtitleTrack } from '@shared/subtitles'
+import { threeLetterCode } from '@shared/language-codes'
+import {
+  trackName,
+  type SubtitleFormat,
+  type SubtitleResult,
+  type SubtitleTrack,
+} from '@shared/subtitles'
 import type { Programs } from '../engines/programs'
 import type { JobLog } from '@platform/job-log'
 import { runProgram } from '@platform/run-program'
@@ -8,12 +14,15 @@ import { moveWithoutOverwriting, savedName } from '@platform/saving'
 import { COPY_ALL } from './ffmpeg-args'
 import { checkFile, type Expected } from './check-file'
 import { INFO_FILE } from './fetch-streams'
-import { threeLetterCode } from './language-codes'
 import { commonArgs } from './yt-dlp'
 
 export interface WantedSubtitles {
   tracks: readonly SubtitleTrack[]
+  /** The names of languages that the user always wants, and that this video does not have. */
+  notOffered?: readonly string[]
   embed: boolean
+  /** Of a file beside the video. */
+  format?: SubtitleFormat
 }
 
 interface Options {
@@ -29,12 +38,25 @@ interface SubtitleFile {
 }
 
 const TIME_LIMIT_MS = 120_000
+/** YouTube soon refuses more translations when they are asked for without a pause. */
+const PAUSE = ['--sleep-subtitles', '2']
+const TOO_MANY = /subtitles for '?([\w-]+)'?: .*HTTP Error 429/
+
+interface FetchedSubtitles {
+  files: SubtitleFile[]
+  /** The site did not give these out, because it was asked too often. */
+  refused: SubtitleTrack[]
+}
 
 /** Downloads subtitles into the work folder. Those that fail are left out. */
 export async function fetchSubtitles(
   { programs, workFolder, log, onStart }: Options,
-  tracks: readonly SubtitleTrack[],
-): Promise<SubtitleFile[]> {
+  { tracks, embed, format = 'srt' }: WantedSubtitles,
+): Promise<FetchedSubtitles> {
+  if (tracks.length === 0) return { files: [], refused: [] }
+  // Inside a video, they are written in the way of that file.
+  const type = embed ? 'srt' : format
+  const refused = new Set<string>()
   const program = runProgram({
     file: programs.ytDlp.path,
     args: [
@@ -49,21 +71,26 @@ export async function fetchSubtitles(
       '--sub-format',
       'srt/vtt/best',
       '--convert-subs',
-      'srt',
+      type,
+      ...(tracks.some(({ isTranslated }) => isTranslated) ? PAUSE : []),
       '--output',
       'subs.%(ext)s',
       '--load-info-json',
       INFO_FILE,
     ],
     cwd: workFolder,
-    timeLimitMs: TIME_LIMIT_MS,
+    timeLimitMs: TIME_LIMIT_MS + tracks.length * 5000,
     log,
+    onLine: (line) => {
+      const [, id] = TOO_MANY.exec(line) ?? []
+      if (id) refused.add(id)
+    },
   })
   onStart(program.stop)
   await program.finished
   const files = await Promise.all(
     tracks.map(async (track) => {
-      const file = join(workFolder, `subs.${track.id}.srt`)
+      const file = join(workFolder, `subs.${track.id}.${type}`)
       const size = await stat(file).then(
         (found) => found.size,
         () => 0,
@@ -71,7 +98,7 @@ export async function fetchSubtitles(
       return size > 0 ? [{ track, file }] : []
     }),
   )
-  return files.flat()
+  return { files: files.flat(), refused: tracks.filter(({ id }) => refused.has(id)) }
 }
 
 /** Makes a copy of the video with the subtitles in it. Answers with nothing if that fails. */
@@ -118,8 +145,8 @@ export async function embedSubtitles(
   return undefined
 }
 
-const fileSuffix = ({ id, isAutomatic }: SubtitleTrack) =>
-  `.${id.replace(/-orig$/, '')}${isAutomatic ? '-auto' : ''}`
+const fileSuffix = ({ id, isAutomatic, isTranslated }: SubtitleTrack) =>
+  `.${id.replace(/-orig$/, '')}${isTranslated ? '-translated' : isAutomatic ? '-auto' : ''}`
 
 /** How much longer the names of subtitle files are than the name of the video. */
 export const longestSuffix = (tracks: readonly SubtitleTrack[]): number =>
@@ -135,7 +162,7 @@ export async function saveBeside(
   const name = savedName(video)
   for (const { track, file } of subtitles) {
     try {
-      await moveWithoutOverwriting(file, saveFolder, `${name}${fileSuffix(track)}`, '.srt')
+      await moveWithoutOverwriting(file, saveFolder, `${name}${fileSuffix(track)}`, extname(file))
       saved.push(track)
     } catch {
       // It is reported as missing. The video is already safe.
@@ -148,10 +175,18 @@ export function subtitleResult(
   wanted: WantedSubtitles,
   saved: readonly SubtitleTrack[],
   isInside: boolean,
+  refused: readonly SubtitleTrack[],
 ): SubtitleResult {
+  const reason = (track: SubtitleTrack) =>
+    refused.includes(track) ? ' (asked too often, try later)' : ''
   return {
     saved: saved.map(trackName),
-    missing: wanted.tracks.filter((track) => !saved.includes(track)).map(trackName),
+    missing: [
+      ...wanted.tracks
+        .filter((track) => !saved.includes(track))
+        .map((track) => trackName(track) + reason(track)),
+      ...(wanted.notOffered ?? []).map((name) => `${name} (this video has none)`),
+    ],
     place: isInside ? 'inside' : wanted.embed ? 'beside-instead' : 'beside',
   }
 }

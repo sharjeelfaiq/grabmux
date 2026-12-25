@@ -8,7 +8,7 @@ import { openDatabase } from '../../src/main/database/open-database'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { QueueStore } from '@shared/backend/queue/queue-store'
-import type { DownloadEvent } from '../../../shared/src/api'
+import type { DownloadEvent, Settings } from '../../../shared/src/api'
 import type { QualityChoice } from '../../../shared/src/quality'
 import type { SubtitleChoice } from '../../../shared/src/subtitles'
 import { testOptions } from './backend-options'
@@ -26,7 +26,7 @@ beforeAll(async () => {
   local = await serveLocalVideo(server, (info) => {
     const base = new URL((info['formats'] as { url: string }[])[0]!.url).origin
     const file = (path: string, name: string) => [
-      { ext: path.split('.')[1], url: `${base}/${path}`, name },
+      { ext: path.split(/[.?]/)[1], url: `${base}/${path}`, name },
     ]
     info['subtitles'] = {
       en: file('en.srt', 'English'),
@@ -35,10 +35,15 @@ beforeAll(async () => {
       fr: file('fr.srt', 'French'),
       ja: file('broken.srt', 'Japanese'),
     }
-    info['automatic_captions'] = { 'en-orig': file('auto.srt', 'English (Original)') }
+    info['automatic_captions'] = {
+      'en-orig': file('auto.srt', 'English (Original)'),
+      hi: file('hi.srt?lang=en&tlang=hi', 'Hindi'),
+      ta: file('toomany.srt?lang=en&tlang=ta', 'Tamil'),
+    }
   })
   const time = '00:00:00,500 --> 00:00:02,000'
   writeFileSync(join(server, 'en.srt'), `1\n${time}\nHello\n`)
+  writeFileSync(join(server, 'hi.srt'), `1\n${time}\nnamaste\n`)
   writeFileSync(join(server, 'auto.srt'), `1\n${time}\nhello there\n`)
   writeFileSync(
     join(server, 'de.vtt'),
@@ -53,15 +58,17 @@ afterAll(async () => {
   rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
 })
 
-async function createBackend(name: string) {
+async function createBackend(name: string, wishes: Partial<Settings> = {}) {
   const saveFolder = join(root, name)
   mkdirSync(saveFolder)
   const database = openDatabase(':memory:')
+  const settings = new SettingsStore(database, saveFolder)
+  settings.set(wishes)
   const events: DownloadEvent[] = []
   const backend = new Backend({
     ...testOptions,
     programs: () => Promise.resolve(local.programs),
-    settings: new SettingsStore(database, saveFolder),
+    settings,
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
     logFolder: join(root, 'logs'),
@@ -112,6 +119,10 @@ describe.concurrent('subtitles', () => {
           { id: 'ja', name: 'Japanese', isAutomatic: false },
           { id: 'en-orig', name: 'English', isAutomatic: true },
         ],
+        translations: [
+          { id: 'hi', name: 'Hindi', isAutomatic: true, isTranslated: true },
+          { id: 'ta', name: 'Tamil', isAutomatic: true, isTranslated: true },
+        ],
       },
     })
   })
@@ -134,6 +145,36 @@ describe.concurrent('subtitles', () => {
       '00:00:00,500 --> 00:00:02,000\nGr\u00fc\u00dfe',
     )
     expect(streamsOf(event.file)).toEqual(['vp9', 'opus'])
+  })
+
+  it.each([
+    ['vtt', /^WEBVTT\s+00:00\.500 --> 00:02\.000\s+Hello/],
+    ['ass', /^\[Script Info\][^]*Dialogue: 0,0:00:00\.50,0:00:02\.00,Default,,0,0,0,,Hello/],
+    ['lrc', /\[00:00\.50\]Hello/],
+  ] as const)('saves them as %s', async (format, text) => {
+    const wanted = { languages: ['en'], embed: false, format }
+    const { event, files, read } = await save(format, best, wanted)
+    expect(event.subtitles).toEqual({ saved: ['English'], missing: [], place: 'beside' })
+    expect(files).toContain(`Local clip [localvid_01].en.${format}`)
+    expect(read(`Local clip [localvid_01].en.${format}`)).toMatch(text)
+  })
+
+  it('saves a translation, and says that the site was asked too often', async () => {
+    const languages = ['hi', 'ta']
+    const { event, files, read } = await save('translated', best, { languages, embed: false })
+    expect(event.subtitles).toEqual({
+      saved: ['Hindi (machine translation)'],
+      missing: ['Tamil (machine translation) (asked too often, try later)'],
+      place: 'beside',
+    })
+    expect(files).toHaveLength(2)
+    expect(read('Local clip [localvid_01].hi-translated.srt')).toContain('namaste')
+  })
+
+  it('puts them inside whatever type was chosen for files', async () => {
+    const wanted: SubtitleChoice = { languages: ['en'], embed: true, format: 'lrc' }
+    const { event } = await save('inside lrc', best, wanted)
+    expect(streamsOf(event.file)).toEqual(['vp9', 'opus', 'subrip eng English'])
   })
 
   it('puts them inside an MKV', async () => {
@@ -191,6 +232,22 @@ describe.concurrent('subtitles', () => {
     const { event, files } = await save('none', best)
     expect(event.subtitles).toBeUndefined()
     expect(files).toEqual(['Local clip [localvid_01].mkv'])
+  })
+
+  it('takes the languages from Settings for a video that was not read yet', async () => {
+    const { backend, saveFolder } = await createBackend('usual', {
+      subtitleLanguages: ['de', 'hi'],
+      subtitleFormat: 'vtt',
+    })
+    await backend['queue:add-links']({ links: ['https://youtu.be/localvid_01'] })
+    await backend['queue:start']()
+    const missing = ['Hindi (this video has none)']
+    await vi.waitFor(async () => {
+      const { items } = await backend['queue:get']()
+      expect(items).toMatchObject([{ state: 'done', missingSubtitles: missing }])
+    }, WAIT)
+    expect(readdirSync(saveFolder)).toContain('Local clip [localvid_01].de.vtt')
+    expect(readdirSync(saveFolder)).toHaveLength(2)
   })
 
   it('reports a failure in the queue', async () => {

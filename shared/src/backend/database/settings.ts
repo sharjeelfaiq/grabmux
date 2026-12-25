@@ -49,6 +49,9 @@ export class SettingsStore {
       chapters: true,
       soundCover: 'whole',
       videoCover: false,
+      subtitleLanguages: [],
+      subtitleFormat: 'srt',
+      embedSubtitles: false,
       ...USUAL_NAMING,
       ...this.defaults,
     }

@@ -15,6 +15,7 @@ import {
   SOUND_COVERS,
 } from '@shared/ui/settings-choices'
 import { PickOne } from './pick-one'
+import { SubtitleSettings } from './subtitle-settings'
 
 export function FileSettings() {
   const { settings, setNaming, setFileDetails, setChapters, setCover } = useAppStore()
@@ -83,6 +84,7 @@ export function FileSettings() {
           />
         }
       />
+      <SubtitleSettings settings={settings} />
       <Row
         name="Cover of sound files"
         note={COVER_NOTE}

@@ -4,7 +4,8 @@ import {
   type Container,
   type QualityChoice,
 } from '@shared/quality'
-import { trackName, type SubtitleChoice, type SubtitleTrack } from '@shared/subtitles'
+import type { Video } from '@shared/api'
+import { trackName, usualTracks, type SubtitleChoice, type SubtitleFormat } from '@shared/subtitles'
 import { useAppStore } from './app-store'
 
 export interface DownloadChoice {
@@ -22,11 +23,16 @@ export interface Choices {
   /** The chosen subtitles. */
   languages: string[]
   embedSubtitles: boolean
+  /** Of files beside the video. */
+  subtitleFormat: SubtitleFormat
   chooseLanguage: (id: string, isWanted: boolean) => void
   chooseEmbed: (embed: boolean) => void
+  chooseFormat: (format: SubtitleFormat) => void
 }
 
-type Change = Partial<Pick<Choices, 'quality' | 'container' | 'languages' | 'embedSubtitles'>>
+type Change = Partial<
+  Pick<Choices, 'quality' | 'container' | 'languages' | 'embedSubtitles' | 'subtitleFormat'>
+>
 
 /** This part of a store. */
 export const createChoices = (set: (change: Change) => void, get: () => Choices): Choices => ({
@@ -36,11 +42,13 @@ export const createChoices = (set: (change: Change) => void, get: () => Choices)
   chooseContainer: (container) => set({ container }),
   languages: [],
   embedSubtitles: false,
+  subtitleFormat: 'srt',
   chooseLanguage: (id, isWanted) => {
     const others = get().languages.filter((language) => language !== id)
     set({ languages: isWanted ? [...others, id] : others })
   },
   chooseEmbed: (embedSubtitles) => set({ embedSubtitles }),
+  chooseFormat: (subtitleFormat) => set({ subtitleFormat }),
 })
 
 export function chosenIn({
@@ -48,25 +56,50 @@ export function chosenIn({
   container,
   languages,
   embedSubtitles: embed,
+  subtitleFormat: format,
 }: Choices): DownloadChoice {
-  const subtitles = languages.length > 0 && { subtitles: { languages, embed } }
+  const subtitles = languages.length > 0 && { subtitles: { languages, embed, format } }
   return { quality: withContainer(quality, container), ...subtitles }
 }
 
-/** Shows a choice that was made before. */
-export const toChoices = ({ quality, subtitles }: DownloadChoice) => ({
+/** Shows a choice that was made before, for a video whose details can be known. */
+export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video | null) => ({
   quality,
   container: ('container' in quality && quality.container) || defaultContainer(),
-  languages: subtitles?.languages ?? [],
-  ...(subtitles && { embedSubtitles: subtitles.embed }),
+  languages: languagesOf(subtitles, video),
+  ...(subtitles && {
+    embedSubtitles: subtitles.embed,
+    subtitleFormat: subtitles.format ?? ('srt' as const),
+  }),
 })
+
+function languagesOf(subtitles: SubtitleChoice | undefined, video?: Video | null): string[] {
+  if (!subtitles) return []
+  const { languages, isUsual } = subtitles
+  return isUsual && video
+    ? usualTracks(video.subtitles, languages).found.map(({ id }) => id)
+    : languages
+}
+
+/** What Settings say about subtitles, for a video that was just read. */
+export function usualSubtitles(video: Video | undefined) {
+  const { settings } = useAppStore.getState()
+  if (!settings || !video) return { languages: [] }
+  const { subtitleLanguages, embedSubtitles, subtitleFormat } = settings
+  const { found } = usualTracks(video.subtitles, subtitleLanguages)
+  return { languages: found.map(({ id }) => id), embedSubtitles, subtitleFormat }
+}
 
 export const defaultContainer = () =>
   useAppStore.getState().settings?.defaultContainer ?? DEFAULT_CONTAINER
 
 /** The chosen subtitles in one line. */
-export function subtitlesText(tracks: SubtitleTrack[], { languages }: Choices): string {
-  if (tracks.length === 0) return 'This video has none'
-  const chosen = tracks.filter(({ id }) => languages.includes(id)).map(trackName)
-  return chosen.length > 0 ? chosen.join(', ') : 'None'
+export function subtitlesText({ subtitles, translations = [] }: Video, choices: Choices): string {
+  if (subtitles.length === 0) return 'This video has none'
+  const chosen = [...subtitles, ...translations]
+    .filter(({ id }) => choices.languages.includes(id))
+    .map(trackName)
+  const wanted = useAppStore.getState().settings?.subtitleLanguages ?? []
+  const missing = usualTracks(subtitles, wanted).missing.map((name) => `no ${name}`)
+  return [...(chosen.length > 0 ? chosen : ['None']), ...missing].join(', ')
 }

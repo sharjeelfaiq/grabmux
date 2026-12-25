@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { withCaptionsApart } from './dailymotion'
-import { languageName } from './language-names'
+import { listSubtitles, listTranslations, subtitlesSchema } from './list-subtitles'
 import { chaptersOf, chaptersSchema, type Chapter } from './chapters'
 import type { FailureKind } from '@shared/failures'
 import { isMusic, partFor, videoIdFor, type Site } from '@shared/sites'
@@ -31,13 +31,6 @@ const formatSchema = z.object({
   has_drm: z.union([z.boolean(), z.string()]).nullish(),
 })
 export type VideoFormat = z.infer<typeof formatSchema>
-
-/** By language. A list that cannot be read must not stop the download of the video. */
-const subtitlesSchema = z
-  .record(z.string(), z.array(z.object({ name: z.string().nullish(), url: z.string().nullish() })))
-  .nullish()
-  .catch(null)
-type SubtitleLists = z.infer<typeof subtitlesSchema>
 
 const detailsSchema = z.object({
   id: z.string().min(1),
@@ -81,6 +74,8 @@ export interface VideoDetails {
   isHeldBack: boolean
   /** Real subtitles first, then automatic captions. */
   subtitles: SubtitleTrack[]
+  /** YouTube makes these from its automatic captions when they are asked for. */
+  translations: SubtitleTrack[]
   chapters: Chapter[]
 }
 
@@ -252,6 +247,7 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
       isPartlyProtected: isFiltered || video._has_drm === true,
       isHeldBack: false,
       subtitles: listSubtitles(video.subtitles, video.automatic_captions),
+      translations: listTranslations(video.subtitles, video.automatic_captions),
       chapters: chaptersOf(video.chapters, video.duration),
     },
   }
@@ -277,30 +273,4 @@ function pictureOf({ thumbnail, thumbnails }: z.infer<typeof detailsSchema>): st
     .filter(({ width }) => width && width >= PICTURE_WIDTH)
     .sort((a, b) => a.width! - b.width!)[0]
   return small?.url ?? thumbnail ?? null
-}
-
-/**
- * YouTube offers its automatic captions in every language, as machine translations.
- * Only those in the language that is spoken are listed.
- */
-function listSubtitles(manual: SubtitleLists, automatic: SubtitleLists): SubtitleTrack[] {
-  const list = (lists: SubtitleLists, isAutomatic: boolean) =>
-    Object.entries(lists ?? {})
-      // The replay of a live chat is listed as if it were a language.
-      .filter(([id, files]) => /^\w[\w-]{0,63}$/.test(id) && id !== 'live_chat' && files.length > 0)
-      .filter(([, files]) => !files.some(({ url }) => /[?&]tlang=/.test(url ?? '')))
-      .map(([id, files]) => {
-        const name = files.find(({ name }) => name)?.name ?? languageName(id)
-        return { id, name: name.replace(/ \(Original\)$/, ''), isAutomatic }
-      })
-      .sort((a, b) => a.name.localeCompare(b.name, 'en'))
-  const real = list(manual, false)
-  const captions = list(automatic, true)
-  const originals = captions.filter(({ id }) => id.endsWith('-orig'))
-  return [
-    ...real,
-    ...(originals.length > 0 ? originals : captions).filter(
-      ({ id }) => !real.some((track) => track.id === id),
-    ),
-  ]
 }

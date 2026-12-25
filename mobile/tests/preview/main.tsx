@@ -34,6 +34,9 @@ const settings: SettingsReply = {
   chapters: true,
   soundCover: 'whole',
   videoCover: false,
+  subtitleLanguages: is('files') ? ['en', 'hi'] : [],
+  subtitleFormat: 'srt',
+  embedSubtitles: false,
   ...USUAL_NAMING,
   ...(is('naming') && { fileName: 'channel', siteFolders: true, channelFolders: true }),
 }
@@ -62,9 +65,12 @@ const video: Video = {
   audio: { estimatedBytes: 1.2e7 },
   audioM4a: { estimatedBytes: 1.2e7 },
   subtitles: [
-    { id: 'en', language: 'English', isAutomatic: false },
-    { id: 'ur', language: 'Urdu', isAutomatic: true },
-  ] as unknown as Video['subtitles'],
+    { id: 'en', name: 'English', isAutomatic: false },
+    { id: 'ur', name: 'Urdu', isAutomatic: true },
+  ],
+  translations: ['German', 'Hindi', 'Tamil'].map((name) => ({
+    ...{ id: name.slice(0, 2).toLowerCase(), name, isAutomatic: true, isTranslated: true },
+  })),
 }
 const day = 86_400_000
 const saved = (

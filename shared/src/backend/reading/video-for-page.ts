@@ -20,5 +20,6 @@ export const videoForPage = (details: VideoDetails, usedSession: boolean): Video
   audio: bestAudio(details),
   audioM4a: bestAudio(details, 'm4a'),
   subtitles: details.subtitles,
+  ...(details.translations.length > 0 && { translations: details.translations }),
   chapters: details.chapters.length,
 })

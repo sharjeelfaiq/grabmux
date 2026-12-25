@@ -36,6 +36,8 @@ export const videoSchema = z.object({
   audioM4a: availableSound,
   /** Real subtitles first, then automatic captions. */
   subtitles: z.array(subtitleTrackSchema),
+  /** What YouTube can translate by machine. Missing when there is nothing. */
+  translations: z.array(subtitleTrackSchema).optional(),
   /** How many it has. */
   chapters: z.number(),
 })

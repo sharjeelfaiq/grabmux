@@ -26,6 +26,8 @@ export interface Behaviour {
   /** By language, or null for one that cannot be downloaded. */
   subtitles?: Record<string, string | null>
   automaticCaptions?: Record<string, string | null>
+  /** What a machine makes of those. */
+  translations?: Record<string, string | null>
   download?: { error: string; keepsStreams?: boolean } | 'hang' | 'broken'
   /** The behaviour is that of a playlist with this many videos. Every seventh is private. */
   listOf?: number
@@ -110,11 +112,11 @@ if (args.at(-1).includes('/results?')) {
   const file = videos[id]?.sample ? id + '.json' : 'details.json'
   const details = JSON.parse(readFileSync(join(here, file), 'utf8'))
   await new Promise((done) => setTimeout(done, videos[id]?.readDelayMs ?? 0))
-  const list = (texts) =>
-    Object.fromEntries(Object.keys(texts ?? {}).map((language) => [language, [{ name: names.of(language.split('-')[0]) }]]))
+  const list = (texts, url) =>
+    Object.fromEntries(Object.keys(texts ?? {}).map((language) => [language, [{ name: names.of(language.split('-')[0]), url }]]))
   const names = new Intl.DisplayNames('en', { type: 'language' })
   if (videos[id]?.publishedOn) details.upload_date = videos[id].publishedOn
-  const { title = details.title, subtitles, automaticCaptions, protectedFrom } = videos[id] ?? {}
+  const { title = details.title, subtitles, automaticCaptions, protectedFrom, translations } = videos[id] ?? {}
   const { heldBackAbove } = videos[id] ?? {}
   if (heldBackAbove && args.includes('--cookies')) {
     details.formats = details.formats.filter(({ height }) => !(height > heldBackAbove))
@@ -125,14 +127,15 @@ if (args.at(-1).includes('/results?')) {
     details.formats = details.formats.filter(({ height }) => !(height >= protectedFrom))
   }
   const isPost = details._type === 'playlist'
-  console.log(JSON.stringify(isPost ? details : { ...details, id, title, subtitles: list(subtitles), automatic_captions: list(automaticCaptions) }))
+  console.log(JSON.stringify(isPost ? details : { ...details, id, title, subtitles: list(subtitles), automatic_captions: { ...list(automaticCaptions), ...list(translations, 'https://example.com/?tlang=x') } }))
 } else if (args.includes('--skip-download')) {
   const { id } = JSON.parse(readFileSync('info.json', 'utf8'))
-  const texts = { ...videos[id].automaticCaptions, ...videos[id].subtitles }
+  const type = args[args.indexOf('--convert-subs') + 1]
+  const texts = { ...videos[id].translations, ...videos[id].automaticCaptions, ...videos[id].subtitles }
   for (const language of args[args.indexOf('--sub-langs') + 1].split(',')) {
     const text = texts[language]
-    if (text) writeFileSync('subs.' + language + '.srt', '1\\n00:00:00,500 --> 00:00:02,000\\n' + text + '\\n')
-    else console.error('WARNING: Unable to download video subtitles for ' + language)
+    if (text) writeFileSync('subs.' + language + '.' + type, '1\\n00:00:00,500 --> 00:00:02,000\\n' + text + '\\n')
+    else console.error('WARNING: Unable to download video subtitles for ' + language + ': HTTP Error 429: Too Many Requests')
   }
 } else {
   const { id } = JSON.parse(readFileSync('info.json', 'utf8'))

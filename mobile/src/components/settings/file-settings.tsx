@@ -17,6 +17,7 @@ import { Select } from '../../ui/select'
 import { Switch } from '../../ui/switch'
 import { Text } from '../../ui/text'
 import { Row } from '../rows'
+import { SubtitleLanguages, SubtitlePlace } from './subtitle-settings'
 
 export function FileSettings() {
   const { settings, setNaming, setFileDetails, setChapters, setCover } = useAppStore()
@@ -59,6 +60,8 @@ export function FileSettings() {
         </Row>,
         line('Details in the file', fileDetails, setFileDetails, FILE_DETAILS_NOTE),
         line('Chapters in the file', chapters, setChapters, CHAPTERS_NOTE),
+        <SubtitleLanguages key="languages" settings={settings} />,
+        <SubtitlePlace key="place" settings={settings} />,
         <Row key="sound" name="Cover of sound files" note={COVER_NOTE}>
           <Select
             label="Cover of sound files"

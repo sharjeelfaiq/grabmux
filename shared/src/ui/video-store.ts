@@ -15,6 +15,7 @@ import {
   createChoices,
   defaultContainer,
   toChoices,
+  usualSubtitles,
   type Choices,
   type DownloadChoice,
 } from './choices'
@@ -96,7 +97,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     const videos = videosOf(state)
     const parts = videos.map(({ id }) => id)
     set({ state, parts, quality: startingQuality(state), container: defaultContainer() })
-    set({ languages: [] })
+    set(usualSubtitles(videos.length === 1 ? videos[0] : undefined))
     for (const video of videos) if (!video.thumbnailUrl) void addPicture(video)
   }
 
@@ -205,8 +206,9 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       await read(link, { goesOn: true })
       const { link: current, state } = get()
       if (current !== link || state.status !== 'ready') return null
-      set(toChoices(choice))
-      return videosOf(state).find(({ id }) => id === videoId) ?? state.video
+      const video = videosOf(state).find(({ id }) => id === videoId) ?? state.video
+      set(toChoices(choice, video))
+      return video
     },
 
     showNew: (kept) => {
@@ -226,7 +228,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       newest++
       useAppStore.getState().openPage('home')
       const state = { status: 'ready', video } as const
-      set({ link: linkTo(video.id), state, parts: [video.id], ...toChoices(choice) })
+      set({ link: linkTo(video.id), state, parts: [video.id], ...toChoices(choice, video) })
     },
 
     updateAndRead: async (failure) => {
