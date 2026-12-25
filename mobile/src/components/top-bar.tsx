@@ -1,8 +1,10 @@
 import { APP_NAME } from '@shared/app-info'
+import { STATUS_NAME } from '@shared/status'
 import { pageAbove, useAppStore } from '@shared/ui/app-store'
 import { percentOf, shortProgressText } from '@shared/ui/progress-text'
 import { useRunningNow } from '@shared/ui/running-now'
 import { Pressable, View } from 'react-native'
+import { useStatusStore } from '../store/status-store'
 import { Button } from '../ui/button'
 import { useColours } from '../ui/colours'
 import { Logo } from '../ui/logo'
@@ -25,8 +27,20 @@ export function Brand() {
       <Heading style={{ flex: 1, fontSize: 19, lineHeight: 24 }} maxFontSizeMultiplier={1.4}>
         {APP_NAME}
       </Heading>
+      <StatusButton />
       <SettingsButton open={() => openPage('settings')} />
     </View>
+  )
+}
+
+/** Only on a phone with WhatsApp. */
+export function StatusButton() {
+  const { apps, open } = useStatusStore()
+  if (apps.length === 0) return null
+  return (
+    <Button isSmall accessibilityLabel={STATUS_NAME} onPress={() => void open()}>
+      Statuses
+    </Button>
   )
 }
 
@@ -41,14 +55,28 @@ export function PageTitle({ title }: { title: string }) {
   const { page, openPage } = useAppStore()
   const above = pageAbove(page)
   return (
-    <View style={LINE}>
-      <Heading style={{ flex: 1, fontSize: 26, lineHeight: 32 }}>{title}</Heading>
-      <Button isSmall onPress={() => openPage(above)}>
-        {above === 'home' ? 'Done' : 'Back'}
-      </Button>
-    </View>
+    <TitleLine
+      title={title}
+      back={above === 'home' ? 'Done' : 'Back'}
+      onBack={() => openPage(above)}
+    />
   )
 }
+
+interface TitleLineProps {
+  title: string
+  back: string
+  onBack: () => void
+}
+
+export const TitleLine = ({ title, back, onBack }: TitleLineProps) => (
+  <View style={LINE}>
+    <Heading style={{ flex: 1, fontSize: 26, lineHeight: 32 }}>{title}</Heading>
+    <Button isSmall onPress={onBack}>
+      {back}
+    </Button>
+  </View>
+)
 
 /** Follows a download from the pages that do not show it themselves. */
 export function RunningNow() {

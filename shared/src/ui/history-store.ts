@@ -3,7 +3,7 @@ import type { FailedList, HistoryList, QueueState, RequestInput } from '@shared/
 import { create } from 'zustand'
 import { useUndoStore } from './undo-store'
 
-export type HistoryFilter = 'all' | 'video' | 'sound' | 'failed'
+export type HistoryFilter = 'all' | 'video' | 'sound' | 'photo' | 'failed'
 
 interface HistoryStore {
   /** Null until the backend has answered. */

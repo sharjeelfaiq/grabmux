@@ -179,6 +179,7 @@ const { useVideoStore } = await import('@shared/ui/video-store')
 const { useDownloadStore } = await import('@shared/ui/download-store')
 const { useQueueStore } = await import('@shared/ui/queue-store')
 const { SETTINGS_GROUPS } = await import('@shared/ui/settings-choices')
+const { useStatusStore } = await import('../../src/store/status-store')
 const { showText } = await import('../../src/store/text-store')
 
 const link = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
@@ -238,6 +239,23 @@ if (is('saved')) {
   })
 }
 if (is('queue')) useQueueStore.setState({ progress: { jobId: 'job', report: progress } as never })
+if (is('statuses')) {
+  const items = [1, 2, 4, 5, 6, 7, 8, 9].map((id) => ({
+    uri: `${id}`,
+    name: `${id}.jpg`,
+    type: id % 3 === 1 ? 'video/mp4' : 'image/jpeg',
+    changedAt: Date.now() - id * 3_600_000,
+  }))
+  const states = ['not-chosen', 'taken-back', 'missing'] as const
+  const state = states.find(is)
+  useStatusStore.setState({
+    isOpen: true,
+    apps: ['com.whatsapp', 'com.whatsapp.w4b'],
+    found: state ? { state } : { state: 'found', items },
+    ticked: is('ticked') ? ['1', '4'] : [],
+    note: is('ticked') ? null : 'Saved 1 file. It is under Saved.',
+  })
+}
 if (is('text')) showText({ title: 'Log', text: 'Grabmux 1.0.0\nyt-dlp 2026.12.12\n\nReady.' })
 
 AppRegistry.registerComponent('app', () => App)

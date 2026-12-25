@@ -3,6 +3,7 @@ import { formatBytes } from '@shared/format-bytes'
 import { explain } from '@shared/failures'
 import { qualityName } from '@shared/quality'
 import { siteOf } from '@shared/sites'
+import { isStatus, STATUS_NAME } from '@shared/status'
 import { useCopyStore } from './copy-store'
 import { useHistoryStore, type HistoryFilter } from './history-store'
 import { useQueueStore } from './queue-store'
@@ -12,6 +13,7 @@ const FILTERS = [
   { value: 'video', label: 'Videos' },
   { value: 'sound', label: 'Sound' },
 ] as const satisfies readonly { value: HistoryFilter; label: string }[]
+const PHOTO_FILTER = { value: 'photo', label: 'Photos' } as const
 const FAILED_FILTER = { value: 'failed', label: 'Failed' } as const
 
 type SavedVideo = HistoryList[number]
@@ -19,14 +21,18 @@ type HistoryEntry =
   | { kind: 'saved'; key: string; time: number; item: SavedVideo }
   | { kind: 'failed'; key: string; time: number; item: FailedList[number] }
 
+const kindOf = ({ quality, file }: SavedVideo): HistoryFilter => {
+  if (/\.(jpe?g|png|webp|gif)$/i.test(file)) return 'photo'
+  return quality.kind === 'audio' ? 'sound' : 'video'
+}
+
 /** Both lists as one, with the newest first. */
 function historyEntries(
   saved: HistoryList,
   failed: FailedList,
   filter: HistoryFilter,
 ): HistoryEntry[] {
-  const isWanted = ({ quality }: Pick<SavedVideo, 'quality'>) =>
-    filter === 'all' || (filter === 'sound') === (quality.kind === 'audio')
+  const isWanted = (item: SavedVideo) => filter === 'all' || filter === kindOf(item)
   const entries: HistoryEntry[] = [
     ...(filter === 'failed' ? [] : saved.filter(isWanted)).map(
       (item) => ({ kind: 'saved', key: `saved-${item.id}`, time: item.finishedAt, item }) as const,
@@ -55,11 +61,16 @@ export function useHistoryList() {
   )
   const saved = items ?? []
   const hasFailed = failed.length > 0
-  const filter = wanted === 'failed' && !hasFailed ? 'all' : wanted
+  const filters = [
+    ...FILTERS,
+    ...(saved.some((item) => kindOf(item) === 'photo') ? [PHOTO_FILTER] : []),
+    ...(hasFailed ? [FAILED_FILTER] : []),
+  ]
+  const filter = filters.some(({ value }) => value === wanted) ? wanted : 'all'
   return {
     entries: historyEntries(saved, failed, filter),
     filter,
-    filters: hasFailed ? [...FILTERS, FAILED_FILTER] : FILTERS,
+    filters,
     /** How many files are still there, and what they take up. */
     total: saved.some(({ bytes }) => bytes !== null) ? totalText(saved) : null,
     /** Nothing at all, also when only a part is shown. */
@@ -68,8 +79,10 @@ export function useHistoryList() {
 }
 
 /** The line below the title of a saved video. */
-export const savedFacts = ({ quality, bytes }: SavedVideo): string =>
-  [qualityName(quality), bytes !== null && formatBytes(bytes)].filter(Boolean).join(', ')
+export const savedFacts = ({ videoId, quality, bytes }: SavedVideo): string =>
+  [isStatus(videoId) ? STATUS_NAME : qualityName(quality), bytes !== null && formatBytes(bytes)]
+    .filter(Boolean)
+    .join(', ')
 
 export const MISSING_FILE = 'Missing: the file was moved, renamed or deleted.'
 

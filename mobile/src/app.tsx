@@ -29,7 +29,9 @@ import { AboutPage } from './pages/about-page'
 import { HomePage } from './pages/home-page'
 import { SettingsPage } from './pages/settings-page'
 import { SitesPage } from './pages/sites-page'
+import { StatusPage } from './pages/status-page'
 import { TextPage } from './pages/text-page'
+import { useStatusStore } from './store/status-store'
 import { showText, useTextStore } from './store/text-store'
 import { useColours } from './ui/colours'
 
@@ -54,10 +56,21 @@ function goBack(): boolean {
     showText(null)
     return true
   }
+  const { isOpen, close } = useStatusStore.getState()
+  if (isOpen) {
+    close()
+    return true
+  }
   const { page, openPage } = useAppStore.getState()
   if (page === 'home') return false
   openPage(pageAbove(page))
   return true
+}
+
+/** Closes what is above the pages. */
+function showHome(): void {
+  showText(null)
+  useStatusStore.getState().close()
 }
 
 function useConnections(): void {
@@ -65,6 +78,7 @@ function useConnections(): void {
   const openPage = useAppStore((state) => state.openPage)
   useEffect(() => {
     void loadSettings()
+    void useStatusStore.getState().lookForApps()
     // The folder may have been moved or restored while another app was in front.
     const change = AppState.addEventListener('change', (state) => {
       if (state === 'active') void loadSettings()
@@ -79,7 +93,7 @@ function useConnections(): void {
   useEffect(
     () =>
       grabmux.onOpenPage(() => {
-        showText(null)
+        showHome()
         openPage('home')
       }),
     [openPage],
@@ -90,11 +104,11 @@ function useConnections(): void {
     const showLink = async () => {
       const link = await grabmux.takeLink()
       if (!link) return
-      showText(null)
+      showHome()
       useVideoStore.getState().changeLink(link, true)
     }
     const showCopied = async () => {
-      if (await offerCopiedLink()) showText(null)
+      if (await offerCopiedLink()) showHome()
     }
     // A video that another app sends comes before one that was only copied.
     void showLink().then(showCopied)
@@ -126,6 +140,7 @@ function Frame() {
   const isTyping = useIsTyping()
   const page = useAppStore((state) => state.page)
   const shown = useTextStore((state) => state.shown)
+  const isStatus = useStatusStore((state) => state.isOpen)
   const isDark = useColorScheme() === 'dark'
   useEffect(() => {
     void setBackgroundColorAsync(colours.background)
@@ -149,8 +164,8 @@ function Frame() {
         }}
       >
         <StatusBar style="auto" />
-        {shown ? <TextPage shown={shown} /> : <CurrentPage />}
-        {page !== 'home' && <RunningNow />}
+        {shown ? <TextPage shown={shown} /> : isStatus ? <StatusPage /> : <CurrentPage />}
+        {(page !== 'home' || isStatus) && <RunningNow />}
       </View>
       {/* A log or a licence that was opened from one of these is above it. */}
       {!shown && <VideoPanel />}
