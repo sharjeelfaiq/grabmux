@@ -311,7 +311,7 @@ withEngine('the backend', () => {
       script,
       `#!/bin/sh
 echo "$*" >> '${info}'
-case "$*" in *--rm-cache-dir*) ;; *) echo 'WARNING: [youtube] localvid_01: n challenge solving failed: Some formats may be missing' >&2 ;; esac
+case "$*" in *--rm-cache-dir*) ;; *) echo '[debug] Grabmux kept this: challenge-solver' >&2; echo 'WARNING: [youtube] localvid_01: n challenge solving failed: Some formats may be missing' >&2 ;; esac
 /bin/cat '${video.infoFile}'
 `,
       { mode: 0o755 },
@@ -329,6 +329,32 @@ case "$*" in *--rm-cache-dir*) ;; *) echo 'WARNING: [youtube] localvid_01: n cha
     const calls = readFileSync(info, 'utf8').trim().split('\n')
     expect(calls.map((call) => call.includes('--rm-cache-dir'))).toEqual([false, true])
     expect(calls[0]).toMatch(/--cache-dir \S+yt-dlp-cache-/)
+  })
+
+  it('reads without keeping anything when its own folder is gone', async () => {
+    const script = join(phone.root, 'no-folder.sh')
+    const info = join(phone.root, 'calls.txt')
+    writeFileSync(
+      script,
+      `#!/bin/sh
+echo "$*" >> '${info}'
+case "$*" in *--plugin-dirs*) echo 'ValueError: Invalid plugin directory: plugins' >&2; exit 1 ;; esac
+/bin/cat '${video.infoFile}'
+`,
+      { mode: 0o755 },
+    )
+    const { client } = startBackend({
+      version: '1.0.0',
+      isRelease: true,
+      databaseName: `test-${count++}.db`,
+      changePrograms: (programs) => ({
+        ...programs,
+        ytDlp: { ...programs.ytDlp, path: script, leadingArgs: [] },
+      }),
+    })
+    expect(await client.readDetails(LINK)).toMatchObject({ status: 'ok' })
+    const calls = readFileSync(info, 'utf8').trim().split('\n')
+    expect(calls.map((call) => call.includes('--no-cache-dir'))).toEqual([false, true])
   })
 
   it('saves a video while its details are still being read, and nothing else', async () => {

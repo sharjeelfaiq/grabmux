@@ -1,4 +1,5 @@
 import type { EngineStatus } from '@shared/api'
+import type { KeptPlayers } from './keep-player'
 
 /** Programs that can be replaced without a new version of Grabmux. */
 export type UpdatableEngine = EngineStatus['engines'][number]['name']
@@ -8,8 +9,8 @@ export interface Program {
   version: string
   /** Placed before every other option. Used by tests to replace YouTube with local files. */
   leadingArgs?: readonly string[]
-  /** Where yt-dlp may keep what it needs again. Without it, nothing is kept. */
-  cacheFolder?: string
+  /** Lets yt-dlp keep YouTube's player for the next video. Without it, nothing is kept. */
+  keep?: KeptPlayers
 }
 
 export interface Programs {

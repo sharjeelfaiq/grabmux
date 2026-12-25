@@ -1,3 +1,4 @@
+import { keepPlayers } from '@shared/backend/engines/keep-player'
 import type { Programs } from '@shared/backend/engines/programs'
 import type { Release, Source } from '@shared/backend/engines/releases'
 import { compareVersions, isPreview } from '@shared/backend/engines/version'
@@ -25,6 +26,7 @@ const RECORD = 'sha256.txt'
 /** Where the start script unpacks each version. */
 const UNPACKED = 'unpacked'
 const SCRIPT = 'start.py'
+const PLUGINS = 'plugins'
 const REMOVE = { recursive: true, force: true }
 
 const isVersion = (value: unknown): value is string =>
@@ -89,7 +91,7 @@ export class EngineStore {
       await rm(join(this.folder, UNPACKED, release.version), REMOVE)
       await rename(partial, folder)
       const paths = await engine.prepare(false)
-      await test(this.programs(paths, join(folder, FILE), release.version))
+      await test(await this.programs(paths, join(folder, FILE), release.version))
     } catch (error) {
       await rm(partial, REMOVE).catch(() => undefined)
       await rm(folder, REMOVE).catch(() => undefined)
@@ -133,15 +135,23 @@ export class EngineStore {
     })
   }
 
-  private programs({ python, qjs, ffmpeg, ffprobe }: EnginePaths, file: string, version: string) {
+  private async programs(
+    { python, qjs, ffmpeg, ffprobe }: EnginePaths,
+    file: string,
+    version: string,
+  ): Promise<Programs> {
+    const keep = await keepPlayers({
+      // Another version may prepare YouTube's player in another way.
+      cache: join(engine.folders().cache, `yt-dlp-cache-${version}`),
+      plugins: join(this.folder, PLUGINS),
+    })
     return {
       // yt-dlp is a Python program, so its file is the first thing that Python is told.
       ytDlp: {
         path: python,
         version,
         leadingArgs: [join(this.folder, SCRIPT), file, join(this.folder, UNPACKED, version)],
-        // Another version may prepare YouTube's player in another way.
-        cacheFolder: join(engine.folders().cache, `yt-dlp-cache-${version}`),
+        ...(keep && { keep }),
       },
       js: { path: qjs, version: engines.quickjs.version },
       ffmpeg: { path: ffmpeg, version: engines.ffmpeg.version },
@@ -166,7 +176,7 @@ export class EngineStore {
       }
     }
     const inUse = [...chosen, bundled]
-    await removeOthers(this.folder, ['active.json', SCRIPT, UNPACKED, ...chosen])
+    await removeOthers(this.folder, ['active.json', SCRIPT, UNPACKED, PLUGINS, ...chosen])
     await removeOthers(join(this.folder, UNPACKED), inUse)
     const caches = inUse.map((version) => `yt-dlp-cache-${version}`)
     await removeOthers(engine.folders().cache, caches, /^yt-dlp-cache-/)

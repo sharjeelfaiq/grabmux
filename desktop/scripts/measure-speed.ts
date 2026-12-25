@@ -3,6 +3,9 @@
 //   npm run measure download   whether a large 4K download from this PC freezes it
 //   npm run measure details    reads three real videos at 20 Mbps at most, with the
 //                              sign-in in .dev/youtube-cookies.txt if there is one
+// Without `npm run pack`:
+//   npm run measure kept       reads 20 real videos with and without the kept player of YouTube, see
+//                              measure-details.ts. A number after it is another number of videos
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -157,10 +160,22 @@ async function measureLargeDownload(): Promise<void> {
   }
 }
 
+/** Uses the app's own code, so it needs the program that can read it. */
+function measureKept(): void {
+  const script = join(import.meta.dirname, 'run-script.mjs')
+  const args = [script, 'measure-details.ts', ...process.argv.slice(3)]
+  execFileSync(process.execPath, args, { stdio: 'inherit' })
+}
+
 try {
-  const parts = { start: measureStart, download: measureLargeDownload, details: measureDetails }
+  const parts = {
+    kept: measureKept,
+    start: measureStart,
+    download: measureLargeDownload,
+    details: measureDetails,
+  }
   const part = parts[process.argv[2] as keyof typeof parts]
-  if (!part) throw new Error('Choose what to measure: start, download or details')
+  if (!part) throw new Error('Choose what to measure: start, download, details or kept')
   await part()
 } finally {
   rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })

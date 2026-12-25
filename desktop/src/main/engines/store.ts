@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { installRelease } from './install'
 import { isIntact, readRecord, type EngineRecord } from './record'
 import type { EngineChannel } from '@shared/api'
+import { keepPlayers } from '@shared/backend/engines/keep-player'
 import type { Program, Programs, UpdatableEngine } from '@shared/backend/engines/programs'
 import { previewOf, type Fetch, type Release, type Source } from '@shared/backend/engines/releases'
 import { compareVersions, isPreview } from '@shared/backend/engines/version'
@@ -72,7 +73,7 @@ export class EngineStore {
       version: ffmpeg.version,
     })
     return {
-      ytDlp,
+      ytDlp: await this.withKeptPlayers(ytDlp),
       js: deno,
       ffmpeg: ffmpegProgram('ffmpeg.exe'),
       ffprobe: ffmpegProgram('ffprobe.exe'),
@@ -199,6 +200,14 @@ export class EngineStore {
 
   private program(name: UpdatableEngine, version: string): Program {
     return { path: join(this.versionFolder(name, version), `${name}.exe`), version }
+  }
+
+  /** Both folders go when this version of yt-dlp goes, because another may prepare the player anew. */
+  private async withKeptPlayers(ytDlp: Program): Promise<Program> {
+    const folder = this.versionFolder('yt-dlp', ytDlp.version)
+    const folders = { cache: join(folder, 'cache'), plugins: join(folder, 'plugins') }
+    const keep = await keepPlayers(folders)
+    return keep ? { ...ytDlp, keep } : ytDlp
   }
 
   private async readChoice(): Promise<Choice> {
