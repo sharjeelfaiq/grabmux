@@ -15,6 +15,8 @@ const DETAILS_LAST_MS = 60 * 60 * 1000
 interface Current {
   id: number
   cancelling: AbortController
+  /** Stopped because the connection can cost data now. */
+  isHeld?: boolean
   stopReading?: () => Promise<void>
   jobId?: string
 }
@@ -48,7 +50,11 @@ export class QueuedDownload {
     const current: Current = { id: item.id, cancelling }
     this.current = current
     const found = await this.find(item, current)
-    if ('result' in found) return found
+    if ('result' in found) return current.isHeld && !signal.aborted ? { result: 'held' } : found
+    if (current.isHeld) {
+      this.details.keep(item.id, found.video)
+      return { result: 'held' }
+    }
 
     const launched = await this.downloads.startInTurn(found.video, found.choice, signal)
     if (!launched) return { result: 'cancelled' }
@@ -61,9 +67,12 @@ export class QueuedDownload {
     onJob(reply.jobId)
     // Cancelled while the save folder was being checked.
     if (signal.aborted) await this.downloads.stop(false)
+    else if (current.isHeld) await this.downloads.stop(true)
     const event = await done
     if (event?.type === 'failed') return { result: 'failed', failure: event.failure }
-    if (event?.type !== 'finished') return { result: 'cancelled' }
+    if (event?.type !== 'finished') {
+      return { result: current.isHeld && !signal.aborted ? 'held' : 'cancelled' }
+    }
     const { isHeldBack } = found.video.details
     return { result: 'saved', missingSubtitles: event.subtitles?.missing, isHeldBack }
   }
@@ -75,6 +84,16 @@ export class QueuedDownload {
     await current.stopReading?.()
     const { jobId } = current
     if (jobId) await this.downloads.cancel({ jobId, keepPartialFiles })
+  }
+
+  /** Stops it for now. Its files stay, and it keeps its place. */
+  async hold(): Promise<void> {
+    const { current } = this
+    if (!current) return
+    current.isHeld = true
+    if (current.jobId && this.downloads.current?.jobId === current.jobId) {
+      await this.downloads.stop(true)
+    }
   }
 
   async stopReading(): Promise<void> {

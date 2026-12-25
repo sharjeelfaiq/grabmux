@@ -25,7 +25,10 @@ function createQueue(plan: Record<string, QueueOutcome> = {}, database = openDat
     current--
     return plan[item.videoId] ?? { result: 'saved' as const }
   }
-  const queue = new DownloadQueue(new QueueStore(database), run, (state) => reports.push(state))
+  const queue = new DownloadQueue(new QueueStore(database), {
+    run,
+    onChange: (state) => reports.push(state),
+  })
   const add = (...ids: string[]) =>
     ids.forEach((id) => queue.add({ id, title: `Title ${id}` }, best))
   const finish = async () => {
@@ -92,7 +95,7 @@ describe('failure', () => {
       item.videoId === 'a'
         ? Promise.reject(new Error('x'))
         : Promise.resolve({ result: 'saved' as const })
-    const queue = new DownloadQueue(new QueueStore(database), run, () => undefined)
+    const queue = new DownloadQueue(new QueueStore(database), { run, onChange: () => undefined })
     queue.add({ id: 'a', title: 'A' }, best)
     queue.add({ id: 'b', title: 'B' }, best)
     queue.start()

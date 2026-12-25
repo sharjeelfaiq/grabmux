@@ -3,6 +3,7 @@ import type { QueueState } from '@shared/api'
 import { canTryAgain, FAILURES } from '@shared/failures'
 import { qualityName } from '@shared/quality'
 import { missingSubtitlesMessage } from '@shared/subtitles'
+import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
 import { SAVED_LOW } from '@shared/ui/held-back'
 import { FailureReport, LogButtons } from '@/components/failure-message'
 import { PageLayout } from '@/components/page-layout'
@@ -10,6 +11,7 @@ import { SavedPicture } from '@/components/saved-picture'
 import { ProgressLine } from '@/components/sidebar'
 import { StopDialog } from '@/components/stop-dialog'
 import { Button } from '@/components/ui/button'
+import { NOTICE } from '@/lib/notice'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@shared/ui/app-store'
 import { progressText, RESTARTED } from '@shared/ui/progress-text'
@@ -23,7 +25,7 @@ export function QueuePage() {
   const openPage = useAppStore((state) => state.openPage)
   if (!queue) return <PageLayout title="Queue">{null}</PageLayout>
 
-  const { items, isRunning, stop } = queue
+  const { items, isRunning, stop, hold } = queue
   const { waiting, next, needsStart } = waitingVideos(queue)
   const isIdle = waiting.length > 0 && !isRunning
   return (
@@ -56,6 +58,7 @@ export function QueuePage() {
             onSignedIn={() => void start()}
           />
         )}
+        <HoldNotice queue={queue} />
         {problem && (
           <p role="alert" className="text-destructive">
             {problem}
@@ -86,13 +89,30 @@ export function QueuePage() {
             <Button onClick={() => openPage('download')}>Go to Download</Button>
           </div>
         )}
-        {isRunning && (
+        {isRunning && !hold && (
           <p className="text-muted-foreground">
             Videos are saved one at a time, from top to bottom.
           </p>
         )}
       </div>
     </PageLayout>
+  )
+}
+
+function HoldNotice({ queue }: { queue: QueueState }) {
+  const allowData = useQueueStore((state) => state.allowData)
+  const hold = holdTexts(queue)
+  if (!hold) return null
+  return (
+    <section aria-label="Waiting for the connection" className={cn(NOTICE, 'mt-0')}>
+      <div className="min-w-0 flex-1 basis-60">
+        <p role="status">{hold.message}</p>
+        <p className="line-clamp-2 text-muted-foreground wrap-anywhere">
+          {hold.video}, {hold.size}
+        </p>
+      </div>
+      {hold.canAllow && <Button onClick={() => void allowData(hold.id)}>{ALLOW_DATA}</Button>}
+    </section>
   )
 }
 

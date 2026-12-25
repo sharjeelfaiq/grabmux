@@ -64,6 +64,7 @@ export interface GrabmuxApi {
   addLinksToQueue(input: RequestInput<'queue:add-links'>): Promise<QueueAddLinksReply>
   saveLink(input: RequestInput<'queue:save-link'>): Promise<QueueSaveReply>
   startQueue(): Promise<QueueState>
+  allowData(input: RequestInput<'queue:allow-data'>): Promise<QueueState>
   moveInQueue(input: RequestInput<'queue:move'>): Promise<QueueState>
   removeFromQueue(input: RequestInput<'queue:remove'>): Promise<QueueState>
   retryInQueue(input: RequestInput<'queue:retry'>): Promise<QueueState>

@@ -5,10 +5,11 @@ import { checkVideoLink } from '@shared/video-link'
 import { SYSTEM } from '@platform/system'
 import { describeApp, openLicence } from './about'
 import type { Handlers } from './answer-request'
+import { ConnectionGuard } from './connection'
 import { Downloads } from './downloads/downloads'
 import { deleteUnfinished, listUnfinished } from './downloads/unfinished-files'
 import { Logs } from './logs'
-import { downloadNotice, queueNotice, type Notice } from './notices'
+import { downloadNotice, holdNotice, queueNotice, type Notice } from './notices'
 import type { BackendOptions } from './options'
 import type { QueueRun } from './queue/download-queue'
 import { VideoQueue } from './queue/video-queue'
@@ -16,6 +17,7 @@ import { Readings } from './reading/readings'
 import { SavedVideos } from './saved-videos'
 import { EXTENSION_PAGES } from './session/extensions'
 import { addSession, deleteSession, sessionState } from './session/session-requests'
+import { StayAwake } from './stay-awake'
 import { changeSettings, chooseSaveFolder, takeCopiedLink, withFolderState } from './user-settings'
 
 export type { BackendOptions } from './options'
@@ -32,12 +34,16 @@ export class Backend implements Handlers {
   private readonly logs: Logs
   private readonly readings: Readings
   private readonly downloads: Downloads
+  private readonly guard: ConnectionGuard
+  private readonly awake: StayAwake
   private readonly queue: VideoQueue
   private readonly saved: SavedVideos
 
   constructor(private readonly options: BackendOptions) {
     const { signal } = this.closing
     this.logs = new Logs(options)
+    this.awake = new StayAwake(options.keepAwake)
+    this.guard = new ConnectionGuard(options, () => void this.connectionChanged())
     this.readings = new Readings(options, this.logs, signal)
     this.downloads = new Downloads(
       options,
@@ -50,9 +56,11 @@ export class Backend implements Handlers {
       options,
       this.readings,
       this.downloads,
+      this.guard,
       signal,
       (state) => this.queueChanged(state),
       (run) => this.queueEnded(run),
+      () => this.notify(holdNotice()),
     )
     this.saved = new SavedVideos(options)
     options.pictures.prune()
@@ -66,6 +74,10 @@ export class Backend implements Handlers {
     const known = this.readings.find(input.videoId)
     if (!known) {
       return { ok: false, problem: 'details-missing', message: 'Paste the link again.' }
+    }
+    if (!(await this.guard.mayDownload())) {
+      this.queue.wait(known, input)
+      return { ok: false, problem: 'waits', message: this.guard.reason }
     }
     return (await this.downloads.start(known, input)).reply
   }
@@ -94,6 +106,7 @@ export class Backend implements Handlers {
   'queue:add-links': Answer<'queue:add-links'> = async (input) => this.queue.addLinks(input)
   'queue:save-link': Answer<'queue:save-link'> = async (input) => this.queue.saveLink(input)
   'queue:start': Answer<'queue:start'> = async () => this.queue.start()
+  'queue:allow-data': Answer<'queue:allow-data'> = async (input) => this.queue.allowData(input)
   'queue:move': Answer<'queue:move'> = async (input) => this.queue.move(input)
   'queue:remove': Answer<'queue:remove'> = async (input) => this.queue.remove(input)
   'queue:retry': Answer<'queue:retry'> = async (input) => this.queue.retry(input)
@@ -106,7 +119,11 @@ export class Backend implements Handlers {
   'picture:get': Answer<'picture:get'> = ({ videoId }) => this.saved.picture(videoId)
 
   'settings:get': Answer<'settings:get'> = async () => withFolderState(this.options.settings.get())
-  'settings:set': Answer<'settings:set'> = async (input) => changeSettings(this.options, input)
+  'settings:set': Answer<'settings:set'> = async (input) => {
+    const settings = await changeSettings(this.options, input)
+    this.guard.applySetting()
+    return settings
+  }
   'folder:choose': Answer<'folder:choose'> = () => chooseSaveFolder(this.options)
   'clipboard:read': Answer<'clipboard:read'> = async () =>
     (await this.options.readClipboard()).slice(0, MAX_CLIPBOARD)
@@ -177,6 +194,7 @@ export class Backend implements Handlers {
   /** Stops every outside program for good. Partial files stay, so they can be resumed. */
   async stopEverything(): Promise<void> {
     this.closing.abort()
+    this.guard.close()
     this.queue.close()
     await Promise.all([this.readings.close(), this.queue.stopReading(), this.downloads.stop(true)])
     this.updateAwake()
@@ -189,6 +207,18 @@ export class Backend implements Handlers {
       () => null,
       () => `${SYSTEM} could not open your browser.`,
     )
+  }
+
+  /** Downloads stop or go on when the user wants them to cost no data. */
+  private async connectionChanged(): Promise<void> {
+    if (this.closing.signal.aborted) return
+    if (this.guard.hasToWait) {
+      await this.queue.hold()
+      const { current } = this.downloads
+      const job = current && current.jobId !== this.queue.jobId && (await this.downloads.pause())
+      if (job) this.queue.wait({ ...job, readAt: Date.now() }, job)
+    }
+    this.queue.goOn()
   }
 
   private queueChanged(state: QueueState): void {
@@ -211,6 +241,10 @@ export class Backend implements Handlers {
 
   /** Called after everything that can start or end a download. */
   private updateAwake(): void {
-    this.options.keepAwake(this.isDownloading && !this.closing.signal.aborted)
+    const isOpen = !this.closing.signal.aborted
+    this.awake.update({
+      isWorking: isOpen && this.isDownloading,
+      isWaiting: isOpen && this.queue.isWaiting,
+    })
   }
 }

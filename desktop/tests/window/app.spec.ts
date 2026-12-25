@@ -83,6 +83,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       theme: 'system',
       notifications: true,
       copiedLinks: 'fill',
+      onlyFreeConnection: false,
       saveFolderFound: true,
     })
     expect(result.refused).toContain('refused')

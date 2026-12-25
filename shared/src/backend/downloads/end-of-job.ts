@@ -22,6 +22,8 @@ export interface RunningJob {
   /** Where its partial files are, once that is known. */
   workFolder?: string
   keepPartialFiles: boolean
+  /** Stopped only until the connection costs no data. */
+  waits?: boolean
 }
 
 /** What stays known about jobs that have ended, by job. */
@@ -45,7 +47,7 @@ export async function endOfJob(
     if (result.status === 'saved') return await saved(options, running, ended, result)
     if (result.status === 'failed') return await failed(options, running, ended, logs, result)
     if (!running.keepPartialFiles) await discard(options.unfinished, result.workFolder)
-    return { type: 'cancelled', jobId }
+    return { type: 'cancelled', jobId, waits: running.waits }
   } catch (error) {
     const output = errorText(error)
     log.write(output)

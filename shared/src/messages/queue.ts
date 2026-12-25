@@ -30,6 +30,19 @@ const queueState = z.object({
     }),
   ),
   isRunning: z.boolean(),
+  /**
+   * Set while started downloads wait for a connection that costs no data, and none is running. The
+   * user can still allow the first one of them.
+   */
+  hold: z
+    .object({
+      message: z.string(),
+      id: queueId,
+      /** What it takes up, as far as that is known. */
+      bytes: z.number().nullable(),
+      canAllow: z.boolean(),
+    })
+    .nullable(),
   /** Why the queue stopped before its end. Null while it runs and after a normal end. */
   stop: z.object({ failure: failureSchema, message: z.string() }).nullable(),
 })
@@ -68,6 +81,8 @@ export const queueRequests = {
     input: z.strictObject({ links: z.array(z.string().max(200)).min(1).max(MAX_LINKS) }),
     output: queueAddLinksReply,
   },
+  /** Downloads one that waits, although the connection can cost data. */
+  'queue:allow-data': { input: z.strictObject({ id: queueId }), output: queueState },
   /**
    * Saves one video that may still be being read, with the quality and format from Settings.
    * Other videos that wait and were not started by the user keep waiting.

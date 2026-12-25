@@ -15,6 +15,7 @@ const settings: SettingsReply = {
   theme: 'system',
   notifications: true,
   copiedLinks: 'fill',
+  onlyFreeConnection: false,
 }
 
 const quality = (resolution: number, label: string, estimatedBytes: number) => ({
@@ -86,6 +87,7 @@ const queue: QueueState = {
         ]
       : [],
   isRunning: is('queue') || is('settings'),
+  hold: null,
   stop: null,
 }
 const progress = {

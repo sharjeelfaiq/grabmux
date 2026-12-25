@@ -18,9 +18,10 @@ const files = [
 const filesWith = (pattern: RegExp) =>
   files.filter(({ text }) => pattern.test(text)).map(({ name }) => name)
 
-it('starts programs in two reviewed places, and never through a shell', () => {
+it('starts programs in three reviewed places, and never through a shell', () => {
   expect(filesWith(/child_process/).sort()).toEqual([
     'main/engines/install.ts',
+    'main/metered.ts',
     'main/platform/run-program.ts',
   ])
   expect(filesWith(/shell: true|(?<!\.)\bexec\(|execSync|\beval\(|new Function/)).toEqual([])

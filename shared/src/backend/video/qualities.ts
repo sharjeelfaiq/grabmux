@@ -114,6 +114,12 @@ export const estimateAudioBytes = (details: VideoDetails) =>
  * until the merged file has been checked, so a video needs its size twice.
  */
 export function estimateSpaceNeeded(details: VideoDetails, choice: QualityChoice): number | null {
+  const bytes = estimateDownload(details, choice)
+  return bytes !== null && choice.kind !== 'audio' ? bytes * 2 : bytes
+}
+
+/** What has to be downloaded for it. */
+export function estimateDownload(details: VideoDetails, choice: QualityChoice): number | null {
   if (choice.kind === 'audio') return bestAudio(details, choice.format)?.estimatedBytes ?? null
   const qualities = choice.kind === 'compatible' ? listCompatible(details) : listQualities(details)
   const resolution =
@@ -123,8 +129,7 @@ export function estimateSpaceNeeded(details: VideoDetails, choice: QualityChoice
           qualities.map((quality) => quality.resolution),
         )
       : qualities[0]?.resolution
-  const bytes = qualities.find((quality) => quality.resolution === resolution)?.estimatedBytes
-  return bytes == null ? null : bytes * 2
+  return qualities.find((quality) => quality.resolution === resolution)?.estimatedBytes ?? null
 }
 
 /** The resolutions of the widely supported formats, highest first. */

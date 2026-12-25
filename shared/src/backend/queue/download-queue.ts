@@ -1,12 +1,14 @@
 import type { QueueState } from '@shared/api'
 import { canTryAgain, failureMessage, type Failure, type FailureKind } from '@shared/failures'
-import { nextItem } from './next-item'
+import { whoseTurn } from './next-item'
 import type { QueueStore, SavedQueueItem } from './queue-store'
 
 export type QueueOutcome =
   | { result: 'saved'; missingSubtitles?: string[]; isHeldBack?: boolean }
   /** The user cancelled this one. */
   | { result: 'cancelled' }
+  /** It keeps its place, and goes on when it may be downloaded again. */
+  | { result: 'held' }
   /** The message replaces the usual one for this failure. */
   | { result: 'failed'; failure: Failure; message?: string }
 
@@ -30,11 +32,28 @@ const STOPS_THE_QUEUE: ReadonlySet<FailureKind> = new Set<FailureKind>([
   'engine',
 ])
 
+interface QueueParts {
+  /** Downloads one item. It calls onJob when progress reports begin. */
+  run: (item: SavedQueueItem, onJob: (jobId: string) => void) => Promise<QueueOutcome>
+  onChange: (state: QueueState) => void
+  onEnd?: (run: QueueRun) => void
+  /** Whether the connection is free for downloads. */
+  mayDownload?: () => boolean | Promise<boolean>
+  /** Called when this one is the first to wait for the connection. */
+  onHold?: (item: SavedQueueItem, isNew: boolean) => void
+  /** What the window should know about the waiting. */
+  describeHold?: (id: number) => QueueState['hold']
+}
+
 /** Runs the waiting downloads in order, one at a time, after the user starts it. */
 export class DownloadQueue {
   private stop: QueueState['stop'] = null
   private running = false
   private closed = false
+  /** The first of those that wait for the connection. It is running again when the wait ends. */
+  private held: number | null = null
+  /** The user allowed these to use a connection that costs data. */
+  private readonly allowed = new Set<number>()
   private saved = 0
   private failed = 0
   /** While it runs only for some videos. Undefined when it takes every one that waits. */
@@ -46,19 +65,22 @@ export class DownloadQueue {
 
   constructor(
     private readonly store: QueueStore,
-    /** Downloads one item. It calls onJob when progress reports begin. */
-    private readonly run: (
-      item: SavedQueueItem,
-      onJob: (jobId: string) => void,
-    ) => Promise<QueueOutcome>,
-    private readonly onChange: (state: QueueState) => void,
-    private readonly onEnd: (run: QueueRun) => void = () => undefined,
+    private readonly parts: QueueParts,
   ) {
     store.restore()
   }
 
+  /** Not while the downloads wait for the connection. */
   get isRunning(): boolean {
     return this.running
+  }
+
+  get isWaiting(): boolean {
+    return this.held !== null
+  }
+
+  private get isActive(): boolean {
+    return this.running || this.isWaiting
   }
 
   state(): QueueState {
@@ -70,7 +92,8 @@ export class DownloadQueue {
       isHeldBack: this.heldBack.has(item.id),
       log: this.logs.get(item.id) ?? null,
     }))
-    return { items, isRunning: this.running, stop: this.stop }
+    const hold = this.held === null ? null : (this.parts.describeHold?.(this.held) ?? null)
+    return { items, isRunning: this.isActive, stop: this.stop, hold }
   }
 
   add(...input: Parameters<QueueStore['add']>): number {
@@ -82,7 +105,7 @@ export class DownloadQueue {
   }
 
   private isStarted(id: number): boolean {
-    return this.running && (!this.onlyThese || this.onlyThese.has(id))
+    return this.isActive && (!this.onlyThese || this.onlyThese.has(id))
   }
 
   /** One report for all of them. */
@@ -104,6 +127,7 @@ export class DownloadQueue {
     if (!other) return
     this.store.swap(id, other.id)
     this.report()
+    this.goOn()
   }
 
   /** Takes out a download, unless it is running. */
@@ -114,6 +138,7 @@ export class DownloadQueue {
     this.jobs.delete(id)
     this.logs.delete(id)
     this.report()
+    this.goOn()
     return true
   }
 
@@ -132,36 +157,60 @@ export class DownloadQueue {
   /** Answers at once. The downloads go on until none is waiting. */
   start(): void {
     this.onlyThese = undefined
-    if (this.running) this.report()
-    else this.begin()
+    this.beginOrReport()
   }
 
   /** Saves this one, and leaves alone what the user has not started. */
   startOnly(id: number): void {
-    if (this.running) this.onlyThese?.add(id)
+    if (this.isActive) this.onlyThese?.add(id)
     else this.onlyThese = new Set([id])
-    if (this.running) this.report()
-    else this.begin()
+    this.beginOrReport()
   }
 
-  private begin(): void {
+  /** Lets this one use a connection that costs data. */
+  allowData(id: number): void {
+    this.allowed.add(id)
+    this.goOn()
+  }
+
+  mayUseData(id: number): boolean {
+    return this.allowed.has(id)
+  }
+
+  /** Looks again whether one of the waiting downloads may run now. */
+  goOn(): void {
+    if (this.isWaiting && !this.running) this.work()
+  }
+
+  private beginOrReport(): void {
+    if (this.running) return this.report()
     if (this.closed) return
+    if (!this.isWaiting) {
+      this.stop = null
+      this.saved = 0
+      this.failed = 0
+    }
+    this.work()
+  }
+
+  private work(): void {
+    if (this.closed) return
+    const wasWaiting = this.isWaiting
     this.running = true
-    this.stop = null
-    this.saved = 0
-    this.failed = 0
-    void this.work()
+    void this.runAll()
       .catch(() => {
         // The database could not be read or written.
         const failure: Failure = { kind: 'unknown', log: null }
         this.stop = { failure, message: failureMessage(failure) }
       })
-      .finally(() => {
+      .then((held) => {
         this.running = false
-        this.onlyThese = undefined
+        this.held = held?.id ?? null
+        if (!held) this.onlyThese = undefined
         if (this.closed) return
         this.report()
-        this.onEnd({ saved: this.saved, failed: this.failed, stop: this.stop })
+        if (!held) this.parts.onEnd?.({ saved: this.saved, failed: this.failed, stop: this.stop })
+        else this.parts.onHold?.(held, !wasWaiting)
       })
   }
 
@@ -170,16 +219,26 @@ export class DownloadQueue {
     this.closed = true
   }
 
-  private async work(): Promise<void> {
+  /** Answers with the first download that has to wait for the connection, if there is one. */
+  private async runAll(): Promise<SavedQueueItem | undefined> {
     while (!this.closed && !this.stop) {
-      const item = nextItem(this.store.list(), (id) => this.isStarted(id))
-      if (!item) return
+      const answer = this.parts.mayDownload?.() ?? true
+      const isFree = typeof answer === 'boolean' ? answer : await answer
+      const { next: item, held } = whoseTurn(
+        this.store.list(),
+        (id) => this.isStarted(id),
+        (id) => isFree || this.allowed.has(id),
+      )
+      if (!item) return held
+      this.held = null
       this.store.setState(item.id, 'running')
       this.report()
-      const outcome = await this.run(item, (jobId) => {
-        this.jobs.set(item.id, jobId)
-        this.report()
-      }).catch((): QueueOutcome => ({ result: 'failed', failure: { kind: 'unknown', log: null } }))
+      const outcome = await this.parts
+        .run(item, (jobId) => {
+          this.jobs.set(item.id, jobId)
+          this.report()
+        })
+        .catch((): QueueOutcome => ({ result: 'failed', failure: { kind: 'unknown', log: null } }))
       if (this.closed) return
       this.finish(item.id, outcome)
       this.report()
@@ -195,6 +254,7 @@ export class DownloadQueue {
     }
     this.jobs.delete(id)
     if (outcome.result === 'cancelled') return this.store.remove(id)
+    if (outcome.result === 'held') return this.store.setState(id, 'waiting')
     const { failure, message = failureMessage(failure) } = outcome
     if (!STOPS_THE_QUEUE.has(failure.kind)) {
       this.failed++
@@ -206,6 +266,6 @@ export class DownloadQueue {
   }
 
   private report(): void {
-    this.onChange(this.state())
+    this.parts.onChange(this.state())
   }
 }

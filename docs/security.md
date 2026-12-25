@@ -9,6 +9,9 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   `shell: false`. It accepts only a full path to an `.exe` file, and links are placed
   after `--`, so a link can never be read as an option.
 - `desktop/src/main/engines/install.ts` runs Windows' own `tar.exe` on a checked zip file.
+- `desktop/src/main/metered.ts` runs the PowerShell of Windows with one fixed script, only while the
+  user wants downloads to wait for a connection without a data limit (GM-215). The script asks Windows
+  whether the connection is metered, and gets nothing from links or videos.
 - yt-dlp ignores its settings files, plugins and shared cache on the PC. It starts Deno
   itself, without access to files or the network.
 - The only plugin is Grabmux's own, from `shared/src/backend/engines/keep-player.ts` (GM-227). While a

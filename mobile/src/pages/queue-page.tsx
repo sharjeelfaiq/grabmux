@@ -2,6 +2,7 @@ import type { QueueState } from '@shared/api'
 import { canTryAgain, FAILURES } from '@shared/failures'
 import { qualityName } from '@shared/quality'
 import { missingSubtitlesMessage } from '@shared/subtitles'
+import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
 import { SAVED_LOW } from '@shared/ui/held-back'
 import { useAppStore } from '@shared/ui/app-store'
 import { progressText, RESTARTED } from '@shared/ui/progress-text'
@@ -10,6 +11,7 @@ import { waitingVideos } from '@shared/ui/queue-view'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { FailureReport, LogButtons } from '../components/failure-message'
+import { Notice } from '../components/notice'
 import { PageLayout } from '../components/page-layout'
 import { ProgressLine } from '../components/progress-line'
 import { SavedPicture } from '../components/saved-picture'
@@ -27,7 +29,7 @@ export function QueuePage() {
   const openPage = useAppStore((state) => state.openPage)
   if (!queue) return <PageLayout title="Queue">{null}</PageLayout>
 
-  const { items, isRunning, stop } = queue
+  const { items, isRunning, stop, hold } = queue
   const { waiting, next, needsStart } = waitingVideos(queue)
   const isIdle = waiting.length > 0 && !isRunning
   const begin = () => void askForNotifications().then(start)
@@ -61,6 +63,7 @@ export function QueuePage() {
             onSignedIn={begin}
           />
         )}
+        <HoldNotice queue={queue} />
         {problem && <Alert>{problem}</Alert>}
         {items.length > 0 ? (
           <Card accessibilityLabel="Videos in the queue">
@@ -90,13 +93,30 @@ export function QueuePage() {
             </Button>
           </Stack>
         )}
-        {isRunning && (
+        {isRunning && !hold && (
           <Text tone="muted">
             Videos are saved one at a time, from top to bottom, also when you use other apps.
           </Text>
         )}
       </Stack>
     </PageLayout>
+  )
+}
+
+function HoldNotice({ queue }: { queue: QueueState }) {
+  const allowData = useQueueStore((state) => state.allowData)
+  const hold = holdTexts(queue)
+  if (!hold) return null
+  const button = hold.canAllow && (
+    <Button onPress={() => void allowData(hold.id)}>{ALLOW_DATA}</Button>
+  )
+  return (
+    <Notice action={button}>
+      <Text>{hold.message}</Text>
+      <Text tone="muted" numberOfLines={2}>
+        {hold.video}, {hold.size}
+      </Text>
+    </Notice>
   )
 }
 

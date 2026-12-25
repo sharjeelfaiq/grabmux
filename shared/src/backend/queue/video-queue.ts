@@ -5,12 +5,15 @@ import type {
   QueueState,
   RequestInput,
 } from '@shared/api'
+import { isDeepStrictEqual } from 'node:util'
 import { withContainer, type QualityChoice } from '@shared/quality'
-import { checkVideoLink } from '@shared/video-link'
+import { checkVideoLink, linkTo } from '@shared/video-link'
+import type { ConnectionGuard } from '../connection'
 import type { Downloads } from '../downloads/downloads'
 import type { BackendOptions } from '../options'
-import type { Reading, Readings } from '../reading/readings'
-import { usableQuality } from '../video/qualities'
+import type { KnownVideo, Reading, Readings } from '../reading/readings'
+import type { DownloadChoice } from '../downloads/job'
+import { estimateDownload, usableQuality } from '../video/qualities'
 import type { VideoDetails } from '../video/read-details'
 import { DownloadQueue, type QueueRun } from './download-queue'
 import { isInQueue, type SavedQueueItem } from './queue-store'
@@ -29,9 +32,12 @@ export class VideoQueue {
     private readonly options: QueueOptions,
     private readonly readings: Readings,
     private readonly downloads: Downloads,
+    private readonly guard: ConnectionGuard,
     closing: AbortSignal,
     onChange: (state: QueueState) => void,
     onEnd: (run: QueueRun) => void,
+    /** Called when the downloads begin to wait for the connection. */
+    onHold: () => void,
   ) {
     this.download = new QueuedDownload(
       readings,
@@ -40,16 +46,26 @@ export class VideoQueue {
       (item, details) => this.describe(item, details),
       closing,
     )
-    this.queue = new DownloadQueue(
-      options.queue,
-      (item, onJob) => this.download.run(item, onJob),
+    this.queue = new DownloadQueue(options.queue, {
+      run: (item, onJob) => this.download.run(item, onJob),
       onChange,
       onEnd,
-    )
+      mayDownload: () => guard.mayDownload(),
+      describeHold: (id) => this.describeHold(id),
+      onHold: (item, isNew) => {
+        void this.readHeld(item)
+        if (isNew) onHold()
+      },
+    })
   }
 
   get isRunning(): boolean {
     return this.queue.isRunning
+  }
+
+  /** Started downloads wait for a connection that costs no data. */
+  get isWaiting(): boolean {
+    return this.queue.isWaiting
   }
 
   get runningTitle(): string | undefined {
@@ -122,6 +138,38 @@ export class VideoQueue {
     return { queue: this.queue.state(), outcome: isBusy ? 'waiting' : 'started' }
   }
 
+  /** Keeps a video whose details are known until the connection costs no data. */
+  wait(video: KnownVideo, { quality, subtitles }: DownloadChoice): void {
+    const present = this.queue
+      .state()
+      .items.find(
+        (item) =>
+          item.state === 'waiting' &&
+          item.videoId === video.details.id &&
+          isDeepStrictEqual(item.quality, quality),
+      )
+    const id = present?.id ?? this.queue.add(video.details, quality, subtitles)
+    this.details.keep(id, video)
+    void this.options.pictures.save(video.details.id)
+    this.queue.startOnly(id)
+  }
+
+  /** Stops the queued download that is running, if it may not use this connection. */
+  async hold(): Promise<void> {
+    const { id } = this.download
+    if (this.isRunning && id !== undefined && !this.queue.mayUseData(id)) await this.download.hold()
+  }
+
+  /** Looks again whether one that waits for the connection may run now. */
+  goOn(): void {
+    this.queue.goOn()
+  }
+
+  allowData({ id }: RequestInput<'queue:allow-data'>): QueueState {
+    this.queue.allowData(id)
+    return this.queue.state()
+  }
+
   start(): QueueState {
     this.queue.start()
     return this.queue.state()
@@ -168,6 +216,24 @@ export class VideoQueue {
   private usualQuality(): QualityChoice {
     const { defaultQuality, defaultContainer } = this.options.settings.get()
     return withContainer(defaultQuality, defaultContainer)
+  }
+
+  private describeHold(id: number): QueueState['hold'] {
+    const { guard } = this
+    const item = this.options.queue.list().find((item) => item.id === id)
+    const known = this.details.find(id)
+    const bytes = item && known ? estimateDownload(known.details, item.quality) : null
+    return { message: guard.reason, id, bytes, canAllow: !guard.isMissing }
+  }
+
+  /** The user sees the size before allowing it. Reading the details costs little data. */
+  private async readHeld({ id, videoId }: SavedQueueItem): Promise<void> {
+    if (this.guard.isMissing || this.details.has(id) || this.details.isBeingRead(id)) return
+    const reading = this.readings.start({ id: videoId, url: linkTo(videoId) })
+    this.details.keepReading(id, reading)
+    await this.describeWhenRead(id, reading)
+    // Its turn may come much later, and then it is read again.
+    if (this.details.isReading(id, reading)) this.details.takeReading(id)
   }
 
   /** The title and the picture appear also while another video is being saved. */

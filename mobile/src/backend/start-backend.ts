@@ -172,13 +172,24 @@ export function startBackend(options: StartOptions) {
     readClipboard: () => Clipboard.getStringAsync(),
     writeClipboard: async (text) => void (await Clipboard.setStringAsync(text)),
     pickFolder: () => engine.pickFolder(),
+    watchConnection: (tell) => {
+      const listener = engine.addListener('onConnection', ({ connection }) => tell(connection))
+      void engine.watchConnection(true).catch(() => tell('unknown'))
+      return () => {
+        listener.remove()
+        void engine.watchConnection(false).catch(() => undefined)
+      }
+    },
     logFolder: join(files, 'logs'),
     ownFolders: [],
     send: (event) => {
       work.show(event)
       events.send(DOWNLOAD_EVENT, event)
     },
-    sendQueue: (queue) => events.send(QUEUE_EVENT, queue),
+    sendQueue: (queue) => {
+      if (queue.hold) work.wait(queue.hold.message)
+      events.send(QUEUE_EVENT, queue)
+    },
     keepAwake: work.keepAwake,
     notify: ({ title, body, page }) => {
       // The page itself tells the user when Grabmux is in front.

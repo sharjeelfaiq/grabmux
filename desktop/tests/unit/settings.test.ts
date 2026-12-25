@@ -20,6 +20,7 @@ it('starts with defaults and remembers changes', () => {
     theme: 'system',
     notifications: true,
     copiedLinks: 'fill',
+    onlyFreeConnection: false,
   })
   store.set({ saveFolder: 'D:\\Videos' })
   store.set({ defaultQuality: { kind: 'resolution', resolution: 720 }, noticeRead: true })
@@ -32,6 +33,7 @@ it('starts with defaults and remembers changes', () => {
     theme: 'dark',
     notifications: false,
     copiedLinks: 'off',
+    onlyFreeConnection: false,
   })
 })
 
@@ -52,5 +54,6 @@ it('uses the default for a damaged value', () => {
     theme: 'system',
     notifications: true,
     copiedLinks: 'fill',
+    onlyFreeConnection: false,
   })
 })

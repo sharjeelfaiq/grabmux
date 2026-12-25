@@ -22,6 +22,8 @@ interface QueueStore {
   /** Saves a video with the usual choices, without waiting until it was read. */
   saveLink: (link: string) => Promise<void>
   start: () => Promise<void>
+  /** Downloads one that waits, although the connection can cost data. */
+  allowData: (id: number) => Promise<void>
   move: (input: RequestInput<'queue:move'>) => Promise<void>
   remove: (id: number) => Promise<void>
   retry: (id: number) => Promise<void>
@@ -105,6 +107,7 @@ export const useQueueStore = create<QueueStore>((set) => {
       else set({ added: 'your video. It is saved after the download that is running' })
     },
 
+    allowData: (id) => change(() => grabmux.allowData({ id })),
     move: (input) => change(() => grabmux.moveInQueue(input)),
     remove: (id) => change(() => grabmux.removeFromQueue({ id })),
     retry: (id) => change(() => grabmux.retryInQueue({ id })),

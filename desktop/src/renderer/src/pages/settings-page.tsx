@@ -31,6 +31,11 @@ const DEFAULT_QUALITIES: QualityChoice[] = [
 ]
 const THEMES = themeChoices('Same as Windows')
 
+const DATA_USE = [
+  { value: false, label: 'Any connection' },
+  { value: true, label: 'Only without a data limit' },
+]
+
 const COPIED_LINKS: { value: CopiedLinks; label: string }[] = [
   { value: 'fill', label: 'Fill in when I open Grabmux' },
   { value: 'notify', label: 'Also tell me at once' },
@@ -45,6 +50,7 @@ export function SettingsPage() {
     setTheme,
     setNotifications,
     setCopiedLinks,
+    setOnlyFreeConnection,
     openPage,
   } = useAppStore()
   if (!settings) return <PageLayout title="Settings">{null}</PageLayout>
@@ -89,6 +95,19 @@ export function SettingsPage() {
           />
           <p className="text-muted-foreground">
             Used for Best quality and for a chosen resolution.
+          </p>
+        </Row>
+        <Row name="Data use">
+          <RadioChoices
+            label="Data use"
+            choices={DATA_USE}
+            chosen={settings.onlyFreeConnection}
+            onChange={(only) => void setOnlyFreeConnection(only)}
+          />
+          <p className="text-muted-foreground">
+            With the second choice, downloads wait while Windows calls the connection metered, as it
+            does with many phone hotspots. You can still allow a single video. Reading the details
+            of a video always works.
           </p>
         </Row>
         <Row name="Theme">

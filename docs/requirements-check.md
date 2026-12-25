@@ -35,6 +35,8 @@ for Windows 11 only.**
 | F20 | GM-070                 | `shared/backend/video/download-settings.ts`, `shared/backend/video/qualities.ts`, `renderer/src/components/format-picker.tsx` | `unit/qualities.test.ts`, `engine/download-video.test.ts`, `window/quality.spec.ts`                                 |
 | F21 | GM-071                 | `renderer/src/components/feedback-button.tsx`, `shared/backend/backend.ts`                                                    | `window/feedback.spec.ts`, `unit/answer-request.test.ts`                                                            |
 | F22 | GM-072                 | `shared/video-link.ts`, `main/index.ts`, `desktop/build/installer.nsh`                                                        | `shared/tests/video-link.test.ts`, `window/open-link.spec.ts`, `installer/installer.spec.ts`                        |
+| F25 | GM-215                 | `shared/backend/connection.ts`, `main/metered.ts`                                                                             | `unit/connection.test.ts`, `unit/metered.test.ts`, `window/metered.spec.ts`                                         |
+| F27 | GM-221                 | `shared/backend/video/read-details.ts`, `shared/ui/held-back.ts`                                                              | `unit/read-details.test.ts`, `window/held-back.spec.ts`                                                             |
 
 ## Quality rules
 

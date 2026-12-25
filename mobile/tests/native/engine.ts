@@ -22,6 +22,13 @@ export const phone = {
   folders: new Map<string, { path: string; name: string; freeBytes: number | null }>(),
   freeBytes: 50e9,
   notices: [] as { title: string; body: string; page: string }[],
+  /** Whether the connection costs data. Told only while the app watches it. */
+  connection: 'free' as 'free' | 'costs-data' | 'none',
+  isWatchingConnection: false,
+  connect(connection: 'free' | 'costs-data' | 'none') {
+    phone.connection = connection
+    if (phone.isWatchingConnection) events.emit('onConnection', { connection })
+  },
   work: [] as { title: string; text: string; percent: number | null }[],
   isWorking: false,
   opened: [] as string[],
@@ -185,6 +192,10 @@ const engine = {
   endWork: async () => void (phone.isWorking = false),
   notify: async (title: string, body: string, page: string) =>
     void phone.notices.push({ title, body, page }),
+  async watchConnection(isWanted: boolean) {
+    phone.isWatchingConnection = isWanted
+    if (isWanted) events.emit('onConnection', { connection: phone.connection })
+  },
   takeOpened: async () => phone.opener,
   readNewCopy: async () => {
     const { copied } = phone

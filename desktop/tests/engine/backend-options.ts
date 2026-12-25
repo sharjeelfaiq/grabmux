@@ -22,6 +22,7 @@ export const testOptions = {
   ownFolders: [],
   queue: new QueueStore(openDatabase(':memory:')),
   sendQueue: () => undefined,
+  watchConnection: () => () => undefined,
   keepAwake: () => undefined,
   notify: () => undefined,
   history: new HistoryStore(openDatabase(':memory:')),

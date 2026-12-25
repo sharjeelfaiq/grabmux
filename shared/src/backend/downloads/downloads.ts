@@ -105,6 +105,16 @@ export class Downloads {
     if (this.active?.jobId === jobId) await this.stop(keepPartialFiles)
   }
 
+  /** Stops the running download until later. Answers with it, unless it has ended in another way. */
+  async pause(): Promise<Job | undefined> {
+    // Joining the streams needs no connection.
+    if (!this.active || this.active.job.mergeOnly) return undefined
+    const { job, done } = this.active
+    this.active.waits = true
+    await this.stop(true)
+    return (await done).type === 'cancelled' ? job : undefined
+  }
+
   async stop(keepPartialFiles: boolean): Promise<void> {
     if (!this.active) return
     this.active.keepPartialFiles = keepPartialFiles

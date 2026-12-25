@@ -28,6 +28,8 @@ video on YouTube.** That is GM-131, and only the owner can do it.
 | F22           | `src/backend/opened-link.ts`                                               | `unit/rules.test.ts`                        | `app-tests.mjs`: the share menu                                                           |
 | F23           | `shared/src/ui/queue-store.ts`, `shared/src/backend/backend.ts`            | `unit/app.test.tsx`, `unit/backend.test.ts` | `function-tests.mjs`: Save now                                                            |
 | F24           | `Copied.kt`, `shared/src/ui/copied-link.ts`                                | `unit/app.test.tsx`                         | `function-tests.mjs`: filled in once, nothing is saved                                    |
+| F25           | `Connections.kt`, `shared/src/backend/connection.ts`                       | `unit/backend.test.ts`                      | `connection-tests.mjs`: Wi-Fi is lost and comes back, one video with mobile data          |
+| F27           | `shared/src/backend/video/read-details.ts`, `shared/src/ui/held-back.ts`   | `unit/app.test.tsx`                         | -                                                                                         |
 | Sign-in       | `src/components/sign-in-dialog.tsx`, `Secrets.kt`                          | `unit/backend.test.ts`                      | `device/backend.ts`: the encryption. No real account was used                             |
 | New versions  | `src/backend/app-updater.ts`, `Installer.kt`                               | `unit/backend.test.ts`                      | `function-tests.mjs`: declined, then installed over the old one                           |
 

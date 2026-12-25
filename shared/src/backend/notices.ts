@@ -2,6 +2,7 @@ import type { DownloadEvent, NoticePage } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
 import { FAILURES } from '@shared/failures'
 import type { QueueRun } from '@shared/backend/queue/download-queue'
+import { CONNECTION } from '@platform/system'
 
 export interface Notice {
   title: string
@@ -21,6 +22,13 @@ export function downloadNotice(title: string, event: DownloadEvent): Notice | un
     page: 'download',
   }
 }
+
+/** Shown once when downloads begin to wait. */
+export const holdNotice = (): Notice => ({
+  title: `Downloads wait for ${CONNECTION}`,
+  body: 'They go on by themselves while Grabmux is open. You can also allow one in the queue.',
+  page: 'queue',
+})
 
 /** One message for the whole queue. Silent when the user removed everything. */
 export function queueNotice({ saved, failed, stop }: QueueRun): Notice | undefined {

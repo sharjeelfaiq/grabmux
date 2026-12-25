@@ -17,6 +17,8 @@ const startReply = z.discriminatedUnion('ok', [
       'folder-not-writable',
       'folder-of-app',
       'not-enough-space',
+      /** It went to the queue and waits there for a connection that costs no data. */
+      'waits',
     ]),
     message: z.string(),
   }),
@@ -56,7 +58,12 @@ export const downloadEventSchema = z.discriminatedUnion('type', [
     /** Only if subtitles were chosen. */
     subtitles: subtitleResultSchema.optional(),
   }),
-  z.object({ type: z.literal('cancelled'), jobId }),
+  z.object({
+    type: z.literal('cancelled'),
+    jobId,
+    /** Nobody stopped it. It waits in the queue for a connection that costs no data. */
+    waits: z.boolean().optional(),
+  }),
   z.object({
     type: z.literal('failed'),
     jobId,

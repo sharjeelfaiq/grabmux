@@ -41,8 +41,15 @@ const COPIED_LINKS: { value: CopiedLinks; label: string }[] = [
 ]
 
 export function SettingsPage() {
-  const { settings, setDefaultQuality, setDefaultContainer, setTheme, setCopiedLinks, openPage } =
-    useAppStore()
+  const {
+    settings,
+    setDefaultQuality,
+    setDefaultContainer,
+    setTheme,
+    setCopiedLinks,
+    setOnlyFreeConnection,
+    openPage,
+  } = useAppStore()
   if (!settings) return <PageLayout title="Settings">{null}</PageLayout>
   return (
     <PageLayout title="Settings">
@@ -81,6 +88,19 @@ export function SettingsPage() {
             />
             <Text size="small" tone="muted">
               Used for Best quality and for a chosen resolution.
+            </Text>
+          </Row>,
+          <Row key="data" name="Download only on Wi-Fi">
+            <RadioChoices
+              label="Download only on Wi-Fi"
+              choices={ON_OR_OFF}
+              chosen={settings.onlyFreeConnection}
+              onChange={(only) => void setOnlyFreeConnection(only)}
+            />
+            <Text size="small" tone="muted">
+              Downloads then wait while you use mobile data, or a Wi-Fi that costs data, such as
+              another phone's hotspot. You can still allow a single video. Reading the details of a
+              video always works.
             </Text>
           </Row>,
           <Row key="theme" name="Theme">

@@ -47,6 +47,7 @@ import { encryptedFiles } from './encrypted-files'
 import { createKeepAwake } from './keep-awake'
 import { licenceFiles } from './licences'
 import { createCopyWatch, newCopies } from './copied-links'
+import { watchFile, watchMetered } from './metered'
 import { createNotifier } from './notifications'
 import { SessionStore } from '@shared/backend/session/session-store'
 import {
@@ -208,6 +209,8 @@ function startBackend(): void {
       ),
   )
   watchCopies(settings.get().copiedLinks)
+  // Window tests say themselves what the connection costs.
+  const testConnection = app.isPackaged ? undefined : process.env['GRABMUX_TEST_CONNECTION']
   backend = new Backend({
     version: app.getVersion(),
     appUpdates: new AppUpdates(app.getVersion(), () => {
@@ -248,6 +251,7 @@ function startBackend(): void {
     readNewCopy,
     writeClipboard: (text) => clipboard.writeText(text),
     pickFolder,
+    watchConnection: testConnection ? watchFile(testConnection) : watchMetered(),
     logFolder: join(data, 'logs'),
     ownFolders: app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data],
     send: (event: DownloadEvent) => {

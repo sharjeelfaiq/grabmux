@@ -1,6 +1,9 @@
 /** As it is called in messages. */
 export declare const SYSTEM: 'Windows' | 'Android'
 
+/** What downloads wait for when they must not cost data. */
+export declare const CONNECTION: string
+
 /** What yt-dlp calls the program that runs JavaScript for it. */
 export declare const JS_RUNTIME: 'deno' | 'quickjs'
 

@@ -1,4 +1,6 @@
 export const SYSTEM = 'Android'
+/** What downloads wait for when they must not cost data. */
+export const CONNECTION = 'Wi-Fi'
 export const JS_RUNTIME = 'quickjs'
 
 /** Android counts bytes, and adds some to the name while the file is being written. */

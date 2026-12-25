@@ -23,6 +23,8 @@ export const settingsSchema = z.object({
   /** Windows notifications when a download or the queue ends. */
   notifications: z.boolean(),
   copiedLinks: copiedLinksSchema,
+  /** Downloads wait while the connection can cost data. */
+  onlyFreeConnection: z.boolean(),
 })
 export type Settings = z.infer<typeof settingsSchema>
 

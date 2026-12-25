@@ -37,6 +37,7 @@ class GrabmuxEngineModule : Module() {
       { id, code -> sendEvent("onExit", mapOf("id" to id, "code" to code)) },
     )
   }
+  private val connections by lazy { Connections(context) { sendEvent("onConnection", mapOf("connection" to it)) } }
   private var picking: Promise? = null
 
   private suspend fun <T> inBackground(work: () -> T): T = withContext(Dispatchers.IO) { work() }
@@ -45,6 +46,7 @@ class GrabmuxEngineModule : Module() {
     Name("GrabmuxEngine")
     Events(
       "onOutput", "onExit", "onCancelWork", "onWorkTimeOver", "onOpened", "onDownloadBytes", "onInstallProblem",
+      "onConnection",
     )
 
     OnCreate {
@@ -151,6 +153,9 @@ class GrabmuxEngineModule : Module() {
       Notices.show(context, title, body, page)
     }
 
+    // Whether the connection costs data, only while the user wants downloads to wait
+    AsyncFunction("watchConnection") { isWanted: Boolean -> connections.watch(isWanted) }.runOnQueue(Queues.MAIN)
+
     // What opened the app: a tap on a notification, or a link from another app
     AsyncFunction("readNewCopy") { copied.readNew() }.runOnQueue(Queues.MAIN)
     AsyncFunction("takeOpened") { appContext.currentActivity?.intent?.let(::readOpened) }
@@ -181,6 +186,7 @@ class GrabmuxEngineModule : Module() {
 
     OnDestroy {
       programs.stopAll()
+      connections.watch(false)
       WorkService.stop(context)
     }
   }

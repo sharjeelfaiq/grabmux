@@ -64,6 +64,7 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
   grabmux.onDownloadEvent((event) => {
     const { download } = get()
     if (download.status === 'running' && download.jobId === event.jobId) {
+      if (event.type === 'cancelled' && event.waits) return showInQueue()
       set({ download: afterEvent(download, event) })
       if (event.type === 'cancelled') showVideo(download)
     }
@@ -73,6 +74,14 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
   const showVideo = ({ video, choice }: { video: Video; choice: DownloadChoice }) => {
     if (get().isAdding) set({ isAdding: false })
     else useVideoStore.getState().showVideo(video, choice)
+  }
+
+  /** The download waits there for a connection that costs no data. */
+  const showInQueue = () => {
+    set({ download: { status: 'idle' } })
+    if (get().isAdding) return set({ isAdding: false })
+    useVideoStore.getState().changeLink('', true)
+    if (useAppStore.getState().page === 'download') useAppStore.getState().openPage('queue')
   }
 
   const begin = async (
@@ -89,7 +98,8 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
         const { jobId, warnings } = reply
         const job = { jobId, video, choice, warnings }
         set({ download: { status: 'running', ...job, progress: null, isStopping: false } })
-      } else {
+      } else if (reply.problem === 'waits') showInQueue()
+      else {
         set({ download: { status: 'idle', refusal: reply.message } })
         showVideo({ video, choice })
         // A refusal can mean that the folder has just gone.

@@ -25,6 +25,7 @@ export class SettingsStore {
       theme: DEFAULT_THEME,
       notifications: true,
       copiedLinks: 'fill',
+      onlyFreeConnection: false,
       ...this.defaults,
     }
     for (const { key, value } of rows) {

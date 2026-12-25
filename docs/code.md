@@ -24,6 +24,7 @@ the work, and the part starts yt-dlp or FFmpeg through `@platform/run-program`.
 | `queue/queued-download.ts`, `queue/queued-details.ts`        | Reads and downloads the video whose turn it is, with what was read before                                       |
 | `video/`                                                     | What yt-dlp and FFmpeg do. `download-video.ts` is the order of the steps, `finish-video.ts` those after yt-dlp  |
 | `saved-videos.ts`, `user-settings.ts`, `about.ts`, `logs.ts` | History with pictures, settings with the save folder and copied links, licences, logs and the names of failures |
+| `connection.ts`, `stay-awake.ts`                             | Whether downloads have to wait because the connection can cost data, and how long the system must not sleep     |
 | `session/`                                                   | The optional sign-in                                                                                            |
 | `engines/`, `app-updates.ts`                                 | Versions of yt-dlp and of Grabmux itself                                                                        |
 | `database/`                                                  | What is kept after closing. `migrations.ts` changes the tables                                                  |

@@ -1,6 +1,7 @@
 import type { About, CopiedLinks, DownloadEvent, LicenceName, QueueState } from '@shared/api'
 import type { Theme } from '@shared/theme'
 import type { AppUpdates } from './app-updates'
+import type { WatchConnection } from './connection'
 import type { HistoryStore } from './database/history'
 import type { PictureStore } from './database/pictures'
 import type { SettingsStore } from './database/settings'
@@ -62,6 +63,8 @@ export interface BackendOptions {
   logFolder: string
   /** Folders that are deleted together with Grabmux, so no video may go there. */
   ownFolders: readonly string[]
+  /** Used only while the user wants downloads to wait for a connection that costs no data. */
+  watchConnection: WatchConnection
   /** Replaces the waiting times after a lost connection in tests. */
   retrySleep?: string
   send: (event: DownloadEvent) => void

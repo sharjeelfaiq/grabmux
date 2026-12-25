@@ -18,6 +18,7 @@ interface AppState {
   setTheme: (theme: Theme) => Promise<void>
   setNotifications: (notifications: boolean) => Promise<void>
   setCopiedLinks: (copiedLinks: CopiedLinks) => Promise<void>
+  setOnlyFreeConnection: (onlyFreeConnection: boolean) => Promise<void>
   confirmNotice: () => Promise<void>
 }
 
@@ -36,5 +37,7 @@ export const useAppStore = create<AppState>((set) => ({
     set({ settings: await grabmux.setSettings({ notifications }) }),
   setCopiedLinks: async (copiedLinks) =>
     set({ settings: await grabmux.setSettings({ copiedLinks }) }),
+  setOnlyFreeConnection: async (onlyFreeConnection) =>
+    set({ settings: await grabmux.setSettings({ onlyFreeConnection }) }),
   confirmNotice: async () => set({ settings: await grabmux.setSettings({ noticeRead: true }) }),
 }))
