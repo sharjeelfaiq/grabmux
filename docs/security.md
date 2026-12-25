@@ -51,9 +51,11 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 
 - The installer registers `grabmux://` for this Windows user (GM-072). Any website can open
   such an address, although browsers normally ask the user first.
-- `shared/src/video-link.ts` accepts only `grabmux://video/` with a valid video ID and makes a
-  normal YouTube link from it. Anything else only brings the window to the front.
-- Grabmux then reads the video's details, as after a paste, also with the optional sign-in.
+- `shared/src/video-link.ts` accepts `grabmux://video/` with a valid video ID, and `grabmux://open/`
+  with an encoded link that passes the check for pasted links (GM-151). So no address can lead to a
+  file, the home network or a site that Grabmux does not support. Only the clean link that Grabmux
+  makes from it is used. Anything else only brings the window to the front.
+- Grabmux then reads the video's details, as after a paste, also with an optional sign-in.
   A download, the queue and the settings always need a click in the window.
 - Windows passes the address on after `--`, so nothing in it can act as an option of
   `Grabmux.exe`.
@@ -165,7 +167,7 @@ here too, because the same code in `shared/` does it. This is different:
   Android's picker, so it never sees other files. Work files, logs and the database are in the app's own
   folders. Android's backup is off, so they do not leave the phone.
 - **Other apps** can open Grabmux with a text, a `grabmux://` address or a page name. From a text it
-  takes only a link, which then has to be a YouTube video. A page name must be one of two. Nothing
+  takes only a link, which then has to be a video of a supported site. A page name must be one of two. Nothing
   starts by itself.
 - **The optional sign-in** is encrypted with a key that never leaves Android's Keystore. The copy of
   the chosen file is deleted straight after reading.

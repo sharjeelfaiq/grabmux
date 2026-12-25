@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addressOf,
   checkVideoLink,
   linkFromAddress,
   linkTo,
@@ -250,6 +251,45 @@ describe('linkFromAddress', () => {
     'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
     '--url=grabmux://video/aqz-KE-bpKQ',
   ])('ignores %j', (address) => {
+    expect(linkFromAddress(address)).toBeUndefined()
+  })
+  it.each([
+    'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    'https://www.tiktok.com/@someone/video/7300000000000000001',
+    'https://vt.tiktok.com/ZSmadeUp1/',
+    'https://www.facebook.com/reel/1000000000000001',
+    'https://www.instagram.com/reel/CKiteReel01/',
+  ])('reads the link of any site: %s', (link) => {
+    const check = checkVideoLink(link)
+    expect(check.ok).toBe(true)
+    expect(linkFromAddress(addressOf(link))).toBe(check.ok && check.url)
+    expect(linkFromAddress(addressOf(`${link}${link.includes('?') ? '&' : '?'}igsh=who-shared-it&_r=1`))).toBe(
+      check.ok && check.url,
+    )
+  })
+
+  const wrapped = (text: string) => `grabmux://open/${encodeURIComponent(text)}`
+  it.each([
+    'grabmux://open/',
+    'grabmux://open/https://www.tiktok.com/@someone/video/7300000000000000001',
+    'grabmux://open/https%3A%2F%2Fwww.tiktok.com%2F%',
+    'grabmux://open/https%3A%2F%2Fwww.tiktok.com%2F%FF',
+    `${wrapped('https://www.youtube.com/watch?v=aqz-KE-bpKQ')}\n`,
+    `${wrapped('https://www.youtube.com/watch?v=aqz-KE-bpKQ')}" --exec=calc.exe`,
+    `${wrapped('https://www.youtube.com/watch?v=aqz-KE-bpKQ')}?download=1`,
+    wrapped(wrapped('https://www.youtube.com/watch?v=aqz-KE-bpKQ')),
+    wrapped('www.youtube.com/watch?v=aqz-KE-bpKQ'),
+    wrapped('file:///C:/Windows/win.ini'),
+    wrapped('https://127.0.0.1/watch?v=aqz-KE-bpKQ'),
+    wrapped('https://192.168.1.1/admin'),
+    wrapped('https://localhost/watch?v=aqz-KE-bpKQ'),
+    wrapped('https://www.tiktok.com.example.com/@someone/video/7300000000000000001'),
+    wrapped('https://someone@example.com/https://www.tiktok.com/video/7300000000000000001'),
+    wrapped('https://example.com/a'),
+    wrapped('https://www.youtube.com/@someone'),
+    wrapped('https://www.youtube.com/watch?v=aqz-KE-bpKQ --exec calc.exe'),
+    wrapped(`https://www.youtube.com/watch?v=aqz-KE-bpKQ&x=${'a'.repeat(2000)}`),
+  ])('ignores the link in %j', (address) => {
     expect(linkFromAddress(address)).toBeUndefined()
   })
 })

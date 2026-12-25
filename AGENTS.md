@@ -126,7 +126,9 @@ sessions. The development command `npm run try` uses its own, from
 
 ### Opening videos from other programs
 
-An address such as `grabmux://video/<video ID>` opens Grabmux with that video (GM-072).
+An address such as `grabmux://video/<video ID>` opens Grabmux with that video of YouTube (GM-072).
+`grabmux://open/<link>` does it for every site, with the link encoded (GM-151). The link has to pass
+the same check as a pasted one.
 
 - It only shows the video. It never starts a download, adds to the queue or changes a
   setting, because any website can open such an address.

@@ -72,13 +72,32 @@ export const linkTo = (videoId: string): string =>
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
 
+/** Longer than any link of a video that a Share button makes. */
+const LONGEST_ADDRESS = 2000
+const OPEN = 'grabmux://open/'
+
+/** The address that opens Grabmux with the video of this link. */
+export const addressOf = (link: string): string => OPEN + encodeURIComponent(link)
+
 /**
- * Reads an address such as grabmux://video/aqz-KE-bpKQ, which opens Grabmux from other programs.
- * Any website can open one, so it can only name a video. build/installer.nsh registers it.
+ * Reads an address that opens Grabmux from other programs. Any website can open one, so it can only
+ * name a video. build/installer.nsh registers it. There are two forms:
+ * - grabmux://video/aqz-KE-bpKQ names a video of YouTube.
+ * - grabmux://open/https%3A%2F%2Fwww.tiktok.com%2F... holds the link of a video of any site. It has to
+ *   pass the same check as a pasted link, and only the clean link that the check makes is used.
  */
 export function linkFromAddress(address: string): string | undefined {
+  if (address.length > LONGEST_ADDRESS) return undefined
   const id = /^grabmux:\/\/video\/(.+)$/.exec(address)?.[1]
-  return id && YOUTUBE_ID.test(id) ? linkTo(id) : undefined
+  if (id) return YOUTUBE_ID.test(id) ? linkTo(id) : undefined
+  const encoded = /^grabmux:\/\/open\/(https%3A%2F%2F[\w%.~!*'()-]+)$/i.exec(address)?.[1]
+  if (!encoded) return undefined
+  try {
+    const check = checkVideoLink(decodeURIComponent(encoded))
+    return check.ok ? check.url : undefined
+  } catch {
+    return undefined
+  }
 }
 
 function parseUrl(input: string): URL | undefined {
