@@ -13,6 +13,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $noUpdate = -1978335189 # 0x8A15002B: no newer version
+# winget trusts its own list, but not files on this PC. For those, Windows asks before it starts a
+# program from the internet that is not signed, and nobody is here to answer. This leaves out that
+# question for what this script starts, as it is left out for an app from the list.
+$env:SEE_MASK_NOZONECHECKS = '1'
 
 function Read-Version($folder) {
   (Select-String -Path "$folder\*.installer.yaml" -Pattern '^PackageVersion: (.+)$').Matches[0].Groups[1].Value
@@ -27,8 +31,15 @@ function Assert($isTrue, $text) {
 }
 function Invoke-Winget($expected, [string[]]$options) {
   Write-Host "> winget $options"
-  & winget @options --disable-interactivity | Out-Host
-  Assert ($LASTEXITCODE -eq $expected) "winget $($options[0]) ended with $expected (it was $LASTEXITCODE)"
+  $run = Start-Process winget -ArgumentList ($options + '--disable-interactivity') -NoNewWindow -PassThru
+  $null = $run.Handle # Without it, the exit code is not kept.
+  if (-not $run.WaitForExit(240000)) {
+    Get-Process | Where-Object { $_.MainWindowTitle -or $_.Path -like '*Grabmux*' } |
+      Format-Table Id, ProcessName, MainWindowTitle | Out-Host
+    Stop-Process $run -Force
+    throw "winget $($options[0]) did not end. A question may be waiting for an answer."
+  }
+  Assert ($run.ExitCode -eq $expected) "winget $($options[0]) ended with $expected (it was $($run.ExitCode))"
 }
 function Install($folder) {
   Invoke-Winget 0 @('install', '--manifest', $folder, '--silent', '--accept-package-agreements', '--accept-source-agreements')

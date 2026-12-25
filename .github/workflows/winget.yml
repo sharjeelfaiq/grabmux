@@ -63,11 +63,13 @@ jobs:
           $sum = [regex]::Match($installer, 'InstallerSha256: (\S+)').Groups[1].Value
           if ((Get-FileHash C:\winget-test\setup.exe).Hash -ne $sum) { throw 'The installer has another checksum.' }
       - name: Install, update and remove as administrator
+        timeout-minutes: 12
         run: |
           C:\winget-test\try-winget.ps1 -Old C:\winget-test\old -New C:\winget-test\new -Setup C:\winget-test\setup.exe -As administrator -Result C:\winget-test\administrator.txt
       # Everything on this machine runs as administrator. runas gives the same user a session
       # without these rights.
       - name: Install, update and remove without administrator rights
+        timeout-minutes: 15
         run: |
           @'
           powershell -NoProfile -ExecutionPolicy Bypass -File C:\winget-test\try-winget.ps1 -Old C:\winget-test\old -New C:\winget-test\new -Setup C:\winget-test\setup.exe -As user -Result C:\winget-test\user.txt > C:\winget-test\user.log 2>&1
