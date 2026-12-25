@@ -186,6 +186,8 @@ it('saves those with a tick unchanged, marks them, and keeps no link and no pers
 
 it('never overwrites a file, also when the same status is saved again', async () => {
   whatsapp.folders.set('com.whatsapp', FOLDER)
+  mkdirSync(SAVED, { recursive: true })
+  writeFileSync(join(SAVED, 'WhatsApp Status 2026-12-25 18.04.jpg'), 'saved before')
   await open()
   await press(/^Photo/, 'checkbox')
   await press('Save 1')
