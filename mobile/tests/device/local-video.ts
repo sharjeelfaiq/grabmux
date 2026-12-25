@@ -12,8 +12,18 @@ const makeHuge = (info: ReturnType<typeof videoInfo>) => ({
   formats: info.formats.map((format) => ({ ...format, filesize: 5e12 })),
 })
 
+/** Starts yt-dlp a while later, so that a test can do something before the details are there. */
+const LATER = `
+import runpy, sys, time
+time.sleep(15)
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name='__main__')
+`
+
 /** Makes the real yt-dlp read the clip of the video server instead of a video on YouTube. */
-export async function useLocalVideo(isHuge = false): Promise<(programs: Programs) => Programs> {
+export async function useLocalVideo({ isHuge = false, isUnhurried = false } = {}): Promise<
+  (programs: Programs) => Programs
+> {
   const file = `${engine.folders().files}/test-info.json`
   await engine.writeText(
     file,
@@ -21,7 +31,8 @@ export async function useLocalVideo(isHuge = false): Promise<(programs: Programs
     false,
   )
   return (programs) => {
-    const { leadingArgs = [], ...ytDlp } = programs.ytDlp
+    const { leadingArgs: usual = [], ...ytDlp } = programs.ytDlp
+    const leadingArgs = isUnhurried ? ['-c', LATER, ...usual] : usual
     return {
       ...programs,
       ytDlp: { ...ytDlp, leadingArgs: [...leadingArgs, '--load-info-json', file] },

@@ -2,6 +2,7 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  freezePrograms,
   APP,
   LINK,
   api,
@@ -107,9 +108,11 @@ test('goes on after the app was swiped away, and shows the result when it is ope
 test('is stopped from its notification', async () => {
   open()
   await showClip()
-  await control('slow=200')
+  // It stands still, because Android describes the screen only when nothing moves on it.
+  await control('stalls=1')
   await pressDownload()
   await waitFor(/^\d+%$/, 30)
+  freezePrograms()
   const { width, height } = size()
   // Android 10 goes on describing the app behind the notifications until a finger touches them.
   for (let i = 0; i < 4 && !find(/^(Manage|Clear all)$/i); i++) {

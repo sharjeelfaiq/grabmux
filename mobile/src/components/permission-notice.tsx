@@ -1,4 +1,5 @@
 import { useAppStore } from '@shared/ui/app-store'
+import { offerCopiedLink } from '@shared/ui/copied-link'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { useColours } from '../ui/colours'
@@ -37,7 +38,17 @@ export function PermissionNotice({ isSmall }: { isSmall?: boolean }) {
       <Text tone="muted" size={isSmall ? 'small' : 'normal'}>
         Copyright and YouTube's terms still apply to everything you save with Grabmux.
       </Text>
-      <Button style={{ alignSelf: 'flex-start' }} onPress={() => void confirmNotice()}>
+      {!isSmall && (
+        <Text tone="muted">
+          The quickest way to save a video: tap Share in YouTube and choose Grabmux. You can also
+          copy its link and open Grabmux, which fills it in. Android then tells you that Grabmux
+          read what you copied.
+        </Text>
+      )}
+      <Button
+        style={{ alignSelf: 'flex-start' }}
+        onPress={() => void confirmNotice().then(offerCopiedLink)}
+      >
         I understand
       </Button>
     </View>

@@ -19,10 +19,11 @@ it('starts with defaults and remembers changes', () => {
     noticeRead: false,
     theme: 'system',
     notifications: true,
+    copiedLinks: 'fill',
   })
   store.set({ saveFolder: 'D:\\Videos' })
   store.set({ defaultQuality: { kind: 'resolution', resolution: 720 }, noticeRead: true })
-  store.set({ defaultContainer: 'mkv', theme: 'dark', notifications: false })
+  store.set({ defaultContainer: 'mkv', theme: 'dark', notifications: false, copiedLinks: 'off' })
   expect(new SettingsStore(database, DOWNLOADS).get()).toEqual({
     saveFolder: 'D:\\Videos',
     defaultQuality: { kind: 'resolution', resolution: 720 },
@@ -30,6 +31,7 @@ it('starts with defaults and remembers changes', () => {
     noticeRead: true,
     theme: 'dark',
     notifications: false,
+    copiedLinks: 'off',
   })
 })
 
@@ -40,6 +42,7 @@ it('uses the default for a damaged value', () => {
   save.run('defaultContainer', '"avi"')
   save.run('theme', '"blue"')
   save.run('notifications', '"yes"')
+  save.run('copiedLinks', '"always"')
   save.run('old', '1')
   expect(new SettingsStore(database, DOWNLOADS).get()).toEqual({
     saveFolder: DOWNLOADS,
@@ -48,5 +51,6 @@ it('uses the default for a damaged value', () => {
     noticeRead: false,
     theme: 'system',
     notifications: true,
+    copiedLinks: 'fill',
   })
 })

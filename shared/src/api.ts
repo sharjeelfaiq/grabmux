@@ -15,6 +15,13 @@ const MAX_PASTED = 4000
 export const MAX_CLIPBOARD = 20_000
 const pastedText = z.string().max(MAX_PASTED)
 
+/**
+ * What Grabmux does with a video link that was copied in another app: nothing, put it into the link
+ * field when the user opens Grabmux, or also tell the user at once. Android cannot do the last one.
+ */
+export const copiedLinksSchema = z.enum(['off', 'fill', 'notify'])
+export type CopiedLinks = z.infer<typeof copiedLinksSchema>
+
 export const settingsSchema = z.object({
   /** Windows Downloads until the user chooses another folder. */
   saveFolder: z.string().min(1),
@@ -25,6 +32,7 @@ export const settingsSchema = z.object({
   theme: themeSchema,
   /** Windows notifications when a download or the queue ends. */
   notifications: z.boolean(),
+  copiedLinks: copiedLinksSchema,
 })
 export type Settings = z.infer<typeof settingsSchema>
 
@@ -108,6 +116,8 @@ const queueState = z.object({
       quality: qualityChoiceSchema,
       state: z.enum(['waiting', 'running', 'failed', 'done']),
       failure: failureSchema.shape.kind.nullable(),
+      /** Waits, and is saved without another press. */
+      isStarted: z.boolean(),
       /** Names the log of a failure since the app was opened. */
       log: failureSchema.shape.log,
       /** Names the download in progress reports, once it has started. */
@@ -136,6 +146,13 @@ const queueAddLinksReply = z.object({
   repeated: z.number(),
 })
 export type QueueAddLinksReply = z.infer<typeof queueAddLinksReply>
+
+const queueSaveReply = z.object({
+  queue: queueState,
+  /** 'waiting' behind another download. 'present' when it was started before this request. */
+  outcome: z.enum(['started', 'waiting', 'present']),
+})
+export type QueueSaveReply = z.infer<typeof queueSaveReply>
 
 const unfinishedList = z.array(
   z.object({
@@ -264,6 +281,14 @@ export const requests = {
     input: z.strictObject({ links: z.array(z.string().max(200)).min(1).max(MAX_LINKS) }),
     output: queueAddLinksReply,
   },
+  /**
+   * Saves one video that may still be being read, with the quality and format from Settings.
+   * Other videos that wait and were not started by the user keep waiting.
+   */
+  'queue:save-link': {
+    input: z.strictObject({ link: z.string().max(200) }),
+    output: queueSaveReply,
+  },
   /** Starts the waiting downloads, or goes on after the queue stopped. */
   'queue:start': { input: z.undefined(), output: queueState },
   /** Changes places with the waiting download before or after it. */
@@ -315,6 +340,11 @@ export const requests = {
   },
   /** Text only, and only when the user presses Paste. */
   'clipboard:read': { input: z.undefined(), output: z.string().max(MAX_CLIPBOARD) },
+  /**
+   * The video link that the user copied in another app, for when Grabmux comes to the front. Null
+   * when there is none, when it was offered before, and when the user does not want this.
+   */
+  'clipboard:take-link': { input: z.undefined(), output: z.string().nullable() },
   'settings:get': { input: z.undefined(), output: settingsReply },
   'settings:set': {
     input: settingsSchema.omit({ saveFolder: true }).partial().strict(),
@@ -417,6 +447,7 @@ export interface GrabmuxApi {
   getQueue(): Promise<QueueState>
   addToQueue(input: RequestInput<'queue:add'>): Promise<QueueAddReply>
   addLinksToQueue(input: RequestInput<'queue:add-links'>): Promise<QueueAddLinksReply>
+  saveLink(input: RequestInput<'queue:save-link'>): Promise<QueueSaveReply>
   startQueue(): Promise<QueueState>
   moveInQueue(input: RequestInput<'queue:move'>): Promise<QueueState>
   removeFromQueue(input: RequestInput<'queue:remove'>): Promise<QueueState>
@@ -432,6 +463,7 @@ export interface GrabmuxApi {
   openDownload(input: RequestInput<'download:open'>): Promise<string | null>
   showLog(input: RequestInput<'log:show'>): Promise<string | null>
   readClipboard(): Promise<string>
+  takeCopiedLink(): Promise<string | null>
   getSettings(): Promise<SettingsReply>
   setSettings(input: RequestInput<'settings:set'>): Promise<SettingsReply>
   getAbout(): Promise<About>

@@ -173,6 +173,7 @@ export function startBackend(options: StartOptions) {
       waitingLink = undefined
       return link
     },
+    readNewCopy: () => engine.readNewCopy(),
     readClipboard: () => Clipboard.getStringAsync(),
     writeClipboard: async (text) => void (await Clipboard.setStringAsync(text)),
     pickFolder: () => engine.pickFolder(),

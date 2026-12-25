@@ -27,8 +27,9 @@ export function AndroidDownload({ app }: { app: AppFile }) {
         <Row level={3} name="It is new">
           <p>
             It was tested on virtual phones with test videos,{' '}
-            <strong className="font-semibold">but not on real phones yet</strong>. Some things may
-            not work on yours. Please <TextLink href={FEEDBACK_PAGE}>say what happened</TextLink>.
+            <strong className="font-semibold">but on only one real phone so far</strong>. Some
+            things may not work on yours. Please{' '}
+            <TextLink href={FEEDBACK_PAGE}>say what happened</TextLink>.
           </p>
         </Row>
         <Row level={3} id="android-install" name="Install it">

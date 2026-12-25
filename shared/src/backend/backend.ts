@@ -4,6 +4,7 @@ import { basename, dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { isDeepStrictEqual } from 'node:util'
 import type {
+  CopiedLinks,
   About,
   AppUpdateStatus,
   DetailsReply,
@@ -12,6 +13,7 @@ import type {
   LicenceName,
   QueueAddLinksReply,
   QueueAddReply,
+  QueueSaveReply,
   QueueState,
   RequestInput,
   RequestName,
@@ -86,6 +88,8 @@ export interface BackendOptions {
   pictures: PictureStore
   /** Shows the window in light or dark colours. */
   applyTheme: (theme: Theme) => void
+  /** Only where Grabmux can hear about a copied link at once. */
+  applyCopiedLinks?: (choice: CopiedLinks) => void
   version: string
   appUpdates: AppUpdates
   /** Android asks the user first, and ends Grabmux itself if the answer is yes. */
@@ -105,6 +109,8 @@ export interface BackendOptions {
   /** The video that another program asked for. Null when there is none, or it was taken. */
   takeLink: () => string | null
   readClipboard: () => Promise<string>
+  /** What another app copied since the last time. Null if there is nothing new. */
+  readNewCopy: () => Promise<string | null>
   writeClipboard: (text: string) => Promise<void>
   /** Shows the folder picker of the system. Null when the user closes it. */
   pickFolder: (current: string) => Promise<string | null>
@@ -146,6 +152,17 @@ interface ReadLink {
   usedSession: boolean
 }
 
+/** Details that are being read for the page, or for a video that is saved without waiting. */
+interface Reading {
+  videoId: string
+  /** The queue needs it, so another link on the page does not end it. */
+  isForQueue: boolean
+  isStopped: boolean
+  run?: ReadDetailsRun
+  log: JobLog
+  read: Promise<ReadLink | undefined>
+}
+
 /** What is needed to run a download, and to go on with it later. */
 interface Job {
   quality: QualityChoice
@@ -181,12 +198,20 @@ interface ActiveDownload {
   keepPartialFiles: boolean
 }
 
+async function stopReading(reading: Reading): Promise<void> {
+  reading.isStopped = true
+  await reading.run?.stop()
+}
+
 type Handlers = { [N in RequestName]: (input: RequestInput<N>) => Promise<RequestOutput<N>> }
 
 /** Does the work behind every request from the window. */
 export class Backend implements Handlers {
-  private reading: ReadDetailsRun | undefined
+  /** For the page. */
+  private reading: Reading | undefined
   private latestRead = 0
+  /** The video that the page asked for last. */
+  private latestVideo: string | undefined
   /** The videos whose details were read last, by video. */
   private readonly known = new Map<string, KnownVideo>()
   private active: ActiveDownload | undefined
@@ -197,10 +222,12 @@ export class Backend implements Handlers {
   private readonly queue: DownloadQueue
   /** The queued download that is running or getting ready. */
   private queued:
-    | { id: number; cancelling: AbortController; reading?: ReadDetailsRun; jobId?: string }
+    | { id: number; cancelling: AbortController; stopReading?: () => Promise<void>; jobId?: string }
     | undefined
   /** Details of queued videos that were read before they were added. */
   private readonly queuedDetails = new Map<number, KnownVideo>()
+  /** Those that are still being read, by queue item. */
+  private readonly queuedReadings = new Map<number, Reading>()
   private starting = false
   private closing = false
 
@@ -228,16 +255,15 @@ export class Backend implements Handlers {
   async 'video:details'({ text }: { text: string }): Promise<DetailsReply> {
     const link = checkVideoLink(text)
     const turn = ++this.latestRead
-    void this.reading?.stop()
+    if (this.reading && !this.reading.isForQueue) void stopReading(this.reading)
+    this.reading = undefined
     if (!link.ok) return { status: 'rejected', message: link.message }
+    this.latestVideo = link.id
 
-    const log = this.openLog(link.id)
-    const read = await this.readLink(
-      link.url,
-      log,
-      () => turn === this.latestRead,
-      (run) => (this.reading = run),
-    ).finally(() => log.close())
+    const reading = this.startReading(link)
+    this.reading = reading
+    const { log } = reading
+    const read = await reading.read
     if (!read || turn !== this.latestRead) return { status: 'replaced' }
 
     const { result } = read
@@ -263,6 +289,23 @@ export class Backend implements Handlers {
         subtitles: details.subtitles,
       },
     }
+  }
+
+  private startReading({ id, url }: { id: string; url: string }): Reading {
+    const log = this.openLog(id)
+    const reading: Reading = {
+      videoId: id,
+      isForQueue: false,
+      isStopped: false,
+      log,
+      read: this.readLink(
+        url,
+        log,
+        () => !reading.isStopped && !this.closing,
+        (run) => (reading.run = run),
+      ).finally(() => log.close()),
+    }
+    return reading
   }
 
   private remember(video: KnownVideo): void {
@@ -354,6 +397,60 @@ export class Backend implements Handlers {
     return Promise.resolve({ queue: this.queue.state(), added, repeated: wanted.size - added })
   }
 
+  async 'queue:save-link'({ link }: RequestInput<'queue:save-link'>): Promise<QueueSaveReply> {
+    const checked = checkVideoLink(link)
+    if (!checked.ok) throw new Error(checked.message)
+    const { id: videoId, url } = checked
+    const answer = (outcome: QueueSaveReply['outcome']) =>
+      Promise.resolve({ queue: this.queue.state(), outcome })
+
+    const { items } = this.queue.state()
+    const present = items.find(
+      (item) => item.videoId === videoId && /waiting|running/.test(item.state),
+    )
+    if (present && (present.state === 'running' || present.isStarted)) return answer('present')
+
+    const isBusy = this.isDownloading
+    const { defaultQuality, defaultContainer } = this.options.settings.get()
+    const known = this.known.get(videoId)
+    const id =
+      present?.id ??
+      // The link stands in for the title until the video is read.
+      this.queue.add(
+        { id: videoId, title: known?.details.title ?? url },
+        withContainer(defaultQuality, defaultContainer),
+      )
+    const { reading } = this
+    if (reading?.videoId === videoId && !reading.isStopped && !this.queuedDetails.has(id)) {
+      reading.isForQueue = true
+      this.queuedReadings.set(id, reading)
+      void this.describeWhenRead(id, reading)
+    }
+    this.queue.startOnly(id)
+    return answer(isBusy ? 'waiting' : 'started')
+  }
+
+  /** The title and the picture appear also while another video is being saved. */
+  private async describeWhenRead(id: number, reading: Reading): Promise<void> {
+    const read = await reading.read
+    // It may have been taken out, or its turn may have come.
+    if (this.queuedReadings.get(id) !== reading || read?.result.status !== 'ok') return
+    this.queuedReadings.delete(id)
+    const { details, infoJson } = read.result
+    const item = this.queue.state().items.find((item) => item.id === id)
+    if (!item) return
+    this.queuedDetails.set(id, { details, infoJson, readAt: Date.now() })
+    this.describe(item, details)
+  }
+
+  /** Answers with the quality that this video has. */
+  private describe({ id, quality }: SavedQueueItem, details: VideoDetails): QualityChoice {
+    const usable = usableQuality(quality, details, this.options.settings.get().defaultContainer)
+    void this.options.pictures.save(details.id)
+    this.queue.describe(id, details.title, usable)
+    return usable
+  }
+
   async 'queue:start'(): Promise<QueueState> {
     this.queue.start()
     return Promise.resolve(this.queue.state())
@@ -367,6 +464,9 @@ export class Backend implements Handlers {
   async 'queue:remove'({ id }: RequestInput<'queue:remove'>): Promise<QueueState> {
     if (this.queue.remove(id)) {
       this.queuedDetails.delete(id)
+      const reading = this.queuedReadings.get(id)
+      this.queuedReadings.delete(id)
+      if (reading) void stopReading(reading)
       this.options.pictures.prune()
     }
     return Promise.resolve(this.queue.state())
@@ -384,7 +484,7 @@ export class Backend implements Handlers {
     const { queued } = this
     if (queued?.id === id) {
       queued.cancelling.abort()
-      await queued.reading?.stop()
+      await queued.stopReading?.()
       if (queued.jobId) await this['download:cancel']({ jobId: queued.jobId, keepPartialFiles })
     }
     return this.queue.state()
@@ -402,25 +502,21 @@ export class Backend implements Handlers {
     let video = this.queuedDetails.get(item.id)
     this.queuedDetails.delete(item.id)
     if (!video || Date.now() - video.readAt > DETAILS_LAST_MS) {
-      const log = this.openLog(item.videoId)
-      const read = await this.readLink(
-        `https://www.youtube.com/watch?v=${item.videoId}`,
-        log,
-        () => !this.closing && !signal.aborted,
-        (run) => (queued.reading = run),
-      ).finally(() => log.close())
+      const url = `https://www.youtube.com/watch?v=${item.videoId}`
+      const reading =
+        this.queuedReadings.get(item.id) ?? this.startReading({ id: item.videoId, url })
+      this.queuedReadings.delete(item.id)
+      queued.stopReading = () => stopReading(reading)
+      if (this.closing || signal.aborted) await queued.stopReading()
+      const read = await reading.read
       if (!read || signal.aborted) return { result: 'cancelled' }
       const { result, usedSession } = read
       if (result.status !== 'ok') {
-        return { result: 'failed', failure: await this.readFailure(result, usedSession, log) }
+        const failure = await this.readFailure(result, usedSession, reading.log)
+        return { result: 'failed', failure }
       }
       video = { ...result, readAt: Date.now() }
-      const { details } = video
-      const { defaultContainer } = this.options.settings.get()
-      const quality = usableQuality(item.quality, details, defaultContainer)
-      choice = { quality, subtitles: item.subtitles }
-      void this.options.pictures.save(item.videoId)
-      this.queue.describe(item.id, details.title, quality)
+      choice = { quality: this.describe(item, video.details), subtitles: item.subtitles }
     }
 
     const launched = await this.startInTurn(video, choice, signal)
@@ -648,7 +744,11 @@ export class Backend implements Handlers {
     this.closing = true
     this.latestRead++
     this.queue.close()
-    await Promise.all([this.reading?.stop(), this.queued?.reading?.stop(), this.stopDownload(true)])
+    await Promise.all([
+      ...[this.reading, ...this.queuedReadings.values()].map((one) => one && stopReading(one)),
+      this.queued?.stopReading?.(),
+      this.stopDownload(true),
+    ])
     this.updateAwake()
     await this.options.session.cleanUp().catch(() => undefined)
   }
@@ -722,6 +822,15 @@ export class Backend implements Handlers {
     return (await this.options.readClipboard()).slice(0, MAX_CLIPBOARD)
   }
 
+  async 'clipboard:take-link'() {
+    // The clipboard is private. Without the user's confirmation or against the setting, it is not
+    // even read, and anything but a video link is forgotten here.
+    const { copiedLinks, noticeRead } = this.options.settings.get()
+    if (copiedLinks === 'off' || !noticeRead) return null
+    const link = checkVideoLink((await this.options.readNewCopy()) ?? '')
+    return link.ok && link.id !== this.latestVideo ? link.url : null
+  }
+
   async 'settings:get'() {
     return withFolderState(this.options.settings.get())
   }
@@ -729,6 +838,7 @@ export class Backend implements Handlers {
   async 'settings:set'(input: RequestInput<'settings:set'>) {
     const settings = this.options.settings.set(input)
     this.options.applyTheme(settings.theme)
+    this.options.applyCopiedLinks?.(settings.copiedLinks)
     return withFolderState(settings)
   }
 

@@ -46,6 +46,39 @@ function createBackend(name: string, picked: string | null = null) {
   return { backend, events, ended, saveFolder }
 }
 
+it('offers a copied video link once, and only with the consent of the user', async () => {
+  const copies = [
+    'https://youtu.be/localvid_01?si=x',
+    'my password',
+    'https://youtu.be/localvid_01',
+    'https://youtu.be/othervid_01',
+  ]
+  let reads = 0
+  const settings = new SettingsStore(openDatabase(':memory:'), root)
+  const backend = new Backend({
+    programs: () => Promise.resolve(local.programs),
+    settings,
+    ...testOptions,
+    readNewCopy: () => Promise.resolve(copies[reads++] ?? null),
+    logFolder: join(root, 'logs'),
+    send: () => undefined,
+  })
+  const take = () => backend['clipboard:take-link']()
+  expect(await take()).toBeNull()
+  settings.set({ noticeRead: true, copiedLinks: 'off' })
+  expect(await take()).toBeNull()
+  expect(reads).toBe(0)
+
+  settings.set({ copiedLinks: 'fill' })
+  expect(await take()).toBe('https://www.youtube.com/watch?v=localvid_01')
+  await backend['video:details']({ text: link })
+  expect(await take()).toBeNull()
+  // The page has just shown this one.
+  expect(await take()).toBeNull()
+  expect(await take()).toBe('https://www.youtube.com/watch?v=othervid_01')
+  expect(await take()).toBeNull()
+})
+
 it('reads a link, downloads it once at a time and reports the file', async () => {
   const { backend, events, ended } = createBackend('normal')
   const best = { videoId: 'localvid_01', quality: { kind: 'best' } } as const

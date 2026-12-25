@@ -1,6 +1,7 @@
 // The functions of the desktop app, one by one. The numbers are in docs/android/requirements.md.
 import {
   APP,
+  LINK,
   adb,
   api,
   check,
@@ -15,6 +16,7 @@ import {
   saved,
   share,
   shell,
+  size,
   showClip,
   sleep,
   test,
@@ -58,7 +60,7 @@ test('opens and shares the saved video, and opens its folder and the feedback fo
     shell(`am start -n ${APP}/.MainActivity`)
     await sleep(1000)
   }
-  await press('Open file', /act=android\.intent\.action\.VIEW .*typ=audio\//)
+  await press('Open file', /act=android\.intent\.action\.VIEW .*typ=(audio|video)\//)
   await press('Share', /act=android\.intent\.action\.CHOOSER/)
   await press(
     'Show in folder',
@@ -97,6 +99,7 @@ test('saves an MKV file in the best quality with subtitles inside', async () => 
   await touchBelow('MKV')
   await touchBelow('Choose subtitles')
   await touchBelow('English')
+  picture('subtitles-mkv')
   await touchBelow('Inside the video file')
   await pressDownload()
   await waitFor('Saved and checked', 90)
@@ -112,9 +115,19 @@ test('saves in a folder that the person chose, and says when it is gone', async 
   await restart()
   await touch('Settings')
   await touch('Change folder')
+  // Newer versions begin above it.
+  await sleep(2500)
+  if (!find('Chosen')) await touch('Download', 10)
   await touch('Chosen', 20)
   picture('folder-chosen')
-  await touch(/^(use this folder|allow access to .*)$/i, 20)
+  const allow = /^(use this folder|allow access to[^]*)$/i
+  if (find(allow)) await touch(allow)
+  else {
+    // Android 10 does not always describe this wide button at the bottom.
+    const { width, height } = size()
+    shell(`input tap ${width >> 1} ${Math.round(height * 0.92)}`)
+    await sleep(1000)
+  }
   await touch(/^allow$/i, 20)
   await waitFor(/Chosen$/, 20)
   const before = saved().length
@@ -145,7 +158,7 @@ test('saves in a folder that the person chose, and says when it is gone', async 
 test('stops a download, keeps its files and goes on from them after a restart', async () => {
   const before = saved().length
   await showClip()
-  await control('slow=1')
+  await control('stalls=1')
   await pressDownload()
   await waitFor(/^[1-9]\d?%$/, 60)
   await touchBelow('Cancel download')
@@ -155,6 +168,34 @@ test('stops a download, keeps its files and goes on from them after a restart', 
   await touchBelow(/^Continue: Local: clip/)
   await waitFor('Saved and checked', 90)
   check(saved().length === before + 1, 'The video was not saved')
+})
+
+test('saves a shared video before its details are read', async () => {
+  await restart('?unhurried')
+  const before = saved().length
+  share(LINK)
+  await touch('Save now', 20)
+  await waitFor(/saved and checked/, 90)
+  picture('save-now')
+  check(saved().length === before + 1, 'The video was not saved')
+  await touch(/^Remove: /)
+})
+
+test('fills in a video link that was copied, once, and saves nothing by itself', async () => {
+  const before = saved().length
+  await restart('?copied')
+  await waitFor(/^This is the link that you copied/, 30)
+  await waitFor(/^Plays anywhere/, 60)
+  picture('copied-link')
+  await touch('Queue')
+  await waitFor('The queue is empty')
+  check(saved().length === before, 'A copied link was downloaded')
+  check(!isWorking(), 'Something is being saved')
+
+  // The same copy is not offered again.
+  await restart()
+  await sleep(4000)
+  check(!find(/^This is the link that you copied/), 'The copied link was offered twice')
 })
 
 test('lists several pasted links and leaves out the wrong one', async () => {
@@ -234,7 +275,7 @@ test('says that the phone is full, and goes on when there is room', async () => 
   // Most of the room goes first and at once, because the slow clip also comes to its end.
   const free = Number(/\s(\d+)\s+\d+%/.exec(shell('df -k /data'))?.[1])
   shell(`fallocate -l ${(free - 1_000_000) * 1024} ${filler}0`)
-  await control('slow=1')
+  await control('slow=300')
   await pressDownload()
   await waitFor(/^\d+%$/, 60)
   // Leaves nothing. The error at its end is expected.

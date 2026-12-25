@@ -26,6 +26,7 @@ describe('answerRequest', () => {
     ['engines:use-channel', { channel: 'preview' }],
     ['download:open', { jobId: 'x', action: 'show' }],
     ['clipboard:read', undefined],
+    ['clipboard:take-link', undefined],
     ['about:get', undefined],
     ['app-update:install', undefined],
     ['licence:open', { name: 'ffmpeg' }],

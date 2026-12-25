@@ -106,7 +106,7 @@ test('the Android app is offered only when it is published', async ({ page }) =>
   const file = page.getByRole('link', { name: `Download Grabmux ${android.version} for Android` })
   await expect(file).toHaveAttribute('href', android.url)
   await expect(page.getByText(android.sha256)).toBeVisible()
-  await expect(page.getByText('not on real phones yet')).toBeVisible()
+  await expect(page.getByText('on only one real phone so far')).toBeVisible()
 })
 
 test('the keyboard reaches the content first and shows where it is', async ({ page }) => {

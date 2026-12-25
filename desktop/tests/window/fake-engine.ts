@@ -23,7 +23,7 @@ export interface Behaviour {
 
 // Runs in Node.js in place of yt-dlp.exe and understands only what Grabmux asks of it.
 const SCRIPT = `
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, copyFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 const here = dirname(process.argv[1])
 const args = process.argv.slice(2)
@@ -31,6 +31,7 @@ const fail = (text) => { console.error(text); process.exit(1) }
 const videos = JSON.parse(readFileSync(join(here, 'videos.json'), 'utf8'))
 if (!args.includes('--load-info-json')) {
   const id = new URL(args.at(-1)).searchParams.get('v')
+  appendFileSync(join(here, 'calls.txt'), 'read ' + id + '\\n')
   if (videos[id]?.readError) fail(videos[id].readError)
   const details = JSON.parse(readFileSync(join(here, 'details.json'), 'utf8'))
   await new Promise((done) => setTimeout(done, videos[id]?.readDelayMs ?? 0))

@@ -1,7 +1,8 @@
 import './grabmux'
-import type { Progress, QueueState, RequestInput, Video } from '@shared/api'
+import type { Progress, QueueSaveReply, QueueState, RequestInput, Video } from '@shared/api'
 import { create } from 'zustand'
 import { countVideos } from '@shared/count-videos'
+import { useAppStore } from './app-store'
 import { useDownloadStore } from './download-store'
 import { useVideoStore, type DownloadChoice } from './video-store'
 
@@ -18,6 +19,8 @@ interface QueueStore {
   add: (video: Video, choice: DownloadChoice) => Promise<void>
   /** Adds videos without reading them first. */
   addLinks: (links: string[]) => Promise<void>
+  /** Saves a video with the usual choices, without waiting until it was read. */
+  saveLink: (link: string) => Promise<void>
   start: () => Promise<void>
   move: (input: RequestInput<'queue:move'>) => Promise<void>
   remove: (id: number) => Promise<void>
@@ -85,6 +88,21 @@ export const useQueueStore = create<QueueStore>((set) => {
       set({ added: `${countVideos(added)}${already}` })
       useVideoStore.getState().changeLink('', true)
       await goOn()
+    },
+
+    saveLink: async (link) => {
+      let outcome: QueueSaveReply['outcome'] | undefined
+      await change(async () => {
+        const reply = await grabmux.saveLink({ link })
+        ;({ outcome } = reply)
+        return reply.queue
+      })
+      if (!outcome) return
+      if (outcome === 'present') return set({ problem: 'This video is already being saved.' })
+      // The details go on being read for the queue.
+      useVideoStore.getState().changeLink('', true)
+      if (outcome === 'started') useAppStore.getState().openPage('queue')
+      else set({ added: 'your video. It is saved after the download that is running' })
     },
 
     move: (input) => change(() => grabmux.moveInQueue(input)),

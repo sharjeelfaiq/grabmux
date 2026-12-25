@@ -1,4 +1,5 @@
 import { useAppStore, type Page } from '@shared/ui/app-store'
+import { offerCopiedLink } from '@shared/ui/copied-link'
 import { useAppUpdateStore } from '@shared/ui/app-update-store'
 import { useDownloadStore } from '@shared/ui/download-store'
 import { useQueueStore } from '@shared/ui/queue-store'
@@ -92,8 +93,18 @@ function useConnections(): void {
       useDownloadStore.getState().showLink(link)
       openPage('download')
     }
-    void showLink()
-    return grabmux.onLinkWaiting(() => void showLink())
+    const showCopied = async () => {
+      if (await offerCopiedLink()) showText(null)
+    }
+    // A video that another app sends comes before one that was only copied.
+    void showLink().then(showCopied)
+    const waiting = grabmux.onLinkWaiting(() => void showLink())
+    // Only now does Android let Grabmux see what was copied, a moment after 'active'.
+    const front = AppState.addEventListener('focus', () => void showCopied())
+    return () => {
+      waiting()
+      front.remove()
+    }
   }, [openPage])
 
   // A failed check is only mentioned in Settings.

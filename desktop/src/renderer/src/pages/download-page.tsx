@@ -1,6 +1,6 @@
 import type { QueueState, Video } from '@shared/api'
 import { FAILURES } from '@shared/failures'
-import { qualityName } from '@shared/quality'
+import { qualityName, withContainer } from '@shared/quality'
 import { AppUpdateNotice } from '@/components/app-update'
 import { DownloadProgress } from '@/components/download-progress'
 import { FailureMessage } from '@/components/failure-message'
@@ -47,6 +47,7 @@ export function DownloadPage() {
             <PermissionNotice isSmall />
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <SaveFolderLine className="flex-1 basis-48" />
+              {status === 'loading' && !video.isUpdating && <SaveNowButton />}
               {status === 'ready' && <DownloadButtons />}
               {status === 'several' && video.found.links.length > 0 && (
                 <AddLinksButton links={video.found.links} />
@@ -95,8 +96,9 @@ function VideoArea() {
           <p className="mt-3 text-muted-foreground md:text-[17px]">
             {state.isUpdating
               ? 'Grabmux tests the update, then reads the video again.'
-              : 'This can take a few seconds.'}
+              : 'This can take up to half a minute. Wait to choose the quality and subtitles.'}
           </p>
+          {!state.isUpdating && <SaveNowHint />}
         </div>
       )
     case 'ready':
@@ -196,6 +198,29 @@ function CurrentDownload({ download }: { download: RunningDownload | Finished | 
         )}
       </div>
     </PageLayout>
+  )
+}
+
+function SaveNowHint() {
+  const settings = useAppStore((state) => state.settings)
+  if (!settings) return null
+  const usual = withContainer(settings.defaultQuality, settings.defaultContainer)
+  return (
+    <p className="mt-3 md:text-[17px]">
+      Or save it now with your usual quality from Settings: {qualityName(usual)}. The title appears
+      when it is known.
+    </p>
+  )
+}
+
+/** The user does not have to wait for the details. */
+function SaveNowButton() {
+  const link = useVideoStore((state) => state.link)
+  const saveLink = useQueueStore((state) => state.saveLink)
+  return (
+    <Button variant="default" onClick={() => void saveLink(link)}>
+      Save now
+    </Button>
   )
 }
 

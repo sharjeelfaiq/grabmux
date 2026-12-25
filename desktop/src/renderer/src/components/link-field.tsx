@@ -2,11 +2,13 @@ import type { ChangeEvent, ClipboardEvent, KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { useIsCopiedLink } from '@shared/ui/copied-link'
 import { useVideoStore } from '@shared/ui/video-store'
 
 /** Large on the start page. The field itself stays the same one, so it keeps the focus. */
 export function LinkField({ isLarge }: { isLarge: boolean }) {
   const { link, state, changeLink, leaveLink, pasteLink, pasteSeveral } = useVideoStore()
+  const isCopied = useIsCopiedLink()
   const problem = state.status === 'rejected' ? state.message : undefined
 
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -51,6 +53,11 @@ export function LinkField({ isLarge }: { isLarge: boolean }) {
           {isLarge ? 'Paste link' : 'Paste'}
         </Button>
       </div>
+      {isCopied && (
+        <p className="mt-2 text-[13px] text-muted-foreground">
+          This is the link that you copied. You can switch this off in Settings.
+        </p>
+      )}
       {problem && (
         <p id="link-problem" role="alert" className="mt-2 text-destructive">
           {problem}
