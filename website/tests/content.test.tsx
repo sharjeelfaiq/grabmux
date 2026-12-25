@@ -7,7 +7,7 @@ import { KnownProblem } from '@/components/known-problem'
 import { Notes } from '@/components/notes'
 import { TestResultFacts } from '@/components/test-result'
 import { ANSWERS } from '@/content/problems'
-import { ADDRESS, FEEDBACK_PAGE, hasSites, PROJECT } from '@/lib/site'
+import { ADDRESS, android, FEEDBACK_PAGE, hasSites, newest, PROJECT } from '@/lib/site'
 import { HELP_PAGE } from '@app/app-info'
 import { SITE_FACTS } from '@app/site-list'
 import { SITE_IDS, SITES } from '@app/sites'
@@ -21,14 +21,17 @@ test('has an answer for each message of the app, and for nothing else', () => {
   }
 })
 
-test('lists the sites as the apps do, but only those of the published version', () => {
+test('lists the sites as the apps do, but only those of the published versions', () => {
   const page = renderToStaticMarkup(<SitesPage />)
   for (const site of SITE_IDS) {
-    const isShown = hasSites || site === 'youtube'
+    const isShown = hasSites || android !== null || site === 'youtube'
     const { works, not } = SITE_FACTS[site]
     expect(page.includes(`>${SITES[site]}</h2>`)).toBe(isShown)
     if (isShown) for (const part of [...works, ...not]) expect(page).toContain(`<li>${part}</li>`)
   }
+  // Nobody may think that the Windows version before them has the other sites.
+  const notYet = `Windows: Not in version ${newest.version}.`
+  expect(page.split(notYet).length - 1).toBe(android && !hasSites ? SITE_IDS.length - 1 : 0)
   expect(page).not.toContain('<img')
 })
 
