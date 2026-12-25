@@ -5,7 +5,16 @@ import { DownloadButtons } from '@/components/download-buttons'
 import { OpenField } from '@/components/open-field'
 import { Bullets, PermissionRule, Row, Rows, TextLink } from '@/components/parts'
 import { formatBytes } from '@app/format-bytes'
-import { ADDRESS, android, APP_NAME, hasSites, newest, pageMetadata, PROJECT } from '@/lib/site'
+import {
+  ADDRESS,
+  android,
+  APP_NAME,
+  hasSites,
+  isAndroidAhead,
+  newest,
+  pageMetadata,
+  PROJECT,
+} from '@/lib/site'
 
 const systems = android ? 'Windows 11 and Android' : 'Windows 11'
 const device = android ? 'PC or phone' : 'PC'
@@ -153,7 +162,11 @@ export default function HomePage() {
             </p>
           </Row>
           <Row level={3} name="Only the sound">
-            <p>In its original format or as M4A. Neither is converted.</p>
+            <p>
+              In its original format or as M4A. Neither is converted.
+              {hasSites && ' You can also have it converted to MP3.'}
+              {isAndroidAhead && ' The Android app can also convert it to MP3.'}
+            </p>
           </Row>
           <Row level={3} name="Subtitles">
             <p>In the languages you choose, beside the video or inside it.</p>
@@ -181,7 +194,17 @@ export default function HomePage() {
               <li>Private, members-only and purchased videos</li>
               <li>Copy-protected (DRM) videos</li>
               <li>Whole playlists, channels and live streams</li>
-              {!hasSites && <li>Videos from sites other than YouTube</li>}
+              {!hasSites && (
+                <li>
+                  {isAndroidAhead ? 'On Windows, videos' : 'Videos'} from sites other than YouTube
+                  {isAndroidAhead && (
+                    <>
+                      . The Android app saves from{' '}
+                      <TextLink href="/sites">TikTok, Facebook and Instagram</TextLink> too
+                    </>
+                  )}
+                </li>
+              )}
             </Bullets>
           </Row>
           <Row level={3} name="YouTube’s bot check">
