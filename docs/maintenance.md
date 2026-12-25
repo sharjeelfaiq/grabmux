@@ -9,6 +9,7 @@ signed in as the owner.
 | Downloads stop working                  | [Fix broken downloads](#when-youtube-breaks-downloads)                                                            |
 | Every three months, or before a release | [Update the programs](#update-yt-dlp-deno-and-ffmpeg) and [the packages](#update-electron-and-the-other-packages) |
 | Everyone has the same problem           | [Tell the users](#tell-everyone-about-a-problem)                                                                  |
+| Once a month                            | [Run the 50-video test](#run-the-50-video-test) and publish the result                                            |
 | Something is ready for users            | [Make a release](#make-a-release)                                                                                 |
 | A published version has a serious fault | [Replace it](#when-a-published-version-is-faulty)                                                                 |
 
@@ -173,7 +174,7 @@ only the latest three main versions. Never release with an older one.
 
 ## Run the 50-video test
 
-Run it before a release that changes how videos are read, downloaded or joined. It uses real
+Run it about once a month, on the PC and on a phone, and before a release that changes how videos are read, downloaded or joined. It uses real
 videos, so it runs only on the owner's PC and never automatically.
 [reliability.md](reliability.md) has the steps, the list and the last result.
 
@@ -182,7 +183,9 @@ videos, so it runs only on the owner's PC and never automatically.
   from a spare account, or delete it to test without a sign-in.
 - If a video was removed from YouTube, replace it in the list with a similar one that you may
   download.
-- Write the new result and date in `reliability.md`.
+- Write the new result and date in `reliability.md`, and explain every video that failed.
+- Put it on the website with `npm run reliability-page`, also when it is a bad one. The owner approves
+  it first. After 60 days the website says that the result is old.
 
 ## Make a release
 

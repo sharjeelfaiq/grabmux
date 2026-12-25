@@ -9,7 +9,8 @@ const PAGES = [
   { path: '/help', name: 'Help' },
   { path: '/releases', name: 'Release notes' },
 ]
-const LEGAL = [
+const MORE = [
+  { path: '/reliability', name: 'Test results' },
   { path: '/privacy', name: 'Privacy' },
   { path: '/terms', name: 'Terms' },
   { path: '/licences', name: 'Licences' },
@@ -59,7 +60,7 @@ export function Page({ path, children }: { path: string; children: ReactNode }) 
       <footer className="border-t border-border bg-sidebar">
         <div className="mx-auto max-w-[1120px] px-5 py-10 text-[15px]">
           <ul className="flex flex-wrap gap-x-7 gap-y-1">
-            {LEGAL.map(({ path: page, name }) => (
+            {MORE.map(({ path: page, name }) => (
               <li key={page}>
                 <a href={page} aria-current={current(page)} className="inline-block py-1 text-link">
                   {name}

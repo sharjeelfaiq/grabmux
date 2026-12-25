@@ -12,6 +12,7 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | `/help`           | Guides, and a list of all messages of the app                                                                                  |
 | `/help/<message>` | One answer for each message in `shared/src/failures.ts`                                                                        |
 | `/releases`       | What is new in each published version, from GitHub                                                                             |
+| `/reliability`    | The results of our own tests with real videos, also bad and older ones                                                         |
 | `/privacy`        | What the website and the app do with data                                                                                      |
 | `/terms`          | What Grabmux may be used for, no warranty, and its independence                                                                |
 | `/licences`       | Grabmux, the programs it comes with, and the typefaces                                                                         |
@@ -19,15 +20,16 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 
 ## Where the facts come from
 
-| Fact                                           | Source                                                                   |
-| ---------------------------------------------- | ------------------------------------------------------------------------ |
-| Version, date, size, checksum, installer, news | GitHub's newest published releases, read by `website/scripts/prepare.ts` |
-| Colours                                        | `desktop/src/renderer/src/styles.css`                                    |
-| Logo, icon and pictures                        | `docs/design` and `desktop/build/icon.ico`                               |
-| Name, project address and feedback form        | `shared/src/app-info.ts`                                                 |
-| A problem that everyone has                    | `notice.json`, see [maintenance.md](maintenance.md)                      |
-| Titles and messages of the help                | `shared/src/failures.ts`                                                 |
-| Sites of yt-dlp, Deno and FFmpeg               | `desktop/engines.json`                                                   |
+| Fact                                           | Source                                                                                      |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Version, date, size, checksum, installer, news | GitHub's newest published releases, read by `website/scripts/prepare.ts`                    |
+| Colours                                        | `desktop/src/renderer/src/styles.css`                                                       |
+| Logo, icon and pictures                        | `docs/design` and `desktop/build/icon.ico`                                                  |
+| Name, project address and feedback form        | `shared/src/app-info.ts`                                                                    |
+| Results of the tests with real videos          | `website/src/content/reliability.json`, written by `npm run reliability-page` in `desktop/` |
+| A problem that everyone has                    | `notice.json`, see [maintenance.md](maintenance.md)                                         |
+| Titles and messages of the help                | `shared/src/failures.ts`                                                                    |
+| Sites of yt-dlp, Deno and FFmpeg               | `desktop/engines.json`                                                                      |
 
 Until the first Android version is published, the pages speak only of Windows. When it is, the same
 pages offer both apps, without another change. The texts about Android are where `android` from

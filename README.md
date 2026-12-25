@@ -49,6 +49,12 @@ your answers are public.
 - Finds updates for yt-dlp, Deno and itself, and installs them when you say so. Settings also
   offers yt-dlp's preview versions, which have repairs earlier.
 
+## Does it work?
+
+We test Grabmux with a list of 50 real videos and publish what comes out, good or bad:
+[test results](https://grabmux.app/reliability). Your connection and your videos can give another
+result.
+
 ## Only download what you may download
 
 You may use Grabmux only for videos you own or have permission to save. YouTube's

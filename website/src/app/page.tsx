@@ -195,6 +195,10 @@ export default function HomePage() {
               <TextLink href={PROJECT}>read its source code</TextLink>, check what it does and
               change it.
             </p>
+            <p className="mt-4 max-w-[54ch]">
+              We test it with a list of real videos and publish what comes out, good or bad.{' '}
+              <TextLink href="/reliability">See the test results</TextLink>
+            </p>
           </div>
           <div className="space-y-6 lg:pt-2">
             <PermissionRule />
