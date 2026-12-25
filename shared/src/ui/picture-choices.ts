@@ -1,44 +1,61 @@
 import type { Video } from '@shared/api'
-import {
-  CODEC_NAMES,
-  differences,
-  matching,
-  MAX_FPS,
-  versionName,
-  wishNames,
-} from '@shared/picture'
-import type { PictureCodec, PictureWish } from '@shared/picture'
-import { CONTAINER_NAMES, versionFor, type Container } from '@shared/quality'
+import { CODEC_NAMES, differences, MAX_FPS, versionName, wishNames } from '@shared/picture'
+import type { PictureCodec, PictureWish, Version } from '@shared/picture'
+import { sizeProblem, versionFor, versionsLeft } from '@shared/choose-version'
+import { CONTAINER_NAMES, upTo, type Container } from '@shared/quality'
 import { chosenIn, type Choices } from './choices'
 import { CONTAINER_CHOICES } from './settings-choices'
-import { sizeText } from './size-text'
+import { extraSoundBytes, sizeText } from './size-text'
 
-const hasWish = (wish: PictureWish) => Object.values(wish).some(Boolean)
+/** Whether anything besides the resolution decides which version is saved. */
+export const hasWishes = ({ picture, maxMb }: Choices): boolean =>
+  maxMb !== null || Object.values(picture).some(Boolean)
 
 /** The video with only the resolutions that meet the wishes, and with their sizes. */
 export function withWishes(video: Video, choices: Choices): Video {
   const { versions } = video
-  if (!versions || !hasWish(choices.picture)) return video
-  const { version: chosen } = versionFor(versions, chosenIn(choices).quality)
-  const { left } = matching(versions, choices.picture)
+  const { maxMb, sounds } = choices
+  if (!hasWishes(choices)) return video
+  // The videos of a post have no versions in common, so nobody knows what the limit does.
+  if (!versions) return { ...video, ...withoutSizes(video) }
+  const { quality } = chosenIn(choices)
+  const extra = extraSoundBytes(video, quality, sounds)
+  const { version: chosen } = versionFor(versions, quality, extra)
+  const pictures = quality.kind === 'compatible' ? { ...quality, kind: 'best' as const } : quality
+  const { left } = versionsLeft(versions, pictures, extra)
   const best = left.filter(
     ({ resolution }, index) => left.findIndex((one) => one.resolution === resolution) === index,
   )
+  const asQuality = ({ resolution, estimatedBytes }: Version) => ({
+    ...{ resolution, estimatedBytes },
+    label: `${resolution}p`,
+  })
+  const limit = maxMb === null ? {} : { maxMb }
+  const compatible = versionFor(versions, { kind: 'compatible', ...limit }, extra).version
   return {
     ...video,
-    qualities: best.map((version) => {
-      const { resolution, estimatedBytes } =
-        chosen?.resolution === version.resolution ? chosen : version
-      return { resolution, label: `${resolution}p`, estimatedBytes }
-    }),
+    qualities: best.map((version) =>
+      asQuality(chosen?.resolution === version.resolution ? chosen : version),
+    ),
+    compatible: compatible ? asQuality(compatible) : video.compatible,
   }
 }
 
+const withoutSizes = ({ qualities, compatible }: Video) => ({
+  qualities: qualities.map((one) => ({ ...one, estimatedBytes: null })),
+  compatible: compatible && { ...compatible, estimatedBytes: null },
+})
+
 /** The step More choices: what this video has, and what is saved. */
 export function moreChoices(video: Video, choices: Choices) {
-  const { container, picture, choosePicture, chooseQuality } = choices
+  const { picture, choosePicture, chooseQuality, maxMb, chooseMaxMb } = choices
+  const { quality } = chosenIn(choices)
+  /** Plays anywhere has one type of picture and file. */
+  const isCompatible = quality.kind === 'compatible'
+  const container = isCompatible ? 'mp4' : choices.container
   const { versions = [] } = video
-  const { version, unmet } = versionFor(versions, chosenIn(choices).quality)
+  const extra = extraSoundBytes(video, quality, choices.sounds)
+  const { version, unmet, size } = versionFor(versions, quality, extra)
   const { codecs, hdr, speed } = differences(versions)
   const change = (wish: PictureWish) => {
     const next = { ...picture, ...wish }
@@ -52,19 +69,24 @@ export function moreChoices(video: Video, choices: Choices) {
     /** In one line, for the panel of the video. */
     text: [
       CONTAINER_NAMES[container],
-      ...(picture.version && version ? [versionName(version)] : wishNames(picture)),
+      ...(picture.version && version
+        ? [versionName(version)]
+        : isCompatible
+          ? []
+          : wishNames(picture)),
+      ...(maxMb === null ? [] : [upTo(maxMb)]),
     ].join(', '),
-    containers: [
-      ...CONTAINER_CHOICES,
-      ...fits.map((value) => ({ value, label: CONTAINER_NAMES[value] })),
-    ],
+    /** Nothing when it cannot be chosen. */
+    containers: isCompatible
+      ? null
+      : [...CONTAINER_CHOICES, ...fits.map((value) => ({ value, label: CONTAINER_NAMES[value] }))],
     containerNote:
       isUsual || fits.includes(container)
         ? 'If a player cannot open it, choose Plays anywhere.'
         : `${CONTAINER_NAMES[container]} cannot hold this picture as it is. Choose another file type, or Grabmux will save it as ${container === 'webm' ? 'MKV' : 'MP4'}.`,
     /** Nothing when all have the same type. */
     codecs:
-      codecs.length > 1
+      codecs.length > 1 && !isCompatible
         ? {
             value: (picture.codec ?? '') as PictureCodec | '',
             options: [
@@ -75,22 +97,30 @@ export function moreChoices(video: Video, choices: Choices) {
           }
         : null,
     ticks: [
-      hdr && {
-        label: 'No HDR',
-        isChosen: picture.noHdr === true,
-        toggle: () => change({ noHdr: picture.noHdr ? undefined : true }),
-      },
-      speed && {
-        label: `At most ${MAX_FPS} pictures a second`,
-        isChosen: picture.isSlow === true,
-        toggle: () => change({ isSlow: picture.isSlow ? undefined : true }),
-      },
+      hdr &&
+        !isCompatible && {
+          label: 'No HDR',
+          isChosen: picture.noHdr === true,
+          toggle: () => change({ noHdr: picture.noHdr ? undefined : true }),
+        },
+      speed &&
+        !isCompatible && {
+          label: `At most ${MAX_FPS} pictures a second`,
+          isChosen: picture.isSlow === true,
+          toggle: () => change({ isSlow: picture.isSlow ? undefined : true }),
+        },
     ].filter((tick) => tick !== false),
     problem:
-      unmet.length > 0
-        ? `This video has no version with ${unmet.join(' and ')}. Grabmux uses the nearest one.`
-        : null,
-    saves: version ? `Saves ${versionName(version)}, ${sizeText(version.estimatedBytes)}.` : null,
+      [
+        unmet.length > 0 &&
+          `This video has no version with ${unmet.join(' and ')}. Grabmux uses the nearest one.`,
+        maxMb !== null && (video.versions ? sizeProblem(maxMb, size, version) : EACH),
+      ]
+        .filter(Boolean)
+        .join(' ') || null,
+    saves: version
+      ? `Saves ${versionName(version)}, ${sizeText(version.estimatedBytes && version.estimatedBytes + extra)}.`
+      : null,
     versions:
       versions.length > 1
         ? versions.map((one) => ({
@@ -100,6 +130,7 @@ export function moreChoices(video: Video, choices: Choices) {
             isChosen: one.id === version?.id,
             choose: () => {
               chooseQuality({ kind: 'resolution', resolution: one.resolution })
+              chooseMaxMb(null)
               choosePicture({ version: one.id })
             },
           }))
@@ -107,6 +138,8 @@ export function moreChoices(video: Video, choices: Choices) {
   }
 }
 
+const EACH =
+  'The largest size counts for each video. One that has no version of this size is saved in its smallest.'
 export const CODEC_NOTE =
   'H.264 plays almost everywhere. The other types need less room for the same picture, but older devices may not show them.'
 export const VERSIONS_NOTE =

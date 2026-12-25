@@ -34,7 +34,7 @@ export const videoForPage = (details: VideoDetails, usedSession: boolean): Video
 
 function severalVersions(details: VideoDetails): Pick<Video, 'versions'> {
   const versions = listVersions(details)
-  return versions.length > 1 || versions[0]?.fits.length ? { versions } : {}
+  return versions.length > 0 ? { versions } : {}
 }
 
 function severalSounds(details: VideoDetails): Pick<Video, 'sounds'> {

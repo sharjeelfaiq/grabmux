@@ -1,7 +1,7 @@
 import type { Video } from '@shared/api'
 import { isMusic, siteOf } from '@shared/sites'
 import { subtitlesText, type Choices } from '@shared/ui/choices'
-import { moreChoices, withWishes } from '@shared/ui/picture-choices'
+import { hasWishes, moreChoices, withWishes } from '@shared/ui/picture-choices'
 import { soundList } from '@shared/ui/sound-choices'
 import { QualityPicker } from '@/components/quality-picker'
 
@@ -19,9 +19,16 @@ interface VideoChoicesProps {
 /** The quality, and below it one line for each wish that has a step of its own. */
 export function VideoChoices({ video, choices, hasSubtitles, open }: VideoChoicesProps) {
   const { quality, chooseQuality } = choices
+  const more = moreChoices(video, choices)
   return (
     <>
-      <QualityPicker video={withWishes(video, choices)} choice={quality} onChange={chooseQuality} />
+      <QualityPicker
+        video={withWishes(video, choices)}
+        choice={quality}
+        onChange={chooseQuality}
+        hasWishes={hasWishes(choices)}
+      />
+      {quality.kind !== 'audio' && more.problem && <p role="status">{more.problem}</p>}
       <div className="divide-y divide-border border-y border-border">
         {video.sounds && (
           <Wish name="Sound" value={soundList(video, choices).text} onOpen={() => open('sound')} />
@@ -33,12 +40,8 @@ export function VideoChoices({ video, choices, hasSubtitles, open }: VideoChoice
             onOpen={video.subtitles.length > 0 ? () => open('subtitles') : undefined}
           />
         )}
-        {(quality.kind === 'best' || quality.kind === 'resolution') && (
-          <Wish
-            name="More choices"
-            value={moreChoices(video, choices).text}
-            onOpen={() => open('more')}
-          />
+        {quality.kind !== 'audio' && (
+          <Wish name="More choices" value={more.text} onOpen={() => open('more')} />
         )}
       </div>
     </>

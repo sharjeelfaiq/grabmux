@@ -1,5 +1,5 @@
 import type { Video } from '@shared/api'
-import { missingResolutionMessage, type QualityChoice } from '@shared/quality'
+import type { QualityChoice } from '@shared/quality'
 import { isMusic, siteOf } from '@shared/sites'
 import { useAppStore } from '@shared/ui/app-store'
 import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/held-back'
@@ -23,6 +23,8 @@ interface QualityPickerProps {
   video: Video
   choice: QualityChoice
   onChange: (choice: QualityChoice) => void
+  /** Some versions are left out, because of what the user chose besides the resolution. */
+  hasWishes?: boolean
 }
 
 const KINDS = [
@@ -31,12 +33,12 @@ const KINDS = [
 ]
 
 /** Only what this video has. */
-export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
+export function QualityPicker({ video, choice, onChange, hasWishes }: QualityPickerProps) {
   const usual = useAppStore((state) => state.settings?.defaultQuality)
   const { hasPicture, audio, heldBack } = video
   const isSound = choice.kind === 'audio'
   const sound = soundChoices(video, choice)
-  const missing = missingResolution(video, choice)
+  const missing = missingResolution(video, choice, hasWishes === true)
   return (
     <Stack>
       {hasPicture && audio && (
@@ -62,7 +64,7 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
       )}
       {isSound && <Note>{sound.note}</Note>}
       {choice.kind === 'compatible' && <Note>Plays anywhere is always saved as MP4.</Note>}
-      {missing && <Status>{missingResolutionMessage(missing.wanted, missing.used)}</Status>}
+      {missing && <Status>{missing}</Status>}
       {!hasPicture && !isMusic(siteOf(video.id)) && (
         <Status>This post has photos. Grabmux saves only its sound.</Status>
       )}

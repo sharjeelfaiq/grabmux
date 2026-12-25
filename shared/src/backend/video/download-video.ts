@@ -1,4 +1,6 @@
+import { stat } from 'node:fs/promises'
 import type { RestartReason, SavedNote } from '@shared/api'
+import { isOverLimit } from '@shared/choose-version'
 import type { FailureKind } from '@shared/failures'
 import type { Naming } from '@shared/naming'
 import type { SubtitleResult } from '@shared/subtitles'
@@ -178,6 +180,9 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
       if (!(await addCover(last, cover, stopping.signal))) notes.push('no-cover')
       if (stopped) return { status: 'stopped', workFolder }
     }
+    const { maxMb } = request.settings
+    // Sites are not always right about their sizes.
+    if (maxMb && isOverLimit((await stat(withSubtitles.file)).size, maxMb)) notes.push('over-limit')
     return { status: 'saved', ...(await saveVideo(finished, withSubtitles)), notes }
   }
 

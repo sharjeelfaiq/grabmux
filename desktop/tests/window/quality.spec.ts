@@ -95,9 +95,14 @@ test('sends MKV when it is chosen, also after another quality', async () => {
 test('sends Plays anywhere', async () => {
   await pasteLink(page, linkOf('sample_0001'))
   await tile(/^Plays anywhere/).check()
-  // It has only one file type, so there is nothing more to choose.
-  await expect(panel(page).getByRole('button', { name: /^More choices/ })).toHaveCount(0)
   await expect(page.getByText('Plays anywhere is always saved as MP4.')).toBeVisible()
+  // It has only one file type, so only the size is left to choose.
+  await panel(page)
+    .getByRole('button', { name: /^More choices/ })
+    .click()
+  await expect(panel(page).getByRole('combobox', { name: 'Largest size' })).toBeVisible()
+  await expect(panel(page).getByRole('radio', { name: 'MKV' })).toHaveCount(0)
+  await button(page, 'Use these choices').click()
   await expectSent({ kind: 'compatible' })
 })
 

@@ -159,6 +159,18 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 - A list shows every version with its resolution, type, frame rate and size, and one of them can be chosen.
 - If a site has changed its versions before the download starts, the nearest one is saved, and the app says so.
 
+### Largest size of a video
+
+- More choices has a largest size: 16, 25, 50 or 100 MB, or an own number. For lists and the queue it stands below the
+  quality and counts for each video. A file with only sound has none.
+- Grabmux takes the best version whose picture and sound fit together, and never a higher resolution than the chosen
+  one. Nothing is converted. Only if nothing fits otherwise does it take the smallest sound of the video.
+- The resolution and the estimated size are shown before the start. If no version fits, the app says so and offers the
+  smallest one. If a site gives no sizes, it says that it cannot promise the limit.
+- A megabyte counts as a million bytes here, and 2% are left for the rest of the file, because other programs count
+  differently. The app shows sizes like Windows does, so a file of "15.9 MB" can be too large for 16 MB.
+- If the saved file is larger than the limit all the same, a note under the download says so.
+
 ### Vimeo and Dailymotion
 
 - Public videos of both sites with all resolutions and subtitles. No sign-in is offered, because both show them to

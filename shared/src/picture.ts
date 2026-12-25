@@ -42,6 +42,10 @@ export const versionSchema = z.object({
   isHdr: z.boolean(),
   /** With the usual sound. Null if the site does not say it. */
   estimatedBytes: z.number().nullable(),
+  /** The same with the smallest sound. Missing if that is not known. */
+  leastBytes: z.number().optional(),
+  /** The same with AAC, which Plays anywhere has. */
+  aacBytes: z.number().optional(),
   /** The file types beside MP4 and MKV that can hold it with a sound of the video. */
   fits: z.array(z.enum(['webm', 'mov'])),
 })

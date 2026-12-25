@@ -102,6 +102,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       quality: startingQuality(state),
       sounds: [],
       picture: {},
+      maxMb: null,
       container: defaultContainer(),
     })
     set(usualSubtitles(videos.length === 1 ? videos[0] : undefined))

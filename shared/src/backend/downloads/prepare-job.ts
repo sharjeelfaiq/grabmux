@@ -9,6 +9,7 @@ import {
   estimateSpaceNeeded,
   listQualities,
   listVersions,
+  smallestSound,
   soundOf,
   soundsOf,
 } from '../video/qualities'
@@ -28,7 +29,12 @@ export async function prepareJob(
   const settings = downloadSettings(
     quality,
     listQualities(details).map((quality) => quality.resolution),
-    { ...soundOf(details), tracks: soundsOf(details), versions: listVersions(details) },
+    {
+      ...soundOf(details),
+      tracks: soundsOf(details),
+      versions: listVersions(details),
+      smallSound: smallestSound(details)?.id,
+    },
   )
   const saved = store.get()
   const { saveFolder, soundCover, videoCover } = saved

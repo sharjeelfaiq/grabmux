@@ -4,10 +4,18 @@ import { qualityName } from '@shared/quality'
 import type { Choices } from '@shared/ui/choices'
 import { CONTAINER_CHOICES, generalChoices, qualityValue } from '@shared/ui/settings-choices'
 import { generalSounds } from '@shared/ui/sound-choices'
+import { SizeLimit } from '@/components/size-limit'
 
 type GeneralQualityProps = Pick<
   Choices,
-  'quality' | 'chooseQuality' | 'container' | 'chooseContainer' | 'sounds' | 'chooseSounds'
+  | 'quality'
+  | 'chooseQuality'
+  | 'container'
+  | 'chooseContainer'
+  | 'sounds'
+  | 'chooseSounds'
+  | 'maxMb'
+  | 'chooseMaxMb'
 > & {
   /** Of a site that has no pictures to choose. */
   isOnlySound?: boolean
@@ -55,6 +63,7 @@ export function GeneralQuality(choices: GeneralQualityProps) {
           onChange={chooseContainer}
         />
       )}
+      {quality.kind !== 'audio' && !isOnlySound && <SizeLimit {...choices} />}
     </>
   )
 }

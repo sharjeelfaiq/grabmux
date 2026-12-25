@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { matching, pictureWishSchema, wishNames, type PictureWish, type Version } from './picture'
+import { pictureWishSchema, wishNames, type PictureWish } from './picture'
 import { languagesText, soundLanguagesSchema } from './sound-languages'
 
 /** The file types that can hold every video. They keep its picture and sound as they are. */
@@ -24,17 +24,21 @@ const container = containerSchema.optional()
 /** Without one, the sound that the site plays by itself, which is the original where a site says so. */
 const sounds = soundLanguagesSchema.optional()
 const picture = pictureWishSchema.optional()
+/** The largest size of the file, in megabytes. */
+export const maxMbSchema = z.int().positive().max(100_000)
+const maxMb = maxMbSchema.optional()
 
 export const qualityChoiceSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('best'), container, sounds, picture }),
+  z.object({ kind: z.literal('best'), container, sounds, picture, maxMb }),
   z.object({
     kind: z.literal('resolution'),
     resolution: z.int().positive().max(20_000),
     container,
     sounds,
     picture,
+    maxMb,
   }),
-  z.object({ kind: z.literal('compatible'), sounds }),
+  z.object({ kind: z.literal('compatible'), sounds, maxMb }),
   /**
    * Without a format, the best sound in the format that YouTube uses for it. MP3 is the only one that
    * is converted, and the only one with a level.
@@ -69,24 +73,12 @@ export function withPicture(choice: QualityChoice, wish: PictureWish): QualityCh
   return Object.values(wish).some(Boolean) ? { ...without, picture: wish } : without
 }
 
-/** The version that is saved for a choice, and the wishes that it does not meet. */
-export function versionFor(
-  versions: readonly Version[],
-  choice: QualityChoice,
-): { version?: Version; unmet: string[] } {
-  if (choice.kind !== 'best' && choice.kind !== 'resolution') return { unmet: [] }
-  const { picture = {} } = choice
-  const exact = picture.version && versions.find(({ id }) => id === picture.version)
-  if (exact) return { version: exact, unmet: [] }
-  const { left, unmet } = matching(versions, picture)
-  const [best] = left
-  const available = left.map(({ resolution }) => resolution)
-  const wanted =
-    choice.kind === 'best' ? best?.resolution : nearestResolution(choice.resolution, available)
-  return {
-    version: left.find(({ resolution }) => resolution === wanted),
-    unmet: picture.version ? ['exactly the chosen picture'] : unmet,
-  }
+/** The same with this largest size in megabytes, or with none. A file with only sound has none. */
+export function withMaxMb(choice: QualityChoice, maxMb: number | null): QualityChoice {
+  if (choice.kind === 'audio') return choice
+  const without = { ...choice }
+  delete without.maxMb
+  return maxMb === null ? without : { ...without, maxMb }
 }
 
 /** The same with these languages of the sound, or with none. */
@@ -110,7 +102,7 @@ function nameOf(choice: QualityChoice): string {
     case 'resolution':
       return `${choice.resolution}p${details(choice)}`
     case 'compatible':
-      return 'Plays anywhere'
+      return `Plays anywhere${details(choice)}`
     case 'audio':
       return `Audio only${soundFormat(choice)}`
   }
@@ -122,10 +114,21 @@ function soundFormat(choice: QualityChoice): string {
   return choice.kind === 'audio' && choice.format ? ' (M4A)' : ''
 }
 
-function details({ container, picture = {} }: { container?: Container; picture?: PictureWish }) {
-  const names = [...(container ? [CONTAINER_NAMES[container]] : []), ...wishNames(picture)]
+interface Details {
+  container?: Container
+  picture?: PictureWish
+  maxMb?: number
+}
+
+function details({ container, picture = {}, maxMb }: Details): string {
+  const names = [
+    ...(container ? [CONTAINER_NAMES[container]] : []),
+    ...wishNames(picture),
+    ...(maxMb ? [upTo(maxMb)] : []),
+  ]
   return names.length > 0 ? ` (${names.join(', ')})` : ''
 }
+export const upTo = (maxMb: number): string => `up to ${maxMb} MB`
 
 export interface AvailableQuality {
   /** The shorter side in pixels, so a 1080 x 1920 Short is 1080. */
@@ -165,5 +168,5 @@ export function nearestResolution(
   return highestFirst.find((resolution) => resolution <= wanted) ?? highestFirst.at(-1)
 }
 
-export const missingResolutionMessage = (wanted: number, used: number) =>
-  `This video has no ${wanted}p version. Grabmux will save it at ${used}p.`
+export const missingResolutionMessage = (wanted: number, used: number, hasWishes = false) =>
+  `${hasWishes ? 'With your other choices, this' : 'This'} video has no ${wanted}p version. Grabmux will save it at ${used}p.`

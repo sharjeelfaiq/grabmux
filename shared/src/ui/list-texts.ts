@@ -10,6 +10,7 @@ import { siteOf, type Site } from '@shared/sites'
 import { noteOfStreams } from '@shared/stream-list-links'
 import { useAppStore } from './app-store'
 import type { OpenedList } from './channel-store'
+import { chosenIn } from './choices'
 import { canBeSaved, useListStore, wantedOf, type ListStore } from './list-store'
 import { shownOf, viewTexts } from './list-view'
 import { useSavedNames } from './saved-before'
@@ -56,7 +57,7 @@ export function useListTexts() {
   const savedBefore = shownOf(list).videos.filter(
     ({ entry }) => canBeSaved(entry) && known.has(entry.id),
   ).length
-  const size = wanted.length > 0 ? sizeOf(bytesOf(list), list.quality, site) : null
+  const size = wanted.length > 0 ? sizeOf(bytesOf(list), chosenIn(list).quality, site) : null
   const countAll = hasPlaylists ? countPlaylists : (all: number) => countVideos(all, site)
   return {
     facts: [
@@ -105,7 +106,7 @@ const countPlaylists = (count: number) => `${count} ${count === 1 ? 'playlist' :
 export const bytesOf = (list: ListStore): number | null =>
   roughSize(
     wantedOf(list).map(({ durationSeconds }) => durationSeconds),
-    list.quality,
+    chosenIn(list).quality,
   )
 
 function sizeOf(bytes: number | null, choice: QualityChoice, site: Site): string {
@@ -115,5 +116,7 @@ function sizeOf(bytes: number | null, choice: QualityChoice, site: Site): string
   if (site === 'bandcamp' && choice.kind === 'audio' && !choice.format) {
     return `${size}, or much more if the tracks are offered as FLAC.`
   }
-  return choice.kind === 'best' ? `${size}, or much more if the videos are in 4K.` : `${size}.`
+  return choice.kind === 'best' && !choice.maxMb
+    ? `${size}, or much more if the videos are in 4K.`
+    : `${size}.`
 }

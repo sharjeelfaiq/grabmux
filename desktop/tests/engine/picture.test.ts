@@ -11,7 +11,7 @@ import { QueueStore } from '@shared/backend/queue/queue-store'
 import type { DownloadEvent } from '../../../shared/src/api'
 import type { QualityChoice } from '../../../shared/src/quality'
 import { testOptions } from './backend-options'
-import { ffprobe, serveLocalVideo, type LocalVideo } from './local-video'
+import { ffprobe, makeMedia, serveLocalVideo, type LocalVideo } from './local-video'
 
 let root: string
 let local: LocalVideo
@@ -22,8 +22,26 @@ beforeAll(async () => {
   const server = join(root, 'server')
   local = await serveLocalVideo(server, (info) => {
     const [{ url }] = info['formats'] as [{ url: string }]
+    // What the site says about their sizes. The last one is wrong.
+    const sizes: Record<string, number> = { 243: 30e6, 134: 10e6, 251: 1e6, 140: 1e6 }
+    const formats = info['formats'] as { format_id: string; url: string }[]
+    const large = { ...formats[2]!, format_id: '18', url: url.replace('aac.m4a', 'large.mp4') }
+    info['formats'] = [
+      ...formats.map((one) => ({ ...one, filesize: sizes[one.format_id] })),
+      { ...large, width: 640, height: 360, filesize: 40e6 },
+      { ...large, format_id: '17', width: 160, height: 90, filesize: 1e5 },
+    ]
     info['subtitles'] = { en: [{ ext: 'srt', url: `${new URL(url).origin}/en.srt` }] }
   })
+  const noise = [
+    '-f',
+    'lavfi',
+    '-i',
+    'testsrc2=size=640x360:rate=15:duration=3',
+    '-vf',
+    'noise=alls=80:allf=t',
+  ]
+  makeMedia(join(server, 'large.mp4'), [...noise, '-c:v', 'libopenh264', '-b:v', '8M'])
   writeFileSync(join(server, 'en.srt'), '1\n00:00:00,500 --> 00:00:02,000\nHello\n')
 })
 afterAll(async () => {
@@ -103,5 +121,18 @@ describe.concurrent('the picture and the file type', () => {
       ending: 'mkv',
       notes: ['other-picture'],
     })
+  })
+  it.each([
+    [36, 'vp9'],
+    [16, 'h264'],
+  ])('keeps the video under %i MB', async (maxMb, codec) => {
+    const saved = await save(`up-to-${maxMb}`, { kind: 'best', container: 'mp4', maxMb }, false)
+    expect(saved.codecs[0]).toBe(codec)
+    expect(saved.notes).toEqual([])
+  })
+
+  it('says when the file came out larger than the site had said', async () => {
+    const choice = { kind: 'best', container: 'mkv', maxMb: 2 } as const
+    expect((await save('over', choice, false)).notes).toEqual(['over-limit'])
   })
 })

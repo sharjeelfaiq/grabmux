@@ -7,6 +7,7 @@ import { Choice, RadioChoices } from '../ui/choice'
 import { Lines } from '../ui/layout'
 import { Select } from '../ui/select'
 import { Status, Text } from '../ui/text'
+import { SizeLimit } from './size-limit'
 
 interface MoreChoicesProps {
   video: Video
@@ -20,14 +21,20 @@ export function MoreChoices({ video, choices }: MoreChoicesProps) {
   const { codecs, ticks, versions } = more
   return (
     <>
-      <Text isBold>File type</Text>
-      <RadioChoices
-        label="File type"
-        choices={more.containers}
-        chosen={choices.container}
-        onChange={choices.chooseContainer}
-      />
-      <Note>{more.containerNote}</Note>
+      {more.containers && (
+        <>
+          <Text isBold>File type</Text>
+          <RadioChoices
+            label="File type"
+            choices={more.containers}
+            chosen={choices.container}
+            onChange={choices.chooseContainer}
+          />
+          <Note>{more.containerNote}</Note>
+        </>
+      )}
+      <Text isBold>Largest size</Text>
+      <SizeLimit {...choices} />
       {codecs && (
         <>
           <Text isBold>Type of the picture</Text>

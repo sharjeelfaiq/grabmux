@@ -89,3 +89,47 @@ describe('settings for wishes', () => {
     })
   })
 })
+
+describe('settings for a largest size', () => {
+  const smallSound = '249'
+  const limited = (choice: QualityChoice, details = film) =>
+    downloadSettings(choice, [], {
+      ...{ isInside: false, isCertain: true, smallSound },
+      versions: listVersions(details),
+    })
+  const formats = ({ args }: { args: string[] }) => args[args.indexOf('-f') + 1]
+
+  it('names the best picture that fits with its sound', () => {
+    const choice = { kind: 'best', container: 'mp4', maxMb: 150 } as const
+    const settings = limited(choice)
+    expect(formats(settings)).toMatch(/^bv\*\[format_id='399'\]\+ba\//)
+    expect(settings).toMatchObject({ container: 'mp4', maxMb: 150, message: undefined })
+    expect(estimateDownload(film, choice)).toBe(119_000_000)
+  })
+
+  it('says nothing about a resolution that the limit left out', () => {
+    const choice = { kind: 'resolution', resolution: 2160, maxMb: 150 } as const
+    expect(limited(choice).message).toBeUndefined()
+  })
+
+  it('takes H.264 and AAC for Plays anywhere', () => {
+    const choice = { kind: 'compatible', maxMb: 75 } as const
+    expect(formats(limited(choice))).toMatch(
+      /^bv\*\[format_id='136'\]\+ba\[acodec~='\^\(mp4a\|aac\)'\]\//,
+    )
+    expect(estimateDownload(film, choice)).toBe(70_000_000)
+  })
+
+  it('takes the smallest version with the smallest sound if none fits, and says so', () => {
+    const settings = limited({ kind: 'best', container: 'mkv', maxMb: 5 }, onlyH264)
+    expect(formats(settings)).toMatch(/^bv\*\[format_id='135'\]\+ba\[format_id='249'\]\//)
+    expect(settings.message).toMatch(/^No version of this video fits into 5 MB\./)
+  })
+
+  it('leaves the choice to yt-dlp when no version is described, and promises nothing', () => {
+    const choice = { kind: 'best', container: 'mp4', maxMb: 16 } as const
+    const settings = downloadSettings(choice, [], { isInside: false, isCertain: true })
+    expect(formats(settings)).toBe('bv*+ba/b')
+    expect(settings.message).toContain('cannot promise')
+  })
+})

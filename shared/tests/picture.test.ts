@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { codecOf, differences, matching, versionName, type Version } from '../src/picture'
-import { qualityChoiceSchema, qualityName, versionFor, withPicture } from '../src/quality'
+import { versionFor } from '../src/choose-version'
+import { qualityChoiceSchema, qualityName, withPicture } from '../src/quality'
 
 const version = (id: string, resolution: number, more: Partial<Version> = {}): Version => ({
   ...{ id, resolution, codec: 'vp9', fps: 30, isHdr: false, estimatedBytes: 100, fits: [] },

@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
-import { missingResolutionMessage, type QualityChoice } from '@shared/quality'
+import type { QualityChoice } from '@shared/quality'
 import { isMusic, siteOf } from '@shared/sites'
 import { Button } from '@/components/ui/button'
 import { RadioChoices } from '@/components/ui/radio-choices'
@@ -20,15 +20,17 @@ interface QualityPickerProps {
   video: Video
   choice: QualityChoice
   onChange: (choice: QualityChoice) => void
+  /** Some versions are left out, because of what the user chose besides the resolution. */
+  hasWishes?: boolean
 }
 
 /** Only what this video has. */
-export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
+export function QualityPicker({ video, choice, onChange, hasWishes }: QualityPickerProps) {
   const usual = useAppStore((state) => state.settings?.defaultQuality)
   const { hasPicture, audio } = video
   const isSound = choice.kind === 'audio'
   const sound = soundChoices(video, choice)
-  const missing = missingResolution(video, choice)
+  const missing = missingResolution(video, choice, hasWishes === true)
   return (
     <section aria-label="Quality" className="space-y-3">
       {hasPicture && audio && (
@@ -57,7 +59,7 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
       )}
       {isSound && <Note>{sound.note}</Note>}
       {choice.kind === 'compatible' && <Note>Plays anywhere is always saved as MP4.</Note>}
-      {missing && <p role="status">{missingResolutionMessage(missing.wanted, missing.used)}</p>}
+      {missing && <p role="status">{missing}</p>}
       {!hasPicture && !isMusic(siteOf(video.id)) && (
         <p role="status">This post has photos. Grabmux saves only its sound.</p>
       )}

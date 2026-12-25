@@ -18,6 +18,8 @@ export const SAVED_NOTES: Record<SavedNote, string> = {
     'This video does not have every language that you chose for the sound. Grabmux saved those that it has, or else its usual sound.',
   'other-picture':
     'This video has no version with everything that you chose for the picture and the file type. Grabmux saved the nearest one, without converting it.',
+  'over-limit':
+    'The file is larger than the size that you chose, because the video has no smaller version or the site was wrong about its size.',
   'no-details':
     'The title, channel and date could not be written into the file. Its picture and sound are complete.',
   'no-chapters':

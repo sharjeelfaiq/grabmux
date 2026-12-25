@@ -2,13 +2,13 @@ import {
   mp3Bytes,
   mp3LevelOf,
   nearestResolution,
-  versionFor,
   withAvailableSound,
   withContainer,
   type AvailableQuality,
   type Container,
   type QualityChoice,
 } from '@shared/quality'
+import { versionFor } from '@shared/choose-version'
 import { codecOf, versionSchema, type Version } from '@shared/picture'
 import { wantedSounds } from '@shared/sound-languages'
 import { inOneLanguage, listSounds } from './list-sounds'
@@ -84,9 +84,24 @@ const FITS = {
   mov: { video: /^(avc|h264|hev|hvc|h265)/, audio: /^(mp4a|aac)/ },
 }
 
+/** For a file that has to be small, but in the usual language. */
+export function smallestSound({ formats, durationSeconds }: VideoDetails) {
+  const sounds = formats.filter((format) => hasAudio(format) && !hasVideo(format))
+  const usual = Math.max(...sounds.map((format) => format.language_preference ?? -1))
+  return sounds
+    .filter((format) => (format.language_preference ?? -1) === usual)
+    .flatMap((format) => {
+      const bytes = bytesOf(format, durationSeconds)
+      return bytes === null ? [] : [{ id: format.format_id, bytes }]
+    })
+    .sort((a, b) => a.bytes - b.bytes)[0]
+}
+
 /** Every picture that can be told apart, best first. */
 export function listVersions(details: VideoDetails): Version[] {
   const audioBytes = estimateAudioBytes(details)
+  const small = smallestSound(details)
+  const aac = bestAudio(details, 'm4a')?.estimatedBytes
   const sounds = details.formats.filter((format) => hasAudio(format) && !hasVideo(format))
   const fits = (format: VideoFormat) =>
     (['webm', 'mov'] as const).filter((type) => {
@@ -108,6 +123,8 @@ export function listVersions(details: VideoDetails): Version[] {
       fps: format.fps ?? null,
       isHdr: isHdr(format),
       estimatedBytes: bytes === null || more === null ? null : bytes + more,
+      ...(bytes !== null && small && more && { leastBytes: bytes + small.bytes }),
+      ...(bytes !== null && aac && more && { aacBytes: bytes + aac }),
       fits: fits(format),
     }
     // Sites offer the same picture in several ways, and yt-dlp takes the best one of them.
@@ -193,19 +210,25 @@ export function estimateDownload(details: VideoDetails, choice: QualityChoice): 
   const { found } = wantedSounds(soundsOf(details), choice.sounds ?? [])
   const [first, ...others] = choice.kind === 'audio' ? found.slice(0, 1) : found
   if (!first) return estimateUsual(details, choice)
+  const extra = others.reduce((sum, track) => sum + (track.estimatedBytes ?? 0), 0)
   const own = { ...details, formats: inOneLanguage(details.formats, first.id) }
-  return [estimateUsual(own, choice), ...others.map((track) => track.estimatedBytes)].reduce(
+  return [estimateUsual(own, choice, extra), ...others.map((track) => track.estimatedBytes)].reduce(
     (sum, bytes) => (sum === null || bytes === null ? null : sum + bytes),
   )
 }
 
-function estimateUsual(details: VideoDetails, choice: QualityChoice): number | null {
+function estimateUsual(
+  details: VideoDetails,
+  choice: QualityChoice,
+  extraBytes = 0,
+): number | null {
   if (choice.kind === 'audio') {
     const wanted = choice.format === 'm4a' ? choice.format : undefined
     return bestAudio(details, wanted)?.estimatedBytes ?? null
   }
-  if (choice.kind !== 'compatible' && choice.picture) {
-    return versionFor(listVersions(details), choice).version?.estimatedBytes ?? null
+  const hasWish = choice.maxMb !== undefined || (choice.kind !== 'compatible' && choice.picture)
+  if (hasWish) {
+    return versionFor(listVersions(details), choice, extraBytes).version?.estimatedBytes ?? null
   }
   const qualities = choice.kind === 'compatible' ? listCompatible(details) : listQualities(details)
   const resolution =

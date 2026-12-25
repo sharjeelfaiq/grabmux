@@ -1,3 +1,4 @@
+import { limitBytes } from './choose-version'
 import { mp3Bytes, mp3LevelOf, type QualityChoice } from './quality'
 
 /**
@@ -34,7 +35,11 @@ export function roughSize(
 ): number | null {
   const known = lengths.filter((seconds) => seconds !== null)
   if (known.length === 0) return null
-  const all = (known.reduce((sum, seconds) => sum + seconds, 0) / known.length) * lengths.length
   const level = mp3LevelOf(choice)
-  return level ? mp3Bytes(level, all) : Math.round((usualKbps(choice) * 1000 * all) / 8)
+  const kbps = usualKbps(choice)
+  const most = choice.kind !== 'audio' && choice.maxMb ? limitBytes(choice.maxMb) : Infinity
+  const sizeOf = (seconds: number) =>
+    level ? mp3Bytes(level, seconds)! : Math.min((kbps * 1000 * seconds) / 8, most)
+  const all = known.reduce((sum, seconds) => sum + sizeOf(seconds), 0)
+  return Math.round((all / known.length) * lengths.length)
 }

@@ -3,6 +3,7 @@ import type { Video } from '@shared/api'
 import type { PictureCodec } from '@shared/picture'
 import type { Choices } from '@shared/ui/choices'
 import { CODEC_NOTE, moreChoices, VERSIONS_NOTE } from '@shared/ui/picture-choices'
+import { SizeLimit } from '@/components/size-limit'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { RadioChoices } from '@/components/ui/radio-choices'
@@ -22,14 +23,19 @@ export function MoreChoices({ video, choices }: MoreChoicesProps) {
   )
   return (
     <>
-      <Named name="File type">
-        <RadioChoices
-          label="File type"
-          choices={containers}
-          chosen={choices.container}
-          onChange={choices.chooseContainer}
-        />
-        <Note>{containerNote}</Note>
+      {containers && (
+        <Named name="File type">
+          <RadioChoices
+            label="File type"
+            choices={containers}
+            chosen={choices.container}
+            onChange={choices.chooseContainer}
+          />
+          <Note>{containerNote}</Note>
+        </Named>
+      )}
+      <Named name="Largest size">
+        <SizeLimit {...choices} />
       </Named>
       {codecs && (
         <Named name="Type of the picture">

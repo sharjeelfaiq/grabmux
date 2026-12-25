@@ -1,7 +1,7 @@
 import type { Video } from '@shared/api'
 import { isMusic, siteOf } from '@shared/sites'
 import { subtitlesText, type Choices } from '@shared/ui/choices'
-import { moreChoices, withWishes } from '@shared/ui/picture-choices'
+import { hasWishes, moreChoices, withWishes } from '@shared/ui/picture-choices'
 import { soundList } from '@shared/ui/sound-choices'
 import { useState, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
@@ -10,7 +10,7 @@ import { Button } from '../ui/button'
 import { useColours } from '../ui/colours'
 import { Lines } from '../ui/layout'
 import { Sheet, SheetTitle } from '../ui/sheet'
-import { Text } from '../ui/text'
+import { Status, Text } from '../ui/text'
 import { MoreChoices } from './more-choices'
 import { QualityPicker } from './quality-picker'
 import { SoundPicker } from './sound-picker'
@@ -40,6 +40,7 @@ interface ChoicePanelProps {
 export function ChoicePanel(props: ChoicePanelProps) {
   const { label, video, choices, hasSubtitles, onClose, head, children, footer } = props
   const { quality, chooseQuality } = choices
+  const more = moreChoices(video, choices)
   const [step, setStep] = useState<keyof typeof STEPS | null>(null)
   if (step) {
     const back = () => setStep(null)
@@ -69,7 +70,13 @@ export function ChoicePanel(props: ChoicePanelProps) {
   return (
     <Sheet key="all" label={label} onClose={onClose} footer={footer}>
       {head}
-      <QualityPicker video={withWishes(video, choices)} choice={quality} onChange={chooseQuality} />
+      <QualityPicker
+        video={withWishes(video, choices)}
+        choice={quality}
+        onChange={chooseQuality}
+        hasWishes={hasWishes(choices)}
+      />
+      {quality.kind !== 'audio' && more.problem && <Status>{more.problem}</Status>}
       <Lines>
         {[
           video.sounds && (
@@ -88,13 +95,8 @@ export function ChoicePanel(props: ChoicePanelProps) {
               onOpen={video.subtitles.length > 0 ? () => setStep('subtitles') : undefined}
             />
           ),
-          (quality.kind === 'best' || quality.kind === 'resolution') && (
-            <Wish
-              key="more"
-              name="More choices"
-              value={moreChoices(video, choices).text}
-              onOpen={() => setStep('more')}
-            />
+          quality.kind !== 'audio' && (
+            <Wish key="more" name="More choices" value={more.text} onOpen={() => setStep('more')} />
           ),
         ]}
       </Lines>

@@ -1,3 +1,4 @@
+import { sizeProblem, versionFor } from '@shared/choose-version'
 import type { Version } from '@shared/picture'
 import {
   CONTAINER_NAMES,
@@ -5,7 +6,6 @@ import {
   mp3Kbps,
   mp3LevelOf,
   nearestResolution,
-  versionFor,
   type Container,
   type QualityChoice,
 } from '@shared/quality'
@@ -27,6 +27,8 @@ export interface DownloadSettings {
   lacksSound?: boolean
   /** A wish for the picture or the file type could not be met. */
   lacksPicture?: boolean
+  /** The largest size of the file, in megabytes. */
+  maxMb?: number
   /** Set when the file will differ from what the user asked for. */
   message?: string
 }
@@ -46,6 +48,8 @@ interface Streams {
   tracks?: SoundTrack[]
   /** The pictures of the video, best first. */
   versions?: Version[]
+  /** The name of the smallest sound. */
+  smallSound?: string
 }
 
 /** Turns a quality choice into yt-dlp options. */
@@ -59,9 +63,10 @@ export function downloadSettings(
   const chosen = choice.kind === 'audio' ? found.slice(0, 1) : found
   const usual = tracks.length > 1 ? usualSound(tracks) : undefined
   const inFile = chosen.length > 0 ? chosen : usual ? [usual] : []
-  const settings =
-    pictureSettings(choice, streams, chosen) ??
-    settingsFor(choice, availableResolutions, streams, chosen)
+  const settings = {
+    ...settingsFor(choice, availableResolutions, streams, chosen),
+    ...pictureSettings(choice, streams, chosen),
+  }
   const messages = [settings.message, missing.length > 0 && missingSound(missing, chosen)]
   const message = messages.filter(Boolean).join(' ')
   return {
@@ -75,45 +80,64 @@ export function downloadSettings(
 const missingSound = (missing: string[], chosen: SoundTrack[]) =>
   `This video has no ${languagesText(missing)} sound. ${chosen.length > 0 ? 'Grabmux will save the other languages.' : 'Grabmux will save it with its usual sound.'}`
 
+const AAC = "[acodec~='^(mp4a|aac)']"
 /** Which sound fits into these without conversion. */
 const SOUND_FOR: Partial<Record<Container, string>> = {
   webm: "[acodec~='^(opus|vorbis)']",
-  mov: "[acodec~='^(mp4a|aac)']",
+  mov: AAC,
 }
 
 /** For wishes that yt-dlp would not follow by itself, the one picture that meets them is named. */
 function pictureSettings(
   choice: QualityChoice,
-  { versions = [], isCertain }: Streams,
+  { versions = [], isCertain, smallSound }: Streams,
   chosen: SoundTrack[],
-): DownloadSettings | undefined {
-  if (choice.kind !== 'best' && choice.kind !== 'resolution') return undefined
-  const { container: wanted = 'mkv', picture } = choice
+): Partial<DownloadSettings> | undefined {
+  if (choice.kind === 'audio') return undefined
+  const { maxMb } = choice
+  const isCompatible = choice.kind === 'compatible'
+  const wanted = isCompatible ? 'mp4' : (choice.container ?? 'mkv')
   const isUsual = wanted === 'mp4' || wanted === 'mkv'
-  if (!picture && isUsual) return undefined
-  const { version, unmet } = versionFor(versions, choice)
+  const hasWish = maxMb !== undefined || (!isCompatible && choice.picture)
+  if (!hasWish && isUsual) return undefined
+  const extraBytes = chosen.slice(1).reduce((sum, one) => sum + (one.estimatedBytes ?? 0), 0)
+  const { version, unmet, size, hasSmallSound } = versionFor(versions, choice, extraBytes)
   const fits = isUsual || version?.fits.includes(wanted)
   const container = fits ? wanted : wanted === 'webm' ? 'mkv' : 'mp4'
-  const messages = [
+  const problems = [
     unmet.length > 0 && `This video has no version with ${unmet.join(' and ')}.`,
     !fits &&
       `It does not fit into a ${CONTAINER_NAMES[wanted]} file, so Grabmux will save it as ${CONTAINER_NAMES[container]}.`,
   ].filter((text) => text !== false)
+  const messages = [...problems, ...(maxMb ? [sizeProblem(maxMb, size, version)] : [])]
   const about = {
-    container,
-    expects: { video: true, audio: isCertain },
-    ...(messages.length > 0 && { message: messages.join(' '), lacksPicture: true }),
+    ...(maxMb && { maxMb }),
+    message: messages.filter(Boolean).join(' ') || undefined,
+    ...(problems.length > 0 && { lacksPicture: true }),
   }
-  const [first] = chosen
-  const kind = SOUND_FOR[container] ?? ''
+  // yt-dlp still knows best when a site does not describe its versions.
+  if (!version && isUsual) return about
+  const kind = isCompatible ? AAC : (SOUND_FOR[container] ?? '')
   const pictureOf = (type: string) => (version ? `${type}[format_id='${version.id}']` : type)
-  const sound = chosen.length > 0 ? chosen.map(({ id }) => `+ba${kind}[language=${id}]`) : []
-  const usual = `${pictureOf('bv*')}+ba${kind}/${pictureOf('b*')}`
-  const streams = [first && `${pictureOf('bv')}${sound.join('')}`, usual, ...BEST.slice(1)]
+  const small =
+    hasSmallSound && smallSound && chosen.length === 0 && isUsual
+      ? `${pictureOf('bv*')}+ba[format_id='${smallSound}']`
+      : undefined
+  const languages = chosen.map(({ id }) => `+ba${kind}[language=${id}]`).join('')
+  const streams = [
+    ...(small ? [small] : []),
+    ...(languages ? [`${pictureOf('bv')}${languages}`] : []),
+    `${pictureOf('bv*')}+ba${kind}`,
+    ...(isCompatible ? [`${pictureOf('bv*')}+ba`] : []),
+    pictureOf('b*'),
+    ...BEST.slice(1),
+  ]
   return {
     ...about,
+    container,
+    expects: { video: true, audio: isCertain },
     args: [
-      ...['-f', streams.filter(Boolean).join('/')],
+      ...['-f', streams.join('/')],
       ...(chosen.length > 1 ? ['--audio-multistreams'] : []),
       ...saveAs(container),
     ],

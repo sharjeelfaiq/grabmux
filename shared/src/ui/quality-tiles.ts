@@ -1,6 +1,6 @@
 import type { Video } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
-import { nearestResolution, type QualityChoice } from '@shared/quality'
+import { missingResolutionMessage, nearestResolution, type QualityChoice } from '@shared/quality'
 import { soundChoices, withSoundFormat } from './settings-choices'
 import { estimatedBytes } from './size-text'
 
@@ -80,10 +80,11 @@ const resolutionFor = ({ qualities }: Video, choice: QualityChoice): number | un
     : undefined
 
 /** Set when the video does not have the resolution that was asked for. */
-export function missingResolution(video: Video, choice: QualityChoice) {
+/** Says so if the video has no such version. With wishes, some of its versions are left out. */
+export function missingResolution(video: Video, choice: QualityChoice, hasWishes: boolean) {
   const used = resolutionFor(video, choice)
   if (choice.kind !== 'resolution' || used === undefined || used === choice.resolution) return null
-  return { wanted: choice.resolution, used }
+  return missingResolutionMessage(choice.resolution, used, hasWishes)
 }
 
 /** Back from the sound to the picture: the usual choice of the user, if it is one. */

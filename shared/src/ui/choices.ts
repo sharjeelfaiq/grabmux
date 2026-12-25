@@ -2,6 +2,7 @@ import {
   DEFAULT_CONTAINER,
   usualContainerSchema,
   withContainer,
+  withMaxMb,
   withPicture,
   withSounds,
   type Container,
@@ -27,6 +28,9 @@ export interface Choices {
   /** Wishes for the picture beside its size. */
   picture: PictureWish
   choosePicture: (picture: PictureWish) => void
+  /** The largest size in megabytes, or null for any. */
+  maxMb: number | null
+  chooseMaxMb: (maxMb: number | null) => void
   /** The languages of the sound. Empty for the one that the site plays by itself. */
   sounds: string[]
   chooseSounds: (sounds: string[]) => void
@@ -46,6 +50,7 @@ type Change = Partial<
     | 'quality'
     | 'container'
     | 'picture'
+    | 'maxMb'
     | 'sounds'
     | 'languages'
     | 'embedSubtitles'
@@ -66,6 +71,13 @@ export const createChoices = (set: (change: Change) => void, get: () => Choices)
   chooseContainer: (container) => set({ container }),
   picture: {},
   choosePicture: (picture) => set({ picture }),
+  maxMb: null,
+  chooseMaxMb: (maxMb) => {
+    // One exact version has the size that it has.
+    const picture = { ...get().picture }
+    delete picture.version
+    set({ maxMb, picture })
+  },
   sounds: [],
   chooseSounds: (sounds) => set({ sounds }),
   languages: [],
@@ -83,13 +95,14 @@ export function chosenIn({
   quality,
   container,
   picture,
+  maxMb,
   sounds,
   languages,
   embedSubtitles: embed,
   subtitleFormat: format,
 }: Choices): DownloadChoice {
   const subtitles = languages.length > 0 && { subtitles: { languages, embed, format } }
-  const inFile = withPicture(withContainer(quality, container), picture)
+  const inFile = withMaxMb(withPicture(withContainer(quality, container), picture), maxMb)
   return { quality: withSounds(inFile, sounds), ...subtitles }
 }
 
@@ -98,6 +111,7 @@ export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video 
   quality,
   sounds: quality.sounds ?? [],
   picture: ('picture' in quality && quality.picture) || {},
+  maxMb: (quality.kind !== 'audio' && quality.maxMb) || null,
   container: ('container' in quality && quality.container) || defaultContainer(),
   languages: languagesOf(subtitles, video),
   ...(subtitles && {
