@@ -196,15 +196,17 @@ test('says that the database is from a newer version, and changes nothing', asyn
 test('explains a full phone, and goes on when there is room', async () => {
   const filler = '/data/local/tmp/grabmux-filler'
   writeDatabase(() => undefined, oldDatabase())
+  // The app deletes the copy of an earlier test first, and that would be room enough for a new one.
+  asRoot(`rm -f ${files}/grabmux-before-update-*`)
   const before = titles(readDatabase())
   const free = Number(/\s(\d+)\s+\d+%/.exec(shell('df -k /data'))?.[1])
   shell(`fallocate -l ${(free - 1_000_000) * 1024} ${filler}0`)
   // Too little for the copy, but enough for Android to describe the screen in a file later.
   shell(`fallocate -l 5000000 ${filler}-screen`)
   // Leaves nothing. The error at the end of each file is expected.
-  let files = 0
+  let fillers = 0
   const fill = (bytes) =>
-    shell(`dd if=/dev/zero of=${filler}${++files} bs=${bytes} 2>/dev/null; true`)
+    shell(`dd if=/dev/zero of=${filler}${++fillers} bs=${bytes} 2>/dev/null; true`)
   try {
     fill(1048576)
     startNormally()
@@ -215,7 +217,7 @@ test('explains a full phone, and goes on when there is room', async () => {
     picture('full-phone')
   } finally {
     shell(`rm -f ${filler}-screen`)
-    for (let i = 0; i <= files; i++) shell(`rm -f ${filler}${i}`)
+    for (let i = 0; i <= fillers; i++) shell(`rm -f ${filler}${i}`)
   }
   endApp()
   check(titles(readDatabase()) === before, 'The database was changed')

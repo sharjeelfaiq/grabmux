@@ -1,0 +1,67 @@
+{
+  "id": "7300000000000000001",
+  "formats": [
+    {
+      "format_id": "audio",
+      "url": "https://v16-webapp-prime.example-cdn.com/music/?mime_type=audio_mpeg",
+      "ext": "mp3",
+      "acodec": "mp3",
+      "vcodec": "none",
+      "audio_ext": "mp3",
+      "video_ext": "none",
+      "vbr": 0,
+      "resolution": "audio only"
+    }
+  ],
+  "subtitles": {},
+  "channel": "The Maker",
+  "channel_id": "x",
+  "uploader": "maker",
+  "uploader_id": "1",
+  "channel_url": "https://www.tiktok.com/@x",
+  "uploader_url": "https://www.tiktok.com/@maker",
+  "track": "original sound",
+  "artists": ["The Maker"],
+  "duration": 16,
+  "title": "A made-up video about a kite #kite",
+  "description": "A made-up video about a kite #kite",
+  "timestamp": 1700000000,
+  "thumbnails": [
+    {
+      "id": "dynamicCover",
+      "url": "https://p16-sign.example-cdn.com/moving.jpeg",
+      "preference": -2
+    },
+    {
+      "id": "cover",
+      "url": "https://p16-sign.example-cdn.com/cover.jpeg",
+      "preference": -1
+    },
+    {
+      "id": "originCover",
+      "url": "https://p16-sign.example-cdn.com/origin.jpeg",
+      "preference": -1
+    }
+  ],
+  "webpage_url": "https://www.tiktok.com/@/video/7300000000000000001",
+  "original_url": "https://www.tiktok.com/@/video/7300000000000000001",
+  "webpage_url_basename": "7300000000000000001",
+  "webpage_url_domain": "tiktok.com",
+  "extractor": "TikTok",
+  "extractor_key": "TikTok",
+  "thumbnail": "https://p16-sign.example-cdn.com/origin.jpeg",
+  "display_id": "7300000000000000001",
+  "duration_string": "16",
+  "upload_date": "20231114",
+  "artist": "The Maker",
+  "format_id": "audio",
+  "url": "https://v16-webapp-prime.example-cdn.com/music/?mime_type=audio_mpeg",
+  "ext": "mp3",
+  "acodec": "mp3",
+  "vcodec": "none",
+  "audio_ext": "mp3",
+  "video_ext": "none",
+  "vbr": 0,
+  "resolution": "audio only",
+  "_type": "video"
+}

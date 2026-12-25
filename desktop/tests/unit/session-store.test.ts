@@ -14,6 +14,7 @@ import { Backend } from '@shared/backend/backend'
 import { openDatabase } from '../../src/main/database/open-database'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { SessionStore } from '@shared/backend/session/session-store'
+import { Sessions } from '@shared/backend/session/sessions'
 import { encryptedFiles } from '../../src/main/encrypted-files'
 import { failureMessage } from '../../../shared/src/failures'
 import { testOptions } from '../engine/backend-options'
@@ -31,13 +32,15 @@ const encryption = {
 let root: string
 let folder: string
 let file: string
+let sessions: Sessions
 let session: SessionStore
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'grabmux-sign-in-'))
-  folder = join(root, 'session')
+  folder = join(root, 'youtube-session')
   file = join(root, 'cookies.txt')
   writeFileSync(file, cookies('secret-value'))
-  session = new SessionStore(folder, encryptedFiles(encryption))
+  sessions = new Sessions(root, encryptedFiles(encryption))
+  session = sessions.of('youtube')
 })
 afterEach(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }))
 
@@ -59,7 +62,7 @@ function createBackend(script: string, picked: string | null = file) {
   const ytDlp = { ...program, leadingArgs: [fake] }
   const backend = new Backend({
     ...testOptions,
-    session,
+    sessions,
     pickSessionFile: () => Promise.resolve(picked),
     programs: () => Promise.resolve({ ytDlp, js: program, ffmpeg: program, ffprobe: program }),
     settings: new SettingsStore(openDatabase(':memory:'), root),
@@ -79,8 +82,8 @@ it('uses an accepted sign-in, and keeps it encrypted and out of logs and answers
     `${works}
      console.error('WARNING: skipping cookie file entry due to invalid length: "secret-value"')`,
   )
-  const added = await backend['session:add']()
-  expect(added).toEqual({ isSaved: true, isAdded: true, problem: null })
+  const added = await backend['session:add']({ site: 'youtube' })
+  expect(added).toEqual({ saved: ['youtube'], isAdded: true, problem: null })
   expect(readFileSync(join(folder, 'session.bin'), 'utf8')).not.toContain('secret-value')
 
   const reply = await read()
@@ -96,8 +99,8 @@ it('uses an accepted sign-in, and keeps it encrypted and out of logs and answers
 it('works signed out when the user declines', async () => {
   const { backend, read, seen } = createBackend(botCheck, null)
   expect(await read()).toMatchObject({ failure: { kind: 'bot-check', signIn: 'none' } })
-  expect(await backend['session:add']()).toEqual({
-    isSaved: false,
+  expect(await backend['session:add']({ site: 'youtube' })).toEqual({
+    saved: [],
     isAdded: false,
     problem: null,
   })
@@ -108,7 +111,7 @@ it('works signed out when the user declines', async () => {
 
 it('says so when YouTube no longer accepts the sign-in', async () => {
   const { backend, read } = createBackend(botCheck)
-  await backend['session:add']()
+  await backend['session:add']({ site: 'youtube' })
   const reply = await read()
   if (reply.status !== 'failed') throw new Error('The bot check should stop this')
   expect(reply.failure).toMatchObject({ kind: 'bot-check', signIn: 'not-accepted' })
@@ -117,10 +120,10 @@ it('says so when YouTube no longer accepts the sign-in', async () => {
 
 it('deletes the sign-in for good, even during a run', async () => {
   const { backend, read, seen } = createBackend(works)
-  await backend['session:add']()
+  await backend['session:add']({ site: 'youtube' })
   await session.use(async (copy) => {
     writeFileSync(copy!, cookies('renewed'))
-    expect(await backend['session:delete']()).toMatchObject({ isSaved: false })
+    expect(await backend['session:delete']({ site: 'youtube' })).toMatchObject({ saved: [] })
     writeFileSync(copy!, cookies('renewed'))
   })
   expect(readdirSync(folder)).toEqual([])

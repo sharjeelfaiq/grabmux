@@ -1,9 +1,12 @@
 import type { JobLog } from '@platform/job-log'
+import type { Site } from '@shared/sites'
 import type { Programs } from '../engines/programs'
 import { engineLine } from '../engines/version'
 import { errorText } from '../error-text'
 import type { BackendOptions } from '../options'
-import { readDetails, type DetailsResult, type ReadDetailsRun } from '../video/read-details'
+import { classifyFailure } from '../video/classify-failure'
+import type { DetailsResult, Post, ReadVideo } from '../video/parse-details'
+import { readDetails, type ReadDetailsRun } from '../video/read-details'
 
 export interface ReadLink {
   result: DetailsResult
@@ -12,6 +15,9 @@ export interface ReadLink {
 
 interface ReadLinkRequest {
   url: string
+  site: Site
+  /** Leaves out the sign-in this time. */
+  withoutSignIn?: boolean
   log: JobLog
   isWanted: () => boolean
   onRun: (run: ReadDetailsRun) => void
@@ -19,15 +25,15 @@ interface ReadLinkRequest {
 
 /** Reads one video, with the sign-in if there is one. Answers with nothing if it is not wanted. */
 export async function readLink(
-  { programs: loadPrograms, session }: Pick<BackendOptions, 'programs' | 'session'>,
-  { url, log, isWanted, onRun }: ReadLinkRequest,
+  { programs: loadPrograms, sessions }: Pick<BackendOptions, 'programs' | 'sessions'>,
+  { url, site, withoutSignIn, log, isWanted, onRun }: ReadLinkRequest,
 ): Promise<ReadLink | undefined> {
   let usedSession = false
   try {
     const programs = await loadPrograms()
     if (!isWanted()) return undefined
     log.write(engineLine(programs.ytDlp.version))
-    return await session.use(async (cookieFile) => {
+    const read = async (cookieFile?: string) => {
       // Another link may have arrived while the sign-in was being read.
       if (!isWanted()) return undefined
       usedSession = cookieFile !== undefined
@@ -36,14 +42,34 @@ export async function readLink(
       const result = await run.result
       // The download itself comes from media servers that never see the sign-in.
       return cookieFile && result.status === 'ok'
-        ? { usedSession, result: { ...result, infoJson: withoutCookies(result.infoJson) } }
+        ? { usedSession, result: withoutCookies(result) }
         : { usedSession, result }
+    }
+    const session = sessions.of(site)
+    if (site === 'youtube' && !withoutSignIn) return await session.use(read)
+    // What everyone can see is read as a guest. So the sign-in is sent only when the site asks for it,
+    // and never for a video that the site calls private.
+    const asGuest = await read()
+    if (withoutSignIn || !asGuest || !asksForSignIn(asGuest.result)) return asGuest
+    return await session.use(async (cookieFile) => {
+      const answer = cookieFile ? await read(cookieFile) : asGuest
+      return answer && answer.usedSession ? onlyPublic(answer) : answer
     })
   } catch (error) {
     const output = errorText(error)
     log.write(output)
     return { usedSession, result: { status: 'failed', output } }
   }
+}
+
+const asksForSignIn = (result: DetailsResult): boolean =>
+  result.status === 'failed' && classifyFailure(result.output) === 'sign-in'
+
+/** say-public.ts makes yt-dlp add what the site says about this. */
+function onlyPublic(answer: ReadLink): ReadLink {
+  const { result } = answer
+  if (result.status !== 'ok' || result.isPublic) return answer
+  return { ...answer, result: { status: 'not-supported', reason: 'not-public' } }
 }
 
 const signedIn = (programs: Programs, cookieFile: string): Programs => {
@@ -54,7 +80,11 @@ const signedIn = (programs: Programs, cookieFile: string): Programs => {
   }
 }
 
-const withoutCookies = (infoJson: string): string =>
-  JSON.stringify(
+function withoutCookies<Read extends ReadVideo & { post?: Post }>(read: Read): Read {
+  const { infoJson, post } = read
+  const clean = JSON.stringify(
     JSON.parse(infoJson, (key, value: unknown) => (key === 'cookies' ? undefined : value)),
   )
+  const videos = post?.videos.map(withoutCookies<ReadVideo>)
+  return { ...read, infoJson: clean, ...(post && videos && { post: { ...post, videos } }) }
+}

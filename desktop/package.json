@@ -25,6 +25,8 @@
     "test:window": "electron-vite build && playwright test",
     "postinstall": "install-electron && npm ci --prefix ../shared",
     "test:engine": "vitest run --project engine",
+    "trial": "node scripts/run-script.mjs trial.ts",
+    "check-sites": "node scripts/run-script.mjs check-sites.ts",
     "try": "node scripts/run-script.mjs try-download.ts",
     "reliability": "node scripts/run-script.mjs reliability.ts",
     "reliability-page": "node scripts/run-script.mjs reliability-page.ts",

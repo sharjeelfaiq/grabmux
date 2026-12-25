@@ -4,8 +4,8 @@ import { linkTo } from '@shared/video-link'
 import type { Downloads } from '../downloads/downloads'
 import type { DownloadChoice } from '../downloads/job'
 import { stopReading, type KnownVideo, type Readings } from '../reading/readings'
-import type { VideoDetails } from '../video/read-details'
-import type { QueueOutcome } from './download-queue'
+import type { VideoDetails } from '../video/parse-details'
+import type { QueueOutcome } from './queue-parts'
 import type { SavedQueueItem } from './queue-store'
 import type { QueuedDetails } from './queued-details'
 
@@ -15,6 +15,10 @@ const DETAILS_LAST_MS = 60 * 60 * 1000
 interface Current {
   id: number
   cancelling: AbortController
+  /** Stopped because the connection can cost data now. */
+  isHeld?: boolean
+  /** The user wants to go on with it later. */
+  keepsFiles?: boolean
   stopReading?: () => Promise<void>
   jobId?: string
 }
@@ -48,7 +52,11 @@ export class QueuedDownload {
     const current: Current = { id: item.id, cancelling }
     this.current = current
     const found = await this.find(item, current)
-    if ('result' in found) return found
+    if ('result' in found) return current.isHeld && !signal.aborted ? { result: 'held' } : found
+    if (current.isHeld) {
+      this.details.keep(item.id, found.video)
+      return { result: 'held' }
+    }
 
     const launched = await this.downloads.startInTurn(found.video, found.choice, signal)
     if (!launched) return { result: 'cancelled' }
@@ -61,19 +69,36 @@ export class QueuedDownload {
     onJob(reply.jobId)
     // Cancelled while the save folder was being checked.
     if (signal.aborted) await this.downloads.stop(false)
+    else if (current.isHeld) await this.downloads.stop(true)
     const event = await done
     if (event?.type === 'failed') return { result: 'failed', failure: event.failure }
-    if (event?.type !== 'finished') return { result: 'cancelled' }
-    return { result: 'saved', missingSubtitles: event.subtitles?.missing }
+    if (event?.type !== 'finished') {
+      if (current.isHeld && !signal.aborted) return { result: 'held' }
+      return { result: 'cancelled', keptFiles: current.keepsFiles }
+    }
+    const { isHeldBack } = found.video.details
+    const { subtitles, notes } = event
+    return { result: 'saved', missingSubtitles: subtitles?.missing, isHeldBack, notes }
   }
 
   async cancel({ id, keepPartialFiles }: RequestInput<'queue:cancel'>): Promise<void> {
     const { current } = this
     if (current?.id !== id) return
+    current.keepsFiles = keepPartialFiles
     current.cancelling.abort()
     await current.stopReading?.()
     const { jobId } = current
     if (jobId) await this.downloads.cancel({ jobId, keepPartialFiles })
+  }
+
+  /** Stops it for now. Its files stay, and it keeps its place. */
+  async hold(): Promise<void> {
+    const { current } = this
+    if (!current) return
+    current.isHeld = true
+    if (current.jobId && this.downloads.current?.jobId === current.jobId) {
+      await this.downloads.stop(true)
+    }
   }
 
   async stopReading(): Promise<void> {
@@ -96,9 +121,9 @@ export class QueuedDownload {
     if (this.closing.aborted || signal.aborted) await current.stopReading()
     const read = await reading.read
     if (!read || signal.aborted) return { result: 'cancelled' }
-    const { result, usedSession } = read
+    const { result } = read
     if (result.status !== 'ok') {
-      const failure = await this.readings.failure(result, usedSession, reading.log)
+      const failure = await this.readings.failure(read, reading)
       return { result: 'failed', failure }
     }
     const quality = this.describe(item, result.details)

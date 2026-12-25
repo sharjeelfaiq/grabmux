@@ -41,6 +41,7 @@ describe('openDatabase', () => {
     const database = start(file)
     expect(tables(database)).toEqual([
       'downloads',
+      'failed_downloads',
       'pictures',
       'queue_items',
       'settings',
@@ -84,6 +85,12 @@ describe('openDatabase', () => {
       theme: 'system',
       notifications: true,
       copiedLinks: 'fill',
+      onlyFreeConnection: false,
+      fileDetails: true,
+      chapters: true,
+      soundCover: 'whole',
+      videoCover: false,
+      storyNoticeRead: false,
     })
     expect(new HistoryStore(upgraded).list()).toEqual([])
     expect(new QueueStore(upgraded).list()).toEqual([])

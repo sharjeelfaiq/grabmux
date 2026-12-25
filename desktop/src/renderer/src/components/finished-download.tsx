@@ -4,11 +4,12 @@ import { missingSubtitlesMessage, type SubtitleResult } from '@shared/subtitles'
 import { Button } from '@/components/ui/button'
 import { VideoSummary } from '@/components/video-summary'
 import { saveAnotherVideo, type FinishedDownload as Finished } from '@shared/ui/download-store'
+import { SAVED_NOTES } from '@shared/ui/progress-text'
 
 export function FinishedDownload({ download }: { download: Finished }) {
   const [problem, setProblem] = useState<string | null>(null)
 
-  const { jobId, video, file, bytes, subtitles } = download
+  const { jobId, video, file, bytes, subtitles, notes } = download
   const open = async (action: 'open' | 'show') =>
     setProblem(await grabmux.openDownload({ jobId, action }))
 
@@ -19,6 +20,9 @@ export function FinishedDownload({ download }: { download: Finished }) {
       </h2>
       <VideoSummary video={video} size="large" extra={formatBytes(bytes)} />
       <p className="mt-4 wrap-anywhere">{file}</p>
+      {notes?.map((note) => (
+        <p key={note}>{SAVED_NOTES[note]}</p>
+      ))}
       {subtitles && <Subtitles result={subtitles} />}
       <div className="mt-5 flex flex-wrap gap-2">
         <Button variant="default" onClick={() => void open('open')}>

@@ -1,10 +1,10 @@
 import './grabmux'
-import type { CopiedLinks, SettingsReply } from '@shared/api'
+import type { CopiedLinks, Settings, SettingsReply } from '@shared/api'
 import type { Container, QualityChoice } from '@shared/quality'
 import type { Theme } from '@shared/theme'
 import { create } from 'zustand'
 
-export type Page = 'download' | 'queue' | 'history' | 'settings' | 'about'
+export type Page = 'download' | 'queue' | 'history' | 'settings' | 'sites' | 'about'
 
 interface AppState {
   page: Page
@@ -18,7 +18,12 @@ interface AppState {
   setTheme: (theme: Theme) => Promise<void>
   setNotifications: (notifications: boolean) => Promise<void>
   setCopiedLinks: (copiedLinks: CopiedLinks) => Promise<void>
+  setOnlyFreeConnection: (onlyFreeConnection: boolean) => Promise<void>
+  setFileDetails: (fileDetails: boolean) => Promise<void>
+  setChapters: (chapters: boolean) => Promise<void>
+  setCover: (cover: Partial<Pick<Settings, 'soundCover' | 'videoCover'>>) => Promise<void>
   confirmNotice: () => Promise<void>
+  confirmStoryNotice: () => Promise<void>
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -36,5 +41,13 @@ export const useAppStore = create<AppState>((set) => ({
     set({ settings: await grabmux.setSettings({ notifications }) }),
   setCopiedLinks: async (copiedLinks) =>
     set({ settings: await grabmux.setSettings({ copiedLinks }) }),
+  setOnlyFreeConnection: async (onlyFreeConnection) =>
+    set({ settings: await grabmux.setSettings({ onlyFreeConnection }) }),
+  setFileDetails: async (fileDetails) =>
+    set({ settings: await grabmux.setSettings({ fileDetails }) }),
+  setChapters: async (chapters) => set({ settings: await grabmux.setSettings({ chapters }) }),
+  setCover: async (cover) => set({ settings: await grabmux.setSettings(cover) }),
   confirmNotice: async () => set({ settings: await grabmux.setSettings({ noticeRead: true }) }),
+  confirmStoryNotice: async () =>
+    set({ settings: await grabmux.setSettings({ storyNoticeRead: true }) }),
 }))

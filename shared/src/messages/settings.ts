@@ -12,6 +12,10 @@ export const MAX_CLIPBOARD = 20_000
 const copiedLinksSchema = z.enum(['off', 'fill', 'notify'])
 export type CopiedLinks = z.infer<typeof copiedLinksSchema>
 
+/** The picture of a video as the cover of a file with only its sound. */
+const soundCoverSchema = z.enum(['whole', 'square', 'none'])
+export type SoundCover = z.infer<typeof soundCoverSchema>
+
 export const settingsSchema = z.object({
   /** Windows Downloads until the user chooses another folder. */
   saveFolder: z.string().min(1),
@@ -19,10 +23,20 @@ export const settingsSchema = z.object({
   defaultContainer: containerSchema,
   /** True once the user has confirmed the notice about permission. */
   noticeRead: z.boolean(),
+  /** The same for the notice about who sees that a story was opened. */
+  storyNoticeRead: z.boolean(),
   theme: themeSchema,
   /** Windows notifications when a download or the queue ends. */
   notifications: z.boolean(),
   copiedLinks: copiedLinksSchema,
+  /** Downloads wait while the connection can cost data. */
+  onlyFreeConnection: z.boolean(),
+  /** Title, channel, date and link are written into each saved file. */
+  fileDetails: z.boolean(),
+  /** Writes the chapters of a video into its file. */
+  chapters: z.boolean(),
+  soundCover: soundCoverSchema,
+  videoCover: z.boolean(),
 })
 export type Settings = z.infer<typeof settingsSchema>
 

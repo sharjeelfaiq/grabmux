@@ -1,4 +1,5 @@
 import { useAppStore, type Page } from '@shared/ui/app-store'
+import { pageAbove } from '@shared/ui/menu'
 import { offerCopiedLink } from '@shared/ui/copied-link'
 import { useAppUpdateStore } from '@shared/ui/app-update-store'
 import { useDownloadStore } from '@shared/ui/download-store'
@@ -16,11 +17,13 @@ import {
 } from 'react-native-safe-area-context'
 import engine from '../modules/grabmux-engine'
 import { Brand, PageMenu, RunningNow } from './components/menu'
+import { UndoBar } from './components/undo-bar'
 import { AboutPage } from './pages/about-page'
 import { DownloadPage } from './pages/download-page'
 import { HistoryPage } from './pages/history-page'
 import { QueuePage } from './pages/queue-page'
 import { SettingsPage } from './pages/settings-page'
+import { SitesPage } from './pages/sites-page'
 import { TextPage } from './pages/text-page'
 import { showText, useTextStore } from './store/text-store'
 import { useColours } from './ui/colours'
@@ -30,6 +33,7 @@ const PAGES: Record<Page, ComponentType> = {
   queue: QueuePage,
   history: HistoryPage,
   settings: SettingsPage,
+  sites: SitesPage,
   about: AboutPage,
 }
 /** From here on there is room for the menu beside the page. */
@@ -51,7 +55,7 @@ function goBack(): boolean {
   }
   const { page, openPage } = useAppStore.getState()
   if (page === 'download') return false
-  openPage(page === 'about' ? 'settings' : 'download')
+  openPage(pageAbove(page) ?? 'download')
   return true
 }
 
@@ -165,6 +169,7 @@ function Frame() {
         }}
       >
         {content}
+        <UndoBar />
       </View>
       {!isWide && (
         <View

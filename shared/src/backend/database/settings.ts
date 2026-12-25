@@ -3,6 +3,9 @@ import { DEFAULT_CONTAINER } from '@shared/quality'
 import { DEFAULT_THEME } from '@shared/theme'
 import type { Database } from './database'
 
+/** Beside the settings of the user, who never sees it. */
+const OWN_COPY = 'ownCopy'
+
 /** Reads and saves settings. A value that no longer makes sense uses its default. */
 export class SettingsStore {
   constructor(
@@ -22,9 +25,15 @@ export class SettingsStore {
       defaultQuality: { kind: 'best' },
       defaultContainer: DEFAULT_CONTAINER,
       noticeRead: false,
+      storyNoticeRead: false,
       theme: DEFAULT_THEME,
       notifications: true,
       copiedLinks: 'fill',
+      onlyFreeConnection: false,
+      fileDetails: true,
+      chapters: true,
+      soundCover: 'whole',
+      videoCover: false,
       ...this.defaults,
     }
     for (const { key, value } of rows) {
@@ -34,6 +43,18 @@ export class SettingsStore {
       if (parsed.success) Object.assign(settings, parsed.data)
     }
     return settings
+  }
+
+  /** The video link that Grabmux itself copied last. Another text takes its place. */
+  get copiedByGrabmux(): string | null {
+    const row = this.database.prepare('SELECT value FROM settings WHERE key = ?').pluck()
+    const saved = row.get(OWN_COPY)
+    return typeof saved === 'string' ? saved : null
+  }
+
+  set copiedByGrabmux(link: string | null) {
+    this.database.prepare('DELETE FROM settings WHERE key = ?').run(OWN_COPY)
+    if (link) this.database.prepare('INSERT INTO settings VALUES (?, ?)').run(OWN_COPY, link)
   }
 
   set(changes: Partial<Settings>): Settings {

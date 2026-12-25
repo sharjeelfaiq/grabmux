@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
 import { FEEDBACK_PAGE } from '@shared/app-info'
+import { SettingsStore } from '@shared/backend/database/settings'
+import { openDatabase } from '../../src/main/database/open-database'
 import { testOptions } from '../engine/backend-options'
 
 afterEach(() => vi.doUnmock('@shared/app-info'))
@@ -20,7 +22,7 @@ async function appWith(address: string) {
     ...testOptions,
     openPage,
     programs: unused,
-    settings: undefined as never,
+    settings: new SettingsStore(openDatabase(':memory:'), 'D:\\Videos'),
     logFolder: '',
     send: () => undefined,
   })

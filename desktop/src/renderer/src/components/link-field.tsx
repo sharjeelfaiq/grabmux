@@ -26,7 +26,7 @@ export function LinkField({ isLarge }: { isLarge: boolean }) {
   return (
     <div>
       <label htmlFor="link" className="sr-only">
-        YouTube link
+        Video link
       </label>
       <div className="flex gap-2">
         <Input
@@ -36,7 +36,7 @@ export function LinkField({ isLarge }: { isLarge: boolean }) {
           autoComplete="off"
           spellCheck={false}
           maxLength={4000}
-          placeholder="https://www.youtube.com/watch?v="
+          placeholder="https://"
           value={link}
           onChange={onChange}
           onPaste={onPaste}

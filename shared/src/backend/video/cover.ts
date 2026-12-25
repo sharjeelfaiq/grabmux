@@ -1,0 +1,119 @@
+import { rename, writeFile } from 'node:fs/promises'
+import { extname, join } from 'node:path'
+import { readBytes, writeBytes } from '@platform/files'
+import { runProgram } from '@platform/run-program'
+import { toBase64 } from '../base64'
+import { errorText } from '../error-text'
+import type { Picture } from './fetch-picture'
+import type { MergedVideo } from './finish-video'
+import { COPY_ALL, startFast } from './ffmpeg-args'
+import { remakeFile } from './remake-file'
+
+export interface Cover {
+  isSquare: boolean
+  get: () => Promise<Picture | null>
+}
+
+/** WebM has no place for a picture. */
+export const canHaveCover = (file: string): boolean => extname(file) !== '.webm'
+
+/** Old players do not show larger ones. */
+const MAX_WIDTH = 1280
+
+/**
+ * Puts the picture of the video into the finished file, which keeps its name. Answers with false if
+ * the file had to stay as it was.
+ */
+export async function addCover(
+  video: MergedVideo,
+  { isSquare, get }: Cover,
+  stopping: AbortSignal,
+): Promise<boolean> {
+  const stopped = new Promise<null>((done) => {
+    stopping.addEventListener('abort', () => done(null))
+  })
+  try {
+    // Nobody who cancels has to wait for the site.
+    const picture = await Promise.race([get(), stopped])
+    const jpeg = picture && (await toJpeg(video, picture, isSquare))
+    if (!jpeg || video.isStopped()) return false
+    const ending = extname(video.merged)
+    const file = await remakeFile(video, {
+      name: `with-cover${ending}`,
+      args: await argsFor(ending, jpeg, video),
+    })
+    if (file) await rename(file, video.merged)
+    return file !== undefined
+  } catch (error) {
+    video.request.log?.write(`Cover: ${errorText(error)}`)
+    return false
+  }
+}
+
+/** Players do not show WebP, which many sites send. */
+async function toJpeg(
+  { request: { programs, log }, workFolder, onStart }: MergedVideo,
+  { bytes, type }: Picture,
+  isSquare: boolean,
+): Promise<string | undefined> {
+  const original = join(workFolder, `picture.${type}`)
+  const jpeg = join(workFolder, 'cover.jpg')
+  await writeBytes(original, bytes)
+  const program = runProgram({
+    file: programs.ffmpeg.path,
+    args: [
+      ...['-nostdin', '-hide_banner', '-v', 'warning', '-y'],
+      // Named, so that FFmpeg never takes the file for a list of other addresses.
+      ...['-f', `${type}_pipe`, '-i', original],
+      ...[
+        '-vf',
+        `${isSquare ? "crop='min(iw,ih)':'min(iw,ih)'," : ''}scale='min(${MAX_WIDTH},iw)':-2`,
+      ],
+      ...['-frames:v', '1', '-pix_fmt', 'yuvj420p', '-q:v', '3', jpeg],
+    ],
+    log,
+  })
+  onStart(program.stop)
+  return (await program.finished).code === 0 ? jpeg : undefined
+}
+
+async function argsFor(
+  ending: string,
+  jpeg: string,
+  { request: { settings }, workFolder }: MergedVideo,
+): Promise<string[]> {
+  if (ending === '.mkv') {
+    const about = ['-metadata:s:t', 'mimetype=image/jpeg', '-metadata:s:t', 'filename=cover.jpg']
+    return [...COPY_ALL, '-attach', jpeg, ...about]
+  }
+  if (ending === '.opus' || ending === '.ogg') {
+    const file = join(workFolder, 'cover.txt')
+    await writeFile(file, `;FFMETADATA1\n[STREAM]\n${await asText(jpeg)}\n`)
+    return [
+      ...['-f', 'ffmetadata', '-i', file, ...COPY_ALL],
+      // The title and the others first, then the picture beside them.
+      ...['-map_metadata:s:a:0', '0:s:a:0', '-map_metadata:s:a:0', '1:s:0'],
+    ]
+  }
+  const place = settings.expects.video ? 1 : 0
+  return [
+    ...['-i', jpeg, ...COPY_ALL, '-map', '1', `-disposition:v:${place}`, 'attached_pic'],
+    ...[`-metadata:s:v:${place}`, 'comment=Cover (front)'],
+    ...startFast(ending),
+  ]
+}
+
+/** The way in which Opus files hold a picture: a block of FLAC, written as text. */
+async function asText(jpeg: string): Promise<string> {
+  const picture = await readBytes(jpeg)
+  const mime = [...'image/jpeg'].map((letter) => letter.charCodeAt(0))
+  const number = (value: number) => [24, 16, 8, 0].map((bits) => (value >>> bits) & 255)
+  const FRONT_COVER = 3
+  // Without a description, and players find the size themselves.
+  const start = [FRONT_COVER, mime.length].flatMap(number)
+  const middle = [0, 0, 0, 0, 0, picture.length].flatMap(number)
+  const block = new Uint8Array(start.length + mime.length + middle.length + picture.length)
+  block.set([...start, ...mime, ...middle])
+  block.set(picture, block.length - picture.length)
+  return `METADATA_BLOCK_PICTURE=${toBase64(block).replaceAll('=', '\\=')}`
+}

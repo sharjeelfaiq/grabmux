@@ -95,6 +95,13 @@ export class WorkNotice {
     void engine.updateWork(...now, CANCEL).catch(() => undefined)
   }
 
+  /** Downloads wait for the connection, so there is nothing to cancel. */
+  wait(message: string): void {
+    if (!this.isShown || message === this.said) return
+    this.said = message
+    void engine.updateWork('Downloads wait', message, null, null).catch(() => undefined)
+  }
+
   private name(): string {
     return this.title() ?? 'Downloading'
   }

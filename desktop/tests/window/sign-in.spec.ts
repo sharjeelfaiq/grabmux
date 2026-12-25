@@ -100,10 +100,61 @@ test('saves the sign-in encrypted, reads the video once more, and can delete it'
   try {
     const page = await app.firstWindow()
     await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
-    await page.getByRole('button', { name: 'Delete sign-in' }).click()
+    await page.getByRole('button', { name: 'Delete sign-in: YouTube' }).click()
     await expect(page.getByText('YouTube sign-in')).toHaveCount(0)
     expect(existsSync(saved(profile))).toBe(false)
   } finally {
     await app.close()
   }
+})
+
+test('offers a sign-in of its own for each other site that asks for it', async () => {
+  const app = await launchApp()
+  try {
+    const page = await app.firstWindow()
+    const link = 'https://www.instagram.com/reel/CKiteReel01/'
+    const failure = { kind: 'sign-in', site: 'instagram', log: null, signIn: 'none' } as const
+    await fakeDetails(app, { [link]: { reply: { status: 'failed', failure } } })
+    await pasteLink(page, link)
+    await expect(page.getByRole('alert')).toContainText('Instagram asks for a sign-in')
+    await page.getByRole('button', { name: 'Use an Instagram sign-in' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Use an Instagram sign-in?' })
+    await expect(dialog).toContainText('Instagram may ban an account')
+    await expect(dialog).toContainText('private videos stay out also with a sign-in')
+    await expect(dialog).toContainText('sign in to instagram.com')
+    await expect(dialog).not.toContainText('robots.txt')
+    await expect(dialog.getByRole('listitem')).toHaveCount(5)
+    await expect(dialog).not.toContainText('YouTube')
+  } finally {
+    await app.close()
+  }
+})
+
+test('says who may see it before the first story is opened', async () => {
+  const profile = newProfile()
+  const link = 'https://www.instagram.com/stories/kites/'
+  const failure = { kind: 'story', site: 'instagram', log: null, signIn: 'none' } as const
+  const open = async () => {
+    const app = await launchApp(profile)
+    const page = await app.firstWindow()
+    await fakeDetails(app, { [link]: { reply: { status: 'failed', failure } } })
+    await pasteLink(page, link)
+    return { app, page }
+  }
+  const first = await open()
+  try {
+    const { app, page } = first
+    const notice = page.getByRole('region', { name: 'Others may see that you opened this story' })
+    await expect(notice).toContainText('Save only stories that you may save.')
+    expect(await readCount(app)).toBe(0)
+    await notice.getByRole('button', { name: 'Open the story' }).click()
+    await expect(page.getByRole('alert')).toContainText('Instagram did not show this story')
+    await expect(page.getByRole('button', { name: 'Use an Instagram sign-in' })).toBeVisible()
+    await expect(notice).toHaveCount(0)
+  } finally {
+    await first.app.close()
+  }
+  const second = await open()
+  await expect(second.page.getByRole('alert')).toContainText('Instagram did not show this story')
+  await second.app.close()
 })

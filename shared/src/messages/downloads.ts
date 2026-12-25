@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { failureSchema } from '../failures'
+import { videoIdSchema } from './video-id'
 import { qualityChoiceSchema } from '../quality'
 import { subtitleChoiceSchema, subtitleResultSchema } from '../subtitles'
 
@@ -17,6 +18,8 @@ const startReply = z.discriminatedUnion('ok', [
       'folder-not-writable',
       'folder-of-app',
       'not-enough-space',
+      /** It went to the queue and waits there for a connection that costs no data. */
+      'waits',
     ]),
     message: z.string(),
   }),
@@ -24,16 +27,22 @@ const startReply = z.discriminatedUnion('ok', [
 export type StartReply = z.infer<typeof startReply>
 
 export const downloadChoice = z.strictObject({
-  videoId: z.string().min(1).max(64),
+  videoId: videoIdSchema,
   quality: qualityChoiceSchema,
   subtitles: subtitleChoiceSchema.optional(),
 })
 
+/** What did not work, although the file is good and was saved. */
+export const savedNotes = z.array(
+  z.enum(['original-sound', 'no-details', 'no-chapters', 'no-cover']),
+)
+export type SavedNote = z.infer<typeof savedNotes>[number]
+
 export const progressSchema = z.object({
-  step: z.enum(['video', 'audio', 'merging', 'checking', 'subtitles']),
+  step: z.enum(['video', 'audio', 'merging', 'checking', 'converting', 'subtitles']),
   /** For the whole job. Null while the size is unknown. */
   percent: z.number().min(0).max(100).nullable(),
-  /** For the picture or the sound alone, while its size is known. */
+  /** For the picture or the sound alone, while its size is known, and for converting. */
   streamPercent: z.number().min(0).max(100).optional(),
   bytesPerSecond: z.number().nullable(),
   secondsLeft: z.number().nullable(),
@@ -55,8 +64,14 @@ export const downloadEventSchema = z.discriminatedUnion('type', [
     bytes: z.number(),
     /** Only if subtitles were chosen. */
     subtitles: subtitleResultSchema.optional(),
+    notes: savedNotes.optional(),
   }),
-  z.object({ type: z.literal('cancelled'), jobId }),
+  z.object({
+    type: z.literal('cancelled'),
+    jobId,
+    /** Nobody stopped it. It waits in the queue for a connection that costs no data. */
+    waits: z.boolean().optional(),
+  }),
   z.object({
     type: z.literal('failed'),
     jobId,

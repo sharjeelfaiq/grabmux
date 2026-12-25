@@ -12,3 +12,6 @@ written by hand for the tests: titles, sizes and addresses are made up.
 "recorded" were made on 2026-12-22 without contacting YouTube. The others come from
 public bug reports, with the video IDs replaced and long help texts shortened. The
 message for paid videos is YouTube's own text, put in the form that yt-dlp uses.
+
+The files of TikTok, Facebook and Instagram are what yt-dlp's own code makes of made-up pages of these
+sites, recorded on 2026-12-25 without contacting them. Their errors are copied from that code.

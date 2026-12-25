@@ -12,9 +12,15 @@ const settings: SettingsReply = {
   defaultQuality: { kind: 'compatible' },
   defaultContainer: 'mp4',
   noticeRead: !is('first'),
+  storyNoticeRead: true,
   theme: 'system',
   notifications: true,
   copiedLinks: 'fill',
+  onlyFreeConnection: false,
+  fileDetails: true,
+  chapters: true,
+  soundCover: 'whole',
+  videoCover: false,
 }
 
 const quality = (resolution: number, label: string, estimatedBytes: number) => ({
@@ -27,6 +33,7 @@ const video: Video = {
   title: 'Apollo 11 landing site from orbit, a guided tour in 4K',
   channel: 'NASA',
   durationSeconds: 754,
+  hasPicture: true,
   thumbnailUrl: null,
   qualities: [
     quality(2160, '4K (2160p60)', 1.42e9),
@@ -34,6 +41,8 @@ const video: Video = {
     quality(720, '720p', 1.6e8),
   ],
   isPartlyProtected: false,
+  heldBack: null,
+  chapters: 12,
   compatible: quality(1080, '1080p', 2.9e8),
   audio: { estimatedBytes: 1.2e7 },
   audioM4a: { estimatedBytes: 1.2e7 },
@@ -71,6 +80,8 @@ const queued = (id: number, title: string, state: QueueState['items'][number]['s
     jobId: state === 'running' ? 'job' : null,
     missingSubtitles: [],
     isStarted: false,
+    isHeldBack: false,
+    notes: [],
   }) satisfies QueueState['items'][number]
 const queue: QueueState = {
   items:
@@ -84,6 +95,8 @@ const queue: QueueState = {
         ]
       : [],
   isRunning: is('queue') || is('settings'),
+  hold: null,
+  blocked: [],
   stop: null,
 }
 const progress = {
@@ -160,7 +173,7 @@ if (is('several')) {
       status: 'several',
       found: {
         links: [link, `${link}2`],
-        refused: [{ text: 'https://example.com/video', message: 'This is not a YouTube link.' }],
+        refused: [{ text: 'https://example.com/video', message: 'This is not a Video link.' }],
         leftOut: 0,
       },
     } as never,

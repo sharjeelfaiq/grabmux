@@ -1,6 +1,7 @@
 import type { Progress } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
 import { formatTimeLeft } from '@shared/format-time-left'
+import { mp3LevelOf } from '@shared/quality'
 import { useDownloadStore, type RunningDownload } from '@shared/ui/download-store'
 import { percentOf, RESTARTED } from '@shared/ui/progress-text'
 import { useState } from 'react'
@@ -35,6 +36,7 @@ export function DownloadProgress({ download }: { download: RunningDownload }) {
       <JoiningLines
         progress={progress}
         isSoundOnly={choice.quality.kind === 'audio'}
+        isConverted={mp3LevelOf(choice.quality) !== undefined}
         hasSubtitles={choice.subtitles !== undefined}
       />
       {progress?.restarted && <Status>{RESTARTED[progress.restarted]}</Status>}

@@ -75,3 +75,21 @@ test('shows the permission notice until it is confirmed', async () => {
     await app.close()
   }
 })
+
+test('lists the sites with what works and when each was tried', async () => {
+  const app = await launchApp()
+  try {
+    const page = await app.firstWindow()
+    await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('button', { name: 'Which sites work' }).click()
+    const main = page.getByRole('main')
+    await expect(main.getByRole('heading', { name: 'Which sites work' })).toBeVisible()
+    await expect(main.getByRole('term')).toHaveText(['YouTube', 'TikTok', 'Facebook', 'Instagram'])
+    await expect(main).toContainText('Works: Videos and Shorts')
+    await expect(main).toContainText('Does not work: Profiles')
+    await main.getByRole('button', { name: 'Back to Settings' }).click()
+    await expect(main.getByRole('heading', { name: 'Settings' })).toBeVisible()
+  } finally {
+    await app.close()
+  }
+})

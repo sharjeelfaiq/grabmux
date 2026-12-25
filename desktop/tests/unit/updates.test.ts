@@ -193,7 +193,7 @@ describe('the copy from before an update', () => {
 
   it('goes at the next start when the user clears the history', () => {
     earlier()
-    new HistoryStore(start()).clear()
+    new HistoryStore(start()).remove()
     start()
     expect(existsSync(copyOf(1))).toBe(false)
   })

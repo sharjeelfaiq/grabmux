@@ -1,0 +1,37 @@
+import type { QueueState, SavedNote } from '@shared/api'
+import type { Failure } from '@shared/failures'
+import type { SavedQueueItem } from './queue-store'
+
+export type QueueOutcome =
+  | { result: 'saved'; missingSubtitles?: string[]; isHeldBack?: boolean; notes?: SavedNote[] }
+  /** The user cancelled this one. It can go on later if its files were kept. */
+  | { result: 'cancelled'; keptFiles?: boolean }
+  /** It keeps its place, and goes on when it may be downloaded again. */
+  | { result: 'held' }
+  /** The message replaces the usual one for this failure. */
+  | { result: 'failed'; failure: Failure; message?: string }
+
+/** What happened between the start and the end of the queue. */
+export interface QueueRun {
+  saved: number
+  failed: number
+  stop: QueueState['stop']
+}
+
+/** What the queue needs from the parts around it. */
+export interface QueueParts {
+  /** Between two videos of one site. */
+  pauseMs?: number
+  /** Downloads one item. It calls onJob when progress reports begin. */
+  run: (item: SavedQueueItem, onJob: (jobId: string) => void) => Promise<QueueOutcome>
+  onChange: (state: QueueState) => void
+  /** Called when this one has failed and the queue goes on without it. */
+  onFailed?: (item: SavedQueueItem, failure: Failure) => void
+  onEnd?: (run: QueueRun) => void
+  /** Whether the connection is free for downloads. */
+  mayDownload?: () => boolean | Promise<boolean>
+  /** Called when this one is the first to wait for the connection. */
+  onHold?: (item: SavedQueueItem, isNew: boolean) => void
+  /** What the window should know about the waiting. */
+  describeHold?: (id: number) => QueueState['hold']
+}

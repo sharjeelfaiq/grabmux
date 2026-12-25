@@ -8,8 +8,23 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ['engine', /Reinstall Grabmux|^(Error: )?spawn .+ E[A-Z]+/m],
   ['bot-check', /not a bot|captcha challenge/i],
   ['rate-limit', /rate-limited by YouTube|HTTP Error 429/i],
-  ['age-check', /confirm your age|inappropriate for some users/i],
-  ['private', /private video|video is private/i],
+  [
+    'age-check',
+    /confirm your age|inappropriate for some users|age-restricted and requires|Restricted Video|not be comfortable for some audiences/i,
+  ],
+  [
+    'private',
+    /private video|video is private|permission to view this post|registered users who follow this account/i,
+  ],
+  [
+    'no-video',
+    /There is no video in this post|Unsupported URL: https?:\/\/\S*instagram\.com\/p\//i,
+  ],
+  // Facebook and Instagram often do not say whether a video is gone or only for people signed in.
+  [
+    'sign-in',
+    /login page|log in to (continue|access)|content is unreachable|Log ?in for access|logged.in|login required|registered users|empty media response|requiring login/i,
+  ],
   ['members-only', /members-only|this channel's members/i],
   ['purchase', /requires payment|Premium members/i],
   ['region', /in your country|geo.?restriction/i],
@@ -17,6 +32,8 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ['upcoming', /live event will begin|Premieres in|Premiere will begin/i],
   ['live', /live event has ended|live stream recording is not available/i],
   ['removed', /has been removed|has been terminated|no longer available/i],
+  // TikTok names only a number, such as 203009 for a short drama, and yt-dlp asks to report each.
+  ['withheld', /not available, status code \d+/i],
   ['disk-full', /No space left on device|WinError 112\b|ENOSPC/],
   [
     'folder',
@@ -32,7 +49,10 @@ const PATTERNS: [FailureKind, RegExp][] = [
     'extraction',
     /Requested format is not available|Unable to extract|Failed to extract|No video formats found|please report this issue|(unexpected|readable) video details/i,
   ],
-  ['unavailable', /video (is )?(unavailable|not available)/i],
+  [
+    'unavailable',
+    /video (is )?(unavailable|not available)|Unsupported URL|blocked from accessing this post/i,
+  ],
 ]
 
 /** Finds out what went wrong from what yt-dlp, FFmpeg or Windows said. */

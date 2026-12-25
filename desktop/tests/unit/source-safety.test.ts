@@ -18,9 +18,10 @@ const files = [
 const filesWith = (pattern: RegExp) =>
   files.filter(({ text }) => pattern.test(text)).map(({ name }) => name)
 
-it('starts programs in two reviewed places, and never through a shell', () => {
+it('starts programs in three reviewed places, and never through a shell', () => {
   expect(filesWith(/child_process/).sort()).toEqual([
     'main/engines/install.ts',
+    'main/metered.ts',
     'main/platform/run-program.ts',
   ])
   expect(filesWith(/shell: true|(?<!\.)\bexec\(|execSync|\beval\(|new Function/)).toEqual([])
@@ -40,6 +41,9 @@ it('names no web address except the known sites, our website, the form and this 
     'i.ytimg.com',
     'raw.githubusercontent.com',
     ...(REPORT_PAGE ? ['tally.so'] : []),
+    'www.facebook.com',
+    'www.instagram.com',
+    'www.tiktok.com',
     'www.youtube.com',
   ])
 })
@@ -48,7 +52,7 @@ it('opens web pages in one reviewed place', () => {
   expect(filesWith(/openExternal/)).toEqual(['main/index.ts'])
   // In the screens, openPage shows one of the app's own pages.
   const outsideScreens = filesWith(/\.openPage\(/).filter((file) => !file.startsWith('shared/ui/'))
-  expect(outsideScreens).toEqual(['shared/backend/backend.ts'])
+  expect(outsideScreens).toEqual(['shared/backend/open-page.ts'])
 })
 
 it('gives the page no way to insert raw HTML', () => {

@@ -5,10 +5,12 @@ import type { SeveralLinks as Links } from '@shared/video-link'
 import { Button } from '@/components/ui/button'
 import { useAppStore } from '@shared/ui/app-store'
 import { useQueueStore } from '@shared/ui/queue-store'
+import { useLinksToAdd } from '@shared/ui/saved-before'
 
 /** What was found in a pasted list, before anything is added to the queue. */
 export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Links }) {
   const settings = useAppStore((state) => state.settings)
+  const { text, isLeftOut, leaveOut } = useLinksToAdd(links)
   return (
     <section aria-label="Pasted links" className="space-y-5 md:pt-4">
       {links.length > 0 ? (
@@ -28,6 +30,17 @@ export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Li
               </li>
             ))}
           </LinkList>
+          {text && (
+            <label className="flex items-center gap-3 py-1">
+              <input
+                type="checkbox"
+                checked={isLeftOut}
+                onChange={({ target }) => leaveOut(target.checked)}
+                className="size-4.5 shrink-0 accent-mark"
+              />
+              {text}
+            </label>
+          )}
           {leftOut > 0 && (
             <p role="alert" className="text-destructive">
               Only the first {links.length} can be added together. Paste the other {leftOut} after
@@ -66,10 +79,11 @@ function LinkList({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-export function AddLinksButton({ links }: { links: string[] }) {
+export function AddLinksButton({ links: found }: { links: string[] }) {
+  const { links } = useLinksToAdd(found)
   const addLinks = useQueueStore((state) => state.addLinks)
   return (
-    <Button variant="default" onClick={() => void addLinks(links)}>
+    <Button variant="default" disabled={links.length === 0} onClick={() => void addLinks(links)}>
       Add {countVideos(links.length)} to queue
     </Button>
   )

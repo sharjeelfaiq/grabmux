@@ -12,6 +12,10 @@ export interface Behaviour {
   readError?: string
   /** How long reading the details takes. */
   readDelayMs?: number
+  /** Only these streams are offered, and yt-dlp warns that YouTube may hold back others. */
+  heldBackAbove?: number
+  /** One of tests/samples, for a video of another site than YouTube. */
+  sample?: string
   /** Streams with at least this many lines are copy-protected, and yt-dlp leaves them out. */
   protectedFrom?: number
   /** An error while downloading, "hang" to never finish, or "broken" for a damaged file. */
@@ -30,20 +34,28 @@ const args = process.argv.slice(2)
 const fail = (text) => { console.error(text); process.exit(1) }
 const videos = JSON.parse(readFileSync(join(here, 'videos.json'), 'utf8'))
 if (!args.includes('--load-info-json')) {
-  const id = new URL(args.at(-1)).searchParams.get('v')
+  const link = new URL(args.at(-1))
+  const id = link.searchParams.get('v') ?? link.pathname.split('/').findLast(Boolean)
   appendFileSync(join(here, 'calls.txt'), 'read ' + id + '\\n')
   if (videos[id]?.readError) fail(videos[id].readError)
-  const details = JSON.parse(readFileSync(join(here, 'details.json'), 'utf8'))
+  const file = videos[id]?.sample ? id + '.json' : 'details.json'
+  const details = JSON.parse(readFileSync(join(here, file), 'utf8'))
   await new Promise((done) => setTimeout(done, videos[id]?.readDelayMs ?? 0))
   const list = (texts) =>
     Object.fromEntries(Object.keys(texts ?? {}).map((language) => [language, [{ name: names.of(language.split('-')[0]) }]]))
   const names = new Intl.DisplayNames('en', { type: 'language' })
   const { title = details.title, subtitles, automaticCaptions, protectedFrom } = videos[id] ?? {}
+  const { heldBackAbove } = videos[id] ?? {}
+  if (heldBackAbove && args.includes('--cookies')) {
+    details.formats = details.formats.filter(({ height }) => !(height > heldBackAbove))
+    console.error('WARNING: [youtube] ' + id + ': Some tv client https formats have been skipped as they are missing a URL. YouTube may have enabled the SABR-only streaming experiment for your account. See  https://github.com/yt-dlp/yt-dlp/issues/12482  for more details')
+  }
   if (protectedFrom) {
     details._has_drm = true
     details.formats = details.formats.filter(({ height }) => !(height >= protectedFrom))
   }
-  console.log(JSON.stringify({ ...details, id, title, subtitles: list(subtitles), automatic_captions: list(automaticCaptions) }))
+  const isPost = details._type === 'playlist'
+  console.log(JSON.stringify(isPost ? details : { ...details, id, title, subtitles: list(subtitles), automatic_captions: list(automaticCaptions) }))
 } else if (args.includes('--skip-download')) {
   const { id } = JSON.parse(readFileSync('info.json', 'utf8'))
   const texts = { ...videos[id].automaticCaptions, ...videos[id].subtitles }
@@ -73,6 +85,13 @@ if (!args.includes('--load-info-json')) {
 }
 `
 
+/** The files of this engine are three seconds long. */
+function shortened(text: string): string {
+  const details = JSON.parse(text) as { entries?: object[] }
+  const entries = details.entries?.map((entry) => ({ ...entry, duration: 3 }))
+  return JSON.stringify({ ...details, duration: 3, ...(entries && { entries }) })
+}
+
 /** Creates the stand-in engine and answers with the programs for launchApp. */
 export function fakeEngine(folder: string, videos: Record<string, Behaviour>): string {
   mkdirSync(folder, { recursive: true })
@@ -81,6 +100,9 @@ export function fakeEngine(folder: string, videos: Record<string, Behaviour>): s
   writeFileSync(script, SCRIPT)
   writeFileSync(join(folder, 'details.json'), JSON.stringify({ ...details, duration: 3 }))
   writeFileSync(join(folder, 'videos.json'), JSON.stringify(videos))
+  for (const [id, { sample }] of Object.entries(videos)) {
+    if (sample) writeFileSync(join(folder, `${id}.json`), shortened(sampleText(sample)))
+  }
   const sound = ['-c:a', 'aac']
   makeMedia(join(folder, 'video.m4a'), [...AUDIO_INPUT, ...sound])
   for (const name of ['video.mkv', 'video.mp4']) {

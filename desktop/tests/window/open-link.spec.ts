@@ -114,12 +114,23 @@ test('shows only the newest of several addresses', async () => {
   await expect(title()).toHaveText('Second video')
 })
 
+test('opens the video of a link from any site', async () => {
+  const post = 'https://www.tiktok.com/@someone/video/7300000000000000001'
+  await start('--', `grabmux://open/${encodeURIComponent(`${post}?_r=1&share_id=7`)}`)
+  await expect(linkField(page)).toHaveValue('https://www.tiktok.com/@/video/7300000000000000001')
+  await expect(
+    page.getByRole('region', { name: 'Video' }).or(page.getByRole('alert')),
+  ).toBeVisible()
+  await nothingWasStarted()
+})
+
 test('only comes to the front for any other address', async () => {
   await start('--', 'grabmux://video/tooshort')
   await expect(linkField(page)).toHaveValue('')
   for (const address of [
     'grabmux://video/works_00001?download=1',
     'grabmux://settings/',
+    `grabmux://open/${encodeURIComponent('https://example.com/works_00001')}`,
     linkOf('works_00001'),
   ]) {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.minimize())

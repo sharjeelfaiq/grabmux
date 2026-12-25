@@ -1,0 +1,61 @@
+import type { Post, Video } from '@shared/api'
+import { countVideos } from '@shared/count-videos'
+import { isStory, partOf } from '@shared/sites'
+
+/** Above the list of the videos in a post. */
+export const postTitle = ({ videos }: Post): string =>
+  `${countVideos(videos.length)} in this ${nameOf(videos)}`
+
+const nameOf = ([first]: Video[]): string =>
+  !first || !isStory(first.id) ? 'post' : partOf(first.id) ? 'highlight' : 'story'
+
+/** Null when it has none. */
+export const photosText = ({ photos, videos }: Post): string | null =>
+  photos === 0
+    ? null
+    : photos === 1
+      ? `The ${nameOf(videos)} also has 1 photo. Grabmux saves only videos.`
+      : `The ${nameOf(videos)} also has ${photos} photos. Grabmux saves only videos.`
+
+const sum = (sizes: (number | null | undefined)[]): number | null =>
+  sizes.reduce<number | null>((all, size) => (all === null || size == null ? null : all + size), 0)
+
+/** The videos of a post get one quality together, so the choices show the size of all of them. */
+export function asOne(videos: readonly Video[]): Video {
+  const [first] = videos as [Video, ...Video[]]
+  if (videos.length === 1) return first
+  const all = videos.flatMap(({ qualities }) => qualities)
+  const resolutions = [...new Set(all.map(({ resolution }) => resolution))].sort((a, b) => b - a)
+  const sound = (of: (video: Video) => Video['audio']) => {
+    const sounds = videos.map(of)
+    return sounds.includes(null)
+      ? null
+      : { estimatedBytes: sum(sounds.map((one) => one?.estimatedBytes)) }
+  }
+  const compatible = videos.map((video) => video.compatible)
+  const best = compatible.reduce((a, b) => ((b?.resolution ?? 0) > (a?.resolution ?? 0) ? b : a))
+  return {
+    ...first,
+    hasPicture: videos.some(({ hasPicture }) => hasPicture),
+    isPartlyProtected: videos.some(({ isPartlyProtected }) => isPartlyProtected),
+    qualities: resolutions.map((resolution) => ({
+      resolution,
+      label: all.find((one) => one.resolution === resolution)!.label,
+      // A video without this one is saved with its next lower one.
+      estimatedBytes: sum(
+        videos.map(
+          ({ qualities }) =>
+            (qualities.find((one) => one.resolution <= resolution) ?? qualities.at(-1))
+              ?.estimatedBytes,
+        ),
+      ),
+    })),
+    compatible: best && {
+      ...best,
+      estimatedBytes: sum(compatible.map((one) => one?.estimatedBytes)),
+    },
+    audio: sound(({ audio }) => audio),
+    audioM4a: sound(({ audioM4a }) => audioM4a),
+    subtitles: [],
+  }
+}

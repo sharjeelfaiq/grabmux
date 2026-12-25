@@ -46,7 +46,7 @@ user's PC, with no server and no Grabmux account. This document is about the des
 | F19 | Try again in the queue     | A failed video can wait in the queue again with the same choices and its kept files, unless the video itself is the reason. Its log can be opened and copied                                                                      | 1.5     |
 | F20 | Audio as M4A               | Audio only can be saved as M4A from YouTube's AAC stream, without conversion. If a video has none, the original format is used and the window says so                                                                             | 1.5     |
 | F21 | Feedback form              | Settings and failure messages open the form on GitHub in the browser. Grabmux sends nothing itself and adds nothing to the address                                                                                                | 1.5     |
-| F22 | Open a video from a link   | `grabmux://video/<video ID>` opens Grabmux and shows that video, also when Grabmux is already open. It never starts a download by itself. The installer registers the address                                                     | 1.6     |
+| F22 | Open a video from a link   | `grabmux://video/<video ID>`, or `grabmux://open/<encoded link>` for every site, opens Grabmux and shows that video, also when Grabmux is already open. It never starts a download by itself. The installer registers the address | 1.6     |
 | F23 | Save without waiting       | While the details of one link are read, one button saves the video with the default quality. The same reading goes on for the queue. Waiting videos that the user has not started keep waiting, and a video is not added twice    | next    |
 | F24 | Use a copied link          | When Grabmux comes to the front, a copied link of a video is put into the empty link field, once. Nothing is saved without a press. A notification while Grabmux is behind other windows is off at first. Settings turns both off | next    |
 
@@ -57,28 +57,31 @@ apps and free for everybody (GM-135). The scope above describes the published ve
 functions are planned or being built, and each one moves into the table above when a version with it
 is published.
 
-| ID  | Function                                                                                                    | Tickets                                    |
-| --- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| F25 | Download only on Wi-Fi or without a data limit                                                              | GM-215                                     |
-| F26 | Preview versions of the download engine                                                                     | GM-203                                     |
-| F27 | Say when a site offers only low quality                                                                     | GM-221                                     |
-| F28 | MP3 and more sound formats, converted only on request                                                       | GM-176, GM-177                             |
-| F29 | Title, channel, date, cover, chapters and music details in the file                                         | GM-178 to GM-180, GM-182                   |
-| F30 | More sites: TikTok, Facebook, Instagram and later others. Each keeps its own name, link, messages and queue | GM-140 to GM-148, GM-151, GM-167 to GM-172 |
-| F31 | An optional sign-in for each site that needs one, also for stories and age-restricted videos                | GM-149, GM-150, GM-206                     |
-| F32 | All videos of a post, playlist or channel, with a choice by date, length or words                           | GM-144, GM-156 to GM-162                   |
-| F33 | Search YouTube in the app                                                                                   | GM-164                                     |
-| F34 | Names and folders of files                                                                                  | GM-165                                     |
-| F35 | More subtitle languages and formats, also without the video                                                 | GM-183, GM-184                             |
-| F36 | The language of the sound, the kind of picture, and a largest size                                          | GM-185 to GM-187                           |
-| F37 | The picture and the description as files of their own                                                       | GM-181, GM-188                             |
-| F38 | Only a part of a video, clips, one file for each chapter, and sponsor parts                                 | GM-191 to GM-194                           |
-| F39 | Record a live stream, also one that is planned                                                              | GM-196, GM-198                             |
-| F40 | A speed limit, several pieces at once, a proxy and IPv4 only                                                | GM-200 to GM-202                           |
-| F41 | Presets, links from a text file, and a time for the queue                                                   | GM-204, GM-205, GM-218                     |
-| F42 | Search and tidy the history, and move it to a new device                                                    | GM-216, GM-217                             |
-| F43 | WhatsApp statuses, on Android                                                                               | GM-211 to GM-213                           |
-| F44 | A notice when downloads break for everyone, and which sites work                                            | GM-173, GM-208, GM-229                     |
+| ID  | Function                                                                                                      | Tickets                                    |
+| --- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| F25 | Download only on Wi-Fi or without a data limit                                                                | GM-215                                     |
+| F26 | Preview versions of the download engine                                                                       | GM-203                                     |
+| F27 | Say when a site offers only low quality                                                                       | GM-221                                     |
+| F28 | MP3 and more sound formats, converted only on request                                                         | GM-176, GM-177                             |
+| F29 | Title, channel, date, cover, chapters and music details in the file                                           | GM-178 to GM-180, GM-182                   |
+| F30 | More sites: TikTok, Facebook, Instagram and later others. Each keeps its own name, link, messages and queue   | GM-140 to GM-148, GM-151, GM-167 to GM-172 |
+| F31 | An optional sign-in for each site that needs one, also for stories and age-restricted videos                  | GM-149, GM-150, GM-206                     |
+| F32 | All videos of a post, playlist or channel, with a choice by date, length or words                             | GM-144, GM-156 to GM-162                   |
+| F33 | Search YouTube in the app                                                                                     | GM-164                                     |
+| F34 | Names and folders of files                                                                                    | GM-165                                     |
+| F35 | More subtitle languages and formats, also without the video                                                   | GM-183, GM-184                             |
+| F36 | The language of the sound, the kind of picture, and a largest size                                            | GM-185 to GM-187                           |
+| F37 | The picture and the description as files of their own                                                         | GM-181, GM-188                             |
+| F38 | Only a part of a video, clips, one file for each chapter, and sponsor parts                                   | GM-191 to GM-194                           |
+| F39 | Record a live stream, also one that is planned                                                                | GM-196, GM-198                             |
+| F40 | A speed limit, several pieces at once, a proxy and IPv4 only                                                  | GM-200 to GM-202                           |
+| F41 | Presets, links from a text file, and a time for the queue                                                     | GM-204, GM-205, GM-218                     |
+| F42 | Search and tidy the history, and move it to a new device                                                      | GM-216, GM-217                             |
+| F43 | WhatsApp statuses, on Android                                                                                 | GM-211 to GM-213                           |
+| F44 | A notice when downloads break for everyone, and which sites work                                              | GM-173, GM-208, GM-229                     |
+| F45 | Use the history again: download a video once more, copy its link, and say when it was saved before            | GM-235, GM-236                             |
+| F46 | Change the quality and format of waiting videos, and undo what was removed                                    | GM-237, GM-238                             |
+| F47 | Failed downloads stay in the history with their reason and log, until the video is saved or the entry removed | GM-239                                     |
 
 These rules hold for all of them:
 
@@ -94,8 +97,8 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 
 ## Quality rules
 
-Grabmux never re-encodes. YouTube sends its best video and audio separately, and FFmpeg
-joins them. The yt-dlp options are in `shared/src/backend/video/download-settings.ts`.
+Grabmux re-encodes only when the user chooses MP3 (GM-176). YouTube sends its best video and audio
+separately, and FFmpeg joins them. The yt-dlp options are in `shared/src/backend/video/download-settings.ts`.
 
 | User picks          | Streams chosen                                                        | File            |
 | ------------------- | --------------------------------------------------------------------- | --------------- |
@@ -104,6 +107,7 @@ joins them. The yt-dlp options are in `shared/src/backend/video/download-setting
 | Plays anywhere      | H.264 video and AAC audio where YouTube offers them, usually to 1080p | MP4             |
 | Audio only          | Best audio stream                                                     | Original format |
 | Audio only (M4A)    | Best AAC audio stream                                                 | M4A             |
+| Audio only (MP3)    | Best audio stream, converted at 320, 192 or 128 kbit/s                | MP3             |
 
 - MP4 is the default format, and Settings can change that. Both formats hold the same
   streams, so some players cannot play the best quality in either.
@@ -111,6 +115,18 @@ joins them. The yt-dlp options are in `shared/src/backend/video/download-setting
   so before the download starts.
 - FFprobe checks every finished file for the expected streams and a length within 1 second
   of the original.
+- An MP3 is made from the finished and checked original, by `convert-sound.ts` beside that file. The
+  original is deleted only after the MP3 was checked too. If the MP3 cannot be made, the original is
+  saved instead, and the app says so.
+- Title, channel, date and the plain link of the video are written into the file, unless the user turns
+  that off in Settings (GM-178). `file-details.ts` does it with FFmpeg, which only copies the picture
+  and the sound. If it fails, the file is saved without them, and the app says so.
+- The chapters of a video are written into every file type, unless the user turns that off in Settings
+  (GM-180). The page shows how many there are. An MP4 keeps them as one more list of text beside the
+  picture and the sound.
+- The picture of the video becomes the cover of a sound file, whole or cut to a square, and of a video
+  if the user wants that (GM-179). `cover.ts` turns it into a JPEG first. WebM has no place for one, so
+  the original sound of YouTube stays without a cover when it is WebM.
 - Qualities that are copy-protected are not offered.
 
 ## How it is built

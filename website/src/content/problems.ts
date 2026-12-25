@@ -42,6 +42,23 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Copy the address again from the browser and paste it into Grabmux.',
     ],
   },
+  'not-public': {
+    group: 'video',
+    meaning:
+      'You use an optional sign-in, and with it the website shows you more than others can see. Grabmux saves public videos only, and the website did not say that this one is public.',
+    steps: [
+      'Open the link in a private window of your browser. If the video plays there, delete the sign-in in Settings and choose “Read the video again”.',
+    ],
+  },
+  withheld: {
+    group: 'video',
+    meaning:
+      'The website answered with a number and no reason. TikTok does this for some episodes of short dramas, and for videos that are gone.',
+    steps: [
+      'Open the link in a private window of your browser. If the video does not play there, Grabmux cannot save it either.',
+      'If it plays there, choose “Open the feedback form” and tell us, without the link if you want to keep it to yourself.',
+    ],
+  },
   'members-only': {
     group: 'video',
     meaning:
@@ -86,6 +103,30 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     meaning:
       'YouTube shows this video only to people who are signed in and old enough. Grabmux does not save it.',
     steps: ['If the video is yours, download it in YouTube Studio.'],
+  },
+  'sign-in': {
+    group: 'youtube',
+    meaning:
+      'Facebook and Instagram show many videos only to people who are signed in. Instagram also asks for it after a few videos, whoever you are.',
+    steps: [
+      'Wait an hour, then choose “Read the video again”.',
+      'Open the link in a private window of your browser. If the video does not play there, Grabmux cannot save it either.',
+    ],
+  },
+  story: {
+    group: 'video',
+    meaning:
+      'Instagram shows stories only to people who are signed in, and a story ends after a day unless its owner keeps it as a highlight. Stories of private accounts and for close friends are never saved.',
+    steps: [
+      'Open the link in your browser, signed in. If the story does not show there, it has ended.',
+      'If Grabmux has no Instagram sign-in yet, choose “Use an Instagram sign-in”. Use a spare account, because Instagram may ban one that is used this way.',
+      'Then choose “Read the video again”.',
+    ],
+  },
+  'no-video': {
+    group: 'video',
+    meaning: 'The post has only photos or text. Grabmux saves videos and their sound.',
+    steps: ['Check that the link is the one of the post with the video.'],
   },
   'bot-check': {
     group: 'youtube',

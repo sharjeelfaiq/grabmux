@@ -18,7 +18,7 @@ test.afterEach(() => app.close())
 const downloadButton = () =>
   page.getByRole('contentinfo').getByRole('button', { name: 'Download', exact: true })
 
-const format = (name: 'MP4' | 'MKV') =>
+const format = (name: 'MP4' | 'MKV' | 'MP3') =>
   page.getByRole('group', { name: 'Format' }).getByRole('radio', { name })
 
 async function expectSent(quality: QualityChoice) {
@@ -122,6 +122,29 @@ test('offers M4A for Audio only, with its own size', async () => {
   await expectSent({ kind: 'audio', format: 'm4a' })
 })
 
+test('offers MP3 in three qualities, and says that it is converted', async () => {
+  await pasteLink(page, linkOf('sample_0001'))
+  await page.getByRole('radio', { name: /Audio only/ }).check()
+  await format('MP3').check()
+  const formats = page.getByRole('group', { name: 'Format' })
+  await expect(formats).toContainText('MP3 is converted, which loses a little.')
+  await expect(page.getByRole('radio', { name: 'High' })).toBeChecked()
+  await page.getByRole('radio', { name: 'Small' }).check()
+  await expectSent({ kind: 'audio', format: 'mp3', level: 'small' })
+  const panel = page.getByRole('region', { name: 'Download progress' })
+  await expect(panel.getByRole('listitem')).toHaveText(['Audio', 'Checking', 'Converting'])
+})
+
+test('uses MP3 from Settings', async () => {
+  await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+  const setting = page.getByLabel('Default quality', { exact: true })
+  await setting.selectOption('Audio only (MP3, normal)')
+  await page.reload()
+  await pasteLink(page, linkOf('sample_0001'))
+  await expect(page.getByRole('radio', { name: 'Normal' })).toBeChecked()
+  await expectSent({ kind: 'audio', format: 'mp3', level: 'normal' })
+})
+
 test('uses M4A from Settings, and says so when a video does not have it', async () => {
   await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
   const setting = page.getByLabel('Default quality', { exact: true })
@@ -139,7 +162,8 @@ test('uses M4A from Settings, and says so when a video does not have it', async 
   await expect(formats).toContainText(
     'This video has no M4A sound. Grabmux will save it in its original format.',
   )
-  await expect(formats.getByRole('radio')).toHaveCount(0)
+  await expect(formats.getByRole('radio', { name: 'M4A' })).toHaveCount(0)
+  await expect(formats.getByRole('radio', { name: 'Original' })).toBeChecked()
   await expectSent({ kind: 'audio' })
 })
 

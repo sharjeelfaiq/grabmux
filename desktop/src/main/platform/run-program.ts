@@ -3,6 +3,7 @@ import { extname, isAbsolute, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { Readable } from 'node:stream'
 import type { RunOptions, RunningProgram, RunResult } from '@shared/backend/running'
+import { makeProgramFolder } from './program-folder'
 
 /** Starts a program directly, never through a shell. */
 export function runProgram(options: RunOptions): RunningProgram & { pid: number | undefined } {
@@ -14,8 +15,10 @@ export function runProgram(options: RunOptions): RunningProgram & { pid: number 
   const args = [...options.args, ...(options.links ? ['--', ...options.links] : [])]
   log?.write(`> ${JSON.stringify([file, ...args])}`)
 
+  const temporary = makeProgramFolder()
   const child = spawn(file, args, {
     cwd: options.cwd,
+    env: temporary.env,
     shell: false,
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -47,9 +50,10 @@ export function runProgram(options: RunOptions): RunningProgram & { pid: number 
       log?.write(`< ${reason}, code ${code}`)
       return { code: reason === 'exited' ? code : null, reason }
     })
-    .finally(() => {
+    .finally(async () => {
       ended = true
       clearTimeout(timer)
+      await temporary.remove()
     })
 
   const stopFor = async (why: 'stopped' | 'time-limit') => {

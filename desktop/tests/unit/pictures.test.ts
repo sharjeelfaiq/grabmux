@@ -5,7 +5,7 @@ import { openDatabase } from '../../src/main/database/open-database'
 import { PictureStore } from '@shared/backend/database/pictures'
 import type { Fetch } from '@shared/backend/engines/releases'
 import { QueueStore } from '@shared/backend/queue/queue-store'
-import { fetchPicture } from '@shared/backend/video/fetch-picture'
+import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
 
 const jpeg = Buffer.from([0xff, 0xd8, 0xff])
 let database: Database
@@ -34,7 +34,7 @@ it('deletes a picture with the last entry of its video', async () => {
   const queued = queue.add({ id: 'a', title: 'a' }, { kind: 'audio' })
   saveVideo('a')
   await pictures.save('a')
-  history.clear()
+  history.remove()
   pictures.prune()
   expect(await pictures.get('a')).toEqual(jpeg)
   queue.remove(queued)
@@ -43,7 +43,7 @@ it('deletes a picture with the last entry of its video', async () => {
 
   // The video was removed while its picture was on the way.
   await pictures.save('a')
-  expect(await pictures.get('a')).toBeNull()
+  expect(database.prepare('SELECT count(*) FROM pictures').pluck().get()).toBe(0)
 })
 
 it('goes on without a picture, and tries again next time', async () => {
@@ -57,7 +57,7 @@ it('goes on without a picture, and tries again next time', async () => {
   expect(await pictures.get('a')).toEqual(jpeg)
 })
 
-it('accepts only a small JPEG from the picture server', async () => {
+it('accepts only a small picture from the picture server of YouTube', async () => {
   const answer = (body: Buffer, type = 'image/jpeg', status = 200) =>
     vi.fn<Fetch>(() =>
       Promise.resolve(
@@ -65,11 +65,79 @@ it('accepts only a small JPEG from the picture server', async () => {
       ),
     )
   const good = answer(jpeg)
-  expect(await fetchPicture('a/../b', good)).toEqual(new Uint8Array(jpeg))
+  expect(await fetchPicture('a/../b', undefined, good)).toEqual(new Uint8Array(jpeg))
   expect(good.mock.calls[0]![0]).toBe('https://i.ytimg.com/vi/a%2F..%2Fb/mqdefault.jpg')
   expect(good.mock.calls[0]![1]).toMatchObject({ credentials: 'omit', redirect: 'error' })
-  expect(await fetchPicture('a', answer(jpeg, 'text/html'))).toBeNull()
-  expect(await fetchPicture('a', answer(jpeg, 'image/jpeg', 404))).toBeNull()
-  expect(await fetchPicture('a', answer(Buffer.alloc(200_001)))).toBeNull()
-  expect(await fetchPicture('a', answer(Buffer.alloc(0)))).toBeNull()
+  expect(await fetchPicture('a', undefined, answer(jpeg, 'text/html'))).toBeNull()
+  expect(await fetchPicture('a', undefined, answer(jpeg, 'image/jpeg', 404))).toBeNull()
+  expect(await fetchPicture('a', undefined, answer(Buffer.alloc(800_001)))).toBeNull()
+  expect(await fetchPicture('a', undefined, answer(Buffer.alloc(0)))).toBeNull()
+})
+
+it('takes the largest picture that YouTube has as cover', async () => {
+  const has = (name: string) =>
+    vi.fn<Fetch>((url) =>
+      Promise.resolve(
+        new Response(new Uint8Array(jpeg), {
+          status: url.endsWith(`/${name}.jpg`) ? 200 : 404,
+          headers: { 'content-type': 'image/jpeg' },
+        }),
+      ),
+    )
+  const largest = has('maxresdefault')
+  expect(await fetchCover('a', null, largest)).toEqual({
+    bytes: new Uint8Array(jpeg),
+    type: 'jpeg',
+  })
+  expect(largest).toHaveBeenCalledTimes(1)
+  const small = has('mqdefault')
+  expect(await fetchCover('a', null, small)).not.toBeNull()
+  expect(small).toHaveBeenCalledTimes(3)
+  expect(await fetchCover('a', null, has('nothing'))).toBeNull()
+  // Another site has no usual place, and an address at home is never asked.
+  expect(await fetchCover('tiktok:1', null, largest)).toBeNull()
+  expect(await fetchCover('tiktok:1', 'https://192.168.1.1/maxresdefault.jpg', largest)).toBeNull()
+  expect(largest).toHaveBeenCalledTimes(1)
+})
+
+it('fetches the picture of another site from the address that the site gave', async () => {
+  const jpeg = Buffer.from('picture')
+  const fetch = vi.fn<Fetch>(() =>
+    Promise.resolve(
+      new Response(new Uint8Array(jpeg), { headers: { 'content-type': 'image/webp' } }),
+    ),
+  )
+  const from = (address?: string) => fetchPicture('tiktok:7300000000000000001', address, fetch)
+  expect(await from('https://p16-sign.example-cdn.com/cover.webp?x=1')).toEqual(
+    new Uint8Array(jpeg),
+  )
+  expect(fetch).toHaveBeenCalledTimes(1)
+  for (const address of [
+    undefined,
+    'http://p16-sign.example-cdn.com/cover.webp',
+    'https://192.168.1.1/cover.webp',
+    'https://localhost/cover.webp',
+    'https://router.home/cover.webp',
+    'https://user@example.com/cover.webp',
+    'https://example.com:8443/cover.webp',
+    'https://[::1]/cover.webp',
+    'file:///C:/secret.jpg',
+    'not an address',
+  ]) {
+    expect(await from(address)).toBeNull()
+  }
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+it('keeps the picture of a video on the page only while the app runs', async () => {
+  const database = openDatabase(':memory:')
+  const fetch = vi.fn(() => Promise.resolve(new Uint8Array([1, 2, 3])))
+  const pictures = new PictureStore(database, fetch)
+  expect(await pictures.get('tiktok:1')).toBeNull()
+  pictures.know({ id: 'tiktok:1', thumbnailUrl: 'https://example.com/a.jpg' })
+  expect(await pictures.get('tiktok:1')).toHaveLength(3)
+  expect(await pictures.get('tiktok:1')).toHaveLength(3)
+  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(fetch).toHaveBeenCalledWith('tiktok:1', 'https://example.com/a.jpg')
+  expect(await new PictureStore(database, fetch).get('tiktok:1')).toBeNull()
 })

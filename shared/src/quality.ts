@@ -5,6 +5,12 @@ export const containerSchema = z.enum(['mp4', 'mkv'])
 export type Container = z.infer<typeof containerSchema>
 export const DEFAULT_CONTAINER: Container = 'mp4'
 
+/** How large an MP3 is, in kbit/s. */
+const MP3_KBPS = { high: 320, normal: 192, small: 128 } as const
+const mp3Level = z.enum(['high', 'normal', 'small'])
+export type Mp3Level = z.infer<typeof mp3Level>
+export const DEFAULT_MP3_LEVEL: Mp3Level = 'high'
+
 /** Settings keep the file type apart from the quality. A download without one is an MKV. */
 const container = containerSchema.optional()
 
@@ -16,10 +22,26 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
     container,
   }),
   z.object({ kind: z.literal('compatible') }),
-  /** Without a format, the best sound in the format that YouTube uses for it. */
-  z.object({ kind: z.literal('audio'), format: z.literal('m4a').optional() }),
+  /**
+   * Without a format, the best sound in the format that YouTube uses for it. MP3 is the only one that
+   * is converted, and the only one with a level.
+   */
+  z.object({
+    kind: z.literal('audio'),
+    format: z.enum(['m4a', 'mp3']).optional(),
+    level: mp3Level.optional(),
+  }),
 ])
 export type QualityChoice = z.infer<typeof qualityChoiceSchema>
+
+/** The level of an MP3, or nothing when the sound is saved as it is. */
+export const mp3LevelOf = (choice: QualityChoice): Mp3Level | undefined =>
+  choice.kind === 'audio' && choice.format === 'mp3'
+    ? (choice.level ?? DEFAULT_MP3_LEVEL)
+    : undefined
+export const mp3Kbps = (level: Mp3Level): number => MP3_KBPS[level]
+export const mp3Bytes = (level: Mp3Level, seconds: number | null): number | null =>
+  seconds === null ? null : Math.round((MP3_KBPS[level] * 1000 * seconds) / 8)
 
 /** Adds the file type to a choice that does not have a fixed one. */
 export const withContainer = (choice: QualityChoice, container: Container): QualityChoice =>
@@ -35,8 +57,14 @@ export function qualityName(choice: QualityChoice): string {
     case 'compatible':
       return 'Plays anywhere'
     case 'audio':
-      return `Audio only${choice.format ? ' (M4A)' : ''}`
+      return `Audio only${soundFormat(choice)}`
   }
+}
+
+function soundFormat(choice: QualityChoice): string {
+  const level = mp3LevelOf(choice)
+  if (level) return ` (MP3, ${level})`
+  return choice.kind === 'audio' && choice.format ? ' (M4A)' : ''
 }
 
 const inContainer = (container?: Container) => (container ? ` (${container.toUpperCase()})` : '')
@@ -51,15 +79,20 @@ export interface AvailableQuality {
 
 /** Which kinds of separate sound a video has. */
 interface AvailableSound {
+  hasPicture: boolean
   audio: unknown
   audioM4a: unknown
 }
 
-/** The choice itself, or what replaces it for a video that does not have this sound. */
+/** The choice itself, or what replaces it for a video that does not have this. */
 export function withAvailableSound(choice: QualityChoice, sound: AvailableSound): QualityChoice {
+  if (!sound.hasPicture) {
+    const isM4a = choice.kind === 'audio' && choice.format === 'm4a' && sound.audioM4a
+    return isM4a || mp3LevelOf(choice) ? choice : { kind: 'audio' }
+  }
   if (choice.kind !== 'audio') return choice
   if (!sound.audio) return { kind: 'best' }
-  return choice.format && !sound.audioM4a ? { kind: 'audio' } : choice
+  return choice.format === 'm4a' && !sound.audioM4a ? { kind: 'audio' } : choice
 }
 
 /** Finds the resolution to use when the wanted one may be missing. */
