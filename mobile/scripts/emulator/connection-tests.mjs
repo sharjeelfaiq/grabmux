@@ -4,6 +4,7 @@ import {
   api,
   check,
   control,
+  find,
   isWorking,
   look,
   notices,
@@ -75,8 +76,9 @@ test('waits for Wi-Fi with its files, and goes on by itself when Wi-Fi is back',
   } finally {
     shell('svc wifi enable')
   }
-  // It waited in the queue, so it is just one more file under Saved.
+  // It went on in the queue, which says nothing more about a video that was saved.
   await until(() => saved().length === before + 1, 'the saved video', 120)
+  await until(() => !find(/^Waiting for Wi-Fi/), 'the end of the waiting')
   await until(() => !isWorking(), 'the end of the service')
 })
 
