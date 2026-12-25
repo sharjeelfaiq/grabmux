@@ -42,7 +42,7 @@ your answers are public.
 - Checks every finished file for picture, sound and length.
 - Saves several videos one after another from a queue. You can paste up to 100 links at once,
   one on each line.
-- Opens from other programs with a link such as `grabmux://open/<encoded link>`. It shows that
+- Opens from other programs with a link such as `grabmux://video/<video ID>`. It shows that
   video and downloads nothing until you choose to.
 - Continues an unfinished download after a lost connection, a restart or a crash.
 - Keeps the PC from going to sleep by itself while it downloads. The screen can still turn off.
