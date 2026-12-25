@@ -36,8 +36,9 @@ app has its own in `desktop/src/main/platform/` and `mobile/src/platform/`. Its 
 
 ## Product
 
-6. Grabmux is a free app that saves single public YouTube videos and Shorts at the
-   best quality offered. It runs on the user's own device with no server and no
+6. Grabmux is a free app that saves public videos at the best quality offered. The published
+   versions save single YouTube videos and Shorts. More sites and functions are being built,
+   see "More sites and functions" below. It runs on the user's own device with no server and no
    account. There is a desktop app for Windows 11 (64-bit) and, since GM-089, an
    Android app with the same functions. The Android app is not published yet.
 
@@ -69,16 +70,32 @@ app has its own in `desktop/src/main/platform/` and `mobile/src/platform/`. Its 
 
 8. None of these may be added:
    - DRM bypass
-   - private, members-only or purchased videos
-   - cookies or sign-in, except the optional YouTube sign-in below
-   - telemetry
-   - re-encoding
-   - playlists
-   - channels
-   - live streams
-   - trimming or editing
-   - other sites
+   - private, members-only, rented or purchased videos, also with a sign-in that may see them
+   - ways around a bot check or a country block
+   - reading cookies from browsers, asking for a password of an account, or a sign-in other than
+     the optional ones below
+   - telemetry, a Grabmux account, advertising or paid functions
+   - free command lines, plugins or outside download programs for yt-dlp
+   - a browser extension, app languages, or subtitles made from sound
    - macOS, Linux, iPhone or web versions
+
+### More sites and functions
+
+Decided by the owner on 2026-12-25 (GM-135). The tickets are in the sheet after GM-134, and
+[docs/requirements.md](docs/requirements.md#more-sites-and-functions) lists the functions.
+
+- **Conversion** happens only when the user chooses something that needs it, like MP3 or an exact
+  cut, and the app says so. Best quality is never changed.
+- **A sign-in** is optional for every site that needs one, with the rules for YouTube below. Each
+  site has its own session, and it is sent to that site only.
+- **Public videos only**, on every site.
+- **Sites that nobody tested** may be tried, with a clear notice (GM-172).
+- **Requests like those of a normal browser** are used only for public videos of sites that accept
+  nothing else, and never for a sign-in page or a bot check.
+- **Both apps** get every function, free for everybody. Where one system does not allow it, use the
+  nearest way and write the reason with a source in docs/android/requirements.md.
+- The first screen stays simple. Pasting a link and pressing Download must always be enough.
+- README, website and release notes name a function or site only once a published version has it.
 
 ### Optional YouTube sign-in
 

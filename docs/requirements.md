@@ -50,6 +50,48 @@ user's PC, with no server and no Grabmux account. This document is about the des
 | F23 | Save without waiting       | While the details of one link are read, one button saves the video with the default quality. The same reading goes on for the queue. Waiting videos that the user has not started keep waiting, and a video is not added twice    | next    |
 | F24 | Use a copied link          | When Grabmux comes to the front, a copied link of a video is put into the empty link field, once. Nothing is saved without a press. A notification while Grabmux is behind other windows is off at first. Settings turns both off | next    |
 
+## More sites and functions
+
+The owner decided on 2026-12-25 that Grabmux gets more sites and more of what yt-dlp can do, in both
+apps and free for everybody (GM-135). The scope above describes the published versions. These
+functions are planned or being built, and each one moves into the table above when a version with it
+is published.
+
+| ID  | Function                                                                                                    | Tickets                                    |
+| --- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| F25 | Download only on Wi-Fi or without a data limit                                                              | GM-215                                     |
+| F26 | Preview versions of the download engine                                                                     | GM-203                                     |
+| F27 | Say when a site offers only low quality                                                                     | GM-221                                     |
+| F28 | MP3 and more sound formats, converted only on request                                                       | GM-176, GM-177                             |
+| F29 | Title, channel, date, cover, chapters and music details in the file                                         | GM-178 to GM-180, GM-182                   |
+| F30 | More sites: TikTok, Facebook, Instagram and later others. Each keeps its own name, link, messages and queue | GM-140 to GM-148, GM-151, GM-167 to GM-172 |
+| F31 | An optional sign-in for each site that needs one, also for stories and age-restricted videos                | GM-149, GM-150, GM-206                     |
+| F32 | All videos of a post, playlist or channel, with a choice by date, length or words                           | GM-144, GM-156 to GM-162                   |
+| F33 | Search YouTube in the app                                                                                   | GM-164                                     |
+| F34 | Names and folders of files                                                                                  | GM-165                                     |
+| F35 | More subtitle languages and formats, also without the video                                                 | GM-183, GM-184                             |
+| F36 | The language of the sound, the kind of picture, and a largest size                                          | GM-185 to GM-187                           |
+| F37 | The picture and the description as files of their own                                                       | GM-181, GM-188                             |
+| F38 | Only a part of a video, clips, one file for each chapter, and sponsor parts                                 | GM-191 to GM-194                           |
+| F39 | Record a live stream, also one that is planned                                                              | GM-196, GM-198                             |
+| F40 | A speed limit, several pieces at once, a proxy and IPv4 only                                                | GM-200 to GM-202                           |
+| F41 | Presets, links from a text file, and a time for the queue                                                   | GM-204, GM-205, GM-218                     |
+| F42 | Search and tidy the history, and move it to a new device                                                    | GM-216, GM-217                             |
+| F43 | WhatsApp statuses, on Android                                                                               | GM-211 to GM-213                           |
+| F44 | A notice when downloads break for everyone, and which sites work                                            | GM-173, GM-208, GM-229                     |
+
+These rules hold for all of them:
+
+- **Conversion:** only when the user chooses something that needs it. Best quality stays untouched.
+- **Sign-in:** optional, for each site by itself, with the rules in `AGENTS.md`.
+- **Browser-like requests:** only for public videos on sites that accept nothing else, never for a
+  sign-in page.
+- **Untested sites:** allowed with a clear notice.
+
+What stays out: copy-protected (DRM), private, members-only, rented and purchased videos, ways around
+a bot check or a country block, cookies read from browsers, passwords of accounts, telemetry and
+accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which yt-dlp does not save.
+
 ## Quality rules
 
 Grabmux never re-encodes. YouTube sends its best video and audio separately, and FFmpeg
@@ -159,20 +201,21 @@ Version 1.1 adds:
 
 ## Changes since the first document
 
-| First document                             | Now                                                                     | Decided in     |
-| ------------------------------------------ | ----------------------------------------------------------------------- | -------------- |
-| Settings and history in one JSON file      | A SQLite database, which also holds the queue and unfinished downloads  | GM-015         |
-| No account or cookies                      | An optional YouTube sign-in after a bot check. The owner approved it    | GM-059         |
-| Details within 10 seconds                  | The same at 20 Mbps, and 25 seconds on slow connections. Owner approved | GM-037         |
-| Every start within 3 seconds               | The first start after installing may take longer. Owner approved        | GM-044         |
-| Copy-protected videos show "not supported" | They show "This video is copy-protected"                                | GM-060         |
-| Queue and resume in version 1              | In version 1.1. Audio only stayed in version 1.0                        | GM-026, GM-045 |
-| Updates only for the download engine       | Grabmux also finds new versions of itself and asks before installing    | GM-042         |
-| Open: will the source be open?             | Yes, GPL-3.0-or-later                                                   | GM-002         |
-| Best quality and resolutions only as MKV   | The user chooses MP4 or MKV, and MP4 is the default. The owner asked    | GM-062         |
-| Windows 10 and 11                          | Windows 11 only, until Windows 10 has been tested. Owner approved       | GM-056         |
-| A desktop app only                         | Also opens a video from a link such as `grabmux://video/<video ID>`     | GM-072         |
-| No mobile version                          | An Android app with the same functions. The owner asked                 | GM-089         |
+| First document                              | Now                                                                        | Decided in     |
+| ------------------------------------------- | -------------------------------------------------------------------------- | -------------- |
+| Settings and history in one JSON file       | A SQLite database, which also holds the queue and unfinished downloads     | GM-015         |
+| No account or cookies                       | An optional YouTube sign-in after a bot check. The owner approved it       | GM-059         |
+| Details within 10 seconds                   | The same at 20 Mbps, and 25 seconds on slow connections. Owner approved    | GM-037         |
+| Every start within 3 seconds                | The first start after installing may take longer. Owner approved           | GM-044         |
+| Copy-protected videos show "not supported"  | They show "This video is copy-protected"                                   | GM-060         |
+| Queue and resume in version 1               | In version 1.1. Audio only stayed in version 1.0                           | GM-026, GM-045 |
+| Updates only for the download engine        | Grabmux also finds new versions of itself and asks before installing       | GM-042         |
+| Open: will the source be open?              | Yes, GPL-3.0-or-later                                                      | GM-002         |
+| Best quality and resolutions only as MKV    | The user chooses MP4 or MKV, and MP4 is the default. The owner asked       | GM-062         |
+| Windows 10 and 11                           | Windows 11 only, until Windows 10 has been tested. Owner approved          | GM-056         |
+| A desktop app only                          | Also opens a video from a link such as `grabmux://video/<video ID>`        | GM-072         |
+| YouTube only, and nothing is ever converted | More sites, lists, live streams and conversion on request. The owner asked | GM-135         |
+| No mobile version                           | An Android app with the same functions. The owner asked                    | GM-089         |
 
 The name Grabmux stays (GM-052), and version 1.3.0 was published after a legal review (GM-053,
 GM-056). The installer stays unsigned for now (GM-054).
