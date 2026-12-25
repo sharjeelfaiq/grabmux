@@ -30,8 +30,10 @@ interface QueueStore {
   addPost: (videos: Video[], choice: DownloadChoice, start: boolean) => Promise<void>
   /** Adds videos without reading them first. */
   addLinks: (links: string[]) => Promise<void>
-  /** Adds the chosen videos of a list. */
-  addList: (videos: RequestInput<'queue:add-list'>['videos']) => Promise<void>
+  /** Adds the chosen videos of a list as one group. */
+  addList: (list: RequestInput<'queue:add-list'>) => Promise<void>
+  /** Does something with a whole list. */
+  changeGroup: (input: RequestInput<'queue:group'>) => Promise<void>
   /** Saves a video with the usual choices, without waiting until it was read. */
   saveLink: (link: string) => Promise<void>
   start: () => Promise<void>
@@ -139,7 +141,19 @@ export const useQueueStore = create<QueueStore>((set) => {
     },
 
     addLinks: (links) => addNew(() => grabmux.addLinksToQueue({ links })),
-    addList: (videos) => addNew(() => grabmux.addListToQueue({ videos })),
+    addList: (list) => addNew(() => grabmux.addListToQueue(list)),
+
+    changeGroup: async (input) => {
+      const { queue } = useQueueStore.getState()
+      const name = queue?.groups.find(({ id }) => id === input.groupId)?.name
+      const failed = queue?.items.filter(
+        ({ groupId, state }) => groupId === input.groupId && state === 'failed',
+      )
+      await change(() => grabmux.changeGroup(input))
+      if (input.action !== 'remove') return
+      for (const { videoId } of failed ?? []) await useHistoryStore.getState().forgetFailed(videoId)
+      offerUndo(name)
+    },
 
     saveLink: async (link) => {
       let outcome: QueueSaveReply['outcome'] | undefined

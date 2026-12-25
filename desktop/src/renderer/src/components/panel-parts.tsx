@@ -27,7 +27,7 @@ export function Simple({ title, children, footer }: SimpleProps) {
 }
 
 /** Where the file goes, and the step that saves it. */
-export function Footer({ children }: { children: ReactNode }) {
+export function Footer({ note, children }: { note?: ReactNode; children: ReactNode }) {
   const problem = useQueueStore((state) => state.problem)
   return (
     <>
@@ -38,6 +38,7 @@ export function Footer({ children }: { children: ReactNode }) {
         </p>
       )}
       <SaveFolderLine />
+      {note}
       <div className="flex gap-2">{children}</div>
     </>
   )

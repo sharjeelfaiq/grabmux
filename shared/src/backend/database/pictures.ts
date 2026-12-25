@@ -50,8 +50,8 @@ export class PictureStore {
   async get(videoId: string): Promise<Uint8Array | null> {
     await this.pending.get(videoId)
     const known = this.read(videoId) ?? this.latest.get(videoId)
-    if (known || !this.addresses.has(videoId)) return known ?? null
-    // The page shows a video that is in no list.
+    if (known || !(this.addresses.has(videoId) || this.isOfGroup(videoId))) return known ?? null
+    // The page shows a video that is in no list, or one of a playlist that was not read yet.
     await this.save(videoId)
     return this.latest.get(videoId) ?? null
   }
@@ -74,6 +74,14 @@ export class PictureStore {
         `INSERT OR REPLACE INTO pictures SELECT @videoId, @jpeg WHERE @videoId IN (${LISTED})`,
       )
       .run({ videoId, jpeg })
+  }
+
+  /** Hundreds may wait, so each gets its picture when it is shown for the first time. */
+  private isOfGroup(videoId: string): boolean {
+    const row = this.database.prepare(
+      'SELECT 1 FROM queue_items WHERE video_id = ? AND group_id IS NOT NULL',
+    )
+    return row.get(videoId) !== undefined
   }
 
   private read(videoId: string): Uint8Array | null {

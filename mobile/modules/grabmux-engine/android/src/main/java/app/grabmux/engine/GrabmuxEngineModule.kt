@@ -110,8 +110,8 @@ class GrabmuxEngineModule : Module() {
     }
 
     // Finished videos
-    AsyncFunction("saveVideo") Coroutine { source: String, tree: String?, name: String, type: String ->
-      inBackground { save({ File(source).inputStream() }, tree, name, type) }
+    AsyncFunction("saveVideo") Coroutine { source: String, tree: String?, inside: String?, name: String, type: String ->
+      inBackground { save({ File(source).inputStream() }, tree, inside, name, type) }
     }
     AsyncFunction("savedBytes") Coroutine { uri: String -> inBackground { saving.bytes(uri) } }
     AsyncFunction("describeFolder") Coroutine { tree: String -> inBackground { saving.folder(tree) } }
@@ -125,7 +125,7 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("statusPicture") Coroutine { uri: String -> inBackground { statuses.picture(uri) } }
     AsyncFunction("saveStatus") Coroutine { uri: String, tree: String?, name: String, type: String ->
       inBackground {
-        save({ statuses.open(uri) }, tree, name, type)
+        save({ statuses.open(uri) }, tree, null, name, type)
       }
     }
 
@@ -197,8 +197,15 @@ class GrabmuxEngineModule : Module() {
   }
 
   /** Without a folder, the file goes to Downloads. */
-  private fun save(source: () -> InputStream, tree: String?, name: String, type: String): Map<String, String> =
-    if (tree == null) saving.toDownloads(source, name, type) else saving.toFolder(source, tree, name, type)
+  private fun save(
+    source: () -> InputStream,
+    tree: String?,
+    inside: String?,
+    name: String,
+    type: String,
+  ): Map<String, String> =
+    if (tree == null) saving.toDownloads(source, inside, name, type)
+    else saving.toFolder(source, tree, inside, name, type)
 
   /** Each one is answered only once, also if Android shows the same start again. */
   private fun readOpened(intent: Intent): Map<String, String>? {

@@ -81,10 +81,11 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   writeSecret(path: string, text: string): Promise<void>
   readSecret(path: string): Promise<string>
 
-  /** Without a folder, the video goes to Downloads. */
+  /** Without a folder, the video goes to Downloads. "inside" is a folder in it, which is made if needed. */
   saveVideo(
     source: string,
     folder: string | null,
+    inside: string | null,
     name: string,
     type: string,
   ): Promise<{ uri: string; name: string }>

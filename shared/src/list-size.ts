@@ -1,0 +1,40 @@
+import { mp3Bytes, mp3LevelOf, type QualityChoice } from './quality'
+
+/**
+ * How many kbit/s videos on YouTube usually have with their sound. A list does not say how large
+ * its videos are, and reading each one would take far too long.
+ */
+const USUAL_KBPS: [resolution: number, kbps: number][] = [
+  [2160, 14_000],
+  [1440, 6500],
+  [1080, 2300],
+  [720, 1200],
+  [480, 650],
+  [0, 400],
+]
+const SOUND_KBPS = 130
+/** H.264 needs more room for the same picture, and most videos have it up to 1080p. */
+const COMPATIBLE_KBPS = 3200
+
+function usualKbps(choice: QualityChoice): number {
+  if (choice.kind === 'audio') return SOUND_KBPS
+  if (choice.kind === 'compatible') return COMPATIBLE_KBPS
+  // Most videos end at 1080p.
+  const wanted = choice.kind === 'best' ? 1080 : choice.resolution
+  return USUAL_KBPS.find(([resolution]) => wanted >= resolution)![1]
+}
+
+/**
+ * What videos of these lengths take up together, roughly. A video without a known length counts
+ * like the others. Null when no length is known.
+ */
+export function roughSize(
+  lengths: readonly (number | null)[],
+  choice: QualityChoice,
+): number | null {
+  const known = lengths.filter((seconds) => seconds !== null)
+  if (known.length === 0) return null
+  const all = (known.reduce((sum, seconds) => sum + seconds, 0) / known.length) * lengths.length
+  const level = mp3LevelOf(choice)
+  return level ? mp3Bytes(level, all) : Math.round((usualKbps(choice) * 1000 * all) / 8)
+}

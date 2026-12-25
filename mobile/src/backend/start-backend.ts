@@ -119,7 +119,17 @@ export function startBackend(options: StartOptions) {
   const work = new WorkNotice(
     () => backend.currentTitle,
     () => void backend.cancelCurrent(),
+    () => {
+      if (AppState.currentState !== 'active') return backend.setTimeOver(true)
+      work.goOn()
+      work.keepAwake(backend.isDownloading)
+    },
   )
+  AppState.addEventListener('change', (state) => {
+    if (state !== 'active') return
+    work.goOn()
+    backend.setTimeOver(false)
+  })
   const applyTheme = (theme: 'system' | 'light' | 'dark') =>
     Appearance.setColorScheme(theme === 'system' ? 'unspecified' : theme)
   applyTheme(settings.get().theme)

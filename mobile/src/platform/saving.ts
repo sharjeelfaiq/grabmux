@@ -63,6 +63,10 @@ export async function checkSaveFolder(
   return card.ok ? work : card
 }
 
+/** Android makes it together with the first file in it. */
+export const folderInside = (saveFolder: string, name: string): Promise<string> =>
+  Promise.resolve(fileOf({ uri: saveFolder, name }))
+
 /**
  * A saved file is known by its address and its name together, because the address alone says
  * nothing to people: content://media/external/downloads/12#Title%20[id].mp4
@@ -74,7 +78,9 @@ export async function moveWithoutOverwriting(
   extension: string,
 ): Promise<string> {
   const type = TYPES[extension.slice(1).toLowerCase()] ?? 'application/octet-stream'
-  const saved = await engine.saveVideo(source, chosenFolder(folder), `${name}${extension}`, type)
+  const { address, name: inside } = splitFile(folder)
+  const file = `${name}${extension}`
+  const saved = await engine.saveVideo(source, chosenFolder(address), inside || null, file, type)
   await engine.remove(source).catch(() => undefined)
   return fileOf(saved)
 }

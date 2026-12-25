@@ -20,16 +20,9 @@ const JOINED = new RegExp(
 )
 /* eslint-enable no-misleading-character-class */
 
-/**
- * Builds "Title [id]" so that Windows and Android accept it in the given folder. Files with the
- * same name and a longer ending need extra room.
- */
-export function safeFileName(title: string, id: string, folder: string, extraRoom = 0): string {
-  const suffix = ` [${id}]`
-  // Leaves room for " (99)" and the file type.
-  const room = nameRoom(folder) - nameLength(suffix) - 10 - extraRoom
-
-  const clean = title
+/** So much of a text as fits into a name, without what Windows and Android refuse. */
+function cleanName(text: string, room: number): string {
+  const clean = text
     .normalize('NFC')
     // eslint-disable-next-line no-control-regex
     .replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g, ' ')
@@ -43,6 +36,25 @@ export function safeFileName(title: string, id: string, folder: string, extraRoo
     name += character
   }
   name = name.replace(/[. ]+$/, '')
-  if (RESERVED.test(name.split('.')[0]?.trim() ?? '')) name = `_${name}`
+  return RESERVED.test(name.split('.')[0]?.trim() ?? '') ? `_${name}` : name
+}
+
+/**
+ * Builds "Title [id]" so that Windows and Android accept it in the given folder. Files with the
+ * same name and a longer ending need extra room.
+ */
+export function safeFileName(title: string, id: string, folder: string, extraRoom = 0): string {
+  const suffix = ` [${id}]`
+  // Leaves room for " (99)" and the file type.
+  const name = cleanName(title, nameRoom(folder) - nameLength(suffix) - 10 - extraRoom)
   return name ? `${name}${suffix}` : id
+}
+
+const LONGEST_FOLDER = 80
+
+/** The name of a list as a folder. It leaves room for the names of the files in it. */
+export function safeFolderName(name: string, folder: string): string {
+  const room = Math.min(LONGEST_FOLDER, Math.floor(nameRoom(folder) / 2))
+  // A dot at the start would hide the folder on Android.
+  return cleanName(name.replace(/^[. /\\]+/, ''), room) || 'Videos'
 }

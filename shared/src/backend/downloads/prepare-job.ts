@@ -17,7 +17,7 @@ type Prepared =
 export async function prepareJob(
   { settings: store, unfinished, ownFolders, fetchCover }: JobOptions,
   { details, infoJson }: KnownVideo,
-  { quality, subtitles }: DownloadChoice,
+  { quality, subtitles, place }: DownloadChoice,
 ): Promise<Prepared> {
   const settings = downloadSettings(
     quality,
@@ -56,6 +56,7 @@ export async function prepareJob(
       chapters: saved.chapters ? details.chapters : undefined,
       cover,
       saveFolder,
+      place,
       workFolder,
     },
     warnings: [settings.message, check.warning].filter((text) => text !== undefined),

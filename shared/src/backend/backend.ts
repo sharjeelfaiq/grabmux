@@ -20,6 +20,7 @@ import {
   changeSettings,
   chooseSaveFolder,
   copyLink,
+  spaceProblem,
   takeCopiedLink,
   withFolderState,
 } from './user-settings'
@@ -71,7 +72,7 @@ export class Backend extends AppRequests implements Handlers {
       signal,
       (state) => this.queueChanged(state),
       (run) => this.queueEnded(run),
-      () => this.notify(holdNotice()),
+      () => this.notify(holdNotice(this.guard.isTimeOver)),
     )
     this.saved = new SavedVideos(options, this.failed)
     options.pictures.prune()
@@ -83,6 +84,7 @@ export class Backend extends AppRequests implements Handlers {
   'video:details': Answer<'video:details'> = (input) => this.readings.readForPage(input)
   'list:open': Answer<'list:open'> = (input) => this.lists.open(input)
   'list:more': Answer<'list:more'> = (input) => this.lists.more(input)
+  'list:space': Answer<'list:space'> = ({ bytes }) => spaceProblem(this.options, bytes)
   'list:close': Answer<'list:close'> = () => this.lists.close()
 
   'download:start': Answer<'download:start'> = async (input): Promise<StartReply> => {
@@ -91,7 +93,7 @@ export class Backend extends AppRequests implements Handlers {
       return { ok: false, problem: 'details-missing', message: 'Paste the link again.' }
     }
     if (!(await this.guard.mayDownload())) {
-      this.queue.wait(known, input)
+      this.queue.additions.wait(known, input)
       return { ok: false, problem: 'waits', message: this.guard.reason }
     }
     return (await this.downloads.start(known, input)).reply
@@ -117,14 +119,17 @@ export class Backend extends AppRequests implements Handlers {
   }
 
   'queue:get': Answer<'queue:get'> = async () => this.queue.state()
-  'queue:add': Answer<'queue:add'> = async (input) => this.queue.add(input)
-  'queue:add-links': Answer<'queue:add-links'> = async (input) => this.queue.addLinks(input)
-  'queue:add-list': Answer<'queue:add-list'> = async (input) => this.queue.addList(input)
-  'queue:add-post': Answer<'queue:add-post'> = async (input) => this.queue.addPost(input)
-  'queue:save-link': Answer<'queue:save-link'> = async (input) => this.queue.saveLink(input)
+  'queue:add': Answer<'queue:add'> = async (input) => this.queue.additions.add(input)
+  'queue:add-links': Answer<'queue:add-links'> = async (input) =>
+    this.queue.additions.addLinks(input)
+  'queue:add-list': Answer<'queue:add-list'> = async (input) => this.queue.additions.addList(input)
+  'queue:add-post': Answer<'queue:add-post'> = async (input) => this.queue.additions.addPost(input)
+  'queue:save-link': Answer<'queue:save-link'> = async (input) =>
+    this.queue.additions.saveLink(input)
   'queue:start': Answer<'queue:start'> = async () => this.queue.start()
   'queue:allow-data': Answer<'queue:allow-data'> = async (input) => this.queue.allowData(input)
   'queue:move': Answer<'queue:move'> = async (input) => this.queue.move(input)
+  'queue:group': Answer<'queue:group'> = (input) => this.queue.changeGroup(input)
   'queue:video': Answer<'queue:video'> = async ({ id }) => this.queue.video(id)
   'queue:change': Answer<'queue:change'> = async (input) => this.queue.change(input)
   'queue:restore': Answer<'queue:restore'> = async () => this.queue.restore()
@@ -198,6 +203,14 @@ export class Backend extends AppRequests implements Handlers {
     else await this.downloads.stop(true)
   }
 
+  /**
+   * On a phone, the system can end work behind other apps after some hours. Then everything waits
+   * until the user is back.
+   */
+  setTimeOver(isOver: boolean): void {
+    this.guard.setTimeOver(isOver)
+  }
+
   /** Stops every outside program for good. Partial files stay for later. */
   async stopEverything(): Promise<void> {
     this.closing.abort()
@@ -217,10 +230,10 @@ export class Backend extends AppRequests implements Handlers {
   private async connectionChanged(): Promise<void> {
     if (this.closing.signal.aborted) return
     if (this.guard.hasToWait) {
-      await this.queue.hold()
+      await this.queue.hold(this.guard.isTimeOver)
       const { current } = this.downloads
       const job = current && current.jobId !== this.queue.jobId && (await this.downloads.pause())
-      if (job) this.queue.wait({ ...job, readAt: Date.now() }, job)
+      if (job) this.queue.additions.wait({ ...job, readAt: Date.now() }, job)
     }
     this.queue.goOn()
   }

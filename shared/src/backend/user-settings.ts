@@ -1,6 +1,6 @@
 import type { RequestInput, Settings, SettingsReply } from '@shared/api'
 import { checkVideoLink, cleanLink, linkTo } from '@shared/video-link'
-import { saveFolderExists } from '@platform/saving'
+import { checkSaveFolder, saveFolderExists } from '@platform/saving'
 import type { BackendOptions } from './options'
 
 type SettingsOptions = Pick<
@@ -33,6 +33,15 @@ export async function chooseSaveFolder({
   const current = settings.get()
   const saveFolder = await pickFolder(current.saveFolder)
   return withFolderState(saveFolder ? settings.set({ saveFolder }) : current)
+}
+
+/** What is wrong with the save folder for this much, or nothing. */
+export async function spaceProblem(
+  { settings, ownFolders }: Pick<BackendOptions, 'settings' | 'ownFolders'>,
+  bytes: number,
+): Promise<string | null> {
+  const check = await checkSaveFolder(settings.get().saveFolder, bytes, ownFolders)
+  return check.ok ? null : check.message
 }
 
 /** The video link that was copied in another app, if it is new and the user wants this. */

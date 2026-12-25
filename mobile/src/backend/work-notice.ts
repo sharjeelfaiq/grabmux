@@ -53,14 +53,22 @@ export class WorkNotice {
     /** The title of the video that is being saved. */
     private readonly title: () => string | undefined,
     onCancel: () => void,
+    /** Called when Android ends the work behind other apps for this day. */
+    onTimeOver: () => void,
   ) {
     engine.addListener('onCancelWork', onCancel)
-    // Android ends the service itself. The download goes on for as long as Android lets it.
+    // Android ends the service itself.
     engine.addListener('onWorkTimeOver', () => {
       this.isShown = false
       this.isOver = true
       endTask?.()
+      onTimeOver()
     })
+  }
+
+  /** The user is back in the app, and with that Android starts to count again. */
+  goOn(): void {
+    this.isOver = false
   }
 
   /** Told after everything that can start or end a download. */

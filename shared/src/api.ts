@@ -62,6 +62,7 @@ export interface GrabmuxApi {
   readDetails(text: string, withoutSignIn?: boolean): Promise<DetailsReply>
   openList(input: RequestInput<'list:open'>): Promise<ListReply>
   moreOfList(input: RequestInput<'list:more'>): Promise<ListPart>
+  checkSpace(input: RequestInput<'list:space'>): Promise<string | null>
   closeList(): Promise<null>
   startDownload(input: RequestInput<'download:start'>): Promise<StartReply>
   cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
@@ -76,6 +77,7 @@ export interface GrabmuxApi {
   startQueue(): Promise<QueueState>
   allowData(input: RequestInput<'queue:allow-data'>): Promise<QueueState>
   moveInQueue(input: RequestInput<'queue:move'>): Promise<QueueState>
+  changeGroup(input: RequestInput<'queue:group'>): Promise<QueueState>
   getQueuedVideo(input: RequestInput<'queue:video'>): Promise<Video | null>
   changeInQueue(input: RequestInput<'queue:change'>): Promise<QueueChangeReply>
   restoreQueue(): Promise<QueueState>

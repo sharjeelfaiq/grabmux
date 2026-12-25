@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { open, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, open, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, extname, isAbsolute, join, relative } from 'node:path'
 import { folderExists, freeBytesIn, type FolderCheck } from '@shared/backend/video/folders'
 import { checkSpace } from '@shared/backend/video/space'
@@ -52,6 +52,15 @@ export async function checkSaveFolder(
   }
 
   return checkSpace(neededBytes, () => freeBytes(folder), folder)
+}
+
+/** A folder of this name in the save folder, which is made if it is not there. */
+export async function folderInside(saveFolder: string, name: string): Promise<string> {
+  const folder = join(saveFolder, name)
+  await mkdir(folder).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'EEXIST') throw error
+  })
+  return folder
 }
 
 /** Moves a file into a folder under a free name and never replaces a file. */

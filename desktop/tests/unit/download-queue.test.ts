@@ -191,7 +191,7 @@ describe('several sites', () => {
     const queue: DownloadQueue = new DownloadQueue(store, {
       run: (item) => {
         if (item.videoId !== 'a') return Promise.resolve(failed('bot-check'))
-        queue.remove(blocked)
+        queue.remove([blocked])
         return Promise.resolve({ result: 'saved' })
       },
       onChange: () => undefined,
@@ -251,14 +251,14 @@ describe('changes', () => {
     await finish()
     add('b', 'c', 'd')
     const id = (video: string) => queue.state().items.find(({ videoId }) => videoId === video)!.id
-    queue.move(id('d'), 'up')
-    queue.move(id('b'), 'down')
+    queue.move({ id: id('d') }, 'up')
+    queue.move({ id: id('b') }, 'down')
     expect(states()).toEqual(['a failed', 'd waiting', 'b waiting', 'c waiting'])
     // Already first or last, not waiting, or unknown.
-    queue.move(id('d'), 'up')
-    queue.move(id('c'), 'down')
-    queue.move(id('a'), 'down')
-    queue.move(999, 'up')
+    queue.move({ id: id('d') }, 'up')
+    queue.move({ id: id('c') }, 'down')
+    queue.move({ id: id('a') }, 'down')
+    queue.move({ id: 999 }, 'up')
     expect(states()).toEqual(['a failed', 'd waiting', 'b waiting', 'c waiting'])
     await finish()
     expect(started).toEqual(['a', 'd', 'b', 'c'])
@@ -270,11 +270,11 @@ describe('changes', () => {
     const [a, b] = queue.state().items
     queue.start()
     await expect.poll(() => states()[0]).toBe('a running')
-    expect(queue.remove(a!.id)).toBe(false)
-    expect(queue.remove(b!.id)).toBe(true)
+    expect(queue.remove([a!.id])).toEqual([])
+    expect(queue.remove([b!.id])).toEqual([b!.id])
     await finish()
     expect(states()).toEqual(['a done', 'c done'])
-    expect(queue.remove(a!.id)).toBe(true)
+    expect(queue.remove([a!.id])).toEqual([a!.id])
     expect(states()).toEqual(['c done'])
   })
 })
@@ -286,24 +286,24 @@ describe('having it back', () => {
   it('puts removed downloads back in their places', () => {
     const { queue, add, states } = createQueue()
     add('a', 'b', 'c')
-    queue.remove(idOf(queue, 'b'))
-    queue.remove(idOf(queue, 'c'))
+    queue.remove([idOf(queue, 'b')])
+    queue.remove([idOf(queue, 'c')])
     add('d')
     queue.restore()
     expect(states()).toEqual(['a waiting', 'b waiting', 'c waiting', 'd waiting'])
     // The places still differ, so that they can be changed.
-    queue.move(idOf(queue, 'd'), 'up')
+    queue.move({ id: idOf(queue, 'd') }, 'up')
     expect(states()).toEqual(['a waiting', 'b waiting', 'd waiting', 'c waiting'])
   })
 
   it('does so once, not after it was forgotten, and not after a restart', () => {
     const { queue, add, states, database } = createQueue()
     add('a', 'b')
-    queue.remove(idOf(queue, 'a'))
+    queue.remove([idOf(queue, 'a')])
     queue.forgetRemoved()
     queue.restore()
     expect(states()).toEqual(['b waiting'])
-    queue.remove(idOf(queue, 'b'))
+    queue.remove([idOf(queue, 'b')])
     const next = createQueue({}, database)
     next.queue.restore()
     expect(next.states()).toEqual([])

@@ -95,6 +95,17 @@ What stays out: copy-protected (DRM), private, members-only, rented and purchase
 a bot check or a country block, cookies read from browsers, passwords of accounts, telemetry and
 accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which yt-dlp does not save.
 
+### Playlists
+
+- The videos of a playlist wait in the queue as one row with one quality. The row says how many are
+  saved, waiting and not saved, and can be started, paused, moved, changed, tried again and removed.
+- The files go into a folder with the name of the playlist inside the save folder. On request their
+  names start with their place in the playlist, like `07 - Title`.
+- The size is estimated from the length and the quality, because each video is read only when its
+  turn comes. The app warns when there is too little space, and still lets the user start.
+- A video that fails does not stop the others. A bot check stops the whole queue, like always.
+- After a restart nothing starts by itself. The row goes on where it was.
+
 ## Quality rules
 
 Grabmux re-encodes only when the user chooses MP3 (GM-176). YouTube sends its best video and audio

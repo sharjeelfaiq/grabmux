@@ -22,8 +22,9 @@ internal class Saving(private val context: Context) {
   private val resolver get() = context.contentResolver
 
   /** Android itself changes the name if there is such a file already. */
-  fun toDownloads(source: () -> InputStream, name: String, type: String): Map<String, String> {
-    val uri = namesFrom(name).firstNotNullOfOrNull { placeInDownloads(it, type) }
+  fun toDownloads(source: () -> InputStream, inside: String?, name: String, type: String): Map<String, String> {
+    val folder = listOfNotNull(Environment.DIRECTORY_DOWNLOADS, FOLDER, inside).joinToString("/")
+    val uri = namesFrom(folder, name).firstNotNullOfOrNull { placeInDownloads(folder, it, type) }
       ?: throw IOException("EIO: Android gave no place in Downloads")
     return fill(uri, source, name) {
       resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
@@ -34,11 +35,11 @@ internal class Saving(private val context: Context) {
    * Null when Android refuses the name. Android 10 does so for a file that was deleted without its
    * media store, for example before Grabmux was installed again, and newer versions after 32 copies.
    */
-  private fun placeInDownloads(name: String, type: String): Uri? {
+  private fun placeInDownloads(folder: String, name: String, type: String): Uri? {
     val values = ContentValues().apply {
       put(MediaStore.Downloads.DISPLAY_NAME, name)
       put(MediaStore.Downloads.MIME_TYPE, type)
-      put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER")
+      put(MediaStore.Downloads.RELATIVE_PATH, folder)
       put(MediaStore.Downloads.IS_PENDING, 1)
     }
     return try {
@@ -48,32 +49,61 @@ internal class Saving(private val context: Context) {
     }
   }
 
-  private fun isInDownloads(name: String): Boolean =
+  private fun isInDownloads(folder: String, name: String): Boolean =
     resolver.query(
       MediaStore.Downloads.EXTERNAL_CONTENT_URI,
       arrayOf(MediaStore.Downloads._ID),
       "${MediaStore.Downloads.DISPLAY_NAME} = ? AND ${MediaStore.Downloads.RELATIVE_PATH} = ?",
-      arrayOf(name, "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER/"),
+      arrayOf(name, "$folder/"),
       null,
     )?.use { it.count > 0 } ?: false
 
   /** The name itself, then "name (1).mp4" and so on, without those that Grabmux used already. */
-  private fun namesFrom(name: String): Sequence<String> {
+  private fun namesFrom(folder: String, name: String): Sequence<String> {
     val stem = name.substringBeforeLast('.')
     val ending = name.removePrefix(stem)
     return sequenceOf(name) +
-      (1..MOST_COPIES).asSequence().map { "$stem ($it)$ending" }.filterNot(::isInDownloads)
+      (1..MOST_COPIES).asSequence().map { "$stem ($it)$ending" }.filterNot { isInDownloads(folder, it) }
   }
 
   /** The app that manages the folder also changes the name if there is such a file already. */
-  fun toFolder(source: () -> InputStream, tree: String, name: String, type: String): Map<String, String> {
+  fun toFolder(
+    source: () -> InputStream,
+    tree: String,
+    inside: String?,
+    name: String,
+    type: String,
+  ): Map<String, String> {
     // Each app that manages folders has its own errors for one that is gone.
     val uri = try {
-      DocumentsContract.createDocument(resolver, rootOf(Uri.parse(tree)), type, name)
+      val root = rootOf(Uri.parse(tree))
+      val folder = if (inside == null) root else folderIn(root, inside)
+      DocumentsContract.createDocument(resolver, folder, type, name)
     } catch (_: Exception) {
       null
     } ?: throw IOException("EACCES: the folder accepted no new file")
     return fill(uri, source, name) {}
+  }
+
+  /** The folder with this name in a chosen one. It is made if it is not there. */
+  private fun folderIn(root: Uri, name: String): Uri {
+    val children =
+      DocumentsContract.buildChildDocumentsUriUsingTree(root, DocumentsContract.getDocumentId(root))
+    val columns = arrayOf(
+      DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+      DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+      DocumentsContract.Document.COLUMN_MIME_TYPE,
+    )
+    resolver.query(children, columns, null, null, null)?.use {
+      while (it.moveToNext()) {
+        val isFolder = it.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR
+        if (isFolder && it.getString(1) == name) {
+          return DocumentsContract.buildDocumentUriUsingTree(root, it.getString(0))
+        }
+      }
+    }
+    return DocumentsContract.createDocument(resolver, root, DocumentsContract.Document.MIME_TYPE_DIR, name)
+      ?: throw IOException("EACCES: the folder accepted no new folder")
   }
 
   /** Of copies during which Android ended the app. In Downloads, Android would keep them for a week. */

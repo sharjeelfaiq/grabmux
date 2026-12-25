@@ -32,13 +32,14 @@ export const Simple = ({ title, children, footer }: SimpleProps) => (
 )
 
 /** Where the file goes, and the step that saves it. */
-export function Footer({ children }: { children: ReactNode }) {
+export function Footer({ note, children }: { note?: ReactNode; children: ReactNode }) {
   const problem = useQueueStore((state) => state.problem)
   return (
     <>
       <PermissionNotice isSmall />
       {problem && <Alert>{problem}</Alert>}
       <SaveFolderLine />
+      {note}
       {children}
     </>
   )

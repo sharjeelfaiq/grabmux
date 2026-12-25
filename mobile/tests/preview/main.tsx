@@ -93,10 +93,23 @@ const queued = (id: number, title: string, state: QueueState['items'][number]['s
     isStarted: false,
     isHeldBack: false,
     notes: [],
+    groupId: null,
   }) satisfies QueueState['items'][number]
+const inGroup = (id: number, title: string, state: 'waiting' | 'running' | 'failed') => ({
+  ...queued(id, title, state),
+  groupId: 1,
+  isStarted: !is('paused'),
+})
 const queue: QueueState = {
-  items:
-    is('queue') || is('settings')
+  items: is('group')
+    ? [
+        inGroup(9, 'Building the Webb telescope', is('paused') ? 'waiting' : 'running'),
+        inGroup(4, 'Aurora below the space station', 'waiting'),
+        inGroup(5, 'Neptune, the last giant', 'waiting'),
+        inGroup(8, 'An unlisted test', 'failed'),
+        queued(6, 'Loops of fire on the sun', 'waiting'),
+      ]
+    : is('queue') || is('settings')
       ? [
           queued(1, 'A walk through Jezero crater', 'done'),
           queued(9, 'Building the Webb telescope', 'running'),
@@ -105,7 +118,8 @@ const queue: QueueState = {
           queued(8, 'An unlisted test', 'failed'),
         ]
       : [],
-  isRunning: is('queue') || is('settings'),
+  isRunning: is('queue') || is('settings') || (is('group') && !is('paused')),
+  groups: is('group') ? [{ id: 1, name: 'Space, the good parts', saved: 12 }] : [],
   hold: null,
   blocked: [],
   stop: null,
@@ -163,6 +177,10 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
   },
 }
 answers.checkAppUpdate = answers.getAppUpdate
+if (is('full')) {
+  answers.checkSpace =
+    'This download needs about 9.1 GB of free space, but only 2.3 GB is free in the save folder.'
+}
 answers.openList = {
   status: 'ok',
   title: 'Space, the good parts',
@@ -257,7 +275,8 @@ if (is('saved')) {
     } as never,
   })
 }
-if (is('queue')) useQueueStore.setState({ progress: { jobId: 'job', report: progress } as never })
+if (is('queue') || is('group'))
+  useQueueStore.setState({ progress: { jobId: 'job', report: progress } as never })
 if (is('statuses')) {
   const items = [1, 2, 4, 5, 6, 7, 8, 9].map((id) => ({
     uri: `${id}`,

@@ -243,20 +243,6 @@ test('adds a video to the queue, changes the order and removes one', async () =>
   check(!find('Done changing'), 'Something is still waiting')
 })
 
-test('shows a playlist, and adds its video to the queue', async () => {
-  await restart()
-  share('https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf')
-  await waitFor('Local list', 60)
-  await waitFor('Grabmux tests, 1 video')
-  picture('playlist')
-  await touch('None')
-  await touch(/^1\. Local: clip/)
-  await touch('Add 1 video to queue')
-  await waitFor(/^Added to the queue: 1 video/)
-  await touchBelow('Change list')
-  for (let i = 0; i < 6 && find('Done changing'); i++) await touch(/^Remove: /)
-})
-
 test('refuses another site and a video that does not fit', async () => {
   share('https://example.com/video')
   await waitFor(/YouTube/, 20)

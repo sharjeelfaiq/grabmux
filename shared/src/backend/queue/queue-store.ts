@@ -6,6 +6,7 @@ import { savedSubtitles, toColumn } from '../database/saved-subtitles'
 import type { Database } from '../database/database'
 import { putBack, takeOut, type RemovedRow } from '../database/removed-rows'
 import { readVideoRows, videoColumns } from '../database/video-rows'
+import { GroupStore } from './group-store'
 
 const stateSchema = z.enum(['waiting', 'running', 'failed', 'done'])
 type QueueItemState = z.infer<typeof stateSchema>
@@ -15,6 +16,8 @@ const rowSchema = z.object({
   state: stateSchema,
   failure: failureSchema.shape.kind.nullable().catch('unknown'),
   subtitles: savedSubtitles,
+  group_id: z.number().nullable(),
+  place: z.number().nullable(),
 })
 
 export interface SavedQueueItem {
@@ -26,6 +29,16 @@ export interface SavedQueueItem {
   state: QueueItemState
   /** Why it failed. Null for every other state. */
   failure: FailureKind | null
+  /** Only for videos of a list that went to the queue together. */
+  groupId: number | null
+  /** The number of the video in that list. */
+  numberInList: number | null
+}
+
+interface NewItem {
+  id: string
+  title: string
+  place?: number
 }
 
 /** Not for those that are over. */
@@ -34,23 +47,31 @@ export const isInQueue = ({ state }: { state: QueueItemState }): boolean =>
 
 /** Keeps the queue in the database, so it is still there after a restart. */
 export class QueueStore {
-  constructor(private readonly database: Database) {}
+  readonly groups: GroupStore
+
+  constructor(private readonly database: Database) {
+    this.groups = new GroupStore(database)
+  }
 
   /** In the order in which they are downloaded. */
   list(): SavedQueueItem[] {
     const rows = this.database.prepare('SELECT * FROM queue_items ORDER BY position, id').all()
-    return readVideoRows(rowSchema, rows)
+    return readVideoRows(rowSchema, rows).map((row) => {
+      const { group_id: groupId, place: numberInList, ...item } = row
+      return { ...item, groupId, numberInList }
+    })
   }
 
   add(
-    video: { id: string; title: string },
+    video: NewItem,
     quality: QualityChoice,
     subtitles?: SubtitleChoice,
+    groupId?: number,
   ): number {
     const { lastInsertRowid } = this.database
       .prepare(
-        `INSERT INTO queue_items (position, video_id, title, quality, added_at, subtitles)
-         SELECT coalesce(max(position), 0) + 1, ?, ?, ?, ?, ? FROM queue_items`,
+        `INSERT INTO queue_items (position, video_id, title, quality, added_at, subtitles, group_id, place)
+         SELECT coalesce(max(position), 0) + 1, ?, ?, ?, ?, ?, ?, ? FROM queue_items`,
       )
       .run(
         video.id,
@@ -58,14 +79,18 @@ export class QueueStore {
         JSON.stringify(quality),
         new Date().toISOString(),
         toColumn(subtitles),
+        groupId ?? null,
+        video.place ?? null,
       )
     return Number(lastInsertRowid)
   }
 
   /** Adds all of them or none, and answers with their numbers. */
-  addAll(videos: readonly { id: string; title: string }[], quality: QualityChoice): number[] {
+  addAll(videos: readonly NewItem[], quality: QualityChoice, groupId?: number): number[] {
     const ids: number[] = []
-    this.database.transaction(() => videos.forEach((video) => ids.push(this.add(video, quality))))()
+    this.database.transaction(() =>
+      videos.forEach((video) => ids.push(this.add(video, quality, undefined, groupId))),
+    )()
     return ids
   }
 
@@ -82,17 +107,15 @@ export class QueueStore {
       .run(state, failure, id)
   }
 
-  /** Lets two downloads change places. */
-  swap(one: number, other: number): void {
-    const positionOf = this.database
-      .prepare('SELECT position FROM queue_items WHERE id = ?')
-      .pluck()
+  /** Gives these downloads their places in this order. The others stay where they are. */
+  arrange(ids: readonly number[]): void {
+    const wanted = new Set(ids)
+    const rows = this.database
+      .prepare('SELECT id, position FROM queue_items ORDER BY position, id')
+      .all() as { id: number; position: number }[]
+    const positions = rows.filter(({ id }) => wanted.has(id)).map(({ position }) => position)
     const move = this.database.prepare('UPDATE queue_items SET position = ? WHERE id = ?')
-    this.database.transaction(() => {
-      const [first, second] = [positionOf.get(one), positionOf.get(other)]
-      move.run(second, one)
-      move.run(first, other)
-    })()
+    this.database.transaction(() => ids.forEach((id, index) => move.run(positions[index], id)))()
   }
 
   /** What the user wants instead. The place stays. */
@@ -102,8 +125,12 @@ export class QueueStore {
       .run(JSON.stringify(quality), toColumn(subtitles), id)
   }
 
-  remove(id: number): RemovedRow | undefined {
-    return takeOut(this.database, 'queue_items', id)[0]
+  remove(ids: readonly number[]): RemovedRow[] {
+    const rows: RemovedRow[] = []
+    this.database.transaction(() =>
+      ids.forEach((id) => rows.push(...takeOut(this.database, 'queue_items', id))),
+    )()
+    return rows
   }
 
   /** Brings it back to its place, and answers with its number. It waits if it was running. */
@@ -130,6 +157,8 @@ export class QueueStore {
     this.database.transaction(() => {
       this.database.exec(`
         DELETE FROM queue_items WHERE state = 'done';
+        DELETE FROM queue_groups
+          WHERE id NOT IN (SELECT group_id FROM queue_items WHERE group_id IS NOT NULL);
         UPDATE queue_items SET state = 'waiting' WHERE state = 'running';
       `)
     })()

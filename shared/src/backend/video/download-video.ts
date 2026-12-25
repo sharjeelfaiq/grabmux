@@ -11,6 +11,7 @@ import { writeDetails, type FileDetails } from './file-details'
 import { fetchStreams, createWorkFolder, findWorkFiles, type FetchOptions } from './fetch-streams'
 import { addSubtitles, checkMerged, deleteParts, saveVideo, type MergedVideo } from './finish-video'
 import { mergeStreams } from './merge-streams'
+import type { ListPlace } from './list-folder'
 import type { WantedSubtitles } from './subtitles'
 import { folderExists, isTooFull } from './folders'
 import { checkEarlierFiles, emptyWorkFolder, isInside, moveWorkFolder } from './work-folder'
@@ -18,6 +19,8 @@ import { checkEarlierFiles, emptyWorkFolder, isInside, moveWorkFolder } from './
 export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   video: { id: string; title: string; durationSeconds: number | null }
   saveFolder: string
+  /** For a video of a list. */
+  place?: ListPlace
   /** The folder of an earlier attempt, to go on from where that one stopped. */
   workFolder?: string
   /** Only joins the streams that are already in that folder. */

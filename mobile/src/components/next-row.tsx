@@ -7,6 +7,7 @@ import { canChange, useChangeStore } from '@shared/ui/change-store'
 import { SAVED_LOW } from '@shared/ui/held-back'
 import { SAVED_NOTES } from '@shared/ui/progress-text'
 import { useQueueStore } from '@shared/ui/queue-store'
+import type { VideoRow } from '@shared/ui/queue-view'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { RADIUS } from '../ui/colours'
@@ -18,14 +19,9 @@ import { SavedPicture } from './picture'
 
 type Item = QueueState['items'][number]
 
-interface NextRowProps {
-  item: Item
+interface NextRowProps extends VideoRow {
   /** The user has asked for the buttons that change the list. */
   isChanging: boolean
-  /** Among those that wait. */
-  isFirst: boolean
-  isLast: boolean
-  isNext: boolean
 }
 
 export function NextRow({ item, isChanging, isFirst, isLast, isNext }: NextRowProps) {

@@ -5,6 +5,7 @@ import type { Downloads } from '../downloads/downloads'
 import type { DownloadChoice } from '../downloads/job'
 import { stopReading, type KnownVideo, type Readings } from '../reading/readings'
 import type { VideoDetails } from '../video/parse-details'
+import type { ListPlace } from '../video/list-folder'
 import type { QueueOutcome } from './queue-parts'
 import type { SavedQueueItem } from './queue-store'
 import type { QueuedDetails } from './queued-details'
@@ -46,7 +47,11 @@ export class QueuedDownload {
   }
 
   /** Calls onJob when progress reports begin. */
-  async run(item: SavedQueueItem, onJob: (jobId: string) => void): Promise<QueueOutcome> {
+  async run(
+    item: SavedQueueItem,
+    place: ListPlace | undefined,
+    onJob: (jobId: string) => void,
+  ): Promise<QueueOutcome> {
     const cancelling = new AbortController()
     const { signal } = cancelling
     const current: Current = { id: item.id, cancelling }
@@ -58,7 +63,8 @@ export class QueuedDownload {
       return { result: 'held' }
     }
 
-    const launched = await this.downloads.startInTurn(found.video, found.choice, signal)
+    const choice = { ...found.choice, place }
+    const launched = await this.downloads.startInTurn(found.video, choice, signal)
     if (!launched) return { result: 'cancelled' }
     const { reply, done } = launched
     if (!reply.ok) {
@@ -111,7 +117,10 @@ export class QueuedDownload {
     current: Current,
   ): Promise<{ video: KnownVideo; choice: DownloadChoice } | QueueOutcome> {
     const known = this.details.take(item.id)
-    if (known && Date.now() - known.readAt <= DETAILS_LAST_MS) return { video: known, choice: item }
+    if (known && Date.now() - known.readAt <= DETAILS_LAST_MS) {
+      const { quality, subtitles } = item
+      return { video: known, choice: { quality, subtitles } }
+    }
 
     const { signal } = current.cancelling
     const reading =

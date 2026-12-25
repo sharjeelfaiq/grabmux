@@ -7,6 +7,7 @@ import { errorText } from '../error-text'
 import { checkFile, isDamagedInside, type Expected, type FileProblem } from './check-file'
 import type { DownloadRequest } from './download-video'
 import { safeFileName } from './file-name'
+import { folderOf, titleIn } from './list-folder'
 import {
   embedSubtitles,
   fetchSubtitles,
@@ -92,17 +93,16 @@ export async function saveVideo(
   // Copying needs room, and the separate streams have done their work.
   if (workBase(saveFolder) !== saveFolder) await deleteParts(parts)
   const extraRoom = longestSuffix(wanted?.tracks ?? [])
+  const folder = await folderOf(saveFolder, request.place)
   const name = safeFileName(
-    video.title,
+    titleIn(video.title, request.place),
     idOnSite(video.id).replace('#', '-'),
-    saveFolder,
+    folder,
     extraRoom,
   )
-  const file = await moveWithoutOverwriting(finished, saveFolder, name, extname(finished))
+  const file = await moveWithoutOverwriting(finished, folder, name, extname(finished))
   const isEmbedded = finished !== merged
-  const saved = isEmbedded
-    ? found.map(({ track }) => track)
-    : await saveBeside(file, saveFolder, found)
+  const saved = isEmbedded ? found.map(({ track }) => track) : await saveBeside(file, folder, found)
   // The video is safe now, so a leftover folder is not worth an error.
   await rm(workFolder, { recursive: true, force: true, maxRetries: 3 }).catch(() => undefined)
   return { file, ...(wanted && { subtitles: subtitleResult(wanted, saved, isEmbedded) }) }

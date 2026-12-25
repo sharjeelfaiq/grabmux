@@ -13,6 +13,7 @@ import { Button } from '../ui/button'
 import { Notice, Stack, Wrap } from '../ui/layout'
 import { Alert, Heading, Status, Text } from '../ui/text'
 import { FailureReport } from './failure-message'
+import { NextGroup } from './next-group'
 import { NextRow } from './next-row'
 
 const useStart = () => {
@@ -43,9 +44,18 @@ export function NextList({ queue }: { queue: QueueState }) {
         </Button>
       )}
       <Stack accessibilityLabel="Videos in the queue">
-        {rows.map((row) => (
-          <NextRow key={row.item.id} isChanging={isChanging} {...row} />
-        ))}
+        {rows.map((row) =>
+          'group' in row ? (
+            <NextGroup
+              key={`list ${row.group.id}`}
+              row={row}
+              queue={queue}
+              isChanging={isChanging}
+            />
+          ) : (
+            <NextRow key={row.item.id} isChanging={isChanging} {...row} />
+          ),
+        )}
       </Stack>
       {hasStart && (
         <>

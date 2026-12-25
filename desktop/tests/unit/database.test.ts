@@ -43,6 +43,7 @@ describe('openDatabase', () => {
       'downloads',
       'failed_downloads',
       'pictures',
+      'queue_groups',
       'queue_items',
       'settings',
       'unfinished_downloads',
@@ -99,7 +100,6 @@ describe('openDatabase', () => {
 
   it('marks what was saved before there was a choice of format as MKV', () => {
     const old = start(file, migrations.slice(0, 4))
-    const video = { id: 'x', title: 'Title' }
     const best = { kind: 'best' } as const
     const resolution = { kind: 'resolution', resolution: 720 } as const
     const audio = { kind: 'audio' } as const
@@ -108,7 +108,12 @@ describe('openDatabase', () => {
        VALUES ('x', 'Title', ?, 'C:\\a', '2026-12-22T10:00:00.000Z')`,
     )
     for (const quality of [best, resolution, audio]) addSaved.run(JSON.stringify(quality))
-    new QueueStore(old).add(video, best)
+    old
+      .prepare(
+        `INSERT INTO queue_items (position, video_id, title, quality, added_at)
+         VALUES (1, 'x', 'Title', ?, '2026-12-22T10:00:00.000Z')`,
+      )
+      .run(JSON.stringify(best))
     const partial = { videoId: 'x', title: 'Title', folder: 'C:\\b' }
     new UnfinishedStore(old).save({ ...partial, quality: resolution })
     old.close()

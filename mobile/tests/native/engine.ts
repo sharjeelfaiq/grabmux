@@ -162,12 +162,13 @@ const engine = {
   ...statusEngine,
   saveStatus: async (source: string, folder: string | null, name: string) => {
     if (!fs.existsSync(source)) throw new Error('ENOENT: the status is gone')
-    return engine.saveVideo(source, folder, name)
+    return engine.saveVideo(source, folder, null, name)
   },
-  async saveVideo(source: string, folder: string | null, name: string) {
+  async saveVideo(source: string, folder: string | null, inside: string | null, name: string) {
     if (phone.savingFails) throw new Error(phone.savingFails)
-    const target = folder ? phone.folders.get(folder)?.path : join(phone.downloads, 'Grabmux')
-    if (!target) throw fail('EACCES', folder ?? '')
+    const chosen = folder ? phone.folders.get(folder)?.path : join(phone.downloads, 'Grabmux')
+    if (!chosen) throw fail('EACCES', folder ?? '')
+    const target = join(chosen, inside ?? '')
     fs.mkdirSync(target, { recursive: true })
     const [stem, ending] = [basename(name, extname(name)), extname(name)]
     let file = join(target, name)

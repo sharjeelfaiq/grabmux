@@ -1,0 +1,85 @@
+// Playlists. The list of tests/video-info.ts has one video, the clip.
+import {
+  APP,
+  api,
+  check,
+  control,
+  goHome,
+  isWorking,
+  notices,
+  open,
+  picture,
+  restart,
+  runTests,
+  share,
+  shell,
+  test,
+  touch,
+  touchBelow,
+  until,
+  waitFor,
+} from './phone.mjs'
+
+// The tests before refused notifications, and Android would ask again over the app.
+if (api >= 33) shell(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`)
+
+const FOLDER = "'/sdcard/Download/Grabmux/Local list'"
+const inFolder = () => shell(`ls ${FOLDER} 2>/dev/null || true`).split(/\r?\n/).filter(Boolean)
+
+async function showList() {
+  await goHome()
+  share('https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf')
+  await waitFor('Local list', 60)
+  await waitFor('Grabmux tests, 1 video')
+}
+
+test('puts a playlist into the queue as one row, and takes it out again', async () => {
+  await restart()
+  await showList()
+  picture('playlist')
+  await touch('None')
+  await touchBelow(/^1\. Local: clip/)
+  await touch('Add to queue')
+  await waitFor(/^Added to the queue: 1 video/)
+  await touchBelow('Show 1 video')
+  await waitFor('Hide the videos')
+  picture('playlist-in-queue')
+  await touchBelow('More: Local list')
+  await touch('Remove all: Local list')
+  await waitFor(/^Removed from the queue: Local list/)
+})
+
+test('saves a playlist into its own folder, with a number', async () => {
+  await showList()
+  await touch('Number the files in the order of the playlist')
+  await touch('Download 1 video')
+  await until(() => inFolder().length === 1, 'the file in the folder of the playlist', 120)
+  const [file] = inFolder()
+  check(/^1 - Local.* clip.*\.mp4$/.test(file), `Saved as ${file}`)
+  // It is in Android's list of files like every other one.
+  const list = 'content query --uri content://media/external/video/media --projection relative_path'
+  check(/relative_path=Download\/Grabmux\/Local list\//.test(shell(list)), 'Android lacks the file')
+})
+
+test('waits when Android ends the work of this day, and goes on when it is opened', async () => {
+  if (api < 35) return 'This Android has no such limit'
+  const limit = 'activity_manager data_sync_fgs_timeout_duration'
+  await showList()
+  await control('slow=300')
+  shell(`device_config put ${limit} 15000`)
+  try {
+    await touch('Download 1 video')
+    await until(isWorking, 'the start of the work')
+    shell('input keyevent KEYCODE_HOME')
+    await until(() => !isWorking(), 'the end that Android sets', 90)
+    await until(() => /Open Grabmux to go on/.test(notices()), 'what the notification says', 20)
+    picture('time-is-over')
+  } finally {
+    shell(`device_config delete ${limit}`)
+  }
+  await control('')
+  open()
+  await until(() => inFolder().length === 2, 'the saved video', 120)
+})
+
+await runTests('lists')

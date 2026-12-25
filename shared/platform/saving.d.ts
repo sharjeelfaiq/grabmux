@@ -16,7 +16,10 @@ export declare function checkSaveFolder(
 
 export declare function saveFolderExists(folder: string): Promise<boolean>
 
-/** Moves a file into the save folder under a free name and never replaces a file. */
+/** A folder of this name in the save folder, which is made if it is not there. */
+export declare function folderInside(saveFolder: string, name: string): Promise<string>
+
+/** Moves a file into a folder under a free name and never replaces a file. */
 export declare function moveWithoutOverwriting(
   source: string,
   folder: string,

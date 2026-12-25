@@ -62,7 +62,7 @@ const only = async (text: string) => {
   await type('Only these numbers', text)
   await press('Only these')
 }
-const add = (videos: string) => screen.getByRole('button', { name: `Add ${videos} to queue` })
+const save = (videos: string) => screen.getByRole('button', { name: `Download ${videos}` })
 
 async function openList(reply: ListReply) {
   const asked = jest.spyOn(grabmux, 'openList').mockResolvedValue(reply)
@@ -75,28 +75,71 @@ it('shows a playlist, and adds the ticked videos to the queue', async () => {
   await openList(listOf(8, 8))
   expect(await screen.findByRole('header', { name: 'Kites' })).toBeOnTheScreen()
   expect(screen.getByText('Sample channel, 8 videos')).toBeOnTheScreen()
-  expect(screen.getAllByRole('checkbox')).toHaveLength(7)
+  // The eighth is for the numbers of the files.
+  expect(screen.getAllByRole('checkbox')).toHaveLength(8)
   expect(screen.getByText('7. Video without a name')).toBeOnTheScreen()
   expect(screen.getByText('Private')).toBeOnTheScreen()
-  expect(add('7 videos')).toBeEnabled()
+  expect(save('7 videos')).toBeEnabled()
 
   await press('None')
-  expect(add('0 videos')).toBeDisabled()
+  expect(save('0 videos')).toBeDisabled()
   await press(/^2\. Kites 2/, 'checkbox')
-  expect(add('1 video')).toBeEnabled()
+  expect(save('1 video')).toBeEnabled()
   await only('first')
   expect(screen.getByRole('alert')).toHaveTextContent(/Write the numbers like 5 to 20/)
   await only('6 to 8')
-  expect(add('2 videos')).toBeEnabled()
+  expect(save('2 videos')).toBeEnabled()
 
-  await press('Add 2 videos to queue')
+  await press('Number the files in the order of the playlist', 'checkbox')
+  await press('Add to queue')
   await waitFor(async () =>
-    expect((await grabmux.getQueue()).items.map(({ title }) => title)).toEqual([
-      'Kites 6',
-      'Kites 8',
-    ]),
+    expect(await grabmux.getQueue()).toMatchObject({
+      isRunning: false,
+      groups: [{ name: 'Kites', saved: 0 }],
+      items: [
+        { title: 'Kites 6', state: 'waiting' },
+        { title: 'Kites 8', state: 'waiting' },
+      ],
+    }),
   )
   await waitFor(() => expect(screen.queryByText('Sample channel, 8 videos')).toBeNull())
+
+  // The list is one row, which opens.
+  expect(await screen.findByText('2 waiting')).toBeOnTheScreen()
+  expect(screen.queryByText('Kites 8')).toBeNull()
+  await press('Show 2 videos')
+  expect(screen.getByText('Kites 8')).toBeOnTheScreen()
+  await press('More: Kites')
+  await press('Remove all: Kites')
+  await waitFor(() => expect(screen.queryByText('2 waiting')).toBeNull())
+  await press('Undo')
+  expect(await screen.findByText('2 waiting')).toBeOnTheScreen()
+  await grabmux.changeGroup({ groupId: (await grabmux.getQueue()).groups[0]!.id, action: 'remove' })
+})
+
+it('starts a list with one quality, and says before that it does not fit', async () => {
+  const space = jest.spyOn(grabmux, 'checkSpace').mockResolvedValue('Only 2 GB is free.')
+  const sent = jest.spyOn(grabmux, 'addListToQueue').mockResolvedValue(null as never)
+  await openList(listOf(8, 8))
+  expect(await screen.findByText(/^The files get a folder .* Roughly \d+ MB/)).toBeOnTheScreen()
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Only 2 GB is free.'))
+  const [first] = space.mock.calls[0]!
+  await press('Quality: Plays anywhere', 'combobox')
+  await press('480p', 'radio')
+  await waitFor(() => expect(space.mock.lastCall![0].bytes).toBeLessThan(first.bytes))
+  await only('1 to 2')
+  await press('Download 2 videos')
+  await waitFor(() => expect(sent).toHaveBeenCalled())
+  expect(sent.mock.calls[0]![0]).toMatchObject({
+    name: 'Kites',
+    quality: { kind: 'resolution', resolution: 480 },
+    isNumbered: false,
+    start: true,
+    videos: [
+      { title: 'Kites 1', place: 1 },
+      { title: 'Kites 2', place: 2 },
+    ],
+  })
 })
 
 it('shows a long playlist in parts, and keeps what was chosen for the later ones', async () => {
@@ -109,10 +152,10 @@ it('shows a long playlist in parts, and keeps what was chosen for the later ones
   expect(more).toHaveBeenCalledWith({ from: 100 })
   await only('90 to 110')
   // Without 91 and 98, which are private.
-  expect(add('9 videos')).toBeEnabled()
+  expect(save('9 videos')).toBeEnabled()
   await act(async () => answer({ entries: entries(101, 900), isComplete: true, isCutOff: false }))
   // Also without 105.
-  expect(add('18 videos')).toBeEnabled()
+  expect(save('18 videos')).toBeEnabled()
   expect(screen.queryByText(/videos so far/)).toBeNull()
   // Not all of them are drawn.
   expect(screen.getAllByRole('checkbox').length).toBeLessThan(100)
@@ -121,7 +164,7 @@ it('shows a long playlist in parts, and keeps what was chosen for the later ones
 it('says that a playlist is empty, hidden or cut off', async () => {
   await openList(listOf(0, 0))
   expect(await screen.findByText('This playlist has no videos.')).toBeOnTheScreen()
-  expect(add('0 videos')).toBeDisabled()
+  expect(save('0 videos')).toBeDisabled()
   await act(async () => void goBack())
 
   const message = 'YouTube does not show this playlist. It is private, or the link is wrong.'
@@ -131,5 +174,5 @@ it('says that a playlist is empty, hidden or cut off', async () => {
 
   await openList(listOf(3, 3, true))
   expect(await screen.findByRole('alert')).toHaveTextContent(/^The rest of this playlist/)
-  expect(add('3 videos')).toBeEnabled()
+  expect(save('3 videos')).toBeEnabled()
 })

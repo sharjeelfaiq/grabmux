@@ -38,13 +38,26 @@ it('deletes a picture with the last entry of its video', async () => {
   history.remove()
   pictures.prune()
   expect(await pictures.get('a')).toEqual(jpeg)
-  queue.remove(queued)
+  queue.remove([queued])
   pictures.prune()
   expect(await pictures.get('a')).toBeNull()
 
   // The video was removed while its picture was on the way.
   await pictures.save('a')
   expect(database.prepare('SELECT count(*) FROM pictures').pluck().get()).toBe(0)
+})
+
+it('gets the picture of a video of a playlist when it is shown', async () => {
+  const fetch = vi.fn(() => Promise.resolve(jpeg))
+  const pictures = new PictureStore(database, fetch)
+  const queue = new QueueStore(database)
+  const videos = [1, 2].map((place) => ({ id: `${place}`, title: 'Kites', place }))
+  queue.addAll(videos, { kind: 'audio' }, queue.groups.add('Kites', 0))
+  queue.add({ id: 'alone', title: 'alone' }, { kind: 'audio' })
+  expect(await pictures.get('2')).toEqual(jpeg)
+  expect(await pictures.get('2')).toEqual(jpeg)
+  expect(await pictures.get('alone')).toBeNull()
+  expect(fetch.mock.calls).toEqual([['2', undefined]])
 })
 
 it('goes on without a picture, and tries again next time', async () => {

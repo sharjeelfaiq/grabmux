@@ -1,0 +1,121 @@
+import type { QueueAddLinksReply, QueueAddReply, QueueSaveReply, RequestInput } from '@shared/api'
+import { isDeepStrictEqual } from 'node:util'
+import { withContainer, type QualityChoice } from '@shared/quality'
+import { checkVideoLink } from '@shared/video-link'
+import type { DownloadChoice } from '../downloads/job'
+import type { BackendOptions } from '../options'
+import type { KnownVideo, Reading, Readings } from '../reading/readings'
+import { usableQuality } from '../video/qualities'
+import type { DownloadQueue } from './download-queue'
+import { newVideos, videosOfLinks } from './new-videos'
+import { isInQueue } from './queue-store'
+import type { QueuedDetails } from './queued-details'
+
+/** Puts videos into the queue, whatever is known about them. */
+export class QueueAdditions {
+  constructor(
+    private readonly options: Pick<BackendOptions, 'queue' | 'settings' | 'pictures'>,
+    private readonly queue: DownloadQueue,
+    private readonly readings: Readings,
+    private readonly details: QueuedDetails,
+    /** Also without the queue. */
+    private readonly isDownloading: () => boolean,
+    /** Shows the title and the picture of a video as soon as it was read. */
+    private readonly whenRead: (id: number, reading: Reading) => void,
+  ) {}
+
+  /** Adds a video whose details were read. */
+  add({ videoId, quality, subtitles }: RequestInput<'queue:add'>): QueueAddReply {
+    const known = this.readings.find(videoId)
+    if (!known) return { ok: false, message: 'Paste the link again.' }
+    this.details.keep(this.queue.add(known.details, quality, subtitles), known)
+    void this.options.pictures.save(videoId)
+    return { ok: true, queue: this.queue.state() }
+  }
+
+  /** Adds several videos of one post. Each one gets the next best quality if it lacks this one. */
+  addPost({ videoIds, quality, start }: RequestInput<'queue:add-post'>): QueueAddReply {
+    const videos = videoIds.flatMap((videoId) => this.readings.find(videoId) ?? [])
+    if (videos.length < videoIds.length) return { ok: false, message: 'Paste the link again.' }
+    const container = this.options.settings.get().defaultContainer
+    const ids = videos.map((video) => {
+      const id = this.queue.add(video.details, usableQuality(quality, video.details, container))
+      this.details.keep(id, video)
+      void this.options.pictures.save(video.details.id)
+      return id
+    })
+    if (start) for (const id of ids) this.queue.startOnly(id)
+    return { ok: true, queue: this.queue.state() }
+  }
+
+  /** Adds videos that were not read yet. */
+  addLinks({ links }: RequestInput<'queue:add-links'>): QueueAddLinksReply {
+    const { videos, repeated } = newVideos(videosOfLinks(links), this.queue.state().items)
+    if (videos.length > 0) this.queue.addAll(videos, this.usualQuality())
+    return { queue: this.queue.state(), added: videos.length, repeated }
+  }
+
+  /** Adds the chosen videos of a list as one group. */
+  addList(input: RequestInput<'queue:add-list'>): QueueAddLinksReply {
+    const { videos, repeated } = newVideos(input.videos, this.queue.state().items)
+    const [first] = videos
+    if (first) {
+      const longest = Math.max(...input.videos.map(({ place }) => place))
+      const digits = input.isNumbered ? `${longest}`.length : 0
+      const group = this.options.queue.groups.add(input.name, digits)
+      const ids = this.queue.addAll(videos, input.quality, group)
+      // The list in the window shows this one.
+      void this.options.pictures.save(first.id)
+      if (input.start) this.queue.startOnly(...ids)
+    }
+    return { queue: this.queue.state(), added: videos.length, repeated }
+  }
+
+  /** Saves one video that may still be being read. */
+  saveLink({ link }: RequestInput<'queue:save-link'>): QueueSaveReply {
+    const checked = checkVideoLink(link)
+    if (!checked.ok) throw new Error(checked.message)
+    const { id: videoId, url } = checked
+    const present = this.queue
+      .state()
+      .items.find((item) => item.videoId === videoId && isInQueue(item))
+    if (present && (present.state === 'running' || present.isStarted)) {
+      return { queue: this.queue.state(), outcome: 'present' }
+    }
+
+    const isBusy = this.isDownloading() || this.queue.isRunning
+    const known = this.readings.find(videoId)
+    const id =
+      present?.id ??
+      // The link stands in for the title until the video is read.
+      this.queue.add({ id: videoId, title: known?.details.title ?? url }, this.usualQuality())
+    const reading = this.readings.forPage(videoId)
+    if (reading && !this.details.has(id)) {
+      this.details.keepReading(id, reading)
+      this.whenRead(id, reading)
+    }
+    this.queue.startOnly(id)
+    return { queue: this.queue.state(), outcome: isBusy ? 'waiting' : 'started' }
+  }
+
+  /** Keeps a video whose details are known until the connection costs no data. */
+  wait(video: KnownVideo, { quality, subtitles }: DownloadChoice): void {
+    const present = this.queue
+      .state()
+      .items.find(
+        (item) =>
+          item.state === 'waiting' &&
+          item.videoId === video.details.id &&
+          isDeepStrictEqual(item.quality, quality),
+      )
+    const id = present?.id ?? this.queue.add(video.details, quality, subtitles)
+    this.details.keep(id, video)
+    void this.options.pictures.save(video.details.id)
+    this.queue.startOnly(id)
+  }
+
+  private usualQuality(): QualityChoice {
+    const { defaultQuality, defaultContainer } = this.options.settings.get()
+    return withContainer(defaultQuality, defaultContainer)
+  }
+}

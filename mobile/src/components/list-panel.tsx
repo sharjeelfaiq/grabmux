@@ -1,13 +1,11 @@
 import type { ListEntry } from '@shared/api'
-import { countVideos } from '@shared/count-videos'
 import { formatDuration } from '@shared/format-duration'
 import type { ListLink } from '@shared/list-link'
-import { qualityName, withContainer } from '@shared/quality'
-import { useAppStore } from '@shared/ui/app-store'
+import { useSpaceProblem } from '@shared/ui/list-space'
 import { listProblem, useListStore, useListTexts } from '@shared/ui/list-store'
-import { useQueueStore } from '@shared/ui/queue-store'
 import { useEffect, useState } from 'react'
 import { FlatList, Image, TextInput, View } from 'react-native'
+import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
 import { Choice } from '../ui/choice'
 import { RADIUS, useColours } from '../ui/colours'
@@ -15,6 +13,7 @@ import { Stack, Wrap } from '../ui/layout'
 import { Sheet, SheetTitle } from '../ui/sheet'
 import { Alert, Status, Text } from '../ui/text'
 import { FailureMessage } from './failure-message'
+import { GeneralQuality } from './general-quality'
 import { closePanel, CloseButton, Footer, Simple } from './panel-parts'
 
 const ROW = 72
@@ -53,19 +52,27 @@ export function ListPanel({ list }: { list: ListLink }) {
 }
 
 function Videos({ title }: { title: string }) {
-  const { facts, progress, problem, wanted, canAdd } = useListTexts()
-  const { entries, ticked, tick, isComplete } = useListStore()
-  const addList = useQueueStore((state) => state.addList)
-  const settings = useAppStore((state) => state.settings)
+  const { count, canAdd } = useListTexts()
+  const { entries, ticked, tick, isComplete, save } = useListStore()
   return (
     <Sheet
       label={title}
       onClose={closePanel}
       footer={
-        <Footer>
-          <Button variant="default" disabled={!canAdd} onPress={() => void addList(wanted)}>
-            Add {countVideos(wanted.length)} to queue
-          </Button>
+        <Footer note={<FolderNote />}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Button disabled={!canAdd} onPress={() => void save(false)}>
+              Add to queue
+            </Button>
+            <Button
+              variant="default"
+              style={{ flexGrow: 1 }}
+              disabled={!canAdd}
+              onPress={() => void askForNotifications().then(() => save(true))}
+            >
+              Download {count}
+            </Button>
+          </View>
         </Footer>
       }
       list={
@@ -78,27 +85,7 @@ function Videos({ title }: { title: string }) {
           keyExtractor={(_entry, index) => `${index}`}
           extraData={ticked}
           initialNumToRender={12}
-          ListHeaderComponent={
-            <Stack style={{ paddingBottom: 12 }}>
-              <SheetTitle title={title}>
-                <CloseButton />
-              </SheetTitle>
-              <Text tone="muted">{facts}</Text>
-              {progress && (
-                <Status size="small" tone="muted">
-                  {progress}
-                </Status>
-              )}
-              {problem && <Alert>{problem}</Alert>}
-              {settings && (
-                <Text size="small" tone="muted">
-                  Saved with your defaults from Settings:{' '}
-                  {qualityName(withContainer(settings.defaultQuality, settings.defaultContainer))}.
-                </Text>
-              )}
-              {(!isComplete || entries.length > 0) && <Ticks />}
-            </Stack>
-          }
+          ListHeaderComponent={<Head title={title} />}
           ListEmptyComponent={isComplete ? <Text>This playlist has no videos.</Text> : undefined}
           renderItem={({ item, index }) => (
             <Row
@@ -111,6 +98,50 @@ function Videos({ title }: { title: string }) {
         />
       }
     />
+  )
+}
+
+/** Everything above the videos. */
+function Head({ title }: { title: string }) {
+  const { facts, progress, problem } = useListTexts()
+  const list = useListStore()
+  const { entries, isComplete, isNumbered, number } = list
+  return (
+    <Stack style={{ paddingBottom: 12 }}>
+      <SheetTitle title={title}>
+        <CloseButton />
+      </SheetTitle>
+      <Text tone="muted">{facts}</Text>
+      {progress && (
+        <Status size="small" tone="muted">
+          {progress}
+        </Status>
+      )}
+      {problem && <Alert>{problem}</Alert>}
+      {(!isComplete || entries.length > 0) && (
+        <>
+          <GeneralQuality {...list} />
+          <Choice isMany isChosen={isNumbered} onChoose={() => number(!isNumbered)}>
+            <Text style={{ flex: 1 }}>Number the files in the order of the playlist</Text>
+          </Choice>
+          <Ticks />
+        </>
+      )}
+    </Stack>
+  )
+}
+
+/** What the videos take up, and whether there is room for them. */
+function FolderNote() {
+  const { size } = useListTexts()
+  const { problem } = useSpaceProblem()
+  return (
+    <>
+      <Text size="small" tone="muted">
+        The files get a folder with the name of the playlist. {size}
+      </Text>
+      {problem && <Alert>{problem}</Alert>}
+    </>
   )
 }
 

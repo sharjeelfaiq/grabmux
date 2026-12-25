@@ -5,12 +5,15 @@ import type { Chapter } from '../video/chapters'
 import type { Cover } from '../video/cover'
 import type { DownloadSettings } from '../video/download-settings'
 import type { FileDetails } from '../video/file-details'
+import type { ListPlace } from '../video/list-folder'
 import type { VideoDetails } from '../video/parse-details'
 
 /** What the user chose for one video. */
 export interface DownloadChoice {
   quality: QualityChoice
   subtitles?: SubtitleChoice
+  /** For a video of a list. */
+  place?: ListPlace
 }
 
 /** What is needed to run a download, and to go on with it later. */

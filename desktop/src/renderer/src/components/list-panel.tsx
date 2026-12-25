@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
-import { countVideos } from '@shared/count-videos'
 import type { ListLink } from '@shared/list-link'
-import { qualityName, withContainer } from '@shared/quality'
-import { useAppStore } from '@shared/ui/app-store'
+import { useSpaceProblem } from '@shared/ui/list-space'
 import { useListStore, useListTexts } from '@shared/ui/list-store'
-import { useQueueStore } from '@shared/ui/queue-store'
 import { FailureMessage } from '@/components/failure-message'
+import { GeneralQuality } from '@/components/general-quality'
 import { ListRows } from '@/components/list-rows'
 import { closePanel, Footer, Simple } from '@/components/panel-parts'
 import { PanelTitle, Panel } from '@/components/ui/panel'
 import { Button } from '@/components/ui/button'
+import { Tick } from '@/components/ui/tick'
 
 /** The videos of a playlist, to choose which of them go to the queue. */
 export function ListPanel({ list }: { list: ListLink }) {
@@ -49,23 +48,20 @@ export function ListPanel({ list }: { list: ListLink }) {
 }
 
 function Videos({ title }: { title: string }) {
-  const { facts, progress, problem, wanted, canAdd } = useListTexts()
-  const { entries, ticked, tick, isComplete } = useListStore()
-  const addList = useQueueStore((state) => state.addList)
-  const settings = useAppStore((state) => state.settings)
+  const { facts, progress, problem, count, canAdd } = useListTexts()
+  const list = useListStore()
+  const { entries, ticked, tick, isComplete, isNumbered, number, save } = list
   return (
     <Panel
       label={title}
       onClose={closePanel}
       footer={
-        <Footer>
-          <Button
-            variant="default"
-            size="large"
-            disabled={!canAdd}
-            onClick={() => void addList(wanted)}
-          >
-            Add {countVideos(wanted.length)} to queue
+        <Footer note={<FolderNote />}>
+          <Button variant="default" size="large" disabled={!canAdd} onClick={() => void save(true)}>
+            Download {count}
+          </Button>
+          <Button size="large" disabled={!canAdd} onClick={() => void save(false)}>
+            Add to queue
           </Button>
         </Footer>
       }
@@ -80,6 +76,13 @@ function Videos({ title }: { title: string }) {
         <p>This playlist has no videos.</p>
       ) : (
         <>
+          <div className="flex flex-wrap items-center gap-2">
+            <GeneralQuality {...list} />
+          </div>
+          <label className="flex cursor-pointer items-center gap-3">
+            <Tick checked={isNumbered} onChange={number} />
+            Number the files in the order of the playlist
+          </label>
           <Ticks />
           <ListRows entries={entries} ticked={ticked} onTick={tick} />
         </>
@@ -94,13 +97,25 @@ function Videos({ title }: { title: string }) {
           {problem}
         </p>
       )}
-      {settings && (
-        <p className="text-sm text-muted-foreground">
-          Saved with your defaults from Settings:{' '}
-          {qualityName(withContainer(settings.defaultQuality, settings.defaultContainer))}.
+    </Panel>
+  )
+}
+
+/** What the videos take up, and whether there is room for them. */
+function FolderNote() {
+  const { size } = useListTexts()
+  const { problem } = useSpaceProblem()
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">
+        The files get a folder with the name of the playlist. {size}
+      </p>
+      {problem && (
+        <p role="alert" className="text-destructive">
+          {problem}
         </p>
       )}
-    </Panel>
+    </>
   )
 }
 

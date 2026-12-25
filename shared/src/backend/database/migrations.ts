@@ -99,4 +99,17 @@ export const migrations: readonly Migration[] = [
     version: 8,
     sql: 'ALTER TABLE downloads ADD COLUMN duration_seconds REAL;',
   },
+  {
+    version: 9,
+    sql: `
+      CREATE TABLE queue_groups (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        digits INTEGER NOT NULL,
+        saved INTEGER NOT NULL DEFAULT 0
+      ) STRICT;
+      ALTER TABLE queue_items ADD COLUMN group_id INTEGER;
+      ALTER TABLE queue_items ADD COLUMN place INTEGER;
+    `,
+  },
 ]

@@ -22,6 +22,8 @@ const queueState = z.object({
       quality: qualityChoiceSchema,
       state: z.enum(['waiting', 'running', 'failed', 'done']),
       failure: failureSchema.shape.kind.nullable(),
+      /** Only for videos of a list that went to the queue together. */
+      groupId: queueId.nullable(),
       /** Waits, and is saved without another press. */
       isStarted: z.boolean(),
       /** Names the log of a failure since the app was opened. */
@@ -36,6 +38,8 @@ const queueState = z.object({
       notes: savedNotes,
     }),
   ),
+  /** Lists of videos that went to the queue together, also those that are over. */
+  groups: z.array(z.object({ id: queueId, name: z.string(), saved: z.number() })),
   isRunning: z.boolean(),
   /**
    * Set while started downloads wait for a connection that costs no data, and none is running. The
@@ -108,11 +112,22 @@ export const queueRequests = {
     input: z.strictObject({ links: z.array(z.string().max(200)).min(1).max(MAX_LINKS) }),
     output: queueAddLinksReply,
   },
-  /** The same for the chosen videos of a list, whose titles are known already. */
+  /** Adds the chosen videos of a list as one group. Saves them at once if asked. */
   'queue:add-list': {
     input: z.strictObject({
+      name: z.string().max(500),
+      quality: qualityChoiceSchema,
+      /** Writes the place in the list before the name of each file. */
+      isNumbered: z.boolean(),
+      start: z.boolean(),
       videos: z
-        .array(z.strictObject({ id: videoIdSchema, title: z.string().max(500) }))
+        .array(
+          z.strictObject({
+            id: videoIdSchema,
+            title: z.string().max(500),
+            place: z.number().int().positive(),
+          }),
+        )
         .min(1)
         .max(MAX_FROM_LIST),
     }),
@@ -135,12 +150,24 @@ export const queueRequests = {
     input: z.strictObject({ id: queueId, to: z.enum(['up', 'down']) }),
     output: queueState,
   },
+  /**
+   * Does something with a whole list. What is paused or removed stops, and its files stay. Moving
+   * changes places with the video or the list before or after it.
+   */
+  'queue:group': {
+    input: z.strictObject({
+      groupId: queueId,
+      action: z.enum(['start', 'pause', 'retry', 'remove', 'up', 'down']),
+    }),
+    output: queueState,
+  },
   /** What is known about a video in the queue. Null when it was not read since the app was opened. */
   'queue:video': { input: z.strictObject({ id: queueId }), output: videoSchema.nullable() },
-  /** Changes what is saved of one that waits or failed, or of all that wait. */
+  /** Changes what is saved of one that waits or failed, or of all that wait, also in one list. */
   'queue:change': {
     input: z.strictObject({
       id: queueId.nullable(),
+      groupId: queueId.optional(),
       quality: qualityChoiceSchema,
       /** Those of all videos stay as they are. */
       subtitles: subtitleChoiceSchema.optional(),

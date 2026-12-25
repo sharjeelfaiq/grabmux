@@ -6,13 +6,15 @@ import { chosenIn, createChoices, toChoices, type Choices } from './choices'
 import { useQueueStore } from './queue-store'
 
 type Item = QueueState['items'][number]
+type Group = QueueState['groups'][number]
 
 interface ChangeStore extends Choices {
-  /** What is being changed: one video, or all that wait. Null while nothing is. */
-  target: { item: Item | null; video: Video | null } | null
+  /** What is being changed: one video, a list, or all that wait. Null while nothing is. */
+  target: { item: Item | null; group?: Group; video: Video | null } | null
   problem: string | null
   /** For one video of the queue, or without one for all that wait. */
   open: (item?: Item) => Promise<void>
+  openGroup: (group: Group) => void
   save: () => Promise<void>
   close: () => void
 }
@@ -39,10 +41,22 @@ export const useChangeStore = create<ChangeStore>((set, get) => ({
     set({ ...toChoices(like), target: { item: item ?? null, video }, problem: null })
   },
 
+  openGroup: (group) => {
+    const like = useQueueStore
+      .getState()
+      .queue?.items.find((item) => item.groupId === group.id && isWaiting(item))
+    if (like) set({ ...toChoices(like), target: { item: null, group, video: null }, problem: null })
+  },
+
   save: async () => {
     const { target } = get()
     if (!target) return
-    const input = { id: target.item?.id ?? null, ...chosenIn(get()) }
+    const { item, group } = target
+    const input = {
+      id: item?.id ?? null,
+      ...(group && { groupId: group.id }),
+      ...chosenIn(get()),
+    }
     const reply = await grabmux.changeInQueue(input).catch(() => null)
     if (reply) useQueueStore.setState({ queue: reply.queue })
     if (reply?.isChanged) return get().close()
@@ -52,8 +66,10 @@ export const useChangeStore = create<ChangeStore>((set, get) => ({
   close: () => set({ target: null, problem: null }),
 }))
 
-export const changeTitle = ({ item }: NonNullable<ChangeStore['target']>): string =>
-  item ? `Change: ${item.title}` : 'Change all waiting videos'
+export const changeTitle = ({ item, group }: NonNullable<ChangeStore['target']>): string => {
+  const name = item?.title ?? group?.name
+  return name === undefined ? 'Change all waiting videos' : `Change: ${name}`
+}
 
 export const CHANGE_NOTE =
   'If a video does not have this resolution or sound, Grabmux uses the nearest one that it has.'

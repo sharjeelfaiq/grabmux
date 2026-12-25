@@ -25,6 +25,8 @@ export interface Behaviour {
   download?: { error: string; keepsStreams?: boolean } | 'hang' | 'broken'
   /** The behaviour is that of a playlist with this many videos. Every seventh is private. */
   listOf?: number
+  /** The first videos of the playlist. The others are works_00004 and so on. */
+  firstIds?: string[]
   /** Reading the playlist ends with an error after its videos. */
   listError?: string
 }
@@ -40,14 +42,14 @@ const videos = JSON.parse(readFileSync(join(here, 'videos.json'), 'utf8'))
 if (args.includes('--flat-playlist')) {
   const id = new URL(args.at(-1)).searchParams.get('list')
   appendFileSync(join(here, 'calls.txt'), 'list ' + id + '\\n')
-  const { title, readError, listOf = 0, listError } = videos[id] ?? {}
+  const { title, readError, listOf = 0, firstIds = [], listError } = videos[id] ?? {}
   if (readError) fail(readError)
   const list = { title, channel: 'Sample channel', playlist_count: listOf }
   const inEntry = { playlist_title: title, playlist_channel: 'Sample channel', playlist_count: listOf }
   let lines = ''
   for (let place = 1; place <= listOf; place++) {
     const shown = place % 7 ? { title: title + ' ' + place, duration: 60 + place } : {}
-    lines += 'video ' + JSON.stringify({ id: 'works_' + String(place).padStart(5, '0'), ...shown, ...inEntry }) + '\\n'
+    lines += 'video ' + JSON.stringify({ id: firstIds[place - 1] ?? 'works_' + String(place).padStart(5, '0'), ...shown, ...inEntry }) + '\\n'
   }
   process.stdout.write(lines)
   if (listError) fail(listError)

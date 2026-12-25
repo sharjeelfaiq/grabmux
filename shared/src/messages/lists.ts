@@ -46,5 +46,10 @@ export const listRequests = {
     input: z.strictObject({ from: z.number().int().nonnegative() }),
     output: listPart,
   },
+  /** Whether so much fits into the save folder. Answers with what is wrong. */
+  'list:space': {
+    input: z.strictObject({ bytes: z.number().nonnegative() }),
+    output: z.string().nullable(),
+  },
   'list:close': { input: z.undefined(), output: z.null() },
 } as const

@@ -8,6 +8,7 @@ import { useNextList } from '@shared/ui/queue-view'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { FailureReport } from '@/components/failure-message'
+import { NextGroup } from '@/components/next-group'
 import { NextRow } from '@/components/next-row'
 import { Button } from '@/components/ui/button'
 import { NOTICE } from '@/components/ui/notice'
@@ -41,9 +42,18 @@ export function NextList({ queue }: { queue: QueueState }) {
       </div>
       {hasStart && <p className="text-sm text-muted-foreground">{startNote}</p>}
       <ol aria-label="Videos in the queue" className="space-y-3.5">
-        {rows.map((row) => (
-          <NextRow key={row.item.id} isChanging={isChanging} {...row} />
-        ))}
+        {rows.map((row) =>
+          'group' in row ? (
+            <NextGroup
+              key={`list ${row.group.id}`}
+              row={row}
+              queue={queue}
+              isChanging={isChanging}
+            />
+          ) : (
+            <NextRow key={row.item.id} isChanging={isChanging} {...row} />
+          ),
+        )}
       </ol>
     </section>
   )
