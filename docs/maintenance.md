@@ -194,6 +194,12 @@ only slower, and nobody sees an error.
 So after an update of yt-dlp, `desktop/tests/engine/keep-player.test.ts` must pass. If it fails, look for the
 names above in yt-dlp's `extractor/youtube/`. When yt-dlp keeps the player by itself one day, delete the plugin.
 
+### Parts of a video
+
+`shared/src/backend/engines/cut-parts.ts` is another file of that plugin. yt-dlp lets FFmpeg read a part, but picture and
+sound then begin at different times. The file changes `FFmpegFD._call_downloader`, so that both begin with the last full
+picture before the chosen time. After an update of yt-dlp or FFmpeg, `desktop/tests/engine/parts.test.ts` must pass.
+
 ### FFmpeg
 
 Take it only from [BtbN's builds](https://github.com/BtbN/FFmpeg-Builds/releases).

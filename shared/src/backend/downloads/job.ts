@@ -1,5 +1,6 @@
 import type { DownloadEvent, StartReply } from '@shared/api'
 import type { Naming } from '@shared/naming'
+import type { Part } from '@shared/part'
 import type { QualityChoice } from '@shared/quality'
 import type { SubtitleChoice } from '@shared/subtitles'
 import type { Chapter } from '../video/chapters'
@@ -22,6 +23,9 @@ export interface Job extends DownloadChoice {
   details: VideoDetails
   infoJson: string
   settings: DownloadSettings
+  part?: Part
+  /** Only the part is downloaded, and not the whole video. */
+  fetchesPart?: boolean
   fileDetails?: FileDetails
   chapters?: Chapter[]
   cover?: Cover

@@ -1,4 +1,5 @@
 import type { QueueState } from '@shared/api'
+import { isSamePart } from '@shared/part'
 import { canTryAgain, failureMessage, isAboutDevice, type Failure } from '@shared/failures'
 import { BlockedSites } from './blocked-sites'
 import type { DownloadChoice } from '../downloads/job'
@@ -175,7 +176,9 @@ export class DownloadQueue {
 
   /** Saves a video with these choices, and leaves alone what the user has not started. */
   saveAgain(video: { id: string; title: string }, { quality, subtitles }: DownloadChoice): void {
-    const known = this.store.list().filter(({ videoId }) => videoId === video.id)
+    const known = this.store
+      .list()
+      .filter((item) => item.videoId === video.id && isSamePart(item.quality.part, quality.part))
     if (known.some(({ state }) => state === 'running')) return
     const present = known.find(({ state }) => state === 'waiting' || state === 'failed')
     const id = present?.id ?? this.store.add(video, quality, subtitles)

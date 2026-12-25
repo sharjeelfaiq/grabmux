@@ -48,12 +48,12 @@ export function safeFileName(
   id: string,
   folder: string,
   extraRoom = 0,
-  hasId = true,
+  /** Stands after the title, however long that is. */
+  ending = ` [${id}]`,
 ): string {
-  const suffix = hasId ? ` [${id}]` : ''
   // Leaves room for " (99)" and the file type.
-  const name = shortName(title, nameRoom(folder) - nameLength(suffix) - 10 - extraRoom)
-  return name ? `${name}${suffix}` : id
+  const name = shortName(title, nameRoom(folder) - nameLength(ending) - 10 - extraRoom)
+  return name ? `${name}${ending}` : id
 }
 
 const LONGEST_FOLDER = 80

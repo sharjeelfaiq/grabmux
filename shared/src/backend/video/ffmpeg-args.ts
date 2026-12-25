@@ -4,6 +4,12 @@
  */
 export const COPY_ALL = ['-map', '0:V?', '-map', '0:a?', '-map', '0:s?', '-c', 'copy']
 
+/**
+ * For a part of a video. Otherwise some sounds begin at the place that FFmpeg jumps to, which is seconds
+ * earlier, and the chapters keep the length of the whole. Grabmux writes those of the part later.
+ */
+export const OF_PART = ['-copypriorss:a', '0', '-map_chapters', '-1']
+
 /** Lets a player begin before it has read the whole file. */
 export const startFast = (ending: string): string[] =>
   /^\.(mp4|m4a|mov)$/.test(ending) ? ['-movflags', '+faststart'] : []

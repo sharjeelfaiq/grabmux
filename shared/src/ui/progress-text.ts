@@ -8,6 +8,7 @@ const STEP_NAMES: Record<DownloadStep, string> = {
   merging: 'Joining picture and sound',
   checking: 'Checking the file',
   converting: 'Converting the sound',
+  cutting: 'Cutting the part',
   subtitles: 'Adding the subtitles',
 }
 
@@ -20,6 +21,8 @@ export const SAVED_NOTES: Record<SavedNote, string> = {
     'This video has no version with everything that you chose for the picture and the file type. Grabmux saved the nearest one, without converting it.',
   'over-limit':
     'The file is larger than the size that you chose, because the video has no smaller version or the site was wrong about its size.',
+  'not-exact':
+    'The exact cut could not be made, so the file can begin a few seconds before the part. Nothing is missing from it.',
   'no-details':
     'The title, channel and date could not be written into the file. Its picture and sound are complete.',
   'no-chapters':

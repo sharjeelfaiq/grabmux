@@ -3,6 +3,7 @@ import type { QueueState, Video } from '@shared/api'
 import { canTryAgain } from '@shared/failures'
 import { create } from 'zustand'
 import { chosenIn, createChoices, toChoices, toGeneralChoices, type Choices } from './choices'
+import { partsIn } from './part-choices'
 import { useQueueStore } from './queue-store'
 
 type Item = QueueState['items'][number]
@@ -53,11 +54,13 @@ export const useChangeStore = create<ChangeStore>((set, get) => ({
   save: async () => {
     const { target } = get()
     if (!target) return
+    const { problem } = partsIn(get(), target.video?.durationSeconds ?? null)
+    if (problem) return set({ problem })
     const { item, group } = target
     const input = {
       id: item?.id ?? null,
       ...(group && { groupId: group.id }),
-      ...chosenIn(get()),
+      ...chosenIn(get(), target.video),
       // They can be changed only when it is known which ones the video has.
       ...(item && !target.video && { subtitles: item.subtitles }),
     }

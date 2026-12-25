@@ -17,7 +17,7 @@ const video = (change: Partial<Video>): Video => ({
   qualities: [size(1080, 100), size(360, 10)],
   isPartlyProtected: false,
   heldBack: null,
-  chapters: 0,
+  chapters: [],
   compatible: size(1080, 100),
   audio: { estimatedBytes: 4 },
   audioM4a: { estimatedBytes: 4 },

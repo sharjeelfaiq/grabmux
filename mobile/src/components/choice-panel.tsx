@@ -2,6 +2,7 @@ import type { Video } from '@shared/api'
 import { isMusic, siteOf } from '@shared/sites'
 import { subtitlesText, type Choices } from '@shared/ui/choices'
 import { hasWishes, moreChoices, withWishes } from '@shared/ui/picture-choices'
+import { partChoices } from '@shared/ui/part-choices'
 import { soundList } from '@shared/ui/sound-choices'
 import { useState, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
@@ -12,11 +13,13 @@ import { Lines } from '../ui/layout'
 import { Sheet, SheetTitle } from '../ui/sheet'
 import { Status, Text } from '../ui/text'
 import { MoreChoices } from './more-choices'
+import { PartPicker } from './part-picker'
 import { QualityPicker } from './quality-picker'
 import { SoundPicker } from './sound-picker'
 import { SubtitlePicker } from './subtitle-picker'
 
 const STEPS = {
+  part: { title: 'Save only a part', done: 'Use this part' },
   sound: { title: 'Language of the sound', done: 'Use this sound' },
   subtitles: { title: 'Subtitles', done: 'Use these subtitles' },
   more: { title: 'More choices', done: 'Use these choices' },
@@ -26,8 +29,10 @@ interface ChoicePanelProps {
   label: string
   video: Video
   choices: Choices
-  /** Several videos have no subtitles in common. */
+  /** Several videos have no subtitles and no part in common. */
   hasSubtitles: boolean
+  /** Several parts of the video can be saved in one go. */
+  hasSeveralParts?: boolean
   onClose: () => void
   /** What the video is, above the choices. */
   head: ReactNode
@@ -38,11 +43,14 @@ interface ChoicePanelProps {
 
 /** The choices for one video. What is seldom needed opens in the same place, one step deeper. */
 export function ChoicePanel(props: ChoicePanelProps) {
-  const { label, video, choices, hasSubtitles, onClose, head, children, footer } = props
+  const { label, video, choices, hasSubtitles, hasSeveralParts = false } = props
+  const { onClose, head, children, footer } = props
   const { quality, chooseQuality } = choices
   const more = moreChoices(video, choices)
   const [step, setStep] = useState<keyof typeof STEPS | null>(null)
+  const part = partChoices(video, choices, hasSeveralParts)
   if (step) {
+    const isPart = step === 'part'
     const back = () => setStep(null)
     return (
       <Sheet
@@ -51,9 +59,12 @@ export function ChoicePanel(props: ChoicePanelProps) {
         onBack={back}
         onClose={onClose}
         footer={
-          <Button variant="default" onPress={back}>
-            {STEPS[step].done}
-          </Button>
+          <>
+            {isPart && part.summary && <Status>{part.summary}</Status>}
+            <Button variant="default" disabled={isPart && part.problem !== null} onPress={back}>
+              {isPart ? part.done : STEPS[step].done}
+            </Button>
+          </>
         }
       >
         <SheetTitle title={STEPS[step].title}>
@@ -61,6 +72,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
             Back
           </Button>
         </SheetTitle>
+        {isPart && <PartPicker video={video} choices={choices} hasSeveral={hasSeveralParts} />}
         {step === 'sound' && <SoundPicker video={video} choices={choices} />}
         {step === 'subtitles' && <SubtitlePicker video={video} choices={choices} />}
         {step === 'more' && <MoreChoices video={video} choices={choices} />}
@@ -79,6 +91,9 @@ export function ChoicePanel(props: ChoicePanelProps) {
       {quality.kind !== 'audio' && more.problem && <Status>{more.problem}</Status>}
       <Lines>
         {[
+          hasSubtitles && (
+            <Wish key="part" name="Part" value={part.text} onOpen={() => setStep('part')} />
+          ),
           video.sounds && (
             <Wish
               key="sound"

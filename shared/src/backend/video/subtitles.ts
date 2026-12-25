@@ -13,6 +13,7 @@ import { runProgram } from '@platform/run-program'
 import { moveWithoutOverwriting, savedName } from '@platform/saving'
 import { COPY_ALL } from './ffmpeg-args'
 import { checkFile, type Expected } from './check-file'
+import { cutSubtitles, type Cut } from './cut-subtitles'
 import { INFO_FILE } from './fetch-streams'
 import { commonArgs } from './yt-dlp'
 
@@ -28,6 +29,8 @@ export interface WantedSubtitles {
 interface Options {
   programs: Programs
   workFolder: string
+  /** The file has only this piece of the video. */
+  cut?: Cut
   log?: JobLog
   onStart: (stop: () => Promise<void>) => void
 }
@@ -46,16 +49,20 @@ interface FetchedSubtitles {
   files: SubtitleFile[]
   /** The site did not give these out, because it was asked too often. */
   refused: SubtitleTrack[]
+  /** Nobody says anything in the part that is saved. */
+  silent: SubtitleTrack[]
 }
 
 /** Downloads subtitles into the work folder. Those that fail are left out. */
 export async function fetchSubtitles(
-  { programs, workFolder, log, onStart }: Options,
+  { programs, workFolder, cut, log, onStart }: Options,
   { tracks, embed, format = 'srt' }: WantedSubtitles,
 ): Promise<FetchedSubtitles> {
-  if (tracks.length === 0) return { files: [], refused: [] }
+  if (tracks.length === 0) return { files: [], refused: [], silent: [] }
   // Inside a video, they are written in the way of that file.
-  const type = embed ? 'srt' : format
+  const last = embed ? 'srt' : format
+  // Grabmux can cut only this type.
+  const type = cut ? 'srt' : last
   const refused = new Set<string>()
   const program = runProgram({
     file: programs.ytDlp.path,
@@ -98,7 +105,15 @@ export async function fetchSubtitles(
       return size > 0 ? [{ track, file }] : []
     }),
   )
-  return { files: files.flat(), refused: tracks.filter(({ id }) => refused.has(id)) }
+  const silent: SubtitleTrack[] = []
+  const all: SubtitleFile[] = []
+  for (const { track, file } of files.flat()) {
+    const how = { ffmpeg: programs.ffmpeg.path, log, onStart }
+    const own = cut ? await cutSubtitles(file, cut, last, how) : file
+    if (own) all.push({ track, file: own })
+    else silent.push(track)
+  }
+  return { files: all, refused: tracks.filter(({ id }) => refused.has(id)), silent }
 }
 
 /** Makes a copy of the video with the subtitles in it. Answers with nothing if that fails. */
@@ -175,10 +190,14 @@ export function subtitleResult(
   wanted: WantedSubtitles,
   saved: readonly SubtitleTrack[],
   isInside: boolean,
-  refused: readonly SubtitleTrack[],
+  { refused, silent }: Partial<Pick<FetchedSubtitles, 'refused' | 'silent'>>,
 ): SubtitleResult {
   const reason = (track: SubtitleTrack) =>
-    refused.includes(track) ? ' (asked too often, try later)' : ''
+    refused?.includes(track)
+      ? ' (asked too often, try later)'
+      : silent?.includes(track)
+        ? ' (nothing is said in this part)'
+        : ''
   return {
     saved: saved.map(trackName),
     missing: [

@@ -26,7 +26,7 @@ export interface RememberedVideo {
   finishedAt: number
 }
 
-/** Keeps the newest file of each video that is taken out of the history. */
+/** Keeps the newest file of each video that is taken out of the history. A part never replaces the whole. */
 export function remember(database: Database, rows: readonly RemovedRow[]): void {
   const keep = database.prepare(
     `INSERT INTO remembered_videos (video_id, quality, file_path, finished_at)
@@ -34,7 +34,10 @@ export function remember(database: Database, rows: readonly RemovedRow[]): void 
      ON CONFLICT (video_id) DO UPDATE
        SET quality = excluded.quality, file_path = excluded.file_path,
            finished_at = excluded.finished_at
-       WHERE excluded.finished_at >= finished_at`,
+       WHERE CASE WHEN (excluded.quality ->> '$.part') IS NULL THEN 0 ELSE 1 END
+           = CASE WHEN (quality ->> '$.part') IS NULL THEN 0 ELSE 1 END
+         AND excluded.finished_at >= finished_at
+         OR (excluded.quality ->> '$.part') IS NULL AND (quality ->> '$.part') IS NOT NULL`,
   )
   for (const row of rows) keep.run(row.video_id, row.quality, row.file_path, row.finished_at)
 }

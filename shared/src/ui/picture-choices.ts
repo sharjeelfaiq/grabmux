@@ -4,6 +4,7 @@ import type { PictureCodec, PictureWish, Version } from '@shared/picture'
 import { sizeProblem, versionFor, versionsLeft } from '@shared/choose-version'
 import { CONTAINER_NAMES, upTo, type Container } from '@shared/quality'
 import { chosenIn, type Choices } from './choices'
+import { ofPart } from './part-choices'
 import { CONTAINER_CHOICES } from './settings-choices'
 import { extraSoundBytes, sizeText } from './size-text'
 
@@ -12,7 +13,8 @@ export const hasWishes = ({ picture, maxMb }: Choices): boolean =>
   maxMb !== null || Object.values(picture).some(Boolean)
 
 /** The video with only the resolutions that meet the wishes, and with their sizes. */
-export function withWishes(video: Video, choices: Choices): Video {
+export function withWishes(whole: Video, choices: Choices): Video {
+  const video = ofPart(whole, choices)
   const { versions } = video
   const { maxMb, sounds } = choices
   if (!hasWishes(choices)) return video
@@ -47,7 +49,8 @@ const withoutSizes = ({ qualities, compatible }: Video) => ({
 })
 
 /** The step More choices: what this video has, and what is saved. */
-export function moreChoices(video: Video, choices: Choices) {
+export function moreChoices(whole: Video, choices: Choices) {
+  const video = ofPart(whole, choices)
   const { picture, choosePicture, chooseQuality, maxMb, chooseMaxMb } = choices
   const { quality } = chosenIn(choices)
   /** Plays anywhere has one type of picture and file. */

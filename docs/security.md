@@ -18,6 +18,8 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - The only plugin is Grabmux's own, from `shared/src/backend/engines/keep-player.ts` (GM-227). While a
   video is read, it keeps YouTube's player script in a folder of Grabmux. It keeps no sign-in, cookie,
   link or video address, and refuses to keep anything for other sites, where it could be a token.
+- Another file of that plugin helps with parts of a video (GM-191). FFmpeg then reads the piece from the address
+  that yt-dlp found, with the same headers. The address and the headers are kept out of the logs.
 - `desktop/tests/unit/source-safety.test.ts` fails if any other file starts programs.
 
 ## Messages from the window are checked

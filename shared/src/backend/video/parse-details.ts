@@ -16,6 +16,8 @@ import { withVimeoFacts } from './vimeo'
 const formatSchema = z.object({
   format_id: z.string(),
   ext: z.string(),
+  /** How it is downloaded. */
+  protocol: z.string().nullish(),
   width: z.number().nullish(),
   height: z.number().nullish(),
   fps: z.number().nullish(),

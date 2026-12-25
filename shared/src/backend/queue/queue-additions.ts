@@ -1,6 +1,6 @@
 import type { QueueAddLinksReply, QueueAddReply, QueueSaveReply, RequestInput } from '@shared/api'
 import { isDeepStrictEqual } from 'node:util'
-import { withContainer, type QualityChoice } from '@shared/quality'
+import { withContainer, withPart, type QualityChoice } from '@shared/quality'
 import { isMusic, siteOf } from '@shared/sites'
 import type { SubtitleChoice } from '@shared/subtitles'
 import { checkVideoLink } from '@shared/video-link'
@@ -26,12 +26,15 @@ export class QueueAdditions {
     private readonly whenRead: (id: number, reading: Reading) => void,
   ) {}
 
-  /** Adds a video whose details were read. */
-  add({ videoId, quality, subtitles }: RequestInput<'queue:add'>): QueueAddReply {
+  /** Adds a video whose details were read, or several parts of it. */
+  add({ videoId, quality, subtitles, parts, start }: RequestInput<'queue:add'>): QueueAddReply {
     const known = this.readings.find(videoId)
     if (!known) return { ok: false, message: 'Paste the link again.' }
-    this.details.keep(this.queue.add(known.details, quality, subtitles), known)
+    const qualities = parts?.map((part) => withPart(quality, part)) ?? [quality]
+    const ids = qualities.map((one) => this.queue.add(known.details, one, subtitles))
+    for (const id of ids) this.details.keep(id, known)
     void this.options.pictures.save(videoId)
+    if (start) this.queue.startOnly(...ids)
     return { ok: true, queue: this.queue.state() }
   }
 

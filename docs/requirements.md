@@ -171,6 +171,22 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
   differently. The app shows sizes like Windows does, so a file of "15.9 MB" can be too large for 16 MB.
 - If the saved file is larger than the limit all the same, a note under the download says so.
 
+### Only a part of a video
+
+- The user chooses chapters, drags the two ends, or types the times, like `1:05` or `1:02:03`. Up to 50 parts of a video
+  can be saved in one go. Each becomes a file of its own, and the parts after the first one wait in the queue.
+- Only the needed piece is downloaded, and FFmpeg reads it from the site. Some sites have streams that FFmpeg cannot open.
+  Then the whole video is downloaded, cut on the device and deleted. The app says so before the start.
+- **Normal cut:** nothing is converted. A video can only begin with a full picture, so the file can begin a few seconds
+  earlier, and the app says so. Sound and picture begin together.
+- **Exact cut:** a switch that is off at first. The picture is converted to H.264 in the same resolution, without HDR, and
+  this takes longer. If the part happens to begin with a full picture, nothing is converted.
+- The sizes, the free space and the check of the finished file use the length of the part.
+- The file name has the times, and the name of the chapter: `Title (Chapter, 0m13s to 0m22s) [id].mp4`. The history and
+  the queue show the times too. Chapters and subtitles in the file count from its beginning.
+- Saving a part does not count as saving the video, so lists still offer it.
+- A piece that is read from the site cannot be continued after a stop. It starts again.
+
 ### Vimeo and Dailymotion
 
 - Public videos of both sites with all resolutions and subtitles. No sign-in is offered, because both show them to

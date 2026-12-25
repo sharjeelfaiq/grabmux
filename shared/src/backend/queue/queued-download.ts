@@ -66,7 +66,9 @@ export class QueuedDownload {
     const { reply, done } = launched
     if (!reply.ok) {
       this.details.keep(item.id, found.video)
-      const kind = reply.problem === 'not-enough-space' ? 'disk-full' : 'folder'
+      const kinds = { 'not-enough-space': 'disk-full', 'wrong-part': 'unknown' } as const
+      const { problem } = reply
+      const kind = problem in kinds ? kinds[problem as keyof typeof kinds] : 'folder'
       return { result: 'failed', failure: { kind, log: null }, message: reply.message }
     }
     current.jobId = reply.jobId

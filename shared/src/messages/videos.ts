@@ -13,6 +13,13 @@ const availableQuality = z.object({
   estimatedBytes: z.number().nullable(),
 })
 
+/** In seconds from the beginning. */
+const chapterSchema = z.object({
+  title: z.string(),
+  startSeconds: z.number(),
+  endSeconds: z.number(),
+})
+
 export const videoSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -44,8 +51,9 @@ export const videoSchema = z.object({
   subtitles: z.array(subtitleTrackSchema),
   /** What YouTube can translate by machine. Missing when there is nothing. */
   translations: z.array(subtitleTrackSchema).optional(),
-  /** How many it has. */
-  chapters: z.number(),
+  chapters: z.array(chapterSchema),
+  /** A part of it cannot be downloaded alone, so Grabmux downloads the whole video and cuts it. */
+  isOnlyWhole: z.literal(true).optional(),
 })
 export type Video = z.infer<typeof videoSchema>
 

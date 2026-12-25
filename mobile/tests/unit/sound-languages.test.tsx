@@ -18,7 +18,7 @@ const video: Video = {
   qualities: [low],
   isPartlyProtected: false,
   heldBack: null,
-  chapters: 0,
+  chapters: [],
   compatible: low,
   audio: null,
   audioM4a: null,

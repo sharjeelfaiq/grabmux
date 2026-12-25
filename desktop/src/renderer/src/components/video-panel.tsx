@@ -152,6 +152,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
       video={chosen}
       choices={choices}
       hasSubtitles={!several}
+      hasSeveralParts
       onClose={closePanel}
       head={
         <>

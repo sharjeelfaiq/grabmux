@@ -1,8 +1,12 @@
 import type { StartReply } from '@shared/api'
 import { checkSaveFolder } from '@platform/saving'
+import { timeText } from '@shared/part'
+import type { QualityChoice } from '@shared/quality'
 import type { BackendOptions } from '../options'
 import type { KnownVideo } from '../reading/readings'
+import { detailsOfPart, fetchesPart } from '../video/cut-part'
 import { downloadSettings } from '../video/download-settings'
+import type { VideoDetails } from '../video/parse-details'
 import { fileDetailsOf } from '../video/file-details'
 import { folderExists, sizeOf } from '../video/folders'
 import {
@@ -16,23 +20,35 @@ import {
 import { isInside } from '../video/work-folder'
 import type { DownloadChoice, Job } from './job'
 
-type JobOptions = Pick<BackendOptions, 'settings' | 'unfinished' | 'ownFolders' | 'fetchCover'>
+type JobOptions = Pick<
+  BackendOptions,
+  'programs' | 'settings' | 'unfinished' | 'ownFolders' | 'fetchCover'
+>
 type Prepared =
   { ok: true; job: Job; warnings: string[] } | { ok: false; reply: StartReply & { ok: false } }
 
 /** Turns a choice into a job, if there is a folder with enough room for it. */
 export async function prepareJob(
-  { settings: store, unfinished, ownFolders, fetchCover }: JobOptions,
+  { programs, settings: store, unfinished, ownFolders, fetchCover }: JobOptions,
   { details, infoJson }: KnownVideo,
   { quality, subtitles, place }: DownloadChoice,
 ): Promise<Prepared> {
+  const { part } = quality
+  const { durationSeconds } = details
+  if (part && durationSeconds !== null && part.start >= durationSeconds) {
+    const message = `This video ends at ${timeText(durationSeconds)}, before the part that you chose.`
+    return { ok: false, reply: { ok: false, problem: 'wrong-part', message } }
+  }
+  // The largest size counts for the part.
+  const ofPart = detailsOfPart(details, part)
+  const canFetch = part !== undefined && fetchesPart(await programs(), details)
   const settings = downloadSettings(
     quality,
     listQualities(details).map((quality) => quality.resolution),
     {
       ...soundOf(details),
       tracks: soundsOf(details),
-      versions: listVersions(details),
+      versions: listVersions(ofPart),
       smallSound: smallestSound(details)?.id,
     },
   )
@@ -48,7 +64,7 @@ export async function prepareJob(
     : undefined
   const earlier = unfinished.find(details.id, quality)?.folder
   const workFolder = earlier && (await folderExists(earlier)) ? earlier : undefined
-  const needed = estimateSpaceNeeded(details, quality)
+  const needed = spaceFor(details, ofPart, quality, canFetch)
   const present = workFolder && isInside(workFolder, saveFolder) ? await sizeOf(workFolder) : 0
   const check = await checkSaveFolder(
     saveFolder,
@@ -64,6 +80,8 @@ export async function prepareJob(
       details,
       infoJson,
       settings,
+      part,
+      fetchesPart: canFetch,
       fileDetails,
       chapters: saved.chapters ? details.chapters : undefined,
       cover,
@@ -74,6 +92,19 @@ export async function prepareJob(
     },
     warnings: [settings.message, check.warning].filter((text) => text !== undefined),
   }
+}
+
+/** A video that has to be downloaded whole needs room for itself and for the part. */
+function spaceFor(
+  whole: VideoDetails,
+  ofPart: VideoDetails,
+  quality: QualityChoice,
+  fetchesPart: boolean,
+): number | null {
+  const needed = estimateSpaceNeeded(ofPart, quality)
+  if (!quality.part || fetchesPart) return needed
+  const all = estimateSpaceNeeded(whole, quality)
+  return all === null || needed === null ? null : all + needed
 }
 
 /** The same job again, only to join the streams that it kept. */

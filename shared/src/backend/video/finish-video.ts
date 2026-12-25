@@ -31,6 +31,7 @@ interface AddedSubtitles {
   file: string
   found: Awaited<ReturnType<typeof fetchSubtitles>>['files']
   refused?: SubtitleTrack[]
+  silent?: SubtitleTrack[]
 }
 
 export const expectedOf = ({ settings, video }: DownloadRequest): Expected => ({
@@ -69,13 +70,13 @@ export async function addSubtitles({
   request.onSubtitles?.()
   const options = { ...request, workFolder, onStart }
   try {
-    const { files: found, refused } = await fetchSubtitles(options, wanted)
-    added = { file: merged, found, refused }
+    const { files: found, refused, silent } = await fetchSubtitles(options, wanted)
+    added = { file: merged, found, refused, silent }
     if (wanted.embed && found.length > 0 && !isStopped()) {
       // Embedding needs room for a copy, and the separate streams have done their work.
       await deleteParts(parts)
       const file = await embedSubtitles(options, merged, found, expectedOf(request))
-      if (file) added = { file, found, refused }
+      if (file) added = { ...added, file }
     }
   } catch (error) {
     request.log?.write(`Subtitles: ${errorText(error)}`)
@@ -86,7 +87,7 @@ export async function addSubtitles({
 /** Moves everything into the save folder under a good name, and deletes the job's folder. */
 export async function saveVideo(
   { request, workFolder, merged, parts }: MergedVideo,
-  { file: finished, found, refused = [] }: AddedSubtitles,
+  { file: finished, found, refused, silent }: AddedSubtitles,
 ): Promise<{ file: string; subtitles?: SubtitleResult }> {
   const { saveFolder, subtitles: wanted } = request
   // Copying needs room, and the separate streams have done their work.
@@ -104,5 +105,6 @@ export async function saveVideo(
   const saved = isEmbedded ? found.map(({ track }) => track) : await saveBeside(file, folder, found)
   // The video is safe now, so a leftover folder is not worth an error.
   await rm(workFolder, { recursive: true, force: true, maxRetries: 3 }).catch(() => undefined)
-  return { file, ...(wanted && { subtitles: subtitleResult(wanted, saved, isEmbedded, refused) }) }
+  const reasons = { refused, silent }
+  return { file, ...(wanted && { subtitles: subtitleResult(wanted, saved, isEmbedded, reasons) }) }
 }

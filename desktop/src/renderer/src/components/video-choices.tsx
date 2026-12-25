@@ -2,16 +2,17 @@ import type { Video } from '@shared/api'
 import { isMusic, siteOf } from '@shared/sites'
 import { subtitlesText, type Choices } from '@shared/ui/choices'
 import { hasWishes, moreChoices, withWishes } from '@shared/ui/picture-choices'
+import { partChoices } from '@shared/ui/part-choices'
 import { soundList } from '@shared/ui/sound-choices'
 import { QualityPicker } from '@/components/quality-picker'
 
 /** What can be opened from the choices for a video. */
-export type ChoiceStep = 'sound' | 'subtitles' | 'more'
+export type ChoiceStep = 'part' | 'sound' | 'subtitles' | 'more'
 
 interface VideoChoicesProps {
   video: Video
   choices: Choices
-  /** Several videos have no subtitles in common. */
+  /** Several videos have no subtitles and no part in common. */
   hasSubtitles: boolean
   open: (step: ChoiceStep) => void
 }
@@ -30,6 +31,13 @@ export function VideoChoices({ video, choices, hasSubtitles, open }: VideoChoice
       />
       {quality.kind !== 'audio' && more.problem && <p role="status">{more.problem}</p>}
       <div className="divide-y divide-border border-y border-border">
+        {hasSubtitles && (
+          <Wish
+            name="Part"
+            value={partChoices(video, choices, true).text}
+            onOpen={() => open('part')}
+          />
+        )}
         {video.sounds && (
           <Wish name="Sound" value={soundList(video, choices).text} onOpen={() => open('sound')} />
         )}

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { partSchema, partText, type Part } from './part'
 import { pictureWishSchema, wishNames, type PictureWish } from './picture'
 import { languagesText, soundLanguagesSchema } from './sound-languages'
 
@@ -27,9 +28,11 @@ const picture = pictureWishSchema.optional()
 /** The largest size of the file, in megabytes. */
 export const maxMbSchema = z.int().positive().max(100_000)
 const maxMb = maxMbSchema.optional()
+/** Without one, the whole video. */
+const part = partSchema.optional()
 
 export const qualityChoiceSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('best'), container, sounds, picture, maxMb }),
+  z.object({ kind: z.literal('best'), container, sounds, picture, maxMb, part }),
   z.object({
     kind: z.literal('resolution'),
     resolution: z.int().positive().max(20_000),
@@ -37,8 +40,9 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
     sounds,
     picture,
     maxMb,
+    part,
   }),
-  z.object({ kind: z.literal('compatible'), sounds, maxMb }),
+  z.object({ kind: z.literal('compatible'), sounds, maxMb, part }),
   /**
    * Without a format, the best sound in the format that YouTube uses for it. MP3 is the only one that
    * is converted, and the only one with a level.
@@ -48,6 +52,7 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
     format: z.enum(['m4a', 'mp3']).optional(),
     level: mp3Level.optional(),
     sounds,
+    part,
   }),
 ])
 export type QualityChoice = z.infer<typeof qualityChoiceSchema>
@@ -91,9 +96,20 @@ export function withSounds(
   return wanted?.length ? { ...without, sounds: [...wanted] } : without
 }
 
+/** The same for only this part of the video, or for all of it. */
+export function withPart(choice: QualityChoice, part: Part | undefined): QualityChoice {
+  const without = { ...choice }
+  delete without.part
+  return part ? { ...without, part } : without
+}
+
 /** The name of a choice when no video is known. */
 export const qualityName = (choice: QualityChoice): string =>
-  choice.sounds ? `${nameOf(choice)}, ${languagesText(choice.sounds)} sound` : nameOf(choice)
+  [
+    nameOf(choice),
+    ...(choice.sounds ? [`${languagesText(choice.sounds)} sound`] : []),
+    ...(choice.part ? [partText(choice.part)] : []),
+  ].join(', ')
 
 function nameOf(choice: QualityChoice): string {
   switch (choice.kind) {
@@ -147,7 +163,7 @@ interface AvailableSound {
 
 /** The choice itself, or what replaces it for a video that does not have this. */
 export const withAvailableSound = (choice: QualityChoice, sound: AvailableSound): QualityChoice =>
-  withSounds(available(choice, sound), choice.sounds)
+  withPart(withSounds(available(choice, sound), choice.sounds), choice.part)
 
 function available(choice: QualityChoice, sound: AvailableSound): QualityChoice {
   if (!sound.hasPicture) {

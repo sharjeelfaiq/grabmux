@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { failureSchema } from '../failures'
+import { MAX_PARTS, partSchema } from '../part'
 import { qualityChoiceSchema } from '../quality'
 import { SITE_IDS } from '../sites'
 import { videoIdSchema } from './video-id'
@@ -94,7 +95,15 @@ export type QueueChangeReply = z.infer<typeof queueChangeReply>
 export const queueRequests = {
   'queue:get': { input: z.undefined(), output: queueState },
   /** Adds the video whose details were read last. */
-  'queue:add': { input: downloadChoice, output: queueAddReply },
+  'queue:add': {
+    input: downloadChoice.extend({
+      /** Each of them becomes a file of its own. */
+      parts: z.array(partSchema).min(1).max(MAX_PARTS).optional(),
+      /** Saves them at once. */
+      start: z.boolean().optional(),
+    }),
+    output: queueAddReply,
+  },
   /** Adds the chosen videos of a post that was read, with one quality. Saves them at once if asked. */
   'queue:add-post': {
     input: z.strictObject({

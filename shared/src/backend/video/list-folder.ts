@@ -1,6 +1,7 @@
 import { folderInside } from '@platform/saving'
 import { nameRoom } from '@platform/system'
 import { foldersFor, nameOf, USUAL_NAMING } from '@shared/naming'
+import { partInName } from '@shared/part'
 import { idOnSite } from '@shared/sites'
 import type { DownloadRequest } from './download-video'
 import { safeFileName, safeFolderName, shortName } from './file-name'
@@ -18,7 +19,7 @@ const roomForChannel = (folder: string) => Math.min(60, Math.floor(nameRoom(fold
 
 /** The folder and the name for a video, as the user wants them. Missing folders are made. */
 export async function placeOf(
-  { saveFolder, video, place, naming = USUAL_NAMING }: DownloadRequest,
+  { saveFolder, video, place, part, naming = USUAL_NAMING }: DownloadRequest,
   /** For files with the same name and a longer ending. */
   extraRoom: number,
 ): Promise<{ folder: string; name: string }> {
@@ -31,7 +32,10 @@ export async function placeOf(
   // Some IDs have a slash or a colon in them, like those of stories, Kick and Bluesky.
   const id = idOnSite(video.id).replace(/[#/:]/g, '-')
   const numbered = place?.number ? `${place.number} - ${title}` : title
-  return { folder, name: safeFileName(numbered, id, folder, extraRoom, naming.idInName) }
+  const chapter = shortName(part?.title ?? '', roomForChannel(folder))
+  const times = part && ` (${chapter ? `${chapter}, ` : ''}${partInName(part)})`
+  const ending = `${times ?? ''}${naming.idInName ? ` [${id}]` : ''}`
+  return { folder, name: safeFileName(numbered, id, folder, extraRoom, ending) }
 }
 
 /** In the middle of the day, so that no time zone makes another day of it. Undefined for today. */

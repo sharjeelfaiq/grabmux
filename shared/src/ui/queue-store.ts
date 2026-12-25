@@ -10,8 +10,10 @@ import type {
 } from '@shared/api'
 import { create } from 'zustand'
 import { countVideos } from '@shared/count-videos'
+import type { Part } from '@shared/part'
 import { isDownloadRunning } from './download-store'
 import { useHistoryStore } from './history-store'
+import { countParts } from './part-choices'
 import { useUndoStore } from './undo-store'
 import { useVideoStore, type DownloadChoice } from './video-store'
 
@@ -26,6 +28,8 @@ interface QueueStore {
   problem: string | null
   load: () => Promise<void>
   add: (video: Video, choice: DownloadChoice) => Promise<void>
+  /** Adds several parts of a video, each as a file of its own, or saves them at once. */
+  addParts: (video: Video, choice: DownloadChoice, parts: Part[], start: boolean) => Promise<void>
   /** Adds several videos of a post, or saves them at once. */
   addPost: (videos: Video[], choice: DownloadChoice, start: boolean) => Promise<void>
   /** Adds videos without reading them first. */
@@ -139,6 +143,13 @@ export const useQueueStore = create<QueueStore>((set) => {
     add: async (video, choice) => {
       const ask = () => grabmux.addToQueue({ videoId: video.id, ...choice })
       if (await addKnown(ask, video.title)) await goOn()
+    },
+
+    addParts: async (video, choice, parts, start) => {
+      const ask = () => grabmux.addToQueue({ videoId: video.id, ...choice, parts, start })
+      if ((await addKnown(ask, `${countParts(parts.length)} of ${video.title}`)) && !start) {
+        await goOn()
+      }
     },
 
     addPost: async (videos, { quality }, start) => {

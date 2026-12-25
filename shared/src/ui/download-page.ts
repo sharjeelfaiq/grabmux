@@ -1,6 +1,7 @@
 import type { Post, Video } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
 import { useDownloadStore } from './download-store'
+import { countParts, ofPart, partsIn, timesOfLongest } from './part-choices'
 import { withWishes } from './picture-choices'
 import { asOne, photosText } from './post'
 import { useQueueStore } from './queue-store'
@@ -11,7 +12,7 @@ import { currentChoice, useVideoStore, videosOf } from './video-store'
 export function useDownloadButtons() {
   const state = useVideoStore((video) => video.state)
   const { download, start } = useDownloadStore()
-  const { queue, add, addPost } = useQueueStore()
+  const { queue, add, addParts, addPost } = useQueueStore()
   const choices = useVideoStore()
   const { quality } = choices
   const sounds = useVideoStore((video) => video.sounds)
@@ -19,20 +20,29 @@ export function useDownloadButtons() {
   const videos = videosOf(state).filter(({ id }) => parts.includes(id))
   const [video, ...others] = videos
   const isSeveral = others.length > 0
-  const count = isSeveral ? ` ${countVideos(videos.length)}` : ''
+  const { parts: chosen, problem } = partsIn(choices, video?.durationSeconds ?? null)
+  const hasParts = !isSeveral && chosen.length > 1
+  const count = isSeveral
+    ? ` ${countVideos(videos.length)}`
+    : hasParts
+      ? ` ${countParts(chosen.length)}`
+      : ''
   const usual = video && estimatedBytes(withWishes(asOne(videos), choices), quality)
-  const bytes = usual && usual + extraSoundBytes(video, quality, sounds)
+  const each = usual && usual + extraSoundBytes(ofPart(video, choices), quality, sounds)
+  const bytes = each && (hasParts ? each * timesOfLongest(chosen, video.durationSeconds) : each)
   return {
     canStart: download.status !== 'running' && !queue?.isRunning,
-    isOff: !video || download.status === 'starting',
+    isOff: !video || problem !== null || download.status === 'starting',
     startLabel: `Download${count}${bytes ? `, ${sizeText(bytes)}` : ''}`,
     addLabel: `Add${count} to queue`,
     start: async () => {
       if (isSeveral) return addPost(videos, currentChoice(), true)
+      if (video && hasParts) return addParts(video, currentChoice(), chosen, true)
       if (video) await start(video, currentChoice())
     },
     add: async () => {
       if (isSeveral) return addPost(videos, currentChoice(), false)
+      if (video && hasParts) return addParts(video, currentChoice(), chosen, false)
       if (video) await add(video, currentChoice())
     },
   }

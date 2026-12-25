@@ -6,6 +6,7 @@ import {
   mp3Kbps,
   mp3LevelOf,
   nearestResolution,
+  withPicture,
   type Container,
   type QualityChoice,
 } from '@shared/quality'
@@ -52,12 +53,23 @@ interface Streams {
   smallSound?: string
 }
 
+/** An exact cut makes the picture again, and that would spoil the colours of HDR. */
+function withoutHdr(choice: QualityChoice, { versions = [] }: Streams): QualityChoice {
+  if (!choice.part?.isExact || (choice.kind !== 'best' && choice.kind !== 'resolution')) {
+    return choice
+  }
+  const { picture } = choice
+  const hasOther = versions.some(({ isHdr }) => isHdr) && versions.some(({ isHdr }) => !isHdr)
+  return hasOther && !picture?.version ? withPicture(choice, { ...picture, noHdr: true }) : choice
+}
+
 /** Turns a quality choice into yt-dlp options. */
 export function downloadSettings(
-  choice: QualityChoice,
+  wanted: QualityChoice,
   availableResolutions: readonly number[],
   streams: Streams = { isInside: false, isCertain: true },
 ): DownloadSettings {
+  const choice = withoutHdr(wanted, streams)
   const { tracks = [] } = streams
   const { found, missing } = wantedSounds(tracks, choice.sounds ?? [])
   const chosen = choice.kind === 'audio' ? found.slice(0, 1) : found

@@ -3,6 +3,7 @@ import {
   usualContainerSchema,
   withContainer,
   withMaxMb,
+  withPart,
   withPicture,
   withSounds,
   type Container,
@@ -12,6 +13,7 @@ import type { Video } from '@shared/api'
 import type { PictureWish } from '@shared/picture'
 import { trackName, usualTracks, type SubtitleChoice, type SubtitleFormat } from '@shared/subtitles'
 import { useAppStore } from './app-store'
+import { partsIn, toPieces, type Piece } from './part-choices'
 
 export interface DownloadChoice {
   quality: QualityChoice
@@ -31,6 +33,12 @@ export interface Choices {
   /** The largest size in megabytes, or null for any. */
   maxMb: number | null
   chooseMaxMb: (maxMb: number | null) => void
+  /** The parts that are saved, as the user types them. Empty for the whole video. */
+  pieces: Piece[]
+  choosePieces: (pieces: Piece[]) => void
+  /** They begin exactly at the start, and the picture is converted for that. */
+  isExact: boolean
+  chooseExact: (isExact: boolean) => void
   /** The languages of the sound. Empty for the one that the site plays by itself. */
   sounds: string[]
   chooseSounds: (sounds: string[]) => void
@@ -51,6 +59,8 @@ type Change = Partial<
     | 'container'
     | 'picture'
     | 'maxMb'
+    | 'pieces'
+    | 'isExact'
     | 'sounds'
     | 'languages'
     | 'embedSubtitles'
@@ -78,6 +88,10 @@ export const createChoices = (set: (change: Change) => void, get: () => Choices)
     delete picture.version
     set({ maxMb, picture })
   },
+  pieces: [],
+  choosePieces: (pieces) => set({ pieces }),
+  isExact: false,
+  chooseExact: (isExact) => set({ isExact }),
   sounds: [],
   chooseSounds: (sounds) => set({ sounds }),
   languages: [],
@@ -91,25 +105,23 @@ export const createChoices = (set: (change: Change) => void, get: () => Choices)
   chooseFormat: (subtitleFormat) => set({ subtitleFormat }),
 })
 
-export function chosenIn({
-  quality,
-  container,
-  picture,
-  maxMb,
-  sounds,
-  languages,
-  embedSubtitles: embed,
-  subtitleFormat: format,
-}: Choices): DownloadChoice {
+export function chosenIn(choices: Choices, video?: Video | null): DownloadChoice {
+  const { quality, container, picture, maxMb, sounds, languages } = choices
+  const { embedSubtitles: embed, subtitleFormat: format } = choices
   const subtitles = languages.length > 0 && { subtitles: { languages, embed, format } }
   const inFile = withMaxMb(withPicture(withContainer(quality, container), picture), maxMb)
-  return { quality: withSounds(inFile, sounds), ...subtitles }
+  // Several parts are several files, see partsIn.
+  const { parts } = partsIn(choices, video?.durationSeconds ?? null)
+  const part = parts.length === 1 ? parts[0] : undefined
+  return { quality: withPart(withSounds(inFile, sounds), part), ...subtitles }
 }
 
 /** Shows a choice that was made before, for a video whose details can be known. */
 export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video | null) => ({
   quality,
   sounds: quality.sounds ?? [],
+  pieces: toPieces(quality.part),
+  isExact: quality.part?.isExact === true,
   picture: ('picture' in quality && quality.picture) || {},
   maxMb: (quality.kind !== 'audio' && quality.maxMb) || null,
   container: ('container' in quality && quality.container) || defaultContainer(),
@@ -124,7 +136,8 @@ export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video 
 export function toGeneralChoices(choice: DownloadChoice) {
   const choices = toChoices(choice)
   const { success } = usualContainerSchema.safeParse(choices.container)
-  return { ...choices, picture: {}, ...(!success && { container: defaultContainer() }) }
+  const whole = { pieces: [], isExact: false }
+  return { ...choices, ...whole, picture: {}, ...(!success && { container: defaultContainer() }) }
 }
 
 function languagesOf(subtitles: SubtitleChoice | undefined, video?: Video | null): string[] {

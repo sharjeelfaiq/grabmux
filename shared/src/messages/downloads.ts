@@ -18,6 +18,8 @@ const startReply = z.discriminatedUnion('ok', [
       'folder-not-writable',
       'folder-of-app',
       'not-enough-space',
+      /** The video is shorter than it was. */
+      'wrong-part',
       /** It went to the queue and waits there for a connection that costs no data. */
       'waits',
     ]),
@@ -35,14 +37,14 @@ export const downloadChoice = z.strictObject({
 /** What did not work, although the file is good and was saved. */
 export const savedNotes = z.array(
   z.enum([
-    ...['original-sound', 'other-language', 'other-picture', 'over-limit'],
+    ...['original-sound', 'other-language', 'other-picture', 'over-limit', 'not-exact'],
     ...['no-details', 'no-chapters', 'no-cover'],
   ] as const),
 )
 export type SavedNote = z.infer<typeof savedNotes>[number]
 
 export const progressSchema = z.object({
-  step: z.enum(['video', 'audio', 'merging', 'checking', 'converting', 'subtitles']),
+  step: z.enum(['video', 'audio', 'merging', 'checking', 'converting', 'cutting', 'subtitles']),
   /** For the whole job. Null while the size is unknown. */
   percent: z.number().min(0).max(100).nullable(),
   /** For the picture or the sound alone, while its size is known, and for converting. */

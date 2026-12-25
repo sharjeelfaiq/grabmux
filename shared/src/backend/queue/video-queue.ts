@@ -1,5 +1,5 @@
 import type { QueueChangeReply, QueueState, RequestInput, Video } from '@shared/api'
-import type { QualityChoice } from '@shared/quality'
+import { withPart, type QualityChoice } from '@shared/quality'
 import { linkTo } from '@shared/video-link'
 import { earlierBotCheck } from '../bot-checks'
 import type { ConnectionGuard } from '../connection'
@@ -9,6 +9,7 @@ import type { FailedVideos } from '../failed-videos'
 import type { BackendOptions } from '../options'
 import { videoForPage } from '../reading/video-for-page'
 import type { Reading, Readings } from '../reading/readings'
+import { canFetchParts, detailsOfPart } from '../video/cut-part'
 import { estimateDownload, usableQuality } from '../video/qualities'
 import type { VideoDetails } from '../video/parse-details'
 import { DownloadQueue } from './download-queue'
@@ -168,10 +169,10 @@ export class VideoQueue {
     const container = this.options.settings.get().defaultContainer
     const changed = this.queue.change(ids, (item) => {
       const known = this.details.find(item.id)
-      return {
-        quality: known ? usableQuality(quality, known.details, container) : quality,
-        subtitles: id === null ? item.subtitles : subtitles,
-      }
+      const usable = known ? usableQuality(quality, known.details, container) : quality
+      if (id !== null) return { quality: usable, subtitles }
+      // The part and the subtitles belong to one video.
+      return { quality: withPart(usable, item.quality.part), subtitles: item.subtitles }
     })
     return { queue: this.queue.state(), isChanged: changed > 0 }
   }
@@ -213,7 +214,9 @@ export class VideoQueue {
     const { guard } = this
     const item = this.options.queue.list().find((item) => item.id === id)
     const known = this.details.find(id)
-    const bytes = item && known ? estimateDownload(known.details, item.quality) : null
+    const part = known && canFetchParts(known.details.formats) ? item?.quality.part : undefined
+    const bytes =
+      item && known ? estimateDownload(detailsOfPart(known.details, part), item.quality) : null
     return { message: guard.reason, id, bytes, canAllow: !guard.isMissing }
   }
 

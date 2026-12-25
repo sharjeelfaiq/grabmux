@@ -2,6 +2,7 @@ import type { Progress } from '@shared/api'
 import { usualTracks, type SubtitleChoice, type SubtitleTrack } from '@shared/subtitles'
 import type { JobLog } from '@platform/job-log'
 import type { Programs } from '../engines/programs'
+import { detailsOfPart } from '../video/cut-part'
 import { downloadVideo, type DownloadRun } from '../video/download-video'
 import { ProgressTracker } from '../video/progress'
 import type { VideoDetails } from '../video/parse-details'
@@ -24,7 +25,13 @@ export function runJob(
   job: Job,
   { programs, log, retrySleep, onProgress, onWorkFolder }: JobRun,
 ): { run: DownloadRun; stopReports: () => void } {
-  const tracker = new ProgressTracker(job.details, job.settings.mp3Kbps !== undefined)
+  const { details, part, fetchesPart, settings } = job
+  const isMadeAgain =
+    settings.mp3Kbps !== undefined || (part?.isExact === true && settings.expects.video)
+  const tracker = new ProgressTracker(
+    detailsOfPart(details, fetchesPart ? part : undefined),
+    isMadeAgain,
+  )
   const report = () => onProgress(tracker.current)
   const run = downloadVideo({
     ...job,
@@ -52,6 +59,9 @@ export function runJob(
     },
     onConverting: (done) => {
       if (tracker.converting(done)) report()
+    },
+    onCutting: (done) => {
+      if (tracker.converting(done, 'cutting')) report()
     },
     onSubtitles: () => {
       tracker.savingSubtitles()

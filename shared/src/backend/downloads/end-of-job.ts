@@ -1,5 +1,6 @@
 import type { DownloadEvent } from '@shared/api'
 import { FAILURES } from '@shared/failures'
+import { withPart } from '@shared/quality'
 import type { JobLog } from '@platform/job-log'
 import { savedBytes } from '@platform/saving'
 import { errorText } from '../error-text'
@@ -68,7 +69,8 @@ async function saved(
   savedFiles.set(jobId, file)
   try {
     const isOriginal = notes.includes('original-sound')
-    history.add(job.details, isOriginal ? { kind: 'audio' } : job.quality, file)
+    const quality = isOriginal ? withPart({ kind: 'audio' }, job.part) : job.quality
+    history.add(job.details, quality, file)
     void pictures.save(job.details.id)
   } catch (error) {
     // The video is saved, and that matters more than the list.
@@ -92,11 +94,12 @@ async function failed(
   const { workFolder } = result
   const canMergeAgain = isDamaged && (await hasBothStreams(workFolder))
   if (canMergeAgain) mergeable.set(jobId, { ...job, workFolder })
-  // Trying again cannot help, so the unfinished files have no use.
-  if (FAILURES[kind].next === 'another-link' || (isDamaged && !canMergeAgain)) {
+  // Trying again cannot help or begins again, so the unfinished files have no use.
+  const isUseless = FAILURES[kind].next === 'another-link' || job.fetchesPart
+  if (isUseless || (isDamaged && !canMergeAgain)) {
     await discard(unfinished, workFolder).catch(() => undefined)
   }
-  const canResume = !isDamaged && FAILURES[kind].next !== 'another-link'
+  const canResume = !isDamaged && !isUseless
   const failure = await logs.failure(kind, log, job.details.id)
   return { type: 'failed', jobId, failure, canResume, canMergeAgain }
 }

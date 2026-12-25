@@ -22,7 +22,7 @@ const video: Video = {
   qualities: [quality],
   isPartlyProtected: false,
   heldBack: null,
-  chapters: 0,
+  chapters: [],
   compatible: quality,
   audio: null,
   audioM4a: null,

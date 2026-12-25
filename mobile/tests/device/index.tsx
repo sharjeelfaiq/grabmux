@@ -13,6 +13,7 @@ import './ffmpeg-parts'
 import './streams'
 import './packages'
 import './backend'
+import './parts'
 
 /** These addresses start tests instead of the usual app. scripts/emulator opens them. */
 const TESTS = 'grabmux://device-tests'

@@ -10,9 +10,13 @@ import { useVideoStore } from './video-store'
 type Known = Pick<ReturnType<typeof useHistoryStore.getState>, 'items' | 'remembered'>
 
 /** The newest file of a video that is still there, or else the newest entry. */
-function lastSaved({ items, remembered }: Known, videoId: string): SavedFile | undefined {
+function lastSaved(
+  { items, remembered }: Known,
+  videoId: string,
+  withParts = false,
+): SavedFile | undefined {
   const all: SavedFile[] = [...(items ?? []), ...remembered]
-  const saved = all.filter((item) => item.videoId === videoId)
+  const saved = all.filter((item) => item.videoId === videoId && (withParts || !item.quality.part))
   return saved.find(({ bytes }) => bytes !== null) ?? saved[0]
 }
 
@@ -23,7 +27,8 @@ export const wasSaved = (videoId: string): boolean =>
 /** The names of all videos that were saved before. */
 export function useSavedNames(): ReadonlySet<string> {
   const { items, remembered } = useHistoryStore()
-  return new Set([...(items ?? []), ...remembered].map(({ videoId }) => videoId))
+  const whole = [...(items ?? []), ...remembered].filter(({ quality }) => !quality.part)
+  return new Set(whole.map(({ videoId }) => videoId))
 }
 
 /** What a list says about one of its videos. */
@@ -67,10 +72,10 @@ export function useSavedBefore() {
   const check = checkVideoLink(link)
   const videoId = state.status === 'ready' ? state.video.id : check.ok ? check.id : undefined
   if (!videoId) return { videoId, saved: undefined, text: null, inQueue: null }
-  const saved = lastSaved(history, videoId)
+  const saved = lastSaved(history, videoId) ?? lastSaved(history, videoId, true)
   const text =
     saved &&
-    `You saved this video ${dateInSentence(saved.finishedAt)}: ${qualityName(saved.quality)}.${
+    `You saved ${saved.quality.part ? 'a part of ' : ''}this video ${dateInSentence(saved.finishedAt)}: ${qualityName(saved.quality)}.${
       saved.bytes === null ? ' That file was moved, renamed or deleted.' : ''
     }`
   return { videoId, saved, text: text ?? null, inQueue: queueText(queue, videoId) }

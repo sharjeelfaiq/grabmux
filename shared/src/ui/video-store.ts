@@ -103,6 +103,8 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       sounds: [],
       picture: {},
       maxMb: null,
+      pieces: [],
+      isExact: false,
       container: defaultContainer(),
     })
     set(usualSubtitles(videos.length === 1 ? videos[0] : undefined))
@@ -255,7 +257,10 @@ export const videosOf = (state: VideoState): Video[] =>
   state.status === 'ready' ? (state.post?.videos ?? [state.video]) : []
 
 /** What the user has chosen for the video on the page. */
-export const currentChoice = (): DownloadChoice => chosenIn(useVideoStore.getState())
+export function currentChoice(): DownloadChoice {
+  const store = useVideoStore.getState()
+  return chosenIn(store, store.state.status === 'ready' ? store.state.video : null)
+}
 
 /** The quality from Settings, or what replaces it if the video does not have this sound. */
 function startingQuality(state: VideoState): QualityChoice {

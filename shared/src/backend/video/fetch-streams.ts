@@ -4,9 +4,11 @@ import type { Programs } from '../engines/programs'
 import type { JobLog } from '@platform/job-log'
 import { runProgram } from '@platform/run-program'
 import { workBase } from '@platform/saving'
+import type { Part } from '@shared/part'
 import type { RunResult } from '../running'
+import { OF_PART } from './ffmpeg-args'
 import type { DownloadSettings } from './download-settings'
-import { isProgressLine, PROGRESS_ARGS } from './progress'
+import { isPartProgress, isProgressLine, PART_PROGRESS_ARGS, PROGRESS_ARGS } from './progress'
 import { chosenStreams, savePlan } from './stream-plan'
 import { commonArgs, isMessage } from './yt-dlp'
 
@@ -60,29 +62,44 @@ export interface FetchOptions {
   retrySleep?: string
   /** Fetches exactly these streams, as yt-dlp names them, instead of choosing. */
   streams?: string
+  /** Downloads only this part, see engines/cut-parts.ts. */
+  part?: Part
   log?: JobLog
   onLine?: (line: string) => void
 }
 
 export interface FetchRun {
-  result: Promise<RunResult & { output: string }>
+  /** With where the file begins in the video, if only a part was downloaded. */
+  result: Promise<RunResult & { output: string; startsAt?: number }>
   stop: () => Promise<void>
 }
 
+/** What the plugin says about the full picture that it found. */
+const PART_START = /^@part ([\d.]+)$/
+
+const partArgs = ({ start, end }: Part, { expects }: DownloadSettings) => [
+  ...['--download-sections', `*${start}-${end ?? 'inf'}`],
+  '--downloader-args',
+  // Without a picture, the sound can begin exactly at the start.
+  `ffmpeg_o:${[...PART_PROGRESS_ARGS, ...OF_PART, ...(expects.video ? [] : ['-vn'])].join(' ')}`,
+]
+
 /** Downloads the streams into the job's folder and merges them there. */
 export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
-  const { programs, settings, workFolder, log, onLine } = options
+  const { programs, settings, workFolder, part, log, onLine } = options
   const { retrySleep = RETRY_SLEEP } = options
   const messages: string[] = []
   let gaveUp = false
+  let startsAt = part?.start
   let planning: Promise<void> | undefined
   await writeFile(join(workFolder, INFO_FILE), options.infoJson)
   const program = runProgram({
     file: programs.ytDlp.path,
     args: [
-      ...commonArgs(programs),
+      ...commonArgs(programs, part && programs.ytDlp.keep),
       ...settings.args,
       ...(options.streams ? ['-f', options.streams] : []),
+      ...(part ? partArgs(part, settings) : []),
       '--keep-video',
       '--no-mtime',
       '--retries',
@@ -105,11 +122,13 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
     ],
     cwd: workFolder,
     log,
-    shouldLog: (line) => !isProgressLine(line),
+    shouldLog: (line) => !isProgressLine(line) && !(part && isPartProgress(line)),
     onLine: (line, source) => {
       if (!isMessage(line)) return
-      if (source === 'stderr') messages.push(line)
       onLine?.(line)
+      if (part && isPartProgress(line)) return
+      if (source === 'stderr') messages.push(line)
+      startsAt = Number(PART_START.exec(line)?.[1] ?? startsAt)
       const chosen = chosenStreams(line)
       // Without the plan, a later attempt only has to start from the beginning.
       if (chosen) {
@@ -128,6 +147,7 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
       return {
         ...(gaveUp ? { code: 1, reason: 'exited' as const } : run),
         output: messages.join('\n'),
+        ...(part && { startsAt }),
       }
     }),
     stop: program.stop,

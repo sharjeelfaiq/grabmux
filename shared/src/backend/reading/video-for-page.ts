@@ -1,5 +1,6 @@
 import type { Video } from '@shared/api'
 import { siteOf } from '@shared/sites'
+import { canFetchParts } from '../video/cut-part'
 import {
   bestAudio,
   listCompatible,
@@ -29,7 +30,8 @@ export const videoForPage = (details: VideoDetails, usedSession: boolean): Video
   audioM4a: bestAudio(details, 'm4a'),
   subtitles: details.subtitles,
   ...(details.translations.length > 0 && { translations: details.translations }),
-  chapters: details.chapters.length,
+  chapters: details.chapters,
+  ...(!canFetchParts(details.formats) && { isOnlyWhole: true as const }),
 })
 
 function severalVersions(details: VideoDetails): Pick<Video, 'versions'> {

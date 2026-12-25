@@ -30,6 +30,8 @@ export interface Behaviour {
   translations?: Record<string, string | null>
   /** Languages of the sound with what YouTube writes beside them. */
   sounds?: Record<string, string>
+  /** As yt-dlp tells them. */
+  chapters?: object[]
   download?: { error: string; keepsStreams?: boolean } | 'hang' | 'broken'
   /** The behaviour is that of a playlist with this many videos. Every seventh is private. */
   listOf?: number
@@ -128,7 +130,7 @@ if (args.at(-1).includes('/results?')) {
     details._has_drm = true
     details.formats = details.formats.filter(({ height }) => !(height >= protectedFrom))
   }
-  const { sounds } = videos[id] ?? {}
+  const { sounds, chapters = [] } = videos[id] ?? {}
   if (sounds) {
     const one = details.formats.find(({ vcodec, acodec }) => vcodec === 'none' && acodec !== 'none')
     const inLanguage = ([language, format_note], place) =>
@@ -136,7 +138,7 @@ if (args.at(-1).includes('/results?')) {
     details.formats = [...details.formats.filter((format) => format.vcodec !== 'none'), ...Object.entries(sounds).map(inLanguage)]
   }
   const isPost = details._type === 'playlist'
-  console.log(JSON.stringify(isPost ? details : { ...details, id, title, subtitles: list(subtitles), automatic_captions: { ...list(automaticCaptions), ...list(translations, 'https://example.com/?tlang=x') } }))
+  console.log(JSON.stringify(isPost ? details : { ...details, id, title, chapters, subtitles: list(subtitles), automatic_captions: { ...list(automaticCaptions), ...list(translations, 'https://example.com/?tlang=x') } }))
 } else if (args.includes('--skip-download')) {
   const { id } = JSON.parse(readFileSync('info.json', 'utf8'))
   const type = args[args.indexOf('--convert-subs') + 1]

@@ -60,7 +60,12 @@ const video: Video = {
   ],
   isPartlyProtected: false,
   heldBack: null,
-  chapters: 4,
+  chapters: [
+    { title: 'Mirrors', startSeconds: 0, endSeconds: 47 },
+    { title: 'Sunshield', startSeconds: 47, endSeconds: 112 },
+    { title: 'Folding it', startSeconds: 112, endSeconds: 155 },
+    { title: 'The journey', startSeconds: 155, endSeconds: 217 },
+  ],
   compatible: quality(1080, '1080p', 2.9e8),
   audio: { estimatedBytes: 1.2e7 },
   audioM4a: { estimatedBytes: 1.2e7 },
