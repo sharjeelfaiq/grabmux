@@ -1,4 +1,5 @@
 import type { DownloadEvent, StartReply } from '@shared/api'
+import type { Naming } from '@shared/naming'
 import type { QualityChoice } from '@shared/quality'
 import type { SubtitleChoice } from '@shared/subtitles'
 import type { Chapter } from '../video/chapters'
@@ -25,6 +26,7 @@ export interface Job extends DownloadChoice {
   chapters?: Chapter[]
   cover?: Cover
   saveFolder: string
+  naming: Naming
   workFolder?: string
   mergeOnly?: boolean
 }

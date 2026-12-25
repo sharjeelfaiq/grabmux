@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.database.Cursor
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
@@ -77,7 +78,7 @@ internal class Saving(private val context: Context) {
     // Each app that manages folders has its own errors for one that is gone.
     val uri = try {
       val root = rootOf(Uri.parse(tree))
-      val folder = if (inside == null) root else folderIn(root, inside)
+      val folder = inside?.split("/")?.fold(root, ::folderIn) ?: root
       DocumentsContract.createDocument(resolver, folder, type, name)
     } catch (_: Exception) {
       null
@@ -85,7 +86,7 @@ internal class Saving(private val context: Context) {
     return fill(uri, source, name) {}
   }
 
-  /** The folder with this name in a chosen one. It is made if it is not there. */
+  /** The folder with this name in another one. It is made if it is not there. */
   private fun folderIn(root: Uri, name: String): Uri {
     val children =
       DocumentsContract.buildChildDocumentsUriUsingTree(root, DocumentsContract.getDocumentId(root))
@@ -148,6 +149,17 @@ internal class Saving(private val context: Context) {
 
   /** Null if the file is not there any more. */
   fun bytes(uri: String): Double? = ask(Uri.parse(uri), OpenableColumns.SIZE) { getLong(0).toDouble() }
+
+  /**
+   * An app may change the date only of its own files in Downloads, by their path, which Android 10 does
+   * not allow. The list of files that Android keeps hears of it by a new look at the file.
+   */
+  fun setDate(uri: String, date: Double): Boolean {
+    val path = ask(Uri.parse(uri), MediaStore.MediaColumns.DATA) { getString(0) } ?: return false
+    if (!File(path).setLastModified(date.toLong())) return false
+    MediaScannerConnection.scanFile(context, arrayOf(path), null, null)
+    return true
+  }
 
   private fun <T> ask(uri: Uri, column: String, read: Cursor.() -> T): T? = try {
     resolver.query(uri, arrayOf(column), null, null, null)?.use { if (it.moveToFirst()) it.read() else null }

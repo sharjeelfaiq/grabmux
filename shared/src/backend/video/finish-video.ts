@@ -1,13 +1,11 @@
 import { rm } from 'node:fs/promises'
 import { extname } from 'node:path'
-import { moveWithoutOverwriting, workBase } from '@platform/saving'
-import { idOnSite } from '@shared/sites'
+import { moveWithoutOverwriting, setFileDate, workBase } from '@platform/saving'
 import type { SubtitleResult } from '@shared/subtitles'
 import { errorText } from '../error-text'
 import { checkFile, isDamagedInside, type Expected, type FileProblem } from './check-file'
 import type { DownloadRequest } from './download-video'
-import { safeFileName } from './file-name'
-import { folderOf, titleIn } from './list-folder'
+import { dateOf, placeOf } from './list-folder'
 import {
   embedSubtitles,
   fetchSubtitles,
@@ -89,18 +87,18 @@ export async function saveVideo(
   { request, workFolder, merged, parts }: MergedVideo,
   { file: finished, found }: AddedSubtitles,
 ): Promise<{ file: string; subtitles?: SubtitleResult }> {
-  const { saveFolder, video, subtitles: wanted } = request
+  const { saveFolder, subtitles: wanted } = request
   // Copying needs room, and the separate streams have done their work.
   if (workBase(saveFolder) !== saveFolder) await deleteParts(parts)
   const extraRoom = longestSuffix(wanted?.tracks ?? [])
-  const folder = await folderOf(saveFolder, request.place)
-  const name = safeFileName(
-    titleIn(video.title, request.place),
-    idOnSite(video.id).replace('#', '-'),
-    folder,
-    extraRoom,
-  )
+  const { folder, name } = await placeOf(request, extraRoom)
   const file = await moveWithoutOverwriting(finished, folder, name, extname(finished))
+  const date = dateOf(request)
+  if (date) {
+    await setFileDate(file, date).catch((error: unknown) => {
+      request.log?.write(`Date of the file: ${errorText(error)}`)
+    })
+  }
   const isEmbedded = finished !== merged
   const saved = isEmbedded ? found.map(({ track }) => track) : await saveBeside(file, folder, found)
   // The video is safe now, so a leftover folder is not worth an error.

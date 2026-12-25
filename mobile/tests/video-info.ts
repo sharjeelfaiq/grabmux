@@ -21,6 +21,7 @@ export function videoInfo(base: string) {
     id: 'localvid_01',
     title: 'Local: clip',
     channel: 'Grabmux tests',
+    upload_date: '20261224',
     duration: 3,
     // So the link of a playlist shows a list with this one video.
     playlist_title: 'Local list',

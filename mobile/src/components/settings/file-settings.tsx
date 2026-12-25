@@ -1,5 +1,12 @@
 import { useAppStore } from '@shared/ui/app-store'
 import {
+  FILE_DATES,
+  FILE_NAMES,
+  nameExample,
+  NAMES_NOTE,
+  NAMING_SWITCHES,
+} from '@shared/ui/naming-choices'
+import {
   CHAPTERS_NOTE,
   COVER_NOTE,
   FILE_DETAILS_NOTE,
@@ -8,10 +15,11 @@ import {
 import { Lines } from '../../ui/layout'
 import { Select } from '../../ui/select'
 import { Switch } from '../../ui/switch'
+import { Text } from '../../ui/text'
 import { Row } from '../rows'
 
 export function FileSettings() {
-  const { settings, setFileDetails, setChapters, setCover } = useAppStore()
+  const { settings, setNaming, setFileDetails, setChapters, setCover } = useAppStore()
   if (!settings) return null
   const { fileDetails, chapters, soundCover, videoCover } = settings
   const line = (name: string, isOn: boolean, set: (isOn: boolean) => unknown, note?: string) => (
@@ -25,6 +33,30 @@ export function FileSettings() {
   return (
     <Lines>
       {[
+        <Row key="names" name="File names" note={NAMES_NOTE}>
+          <Select
+            label="File names"
+            options={FILE_NAMES}
+            value={settings.fileName}
+            onChange={(fileName) => void setNaming({ fileName })}
+          />
+          <Text>{nameExample(settings)}</Text>
+        </Row>,
+        ...NAMING_SWITCHES.map(({ setting, name, note }) =>
+          line(name, settings[setting], (isOn) => setNaming({ [setting]: isOn }), note),
+        ),
+        <Row
+          key="date"
+          name="Date of the file"
+          note="Android allows the day it was published only in Downloads, and not on Android 10. Elsewhere the file has the day of the download."
+        >
+          <Select
+            label="Date of the file"
+            options={FILE_DATES}
+            value={settings.fileDate}
+            onChange={(fileDate) => void setNaming({ fileDate })}
+          />
+        </Row>,
         line('Details in the file', fileDetails, setFileDetails, FILE_DETAILS_NOTE),
         line('Chapters in the file', chapters, setChapters, CHAPTERS_NOTE),
         <Row key="sound" name="Cover of sound files" note={COVER_NOTE}>

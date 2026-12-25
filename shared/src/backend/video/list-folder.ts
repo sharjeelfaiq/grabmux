@@ -1,5 +1,9 @@
 import { folderInside } from '@platform/saving'
-import { safeFolderName } from './file-name'
+import { nameRoom } from '@platform/system'
+import { foldersFor, nameOf, USUAL_NAMING } from '@shared/naming'
+import { idOnSite } from '@shared/sites'
+import type { DownloadRequest } from './download-video'
+import { safeFileName, safeFolderName, shortName } from './file-name'
 
 /** Where the file of a video from a list goes. */
 export interface ListPlace {
@@ -9,11 +13,29 @@ export interface ListPlace {
   number: string | null
 }
 
-/** The folder of the list in the save folder. It is made if it is not there. */
-export const folderOf = (saveFolder: string, place: ListPlace | undefined): Promise<string> =>
-  place
-    ? folderInside(saveFolder, safeFolderName(place.list, saveFolder))
-    : Promise.resolve(saveFolder)
+/** A long name of a channel must leave room for the title, most of all in a deep folder. */
+const roomForChannel = (folder: string) => Math.min(60, Math.floor(nameRoom(folder) / 4))
 
-export const titleIn = (title: string, place: ListPlace | undefined): string =>
-  place?.number ? `${place.number} - ${title}` : title
+/** The folder and the name for a video, as the user wants them. Missing folders are made. */
+export async function placeOf(
+  { saveFolder, video, place, naming = USUAL_NAMING }: DownloadRequest,
+  /** For files with the same name and a longer ending. */
+  extraRoom: number,
+): Promise<{ folder: string; name: string }> {
+  let folder = saveFolder
+  for (const name of foldersFor(video, naming, place?.list)) {
+    folder = await folderInside(folder, safeFolderName(name, folder))
+  }
+  const channel = shortName(video.channel ?? '', roomForChannel(folder))
+  const title = nameOf({ ...video, channel }, naming.fileName)
+  const id = idOnSite(video.id).replace('#', '-')
+  const numbered = place?.number ? `${place.number} - ${title}` : title
+  return { folder, name: safeFileName(numbered, id, folder, extraRoom, naming.idInName) }
+}
+
+/** In the middle of the day, so that no time zone makes another day of it. Undefined for today. */
+export function dateOf({ naming, video }: Pick<DownloadRequest, 'naming' | 'video'>) {
+  const [year, month, day] = video.publishedOn?.split('-').map(Number) ?? []
+  if (naming?.fileDate !== 'published' || !year || !month) return undefined
+  return new Date(year, month - 1, day, 12)
+}

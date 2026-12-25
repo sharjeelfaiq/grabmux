@@ -9,6 +9,7 @@ import { openDatabase } from '../../src/main/database/open-database'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { QueueStore } from '@shared/backend/queue/queue-store'
+import { USUAL_NAMING } from '@shared/naming'
 
 let dir: string
 let file: string
@@ -93,6 +94,7 @@ describe('openDatabase', () => {
       chapters: true,
       soundCover: 'whole',
       videoCover: false,
+      ...USUAL_NAMING,
       storyNoticeRead: false,
     })
     expect(new HistoryStore(upgraded).list()).toEqual([])

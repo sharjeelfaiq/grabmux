@@ -1,5 +1,6 @@
 import type { RestartReason, SavedNote } from '@shared/api'
 import type { FailureKind } from '@shared/failures'
+import type { Naming } from '@shared/naming'
 import type { SubtitleResult } from '@shared/subtitles'
 import { errorText } from '../error-text'
 import type { FileProblem } from './check-file'
@@ -17,8 +18,16 @@ import { folderExists, isTooFull } from './folders'
 import { checkEarlierFiles, emptyWorkFolder, isInside, moveWorkFolder } from './work-folder'
 
 export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
-  video: { id: string; title: string; durationSeconds: number | null }
+  video: {
+    id: string
+    title: string
+    durationSeconds: number | null
+    channel?: string | null
+    publishedOn?: string | null
+  }
   saveFolder: string
+  /** As usual if it is missing. */
+  naming?: Naming
   /** For a video of a list. */
   place?: ListPlace
   /** The folder of an earlier attempt, to go on from where that one stopped. */

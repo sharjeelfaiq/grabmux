@@ -2,6 +2,7 @@ import type { Database } from 'better-sqlite3'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { openDatabase } from '../../src/main/database/open-database'
 import { SettingsStore } from '@shared/backend/database/settings'
+import { USUAL_NAMING } from '@shared/naming'
 
 const DOWNLOADS = 'C:\\Users\\me\\Downloads'
 let database: Database
@@ -26,6 +27,7 @@ it('starts with defaults and remembers changes', () => {
     chapters: true,
     soundCover: 'whole',
     videoCover: false,
+    ...USUAL_NAMING,
   })
   store.set({ saveFolder: 'D:\\Videos' })
   store.set({ defaultQuality: { kind: 'resolution', resolution: 720 }, noticeRead: true })
@@ -44,6 +46,7 @@ it('starts with defaults and remembers changes', () => {
     chapters: true,
     soundCover: 'whole',
     videoCover: false,
+    ...USUAL_NAMING,
   })
 })
 
@@ -70,5 +73,6 @@ it('uses the default for a damaged value', () => {
     chapters: true,
     soundCover: 'whole',
     videoCover: false,
+    ...USUAL_NAMING,
   })
 })

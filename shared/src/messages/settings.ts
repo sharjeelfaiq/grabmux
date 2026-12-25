@@ -16,6 +16,9 @@ export type CopiedLinks = z.infer<typeof copiedLinksSchema>
 const soundCoverSchema = z.enum(['whole', 'square', 'none'])
 export type SoundCover = z.infer<typeof soundCoverSchema>
 
+const fileNameSchema = z.enum(['title', 'channel', 'date'])
+const fileDateSchema = z.enum(['saved', 'published'])
+
 export const settingsSchema = z.object({
   /** Windows Downloads until the user chooses another folder. */
   saveFolder: z.string().min(1),
@@ -37,6 +40,15 @@ export const settingsSchema = z.object({
   chapters: z.boolean(),
   soundCover: soundCoverSchema,
   videoCover: z.boolean(),
+  /** What the name of a file begins with. The title is always in it. */
+  fileName: fileNameSchema,
+  idInName: z.boolean(),
+  /** The day of the download, or the day on which the video was published. */
+  fileDate: fileDateSchema,
+  siteFolders: z.boolean(),
+  channelFolders: z.boolean(),
+  /** For the videos of a playlist, channel or profile that was added as a whole. */
+  listFolders: z.boolean(),
 })
 export type Settings = z.infer<typeof settingsSchema>
 

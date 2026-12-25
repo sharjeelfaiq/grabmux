@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { settingsSchema, type Settings } from '@shared/api'
+import { USUAL_NAMING } from '@shared/naming'
 import { DEFAULT_CONTAINER } from '@shared/quality'
 import { SITE_IDS } from '@shared/sites'
 import { DEFAULT_THEME } from '@shared/theme'
@@ -48,6 +49,7 @@ export class SettingsStore {
       chapters: true,
       soundCover: 'whole',
       videoCover: false,
+      ...USUAL_NAMING,
       ...this.defaults,
     }
     for (const { key, value } of rows) {

@@ -38,20 +38,24 @@ function Change({ list }: { list: KeptList }) {
         </Button>
       </SheetTitle>
       <GeneralQuality {...kept} />
-      <Stack gap={4}>
-        <Text size="small" tone="muted">
-          Folder in the save folder
-        </Text>
-        <TextField
-          accessibilityLabel="Folder in the save folder"
-          value={folder}
-          maxLength={FOLDER_LENGTH}
-          onChangeText={kept.nameFolder}
-        />
-      </Stack>
-      <Text size="small" tone="muted">
-        {FOLDER_NOTE}
-      </Text>
+      {kept.hasFolder && (
+        <>
+          <Stack gap={4}>
+            <Text size="small" tone="muted">
+              Folder in the save folder
+            </Text>
+            <TextField
+              accessibilityLabel="Folder in the save folder"
+              value={folder}
+              maxLength={FOLDER_LENGTH}
+              onChangeText={kept.nameFolder}
+            />
+          </Stack>
+          <Text size="small" tone="muted">
+            {FOLDER_NOTE}
+          </Text>
+        </>
+      )}
       {isAsked ? (
         <Stack>
           <Alert>{REMOVE_NOTE}</Alert>

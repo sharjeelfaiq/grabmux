@@ -56,6 +56,7 @@ export async function prepareJob(
       chapters: saved.chapters ? details.chapters : undefined,
       cover,
       saveFolder,
+      naming: saved,
       place,
       workFolder,
     },

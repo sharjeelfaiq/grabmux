@@ -180,6 +180,12 @@ const engine = {
     saved.set(uri, file)
     return { uri, name: basename(file) }
   },
+  setFileDate: async (uri: string, date: number) => {
+    // Android changes the date only in Downloads.
+    if (!uri.startsWith('content://media/')) return false
+    fs.utimesSync(saved.get(uri)!, date / 1000, date / 1000)
+    return true
+  },
   async savedBytes(uri: string) {
     const file = saved.get(uri)
     return file && fs.existsSync(file) ? fs.statSync(file).size : null

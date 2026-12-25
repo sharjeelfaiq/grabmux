@@ -123,6 +123,12 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       chapters: true,
       soundCover: 'whole',
       videoCover: false,
+      fileName: 'title',
+      idInName: true,
+      fileDate: 'saved',
+      siteFolders: false,
+      channelFolders: false,
+      listFolders: true,
       saveFolderFound: true,
     })
     expect(result.refused).toContain('refused')

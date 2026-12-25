@@ -6,6 +6,7 @@ import type { ListOrder } from '@shared/list-filter'
 import { isByDate, type ListLink } from '@shared/list-link'
 import { roughSize } from '@shared/list-size'
 import type { QualityChoice } from '@shared/quality'
+import { useAppStore } from './app-store'
 import type { OpenedList } from './channel-store'
 import { canBeSaved, useListStore, wantedOf, type ListStore } from './list-store'
 import { shownOf, viewTexts } from './list-view'
@@ -41,6 +42,7 @@ export function useListTexts() {
   const wanted = wantedOf(list)
   const isTooMany = wanted.length > MAX_FROM_LIST
   const known = useSavedNames()
+  const hasFolder = useAppStore((state) => state.settings?.listFolders ?? true)
   const savedBefore = shownOf(list).videos.filter(
     ({ entry }) => canBeSaved(entry) && known.has(entry.id),
   ).length
@@ -61,9 +63,11 @@ export function useListTexts() {
     canAdd: wanted.length > 0 && !isTooMany,
     size,
     empty: entries.length > 0 ? 'No video matches.' : `This ${of} has no videos.`,
-    folder: kept
-      ? `The files go into the folder ${kept.folder}.`
-      : `The files get a folder with the name of the ${of}.`,
+    folder: !hasFolder
+      ? 'The files get no folder of their own, as you chose in Settings.'
+      : kept
+        ? `The files go into the folder ${kept.folder}.`
+        : `The files get a folder with the name of the ${of}.`,
     order: NUMBERED[isByDate(of) && list.order === 'list' ? 'newest' : list.order](of),
     videos: shownOf(list).videos,
     /** Null when none of them was saved before. */

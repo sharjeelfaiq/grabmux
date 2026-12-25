@@ -9,6 +9,7 @@ import type {
   Video,
 } from '@shared/api'
 import { rewordFailures } from '@shared/failures'
+import { USUAL_NAMING } from '@shared/naming'
 import { AppRegistry } from 'react-native'
 
 // The hash names the scene, for example #queue. Everything below is sample data. The query may name
@@ -33,6 +34,8 @@ const settings: SettingsReply = {
   chapters: true,
   soundCover: 'whole',
   videoCover: false,
+  ...USUAL_NAMING,
+  ...(is('naming') && { fileName: 'channel', siteFolders: true, channelFolders: true }),
 }
 
 const quality = (resolution: number, label: string, estimatedBytes: number) => ({

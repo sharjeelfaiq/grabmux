@@ -1,4 +1,4 @@
-// Playlists. The list of tests/video-info.ts has one video, the clip.
+// Playlists, and the folders of files. The list of tests/video-info.ts has one video, the clip.
 import {
   APP,
   api,
@@ -6,13 +6,17 @@ import {
   control,
   goHome,
   isWorking,
+  look,
   notices,
   open,
+  openSettings,
   picture,
+  pressDownload,
   restart,
   runTests,
   share,
   shell,
+  showClip,
   test,
   touch,
   touchBelow,
@@ -81,6 +85,35 @@ test('waits when Android ends the work of this day, and goes on when it is opene
   await control('')
   open()
   await until(() => inFolder().length === 2, 'the saved video', 120)
+})
+
+test('sorts files into folders, and gives them the day they were published', async () => {
+  /** The switch itself, and not its name beside it. */
+  const turn = async (name) => {
+    await touchBelow(name)
+    const isSwitch = ({ words, type }) => type.endsWith('Switch') && words.includes(name)
+    const { left, top, right, bottom } = look().find(isSwitch).box
+    shell(`input tap ${(left + right) >> 1} ${(top + bottom) >> 1}`)
+  }
+  const folders = ['Folder for each site', 'Folder for each channel']
+  await restart()
+  await openSettings('Files')
+  for (const name of folders) await turn(name)
+  picture('names-and-folders')
+  await touchBelow('Day of the download')
+  await touch('Day it was published')
+  await showClip()
+  await pressDownload()
+  await waitFor('Saved and checked', 90)
+  const folder = "'/sdcard/Download/Grabmux/YouTube/Grabmux tests'"
+  const [day] = shell(`stat -c %y ${folder}/*`).split(' ')
+  // Android 10 lets no app change the date of a file in Downloads.
+  check((day === '2026-12-24') === api >= 30, `The file is from ${day}`)
+
+  await openSettings('Files')
+  for (const name of folders) await turn(name)
+  await touchBelow('Day it was published')
+  await touch('Day of the download')
 })
 
 await runTests('lists')

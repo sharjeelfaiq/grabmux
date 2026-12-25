@@ -2,6 +2,7 @@ import type { KeptList } from '@shared/api'
 import { isByDate, readListLink, tabIn } from '@shared/list-link'
 import { qualityName } from '@shared/quality'
 import { siteOf, SITES } from '@shared/sites'
+import { useAppStore } from './app-store'
 import { TAB_NAMES } from './channel-store'
 import { dateInSentence } from './date-text'
 import { useKeptStore } from './kept-store'
@@ -26,16 +27,20 @@ function keptName({ title, link }: KeptList): string {
   return tab && tab !== 'videos' ? `${title}, ${TAB_NAMES[tab]}` : title
 }
 
+/** Whether the lists have folders of their own. */
+const useListFolders = () => useAppStore((state) => state.settings?.listFolders ?? true)
+
 /** What the page Home shows of the lists that the user keeps. */
 export function useKeptLists() {
   const { lists, looking, notRead } = useKeptStore()
+  const hasFolders = useListFolders()
   const rows = lists.map((list) => {
     const isLooking = looking?.id === list.id
     const isProblem = !isLooking && (list.isGone || notRead.has(list.id))
     return {
       list,
       name: keptName(list),
-      facts: `${qualityName(list.quality)}, folder ${list.folder}`,
+      facts: `${qualityName(list.quality)}${hasFolders ? `, folder ${list.folder}` : ''}`,
       isLooking,
       isProblem,
       status: isLooking ? 'Looking for new videos...' : statusOf(list, notRead.has(list.id)),
@@ -63,10 +68,12 @@ function statusOf({ isGone, found, lookedAt, link }: KeptList, isNotRead: boolea
 /** The list whose quality and folder are being changed. */
 export function useKeptChange(list: KeptList) {
   const kept = useKeptStore()
+  const hasFolder = useListFolders()
   const close = () => kept.change(null)
   return {
     ...kept,
     title: keptName(list),
+    hasFolder,
     close,
     canSave: kept.folder.trim() !== '',
     showAll: () => {

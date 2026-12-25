@@ -90,6 +90,8 @@ declare class GrabmuxEngine extends NativeModule<Events> {
     type: string,
   ): Promise<{ uri: string; name: string }>
   savedBytes(uri: string): Promise<number | null>
+  /** In milliseconds. Only for files in Downloads, and not on Android 10. False elsewhere. */
+  setFileDate(uri: string, date: number): Promise<boolean>
   /** Null if the folder is gone, or may not be used any more. */
   describeFolder(
     folder: string,

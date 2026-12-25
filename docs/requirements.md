@@ -135,6 +135,17 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 - The words and the results are forgotten when the panel closes. The log leaves the words out.
 - A bot check or a lost connection is explained like for a link.
 
+### Names and folders of files
+
+- Settings has three ready names: title, channel and title, date and title. Each can be with or without
+  the ID of the video, and an example shows the result. There is no template to type.
+- Folders for each site and for each channel can be turned on. A list that is added as a whole has its
+  own folder, which can be turned off, and takes the place of the folder for the channel.
+- The date of a file is the day of the download, or the day the video was published if the user wants
+  that. What a site does not tell is left out.
+- Names are cut to what Windows and Android accept, and a second file with the same name gets a number.
+  Files that were saved before are never renamed or moved.
+
 ### Filter and order
 
 - "Filter and order" narrows a list by words in the title, the shortest and longest length, and the

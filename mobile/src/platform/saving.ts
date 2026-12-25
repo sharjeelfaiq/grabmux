@@ -63,9 +63,11 @@ export async function checkSaveFolder(
   return card.ok ? work : card
 }
 
-/** Android makes it together with the first file in it. */
-export const folderInside = (saveFolder: string, name: string): Promise<string> =>
-  Promise.resolve(fileOf({ uri: saveFolder, name }))
+/** Android makes it together with the first file in it. A folder can be inside another one. */
+export function folderInside(folder: string, name: string): Promise<string> {
+  const { address, name: outer } = splitFile(folder)
+  return Promise.resolve(fileOf({ uri: address, name: outer ? `${outer}/${name}` : name }))
+}
 
 /**
  * A saved file is known by its address and its name together, because the address alone says
@@ -109,6 +111,11 @@ export function savedFile(file: string): { address: string; name: string; type: 
   const { address, name } = splitFile(file)
   const ending = name.split('.').at(-1)?.toLowerCase() ?? ''
   return { address, name, type: TYPES[ending] ?? 'application/octet-stream' }
+}
+
+export async function setFileDate(file: string, date: Date): Promise<void> {
+  const isSet = await engine.setFileDate(splitFile(file).address, date.getTime())
+  if (!isSet) throw new Error('Android keeps the day of the download')
 }
 
 export const savedName = (file: string): string => splitFile(file).name.replace(/\.[^.]*$/, '')

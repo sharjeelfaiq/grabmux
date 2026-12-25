@@ -113,6 +113,7 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("saveVideo") Coroutine { source: String, tree: String?, inside: String?, name: String, type: String ->
       inBackground { save({ File(source).inputStream() }, tree, inside, name, type) }
     }
+    AsyncFunction("setFileDate") Coroutine { uri: String, date: Double -> inBackground { saving.setDate(uri, date) } }
     AsyncFunction("savedBytes") Coroutine { uri: String -> inBackground { saving.bytes(uri) } }
     AsyncFunction("describeFolder") Coroutine { tree: String -> inBackground { saving.folder(tree) } }
     AsyncFunction("openVideo") { uri: String, type: String -> saving.open(uri, type) }.runOnQueue(Queues.MAIN)

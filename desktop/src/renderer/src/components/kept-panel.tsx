@@ -43,15 +43,19 @@ function Change({ list }: { list: KeptList }) {
         <Button onClick={close}>Close</Button>
       </PanelTitle>
       <GeneralQuality {...kept} />
-      <label className="grid gap-1">
-        <span className="text-sm text-muted-foreground">Folder in the save folder</span>
-        <TextField
-          value={folder}
-          maxLength={FOLDER_LENGTH}
-          onChange={({ target }) => kept.nameFolder(target.value)}
-        />
-      </label>
-      <p className="text-sm text-muted-foreground">{FOLDER_NOTE}</p>
+      {kept.hasFolder && (
+        <>
+          <label className="grid gap-1">
+            <span className="text-sm text-muted-foreground">Folder in the save folder</span>
+            <TextField
+              value={folder}
+              maxLength={FOLDER_LENGTH}
+              onChange={({ target }) => kept.nameFolder(target.value)}
+            />
+          </label>
+          <p className="text-sm text-muted-foreground">{FOLDER_NOTE}</p>
+        </>
+      )}
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
         <Button onClick={kept.showAll}>Show the whole list</Button>
         {!isAsked && <Button onClick={() => setIsAsked(true)}>Remove list</Button>}

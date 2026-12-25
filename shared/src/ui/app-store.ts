@@ -1,5 +1,6 @@
 import './grabmux'
 import type { CopiedLinks, Settings, SettingsReply } from '@shared/api'
+import type { Naming } from '@shared/naming'
 import type { Container, QualityChoice } from '@shared/quality'
 import type { Theme } from '@shared/theme'
 import { create } from 'zustand'
@@ -31,6 +32,7 @@ interface AppState {
   setFileDetails: (fileDetails: boolean) => Promise<void>
   setChapters: (chapters: boolean) => Promise<void>
   setCover: (cover: Partial<Pick<Settings, 'soundCover' | 'videoCover'>>) => Promise<void>
+  setNaming: (naming: Partial<Naming>) => Promise<void>
   confirmNotice: () => Promise<void>
   confirmStoryNotice: () => Promise<void>
 }
@@ -58,6 +60,7 @@ export const useAppStore = create<AppState>((set) => ({
     set({ settings: await grabmux.setSettings({ fileDetails }) }),
   setChapters: async (chapters) => set({ settings: await grabmux.setSettings({ chapters }) }),
   setCover: async (cover) => set({ settings: await grabmux.setSettings(cover) }),
+  setNaming: async (naming) => set({ settings: await grabmux.setSettings(naming) }),
   confirmNotice: async () => set({ settings: await grabmux.setSettings({ noticeRead: true }) }),
   confirmStoryNotice: async () =>
     set({ settings: await grabmux.setSettings({ storyNoticeRead: true }) }),

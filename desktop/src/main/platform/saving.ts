@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, open, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, open, rename, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { basename, extname, isAbsolute, join, relative } from 'node:path'
 import { folderExists, freeBytesIn, type FolderCheck } from '@shared/backend/video/folders'
 import { checkSpace } from '@shared/backend/video/space'
@@ -89,6 +89,8 @@ export async function moveWithoutOverwriting(
   }
   throw new Error(`Too many files are already named ${name}`)
 }
+
+export const setFileDate = (file: string, date: Date): Promise<void> => utimes(file, date, date)
 
 export const savedName = (file: string): string => basename(file, extname(file))
 

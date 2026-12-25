@@ -27,6 +27,9 @@ export declare function moveWithoutOverwriting(
   extension: string,
 ): Promise<string>
 
+/** Gives a saved file another date. Fails where the system does not allow it. */
+export declare function setFileDate(file: string, date: Date): Promise<void>
+
 /** The name of a saved file, without its ending. */
 export declare function savedName(file: string): string
 
