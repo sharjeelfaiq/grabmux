@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
 import { useAppStore } from '@shared/ui/app-store'
 
 /** The folder in use, with a warning when it is gone. */
@@ -21,25 +20,20 @@ export function ChangeFolderButton() {
   return <Button onClick={() => void chooseSaveFolder()}>Change folder</Button>
 }
 
-/** The folder and a link to change it, without taking room for a button. */
-export function SaveFolderLine({ className }: { className?: string }) {
+/** The folder and the button to change it, on one line. */
+export function SaveFolderLine() {
   const { settings, chooseSaveFolder } = useAppStore()
   if (!settings) return null
   return (
-    <div role="group" aria-label="Save folder" className={cn('min-w-0', className)}>
-      <div className="flex items-baseline gap-2">
-        <p className="shrink-0 text-muted-foreground">Save to</p>
-        <p className="truncate" title={settings.saveFolder}>
+    <div role="group" aria-label="Save folder" className="min-w-0">
+      <div className="flex items-center gap-1.5">
+        <p className="shrink-0 text-muted-foreground">Goes to</p>
+        <p className="min-w-0 flex-1 truncate font-semibold" title={settings.saveFolder}>
           {settings.saveFolder}
         </p>
-        <button
-          type="button"
-          aria-label="Change folder"
-          onClick={() => void chooseSaveFolder()}
-          className="shrink-0 py-1 underline underline-offset-3 hover:text-muted-foreground"
-        >
+        <Button aria-label="Change folder" onClick={() => void chooseSaveFolder()}>
           Change
-        </button>
+        </Button>
       </div>
       <FolderWarning />
     </div>

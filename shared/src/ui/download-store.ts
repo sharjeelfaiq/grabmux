@@ -40,7 +40,15 @@ export interface FailedDownload {
   canMergeAgain: boolean
 }
 export type DownloadState =
-  | { status: 'idle'; refusal?: string; note?: string }
+  | {
+      status: 'idle'
+      /** Why it could not start. The video is still there to choose something else. */
+      refusal?: string
+      /** What became of the last one. */
+      note?: string
+      /** The one that the user has stopped, to choose again. */
+      stopped?: { video: Video; choice: DownloadChoice }
+    }
   | { status: 'starting' }
   | RunningDownload
   | FinishedDownload
@@ -48,54 +56,34 @@ export type DownloadState =
 
 interface DownloadStore {
   download: DownloadState
-  /** The user is choosing another video, so the download is only mentioned. */
-  isAdding: boolean
-  addAnother: () => void
-  /** Shows this video as if its link had been pasted. A download goes on. */
-  showLink: (link: string) => void
-  showDownload: () => void
   start: (video: Video, choice: DownloadChoice) => Promise<void>
   mergeAgain: () => Promise<void>
   deleteFiles: () => Promise<void>
   cancel: (keepPartialFiles: boolean) => Promise<void>
-  /** Goes back to choosing a video, with the one that was being downloaded. */
-  clear: () => void
+  /** Goes back to choosing, with the video that was not saved or was stopped. */
+  goBack: () => void
+  /** The user has seen how the download ended. */
+  close: () => void
 }
 
 export const useDownloadStore = create<DownloadStore>((set, get) => {
   grabmux.onDownloadEvent((event) => {
     const { download } = get()
     if (download.status === 'running' && download.jobId === event.jobId) {
-      if (event.type === 'cancelled' && event.waits) return showInQueue()
+      // It waits in the queue for a connection that costs no data.
+      if (event.type === 'cancelled' && event.waits) return set({ download: { status: 'idle' } })
       set({ download: afterEvent(download, event) })
-      if (event.type === 'cancelled') {
-        showVideo(download)
-        if (download.keepPartialFiles) offerUndo(download)
-      }
+      if (event.type === 'cancelled' && download.keepPartialFiles) offerUndo(download)
     }
   })
 
-  /** Another video may have been chosen in the meantime. */
-  const showVideo = ({ video, choice }: { video: Video; choice: DownloadChoice }) => {
-    if (get().isAdding) set({ isAdding: false })
-    else useVideoStore.getState().showVideo(video, choice)
-  }
+  const showVideo = ({ video, choice }: { video: Video; choice: DownloadChoice }) =>
+    useVideoStore.getState().showVideo(video, choice)
 
   /** The download can go on from its files. */
   const offerUndo = ({ video, choice }: RunningDownload) => {
-    const undo = async () => {
-      useAppStore.getState().openPage('download')
-      await get().start(video, choice)
-    }
+    const undo = () => get().start(video, choice)
     useUndoStore.getState().offer({ from: 'download', titles: [video.title], undo })
-  }
-
-  /** The download waits there for a connection that costs no data. */
-  const showInQueue = () => {
-    set({ download: { status: 'idle' } })
-    if (get().isAdding) return set({ isAdding: false })
-    useVideoStore.getState().changeLink('', true)
-    if (useAppStore.getState().page === 'download') useAppStore.getState().openPage('queue')
   }
 
   const begin = async (
@@ -105,15 +93,19 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
   ): Promise<void> => {
     const { status } = get().download
     if (status === 'starting' || status === 'running') return
-    set({ download: { status: 'starting' }, isAdding: false })
+    set({ download: { status: 'starting' } })
     try {
       const reply = await ask()
       if (reply.ok) {
         const { jobId, warnings } = reply
         const job = { jobId, video, choice, warnings }
         set({ download: { status: 'running', ...job, progress: null, isStopping: false } })
-      } else if (reply.problem === 'waits') showInQueue()
-      else {
+        useVideoStore.getState().changeLink('', true)
+      } else if (reply.problem === 'waits') {
+        // It is in the queue, until there is a connection that costs no data.
+        set({ download: { status: 'idle' } })
+        useVideoStore.getState().changeLink('', true)
+      } else {
         set({ download: { status: 'idle', refusal: reply.message } })
         showVideo({ video, choice })
         // A refusal can mean that the folder has just gone.
@@ -128,19 +120,6 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
 
   return {
     download: { status: 'idle' },
-    isAdding: false,
-
-    addAnother: () => {
-      set({ isAdding: true })
-      useVideoStore.getState().changeLink('', true)
-    },
-
-    showLink: (link) => {
-      set({ isAdding: get().download.status !== 'idle' })
-      useVideoStore.getState().changeLink(link, true)
-    },
-
-    showDownload: () => set({ isAdding: false }),
 
     start: (video, choice) =>
       begin(video, choice, () => grabmux.startDownload({ videoId: video.id, ...choice })),
@@ -158,11 +137,9 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
       try {
         await grabmux.deleteFiles({ jobId: download.jobId })
         set({ download: { status: 'idle', note: 'The downloaded files were deleted.' } })
-        showVideo(download)
       } catch {
-        const refusal = `Some files could not be deleted. They are still ${words.unfinishedPlace}.`
-        set({ download: { status: 'idle', refusal } })
-        showVideo(download)
+        const note = `Some files could not be deleted. They are still ${words.unfinishedPlace}.`
+        set({ download: { status: 'idle', note } })
       }
     },
 
@@ -173,11 +150,14 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
       await grabmux.cancelDownload({ jobId: download.jobId, keepPartialFiles })
     },
 
-    clear: () => {
+    goBack: () => {
       const { download } = get()
       set({ download: { status: 'idle' } })
       if ('video' in download) showVideo(download)
+      else if (download.status === 'idle' && download.stopped) showVideo(download.stopped)
     },
+
+    close: () => set({ download: { status: 'idle' } }),
   }
 })
 
@@ -193,6 +173,7 @@ function afterEvent(download: RunningDownload, event: DownloadEvent): DownloadSt
     case 'cancelled':
       return {
         status: 'idle',
+        stopped: { video, choice },
         note: download.keepPartialFiles
           ? `The download was stopped. The unfinished files are still ${words.unfinishedPlace}.`
           : 'The download was stopped and the unfinished files were deleted.',
@@ -202,10 +183,4 @@ function afterEvent(download: RunningDownload, event: DownloadEvent): DownloadSt
       return { status: 'failed', jobId, video, choice, failure, canResume, canMergeAgain }
     }
   }
-}
-
-/** Leaves the finished download, and waits for the link of another video. */
-export function saveAnotherVideo(): void {
-  useDownloadStore.getState().clear()
-  useVideoStore.getState().changeLink('', true)
 }

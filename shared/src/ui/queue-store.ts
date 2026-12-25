@@ -9,8 +9,8 @@ import type {
 } from '@shared/api'
 import { create } from 'zustand'
 import { countVideos } from '@shared/count-videos'
-import { useAppStore } from './app-store'
 import { useDownloadStore } from './download-store'
+import { forgetFailed } from './history-store'
 import { useUndoStore } from './undo-store'
 import { useVideoStore, type DownloadChoice } from './video-store'
 
@@ -47,6 +47,17 @@ export const useQueueStore = create<QueueStore>((set) => {
     set({ progress: { jobId: event.jobId, report: event.progress } })
   })
 
+  // It was about the video that is not shown any more.
+  useVideoStore.subscribe(({ state }, before) => {
+    if (state.status !== before.state.status) set({ problem: null })
+  })
+
+  /** The list shows what is in it, so this is only news for a moment. */
+  const say = (added: string) => {
+    set({ added })
+    setTimeout(() => set((now) => (now.added === added ? { added: null } : now)), 8000)
+  }
+
   const change = async (ask: () => Promise<QueueState>): Promise<void> => {
     try {
       set({ queue: await ask(), problem: null })
@@ -56,8 +67,8 @@ export const useQueueStore = create<QueueStore>((set) => {
   }
   const start = () => change(() => grabmux.startQueue())
 
-  const titleOf = (id: number) =>
-    useQueueStore.getState().queue?.items.find((item) => item.id === id)?.title
+  const itemOf = (id: number) =>
+    useQueueStore.getState().queue?.items.find((item) => item.id === id)
   /** The user can have it back for a moment. */
   const offerUndo = (title: string | undefined) => {
     if (title === undefined || useQueueStore.getState().problem) return
@@ -83,7 +94,7 @@ export const useQueueStore = create<QueueStore>((set) => {
     })
     if (refusal) set({ problem: refusal })
     if (useQueueStore.getState().problem) return false
-    set({ added })
+    say(added)
     useVideoStore.getState().changeLink('', true)
     return true
   }
@@ -104,9 +115,7 @@ export const useQueueStore = create<QueueStore>((set) => {
     addPost: async (videos, { quality }, start) => {
       const videoIds = videos.map(({ id }) => id)
       const ask = () => grabmux.addPostToQueue({ videoIds, quality, start })
-      if (!(await addKnown(ask, countVideos(videos.length)))) return
-      if (start) useAppStore.getState().openPage('queue')
-      else await goOn()
+      if ((await addKnown(ask, countVideos(videos.length))) && !start) await goOn()
     },
 
     addLinks: async (links) => {
@@ -120,7 +129,7 @@ export const useQueueStore = create<QueueStore>((set) => {
       if (useQueueStore.getState().problem) return
       if (added === 0) return set({ problem: 'All of these videos are already in the queue.' })
       const already = repeated > 0 ? `. Already there: ${repeated}` : ''
-      set({ added: `${countVideos(added)}${already}` })
+      say(`${countVideos(added)}${already}`)
       useVideoStore.getState().changeLink('', true)
       await goOn()
     },
@@ -136,20 +145,22 @@ export const useQueueStore = create<QueueStore>((set) => {
       if (outcome === 'present') return set({ problem: 'This video is already being saved.' })
       // The details go on being read for the queue.
       useVideoStore.getState().changeLink('', true)
-      if (outcome === 'started') useAppStore.getState().openPage('queue')
-      else set({ added: 'your video. It is saved after the download that is running' })
+      if (outcome === 'waiting') {
+        say('your video. It is saved after the download that is running')
+      }
     },
 
     allowData: (id) => change(() => grabmux.allowData({ id })),
     move: (input) => change(() => grabmux.moveInQueue(input)),
     remove: async (id) => {
-      const title = titleOf(id)
+      const item = itemOf(id)
       await change(() => grabmux.removeFromQueue({ id }))
-      offerUndo(title)
+      if (item?.state === 'failed') await forgetFailed(item.videoId)
+      offerUndo(item?.title)
     },
     retry: (id) => change(() => grabmux.retryInQueue({ id })),
     cancel: async (input) => {
-      const title = titleOf(input.id)
+      const title = itemOf(input.id)?.title
       await change(() => grabmux.cancelInQueue(input))
       // The user decided about deleted files in a question.
       if (input.keepPartialFiles) offerUndo(title)

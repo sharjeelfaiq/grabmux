@@ -5,8 +5,8 @@ import { useVideoStore } from '@shared/ui/video-store'
 import { useEffect } from 'react'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
+import { Notice } from '../ui/layout'
 import { Status, Text } from '../ui/text'
-import { Notice } from './notice'
 
 /** A problem that everyone has, once at the top of the download page until it is closed. */
 export function OutageTop() {

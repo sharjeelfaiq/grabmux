@@ -56,6 +56,7 @@ export function fillRows(database: Database, { saveFolder, workFolder } = PLACES
       quality: JSON.stringify(quality),
       file_path: file,
       finished_at: at,
+      duration_seconds: 217,
     })
   }
   const waiting = { quality: JSON.stringify(best), added_at: at, subtitles: null }

@@ -5,6 +5,7 @@ import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
+import { panel } from './screen'
 
 // The real window and backend. Only yt-dlp is replaced.
 let app: ElectronApplication
@@ -22,7 +23,7 @@ test.beforeAll(async () => {
 test.afterAll(() => app.close())
 
 const note = () => page.getByText('Some versions of this video are copy-protected.')
-const best = () => page.getByRole('radio', { name: /Best quality/ })
+const best = () => panel(page).getByRole('radio', { name: / Best,/ })
 
 test('explains a video that is protected completely', async () => {
   await pasteLink(page, linkOf('fully_00001'))
@@ -37,11 +38,8 @@ test('offers only the unprotected qualities, and says so', async () => {
   await pasteLink(page, linkOf('partly_0001'))
   await expect(note()).toBeVisible()
   await expect(best()).toHaveAccessibleName(/1080p/)
-  const listed = await page
-    .getByLabel('Resolution', { exact: true })
-    .locator('option')
-    .allInnerTexts()
-  expect(listed.map((text) => text.split(' ')[0])).toEqual(['1080p', '720p', '360p'])
+  const tiles = panel(page).getByRole('radiogroup', { name: 'Resolution' }).locator('label')
+  await expect(tiles).toHaveText([/^1080p/, /^720p/, /^360p/, /^Plays anywhere/])
 })
 
 test('says nothing about protection for other videos', async () => {

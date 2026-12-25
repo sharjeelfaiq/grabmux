@@ -25,16 +25,3 @@ export function estimatedBytes(video: Video, choice: QualityChoice): number | nu
     }
   }
 }
-
-/** Shown in the list before the user has picked a resolution. */
-const USUAL_RESOLUTION = 1080
-
-/** The resolution that the list shows, which may not be the one that the user wants. */
-export function shownResolution({ qualities }: Video, choice: QualityChoice) {
-  const wanted = choice.kind === 'resolution' ? choice.resolution : USUAL_RESOLUTION
-  const used = nearestResolution(
-    wanted,
-    qualities.map(({ resolution }) => resolution),
-  )
-  return { wanted, used }
-}

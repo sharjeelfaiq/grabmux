@@ -4,7 +4,7 @@ import {
   type Container,
   type QualityChoice,
 } from '@shared/quality'
-import type { SubtitleChoice } from '@shared/subtitles'
+import { trackName, type SubtitleChoice, type SubtitleTrack } from '@shared/subtitles'
 import { useAppStore } from './app-store'
 
 export interface DownloadChoice {
@@ -12,7 +12,7 @@ export interface DownloadChoice {
   subtitles?: SubtitleChoice
 }
 
-/** What the user chooses for one video, on the page Download and for a video in the queue. */
+/** What the user chooses for one video, in the panel of a link and for a video in the queue. */
 export interface Choices {
   quality: QualityChoice
   chooseQuality: (quality: QualityChoice) => void
@@ -63,3 +63,10 @@ export const toChoices = ({ quality, subtitles }: DownloadChoice) => ({
 
 export const defaultContainer = () =>
   useAppStore.getState().settings?.defaultContainer ?? DEFAULT_CONTAINER
+
+/** The chosen subtitles in one line. */
+export function subtitlesText(tracks: SubtitleTrack[], { languages }: Choices): string {
+  if (tracks.length === 0) return 'This video has none'
+  const chosen = tracks.filter(({ id }) => languages.includes(id)).map(trackName)
+  return chosen.length > 0 ? chosen.join(', ') : 'None'
+}

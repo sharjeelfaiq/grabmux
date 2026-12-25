@@ -20,11 +20,9 @@ interface ChangeStore extends Choices {
 const IS_BEING_SAVED =
   'This video is being saved now, so it cannot be changed. Cancel it first, or save it again later.'
 
-/** Not for those that are over. One that is being saved gets an explanation. */
+/** Not for those that are over or are being saved. */
 export const canChange = ({ state, failure }: Item): boolean =>
-  state === 'waiting' ||
-  state === 'running' ||
-  (state === 'failed' && canTryAgain(failure ?? 'unknown'))
+  state === 'waiting' || (state === 'failed' && canTryAgain(failure ?? 'unknown'))
 
 /** Another quality or format for videos that are already in the queue. */
 export const useChangeStore = create<ChangeStore>((set, get) => ({
@@ -38,8 +36,7 @@ export const useChangeStore = create<ChangeStore>((set, get) => ({
     const [first] = useQueueStore.getState().queue?.items.filter(isWaiting) ?? []
     const like = item ?? first
     if (!like) return
-    const problem = item?.state === 'running' ? IS_BEING_SAVED : null
-    set({ ...toChoices(like), target: { item: item ?? null, video }, problem })
+    set({ ...toChoices(like), target: { item: item ?? null, video }, problem: null })
   },
 
   save: async () => {

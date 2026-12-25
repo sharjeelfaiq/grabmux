@@ -64,7 +64,7 @@ withEngine('the backend', () => {
     expect(phone.isWorking).toBe(false)
     expect(phone.work[0]).toMatchObject({ title: 'Local: clip' })
 
-    expect(await client.getHistory()).toMatchObject([{ title: 'Local: clip', isMissing: false }])
+    expect(await client.getHistory()).toMatchObject([{ title: 'Local: clip', bytes: event.bytes }])
     expect(readdirSync(join(phone.root, 'work'))).toEqual([])
     expect(await client.openDownload({ jobId: event.jobId, action: 'open' })).toBeNull()
     expect(phone.opened.at(-1)).toMatch(/^content:\/\/media\S+ video\/mp4$/)

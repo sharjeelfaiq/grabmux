@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 interface DialogProps {
   title: string
@@ -10,15 +10,15 @@ interface DialogProps {
 export function Dialog({ title, onClose, children }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
-  useEffect(() => dialog.current?.showModal(), [])
+  useLayoutEffect(() => dialog.current?.showModal(), [])
   return (
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto w-142 max-w-[calc(100%-40px)] rounded-md border border-input bg-card p-6 text-foreground [app-region:no-drag] backdrop:bg-backdrop"
+      className="m-auto w-142 max-w-[calc(100%-40px)] rounded-xl border border-border bg-card p-6 text-foreground [app-region:no-drag] backdrop:bg-backdrop"
     >
-      <h2 id={titleId} className="font-display text-xl font-semibold">
+      <h2 id={titleId} className="text-xl leading-tight font-bold wrap-anywhere">
         {title}
       </h2>
       {children}

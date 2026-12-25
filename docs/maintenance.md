@@ -546,7 +546,9 @@ Then look at the website:
 - The release notes page begins with the new version.
 - The texts are still true. Compare them with what is new: what Grabmux saves and leaves out, what
   the installer changes on the PC, the names of buttons, and which servers the app contacts.
-- The pictures still look like the app. New ones go into `docs/design/pictures`.
+- The pictures still look like the app. New ones go into `docs/design/pictures`. The website
+  shows those of the new design (`docs/design/new`) by itself from the version in `SITES_SINCE` on.
+  README.md does not, so change its two pictures with that release.
 
 ### Update its packages
 

@@ -20,12 +20,13 @@ test('shows the loading state and then the video', async () => {
     sample_0001: { reply: { status: 'ok', video: sampleVideo }, delay: 400 },
   })
   await paste(linkOf('sample_0001'))
-  await expect(page.getByRole('status')).toContainText("Reading the video's details")
+  await expect(page.getByRole('dialog', { name: "Reading the video's details" })).toBeVisible()
+  await expect(page.getByRole('status')).toContainText('up to half a minute')
   const video = page.getByRole('region', { name: 'Video' })
   await expect(video.getByRole('heading')).toHaveText('A sample video')
-  await expect(video).toContainText('Sample channel')
+  await expect(video).toContainText('Sample channel on YouTube')
   await expect(video).toContainText('10:35')
-  await expect(video.locator('img')).toBeVisible()
+  await expect(video.locator('img').first()).toBeVisible()
   await expect(page.getByRole('status')).toHaveCount(0)
 })
 

@@ -1,22 +1,16 @@
 import { SITE_IDS, SITES } from '@shared/sites'
 import { brokenText, SITE_FACTS, triedText } from '@shared/site-list'
 import { useAppStore } from '@shared/ui/app-store'
-import { PageLayout } from '@/components/page-layout'
-import { Row, Rows } from '@/components/rows'
+import { Row, Rows, TextPage } from '@/components/rows'
 import { Button } from '@/components/ui/button'
 
 export function SitesPage() {
   const openPage = useAppStore((state) => state.openPage)
   return (
-    <PageLayout
+    <TextPage
       title="Which sites work"
       before={
-        <Button
-          variant="link"
-          autoFocus
-          className="mb-1 -ml-2"
-          onClick={() => openPage('settings')}
-        >
+        <Button autoFocus className="mb-3" onClick={() => openPage('settings')}>
           Back to Settings
         </Button>
       }
@@ -36,6 +30,6 @@ export function SitesPage() {
           )
         })}
       </Rows>
-    </PageLayout>
+    </TextPage>
   )
 }

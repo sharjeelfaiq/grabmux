@@ -53,12 +53,15 @@ export function contentOf(database: Database) {
   const pictures = database.prepare('SELECT jpeg FROM pictures').pluck().all() as Uint8Array[]
   return {
     settings: { saveFolder, defaultQuality, noticeRead, theme },
-    history: new HistoryStore(database).list().map(({ title, quality, file, finishedAt }) => ({
-      title,
-      quality,
-      file,
-      finishedAt,
-    })),
+    history: new HistoryStore(database)
+      .list()
+      .map(({ title, quality, file, finishedAt, durationSeconds }) => ({
+        title,
+        quality,
+        file,
+        finishedAt,
+        durationSeconds,
+      })),
     queue: new QueueStore(database)
       .list()
       .map(({ videoId, quality, state, failure }) => ({ videoId, quality, state, failure })),
@@ -84,6 +87,7 @@ export function expectedContent(
     quality,
     file: `${saveFolder}\\${id}.mkv`,
     finishedAt,
+    durationSeconds: version >= 8 ? 217 : null,
   })
   return {
     settings: {

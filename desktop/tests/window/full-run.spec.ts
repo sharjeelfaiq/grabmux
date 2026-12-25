@@ -7,6 +7,17 @@ import { linkOf } from './fake-details'
 import { fakeEngine, sampleText, type Behaviour } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
+import {
+  button,
+  download,
+  downloadButton,
+  lastDownload,
+  now,
+  panel,
+  savedTiles,
+  saveTo,
+  stop,
+} from './screen'
 
 // The real window and backend. Only yt-dlp is replaced, so YouTube is never contacted.
 
@@ -58,7 +69,7 @@ const kinds = Object.keys(CAUSES) as (keyof typeof CAUSES)[]
 const idOf = (kind: keyof typeof CAUSES) => `error${`${kinds.indexOf(kind)}`.padStart(6, '0')}`
 const videos: Record<string, Behaviour> = {
   ...Object.fromEntries(kinds.map((kind) => [idOf(kind), CAUSES[kind]])),
-  hangs_00001: { download: 'hang' },
+  hangs_00001: { title: 'Endless video', download: 'hang' },
 }
 
 let programs: string
@@ -72,31 +83,26 @@ test.beforeEach(async () => {
   folder = newProfile()
   app = await launchApp(newProfile(), [], programs)
   page = await app.firstWindow()
-  await app.evaluate(({ dialog }, folder) => {
-    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] })
-  }, folder)
-  await page.getByRole('button', { name: 'Change folder' }).click()
-  await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(folder)
+  await saveTo(app, page, folder)
 })
 test.afterEach(() => app.close())
 
-const download = () =>
-  page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
-
 test('saves a video, and then only the sound of another one', async () => {
   await pasteLink(page, linkOf('works_00001'))
-  await expect(page.getByRole('radio', { name: /Best quality/ })).toBeChecked()
-  await page.getByRole('radio', { name: /Plays anywhere/ }).check()
-  await page.getByRole('radio', { name: /Best quality/ }).check()
-  await download()
-  await expect(page.getByRole('status')).toContainText('Saved and checked')
-  await page.getByRole('button', { name: 'Save another video' }).click()
+  const quality = (name: RegExp) => panel(page).getByRole('radio', { name })
+  await expect(quality(/ Best,/)).toBeChecked()
+  await quality(/^Plays anywhere/).check()
+  await quality(/ Best,/).check()
+  await downloadButton(page).click()
+  await expect(lastDownload(page)).toContainText('Saved and checked')
+  await button(page, 'Close').click()
 
   await pasteLink(page, linkOf('works_00002'))
-  await page.getByRole('radio', { name: /Audio only/ }).check()
-  await download()
-  await expect(page.getByRole('status')).toContainText('Saved and checked')
-  await expect(page.getByRole('status')).toContainText('.m4a')
+  await quality(/^Audio only/).check()
+  await downloadButton(page).click()
+  await expect(lastDownload(page)).toContainText('Saved and checked')
+  await expect(lastDownload(page)).toContainText('.m4a')
+  await expect(savedTiles(page)).toHaveCount(2)
   const files = readdirSync(folder)
   expect(files.map((name) => name.split('.').at(-1)).sort()).toEqual(['m4a', 'mp4'])
 })
@@ -107,18 +113,16 @@ const isKeptAwake = () =>
 
 test('stops a running download and deletes or keeps its files', async () => {
   expect(await isKeptAwake()).toBe(false)
-  await pasteLink(page, linkOf('hangs_00001'))
-  for (const [button, left] of [
+  for (const [files, left] of [
     ['Stop and keep files', 1],
     ['Stop and delete files', 0],
   ] as const) {
-    await download()
-    await expect(page.getByRole('region', { name: 'Download progress' })).toContainText('%')
+    await download(page, 'hangs_00001')
+    await expect(now(page)).toContainText('%')
     await expect.poll(() => readdirSync(folder)).toHaveLength(1)
     expect(await isKeptAwake()).toBe(true)
-    await page.getByRole('button', { name: 'Cancel download' }).click()
-    await page.getByRole('button', { name: button }).click()
-    await expect(page.getByRole('status')).toContainText('stopped')
+    await stop(page, 'Endless video', files)
+    await expect(lastDownload(page)).toContainText('stopped')
     expect(readdirSync(folder)).toHaveLength(left)
     expect(await isKeptAwake()).toBe(false)
   }
@@ -127,7 +131,7 @@ test('stops a running download and deletes or keeps its files', async () => {
 for (const kind of kinds) {
   test(`explains the error "${kind}"`, async () => {
     await pasteLink(page, linkOf(idOf(kind)))
-    if (CAUSES[kind].download) await download()
+    if (CAUSES[kind].download) await downloadButton(page).click()
     const problem = page.getByRole('alert')
     await expect(problem).toContainText(FAILURES[kind].title)
     await expect(problem).toContainText(FAILURES[kind].message)

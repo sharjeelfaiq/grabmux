@@ -5,7 +5,7 @@ import { Page } from '@/components/page'
 import { Bullets, Row, Rows, Steps, TextLink, TextPage } from '@/components/parts'
 import { TellUs } from '@/components/tell-us'
 import { ANSWERS, GROUPS } from '@/content/problems'
-import { android, pageMetadata } from '@/lib/site'
+import { android, hasSites, pageMetadata } from '@/lib/site'
 
 export const metadata = pageMetadata({
   path: '/help',
@@ -13,6 +13,11 @@ export const metadata = pageMetadata({
   description:
     'How to save your first video, choose the quality, use the queue and subtitles, continue a download, and what each message of Grabmux means.',
 })
+
+/** What the published version calls its buttons and parts, before and since GM-139. */
+const NAMES = hasSites
+  ? { paste: '“Paste”', folder: '“Goes to”', subtitles: '“Subtitles”' }
+  : { paste: '“Paste link”', folder: '“Save to”', subtitles: '“Choose subtitles”' }
 
 interface Guide {
   id: string
@@ -53,13 +58,13 @@ const GUIDES: Guide[] = [
         <Steps>
           <li>Open Grabmux{android ? '' : ' from the Start menu'}.</li>
           <li>Copy the address of a public YouTube video or Short from your browser.</li>
-          <li>Choose “Paste link”. Reading the details can take a few seconds or longer.</li>
+          <li>Choose {NAMES.paste}. Reading the details can take a few seconds or longer.</li>
           <li>Look at the title and the picture, and choose the quality.</li>
           <li>Choose “Download”.</li>
         </Steps>
         <p>
           Files go to your Downloads folder unless you choose another one with “Change”, beside
-          “Save to”. Save only videos that you own or have permission to save.
+          {NAMES.folder}. Save only videos that you own or have permission to save.
         </p>
       </>
     ),
@@ -102,8 +107,10 @@ const GUIDES: Guide[] = [
             that YouTube offers for the video.
           </li>
           <li>
-            <strong className="font-semibold">Choose a resolution</strong> makes a smaller file, for
-            example with 1080p or 720p.
+            <strong className="font-semibold">
+              {hasSites ? 'A lower resolution' : 'Choose a resolution'}
+            </strong>{' '}
+            makes a smaller file, for example with 1080p or 720p.
           </li>
           <li>
             <strong className="font-semibold">Plays anywhere</strong> makes an MP4 that most players
@@ -132,8 +139,9 @@ const GUIDES: Guide[] = [
           one on each line. Grabmux lists the links that it cannot use and says why.
         </p>
         <p>
-          On the Queue page, choose “Start queue”. The videos are saved one at a time, from top to
-          bottom, and you can change their order. If one fails, the next one follows. Where another
+          {hasSites ? 'Under “Next”,' : 'On the Queue page,'} choose “Start queue”. The videos are
+          saved one at a time, from top to bottom, and you can change their order
+          {hasSites && ' with “Change list”'}. If one fails, the next one follows. Where another
           attempt can help, the failed one has a “Try again” button.
         </p>
       </>
@@ -145,7 +153,7 @@ const GUIDES: Guide[] = [
     content: (
       <>
         <p>
-          Below the quality, open “Choose subtitles” and select the languages. They are saved as SRT
+          Below the quality, open {NAMES.subtitles} and select the languages. They are saved as SRT
           files beside the video or inside the video file.
         </p>
         <p>
@@ -161,9 +169,9 @@ const GUIDES: Guide[] = [
     content: (
       <>
         <p>
-          After a lost connection, a restart or a crash, the Download page lists the video under
-          “Unfinished downloads”. Choose “Continue” to go on from where it stopped, or “Delete
-          files” to free the space.
+          After a lost connection, a restart or a crash,{' '}
+          {hasSites ? 'Grabmux' : 'the Download page'} lists the video under “Unfinished downloads”.
+          Choose “Continue” to go on from where it stopped, or “Delete files” to free the space.
         </p>
         <p>
           When you cancel a download yourself, Grabmux asks whether to keep the unfinished files.

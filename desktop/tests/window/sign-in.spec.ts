@@ -4,6 +4,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { fakeDetails, linkOf, readCount } from './fake-details'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
+import { closePanel, openSettings } from './screen'
 
 const failure = { kind: 'bot-check', log: null, engineUpdate: 'none', signIn: 'none' } as const
 const saved = (profile: string) => join(profile, 'youtube-session', 'session.bin')
@@ -29,7 +30,8 @@ test('warns about the risk, and does nothing when the user declines', async () =
     await expect(dialog).toHaveCount(0)
     expect(await readCount(app)).toBe(1)
     expect(existsSync(saved(profile))).toBe(false)
-    await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+    await closePanel(page)
+    await openSettings(page, 'Sign-ins')
     await expect(page.getByText('YouTube sign-in')).toHaveCount(0)
   } finally {
     await app.close()
@@ -99,7 +101,7 @@ test('saves the sign-in encrypted, reads the video once more, and can delete it'
   app = await launchApp(profile)
   try {
     const page = await app.firstWindow()
-    await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+    await openSettings(page, 'Sign-ins')
     await page.getByRole('button', { name: 'Delete sign-in: YouTube' }).click()
     await expect(page.getByText('YouTube sign-in')).toHaveCount(0)
     expect(existsSync(saved(profile))).toBe(false)
@@ -144,7 +146,7 @@ test('says who may see it before the first story is opened', async () => {
   const first = await open()
   try {
     const { app, page } = first
-    const notice = page.getByRole('region', { name: 'Others may see that you opened this story' })
+    const notice = page.getByRole('dialog', { name: 'Others may see that you opened this story' })
     await expect(notice).toContainText('Save only stories that you may save.')
     expect(await readCount(app)).toBe(0)
     await notice.getByRole('button', { name: 'Open the story' }).click()

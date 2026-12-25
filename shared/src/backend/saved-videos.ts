@@ -21,7 +21,7 @@ export class SavedVideos {
     return Promise.all(
       this.options.history
         .list()
-        .map(async (item) => ({ ...item, isMissing: (await savedBytes(item.file)) === null })),
+        .map(async (item) => ({ ...item, bytes: await savedBytes(item.file) })),
     )
   }
 

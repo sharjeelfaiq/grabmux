@@ -95,4 +95,8 @@ export const migrations: readonly Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    version: 8,
+    sql: 'ALTER TABLE downloads ADD COLUMN duration_seconds REAL;',
+  },
 ]

@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
-import { NOTICE } from '@/lib/notice'
-import { cn } from '@/lib/utils'
+import { NOTICE } from '@/components/ui/notice'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { useSavedBefore } from '@shared/ui/saved-before'
 
@@ -14,13 +13,13 @@ export function SavedBefore() {
   return (
     <>
       {inQueue && (
-        <p aria-live="polite" className={cn(NOTICE, 'mt-0')}>
+        <p aria-live="polite" className={NOTICE}>
           {inQueue}
         </p>
       )}
       {saved && (
-        <section aria-label="Saved before" className={cn(NOTICE, 'mt-0')}>
-          <div className="min-w-0 flex-1 basis-60">
+        <section aria-label="Saved before" className={NOTICE}>
+          <div className="min-w-0 flex-1 basis-52">
             <p aria-live="polite">{text}</p>
             {problem && (
               <p role="alert" className="text-destructive">
@@ -28,12 +27,10 @@ export function SavedBefore() {
               </p>
             )}
           </div>
-          {!saved.isMissing && (
-            <div className="flex flex-wrap items-center">
-              <Button className="mr-2" onClick={() => void open({ id: saved.id, action: 'open' })}>
-                Open file
-              </Button>
-              <Button variant="link" onClick={() => void open({ id: saved.id, action: 'show' })}>
+          {saved.bytes !== null && (
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => void open({ id: saved.id, action: 'open' })}>Open file</Button>
+              <Button onClick={() => void open({ id: saved.id, action: 'show' })}>
                 Show in folder
               </Button>
             </div>

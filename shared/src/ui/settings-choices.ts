@@ -82,10 +82,6 @@ export function withSoundFormat(format: SoundFormat): QualityChoice {
 }
 export const withMp3Level = mp3
 
-/** Beside "Audio only" in the list of qualities. */
-export const soundNote = (choice: QualityChoice): string =>
-  mp3LevelOf(choice) ? 'Converted to MP3' : 'The original sound, not converted'
-
 export const themeChoices = (system: string): { value: Theme; label: string }[] => [
   { value: 'system', label: system },
   { value: 'light', label: 'Light' },
@@ -106,7 +102,6 @@ export const SOUND_COVERS: { value: SoundCover; label: string }[] = [
 export const COVER_NOTE =
   'Players show the picture of the video as the cover of the file. WebM files have no place for one, and YouTube often sends the original sound as WebM.'
 
-export const ON_OR_OFF = [
-  { value: true, label: 'On' },
-  { value: false, label: 'Off' },
-]
+/** The parts of the page Settings, in their order. */
+export const SETTINGS_GROUPS = ['Saving', 'Files', 'Internet', 'Sign-ins', 'App'] as const
+export type SettingsGroup = (typeof SETTINGS_GROUPS)[number]

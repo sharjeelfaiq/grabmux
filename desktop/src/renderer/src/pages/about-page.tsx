@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { APP_NAME } from '@shared/app-info'
-import { PageLayout } from '@/components/page-layout'
-import { Row, Rows, WithAction } from '@/components/rows'
+import { Row, Rows, TextPage } from '@/components/rows'
 import { Button } from '@/components/ui/button'
 import { createAbout } from '@shared/ui/about'
 import { useAppStore } from '@shared/ui/app-store'
@@ -13,15 +12,10 @@ export function AboutPage() {
   useEffect(() => void load(), [load])
 
   return (
-    <PageLayout
+    <TextPage
       title="About and licences"
       before={
-        <Button
-          variant="link"
-          autoFocus
-          className="mb-1 -ml-2"
-          onClick={() => openPage('settings')}
-        >
+        <Button autoFocus className="mb-3" onClick={() => openPage('settings')}>
           Back to Settings
         </Button>
       }
@@ -43,16 +37,15 @@ export function AboutPage() {
           <ul className="space-y-3">
             {about?.programs.map(({ name, title, version, licence }) => (
               <li key={name}>
-                <WithAction
-                  action={
-                    <ReadLink onClick={() => void read(name)}>Read the {title} licence</ReadLink>
-                  }
-                >
-                  <p>
-                    {title} <span className="tabular-nums">{version}</span>
-                  </p>
-                  <p className="text-muted-foreground">{licence}</p>
-                </WithAction>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <div className="min-w-0 flex-1 basis-56">
+                    <p>
+                      {title} <span className="tabular-nums">{version}</span>
+                    </p>
+                    <p className="text-muted-foreground">{licence}</p>
+                  </div>
+                  <ReadLink onClick={() => void read(name)}>Read the {title} licence</ReadLink>
+                </div>
               </li>
             ))}
           </ul>
@@ -77,7 +70,7 @@ export function AboutPage() {
           </p>
         </Row>
       </Rows>
-    </PageLayout>
+    </TextPage>
   )
 }
 

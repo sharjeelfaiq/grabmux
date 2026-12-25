@@ -1,82 +1,94 @@
-import type { FailedList, HistoryList, QueueState } from '@shared/api'
+import type { FailedList, HistoryList } from '@shared/api'
+import { formatBytes } from '@shared/format-bytes'
 import { explain } from '@shared/failures'
+import { qualityName } from '@shared/quality'
 import { siteOf } from '@shared/sites'
-import { useAgainStore } from './again-store'
-import { byDay } from './date-text'
+import { useCopyStore } from './copy-store'
 import { useHistoryStore, type HistoryFilter } from './history-store'
 import { useQueueStore } from './queue-store'
 
-export const HISTORY_FILTERS = [
+const FILTERS = [
   { value: 'all', label: 'All' },
-  { value: 'saved', label: 'Saved' },
-  { value: 'failed', label: 'Failed' },
+  { value: 'video', label: 'Videos' },
+  { value: 'sound', label: 'Sound' },
 ] as const satisfies readonly { value: HistoryFilter; label: string }[]
+const FAILED_FILTER = { value: 'failed', label: 'Failed' } as const
 
+type SavedVideo = HistoryList[number]
 type HistoryEntry =
-  | { kind: 'saved'; key: string; time: number; item: HistoryList[number] }
+  | { kind: 'saved'; key: string; time: number; item: SavedVideo }
   | { kind: 'failed'; key: string; time: number; item: FailedList[number] }
 
 /** Both lists as one, with the newest first. */
 function historyEntries(
-  saved: HistoryList | null,
+  saved: HistoryList,
   failed: FailedList,
   filter: HistoryFilter,
 ): HistoryEntry[] {
-  const entries: HistoryEntry[] = []
-  if (filter !== 'failed') {
-    for (const item of saved ?? []) {
-      entries.push({ kind: 'saved', key: `saved-${item.id}`, time: item.finishedAt, item })
-    }
-  }
-  if (filter !== 'saved') {
-    for (const item of failed) {
-      entries.push({ kind: 'failed', key: `failed-${item.id}`, time: item.failedAt, item })
-    }
-  }
+  const isWanted = ({ quality }: Pick<SavedVideo, 'quality'>) =>
+    filter === 'all' || (filter === 'sound') === (quality.kind === 'audio')
+  const entries: HistoryEntry[] = [
+    ...(filter === 'failed' ? [] : saved.filter(isWanted)).map(
+      (item) => ({ kind: 'saved', key: `saved-${item.id}`, time: item.finishedAt, item }) as const,
+    ),
+    ...(filter === 'all' || filter === 'failed' ? failed : []).map(
+      (item) => ({ kind: 'failed', key: `failed-${item.id}`, time: item.failedAt, item }) as const,
+    ),
+  ]
   return entries.sort((a, b) => b.time - a.time)
 }
 
-/** Whether this video is on its way again. */
-function secondTry(queue: QueueState | null, videoId: string): string | null {
-  const found = queue?.items.filter((item) => item.videoId === videoId) ?? []
-  if (found.some(({ state }) => state === 'running')) return 'It is being tried again now.'
-  return found.some(({ state, isStarted }) => state === 'waiting' && isStarted)
-    ? 'It waits for its turn in the queue.'
-    : null
+const totalText = (saved: HistoryList): string => {
+  const sizes = saved.flatMap(({ bytes }) => bytes ?? [])
+  const files = sizes.length === 1 ? '1 file' : `${sizes.length} files`
+  return `${files}, ${formatBytes(sizes.reduce((all, bytes) => all + bytes, 0))}`
 }
 
-/** What both apps show on the page History. */
+/** What both apps show under Saved. */
 export function useHistoryList() {
-  const { items, failed, filter } = useHistoryStore()
+  const { items, failed: all, filter: wanted } = useHistoryStore()
+  const queue = useQueueStore((state) => state.queue)
+  // Those that are tried again, or can be, have their place in the queue.
+  const failed = all.filter(
+    ({ videoId }) =>
+      !queue?.items.some((item) => item.videoId === videoId && item.state !== 'done'),
+  )
+  const saved = items ?? []
   const hasFailed = failed.length > 0
-  const entries = historyEntries(items, failed, hasFailed ? filter : 'all')
+  const filter = wanted === 'failed' && !hasFailed ? 'all' : wanted
   return {
-    days: byDay(entries),
-    hasFailed,
-    isLoaded: items !== null,
+    entries: historyEntries(saved, failed, filter),
+    filter,
+    filters: hasFailed ? [...FILTERS, FAILED_FILTER] : FILTERS,
+    /** How many files are still there, and what they take up. */
+    total: saved.some(({ bytes }) => bytes !== null) ? totalText(saved) : null,
     /** Nothing at all, also when only a part is shown. */
-    isEmpty: items?.length === 0 && !hasFailed,
+    isEmpty: saved.length === 0 && !hasFailed,
   }
 }
+
+/** The line below the title of a saved video. */
+export const savedFacts = ({ quality, bytes }: SavedVideo): string =>
+  [qualityName(quality), bytes !== null && formatBytes(bytes)].filter(Boolean).join(', ')
+
+export const MISSING_FILE = 'Missing: the file was moved, renamed or deleted.'
 
 /** One failed download, and what its buttons do. */
 export function useFailedRow(item: FailedList[number]) {
   const { retry, removeFailed } = useHistoryStore()
-  const { copyLink } = useAgainStore()
-  const again = useQueueStore(({ queue }) => secondTry(queue, item.videoId))
+  const { copyLink } = useCopyStore()
   const { title, message } = explain(item.failure, siteOf(item.videoId))
   return {
     reason: `Not saved: ${title}`,
     message,
-    again,
     retry: () => void retry(item.id),
     copyLink: () => void copyLink(item),
     remove: () => void removeFailed(item.id),
   }
 }
 
-/** What to say below the row whose link was copied last. */
+/** What to say below the entry whose link was copied last. */
 export const useCopied = (item: { id: number; videoId: string }): string | null =>
-  useAgainStore(({ copied }) =>
+  useCopyStore(({ copied }) =>
     copied?.id === item.id && copied.videoId === item.videoId ? copied.note : null,
   )

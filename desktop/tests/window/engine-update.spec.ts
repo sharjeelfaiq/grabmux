@@ -13,6 +13,7 @@ import {
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication } from '@playwright/test'
 import { launchApp, newProfile, projectRoot } from './launch'
+import { openSettings } from './screen'
 
 // Installs, tests and replaces a real yt-dlp. Only GitHub is replaced.
 test.setTimeout(120_000)
@@ -95,9 +96,9 @@ test('installs a tested engine update, goes back, and refuses a damaged one', as
   const app = await launchApp(profile, [], '', root)
   try {
     const page = await app.firstWindow()
-    await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+    await openSettings(page, 'App')
     const engine = page.getByRole('row', { name: 'yt-dlp' })
-    const status = page.locator('dd', { hasText: 'yt-dlp' }).getByRole('status')
+    const status = page.getByRole('region', { name: 'Download engine' }).getByRole('status')
     const install = page.getByRole('button', { name: 'Install update' })
     const inUse = () =>
       (

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { launchApp, newProfile } from './launch'
+import { openSettings, saveFolder } from './screen'
 
 test('shows the version and opens every licence text', async () => {
   const app = await launchApp()
@@ -15,7 +16,7 @@ test('shows the version and opens every licence text', async () => {
         return Promise.resolve(file.includes('chromium') ? 'No program' : '')
       }
     })
-    await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+    await openSettings(page, 'App')
     const main = page.getByRole('main')
     await expect(main).toContainText(`Version ${await app.evaluate(({ app }) => app.getVersion())}`)
     await main.getByRole('button', { name: 'About and licences' }).click()
@@ -48,7 +49,7 @@ test('shows the version and opens every licence text', async () => {
       expect(packages).toMatch(new RegExp(`^${name} \\d`, 'm'))
     }
     await main.getByRole('button', { name: 'Back to Settings' }).click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached()
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
   } finally {
     await app.close()
   }
@@ -69,7 +70,7 @@ test('shows the permission notice until it is confirmed', async () => {
   app = await launchApp(profile)
   try {
     const page = await app.firstWindow()
-    await expect(page.getByRole('group', { name: 'Save folder' })).toContainText('Save to')
+    await expect(saveFolder(page)).toContainText('Goes to')
     await expect(page.getByRole('region', { name: 'Before you start' })).toHaveCount(0)
   } finally {
     await app.close()
@@ -80,15 +81,21 @@ test('lists the sites with what works and when each was tried', async () => {
   const app = await launchApp()
   try {
     const page = await app.firstWindow()
-    await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+    await openSettings(page, 'Sign-ins')
     await page.getByRole('button', { name: 'Which sites work' }).click()
     const main = page.getByRole('main')
     await expect(main.getByRole('heading', { name: 'Which sites work' })).toBeVisible()
-    await expect(main.getByRole('term')).toHaveText(['YouTube', 'TikTok', 'Facebook', 'Instagram'])
+    await expect(main.getByRole('heading', { level: 3 })).toHaveText([
+      'YouTube',
+      'TikTok',
+      'Facebook',
+      'Instagram',
+    ])
     await expect(main).toContainText('Works: Videos and Shorts')
     await expect(main).toContainText('Does not work: Profiles')
     await main.getByRole('button', { name: 'Back to Settings' }).click()
     await expect(main.getByRole('heading', { name: 'Settings' })).toBeVisible()
+    await expect(main.getByRole('heading', { name: 'Sign-ins' })).toBeVisible()
   } finally {
     await app.close()
   }

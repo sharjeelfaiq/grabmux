@@ -1,4 +1,4 @@
-import { Text as NativeText, type TextProps as NativeProps, type TextStyle } from 'react-native'
+import { Text as NativeText, type TextProps as NativeProps } from 'react-native'
 import { useColours, type ColourName } from './colours'
 
 const TONES = {
@@ -7,12 +7,13 @@ const TONES = {
   error: 'destructive',
   success: 'success',
   onSignal: 'primary-foreground',
+  onChosen: 'background',
 } as const satisfies Record<string, ColourName>
 
 const SIZES = {
-  small: { fontSize: 14, lineHeight: 20 },
-  normal: { fontSize: 16, lineHeight: 23 },
-  large: { fontSize: 19, lineHeight: 26 },
+  small: { fontSize: 14, lineHeight: 19 },
+  normal: { fontSize: 16, lineHeight: 22 },
+  large: { fontSize: 19, lineHeight: 25 },
 }
 
 interface TextProps extends NativeProps {
@@ -21,7 +22,7 @@ interface TextProps extends NativeProps {
   isBold?: boolean
 }
 
-/** All text of the app, in the open font that is close to the one of the desktop app. */
+/** All text of the app, in the same typeface as the desktop app. */
 export function Text({ tone = 'normal', size = 'normal', isBold, style, ...props }: TextProps) {
   const colours = useColours()
   return (
@@ -30,7 +31,7 @@ export function Text({ tone = 'normal', size = 'normal', isBold, style, ...props
         SIZES[size],
         {
           color: colours[TONES[tone]],
-          fontFamily: isBold ? 'Selawik-Semibold' : 'Selawik-Regular',
+          fontFamily: isBold ? 'Figtree-SemiBold' : 'Figtree-Regular',
         },
         style,
       ]}
@@ -39,14 +40,15 @@ export function Text({ tone = 'normal', size = 'normal', isBold, style, ...props
   )
 }
 
-/** A heading, in the letters of road signs. */
 export function Heading({ tone = 'normal', style, ...props }: Omit<TextProps, 'size' | 'isBold'>) {
   const colours = useColours()
-  const base: TextStyle = { fontSize: 26, lineHeight: 31, fontFamily: 'DINish-Semibold' }
   return (
     <NativeText
       accessibilityRole="header"
-      style={[base, { color: colours[TONES[tone]] }, style]}
+      style={[
+        { fontSize: 22, lineHeight: 28, fontFamily: 'Figtree-Bold', color: colours[TONES[tone]] },
+        style,
+      ]}
       {...props}
     />
   )

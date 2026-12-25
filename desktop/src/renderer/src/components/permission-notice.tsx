@@ -12,20 +12,21 @@ export function PermissionNotice({ isSmall }: { isSmall?: boolean }) {
       aria-label="Before you start"
       className={cn(
         'flex flex-wrap items-center gap-x-6 gap-y-3',
-        isSmall
-          ? 'mb-2.5 border-b border-border pb-2.5 text-[13px]'
-          : 'mt-6 rounded-md border border-border bg-muted p-5 md:mt-9',
+        isSmall ? 'border-b border-border pb-2.5 text-[13px]' : 'rounded-lg bg-muted px-4 py-3',
       )}
     >
       <div className="min-w-0 flex-1 basis-60">
-        <p className={cn('font-semibold', !isSmall && 'mb-1 text-[19px] leading-snug')}>
-          Download only videos you own or have permission to save.
-        </p>
-        <p className="text-muted-foreground">
+        <p className="font-semibold">Download only videos you own or have permission to save.</p>
+        <p className={cn('text-muted-foreground', isSmall && 'short:hidden')}>
           Copyright and the terms of the site still apply to everything you save with Grabmux.
         </p>
       </div>
-      <Button onClick={() => void confirmNotice().then(offerCopiedLink)}>I understand</Button>
+      <Button
+        className={cn(!isSmall && 'bg-background')}
+        onClick={() => void confirmNotice().then(offerCopiedLink)}
+      >
+        I understand
+      </Button>
     </section>
   )
 }

@@ -4,6 +4,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { serveLocalVideo, type LocalVideo } from '../engine/local-video'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
+import { downloadButton, lastDownload, saveTo } from './screen'
 
 // The real window, backend and programs, with a small video from this PC.
 test.setTimeout(120_000)
@@ -32,16 +33,14 @@ async function startDownload() {
   profile = newProfile()
   folder = newProfile()
   await open()
-  await app.evaluate(({ dialog }, folder) => {
-    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] })
+  await app.evaluate(({ dialog }) => {
     dialog.showMessageBox = () => Promise.resolve({ response: 1, checkboxChecked: false })
-  }, folder)
-  await page.getByRole('button', { name: 'Change folder' }).click()
+  })
+  await saveTo(app, page, folder)
   await pasteLink(page, 'https://youtu.be/localvid_01')
-  const download = page.getByRole('contentinfo').getByRole('button', { name: 'Download' })
-  await expect(download).toBeEnabled({ timeout: 40_000 })
+  await expect(downloadButton(page)).toBeEnabled({ timeout: 40_000 })
   Object.assign(local, { stalls: true, sends: 12_000 })
-  await download.click()
+  await downloadButton(page).click()
   await expect.poll(partialFiles, { timeout: 40_000 }).toHaveLength(1)
 }
 
@@ -63,7 +62,7 @@ test('continues after a crash', async () => {
   await page.waitForTimeout(1000)
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
   local.server.closeAllConnections()
-  await expect(page.getByRole('status')).toContainText('Saved and checked', { timeout: 60_000 })
+  await expect(lastDownload(page)).toContainText('Saved and checked', { timeout: 60_000 })
   expect(readdirSync(folder)).toEqual(['Local clip [localvid_01].mp4'])
   await app.close()
 })

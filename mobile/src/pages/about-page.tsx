@@ -1,7 +1,6 @@
 import type { LicenceName } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { createAbout } from '@shared/ui/about'
-import { useAppStore } from '@shared/ui/app-store'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { PageLayout } from '../components/page-layout'
@@ -11,7 +10,6 @@ import { Lines } from '../ui/layout'
 import { Alert, Text } from '../ui/text'
 
 export function AboutPage() {
-  const openPage = useAppStore((state) => state.openPage)
   const [useAbout] = useState(createAbout)
   const { about, problem, load, read, openWebsite } = useAbout()
   useEffect(() => void load(), [load])
@@ -26,18 +24,7 @@ export function AboutPage() {
   )
 
   return (
-    <PageLayout
-      title="About and licences"
-      before={
-        <Button
-          variant="link"
-          style={{ alignSelf: 'flex-start', marginLeft: -8 }}
-          onPress={() => openPage('settings')}
-        >
-          Back to Settings
-        </Button>
-      }
-    >
+    <PageLayout title="About and licences">
       {problem && <Alert>{problem}</Alert>}
       <Lines>
         {[

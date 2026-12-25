@@ -1,0 +1,142 @@
+import { showPicture } from '@shared/ui/picture'
+import { largePicture } from '@shared/ui/video-facts'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Image, View, type ViewStyle } from 'react-native'
+import { RADIUS, TAG, useColours } from '../ui/colours'
+import { Text } from '../ui/text'
+
+/** What YouTube sends in place of a picture that it does not have is this wide. */
+const NONE_WIDTH = 120
+export const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const
+
+/** The large picture of a video, or the small one where there is no other. */
+export function useLargePicture(videoId: string, small: string | null) {
+  const [broken, setBroken] = useState<string[]>([])
+  const [isHigh, setIsHigh] = useState(false)
+  const url = [largePicture(videoId), small].find((one) => one && !broken.includes(one)) ?? null
+  return {
+    url,
+    /** A high one is not cut off. */
+    isHigh,
+    setIsHigh,
+    skip: () => url && setBroken((before) => [...before, url]),
+  }
+}
+type LargePicture = ReturnType<typeof useLargePicture>
+
+export function LargeImage({ picture }: { picture: LargePicture }) {
+  const { url, isHigh, setIsHigh, skip } = picture
+  if (!url) return null
+  return (
+    <Image
+      source={{ uri: url }}
+      resizeMode={isHigh ? 'contain' : 'cover'}
+      onError={skip}
+      onLoad={({ nativeEvent: { source } }) => {
+        // Only a phone says how large it is.
+        if (!source) return
+        if (source.width <= NONE_WIDTH && url.startsWith('https:')) skip()
+        setIsHigh(source.height > source.width)
+      }}
+      style={{ width: '100%', height: '100%' }}
+    />
+  )
+}
+
+interface FrameProps {
+  hasPicture: boolean
+  style?: ViewStyle
+  children: ReactNode
+}
+
+export function Frame({ hasPicture, style, children }: FrameProps) {
+  const colours = useColours()
+  return (
+    <View
+      style={[
+        {
+          width: '100%',
+          aspectRatio: 16 / 9,
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden',
+          borderRadius: RADIUS.large,
+          backgroundColor: colours.muted,
+        },
+        style,
+      ]}
+    >
+      {!hasPicture && (
+        <Text size="small" tone="muted" maxFontSizeMultiplier={1.1}>
+          No picture
+        </Text>
+      )}
+      {children}
+    </View>
+  )
+}
+
+interface TagProps {
+  isLarge?: boolean
+  style: ViewStyle
+  children: ReactNode
+}
+
+/** Words on a picture. */
+export const Tag = ({ isLarge, style, children }: TagProps) => (
+  <View
+    style={[
+      {
+        position: 'absolute',
+        paddingHorizontal: isLarge ? 12 : 7,
+        paddingVertical: isLarge ? 4 : 2,
+        borderRadius: isLarge ? RADIUS.medium : RADIUS.small,
+        backgroundColor: TAG,
+      },
+      style,
+    ]}
+  >
+    <Text
+      isBold
+      maxFontSizeMultiplier={1.3}
+      style={{
+        color: '#ffffff',
+        fontVariant: ['tabular-nums'],
+        ...(isLarge ? { fontSize: 24, lineHeight: 32 } : { fontSize: 13, lineHeight: 18 }),
+      }}
+    >
+      {children}
+    </Text>
+  </View>
+)
+
+/** The small picture that Grabmux keeps on this phone for a video in one of its lists. */
+export function useSavedPicture(videoId: string): string | null {
+  const [address, setAddress] = useState<string | null>(null)
+  useEffect(() => showPicture(videoId, setAddress), [videoId])
+  return address
+}
+
+interface SavedPictureProps {
+  videoId: string
+  /** For a file that is not there. */
+  isPale?: boolean
+  style?: ViewStyle
+  children?: ReactNode
+}
+
+export function SavedPicture({ videoId, isPale, style, children }: SavedPictureProps) {
+  const address = useSavedPicture(videoId)
+  return (
+    <Frame hasPicture={address !== null} style={style}>
+      {address && (
+        <Image
+          source={{ uri: address }}
+          resizeMode="cover"
+          style={{ width: '100%', height: '100%', opacity: isPale ? 0.4 : 1 }}
+        />
+      )}
+      {children}
+    </Frame>
+  )
+}

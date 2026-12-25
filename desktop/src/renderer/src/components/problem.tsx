@@ -12,13 +12,11 @@ interface ProblemProps {
 export function Problem({ title, message, children, extra }: ProblemProps) {
   return (
     <section role="alert">
-      <h2 className="max-w-[24ch] font-display text-[26px] leading-[1.1] font-semibold md:text-4xl">
-        {title}
-      </h2>
-      <p className="mt-3 max-w-[62ch] md:text-[17px]">{message}</p>
-      {children && <div className="mt-5 flex flex-wrap gap-2">{children}</div>}
+      <h2 className="max-w-[28ch] text-[22px] leading-tight font-bold">{title}</h2>
+      <p className="mt-2 max-w-[62ch]">{message}</p>
+      {children && <div className="mt-4 flex flex-wrap gap-2">{children}</div>}
       {extra && (
-        <div className="mt-6 flex flex-wrap items-center gap-x-2 border-t border-border pt-3">
+        <div className="mt-5 flex flex-wrap items-center gap-x-5 border-t border-border pt-3">
           {extra}
         </div>
       )}

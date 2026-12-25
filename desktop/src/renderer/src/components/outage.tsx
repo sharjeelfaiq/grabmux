@@ -4,7 +4,7 @@ import { useOutageStore } from '@shared/ui/outage-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
-import { NOTICE } from '@/lib/notice'
+import { NOTICE } from '@/components/ui/notice'
 
 /** A problem that everyone has, once at the top of the download page until it is closed. */
 export function OutageTop() {

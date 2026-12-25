@@ -30,7 +30,7 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       foregroundImage: './assets/icon-front.png',
       monochromeImage: './assets/icon-front.png',
-      backgroundColor: '#1d211f',
+      backgroundColor: '#ffc629',
     },
     // The share menu of other apps. It accepts text, which is then checked for a video link.
     intentFilters: [{ action: 'SEND', category: ['DEFAULT'], data: [{ mimeType: 'text/plain' }] }],
@@ -48,9 +48,9 @@ const config: ExpoConfig = {
       'expo-font',
       {
         fonts: [
-          './assets/fonts/Selawik-Regular.ttf',
-          './assets/fonts/Selawik-Semibold.ttf',
-          './assets/fonts/DINish-Semibold.ttf',
+          './assets/fonts/Figtree-Regular.ttf',
+          './assets/fonts/Figtree-SemiBold.ttf',
+          './assets/fonts/Figtree-Bold.ttf',
         ],
       },
     ],
@@ -59,8 +59,8 @@ const config: ExpoConfig = {
       {
         image: './assets/splash.png',
         imageWidth: 112,
-        backgroundColor: '#eef0ea',
-        dark: { image: './assets/splash.png', backgroundColor: '#101312' },
+        backgroundColor: '#ffffff',
+        dark: { image: './assets/splash.png', backgroundColor: '#0e100f' },
       },
     ],
     [
