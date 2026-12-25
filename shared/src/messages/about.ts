@@ -37,6 +37,11 @@ export const aboutRequests = {
   },
   /** Opens the feedback form in the user's browser. Answers with a problem or null. */
   'feedback:open': { input: z.undefined(), output: z.string().nullable() },
+  /** Opens the website or its help in the user's browser. Answers with a problem or null. */
+  'website:open': {
+    input: z.strictObject({ page: z.enum(['home', 'help']) }),
+    output: z.string().nullable(),
+  },
   /** The same for the form without an account. The page offers it only when there is one. */
   'report:open': { input: z.undefined(), output: z.string().nullable() },
   /** A problem that everyone has at the moment. Asked at the start and after a failure. */

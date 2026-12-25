@@ -48,6 +48,14 @@ test('offers the form beside the log of a failure, without any data in the addre
   await expect.poll(opened).toEqual([FORM])
 })
 
+test('opens the help and the website, without any data in the address', async () => {
+  await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Open the help' }).click()
+  await page.getByRole('button', { name: 'About and licences' }).click()
+  await page.getByRole('button', { name: 'Open the website' }).click()
+  await expect.poll(opened).toEqual(['https://grabmux.app/help', 'https://grabmux.app'])
+})
+
 test('says when the browser cannot be opened', async () => {
   await app.evaluate(({ shell }) => {
     shell.openExternal = () => Promise.reject(new Error('no browser'))
