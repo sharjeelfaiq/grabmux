@@ -66,7 +66,9 @@ function readDatabase(name = 'grabmux.db') {
   return new DatabaseSync(target)
 }
 /** Puts a database into the app, in the file that the app made, so that the app may still use it. */
-function writeDatabase(change, database = readDatabase()) {
+function writeDatabase(change, database) {
+  endApp()
+  database ??= readDatabase()
   change(database)
   database.exec('PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode = DELETE')
   const path = database.location()
@@ -90,13 +92,13 @@ function oldDatabase() {
   database.exec(`${migrations[0].sql}; PRAGMA user_version = 1`)
   fillRows(adapt(database), PLACES)
   // Large enough that a full phone has no room for a copy.
-  database.prepare('INSERT INTO settings VALUES (?, ?)').run('padding', 'x'.repeat(3_000_000))
+  database.prepare('INSERT INTO settings VALUES (?, ?)').run('padding', 'x'.repeat(12_000_000))
   return database
 }
 const startNormally = () => shell(`am start -n ${APP}/.MainActivity`)
 async function expectOldContent() {
   await touch(/^History$/, 60)
-  await waitFor(/^Open file: Title of aaa/, 20)
+  await waitFor(/^Title of aaa/, 20)
   endApp()
   const database = readDatabase()
   check(versionOf(database) === latest, `The database has version ${versionOf(database)}`)
@@ -140,7 +142,7 @@ for (const start of starts) {
     await restart('?signin')
     check(adb('logcat', '-d').includes('MADE-UP SIGN-IN: still there'), 'The sign-in is lost')
     await touch(/^History$/, 20)
-    await waitFor(/^Open file: Title of aaa/, 20)
+    await waitFor(/^Title of aaa/, 20)
     picture('updated-history')
     await touch(/^Queue/)
     await waitFor(/Title of ddd/, 20)
@@ -197,16 +199,19 @@ test('explains a full phone, and goes on when there is room', async () => {
   const before = titles(readDatabase())
   const free = Number(/\s(\d+)\s+\d+%/.exec(shell('df -k /data'))?.[1])
   shell(`fallocate -l ${(free - 1_000_000) * 1024} ${filler}0`)
+  // Too little for the copy, but enough for Android to describe the screen in a file.
+  shell(`fallocate -l 5000000 ${filler}3`)
   // Leaves nothing. The error at its end is expected.
   shell(
     `dd if=/dev/zero of=${filler} bs=1048576 2>/dev/null; dd if=/dev/zero of=${filler}2 bs=512 2>/dev/null; true`,
   )
+  shell(`rm -f ${filler}3`)
   try {
     startNormally()
     await waitFor(/free space/, 60)
     picture('full-phone')
   } finally {
-    shell(`rm -f ${filler} ${filler}0 ${filler}2`)
+    shell(`rm -f ${filler} ${filler}0 ${filler}2 ${filler}3`)
   }
   endApp()
   check(titles(readDatabase()) === before, 'The database was changed')

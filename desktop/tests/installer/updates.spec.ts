@@ -53,11 +53,13 @@ const database = join(data, 'grabmux.db')
 let earlier = 0
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+/** Every file with its content. */
 const filesIn = (folder: string) =>
-  readdirSync(folder, { recursive: true, encoding: 'utf8' })
+  readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map(({ parentPath, name }) => join(parentPath, name))
     .sort()
-    .filter((name) => /\.\w+$/.test(name) && !/\.grabmux-\w+$/.test(name))
-    .map((name) => [name, readFileSync(join(folder, name), 'latin1')])
+    .map((file) => [file, readFileSync(file, 'latin1')])
 let videosBefore: ReturnType<typeof filesIn>
 
 /** Installs the published version again, with the same content. */

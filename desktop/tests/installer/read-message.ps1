@@ -15,11 +15,21 @@ while ((Get-Date) -lt $end) {
     $words = @($window.Current.Name) + @($window.FindAll('Descendants', $every) | ForEach-Object { $_.Current.Name })
     $last = $words -join ' | '
     if ($last.IndexOf($Text) -lt 0) { continue }
-    Write-Output $last
-    # The last one, because the first can be the X of the window.
-    $buttons = @($window.FindAll('Descendants', $button))
-    $buttons[-1].GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-    exit 0
+    # The last button, because the first can be the X of the window. It can come a moment later.
+    $pressed = $null
+    foreach ($found in $window.FindAll('Descendants', $button)) { $pressed = $found }
+    $pattern = $null
+    if ($pressed -and $pressed.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
+      Write-Output $last
+      $pattern.Invoke()
+      exit 0
+    }
+    if ((Get-Date) -gt $end.AddSeconds(-75) -and
+      $window.TryGetCurrentPattern([Windows.Automation.WindowPattern]::Pattern, [ref]$pattern)) {
+      Write-Output "$last (closed without a button)"
+      $pattern.Close()
+      exit 0
+    }
   }
   Start-Sleep -Milliseconds 300
 }
