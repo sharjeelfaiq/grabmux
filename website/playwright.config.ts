@@ -13,5 +13,9 @@ export default defineConfig({
       ? { executablePath: browser, args: ['--no-sandbox', '--headless=shell'] }
       : {},
   },
+  // GitHub also uses the engines of Firefox and Safari.
+  projects: (process.env.CI ? ['chromium', 'firefox', 'webkit'] : ['chromium']).map(
+    (browserName) => ({ name: browserName, use: { browserName: browserName as 'chromium' } }),
+  ),
   webServer: { command: 'node tests/serve.ts', port: 4180, reuseExistingServer: true },
 })
