@@ -18,8 +18,23 @@ const root = join(import.meta.dirname, '..')
 const target = join(root, 'engine/texts/licences')
 mkdirSync(target, { recursive: true })
 copyFileSync(join(root, '../LICENSE'), join(target, 'grabmux.txt'))
-for (const name of ['yt-dlp', 'python', 'quickjs', 'ffmpeg']) {
-  copyFileSync(join(root, `engine/licences/${name}.txt`), join(target, `${name}.txt`))
+const line = '='.repeat(78)
+const notice = (title, licence, text) =>
+  `${line}\n${title}${licence ? ` (${licence})` : ''}\n${line}\n\n${text.trim()}\n`
+
+/** What is inside a program has its text below the text of the program. */
+const PARTS = { 'yt-dlp': [], python: [], quickjs: [], ffmpeg: ['lame', 'opus'] }
+const engines = JSON.parse(readFileSync(join(root, 'engines.json'), 'utf8'))
+const inEngine = (name) => readFileSync(join(root, `engine/licences/${name}.txt`), 'utf8')
+for (const [program, parts] of Object.entries(PARTS)) {
+  const texts = parts.map((name) =>
+    notice(
+      `${program} contains ${name} ${engines[name].version}`,
+      engines[name].licence,
+      inEngine(name),
+    ),
+  )
+  writeFileSync(join(target, `${program}.txt`), [inEngine(program), ...texts].join('\n\n'))
 }
 
 // What is really in the app is what its bundle was made of.
@@ -47,9 +62,6 @@ for (const source of sources) {
   if (start >= 0 && name) packages.add(source.slice(0, start + 14) + name)
 }
 
-const line = '='.repeat(78)
-const notice = (title, licence, text) =>
-  `${line}\n${title}${licence ? ` (${licence})` : ''}\n${line}\n\n${text.trim()}\n`
 const places = [root, join(root, '..'), '/']
 const find = (path) =>
   places.map((place) => join(place, path)).find((it) => existsSync(join(it, 'package.json')))

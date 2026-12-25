@@ -12,6 +12,23 @@ Electron's and Chromium's notices are beside `Grabmux.exe`. Notices for the npm 
 are made during the build from the packages that are really in it
 (`desktop/scripts/licences.ts`). The build stops when a package has no licence text.
 
+## The Android app
+
+It starts these programs as separate programs. Their versions, addresses and checksums are in
+`mobile/engines.json`, and `mobile/scripts/engine/build.sh` builds them.
+
+| Program | Licence                                                              | Text in the app        |
+| ------- | -------------------------------------------------------------------- | ---------------------- |
+| yt-dlp  | Unlicense, with parts under ISC and MIT                              | `licences/yt-dlp.txt`  |
+| Python  | PSF-2.0                                                              | `licences/python.txt`  |
+| QuickJS | MIT                                                                  | `licences/quickjs.txt` |
+| FFmpeg  | LGPL-2.1-or-later. The build stops if FFmpeg reports another licence | `licences/ffmpeg.txt`  |
+| LAME    | LGPL-2.0-or-later. It is a part of FFmpeg and writes MP3             | `licences/ffmpeg.txt`  |
+| Opus    | BSD-3-Clause. It is a part of FFmpeg and writes Opus                 | `licences/ffmpeg.txt`  |
+
+`mobile/scripts/release/release-files.mjs` puts the source code of everything in
+`mobile/engines.json`, the build scripts and all licence texts beside the app of each release.
+
 ## With every release
 
 `.github/workflows/release.yml` puts these files into the draft of the release:

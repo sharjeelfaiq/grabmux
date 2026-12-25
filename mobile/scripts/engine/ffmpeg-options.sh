@@ -1,5 +1,5 @@
 # What FFmpeg has to do in Grabmux: join streams without changing them, put subtitles into a file,
-# and look into files. Everything else is left out. Never add --enable-gpl or --enable-nonfree.
+# look into files, and turn sound and cover pictures into another format. Everything else is left out. Never add --enable-gpl or --enable-nonfree.
 FFMPEG_OPTIONS=(
   --disable-autodetect
   --disable-debug
@@ -8,6 +8,9 @@ FFMPEG_OPTIONS=(
   --disable-avdevice
   --disable-network
   --disable-hwaccels
+  --enable-libmp3lame
+  --enable-libopus
+  --enable-zlib
   --disable-indevs
   --disable-outdevs
   --disable-static
@@ -15,15 +18,19 @@ FFMPEG_OPTIONS=(
   --enable-small
   --disable-encoders
   --enable-encoder=ass,movtext,srt,ssa,subrip,text,webvtt
+  --enable-encoder=aac,flac,libmp3lame,libopus,mjpeg,pcm_s16le,png
   --disable-decoders
   --enable-decoder=aac,aac_latm,ac3,av1,eac3,h264,hevc,mp3,opus,vorbis,vp8,vp9
   --enable-decoder=ass,mjpeg,movtext,srt,ssa,subrip,text,webvtt
+  --enable-decoder=flac,pcm_s16le,png,webp
   --disable-muxers
   --enable-muxer=ass,ffmetadata,ipod,matroska,matroska_audio,mov,mp4,null,opus,srt,webm,webvtt
+  --enable-muxer=adts,flac,image2,lrc,mp3,ogg,wav
   --disable-demuxers
   --enable-demuxer=aac,ass,concat,ffmetadata,matroska,mov,mp3,mpegts,ogg,srt,webvtt
+  --enable-demuxer=flac,image2,image_jpeg_pipe,image_png_pipe,image_webp_pipe,lrc,wav
   --disable-filters
-  --enable-filter=aformat,anull,aresample,atrim,copy,format,null,scale,trim
+  --enable-filter=aformat,anull,aresample,atrim,copy,crop,format,null,scale,trim
   --disable-protocols
   --enable-protocol=file,pipe
 )

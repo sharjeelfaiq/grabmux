@@ -42,5 +42,22 @@
     "licence": "LGPL-2.1-or-later",
     "homepage": "https://ffmpeg.org",
     "source": "https://github.com/FFmpeg/FFmpeg/archive/b19b76de5528db185d0887a931957afbb16d3194.tar.gz"
+  },
+  "lame": {
+    "version": "3.100",
+    "url": "https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz",
+    "mirror": "http://archive.ubuntu.com/ubuntu/pool/main/l/lame/lame_3.100.orig.tar.gz",
+    "sha256": "ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e",
+    "licence": "LGPL-2.0-or-later",
+    "homepage": "https://lame.sourceforge.io",
+    "source": "https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz"
+  },
+  "opus": {
+    "version": "1.6.1",
+    "url": "https://github.com/xiph/opus/archive/refs/tags/v1.6.1.tar.gz",
+    "sha256": "bf0b97ec7a65890b8db90ef94c4d6c18de12584c3085031953a10986f5917745",
+    "licence": "BSD-3-Clause",
+    "homepage": "https://opus-codec.org",
+    "source": "https://github.com/xiph/opus/archive/refs/tags/v1.6.1.tar.gz"
   }
 }

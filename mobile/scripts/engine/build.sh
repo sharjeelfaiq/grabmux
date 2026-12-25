@@ -67,6 +67,44 @@ echo "--- Runner"
 "$CC" -O2 -Wall -Werror -fPIE -pie "$here/runner.c" -o "$libs/libgrabmux_run.so" "${link[@]}"
 "$STRIP" "$libs/libgrabmux_run.so"
 
+# FFmpeg gets these libraries as parts of its own files.
+parts=$build/parts
+mkdir -p "$parts/lib/pkgconfig" "$parts/include"
+export PKG_CONFIG_LIBDIR=$parts/lib/pkgconfig
+quiet() { "$@" > "$build/part.log" 2>&1 || { tail -40 "$build/part.log"; exit 1; }; }
+with_cmake() { # sources, options
+  local target=()
+  [ "$abi" = host ] || target=("-DCMAKE_TOOLCHAIN_FILE=$ndk/build/cmake/android.toolchain.cmake"
+    "-DANDROID_ABI=$abi" "-DANDROID_PLATFORM=android-$api")
+  quiet cmake -S "$1" -B "$1/out" "${target[@]}" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+    -DCMAKE_POSITION_INDEPENDENT_CODE=ON "-DCMAKE_INSTALL_PREFIX=$parts" -DCMAKE_INSTALL_LIBDIR=lib "${@:2}"
+  quiet cmake --build "$1/out" -j"$jobs" --target install
+}
+
+echo "--- LAME"
+fetch lame "$sources/lame.tar.gz"
+if [ ! -f "$parts/lib/libmp3lame.a" ]; then
+  unpack lame
+  (
+    cd "$build/lame"
+    target=()
+    [ "$abi" = host ] || target=("--host=$triple" "RANLIB=$tools/llvm-ranlib")
+    CC=$CC AR=$AR CFLAGS='-O2 -fPIC' quiet ./configure "${target[@]}" --prefix="$parts" \
+      --disable-shared --disable-frontend --disable-decoder --disable-gtktest
+    quiet make -j"$jobs" install
+    cp COPYING "$licences/lame.txt"
+  )
+fi
+
+echo "--- Opus"
+fetch opus "$sources/opus.tar.gz"
+if [ ! -f "$parts/lib/libopus.a" ]; then
+  unpack opus
+  echo "PACKAGE_VERSION=\"$(version opus)\"" > "$build/opus/package_version"
+  with_cmake "$build/opus"
+  cp "$build/opus/COPYING" "$licences/opus.txt"
+fi
+
 echo "--- FFmpeg"
 fetch ffmpeg "$sources/ffmpeg.tar.gz"
 if [ ! -f "$libs/libgrabmux_ffmpeg.so" ]; then
@@ -83,7 +121,8 @@ if [ ! -f "$libs/libgrabmux_ffmpeg.so" ]; then
       # The emulator is only for tests, so it does without the fast parts in assembly.
       [ "$abi" != x86_64 ] || target+=(--disable-x86asm)
     fi
-    ./configure --prefix="$build/ffmpeg-out" "${target[@]}" "${FFMPEG_OPTIONS[@]}" > configure.log 2>&1 ||
+    ./configure --prefix="$build/ffmpeg-out" --extra-cflags="-I$parts/include" --extra-ldflags="-L$parts/lib" \
+      --pkg-config=pkg-config --pkg-config-flags=--static "${target[@]}" "${FFMPEG_OPTIONS[@]}" > configure.log 2>&1 ||
       { tail -30 configure.log ffbuild/config.log; exit 1; }
     grep -E '^License:' configure.log
     grep -qE '^License: LGPL version 2.1 or later' configure.log
@@ -122,4 +161,16 @@ if [ ! -f "$assets/python-$abi.zip" ]; then
   python3.14 "$here/pack-python.py" "$prefix/lib/python3.14" "$assets/python-$abi.zip"
   cp "$prefix/lib/python3.14/LICENSE.txt" "$licences/python.txt"
 fi
+
+# Newer phones refuse a file that is made only for memory pages of 4 KB.
+check_pages() { # files
+  for file in "$@"; do
+    for size in $("$tools/llvm-readelf" -lW "$file" | awk '$1 == "LOAD" { print $NF }'); do
+      ((size >= 16384)) || { echo "$file has memory pages of $size"; exit 1; }
+    done
+  done
+}
+check_pages "$libs"/*.so
+unzip -qo "$assets/python-$abi.zip" 'lib/python3.14/*.so' -d "$build/check"
+find "$build/check" -name '*.so' -print0 | while IFS= read -rd '' file; do check_pages "$file"; done
 ls -l "$libs" "$assets"

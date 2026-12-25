@@ -7,6 +7,7 @@ import { loadApp } from '../../src/load-app'
 import { runAll } from './harness'
 import { SERVER, useLocalVideo } from './local-video'
 import './programs'
+import './ffmpeg-parts'
 import './backend'
 
 /** These addresses start tests instead of the usual app. scripts/emulator opens them. */

@@ -20,13 +20,18 @@ await mkdir(folder, { recursive: true })
 if ((await readdir(folder)).length > 0) throw new Error('dist/release is not empty')
 await copyFile(process.argv[2], join(folder, `Grabmux-${version}.apk`))
 
-const PROGRAMS = { 'yt-dlp': 'yt-dlp', python: 'Python', quickjs: 'QuickJS', ffmpeg: 'FFmpeg' }
+const TITLES = {
+  python: 'Python',
+  quickjs: 'QuickJS',
+  ffmpeg: 'FFmpeg',
+  lame: 'LAME',
+  opus: 'Opus',
+}
 const sources = await Promise.all(
-  Object.entries(PROGRAMS).map(async ([name, title]) => {
-    const { version, licence, source } = engines[name]
+  Object.entries(engines).map(async ([name, { version, licence, source }]) => {
     const file = `${name}-${version}-source.tar.gz`
     execFileSync('curl', ['-fsSL', '--retry', '3', '-o', join(folder, file), source])
-    return `${title} ${version}: ${licence}\n${file}\n  from ${source}\n  SHA-256 ${await sum(file)}`
+    return `${TITLES[name] ?? name} ${version}: ${licence}\n${file}\n  from ${source}\n  SHA-256 ${await sum(file)}`
   }),
 )
 // How the programs were built from it. FFmpeg's licence asks for this.

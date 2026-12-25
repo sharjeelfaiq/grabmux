@@ -1,0 +1,110 @@
+{
+  "comment": "What FFmpeg has to be able to do in both apps. The first step gets sound.webm of assets/self-test, cover.webp and text.srt.",
+  "cover.webp": "UklGRqQAAABXRUJQVlA4IJgAAACwBACdASpAACQAPtlan02/pSKiNUoD8BsJZgCuT5NP78gAqFEJM5vLzLUv//4gAP7uV4vxR1/1n/yehNtpyhmWKdj07BMgGAbm7+5s9CqzjksLUMEyPMjOAZjr7f3U1f6i/1koAkEof8sMHogUaCpKOk10+G+NYAqe6mWgrnBzTCWPWi+qkamOgvTEIk4RH52tik4NzwAAAA==",
+  "text.srt": "1\n00:00:00,000 --> 00:00:01,000\nسلام\n",
+  "steps": [
+    {
+      "name": "MP3",
+      "args": ["-i", "sound.webm", "-c:a", "libmp3lame", "-q:a", "2", "sound.mp3"],
+      "streams": ["mp3"]
+    },
+    {
+      "name": "AAC",
+      "args": ["-i", "sound.webm", "-c:a", "aac", "-b:a", "128k", "sound.aac"],
+      "streams": ["aac"]
+    },
+    {
+      "name": "FLAC",
+      "args": ["-i", "sound.webm", "-c:a", "flac", "sound.flac"],
+      "streams": ["flac"]
+    },
+    {
+      "name": "Opus",
+      "args": ["-i", "sound.flac", "-c:a", "libopus", "-b:a", "96k", "sound.opus"],
+      "streams": ["opus"]
+    },
+    {
+      "name": "WAV",
+      "args": ["-i", "sound.mp3", "-c:a", "pcm_s16le", "sound.wav"],
+      "streams": ["pcm_s16le"]
+    },
+    {
+      "name": "Ogg",
+      "args": ["-i", "sound.webm", "-c", "copy", "sound.ogg"],
+      "streams": ["opus"]
+    },
+    {
+      "name": "MP3 from WAV",
+      "args": ["-i", "sound.wav", "-c:a", "libmp3lame", "-b:a", "128k", "again.mp3"],
+      "streams": ["mp3"]
+    },
+    {
+      "name": "JPEG from WebP",
+      "args": ["-i", "cover.webp", "-update", "1", "-q:v", "2", "cover.jpg"],
+      "streams": ["mjpeg"]
+    },
+    {
+      "name": "PNG from JPEG, cut to a square",
+      "args": [
+        "-i",
+        "cover.jpg",
+        "-vf",
+        "crop=min(iw\\,ih):min(iw\\,ih),scale=48:48",
+        "-update",
+        "1",
+        "cover.png"
+      ],
+      "streams": ["png"]
+    },
+    {
+      "name": "JPEG from PNG",
+      "args": ["-i", "cover.png", "-update", "1", "square.jpg"],
+      "streams": ["mjpeg"]
+    },
+    {
+      "name": "A cover in an MP3 file",
+      "args": [
+        "-i",
+        "sound.mp3",
+        "-i",
+        "square.jpg",
+        "-map",
+        "0",
+        "-map",
+        "1",
+        "-c",
+        "copy",
+        "-id3v2_version",
+        "3",
+        "-disposition:v",
+        "attached_pic",
+        "cover.mp3"
+      ],
+      "streams": ["mp3", "mjpeg"]
+    },
+    {
+      "name": "A cover in an M4A file",
+      "args": [
+        "-i",
+        "sound.aac",
+        "-i",
+        "cover.jpg",
+        "-map",
+        "0",
+        "-map",
+        "1",
+        "-c",
+        "copy",
+        "-disposition:v",
+        "attached_pic",
+        "cover.m4a"
+      ],
+      "streams": ["aac", "mjpeg"]
+    },
+    {
+      "name": "LRC",
+      "args": ["-i", "text.srt", "text.lrc"],
+      "streams": ["text"]
+    }
+  ]
+}
