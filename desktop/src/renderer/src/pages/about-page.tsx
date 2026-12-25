@@ -9,7 +9,7 @@ import { useAppStore } from '@shared/ui/app-store'
 export function AboutPage() {
   const openPage = useAppStore((state) => state.openPage)
   const [useAbout] = useState(createAbout)
-  const { about, problem, load, read } = useAbout()
+  const { about, problem, load, read, openWebsite } = useAbout()
   useEffect(() => void load(), [load])
 
   return (
@@ -34,7 +34,10 @@ export function AboutPage() {
       <Rows>
         <Row name={APP_NAME}>
           <p>Free software under the GNU General Public License, version 3 or later.</p>
-          <ReadLink onClick={() => void read('grabmux')}>Read the licence</ReadLink>
+          <div className="flex flex-wrap gap-x-4">
+            <ReadLink onClick={() => void read('grabmux')}>Read the licence</ReadLink>
+            <ReadLink onClick={() => void openWebsite()}>Open the website</ReadLink>
+          </div>
         </Row>
         <Row name="Included programs">
           <ul className="space-y-3">

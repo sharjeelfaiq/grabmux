@@ -106,6 +106,7 @@ export interface GrabmuxApi {
   getOutage(): Promise<OutageNews | null>
   closeOutage(input: RequestInput<'outage:close'>): Promise<null>
   openFeedback(): Promise<string | null>
+  openWebsite(input: RequestInput<'website:open'>): Promise<string | null>
   openReport(): Promise<string | null>
   openExtension(input: RequestInput<'session:open-extension'>): Promise<string | null>
   chooseSaveFolder(): Promise<SettingsReply>

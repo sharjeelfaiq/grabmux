@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import { FAILURES } from '@app/failures'
@@ -5,7 +7,8 @@ import { KnownProblem } from '@/components/known-problem'
 import { Notes } from '@/components/notes'
 import { TestResultFacts } from '@/components/test-result'
 import { ANSWERS } from '@/content/problems'
-import { FEEDBACK_PAGE, PROJECT } from '@/lib/site'
+import { ADDRESS, FEEDBACK_PAGE, PROJECT } from '@/lib/site'
+import { HELP_PAGE } from '@app/app-info'
 
 test('has an answer for each message of the app, and for nothing else', () => {
   expect(Object.keys(ANSWERS).sort()).toEqual(Object.keys(FAILURES).sort())
@@ -25,6 +28,31 @@ test('never promises to avoid the bot check', () => {
 test("takes the project's address from the app", () => {
   expect(PROJECT).toBe('https://github.com/sharjeelfaiq/grabmux')
   expect(FEEDBACK_PAGE.startsWith(PROJECT)).toBe(true)
+  expect(HELP_PAGE).toBe(`${ADDRESS}/help`)
+})
+
+const textIn = (folder: string) =>
+  readdirSync(path.join(import.meta.dirname, folder), { recursive: true, encoding: 'utf8' })
+    .filter((file) => /\.tsx?$/.test(file))
+    .map((file) => readFileSync(path.join(import.meta.dirname, folder, file), 'utf8'))
+    .join('\n')
+    .replace(/\s+/g, ' ')
+
+test('names buttons and headings in quotes as the app does', () => {
+  const windows = [
+    'Apps',
+    'Installed apps',
+    'More info',
+    'Run anyway',
+    'Uninstall',
+    'Windows protected your PC',
+  ]
+  const app = textIn('../../src')
+  const website = textIn('../src/app') + textIn('../src/content')
+  const names = new Set([...website.matchAll(/“([^”]+)”/g)].map(([, name]) => name!))
+  expect(names.size).toBeGreaterThan(20)
+  const unknown = [...names].filter((name) => !windows.includes(name) && !app.includes(name))
+  expect(unknown).toEqual([])
 })
 
 test('shows release notes as text and runs nothing in them', () => {

@@ -8,6 +8,7 @@ interface AboutState {
   problem: string | null
   load: () => Promise<void>
   read: (name: LicenceName) => Promise<void>
+  openWebsite: () => Promise<void>
 }
 
 /** The state of one opened About page, so each page makes its own. */
@@ -22,4 +23,5 @@ export const createAbout = () =>
         .catch(() => 'This text could not be opened.')
       set({ problem })
     },
+    openWebsite: async () => set({ problem: await grabmux.openWebsite({ page: 'home' }) }),
   }))
