@@ -15,11 +15,15 @@ This takes about ten minutes on the Windows PC. Git Bash came with Git.
 
 1. Open the folder of the grabmux repository, right-click an empty place and choose
    **Open Git Bash here**.
-2. Run:
+2. Run this. It also works before the Android app is on `main`:
 
    ```bash
-   bash mobile/scripts/release/make-key.sh
+   git fetch origin
+   git show origin/android:mobile/scripts/release/make-key.sh > ~/make-key.sh
+   bash ~/make-key.sh
    ```
+
+   Later, when it is there, `bash mobile/scripts/release/make-key.sh` is enough.
 
 3. Choose a password of at least 12 characters and type it twice. Nothing shows while you type.
    Save it in your password manager.
