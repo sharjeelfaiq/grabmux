@@ -15,7 +15,7 @@ const releases = saved as unknown as Releases
 export const { newest, android, versions } = releases
 
 /** The day the privacy, terms and licence pages were last changed. */
-export const LEGAL_CHANGED = android ? '2026-12-25' : '2026-12-24'
+export const LEGAL_CHANGED = '2026-12-25'
 
 export const dayText = (date: string) =>
   new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date))

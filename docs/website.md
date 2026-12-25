@@ -25,6 +25,7 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | Colours                                        | `desktop/src/renderer/src/styles.css`                                    |
 | Logo, icon and pictures                        | `docs/design` and `desktop/build/icon.ico`                               |
 | Name, project address and feedback form        | `shared/src/app-info.ts`                                                 |
+| A problem that everyone has                    | `notice.json`, see [maintenance.md](maintenance.md)                      |
 | Titles and messages of the help                | `shared/src/failures.ts`                                                 |
 | Sites of yt-dlp, Deno and FFmpeg               | `desktop/engines.json`                                                   |
 
@@ -61,7 +62,9 @@ npm run dev
 3. When a release is published, `.github/workflows/website-release.yml` asks Vercel to build
    again, so the new version appears. The secret address for this is the GitHub secret
    `WEBSITE_BUILD_HOOK`. Without it, the workflow fails and GitHub tells the owner by email.
-4. Other branches get a test address that search engines are told to leave out.
+4. Once a day the same workflow asks Vercel to look again, because a finished page cannot change by
+   itself: a notice ends, or a test result becomes old. Vercel builds only if that happened.
+5. Other branches get a test address that search engines are told to leave out.
 
 To go back to an earlier website, open the project in Vercel, choose a deployment that worked and
 then "Instant Rollback".

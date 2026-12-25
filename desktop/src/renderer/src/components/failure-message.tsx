@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { failureMessage, FAILURES, type Failure } from '@shared/failures'
 import { FeedbackButton } from '@/components/feedback-button'
+import { OutageNote } from '@/components/outage'
 import { Problem } from '@/components/problem'
 import { SignInDialog } from '@/components/sign-in-dialog'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
@@ -75,6 +76,7 @@ export function FailureReport(props: FailureReportProps) {
       message={message}
       extra={failure.log && <LogButtons key={failure.log} log={failure.log} />}
     >
+      <OutageNote kind={failure.kind} />
       {note && (
         <div className="w-full pb-3">
           <p className="max-w-[62ch]">{note}</p>

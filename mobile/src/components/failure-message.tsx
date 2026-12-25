@@ -6,6 +6,7 @@ import { useColours } from '../ui/colours'
 import { Stack, Wrap } from '../ui/layout'
 import { Heading, Status, Text } from '../ui/text'
 import { FeedbackButton } from './feedback-button'
+import { OutageNote } from './outage'
 import { ChangeFolderButton, SaveFolderPath } from './save-folder'
 import { SignInDialog } from './sign-in-dialog'
 
@@ -77,6 +78,7 @@ export function FailureReport(props: FailureReportProps) {
     <Stack>
       <Heading accessibilityLiveRegion="assertive">{title}</Heading>
       <Text>{message}</Text>
+      <OutageNote kind={failure.kind} />
       {note && <Text>{note}</Text>}
       {next === 'continue' && (
         <View>

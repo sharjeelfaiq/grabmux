@@ -41,6 +41,7 @@ import { engineInfo } from './engines/info'
 import { latestRelease, type Fetch } from '@shared/backend/engines/releases'
 import { EngineUpdates } from '@shared/backend/engines/updates'
 import { AppUpdates } from '@shared/backend/app-updates'
+import { OutageNotice } from '@shared/backend/outage-notice'
 import { loadUpdater } from './app-updates'
 import { encryptedFiles } from './encrypted-files'
 import { createKeepAwake } from './keep-awake'
@@ -235,6 +236,13 @@ function startBackend(): void {
     licenceFiles: licenceFiles(),
     updates,
     session: signIn,
+    outage: new OutageNotice({
+      system: 'windows',
+      fetch,
+      database,
+      version: app.getVersion(),
+      engine: async () => (await loadPrograms()).ytDlp.version,
+    }),
     pickSessionFile,
     programs: loadPrograms,
     settings,

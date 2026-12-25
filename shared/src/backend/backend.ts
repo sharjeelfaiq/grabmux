@@ -45,6 +45,7 @@ import type { EngineUpdates } from './engines/updates'
 import { engineLine } from './engines/version'
 import { EXTENSION_PAGES } from './session/extensions'
 import type { SessionStore } from './session/session-store'
+import type { OutageNotice } from './outage-notice'
 import { downloadNotice, queueNotice, type Notice } from './notices'
 import { DownloadQueue, type QueueOutcome } from './queue/download-queue'
 import type { QueueStore, SavedQueueItem } from './queue/queue-store'
@@ -99,6 +100,7 @@ export interface BackendOptions {
   licenceFiles: Partial<Record<LicenceName, string>>
   updates: EngineUpdates
   session: SessionStore
+  outage: OutageNotice
   /** Shows the file picker of the system for a cookie file. Null when the user closes it. */
   pickSessionFile: () => Promise<string | null>
   /** Opens a file in its usual program. Answers with a problem, or ''. */
@@ -930,6 +932,15 @@ export class Backend implements Handlers {
     browser,
   }: RequestInput<'session:open-extension'>): Promise<string | null> {
     return this.openInBrowser(EXTENSION_PAGES[browser])
+  }
+
+  async 'outage:get'() {
+    return this.options.outage.get()
+  }
+
+  async 'outage:close'({ id }: RequestInput<'outage:close'>): Promise<null> {
+    this.options.outage.close(id)
+    return Promise.resolve(null)
   }
 
   async 'feedback:open'(): Promise<string | null> {

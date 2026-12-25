@@ -9,6 +9,7 @@ on:
       [
         'website/**',
         'mobile/**',
+        'notice.json',
         '.github/workflows/android.yml',
         'docs/website.md',
         '.github/workflows/website.yml',

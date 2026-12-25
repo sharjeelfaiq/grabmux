@@ -18,6 +18,7 @@ import { FinishedDownload } from '../components/finished-download'
 import { FormatPicker } from '../components/format-picker'
 import { LinkField } from '../components/link-field'
 import { Notice } from '../components/notice'
+import { OutageTop } from '../components/outage'
 import { PageLayout } from '../components/page-layout'
 import { PermissionNotice } from '../components/permission-notice'
 import { QualityPicker } from '../components/quality-picker'
@@ -288,6 +289,7 @@ function Notices() {
   }
   return (
     <>
+      <OutageTop />
       <AppUpdateNotice />
       {isEmpty && added && (
         <Notice

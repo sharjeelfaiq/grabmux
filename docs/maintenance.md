@@ -8,6 +8,7 @@ signed in as the owner.
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Downloads stop working                  | [Fix broken downloads](#when-youtube-breaks-downloads)                                                            |
 | Every three months, or before a release | [Update the programs](#update-yt-dlp-deno-and-ffmpeg) and [the packages](#update-electron-and-the-other-packages) |
+| Everyone has the same problem           | [Tell the users](#tell-everyone-about-a-problem)                                                                  |
 | Something is ready for users            | [Make a release](#make-a-release)                                                                                 |
 | A published version has a serious fault | [Replace it](#when-a-published-version-is-faulty)                                                                 |
 
@@ -42,6 +43,55 @@ the app, without a new version of Grabmux.
    `shared/src/backend/video/classify-failure.ts`, so that users see the right message.
 
 Never put a log with a cookie or a stream address in a public issue.
+
+## Tell everyone about a problem
+
+When downloads stop for everybody, each person sees only their own failure. `notice.json` at the top
+of the repository tells them that it is known. Both apps show it once at the top and in the messages of
+the failures that it explains, and the website shows it on every page. The owner approves each notice
+before it goes out.
+
+1. First make sure that it is not only your connection: try another video, and look for the same error
+   in [yt-dlp's issues](https://github.com/yt-dlp/yt-dlp/issues).
+2. Write one sentence that says what does not work:
+
+   ```
+   npm run notice -- "Many videos cannot be read."
+   ```
+
+   It is for YouTube, ends after 14 days and belongs to the messages "Grabmux could not read this
+   video" and "YouTube refused to send the video". `npm run notice` alone lists how to change that.
+
+3. Read what the command prints. That is what people will see.
+4. Commit `notice.json` and bring it to `main`. The apps see it after about 5 minutes, at their next
+   start or after a failed download. The website needs a few minutes more. No release is needed.
+
+When a fix is out, say so. The notice then disappears for everyone who has it:
+
+```
+npm run notice -- --fixed engine=2026.12.30
+npm run notice -- --fixed windows=1.5.1 --fixed android=1.0.1
+```
+
+`engine` is a version of yt-dlp, and the other two are versions of Grabmux. When the problem is over
+without an update, remove the notice with `npm run notice -- --end`. Bring each change to `main`.
+
+A notice that nobody removes ends by itself after its last day. Write only what you know. Never
+promise a date for a fix, and never write that a fix helps against the bot check.
+
+If you have no computer at hand, edit `notice.json` on GitHub. The tests of `shared/` say whether the
+apps can read it. The rules are in `shared/src/outage.ts`: plain English letters, at most 200 characters,
+no web address, at most 60 days.
+
+The file is on `raw.githubusercontent.com`, and not on grabmux.app, for these reasons:
+
+- The apps already get their updates from GitHub, so nobody new learns a user's address. The website
+  belongs to another company, Vercel.
+- It works at once. A page of the website first has to be built.
+- `api.github.com` allows only 60 questions an hour for each internet connection, and the check for
+  updates needs them.
+
+The address and the place of the file never change, because installed copies keep asking for it.
 
 ## Update yt-dlp, Deno and FFmpeg
 

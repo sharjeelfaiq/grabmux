@@ -36,6 +36,7 @@ it('names no web address except YouTube, GitHub, two extension pages and this PC
     'chromewebstore.google.com',
     'github.com',
     'i.ytimg.com',
+    'raw.githubusercontent.com',
     'www.youtube.com',
   ])
 })

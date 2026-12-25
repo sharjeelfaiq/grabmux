@@ -26,6 +26,19 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   `shared/src/app-info.ts` never gets a video link, a log or anything else added (GM-071).
 - What yt-dlp and GitHub return is checked with Zod too.
 
+## A notice is only ever text
+
+- `notice.json` on `main` can tell users about a problem that everyone has (GM-229). Someone who took
+  over the GitHub account could write into it, so nothing in it is trusted.
+- `shared/src/outage.ts` accepts short sentences of plain English letters. A file with a web address,
+  HTML, a line break, a sign that commands use, a long text or an end more than 60 days away is
+  ignored as a whole.
+- It is shown as plain text beside fixed sentences of Grabmux. Nothing in it can be pressed, opened or
+  run, and it installs nothing. It can only name a version that Settings then finds by itself.
+- The request is the same for everyone: a fixed address, without cookies, a version or a video. It is
+  sent at the start and after a failed download, at most once in 5 minutes.
+- Without an answer Grabmux works as before and says nothing.
+
 ## Addresses from other programs can only name a video
 
 - The installer registers `grabmux://` for this Windows user (GM-072). Any website can open
@@ -109,6 +122,9 @@ pictures that Grabmux itself fetches for GM-064:
 | `i.ytimg.com`       | The window, Grabmux | The video's picture     |
 | `api.github.com`    | Grabmux, at startup | Newest yt-dlp and Deno  |
 | `github.com`        | Grabmux, at startup | Newest Grabmux          |
+
+Since GM-229, Grabmux also asks `raw.githubusercontent.com` for the notice, at startup and after a
+failed download. This is read from the code and was not measured again.
 
 - Installing any update also uses the server that `github.com` sends files from.
 - YouTube's picture server names `csp.withgoogle.com` as a place for error reports.

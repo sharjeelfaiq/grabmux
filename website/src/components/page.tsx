@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
+import { KnownProblem } from '@/components/known-problem'
 import { Logo } from '@/components/logo'
+import { outage } from '@/lib/outage'
 import { APP_NAME, FEEDBACK_PAGE, PROJECT } from '@/lib/site'
 
 const PAGES = [
@@ -50,6 +52,7 @@ export function Page({ path, children }: { path: string; children: ReactNode }) 
           </nav>
         </div>
       </header>
+      {outage && <KnownProblem outage={outage} />}
       <main id="content" tabIndex={-1} className="outline-none">
         {children}
       </main>

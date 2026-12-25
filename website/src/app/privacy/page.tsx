@@ -20,6 +20,10 @@ const SERVERS = [
       ? 'Looks for a new yt-dlp, on Windows also Deno and on Android also Grabmux, at each start'
       : 'Looks for a new yt-dlp or Deno, at each start',
   ],
+  [
+    'raw.githubusercontent.com',
+    'In versions that show such notices: looks for a notice about a problem that everyone has, at each start and after a failed download',
+  ],
   ['github.com', `Looks for a new Grabmux${android ? ' on Windows' : ''}, at each start`],
 ]
 const device = android ? 'PC or phone' : 'PC'

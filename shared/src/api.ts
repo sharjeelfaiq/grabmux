@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { failureSchema } from './failures'
+import { outageNewsSchema, type OutageNews } from './outage'
 import { containerSchema, qualityChoiceSchema } from './quality'
 import { subtitleChoiceSchema, subtitleResultSchema, subtitleTrackSchema } from './subtitles'
 import { themeSchema } from './theme'
@@ -378,6 +379,10 @@ export const requests = {
   /** Opens the Windows file picker. */
   'session:add': { input: z.undefined(), output: sessionReply },
   'session:delete': { input: z.undefined(), output: sessionReply },
+  /** A problem that everyone has at the moment. Asked at the start and after a failure. */
+  'outage:get': { input: z.undefined(), output: outageNewsSchema.nullable() },
+  /** Does not show this one at the top again. */
+  'outage:close': { input: z.strictObject({ id: z.string().max(40) }), output: z.null() },
   /** Opens the feedback form in the user's browser. Answers with a problem or null. */
   'feedback:open': { input: z.undefined(), output: z.string().nullable() },
   /** Opens an extension's page in the user's browser. Answers with a problem or null. */
@@ -480,6 +485,8 @@ export interface GrabmuxApi {
   getSession(): Promise<SessionReply>
   addSession(): Promise<SessionReply>
   deleteSession(): Promise<SessionReply>
+  getOutage(): Promise<OutageNews | null>
+  closeOutage(input: RequestInput<'outage:close'>): Promise<null>
   openFeedback(): Promise<string | null>
   openExtension(input: RequestInput<'session:open-extension'>): Promise<string | null>
   chooseSaveFolder(): Promise<SettingsReply>
