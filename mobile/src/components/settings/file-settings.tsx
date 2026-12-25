@@ -48,7 +48,7 @@ export function FileSettings() {
         <Row
           key="date"
           name="Date of the file"
-          note="Android allows the day it was published only in Downloads, and not on Android 10. Elsewhere the file has the day of the download."
+          note="Android allows the day it was published only in Downloads. Elsewhere the file has the day of the download."
         >
           <Select
             label="Date of the file"
