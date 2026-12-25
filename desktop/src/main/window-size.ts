@@ -1,4 +1,4 @@
-export const MIN_SIZE = { width: 640, height: 440 }
+export const MIN_SIZE = { width: 1, height: 1 }
 const PREFERRED = { width: 960, height: 720 }
 
 /** The starting size. It is smaller on small or strongly scaled screens. */
