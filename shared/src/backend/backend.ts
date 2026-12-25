@@ -60,7 +60,7 @@ export class Backend implements Handlers {
 
   'link:check': Answer<'link:check'> = async ({ text }) => checkVideoLink(text)
   'link:take': Answer<'link:take'> = async () => this.options.takeLink()
-  'video:details': Answer<'video:details'> = ({ text }) => this.readings.readForPage(text)
+  'video:details': Answer<'video:details'> = (input) => this.readings.readForPage(input)
 
   'download:start': Answer<'download:start'> = async (input): Promise<StartReply> => {
     const known = this.readings.find(input.videoId)

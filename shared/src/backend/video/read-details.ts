@@ -60,6 +60,8 @@ export interface VideoDetails {
   formats: VideoFormat[]
   /** YouTube also has protected formats, which are not in the list. */
   isPartlyProtected: boolean
+  /** YouTube offers only a low quality, and yt-dlp says that it may be holding back better ones. */
+  isHeldBack: boolean
   /** Real subtitles first, then automatic captions. */
   subtitles: SubtitleTrack[]
 }
@@ -127,6 +129,7 @@ export function parseDetails(json: string): DetailsResult {
       thumbnailUrl: video.thumbnail ?? null,
       formats,
       isPartlyProtected: isFiltered || video._has_drm === true,
+      isHeldBack: false,
       subtitles: listSubtitles(video.subtitles, video.automatic_captions),
     },
   }
@@ -173,6 +176,21 @@ const UNPROTECTED_FIRST = 'bv*[has_drm!=?maybe]+ba[has_drm!=?maybe]/b[has_drm!=?
 export interface ReadDetailsRun {
   result: Promise<DetailsResult>
   stop: () => Promise<void>
+}
+
+/** yt-dlp says this when YouTube sent the names of versions without their addresses. */
+const HELD_BACK = /YouTube may have enabled the SABR-only streaming experiment/
+/** With a better version than this, nothing that matters is missing. */
+const LOW = 480
+
+/** Often another way of asking YouTube still gave the better versions, and then there is nothing to say. */
+function noteHeldBack(result: DetailsResult, output: string): DetailsResult {
+  if (result.status !== 'ok' || !HELD_BACK.test(output)) return result
+  const sides = result.details.formats.flatMap(({ width, height }) =>
+    width && height ? [Math.min(width, height)] : [],
+  )
+  if (Math.max(0, ...sides) > LOW) return result
+  return { ...result, details: { ...result.details, isHeldBack: true } }
 }
 
 /** yt-dlp says this when streams are missing because YouTube's player was not understood. */
@@ -254,7 +272,7 @@ function runOnce(
     // For a film that must be paid for, yt-dlp returns its trailer instead.
     const isOther = details.status === 'ok' && asked.ok && details.details.id !== asked.id
     const trailer: DetailsResult = { status: 'not-supported', reason: 'purchase' }
-    return finish(isOther ? trailer : details, output)
+    return finish(isOther ? trailer : noteHeldBack(details, output), output)
   })
   return { result, stop: program.stop }
 }

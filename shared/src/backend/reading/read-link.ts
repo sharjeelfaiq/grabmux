@@ -12,6 +12,8 @@ export interface ReadLink {
 
 interface ReadLinkRequest {
   url: string
+  /** Leaves out the sign-in this time. */
+  withoutSignIn?: boolean
   log: JobLog
   isWanted: () => boolean
   onRun: (run: ReadDetailsRun) => void
@@ -20,14 +22,14 @@ interface ReadLinkRequest {
 /** Reads one video, with the sign-in if there is one. Answers with nothing if it is not wanted. */
 export async function readLink(
   { programs: loadPrograms, session }: Pick<BackendOptions, 'programs' | 'session'>,
-  { url, log, isWanted, onRun }: ReadLinkRequest,
+  { url, withoutSignIn, log, isWanted, onRun }: ReadLinkRequest,
 ): Promise<ReadLink | undefined> {
   let usedSession = false
   try {
     const programs = await loadPrograms()
     if (!isWanted()) return undefined
     log.write(engineLine(programs.ytDlp.version))
-    return await session.use(async (cookieFile) => {
+    const read = async (cookieFile?: string) => {
       // Another link may have arrived while the sign-in was being read.
       if (!isWanted()) return undefined
       usedSession = cookieFile !== undefined
@@ -38,7 +40,8 @@ export async function readLink(
       return cookieFile && result.status === 'ok'
         ? { usedSession, result: { ...result, infoJson: withoutCookies(result.infoJson) } }
         : { usedSession, result }
-    })
+    }
+    return await (withoutSignIn ? read() : session.use(read))
   } catch (error) {
     const output = errorText(error)
     log.write(output)

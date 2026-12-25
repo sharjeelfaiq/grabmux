@@ -21,6 +21,11 @@ const videoSchema = z.object({
   qualities: z.array(availableQuality),
   /** YouTube also has copy-protected versions, which are not offered. */
   isPartlyProtected: z.boolean(),
+  /**
+   * YouTube offers only a low quality and may be holding back better ones. Says whether it was asked
+   * with the sign-in.
+   */
+  heldBack: z.enum(['signed-in', 'signed-out']).nullable(),
   /** What 'Plays anywhere' would save. */
   compatible: availableQuality.nullable(),
   /** Null when the video has no separate audio stream. */
@@ -50,5 +55,12 @@ export const videoRequests = {
   'link:check': { input: z.strictObject({ text: pastedText }), output: linkReply },
   /** The video that another program asked Grabmux to show. Answers with each one only once. */
   'link:take': { input: z.undefined(), output: z.string().nullable() },
-  'video:details': { input: z.strictObject({ text: pastedText }), output: detailsReply },
+  'video:details': {
+    input: z.strictObject({
+      text: pastedText,
+      /** Reads this video once as a guest. The saved sign-in stays. */
+      withoutSignIn: z.boolean().optional(),
+    }),
+    output: detailsReply,
+  },
 } as const

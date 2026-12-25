@@ -1,8 +1,11 @@
 import { useId, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
 import { missingResolutionMessage, type QualityChoice } from '@shared/quality'
+import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
+import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/held-back'
 import { estimatedBytes, shownResolution, sizeText } from '@shared/ui/size-text'
+import { useVideoStore } from '@shared/ui/video-store'
 import { cn } from '@/lib/utils'
 
 interface QualityPickerProps {
@@ -73,6 +76,16 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
         <p role="status" className="mt-2">
           {missingResolutionMessage(wanted, used)}
         </p>
+      )}
+      {video.heldBack && (
+        <div role="status" className="mt-2 space-y-1">
+          <p>{heldBackText(video.heldBack)}</p>
+          {video.heldBack === 'signed-in' && (
+            <Button variant="outline" onClick={useVideoStore.getState().readWithoutSignIn}>
+              {READ_WITHOUT_SIGN_IN}
+            </Button>
+          )}
+        </div>
       )}
       {video.isPartlyProtected && (
         <p className="mt-2 text-muted-foreground">

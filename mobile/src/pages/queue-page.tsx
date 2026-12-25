@@ -2,6 +2,7 @@ import type { QueueState } from '@shared/api'
 import { canTryAgain, FAILURES } from '@shared/failures'
 import { qualityName } from '@shared/quality'
 import { missingSubtitlesMessage } from '@shared/subtitles'
+import { SAVED_LOW } from '@shared/ui/held-back'
 import { useAppStore } from '@shared/ui/app-store'
 import { progressText, RESTARTED } from '@shared/ui/progress-text'
 import { useQueueStore } from '@shared/ui/queue-store'
@@ -137,6 +138,7 @@ function QueueRow({ item, isFirst, isLast, isNext }: QueueRowProps) {
         </View>
       </View>
       {missingSubtitles.length > 0 && <Text>{missingSubtitlesMessage(missingSubtitles)}</Text>}
+      {item.isHeldBack && <Text>{SAVED_LOW}</Text>}
       {jobId && state === 'running' && <ItemProgress jobId={jobId} />}
       <Wrap
         gap={4}

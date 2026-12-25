@@ -54,7 +54,7 @@ export type NoticePage = 'download' | 'queue'
 export interface GrabmuxApi {
   checkLink(text: string): Promise<RequestOutput<'link:check'>>
   takeLink(): Promise<string | null>
-  readDetails(text: string): Promise<DetailsReply>
+  readDetails(text: string, withoutSignIn?: boolean): Promise<DetailsReply>
   startDownload(input: RequestInput<'download:start'>): Promise<StartReply>
   cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
   mergeAgain(input: RequestInput<'download:merge-again'>): Promise<StartReply>

@@ -25,6 +25,8 @@ const queueState = z.object({
       subtitles: subtitleChoiceSchema.optional(),
       /** Languages that could not be saved with the video. */
       missingSubtitles: z.array(z.string()),
+      /** It was saved in a low quality, and YouTube may have held back a better one. */
+      isHeldBack: z.boolean(),
     }),
   ),
   isRunning: z.boolean(),

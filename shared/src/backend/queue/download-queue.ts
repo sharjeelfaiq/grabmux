@@ -4,7 +4,7 @@ import { nextItem } from './next-item'
 import type { QueueStore, SavedQueueItem } from './queue-store'
 
 export type QueueOutcome =
-  | { result: 'saved'; missingSubtitles?: string[] }
+  | { result: 'saved'; missingSubtitles?: string[]; isHeldBack?: boolean }
   /** The user cancelled this one. */
   | { result: 'cancelled' }
   /** The message replaces the usual one for this failure. */
@@ -41,6 +41,7 @@ export class DownloadQueue {
   private onlyThese: Set<number> | undefined
   private readonly jobs = new Map<number, string>()
   private readonly missingSubtitles = new Map<number, string[]>()
+  private readonly heldBack = new Set<number>()
   private readonly logs = new Map<number, string>()
 
   constructor(
@@ -66,6 +67,7 @@ export class DownloadQueue {
       isStarted: item.state === 'waiting' && this.isStarted(item.id),
       jobId: this.jobs.get(item.id) ?? null,
       missingSubtitles: this.missingSubtitles.get(item.id) ?? [],
+      isHeldBack: this.heldBack.has(item.id),
       log: this.logs.get(item.id) ?? null,
     }))
     return { items, isRunning: this.running, stop: this.stop }
@@ -188,6 +190,7 @@ export class DownloadQueue {
     if (outcome.result === 'saved') {
       this.saved++
       this.missingSubtitles.set(id, outcome.missingSubtitles ?? [])
+      if (outcome.isHeldBack) this.heldBack.add(id)
       return this.store.setState(id, 'done')
     }
     this.jobs.delete(id)

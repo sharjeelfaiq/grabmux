@@ -64,7 +64,8 @@ export class QueuedDownload {
     const event = await done
     if (event?.type === 'failed') return { result: 'failed', failure: event.failure }
     if (event?.type !== 'finished') return { result: 'cancelled' }
-    return { result: 'saved', missingSubtitles: event.subtitles?.missing }
+    const { isHeldBack } = found.video.details
+    return { result: 'saved', missingSubtitles: event.subtitles?.missing, isHeldBack }
   }
 
   async cancel({ id, keepPartialFiles }: RequestInput<'queue:cancel'>): Promise<void> {

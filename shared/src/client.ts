@@ -20,7 +20,7 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
   return {
     checkLink: (text) => ask('link:check', { text }),
     takeLink: () => ask('link:take', undefined),
-    readDetails: (text) => ask('video:details', { text }),
+    readDetails: (text, withoutSignIn) => ask('video:details', { text, withoutSignIn }),
     startDownload: (input) => ask('download:start', input),
     cancelDownload: (input) => ask('download:cancel', input),
     mergeAgain: (input) => ask('download:merge-again', input),

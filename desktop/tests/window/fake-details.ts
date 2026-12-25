@@ -14,6 +14,7 @@ export const sampleVideo: Video = {
     { resolution: 360, label: '360p', estimatedBytes: null },
   ],
   isPartlyProtected: false,
+  heldBack: null,
   compatible: { resolution: 1080, label: '1080p', estimatedBytes: 260 * 1024 ** 2 },
   audio: { estimatedBytes: 10 * 1024 ** 2 },
   audioM4a: { estimatedBytes: 12 * 1024 ** 2 },

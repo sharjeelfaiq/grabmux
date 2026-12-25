@@ -52,6 +52,8 @@ interface VideoStore {
   /** Takes over pasted text with several links. False for everything else. */
   pasteSeveral: (text: string) => boolean
   readAgain: () => void
+  /** Reads this video once more as a guest. The sign-in stays saved. */
+  readWithoutSignIn: () => void
   /** Reads a video that was chosen before. Answers with nothing if it is not shown any more. */
   openVideo: (videoId: string, choice: DownloadChoice) => Promise<Video | null>
   /** Goes back to a video whose details are already known. */
@@ -64,11 +66,11 @@ export const useVideoStore = create<VideoStore>((set, get) => {
   // Only the answer to the newest link may be shown.
   let newest = 0
 
-  const read = async (link: string) => {
+  const read = async (link: string, withoutSignIn?: boolean) => {
     const turn = ++newest
     set({ state: { status: 'loading' } })
     const reply = await grabmux
-      .readDetails(link)
+      .readDetails(link, withoutSignIn)
       .catch((): DetailsReply => ({ status: 'failed', failure: { kind: 'unknown', log: null } }))
     if (turn !== newest) return
     const state = describe(reply)
@@ -137,6 +139,8 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     },
 
     readAgain: () => void read(get().link),
+
+    readWithoutSignIn: () => void read(get().link, true),
 
     openVideo: async (videoId, choice) => {
       const link = linkTo(videoId)

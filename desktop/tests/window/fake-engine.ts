@@ -12,6 +12,8 @@ export interface Behaviour {
   readError?: string
   /** How long reading the details takes. */
   readDelayMs?: number
+  /** Only these streams are offered, and yt-dlp warns that YouTube may hold back others. */
+  heldBackAbove?: number
   /** Streams with at least this many lines are copy-protected, and yt-dlp leaves them out. */
   protectedFrom?: number
   /** An error while downloading, "hang" to never finish, or "broken" for a damaged file. */
@@ -39,6 +41,11 @@ if (!args.includes('--load-info-json')) {
     Object.fromEntries(Object.keys(texts ?? {}).map((language) => [language, [{ name: names.of(language.split('-')[0]) }]]))
   const names = new Intl.DisplayNames('en', { type: 'language' })
   const { title = details.title, subtitles, automaticCaptions, protectedFrom } = videos[id] ?? {}
+  const { heldBackAbove } = videos[id] ?? {}
+  if (heldBackAbove && args.includes('--cookies')) {
+    details.formats = details.formats.filter(({ height }) => !(height > heldBackAbove))
+    console.error('WARNING: [youtube] ' + id + ': Some tv client https formats have been skipped as they are missing a URL. YouTube may have enabled the SABR-only streaming experiment for your account. See  https://github.com/yt-dlp/yt-dlp/issues/12482  for more details')
+  }
   if (protectedFrom) {
     details._has_drm = true
     details.formats = details.formats.filter(({ height }) => !(height >= protectedFrom))

@@ -320,6 +320,33 @@ withEngine('with a video', () => {
   }, 60_000)
 })
 
+it('says that YouTube may hold back better versions, and can read without the sign-in', async () => {
+  const low = { resolution: 360, label: '360p', estimatedBytes: null }
+  const read = jest.spyOn(grabmux, 'readDetails').mockResolvedValue({ status: 'replaced' })
+  const shown = {
+    id: 'lowvideo_01',
+    title: 'Low video',
+    channel: null,
+    durationSeconds: 3,
+    thumbnailUrl: null,
+    qualities: [low],
+    isPartlyProtected: false,
+    heldBack: 'signed-in',
+    compatible: low,
+    audio: null,
+    audioM4a: null,
+    subtitles: [],
+  } as const
+  const video = { ...shown, qualities: [low], subtitles: [] }
+  const link = 'https://www.youtube.com/watch?v=lowvideo_01'
+  await act(async () => useVideoStore.setState({ link, state: { status: 'ready', video } }))
+  expect(screen.getByText(/only a low quality with your sign-in/)).toBeOnTheScreen()
+  await press('Read without the sign-in')
+  expect(read).toHaveBeenCalledWith(link, true)
+  read.mockRestore()
+  await act(async () => useVideoStore.setState({ link: '', state: { status: 'empty' } }))
+})
+
 it('offers in Settings the forms that exist', async () => {
   await openPage('Settings')
   expect(screen.getByText(reportWords.inSettings)).toBeOnTheScreen()

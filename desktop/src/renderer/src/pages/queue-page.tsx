@@ -3,6 +3,7 @@ import type { QueueState } from '@shared/api'
 import { canTryAgain, FAILURES } from '@shared/failures'
 import { qualityName } from '@shared/quality'
 import { missingSubtitlesMessage } from '@shared/subtitles'
+import { SAVED_LOW } from '@shared/ui/held-back'
 import { FailureReport, LogButtons } from '@/components/failure-message'
 import { PageLayout } from '@/components/page-layout'
 import { SavedPicture } from '@/components/saved-picture'
@@ -134,6 +135,7 @@ function QueueRow({ item, isFirst, isLast, isNext }: QueueRowProps) {
           {subtitles && ' with subtitles'}, <ItemState item={item} isNext={isNext} />
         </p>
         {missingSubtitles.length > 0 && <p>{missingSubtitlesMessage(missingSubtitles)}</p>}
+        {item.isHeldBack && <p>{SAVED_LOW}</p>}
         {jobId && state === 'running' && <ItemProgress jobId={jobId} />}
       </div>
       <div className="flex flex-wrap">

@@ -34,6 +34,7 @@ const video: Video = {
     quality(720, '720p', 1.6e8),
   ],
   isPartlyProtected: false,
+  heldBack: null,
   compatible: quality(1080, '1080p', 2.9e8),
   audio: { estimatedBytes: 1.2e7 },
   audioM4a: { estimatedBytes: 1.2e7 },
@@ -71,6 +72,7 @@ const queued = (id: number, title: string, state: QueueState['items'][number]['s
     jobId: state === 'running' ? 'job' : null,
     missingSubtitles: [],
     isStarted: false,
+    isHeldBack: false,
   }) satisfies QueueState['items'][number]
 const queue: QueueState = {
   items:

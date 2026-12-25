@@ -1,4 +1,4 @@
-import type { DetailsReply } from '@shared/api'
+import type { DetailsReply, RequestInput } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import { checkVideoLink } from '@shared/video-link'
 import type { JobLog } from '@platform/job-log'
@@ -49,7 +49,7 @@ export class Readings {
     private readonly closing: AbortSignal,
   ) {}
 
-  start({ id, url }: { id: string; url: string }): Reading {
+  start({ id, url }: { id: string; url: string }, withoutSignIn?: boolean): Reading {
     const log = this.logs.open(id)
     const reading: Reading = {
       videoId: id,
@@ -58,6 +58,7 @@ export class Readings {
       log,
       read: readLink(this.options, {
         url,
+        withoutSignIn,
         log,
         isWanted: () => !reading.isStopped && !this.closing.aborted,
         onRun: (run) => (reading.run = run),
@@ -67,7 +68,7 @@ export class Readings {
   }
 
   /** The page shows one video, so a newer link replaces the one before. */
-  async readForPage(text: string): Promise<DetailsReply> {
+  async readForPage({ text, withoutSignIn }: RequestInput<'video:details'>): Promise<DetailsReply> {
     const link = checkVideoLink(text)
     const turn = ++this.latestRead
     if (this.pageReading && !this.pageReading.isForQueue) void stopReading(this.pageReading)
@@ -75,7 +76,7 @@ export class Readings {
     if (!link.ok) return { status: 'rejected', message: link.message }
     this.latestVideo = link.id
 
-    const reading = this.start(link)
+    const reading = this.start(link, withoutSignIn)
     this.pageReading = reading
     const read = await reading.read
     if (!read || turn !== this.latestRead) return { status: 'replaced' }
@@ -86,7 +87,7 @@ export class Readings {
     }
     const { details, infoJson } = read.result
     this.remember({ details, infoJson, readAt: Date.now() })
-    return { status: 'ok', video: videoForPage(details) }
+    return { status: 'ok', video: videoForPage(details, read.usedSession) }
   }
 
   /** Why a video could not be read. */

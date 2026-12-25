@@ -1,8 +1,11 @@
 import type { Video } from '@shared/api'
 import { missingResolutionMessage, type QualityChoice } from '@shared/quality'
+import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/held-back'
 import { estimatedBytes, shownResolution, sizeText } from '@shared/ui/size-text'
+import { useVideoStore } from '@shared/ui/video-store'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
+import { Button } from '../ui/button'
 import { Choice } from '../ui/choice'
 import { useColours } from '../ui/colours'
 import { Card, Lines, Stack } from '../ui/layout'
@@ -81,6 +84,16 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
       </Card>
       {choice.kind === 'resolution' && used !== undefined && used !== wanted && (
         <Status>{missingResolutionMessage(wanted, used)}</Status>
+      )}
+      {video.heldBack && (
+        <Stack gap={8}>
+          <Status>{heldBackText(video.heldBack)}</Status>
+          {video.heldBack === 'signed-in' && (
+            <Button variant="outline" onPress={useVideoStore.getState().readWithoutSignIn}>
+              {READ_WITHOUT_SIGN_IN}
+            </Button>
+          )}
+        </Stack>
       )}
       {video.isPartlyProtected && (
         <Text tone="muted">
