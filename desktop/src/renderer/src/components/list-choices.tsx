@@ -1,10 +1,11 @@
 import { useId, useState, type ReactNode } from 'react'
 import { NO_FILTER, type ListOrder, type Period } from '@shared/list-filter'
 import { isByDate } from '@shared/list-link'
+import { isAlone } from '@shared/ui/extra-choices'
 import { useListStore } from '@shared/ui/list-store'
 import { useListTexts } from '@shared/ui/list-texts'
 import { ORDERS, periodChoices } from '@shared/ui/list-view'
-import { ListExtras } from '@/components/extra-picker'
+import { ListExtras, OnlyExtras } from '@/components/extra-picker'
 import { FailureMessage } from '@/components/failure-message'
 import { GeneralQuality } from '@/components/general-quality'
 import { closePanel } from '@/components/panel-parts'
@@ -24,9 +25,13 @@ export function ListChoices() {
   return (
     <>
       <PresetBar choices={list} isGeneral isOnlySound={list.isOnlySound} />
-      <div className="flex flex-wrap items-center gap-2">
-        <GeneralQuality {...list} />
-      </div>
+      {isAlone(list) ? (
+        <OnlyExtras choices={list} isOnlySound={list.isOnlySound} />
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <GeneralQuality {...list} />
+        </div>
+      )}
       <ListExtras choices={list} isOnlySound={list.isOnlySound} />
       <div className="flex flex-wrap items-center gap-2">
         {isByDate(of) &&

@@ -1,6 +1,6 @@
 import type { QueueState } from '@shared/api'
 import { canTryAgain, explain } from '@shared/failures'
-import { qualityName } from '@shared/quality'
+import { nameWithSubtitles } from '@shared/quality'
 import { siteOf } from '@shared/sites'
 import { missingSubtitlesMessage } from '@shared/subtitles'
 import { canChange, useChangeStore } from '@shared/ui/change-store'
@@ -41,8 +41,8 @@ export function NextRow({ item, isChanging, isFirst, isLast, isNext }: NextRowPr
             {title}
           </Text>
           <Text size="small" tone="muted">
-            {qualityName(quality)}
-            {subtitles && ' with subtitles'}, <ItemState item={item} isNext={isNext} />
+            {nameWithSubtitles(quality, subtitles !== undefined)},{' '}
+            <ItemState item={item} isNext={isNext} />
           </Text>
         </View>
         {state === 'running' && (

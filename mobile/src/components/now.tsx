@@ -1,5 +1,5 @@
 import { formatDuration } from '@shared/format-duration'
-import { qualityName } from '@shared/quality'
+import { nameWithSubtitles, qualityName } from '@shared/quality'
 import { speedText } from '@shared/speed-limit'
 import { useDownloadStore, type RunningDownload } from '@shared/ui/download-store'
 import { amountText, percentOf, progressText, RESTARTED } from '@shared/ui/progress-text'
@@ -57,7 +57,7 @@ function QueuedDownload({ item, progress }: Queued) {
   const cancel = useQueueStore((state) => state.cancel)
   const { id, videoId, title, quality, subtitles, jobId } = item
   const small = useSavedPicture(videoId)
-  const about = subtitles ? `${qualityName(quality)} with subtitles` : qualityName(quality)
+  const about = nameWithSubtitles(quality, subtitles !== undefined)
   return (
     <Running
       {...{ jobId, videoId, small, title, about, progress }}

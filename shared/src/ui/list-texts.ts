@@ -11,6 +11,7 @@ import { noteOfStreams } from '@shared/stream-list-links'
 import { useAppStore } from './app-store'
 import type { OpenedList } from './channel-store'
 import { chosenIn } from './choices'
+import { hasNothing, isAlone } from './extra-choices'
 import { canBeSaved, useListStore, wantedOf, type ListStore } from './list-store'
 import { shownOf, viewTexts } from './list-view'
 import { useSavedNames } from './saved-before'
@@ -57,7 +58,9 @@ export function useListTexts() {
   const savedBefore = shownOf(list).videos.filter(
     ({ entry }) => canBeSaved(entry) && known.has(entry.id),
   ).length
-  const size = wanted.length > 0 ? sizeOf(bytesOf(list), chosenIn(list).quality, site) : null
+  const isAloneEmpty = isAlone(list) && hasNothing(list)
+  const size =
+    wanted.length > 0 && !isAlone(list) ? sizeOf(bytesOf(list), chosenIn(list).quality, site) : null
   const countAll = hasPlaylists ? countPlaylists : (all: number) => countVideos(all, site)
   return {
     facts: [
@@ -76,7 +79,7 @@ export function useListTexts() {
         ? `Up to ${countVideos(MAX_FROM_LIST, site)} can be added together. Choose fewer.`
         : null,
     count: countVideos(wanted.length, site),
-    canAdd: wanted.length > 0 && !isTooMany,
+    canAdd: wanted.length > 0 && !isTooMany && !isAloneEmpty,
     size,
     empty: inWordsOf(site, entries.length > 0 ? 'No video matches.' : `This ${of} has no videos.`),
     folder: !hasFolder

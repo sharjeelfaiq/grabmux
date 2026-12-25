@@ -212,7 +212,7 @@ export async function saveSplit(
       subtitles: subtitleResult(
         wanted,
         wanted.tracks.filter(({ id }) => saved.has(id)),
-        isInside && wanted.embed,
+        isInside && wanted.embed ? 'inside' : 'beside',
         { refused: all?.refused },
       ),
     }),

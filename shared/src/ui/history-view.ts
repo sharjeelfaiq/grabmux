@@ -27,7 +27,8 @@ type HistoryEntry =
   | { kind: 'saved'; key: string; time: number; bytes: number; item: SavedVideo }
   | { kind: 'failed'; key: string; time: number; bytes: number; item: FailedList[number] }
 
-export const kindOf = ({ quality, file }: SavedVideo): HistoryFilter => {
+export const kindOf = ({ quality, file }: SavedVideo): HistoryFilter | 'text' => {
+  if (quality.kind === 'files' && !/\.(jpe?g|png)$/i.test(file)) return 'text'
   if (/\.(jpe?g|png|webp|gif)$/i.test(file)) return 'photo'
   return quality.kind === 'audio' ? 'sound' : 'video'
 }

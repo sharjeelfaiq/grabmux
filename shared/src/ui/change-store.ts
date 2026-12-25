@@ -11,6 +11,7 @@ import {
   usualSubtitlesIn,
   type Choices,
 } from './choices'
+import { hasNothing, isAlone } from './extra-choices'
 import { partsIn } from './part-choices'
 import { splitIn } from './split-choices'
 import { useQueueStore } from './queue-store'
@@ -29,6 +30,7 @@ interface ChangeStore extends Choices {
   close: () => void
 }
 
+const NOTHING_CHOSEN = 'Choose at least one file, or save the video too.'
 const IS_BEING_SAVED =
   'This video is being saved now, so it cannot be changed. Cancel it first, or save it again later.'
 
@@ -69,7 +71,8 @@ export const useChangeStore = create<ChangeStore>((set, get) => ({
     if (!target) return
     const { video } = target
     const problem =
-      partsIn(get(), video?.durationSeconds ?? null).problem ??
+      ((isAlone(get(), video) && hasNothing(get()) && NOTHING_CHOSEN) ||
+        partsIn(get(), video?.durationSeconds ?? null).problem) ??
       (video && splitIn(video, get())?.problem)
     if (problem) return set({ problem })
     const { item, group } = target

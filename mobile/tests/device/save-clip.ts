@@ -1,5 +1,6 @@
 import type { DownloadEvent, Settings } from '@shared/api'
 import type { QualityChoice } from '@shared/quality'
+import type { SubtitleChoice } from '@shared/subtitles'
 import { startBackend } from '../../src/backend/start-backend'
 import { check, until } from './harness'
 import { control, useLocalVideo } from './local-video'
@@ -9,6 +10,7 @@ export async function saveClip(
   quality: QualityChoice,
   how?: Parameters<typeof useLocalVideo>[0],
   settings: Partial<Omit<Settings, 'saveFolder'>> = {},
+  subtitles?: SubtitleChoice,
 ) {
   await control('')
   const { client } = startBackend({
@@ -22,7 +24,7 @@ export async function saveClip(
   check(reply.status === 'ok', JSON.stringify(reply))
   const events: DownloadEvent[] = []
   client.onDownloadEvent((event) => void events.push(event))
-  const started = await client.startDownload({ videoId: 'localvid_01', quality })
+  const started = await client.startDownload({ videoId: 'localvid_01', quality, subtitles })
   check(started.ok, JSON.stringify(started))
   await until(() => events.some(({ type }) => type !== 'progress'), 'The end', 90_000)
   const event = events.find(({ type }) => type !== 'progress')

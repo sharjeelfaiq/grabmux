@@ -390,6 +390,7 @@ if (is('video'))
   useVideoStore.setState({ link, parts: [video.id], state: { status: 'ready', video } })
 if (is('extras')) useVideoStore.setState({ extras: ['picture'] })
 if (is('alone')) useVideoStore.setState({ isWithoutVideo: true })
+if (is('texts')) useVideoStore.setState({ languages: ['en'], subtitleFormat: 'txt' })
 if (is('flac')) useVideoStore.getState().chooseQuality({ kind: 'audio', format: 'flac' })
 const live: Video = {
   ...{ id: 'twitch:nasa/live', title: 'Spacewalk outside the station', channel: 'NASA' },
@@ -435,7 +436,9 @@ if (is('many')) {
 if (is('opened')) {
   setTimeout(() => {
     const buttons = document.querySelectorAll<HTMLElement>('[role="button"]')
-    ;[...buttons].find(({ innerText }) => innerText === 'Filter and order')?.click()
+    const names = ['Filter and order', ...(is('texts') ? ['Subtitles'] : []), 'Also save']
+    for (const name of names)
+      [...buttons].find(({ innerText }) => innerText.startsWith(name))?.click()
   }, 500)
 }
 if (is('filter')) {

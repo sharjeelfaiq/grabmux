@@ -191,7 +191,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
   'no-files': {
     group: 'video',
     meaning:
-      'You chose to save only the files beside a video, like its preview picture, and the site did not give out any of them.',
+      'You chose to save only the files beside a video, like its preview picture or its subtitles, and the site did not give out any of them.',
     steps: [
       'Open the video on its site and check that it is still there.',
       'Try again later, or save the video itself.',

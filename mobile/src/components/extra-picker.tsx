@@ -1,33 +1,23 @@
-import type { Choices } from '@shared/ui/choices'
-import { extraChoices } from '@shared/ui/extra-choices'
+import { useAppStore } from '@shared/ui/app-store'
+import { extraChoices, generalSubtitles, type ExtrasFor } from '@shared/ui/extra-choices'
 import { useState } from 'react'
 import { Button } from '../ui/button'
 import { Choice } from '../ui/choice'
 import { Stack } from '../ui/layout'
+import { Select } from '../ui/select'
 import { Status, Text } from '../ui/text'
 
-interface ExtraPickerProps {
-  choices: Choices
-  hasPicture: boolean
-}
-
 /** Small files that are saved beside the video, or without it. */
-export function ExtraPicker({ choices, hasPicture }: ExtraPickerProps) {
-  const { rows, alone } = extraChoices(choices, hasPicture)
-  return (
-    <>
-      {[...rows, ...(alone ? [alone] : [])].map(({ name, isChosen, toggle }) => (
-        <Choice key={name} isMany isChosen={isChosen} onChoose={toggle}>
-          <Text style={{ flex: 1 }}>{name}</Text>
-        </Choice>
-      ))}
-    </>
-  )
-}
+export const ExtraPicker = (props: ExtrasFor) =>
+  extraChoices(props).rows.map(({ name, isChosen, toggle }) => (
+    <Choice key={name} isMany isChosen={isChosen} onChoose={toggle}>
+      <Text style={{ flex: 1 }}>{name}</Text>
+    </Choice>
+  ))
 
 /** Stands where the qualities are, while no video is saved. */
-export function OnlyExtras({ choices, hasPicture }: ExtraPickerProps) {
-  const { aloneText, withVideo } = extraChoices(choices, hasPicture)
+export function OnlyExtras(props: ExtrasFor) {
+  const { aloneText, withVideo } = extraChoices(props)
   return (
     <Stack>
       <Status>{aloneText}</Status>
@@ -39,9 +29,11 @@ export function OnlyExtras({ choices, hasPicture }: ExtraPickerProps) {
 }
 
 /** The same for every video of a list. */
-export function ListExtras({ choices, isOnlySound }: { choices: Choices; isOnlySound: boolean }) {
+export function ListExtras(props: ExtrasFor) {
   const [isOpen, setIsOpen] = useState(false)
-  const { text } = extraChoices(choices)
+  const settings = useAppStore((state) => state.settings)
+  const { text } = extraChoices(props)
+  const subtitles = generalSubtitles(props.choices, settings)
   return (
     <Stack gap={8}>
       <Button
@@ -52,7 +44,25 @@ export function ListExtras({ choices, isOnlySound }: { choices: Choices; isOnlyS
       >
         {text ? `Also save: ${text}` : 'Also save'}
       </Button>
-      {isOpen && <ExtraPicker choices={choices} hasPicture={!isOnlySound} />}
+      {isOpen && <ExtraPicker {...props} />}
+      {isOpen && subtitles && (
+        <>
+          <Select
+            label="Language of the subtitles"
+            value={subtitles.language.value}
+            options={subtitles.language.options}
+            onChange={subtitles.language.choose}
+          />
+          {subtitles.isAsked && (
+            <Select
+              label="Type of the subtitles"
+              value={subtitles.format.value}
+              options={subtitles.format.options}
+              onChange={subtitles.format.choose}
+            />
+          )}
+        </>
+      )}
     </Stack>
   )
 }

@@ -1,9 +1,13 @@
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { trackName } from '@shared/subtitles'
 import type { DownloadRequest, DownloadResult, DownloadRun } from './download-video'
 import { errorText } from '../error-text'
 import { makeExtras, moveExtras } from './extra-files'
-import { createWorkFolder } from './fetch-streams'
+import { createWorkFolder, INFO_FILE } from './fetch-streams'
 import { deleteWorkFolder, type MergedVideo } from './finish-video'
 import { placeOf } from './list-folder'
+import { fetchSubtitles, longestSuffix, saveSubtitles, subtitleResult } from './subtitles'
 
 /** Saves only what the user wants to have beside a video, and not the video itself. */
 export function saveFiles(request: DownloadRequest): DownloadRun {
@@ -18,14 +22,39 @@ export function saveFiles(request: DownloadRequest): DownloadRun {
     }
     let output = ''
     try {
-      const extras = await makeExtras(video, (problem) => (output = problem))
+      const { subtitles: wanted, infoJson } = request
+      if (wanted) await writeFile(join(workFolder, INFO_FILE), infoJson)
+      const found =
+        wanted &&
+        (await fetchSubtitles({ ...video, ...request, workFolder }, { ...wanted, embed: false }))
+      const extras = stopped ? [] : await makeExtras(video, (problem) => (output = problem))
       if (stopped) return { status: 'stopped', workFolder }
-      const files = await moveExtras({ request, extras }, await placeOf(request, 0))
+      const place = await placeOf(request, longestSuffix(wanted?.tracks ?? []))
+      const texts = found ? await saveSubtitles(found.files, place) : []
+      const files = [
+        ...texts.map(({ track, file }) => ({ title: `Subtitles: ${trackName(track)}`, file })),
+        ...(await moveExtras({ request, extras }, place)),
+      ]
       const [first, ...others] = files
-      if (!first) return { status: 'failed', step: 'files', output, workFolder }
+      if (!first)
+        return {
+          status: 'failed',
+          step: 'files',
+          output: output || (found?.output ?? ''),
+          workFolder,
+        }
       await deleteWorkFolder(workFolder)
       const all = others.length > 0 ? { files } : {}
-      return { status: 'saved', file: first.file, ...all, notes: [] }
+      const saved = texts.map(({ track }) => track)
+      const subtitles =
+        wanted && subtitleResult({ ...wanted, embed: false }, saved, 'alone', found ?? {})
+      return {
+        status: 'saved',
+        file: first.file,
+        ...all,
+        ...(subtitles && { subtitles }),
+        notes: extras.length < (request.extras?.kinds.length ?? 0) ? ['no-extras'] : [],
+      }
     } catch (error) {
       return { status: 'failed', step: 'files', output: errorText(error), workFolder }
     }

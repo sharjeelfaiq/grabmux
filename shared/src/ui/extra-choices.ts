@@ -1,48 +1,107 @@
-import type { Video } from '@shared/api'
+import type { Settings, Video } from '@shared/api'
 import { EXTRA_NAMES, EXTRAS, extrasText, withExtra } from '@shared/extras'
+import { LANGUAGES, languageName } from '@shared/language-names'
+import { usualTracks } from '@shared/subtitles'
+import { useAppStore } from './app-store'
 import type { Choices } from './choices'
+import { SUBTITLE_FORMATS } from './subtitle-choices'
 
-type ExtraChoices = Pick<
-  Choices,
-  'extras' | 'chooseExtras' | 'isWithoutVideo' | 'chooseWithoutVideo'
->
-
-/** Without any small file, there would be nothing to save. A stream that runs is always recorded. */
+/** Only small files are saved. A stream that runs is always recorded. */
 export const isAlone = (
-  { extras, isWithoutVideo }: Pick<ExtraChoices, 'extras' | 'isWithoutVideo'>,
+  { isWithoutVideo }: Pick<Choices, 'isWithoutVideo'>,
   video?: Pick<Video, 'isLive'> | null,
-): boolean => isWithoutVideo && extras.length > 0 && !video?.isLive
+): boolean => isWithoutVideo && !video?.isLive
+
+/** No small file is chosen, or the video does not have it. */
+export const hasNothing = ({ extras, languages }: Pick<Choices, 'extras' | 'languages'>): boolean =>
+  extras.length === 0 && languages.length === 0
+
+export interface ExtrasFor {
+  choices: Choices
+  /** Missing if the choices are for several videos. */
+  video?: Video
+  isOnlySound?: boolean
+}
 
 /** The small files that can be saved beside a video or without it. */
-export function extraChoices(choices: ExtraChoices, hasPicture = true) {
-  const { extras, chooseExtras, isWithoutVideo, chooseWithoutVideo } = choices
-  const main = hasPicture ? 'video' : 'sound'
+export function extraChoices({ choices, video, isOnlySound }: ExtrasFor) {
+  const { extras, chooseExtras, languages, isWithoutVideo, chooseWithoutVideo } = choices
+  const main = (video ? !video.hasPicture : isOnlySound) ? 'sound' : 'video'
+  const subtitles = {
+    name: 'Subtitles',
+    isChosen: languages.length > 0,
+    toggle: () => choices.chooseLanguages(languages.length > 0 ? [] : usualIn(video)),
+  }
+  const hasSubtitles = video ? video.subtitles.length > 0 : !isOnlySound
+  const names = [
+    ...(languages.length > 0 ? ['subtitles'] : []),
+    ...(extras.length > 0 ? [extrasText(extras)] : []),
+  ]
   return {
-    rows: EXTRAS.map((extra) => {
-      const isChosen = extras.includes(extra)
-      return {
-        extra,
-        name: EXTRA_NAMES[extra],
-        isChosen,
-        toggle: () => chooseExtras(withExtra(extras, extra, !isChosen)),
-      }
-    }),
-    /** Nothing while there is nothing else to save. */
-    alone:
-      extras.length > 0
-        ? {
-            name: `Only this, without the ${main}`,
-            isChosen: isWithoutVideo,
-            toggle: () => chooseWithoutVideo(!isWithoutVideo),
-          }
-        : null,
+    rows: [
+      ...(hasSubtitles ? [subtitles] : []),
+      ...EXTRAS.map((extra) => {
+        const isChosen = extras.includes(extra)
+        return {
+          name: EXTRA_NAMES[extra],
+          isChosen,
+          toggle: () => chooseExtras(withExtra(extras, extra, !isChosen)),
+        }
+      }),
+      // Without them, this would leave nothing to save.
+      ...(names.length > 0 || isWithoutVideo
+        ? [
+            {
+              name: `Only these files, without the ${main}`,
+              isChosen: isWithoutVideo,
+              toggle: () => chooseWithoutVideo(!isWithoutVideo),
+            },
+          ]
+        : []),
+    ],
     /** Instead of the qualities. */
-    aloneText: isAlone(choices)
-      ? `Grabmux saves only the ${extrasText(extras)}, without the ${main}.`
-      : null,
+    aloneText: !isWithoutVideo
+      ? null
+      : names.length === 0
+        ? video && !hasSubtitles
+          ? `This ${main} has no subtitles. Choose something else under More choices, or save the ${main}.`
+          : `Nothing is chosen yet. Choose something under ${video ? 'Subtitles or More choices' : 'Also save'}, or save the ${main}.`
+        : `Grabmux saves only the ${names.join(' and the ')}, without the ${main}.`,
     /** Back from there. */
     withVideo: { name: `Save the ${main} too`, choose: () => chooseWithoutVideo(false) },
     /** In one line. */
-    text: extras.length > 0 ? extrasText(extras) : null,
+    text: names.length > 0 ? names.join(', ') : null,
+  }
+}
+
+/** The languages from Settings, or one that the user can change then. */
+function usualIn(video: Video | undefined): string[] {
+  const wanted = useAppStore.getState().settings?.subtitleLanguages ?? []
+  if (!video) return wanted.length > 0 ? wanted : ['en']
+  const { found } = usualTracks(video.subtitles, wanted)
+  return (found.length > 0 ? found : video.subtitles.slice(0, 1)).map(({ id }) => id)
+}
+
+/** For several videos, nobody knows yet which languages they have. Nothing without subtitles. */
+export function generalSubtitles(choices: Choices, settings: Settings | null) {
+  const { languages, chooseLanguages, subtitleFormat, chooseFormat } = choices
+  const [first, ...others] = languages
+  if (first === undefined) return null
+  const usual = settings?.subtitleLanguages ?? []
+  const several = [languages, usual].find((all) => all.length > 1) ?? []
+  const all = several.join()
+  return {
+    language: {
+      value: others.length > 0 ? languages.join() : first,
+      options: [
+        ...(several.length > 0
+          ? [{ value: all, label: several.map(languageName).join(' and ') }]
+          : []),
+        ...LANGUAGES,
+      ],
+      choose: (value: string) => chooseLanguages(value.split(',')),
+    },
+    format: { value: subtitleFormat, options: SUBTITLE_FORMATS, choose: chooseFormat },
+    isAsked: choices.isWithoutVideo || !choices.embedSubtitles || choices.quality.kind === 'audio',
   }
 }

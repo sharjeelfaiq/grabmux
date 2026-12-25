@@ -15,6 +15,7 @@ import { COPY_ALL } from './ffmpeg-args'
 import { checkFile, type Expected } from './check-file'
 import { cutSubtitles } from './cut-subtitles'
 import type { Cut } from './cuts'
+import { asText } from './plain-text'
 import { INFO_FILE } from './fetch-streams'
 import { commonArgs } from './yt-dlp'
 
@@ -52,6 +53,17 @@ export interface FetchedSubtitles {
   refused: SubtitleTrack[]
   /** Nobody says anything in the part that is saved. */
   silent: SubtitleTrack[]
+  /** What yt-dlp said about those that failed. */
+  output?: string
+}
+
+/** The same as files that have only the words. */
+async function asTexts(all: FetchedSubtitles): Promise<FetchedSubtitles> {
+  const texts = await Promise.all(all.files.map(asText))
+  const isMissing = (_: unknown, index: number) => texts[index] === undefined
+  const silent = all.files.filter(isMissing).map(({ track }) => track)
+  const files = texts.filter((file) => file !== undefined)
+  return { ...all, files, silent: [...all.silent, ...silent] }
 }
 
 /** Downloads subtitles into the work folder. Those that fail are left out. */
@@ -64,9 +76,10 @@ export async function fetchSubtitles(
   if (tracks.length === 0) return { files: [], refused: [], silent: [] }
   // Inside a video, they are written in the way of that file.
   const last = embed ? 'srt' : format
-  // Grabmux can cut only this type.
-  const type = cuts ? 'srt' : last
+  // Grabmux can cut only this type, and makes a text of it.
+  const type = cuts || last === 'txt' ? 'srt' : last
   const refused = new Set<string>()
+  const messages: string[] = []
   const program = runProgram({
     file: programs.ytDlp.path,
     args: [
@@ -94,6 +107,7 @@ export async function fetchSubtitles(
     onLine: (line) => {
       const [, id] = TOO_MANY.exec(line) ?? []
       if (id) refused.add(id)
+      if (/^(ERROR|WARNING):/.test(line)) messages.push(line)
     },
   })
   onStart(program.stop)
@@ -112,8 +126,10 @@ export async function fetchSubtitles(
     files: files.flat(),
     refused: tracks.filter(({ id }) => refused.has(id)),
     silent: [],
+    output: messages.join('\n'),
   }
-  return cuts ? cutFetched(all, options, wanted) : all
+  if (cuts) return cutFetched(all, options, wanted)
+  return last === 'txt' ? asTexts(all) : all
 }
 
 /** The same for one piece of the video, in the work folder of that piece. They have to be SRT. */
@@ -122,16 +138,18 @@ export async function cutFetched(
   { programs, workFolder, cuts = [{ from: 0, to: Infinity }], log, onStart }: Options,
   { embed, format = 'srt' }: WantedSubtitles,
 ): Promise<FetchedSubtitles> {
+  const last = embed ? 'srt' : format
   const silent: SubtitleTrack[] = []
   const all: SubtitleFile[] = []
   for (const { track, file } of files) {
     const output = join(workFolder, basename(file))
     const how = { ffmpeg: programs.ffmpeg.path, output, log, onStart }
-    const own = await cutSubtitles(file, cuts, embed ? 'srt' : format, how)
+    const own = await cutSubtitles(file, cuts, last === 'txt' ? 'srt' : last, how)
     if (own) all.push({ track, file: own })
     else silent.push(track)
   }
-  return { files: all, refused, silent }
+  const cut = { files: all, refused, silent }
+  return last === 'txt' ? asTexts(cut) : cut
 }
 
 /** Makes a copy of the video with the subtitles in it. Answers with nothing if that fails. */
@@ -186,20 +204,25 @@ export const longestSuffix = (tracks: readonly SubtitleTrack[]): number =>
   Math.max(0, ...tracks.map((track) => fileSuffix(track).length))
 
 /** Moves subtitles beside the finished video, under the same name. */
-export async function saveBeside(
+export const saveBeside = (
   video: string,
-  saveFolder: string,
+  folder: string,
   subtitles: readonly SubtitleFile[],
+): Promise<SubtitleFile[]> => saveSubtitles(subtitles, { folder, name: savedName(video) })
+
+/** Moves them to this place. The name of each language is added. */
+export async function saveSubtitles(
+  subtitles: readonly SubtitleFile[],
+  { folder, name }: { folder: string; name: string },
 ): Promise<SubtitleFile[]> {
   const saved: SubtitleFile[] = []
-  const name = savedName(video)
   for (const { track, file } of subtitles) {
     try {
       const place = `${name}${fileSuffix(track)}`
-      const moved = await moveWithoutOverwriting(file, saveFolder, place, extname(file))
+      const moved = await moveWithoutOverwriting(file, folder, place, extname(file))
       saved.push({ track, file: moved })
     } catch {
-      // It is reported as missing. The video is already safe.
+      // It is reported as missing.
     }
   }
   return saved
@@ -208,7 +231,7 @@ export async function saveBeside(
 export function subtitleResult(
   wanted: WantedSubtitles,
   saved: readonly SubtitleTrack[],
-  isInside: boolean,
+  where: 'inside' | 'beside' | 'alone',
   { refused, silent }: Partial<Pick<FetchedSubtitles, 'refused' | 'silent'>>,
 ): SubtitleResult {
   const reason = (track: SubtitleTrack) =>
@@ -225,6 +248,6 @@ export function subtitleResult(
         .map((track) => trackName(track) + reason(track)),
       ...(wanted.notOffered ?? []).map((name) => `${name} (this video has none)`),
     ],
-    place: isInside ? 'inside' : wanted.embed ? 'beside-instead' : 'beside',
+    place: where === 'beside' && wanted.embed ? 'beside-instead' : where,
   }
 }

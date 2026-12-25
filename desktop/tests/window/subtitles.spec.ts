@@ -13,10 +13,12 @@ import {
   openSettings,
   panel,
   queueRows,
+  savedTiles,
   saveTo,
 } from './screen'
 
 // The real window, backend and FFmpeg. Only yt-dlp is replaced.
+const LIST = 'PLkites_00000001'
 let programs: string
 let folder: string
 let app: ElectronApplication
@@ -29,6 +31,7 @@ test.beforeAll(() => {
       translations: { hi: 'namaste', ta: null, tr: 'merhaba' },
     },
     nothing_001: {},
+    [LIST]: { title: 'Kites', listOf: 2, firstIds: ['several_001', 'nothing_001'] },
   })
 })
 test.beforeEach(async () => {
@@ -152,4 +155,61 @@ test('remembers up to three languages', async () => {
   await button(page, 'Start queue').click()
   await expect(queueRows(page).first()).toContainText('saved: Hindi (this video has none).')
   await expect(queueRows(page).last()).toContainText('German (this video has none), Hindi (this')
+})
+
+test('saves only the subtitles as texts, and shows them in the list of saved videos', async () => {
+  await pasteLink(page, linkOf('several_001'))
+  await wish().click()
+  await language('English').check()
+  await language('German').check()
+  await place('Text').check()
+  await expect(panel(page)).toContainText('without times and repeated lines')
+  await use()
+  await panel(page)
+    .getByRole('button', { name: /^More choices/ })
+    .click()
+  await panel(page).getByRole('checkbox', { name: 'Only these files, without the video' }).check()
+  await button(page, 'Use these choices').click()
+  await expect(panel(page)).toContainText('Grabmux saves only the subtitles, without the video.')
+  await expect(downloadButton(page)).toHaveText('Download 2 files')
+  await downloadButton(page).click()
+  await expect(lastDownload(page)).toContainText('Subtitles: English, German.')
+  const files = readdirSync(folder)
+  expect(files).toHaveLength(2)
+  expect(files.every((file) => file.endsWith('.txt'))).toBe(true)
+  const tile = savedTiles(page)
+  await tile.getByRole('button', { name: /^Show files/ }).click()
+  await expect(tile.getByRole('button', { name: 'Open file: Subtitles: German' })).toBeVisible()
+})
+
+test('explains before the download that a video has no subtitles', async () => {
+  await pasteLink(page, linkOf('nothing_001'))
+  await panel(page)
+    .getByRole('button', { name: /^More choices/ })
+    .click()
+  const rows = panel(page)
+  await expect(rows.getByRole('checkbox', { name: 'Subtitles' })).toHaveCount(0)
+  await rows.getByRole('checkbox', { name: 'Preview picture' }).check()
+  await rows.getByRole('checkbox', { name: 'Only these files, without the video' }).check()
+  await rows.getByRole('checkbox', { name: 'Preview picture' }).uncheck()
+  await button(page, 'Use these choices').click()
+  await expect(panel(page)).toContainText('This video has no subtitles.')
+  await expect(downloadButton(page)).toBeDisabled()
+})
+
+test('saves only the subtitles of a list, and explains a video that has none', async () => {
+  await pasteLink(page, `https://www.youtube.com/playlist?list=${LIST}`)
+  await button(page, 'Also save').click()
+  await panel(page).getByRole('checkbox', { name: 'Subtitles' }).check()
+  await panel(page).getByRole('checkbox', { name: 'Only these files, without the video' }).check()
+  await panel(page).getByLabel('Language of the subtitles').selectOption('German')
+  await panel(page).getByLabel('Type of the subtitles').selectOption('Text')
+  await expect(panel(page)).toContainText('Grabmux saves only the subtitles, without the video.')
+  await button(page, 'Download 2 videos').click()
+  const inList = join(folder, 'Kites')
+  await expect(page.getByText('1 saved, 1 not saved')).toBeVisible()
+  await button(page, 'Show 1 video').click()
+  await expect(page.getByText('YouTube has nothing of what you chose').first()).toBeVisible()
+  await expect(page.getByText('Unfinished downloads')).toHaveCount(0)
+  expect(readdirSync(inList)).toEqual(['Sample 4K film part 1 2 [several_001].de.txt'])
 })

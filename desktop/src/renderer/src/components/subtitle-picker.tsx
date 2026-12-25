@@ -3,6 +3,7 @@ import type { Video } from '@shared/api'
 import { trackName, type SubtitleTrack } from '@shared/subtitles'
 import type { Choices } from '@shared/ui/choices'
 import {
+  areFiles,
   AUTOMATIC_NOTE,
   FORMAT_NOTES,
   SUBTITLE_FORMATS,
@@ -26,10 +27,9 @@ export function SubtitlePicker({ video, choices }: SubtitlePickerProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [words, setWords] = useState('')
   const translations = translationsFor(video, { languages, isOpen, words })
-  const isBeside = !embedSubtitles || quality.kind === 'audio'
   return (
     <>
-      {languages.length > 0 && quality.kind !== 'audio' && (
+      {languages.length > 0 && quality.kind !== 'audio' && !choices.isWithoutVideo && (
         <RadioChoices
           label="Where to save the subtitles"
           choices={SUBTITLE_PLACES}
@@ -37,7 +37,7 @@ export function SubtitlePicker({ video, choices }: SubtitlePickerProps) {
           onChange={choices.chooseEmbed}
         />
       )}
-      {languages.length > 0 && isBeside && (
+      {languages.length > 0 && areFiles(choices) && (
         <div className="grid gap-1">
           <RadioChoices
             label="Type of the files"

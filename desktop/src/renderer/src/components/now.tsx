@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { formatDuration } from '@shared/format-duration'
-import { qualityName } from '@shared/quality'
+import { nameWithSubtitles, qualityName } from '@shared/quality'
 import { speedText } from '@shared/speed-limit'
 import { Frame, LargeImage, Tag, useLargePicture, useSavedPicture } from '@/components/picture'
 import { DiscardDialog, StopDialog } from '@/components/stop-dialog'
@@ -61,7 +61,7 @@ function QueuedDownload({ item, progress }: Queued) {
       videoId={videoId}
       small={small}
       title={title}
-      about={`${qualityName(quality)}${subtitles ? ' with subtitles' : ''}`}
+      about={nameWithSubtitles(quality, subtitles !== undefined)}
       seconds={null}
       progress={progress}
       step={jobId ? undefined : 'Getting ready'}

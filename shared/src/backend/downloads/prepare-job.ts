@@ -42,7 +42,7 @@ export async function prepareJob(
   const { part } = quality
   const { durationSeconds, isLive } = details
   if (quality.kind === 'files')
-    return prepareFiles(options, { details, infoJson }, { quality, place })
+    return prepareFiles(options, { details, infoJson }, { quality, subtitles, place })
   if (part && durationSeconds !== null && part.start >= durationSeconds) {
     const message = `This video ends at ${timeText(durationSeconds)}, before the part that you chose.`
     return { ok: false, reply: { ok: false, problem: 'wrong-part', message } }
@@ -159,7 +159,7 @@ const extrasOf = ({ extras }: QualityChoice, getPicture: GetPicture): Job['extra
 async function prepareFiles(
   options: JobOptions,
   { details, infoJson }: Pick<KnownVideo, 'details' | 'infoJson'>,
-  { quality, place }: DownloadChoice,
+  { quality, subtitles, place }: DownloadChoice,
 ): Promise<Prepared> {
   const saved = options.settings.get()
   const { saveFolder } = saved
@@ -170,6 +170,8 @@ async function prepareFiles(
   const workFolder = options.unfinished.find(details.id, quality)?.folder
   const job = {
     quality,
+    // A preset for the picture alone must not bring those from Settings.
+    subtitles: 'hasSubtitles' in quality && quality.hasSubtitles ? subtitles : undefined,
     details,
     infoJson,
     settings,

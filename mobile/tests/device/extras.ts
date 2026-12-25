@@ -20,3 +20,14 @@ test('saves the preview picture beside the video, and without it', async () => {
   same(await engine.savedBytes(address), alone.event.bytes, 'The size of the picture')
   same(alone.saved.files, undefined, 'Other files')
 })
+
+test('saves only the subtitles, as a text without times', async () => {
+  const wanted = { languages: ['en'], embed: false, format: 'txt' as const }
+  const only = { kind: 'files', hasSubtitles: true } as const
+  const { event, saved } = await saveClip(only, undefined, {}, wanted)
+  same(event.subtitles, { saved: ['English'], missing: [], place: 'alone' }, 'The subtitles')
+  const { name, address } = savedFile(event.file)
+  check(name.endsWith('.en.txt'), name)
+  same(await engine.savedBytes(address), event.bytes, 'The size of the text')
+  same(saved.files, undefined, 'Other files')
+})

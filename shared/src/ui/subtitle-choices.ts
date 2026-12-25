@@ -18,13 +18,14 @@ export const SUBTITLE_PLACES = [
 ]
 export const SUBTITLE_FORMATS = subtitleFormatSchema.options.map((value) => ({
   value,
-  label: value.toUpperCase(),
+  label: value === 'txt' ? 'Text' : value.toUpperCase(),
 }))
 export const FORMAT_NOTES: Record<SubtitleFormat, string> = {
   srt: 'Nearly every player shows SRT.',
   vtt: 'VTT is for web pages.',
   ass: 'ASS is for editing how the text looks.',
   lrc: 'LRC is for music players, which show it like the words of a song.',
+  txt: 'Only the words to read, without times and repeated lines.',
 }
 
 export const AUTOMATIC_NOTE =
@@ -46,6 +47,10 @@ export function translationsFor(
 
 export const USUAL_NOTE =
   'If a video has subtitles in these languages, they are chosen by themselves, also in the queue and in lists. If one is missing, the video is saved without it, and Grabmux says so.'
+
+/** Files of their own, because the file has no picture to show them on, or there is no such file. */
+export const areFiles = ({ quality, isWithoutVideo, embedSubtitles }: Choices): boolean =>
+  quality.kind === 'audio' || isWithoutVideo || !embedSubtitles
 
 /** The remembered languages, and what can be done with them. */
 export function usualLanguages({ subtitleLanguages: chosen }: Settings) {

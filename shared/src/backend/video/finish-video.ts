@@ -124,7 +124,8 @@ export async function saveVideo(
   const others = await moveExtras(video, { folder: place.folder, name: savedName(file) })
   const title = request.settings.expects.video ? 'Video' : 'Sound'
   await deleteWorkFolder(workFolder)
-  const subtitles = wanted && subtitleResult(wanted, tracks, added.file !== merged, added)
+  const subtitles =
+    wanted && subtitleResult(wanted, tracks, added.file !== merged ? 'inside' : 'beside', added)
   return {
     file,
     ...(others.length > 0 && { files: [{ title, file }, ...others] }),

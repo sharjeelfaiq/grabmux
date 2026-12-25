@@ -14,7 +14,7 @@ export const subtitleTrackSchema = z.object({
 })
 export type SubtitleTrack = z.infer<typeof subtitleTrackSchema>
 
-export const subtitleFormatSchema = z.enum(['srt', 'vtt', 'ass', 'lrc'])
+export const subtitleFormatSchema = z.enum(['srt', 'vtt', 'ass', 'lrc', 'txt'])
 export type SubtitleFormat = z.infer<typeof subtitleFormatSchema>
 
 /** So many languages can be remembered in Settings. */
@@ -42,8 +42,8 @@ export type SubtitleChoice = z.infer<typeof subtitleChoiceSchema>
 export const subtitleResultSchema = z.object({
   saved: z.array(z.string()),
   missing: z.array(z.string()),
-  /** "beside-instead" means that they could not be put inside the video. */
-  place: z.enum(['inside', 'beside', 'beside-instead']),
+  /** "beside-instead" means that they could not be put inside the video, and "alone" that there is none. */
+  place: z.enum(['inside', 'beside', 'beside-instead', 'alone']),
 })
 export type SubtitleResult = z.infer<typeof subtitleResultSchema>
 
@@ -67,3 +67,22 @@ export function usualTracks(tracks: readonly SubtitleTrack[], languages: readonl
 
 export const missingSubtitlesMessage = (names: readonly string[]) =>
   `These subtitles could not be saved: ${names.join(', ')}.`
+
+const PLACES: Record<SubtitleResult['place'], string> = {
+  inside: ' inside the video',
+  beside: ' beside the video',
+  'beside-instead': ' beside the video',
+  alone: '',
+}
+
+/** What the last download says about them. */
+export const subtitleTexts = ({ saved, missing, place }: SubtitleResult) => ({
+  saved:
+    saved.length > 0
+      ? `Subtitles${PLACES[place]}: ${saved.join(', ')}.${place === 'beside-instead' ? ' They could not be put inside the file.' : ''}`
+      : null,
+  missing:
+    missing.length > 0
+      ? `${missingSubtitlesMessage(missing)}${place === 'alone' ? '' : ' The video is complete.'}`
+      : null,
+})

@@ -76,6 +76,7 @@ export interface Choices {
   /** Of files beside the video. */
   subtitleFormat: SubtitleFormat
   chooseLanguage: (id: string, isWanted: boolean) => void
+  chooseLanguages: (languages: string[]) => void
   chooseEmbed: (embed: boolean) => void
   chooseFormat: (format: SubtitleFormat) => void
   /** The preset that was chosen last. */
@@ -162,8 +163,7 @@ export function createChoices(put: (change: Change) => void, get: () => Choices)
     limit: null,
     chooseLimit: (limit) => put({ limit }),
     extras: [],
-    chooseExtras: (extras) =>
-      set(extras.length > 0 ? { extras } : { extras, isWithoutVideo: false }),
+    chooseExtras: (extras) => set({ extras }),
     isWithoutVideo: false,
     chooseWithoutVideo: (isWithoutVideo) => set({ isWithoutVideo }),
     song: null,
@@ -177,6 +177,7 @@ export function createChoices(put: (change: Change) => void, get: () => Choices)
       const others = get().languages.filter((language) => language !== id)
       set({ languages: isWanted ? [...others, id] : others })
     },
+    chooseLanguages: (languages) => set({ languages }),
     chooseEmbed: (embedSubtitles) => set({ embedSubtitles }),
     chooseFormat: (subtitleFormat) => set({ subtitleFormat }),
     preset: null,
@@ -201,6 +202,8 @@ export function startingChoices(preset: Preset | null, { video, sound }: StartFo
     ? choiceOf(settings, usual ?? undefined)
     : { quality: { kind: 'best' as const }, subtitles: undefined }
   const about = video ?? sound
+  // Sites that have only sound have no subtitles.
+  const isMusic = !video && sound?.hasPicture === false
   return {
     ...toChoices(
       {
@@ -209,6 +212,7 @@ export function startingChoices(preset: Preset | null, { video, sound }: StartFo
       },
       video,
     ),
+    ...(isMusic && { languages: [] }),
     ...{ preset: usual?.id ?? null, isChanged: false },
   }
 }
@@ -217,8 +221,16 @@ export function chosenIn(choices: Choices, video?: Video | null): DownloadChoice
   const { quality: wanted, container, picture, maxMb, sounds, languages } = choices
   const { embedSubtitles: embed, subtitleFormat: format } = choices
   const extras = !video?.isLive && choices.extras.length > 0 ? choices.extras : undefined
-  if (extras && isAlone(choices, video)) return { quality: { kind: 'files', extras } }
-  const subtitles = languages.length > 0 && { subtitles: { languages, embed, format } }
+  const hasSubtitles = languages.length > 0
+  if (isAlone(choices, video)) {
+    const quality = {
+      kind: 'files',
+      ...(extras && { extras }),
+      ...(hasSubtitles && { hasSubtitles }),
+    } as const
+    return { quality, ...(hasSubtitles && { subtitles: { languages, embed: false, format } }) }
+  }
+  const subtitles = hasSubtitles && { subtitles: { languages, embed, format } }
   const inFile = withMaxMb(withPicture(withContainer(wanted, container), picture), maxMb)
   // Several parts are several files, see partsIn.
   const { parts } = partsIn(choices, video?.durationSeconds ?? null)
@@ -252,7 +264,7 @@ export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video 
   picture: ('picture' in quality && quality.picture) || {},
   maxMb: (isVideoChoice(quality) && quality.maxMb) || null,
   container: ('container' in quality && quality.container) || defaultContainer(),
-  languages: languagesOf(subtitles, video),
+  languages: quality.kind === 'files' && !quality.hasSubtitles ? [] : languagesOf(subtitles, video),
   ...(subtitles && {
     embedSubtitles: subtitles.embed,
     subtitleFormat: subtitles.format ?? ('srt' as const),

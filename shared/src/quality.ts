@@ -68,7 +68,7 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
     ...common,
   }),
   /** Only the small files, without the video. */
-  z.object({ kind: z.literal('files'), ...common }),
+  z.object({ kind: z.literal('files'), hasSubtitles: z.literal(true).optional(), ...common }),
 ])
 export type QualityChoice = z.infer<typeof qualityChoiceSchema>
 type VideoChoice = Exclude<QualityChoice, { kind: 'audio' | 'files' }>
@@ -152,9 +152,16 @@ function nameOf(choice: QualityChoice): string {
     case 'audio':
       return `Audio only${soundFormat(choice)}`
     case 'files':
-      return `Only ${extrasText(choice.extras ?? [])}`
+      return `Only ${filesText(choice)}`
   }
 }
+
+/** For a list, where the subtitles are not named one by one. */
+export const nameWithSubtitles = (choice: QualityChoice, hasSubtitles: boolean): string =>
+  `${qualityName(choice)}${hasSubtitles && choice.kind !== 'files' ? ' with subtitles' : ''}`
+
+const filesText = ({ extras = [], hasSubtitles }: QualityChoice & { hasSubtitles?: true }) =>
+  [hasSubtitles && 'subtitles', extrasText(extras)].filter(Boolean).join(', ')
 
 function soundFormat(choice: QualityChoice): string {
   const level = mp3LevelOf(choice)

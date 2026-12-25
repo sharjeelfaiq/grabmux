@@ -27,7 +27,7 @@ export const MoreChoices = (props: MoreChoicesProps) => (
       </>
     )}
     <Named name="Also save">
-      <ExtraPicker choices={props.choices} hasPicture={props.video.hasPicture} />
+      <ExtraPicker {...props} />
     </Named>
   </>
 )

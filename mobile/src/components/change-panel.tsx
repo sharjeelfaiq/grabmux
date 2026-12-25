@@ -1,8 +1,10 @@
+import { isAlone } from '@shared/ui/extra-choices'
 import { CHANGE_NOTE, changeTitle, useChangeStore } from '@shared/ui/change-store'
 import { Button } from '../ui/button'
 import { Sheet, SheetTitle } from '../ui/sheet'
 import { Alert, Text } from '../ui/text'
 import { ChoicePanel } from './choice-panel'
+import { OnlyExtras } from './extra-picker'
 import { GeneralQuality } from './general-quality'
 import { PresetBar } from './preset-bar'
 
@@ -37,7 +39,7 @@ export function ChangePanel() {
     <Sheet {...panel}>
       {head}
       <PresetBar choices={choices} isGeneral />
-      <GeneralQuality {...choices} />
+      {isAlone(choices) ? <OnlyExtras choices={choices} /> : <GeneralQuality {...choices} />}
       <Text tone="muted">{CHANGE_NOTE}</Text>
     </Sheet>
   )

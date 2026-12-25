@@ -2,7 +2,7 @@ import type { Video } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
 import { qualityName } from '@shared/quality'
 import { countFiles } from '@shared/split'
-import { missingSubtitlesMessage, type SubtitleResult } from '@shared/subtitles'
+import { subtitleTexts, type SubtitleResult } from '@shared/subtitles'
 import {
   useDownloadStore,
   type FailedDownload,
@@ -82,19 +82,15 @@ function Finished({ download }: { download: FinishedDownload }) {
   )
 }
 
-const Subtitles = ({ result: { saved, missing, place } }: { result: SubtitleResult }) => (
-  <>
-    {saved.length > 0 && (
-      <Text>
-        Subtitles {place === 'inside' ? 'inside' : 'beside'} the video: {saved.join(', ')}.
-        {place === 'beside-instead' && ' They could not be put inside the file.'}
-      </Text>
-    )}
-    {missing.length > 0 && (
-      <Text tone="error">{missingSubtitlesMessage(missing)} The video is complete.</Text>
-    )}
-  </>
-)
+function Subtitles({ result }: { result: SubtitleResult }) {
+  const { saved, missing } = subtitleTexts(result)
+  return (
+    <>
+      {saved && <Text>{saved}</Text>}
+      {missing && <Text tone="error">{missing}</Text>}
+    </>
+  )
+}
 
 function Failed({ download }: { download: FailedDownload }) {
   const { tryAgain, goBack, close, mergeAgain, deleteFiles } = useDownloadStore()

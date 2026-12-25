@@ -17,6 +17,7 @@ const TYPES: Partial<Record<string, string>> = {
   flac: 'audio/flac',
   wav: 'audio/x-wav',
   srt: 'application/x-subrip',
+  txt: 'text/plain',
   jpg: 'image/jpeg',
   png: 'image/png',
   webp: 'image/webp',

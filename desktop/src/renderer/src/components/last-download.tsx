@@ -3,7 +3,7 @@ import type { Video } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
 import { qualityName } from '@shared/quality'
 import { countFiles } from '@shared/split'
-import { missingSubtitlesMessage, type SubtitleResult } from '@shared/subtitles'
+import { subtitleTexts, type SubtitleResult } from '@shared/subtitles'
 import { FailureMessage } from '@/components/failure-message'
 import { Frame, LargeImage, useLargePicture } from '@/components/picture'
 import { Button } from '@/components/ui/button'
@@ -91,20 +91,12 @@ function Finished({ download }: { download: FinishedDownload }) {
   )
 }
 
-function Subtitles({ result: { saved, missing, place } }: { result: SubtitleResult }) {
+function Subtitles({ result }: { result: SubtitleResult }) {
+  const { saved, missing } = subtitleTexts(result)
   return (
     <div className="mt-1 max-w-[62ch]">
-      {saved.length > 0 && (
-        <p>
-          Subtitles {place === 'inside' ? 'inside' : 'beside'} the video: {saved.join(', ')}.
-          {place === 'beside-instead' && ' They could not be put inside the file.'}
-        </p>
-      )}
-      {missing.length > 0 && (
-        <p className="text-destructive">
-          {missingSubtitlesMessage(missing)} The video is complete.
-        </p>
-      )}
+      {saved && <p>{saved}</p>}
+      {missing && <p className="text-destructive">{missing}</p>}
     </div>
   )
 }

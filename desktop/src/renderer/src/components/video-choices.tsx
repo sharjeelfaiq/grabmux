@@ -31,7 +31,7 @@ export function VideoChoices({ video, choices, hasSubtitles, open }: VideoChoice
   return (
     <>
       {isOnlyFiles ? (
-        <OnlyExtras choices={choices} hasPicture={video.hasPicture} />
+        <OnlyExtras video={video} choices={choices} />
       ) : (
         <QualityPicker
           video={withWishes(video, choices)}
@@ -55,7 +55,7 @@ export function VideoChoices({ video, choices, hasSubtitles, open }: VideoChoice
         {video.sounds && !isOnlyFiles && (
           <Wish name="Sound" value={soundList(video, choices).text} onOpen={() => open('sound')} />
         )}
-        {hasSubtitles && !isOnlyFiles && !isMusic(siteOf(video.id)) && (
+        {hasSubtitles && !isMusic(siteOf(video.id)) && (
           <Wish
             name="Subtitles"
             value={subtitlesText(video, choices)}

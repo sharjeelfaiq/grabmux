@@ -130,7 +130,10 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 - YouTube's machine translations are behind a button, with a field to find a language, and are marked in the list and in
   the name of the file. YouTube makes them from its automatic captions, so a video without those has none. Settings never
   choose a translation by themselves.
-- Files are SRT, VTT, ASS or LRC. Inside a video, subtitles are kept in the way of that file, whatever was chosen.
+- Files are SRT, VTT, ASS, LRC or a text without times. Inside a video, subtitles are kept in the way of that file,
+  whatever was chosen.
+- Automatic captions show each line once more while the next one appears. In a text, such a line stands only once. In real
+  subtitles nothing is left out, because there a repeated line was said again.
 - Settings can remember up to three languages. Real subtitles are taken before automatic captions, and any region of a
   language counts. In the queue and in lists, each video is looked at when its turn comes.
 - A language that is missing never stops a video. The app names it, and says whether the video does not have it or the
@@ -154,9 +157,13 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
   missing, the next smaller one is taken. For lists the same choice stands below the quality.
 - A JPG and a PNG are saved as the site sends them. A WebP becomes a JPG of the same size, because not every program can
   open WebP. The picture has the same name as the video and lies beside it, or in the folder of its chapters.
-- The same can be saved without the video. The panel says so then, and one button brings the video back.
-- A picture that could not be saved never costs the video. The app says that it is missing. If only the picture was
-  wanted, there is nothing to save, and the app says that instead.
+- The subtitles stand in the same place (GM-184). A tick takes the languages from Settings that the video has, or its first
+  one, and the row Subtitles offers all of them and the type of the file. For lists, one language and the type are chosen
+  there.
+- Each of these files can be saved without the video. The panel says so then, and one button brings the video back. If
+  nothing is left to save, for example because the video has no subtitles, the panel says that before anything starts.
+- A picture that could not be saved never costs the video. The app says that it is missing. If only such files were
+  wanted and the site has none of them, the app says that instead, also in the queue.
 
 ### Type of the picture, frame rate, HDR and file type
 

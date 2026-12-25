@@ -1,5 +1,6 @@
 import { NO_FILTER } from '@shared/list-filter'
 import { isByDate } from '@shared/list-link'
+import { isAlone } from '@shared/ui/extra-choices'
 import { useListStore } from '@shared/ui/list-store'
 import { useListTexts } from '@shared/ui/list-texts'
 import { ORDERS, periodChoices } from '@shared/ui/list-view'
@@ -11,7 +12,7 @@ import { Stack, Wrap } from '../ui/layout'
 import { Select } from '../ui/select'
 import { Alert, Status, Text } from '../ui/text'
 import { TextField } from '../ui/text-field'
-import { ListExtras } from './extra-picker'
+import { ListExtras, OnlyExtras } from './extra-picker'
 import { FailureMessage } from './failure-message'
 import { GeneralQuality } from './general-quality'
 import { closePanel } from './panel-parts'
@@ -26,7 +27,11 @@ export function ListChoices() {
   return (
     <>
       <PresetBar choices={list} isGeneral isOnlySound={list.isOnlySound} />
-      <GeneralQuality {...list} />
+      {isAlone(list) ? (
+        <OnlyExtras choices={list} isOnlySound={list.isOnlySound} />
+      ) : (
+        <GeneralQuality {...list} />
+      )}
       <ListExtras choices={list} isOnlySound={list.isOnlySound} />
       <Wrap>
         {isByDate(of) &&

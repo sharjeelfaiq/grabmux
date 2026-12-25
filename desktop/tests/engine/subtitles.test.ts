@@ -264,4 +264,52 @@ describe.concurrent('subtitles', () => {
     )
     expect(readdirSync(saveFolder)).toHaveLength(2)
   })
+
+  const alone = { kind: 'files', hasSubtitles: true } as const
+  const NAME = 'Local clip [localvid_01]'
+
+  it('saves only the words as a text beside the video', async () => {
+    const wanted = { languages: ['en', 'de'], embed: false, format: 'txt' as const }
+    const { event, files, read } = await save('text', best, wanted)
+    expect(event.subtitles).toMatchObject({ saved: ['English', 'German'], place: 'beside' })
+    expect(files).toEqual([`${NAME}.de.txt`, `${NAME}.en.txt`, `${NAME}.mkv`])
+    expect(read(`${NAME}.de.txt`)).toBe('Gr\u00fc\u00dfe\n')
+  })
+
+  it('saves several languages without the video, also automatic captions', async () => {
+    const wanted = { languages: ['en', 'de', 'en-orig'], embed: false, format: 'vtt' as const }
+    const { event, files, read } = await save('alone', alone, wanted)
+    expect(files).toEqual(['de', 'en-auto', 'en'].map((one) => `${NAME}.${one}.vtt`))
+    expect(read(`${NAME}.en-auto.vtt`)).toContain('hello there')
+    expect(event).toMatchObject({
+      files: 3,
+      subtitles: {
+        ...{ saved: ['English', 'German', 'English (automatic)'], missing: [], place: 'alone' },
+      },
+    })
+  })
+
+  it('names a language that the site does not give out, and saves the others', async () => {
+    const wanted = { languages: ['fr', 'en'], embed: false, format: 'txt' as const }
+    const { event, files } = await save('one-missing', alone, wanted)
+    expect(files).toEqual([`${NAME}.en.txt`])
+    expect(event.subtitles).toEqual({ saved: ['English'], missing: ['French'], place: 'alone' })
+  })
+
+  it('explains in the queue that a video has none of the languages', async () => {
+    const { backend, saveFolder } = await createBackend('none-alone')
+    const subtitles = { languages: ['ta'], embed: false, isUsual: true as const }
+    const links = ['https://youtu.be/localvid_01']
+    await backend['queue:add-links']({ links })
+    const { items } = await backend['queue:get']()
+    await backend['queue:change']({ id: items[0]!.id, quality: alone, subtitles })
+    await backend['queue:start']()
+    await vi.waitFor(async () => {
+      const { items } = await backend['queue:get']()
+      expect(items).toMatchObject([{ state: 'failed', failure: 'no-files' }])
+    }, WAIT)
+    expect(readdirSync(saveFolder)).toEqual([])
+    // There is nothing to go on with.
+    expect(await backend['unfinished:get']()).toEqual([])
+  })
 })

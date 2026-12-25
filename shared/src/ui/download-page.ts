@@ -1,7 +1,7 @@
 import type { Post, Video } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
 import { useDownloadStore } from './download-store'
-import { isAlone } from './extra-choices'
+import { hasNothing, isAlone } from './extra-choices'
 import { countParts, ofPart, partsIn, timesOfLongest } from './part-choices'
 import { withWishes } from './picture-choices'
 import { asOne, photosText } from './post'
@@ -45,11 +45,12 @@ export function useDownloadButtons() {
       (isLive && !canStart) ||
       (problem !== null && !isOnlyFiles) ||
       !!split?.problem ||
+      (isOnlyFiles && hasNothing(choices)) ||
       download.status === 'starting',
     startLabel: isLive
       ? 'Record from now'
       : isOnlyFiles && !isSeveral
-        ? `Download ${countFiles(choices.extras.length)}`
+        ? `Download ${countFiles(choices.extras.length + choices.languages.length)}`
         : `Download${split ? ` ${countFiles(split.files)}` : count}${bytes ? `, ${sizeText(bytes)}` : ''}`,
     /** Later the stream would be another one, so it cannot wait. */
     addLabel: isLive ? null : `Add${count} to queue`,

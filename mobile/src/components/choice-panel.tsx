@@ -97,7 +97,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
       {head}
       <PresetBar choices={choices} video={video} isGeneral={isGeneral} />
       {isOnlyFiles ? (
-        <OnlyExtras choices={choices} hasPicture={video.hasPicture} />
+        <OnlyExtras video={video} choices={choices} />
       ) : (
         <QualityPicker
           video={withWishes(video, choices)}
@@ -128,7 +128,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
               onOpen={() => setStep('sound')}
             />
           ),
-          hasSubtitles && !isOnlyFiles && !isMusic(siteOf(video.id)) && (
+          hasSubtitles && !isMusic(siteOf(video.id)) && (
             <Wish
               key="subtitles"
               name="Subtitles"

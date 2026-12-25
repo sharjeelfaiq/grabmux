@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react'
 import type { QueueState } from '@shared/api'
 import { canTryAgain, explain } from '@shared/failures'
-import { qualityName } from '@shared/quality'
+import { nameWithSubtitles } from '@shared/quality'
 import { siteOf } from '@shared/sites'
 import { missingSubtitlesMessage } from '@shared/subtitles'
 import { canChange, useChangeStore } from '@shared/ui/change-store'
@@ -31,8 +31,8 @@ export function NextRow({ item, isChanging, isFirst, isLast, isNext }: NextRowPr
       <div className="min-w-0 flex-1 basis-40">
         <p className="line-clamp-2 leading-5 font-semibold wrap-anywhere">{title}</p>
         <p className="text-sm text-muted-foreground">
-          {qualityName(quality)}
-          {subtitles && ' with subtitles'}, <ItemState item={item} isNext={isNext} />
+          {nameWithSubtitles(quality, subtitles !== undefined)},{' '}
+          <ItemState item={item} isNext={isNext} />
         </p>
         {missingSubtitles.length > 0 && (
           <p className="text-sm">{missingSubtitlesMessage(missingSubtitles)}</p>

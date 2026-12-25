@@ -2,6 +2,7 @@ import type { Video } from '@shared/api'
 import { trackName, type SubtitleTrack } from '@shared/subtitles'
 import type { Choices } from '@shared/ui/choices'
 import {
+  areFiles,
   AUTOMATIC_NOTE,
   FORMAT_NOTES,
   SUBTITLE_FORMATS,
@@ -59,10 +60,10 @@ export function SubtitlePicker({ video, choices }: SubtitlePickerProps) {
 
 function Place({ choices }: Pick<SubtitlePickerProps, 'choices'>) {
   const { quality, embedSubtitles, subtitleFormat, chooseEmbed, chooseFormat } = choices
-  const isSound = quality.kind === 'audio'
+  const isAsked = quality.kind !== 'audio' && !choices.isWithoutVideo
   return (
     <>
-      {!isSound && (
+      {isAsked && (
         <RadioChoices
           label="Where to save the subtitles"
           choices={SUBTITLE_PLACES}
@@ -70,7 +71,7 @@ function Place({ choices }: Pick<SubtitlePickerProps, 'choices'>) {
           onChange={chooseEmbed}
         />
       )}
-      {(isSound || !embedSubtitles) && (
+      {areFiles(choices) && (
         <>
           <RadioChoices
             label="Type of the files"

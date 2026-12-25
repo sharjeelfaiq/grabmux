@@ -110,7 +110,9 @@ async function failed(
   const canMergeAgain = (isLive || isDamaged) && (await hasStreams(workFolder, isLive ? 1 : 2))
   if (canMergeAgain) mergeable.set(jobId, { ...job, workFolder })
   // Trying again cannot help or begins again, so the unfinished files have no use.
-  const isUseless = FAILURES[kind].next === 'another-link' || job.fetchesPart || isLive
+  const isOnlyFiles = job.quality.kind === 'files'
+  const isUseless =
+    FAILURES[kind].next === 'another-link' || job.fetchesPart || isLive || isOnlyFiles
   if (!canMergeAgain && (isUseless || isDamaged)) {
     await discard(unfinished, workFolder).catch(() => undefined)
   }

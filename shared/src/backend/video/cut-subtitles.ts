@@ -19,9 +19,9 @@ function asTime(milliseconds: number): string {
   return `${two(hours)}:${two(minutes)}:${two((milliseconds / 1000) % 60)},${rest}`
 }
 
-/** The lines of an SRT that are said in these pieces, with their times in a file that has only those. */
-export function cutSrt(text: string, cuts: readonly Cut[]): string {
-  const lines = text
+/** What an SRT says, and when. */
+export const linesOf = (text: string): { from: number; to: number; words: string }[] =>
+  text
     .replace(/\r\n?/g, '\n')
     .split(/\n{2,}/)
     .flatMap((block) => {
@@ -30,12 +30,18 @@ export function cutSrt(text: string, cuts: readonly Cut[]): string {
       const from = inMilliseconds(times.slice(1, 5)) / 1000
       const to = inMilliseconds(times.slice(5, 9)) / 1000
       const words = block.slice(times.index + times[0].length).replace(/^[^\n]*\n?/, '')
-      // What is said around a part that was left out stays one line.
-      const found = inFile(cuts, { from, to })
-      const [start, end] = [found[0]?.from ?? 0, found.at(-1)?.to ?? 0].map(milliseconds)
-      if (end! <= start! || words.trim() === '') return []
-      return [`${asTime(start!)} --> ${asTime(end!)}\n${words.trimEnd()}`]
+      return [{ from, to, words: words.trimEnd() }]
     })
+
+/** The lines of an SRT that are said in these pieces, with their times in a file that has only those. */
+export function cutSrt(text: string, cuts: readonly Cut[]): string {
+  const lines = linesOf(text).flatMap(({ from, to, words }) => {
+    // What is said around a part that was left out stays one line.
+    const found = inFile(cuts, { from, to })
+    const [start, end] = [found[0]?.from ?? 0, found.at(-1)?.to ?? 0].map(milliseconds)
+    if (end! <= start! || words.trim() === '') return []
+    return [`${asTime(start!)} --> ${asTime(end!)}\n${words}`]
+  })
   return lines.map((line, index) => `${index + 1}\n${line}\n`).join('\n')
 }
 
@@ -54,7 +60,7 @@ interface Options {
 export async function cutSubtitles(
   file: string,
   cuts: readonly Cut[],
-  type: SubtitleFormat,
+  type: Exclude<SubtitleFormat, 'txt'>,
   { ffmpeg, output, log, onStart }: Options,
 ): Promise<string | undefined> {
   const text = cutSrt(await readFile(file, 'utf8'), cuts)

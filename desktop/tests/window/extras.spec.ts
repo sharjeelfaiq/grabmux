@@ -60,12 +60,12 @@ test('saves the preview picture beside the video, and both can be opened', async
 
 test('saves the picture without the video, until the user wants the video after all', async () => {
   await answerWithPicture()
-  await choose('Preview picture', 'Only this, without the video')
+  await choose('Preview picture', 'Only these files, without the video')
   await expect(panel(page)).toContainText('Grabmux saves only the preview picture')
   await expect(panel(page).getByRole('radio')).toHaveCount(0)
   await button(page, 'Save the video too').click()
   await expect(panel(page).getByRole('radio', { name: /^Audio only/ })).toBeVisible()
-  await choose('Only this, without the video')
+  await choose('Only these files, without the video')
   await expect(downloadButton(page)).toHaveText('Download 1 file')
   await downloadButton(page).click()
   await expect(lastDownload(page)).toContainText('Only preview picture')
