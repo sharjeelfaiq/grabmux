@@ -252,6 +252,8 @@ test('refuses a playlist, another site and a video that does not fit', async () 
 })
 
 test('says that the phone is full, and goes on when there is room', async () => {
+  // The test before had a video that is too big for any phone.
+  await restart()
   const filler = '/data/local/tmp/grabmux-filler'
   const before = saved().length
   await showClip()
