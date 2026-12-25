@@ -1,3 +1,4 @@
+import { STILL_KNOWN } from '@shared/ui/saved-before'
 import { useHistoryList } from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { useState } from 'react'
@@ -84,7 +85,9 @@ function ClearDialog({ onClose }: { onClose: () => void }) {
   const clear = useHistoryStore((state) => state.clear)
   return (
     <Dialog title="Clear the history?" onClose={onClose}>
-      <Text>The list becomes empty. Your videos stay in their folders and are not deleted.</Text>
+      <Text>
+        The list becomes empty. Your videos stay in their folders and are not deleted. {STILL_KNOWN}
+      </Text>
       <Button variant="default" onPress={onClose}>
         Keep history
       </Button>

@@ -1,4 +1,4 @@
-import type { HistoryList, RequestInput } from '@shared/api'
+import type { HistoryList, RememberedList, RequestInput } from '@shared/api'
 import { savedBytes } from '@platform/saving'
 import { SYSTEM } from '@platform/system'
 import { toBase64 } from './base64'
@@ -7,6 +7,9 @@ import type { FailedVideos } from './failed-videos'
 import type { BackendOptions } from './options'
 
 type SavedOptions = Pick<BackendOptions, 'history' | 'pictures' | 'openFile' | 'showInFolder'>
+
+const withBytes = <T extends { file: string }>(items: T[]) =>
+  Promise.all(items.map(async (item) => ({ ...item, bytes: await savedBytes(item.file) })))
 
 /** The list of saved videos with their pictures, and what can be done with the files. */
 export class SavedVideos {
@@ -18,11 +21,22 @@ export class SavedVideos {
   ) {}
 
   list(): Promise<HistoryList> {
-    return Promise.all(
-      this.options.history
-        .list()
-        .map(async (item) => ({ ...item, bytes: await savedBytes(item.file) })),
-    )
+    return withBytes(this.options.history.list())
+  }
+
+  remembered(): Promise<RememberedList> {
+    return withBytes(this.options.history.remembered())
+  }
+
+  async openRemembered(input: RequestInput<'remembered:open'>): Promise<string | null> {
+    const { videoId, action } = input
+    const videos = this.options.history.remembered()
+    return this.open(videos.find((one) => one.videoId === videoId)?.file, action)
+  }
+
+  forgetRemembered(): Promise<RememberedList> {
+    this.options.history.forgetRemembered()
+    return this.remembered()
   }
 
   async openFromList({ id, action }: RequestInput<'history:open'>): Promise<string | null> {

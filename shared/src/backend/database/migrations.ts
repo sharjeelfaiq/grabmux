@@ -112,4 +112,16 @@ export const migrations: readonly Migration[] = [
       ALTER TABLE queue_items ADD COLUMN place INTEGER;
     `,
   },
+  {
+    // Those that the user took out of the history, so that they can still be marked.
+    version: 10,
+    sql: `
+      CREATE TABLE remembered_videos (
+        video_id TEXT PRIMARY KEY,
+        quality TEXT NOT NULL,
+        file_path TEXT NOT NULL,
+        finished_at TEXT NOT NULL
+      ) STRICT;
+    `,
+  },
 ]

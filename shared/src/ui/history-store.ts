@@ -1,20 +1,26 @@
 import './grabmux'
-import type { FailedList, HistoryList, QueueState, RequestInput } from '@shared/api'
+import type { FailedList, HistoryList, QueueState, RememberedList } from '@shared/api'
 import { create } from 'zustand'
 import { useUndoStore } from './undo-store'
 
 export type HistoryFilter = 'all' | 'video' | 'sound' | 'photo' | 'failed'
 
+/** A saved video, also one that the history does not show any more. */
+export type SavedFile = HistoryList[number] | RememberedList[number]
+
 interface HistoryStore {
   /** Null until the backend has answered. */
   items: HistoryList | null
+  /** Saved ones that the user took out of the list. */
+  remembered: RememberedList
+  forgetRemembered: () => Promise<void>
   /** Downloads that failed for good. */
   failed: FailedList
   filter: HistoryFilter
   show: (filter: HistoryFilter) => void
   problem: string | null
   load: () => Promise<void>
-  open: (input: RequestInput<'history:open'>) => Promise<void>
+  open: (saved: SavedFile, action: 'open' | 'show') => Promise<void>
   remove: (id: number) => Promise<void>
   clear: () => Promise<void>
   removeFailed: (id: number) => Promise<void>
@@ -60,6 +66,7 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
       change(async () => ({
         items: await grabmux.restoreHistory(),
         failed: await grabmux.getFailed(),
+        remembered: await grabmux.getRemembered(),
       }))
     useUndoStore
       .getState()
@@ -69,15 +76,23 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
     void (await change(async () => {
       for (;;) {
         const before = changes
-        const [items, failed] = await Promise.all([grabmux.getHistory(), grabmux.getFailed()])
+        const [items, failed, remembered] = await Promise.all([
+          grabmux.getHistory(),
+          grabmux.getFailed(),
+          grabmux.getRemembered(),
+        ])
         // What was taken out meanwhile may still be in this answer.
-        if (before === changes) return { items, failed }
+        if (before === changes) return { items, failed, remembered }
       }
     }))
 
   return {
     items: null,
     failed: [],
+    remembered: [],
+    forgetRemembered: async () => {
+      await change(async () => ({ remembered: await grabmux.clearRemembered() }))
+    },
     filter: 'all',
     show: (filter) => set({ filter }),
     problem: null,
@@ -92,20 +107,27 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
         return { failed }
       })
     },
-    open: async (input) => {
-      const problem = await grabmux.openFromHistory(input)
+    open: async (saved, action) => {
+      const problem =
+        'id' in saved
+          ? await grabmux.openFromHistory({ id: saved.id, action })
+          : await grabmux.openRemembered({ videoId: saved.videoId, action })
       // A file that has just disappeared is marked in the list.
       await load()
       if (problem) set({ problem })
     },
     remove: (id) => {
       const removed = get().items?.filter((item) => item.id === id) ?? []
-      return takeOut(removed, async () => ({ items: await grabmux.removeFromHistory({ id }) }))
+      return takeOut(removed, async () => ({
+        items: await grabmux.removeFromHistory({ id }),
+        remembered: await grabmux.getRemembered(),
+      }))
     },
     clear: () =>
       takeOut([...(get().items ?? []), ...get().failed], async () => ({
         items: await grabmux.clearHistory(),
         failed: [],
+        remembered: await grabmux.getRemembered(),
       })),
     removeFailed: (id) => {
       const removed = get().failed.filter((item) => item.id === id)
@@ -118,7 +140,7 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
 })
 
 /** What an answer of the backend changes. */
-type Lists = Partial<Pick<HistoryStore, 'items' | 'failed'>>
+type Lists = Partial<Pick<HistoryStore, 'items' | 'failed' | 'remembered'>>
 
 const failedIn = ({ items }: QueueState): string =>
   items.flatMap(({ id, state }) => (state === 'failed' ? id : [])).join()

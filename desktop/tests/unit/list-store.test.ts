@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import type { GrabmuxApi, ListEntry, ListReply, ListVideoReply } from '@shared/api'
+import type { GrabmuxApi, HistoryList, ListEntry, ListReply, ListVideoReply } from '@shared/api'
 
 const entry = (id: string, more: Partial<ListEntry> = {}): ListEntry => ({
   id,
@@ -14,7 +14,10 @@ const entry = (id: string, more: Partial<ListEntry> = {}): ListEntry => ({
 const openList = vi.fn<GrabmuxApi['openList']>()
 const readListVideo = vi.fn<GrabmuxApi['readListVideo']>()
 const closeList = vi.fn(() => Promise.resolve(null))
-const answers = { openList, readListVideo, closeList }
+const getHistory = vi.fn<GrabmuxApi['getHistory']>()
+const getRemembered = vi.fn<GrabmuxApi['getRemembered']>()
+const getFailed = vi.fn<GrabmuxApi['getFailed']>().mockResolvedValue([])
+const answers = { openList, readListVideo, closeList, getHistory, getRemembered, getFailed }
 vi.stubGlobal(
   'grabmux',
   new Proxy(answers, {
@@ -43,7 +46,11 @@ async function open(entries: ListEntry[], link = PLAYLIST) {
   openList.mockResolvedValue(reply)
   await store().open(link)
 }
-beforeEach(() => void readListVideo.mockReset())
+beforeEach(() => {
+  readListVideo.mockReset()
+  getHistory.mockResolvedValue([])
+  getRemembered.mockResolvedValue([])
+})
 
 it('saves only what is shown, and brings the ticks back with the others', async () => {
   await open([entry('a'), entry('b', { title: 'Boats' }), entry('c'), entry('d')])
@@ -137,4 +144,34 @@ it('says that older dates of a list are rough, until they are read', async () =>
   expect(viewTexts(store()).notes).toEqual([expect.stringContaining('only roughly')])
   store().changeOrder('list')
   expect(viewTexts(store()).notes).toEqual([])
+})
+
+it('gives no tick to what was saved before, whatever its title is now', async () => {
+  const saved = { quality: { kind: 'best' as const }, file: 'C:\\a', finishedAt: 1, bytes: 5 }
+  const inHistory: HistoryList[number] = {
+    ...saved,
+    id: 1,
+    videoId: 'b',
+    title: 'Another title',
+    durationSeconds: 1,
+  }
+  getHistory.mockResolvedValue([inHistory])
+  // This one has the name of another site.
+  getRemembered.mockResolvedValue([
+    { ...saved, videoId: 'c', bytes: null },
+    { ...saved, videoId: 'tiktok:d' },
+  ])
+  const four = [entry('a'), entry('b'), entry('c'), entry('d')]
+  await open(four)
+  expect(wanted()).toEqual(['a', 'd'])
+  store().tick('b', true)
+  expect(wanted()).toEqual(['a', 'b', 'd'])
+  store().tickAll(true)
+  expect(wanted()).toEqual(['a', 'b', 'c', 'd'])
+  store().tickNew()
+  expect(wanted()).toEqual(['a', 'd'])
+  // The newest two of a channel are these two, and one of them is there already.
+  await open(four, 'https://www.youtube.com/@kites/videos')
+  store().tickFirst(2)
+  expect(wanted()).toEqual(['a'])
 })

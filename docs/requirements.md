@@ -223,6 +223,14 @@ comes with. The first public release, 1.3.0, is not signed, because SignPath acc
 projects that are already released. Later releases stay unsigned too until the owner decides
 otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 
+### Videos that were saved before
+
+- A list marks them and does not tick them. "New ones" ticks all others, and the user can still tick
+  a saved one. The site and ID of the video decide, never the title.
+- The mark says when the file was moved or deleted.
+- They stay known after they were taken out of the history, until "Forget these videos" in Settings.
+- A single link to a saved video shows where the file is, and it can be downloaded again.
+
 ## Acceptance tests
 
 They run on clean PCs, with videos the owner may download. No text may say that Grabmux works

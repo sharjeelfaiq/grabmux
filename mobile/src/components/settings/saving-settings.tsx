@@ -1,5 +1,6 @@
 import { qualityName, type QualityChoice } from '@shared/quality'
 import { useAppStore } from '@shared/ui/app-store'
+import { useMemory } from '@shared/ui/saved-before'
 import {
   AUDIO_CHOICES,
   CONTAINER_CHOICES,
@@ -14,7 +15,7 @@ import { RadioChoices } from '../../ui/choice'
 import { Lines, Wrap } from '../../ui/layout'
 import { Select } from '../../ui/select'
 import { Switch } from '../../ui/switch'
-import { Text } from '../../ui/text'
+import { Alert, Text } from '../../ui/text'
 import { Row } from '../rows'
 import { ChangeFolderButton, SaveFolderPath } from '../save-folder'
 
@@ -80,8 +81,22 @@ export function SavingSettings() {
           }
         />,
         <NotificationsRow key="notifications" isOn={settings.notifications} />,
+        <MemoryRow key="memory" />,
       ]}
     </Lines>
+  )
+}
+
+function MemoryRow() {
+  const { note, isEmpty, forget, load, problem } = useMemory()
+  useEffect(() => void load(), [load])
+  return (
+    <Row name="Videos you saved before" note={note}>
+      {problem && <Alert>{problem}</Alert>}
+      <Button disabled={isEmpty} onPress={() => void forget()}>
+        Forget these videos
+      </Button>
+    </Row>
   )
 }
 

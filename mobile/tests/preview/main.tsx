@@ -139,6 +139,14 @@ const progress = {
   secondsLeft: 47,
 }
 
+const marks = [0, 2, 4].map((id) => ({
+  videoId: `${id}`,
+  quality: { kind: 'best' },
+  file: 'content://media/1#Webb%20looks%20back.mp4',
+  finishedAt: Date.now(),
+  bytes: id === 2 ? null : 2.1e8,
+}))
+
 const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
   getSettings: settings,
   setSettings: settings,
@@ -155,6 +163,7 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
       ]
     : [],
   getHistory: history,
+  getRemembered: is('marks') ? marks : [],
   getFailed: [],
   getSession: { saved: ['youtube'], isAdded: false, problem: null },
   takeLink: null,

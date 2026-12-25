@@ -3,6 +3,7 @@ import type { ListEntry } from '@shared/api'
 import { formatDuration } from '@shared/format-duration'
 import type { PlacedEntry } from '@shared/list-filter'
 import { listProblem } from '@shared/ui/list-store'
+import { useSavedMark } from '@shared/ui/saved-before'
 import { Tick } from '@/components/ui/tick'
 
 const ROW = 64
@@ -78,6 +79,7 @@ interface RowProps {
 
 function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
   const { title, durationSeconds, thumbnailUrl, problem, playlist } = entry
+  const mark = useSavedMark(entry.id)
   if (problem) {
     return (
       <p className="flex h-full items-center gap-3 pl-9 text-muted-foreground">
@@ -109,8 +111,11 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
     <label className="flex h-full cursor-pointer items-center gap-3">
       <Tick checked={isTicked} onChange={onTick} />
       {picture}
-      <span className="line-clamp-2 min-w-0 flex-1 leading-snug font-semibold wrap-anywhere">
-        {place}. {title}
+      <span className="min-w-0 flex-1 leading-snug">
+        <span className={`font-semibold wrap-anywhere ${mark ? 'line-clamp-1' : 'line-clamp-2'}`}>
+          {place}. {title}
+        </span>
+        {mark && <span className="block truncate text-sm text-muted-foreground">{mark}</span>}
       </span>
       {durationSeconds !== null && (
         <span className="shrink-0 text-muted-foreground tabular-nums">

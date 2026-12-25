@@ -12,7 +12,6 @@ import { downloadNotice, holdNotice, queueNotice, type Notice } from './notices'
 import type { BackendOptions } from './options'
 import type { QueueRun } from './queue/queue-parts'
 import { VideoQueue } from './queue/video-queue'
-import { ListVideos } from './reading/list-videos'
 import { Readings } from './reading/readings'
 import { VideoLists } from './reading/video-lists'
 import { SavedVideos } from './saved-videos'
@@ -40,7 +39,6 @@ export class Backend extends AppRequests implements Handlers {
   private readonly logs: Logs
   private readonly readings: Readings
   private readonly lists: VideoLists
-  private readonly listVideos: ListVideos
   private readonly downloads: Downloads
   private readonly guard: ConnectionGuard
   private readonly awake: StayAwake
@@ -56,8 +54,7 @@ export class Backend extends AppRequests implements Handlers {
     this.awake = new StayAwake(options.keepAwake)
     this.guard = new ConnectionGuard(options, () => void this.connectionChanged())
     this.readings = new Readings(options, this.logs, signal)
-    this.lists = new VideoLists(options, this.logs, signal)
-    this.listVideos = new ListVideos(this.readings)
+    this.lists = new VideoLists(options, this.logs, this.readings, signal)
     this.downloads = new Downloads(
       options,
       this.logs,
@@ -89,11 +86,8 @@ export class Backend extends AppRequests implements Handlers {
   'list:tabs': Answer<'list:tabs'> = (input) => this.lists.tabs(input)
   'list:more': Answer<'list:more'> = (input) => this.lists.more(input)
   'list:space': Answer<'list:space'> = ({ bytes }) => spaceProblem(this.options, bytes)
-  'list:read-video': Answer<'list:read-video'> = (input) => this.listVideos.read(input)
-  'list:close': Answer<'list:close'> = async () => {
-    await Promise.all([this.lists.close(), this.listVideos.close()])
-    return null
-  }
+  'list:read-video': Answer<'list:read-video'> = (input) => this.lists.videos.read(input)
+  'list:close': Answer<'list:close'> = () => this.lists.close()
 
   'download:start': Answer<'download:start'> = async (input): Promise<StartReply> => {
     const known = this.readings.find(input.videoId)
@@ -149,6 +143,9 @@ export class Backend extends AppRequests implements Handlers {
   'history:open': Answer<'history:open'> = (input) => this.saved.openFromList(input)
   'history:remove': Answer<'history:remove'> = ({ id }) => this.saved.remove(id)
   'history:clear': Answer<'history:clear'> = () => this.saved.remove()
+  'remembered:get': Answer<'remembered:get'> = () => this.saved.remembered()
+  'remembered:open': Answer<'remembered:open'> = (input) => this.saved.openRemembered(input)
+  'remembered:clear': Answer<'remembered:clear'> = () => this.saved.forgetRemembered()
   'history:restore': Answer<'history:restore'> = () => this.saved.restore()
   'failed:get': Answer<'failed:get'> = () => this.failed.list()
   'failed:remove': Answer<'failed:remove'> = ({ id }) => this.failed.remove(id)
@@ -227,7 +224,6 @@ export class Backend extends AppRequests implements Handlers {
     await Promise.all([
       this.readings.close(),
       this.lists.close(),
-      this.listVideos.close(),
       this.queue.stopReading(),
       this.downloads.stop(true),
     ])

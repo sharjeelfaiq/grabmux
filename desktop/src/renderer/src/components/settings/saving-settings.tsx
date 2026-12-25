@@ -1,11 +1,14 @@
+import { useEffect } from 'react'
 import type { CopiedLinks } from '@shared/api'
 import { qualityName, type QualityChoice } from '@shared/quality'
 import { Row, Rows } from '@/components/rows'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
+import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { RadioChoices } from '@/components/ui/radio-choices'
 import { Switch } from '@/components/ui/switch'
 import { useAppStore } from '@shared/ui/app-store'
+import { useMemory } from '@shared/ui/saved-before'
 import {
   AUDIO_CHOICES,
   CONTAINER_CHOICES,
@@ -26,6 +29,28 @@ const COPIED_LINKS: { value: CopiedLinks; label: string }[] = [
   { value: 'notify', label: 'Also tell me at once' },
   { value: 'off', label: 'Off' },
 ]
+
+function MemoryRow() {
+  const { note, isEmpty, forget, load, problem } = useMemory()
+  useEffect(() => void load(), [load])
+  return (
+    <Row
+      name="Videos you saved before"
+      note={note}
+      control={
+        <Button disabled={isEmpty} onClick={() => void forget()}>
+          Forget these videos
+        </Button>
+      }
+    >
+      {problem && (
+        <p role="alert" className="text-destructive">
+          {problem}
+        </p>
+      )}
+    </Row>
+  )
+}
 
 export function SavingSettings() {
   const store = useAppStore()
@@ -93,6 +118,7 @@ export function SavingSettings() {
           />
         }
       />
+      <MemoryRow />
     </Rows>
   )
 }

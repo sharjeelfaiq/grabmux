@@ -3,6 +3,7 @@ import type { QualityChoice } from '@shared/quality'
 import type { Database } from './database'
 import { readVideoRows, videoColumns } from './video-rows'
 import { letGoOfCopy } from './migrate'
+import { forgetRemembered, remember, remembered, type RememberedVideo } from './remembered'
 import { putBack, takeOut, type RemovedRow } from './removed-rows'
 
 const rowSchema = z.object({
@@ -70,11 +71,25 @@ export class HistoryStore {
       )
   }
 
-  /** Without a number, all of them. */
+  /** Without a number, all of them. That they were saved is still known, see remembered. */
   remove(id?: number): RemovedRow[] {
-    const rows = takeOut(this.database, 'downloads', id)
+    let rows: RemovedRow[] = []
+    this.database.transaction(() => {
+      rows = takeOut(this.database, 'downloads', id)
+      remember(this.database, rows)
+    })()
     letGoOfCopy(this.database)
     return rows
+  }
+
+  /** Saved videos that the list does not show any more, the newest one first. */
+  remembered(): RememberedVideo[] {
+    return remembered(this.database)
+  }
+
+  forgetRemembered(): void {
+    forgetRemembered(this.database)
+    letGoOfCopy(this.database)
   }
 
   /** Each one comes back to its place, which is the time when it was saved. */

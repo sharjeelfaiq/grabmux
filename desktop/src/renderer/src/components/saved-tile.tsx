@@ -38,7 +38,7 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
         <button
           type="button"
           aria-label={`Open file: ${title}`}
-          onClick={() => void open({ id, action: 'open' })}
+          onClick={() => void open(item, 'open')}
           className="block w-full rounded-lg hover:outline-2 hover:outline-offset-2 hover:outline-input"
         >
           {picture}
@@ -53,7 +53,7 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
             {!isMissing && (
               <MenuButton
                 aria-label={`Show in folder: ${title}`}
-                onClick={() => void open({ id, action: 'show' })}
+                onClick={() => void open(item, 'show')}
               >
                 Show in folder
               </MenuButton>

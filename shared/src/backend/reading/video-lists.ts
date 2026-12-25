@@ -6,6 +6,8 @@ import type { Logs } from '../logs'
 import type { BackendOptions } from '../options'
 import { classifyFailure } from '../video/classify-failure'
 import { readList, readWhichExist, type ListFacts } from '../video/read-list'
+import { ListVideos } from './list-videos'
+import type { Readings } from './readings'
 
 /** As many as YouTube tells at once. */
 const PART = 100
@@ -63,11 +65,17 @@ export class VideoLists {
   private current: OpenList | undefined
   private stopTabs: () => Promise<void> = () => Promise.resolve()
 
+  /** For what a list does not tell about its videos. */
+  readonly videos: ListVideos
+
   constructor(
     private readonly options: Pick<BackendOptions, 'programs'>,
     private readonly logs: Logs,
+    readings: Readings,
     private readonly closing: AbortSignal,
-  ) {}
+  ) {
+    this.videos = new ListVideos(readings)
+  }
 
   async open({ link }: RequestInput<'list:open'>): Promise<ListReply> {
     const asked = readListLink(link)
@@ -122,7 +130,7 @@ export class VideoLists {
   }
 
   async close(): Promise<null> {
-    await Promise.all([this.change(undefined), this.stopTabs()])
+    await Promise.all([this.change(undefined), this.stopTabs(), this.videos.close()])
     return null
   }
 

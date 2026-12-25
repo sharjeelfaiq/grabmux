@@ -21,6 +21,19 @@ const historyList = z.array(
 )
 export type HistoryList = z.infer<typeof historyList>
 
+const rememberedList = z.array(
+  z.object({
+    videoId: z.string(),
+    quality: qualityChoiceSchema,
+    file: z.string(),
+    /** In milliseconds. */
+    finishedAt: z.number(),
+    /** The size of the file. Null when it is not where it was saved. */
+    bytes: z.number().nullable(),
+  }),
+)
+export type RememberedList = z.infer<typeof rememberedList>
+
 const failedList = z.array(
   z.object({
     id: historyId,
@@ -44,6 +57,15 @@ export const savedVideoRequests = {
     input: z.strictObject({ id: historyId, action: z.enum(['open', 'show']) }),
     output: z.string().nullable(),
   },
+  /** Saved videos that the user took out of the history. */
+  'remembered:get': { input: z.undefined(), output: rememberedList },
+  /** Answers with a problem or null. */
+  'remembered:open': {
+    input: z.strictObject({ videoId: videoIdSchema, action: z.enum(['open', 'show']) }),
+    output: z.string().nullable(),
+  },
+  /** Forgets them. The history and the videos stay. */
+  'remembered:clear': { input: z.undefined(), output: rememberedList },
   /** Downloads that failed for good, newest first. A video that is saved later is not in it. */
   'failed:get': { input: z.undefined(), output: failedList },
   'failed:remove': { input: z.strictObject({ id: historyId }), output: failedList },

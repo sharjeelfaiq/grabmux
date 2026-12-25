@@ -38,7 +38,7 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
         accessibilityLabel={`Open file: ${title}`}
         accessibilityState={{ disabled: isMissing }}
         disabled={isMissing}
-        onPress={() => void open({ id, action: 'open' })}
+        onPress={() => void open(item, 'open')}
         style={{ minHeight: 48, borderRadius: RADIUS.large }}
       >
         <SavedPicture videoId={videoId} isPale={isMissing}>
@@ -59,7 +59,7 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
                   'Share',
                   () => void share(file).then((problem) => useHistoryStore.setState({ problem })),
                 )}
-                {entry('Show in folder', () => void open({ id, action: 'show' }))}
+                {entry('Show in folder', () => void open(item, 'show'))}
               </>
             )}
             {!isStatus(videoId) && (

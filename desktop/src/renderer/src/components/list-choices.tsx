@@ -15,8 +15,8 @@ export function ListChoices() {
   const [isOpen, setIsOpen] = useState(false)
   const fields = useId()
   const list = useListStore()
-  const { of, tickAll, tickFirst, changeFilter } = list
-  const { view } = useListTexts()
+  const { of, tickAll, tickNew, tickFirst, changeFilter } = list
+  const { view, savedBefore } = useListTexts()
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
@@ -29,6 +29,7 @@ export function ListChoices() {
               Newest {count}
             </Button>
           ))}
+        {savedBefore && <Button onClick={tickNew}>New ones</Button>}
         <Button onClick={() => tickAll(true)}>All</Button>
         <Button onClick={() => tickAll(false)}>None</Button>
         <Button aria-expanded={isOpen} aria-controls={fields} onClick={() => setIsOpen(!isOpen)}>
@@ -49,6 +50,7 @@ export function ListChoices() {
         </div>
       )}
       <Missing />
+      {savedBefore && <p className="text-sm text-muted-foreground">{savedBefore}</p>}
     </>
   )
 }

@@ -128,6 +128,24 @@ it('opens a playlist of a channel without videos and Shorts, and goes back', asy
   expect(await screen.findByText('1 playlist')).toBeOnTheScreen()
 })
 
+it('marks what was saved before, and gives it no tick', async () => {
+  const saved = { quality: { kind: 'best' as const }, finishedAt: Date.now(), bytes: 5 }
+  const file = 'content://media/1#Kites%20at%20sea.mp4'
+  jest.spyOn(grabmux, 'getRemembered').mockResolvedValue([
+    { ...saved, file, videoId: 'works_00001' },
+    { ...saved, file, videoId: 'works_00003', bytes: null },
+  ])
+  await openChannel({ [`${CHANNEL}/videos`]: reply(videos(5)) })
+  expect(await screen.findByText('Saved before: 2 videos')).toBeOnTheScreen()
+  expect(screen.getByText('Saved before')).toBeOnTheScreen()
+  expect(screen.getByText('Saved before. The file was moved or deleted.')).toBeOnTheScreen()
+  expect(save('2 videos')).toBeEnabled()
+  await press('All')
+  expect(save('4 videos')).toBeEnabled()
+  await press('New ones')
+  expect(save('2 videos')).toBeEnabled()
+})
+
 it('says that a channel is empty', async () => {
   await openChannel({ [CHANNEL]: reply([], 'Quiet') })
   expect(await screen.findByText('This channel has no videos.')).toBeOnTheScreen()

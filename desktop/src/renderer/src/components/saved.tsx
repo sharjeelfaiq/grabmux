@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useHistoryList } from '@shared/ui/history-list'
+import { STILL_KNOWN } from '@shared/ui/saved-before'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { FailedTile, SavedTile } from '@/components/saved-tile'
 import { Button } from '@/components/ui/button'
@@ -72,7 +73,7 @@ function ClearDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="Clear the history?" onClose={onClose}>
       <p className="mt-2">
-        The list becomes empty. Your videos stay in their folders and are not deleted.
+        The list becomes empty. Your videos stay in their folders and are not deleted. {STILL_KNOWN}
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
         <Button variant="default" onClick={onClose}>

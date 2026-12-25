@@ -45,6 +45,7 @@ describe('openDatabase', () => {
       'pictures',
       'queue_groups',
       'queue_items',
+      'remembered_videos',
       'settings',
       'unfinished_downloads',
     ])

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Programs } from '@shared/backend/engines/programs'
 import { Logs } from '@shared/backend/logs'
 import type { BackendOptions } from '@shared/backend/options'
+import { Readings } from '@shared/backend/reading/readings'
 import { VideoLists } from '@shared/backend/reading/video-lists'
 
 const ID = 'PLkites_0000001'
@@ -39,7 +40,9 @@ function speaking(lines: string[], { stays = false, error = '' } = {}) {
     logFolder: dir,
     updates: { lookForFix: () => Promise.resolve(undefined) },
   } as unknown as BackendOptions
-  lists = new VideoLists(options, new Logs(options), new AbortController().signal)
+  const logs = new Logs(options)
+  const { signal } = new AbortController()
+  lists = new VideoLists(options, logs, new Readings(options, logs, signal), signal)
 }
 const video = (id: string, more: object) => `video ${JSON.stringify({ id, ...facts, ...more })}`
 
@@ -190,7 +193,10 @@ it('keeps what was read when the rest cannot be read', async () => {
 it('refuses every other link without starting anything', async () => {
   speaking([])
   const programs = vi.fn()
-  lists = new VideoLists({ programs }, new Logs({} as never), new AbortController().signal)
+  const { signal } = new AbortController()
+  const logs = new Logs({} as never)
+  const readings = new Readings({ programs } as never, logs, signal)
+  lists = new VideoLists({ programs }, logs, readings, signal)
   for (const other of ['https://youtu.be/aqz-KE-bpKQ', '--exec=calc', 'https://example.com/']) {
     expect((await lists.open({ link: other })).status).toBe('rejected')
   }

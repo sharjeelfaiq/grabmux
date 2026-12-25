@@ -21,6 +21,11 @@ export function SavedBefore() {
         <section aria-label="Saved before" className={NOTICE}>
           <div className="min-w-0 flex-1 basis-52">
             <p aria-live="polite">{text}</p>
+            {saved.bytes !== null && (
+              <p className="truncate text-sm text-muted-foreground" title={saved.file}>
+                {saved.file}
+              </p>
+            )}
             {problem && (
               <p role="alert" className="text-destructive">
                 {problem}
@@ -29,10 +34,8 @@ export function SavedBefore() {
           </div>
           {saved.bytes !== null && (
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => void open({ id: saved.id, action: 'open' })}>Open file</Button>
-              <Button onClick={() => void open({ id: saved.id, action: 'show' })}>
-                Show in folder
-              </Button>
+              <Button onClick={() => void open(saved, 'open')}>Open file</Button>
+              <Button onClick={() => void open(saved, 'show')}>Show in folder</Button>
             </div>
           )}
         </section>

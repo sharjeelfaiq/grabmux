@@ -17,8 +17,8 @@ import { closePanel } from './panel-parts'
 export function ListChoices() {
   const [isOpen, setIsOpen] = useState(false)
   const list = useListStore()
-  const { of, tickAll, tickFirst, changeFilter } = list
-  const { view } = useListTexts()
+  const { of, tickAll, tickNew, tickFirst, changeFilter } = list
+  const { view, savedBefore } = useListTexts()
   return (
     <>
       <GeneralQuality {...list} />
@@ -29,6 +29,11 @@ export function ListChoices() {
               Newest {count}
             </Button>
           ))}
+        {savedBefore && (
+          <Button isSmall onPress={tickNew}>
+            New ones
+          </Button>
+        )}
         <Button isSmall onPress={() => tickAll(true)}>
           All
         </Button>
@@ -53,6 +58,11 @@ export function ListChoices() {
         </Wrap>
       )}
       <Missing />
+      {savedBefore && (
+        <Text size="small" tone="muted">
+          {savedBefore}
+        </Text>
+      )}
     </>
   )
 }

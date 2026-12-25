@@ -4,6 +4,7 @@ import type { ListLink } from '@shared/list-link'
 import { useChannelStore } from '@shared/ui/channel-store'
 import { useSpaceProblem } from '@shared/ui/list-space'
 import { listProblem, useListStore, useListTexts } from '@shared/ui/list-store'
+import { useSavedMark } from '@shared/ui/saved-before'
 import { useEffect } from 'react'
 import { FlatList, Image, Pressable, View } from 'react-native'
 import { askForNotifications } from '../store/notification-permission'
@@ -207,6 +208,7 @@ interface RowProps {
 function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
   const colours = useColours()
   const { title, durationSeconds, thumbnailUrl, problem, playlist } = entry
+  const mark = useSavedMark(entry.id)
   const line = { minHeight: ROW, borderTopWidth: 1, borderTopColor: colours.border } as const
   if (problem) {
     return (
@@ -256,9 +258,16 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
   return (
     <Choice isMany isChosen={isTicked} onChoose={onTick} style={line}>
       {picture}
-      <Text style={{ flex: 1 }} numberOfLines={2}>
-        {place}. {title}
-      </Text>
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={mark ? 1 : 2}>
+          {place}. {title}
+        </Text>
+        {mark && (
+          <Text size="small" tone="muted" numberOfLines={2}>
+            {mark}
+          </Text>
+        )}
+      </View>
       {durationSeconds !== null && <Text tone="muted">{formatDuration(durationSeconds)}</Text>}
     </Choice>
   )
