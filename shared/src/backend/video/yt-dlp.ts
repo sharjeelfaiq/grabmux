@@ -3,13 +3,13 @@ import { JS_RUNTIME } from '@platform/system'
 import type { Programs } from '../engines/programs'
 
 /** Options for every yt-dlp run, so nothing on the PC changes how it behaves. */
-export function commonArgs(programs: Programs): string[] {
+export function commonArgs(programs: Programs, cacheFolder?: string): string[] {
   return [
     ...(programs.ytDlp.leadingArgs ?? []),
     '--ignore-config',
     '--no-plugin-dirs',
     // The usual cache is shared with every other yt-dlp on the PC.
-    '--no-cache-dir',
+    ...(cacheFolder ? ['--cache-dir', cacheFolder] : ['--no-cache-dir']),
     '--no-playlist',
     '--no-js-runtimes',
     '--js-runtimes',

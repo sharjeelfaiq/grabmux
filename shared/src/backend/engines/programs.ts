@@ -8,6 +8,8 @@ export interface Program {
   version: string
   /** Placed before every other option. Used by tests to replace YouTube with local files. */
   leadingArgs?: readonly string[]
+  /** Where yt-dlp may keep what it needs again. Without it, nothing is kept. */
+  cacheFolder?: string
 }
 
 export interface Programs {

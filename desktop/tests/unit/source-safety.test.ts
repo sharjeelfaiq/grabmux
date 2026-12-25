@@ -42,7 +42,9 @@ it('names no web address except YouTube, GitHub, two extension pages and this PC
 
 it('opens web pages in one reviewed place', () => {
   expect(filesWith(/openExternal/)).toEqual(['main/index.ts'])
-  expect(filesWith(/\.openPage\(/)).toEqual(['shared/backend/backend.ts'])
+  // In the screens, openPage shows one of the app's own pages.
+  const outsideScreens = filesWith(/\.openPage\(/).filter((file) => !file.startsWith('shared/ui/'))
+  expect(outsideScreens).toEqual(['shared/backend/backend.ts'])
 })
 
 it('gives the page no way to insert raw HTML', () => {

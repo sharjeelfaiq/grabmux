@@ -6,11 +6,13 @@ import type { Web } from '../../src/backend/app-updater'
 import { loadApp } from '../../src/load-app'
 import { runAll } from './harness'
 import { SERVER, useLocalVideo } from './local-video'
+import { measureSpeed } from './speed'
 import './programs'
 import './backend'
 
 /** These addresses start tests instead of the usual app. scripts/emulator opens them. */
 const TESTS = 'grabmux://device-tests'
+const SPEED = 'grabmux://device-speed'
 /** The whole app, but every link shows the clip of the video server. */
 const APP_WITH_CLIP = 'grabmux://device-app'
 
@@ -33,6 +35,7 @@ export function AppOrTests() {
     const choose = async (): Promise<ComponentType> => {
       const address = await Linking.getInitialURL()
       if (address === TESTS) return DeviceTests
+      if (address === SPEED) return Speed
       if (address?.startsWith(APP_WITH_CLIP)) {
         const wants = (what: string) => address.includes(what)
         // Nothing outside the app can fill Android's clipboard, so the test asks for it here.
@@ -48,6 +51,12 @@ export function AppOrTests() {
     void chosen.then((Chosen) => setShown(() => Chosen))
   }, [])
   return Shown && <Shown />
+}
+
+function Speed() {
+  const [state, setState] = useState('Measuring')
+  useEffect(() => void measureSpeed().finally(() => setState('Measured')), [])
+  return <Text style={{ margin: 80 }}>{state}</Text>
 }
 
 function DeviceTests() {

@@ -160,6 +160,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          SPEED: ${{ contains(github.event.head_commit.message, '[speed]') }}
           REAL_VIDEO: ${{ contains(github.event.head_commit.message, '[real video]') }}
         with:
           api-level: ${{ matrix.api }}
