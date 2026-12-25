@@ -1,6 +1,7 @@
 import { hidePrivateText } from '@shared/backend/private-text'
 import { dirname } from 'node:path'
 import engine from '../../modules/grabmux-engine'
+import { noteLine } from '../store/reading-times'
 
 const WRITE_EVERY_MS = 300
 
@@ -21,6 +22,7 @@ export class JobLog {
   }
 
   write(line: string): void {
+    noteLine(line)
     if (this.isClosed) return
     this.waiting += `${hidePrivateText(line)}\n`
     this.timer ??= setTimeout(() => this.save(), WRITE_EVERY_MS)
