@@ -1,0 +1,22 @@
+name: Test app
+on:
+  push:
+    branches: [test-app]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  test-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: '51748048289'
+    steps:
+      - run: |
+          gh run download "$RUN" --name apk-arm64-v8a --dir files
+          mv files/grabmux-test-phone.apk grabmux-test-sites.apk
+          sha256sum grabmux-test-sites.apk
+          test "$(gh release view android-0.0.0 --json isDraft --jq .isDraft)" = true
+          gh release upload android-0.0.0 grabmux-test-sites.apk --clobber
