@@ -44,6 +44,7 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     openDownload: (input) => ask('download:open', input),
     showLog: (input) => ask('log:show', input),
     readClipboard: () => ask('clipboard:read', undefined),
+    takeCopiedLink: () => ask('clipboard:take-link', undefined),
     getSettings: () => ask('settings:get', undefined),
     getAbout: () => ask('about:get', undefined),
     openLicence: (input) => ask('licence:open', input),

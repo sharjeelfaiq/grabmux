@@ -37,6 +37,20 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - Windows passes the address on after `--`, so nothing in it can act as an option of
   `Grabmux.exe`.
 
+## Only a video link is taken from the clipboard
+
+- When Grabmux comes to the front, it can fill in a video link that was copied (GM-223).
+  `clipboard:take-link` in `shared/src/backend/backend.ts` reads the clipboard only after the user has
+  confirmed the notice about permission, and not when this is switched off in Settings. It
+  gives the page a video link or nothing. Other text is forgotten there, and never logged or saved.
+- The details of the video are read, as after a paste. Nothing is downloaded without a press.
+- On Android, `Copied.kt` first asks what kind of thing was copied. It does not read what
+  is no text, what a password manager marked as private, or what Android itself found to hold
+  no link. Each copy is read once, and only its time is kept. Android shows its own note each time.
+- On Windows, the setting "Also tell me at once" is off at first. While it is on, Grabmux reads the text on
+  the clipboard every second, as long as it is open. The last text stays in its memory, so
+  that it can tell when there is another one.
+
 ## Electron settings
 
 - The settings from GM-003 still hold: context isolation, sandbox, no Node.js in the

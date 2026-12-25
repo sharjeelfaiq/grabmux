@@ -65,6 +65,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'showLog',
       'startDownload',
       'startQueue',
+      'takeCopiedLink',
       'takeLink',
       'usePreviousEngine',
     ])
@@ -76,6 +77,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       noticeRead: false,
       theme: 'system',
       notifications: true,
+      copiedLinks: 'fill',
       saveFolderFound: true,
     })
     expect(result.refused).toContain('refused')

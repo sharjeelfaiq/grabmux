@@ -28,6 +28,7 @@ class GrabmuxEngineModule : Module() {
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
   private val engine by lazy { EngineFiles(context) }
   private val saving by lazy { Saving(context) }
+  private val copied by lazy { Copied(context) }
   private val installer by lazy { Installer(context) { sendEvent("onInstallProblem", mapOf("problem" to it)) } }
   private val programs by lazy {
     Programs(
@@ -151,6 +152,7 @@ class GrabmuxEngineModule : Module() {
     }
 
     // What opened the app: a tap on a notification, or a link from another app
+    AsyncFunction("readNewCopy") { copied.readNew() }.runOnQueue(Queues.MAIN)
     AsyncFunction("takeOpened") { appContext.currentActivity?.intent?.let(::readOpened) }
     OnNewIntent { intent -> readOpened(intent)?.let { sendEvent("onOpened", it) } }
 

@@ -4,6 +4,7 @@ import { basename, dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { isDeepStrictEqual } from 'node:util'
 import type {
+  CopiedLinks,
   About,
   AppUpdateStatus,
   DetailsReply,
@@ -86,6 +87,8 @@ export interface BackendOptions {
   pictures: PictureStore
   /** Shows the window in light or dark colours. */
   applyTheme: (theme: Theme) => void
+  /** Only where Grabmux can hear about a copied link at once. */
+  applyCopiedLinks?: (choice: CopiedLinks) => void
   version: string
   appUpdates: AppUpdates
   /** Android asks the user first, and ends Grabmux itself if the answer is yes. */
@@ -105,6 +108,8 @@ export interface BackendOptions {
   /** The video that another program asked for. Null when there is none, or it was taken. */
   takeLink: () => string | null
   readClipboard: () => Promise<string>
+  /** What another app copied since the last time. Null if there is nothing new. */
+  readNewCopy: () => Promise<string | null>
   writeClipboard: (text: string) => Promise<void>
   /** Shows the folder picker of the system. Null when the user closes it. */
   pickFolder: (current: string) => Promise<string | null>
@@ -204,6 +209,8 @@ export class Backend implements Handlers {
   /** For the page. */
   private reading: Reading | undefined
   private latestRead = 0
+  /** The video that the page asked for last. */
+  private latestVideo: string | undefined
   /** The videos whose details were read last, by video. */
   private readonly known = new Map<string, KnownVideo>()
   private active: ActiveDownload | undefined
@@ -250,6 +257,7 @@ export class Backend implements Handlers {
     if (this.reading && !this.reading.isForQueue) void stopReading(this.reading)
     this.reading = undefined
     if (!link.ok) return { status: 'rejected', message: link.message }
+    this.latestVideo = link.id
 
     const reading = this.startReading(link)
     this.reading = reading
@@ -811,6 +819,15 @@ export class Backend implements Handlers {
     return (await this.options.readClipboard()).slice(0, MAX_CLIPBOARD)
   }
 
+  async 'clipboard:take-link'() {
+    // The clipboard is private. Without the user's confirmation or against the setting, it is not
+    // even read, and anything but a video link is forgotten here.
+    const { copiedLinks, noticeRead } = this.options.settings.get()
+    if (copiedLinks === 'off' || !noticeRead) return null
+    const link = checkVideoLink((await this.options.readNewCopy()) ?? '')
+    return link.ok && link.id !== this.latestVideo ? link.url : null
+  }
+
   async 'settings:get'() {
     return withFolderState(this.options.settings.get())
   }
@@ -818,6 +835,7 @@ export class Backend implements Handlers {
   async 'settings:set'(input: RequestInput<'settings:set'>) {
     const settings = this.options.settings.set(input)
     this.options.applyTheme(settings.theme)
+    this.options.applyCopiedLinks?.(settings.copiedLinks)
     return withFolderState(settings)
   }
 

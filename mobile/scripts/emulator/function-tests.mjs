@@ -174,6 +174,23 @@ test('saves a shared video before its details are read', async () => {
   await touch(/^Remove: /)
 })
 
+test('fills in a video link that was copied, once, and saves nothing by itself', async () => {
+  const before = saved().length
+  await restart('?copied')
+  await waitFor(/^This is the link that you copied/, 30)
+  await waitFor(/^Plays anywhere/, 60)
+  picture('copied-link')
+  await touch('Queue')
+  await waitFor('The queue is empty')
+  check(saved().length === before, 'A copied link was downloaded')
+  check(!isWorking(), 'Something is being saved')
+
+  // The same copy is not offered again.
+  await restart()
+  await sleep(4000)
+  check(!find(/^This is the link that you copied/), 'The copied link was offered twice')
+})
+
 test('lists several pasted links and leaves out the wrong one', async () => {
   await restart('?clipboard')
   await touch('Paste link')

@@ -1,5 +1,5 @@
 import './grabmux'
-import type { SettingsReply } from '@shared/api'
+import type { CopiedLinks, SettingsReply } from '@shared/api'
 import type { Container, QualityChoice } from '@shared/quality'
 import type { Theme } from '@shared/theme'
 import { create } from 'zustand'
@@ -17,6 +17,7 @@ interface AppState {
   setDefaultContainer: (container: Container) => Promise<void>
   setTheme: (theme: Theme) => Promise<void>
   setNotifications: (notifications: boolean) => Promise<void>
+  setCopiedLinks: (copiedLinks: CopiedLinks) => Promise<void>
   confirmNotice: () => Promise<void>
 }
 
@@ -33,5 +34,7 @@ export const useAppStore = create<AppState>((set) => ({
   setTheme: async (theme) => set({ settings: await grabmux.setSettings({ theme }) }),
   setNotifications: async (notifications) =>
     set({ settings: await grabmux.setSettings({ notifications }) }),
+  setCopiedLinks: async (copiedLinks) =>
+    set({ settings: await grabmux.setSettings({ copiedLinks }) }),
   confirmNotice: async () => set({ settings: await grabmux.setSettings({ noticeRead: true }) }),
 }))

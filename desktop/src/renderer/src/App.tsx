@@ -6,6 +6,7 @@ import { HistoryPage } from '@/pages/history-page'
 import { QueuePage } from '@/pages/queue-page'
 import { SettingsPage } from '@/pages/settings-page'
 import { useAppStore } from '@shared/ui/app-store'
+import { offerCopiedLink } from '@shared/ui/copied-link'
 import { useAppUpdateStore } from '@shared/ui/app-update-store'
 import { useDownloadStore } from '@shared/ui/download-store'
 import { useQueueStore } from '@shared/ui/queue-store'
@@ -52,8 +53,15 @@ export function App() {
       useDownloadStore.getState().showLink(link)
       openPage('download')
     }
-    void showLink()
-    return grabmux.onLinkWaiting(() => void showLink())
+    const showCopied = () => void offerCopiedLink()
+    // A video that another program sends comes before one that was only copied.
+    void showLink().then(showCopied)
+    const waiting = grabmux.onLinkWaiting(() => void showLink())
+    window.addEventListener('focus', showCopied)
+    return () => {
+      waiting()
+      window.removeEventListener('focus', showCopied)
+    }
   }, [openPage])
 
   // A failed check is only mentioned in Settings.

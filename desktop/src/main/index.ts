@@ -45,6 +45,7 @@ import { loadUpdater } from './app-updates'
 import { encryptedFiles } from './encrypted-files'
 import { createKeepAwake } from './keep-awake'
 import { licenceFiles } from './licences'
+import { createCopyWatch, newCopies } from './copied-links'
 import { createNotifier } from './notifications'
 import { SessionStore } from '@shared/backend/session/session-store'
 import {
@@ -199,6 +200,25 @@ function startBackend(): void {
   void signIn.cleanUp().catch(() => undefined)
   const settings = new SettingsStore(database, app.getPath('downloads'))
   nativeTheme.themeSource = settings.get().theme
+  const showNotification = createNotifier(
+    () => mainWindow,
+    (text) => new Notification(text),
+  )
+  const readClipboard = () => clipboard.readText()
+  const readNewCopy = newCopies(readClipboard)
+  const watchCopies = createCopyWatch(
+    readClipboard,
+    () => mainWindow?.isFocused() ?? false,
+    (link) =>
+      showNotification(
+        { title: 'You copied a video link', body: 'Click here to save the video with Grabmux.' },
+        (window) => {
+          waitingLink = link
+          window.webContents.send(LINK_EVENT)
+        },
+      ),
+  )
+  watchCopies(settings.get().copiedLinks)
   backend = new Backend({
     version: app.getVersion(),
     appUpdates: new AppUpdates(app.getVersion(), () => {
@@ -215,6 +235,7 @@ function startBackend(): void {
     programs: loadPrograms,
     settings,
     applyTheme: (theme) => (nativeTheme.themeSource = theme),
+    applyCopiedLinks: watchCopies,
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
     history: new HistoryStore(database),
@@ -227,7 +248,8 @@ function startBackend(): void {
       waitingLink = undefined
       return link
     },
-    readClipboard: () => clipboard.readText(),
+    readClipboard,
+    readNewCopy,
     writeClipboard: (text) => clipboard.writeText(text),
     pickFolder,
     logFolder: join(data, 'logs'),
@@ -239,11 +261,8 @@ function startBackend(): void {
     },
     sendQueue: (queue) => mainWindow?.webContents.send(QUEUE_EVENT, queue),
     keepAwake: createKeepAwake(powerSaveBlocker),
-    notify: createNotifier(
-      () => mainWindow,
-      (text) => new Notification(text),
-      (window, page) => window.webContents.send(PAGE_EVENT, page),
-    ),
+    notify: (notice) =>
+      showNotification(notice, (window) => window.webContents.send(PAGE_EVENT, notice.page)),
   })
   connectBackend(backend, devServerUrl ?? APP_URL)
 }

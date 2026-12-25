@@ -100,6 +100,8 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   endWork(): Promise<void>
   notify(title: string, body: string, page: string): Promise<void>
   takeOpened(): Promise<Opened | null>
+  /** The text that another app copied since the last time, if it can hold a link. */
+  readNewCopy(): Promise<string | null>
 
   /** Answers with the SHA-256 of what arrived. */
   download(address: string, target: string, maxBytes: number): Promise<string>

@@ -14,6 +14,7 @@ const settings: SettingsReply = {
   noticeRead: !is('first'),
   theme: 'system',
   notifications: true,
+  copiedLinks: 'fill',
 }
 
 const quality = (resolution: number, label: string, estimatedBytes: number) => ({

@@ -54,6 +54,7 @@ export const testOptions = {
   openPage: () => Promise.resolve(),
   showInFolder: () => undefined,
   takeLink: () => null,
+  readNewCopy: () => Promise.resolve(null),
   readClipboard: () => Promise.resolve(''),
   writeClipboard: () => Promise.resolve(),
 } satisfies Partial<BackendOptions>

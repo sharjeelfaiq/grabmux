@@ -25,6 +25,7 @@ describe('answerRequest', () => {
     ['engines:use-previous', { name: 'deno' }],
     ['download:open', { jobId: 'x', action: 'show' }],
     ['clipboard:read', undefined],
+    ['clipboard:take-link', undefined],
     ['about:get', undefined],
     ['app-update:install', undefined],
     ['licence:open', { name: 'ffmpeg' }],

@@ -40,6 +40,7 @@ export function AppOrTests() {
         const wants = (what: string) => address.includes(what)
         // Nothing outside the app can fill Android's clipboard, so the test asks for it here.
         if (wants('clipboard')) await Clipboard.setStringAsync(SEVERAL_LINKS)
+        if (wants('copied')) await Clipboard.setStringAsync('https://youtu.be/localvid_01')
         return loadApp({
           changePrograms: await useLocalVideo(wants('huge')),
           ...(wants('next') && { isRelease: true, web: OWN_GITHUB }),
