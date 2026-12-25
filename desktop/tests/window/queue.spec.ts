@@ -216,7 +216,7 @@ test('saves a video before its details are read, and leaves other videos waiting
 
 test('says that a video takes its turn after the running download', async () => {
   await pasteLink(page, linkOf('hangs_00001'))
-  await button('Download').click()
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
   await button('Add another video').click()
   await pasteLink(page, linkOf('later_00001'))
   await button('Save now').click()
