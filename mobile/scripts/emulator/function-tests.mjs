@@ -193,7 +193,6 @@ test('saves a shared video before its details are read', async () => {
 
 test('fills in a video link that was copied, once, and saves nothing by itself', async () => {
   const before = saved().length
-  // The panel of the video is over the field.
   await restart('?copied', /^This is the link that you copied/)
   await waitFor('Audio only', 60)
   picture('copied-link')
@@ -236,6 +235,8 @@ test('adds a video to the queue, changes the order and removes one', async () =>
     await waitFor(/^Added to the queue: /)
   }
   await waitFor(/^Audio only.*next$/)
+  // This message goes away by itself after some seconds, and then everything below it moves up.
+  await until(() => find('Next') && !find(/^Added to the queue: /), 'the end of the message', 20)
   await touchBelow('Change list')
   await touchBelow(/^Move down: /)
   await waitFor(/^Plays anywhere.*next$/)
