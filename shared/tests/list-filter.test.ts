@@ -18,7 +18,8 @@ const entry = (id: string, more: Partial<ListEntry> = {}): ListEntry => ({
   publishedOn: '2026-12-24',
   thumbnailUrl: null,
   problem: null,
-  playlist: null,
+  list: null,
+  channel: null,
   ...more,
 })
 const matches = (filter: Partial<ListFilter>, more: Partial<ListEntry>) =>

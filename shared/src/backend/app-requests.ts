@@ -6,7 +6,7 @@ import { forgetBotCheck } from './bot-checks'
 import { openPage } from './open-page'
 import type { BackendOptions } from './options'
 import { addSession, deleteSession, sessionState } from './session/session-requests'
-import { chooseSaveFolder, copyLink, withFolderState } from './user-settings'
+import { chooseSaveFolder, copyLink, spaceProblem, withFolderState } from './user-settings'
 
 type Answer<N extends keyof Handlers> = Handlers[N]
 
@@ -21,6 +21,7 @@ export class AppRequests {
     (await this.options.readClipboard()).slice(0, MAX_CLIPBOARD)
   'settings:get': Answer<'settings:get'> = async () => withFolderState(this.options.settings.get())
   'folder:choose': Answer<'folder:choose'> = () => chooseSaveFolder(this.options)
+  'list:space': Answer<'list:space'> = ({ bytes }) => spaceProblem(this.options, bytes)
 
   'engines:get': Answer<'engines:get'> = () => this.options.updates.status()
   'engines:check': Answer<'engines:check'> = () => this.options.updates.check()

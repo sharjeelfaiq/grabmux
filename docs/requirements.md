@@ -125,6 +125,16 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 - yt-dlp marks its code for the lists of one sound, effect or tag on TikTok and for Instagram profiles
   as not working, and has none for Facebook pages. Links to them get a message that says so.
 
+### Search
+
+- When the text in the field is no link, the button beside it says "Search YouTube". Nothing is sent
+  before the user presses it or the Enter key, and a note says that the words go to YouTube.
+- YouTube is always searched without a sign-in, 20 results at a time. Live streams, playlists and
+  channels are marked. A result opens like a pasted link, and "Back to the results" leads back.
+- Videos with a tick go to the queue with the usual quality from Settings.
+- The words and the results are forgotten when the panel closes. The log leaves the words out.
+- A bot check or a lost connection is explained like for a link.
+
 ### Filter and order
 
 - "Filter and order" narrows a list by words in the title, the shortest and longest length, and the

@@ -76,7 +76,7 @@ const NOTHING = {
 const all: Places = () => true
 const none: Places = () => false
 
-export const canBeSaved = ({ problem, playlist }: ListEntry) => !problem && !playlist
+export const canBeSaved = ({ problem, list }: ListEntry) => !problem && !list
 const isNew = ({ id }: ListEntry) => !wasSaved(id)
 
 export const useListStore = create<ListStore>((set, get) => {

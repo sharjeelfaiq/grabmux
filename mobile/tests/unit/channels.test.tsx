@@ -17,7 +17,8 @@ const entry = (id: string, more: Partial<ListEntry> = {}): ListEntry => ({
   publishedOn: null,
   thumbnailUrl: null,
   problem: null,
-  playlist: null,
+  list: null,
+  channel: null,
   ...more,
 })
 const reply = (entries: ListEntry[], title = 'Kites'): ListReply => ({
@@ -117,9 +118,7 @@ it('shows a large channel, and asks before it saves very many', async () => {
 
 it('opens a playlist of a channel without videos and Shorts, and goes back', async () => {
   await openChannel({
-    [`${CHANNEL}/playlists`]: reply([
-      entry('PLkites_0000001', { title: 'At sea', playlist: LIST }),
-    ]),
+    [`${CHANNEL}/playlists`]: reply([entry('PLkites_0000001', { title: 'At sea', list: LIST })]),
     [LIST]: reply(videos(4), 'At sea'),
   })
   expect(await screen.findByText('1 playlist')).toBeOnTheScreen()

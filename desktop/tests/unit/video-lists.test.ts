@@ -98,7 +98,8 @@ it('says what each video is, and why some cannot be saved', async () => {
     durationSeconds: 61.5,
     thumbnailUrl: 'fitting',
     problem: null,
-    playlist: null,
+    list: null,
+    channel: null,
     publishedOn: '2026-01-31',
   })
   expect(reply.entries.map(({ problem }) => problem)).toEqual([
@@ -162,7 +163,7 @@ describe('a channel', () => {
     })
     speaking([entry('x', isList(ID)), entry('y', isList('RDmix_0000001'))])
     const reply = await lists.open({ link: `${channel}/playlists` })
-    expect(reply).toMatchObject({ entries: [{ title: ID, playlist: link }] })
+    expect(reply).toMatchObject({ entries: [{ title: ID, list: link }] })
   })
 
   it('tells which parts it has, also when some are missing', async () => {

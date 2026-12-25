@@ -3,6 +3,7 @@ import type {
   HistoryList,
   KeptList,
   ListReply,
+  SearchReply,
   QueueState,
   SettingsReply,
   Video,
@@ -211,7 +212,8 @@ answers.openList = {
     durationSeconds: index % 8 === 3 ? null : 90 + index * 61,
     thumbnailUrl: photo(`${(index % 5) + 1}`),
     problem: index % 8 === 3 ? 'unavailable' : null,
-    playlist: null,
+    list: null,
+    channel: null,
     publishedOn: `${2026 - (index % 4)}-12-1${index % 10}`,
   })),
 }
@@ -228,7 +230,7 @@ if (is('channel')) {
       id: `${index}`,
       title: entry.title ?? 'A video',
       problem: index % 8 === 3 ? 'members-only' : null,
-      playlist: is('lists') ? 'https://www.youtube.com/playlist?list=PLabcdefghijkl' : null,
+      list: is('lists') ? 'https://www.youtube.com/playlist?list=PLabcdefghijkl' : null,
     })),
   } satisfies ListReply
   answers.channelTabs = ['shorts', 'streams', 'playlists']
@@ -262,6 +264,18 @@ if (is('kept')) {
     entries: list.entries.slice(0, 3),
   }
 }
+if (is('search')) {
+  const { entries } = answers.openList as Extract<ListReply, { status: 'ok' }>
+  const [first, second, ...others] = entries.map((entry) => ({ ...entry, channel: 'NASA' }))
+  answers.search = {
+    status: 'ok',
+    entries: [
+      { ...first!, problem: 'live', durationSeconds: null },
+      { ...second!, list: 'https://www.youtube.com/playlist?list=PLabcdefghijkl' },
+      ...others.filter(({ title }) => title).slice(0, 6),
+    ],
+  } satisfies SearchReply
+}
 globalThis.grabmux = new Proxy({} as GrabmuxApi, {
   get: (_target, name: keyof GrabmuxApi) => {
     if (name.startsWith('on')) return () => () => undefined
@@ -287,6 +301,12 @@ for (const page of ['settings', 'sites', 'about'] as const) {
 }
 for (const settingsGroup of SETTINGS_GROUPS) {
   if (is(settingsGroup.toLowerCase())) useAppStore.setState({ page: 'settings', settingsGroup })
+}
+if (is('words') || is('search')) useVideoStore.getState().changeLink('mars rover', true)
+if (is('search')) {
+  const { useSearchStore } = await import('@shared/ui/search-store')
+  await useSearchStore.getState().start('mars rover')
+  if (is('ticked')) useSearchStore.getState().tick('4', true)
 }
 if (is('video'))
   useVideoStore.setState({ link, parts: [video.id], state: { status: 'ready', video } })

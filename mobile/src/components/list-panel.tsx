@@ -17,7 +17,7 @@ import { Alert, Status, Text } from '../ui/text'
 import { FailureMessage } from './failure-message'
 import { KeepList } from './kept-lists'
 import { ListChoices } from './list-choices'
-import { closePanel, CloseButton, Footer, Simple } from './panel-parts'
+import { BackToResults, closePanel, CloseButton, Footer, Simple } from './panel-parts'
 import { useSavedPicture } from './picture'
 
 const ROW = 72
@@ -105,6 +105,7 @@ function Head({ title }: { title: string }) {
         <CloseButton />
       </SheetTitle>
       {facts !== '' && <Text tone="muted">{facts}</Text>}
+      <BackToResults />
       <ChannelParts />
       <KeepList />
       {refusal && <Refusal onTryAgain={() => void (tab && choose(tab))} />}
@@ -207,7 +208,7 @@ interface RowProps {
 
 function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
   const colours = useColours()
-  const { title, durationSeconds, thumbnailUrl, problem, playlist } = entry
+  const { title, durationSeconds, thumbnailUrl, problem, list } = entry
   const mark = useSavedMark(entry.id)
   const kept = useSavedPicture(thumbnailUrl || problem ? null : entry.id)
   const address = thumbnailUrl ?? kept
@@ -237,11 +238,11 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
       {address && <Image source={{ uri: address }} style={{ width: '100%', height: '100%' }} />}
     </View>
   )
-  if (playlist) {
+  if (list) {
     return (
       <Pressable
         accessibilityRole="button"
-        onPress={() => onOpen(playlist)}
+        onPress={() => onOpen(list)}
         style={({ pressed }) => [
           line,
           { flexDirection: 'row', alignItems: 'center', gap: 12 },

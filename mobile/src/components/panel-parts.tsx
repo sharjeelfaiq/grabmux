@@ -1,7 +1,9 @@
 import { useQueueStore } from '@shared/ui/queue-store'
+import { useBackToResults } from '@shared/ui/search-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import type { ReactNode } from 'react'
 import { Button } from '../ui/button'
+import { Wrap } from '../ui/layout'
 import { Sheet, SheetTitle } from '../ui/sheet'
 import { Alert } from '../ui/text'
 import { PermissionNotice } from './permission-notice'
@@ -16,6 +18,19 @@ export const CloseButton = () => (
   </Button>
 )
 
+/** For a result of a search that the user has opened. */
+export function BackToResults() {
+  const back = useBackToResults()
+  if (!back) return null
+  return (
+    <Wrap>
+      <Button isSmall onPress={back}>
+        Back to the results
+      </Button>
+    </Wrap>
+  )
+}
+
 interface SimpleProps {
   title: string
   children: ReactNode
@@ -27,6 +42,7 @@ export const Simple = ({ title, children, footer }: SimpleProps) => (
     <SheetTitle title={title}>
       <CloseButton />
     </SheetTitle>
+    <BackToResults />
     {children}
   </Sheet>
 )

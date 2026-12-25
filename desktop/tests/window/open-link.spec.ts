@@ -49,6 +49,17 @@ const startAgain = (address: string) =>
   })
 const isMinimized = () =>
   app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isMinimized())
+/** Windows ignores the first request when the window has only just come back. */
+const minimize = () =>
+  expect
+    .poll(() =>
+      app.evaluate(({ BrowserWindow }) => {
+        const [window] = BrowserWindow.getAllWindows()
+        window!.minimize()
+        return window!.isMinimized()
+      }),
+    )
+    .toBe(true)
 const nothingWasStarted = async () => {
   const { queue, settings } = await page.evaluate(async () => {
     const { grabmux } = window as unknown as {
@@ -73,8 +84,7 @@ test('opens with the video of an address, and downloads nothing', async () => {
 test('shows the video in the window that is already open', async () => {
   await start()
   await openSettings(page, 'App')
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.minimize())
-  await expect.poll(isMinimized).toBe(true)
+  await minimize()
   await startAgain(addressOf('works_00001'))
   await expect(videoTitle(page)).toHaveText('First video')
   expect(await isMinimized()).toBe(false)
@@ -135,8 +145,7 @@ test('only comes to the front for any other address', async () => {
     `grabmux://open/${encodeURIComponent('https://example.com/works_00001')}`,
     linkOf('works_00001'),
   ]) {
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.minimize())
-    await expect.poll(isMinimized).toBe(true)
+    await minimize()
     await startAgain(address)
     await expect.poll(isMinimized).toBe(false)
   }

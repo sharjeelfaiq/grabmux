@@ -7,7 +7,7 @@ import { FailureMessage } from '@/components/failure-message'
 import { KeepList } from '@/components/kept-lists'
 import { ListChoices } from '@/components/list-choices'
 import { ListRows } from '@/components/list-rows'
-import { closePanel, Footer, Simple } from '@/components/panel-parts'
+import { BackToResults, closePanel, Footer, Simple } from '@/components/panel-parts'
 import { PanelTitle, Panel } from '@/components/ui/panel'
 import { Button } from '@/components/ui/button'
 import { RadioChoices } from '@/components/ui/radio-choices'
@@ -68,6 +68,7 @@ function Videos({ title }: { title: string }) {
         </PanelTitle>
         <p className="mt-1 text-sm text-muted-foreground">{facts}</p>
       </div>
+      <BackToResults />
       <ChannelParts />
       <KeepList />
       {refusal ? (

@@ -44,7 +44,7 @@ export function namesOf(asked: ListLink, facts: ListFacts): ListFacts {
 /** Lists are always read as a guest, so a sign-in would not help them. */
 export const asGuest = (failure: Failure): Failure => ({ ...failure, signIn: undefined })
 
-export const refusedAsGuest = (failure: Failure): ListReply => ({
+export const refusedAsGuest = (failure: Failure): Extract<ListReply, { status: 'failed' }> => ({
   status: 'failed',
   failure: asGuest(failure),
 })

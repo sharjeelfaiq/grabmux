@@ -24,12 +24,14 @@ export class Logs {
     private readonly earlier: (log: string) => string | undefined = () => undefined,
   ) {}
 
-  open(name: string): JobLog {
+  /** The words of a search are left out of its log. */
+  open(name: string, words?: string): JobLog {
     return new JobLog(
       join(
         this.options.logFolder,
         `${Date.now()}-${name.replace(/[^\w-]+/g, '_').slice(0, 60)}.log`,
       ),
+      words,
     )
   }
 

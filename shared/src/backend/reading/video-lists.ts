@@ -12,6 +12,7 @@ import { KeptLists, type ShownList } from './kept-lists'
 import { lacksTab, namesOf, refusedAsGuest, whyNotShown } from './list-answers'
 import { ListVideos } from './list-videos'
 import type { Readings } from './readings'
+import { Search } from './search'
 
 /** As many as the site tells at once. */
 const partOf = (id: string): number => (siteOf(id) === 'youtube' ? 100 : 15)
@@ -76,6 +77,7 @@ export class VideoLists {
   readonly videos: ListVideos
   /** Those that the user keeps. */
   readonly kept: KeptLists
+  readonly search: Search
 
   constructor(
     private readonly options: Pick<BackendOptions, 'programs' | 'settings' | 'kept' | 'pictures'>,
@@ -84,6 +86,7 @@ export class VideoLists {
     private readonly closing: AbortSignal,
   ) {
     this.videos = new ListVideos(readings)
+    this.search = new Search(options, logs, closing)
     this.kept = new KeptLists(options, logs, () => this.shown, closing)
   }
 

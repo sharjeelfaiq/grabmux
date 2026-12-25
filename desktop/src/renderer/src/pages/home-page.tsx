@@ -42,7 +42,7 @@ function FirstStart() {
         </h1>
         <p className="max-w-[46ch] text-muted-foreground md:text-[17px]">
           Public videos from {ALL_SITES}. You see what was found before anything is downloaded.
-          Several links work too, one on each line.
+          Several links work too, one on each line. Or type words to search YouTube.
         </p>
         <LinkField />
         <SaveFolderLine />

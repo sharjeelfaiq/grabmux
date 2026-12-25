@@ -38,6 +38,8 @@ export interface Behaviour {
   playlists?: string[]
   /** The first videos of the playlist. The others are works_00004 and so on. */
   firstIds?: string[]
+  /** What a search for these words finds, as yt-dlp tells it. */
+  results?: object[]
   /** Reading the playlist ends with an error after its videos. */
   listError?: string
 }
@@ -50,7 +52,16 @@ const here = dirname(process.argv[1])
 const args = process.argv.slice(2)
 const fail = (text) => { console.error(text); process.exit(1) }
 const videos = JSON.parse(readFileSync(join(here, 'videos.json'), 'utf8'))
-if (args.includes('--flat-playlist')) {
+if (args.at(-1).includes('/results?')) {
+  const words = new URL(args.at(-1)).searchParams.get('search_query')
+  const places = args[args.indexOf('--playlist-items') + 1]
+  appendFileSync(join(here, 'calls.txt'), 'search ' + words + ' ' + places + '\\n')
+  const { readError, results = [] } = videos[words] ?? {}
+  if (readError) fail(readError)
+  const [from, to] = places.split(':').map(Number)
+  const found = results.slice(from - 1, to).map((one) => 'video ' + JSON.stringify({ ...one, playlist_title: words }) + '\\n')
+  process.stdout.write(found.join('') + 'list ' + JSON.stringify({ title: words }) + '\\n')
+} else if (args.includes('--flat-playlist')) {
   const nameOf = (link) => new URL(link).searchParams.get('list') ?? new URL(link).pathname.slice(1)
   if (args.includes('--playlist-items')) {
     const links = args.slice(args.lastIndexOf('--') + 1)

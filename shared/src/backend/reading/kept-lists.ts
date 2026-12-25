@@ -121,7 +121,7 @@ export class KeptLists {
       onFacts: (read) => (facts = read),
       onEntry: (entry, picture) => {
         // One that cannot be saved now may be possible later.
-        if (isEnough || entry.problem || entry.playlist) return
+        if (isEnough || entry.problem || entry.list) return
         if (known.has(entry.id)) {
           isEnough = ++inARow === ENOUGH_KNOWN && hasNewestFirst(asked)
           if (isEnough) void run.stop()

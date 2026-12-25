@@ -14,8 +14,10 @@ export const listEntry = z.object({
   thumbnailUrl: z.string().nullable(),
   /** Why it cannot be saved, as far as the list tells. */
   problem: failureSchema.shape.kind.nullable(),
-  /** The link of a playlist, for one that stands in a channel in place of a video. */
-  playlist: z.string().nullable(),
+  /** The link of a playlist or a channel that stands there in place of a video. */
+  list: z.string().nullable(),
+  /** Who published it, as far as the list tells. */
+  channel: z.string().nullable(),
 })
 export type ListEntry = z.infer<typeof listEntry>
 

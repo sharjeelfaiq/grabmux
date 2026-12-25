@@ -17,7 +17,8 @@ const entry = (id: string): ListEntry => ({
   publishedOn: null,
   thumbnailUrl: null,
   problem: null,
-  playlist: null,
+  list: null,
+  channel: null,
 })
 
 let App: ComponentType

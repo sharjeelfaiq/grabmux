@@ -20,6 +20,7 @@ const entrySchema = z.object({
   live_status: text,
   ie_key: text,
   url: text,
+  channel: text,
   thumbnails: z.array(z.object({ url: z.string(), width: z.number().nullish() })).nullish(),
 })
 const listSchema = z.object({
@@ -57,8 +58,8 @@ function parseEntry(json: unknown): ReadEntry | undefined {
   const { duration, thumbnails } = data
   const isList = data.ie_key === 'YoutubeTab'
   const list = isList ? readListLink(data.url ?? '') : undefined
-  // Not a playlist that Grabmux can open, such as a mix that YouTube makes for each person.
-  if (isList && list?.kind !== 'playlist') return undefined
+  // Not one that Grabmux can open, such as a mix that YouTube makes for each person.
+  if (isList && !list) return undefined
   const sizes = [...(thumbnails ?? [])].sort((a, b) => (a.width ?? 0) - (b.width ?? 0))
   const picture = sizes.find(({ width }) => (width ?? 0) >= PICTURE_WIDTH) ?? sizes.at(-1)
   const isTikTok = data.ie_key === 'TikTok'
@@ -73,7 +74,8 @@ function parseEntry(json: unknown): ReadEntry | undefined {
       publishedOn: dayOf(data.upload_date),
       thumbnailUrl: isTikTok ? null : address,
       problem: problemOf({ ...data, title }),
-      playlist: list?.url ?? null,
+      list: list?.url ?? null,
+      channel: data.channel ?? null,
     },
     picture: isTikTok ? address : null,
   }
@@ -151,6 +153,8 @@ export function readList(
   link: string,
   log: JobLog,
   { onFacts, onEntry }: ListReader,
+  /** Only these of its places, like "21:40". */
+  places?: string,
 ): { finished: Promise<ListEnd>; stop: RunningProgram['stop'] } {
   const messages: string[] = []
   let hasFacts = false
@@ -170,6 +174,7 @@ export function readList(
       '--flat-playlist',
       // Tells each video as soon as it is known, so that a long list appears in parts.
       '--lazy-playlist',
+      ...(places ? ['--playlist-items', places] : []),
       // YouTube says "3 months ago" in lists, and yt-dlp counts back from today.
       '--extractor-args',
       'youtubetab:approximate_date',

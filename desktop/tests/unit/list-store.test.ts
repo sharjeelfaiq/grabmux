@@ -8,7 +8,8 @@ const entry = (id: string, more: Partial<ListEntry> = {}): ListEntry => ({
   publishedOn: '2020-05-05',
   thumbnailUrl: null,
   problem: null,
-  playlist: null,
+  list: null,
+  channel: null,
   ...more,
 })
 const openList = vi.fn<GrabmuxApi['openList']>()

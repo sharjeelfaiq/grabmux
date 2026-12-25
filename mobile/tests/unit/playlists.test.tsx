@@ -15,7 +15,8 @@ const entry = (place: number): ListEntry => ({
   durationSeconds: place % 7 ? 60 + place : null,
   thumbnailUrl: null,
   problem: place % 7 ? null : 'private',
-  playlist: null,
+  list: null,
+  channel: null,
   publishedOn: null,
 })
 const entries = (from: number, to: number) =>

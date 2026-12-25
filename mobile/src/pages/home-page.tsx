@@ -75,7 +75,7 @@ function FirstStart() {
           </Heading>
           <Text tone="muted">
             Public videos from {ALL_SITES}. You see what was found before anything is downloaded.
-            Several links work too, one on each line.
+            Several links work too, one on each line. Or type words to search YouTube.
           </Text>
           <SaveFolderLine />
           <Notices />

@@ -12,7 +12,11 @@ export class JobLog {
   private written: Promise<void>
   private isClosed = false
 
-  constructor(readonly path: string) {
+  constructor(
+    readonly path: string,
+    /** What the user searched for, which must not be written down. */
+    private readonly words?: string,
+  ) {
     // A full phone must not stop the app because a log line cannot be saved.
     this.written = engine
       .makeFolder(dirname(path))
@@ -22,7 +26,7 @@ export class JobLog {
 
   write(line: string): void {
     if (this.isClosed) return
-    this.waiting += `${hidePrivateText(line)}\n`
+    this.waiting += `${hidePrivateText(line, this.words)}\n`
     this.timer ??= setTimeout(() => this.save(), WRITE_EVERY_MS)
   }
 

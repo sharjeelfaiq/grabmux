@@ -3,6 +3,7 @@ import type { DetailsReply, KeptList, Post, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import { readListLink, type ListLink } from '@shared/list-link'
 import { checkVideoLink, linkTo, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
+import { wordsIn } from '@shared/search'
 import { isStory } from '@shared/sites'
 import { withAvailableSound, type QualityChoice } from '@shared/quality'
 import { create } from 'zustand'
@@ -27,6 +28,8 @@ export type VideoState =
   | { status: 'ready'; video: Video; post?: Post }
   /** The link opens a list of videos, see list-store.ts. */
   | { status: 'list'; list: ListLink; kept?: KeptList }
+  /** The results of a search, see search-store.ts. */
+  | { status: 'search' }
   /** The user pasted several links, which can only go to the queue. */
   | { status: 'several'; found: SeveralLinks }
   | {
@@ -62,6 +65,8 @@ interface VideoStore extends Choices {
   openVideo: (videoId: string, choice: DownloadChoice) => Promise<Video | null>
   /** Shows the new videos of a list that the user keeps. */
   showNew: (kept: KeptList) => void
+  /** Shows the results of a search for these words. */
+  showSearch: (words: string) => void
   /** Goes back to a video whose details are already known. */
   showVideo: (video: Video, choice: DownloadChoice) => void
   /** Installs the engine update or the preview that was offered, then reads the video once more. */
@@ -142,10 +147,11 @@ export const useVideoStore = create<VideoStore>((set, get) => {
         }
         return
       }
-      const isEmpty = check.problem === 'empty'
+      // For words, the field offers a search in place of a complaint.
+      const isFine = check.problem === 'empty' || wordsIn(link) !== undefined
       set({
         state:
-          isDone && !isEmpty ? { status: 'rejected', message: check.message } : { status: 'empty' },
+          isDone && !isFine ? { status: 'rejected', message: check.message } : { status: 'empty' },
       })
     },
 
@@ -202,6 +208,13 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       const list = readListLink(kept.link)
       get().changeLink('', true)
       if (list) set({ state: { status: 'list', list, kept } })
+    },
+
+    showSearch: (words) => {
+      // Also stops the reading of a result that was opened.
+      get().changeLink(words, true)
+      useAppStore.getState().openPage('home')
+      set({ state: { status: 'search' } })
     },
 
     showVideo: (video, choice) => {

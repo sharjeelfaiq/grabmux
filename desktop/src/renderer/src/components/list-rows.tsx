@@ -41,7 +41,7 @@ export function ListRows({ videos, ticked, onTick, onOpen }: ListRowsProps) {
       className="min-h-64 flex-1 overflow-auto border-y border-border pr-3"
     >
       <ul
-        aria-label={videos[0]?.entry.playlist ? 'Playlists of the channel' : 'Videos of the list'}
+        aria-label={videos[0]?.entry.list ? 'Playlists of the channel' : 'Videos of the list'}
         className="relative"
         style={{ height: videos.length * ROW }}
       >
@@ -79,7 +79,7 @@ interface RowProps {
 }
 
 function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
-  const { title, durationSeconds, thumbnailUrl, problem, playlist } = entry
+  const { title, durationSeconds, thumbnailUrl, problem, list } = entry
   const mark = useSavedMark(entry.id)
   const kept = useSavedPicture(thumbnailUrl || problem ? null : entry.id)
   const address = thumbnailUrl ?? kept
@@ -98,12 +98,12 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
       {address && <img src={address} alt="" className="size-full object-cover" />}
     </span>
   )
-  if (playlist) {
+  if (list) {
     return (
       <button
         type="button"
         className="flex size-full items-center gap-3 text-left font-semibold hover:bg-muted"
-        onClick={() => onOpen(playlist)}
+        onClick={() => onOpen(list)}
       >
         {picture}
         <span className="line-clamp-2 min-w-0 flex-1 leading-snug wrap-anywhere">{title}</span>

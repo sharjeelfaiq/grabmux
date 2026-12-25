@@ -14,7 +14,7 @@ import { Readings } from './reading/readings'
 import { VideoLists } from './reading/video-lists'
 import { SavedVideos } from './saved-videos'
 import { StayAwake } from './stay-awake'
-import { changeSettings, spaceProblem, takeCopiedLink } from './user-settings'
+import { changeSettings, takeCopiedLink } from './user-settings'
 
 export type { BackendOptions } from './options'
 
@@ -73,7 +73,6 @@ export class Backend extends AppRequests implements Handlers {
   'list:open': Answer<'list:open'> = (input) => this.lists.open(input)
   'list:tabs': Answer<'list:tabs'> = (input) => this.lists.tabs(input)
   'list:more': Answer<'list:more'> = (input) => this.lists.more(input)
-  'list:space': Answer<'list:space'> = ({ bytes }) => spaceProblem(this.options, bytes)
   'list:read-video': Answer<'list:read-video'> = (input) => this.lists.videos.read(input)
   'list:close': Answer<'list:close'> = () => this.lists.close()
   'kept:get': Answer<'kept:get'> = async () => this.lists.kept.list()
@@ -84,6 +83,8 @@ export class Backend extends AppRequests implements Handlers {
   'kept:stop': Answer<'kept:stop'> = () => this.lists.kept.stop()
   'kept:show': Answer<'kept:show'> = async (input) => this.lists.kept.show(input)
   'kept:skip': Answer<'kept:skip'> = async (input) => this.lists.kept.skip(input)
+  'search:start': Answer<'search:start'> = (input) => this.lists.search.start(input)
+  'search:stop': Answer<'search:stop'> = () => this.lists.search.stop()
 
   'download:start': Answer<'download:start'> = async (input): Promise<StartReply> => {
     const known = this.readings.find(input.videoId)

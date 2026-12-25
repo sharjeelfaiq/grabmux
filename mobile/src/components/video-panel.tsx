@@ -21,9 +21,10 @@ import { ChoicePanel } from './choice-panel'
 import { FailureMessage } from './failure-message'
 import { ListPanel } from './list-panel'
 import { Frame, LargeImage, Tag, useLargePicture } from './picture'
-import { closePanel, CloseButton, Footer, Simple } from './panel-parts'
+import { BackToResults, closePanel, CloseButton, Footer, Simple } from './panel-parts'
 import { PostVideos } from './post-videos'
 import { SavedBefore } from './saved-before'
+import { SearchPanel } from './search-panel'
 import { AddLinksButton, SeveralLinks } from './several-links'
 import { StoryNotice } from './story-notice'
 
@@ -51,6 +52,8 @@ export function VideoPanel() {
       )
     case 'list':
       return <ListPanel opened={state} />
+    case 'search':
+      return <SearchPanel />
     case 'several':
       return (
         <Simple
@@ -165,6 +168,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
           ) : (
             <VideoHead video={video} />
           )}
+          <BackToResults />
           <PlaylistBeside />
           <CopiedNote />
           {!several && <SavedBefore />}

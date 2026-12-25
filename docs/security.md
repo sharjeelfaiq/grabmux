@@ -114,6 +114,8 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - For a video that the user takes out of the history, Grabmux keeps its ID, quality, file and time, to
   mark it when it is seen again (GM-160). It keeps neither its title nor its picture. "Forget these
   videos" in Settings deletes them.
+- The words of a search go to YouTube and to nobody else, and only after a press (GM-164). Grabmux keeps
+  them in memory while the results are shown. They are in no list, no setting and no log.
 - For a playlist or channel that the user keeps (GM-161), Grabmux stores its address and name, the
   chosen quality and folder, the IDs of its known videos, and the title and the address of the picture
   of new ones. "Remove list" deletes all of it.

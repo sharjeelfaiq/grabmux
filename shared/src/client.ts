@@ -37,6 +37,8 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     stopLooking: () => ask('kept:stop', undefined),
     showNew: (input) => ask('kept:show', input),
     skipNew: (input) => ask('kept:skip', input),
+    search: (input) => ask('search:start', input),
+    stopSearch: () => ask('search:stop', undefined),
     startDownload: (input) => ask('download:start', input),
     cancelDownload: (input) => ask('download:cancel', input),
     mergeAgain: (input) => ask('download:merge-again', input),
