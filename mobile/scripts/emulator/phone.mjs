@@ -137,14 +137,17 @@ export async function pressDownload() {
   await sleep(600)
 }
 
-/** Ends the app and starts it again with what the test needs, see tests/device/index.tsx. */
-export async function restart(wants = '') {
+/**
+ * Ends the app and starts it again with what the test needs, see tests/device/index.tsx. A panel that
+ * opens at once hides the first page, so such a test waits for something else.
+ */
+export async function restart(wants = '', first = LINK_FIELD) {
   shell(`am force-stop ${APP}`)
   await control('')
   shell(
     `am start -W -n ${APP}/.MainActivity -a android.intent.action.VIEW -d 'grabmux://device-app${wants}'`,
   )
-  await waitFor(LINK_FIELD, 60)
+  await waitFor(first, 60)
 }
 /** The first page, from its top, without a panel or the result of the last download. */
 export async function goHome() {
