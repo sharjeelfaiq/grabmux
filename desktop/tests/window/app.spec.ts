@@ -92,6 +92,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       defaultQuality: { kind: 'compatible' },
       defaultContainer: 'mp4',
       noticeRead: false,
+      storyNoticeRead: false,
       theme: 'system',
       notifications: true,
       copiedLinks: 'fill',

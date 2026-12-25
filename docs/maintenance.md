@@ -6,9 +6,11 @@ signed in as the owner.
 
 | When                                    | Do this                                                                                                           |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Downloads stop working                  | [Fix broken downloads](#when-youtube-breaks-downloads)                                                            |
+| Downloads stop working                  | [Fix broken downloads](#when-youtube-breaks-downloads), also for the other sites                                  |
+| Grabmux gets another site               | [Add a site](#add-a-site)                                                                                         |
 | Everyone has the same problem           | [Tell the users](#tell-everyone-about-a-problem)                                                                  |
 | Once a month                            | [Run the 50-video test](#run-the-50-video-test) and publish the result                                            |
+| Once a month                            | [Look at every site](#look-at-every-site-once-a-month)                                                            |
 | Once a week                             | [Read the reports](reports.md#read-the-reports) and the issues on GitHub                                          |
 | Before a release                        | [Update the programs](#update-yt-dlp-deno-and-ffmpeg) and [the packages](#update-electron-and-the-other-packages) |
 | An issue says that a version fails      | [When a new program fails its trial](#when-a-new-program-fails-its-trial)                                         |
@@ -302,6 +304,67 @@ videos, so it runs only on the owner's PC and never automatically.
 - Write the new result and date in `reliability.md`, and explain every video that failed.
 - Put it on the website with `npm run reliability-page`, also when it is a bad one. The owner approves
   it first. After 60 days the website says that the result is old.
+
+## Look at every site once a month
+
+Sites change without notice. With many of them, a broken one could stay unnoticed for months. This tries
+two links of each site with the code of the app, on your home connection, with pauses:
+
+```
+npm run check-sites
+```
+
+The first time it asks for the links. Use public videos that you may save, best your own. They stay in
+`desktop/.dev/check-sites-links.txt`, which never goes into the repository. In the end it prints one line
+for each site, without links:
+
+| Result              | What to do                                                                                                                                                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| works               | Write the day into `tried` in `shared/src/site-list.ts`. The apps and the website show it                                                                                                                            |
+| slow                | Reading took more than 30 seconds. Try again later. If it stays, look for the reason in the log                                                                                                                      |
+| sign-in needed      | Usual for Instagram now and then. If a site that worked without one asks for it every time, change `signIn` in `shared/src/site-list.ts`                                                                             |
+| too many requests   | Wait an hour, then try again                                                                                                                                                                                         |
+| no connection       | Check your connection and whether the site itself is down                                                                                                                                                            |
+| choose another link | That video is gone or not for everyone. Put another one into the file                                                                                                                                                |
+| changed             | Go through [the steps for YouTube](#when-youtube-breaks-downloads), which are the same for every site: an update of the engine, then its preview. If yt-dlp has no repair yet, mark the site as described below here |
+
+To mark a site as broken, add this to it in `shared/src/site-list.ts` and bring it to `main`. The website
+then shows it within minutes, without a new version of the apps:
+
+```
+broken: { since: '2027-01-05', what: 'most videos cannot be read.' },
+```
+
+If many people have the problem, also [tell them in the apps](#tell-everyone-about-a-problem). If the
+error text is new, add it to `desktop/tests/samples/errors.json` and to
+`shared/src/backend/video/classify-failure.ts`. Take the mark away when the site works again.
+
+Update curl_cffi and the other Python packages of the Android app when a site refuses the phone and not
+the PC, and otherwise with every second release. [The engine of the Android
+app](#the-engine-of-the-android-app) says how. FFmpeg does not depend on sites, so the
+[weekly trial](#new-programs-are-tried-every-week) is enough for it.
+
+**Trial run:** on 2026-12-25 the command was tried with a stand-in for yt-dlp, because the sites refuse the
+computer it was written on. The first run with real links is still to be done by the owner.
+
+## Add a site
+
+Only after the owner agreed, and never one whose videos are sold or protected.
+
+1. Name it in `shared/src/sites.ts` and teach `shared/src/site-links.ts` the forms of its links. Take it
+   out of the list `LATER` there.
+2. Let yt-dlp read a public video that you may save. Put its answer, with made-up names and addresses,
+   into `desktop/tests/samples`, and look at which qualities belong together (`video/site-formats.ts`).
+3. Add its error texts to the samples and to `classify-failure.ts`.
+4. If it can need a sign-in, add its cookies to `session/session-sites.ts` and what it says about who can
+   see a video to `engines/say-public.ts`.
+5. Write what works and what does not into `shared/src/site-list.ts`, and the site into the form
+   `.github/ISSUE_TEMPLATE/feedback.yml`.
+6. Tests: the links, right and wrong (`shared/tests/video-link.test.ts`), the qualities and the names
+   (`desktop/tests/unit/sites.test.ts` and `mobile/tests/unit/sites.test.ts`), and the errors. None of them
+   may ask the site.
+7. Run `npm run trial` with five real links on a home connection, and try the app on a phone.
+8. Add the addresses that it uses to [security.md](security.md) and to the privacy page.
 
 ## Make a release
 

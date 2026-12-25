@@ -20,22 +20,20 @@ import { downloadSettings } from '@shared/backend/video/download-settings'
 import { downloadVideo, failureKind } from '@shared/backend/video/download-video'
 import { listQualities, soundOf } from '@shared/backend/video/qualities'
 import { readDetails } from '@shared/backend/video/read-details'
-import { FAILURES } from '@shared/failures'
+import { FAILURES, type FailureKind } from '@shared/failures'
 import { SITES, siteOf } from '@shared/sites'
 import { checkVideoLink } from '@shared/video-link'
 import { JobLog } from '../src/main/platform/job-log'
 import { developmentPrograms } from './try-download'
 
-const LINKS_FILE = 'trial-links.txt'
-const RESULT_FILE = 'trial-result.txt'
-
-interface Trial {
+export interface Trial {
   /** Null when the details could not be read. */
   seconds: number | null
   qualities: string[]
   /** The size of the checked file, which is deleted afterwards. */
   megabytes: number | null
   problem: string | null
+  kind?: FailureKind
 }
 
 /** What yt-dlp said, without anything that shows which video it was. */
@@ -57,8 +55,9 @@ async function tryLink(
   log: JobLog,
 ) {
   const trial: Trial = { seconds: null, qualities: [], megabytes: null, problem: null }
-  const failed = (kind: keyof typeof FAILURES, output = '') =>
+  const failed = (kind: FailureKind, output = '') =>
     Object.assign(trial, {
+      kind,
       problem: [`${kind}: ${FAILURES[kind].title}`, errorsIn(output, link.id)].join(' ').trim(),
     })
   const start = performance.now()
@@ -82,7 +81,7 @@ async function tryLink(
 }
 
 /** One line for each link, with a number in place of the link. */
-export function report(trials: readonly { videoId: string; trial: Trial }[]): string {
+export function report(trials: readonly Tried[]): string {
   const counts = new Map<string, { all: number; saved: number }>()
   const lines = trials.map(({ videoId, trial }) => {
     const site = SITES[siteOf(videoId)]
@@ -105,9 +104,9 @@ export function report(trials: readonly { videoId: string; trial: Trial }[]): st
 }
 
 /** The links stay in .dev, which never goes into the repository. */
-async function askForLinks(file: string): Promise<string> {
+async function askForLinks(file: string, question: string): Promise<string> {
   if (existsSync(file)) return readFileSync(file, 'utf8')
-  console.log('Paste your links, one on each line. Then press Enter on an empty line.')
+  console.log(`${question} Then press Enter on an empty line.`)
   const terminal = createInterface({ input: process.stdin })
   const lines: string[] = []
   for await (const line of terminal) {
@@ -120,14 +119,30 @@ async function askForLinks(file: string): Promise<string> {
   return text
 }
 
-export async function main(root: string): Promise<void> {
+export interface Tried {
+  videoId: string
+  trial: Trial
+}
+interface Series {
+  /** In desktop/.dev, with "links" and "result" as endings. */
+  name: string
+  question: string
+  pauseSeconds: number
+  /** What is written down in the end. It never names a link. */
+  describe: (tried: readonly Tried[]) => string
+}
+
+/** Tries links one after another, as slowly as a person would. */
+export async function tryLinks(root: string, series: Series): Promise<void> {
   const data = join(root, '.dev')
   mkdirSync(data, { recursive: true })
-  const text = await askForLinks(join(data, LINKS_FILE))
+  const linksFile = `${series.name}-links.txt`
+  const resultFile = `${series.name}-result.txt`
+  const text = await askForLinks(join(data, linksFile), series.question)
   const links = (text.match(/https?:\/\/\S+/g) ?? []).map(checkVideoLink)
   const programs = await developmentPrograms(root)
   const folder = mkdtempSync(join(tmpdir(), 'grabmux-trial-'))
-  const trials: { videoId: string; trial: Trial }[] = []
+  const tried: Tried[] = []
   let left = 0
   try {
     for (const [index, link] of links.entries()) {
@@ -135,21 +150,29 @@ export async function main(root: string): Promise<void> {
         left++
         continue
       }
-      if (index > 0) await sleep(5000)
+      if (index > 0) await sleep(series.pauseSeconds * 1000)
       console.log(`Link ${index + 1} of ${links.length} ...`)
-      const log = new JobLog(join(data, 'logs', `trial-${Date.now()}.log`))
+      const log = new JobLog(join(data, 'logs', `${series.name}-${Date.now()}.log`))
       const trial = await tryLink(programs, link, folder, log).finally(() => log.close())
-      trials.push({ videoId: link.id, trial })
+      tried.push({ videoId: link.id, trial })
     }
   } finally {
     rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
   }
   const result = [
-    `Trial on ${new Date().toISOString().slice(0, 10)} with yt-dlp ${programs.ytDlp.version}`,
-    report(trials),
+    `Tried on ${new Date().toISOString().slice(0, 10)} with yt-dlp ${programs.ytDlp.version}`,
+    series.describe(tried),
     ...(left > 0 ? [`${left} links are of a site that Grabmux does not know yet.`] : []),
   ].join('\n')
-  writeFileSync(join(data, RESULT_FILE), result)
+  writeFileSync(join(data, resultFile), result)
   console.log(`\n${result}\n\nThe files were deleted again. This text has no links, and is also in
-desktop/.dev/${RESULT_FILE}. To use other links, delete desktop/.dev/${LINKS_FILE}.`)
+desktop/.dev/${resultFile}. To use other links, delete desktop/.dev/${linksFile}.`)
 }
+
+export const main = (root: string): Promise<void> =>
+  tryLinks(root, {
+    name: 'trial',
+    question: 'Paste your links, one on each line.',
+    pauseSeconds: 5,
+    describe: report,
+  })
