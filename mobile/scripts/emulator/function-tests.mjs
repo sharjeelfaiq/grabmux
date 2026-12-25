@@ -235,6 +235,8 @@ test('adds a video to the queue, changes the order and removes one', async () =>
     await waitFor(/^Added to the queue: /)
   }
   await waitFor(/^Audio only.*next$/)
+  // This message goes away by itself after some seconds, and then everything below it moves up.
+  await until(() => find('Next') && !find(/^Added to the queue: /), 'the end of the message', 20)
   await touchBelow('Change list')
   await touchBelow(/^Move down: /)
   await waitFor(/^Plays anywhere.*next$/)
