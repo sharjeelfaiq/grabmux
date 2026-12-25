@@ -63,3 +63,21 @@ except requests.exceptions.RequestException as error:
   same([answer.code, answer.text], [0, '200\nrefused'], 'The answer')
   await engine.remove(nothing)
 })
+
+test('starts yt-dlp hardly slower with the packages', async () => {
+  const { ytDlp } = await engine.prepare(false)
+  const times: Record<string, number[]> = { with: [], without: [] }
+  for (let i = 0; i < 4; i++) {
+    for (const [kind, options] of [
+      ['without', ['-S']],
+      ['with', []],
+    ] as const) {
+      const start = Date.now()
+      same((await python([...options, ytDlp, '--ignore-config', '--version'])).code, 0, 'The code')
+      times[kind]?.push(Date.now() - start)
+    }
+  }
+  console.log(`DEVICE-INFO ms to start yt-dlp: ${JSON.stringify(times)}`)
+  const best = (kind: string) => Math.min(...(times[kind] ?? []))
+  check(best('with') < best('without') * 2, JSON.stringify(times))
+})

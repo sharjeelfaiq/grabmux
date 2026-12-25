@@ -115,21 +115,42 @@ open(sys.argv[1], "w").write(ssl.DER_cert_to_PEM_cert(der))`
   await engine.remove(other)
 })
 
+/**
+ * Without async, FFmpeg first sends the encoder an empty picture and then empties it. That loses
+ * every picture on some phones and never ends on others.
+ */
+const ENCODER = ['-c:v', 'h264_mediacodec', '-ndk_async', '1', '-pix_fmt', 'nv12', '-b:v', '1M']
+
 test('cuts a video exactly with the encoder and decoder of Android', async () => {
   const { ffmpeg } = await engine.prepare(false)
   const folder = await folderWith('exact-cut', ['h264.mp4', 'vp9.webm', 'av1.mp4', 'aac.m4a'])
-  for (const file of ['h264.mp4', 'vp9.webm', 'av1.mp4']) {
-    const start = Date.now()
+  const problems: string[] = []
+  const cut = async (name: string, file: string, encoder: string[], target = 'cut.mp4') => {
     const decoder = file === 'av1.mp4' ? ['-c:v', 'av1_mediacodec'] : []
     const input = [...decoder, '-ss', '0.4', '-i', file, '-ss', '0.4', '-i', 'aac.m4a']
-    const output = ['-c:v', 'h264_mediacodec', '-b:v', '1M', '-pix_fmt', 'nv12', '-c:a', 'aac']
-    const args = [...QUIET, ...input, '-map', '0:v', '-map', '1:a', '-t', '0.8', ...output]
-    const { code, text } = await run(ffmpeg, [...args, 'cut.mp4'], folder)
-    check(code === 0, `${file}: ${text}`)
-    const { codecs, seconds } = await look('cut.mp4', folder)
-    same(codecs, ['h264', 'aac'], file)
-    check(Math.abs(seconds - 0.8) < 0.15, `${file} became ${seconds} s long`)
-    console.log(`DEVICE-INFO an exact cut of ${file} took ${Date.now() - start} ms`)
+    const output = ['-map', '0:v', '-map', '1:a', '-t', '0.8', ...encoder, '-c:a', 'aac', target]
+    const start = Date.now()
+    const lines: string[] = []
+    const args = ['-v', 'verbose', '-nostdin', '-y', ...input, ...output]
+    const onLine = (line: string) => lines.push(line)
+    const program = runProgram({ file: ffmpeg, args, cwd: folder, timeLimitMs: 15_000, onLine })
+    const { code, reason } = await program.finished
+    const found = code === 0 ? await look(target, folder) : { codecs: [], seconds: 0 }
+    const isRight = found.codecs.join() === 'h264,aac' && Math.abs(found.seconds - 0.8) < 0.15
+    const facts = `${name} ${file}: ${reason} ${code} ${found.codecs.join()} ${found.seconds} s`
+    console.log(`DEVICE-INFO cut ${facts}, ${Date.now() - start} ms`)
+    if (!isRight) for (const line of lines.slice(-25)) console.log(`DEVICE-INFO   ${line}`)
+    return isRight ? undefined : facts
   }
+  for (const file of ['h264.mp4', 'vp9.webm', 'av1.mp4']) {
+    const problem = await cut('async', file, ENCODER)
+    if (problem) problems.push(problem)
+  }
+  // DIAGNOSIS, to be removed again.
+  const plain = ['-c:v', 'h264_mediacodec', '-pix_fmt', 'nv12', '-b:v', '1M']
+  await cut('no-header', 'h264.mp4', [...plain, '-flags:v', '-global_header'])
+  await cut('mpegts', 'h264.mp4', plain, 'cut.ts')
+  await cut('plain', 'h264.mp4', plain)
+  check(problems.length === 0, problems.join('\n'))
   await engine.remove(folder)
 })
