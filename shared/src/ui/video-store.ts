@@ -2,6 +2,7 @@ import './grabmux'
 import type { DetailsReply, Post, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import { checkVideoLink, linkTo, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
+import { isStory } from '@shared/sites'
 import { withAvailableSound, type QualityChoice } from '@shared/quality'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
@@ -18,6 +19,8 @@ import {
 export type VideoState =
   | { status: 'empty' }
   | { status: 'rejected'; message: string }
+  /** Opening a story can be seen by others, so the user is told before the first one. */
+  | { status: 'before-story' }
   | { status: 'loading'; isUpdating?: boolean }
   | { status: 'ready'; video: Video; post?: Post }
   /** The user pasted a list, which can only go to the queue. */
@@ -47,6 +50,8 @@ interface VideoStore extends Choices {
   leavesOutSaved: boolean
   leaveOutSaved: (leavesOutSaved: boolean) => void
   readAgain: () => void
+  /** The user has read who may see that a story was opened. */
+  openStory: () => Promise<void>
   /** Reads this video once more as a guest. The sign-in stays saved. */
   readWithoutSignIn: () => void
   /** Reads a video that was chosen before. Answers with nothing if it is not shown any more. */
@@ -63,6 +68,10 @@ export const useVideoStore = create<VideoStore>((set, get) => {
 
   const read = async (link: string, withoutSignIn?: boolean) => {
     const turn = ++newest
+    const check = checkVideoLink(link)
+    if (check.ok && isStory(check.id) && !useAppStore.getState().settings?.storyNoticeRead) {
+      return set({ state: { status: 'before-story' } })
+    }
     set({ state: { status: 'loading' } })
     const reply = await grabmux
       .readDetails(link, withoutSignIn)
@@ -153,6 +162,12 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     leaveOutSaved: (leavesOutSaved) => set({ leavesOutSaved }),
 
     readAgain: () => void read(get().link),
+
+    openStory: async () => {
+      const { link } = get()
+      await useAppStore.getState().confirmStoryNotice()
+      if (get().link === link) await read(link)
+    },
 
     readWithoutSignIn: () => void read(get().link, true),
 

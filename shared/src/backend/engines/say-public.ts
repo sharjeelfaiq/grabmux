@@ -26,13 +26,39 @@ def add_answer(owner, name, answer):
 
 
 def instagram():
-    from yt_dlp.extractor.instagram import InstagramBaseIE
+    from yt_dlp.extractor.instagram import InstagramBaseIE, InstagramStoryIE
 
     def answer(product):
         product = product[0] if isinstance(product, list) else product
         is_private = product['user']['is_private']
+        # A story can be for close friends only.
+        if product.get('audience') not in (None, 'default'):
+            return False
         return not is_private if isinstance(is_private, bool) else None
     add_answer(InstagramBaseIE, '_extract_product', answer)
+
+    # Photos are left out of a story without a word, so they are counted here.
+    before = InstagramStoryIE._real_extract
+
+    @functools.wraps(before)
+    def wrapped(self, url):
+        photos = []
+        extract = self._extract_product
+
+        def count(*args, **kwargs):
+            info = extract(*args, **kwargs)
+            if not info.get('formats'):
+                photos.append(info)
+            return info
+        self._extract_product = count
+        try:
+            info = before(self, url)
+        finally:
+            del self._extract_product
+        if isinstance(info, dict):
+            info['grabmux_photos'] = len(photos)
+        return info
+    InstagramStoryIE._real_extract = wrapped
 
 
 def tiktok():

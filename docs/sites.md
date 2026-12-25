@@ -4,12 +4,12 @@ Grabmux saves single videos from YouTube, TikTok, Facebook and Instagram. `share
 the sites and `shared/src/site-links.ts` knows the forms of their links. yt-dlp does the reading, as
 it does for YouTube.
 
-| Site      | Links                                                 | What differs from YouTube                                            |
-| --------- | ----------------------------------------------------- | -------------------------------------------------------------------- |
-| YouTube   | watch, youtu.be, shorts, live, embed                  | -                                                                    |
-| TikTok    | video, photo, and the short links of the Share button | Picture and sound are one file. A post with photos has only sound.   |
-| Facebook  | watch, reel, videos, share, fb.watch and posts        | Has HD and SD without numbers beside other qualities.                |
-| Instagram | reel, p, tv and the short links of the Share button   | Often asks for a sign-in. A post can hold photos and several videos. |
+| Site      | Links                                                                    | What differs from YouTube                                            |
+| --------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| YouTube   | watch, youtu.be, shorts, live, embed                                     | -                                                                    |
+| TikTok    | video, photo, and the short links of the Share button                    | Picture and sound are one file. A post with photos has only sound.   |
+| Facebook  | watch, reel, videos, share, fb.watch and posts                           | Has HD and SD without numbers beside other qualities.                |
+| Instagram | reel, p, tv, stories, highlights and the short links of the Share button | Often asks for a sign-in. A post can hold photos and several videos. |
 
 - The part of a link that follows a person around, like `igsh`, `_r` or `share_id`, is cut off before
   anything else happens. It is never sent, saved or written to a log.
@@ -33,6 +33,19 @@ apps offer an optional sign-in, with the rules in [AGENTS.md](../AGENTS.md).
 yt-dlp's own fields do not have this, so the names come from what the sites' pages are known to contain.
 They were tested only with made-up answers. If a site uses other names, Grabmux refuses such a video too
 often, but never too seldom.
+
+## Stories and highlights of Instagram
+
+They work only with the Instagram sign-in (GM-150). yt-dlp has no support for stories of Facebook.
+
+- Before the first one, both apps say that the account may appear among the viewers, and that only
+  stories the user may save should be saved.
+- Stories of private accounts, and stories for close friends, are left out.
+- Photos are left out too, and the app says how many there were.
+- A video of a story is named by its page, like `instagram:stories/kites/3570766765028588803`, and one
+  of a highlight like `instagram:stories/highlights/18090946048123978#3570766765028588803`. So
+  "Download again" finds the right one as long as the story is there.
+- In a list of links they are refused, because the list goes to the queue without this notice.
 
 ## Try real links
 

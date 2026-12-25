@@ -25,6 +25,7 @@ export class SettingsStore {
       defaultQuality: { kind: 'best' },
       defaultContainer: DEFAULT_CONTAINER,
       noticeRead: false,
+      storyNoticeRead: false,
       theme: DEFAULT_THEME,
       notifications: true,
       copiedLinks: 'fill',

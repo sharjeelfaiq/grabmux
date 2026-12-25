@@ -105,8 +105,8 @@ describe('a video of Instagram', () => {
         write(...cookiesOf('instagram'))
         expect(await backend['session:add']({ site: 'instagram' })).toMatchObject({ isAdded: true })
       },
-      read: async (withoutSignIn = false) => {
-        const reply = await backend['video:details']({ text: LINK, withoutSignIn })
+      read: async (withoutSignIn = false, text = LINK) => {
+        const reply = await backend['video:details']({ text, withoutSignIn })
         const asked = readFileSync(seen, 'utf8').trim().split('\n')
         rmSync(seen)
         return { asked, reply, failure: reply.status === 'failed' ? reply.failure : undefined }
@@ -152,6 +152,20 @@ describe('a video of Instagram', () => {
     )
     await add()
     expect(await read()).toMatchObject({ asked: ['guest'], failure: { kind: 'private' } })
+  })
+
+  it('explains a story that Instagram does not show, with and without a sign-in', async () => {
+    const story = 'https://www.instagram.com/stories/kites/'
+    const refusal =
+      'ERROR: [instagram:story] You need to log in to access this content. Use --cookies-from-browser or --cookies for the authentication.'
+    const { add, read } = open(refusal, refusal)
+    const { failure: asGuest } = await read(false, story)
+    expect(asGuest).toMatchObject({ kind: 'story', signIn: 'none' })
+    expect(failureMessage(asGuest!)).toContain('It shows stories only to people who are signed in')
+    await add()
+    const { failure } = await read(false, story)
+    expect(failure).toMatchObject({ kind: 'story', signIn: 'not-accepted' })
+    expect(failureMessage(failure!)).toContain('The story may have ended')
   })
 
   it('says so when the site does not accept the sign-in any more', async () => {

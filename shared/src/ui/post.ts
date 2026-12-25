@@ -1,16 +1,21 @@
 import type { Post, Video } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
+import { isStory, partOf } from '@shared/sites'
 
 /** Above the list of the videos in a post. */
-export const postTitle = ({ videos }: Post): string => `${countVideos(videos.length)} in this post`
+export const postTitle = ({ videos }: Post): string =>
+  `${countVideos(videos.length)} in this ${nameOf(videos)}`
+
+const nameOf = ([first]: Video[]): string =>
+  !first || !isStory(first.id) ? 'post' : partOf(first.id) ? 'highlight' : 'story'
 
 /** Null when it has none. */
-export const photosText = ({ photos }: Post): string | null =>
+export const photosText = ({ photos, videos }: Post): string | null =>
   photos === 0
     ? null
     : photos === 1
-      ? 'The post also has 1 photo. Grabmux saves only videos.'
-      : `The post also has ${photos} photos. Grabmux saves only videos.`
+      ? `The ${nameOf(videos)} also has 1 photo. Grabmux saves only videos.`
+      : `The ${nameOf(videos)} also has ${photos} photos. Grabmux saves only videos.`
 
 const sum = (sizes: (number | null | undefined)[]): number | null =>
   sizes.reduce<number | null>((all, size) => (all === null || size == null ? null : all + size), 0)

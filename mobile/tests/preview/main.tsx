@@ -12,6 +12,7 @@ const settings: SettingsReply = {
   defaultQuality: { kind: 'compatible' },
   defaultContainer: 'mp4',
   noticeRead: !is('first'),
+  storyNoticeRead: true,
   theme: 'system',
   notifications: true,
   copiedLinks: 'fill',

@@ -83,6 +83,12 @@ const TEXTS = {
       'It shows this video only to people who are signed in, or it has had too many requests from you. Wait a while, then try again.',
     next: 'read-again',
   },
+  story: {
+    title: 'YouTube did not show this story',
+    message:
+      'It shows stories only to people who are signed in, and most of them for one day. This one may have ended.',
+    next: 'read-again',
+  },
   'no-video': {
     title: 'There is no video in this post',
     message: 'Grabmux saves videos and their sound, not photos or text.',
@@ -201,6 +207,9 @@ const ENGINE_UPDATE = {
 /** The message for one failure, with what is known about engine updates. */
 export function failureMessage({ kind, site, engineUpdate, signIn }: Failure): string {
   const { message } = explain(kind, site)
+  if (kind === 'story' && signIn === 'not-accepted') {
+    return 'Grabmux asked for it with your sign-in. The story may have ended, its account may be private, or the sign-in may have expired.'
+  }
   if (signIn === 'not-accepted') {
     return `${SITES[site ?? 'youtube']} did not accept the saved sign-in, which may have expired. ${message}`
   }

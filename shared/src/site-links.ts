@@ -109,12 +109,29 @@ function readFacebook(url: URL, parts: string[]): Target {
 
 const INSTAGRAM_ID = /^[\w-]{5,60}$/
 
+/** Of an account, one story of it, or a highlight. */
+function readStory([account = '', number]: (string | undefined)[]): Target {
+  if (account === 'highlights') return video(number, NUMBER, 'stories/highlights/')
+  if (!/^[\w.]{1,30}$/.test(account)) return problem('story')
+  return number ? video(number, NUMBER, `stories/${account}/`) : { id: `stories/${account}` }
+}
+
+function highlightIn(packed: string): string | undefined {
+  try {
+    return /^highlight:(\d+)$/.exec(atob(packed))?.[1]
+  } catch {
+    return undefined
+  }
+}
+
 function readInstagram(_url: URL, parts: string[]): Target {
   const [first = '', second = '', third] = parts
   if (first === 'share') {
     return third ? video(third, SHORT, `share/${second}/`) : video(second, SHORT, 'share/')
   }
-  if (first === 'stories') return problem('story')
+  if (first === 'stories') return readStory(parts.slice(1))
+  // The Share button of a highlight packs its number into letters.
+  if (first === 's') return readStory(['highlights', highlightIn(second)])
   // The name of the account can come first.
   const at = parts.findIndex((part) => /^(p|tv|reels?)$/.test(part))
   // Such a page lists the videos with one sound.

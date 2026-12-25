@@ -19,6 +19,8 @@ export const settingsSchema = z.object({
   defaultContainer: containerSchema,
   /** True once the user has confirmed the notice about permission. */
   noticeRead: z.boolean(),
+  /** The same for the notice about who sees that a story was opened. */
+  storyNoticeRead: z.boolean(),
   theme: themeSchema,
   /** Windows notifications when a download or the queue ends. */
   notifications: z.boolean(),

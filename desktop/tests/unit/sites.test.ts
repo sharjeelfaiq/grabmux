@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { downloadSettings } from '@shared/backend/video/download-settings'
-import { parseDetails } from '@shared/backend/video/parse-details'
+import { parseDetails, type DetailsResult } from '@shared/backend/video/parse-details'
 import {
   bestAudio,
   listCompatible,
@@ -11,7 +11,7 @@ import {
 import { videoForPage } from '@shared/backend/reading/video-for-page'
 import { hidePrivateText } from '@shared/backend/private-text'
 import type { Site } from '../../../shared/src/sites'
-import { linkTo } from '../../../shared/src/video-link'
+import { checkVideoLink, linkTo } from '../../../shared/src/video-link'
 import { explain, failureMessage, FAILURES, type FailureKind } from '../../../shared/src/failures'
 import { sample } from './samples'
 
@@ -151,4 +151,41 @@ it('hides the stream addresses of every site in logs', () => {
       `GET https://${host}/... now`,
     )
   }
+})
+
+describe('stories of Instagram', () => {
+  const samples = JSON.parse(sample('instagram-stories.json')) as Record<string, unknown>
+  const readStory = (name: string) => parseDetails(JSON.stringify(samples[name]), 'instagram')
+  const idsIn = (result: DetailsResult) =>
+    result.status === 'ok' ? result.post?.videos.map(({ details }) => details.id) : undefined
+
+  it('names each video so that its link opens it again, and counts the photos', () => {
+    const result = readStory('story')
+    const ids = ['801', '803'].map((end) => `instagram:stories/kites/3570766765028588${end}`)
+    expect(result).toMatchObject({ isPublic: true, post: { photos: 1 } })
+    expect(idsIn(result)).toEqual(ids)
+    expect(checkVideoLink(linkTo(ids[1]!))).toMatchObject({ ok: true, id: ids[1] })
+    expect(readStory('one')).toMatchObject({ isPublic: true, details: { id: ids[1] } })
+  })
+
+  it('leaves out what a highlight has for close friends only', () => {
+    const result = readStory('highlight')
+    const id = 'instagram:stories/highlights/18090946048123978#3570766765028588801'
+    expect(result).toMatchObject({ isPublic: true, details: { id }, post: { photos: 1 } })
+    expect(idsIn(result)).toEqual([id])
+    expect(linkTo(id)).toBe('https://www.instagram.com/stories/highlights/18090946048123978/')
+  })
+
+  it('refuses a private account, and one about which Instagram says nothing', () => {
+    expect(readStory('private')).toEqual({ status: 'not-supported', reason: 'private' })
+    const silent = structuredClone(samples.story) as { entries: { availability?: string }[] }
+    for (const entry of silent.entries) delete entry.availability
+    expect(parseDetails(JSON.stringify(silent), 'instagram')).toMatchObject({ isPublic: false })
+  })
+
+  it('says when a story has only photos', () => {
+    const none = { status: 'not-supported', reason: 'no-video' }
+    expect(readStory('photo')).toEqual(none)
+    expect(readStory('empty')).toEqual(none)
+  })
 })

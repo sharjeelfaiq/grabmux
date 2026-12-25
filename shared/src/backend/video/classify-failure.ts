@@ -23,7 +23,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
   // Facebook and Instagram often do not say whether a video is gone or only for people signed in.
   [
     'sign-in',
-    /login page|log in to continue|Log ?in for access|logged.in|login required|registered users|empty media response|requiring login/i,
+    /login page|log in to (continue|access)|content is unreachable|Log ?in for access|logged.in|login required|registered users|empty media response|requiring login/i,
   ],
   ['members-only', /members-only|this channel's members/i],
   ['purchase', /requires payment|Premium members/i],

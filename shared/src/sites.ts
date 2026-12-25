@@ -30,7 +30,10 @@ export const idOnSite = (videoId: string): string =>
   siteOf(videoId) === 'youtube' ? videoId : videoId.slice(videoId.indexOf(':') + 1)
 
 /** One of several videos in a post is named by its place there, like "instagram:CKitePost01#2". */
-export const partFor = (videoId: string, place: number): string => `${videoId}#${place}`
+export const partFor = (videoId: string, place: number | string): string => `${videoId}#${place}`
+/** Stories and highlights of Instagram have the name of their page. */
+export const isStory = (videoId: string): boolean => videoId.startsWith('instagram:stories/')
+
 export const partOf = (videoId: string): number | undefined => {
   const place = /#(\d+)$/.exec(videoId)?.[1]
   return place ? Number(place) : undefined

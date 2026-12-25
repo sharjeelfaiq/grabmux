@@ -1,6 +1,6 @@
 import type { DetailsReply, RequestInput } from '@shared/api'
 import type { Failure } from '@shared/failures'
-import { partOf, siteOf } from '@shared/sites'
+import { isStory, partOf, siteOf } from '@shared/sites'
 import { checkVideoLink } from '@shared/video-link'
 import type { JobLog } from '@platform/job-log'
 import type { Logs } from '../logs'
@@ -22,8 +22,10 @@ export interface KnownVideo extends ReadVideo {
 /** The queue asks for one video of a post, but only the post has a link. */
 function onlyPart(videoId: string, result: DetailsResult): DetailsResult {
   if (partOf(videoId) === undefined || result.status !== 'ok') return result
-  const video = result.post?.videos.find(({ details }) => details.id === videoId)
-  return video ? { status: 'ok', ...video } : { status: 'not-supported', reason: 'no-video' }
+  const video = (result.post?.videos ?? [result]).find(({ details }) => details.id === videoId)
+  return video
+    ? { status: 'ok', details: video.details, infoJson: video.infoJson }
+    : { status: 'not-supported', reason: 'no-video' }
 }
 
 /** Details that are being read for the page, or for a video that is saved without waiting. */
@@ -116,10 +118,13 @@ export class Readings {
   /** Why a video could not be read. */
   async failure({ result, usedSession }: ReadLink, { videoId, log }: Reading): Promise<Failure> {
     if (result.status === 'ok') throw new Error('Nothing failed')
-    const kind = result.status === 'not-supported' ? result.reason : classifyFailure(result.output)
+    const reason =
+      result.status === 'not-supported' ? result.reason : classifyFailure(result.output)
+    // yt-dlp says the same about a story that has ended.
+    const kind = reason === 'sign-in' && isStory(videoId) ? 'story' : reason
     const failure = await this.logs.failure(kind, log, videoId)
-    const asksForIt = siteOf(videoId) === 'youtube' ? 'bot-check' : 'sign-in'
-    if (kind === asksForIt) failure.signIn = usedSession ? 'not-accepted' : 'none'
+    if (kind === 'story' || kind === (siteOf(videoId) === 'youtube' ? 'bot-check' : 'sign-in'))
+      failure.signIn = usedSession ? 'not-accepted' : 'none'
     return failure
   }
 

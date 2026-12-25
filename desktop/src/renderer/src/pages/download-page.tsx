@@ -16,6 +16,7 @@ import { SaveFolderLine } from '@/components/save-folder'
 import { SavedBefore } from '@/components/saved-before'
 import { SavedLast } from '@/components/saved-last'
 import { AddLinksButton, SeveralLinks } from '@/components/several-links'
+import { StoryNotice } from '@/components/story-notice'
 import { SubtitlePicker } from '@/components/subtitle-picker'
 import { Button } from '@/components/ui/button'
 import { UnfinishedDownloads } from '@/components/unfinished-downloads'
@@ -91,6 +92,8 @@ function VideoArea() {
     case 'empty':
     case 'rejected':
       return null
+    case 'before-story':
+      return <StoryNotice />
     case 'loading':
       return (
         <div role="status" className="md:pt-8">

@@ -1,5 +1,5 @@
 import { laterSite, linkOnSite, readSiteLink, type NotAVideo } from './site-links'
-import { ALL_SITES, idOnSite, siteOf, SITES, videoIdFor, type Site } from './sites'
+import { ALL_SITES, idOnSite, isStory, siteOf, SITES, videoIdFor, type Site } from './sites'
 
 type LinkProblem = 'empty' | 'not-a-link' | 'other-site' | NotAVideo
 
@@ -123,10 +123,18 @@ export interface SeveralLinks {
   leftOut: number
 }
 
+/** Before the first story, the user is told who may see it. A list goes to the queue without that. */
+function checkInList(line: string): LinkCheck {
+  const check = checkVideoLink(line)
+  return check.ok && isStory(check.id)
+    ? reject('story', 'This link opens a story. Paste it on its own.')
+    : check
+}
+
 /** Reads a list with one link on each line. Null for one line, or when no line is a link. */
 export function readSeveralLinks(text: string): SeveralLinks | null {
   const lines = text.split(/[\r\n]+/).flatMap((line) => line.trim() || [])
-  const checks = lines.map((line) => ({ line, check: checkVideoLink(line) }))
+  const checks = lines.map((line) => ({ line, check: checkInList(line) }))
   const isList = checks.some(({ check }) => check.ok || check.problem !== 'not-a-link')
   if (lines.length < 2 || !isList) return null
   const links = [...new Set(checks.flatMap(({ check }) => (check.ok ? check.url : [])))]

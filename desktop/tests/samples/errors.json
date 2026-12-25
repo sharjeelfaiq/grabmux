@@ -137,6 +137,16 @@
   {
     "kind": "sign-in",
     "source": "yt-dlp code",
+    "output": "ERROR: [instagram:story] kites: This content is unreachable. Use --cookies-from-browser or --cookies for the authentication"
+  },
+  {
+    "kind": "sign-in",
+    "source": "yt-dlp code",
+    "output": "ERROR: [instagram:story] kites: You need to log in to access this content. Use --cookies-from-browser or --cookies for the authentication"
+  },
+  {
+    "kind": "sign-in",
+    "source": "yt-dlp code",
     "output": "ERROR: [Instagram] CKitePost01: Instagram sent an empty media response. Check if this post is accessible in your browser without being logged-in"
   },
   {

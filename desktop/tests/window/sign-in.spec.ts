@@ -129,3 +129,32 @@ test('offers a sign-in of its own for each other site that asks for it', async (
     await app.close()
   }
 })
+
+test('says who may see it before the first story is opened', async () => {
+  const profile = newProfile()
+  const link = 'https://www.instagram.com/stories/kites/'
+  const failure = { kind: 'story', site: 'instagram', log: null, signIn: 'none' } as const
+  const open = async () => {
+    const app = await launchApp(profile)
+    const page = await app.firstWindow()
+    await fakeDetails(app, { [link]: { reply: { status: 'failed', failure } } })
+    await pasteLink(page, link)
+    return { app, page }
+  }
+  const first = await open()
+  try {
+    const { app, page } = first
+    const notice = page.getByRole('region', { name: 'Others may see that you opened this story' })
+    await expect(notice).toContainText('Save only stories that you may save.')
+    expect(await readCount(app)).toBe(0)
+    await notice.getByRole('button', { name: 'Open the story' }).click()
+    await expect(page.getByRole('alert')).toContainText('Instagram did not show this story')
+    await expect(page.getByRole('button', { name: 'Use an Instagram sign-in' })).toBeVisible()
+    await expect(notice).toHaveCount(0)
+  } finally {
+    await first.app.close()
+  }
+  const second = await open()
+  await expect(second.page.getByRole('alert')).toContainText('Instagram did not show this story')
+  await second.app.close()
+})

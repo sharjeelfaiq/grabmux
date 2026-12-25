@@ -425,6 +425,25 @@ withEngine('with a video', () => {
   }, 60_000)
 })
 
+it('says who may see it before the first story is opened, once', async () => {
+  const failure = { kind: 'story', site: 'instagram', log: null, signIn: 'none' } as const
+  const read = jest.spyOn(grabmux, 'readDetails').mockResolvedValue({ status: 'failed', failure })
+  const link = 'https://www.instagram.com/stories/kites/'
+  const open = () => act(() => useVideoStore.getState().changeLink(link, true))
+  await open()
+  expect(await screen.findByText('Save only stories that you may save.')).toBeOnTheScreen()
+  expect(read).not.toHaveBeenCalled()
+  await press('Open the story')
+  expect(await screen.findByText('Instagram did not show this story')).toBeOnTheScreen()
+  expect(screen.getByRole('button', { name: 'Use an Instagram sign-in' })).toBeOnTheScreen()
+  await act(() => useVideoStore.getState().changeLink('', true))
+  await open()
+  expect(await screen.findByText('Instagram did not show this story')).toBeOnTheScreen()
+  expect(read.mock.calls.filter(([asked]) => asked === link)).toHaveLength(2)
+  await act(() => useVideoStore.getState().changeLink('', true))
+  read.mockRestore()
+})
+
 it('says that YouTube may hold back better versions, and can read without the sign-in', async () => {
   const low = { resolution: 360, label: '360p', estimatedBytes: null }
   const read = jest.spyOn(grabmux, 'readDetails').mockResolvedValue({ status: 'replaced' })

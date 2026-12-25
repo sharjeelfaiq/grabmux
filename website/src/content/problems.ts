@@ -113,6 +113,16 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Open the link in a private window of your browser. If the video does not play there, Grabmux cannot save it either.',
     ],
   },
+  story: {
+    group: 'video',
+    meaning:
+      'Instagram shows stories only to people who are signed in, and a story ends after a day unless its owner keeps it as a highlight. Stories of private accounts and for close friends are never saved.',
+    steps: [
+      'Open the link in your browser, signed in. If the story does not show there, it has ended.',
+      'If Grabmux has no Instagram sign-in yet, choose “Use an Instagram sign-in”. Use a spare account, because Instagram may ban one that is used this way.',
+      'Then choose “Read the video again”.',
+    ],
+  },
   'no-video': {
     group: 'video',
     meaning: 'The post has only photos or text. Grabmux saves videos and their sound.',

@@ -156,7 +156,7 @@ describe('links of other sites', () => {
     ['https://www.facebook.com/watch/', 'no-video', 'Facebook'],
     ['https://www.facebook.com/a%2F..%2Fb/posts/123456', 'no-video', 'Facebook'],
     ['https://www.instagram.com/kites/', 'channel', 'profile'],
-    ['https://www.instagram.com/stories/kites/123456/', 'story', 'Instagram'],
+    ['https://www.instagram.com/stories/', 'story', 'Instagram'],
     ['https://www.instagram.com/explore/tags/kites/', 'no-video', 'Instagram'],
     ['https://www.instagram.com/reels/audio/123456/', 'no-video', 'Instagram'],
     ['https://x.com/kites/status/123456', 'other-site', 'cannot save from X yet'],
@@ -263,9 +263,9 @@ describe('linkFromAddress', () => {
     const check = checkVideoLink(link)
     expect(check.ok).toBe(true)
     expect(linkFromAddress(addressOf(link))).toBe(check.ok && check.url)
-    expect(linkFromAddress(addressOf(`${link}${link.includes('?') ? '&' : '?'}igsh=who-shared-it&_r=1`))).toBe(
-      check.ok && check.url,
-    )
+    expect(
+      linkFromAddress(addressOf(`${link}${link.includes('?') ? '&' : '?'}igsh=who-shared-it&_r=1`)),
+    ).toBe(check.ok && check.url)
   })
 
   const wrapped = (text: string) => `grabmux://open/${encodeURIComponent(text)}`
@@ -291,5 +291,36 @@ describe('linkFromAddress', () => {
     wrapped(`https://www.youtube.com/watch?v=aqz-KE-bpKQ&x=${'a'.repeat(2000)}`),
   ])('ignores the link in %j', (address) => {
     expect(linkFromAddress(address)).toBeUndefined()
+  })
+})
+
+describe('links of Instagram stories', () => {
+  const highlight = 'https://www.instagram.com/stories/highlights/18090946048123978/'
+  it.each([
+    ['https://www.instagram.com/stories/kites/?igsh=x', 'https://www.instagram.com/stories/kites/'],
+    [
+      'https://instagram.com/stories/kites/3570766765028588805?igsh=x',
+      'https://www.instagram.com/stories/kites/3570766765028588805/',
+    ],
+    [highlight, highlight],
+    [
+      `https://www.instagram.com/s/${btoa('highlight:18090946048123978')}?story_media_id=1`,
+      highlight,
+    ],
+  ])('reads %s', (link, url) => {
+    expect(checkVideoLink(link)).toMatchObject({ ok: true, url })
+  })
+
+  it.each([
+    'https://www.instagram.com/stories/highlights/',
+    'https://www.instagram.com/stories/kites/not-a-number',
+    'https://www.instagram.com/s/%%%',
+    `https://www.instagram.com/s/${btoa('user:1')}`,
+  ])('refuses %s', (link) => expect(checkVideoLink(link).ok).toBe(false))
+
+  it('are opened one at a time', () => {
+    const found = readSeveralLinks(`${highlight}\nhttps://youtu.be/aqz-KE-bpKQ`)
+    expect(found?.links).toHaveLength(1)
+    expect(found?.refused[0]?.message).toContain('Paste it on its own')
   })
 })

@@ -3,6 +3,7 @@ import type { FailureKind } from '@shared/failures'
 import { partFor, videoIdFor, type Site } from '@shared/sites'
 import type { SubtitleTrack } from '@shared/subtitles'
 import { usableFormats } from './site-formats'
+import { photosIn, withStoryNames } from './stories'
 
 const formatSchema = z.object({
   format_id: z.string(),
@@ -123,28 +124,35 @@ export function parseDetails(json: string, site: Site = 'youtube'): DetailsResul
   } catch {
     return { status: 'failed', output: 'yt-dlp did not return readable video details.' }
   }
-  const post = postSchema.safeParse(value)
-  return post.success ? parsePost(post.data, site) : parseVideo(value, json, site)
+  // A single story that is a photo.
+  if (value === null && site === 'instagram') return { status: 'not-supported', reason: 'no-video' }
+  const named = withStoryNames(value)
+  const post = postSchema.safeParse(named)
+  return post.success
+    ? parsePost(post.data, site, photosIn(named))
+    : parseVideo(named, named === value ? json : undefined, site)
 }
 
 /** A post can have several parts. Those with a video are videos, and the others are photos. */
 function parsePost(
   { id, entries, availability }: z.infer<typeof postSchema>,
   site: Site,
+  otherPhotos: number,
 ): DetailsResult {
   if (availability === 'private') return { status: 'not-supported', reason: 'private' }
   const isPublic = availability === 'public'
   const count = entries.filter((entry) => entry !== null).length
   if (count === 0) return { status: 'not-supported', reason: 'no-video' }
+  const isOfStory = id.startsWith('stories/')
   const read = entries.flatMap((entry, index) => {
-    // Only the post has an address of its own.
-    const name = count === 1 ? id : partFor(id, index + 1)
+    // Of a post, only the whole has an address of its own.
+    const name = isOfStory ? entry?.id : count === 1 ? id : partFor(id, index + 1)
     return entry ? [parseVideo({ ...entry, id: name }, undefined, site)] : []
   })
   const videos = read.flatMap((result) => (result.status === 'ok' ? [result] : []))
   const [first] = videos
   if (!first) return read[0]!
-  const photos = entries.length - count
+  const photos = entries.length - count + otherPhotos
   if (videos.length === 1 && photos === 0) return { ...first, isPublic }
   return {
     ...first,
