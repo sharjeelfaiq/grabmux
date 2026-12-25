@@ -65,6 +65,33 @@ const GUIDES: Guide[] = [
     ),
   },
   {
+    id: 'which-videos',
+    name: 'Know which videos you may save',
+    content: (
+      <>
+        <Bullets>
+          <li>
+            <strong className="font-semibold">Your own videos,</strong> for example when you no
+            longer have the original file. The video has to be public.
+          </li>
+          <li>
+            <strong className="font-semibold">Videos with a free licence.</strong> Some owners allow
+            everyone to use their work. The description of the video says so, and the licence says
+            what you have to do, such as naming the maker.
+          </li>
+          <li>
+            <strong className="font-semibold">Videos whose owner said yes.</strong> Ask them, and
+            keep the answer.
+          </li>
+        </Bullets>
+        <p>
+          That everyone can watch a video is not a permission. The{' '}
+          <TextLink href="/terms">terms</TextLink> say more.
+        </p>
+      </>
+    ),
+  },
+  {
     id: 'quality',
     name: 'Choose quality and format',
     content: (
