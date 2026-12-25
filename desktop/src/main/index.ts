@@ -238,7 +238,9 @@ function startBackend(): void {
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
     history: new HistoryStore(database),
-    pictures: new PictureStore(database, (videoId) => fetchPicture(videoId, fetch)),
+    pictures: new PictureStore(database, (videoId, address) =>
+      fetchPicture(videoId, address, fetch),
+    ),
     openFile: (file) => shell.openPath(file),
     openPage: (address) => shell.openExternal(address),
     showInFolder: (file) => shell.showItemInFolder(file),

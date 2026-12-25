@@ -1,4 +1,5 @@
 import type { Video } from '@shared/api'
+import { ALL_SITES } from '@shared/sites'
 import { qualityName, withContainer } from '@shared/quality'
 import { useAppStore } from '@shared/ui/app-store'
 import { useDownloadButtons, useNotices } from '@shared/ui/download-page'
@@ -43,7 +44,7 @@ export function DownloadPage() {
   const isStart = status === 'empty' || status === 'rejected'
   return (
     <PageLayout
-      title={isStart ? 'Save a YouTube video or Short to this phone' : 'Download'}
+      title={isStart ? 'Save a video to this phone' : 'Download'}
       titleStyle={isStart ? 'big' : 'hidden'}
       footer={
         !isStart && (
@@ -61,8 +62,8 @@ export function DownloadPage() {
     >
       {isStart && (
         <Text tone="muted" style={{ marginBottom: 16 }}>
-          Paste the link of one public video. You see what was found before anything is downloaded.
-          Several links, one on each line, go to the queue.
+          Paste the link of one public video from {ALL_SITES}. You see what was found before
+          anything is downloaded. Several links, one on each line, go to the queue.
         </Text>
       )}
       <LinkField isLarge={isStart} />

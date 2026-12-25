@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { estimateSpaceNeeded } from '@shared/backend/video/qualities'
-import type { VideoDetails, VideoFormat } from '@shared/backend/video/read-details'
+import type { VideoDetails, VideoFormat } from '@shared/backend/video/parse-details'
 import { checkSaveFolder } from '../../src/main/platform/saving'
 import { formatBytes } from '../../../shared/src/format-bytes'
 

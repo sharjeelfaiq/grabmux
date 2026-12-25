@@ -123,5 +123,80 @@
     "kind": "merge",
     "source": "recorded with a damaged stream",
     "output": "ERROR: Postprocessing: Error opening input files: Invalid data found when processing input"
+  },
+  {
+    "kind": "sign-in",
+    "source": "yt-dlp code",
+    "output": "ERROR: [Instagram] CKitePost01: The webpage request was redirected to the login page. You have exceeded the rate-limit for accessing posts anonymously. Use --cookies-from-browser or --cookies for the authentication"
+  },
+  {
+    "kind": "sign-in",
+    "source": "yt-dlp code",
+    "output": "ERROR: [facebook] 900000000000001: No video found. Check if this post is accessible in your browser without being logged-in. If it is not, then use --cookies-from-browser or --cookies for the authentication. Otherwise, if the post is accessible in browser without being logged-in, please report this issue"
+  },
+  {
+    "kind": "sign-in",
+    "source": "yt-dlp code",
+    "output": "ERROR: [Instagram] CKitePost01: Instagram sent an empty media response. Check if this post is accessible in your browser without being logged-in"
+  },
+  {
+    "kind": "sign-in",
+    "source": "yt-dlp code",
+    "output": "ERROR: [TikTok] 7300000000000000001: TikTok is requiring login for access to this content. Use --cookies-from-browser or --cookies for the authentication"
+  },
+  {
+    "kind": "age-check",
+    "source": "yt-dlp code",
+    "output": "ERROR: [TikTok] 7300000000000000001: This post may not be comfortable for some audiences. Log in for access. Use --cookies-from-browser or --cookies for the authentication"
+  },
+  {
+    "kind": "age-check",
+    "source": "yt-dlp code",
+    "output": "ERROR: [facebook] 900000000000001: This video is age-restricted and requires authentication. Use --cookies-from-browser or --cookies for the authentication"
+  },
+  {
+    "kind": "private",
+    "source": "yt-dlp code",
+    "output": "ERROR: [TikTok] 7300000000000000001: You do not have permission to view this post. Log into an account that has access. Use --cookies-from-browser or --cookies for the authentication"
+  },
+  {
+    "kind": "private",
+    "source": "yt-dlp code",
+    "output": "ERROR: [Instagram] CKitePost01: This content is only available for registered users who follow this account. Use --cookies-from-browser or --cookies for the authentication"
+  },
+  {
+    "kind": "unavailable",
+    "source": "yt-dlp code",
+    "output": "ERROR: [TikTok] 7300000000000000001: Your IP address is blocked from accessing this post"
+  },
+  {
+    "kind": "unavailable",
+    "source": "yt-dlp code",
+    "output": "ERROR: [TikTok] 7300000000000000001: Video not available, status code 10204; please report this issue"
+  },
+  {
+    "kind": "unavailable",
+    "source": "yt-dlp code",
+    "output": "ERROR: [facebook] 900000000000001: The video is not available, Facebook said: \"Sorry\""
+  },
+  {
+    "kind": "unavailable",
+    "source": "yt-dlp code",
+    "output": "ERROR: Unsupported URL: https://www.facebook.com/"
+  },
+  {
+    "kind": "no-video",
+    "source": "yt-dlp code",
+    "output": "ERROR: [Instagram] CKitePost01: There is no video in this post"
+  },
+  {
+    "kind": "extraction",
+    "source": "yt-dlp code",
+    "output": "ERROR: [TikTok] 7300000000000000001: Unable to extract universal data for rehydration; please report this issue"
+  },
+  {
+    "kind": "extraction",
+    "source": "yt-dlp code",
+    "output": "ERROR: [TikTok] 7300000000000000001: Unexpected response from webpage request; please report this issue"
   }
 ]

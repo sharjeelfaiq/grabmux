@@ -3,7 +3,8 @@ import type { Programs } from '../engines/programs'
 import { engineLine } from '../engines/version'
 import { errorText } from '../error-text'
 import type { BackendOptions } from '../options'
-import { readDetails, type DetailsResult, type ReadDetailsRun } from '../video/read-details'
+import type { DetailsResult } from '../video/parse-details'
+import { readDetails, type ReadDetailsRun } from '../video/read-details'
 
 export interface ReadLink {
   result: DetailsResult

@@ -14,7 +14,7 @@ import type { BackendOptions } from '../options'
 import type { KnownVideo, Reading, Readings } from '../reading/readings'
 import type { DownloadChoice } from '../downloads/job'
 import { estimateDownload, usableQuality } from '../video/qualities'
-import type { VideoDetails } from '../video/read-details'
+import type { VideoDetails } from '../video/parse-details'
 import { DownloadQueue, type QueueRun } from './download-queue'
 import { isInQueue, type SavedQueueItem } from './queue-store'
 import { QueuedDetails } from './queued-details'
@@ -252,8 +252,8 @@ export class VideoQueue {
   /** Answers with the quality that this video has. */
   private describe({ id, quality }: SavedQueueItem, details: VideoDetails): QualityChoice {
     const usable = usableQuality(quality, details, this.options.settings.get().defaultContainer)
+    this.queue.describe(id, details, usable)
     void this.options.pictures.save(details.id)
-    this.queue.describe(id, details.title, usable)
     return usable
   }
 }

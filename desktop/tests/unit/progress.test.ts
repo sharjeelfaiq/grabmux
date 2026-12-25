@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { progressSchema } from '../../../shared/src/api'
 import { ProgressTracker } from '@shared/backend/video/progress'
-import type { VideoFormat } from '@shared/backend/video/read-details'
+import type { VideoFormat } from '@shared/backend/video/parse-details'
 import { sample } from './samples'
 
 const video: VideoFormat = { format_id: '243', ext: 'webm', vcodec: 'vp9', acodec: 'none' }

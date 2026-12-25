@@ -51,7 +51,7 @@ export async function endOfJob(
   } catch (error) {
     const output = errorText(error)
     log.write(output)
-    const failure = await logs.failure(classifyFailure(output), log)
+    const failure = await logs.failure(classifyFailure(output), log, job.details.id)
     const canResume = options.unfinished.find(job.details.id, job.quality) !== undefined
     return { type: 'failed', jobId, failure, canResume, canMergeAgain: false }
   }
@@ -93,12 +93,12 @@ async function failed(
     await discard(unfinished, workFolder).catch(() => undefined)
   }
   const canResume = !isDamaged && FAILURES[kind].next !== 'another-link'
-  const failure = await logs.failure(kind, log)
+  const failure = await logs.failure(kind, log, job.details.id)
   return { type: 'failed', jobId, failure, canResume, canMergeAgain }
 }
 
 const hasBothStreams = (workFolder: string): Promise<boolean> =>
-  findWorkFiles(workFolder, null).then(
+  findWorkFiles(workFolder, { container: null }).then(
     ({ streams }) => streams.length > 1,
     () => false,
   )

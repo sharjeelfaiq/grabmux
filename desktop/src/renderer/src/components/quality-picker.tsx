@@ -16,7 +16,7 @@ interface QualityPickerProps {
 
 export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
   const name = useId()
-  const { qualities, compatible, audio } = video
+  const { qualities, compatible, audio, hasPicture } = video
   const { wanted, used } = shownResolution(video, choice)
   const best = qualities[0]
 
@@ -30,9 +30,11 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
     <fieldset>
       <legend className="pb-2 font-semibold">Quality</legend>
       <div className="divide-y divide-border overflow-hidden rounded-md border border-border bg-card">
-        <Choice {...option('best', { kind: 'best' })} size={sizeText(best?.estimatedBytes)}>
-          Best quality {best && <Note>{best.label}</Note>}
-        </Choice>
+        {hasPicture && (
+          <Choice {...option('best', { kind: 'best' })} size={sizeText(best?.estimatedBytes)}>
+            Best quality {best && <Note>{best.label}</Note>}
+          </Choice>
+        )}
         {used !== undefined && (
           <Choice
             {...option('resolution', { kind: 'resolution', resolution: used })}
@@ -55,12 +57,14 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
             Choose a resolution
           </Choice>
         )}
-        <Choice
-          {...option('compatible', { kind: 'compatible' })}
-          size={sizeText(compatible?.estimatedBytes)}
-        >
-          Plays anywhere {compatible && <Note>{compatible.label}</Note>}
-        </Choice>
+        {hasPicture && (
+          <Choice
+            {...option('compatible', { kind: 'compatible' })}
+            size={sizeText(compatible?.estimatedBytes)}
+          >
+            Plays anywhere {compatible && <Note>{compatible.label}</Note>}
+          </Choice>
+        )}
         {audio && (
           <Choice
             {...option('audio', { kind: 'audio' })}
@@ -68,13 +72,18 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
               choice.kind === 'audio' ? estimatedBytes(video, choice) : audio.estimatedBytes,
             )}
           >
-            Audio only <Note>YouTube's own sound, not converted</Note>
+            Audio only <Note>The original sound, not converted</Note>
           </Choice>
         )}
       </div>
       {choice.kind === 'resolution' && used !== undefined && used !== wanted && (
         <p role="status" className="mt-2">
           {missingResolutionMessage(wanted, used)}
+        </p>
+      )}
+      {!hasPicture && (
+        <p role="status" className="mt-2">
+          This post has photos. Grabmux saves only its sound.
         </p>
       )}
       {video.heldBack && (
@@ -90,7 +99,7 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
       {video.isPartlyProtected && (
         <p className="mt-2 text-muted-foreground">
           Some versions of this video are copy-protected. Grabmux does not save those, so a quality
-          that YouTube shows may be missing here.
+          that you see on YouTube may be missing here.
         </p>
       )}
     </fieldset>

@@ -6,6 +6,7 @@ export const sampleVideo: Video = {
   title: 'A sample video',
   channel: 'Sample channel',
   durationSeconds: 635,
+  hasPicture: true,
   thumbnailUrl:
     'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="16" height="9"/%3E',
   qualities: [

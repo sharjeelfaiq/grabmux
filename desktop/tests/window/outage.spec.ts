@@ -51,7 +51,7 @@ test('shows a new notice once at the top and lets the user close it', async () =
   await known().getByRole('button', { name: 'Close' }).click()
   await expect(known()).toHaveCount(0)
   await page.reload()
-  await expect(page.getByLabel('YouTube link')).toBeVisible()
+  await expect(page.getByLabel('Video link')).toBeVisible()
   await expect(known()).toHaveCount(0)
 })
 
@@ -73,6 +73,6 @@ test('says nothing when the file is damaged', async () => {
   await page.reload()
   const asked = () => app.evaluate(() => (globalThis as { asked?: string[] }).asked)
   await expect.poll(asked).toContain(ADDRESS)
-  await expect(page.getByLabel('YouTube link')).toBeVisible()
+  await expect(page.getByLabel('Video link')).toBeVisible()
   await expect(known()).toHaveCount(0)
 })

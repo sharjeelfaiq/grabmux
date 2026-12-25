@@ -22,7 +22,7 @@ export function PermissionNotice({ isSmall }: { isSmall?: boolean }) {
           Download only videos you own or have permission to save.
         </p>
         <p className="text-muted-foreground">
-          Copyright and YouTube's terms still apply to everything you save with Grabmux.
+          Copyright and the terms of the site still apply to everything you save with Grabmux.
         </p>
       </div>
       <Button onClick={() => void confirmNotice().then(offerCopiedLink)}>I understand</Button>

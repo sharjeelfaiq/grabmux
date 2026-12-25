@@ -1,4 +1,5 @@
 import type { Video } from '@shared/api'
+import { ALL_SITES } from '@shared/sites'
 import { qualityName, withContainer } from '@shared/quality'
 import { AppUpdateNotice } from '@/components/app-update'
 import { DownloadProgress } from '@/components/download-progress'
@@ -40,7 +41,7 @@ export function DownloadPage() {
   const isStart = status === 'empty' || status === 'rejected'
   return (
     <PageLayout
-      title={isStart ? 'Save a YouTube video or Short to this PC' : 'Download'}
+      title={isStart ? 'Save a video to this PC' : 'Download'}
       titleStyle={isStart ? 'big' : 'hidden'}
       footer={
         !isStart && (
@@ -60,8 +61,8 @@ export function DownloadPage() {
     >
       {isStart && (
         <p className="mb-4 text-muted-foreground md:mb-6 md:text-[17px]">
-          Paste the link of one public video. You see what was found before anything is downloaded.
-          Several links, one on each line, go to the queue.
+          Paste the link of one public video from {ALL_SITES}. You see what was found before
+          anything is downloaded. Several links, one on each line, go to the queue.
         </p>
       )}
       <LinkField isLarge={isStart} />

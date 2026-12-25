@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SITE_IDS, SITES, type Site } from './sites'
 
 interface Explanation {
   title: string
@@ -62,6 +63,17 @@ const TEXTS = {
   'age-check': {
     title: 'YouTube asks for your age',
     message: 'This video is shown only to signed-in adults, so Grabmux cannot save it.',
+    next: 'another-link',
+  },
+  'sign-in': {
+    title: 'YouTube asks for a sign-in',
+    message:
+      'It shows this video only to people who are signed in, or it has had too many requests from you. Wait a while, then try again.',
+    next: 'read-again',
+  },
+  'no-video': {
+    title: 'There is no video in this post',
+    message: 'Grabmux saves videos and their sound, not photos or text.',
     next: 'another-link',
   },
   'bot-check': {
@@ -134,11 +146,20 @@ export function rewordFailures(
   }
 }
 
+/** The same texts name another site for its videos. */
+export function explain(kind: FailureKind, site: Site = 'youtube'): Explanation {
+  const { title, message, next } = FAILURES[kind]
+  const name = (text: string) => text.replaceAll('YouTube', SITES[site])
+  return { title: name(title), message: name(message), next }
+}
+
 /** False when the video itself is the reason, so the next attempt would fail in the same way. */
 export const canTryAgain = (kind: FailureKind): boolean => FAILURES[kind].next !== 'another-link'
 
 export const failureSchema = z.object({
   kind: z.enum(Object.keys(FAILURES) as [FailureKind, ...FailureKind[]]),
+  /** Where the video is. Missing for failures that have nothing to do with a site. */
+  site: z.enum(SITE_IDS).optional(),
   /** Names the log for "Open log" and "Copy log". Null if there is none. */
   log: z.string().nullable(),
   /**
@@ -162,8 +183,8 @@ const ENGINE_UPDATE = {
 }
 
 /** The message for one failure, with what is known about engine updates. */
-export function failureMessage({ kind, engineUpdate, signIn }: Failure): string {
-  const { message } = FAILURES[kind]
+export function failureMessage({ kind, site, engineUpdate, signIn }: Failure): string {
+  const { message } = explain(kind, site)
   if (kind === 'bot-check' && signIn === 'not-accepted') {
     return `YouTube did not accept the saved sign-in, which may have expired. ${message}`
   }

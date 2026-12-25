@@ -7,7 +7,7 @@ export async function mergeStreams(
   options: Pick<FetchOptions, 'programs' | 'settings' | 'workFolder' | 'log'>,
 ): Promise<FetchRun> {
   const { programs, settings, workFolder, log } = options
-  const { streams } = await findWorkFiles(workFolder, settings.container)
+  const { streams } = await findWorkFiles(workFolder, settings)
   const container = settings.container ?? 'mkv'
   const messages: string[] = []
   const program = runProgram({

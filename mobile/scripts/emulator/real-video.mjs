@@ -28,7 +28,7 @@ test('reads and saves one real video in the smallest size', async () => {
   shell(`pm clear ${APP}`)
   // Without the address of the tests, this is the real app.
   shell(`am start -W -n ${APP}/.MainActivity`)
-  await waitFor('YouTube link', 60)
+  await waitFor(/^(YouTube|Video) link$/, 60)
   await touch('I understand')
   const start = Date.now()
   share(LINK)

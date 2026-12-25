@@ -1,7 +1,8 @@
 import type { DownloadStep, Progress, RestartReason } from '@shared/api'
 import { z } from 'zod'
-import { bytesOf, hasVideo } from './qualities'
-import type { VideoDetails } from './read-details'
+import { bytesOf } from './qualities'
+import type { VideoDetails } from './parse-details'
+import { hasVideo } from './site-formats'
 import { chosenStreams } from './stream-plan'
 
 const PROGRESS = '@progress '

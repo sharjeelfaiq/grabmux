@@ -110,7 +110,7 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
     const { code, reason, output } = await fetching.result
     if (reason !== 'exited') return { status: 'stopped', workFolder }
 
-    const { merged, streams: parts } = await findWorkFiles(workFolder, request.settings.container)
+    const { merged, streams: parts } = await findWorkFiles(workFolder, request.settings)
     if (code !== 0 || !merged) {
       const isMerge = request.mergeOnly || /Postprocessing:/.test(output)
       const step = isMerge ? 'merge' : 'download'

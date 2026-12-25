@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type { RequestInput } from '@shared/api'
 import type { Failure, FailureKind } from '@shared/failures'
+import { siteOf } from '@shared/sites'
 import { JobLog } from '@platform/job-log'
 import { SYSTEM } from '@platform/system'
 import type { BackendOptions } from './options'
@@ -16,17 +17,23 @@ export class Logs {
   constructor(private readonly options: LogOptions) {}
 
   open(name: string): JobLog {
-    return new JobLog(join(this.options.logFolder, `${Date.now()}-${name}.log`))
+    return new JobLog(
+      join(
+        this.options.logFolder,
+        `${Date.now()}-${name.replace(/[^\w-]+/g, '_').slice(0, 60)}.log`,
+      ),
+    )
   }
 
   /** The window gets a name for the log. Where it is stays here. */
-  async failure(kind: FailureKind, log: JobLog): Promise<Failure> {
+  async failure(kind: FailureKind, log: JobLog, videoId: string): Promise<Failure> {
+    const site = siteOf(videoId)
     const name = basename(log.path)
     this.named.set(name, log.path)
-    if (kind !== 'extraction' && kind !== 'bot-check') return { kind, log: name }
+    if (kind !== 'extraction' && kind !== 'bot-check') return { kind, site, log: name }
     // A preview has repairs for changed sites. It does not help with the bot check.
     const engineUpdate = await this.options.updates.lookForFix(kind === 'extraction')
-    return { kind, log: name, engineUpdate }
+    return { kind, site, log: name, engineUpdate }
   }
 
   /** Answers with a problem or null. */

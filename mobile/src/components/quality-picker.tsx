@@ -19,7 +19,7 @@ interface QualityPickerProps {
 }
 
 export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
-  const { qualities, compatible, audio } = video
+  const { qualities, compatible, audio, hasPicture } = video
   const { wanted, used } = shownResolution(video, choice)
   const best = qualities[0]
   const option = (kind: QualityChoice['kind'], next: QualityChoice) => ({
@@ -37,20 +37,24 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
       <Card accessibilityRole="radiogroup" accessibilityLabel="Quality">
         <Lines>
           {[
-            <Quality
-              key="compatible"
-              {...option('compatible', { kind: 'compatible' })}
-              name="Plays anywhere"
-              note={compatible?.label}
-              size={sizeText(compatible?.estimatedBytes)}
-            />,
-            <Quality
-              key="best"
-              {...option('best', { kind: 'best' })}
-              name="Best quality"
-              note={best?.label}
-              size={sizeText(best?.estimatedBytes)}
-            />,
+            hasPicture && (
+              <Quality
+                key="compatible"
+                {...option('compatible', { kind: 'compatible' })}
+                name="Plays anywhere"
+                note={compatible?.label}
+                size={sizeText(compatible?.estimatedBytes)}
+              />
+            ),
+            hasPicture && (
+              <Quality
+                key="best"
+                {...option('best', { kind: 'best' })}
+                name="Best quality"
+                note={best?.label}
+                size={sizeText(best?.estimatedBytes)}
+              />
+            ),
             used !== undefined && (
               <Quality
                 key="resolution"
@@ -75,7 +79,7 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
                 key="audio"
                 {...option('audio', { kind: 'audio' })}
                 name="Audio only"
-                note="YouTube's own sound, not converted"
+                note="The original sound, not converted"
                 size={sizeText(audioBytes)}
               />
             ),
@@ -85,6 +89,7 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
       {choice.kind === 'resolution' && used !== undefined && used !== wanted && (
         <Status>{missingResolutionMessage(wanted, used)}</Status>
       )}
+      {!hasPicture && <Status>This post has photos. Grabmux saves only its sound.</Status>}
       {video.heldBack && (
         <Stack gap={8}>
           <Status>{heldBackText(video.heldBack)}</Status>
@@ -98,7 +103,7 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
       {video.isPartlyProtected && (
         <Text tone="muted">
           Some versions of this video are copy-protected. Grabmux does not save those, so a quality
-          that YouTube shows may be missing here.
+          that you see on YouTube may be missing here.
         </Text>
       )}
     </Stack>

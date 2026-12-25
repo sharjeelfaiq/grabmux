@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { qualityChoiceSchema } from '../quality'
+import { videoIdSchema } from '../sites'
 
 const historyId = z.number().int().positive()
 const historyList = z.array(
@@ -30,7 +31,7 @@ export const savedVideoRequests = {
   'history:clear': { input: z.undefined(), output: historyList },
   /** The saved small picture of a video in the queue or the history, as an address. */
   'picture:get': {
-    input: z.strictObject({ videoId: z.string().min(1).max(64) }),
+    input: z.strictObject({ videoId: videoIdSchema }),
     output: z.string().nullable(),
   },
 } as const

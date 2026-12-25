@@ -1,6 +1,8 @@
 import type { Video } from '@shared/api'
+import { siteOf } from '@shared/sites'
 import { bestAudio, listCompatible, listQualities } from '../video/qualities'
-import type { VideoDetails } from '../video/read-details'
+import type { VideoDetails } from '../video/parse-details'
+import { hasVideo } from '../video/site-formats'
 
 /** What the page Download shows about a video. */
 export const videoForPage = (details: VideoDetails, usedSession: boolean): Video => ({
@@ -8,7 +10,9 @@ export const videoForPage = (details: VideoDetails, usedSession: boolean): Video
   title: details.title,
   channel: details.channel,
   durationSeconds: details.durationSeconds,
-  thumbnailUrl: details.thumbnailUrl,
+  // Pictures of other sites can be shown only by the site itself, so the page asks for a copy.
+  thumbnailUrl: siteOf(details.id) === 'youtube' ? details.thumbnailUrl : null,
+  hasPicture: details.formats.some(hasVideo),
   qualities: listQualities(details),
   isPartlyProtected: details.isPartlyProtected,
   heldBack: details.isHeldBack ? (usedSession ? 'signed-in' : 'signed-out') : null,

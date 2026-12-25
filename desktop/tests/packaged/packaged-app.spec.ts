@@ -53,7 +53,7 @@ test('the packaged app reads an address the way the installer passes it on', asy
   })
   try {
     const page = await app.firstWindow()
-    await expect(page.getByLabel('YouTube link')).toHaveValue(
+    await expect(page.getByLabel(/^(YouTube|Video) link$/)).toHaveValue(
       'https://www.youtube.com/watch?v=sample_0001',
     )
     expect(await app.evaluate(({ app }) => app.commandLine.hasSwitch('mute-audio'))).toBe(false)

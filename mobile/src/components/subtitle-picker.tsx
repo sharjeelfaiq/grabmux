@@ -50,7 +50,7 @@ export function SubtitlePicker({ tracks }: { tracks: SubtitleTrack[] }) {
           ))}
           {tracks.some(({ isAutomatic }) => isAutomatic) && (
             <Text size="small" tone="muted">
-              YouTube makes automatic captions by speech recognition, so they can have mistakes.
+              Automatic captions are made by speech recognition, so they can have mistakes.
             </Text>
           )}
         </View>

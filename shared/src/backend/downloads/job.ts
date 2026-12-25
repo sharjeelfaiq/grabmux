@@ -2,7 +2,7 @@ import type { DownloadEvent, StartReply } from '@shared/api'
 import type { QualityChoice } from '@shared/quality'
 import type { SubtitleChoice } from '@shared/subtitles'
 import type { DownloadSettings } from '../video/download-settings'
-import type { VideoDetails } from '../video/read-details'
+import type { VideoDetails } from '../video/parse-details'
 
 /** What the user chose for one video. */
 export interface DownloadChoice {

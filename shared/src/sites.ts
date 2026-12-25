@@ -1,0 +1,35 @@
+import { z } from 'zod'
+
+/** The sites whose videos Grabmux saves. */
+export const SITES = {
+  youtube: 'YouTube',
+  tiktok: 'TikTok',
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+} as const
+export type Site = keyof typeof SITES
+export const SITE_IDS = Object.keys(SITES) as [Site, ...Site[]]
+
+/** As in a sentence: "YouTube, TikTok, Facebook or Instagram". */
+export const ALL_SITES = Object.values(SITES)
+  .join(', ')
+  .replace(/, (?=\w+$)/, ' or ')
+
+/**
+ * Grabmux names a video by its site and by what that site calls it, like "tiktok:7301234567890". A
+ * video of YouTube has only its own ID, as before there were other sites.
+ */
+export const siteOf = (videoId: string): Site => {
+  const [site = ''] = videoId.split(':', 1)
+  return videoId.includes(':') && site in SITES ? (site as Site) : 'youtube'
+}
+
+export const videoIdFor = (site: Site, id: string): string =>
+  site === 'youtube' ? id : `${site}:${id}`
+
+/** What the site itself calls the video. */
+export const idOnSite = (videoId: string): string =>
+  siteOf(videoId) === 'youtube' ? videoId : videoId.slice(videoId.indexOf(':') + 1)
+
+/** The names of posts can be long. */
+export const videoIdSchema = z.string().min(1).max(250)

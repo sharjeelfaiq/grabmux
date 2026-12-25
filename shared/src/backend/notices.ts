@@ -1,6 +1,6 @@
 import type { DownloadEvent, NoticePage } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
-import { FAILURES } from '@shared/failures'
+import { explain } from '@shared/failures'
 import type { QueueRun } from '@shared/backend/queue/download-queue'
 import { CONNECTION } from '@platform/system'
 
@@ -17,7 +17,7 @@ export function downloadNotice(title: string, event: DownloadEvent): Notice | un
     return { title: 'Saved and checked', body: title, page: 'download' }
   if (event.type !== 'failed') return undefined
   return {
-    title: FAILURES[event.failure.kind].title,
+    title: explain(event.failure.kind, event.failure.site).title,
     body: `Not saved: ${title}`,
     page: 'download',
   }
@@ -37,7 +37,7 @@ export function queueNotice({ saved, failed, stop }: QueueRun): Notice | undefin
     failed > 0 && `${failed} not saved`,
   ].filter((text) => text !== false)
   if (stop) {
-    const reason = FAILURES[stop.failure.kind].title
+    const reason = explain(stop.failure.kind, stop.failure.site).title
     return { title: 'The queue stopped', body: [reason, ...counts].join('. '), page: 'queue' }
   }
   if (counts.length === 0) return undefined

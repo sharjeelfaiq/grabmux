@@ -14,13 +14,13 @@ import { control, SERVER, useLocalVideo } from './local-video'
 const LINK = 'https://youtu.be/localvid_01'
 
 let count = 0
-async function start() {
+async function start(isTikTok = false) {
   await control('')
   return startBackend({
     version: '1.0.0',
     isRelease: false,
     databaseName: `test-${Date.now()}-${count++}.db`,
-    changePrograms: await useLocalVideo(),
+    changePrograms: await useLocalVideo({ isTikTok }),
   })
 }
 type Started = Awaited<ReturnType<typeof start>>
@@ -110,6 +110,28 @@ for (const quality of [
     const left = (await engine.list(engine.folders().work)).filter((it) => it.startsWith('.grab'))
     same(left, [], 'What is left in the work folder')
     check(jobId, 'No job')
+  })
+}
+
+for (const quality of [{ kind: 'compatible' }, { kind: 'audio' }] satisfies QualityChoice[]) {
+  test(`saves a video in the form of TikTok: ${JSON.stringify(quality)}`, async () => {
+    const { client } = await start(true)
+    const videoId = 'tiktok:7300000000000000001'
+    const reply = await client.readDetails(
+      'https://www.tiktok.com/@maker/video/7300000000000000001',
+    )
+    check(reply.status === 'ok', JSON.stringify(reply))
+    same(reply.video.id, videoId, 'The name of the video')
+    const events: DownloadEvent[] = []
+    client.onDownloadEvent((event) => void events.push(event))
+    const started = await client.startDownload({ videoId, quality })
+    check(started.ok, JSON.stringify(started))
+    await until(() => events.some(({ type }) => type !== 'progress'), 'The end', 90_000)
+    const event = events.find(({ type }) => type !== 'progress')
+    check(event?.type === 'finished', JSON.stringify(event))
+    const { name } = savedFile(event.file)
+    const ending = quality.kind === 'audio' ? 'm4a' : 'mp4'
+    check(name.includes('[7300000000000000001]') && name.endsWith(`.${ending}`), name)
   })
 }
 

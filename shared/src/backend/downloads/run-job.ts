@@ -4,7 +4,7 @@ import type { JobLog } from '@platform/job-log'
 import type { Programs } from '../engines/programs'
 import { downloadVideo, type DownloadRun } from '../video/download-video'
 import { ProgressTracker } from '../video/progress'
-import type { VideoDetails } from '../video/read-details'
+import type { VideoDetails } from '../video/parse-details'
 import type { Job } from './job'
 
 const REPORT_EVERY_MS = 500

@@ -62,7 +62,7 @@ async function saveClip(programs: Programs, folder: string): Promise<void> {
   })
   const timer = setTimeout(() => void run.stop(), TIME_LIMIT_MS)
   const { code, output } = await run.result.finally(() => clearTimeout(timer))
-  const { merged } = await findWorkFiles(workFolder, settings.container)
+  const { merged } = await findWorkFiles(workFolder, settings)
   if (code !== 0 || !merged) throw new SelfTestError(`The test clip was not saved: ${output}`)
   const expected = { ...settings.expects, durationSeconds: TEST_CLIP.durationSeconds }
   const problem = await checkFile(programs.ffprobe.path, merged, expected)

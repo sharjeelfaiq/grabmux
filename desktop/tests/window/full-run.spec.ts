@@ -30,6 +30,8 @@ const CAUSES: Record<Exclude<FailureKind, 'engine'>, Behaviour> = {
   upcoming: reading('upcoming'),
   drm: reading('drm'),
   'age-check': reading('age-check'),
+  'sign-in': reading('sign-in'),
+  'no-video': reading('no-video'),
   'bot-check': { readError: sampleText('bot-check.txt') },
   'rate-limit': reading('rate-limit'),
   extraction: reading('extraction'),

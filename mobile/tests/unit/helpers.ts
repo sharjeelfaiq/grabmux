@@ -21,7 +21,7 @@ export interface LocalVideo {
 }
 
 /** A small web server with the streams of a clip of three seconds. YouTube is never contacted. */
-export async function serveVideo(change: (info: object) => object = (info) => info) {
+export async function serveVideo(makeInfo: (base: string) => object = videoInfo) {
   const local: Pick<LocalVideo, 'requests' | 'stalls'> = { requests: [], stalls: false }
   const server = createServer((request, response) => {
     const name = (request.url ?? '').slice(1)
@@ -45,7 +45,7 @@ export async function serveVideo(change: (info: object) => object = (info) => in
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   const file = join(mkdtempSync(join(tmpdir(), 'grabmux-video-')), 'info.json')
-  writeFileSync(file, JSON.stringify(change(videoInfo(base))))
+  writeFileSync(file, JSON.stringify(makeInfo(base)))
   return Object.assign(local, {
     server,
     infoFile: file,

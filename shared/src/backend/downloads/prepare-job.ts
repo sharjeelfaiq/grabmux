@@ -4,7 +4,7 @@ import type { BackendOptions } from '../options'
 import type { KnownVideo } from '../reading/readings'
 import { downloadSettings } from '../video/download-settings'
 import { folderExists, sizeOf } from '../video/folders'
-import { estimateSpaceNeeded, listQualities } from '../video/qualities'
+import { estimateSpaceNeeded, listQualities, soundOf } from '../video/qualities'
 import { isInside } from '../video/work-folder'
 import type { DownloadChoice, Job } from './job'
 
@@ -21,6 +21,7 @@ export async function prepareJob(
   const settings = downloadSettings(
     quality,
     listQualities(details).map((quality) => quality.resolution),
+    soundOf(details),
   )
   const { saveFolder } = store.get()
   const earlier = unfinished.find(details.id, quality)?.folder

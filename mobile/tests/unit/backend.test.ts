@@ -8,6 +8,7 @@ import { startBackend } from '../../src/backend/start-backend'
 import { savedName } from '../../src/platform/saving'
 import { useTextStore } from '../../src/store/text-store'
 import { startLater } from '../start-later'
+import { videoInfo } from '../video-info'
 import { ended, serveVideo, until, type LocalVideo } from './helpers'
 
 // The whole backend with the real yt-dlp, FFmpeg and QuickJS of scripts/engine/build.sh host.
@@ -317,9 +318,9 @@ withEngine('the backend', () => {
     const { client } = start()
     await client.readDetails(LINK)
     phone.freeBytes = 10
-    const change = serveVideo((info) => ({
-      ...info,
-      formats: (info as { formats: object[] }).formats.map((one) => ({ ...one, filesize: 1e9 })),
+    const change = serveVideo((base) => ({
+      ...videoInfo(base),
+      formats: videoInfo(base).formats.map((one) => ({ ...one, filesize: 1e9 })),
     }))
     const big = await change
     const other = startBackend({

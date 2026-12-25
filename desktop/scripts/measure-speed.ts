@@ -34,7 +34,7 @@ async function open(options: { env?: Record<string, string>; built?: boolean; ex
     env: { ...(process.env as Record<string, string>), ...options.env },
   })
   const page = await app.firstWindow()
-  await page.getByLabel('YouTube link').fill('')
+  await page.getByLabel(/^(YouTube|Video) link$/).fill('')
   await page.getByRole('button', { name: 'Change folder' }).waitFor()
   return { app, page }
 }
@@ -73,7 +73,7 @@ async function measureDetails(): Promise<void> {
       const megabytes = ((proxy.traffic.bytes - before) / 1e6).toFixed(1)
       const result = (await failed.count()) ? `FAILED: ${await failed.innerText()}` : 'shown'
       say(`Details of ${id}`, `${seconds(start)} s, ${megabytes} MB, ${result}`)
-      await page.getByLabel('YouTube link').fill('')
+      await page.getByLabel(/^(YouTube|Video) link$/).fill('')
       if (result !== 'shown') break
     }
   } finally {
@@ -119,7 +119,7 @@ async function measureLargeDownload(): Promise<void> {
   try {
     await answerPicker(app, saved)
     await page.getByRole('button', { name: 'Change folder' }).click()
-    await page.getByLabel('YouTube link').fill('https://youtu.be/localvid_01')
+    await page.getByLabel(/^(YouTube|Video) link$/).fill('https://youtu.be/localvid_01')
     await page.getByRole('radio', { name: /Best quality/ }).waitFor({ timeout: 60_000 })
     const pauses = await watchForFreezes(app, page)
     const start = performance.now()

@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { moveWithoutOverwriting, workBase } from '@platform/saving'
+import { idOnSite } from '@shared/sites'
 import type { SubtitleResult } from '@shared/subtitles'
 import { errorText } from '../error-text'
 import { checkFile, isDamagedInside, type Expected, type FileProblem } from './check-file'
@@ -90,7 +91,7 @@ export async function saveVideo(
   // Copying needs room, and the separate streams have done their work.
   if (workBase(saveFolder) !== saveFolder) await deleteParts(parts)
   const extraRoom = longestSuffix(wanted?.tracks ?? [])
-  const name = safeFileName(video.title, video.id, saveFolder, extraRoom)
+  const name = safeFileName(video.title, idOnSite(video.id), saveFolder, extraRoom)
   const file = await moveWithoutOverwriting(finished, saveFolder, name, extname(finished))
   const isEmbedded = finished !== merged
   const saved = isEmbedded

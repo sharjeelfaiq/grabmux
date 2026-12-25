@@ -102,7 +102,7 @@ async function open(
     env: { ...(process.env as Record<string, string>), ...env },
   })
   const page = await app.firstWindow()
-  await page.getByLabel('YouTube link').fill('')
+  await page.getByLabel(/^(YouTube|Video) link$/).fill('')
   await page.getByRole('button', { name: 'Change folder' }).waitFor()
   return { app, page }
 }
@@ -214,7 +214,7 @@ async function signIn(window: App, id: string): Promise<number | string> {
     (window as unknown as { grabmux: GrabmuxApi }).grabmux.addSession(),
   )
   write(`NOTE  YouTube's bot check appeared. The sign-in was ${reply.isAdded ? '' : 'not '}added.`)
-  await window.page.getByLabel('YouTube link').fill('')
+  await window.page.getByLabel(/^(YouTube|Video) link$/).fill('')
   return read(window, id)
 }
 
@@ -268,7 +268,7 @@ function describeNew(before: string[]) {
 async function startAgain({ page }: App): Promise<void> {
   const back = page.getByRole('button', { name: /^(Save another video|Back to the video)$/ })
   if (await back.count()) await back.click()
-  await page.getByLabel('YouTube link').fill('')
+  await page.getByLabel(/^(YouTube|Video) link$/).fill('')
 }
 const best = (page: Page) => page.getByRole('radio', { name: /Best quality/ }).check()
 

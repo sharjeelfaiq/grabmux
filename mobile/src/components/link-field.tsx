@@ -29,7 +29,7 @@ export function LinkField({ isLarge }: { isLarge: boolean }) {
     <View style={{ gap: 8 }}>
       <View style={isLarge ? { gap: 8 } : { flexDirection: 'row', gap: 8 }}>
         <TextInput
-          accessibilityLabel="YouTube link"
+          accessibilityLabel="Video link"
           accessibilityHint={problem}
           autoCapitalize="none"
           autoComplete="off"
@@ -38,7 +38,7 @@ export function LinkField({ isLarge }: { isLarge: boolean }) {
           inputMode="url"
           returnKeyType="go"
           maxLength={4000}
-          placeholder="https://www.youtube.com/watch?v="
+          placeholder="https://"
           placeholderTextColor={colours['muted-foreground']}
           selectionColor={colours.ring}
           value={link}

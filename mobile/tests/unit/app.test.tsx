@@ -76,8 +76,8 @@ const press = async (name: string | RegExp, role = 'button') =>
 const openPage = (name: string | RegExp) => press(name, 'tab')
 
 it('starts with the link field, the folder and the notice, until it is confirmed', async () => {
-  expect(screen.getByRole('header', { name: /Save a YouTube video or Short/ })).toBeOnTheScreen()
-  expect(screen.getByLabelText('YouTube link')).toBeOnTheScreen()
+  expect(screen.getByRole('header', { name: /Save a video to this phone/ })).toBeOnTheScreen()
+  expect(screen.getByLabelText('Video link')).toBeOnTheScreen()
   expect(await screen.findByText('Downloads/Grabmux')).toBeOnTheScreen()
   // Before that, what was copied is left alone.
   phone.copied = 'some words'
@@ -94,7 +94,7 @@ const copy = async (text: string) => {
   await act(async () => comeToFront())
   await act(async () => void (await new Promise((done) => setTimeout(done, 50))))
 }
-const field = () => screen.getByLabelText('YouTube link')
+const field = () => screen.getByLabelText('Video link')
 
 it('fills in a video link that was copied, once, and does not download it', async () => {
   await copy('some other words')
@@ -137,14 +137,12 @@ it('explains a wrong link beside the field', async () => {
   await act(
     async () =>
       void (await fireEvent.changeText(
-        screen.getByLabelText('YouTube link'),
+        screen.getByLabelText('Video link'),
         'https://example.com/video',
       )),
   )
   expect(await screen.findByRole('alert')).toHaveTextContent(/YouTube/)
-  await act(
-    async () => void (await fireEvent.changeText(screen.getByLabelText('YouTube link'), '')),
-  )
+  await act(async () => void (await fireEvent.changeText(screen.getByLabelText('Video link'), '')))
 })
 
 it('goes back one step at a time, and leaves the app only from the first page', async () => {
@@ -157,7 +155,7 @@ it('goes back one step at a time, and leaves the app only from the first page', 
   await act(async () => void goBack())
   expect(screen.getByRole('header', { name: 'Settings' })).toBeOnTheScreen()
   await act(async () => void goBack())
-  expect(screen.getByLabelText('YouTube link')).toBeOnTheScreen()
+  expect(screen.getByLabelText('Video link')).toBeOnTheScreen()
   expect(goBack()).toBe(false)
 })
 
@@ -241,7 +239,7 @@ describe('previews of yt-dlp', () => {
     const read = jest.spyOn(grabmux, 'readDetails').mockResolvedValue(failed('preview'))
     await act(
       async () =>
-        void (await fireEvent.changeText(screen.getByLabelText('YouTube link'), `${LINK} `)),
+        void (await fireEvent.changeText(screen.getByLabelText('Video link'), `${LINK} `)),
     )
     expect(await screen.findByText(/A preview version of it has newer repairs/)).toBeOnTheScreen()
     read.mockResolvedValue(failed('preview-known'))
@@ -251,7 +249,7 @@ describe('previews of yt-dlp', () => {
     expect(asked).toEqual(['preview'])
     expect(read).toHaveBeenCalledTimes(2)
     await act(
-      async () => void (await fireEvent.changeText(screen.getByLabelText('YouTube link'), '')),
+      async () => void (await fireEvent.changeText(screen.getByLabelText('Video link'), '')),
     )
   })
 })
@@ -269,7 +267,7 @@ it('uses a folder that the user chose, and goes back to Downloads', async () => 
 withEngine('with a video', () => {
   it('shows it, saves it, lists it and shares it', async () => {
     await act(
-      async () => void (await fireEvent.changeText(screen.getByLabelText('YouTube link'), LINK)),
+      async () => void (await fireEvent.changeText(screen.getByLabelText('Video link'), LINK)),
     )
     expect(await screen.findByText('Local: clip', {}, SLOW)).toBeOnTheScreen()
     expect(screen.getByRole('radio', { name: /^Plays anywhere/ })).toBeChecked()
@@ -293,7 +291,7 @@ withEngine('with a video', () => {
   it('saves a video with the usual quality before its details are there', async () => {
     await press('Save another video')
     await act(
-      async () => void (await fireEvent.changeText(screen.getByLabelText('YouTube link'), LINK)),
+      async () => void (await fireEvent.changeText(screen.getByLabelText('Video link'), LINK)),
     )
     expect(await screen.findByText(/usual quality from Settings: Plays anywhere/)).toBeOnTheScreen()
     await press('Save now')
@@ -301,14 +299,14 @@ withEngine('with a video', () => {
     expect(await screen.findByText('saved and checked', {}, SLOW)).toBeOnTheScreen()
     await press('Remove: Local: clip')
     await openPage('Download')
-    expect(screen.getByLabelText('YouTube link').props['value']).toBe('')
+    expect(screen.getByLabelText('Video link').props['value']).toBe('')
   }, 60_000)
 
   it('puts several links in the queue and saves them one after the other', async () => {
     await act(
       async () =>
         void (await fireEvent.changeText(
-          screen.getByLabelText('YouTube link'),
+          screen.getByLabelText('Video link'),
           `${LINK} https://youtu.be/localvid_02`,
         )),
     )
@@ -329,6 +327,7 @@ it('says that YouTube may hold back better versions, and can read without the si
     channel: null,
     durationSeconds: 3,
     thumbnailUrl: null,
+    hasPicture: true,
     qualities: [low],
     isPartlyProtected: false,
     heldBack: 'signed-in',

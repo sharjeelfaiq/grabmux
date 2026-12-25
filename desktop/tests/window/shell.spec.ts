@@ -31,7 +31,7 @@ test('reaches every page with the keyboard', async () => {
     await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(/Save to[A-Z]:\\/)
 
     // The link field has the focus at the start. The menu is before it, the notice after it.
-    const link = page.getByLabel('YouTube link')
+    const link = page.getByLabel('Video link')
     await expect(link).toBeFocused()
     for (const name of ['Paste link', 'Change folder', 'I understand']) {
       await page.keyboard.press('Tab')

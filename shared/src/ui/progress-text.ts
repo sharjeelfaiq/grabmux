@@ -13,7 +13,7 @@ export const stepName = (step: DownloadStep): string => STEP_NAMES[step]
 
 export const RESTARTED: Record<RestartReason, string> = {
   changed:
-    'YouTube has changed the streams of this video since the last attempt, so the download started again.',
+    'The streams of this video have changed since the last attempt, so the download started again.',
   damaged: 'The unfinished files were damaged, so the download started again.',
 }
 

@@ -28,6 +28,7 @@ const video: Video = {
   title: 'Apollo 11 landing site from orbit, a guided tour in 4K',
   channel: 'NASA',
   durationSeconds: 754,
+  hasPicture: true,
   thumbnailUrl: null,
   qualities: [
     quality(2160, '4K (2160p60)', 1.42e9),
@@ -164,7 +165,7 @@ if (is('several')) {
       status: 'several',
       found: {
         links: [link, `${link}2`],
-        refused: [{ text: 'https://example.com/video', message: 'This is not a YouTube link.' }],
+        refused: [{ text: 'https://example.com/video', message: 'This is not a Video link.' }],
         leftOut: 0,
       },
     } as never,

@@ -35,7 +35,7 @@ test('opens on its first page and shows the notice about permission', async () =
   shell('rm -rf /sdcard/Download/Grabmux')
   await control('')
   shell(`am start -W -n ${APP}/.MainActivity -a android.intent.action.VIEW -d grabmux://device-app`)
-  await waitFor('Save a YouTube video or Short to this phone', 60)
+  await waitFor('Save a video to this phone', 60)
   picture('start')
   await touch('I understand')
   check(!find('I understand'), 'The notice is still there')
@@ -160,7 +160,7 @@ test('starts quickly', async () => {
     times.push(Number(/TotalTime: (\d+)/.exec(answer)?.[1]))
   }
   console.log(`     First picture after ${times.join(', ')} ms`)
-  await waitFor('YouTube link', 20)
+  await waitFor(/^(YouTube|Video) link$/, 20)
   const memory = /TOTAL PSS:\s+(\d+)|TOTAL\s+(\d+)/.exec(shell(`dumpsys meminfo ${APP}`))
   console.log(`     Memory: ${Math.round(Number(memory?.[1] ?? memory?.[2]) / 1024)} MB`)
 })
@@ -208,7 +208,7 @@ test('shows About and a licence, and goes back with the Back button', async () =
   await touchBelow('Read the Python licence')
   await waitFor('Copy all')
   picture('licence')
-  for (const wanted of ['Included programs', 'Save folder', 'YouTube link']) {
+  for (const wanted of ['Included programs', 'Save folder', /^(YouTube|Video) link$/]) {
     shell('input keyevent KEYCODE_BACK')
     await waitFor(wanted, 10)
   }

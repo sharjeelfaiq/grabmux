@@ -68,11 +68,11 @@ export class QueueStore {
     return ids
   }
 
-  /** Corrects what was not known before the video was read. */
-  describe(id: number, title: string, quality: QualityChoice): void {
+  /** Corrects what was not known before the video was read. A short link does not name the video. */
+  describe(id: number, video: { id: string; title: string }, quality: QualityChoice): void {
     this.database
-      .prepare('UPDATE queue_items SET title = ?, quality = ? WHERE id = ?')
-      .run(title, JSON.stringify(quality), id)
+      .prepare('UPDATE queue_items SET video_id = ?, title = ?, quality = ? WHERE id = ?')
+      .run(video.id, video.title, JSON.stringify(quality), id)
   }
 
   setState(id: number, state: QueueItemState, failure: FailureKind | null = null): void {

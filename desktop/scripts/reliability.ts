@@ -8,7 +8,7 @@ import { runProgram } from '../src/main/platform/run-program'
 import { classifyFailure } from '@shared/backend/video/classify-failure'
 import { downloadSettings } from '@shared/backend/video/download-settings'
 import { downloadVideo } from '@shared/backend/video/download-video'
-import { listQualities } from '@shared/backend/video/qualities'
+import { listQualities, soundOf } from '@shared/backend/video/qualities'
 import { readDetails } from '@shared/backend/video/read-details'
 import { nearestResolution, type QualityChoice } from '../../shared/src/quality'
 import { checkVideoLink } from '../../shared/src/video-link'
@@ -129,7 +129,7 @@ export async function testVideo(programs: Programs, video: TestVideo): Promise<O
       programs,
       infoJson: read.infoJson,
       video: read.details,
-      settings: downloadSettings(video.quality, available),
+      settings: downloadSettings(video.quality, available, soundOf(read.details)),
       saveFolder: folder,
     }).result
     if (download.status === 'stopped') return { result: 'stopped', reason: 'It was stopped' }

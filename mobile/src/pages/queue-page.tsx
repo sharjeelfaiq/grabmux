@@ -1,6 +1,7 @@
 import type { QueueState } from '@shared/api'
-import { canTryAgain, FAILURES } from '@shared/failures'
+import { canTryAgain, explain } from '@shared/failures'
 import { qualityName } from '@shared/quality'
+import { siteOf } from '@shared/sites'
 import { missingSubtitlesMessage } from '@shared/subtitles'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
 import { SAVED_LOW } from '@shared/ui/held-back'
@@ -224,11 +225,17 @@ function QueueRow({ item, isFirst, isLast, isNext }: QueueRowProps) {
   )
 }
 
-function ItemState({ item: { state, failure, jobId }, isNext }: { item: Item; isNext: boolean }) {
+function ItemState({
+  item: { state, failure, jobId, videoId },
+  isNext,
+}: {
+  item: Item
+  isNext: boolean
+}) {
   if (state === 'waiting') return isNext ? 'next' : 'waiting'
   if (state === 'done') return <Text tone="success">saved and checked</Text>
   if (state === 'running') return jobId ? 'downloading' : 'getting ready'
-  return <Text tone="error">not saved: {FAILURES[failure ?? 'unknown'].title}</Text>
+  return <Text tone="error">not saved: {explain(failure ?? 'unknown', siteOf(videoId)).title}</Text>
 }
 
 function ItemProgress({ jobId }: { jobId: string }) {

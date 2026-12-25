@@ -84,8 +84,8 @@ test('opens the finished file, and says when it is gone', async () => {
     { jobId: 'job', action: 'show' },
   ])
   await page.getByRole('button', { name: 'Save another video' }).click()
-  await expect(page.getByLabel('YouTube link')).toHaveValue('')
-  await expect(page.getByLabel('YouTube link')).toBeFocused()
+  await expect(page.getByLabel('Video link')).toHaveValue('')
+  await expect(page.getByLabel('Video link')).toBeFocused()
 })
 
 test('asks before it cancels', async () => {

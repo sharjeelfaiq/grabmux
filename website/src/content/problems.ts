@@ -87,6 +87,20 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'YouTube shows this video only to people who are signed in and old enough. Grabmux does not save it.',
     steps: ['If the video is yours, download it in YouTube Studio.'],
   },
+  'sign-in': {
+    group: 'youtube',
+    meaning:
+      'Facebook and Instagram show many videos only to people who are signed in. Instagram also asks for it after a few videos, whoever you are.',
+    steps: [
+      'Wait an hour, then choose “Read the video again”.',
+      'Open the link in a private window of your browser. If the video does not play there, Grabmux cannot save it either.',
+    ],
+  },
+  'no-video': {
+    group: 'video',
+    meaning: 'The post has only photos or text. Grabmux saves videos and their sound.',
+    steps: ['Check that the link is the one of the post with the video.'],
+  },
   'bot-check': {
     group: 'youtube',
     meaning:

@@ -1,5 +1,5 @@
 import type { QueueState } from '@shared/api'
-import { FAILURES } from '@shared/failures'
+import { explain } from '@shared/failures'
 import { useAppStore } from './app-store'
 import { useDownloadStore } from './download-store'
 import { useQueueStore } from './queue-store'
@@ -49,7 +49,7 @@ export function useNotices() {
     notices.push({ text, button: 'Show download', open: showDownload })
   }
   if (queue?.stop && hasStopped(queue)) {
-    const text = `The queue stopped: ${FAILURES[queue.stop.failure.kind].title}`
+    const text = `The queue stopped: ${explain(queue.stop.failure.kind, queue.stop.failure.site).title}`
     notices.push({ text, ...showQueue })
   }
   return {

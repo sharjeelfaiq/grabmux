@@ -65,9 +65,9 @@ describe('usableQuality', () => {
     expect(use({ kind: 'resolution', resolution: 100 })).toMatchObject({ resolution: 360 })
   })
 
-  it('saves the video if its sound does not come alone', () => {
+  it('saves the video if it has no sound', () => {
     const details = sampleDetails('4k')
-    const formats = details.formats.filter(({ vcodec }) => (vcodec ?? 'none') !== 'none')
+    const formats = details.formats.filter(({ acodec }) => acodec === 'none')
     expect(usableQuality({ kind: 'audio' }, { ...details, formats }, 'mkv')).toEqual({
       kind: 'best',
       container: 'mkv',

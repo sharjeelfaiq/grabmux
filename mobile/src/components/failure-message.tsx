@@ -1,4 +1,4 @@
-import { failureMessage, FAILURES, type Failure } from '@shared/failures'
+import { failureMessage, explain, type Failure } from '@shared/failures'
 import {
   nextStep,
   showLog,
@@ -55,7 +55,7 @@ interface FailureReportProps {
 export function FailureReport(props: FailureReportProps) {
   const { failure, message, note, step, onSignedIn, children } = props
   const colours = useColours()
-  const { title, next } = FAILURES[failure.kind]
+  const { title, next } = explain(failure.kind, failure.site)
   const [isSigningIn, setIsSigningIn] = useState(false)
   return (
     <Stack>

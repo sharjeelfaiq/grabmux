@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { failureSchema } from '../failures'
+import { videoIdSchema } from '../sites'
 import { qualityChoiceSchema } from '../quality'
 import { subtitleChoiceSchema, subtitleResultSchema } from '../subtitles'
 
@@ -26,7 +27,7 @@ const startReply = z.discriminatedUnion('ok', [
 export type StartReply = z.infer<typeof startReply>
 
 export const downloadChoice = z.strictObject({
-  videoId: z.string().min(1).max(64),
+  videoId: videoIdSchema,
   quality: qualityChoiceSchema,
   subtitles: subtitleChoiceSchema.optional(),
 })

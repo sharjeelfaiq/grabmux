@@ -17,6 +17,8 @@ const videoSchema = z.object({
   channel: z.string().nullable(),
   durationSeconds: z.number().nullable(),
   thumbnailUrl: z.string().nullable(),
+  /** False for a post with photos, which has only a sound. */
+  hasPicture: z.boolean(),
   /** Highest first. */
   qualities: z.array(availableQuality),
   /** YouTube also has copy-protected versions, which are not offered. */

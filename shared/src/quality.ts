@@ -51,12 +51,17 @@ export interface AvailableQuality {
 
 /** Which kinds of separate sound a video has. */
 interface AvailableSound {
+  hasPicture: boolean
   audio: unknown
   audioM4a: unknown
 }
 
-/** The choice itself, or what replaces it for a video that does not have this sound. */
+/** The choice itself, or what replaces it for a video that does not have this. */
 export function withAvailableSound(choice: QualityChoice, sound: AvailableSound): QualityChoice {
+  if (!sound.hasPicture) {
+    const isM4a = choice.kind === 'audio' && choice.format && sound.audioM4a
+    return isM4a ? choice : { kind: 'audio' }
+  }
   if (choice.kind !== 'audio') return choice
   if (!sound.audio) return { kind: 'best' }
   return choice.format && !sound.audioM4a ? { kind: 'audio' } : choice

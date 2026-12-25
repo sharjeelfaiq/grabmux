@@ -12,6 +12,7 @@ import {
 import type { SubtitleChoice } from '@shared/subtitles'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
+import { loadPicture } from './picture'
 
 export type VideoState =
   | { status: 'empty' }
@@ -75,6 +76,16 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     if (turn !== newest) return
     const state = describe(reply)
     set({ state, quality: startingQuality(state), container: defaultContainer(), languages: [] })
+    if (state.status === 'ready' && !state.video.thumbnailUrl) void addPicture(state.video)
+  }
+
+  /** Most sites give their pictures only to Grabmux itself, and the page can go on without one. */
+  const addPicture = async (video: Video) => {
+    const thumbnailUrl = await loadPicture(video.id)
+    const { state } = get()
+    if (thumbnailUrl && state.status === 'ready' && state.video.id === video.id) {
+      set({ state: { ...state, video: { ...state.video, thumbnailUrl } } })
+    }
   }
 
   return {

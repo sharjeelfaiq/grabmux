@@ -27,7 +27,7 @@ it('starts programs in three reviewed places, and never through a shell', () => 
   expect(filesWith(/shell: true|(?<!\.)\bexec\(|execSync|\beval\(|new Function/)).toEqual([])
 })
 
-it('names no web address except YouTube, GitHub, two extension pages, the form and this PC', () => {
+it('names no web address except the four sites, GitHub, two extension pages, the form and this PC', () => {
   const hosts = files.flatMap(({ text }) =>
     [...text.matchAll(/(?:https?|wss?):\/\/([\w.-]+)/g)].map((match) => match[1]),
   )
@@ -40,6 +40,9 @@ it('names no web address except YouTube, GitHub, two extension pages, the form a
     'i.ytimg.com',
     'raw.githubusercontent.com',
     ...(REPORT_PAGE ? ['tally.so'] : []),
+    'www.facebook.com',
+    'www.instagram.com',
+    'www.tiktok.com',
     'www.youtube.com',
   ])
 })

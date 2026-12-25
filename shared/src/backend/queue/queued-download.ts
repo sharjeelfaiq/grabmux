@@ -4,7 +4,7 @@ import { linkTo } from '@shared/video-link'
 import type { Downloads } from '../downloads/downloads'
 import type { DownloadChoice } from '../downloads/job'
 import { stopReading, type KnownVideo, type Readings } from '../reading/readings'
-import type { VideoDetails } from '../video/read-details'
+import type { VideoDetails } from '../video/parse-details'
 import type { QueueOutcome } from './download-queue'
 import type { SavedQueueItem } from './queue-store'
 import type { QueuedDetails } from './queued-details'
@@ -116,9 +116,9 @@ export class QueuedDownload {
     if (this.closing.aborted || signal.aborted) await current.stopReading()
     const read = await reading.read
     if (!read || signal.aborted) return { result: 'cancelled' }
-    const { result, usedSession } = read
+    const { result } = read
     if (result.status !== 'ok') {
-      const failure = await this.readings.failure(result, usedSession, reading.log)
+      const failure = await this.readings.failure(read, reading)
       return { result: 'failed', failure }
     }
     const quality = this.describe(item, result.details)

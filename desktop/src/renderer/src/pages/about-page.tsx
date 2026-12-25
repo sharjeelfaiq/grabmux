@@ -68,7 +68,10 @@ export function AboutPage() {
           <p>Download only videos you own or have permission to save.</p>
         </Row>
         <Row name="Independence">
-          <p>Grabmux is not made, approved or sponsored by YouTube or Google.</p>
+          <p>
+            Grabmux is not made, approved or sponsored by YouTube, TikTok, Facebook, Instagram or
+            the companies behind them.
+          </p>
         </Row>
       </Rows>
     </PageLayout>

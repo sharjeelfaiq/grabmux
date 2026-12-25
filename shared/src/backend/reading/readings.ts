@@ -1,11 +1,13 @@
 import type { DetailsReply, RequestInput } from '@shared/api'
 import type { Failure } from '@shared/failures'
+import { siteOf } from '@shared/sites'
 import { checkVideoLink } from '@shared/video-link'
 import type { JobLog } from '@platform/job-log'
 import type { Logs } from '../logs'
 import type { BackendOptions } from '../options'
 import { classifyFailure } from '../video/classify-failure'
-import type { DetailsResult, ReadDetailsRun, VideoDetails } from '../video/read-details'
+import type { VideoDetails } from '../video/parse-details'
+import type { ReadDetailsRun } from '../video/read-details'
 import { readLink, type ReadLink } from './read-link'
 import { videoForPage } from './video-for-page'
 
@@ -44,7 +46,7 @@ export class Readings {
   private readonly known = new Map<string, KnownVideo>()
 
   constructor(
-    private readonly options: Pick<BackendOptions, 'programs' | 'session'>,
+    private readonly options: Pick<BackendOptions, 'programs' | 'session' | 'pictures'>,
     private readonly logs: Logs,
     private readonly closing: AbortSignal,
   ) {}
@@ -58,11 +60,17 @@ export class Readings {
       log,
       read: readLink(this.options, {
         url,
-        withoutSignIn,
+        // The saved sign-in is for YouTube.
+        withoutSignIn: withoutSignIn || siteOf(id) !== 'youtube',
         log,
         isWanted: () => !reading.isStopped && !this.closing.aborted,
         onRun: (run) => (reading.run = run),
-      }).finally(() => log.close()),
+      })
+        .then((read) => {
+          if (read?.result.status === 'ok') this.options.pictures.know(read.result.details)
+          return read
+        })
+        .finally(() => log.close()),
     }
     return reading
   }
@@ -82,7 +90,7 @@ export class Readings {
     if (!read || turn !== this.latestRead) return { status: 'replaced' }
 
     if (read.result.status !== 'ok') {
-      const failure = await this.failure(read.result, read.usedSession, reading.log)
+      const failure = await this.failure(read, reading)
       return turn === this.latestRead ? { status: 'failed', failure } : { status: 'replaced' }
     }
     const { details, infoJson } = read.result
@@ -91,14 +99,12 @@ export class Readings {
   }
 
   /** Why a video could not be read. */
-  async failure(
-    result: Exclude<DetailsResult, { status: 'ok' }>,
-    usedSession: boolean,
-    log: JobLog,
-  ): Promise<Failure> {
+  async failure({ result, usedSession }: ReadLink, { videoId, log }: Reading): Promise<Failure> {
+    if (result.status === 'ok') throw new Error('Nothing failed')
     const kind = result.status === 'not-supported' ? result.reason : classifyFailure(result.output)
-    const failure = await this.logs.failure(kind, log)
-    if (kind === 'bot-check') failure.signIn = usedSession ? 'not-accepted' : 'none'
+    const failure = await this.logs.failure(kind, log, videoId)
+    if (kind === 'bot-check' && siteOf(videoId) === 'youtube')
+      failure.signIn = usedSession ? 'not-accepted' : 'none'
     return failure
   }
 

@@ -145,7 +145,9 @@ export function startBackend(options: StartOptions) {
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
     history: new HistoryStore(database),
-    pictures: new PictureStore(database, (id) => fetchPicture(id, (url, init) => fetch(url, init))),
+    pictures: new PictureStore(database, (id, address) =>
+      fetchPicture(id, address, (url, init) => fetch(url, init)),
+    ),
     openFile: async (file) => {
       if (file.startsWith('licence:')) {
         showText({ title: 'Licence', text: await engine.readAsset(`licences/${file.slice(8)}`) })

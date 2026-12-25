@@ -39,9 +39,8 @@ describe('the source code', () => {
     expect([...new Set(hosts)].sort()).toEqual([
       'api.github.com',
       'github.com',
-      // Only a name for the attributes of Android's own files, and an example of a link.
+      // Only a name for the attributes of Android's own files.
       'schemas.android.com',
-      'www.youtube.com',
     ])
   })
 
