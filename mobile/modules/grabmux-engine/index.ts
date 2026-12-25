@@ -93,6 +93,10 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   /** Deletes a file that was just saved. False if it is still there. */
   takeBack(uri: string): Promise<boolean>
   savedBytes(uri: string): Promise<number | null>
+  /** The same for many files, in their order. */
+  savedSizes(uris: string[]): Promise<(number | null)[]>
+  /** Deletes a file that was saved at this time in milliseconds, unless it is another one now. */
+  deleteSaved(uri: string, savedAt: number): Promise<'deleted' | 'missing' | 'another' | 'refused'>
   /** In milliseconds. Only for files in Downloads. False elsewhere. */
   setFileDate(uri: string, date: number): Promise<boolean>
   /** Null if the folder is gone, or may not be used any more. */

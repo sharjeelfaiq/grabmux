@@ -1,0 +1,89 @@
+package app.grabmux.engine
+
+import android.content.Context
+import android.database.Cursor
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.MediaStore
+
+/** The files behind the list of saved videos. */
+internal class SavedFiles(private val context: Context, private val saving: Saving) {
+  private val resolver get() = context.contentResolver
+
+  /** Null for each one that is not there. Asking for every single one takes seconds for a long list. */
+  fun sizes(uris: List<String>): List<Double?> {
+    val files = uris.map(Uri::parse)
+    val lists = files.groupingBy(::listWith).eachCount()
+      .filter { (list, count) -> list != null && count > FEW }
+      .mapValues { (list) -> list?.let(::sizesIn) }
+    return files.map { file ->
+      val sizes = lists[listWith(file)]
+      if (sizes == null) saving.bytes(file.toString()) else sizes[idOf(file)]
+    }
+  }
+
+  private fun isDocument(file: Uri) = file.authority == STORAGE
+
+  private fun idOf(file: Uri): String? =
+    if (isDocument(file)) DocumentsContract.getDocumentId(file) else file.lastPathSegment
+
+  /** What lists this file together with others: Downloads, or a folder of the phone's own storage. */
+  private fun listWith(file: Uri): Uri? = when {
+    file.authority == MediaStore.AUTHORITY -> MediaStore.Downloads.EXTERNAL_CONTENT_URI
+    isDocument(file) && DocumentsContract.isTreeUri(file) ->
+      DocumentsContract.buildChildDocumentsUriUsingTree(
+        file,
+        folderOf(DocumentsContract.getDocumentId(file)),
+      )
+    else -> null
+  }
+
+  /** "primary:Movies/a.mp4" is in "primary:Movies", and "primary:a.mp4" in "primary:". */
+  private fun folderOf(id: String) =
+    if ('/' in id) id.substringBeforeLast('/') else id.substringBefore(':') + ":"
+
+  private fun sizesIn(list: Uri): Map<String, Double>? {
+    val columns =
+      if (isDocument(list)) arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_SIZE)
+      else arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.SIZE)
+    return try {
+      resolver.query(list, columns, null, null, null)?.use { rows ->
+        buildMap { while (rows.moveToNext()) put(rows.getString(0), rows.getLong(1).toDouble()) }
+      }
+    } catch (_: Exception) {
+      null
+    }
+  }
+
+  /**
+   * Deletes a file that Grabmux saved at this time. An address in Downloads always means the same file. In
+   * a chosen folder it is only a name, so a folder or a newer file there is another one, and stays.
+   */
+  fun delete(uri: String, savedAt: Double): String {
+    if (saving.bytes(uri) == null) return "missing"
+    val file = Uri.parse(uri)
+    if (DocumentsContract.isDocumentUri(context, file)) {
+      val columns = arrayOf(
+        DocumentsContract.Document.COLUMN_MIME_TYPE,
+        DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+      )
+      val isOurs = try {
+        resolver.query(file, columns, null, null, null)?.use { it.moveToFirst() && isFileFrom(it, savedAt) }
+      } catch (_: Exception) {
+        null
+      }
+      if (isOurs != true) return "another"
+    }
+    return if (saving.takeBack(uri)) "deleted" else "refused"
+  }
+
+  private fun isFileFrom(row: Cursor, savedAt: Double) =
+    row.getString(0) != DocumentsContract.Document.MIME_TYPE_DIR && row.getLong(1) <= savedAt + SPARE_MS
+
+  private companion object {
+    const val STORAGE = "com.android.externalstorage.documents"
+    const val FEW = 10
+    /** Between the end of a download and its place in the history. */
+    const val SPARE_MS = 60_000
+  }
+}

@@ -29,5 +29,5 @@ export async function saveClip(
   check(event?.type === 'finished', JSON.stringify(event))
   const [saved] = await client.getHistory()
   check(saved !== undefined, 'The history is empty')
-  return { event, saved, isOnlyWhole: reply.video.isOnlyWhole }
+  return { client, event, saved, isOnlyWhole: reply.video.isOnlyWhole }
 }

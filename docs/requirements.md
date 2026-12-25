@@ -458,6 +458,19 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 - They stay known after they were taken out of the history, until "Forget these videos" in Settings.
 - A single link to a saved video shows where the file is, and it can be downloaded again.
 
+### Searching and tidying the history
+
+- With more than eight entries, the history has a search. It finds a title by parts of its words, without capital letters
+  and accents. One site can be chosen if there are several, and the largest files can come first.
+- Each entry has the size of its file. The total is that of all files, or of those that were found.
+- "Remove from list" and "Clear history" never delete a video. "Delete file" does, after a question with the title and
+  the size. The entry leaves the list with the file, and Grabmux still knows that the video was saved.
+- On Windows the file goes to the Recycle Bin. A drive without one keeps its file, and the app says so. Android deletes the
+  file for good.
+- Only the files of an entry can be deleted, never a folder. A file that is newer than the download is another one with the
+  same name and stays. Files beside the video, such as subtitles, stay too.
+- If a file was moved, is open in another program or belongs to another app, the message says so and the entry stays.
+
 ### Lists that the user keeps
 
 - "Keep this list" puts a playlist or a part of a channel on the page Home, with its quality and the

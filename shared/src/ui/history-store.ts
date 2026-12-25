@@ -1,9 +1,8 @@
 import './grabmux'
 import type { FailedList, HistoryList, QueueState, RememberedList } from '@shared/api'
 import { create } from 'zustand'
+import { WHOLE_HISTORY, type HistoryFilter, type HistoryView } from './history-view'
 import { useUndoStore } from './undo-store'
-
-export type HistoryFilter = 'all' | 'video' | 'sound' | 'photo' | 'failed'
 
 /** A saved video, also one that the history does not show any more. */
 export type SavedFile = HistoryList[number] | RememberedList[number]
@@ -18,6 +17,12 @@ interface HistoryStore {
   failed: FailedList
   filter: HistoryFilter
   show: (filter: HistoryFilter) => void
+  view: HistoryView
+  changeView: (change: Partial<HistoryView>) => void
+  /** The one whose file the user wants to delete, until they are sure. */
+  deleting: HistoryList[number] | null
+  askToDelete: (item: HistoryList[number] | null) => void
+  deleteFiles: () => Promise<void>
   problem: string | null
   load: () => Promise<void>
   /** The number is that of one file, for a video that was split. */
@@ -33,6 +38,8 @@ interface HistoryStore {
   /** Saves it with the same choices as before, through the queue. */
   retry: (id: number) => Promise<void>
 }
+
+const FAILED = 'The history could not be used. Close Grabmux, open it and try again.'
 
 export const useHistoryStore = create<HistoryStore>((set, get) => {
   grabmux.onDownloadEvent((event) => {
@@ -56,7 +63,7 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
       set({ ...lists, problem: null })
       return true
     } catch {
-      set({ problem: 'The history could not be used. Close Grabmux, open it and try again.' })
+      set({ problem: FAILED })
       return false
     }
   }
@@ -96,6 +103,18 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
     },
     filter: 'all',
     show: (filter) => set({ filter }),
+    view: WHOLE_HISTORY,
+    changeView: (change) => set(({ view }) => ({ view: { ...view, ...change } })),
+    deleting: null,
+    askToDelete: (deleting) => set({ deleting }),
+    deleteFiles: async () => {
+      const { deleting } = get()
+      set({ deleting: null })
+      if (!deleting) return
+      const problem = await grabmux.deleteSavedFiles({ id: deleting.id }).catch(() => FAILED)
+      await load()
+      if (problem) set({ problem })
+    },
     problem: null,
     load,
     forgetFailed: async (videoId) => {

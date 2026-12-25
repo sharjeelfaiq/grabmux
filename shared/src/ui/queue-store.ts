@@ -33,8 +33,7 @@ interface QueueStore {
   addParts: (video: Video, choice: DownloadChoice, parts: Part[], start: boolean) => Promise<void>
   /** Adds several videos of a post, or saves them at once. */
   addPost: (videos: Video[], choice: DownloadChoice, start: boolean) => Promise<void>
-  /** Adds videos without reading them first. */
-  /** With this preset, or with the usual choices. */
+  /** Adds videos without reading them first, with this preset or with the usual choices. */
   addLinks: (links: string[], preset?: string | null) => Promise<void>
   /** Adds the chosen videos of a list as one group. */
   addList: (list: RequestInput<'queue:add-list'>) => Promise<void>

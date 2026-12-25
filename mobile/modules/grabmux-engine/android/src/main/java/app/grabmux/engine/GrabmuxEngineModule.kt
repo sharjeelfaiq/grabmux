@@ -27,6 +27,7 @@ class GrabmuxEngineModule : Module() {
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
   private val engine by lazy { EngineFiles(context) }
   private val saving by lazy { Saving(context).apply { deleteUnfinished() } }
+  private val savedFiles by lazy { SavedFiles(context, saving) }
   private val statuses by lazy { Statuses(context) }
   private val copied by lazy { Copied(context) }
   private val installer by lazy { Installer(context) { sendEvent("onInstallProblem", mapOf("problem" to it)) } }
@@ -117,6 +118,10 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("setFileDate") Coroutine { uri: String, date: Double -> inBackground { saving.setDate(uri, date) } }
     AsyncFunction("takeBack") Coroutine { uri: String -> inBackground { saving.takeBack(uri) } }
     AsyncFunction("savedBytes") Coroutine { uri: String -> inBackground { saving.bytes(uri) } }
+    AsyncFunction("savedSizes") Coroutine { uris: List<String> -> inBackground { savedFiles.sizes(uris) } }
+    AsyncFunction("deleteSaved") Coroutine { uri: String, savedAt: Double ->
+      inBackground { savedFiles.delete(uri, savedAt) }
+    }
     AsyncFunction("describeFolder") Coroutine { tree: String -> inBackground { saving.folder(tree) } }
     AsyncFunction("openVideo") { uri: String, type: String -> saving.open(uri, type) }.runOnQueue(Queues.MAIN)
     AsyncFunction("shareVideo") { uri: String, type: String -> saving.share(uri, type) }.runOnQueue(Queues.MAIN)

@@ -127,6 +127,12 @@ const history = is('first')
       saved(3, 'How a spacesuit is put on', day + 9_000_000, null),
       saved(4, 'Aurora below the space station', 2 * day),
       saved(5, 'Neptune, the last giant', 3 * day),
+      ...(is('long')
+        ? [6, 7, 8, 9, 10].map((id) => ({
+            ...saved(id, `Night sky ${id}`, id * day),
+            videoId: `vimeo:${id}`,
+          }))
+        : []),
     ]
 const queued = (id: number, title: string, state: QueueState['items'][number]['state']) =>
   ({

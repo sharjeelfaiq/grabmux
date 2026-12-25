@@ -19,7 +19,7 @@ const folderOf = (file: string) => file.replace(/[^\\]+$/, '').replace(/(?<!:)\\
 
 /** A saved video. Its picture opens the file. */
 export function SavedTile({ item }: { item: HistoryList[number] }) {
-  const { open, remove } = useHistoryStore()
+  const { open, remove, askToDelete } = useHistoryStore()
   const copyLink = useCopyStore((state) => state.copyLink)
   const note = useCopied(item)
   const { id, videoId, title, file, finishedAt, durationSeconds, bytes, files } = item
@@ -71,6 +71,11 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
             <MenuButton aria-label={`Remove from list: ${title}`} onClick={() => void remove(id)}>
               Remove from list
             </MenuButton>
+            {!isMissing && (
+              <MenuButton aria-label={`Delete file: ${title}`} onClick={() => askToDelete(item)}>
+                Delete file
+              </MenuButton>
+            )}
             <p
               title={file}
               className="px-2 pt-1.5 pb-1 text-[13px] wrap-anywhere text-muted-foreground"

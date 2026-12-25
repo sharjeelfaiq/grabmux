@@ -4,6 +4,9 @@ export const words = {
   unfinishedPlace: 'in the save folder',
   /** The end of the sentence about a new version that was downloaded. */
   updateReady: ' to install.',
+  /** What happens to a file that the user deletes. */
+  deletedFile: 'It goes to the Recycle Bin, and you can bring it back from there.',
+  deletedFiles: 'They go to the Recycle Bin, and you can bring them back from there.',
   /** What someone has to know who records a stream. */
   whileRecording: ' Keep Grabmux open until the recording is saved.',
 }

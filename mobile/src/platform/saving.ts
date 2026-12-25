@@ -129,3 +129,6 @@ export const savedName = (file: string): string => splitFile(file).name.replace(
 
 export const savedBytes = (file: string): Promise<number | null> =>
   engine.savedBytes(splitFile(file).address)
+
+export const savedSizes = (files: readonly string[]): Promise<(number | null)[]> =>
+  engine.savedSizes(files.map((file) => splitFile(file).address))

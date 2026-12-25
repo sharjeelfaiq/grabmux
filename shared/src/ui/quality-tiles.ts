@@ -84,8 +84,10 @@ const resolutionFor = ({ qualities }: Video, choice: QualityChoice): number | un
       )
     : undefined
 
-/** Set when the video does not have the resolution that was asked for. */
-/** Says so if the video has no such version. With wishes, some of its versions are left out. */
+/**
+ * Says so if the video does not have the resolution that was asked for. With wishes, some of its
+ * versions are left out.
+ */
 export function missingResolution(video: Video, choice: QualityChoice, hasWishes: boolean) {
   const used = resolutionFor(video, choice)
   if (choice.kind !== 'resolution' || used === undefined || used === choice.resolution) return null

@@ -111,7 +111,9 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - electron-updater makes a random number for each PC and normally sends it with every
   request. Grabmux sends the word `none` instead. A test checks this.
 - Settings, the queue, the list of unfinished downloads, the history and logs stay in
-  Grabmux's data folder. The user can clear the history, which deletes no video.
+  Grabmux's data folder. The user can clear the history, which deletes no video. The page can ask to
+  delete the file of one entry (GM-216). It sends only the number of the entry, never a path, and the app deletes
+  no folder and no file that is newer than the download.
 - After a bot check, Grabmux keeps the name of the site and the time, to warn before the next request
   (GM-242). It is deleted when the site answers again.
 - For a video that the user takes out of the history, Grabmux keeps its ID, quality, file and time, to

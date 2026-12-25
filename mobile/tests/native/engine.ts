@@ -195,6 +195,14 @@ const engine = {
     const file = saved.get(uri)
     return file && fs.existsSync(file) ? fs.statSync(file).size : null
   },
+  async savedSizes(uris: string[]) {
+    return Promise.all(uris.map((uri) => this.savedBytes(uri)))
+  },
+  async deleteSaved(uri: string) {
+    if ((await this.savedBytes(uri)) === null) return 'missing'
+    await this.takeBack(uri)
+    return 'deleted'
+  },
   async describeFolder(folder: string) {
     const found = phone.folders.get(folder)
     return found

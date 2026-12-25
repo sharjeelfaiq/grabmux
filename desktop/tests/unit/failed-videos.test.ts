@@ -22,7 +22,11 @@ function open() {
   const history = new HistoryStore(database)
   const pictures = new PictureStore(database, () => Promise.resolve(null))
   failed = new FailedVideos({ failed: new FailedStore(database), logFolder, pictures })
-  const unused = { openFile: () => Promise.resolve(''), showInFolder: () => undefined }
+  const unused = {
+    openFile: () => Promise.resolve(''),
+    showInFolder: () => undefined,
+    deleteFile: () => Promise.resolve('missing' as const),
+  }
   saved = new SavedVideos({ history, pictures, ...unused }, failed)
   return { history, pictures }
 }

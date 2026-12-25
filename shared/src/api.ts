@@ -123,6 +123,8 @@ export interface GrabmuxApi {
   getHistory(): Promise<HistoryList>
   openFromHistory(input: RequestInput<'history:open'>): Promise<string | null>
   removeFromHistory(input: RequestInput<'history:remove'>): Promise<HistoryList>
+  /** Answers with a problem or null. */
+  deleteSavedFiles(input: RequestInput<'history:delete-files'>): Promise<string | null>
   clearHistory(): Promise<HistoryList>
   getRemembered(): Promise<RememberedList>
   openRemembered(input: RequestInput<'remembered:open'>): Promise<string | null>

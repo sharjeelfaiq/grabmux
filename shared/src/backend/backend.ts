@@ -134,6 +134,7 @@ export class Backend extends ListRequests implements Handlers {
   'history:get': Answer<'history:get'> = () => this.saved.list()
   'history:open': Answer<'history:open'> = (input) => this.saved.openFromList(input)
   'history:remove': Answer<'history:remove'> = ({ id }) => this.saved.remove(id)
+  'history:delete-files': Answer<'history:delete-files'> = ({ id }) => this.saved.deleteFiles(id)
   'history:clear': Answer<'history:clear'> = () => this.saved.remove()
   'remembered:get': Answer<'remembered:get'> = () => this.saved.remembered()
   'remembered:open': Answer<'remembered:open'> = (input) => this.saved.openRemembered(input)

@@ -1,24 +1,45 @@
 import type { HistoryList, RememberedList, RequestInput } from '@shared/api'
-import { savedBytes } from '@platform/saving'
+import { savedBytes, savedSizes } from '@platform/saving'
 import { SYSTEM } from '@platform/system'
 import { toBase64 } from './base64'
 import type { HistoryStore } from './database/history'
 import type { RemovedRow } from './database/removed-rows'
 import type { FailedVideos } from './failed-videos'
-import type { BackendOptions } from './options'
+import type { BackendOptions, DeleteAnswer } from './options'
 
-type SavedOptions = Pick<BackendOptions, 'history' | 'pictures' | 'openFile' | 'showInFolder'>
+type SavedOptions = Pick<
+  BackendOptions,
+  'history' | 'pictures' | 'openFile' | 'showInFolder' | 'deleteFile'
+>
 
-const withBytes = <T extends { file: string }>(items: T[]) =>
-  Promise.all(items.map(async (item) => ({ ...item, bytes: await savedBytes(item.file) })))
+const NOT_THERE = 'The file was moved, renamed or deleted.'
+const WHY_NOT: Record<Exclude<DeleteAnswer, 'deleted'>, string> = {
+  missing: NOT_THERE,
+  another:
+    'Another file has this name now. Grabmux deletes only the files that it saved itself. Use Show in folder to delete it.',
+  refused: `${SYSTEM} did not let Grabmux delete the file. It may be open in another program. You can also use Show in folder and delete it there.`,
+}
 
-/** The same for a video that was split. It is there as long as one of its files is. */
-async function withFiles(item: ReturnType<HistoryStore['list']>[number]) {
-  if (!item.files) return { ...item, files: undefined, bytes: await savedBytes(item.file) }
-  const files = await withBytes(item.files)
-  const present = files.flatMap(({ bytes }) => bytes ?? [])
-  const bytes = present.length === 0 ? null : present.reduce((sum, one) => sum + one, 0)
-  return { ...item, files, bytes }
+/** All at once, because a history can have thousands of files. */
+async function withBytes<T extends { file: string }>(items: T[]) {
+  const sizes = await savedSizes(items.map(({ file }) => file))
+  return items.map((item, index) => ({ ...item, bytes: sizes[index] ?? null }))
+}
+
+type Saved = ReturnType<HistoryStore['list']>[number]
+const filesOf = (item: Saved): { file: string }[] => item.files ?? [item]
+
+/** A video that was split is there as long as one of its files is. */
+async function withSizes(items: Saved[]): Promise<HistoryList> {
+  const sizes = await savedSizes(items.flatMap((item) => filesOf(item).map(({ file }) => file)))
+  let next = 0
+  return items.map((item) => {
+    if (!item.files) return { ...item, files: undefined, bytes: sizes[next++] ?? null }
+    const files = item.files.map((one) => ({ ...one, bytes: sizes[next++] ?? null }))
+    const present = files.flatMap(({ bytes }) => bytes ?? [])
+    const bytes = present.length === 0 ? null : present.reduce((sum, one) => sum + one, 0)
+    return { ...item, files, bytes }
+  })
 }
 
 /** The list of saved videos with their pictures, and what can be done with the files. */
@@ -31,7 +52,7 @@ export class SavedVideos {
   ) {}
 
   list(): Promise<HistoryList> {
-    return Promise.all(this.options.history.list().map(withFiles))
+    return withSizes(this.options.history.list())
   }
 
   remembered(): Promise<RememberedList> {
@@ -60,7 +81,7 @@ export class SavedVideos {
 
   /** Answers with a problem or null. */
   async open(file: string | undefined, action: 'open' | 'show'): Promise<string | null> {
-    if (!file || (await savedBytes(file)) === null) return 'The file was moved, renamed or deleted.'
+    if (!file || (await savedBytes(file)) === null) return NOT_THERE
     if (action === 'show') {
       this.options.showInFolder(file)
       return null
@@ -74,6 +95,22 @@ export class SavedVideos {
     if (id === undefined) await this.failed.remove()
     this.removed.push(...this.options.history.remove(id))
     return this.list()
+  }
+
+  /** Answers with a problem or null. The page only names the video, never a file. */
+  async deleteFiles(id: number): Promise<string | null> {
+    const item = this.options.history.list().find((item) => item.id === id)
+    if (!item) return NOT_THERE
+    const answers = new Set<DeleteAnswer>()
+    for (const { file } of filesOf(item)) {
+      answers.add(await this.options.deleteFile(file, item.finishedAt))
+    }
+    for (const reason of ['another', 'refused'] as const) {
+      if (answers.has(reason)) return WHY_NOT[reason]
+    }
+    if (!answers.has('deleted')) return WHY_NOT.missing
+    this.options.history.remove(id)
+    return null
   }
 
   /** Brings back what was removed since the last call of forgetRemoved. */

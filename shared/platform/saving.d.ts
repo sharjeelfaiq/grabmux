@@ -38,3 +38,6 @@ export declare function savedName(file: string): string
 
 /** Null if the saved file is not there any more. */
 export declare function savedBytes(file: string): Promise<number | null>
+
+/** The same for many files, in their order. */
+export declare function savedSizes(files: readonly string[]): Promise<(number | null)[]>

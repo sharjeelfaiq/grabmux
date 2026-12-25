@@ -22,7 +22,7 @@ import { share } from './share'
 
 /** A saved video. Its picture opens the file. */
 export function SavedTile({ item }: { item: HistoryList[number] }) {
-  const { open, remove } = useHistoryStore()
+  const { open, remove, askToDelete } = useHistoryStore()
   const copyLink = useCopyStore((state) => state.copyLink)
   const note = useCopied(item)
   const { id, videoId, title, file, finishedAt, durationSeconds, bytes } = item
@@ -73,6 +73,7 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
               </>
             )}
             {entry('Remove from list', () => void remove(id))}
+            {!isMissing && entry('Delete file', () => askToDelete(item))}
             <Text size="small" tone="muted">
               {dateText(finishedAt)}. {savedFile(file).name}
             </Text>

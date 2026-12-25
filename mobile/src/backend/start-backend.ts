@@ -182,6 +182,7 @@ export function startBackend(options: StartOptions) {
       }
       return ''
     },
+    deleteFile: (file, savedAt) => engine.deleteSaved(savedFile(file).address, savedAt),
     openPage: async (address) => void (await Linking.openURL(address)),
     showInFolder: (file) => {
       const [folder] = savedFile(file).address.split('/document/')

@@ -80,6 +80,11 @@ export const savedVideoRequests = {
   'failed:remove': { input: z.strictObject({ id: historyId }), output: failedList },
   /** Saves it with the same choices through the queue. False if it is not in the list any more. */
   'failed:retry': { input: z.strictObject({ id: historyId }), output: z.boolean() },
+  /** Deletes the files of a video, and takes it out of the list. Answers with a problem or null. */
+  'history:delete-files': {
+    input: z.strictObject({ id: historyId }),
+    output: z.string().nullable(),
+  },
   /** These two change only the list. No video is deleted. Clearing also takes out the failed ones. */
   'history:remove': { input: z.strictObject({ id: historyId }), output: historyList },
   'history:clear': { input: z.undefined(), output: historyList },

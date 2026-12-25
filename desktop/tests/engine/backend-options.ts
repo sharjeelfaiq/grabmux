@@ -36,6 +36,7 @@ export const testOptions = {
   sponsorBlock: new SponsorBlock({ fetch: unused }),
   fetchCover: () => Promise.resolve(null),
   applyTheme: () => undefined,
+  deleteFile: unused,
   // A new one each time, because many tests download the same video.
   get unfinished() {
     return new UnfinishedStore(openDatabase(':memory:'))

@@ -27,6 +27,9 @@ export interface EngineInfo {
   program?: keyof Programs
 }
 
+/** Another file means that this one is not the one that Grabmux saved there. */
+export type DeleteAnswer = 'deleted' | 'missing' | 'another' | 'refused'
+
 /** What each app gives to the backend. */
 export interface BackendOptions {
   programs: () => Promise<Programs>
@@ -59,6 +62,8 @@ export interface BackendOptions {
   pickSessionFile: () => Promise<string | null>
   /** Opens a file in its usual program. Answers with a problem, or ''. */
   openFile: (file: string) => Promise<string>
+  /** Deletes a file that Grabmux saved at this time. On Windows it goes to the Recycle Bin. */
+  deleteFile: (file: string, savedAt: number) => Promise<DeleteAnswer>
   /** Opens a web page in the user's browser. Only for addresses in Grabmux's own code. */
   openPage: (address: string) => Promise<void>
   showInFolder: (file: string) => void

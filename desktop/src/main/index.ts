@@ -27,6 +27,7 @@ import { APP_URL, registerAppScheme, serveApp } from './app-protocol'
 import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './backend/connect'
 import { askBeforeClosing, closeQuestion } from './close-guard'
+import { deleteFile } from './delete-file'
 import { openDatabase } from './database/open-database'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
@@ -250,6 +251,7 @@ function startBackend(): void {
     sponsorBlock: new SponsorBlock({ fetch }),
     fetchCover: (videoId, address) => fetchCover(videoId, address, fetch),
     openFile: (file) => shell.openPath(file),
+    deleteFile: (file, savedAt) => deleteFile(file, savedAt, (file) => shell.trashItem(file)),
     openPage: (address) => shell.openExternal(address),
     showInFolder: (file) => shell.showItemInFolder(file),
     takeLink: () => {

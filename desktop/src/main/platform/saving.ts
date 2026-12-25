@@ -101,3 +101,6 @@ export const savedBytes = (file: string): Promise<number | null> =>
     (found) => (found.isFile() ? found.size : null),
     () => null,
   )
+
+export const savedSizes = (files: readonly string[]): Promise<(number | null)[]> =>
+  Promise.all(files.map(savedBytes))
