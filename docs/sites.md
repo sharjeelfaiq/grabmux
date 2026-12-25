@@ -37,4 +37,10 @@ On a phone, the same is done by hand with a test version of the app.
 
 ## Results
 
-No real link has been tried yet.
+On 2026-12-25 the owner tried links of TikTok, Facebook and Instagram with a test app on their phone, and
+all three sites worked. How many links and which qualities was not noted.
+
+One episode of a short drama on TikTok failed. TikTok sent the page, but answered with the number 203009
+instead of the video, and yt-dlp 2026.12.12 has no support for TikTok's pages of short dramas either.
+Grabmux says that the site gives out no video. Whether such an episode plays without an account is not
+known yet.
