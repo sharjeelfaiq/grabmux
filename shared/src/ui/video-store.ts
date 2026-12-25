@@ -131,9 +131,10 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       // The backend stops reading the previous video when it gets another link.
       if (state.status === 'loading') void grabmux.readDetails(link).catch(() => undefined)
       const list = readListLink(link)
-      if (list) {
+      // A name of a channel can go on, so it opens only when the user has typed all of it.
+      if (list && (isDone || list.kind === 'playlist')) {
         useAppStore.getState().openPage('home')
-        if (state.status !== 'list' || state.list.id !== list.id) {
+        if (state.status !== 'list' || state.list.url !== list.url) {
           set({ state: { status: 'list', list } })
         }
         return

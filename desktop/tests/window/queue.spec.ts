@@ -222,7 +222,8 @@ test('says that a video takes its turn after the running download', async () => 
 
   // Grabmux asks before it closes while something is being downloaded.
   await stop(page, 'Endless video')
-  await expect.poll(videos).toHaveLength(1)
+  // Reading this one takes three seconds by itself.
+  await expect.poll(videos, { timeout: 20_000 }).toHaveLength(1)
 })
 
 test('changes waiting videos, one alone and all together', async () => {

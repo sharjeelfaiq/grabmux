@@ -30,6 +30,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'cancelInQueue',
       'changeGroup',
       'changeInQueue',
+      'channelTabs',
       'checkAppUpdate',
       'checkEngines',
       'checkLink',

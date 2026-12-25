@@ -56,7 +56,7 @@ async function open(profile: string): Promise<void> {
 test.beforeEach(() => open(newProfile()))
 test.afterEach(() => app.close())
 
-const list = () => page.getByRole('list', { name: 'Videos of the playlist' })
+const list = () => page.getByRole('list', { name: 'Videos of the list' })
 const ticks = () => list().getByRole('checkbox')
 const save = (videos: string) =>
   panel(page).getByRole('button', { name: `Download ${videos}`, exact: true })
@@ -145,7 +145,7 @@ test('pauses, moves, changes and removes a playlist as a whole', async () => {
   await button(page, 'Change quality: Slow kites').click()
   await page.getByLabel('Quality', { exact: true }).selectOption('mp3-high')
   await button(page, 'Save choice').click()
-  await expect(group()).toContainText('Playlist, Audio only (MP3, high)')
+  await expect(group()).toContainText('Audio only (MP3, high)')
   await expect(queueRows(page).last()).toContainText('Best quality')
 
   await button(page, 'Start: Slow kites').click()

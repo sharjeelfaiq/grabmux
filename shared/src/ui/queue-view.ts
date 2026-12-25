@@ -122,7 +122,7 @@ export function useGroupRow({ group, videos }: GroupRow, { items }: QueueState) 
   return {
     name,
     picture: videos[0]!.item.videoId,
-    about: ['Playlist', quality && qualityName(quality)].filter(Boolean).join(', '),
+    about: quality && qualityName(quality),
     counts: [
       saved > 0 && `${saved} saved`,
       count('running') > 0 && '1 being saved',

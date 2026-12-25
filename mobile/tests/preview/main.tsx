@@ -1,4 +1,11 @@
-import type { GrabmuxApi, HistoryList, QueueState, SettingsReply, Video } from '@shared/api'
+import type {
+  GrabmuxApi,
+  HistoryList,
+  ListReply,
+  QueueState,
+  SettingsReply,
+  Video,
+} from '@shared/api'
 import { rewordFailures } from '@shared/failures'
 import { AppRegistry } from 'react-native'
 
@@ -194,7 +201,26 @@ answers.openList = {
     durationSeconds: index % 8 === 3 ? null : 90 + index * 61,
     thumbnailUrl: photo(`${(index % 5) + 1}`),
     problem: index % 8 === 3 ? 'unavailable' : null,
+    playlist: null,
   })),
+}
+if (is('channel')) {
+  const parts = answers.openList as Extract<ListReply, { status: 'ok' }>
+  const entries = Array.from({ length: is('many') ? 5 : 1 }, () => parts.entries).flat()
+  answers.openList = {
+    ...parts,
+    title: 'NASA',
+    owner: null,
+    count: null,
+    entries: entries.map((entry, index) => ({
+      ...entry,
+      id: `${index}`,
+      title: entry.title ?? 'A video',
+      problem: index % 8 === 3 ? 'members-only' : null,
+      playlist: is('lists') ? 'https://www.youtube.com/playlist?list=PLabcdefghijkl' : null,
+    })),
+  } satisfies ListReply
+  answers.channelTabs = ['shorts', 'streams', 'playlists']
 }
 globalThis.grabmux = new Proxy({} as GrabmuxApi, {
   get: (_target, name: keyof GrabmuxApi) => {
@@ -227,6 +253,18 @@ if (is('video'))
 if (is('beside')) useVideoStore.setState({ link: `${link}&list=PLabcdefghijkl` })
 if (is('playlist')) {
   useVideoStore.getState().changeLink('https://www.youtube.com/playlist?list=PLabcdefghijkl', true)
+}
+if (is('channel')) {
+  useVideoStore
+    .getState()
+    .changeLink(`https://www.youtube.com/@NASA${is('lists') ? '/playlists' : ''}`, true)
+}
+if (is('many')) {
+  const { useListStore } = await import('@shared/ui/list-store')
+  setTimeout(() => {
+    useListStore.getState().tickAll(true)
+    void useListStore.getState().save(true)
+  }, 300)
 }
 if (is('loading')) useVideoStore.setState({ link, state: { status: 'loading' } as never })
 if (is('rejected')) {

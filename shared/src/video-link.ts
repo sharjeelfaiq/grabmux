@@ -124,8 +124,8 @@ export interface SeveralLinks {
 /** Before the first story, the user is told who may see it. A list goes to the queue without that. */
 function checkInList(line: string): LinkCheck {
   const check = checkVideoLink(line)
-  if (readListLink(line))
-    return reject('playlist', 'This link opens a playlist. Paste it on its own.')
+  const list = readListLink(line)
+  if (list) return reject('playlist', `This link opens a ${list.kind}. Paste it on its own.`)
   return check.ok && isStory(check.id)
     ? reject('story', 'This link opens a story. Paste it on its own.')
     : check

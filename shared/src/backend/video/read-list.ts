@@ -3,6 +3,7 @@ import type { JobLog } from '@platform/job-log'
 import { runProgram } from '@platform/run-program'
 import type { ListEntry } from '@shared/api'
 import type { FailureKind } from '@shared/failures'
+import { readListLink } from '@shared/list-link'
 import type { Programs } from '../engines/programs'
 import type { RunningProgram } from '../running'
 import { commonArgs, isMessage } from './yt-dlp'
@@ -14,6 +15,8 @@ const entrySchema = z.object({
   duration: z.number().nullish(),
   availability: text,
   live_status: text,
+  ie_key: text,
+  url: text,
   thumbnails: z.array(z.object({ url: z.string(), width: z.number().nullish() })).nullish(),
 })
 const listSchema = z.object({
@@ -43,6 +46,10 @@ function parseEntry(json: unknown): ListEntry | undefined {
   const { data } = entrySchema.safeParse(json)
   if (!data) return undefined
   const { id, title, duration, thumbnails } = data
+  const isList = data.ie_key === 'YoutubeTab'
+  const list = isList ? readListLink(data.url ?? '') : undefined
+  // Not a playlist that Grabmux can open, such as a mix that YouTube makes for each person.
+  if (isList && list?.kind !== 'playlist') return undefined
   const sizes = [...(thumbnails ?? [])].sort((a, b) => (a.width ?? 0) - (b.width ?? 0))
   const picture = sizes.find(({ width }) => (width ?? 0) >= PICTURE_WIDTH) ?? sizes.at(-1)
   return {
@@ -51,6 +58,7 @@ function parseEntry(json: unknown): ListEntry | undefined {
     durationSeconds: duration ?? null,
     thumbnailUrl: picture?.url ?? null,
     problem: problemOf(data),
+    playlist: list?.url ?? null,
   }
 }
 
@@ -87,6 +95,38 @@ interface ListReader {
 
 /** What yt-dlp said when it could not read the list to its end. */
 type ListEnd = { output: string } | undefined
+
+const TAB = 'tab '
+
+/** Asks yt-dlp which of these lists there are, without what is in them. */
+export function readWhichExist(
+  programs: Programs,
+  links: string[],
+  log: JobLog,
+): { found: Promise<string[]>; stop: RunningProgram['stop'] } {
+  const found: string[] = []
+  const program = runProgram({
+    file: programs.ytDlp.path,
+    args: [
+      ...commonArgs(programs),
+      '--simulate',
+      '--yes-playlist',
+      '--flat-playlist',
+      '--playlist-items',
+      '0',
+      '--print',
+      `playlist:${TAB}%(webpage_url)s`,
+    ],
+    links,
+    timeLimitMs: 60_000,
+    log,
+    shouldLog: (_line, source) => source === 'stderr',
+    onLine: (line, source) => {
+      if (source === 'stdout' && line.startsWith(TAB)) found.push(line.slice(TAB.length))
+    },
+  })
+  return { found: program.finished.then(() => found), stop: program.stop }
+}
 
 /** Asks yt-dlp which videos a list has. The videos themselves are not read. */
 export function readList(

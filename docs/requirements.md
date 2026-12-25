@@ -105,6 +105,15 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
   turn comes. The app warns when there is too little space, and still lets the user start.
 - A video that fails does not stop the others. A bot check stops the whole queue, like always.
 - After a restart nothing starts by itself. The row goes on where it was.
+- More than 100 videos have to be confirmed, with their number and the estimated size.
+
+### Channels
+
+- A link of a YouTube channel shows its videos, Shorts, finished live streams and playlists, as far as
+  the channel has them. YouTube tells the newest first.
+- The newest 10 are ticked at first. The user can take the newest 50, all, or single ones. Members-only
+  videos are marked and cannot be ticked.
+- The files go into a folder with the name of the channel. Everything else works as for a playlist.
 
 ## Quality rules
 

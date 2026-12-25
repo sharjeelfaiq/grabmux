@@ -25,6 +25,10 @@ export interface Behaviour {
   download?: { error: string; keepsStreams?: boolean } | 'hang' | 'broken'
   /** The behaviour is that of a playlist with this many videos. Every seventh is private. */
   listOf?: number
+  /** The behaviour is that of a part of a channel with this name, like "@kites/shorts". */
+  channel?: string
+  /** These playlists stand in the place of videos. */
+  playlists?: string[]
   /** The first videos of the playlist. The others are works_00004 and so on. */
   firstIds?: string[]
   /** Reading the playlist ends with an error after its videos. */
@@ -40,13 +44,25 @@ const args = process.argv.slice(2)
 const fail = (text) => { console.error(text); process.exit(1) }
 const videos = JSON.parse(readFileSync(join(here, 'videos.json'), 'utf8'))
 if (args.includes('--flat-playlist')) {
-  const id = new URL(args.at(-1)).searchParams.get('list')
+  const nameOf = (link) => new URL(link).searchParams.get('list') ?? new URL(link).pathname.slice(1)
+  if (args.includes('--playlist-items')) {
+    const links = args.slice(args.lastIndexOf('--') + 1)
+    for (const link of links) if (videos[nameOf(link)]) console.log('tab ' + link)
+    process.exit(0)
+  }
+  const id = nameOf(args.at(-1))
   appendFileSync(join(here, 'calls.txt'), 'list ' + id + '\\n')
-  const { title, readError, listOf = 0, firstIds = [], listError } = videos[id] ?? {}
+  const tab = id.split('/')[1]
+  if (tab && !videos[id]) fail('ERROR: [youtube:tab] x: This channel does not have a ' + tab + ' tab')
+  const { title, readError, listOf = 0, firstIds = [], listError, channel = 'Sample channel', playlists = [] } = videos[id] ?? {}
   if (readError) fail(readError)
-  const list = { title, channel: 'Sample channel', playlist_count: listOf }
-  const inEntry = { playlist_title: title, playlist_channel: 'Sample channel', playlist_count: listOf }
+  const list = { title, channel, playlist_count: listOf }
+  const inEntry = { playlist_title: title, playlist_channel: channel, playlist_count: listOf }
   let lines = ''
+  for (const one of playlists) {
+    const url = 'https://www.youtube.com/playlist?list=' + one
+    lines += 'video ' + JSON.stringify({ id: one, title: videos[one].title, ie_key: 'YoutubeTab', url, ...inEntry }) + '\\n'
+  }
   for (let place = 1; place <= listOf; place++) {
     const shown = place % 7 ? { title: title + ' ' + place, duration: 60 + place } : {}
     lines += 'video ' + JSON.stringify({ id: firstIds[place - 1] ?? 'works_' + String(place).padStart(5, '0'), ...shown, ...inEntry }) + '\\n'

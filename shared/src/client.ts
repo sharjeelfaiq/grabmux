@@ -23,6 +23,7 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     copyLink: (input) => ask('link:copy', input),
     readDetails: (text, withoutSignIn) => ask('video:details', { text, withoutSignIn }),
     openList: (input) => ask('list:open', input),
+    channelTabs: (input) => ask('list:tabs', input),
     moreOfList: (input) => ask('list:more', input),
     checkSpace: (input) => ask('list:space', input),
     closeList: () => ask('list:close', undefined),

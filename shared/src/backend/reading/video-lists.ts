@@ -1,18 +1,30 @@
 import type { ListEntry, ListPart, ListReply, RequestInput } from '@shared/api'
-import { readListLink } from '@shared/list-link'
+import { readListLink, tabLink, type ChannelTab, type ListLink } from '@shared/list-link'
 import { engineLine } from '../engines/version'
 import { errorText } from '../error-text'
 import type { Logs } from '../logs'
 import type { BackendOptions } from '../options'
 import { classifyFailure } from '../video/classify-failure'
-import { readList, type ListFacts } from '../video/read-list'
+import { readList, readWhichExist, type ListFacts } from '../video/read-list'
 
 /** As many as YouTube tells at once. */
 const PART = 100
 
 /** For a wrong name YouTube has no words of its own. */
 const NOT_SHOWN =
-  /playlist does not exist|playlist type is unviewable|playlist is private|HTTP Error 40[04]\b/i
+  /playlist does not exist|playlist type is unviewable|playlist is private|channel does not exist|HTTP Error 40[04]\b/i
+const NO_TAB = /This channel does not have a \w+ tab/
+
+const NOT_SHOWN_TEXT: Record<ListLink['kind'], string> = {
+  playlist: 'YouTube does not show this playlist. It is private, or the link is wrong.',
+  channel: 'YouTube does not show this channel. It is gone, or the link is wrong.',
+}
+
+const OTHER_TABS = ['shorts', 'streams', 'playlists'] as const
+
+/** yt-dlp adds the part to the name of a channel, like "NASA - Videos". */
+const namesOf = (asked: ListLink, facts: ListFacts): ListFacts =>
+  asked.kind === 'channel' ? { ...facts, title: facts.owner ?? facts.title, owner: null } : facts
 
 /** One list that is read, or was read to its end. */
 class OpenList {
@@ -49,6 +61,7 @@ class OpenList {
 /** Reads the lists that the page shows, one at a time and always as a guest. */
 export class VideoLists {
   private current: OpenList | undefined
+  private stopTabs: () => Promise<void> = () => Promise.resolve()
 
   constructor(
     private readonly options: Pick<BackendOptions, 'programs'>,
@@ -62,7 +75,7 @@ export class VideoLists {
     // From here on, closing means this one.
     await this.change(list)
     if (!asked || !list) {
-      return { status: 'rejected', message: 'This is not the link of a playlist.' }
+      return { status: 'rejected', message: 'This is not the link of a playlist or a channel.' }
     }
     if (list.isClosed) return { status: 'replaced' }
     const log = this.logs.open(asked.id)
@@ -76,13 +89,31 @@ export class VideoLists {
     const part = await list.after(0)
     if (list.isClosed) return { status: 'replaced' }
     const { facts, problem } = list
-    if (facts) return { status: 'ok', ...facts, ...part }
+    if (facts) return { status: 'ok', ...namesOf(asked, facts), ...part }
+    if (problem && NO_TAB.test(problem)) return { status: 'no-tab' }
     if (problem && NOT_SHOWN.test(problem)) {
-      const message = 'YouTube does not show this playlist. It is private, or the link is wrong.'
-      return { status: 'rejected', message }
+      return { status: 'rejected', message: NOT_SHOWN_TEXT[asked.kind] }
     }
     const kind = classifyFailure(problem ?? '')
     return { status: 'failed', failure: await this.logs.failure(kind, log, asked.id) }
+  }
+
+  /** Asked beside the first part, so that nobody waits for it. */
+  async tabs({ link }: RequestInput<'list:tabs'>): Promise<ChannelTab[]> {
+    const asked = readListLink(link)
+    if (asked?.kind !== 'channel') return []
+    const programs = await this.options.programs()
+    if (this.closing.aborted) return []
+    await this.stopTabs()
+    const log = this.logs.open(asked.id)
+    const { found, stop } = readWhichExist(
+      programs,
+      OTHER_TABS.map((tab) => tabLink(asked, tab)),
+      log,
+    )
+    this.stopTabs = stop
+    const links = await found.finally(() => log.close())
+    return OTHER_TABS.filter((tab) => links.some((link) => link.endsWith(`/${tab}`)))
   }
 
   more({ from }: RequestInput<'list:more'>): Promise<ListPart> {
@@ -91,7 +122,7 @@ export class VideoLists {
   }
 
   async close(): Promise<null> {
-    await this.change(undefined)
+    await Promise.all([this.change(undefined), this.stopTabs()])
     return null
   }
 

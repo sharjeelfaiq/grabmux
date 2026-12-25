@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Programs } from '@shared/backend/engines/programs'
 import { Logs } from '@shared/backend/logs'
 import type { BackendOptions } from '@shared/backend/options'
@@ -80,6 +80,7 @@ it('says what each video is, and why some cannot be saved', async () => {
     durationSeconds: 61.5,
     thumbnailUrl: 'fitting',
     problem: null,
+    playlist: null,
   })
   expect(reply.entries.map(({ problem }) => problem)).toEqual([
     null,
@@ -118,6 +119,55 @@ it.each([
   speaking([], { error })
   const reply = await lists.open({ link })
   expect(reply.status).toBe(status)
+})
+
+describe('a channel', () => {
+  const channel = 'https://www.youtube.com/@kites'
+  const facts = { playlist_title: 'Kites - Videos', playlist_channel: 'Kites' }
+  const entry = (id: string, more: object) => `video ${JSON.stringify({ id, ...facts, ...more })}`
+
+  it('has its own name, and marks what is only for members', async () => {
+    const isForMembers = { title: 'B', availability: 'subscriber_only' }
+    speaking([entry('a', { title: 'A' }), entry('b', isForMembers)])
+    const reply = await lists.open({ link: `${channel}/videos` })
+    expect(reply).toMatchObject({ status: 'ok', title: 'Kites', owner: null, count: null })
+    if (reply.status !== 'ok') return
+    expect(reply.entries.map(({ problem }) => problem)).toEqual([null, 'members-only'])
+  })
+
+  it('shows its playlists with their links, without the mixes made for one person', async () => {
+    const isList = (list: string) => ({
+      title: list,
+      ie_key: 'YoutubeTab',
+      url: `https://www.youtube.com/playlist?list=${list}`,
+    })
+    speaking([entry('x', isList(ID)), entry('y', isList('RDmix_0000001'))])
+    const reply = await lists.open({ link: `${channel}/playlists` })
+    expect(reply).toMatchObject({ entries: [{ title: ID, playlist: link }] })
+  })
+
+  it('tells which parts it has, also when some are missing', async () => {
+    speaking([`tab ${channel}/shorts`, `tab ${channel}/playlists`], {
+      error: 'ERROR: [youtube:tab] @kites: This channel does not have a streams tab',
+    })
+    expect(await lists.tabs({ link: channel })).toEqual(['shorts', 'playlists'])
+    const args = JSON.parse(readFileSync(join(dir, 'args.json'), 'utf8')) as string[]
+    const others = ['shorts', 'streams', 'playlists'].map((tab) => `${channel}/${tab}`)
+    expect(args.slice(-4)).toEqual(['--', ...others])
+    expect(args).toEqual(expect.arrayContaining(['--ignore-config', '--simulate']))
+    expect(await lists.tabs({ link })).toEqual([])
+  })
+
+  it.each([
+    ['ERROR: [youtube:tab] @kites: This channel does not have a videos tab', { status: 'no-tab' }],
+    [
+      'ERROR: [youtube:tab] @kites: Unable to download API page: HTTP Error 404: Not Found',
+      { status: 'rejected', message: expect.stringContaining('this channel') as string },
+    ],
+  ])('explains "%s"', async (error, expected) => {
+    speaking([], { error })
+    expect(await lists.open({ link: `${channel}/videos` })).toMatchObject(expected)
+  })
 })
 
 it('keeps what was read when the rest cannot be read', async () => {

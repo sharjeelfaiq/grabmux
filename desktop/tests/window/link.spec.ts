@@ -31,9 +31,9 @@ test('shows the loading state and then the video', async () => {
 })
 
 test('says at once why a link is rejected', async () => {
-  await paste('https://www.youtube.com/@blender')
+  await paste('https://www.tiktok.com/@blender')
   await expect(page.getByRole('alert')).toHaveText(
-    'This link opens a channel. Open one video from it and paste that link.',
+    'This link opens a profile or a page. Open one video from it and paste that link.',
   )
   await expect(field()).toHaveAttribute('aria-invalid', 'true')
   await paste('')

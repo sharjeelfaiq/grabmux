@@ -12,10 +12,12 @@ interface ListRowsProps {
   entries: readonly ListEntry[]
   ticked: ReadonlySet<string>
   onTick: (id: string, isWanted: boolean) => void
+  /** For a playlist that stands in place of a video. */
+  onOpen: (link: string) => void
 }
 
 /** Draws only the rows near those in view, because a playlist can have thousands. */
-export function ListRows({ entries, ticked, onTick }: ListRowsProps) {
+export function ListRows({ entries, ticked, onTick, onOpen }: ListRowsProps) {
   const [view, setView] = useState({ top: 0, height: 640 })
   const first = Math.max(0, Math.floor(view.top / ROW) - SPARE)
   const end = Math.ceil((view.top + view.height) / ROW) + SPARE
@@ -36,7 +38,7 @@ export function ListRows({ entries, ticked, onTick }: ListRowsProps) {
       className="min-h-64 flex-1 overflow-auto border-y border-border pr-3"
     >
       <ul
-        aria-label="Videos of the playlist"
+        aria-label={entries[0]?.playlist ? 'Playlists of the channel' : 'Videos of the list'}
         className="relative"
         style={{ height: entries.length * ROW }}
       >
@@ -55,6 +57,7 @@ export function ListRows({ entries, ticked, onTick }: ListRowsProps) {
                 place={place}
                 isTicked={ticked.has(entry.id)}
                 onTick={(isWanted) => onTick(entry.id, isWanted)}
+                onOpen={onOpen}
               />
             </li>
           )
@@ -69,10 +72,11 @@ interface RowProps {
   place: number
   isTicked: boolean
   onTick: (isWanted: boolean) => void
+  onOpen: (link: string) => void
 }
 
-function Row({ entry, place, isTicked, onTick }: RowProps) {
-  const { title, durationSeconds, thumbnailUrl, problem } = entry
+function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
+  const { title, durationSeconds, thumbnailUrl, problem, playlist } = entry
   if (problem) {
     return (
       <p className="flex h-full items-center gap-3 pl-9 text-muted-foreground">
@@ -83,12 +87,27 @@ function Row({ entry, place, isTicked, onTick }: RowProps) {
       </p>
     )
   }
+  const picture = (
+    <span className="aspect-video w-20 shrink-0 overflow-hidden rounded-md bg-muted">
+      {thumbnailUrl && <img src={thumbnailUrl} alt="" className="size-full object-cover" />}
+    </span>
+  )
+  if (playlist) {
+    return (
+      <button
+        type="button"
+        className="flex size-full items-center gap-3 text-left font-semibold hover:bg-muted"
+        onClick={() => onOpen(playlist)}
+      >
+        {picture}
+        <span className="line-clamp-2 min-w-0 flex-1 leading-snug wrap-anywhere">{title}</span>
+      </button>
+    )
+  }
   return (
     <label className="flex h-full cursor-pointer items-center gap-3">
       <Tick checked={isTicked} onChange={onTick} />
-      <span className="aspect-video w-20 shrink-0 overflow-hidden rounded-md bg-muted">
-        {thumbnailUrl && <img src={thumbnailUrl} alt="" className="size-full object-cover" />}
-      </span>
+      {picture}
       <span className="line-clamp-2 min-w-0 flex-1 leading-snug font-semibold wrap-anywhere">
         {place}. {title}
       </span>

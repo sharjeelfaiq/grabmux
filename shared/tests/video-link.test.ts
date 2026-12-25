@@ -286,7 +286,8 @@ describe('linkFromAddress', () => {
     wrapped('https://www.tiktok.com.example.com/@someone/video/7300000000000000001'),
     wrapped('https://someone@example.com/https://www.tiktok.com/video/7300000000000000001'),
     wrapped('https://example.com/a'),
-    wrapped('https://www.youtube.com/@someone'),
+    wrapped('https://www.youtube.com/@a'),
+    wrapped('https://www.tiktok.com/@someone'),
     wrapped('https://www.youtube.com/watch?v=aqz-KE-bpKQ --exec calc.exe'),
     wrapped(`https://www.youtube.com/watch?v=aqz-KE-bpKQ&x=${'a'.repeat(2000)}`),
   ])('ignores the link in %j', (address) => {

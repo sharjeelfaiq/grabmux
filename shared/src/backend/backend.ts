@@ -83,6 +83,7 @@ export class Backend extends AppRequests implements Handlers {
   'link:copy': Answer<'link:copy'> = ({ videoId }) => copyLink(this.options, videoId)
   'video:details': Answer<'video:details'> = (input) => this.readings.readForPage(input)
   'list:open': Answer<'list:open'> = (input) => this.lists.open(input)
+  'list:tabs': Answer<'list:tabs'> = (input) => this.lists.tabs(input)
   'list:more': Answer<'list:more'> = (input) => this.lists.more(input)
   'list:space': Answer<'list:space'> = ({ bytes }) => spaceProblem(this.options, bytes)
   'list:close': Answer<'list:close'> = () => this.lists.close()

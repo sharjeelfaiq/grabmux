@@ -20,6 +20,7 @@ import { settingsRequests, type SettingsReply } from './messages/settings'
 import { updateRequests, type AppUpdateStatus, type EngineStatus } from './messages/updates'
 import { sessionRequests, type SessionReply } from './messages/session'
 import { aboutRequests, type About } from './messages/about'
+import type { ChannelTab } from './list-link'
 import type { OutageNews } from './outage'
 
 // Everything the window and the backend say to each other. Each subject has a file in messages/.
@@ -61,6 +62,7 @@ export interface GrabmuxApi {
   copyLink(input: RequestInput<'link:copy'>): Promise<string | null>
   readDetails(text: string, withoutSignIn?: boolean): Promise<DetailsReply>
   openList(input: RequestInput<'list:open'>): Promise<ListReply>
+  channelTabs(input: RequestInput<'list:tabs'>): Promise<ChannelTab[]>
   moreOfList(input: RequestInput<'list:more'>): Promise<ListPart>
   checkSpace(input: RequestInput<'list:space'>): Promise<string | null>
   closeList(): Promise<null>

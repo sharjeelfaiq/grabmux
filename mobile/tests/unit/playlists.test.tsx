@@ -15,6 +15,7 @@ const entry = (place: number): ListEntry => ({
   durationSeconds: place % 7 ? 60 + place : null,
   thumbnailUrl: null,
   problem: place % 7 ? null : 'private',
+  playlist: null,
 })
 const entries = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, index) => entry(from + index))
