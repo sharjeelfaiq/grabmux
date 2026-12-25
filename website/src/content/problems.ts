@@ -72,6 +72,12 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Films, shows and some other videos have to be bought, rented or watched with a subscription. Grabmux does not save them, also not after you paid.',
     steps: ['Watch it on YouTube or where you bought it.'],
   },
+  preview: {
+    group: 'video',
+    meaning:
+      'Without a subscription, the website plays only the first part of this one, often 30 seconds. Grabmux does not save it, because you would get a file that ends in the middle.',
+    steps: ['Look for the same track on the page of the artist, or buy it there.'],
+  },
   password: {
     group: 'video',
     meaning:

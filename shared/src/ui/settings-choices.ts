@@ -1,4 +1,5 @@
 import type { SoundCover, Video } from '@shared/api'
+import { inWordsOf } from '@shared/count-videos'
 import {
   containerSchema,
   DEFAULT_MP3_LEVEL,
@@ -6,6 +7,7 @@ import {
   type Mp3Level,
   type QualityChoice,
 } from '@shared/quality'
+import { siteOf } from '@shared/sites'
 import type { Theme } from '@shared/theme'
 
 /** The choices on the page Settings that both apps have. */
@@ -34,10 +36,11 @@ const GENERAL_CHOICES: QualityChoice[] = [
 ]
 
 /** Also with a resolution that is not among the usual ones. */
-export const generalChoices = (chosen: QualityChoice): QualityChoice[] =>
-  GENERAL_CHOICES.some((choice) => qualityValue(choice) === qualityValue(chosen))
-    ? GENERAL_CHOICES
-    : [...GENERAL_CHOICES, chosen]
+export function generalChoices(chosen: QualityChoice, isOnlySound = false): QualityChoice[] {
+  const usual = isOnlySound ? AUDIO_CHOICES : GENERAL_CHOICES
+  const isUsual = usual.some((choice) => qualityValue(choice) === qualityValue(chosen))
+  return isUsual ? usual : [...usual, chosen]
+}
 
 /** A name for each of them that a list can use as its value. */
 export function qualityValue(choice: QualityChoice): string {
@@ -60,12 +63,15 @@ const SOUND_CHOICES = [
 type SoundFormat = (typeof SOUND_CHOICES)[number]['value']
 
 /** What can be chosen for the sound of this video, and what it means. */
-export function soundChoices({ audioM4a }: Video, choice: QualityChoice) {
+export function soundChoices({ id, audioM4a }: Video, choice: QualityChoice) {
   const level = mp3LevelOf(choice)
   const chosen: SoundFormat = choice.kind === 'audio' && choice.format ? choice.format : 'original'
   const original = audioM4a
     ? 'Original is the best sound. If a player cannot open it, choose M4A or MP3.'
-    : 'This video has no M4A sound. Grabmux will save it in its original format.'
+    : inWordsOf(
+        siteOf(id),
+        'This video has no M4A sound. Grabmux will save it in its original format.',
+      )
   return {
     formats: SOUND_CHOICES.filter(({ value }) => value !== 'm4a' || audioM4a),
     chosen,

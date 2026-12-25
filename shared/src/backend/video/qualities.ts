@@ -25,7 +25,7 @@ export function bytesOf(format: VideoFormat, seconds: number | null): number | n
 
 // yt-dlp prefers these codecs in this order when everything before them is equal.
 const VIDEO_CODECS = [/^av0?1/, /^vp0?9\.0?2/, /^vp0?9/, /^(hev|hvc|h265)/, /^(avc|h264)/]
-const AUDIO_CODECS = [/^opus/, /^vorbis/, /^(mp4a|aac)/]
+const AUDIO_CODECS = [/^(flac|alac)/, /^(wav|aiff|pcm)/, /^opus/, /^vorbis/, /^(mp4a|aac)/]
 
 function codecRank(codec: string | null | undefined, order: RegExp[]): number {
   const index = order.findIndex((pattern) => pattern.test(codec ?? ''))

@@ -55,7 +55,10 @@ Kick         not tried
 Pinterest    not tried
 Snapchat     not tried
 LinkedIn     not tried
-Bluesky      not tried`)
+Bluesky      not tried
+SoundCloud   not tried
+Bandcamp     not tried
+Mixcloud     not tried`)
 })
 
 it('has something to do for every result in the guide, and names every site', () => {

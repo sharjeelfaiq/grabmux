@@ -91,6 +91,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       .readDetails(link, how)
       .catch((): DetailsReply => ({ status: 'failed', failure: { kind: 'unknown', log: null } }))
     if (turn !== newest) return
+    if (reply.status === 'list') return get().changeLink(reply.link, true)
     const state = describe(reply)
     const videos = videosOf(state)
     const parts = videos.map(({ id }) => id)
@@ -252,7 +253,7 @@ function startingQuality(state: VideoState): QualityChoice {
   return state.status === 'ready' ? withAvailableSound(saved, state.video) : saved
 }
 
-function describe(reply: DetailsReply): VideoState {
+function describe(reply: Exclude<DetailsReply, { status: 'list' }>): VideoState {
   switch (reply.status) {
     case 'ok':
       return { status: 'ready', video: reply.video, post: reply.post }

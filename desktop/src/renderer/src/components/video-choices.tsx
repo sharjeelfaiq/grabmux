@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Video } from '@shared/api'
+import { isMusic, siteOf } from '@shared/sites'
 import { subtitlesText, type Choices } from '@shared/ui/choices'
 import { CONTAINER_CHOICES } from '@shared/ui/settings-choices'
 import { QualityPicker } from '@/components/quality-picker'
@@ -23,7 +24,7 @@ export function VideoChoices({ video, choices, hasSubtitles, open }: VideoChoice
     <>
       <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
       <div className="divide-y divide-border border-y border-border">
-        {hasSubtitles && (
+        {hasSubtitles && !isMusic(siteOf(video.id)) && (
           <Wish
             name="Subtitles"
             value={subtitlesText(video.subtitles, choices)}

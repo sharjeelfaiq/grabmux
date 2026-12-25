@@ -1,7 +1,8 @@
 import type { KeptList } from '@shared/api'
+import { inWordsOf } from '@shared/count-videos'
 import { isByDate, readListLink, tabIn } from '@shared/list-link'
 import { qualityName } from '@shared/quality'
-import { siteOf, SITES } from '@shared/sites'
+import { isMusic, siteOf, SITES } from '@shared/sites'
 import { useAppStore } from './app-store'
 import { TAB_NAMES } from './channel-store'
 import { dateInSentence } from './date-text'
@@ -73,6 +74,7 @@ export function useKeptChange(list: KeptList) {
   return {
     ...kept,
     title: keptName(list),
+    isOnlySound: isMusic(siteOf(readListLink(list.link)?.id ?? '')),
     hasFolder,
     close,
     canSave: kept.folder.trim() !== '',
@@ -90,17 +92,21 @@ export function useKeepList() {
   // The new videos of a playlist are found by knowing all that it had.
   const isKnown = isByDate(of) ? entries.length > 0 || isComplete : isComplete && !isCutOff
   const isKept = lists.some((list) => list.link === link)
+  const site = siteOf(readListLink(link)?.id ?? '')
   return {
     isOffered: facts !== null && !hasPlaylists && !kept,
     isKept,
     canKeep: isKnown && !isKept,
     keep,
     problem,
-    text: kept
-      ? 'New since you kept this list, without videos that you saved.'
-      : isKept
-        ? 'You keep this list. Home has a button that looks for its new videos.'
-        : 'Keep this list to get its new videos later. Grabmux looks only when you ask.',
+    text: inWordsOf(
+      site,
+      kept
+        ? 'New since you kept this list, without videos that you saved.'
+        : isKept
+          ? 'You keep this list. Home has a button that looks for its new videos.'
+          : 'Keep this list to get its new videos later. Grabmux looks only when you ask.',
+    ),
     /** Only while the new videos of a kept list are shown. */
     skip: kept && entries.length > 0 ? () => skip(kept.id) : null,
   }

@@ -125,6 +125,10 @@ export class Readings {
     if (!read || turn !== this.latestRead) return { status: 'replaced' }
 
     if (read.result.status !== 'ok') {
+      const { result } = read
+      if (result.status === 'not-supported' && result.list) {
+        return { status: 'list', link: result.list }
+      }
       const failure = await this.failure(read, reading)
       return turn === this.latestRead ? { status: 'failed', failure } : { status: 'replaced' }
     }

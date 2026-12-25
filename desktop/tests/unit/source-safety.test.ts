@@ -53,6 +53,8 @@ it('names no web address except the known sites, our website, the form and this 
     'bsky.app',
     // Only pictures come from here.
     'video.cdn.bsky.app',
+    'soundcloud.com',
+    'www.mixcloud.com',
     'www.facebook.com',
     'www.instagram.com',
     'www.reddit.com',

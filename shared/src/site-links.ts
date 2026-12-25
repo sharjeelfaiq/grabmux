@@ -1,5 +1,6 @@
 import { problem, video, type SiteLinks, type Target } from './link-parts'
 import type { Site } from './sites'
+import { MUSIC_SITE_LINKS } from './music-site-links'
 import { POST_SITE_LINKS } from './post-site-links'
 import { STREAM_SITE_LINKS } from './stream-site-links'
 import { VIDEO_SITE_LINKS } from './video-site-links'
@@ -213,6 +214,7 @@ const LINKS: Record<Site, SiteLinks> = {
   ...VIDEO_SITE_LINKS,
   ...STREAM_SITE_LINKS,
   ...POST_SITE_LINKS,
+  ...MUSIC_SITE_LINKS,
 }
 
 /** What a link points to, if it belongs to one of the sites. */

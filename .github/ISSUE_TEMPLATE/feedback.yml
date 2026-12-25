@@ -37,6 +37,9 @@ body:
         - Snapchat
         - LinkedIn
         - Bluesky
+        - SoundCloud
+        - Bandcamp
+        - Mixcloud
         - None of them, or another one
   - type: textarea
     id: story

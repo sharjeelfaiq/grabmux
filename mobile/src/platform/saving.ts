@@ -13,6 +13,8 @@ const TYPES: Partial<Record<string, string>> = {
   opus: 'audio/ogg',
   ogg: 'audio/ogg',
   mp3: 'audio/mpeg',
+  flac: 'audio/flac',
+  wav: 'audio/x-wav',
   srt: 'application/x-subrip',
   jpg: 'image/jpeg',
   png: 'image/png',

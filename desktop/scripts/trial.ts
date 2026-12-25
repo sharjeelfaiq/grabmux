@@ -18,7 +18,7 @@ import { hidePrivateText } from '@shared/backend/private-text'
 import { classifyFailure } from '@shared/backend/video/classify-failure'
 import { downloadSettings } from '@shared/backend/video/download-settings'
 import { downloadVideo, failureKind } from '@shared/backend/video/download-video'
-import { listQualities, soundOf } from '@shared/backend/video/qualities'
+import { listQualities, soundOf, usableQuality } from '@shared/backend/video/qualities'
 import { readDetails } from '@shared/backend/video/read-details'
 import { FAILURES, type FailureKind } from '@shared/failures'
 import { SITES, siteOf } from '@shared/sites'
@@ -69,7 +69,8 @@ async function tryLink(
   const qualities = listQualities(details)
   trial.qualities = qualities.map(({ label }) => label)
   const resolutions = qualities.map(({ resolution }) => resolution)
-  const settings = downloadSettings({ kind: 'compatible' }, resolutions, soundOf(details))
+  const choice = usableQuality({ kind: 'compatible' }, details, 'mp4')
+  const settings = downloadSettings(choice, resolutions, soundOf(details))
   const input = { programs, infoJson, video: details, saveFolder: folder, settings, log }
   const result = await downloadVideo({ ...input, onLine: () => undefined }).result
   if (result.status === 'stopped') return failed('unknown')

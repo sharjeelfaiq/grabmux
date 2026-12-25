@@ -1,12 +1,12 @@
 import { MAX_FROM_LIST } from '@shared/api'
-import { countVideos } from '@shared/count-videos'
+import { countVideos, inWordsOf } from '@shared/count-videos'
 import type { FailureKind } from '@shared/failures'
 import { formatBytes } from '@shared/format-bytes'
 import type { ListOrder } from '@shared/list-filter'
 import { isByDate, readListLink, type ListLink } from '@shared/list-link'
 import { roughSize } from '@shared/list-size'
 import type { QualityChoice } from '@shared/quality'
-import { siteOf } from '@shared/sites'
+import { siteOf, type Site } from '@shared/sites'
 import { noteOfStreams } from '@shared/stream-list-links'
 import { useAppStore } from './app-store'
 import type { OpenedList } from './channel-store'
@@ -18,6 +18,8 @@ const PROBLEMS: Partial<Record<FailureKind, string>> = {
   private: 'Private',
   removed: 'Removed',
   'members-only': 'For members of the channel',
+  purchase: 'Has to be paid for',
+  preview: 'Only a short part can be heard',
   password: 'Has a password',
   live: 'Live now',
   upcoming: 'Not started yet',
@@ -44,6 +46,8 @@ export const waitingTexts = ({ list: { kind } }: OpenedList, { refusal }: ListSt
 export function useListTexts() {
   const list = useListStore()
   const { facts, entries, isComplete, isCutOff, of, hasPlaylists, kept } = list
+  const id = readListLink(list.link)?.id ?? ''
+  const site = siteOf(id)
   const count = isComplete ? entries.length : (facts?.count ?? entries.length)
   const wanted = wantedOf(list)
   const isTooMany = wanted.length > MAX_FROM_LIST
@@ -52,14 +56,14 @@ export function useListTexts() {
   const savedBefore = shownOf(list).videos.filter(
     ({ entry }) => canBeSaved(entry) && known.has(entry.id),
   ).length
-  const size = wanted.length > 0 ? sizeOf(bytesOf(list), list.quality) : null
-  const countAll = hasPlaylists ? countPlaylists : countVideos
+  const size = wanted.length > 0 ? sizeOf(bytesOf(list), list.quality, site) : null
+  const countAll = hasPlaylists ? countPlaylists : (all: number) => countVideos(all, site)
   return {
     facts: [
       [facts?.owner, isComplete || facts?.count ? countAll(count) : null]
         .filter(Boolean)
         .join(', '),
-      facts && noteOfStreams(readListLink(list.link)?.id ?? '', entries.length),
+      facts && noteOfStreams(id, entries.length),
     ]
       .filter(Boolean)
       .join('. '),
@@ -68,12 +72,12 @@ export function useListTexts() {
     problem: isCutOff
       ? `The rest of this ${of} could not be read. Open it again to try once more.`
       : isTooMany
-        ? `Up to ${MAX_FROM_LIST} videos can be added together. Choose fewer.`
+        ? `Up to ${countVideos(MAX_FROM_LIST, site)} can be added together. Choose fewer.`
         : null,
-    count: countVideos(wanted.length),
+    count: countVideos(wanted.length, site),
     canAdd: wanted.length > 0 && !isTooMany,
     size,
-    empty: entries.length > 0 ? 'No video matches.' : `This ${of} has no videos.`,
+    empty: inWordsOf(site, entries.length > 0 ? 'No video matches.' : `This ${of} has no videos.`),
     folder: !hasFolder
       ? 'The files get no folder of their own, as you chose in Settings.'
       : kept
@@ -82,10 +86,11 @@ export function useListTexts() {
     order: NUMBERED[isByDate(of) && list.order === 'list' ? 'newest' : list.order](of),
     videos: shownOf(list).videos,
     /** Null when none of them was saved before. */
-    savedBefore: savedBefore > 0 ? `Saved before: ${countVideos(savedBefore)}` : null,
-    view: viewTexts(list),
+    savedBefore: savedBefore > 0 ? `Saved before: ${countVideos(savedBefore, site)}` : null,
+    view: viewTexts(list, site),
     /** Before very many videos are saved. */
-    question: list.asked && `${countVideos(wanted.length)} can take many hours. ${size} Go on?`,
+    question:
+      list.asked && `${countVideos(wanted.length, site)} can take many hours. ${size} Go on?`,
   }
 }
 
@@ -103,8 +108,12 @@ export const bytesOf = (list: ListStore): number | null =>
     list.quality,
   )
 
-function sizeOf(bytes: number | null, { kind }: QualityChoice): string {
-  if (bytes === null) return 'The size is not known before the videos are read.'
+function sizeOf(bytes: number | null, choice: QualityChoice, site: Site): string {
+  if (bytes === null) return inWordsOf(site, 'The size is not known before the videos are read.')
   const size = `Roughly ${formatBytes(bytes)}`
-  return kind === 'best' ? `${size}, or much more if the videos are in 4K.` : `${size}.`
+  // Only there, the best file can be FLAC, and a list does not tell for which tracks.
+  if (site === 'bandcamp' && choice.kind === 'audio' && !choice.format) {
+    return `${size}, or much more if the tracks are offered as FLAC.`
+  }
+  return choice.kind === 'best' ? `${size}, or much more if the videos are in 4K.` : `${size}.`
 }

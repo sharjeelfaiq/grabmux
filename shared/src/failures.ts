@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { inWordsOf } from './count-videos'
 import { SITE_IDS, SITES, type Site } from './sites'
 import { dateInSentence } from './ui/date-text'
 
@@ -50,6 +51,12 @@ const TEXTS = {
   purchase: {
     title: 'This video has to be paid for',
     message: 'YouTube sells or rents it, or shows it only to subscribers. Grabmux cannot save it.',
+    next: 'another-link',
+  },
+  preview: {
+    title: 'YouTube plays only a short part of this video',
+    message:
+      'All of it is for paying subscribers. Grabmux does not save a part as if it were the whole.',
     next: 'another-link',
   },
   password: {
@@ -203,7 +210,7 @@ export const isAboutDevice = (kind: FailureKind): boolean => ABOUT_DEVICE.has(ki
 /** The same texts name another site for its videos. */
 export function explain(kind: FailureKind, site: Site = 'youtube'): Explanation {
   const { title, message, next } = FAILURES[kind]
-  const name = (text: string) => text.replaceAll('YouTube', SITES[site])
+  const name = (text: string) => inWordsOf(site, text).replaceAll('YouTube', SITES[site])
   return { title: name(title), message: name(message), next }
 }
 

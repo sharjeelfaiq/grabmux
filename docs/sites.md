@@ -1,7 +1,7 @@
 # Sites
 
 Grabmux saves videos from YouTube, TikTok, Facebook, Instagram, X, Reddit, Vimeo, Dailymotion, Twitch,
-Kick, Pinterest, Snapchat, LinkedIn and Bluesky. `shared/src/sites.ts` names the sites.
+Kick, Pinterest, Snapchat, LinkedIn, Bluesky, SoundCloud, Bandcamp and Mixcloud. `shared/src/sites.ts` names the sites.
 `shared/src/site-links.ts`, `video-site-links.ts`, `stream-site-links.ts` and `post-site-links.ts` beside it know the forms of their links. yt-dlp does the reading, as
 it does for YouTube.
 
@@ -21,6 +21,9 @@ it does for YouTube.
 | Snapchat    | Spotlight, and the short links of the Share button                       | One file of 540 by 960. Stories do not work.                                                             |
 | LinkedIn    | posts, feed/update, and lnkd.in                                          | One post has up to three numbers. Only the address of a file names its size.                             |
 | Bluesky     | posts on bsky.app                                                        | Has the file that was uploaded, beside copies in fixed sizes. A post can quote another one with a video. |
+| SoundCloud  | tracks, sets, profiles, the player, and on.soundcloud.com                | Many tracks play for guests only for 30 seconds.                                                         |
+| Bandcamp    | tracks and albums at the address of an artist                            | What is given away is offered in many files. The others play as MP3.                                     |
+| Mixcloud    | shows, playlists, profiles and the player                                | The same sound in three ways. Only one of them is a whole file.                                          |
 
 - The part of a link that follows a person around, like `igsh`, `_r` or `share_id`, is cut off before
   anything else happens. It is never sent, saved or written to a log.
@@ -29,7 +32,7 @@ it does for YouTube.
 - The sound of a video whose picture and sound are one file is taken out of it without converting it.
 - The YouTube sign-in is used only for YouTube.
 - No automatic test contacts any of these sites. The samples in `desktop/tests/samples` were made with
-  yt-dlp's own code from made-up pages. Those of Vimeo, Dailymotion, Twitch, Kick, Pinterest, Snapchat, LinkedIn and Bluesky are real answers with every name and
+  yt-dlp's own code from made-up pages. Those of Vimeo, Dailymotion, Twitch, Kick, Pinterest, Snapchat, LinkedIn, Bluesky, SoundCloud, Bandcamp and Mixcloud are real answers with every name and
   address replaced.
 
 ## Sign-in
@@ -123,6 +126,29 @@ They work without a sign-in, and Grabmux offers none. Only single posts are save
   `problemOfPost` looks at where the files are.
 - **Tumblr** is not in the list. It could not be tried on 2026-12-25, because the name server of the owner's connection
   does not know its address. yt-dlp can read it.
+
+## SoundCloud, Bandcamp and Mixcloud
+
+They have only sound, so `isMusic` in `shared/src/sites.ts` changes the words of the app to "track" and leaves out
+every choice with a picture. `shared/src/backend/video/music.ts` completes what yt-dlp says about a track.
+
+- **SoundCloud** plays many tracks to guests only for 30 seconds. yt-dlp marks these parts, and would save them as if
+  they were whole. Grabmux refuses them with the reason `preview`. The link of a private track ends with a secret
+  word, so it is refused before anything is read.
+- A short link of SoundCloud can open a track, a set or a person. yt-dlp then reads only its first entry, and the app
+  opens the list.
+- **Bandcamp** gives a track without a price as FLAC too, which has all of the sound. WAV, AIFF and ALAC hold the same
+  in larger files, so they are left out. Tracks that must be bought have no file at all, or an MP3 to listen to. Only
+  what everyone can hear is saved.
+- The page of an artist on Bandcamp lists albums, and Grabmux has no list of lists for it. Artists with an address of
+  their own are not recognised.
+- **Mixcloud** names the codec only of the copies in pieces. The whole file holds the same sound, so it gets
+  those facts.
+- `shared/src/backend/engines/music-lists.ts` completes the lists, as `name-lists.ts` does for other sites. yt-dlp
+  gives only the addresses for SoundCloud and Mixcloud, and no lengths for Bandcamp.
+
+On 2026-12-25 all three sites answered on the owner's connection. Six tracks were saved and checked: two of
+SoundCloud, three of Bandcamp and one of Mixcloud.
 
 ## Stories and highlights of Instagram
 

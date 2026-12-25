@@ -119,6 +119,29 @@ export const SITE_FACTS: Record<Site, SiteFacts> = {
     signIn: 'Not offered. Grabmux saves what Bluesky shows to everyone.',
     tried: { windows: null, android: null },
   },
+  soundcloud: {
+    works: ['Tracks that everyone can hear in full'],
+    not: [
+      'Sets and profiles',
+      'Private tracks',
+      'Tracks that play only for 30 seconds without a subscription',
+      'Copy-protected tracks',
+    ],
+    signIn: 'Not offered. Grabmux saves what SoundCloud plays to everyone.',
+    tried: { windows: null, android: null },
+  },
+  bandcamp: {
+    works: ['Tracks that everyone can hear', 'The best file of a track that is given away'],
+    not: ['Albums and artists', 'Tracks that play only after they were bought'],
+    signIn: 'Not offered. Grabmux saves what Bandcamp plays to everyone.',
+    tried: { windows: null, android: null },
+  },
+  mixcloud: {
+    works: ['Shows and mixes that everyone can hear'],
+    not: ['Playlists and profiles', 'Shows for subscribers only', 'Live shows'],
+    signIn: 'Not offered. Grabmux saves what Mixcloud plays to everyone.',
+    tried: { windows: null, android: null },
+  },
 }
 
 /** One sentence about the last try on one system. */

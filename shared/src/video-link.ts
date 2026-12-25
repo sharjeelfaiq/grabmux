@@ -1,3 +1,4 @@
+import { inWordsOf } from './count-videos'
 import { listBeside, readListLink } from './list-link'
 import { parseUrl } from './parse-url'
 import type { NotAVideo } from './link-parts'
@@ -62,13 +63,13 @@ export function checkVideoLink(text: string): LinkCheck {
   if (!found) {
     const later = laterSite(url)
     const message = later
-      ? `Grabmux cannot save from ${later} yet. It saves videos from ${ALL_SITES}.`
-      : `This link is from another site. Grabmux saves videos from ${ALL_SITES}.`
+      ? `Grabmux cannot save from ${later} yet. It saves videos and sound from ${ALL_SITES}.`
+      : `This link is from another site. Grabmux saves videos and sound from ${ALL_SITES}.`
     return reject('other-site', message)
   }
   const { site, target } = found
   if ('problem' in target) {
-    return reject(target.problem, NOT_A_VIDEO[target.problem](SITES[site]))
+    return reject(target.problem, inWordsOf(site, NOT_A_VIDEO[target.problem](SITES[site])))
   }
   return accept(site, target.id)
 }

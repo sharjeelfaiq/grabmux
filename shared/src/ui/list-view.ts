@@ -15,7 +15,7 @@ import {
 } from '@shared/list-filter'
 import type { Failure } from '@shared/failures'
 import type { ListLink } from '@shared/list-link'
-import { siteOf } from '@shared/sites'
+import { siteOf, type Site } from '@shared/sites'
 
 /** What the user wants to see of a list, and in which order. */
 export interface ListView {
@@ -166,7 +166,7 @@ export const ORDERS: Record<ListLink['kind'], Orders> = {
 }
 
 /** The words about the filter and the order. */
-export function viewTexts(view: Viewed & Pick<ListView, 'reading'>) {
+export function viewTexts(view: Viewed & Pick<ListView, 'reading'>, site: Site = 'youtube') {
   const { filter, order, reading, wasRead, entries } = view
   const { videos, missing } = shownOf(view)
   const count = videos.filter(({ entry }) => !entry.problem).length
@@ -191,24 +191,24 @@ export function viewTexts(view: Viewed & Pick<ListView, 'reading'>) {
       ([name, value]) => filter[name as keyof ListFilter] !== value,
     ),
     matching: isFiltered(filter)
-      ? `${countVideos(count)} ${count === 1 ? 'matches' : 'match'}`
+      ? `${countVideos(count, site)} ${count === 1 ? 'matches' : 'match'}`
       : null,
     /** Asked before anything is read, because it takes a while. */
     missing:
       missing.length > 0 && !reading
         ? {
-            text: `The list does not tell the ${facts} of ${countVideos(missing.length)}. They have to be read first, one after the other, which takes a few seconds each.`,
-            button: `Read ${countVideos(missing.length)}`,
+            text: `The list does not tell the ${facts} of ${countVideos(missing.length, site)}. They have to be read first, one after the other, which takes a few seconds each.`,
+            button: `Read ${countVideos(missing.length, site)}`,
           }
         : null,
     problem:
       readLength(filter.shortest) === undefined || readLength(filter.longest) === undefined
         ? 'Write a length in minutes like 5 or 2.5, or like 1:30.'
         : null,
-    reading: reading && `${reading.done} of ${countVideos(reading.all)} read...`,
+    reading: reading && `${reading.done} of ${countVideos(reading.all, site)} read...`,
     notes: [
       silent.length > 0 &&
-        `Left out, because the site does not tell the ${facts}: ${countVideos(silent.length)}.`,
+        `Left out, because the site does not tell the ${facts}: ${countVideos(silent.length, site)}.`,
       isRough && 'YouTube tells older dates only roughly in lists. They can be up to a year off.',
     ].filter((note) => note !== false),
   }

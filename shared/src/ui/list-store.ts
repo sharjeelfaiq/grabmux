@@ -1,6 +1,8 @@
 import './grabmux'
 import type { KeptList, ListEntry, ListPart, ListReply } from '@shared/api'
 import { isByDate, readListLink, tabIn, type ListLink } from '@shared/list-link'
+import { withAvailableSound } from '@shared/quality'
+import { isMusic, siteOf } from '@shared/sites'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
 import { chosenIn, createChoices, toChoices, type Choices } from './choices'
@@ -12,6 +14,8 @@ import { readPlaces, type Places } from './ticked-range'
 
 /** More than this is asked once more, because it can take many hours. */
 const MANY = 100
+/** A track that lacks one of these gets the best that it has. */
+const ONLY_SOUND = { hasPicture: false, audio: true, audioM4a: true }
 /** So many of a channel have a tick at first. */
 const NEWEST = 10
 
@@ -25,6 +29,8 @@ export interface ListStore extends Choices, ListView {
   kept: KeptList | null
   /** It has playlists in place of videos, and one of them can be opened. */
   hasPlaylists: boolean
+  /** Its site has no pictures to choose. */
+  isOnlySound: boolean
   /** Null while nothing is known about it. */
   facts: Facts | null
   /** Why it is not shown. */
@@ -63,6 +69,7 @@ const NOTHING = {
   link: '',
   kept: null,
   hasPlaylists: false,
+  isOnlySound: false,
   asked: null,
   facts: null,
   refusal: null,
@@ -138,8 +145,10 @@ export const useListStore = create<ListStore>((set, get) => {
       get().stopReading()
       const usual = kept?.quality ?? useAppStore.getState().settings?.defaultQuality
       const hasPlaylists = list !== undefined && tabIn(list) === 'playlists'
-      const about = { of, hasPlaylists, link: list?.url ?? link, kept: kept ?? null }
-      set({ ...NOTHING, ...about, ...(usual && toChoices({ quality: usual })) })
+      const isOnlySound = isMusic(siteOf(list?.id ?? ''))
+      const about = { of, hasPlaylists, isOnlySound, link: list?.url ?? link, kept: kept ?? null }
+      const quality = usual && (isOnlySound ? withAvailableSound(usual, ONLY_SOUND) : usual)
+      set({ ...NOTHING, ...about, ...(quality && toChoices({ quality })) })
       const [reply] = await Promise.all([
         (kept ? grabmux.showNew({ id: kept.id }) : grabmux.openList({ link })).catch(
           (): ListReply => ({ status: 'failed', failure: { kind: 'unknown', log: null } }),

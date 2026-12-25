@@ -18,7 +18,7 @@ export interface Behaviour {
   publishedOn?: string
   /** Only these streams are offered, and yt-dlp warns that YouTube may hold back others. */
   heldBackAbove?: number
-  /** One of tests/samples, for a video of another site than YouTube. */
+  /** One of tests/samples, for a video of another site than YouTube, like 'vimeo.json' or 'bluesky.json#quote'. */
   sample?: string
   /** Streams with at least this many lines are copy-protected, and yt-dlp leaves them out. */
   protectedFrom?: number
@@ -65,7 +65,7 @@ if (args.at(-1).includes('/results?')) {
   const [from, to] = places.split(':').map(Number)
   const found = results.slice(from - 1, to).map((one) => 'video ' + JSON.stringify({ ...one, playlist_title: words }) + '\\n')
   process.stdout.write(found.join('') + 'list ' + JSON.stringify({ title: words }) + '\\n')
-} else if (args.includes('--flat-playlist')) {
+} else if (args.includes('--flat-playlist') && !args.includes('--dump-single-json')) {
   const nameOf = (link) => new URL(link).searchParams.get('list') ?? new URL(link).pathname.slice(1)
   if (args[args.indexOf('--playlist-items') + 1] === '0') {
     const links = args.slice(args.lastIndexOf('--') + 1)
@@ -78,7 +78,7 @@ if (args.at(-1).includes('/results?')) {
   if (tab && !videos[id]) fail('ERROR: [youtube:tab] x: This channel does not have a ' + tab + ' tab')
   const { title, readError, listOf = 0, firstIds = [], listError, channel = 'Sample channel', playlists = [], isSilent, marks = [] } = videos[id] ?? {}
   if (readError) fail(readError)
-  const keys = { TikTok: 'tiktok.', Vimeo: 'vimeo.', Dailymotion: 'dailymotion.', TwitchVod: 'twitch.', KickVOD: 'kick.' }
+  const keys = { TikTok: 'tiktok.', Vimeo: 'vimeo.', Dailymotion: 'dailymotion.', TwitchVod: 'twitch.', KickVOD: 'kick.', Soundcloud: 'soundcloud.' }
   const ie_key = Object.keys(keys).find((one) => new URL(args.at(-1)).host.includes(keys[one]))
   const list = ie_key ? { title } : { title, channel, playlist_count: listOf }
   const inEntry = ie_key
@@ -156,11 +156,12 @@ if (args.at(-1).includes('/results?')) {
 `
 
 /** The files of this engine are three seconds long. */
-function shortened(text: string): string {
-  const details = JSON.parse(text) as { entries?: object[] }
+function shortened(sample: string): string {
+  const [file = '', name] = sample.split('#')
+  const all = JSON.parse(sampleText(file)) as Record<string, object>
   // Some samples have several made-up videos, by name.
-  const { one, recording = one } = details as { one?: object; recording?: object }
-  if (recording) return JSON.stringify({ ...recording, duration: 3 })
+  const { one, recording = one } = all
+  const details: { entries?: object[] } = (name ? all[name] : recording) ?? all
   const entries = details.entries?.map((entry) => ({ ...entry, duration: 3 }))
   return JSON.stringify({ ...details, duration: 3, ...(entries && { entries }) })
 }
@@ -174,7 +175,7 @@ export function fakeEngine(folder: string, videos: Record<string, Behaviour>): s
   writeFileSync(join(folder, 'details.json'), JSON.stringify({ ...details, duration: 3 }))
   writeFileSync(join(folder, 'videos.json'), JSON.stringify(videos))
   for (const [id, { sample }] of Object.entries(videos)) {
-    if (sample) writeFileSync(join(folder, `${id}.json`), shortened(sampleText(sample)))
+    if (sample) writeFileSync(join(folder, `${id}.json`), shortened(sample))
   }
   const sound = ['-c:a', 'aac']
   makeMedia(join(folder, 'video.m4a'), [...AUDIO_INPUT, ...sound])

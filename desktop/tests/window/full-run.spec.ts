@@ -30,7 +30,10 @@ const reading = (kind: FailureKind): Behaviour => ({ readError: recorded(kind) }
 const downloading = (kind: FailureKind): Behaviour => ({ download: { error: recorded(kind) } })
 
 /** How to cause each error. A new error type does not compile until it is added here. */
-const CAUSES: Record<Exclude<FailureKind, 'engine' | 'not-public' | 'story'>, Behaviour> = {
+const CAUSES: Record<
+  Exclude<FailureKind, 'engine' | 'not-public' | 'story' | 'preview'>,
+  Behaviour
+> = {
   private: reading('private'),
   removed: reading('removed'),
   unavailable: reading('unavailable'),

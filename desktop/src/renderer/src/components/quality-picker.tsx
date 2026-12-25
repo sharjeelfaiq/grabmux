@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
 import { missingResolutionMessage, type QualityChoice } from '@shared/quality'
+import { isMusic, siteOf } from '@shared/sites'
 import { Button } from '@/components/ui/button'
 import { RadioChoices } from '@/components/ui/radio-choices'
 import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/held-back'
@@ -57,7 +58,9 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
       {isSound && <Note>{sound.note}</Note>}
       {choice.kind === 'compatible' && <Note>Plays anywhere is always saved as MP4.</Note>}
       {missing && <p role="status">{missingResolutionMessage(missing.wanted, missing.used)}</p>}
-      {!hasPicture && <p role="status">This post has photos. Grabmux saves only its sound.</p>}
+      {!hasPicture && !isMusic(siteOf(video.id)) && (
+        <p role="status">This post has photos. Grabmux saves only its sound.</p>
+      )}
       {video.heldBack && (
         <div role="status" className="space-y-2">
           <p>{heldBackText(video.heldBack)}</p>

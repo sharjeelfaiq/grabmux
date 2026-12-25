@@ -1,5 +1,6 @@
 import type { Video } from '@shared/api'
 import { missingResolutionMessage, type QualityChoice } from '@shared/quality'
+import { isMusic, siteOf } from '@shared/sites'
 import { useAppStore } from '@shared/ui/app-store'
 import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/held-back'
 import {
@@ -62,7 +63,9 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
       {isSound && <Note>{sound.note}</Note>}
       {choice.kind === 'compatible' && <Note>Plays anywhere is always saved as MP4.</Note>}
       {missing && <Status>{missingResolutionMessage(missing.wanted, missing.used)}</Status>}
-      {!hasPicture && <Status>This post has photos. Grabmux saves only its sound.</Status>}
+      {!hasPicture && !isMusic(siteOf(video.id)) && (
+        <Status>This post has photos. Grabmux saves only its sound.</Status>
+      )}
       {heldBack && <Status>{heldBackText(heldBack)}</Status>}
       {heldBack === 'signed-in' && (
         <Button onPress={useVideoStore.getState().readWithoutSignIn}>{READ_WITHOUT_SIGN_IN}</Button>

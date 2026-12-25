@@ -148,6 +148,15 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
   list. Posts with photos only, posts that link to another site and accounts that want a sign-in are explained.
 - Tumblr is left out until somebody could try it.
 
+### SoundCloud, Bandcamp and Mixcloud
+
+- The sound of tracks that everyone can hear, as the site gives it and without a conversion. MP3 and M4A can be chosen
+  as for other videos. There are no choices for a picture.
+- Sets and profiles of SoundCloud, albums of Bandcamp, and playlists and profiles of Mixcloud work like the lists of
+  YouTube.
+- Tracks that play only after they were bought, private ones and those for subscribers are refused with the reason. So is a track of which
+  the site plays only a short part, because the file would end in the middle.
+
 ### Search
 
 - When the text in the field is no link, the button beside it says "Search YouTube". Nothing is sent

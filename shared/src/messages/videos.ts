@@ -61,6 +61,8 @@ const detailsReply = z.discriminatedUnion('status', [
       .optional(),
   }),
   z.object({ status: z.literal('rejected'), message: z.string() }),
+  /** A short link led to this list. */
+  z.object({ status: z.literal('list'), link: z.string() }),
   z.object({ status: z.literal('failed'), failure: failureSchema }),
   /** A newer link was pasted before this one finished loading. */
   z.object({ status: z.literal('replaced') }),

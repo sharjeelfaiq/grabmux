@@ -378,5 +378,45 @@
     "kind": "sign-in",
     "source": "Grabmux's own file for yt-dlp",
     "output": "ERROR: [Bluesky] 3kitered00001: This is shown only to people who are logged in"
+  },
+  {
+    "kind": "region",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [soundcloud] This video is not available from your location due to geo restriction\nYou might want to use a VPN or a proxy server (with --proxy) to workaround."
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [soundcloud] kite-club/red-kites: Unable to download JSON metadata: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [generic] kItE12345: Unable to download webpage: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [Bandcamp] red-kites: Unable to download webpage: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)"
+  },
+  {
+    "kind": "purchase",
+    "source": "yt-dlp's code",
+    "output": "ERROR: [Bandcamp] 900000001: No video formats found!; please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using  yt-dlp -U"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [mixcloud] Track not found"
+  },
+  {
+    "kind": "region",
+    "source": "yt-dlp's code",
+    "output": "ERROR: [mixcloud] Track unavailable in your country due to licensing restrictions"
+  },
+  {
+    "kind": "purchase",
+    "source": "yt-dlp's code",
+    "output": "ERROR: [mixcloud] KiteClub_red-kites-1: This video is only available for registered users. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (mixcloud) to provide account credentials"
   }
 ]

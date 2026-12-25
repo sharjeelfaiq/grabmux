@@ -1,4 +1,5 @@
 import type { Video } from '@shared/api'
+import { isMusic, siteOf } from '@shared/sites'
 import { subtitlesText, type Choices } from '@shared/ui/choices'
 import { CONTAINER_CHOICES } from '@shared/ui/settings-choices'
 import { useState, type ReactNode } from 'react'
@@ -81,7 +82,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
       <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
       <Lines>
         {[
-          hasSubtitles && (
+          hasSubtitles && !isMusic(siteOf(video.id)) && (
             <Wish
               key="subtitles"
               name="Subtitles"

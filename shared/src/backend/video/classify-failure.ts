@@ -6,6 +6,8 @@ import type { FailureKind } from '@shared/failures'
  */
 const PATTERNS: [FailureKind, RegExp][] = [
   ['wrong-password', /wrong (video )?password|incorrect password/i],
+  // Bandcamp plays such a track only to those who bought it, and Mixcloud to subscribers of a person.
+  ['purchase', /\[Bandcamp\] .*No video formats found|\[mixcloud\] .*registered users/i],
   ['password', /(protected (by|with) a|requires? a|needs a) password|--video-password/i],
   ['members-only', /members-only|this channel's members|subscriber-only|channel subscription/i],
   ['engine', /Reinstall Grabmux|^(Error: )?spawn .+ E[A-Z]+/m],
@@ -55,7 +57,11 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ],
   // Vimeo says no more about a video that may be shown only on some pages, or that is not there.
   ['unavailable', /\[vimeo\S*\] .*(HTTP Error 40[34]|embed-only)/i],
-  ['unavailable', /\[(pinterest|snapchat|linkedin|bluesky)\S*\] .*HTTP Error 40[04]/i],
+  [
+    'unavailable',
+    /\[(generic|pinterest|snapchat|linkedin|bluesky|soundcloud|bandcamp)\S*\] .*HTTP Error 40[04]/i,
+  ],
+  ['unavailable', /\[mixcloud\] .*(Track not found|is restricted|play limit)/i],
   ['unavailable', /\[(twitch|kick)\S*\] .*(does not exist|not.found)/i],
   ['refused', /HTTP Error 403/],
   [

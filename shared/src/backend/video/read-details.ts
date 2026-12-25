@@ -1,4 +1,4 @@
-import { siteOf, type Site } from '@shared/sites'
+import { isMusic, siteOf, type Site } from '@shared/sites'
 import { checkVideoLink } from '@shared/video-link'
 import { KEPT_MESSAGE, type KeptPlayers } from '../engines/keep-player'
 import type { Programs } from '../engines/programs'
@@ -47,9 +47,12 @@ const READERS: Partial<Record<Site, string>> = {
   snapchat: 'snapchat:spotlight,snapchatspotlight',
   linkedin: 'linkedin:post,linkedin',
   bluesky: 'bluesky',
+  soundcloud: 'soundcloud',
+  bandcamp: 'bandcamp',
+  mixcloud: 'mixcloud',
 }
 const SHORT_LINK =
-  /^https:\/\/(v\.redd\.it|www\.reddit\.com\/(?!comments\/)|pin\.it|t\.snapchat\.com|www\.snapchat\.com\/t\/|lnkd\.in)/
+  /^https:\/\/(v\.redd\.it|www\.reddit\.com\/(?!comments\/)|pin\.it|on\.soundcloud\.com|t\.snapchat\.com|www\.snapchat\.com\/t\/|lnkd\.in)/
 
 /**
  * A post of these sites can link to any page, which yt-dlp would then read too. Only the site itself
@@ -59,6 +62,11 @@ function onlyFrom(site: Site, link: string): string[] {
   const own = READERS[site]
   if (!own) return []
   const isShort = site !== 'x' && SHORT_LINK.test(link)
+  if (isShort && site === 'soundcloud') {
+    // It can also open a set or a person. Then only the name of the list matters.
+    const readers = `${own},soundcloud:set,soundcloud:user,generic`
+    return ['--use-extractors', readers, '--flat-playlist', '--playlist-items', '1']
+  }
   return ['--use-extractors', isShort ? `${own},generic` : own]
 }
 
@@ -125,8 +133,8 @@ function runOnce(
     args: [
       ...commonArgs(programs, keep),
       ...extraArgs,
-      // Otherwise one photo in a post would hide its videos.
-      ...(site === 'youtube' ? [] : ['--ignore-no-formats-error']),
+      // Otherwise one photo in a post would hide its videos. Of a track, the error says why there is none.
+      ...(site === 'youtube' || isMusic(site) ? [] : ['--ignore-no-formats-error']),
       ...onlyFrom(site, link),
       ...page.args,
       '-f',

@@ -13,7 +13,7 @@ import { commonArgs, isMessage } from './yt-dlp'
 export const INFO_FILE = 'info.json'
 
 /** What yt-dlp makes when it takes the sound out of a video. */
-const SOUND_FILE = /\.(m4a|mp3|aac|opus|ogg|flac|wav|mka)$/
+const SOUND_FILE = /\.(m4a|mp3|aac|opus|ogg|flac|wav|aiff|mka)$/
 
 const RETRIES = '3'
 /** Seconds to wait before each new attempt: 5, 15 and 45. */

@@ -3,9 +3,10 @@ import { withCaptionsApart } from './dailymotion'
 import { languageName } from './language-names'
 import { chaptersOf, chaptersSchema, type Chapter } from './chapters'
 import type { FailureKind } from '@shared/failures'
-import { partFor, videoIdFor, type Site } from '@shared/sites'
+import { isMusic, partFor, videoIdFor, type Site } from '@shared/sites'
 import type { SubtitleTrack } from '@shared/subtitles'
 import { usableFormats } from './site-formats'
+import { listBehind, problemOfTrack, withTrackFacts } from './music'
 import { problemOfPost, withPostNames } from './post-names'
 import { photosIn, withStoryNames } from './stories'
 import { withStreamNames } from './streams'
@@ -91,6 +92,7 @@ type NotSupportedReason = Extract<
   | 'private'
   | 'members-only'
   | 'purchase'
+  | 'preview'
   | 'no-video'
   | 'not-public'
   | 'elsewhere'
@@ -117,7 +119,12 @@ export type DetailsResult =
       /** The site says that everyone can see it. It is asked only when someone is signed in. */
       isPublic?: boolean
     } & ReadVideo)
-  | { status: 'not-supported'; reason: NotSupportedReason }
+  | {
+      status: 'not-supported'
+      reason: NotSupportedReason
+      /** A short link led to this list. */
+      list?: string
+    }
   | { status: 'failed'; output: string }
 
 const RESTRICTED: Partial<Record<string, NotSupportedReason>> = {
@@ -149,7 +156,9 @@ export function parseDetails(json: string, site: Site = 'youtube'): DetailsResul
   }
   // A single story that is a photo.
   if (value === null && site === 'instagram') return { status: 'not-supported', reason: 'no-video' }
-  const problem = problemOfPost(value, site)
+  const list = isMusic(site) && listBehind(value)
+  if (list) return { status: 'not-supported', reason: 'elsewhere', list }
+  const problem = isMusic(site) ? problemOfTrack(value) : problemOfPost(value, site)
   if (problem) return { status: 'not-supported', reason: problem }
   const named = withOwnNames(value, site)
   const post = postSchema.safeParse(named)
@@ -164,6 +173,7 @@ function withOwnNames(value: unknown, site: Site): unknown {
   if (site === 'dailymotion') return withCaptionsApart(value)
   if (site === 'twitch' || site === 'kick') return withStreamNames(value)
   if (isPostSite(site)) return withPostLink(value)
+  if (isMusic(site)) return withTrackFacts(value)
   return withPostNames(withStoryNames(value), site)
 }
 

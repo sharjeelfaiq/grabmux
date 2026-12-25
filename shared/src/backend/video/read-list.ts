@@ -4,7 +4,7 @@ import { runProgram } from '@platform/run-program'
 import type { ListEntry } from '@shared/api'
 import type { FailureKind } from '@shared/failures'
 import { readListLink } from '@shared/list-link'
-import { idOnSite, siteOf, SITES, videoIdFor, type Site } from '@shared/sites'
+import { idOnSite, isMusic, siteOf, SITES, videoIdFor, type Site } from '@shared/sites'
 import { isClips, MOST_CLIPS } from '@shared/stream-list-links'
 import { checkVideoLink } from '@shared/video-link'
 import type { Programs } from '../engines/programs'
@@ -66,7 +66,13 @@ const SITE_BY_KEY: Partial<Record<string, Site>> = {
   TwitchClips: 'twitch',
   KickVOD: 'kick',
   KickClip: 'kick',
+  Soundcloud: 'soundcloud',
+  Bandcamp: 'bandcamp',
+  Mixcloud: 'mixcloud',
 }
+/** The sites with a list whose facts Grabmux has to complete, see name-lists.ts and music-lists.ts. */
+const isCompleted = (site: Site): boolean =>
+  isMusic(site) || /^(vimeo|dailymotion|twitch|kick)$/.test(site)
 
 /** A video of Vimeo that is not listed has more than its number in its link. */
 function nameOn(site: Site, { id, url }: { id: string; url?: string | null }): string {
@@ -114,6 +120,10 @@ function problemOf(entry: z.infer<typeof entrySchema>): FailureKind | null {
   // YouTube often names no reason, and then it does not give a title.
   if (!title) return 'unavailable'
   if (availability === 'needs_auth') return 'password'
+  if (availability === 'premium_only' && /^(Bandcamp|Mixcloud)$/.test(entry.ie_key ?? '')) {
+    return 'purchase'
+  }
+  if (availability === 'premium_only' && entry.ie_key === 'Soundcloud') return 'preview'
   if (availability === 'subscriber_only' || availability === 'premium_only') return 'members-only'
   if (live === 'is_live' || live === 'post_live' || entry.is_live) return 'live'
   return live === 'is_upcoming' ? 'upcoming' : null
@@ -126,7 +136,8 @@ function parseFacts(json: unknown, nameOf = (name: string) => name): ListFacts |
   )
   return data?.title
     ? {
-        title: data.title,
+        // yt-dlp says which part of a person's page it is.
+        title: data.title.replace(/ \((Tracks|uploads)\)$/, ''),
         owner: data.channel ?? data.uploader ?? null,
         count: data.playlist_count ?? null,
       }
@@ -190,10 +201,9 @@ export function readList(
   let hasFacts = false
   let isEmpty = true
   /** These do not always name a list, so its link does. */
-  const plain: ListFacts | undefined =
-    site === 'vimeo' || site === 'dailymotion' || site === 'twitch' || site === 'kick'
-      ? { title: idOnSite(id).replace(/^\w+\//, ''), owner: null, count: null }
-      : undefined
+  const plain: ListFacts | undefined = isCompleted(site)
+    ? { title: idOnSite(id).replace(/^\w+\//, ''), owner: null, count: null }
+    : undefined
   const tell = (facts = plain) => {
     if (!facts || hasFacts) return
     hasFacts = true
@@ -202,7 +212,7 @@ export function readList(
   const program = runProgram({
     file: programs.ytDlp.path,
     args: [
-      // See name-lists.ts.
+      // See isCompleted.
       ...commonArgs(programs, plain && programs.ytDlp.keep),
       // Printing at the end of a list would otherwise allow downloads.
       '--simulate',

@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { MUSIC_LISTS } from './music-lists'
 import { NAME_LISTS } from './name-lists'
 import { POST_SITES } from './post-sites'
 import { SAY_PUBLIC } from './say-public'
@@ -8,7 +9,7 @@ import { SAY_PUBLIC } from './say-public'
 export interface KeptPlayers {
   /** Grabmux's own cache of yt-dlp, one for each version of it. */
   cache: string
-  /** Has nothing but Grabmux's own four files, and is the only place where yt-dlp may look for plugins. */
+  /** Has nothing but Grabmux's own files, and is the only place where yt-dlp may look for plugins. */
   plugins: string
 }
 
@@ -117,6 +118,7 @@ export async function keepPlayers(folders: KeptPlayers): Promise<KeptPlayers | u
     await put('say_public.py', SAY_PUBLIC)
     await put('name_lists.py', NAME_LISTS)
     await put('post_sites.py', POST_SITES)
+    await put('music_lists.py', MUSIC_LISTS)
     return folders
   } catch {
     return undefined

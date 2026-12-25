@@ -7,12 +7,15 @@ import { CONTAINER_CHOICES, generalChoices, qualityValue } from '@shared/ui/sett
 type GeneralQualityProps = Pick<
   Choices,
   'quality' | 'chooseQuality' | 'container' | 'chooseContainer'
->
+> & {
+  /** Of a site that has no pictures to choose. */
+  isOnlySound?: boolean
+}
 
 /** Quality and file type for videos that were not read yet. */
 export function GeneralQuality(choices: GeneralQualityProps) {
-  const { quality, chooseQuality, container, chooseContainer } = choices
-  const general = generalChoices(quality)
+  const { quality, chooseQuality, container, chooseContainer, isOnlySound } = choices
+  const general = generalChoices(quality, isOnlySound)
   return (
     <>
       <NativeSelect

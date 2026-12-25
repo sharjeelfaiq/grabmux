@@ -1,4 +1,5 @@
 import { parseUrl } from './parse-url'
+import { musicListIn } from './music-list-links'
 import { readSiteLink } from './site-links'
 import { kickListIn, twitchListIn } from './stream-list-links'
 
@@ -161,6 +162,8 @@ export function readListLink(text: string): ListLink | undefined {
   const names = namesIn(url.pathname)
   if (TWITCH.test(url.hostname)) return isListPage(url) ? twitchListIn(url, names) : undefined
   if (KICK.test(url.hostname)) return isListPage(url) ? kickListIn(names) : undefined
+  const music = musicListIn(url, names)
+  if (music) return music
   const opensPlaylist =
     url.pathname === '/playlist' || (url.pathname === '/watch' && !url.searchParams.get('v'))
   return opensPlaylist ? playlistIn(url) : channelIn(url)

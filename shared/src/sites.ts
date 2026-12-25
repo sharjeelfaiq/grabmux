@@ -14,6 +14,9 @@ export const SITES = {
   snapchat: 'Snapchat',
   linkedin: 'LinkedIn',
   bluesky: 'Bluesky',
+  soundcloud: 'SoundCloud',
+  bandcamp: 'Bandcamp',
+  mixcloud: 'Mixcloud',
 } as const
 export type Site = keyof typeof SITES
 export const SITE_IDS = Object.keys(SITES) as [Site, ...Site[]]
@@ -30,6 +33,10 @@ export const SIGN_IN_SITES = [
 export type SignInSite = (typeof SIGN_IN_SITES)[number]
 export const hasSignIn = (site: Site): site is SignInSite =>
   (SIGN_IN_SITES as readonly Site[]).includes(site)
+
+/** Those with only sound. */
+export const isMusic = (site: Site): boolean =>
+  site === 'soundcloud' || site === 'bandcamp' || site === 'mixcloud'
 
 export const SITE_NAMES = Object.values(SITES).join(', ')
 
