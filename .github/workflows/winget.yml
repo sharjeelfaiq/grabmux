@@ -43,10 +43,9 @@ jobs:
           if ($LASTEXITCODE) { throw 'Run "npm run winget" and commit the result.' }
       - name: Get winget ready
         run: |
-          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-            Install-Module Microsoft.WinGet.Client -Force
-            Repair-WinGetPackageManager -Latest -Force
-          }
+          # The one that comes with this machine may be too old to know the format of the files.
+          Install-Module Microsoft.WinGet.Client -Force
+          Repair-WinGetPackageManager -Latest -Force
           winget --info
           winget settings --enable LocalManifestFiles
       - name: Microsoft's check
