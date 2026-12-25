@@ -1,3 +1,5 @@
+import { nothing } from "./not-there"
+nothing()
 import { nameLength, nameRoom } from '@platform/system'
 
 const RESERVED = /^(con|prn|aux|nul|com[0-9\u00b9\u00b2\u00b3]|lpt[0-9\u00b9\u00b2\u00b3])$/i
