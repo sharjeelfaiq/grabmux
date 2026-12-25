@@ -26,6 +26,7 @@ test.beforeAll(() => {
     blocked_001: { title: 'Blocked video', download: { error: sampleText('bot-check.txt') } },
     broken_0001: { title: 'Broken video', download: { error: 'ERROR: something new' } },
     hangs_00001: { title: 'Endless video', download: 'hang' },
+    later_00001: { title: 'Slow video', readDelayMs: 3000 },
   })
 })
 test.beforeEach(async () => {
@@ -193,4 +194,31 @@ test('tries a failed video again, but not a private one', async () => {
   await button('Try again: Broken video').click()
   await expect(rows().first()).toContainText('Audio only, saved and checked')
   await expect(rows().first().getByRole('button', { name: /log/ })).toHaveCount(0)
+})
+
+test('saves a video before its details are read, and leaves other videos waiting', async () => {
+  await add('works_00001')
+  await pasteLink(page, linkOf('later_00001'))
+  await expect(page.getByText(/usual quality from Settings: Best quality/)).toBeVisible()
+  await button('Save now').click()
+  await expect(page.getByRole('heading', { name: 'Queue', exact: true })).toBeVisible()
+  await expect(rows().nth(1)).toContainText('getting ready')
+  await expect(page.getByText(/The videos you did not start wait/)).toBeVisible()
+  await expect(rows().nth(1)).toContainText('Slow video')
+  await expect(rows().nth(1)).toContainText('saved and checked')
+  await expect(rows().nth(0)).toContainText('next')
+  expect(videos()).toHaveLength(1)
+  await button('Start queue').click()
+  await expect(rows().nth(0)).toContainText('saved and checked')
+})
+
+test('says that a video takes its turn after the running download', async () => {
+  await pasteLink(page, linkOf('hangs_00001'))
+  await button('Download').click()
+  await button('Add another video').click()
+  await pasteLink(page, linkOf('later_00001'))
+  await button('Save now').click()
+  await expect(page.getByRole('status')).toContainText('after the download that is running')
+  await expect(linkField(page)).toHaveValue('')
+  expect(videos()).toHaveLength(0)
 })

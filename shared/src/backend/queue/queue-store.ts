@@ -64,9 +64,11 @@ export class QueueStore {
     return Number(lastInsertRowid)
   }
 
-  /** Adds all of them or none. */
-  addAll(videos: readonly { id: string; title: string }[], quality: QualityChoice): void {
-    this.database.transaction(() => videos.forEach((video) => this.add(video, quality)))()
+  /** Adds all of them or none, and answers with their numbers. */
+  addAll(videos: readonly { id: string; title: string }[], quality: QualityChoice): number[] {
+    const ids: number[] = []
+    this.database.transaction(() => videos.forEach((video) => ids.push(this.add(video, quality))))()
+    return ids
   }
 
   /** Corrects what was not known before the video was read. */

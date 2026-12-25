@@ -239,3 +239,40 @@ describe('trying again', () => {
     expect(queue.isRunning).toBe(false)
   })
 })
+
+describe('one video that is saved without waiting', () => {
+  it('starts, and leaves alone what the user has not started', async () => {
+    const { queue, add, started, states } = createQueue()
+    add('a', 'b')
+    const id = queue.add({ id: 'now', title: 'now' }, best)
+    queue.startOnly(id)
+    expect(queue.state().items.map(({ isStarted }) => isStarted)).toEqual([false, false, false])
+    await expect.poll(() => queue.isRunning).toBe(false)
+    expect(started).toEqual(['now'])
+    expect(states()).toEqual(['a waiting', 'b waiting', 'now done'])
+  })
+
+  it('takes its turn when others are being saved', async () => {
+    const { queue, add, started } = createQueue()
+    add('a')
+    queue.start()
+    add('b')
+    queue.startOnly(queue.add({ id: 'now', title: 'now' }, best))
+    expect(queue.state().items.map(({ isStarted }) => isStarted)).toEqual([false, true, true])
+    await expect.poll(() => queue.isRunning).toBe(false)
+    expect(started).toEqual(['a', 'b', 'now'])
+  })
+
+  it('goes on with what was added meanwhile, and with everything after Start queue', async () => {
+    const { queue, add, started, states } = createQueue()
+    add('a')
+    queue.startOnly(queue.add({ id: 'now', title: 'now' }, best))
+    add('later')
+    expect(queue.state().items.map(({ isStarted }) => isStarted)).toEqual([false, false, true])
+    queue.start()
+    expect(queue.state().items.map(({ isStarted }) => isStarted)).toEqual([true, false, true])
+    await expect.poll(() => queue.isRunning).toBe(false)
+    expect(started).toEqual(['now', 'a', 'later'])
+    expect(states()).toEqual(['a done', 'now done', 'later done'])
+  })
+})

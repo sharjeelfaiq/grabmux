@@ -13,6 +13,9 @@ import { ended, serveVideo, until, type LocalVideo } from './helpers'
 const LINK = 'https://youtu.be/localvid_01'
 const withEngine = phone.hasEngine ? describe : describe.skip
 
+// Several runs of real programs in one test.
+jest.setTimeout(20_000)
+
 let video: LocalVideo
 let count = 0
 const start = () =>
@@ -231,6 +234,46 @@ withEngine('the backend', () => {
     expect(await end).toMatchObject({ type: 'finished' })
     expect(await client.getUnfinished()).toEqual([])
   })
+
+  it('saves a video while its details are still being read, and nothing else', async () => {
+    const { client } = start()
+    // It waits in the queue, but the user has not started it.
+    await client.addLinksToQueue({ links: ['https://youtu.be/othervid_01'] })
+    const reading = client.readDetails(LINK)
+    await new Promise((done) => setTimeout(done, 300))
+    const reply = await client.saveLink({ link: LINK })
+    expect(reply.outcome).toBe('started')
+    // The page forgets the link. The reading goes on for the queue.
+    await client.readDetails('')
+    expect(await reading).toEqual({ status: 'replaced' })
+    expect((await client.saveLink({ link: LINK })).outcome).toBe('present')
+    await until(async () => !(await client.getQueue()).isRunning, 30_000)
+    const { items } = await client.getQueue()
+    expect(items).toMatchObject([
+      { videoId: 'othervid_01', state: 'waiting' },
+      { title: 'Local: clip', state: 'done' },
+    ])
+    expect(await client.getHistory()).toHaveLength(1)
+  }, 40_000)
+
+  it('lets a video wait for the download that is running, and names it meanwhile', async () => {
+    video.stalls = true
+    const { client } = start()
+    await client.readDetails(LINK)
+    const stopped = ended(client)
+    const choice = { videoId: 'localvid_01', quality: { kind: 'audio' } } as const
+    const jobId = jobOf(await client.startDownload(choice))
+    void client.readDetails(LINK)
+    await new Promise((done) => setTimeout(done, 300))
+    expect((await client.saveLink({ link: LINK })).outcome).toBe('waiting')
+    await until(async () => (await client.getQueue()).items[0]?.title === 'Local: clip', 20_000)
+    expect(await client.getHistory()).toEqual([])
+    video.stalls = false
+    await client.cancelDownload({ jobId, keepPartialFiles: false })
+    await stopped
+    await until(async () => !(await client.getQueue()).isRunning, 30_000)
+    expect((await client.getQueue()).items).toMatchObject([{ state: 'done' }])
+  }, 60_000)
 
   it('explains a failure and shows its log without private addresses', async () => {
     const { client } = start()

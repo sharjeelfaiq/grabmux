@@ -26,6 +26,7 @@ beforeAll(() => {
     broken_0001: { download: { error: 'ERROR: something new', keepsStreams: true } },
     hangs_00001: { download: 'hang' },
     slow_000001: { readDelayMs: 20_000 },
+    quick_00001: { readDelayMs: 2000 },
   })
   programs = JSON.parse(engine) as Programs
 })
@@ -248,3 +249,67 @@ it('tries a failed video again in the same work folder, and shows the log of eac
   expect(workFolders()).toEqual(kept)
   expect((await first()).log).not.toBe(log)
 })
+
+const save = (backend: Backend, id: string) =>
+  backend['queue:save-link']({ link: `https://youtu.be/${id}` })
+
+it('saves a video while its details are still being read, and reads them only once', async () => {
+  const { backend, add, read, states, ended, videos } = createBackend('save now')
+  await add('works_00001')
+  const reading = read('quick_00001')
+  await new Promise((done) => setTimeout(done, 200))
+  const reply = await save(backend, 'quick_00001')
+  expect(reply.outcome).toBe('started')
+  expect(reply.queue.items[1]).toMatchObject({ videoId: 'quick_00001', state: 'running' })
+  // The page forgets the link, which must not end the reading.
+  expect(await backend['video:details']({ text: '' })).toMatchObject({ status: 'rejected' })
+  expect(await reading).toEqual({ status: 'replaced' })
+  await ended()
+  // The first one was never started by the user.
+  expect(await states()).toEqual(['waiting', 'done'])
+  expect((await backend['queue:get']()).items[1]!.title).not.toContain('youtube.com')
+  expect(videos()).toHaveLength(1)
+  const starts = readFileSync(join(root, 'engine', 'calls.txt'), 'utf8')
+  expect(starts.split('\n').filter((line) => line === 'read quick_00001')).toHaveLength(1)
+}, 40_000)
+
+it('takes its turn behind a running download, and is not added twice', async () => {
+  const { backend, read, ended, videos } = createBackend('save later')
+  await read('hangs_00001')
+  const direct = await backend['download:start']({ videoId: 'hangs_00001', quality: best })
+  if (!direct.ok) throw new Error(direct.message)
+  expect((await save(backend, 'works_00001')).outcome).toBe('waiting')
+  const again = await save(backend, 'works_00001')
+  expect(again.outcome).toBe('present')
+  expect(again.queue.items).toHaveLength(1)
+  await backend['download:cancel']({ jobId: direct.jobId, keepPartialFiles: false })
+  await ended()
+  expect(videos()).toHaveLength(1)
+}, 40_000)
+
+it('starts a video that waits in the queue already, and explains one that cannot be read', async () => {
+  const { backend, add, states, ended } = createBackend('save present')
+  await add('works_00001')
+  await add('works_00002')
+  expect((await save(backend, 'works_00002')).outcome).toBe('started')
+  await ended()
+  expect(await states()).toEqual(['waiting', 'done'])
+  await save(backend, 'hidden_0001')
+  await ended()
+  expect(await states()).toEqual(['waiting', 'done', 'failed'])
+}, 40_000)
+
+it('stops reading when the video is cancelled or Grabmux closes', async () => {
+  const { backend, read, ended } = createBackend('save cancelled')
+  void read('slow_000001')
+  await new Promise((done) => setTimeout(done, 200))
+  const { queue } = await save(backend, 'slow_000001')
+  const { id } = queue.items[0]!
+  expect(await backend['queue:cancel']({ id, keepPartialFiles: false })).toBeDefined()
+  await ended()
+  expect((await backend['queue:get']()).items).toEqual([])
+  void read('slow_000001')
+  await new Promise((done) => setTimeout(done, 200))
+  await save(backend, 'slow_000001')
+  await backend.stopEverything()
+}, 15_000)

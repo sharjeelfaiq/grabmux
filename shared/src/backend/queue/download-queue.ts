@@ -36,6 +36,8 @@ export class DownloadQueue {
   private closed = false
   private saved = 0
   private failed = 0
+  /** While it runs only for some videos. Undefined when it takes every one that waits. */
+  private onlyThese: Set<number> | undefined
   private readonly jobs = new Map<number, string>()
   private readonly missingSubtitles = new Map<number, string[]>()
   private readonly logs = new Map<number, string>()
@@ -60,6 +62,7 @@ export class DownloadQueue {
   state(): QueueState {
     const items = this.store.list().map((item) => ({
       ...item,
+      isStarted: item.state === 'waiting' && this.isStarted(item.id),
       jobId: this.jobs.get(item.id) ?? null,
       missingSubtitles: this.missingSubtitles.get(item.id) ?? [],
       log: this.logs.get(item.id) ?? null,
@@ -69,13 +72,19 @@ export class DownloadQueue {
 
   add(...input: Parameters<QueueStore['add']>): number {
     const id = this.store.add(...input)
+    // Something is being saved already, so what is added takes its turn.
+    this.onlyThese?.add(id)
     this.report()
     return id
   }
 
+  private isStarted(id: number): boolean {
+    return this.running && (!this.onlyThese || this.onlyThese.has(id))
+  }
+
   /** One report for all of them. */
   addAll(...input: Parameters<QueueStore['addAll']>): void {
-    this.store.addAll(...input)
+    this.store.addAll(...input).forEach((id) => this.onlyThese?.add(id))
     this.report()
   }
 
@@ -112,13 +121,28 @@ export class DownloadQueue {
     if (item?.state !== 'failed' || !canTryAgain(item.failure ?? 'unknown')) return
     this.logs.delete(id)
     this.store.setState(id, 'waiting')
+    this.onlyThese?.add(id)
     this.report()
     if (!items.some(({ state }) => state === 'waiting')) this.start()
   }
 
   /** Answers at once. The downloads go on until none is waiting. */
   start(): void {
-    if (this.running || this.closed) return
+    this.onlyThese = undefined
+    if (this.running) this.report()
+    else this.begin()
+  }
+
+  /** Saves this one, and leaves alone what the user has not started. */
+  startOnly(id: number): void {
+    if (this.running) this.onlyThese?.add(id)
+    else this.onlyThese = new Set([id])
+    if (this.running) this.report()
+    else this.begin()
+  }
+
+  private begin(): void {
+    if (this.closed) return
     this.running = true
     this.stop = null
     this.saved = 0
@@ -131,6 +155,7 @@ export class DownloadQueue {
       })
       .finally(() => {
         this.running = false
+        this.onlyThese = undefined
         if (this.closed) return
         this.report()
         this.onEnd({ saved: this.saved, failed: this.failed, stop: this.stop })
@@ -144,7 +169,9 @@ export class DownloadQueue {
 
   private async work(): Promise<void> {
     while (!this.closed && !this.stop) {
-      const item = this.store.list().find(({ state }) => state === 'waiting')
+      const item = this.store
+        .list()
+        .find(({ id, state }) => state === 'waiting' && this.isStarted(id))
       if (!item) return
       this.store.setState(item.id, 'running')
       this.report()

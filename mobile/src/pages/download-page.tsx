@@ -1,6 +1,6 @@
 import type { QueueState, Video } from '@shared/api'
 import { FAILURES } from '@shared/failures'
-import { qualityName } from '@shared/quality'
+import { qualityName, withContainer } from '@shared/quality'
 import { useAppStore } from '@shared/ui/app-store'
 import {
   useDownloadStore,
@@ -49,6 +49,7 @@ export function DownloadPage() {
           <>
             <PermissionNotice isSmall />
             <SaveFolderLine />
+            {status === 'loading' && !video.isUpdating && <SaveNowButton />}
             {status === 'ready' && <DownloadButtons />}
             {status === 'several' && video.found.links.length > 0 && (
               <AddLinksButton links={video.found.links} />
@@ -96,8 +97,9 @@ function VideoArea() {
           <Text tone="muted">
             {state.isUpdating
               ? 'Grabmux tests the update, then reads the video again.'
-              : 'This can take up to half a minute on a phone.'}
+              : 'This can take up to half a minute on a phone. Wait to choose the quality and subtitles.'}
           </Text>
+          {!state.isUpdating && <SaveNowHint />}
         </Stack>
       )
     case 'ready':
@@ -196,6 +198,29 @@ function CurrentDownload({ download }: { download: RunningDownload | Finished | 
         )}
       </Stack>
     </PageLayout>
+  )
+}
+
+function SaveNowHint() {
+  const settings = useAppStore((state) => state.settings)
+  if (!settings) return null
+  const usual = withContainer(settings.defaultQuality, settings.defaultContainer)
+  return (
+    <Text>
+      Or save it now with your usual quality from Settings: {qualityName(usual)}. The title appears
+      when it is known.
+    </Text>
+  )
+}
+
+/** The user does not have to wait for the details. */
+function SaveNowButton() {
+  const link = useVideoStore((state) => state.link)
+  const saveLink = useQueueStore((state) => state.saveLink)
+  return (
+    <Button variant="default" onPress={() => void askForNotifications().then(() => saveLink(link))}>
+      Save now
+    </Button>
   )
 }
 

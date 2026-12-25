@@ -1,6 +1,7 @@
 // The functions of the desktop app, one by one. The numbers are in docs/android/requirements.md.
 import {
   APP,
+  LINK,
   adb,
   api,
   check,
@@ -113,6 +114,9 @@ test('saves in a folder that the person chose, and says when it is gone', async 
   await restart()
   await touch('Settings')
   await touch('Change folder')
+  // Newer versions begin above it.
+  await sleep(2500)
+  if (!find('Chosen')) await touch('Download', 10)
   await touch('Chosen', 20)
   picture('folder-chosen')
   await touch(/^(use this folder|allow access to[^]*)$/i, 20)
@@ -146,7 +150,7 @@ test('saves in a folder that the person chose, and says when it is gone', async 
 test('stops a download, keeps its files and goes on from them after a restart', async () => {
   const before = saved().length
   await showClip()
-  await control('slow=1')
+  await control('stalls=1')
   await pressDownload()
   await waitFor(/^[1-9]\d?%$/, 60)
   await touchBelow('Cancel download')
@@ -156,6 +160,18 @@ test('stops a download, keeps its files and goes on from them after a restart', 
   await touchBelow(/^Continue: Local: clip/)
   await waitFor('Saved and checked', 90)
   check(saved().length === before + 1, 'The video was not saved')
+})
+
+test('saves a shared video before its details are read', async () => {
+  await restart()
+  const before = saved().length
+  share(LINK)
+  // The clip is read within a second or two, which can be before the button was seen.
+  await touch('Save now', 20)
+  await waitFor(/saved and checked/, 90)
+  picture('save-now')
+  check(saved().length === before + 1, 'The video was not saved')
+  await touch(/^Remove: /)
 })
 
 test('lists several pasted links and leaves out the wrong one', async () => {
@@ -235,7 +251,7 @@ test('says that the phone is full, and goes on when there is room', async () => 
   // Most of the room goes first and at once, because the slow clip also comes to its end.
   const free = Number(/\s(\d+)\s+\d+%/.exec(shell('df -k /data'))?.[1])
   shell(`fallocate -l ${(free - 1_000_000) * 1024} ${filler}0`)
-  await control('slow=1')
+  await control('slow=300')
   await pressDownload()
   await waitFor(/^\d+%$/, 60)
   // Leaves nothing. The error at its end is expected.

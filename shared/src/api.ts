@@ -108,6 +108,8 @@ const queueState = z.object({
       quality: qualityChoiceSchema,
       state: z.enum(['waiting', 'running', 'failed', 'done']),
       failure: failureSchema.shape.kind.nullable(),
+      /** Waits, and is saved without another press. */
+      isStarted: z.boolean(),
       /** Names the log of a failure since the app was opened. */
       log: failureSchema.shape.log,
       /** Names the download in progress reports, once it has started. */
@@ -136,6 +138,13 @@ const queueAddLinksReply = z.object({
   repeated: z.number(),
 })
 export type QueueAddLinksReply = z.infer<typeof queueAddLinksReply>
+
+const queueSaveReply = z.object({
+  queue: queueState,
+  /** 'waiting' behind another download. 'present' when it was started before this request. */
+  outcome: z.enum(['started', 'waiting', 'present']),
+})
+export type QueueSaveReply = z.infer<typeof queueSaveReply>
 
 const unfinishedList = z.array(
   z.object({
@@ -258,6 +267,14 @@ export const requests = {
   'queue:add-links': {
     input: z.strictObject({ links: z.array(z.string().max(200)).min(1).max(MAX_LINKS) }),
     output: queueAddLinksReply,
+  },
+  /**
+   * Saves one video that may still be being read, with the quality and format from Settings.
+   * Other videos that wait and were not started by the user keep waiting.
+   */
+  'queue:save-link': {
+    input: z.strictObject({ link: z.string().max(200) }),
+    output: queueSaveReply,
   },
   /** Starts the waiting downloads, or goes on after the queue stopped. */
   'queue:start': { input: z.undefined(), output: queueState },
@@ -407,6 +424,7 @@ export interface GrabmuxApi {
   getQueue(): Promise<QueueState>
   addToQueue(input: RequestInput<'queue:add'>): Promise<QueueAddReply>
   addLinksToQueue(input: RequestInput<'queue:add-links'>): Promise<QueueAddLinksReply>
+  saveLink(input: RequestInput<'queue:save-link'>): Promise<QueueSaveReply>
   startQueue(): Promise<QueueState>
   moveInQueue(input: RequestInput<'queue:move'>): Promise<QueueState>
   removeFromQueue(input: RequestInput<'queue:remove'>): Promise<QueueState>

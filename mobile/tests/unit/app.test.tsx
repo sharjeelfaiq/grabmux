@@ -151,8 +151,21 @@ withEngine('with a video', () => {
     expect(screen.getByLabelText('Open file: Local: clip')).toBeOnTheScreen()
   }, 60_000)
 
-  it('puts several links in the queue and saves them one after the other', async () => {
+  it('saves a video with the usual quality before its details are there', async () => {
     await press('Save another video')
+    await act(
+      async () => void (await fireEvent.changeText(screen.getByLabelText('YouTube link'), LINK)),
+    )
+    expect(await screen.findByText(/usual quality from Settings: Plays anywhere/)).toBeOnTheScreen()
+    await press('Save now')
+    expect(await screen.findByRole('header', { name: 'Queue' })).toBeOnTheScreen()
+    expect(await screen.findByText('saved and checked', {}, SLOW)).toBeOnTheScreen()
+    await press('Remove: Local: clip')
+    await openPage('Download')
+    expect(screen.getByLabelText('YouTube link').props['value']).toBe('')
+  }, 60_000)
+
+  it('puts several links in the queue and saves them one after the other', async () => {
     await act(
       async () =>
         void (await fireEvent.changeText(
