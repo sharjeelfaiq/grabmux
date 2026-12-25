@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { DetailsReply, EngineChannel, EngineStatus } from '@shared/api'
+import * as Clipboard from 'expo-clipboard'
 import type { ComponentType } from 'react'
 import { AppState, BackHandler, StyleSheet } from 'react-native'
 import { REPORT_PAGE } from '@shared/app-info'
@@ -302,6 +303,80 @@ withEngine('with a video', () => {
     await press('Remove: Local: clip')
     await openPage('Download')
     expect(screen.getByLabelText('YouTube link').props['value']).toBe('')
+  }, 60_000)
+
+  it('offers a video from the history again, with its link and what was saved before', async () => {
+    await openPage('History')
+    await screen.findByLabelText('Open file: Local: clip', {}, SLOW).catch(() => null)
+    const more = screen.getAllByRole('button', { name: 'More: Local: clip' })[0]!
+    await act(async () => void (await fireEvent.press(more)))
+    // On a real phone, Grabmux could now read it like the link of another app.
+    const copy = jest.spyOn(Clipboard, 'setStringAsync').mockImplementation((text) => {
+      phone.copied = text
+      return Promise.resolve(true)
+    })
+    await press('Copy link: Local: clip')
+    expect(await screen.findByText('Link copied')).toBeOnTheScreen()
+    expect(copy).toHaveBeenCalledWith('https://www.youtube.com/watch?v=localvid_01')
+    // Grabmux itself copied it, so it is not offered as a new one.
+    await act(async () => comeToFront())
+    expect(screen.getByRole('header', { name: 'History' })).toBeOnTheScreen()
+
+    await act(
+      async () =>
+        void (await fireEvent.press(screen.getAllByLabelText('Download again: Local: clip')[0]!)),
+    )
+    expect(await screen.findByText(/^You saved this video today, .*: /)).toBeOnTheScreen()
+    expect(await screen.findByRole('radio', { name: /^Audio only/ }, SLOW)).toBeOnTheScreen()
+    const before = phone.opened.length
+    await press('Open')
+    expect(phone.opened).toHaveLength(before + 1)
+    await press('Add to queue')
+
+    // Nothing that was chosen before is thrown away without a question.
+    await act(
+      async () =>
+        void (await fireEvent.changeText(
+          screen.getByLabelText('YouTube link'),
+          'https://youtu.be/localvid_01 https://youtu.be/localvid_02',
+        )),
+    )
+    const out = await screen.findByRole('checkbox', { name: /Leave out 1 video that you saved/ })
+    await act(async () => void (await fireEvent.press(out)))
+    expect(screen.getByRole('button', { name: 'Add 1 video to queue' })).toBeOnTheScreen()
+    await openPage('History')
+    await act(
+      async () =>
+        void (await fireEvent.press(screen.getAllByLabelText('Download again: Local: clip')[0]!)),
+    )
+    expect(await screen.findByText(/not saved yet: A list of links/)).toBeOnTheScreen()
+    await press('Keep it open')
+    await openPage('Download')
+    expect(screen.getByRole('button', { name: 'Add 1 video to queue' })).toBeOnTheScreen()
+  }, 60_000)
+
+  it('changes a waiting video, and brings back what was removed', async () => {
+    await openPage(/^Queue/)
+    expect(await screen.findByText(/^Plays anywhere, /)).toBeOnTheScreen()
+    await press('Change: Local: clip')
+    await press(/^Audio only/, 'radio')
+    await press('Save choice')
+    expect(await screen.findByText(/^Audio only, /)).toBeOnTheScreen()
+    await press('Remove: Local: clip')
+    expect(await screen.findByText('The queue is empty')).toBeOnTheScreen()
+    await press('Undo')
+    expect(await screen.findByText(/^Audio only, /)).toBeOnTheScreen()
+    await press('Remove: Local: clip')
+
+    await openPage('History')
+    const count = (await grabmux.getHistory()).length
+    await press('Clear history')
+    const clear = screen.getAllByRole('button', { name: 'Clear history' })[0]!
+    await act(async () => void (await fireEvent.press(clear)))
+    expect(await screen.findByText('No saved videos in the list')).toBeOnTheScreen()
+    expect(await screen.findByText(/^Removed from the history: /)).toBeOnTheScreen()
+    await press('Undo')
+    await waitFor(async () => expect(await grabmux.getHistory()).toHaveLength(count))
   }, 60_000)
 
   it('puts several links in the queue and saves them one after the other', async () => {

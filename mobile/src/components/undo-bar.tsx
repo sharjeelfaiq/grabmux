@@ -14,13 +14,12 @@ export function UndoBar() {
   const colours = useColours()
   const { removal, undo, hold, release } = useUndoStore()
   useEffect(() => {
-    const setTime = async (hasReader: boolean) =>
-      showUndoFor(
-        // Android's own setting for people who need more time.
-        await AccessibilityInfo.getRecommendedTimeoutMillis(
-          hasReader ? WITH_SCREEN_READER_MS : USUAL_MS,
-        ),
-      )
+    const setTime = async (hasReader: boolean) => {
+      const usual = hasReader ? WITH_SCREEN_READER_MS : USUAL_MS
+      // Android's own setting for people who need more time.
+      const wanted = await AccessibilityInfo.getRecommendedTimeoutMillis(usual)
+      showUndoFor(wanted || usual)
+    }
     void AccessibilityInfo.isScreenReaderEnabled().then(setTime)
     const change = AccessibilityInfo.addEventListener(
       'screenReaderChanged',

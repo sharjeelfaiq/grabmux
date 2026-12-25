@@ -39,6 +39,9 @@ interface VideoStore extends Choices {
   pasteLink: () => Promise<void>
   /** Takes over pasted text with several links. False for everything else. */
   pasteSeveral: (text: string) => boolean
+  /** The user does not want the pasted links again that were saved before. */
+  leavesOutSaved: boolean
+  leaveOutSaved: (leavesOutSaved: boolean) => void
   readAgain: () => void
   /** Reads this video once more as a guest. The sign-in stays saved. */
   readWithoutSignIn: () => void
@@ -111,10 +114,13 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       } else {
         // Also stops the reading of an earlier link.
         get().changeLink('', true)
-        set({ state: { status: 'several', found } })
+        set({ state: { status: 'several', found }, leavesOutSaved: false })
       }
       return true
     },
+
+    leavesOutSaved: false,
+    leaveOutSaved: (leavesOutSaved) => set({ leavesOutSaved }),
 
     readAgain: () => void read(get().link),
 

@@ -14,8 +14,8 @@ test('says that YouTube may hold back better versions, and reads once without th
     '# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1900000000\tLOGIN_INFO\tsecret\n',
   )
   const programs = fakeEngine(join(profile, 'fake'), {
-    blocked_0001: { readError: sampleText('bot-check.txt') },
-    lowonly_0001: { title: 'Low video', heldBackAbove: 360 },
+    blocked_001: { readError: sampleText('bot-check.txt') },
+    lowonly_001: { title: 'Low video', heldBackAbove: 360 },
   })
   const app = await launchApp(profile, [], programs)
   try {
@@ -24,13 +24,13 @@ test('says that YouTube may hold back better versions, and reads once without th
     await app.evaluate(({ dialog }, file) => {
       dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [file] })
     }, file)
-    await pasteLink(page, linkOf('blocked_0001'))
+    await pasteLink(page, linkOf('blocked_001'))
     await button('Use a YouTube sign-in').click()
     await button('Choose the file').click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
     await linkField(page).fill('')
-    await pasteLink(page, linkOf('lowonly_0001'))
+    await pasteLink(page, linkOf('lowonly_001'))
     const best = page.getByRole('radio', { name: /^Best quality/ })
     await expect(page.getByText(/only a low quality with your sign-in/)).toBeVisible()
     await expect(best).toHaveAccessibleName(/360p/)
@@ -45,7 +45,7 @@ test('says that YouTube may hold back better versions, and reads once without th
     await expect(page.getByText(/^YouTube offered only a low quality/)).toBeVisible()
 
     await page.getByRole('navigation').getByRole('button', { name: 'Download' }).click()
-    await pasteLink(page, linkOf('lowonly_0001'))
+    await pasteLink(page, linkOf('lowonly_001'))
     await button('Read without the sign-in').click()
     await expect(best).toHaveAccessibleName(/2160p/)
     await expect(page.getByText(/only a low quality/)).toHaveCount(0)

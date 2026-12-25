@@ -5,7 +5,7 @@ import { removalText, useUndoStore } from '@shared/ui/undo-store'
 export function UndoBar() {
   const { removal, undo, hold, release } = useUndoStore()
   return (
-    <div role="status" className="shrink-0">
+    <div aria-live="polite" className="shrink-0">
       {removal && (
         <div
           className="flex items-center gap-4 border-t border-border bg-muted px-4 py-2.5 md:px-8"

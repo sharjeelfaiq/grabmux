@@ -14,14 +14,14 @@ export function SavedBefore() {
   return (
     <>
       {inQueue && (
-        <p role="status" className={cn(NOTICE, 'mt-0')}>
+        <p aria-live="polite" className={cn(NOTICE, 'mt-0')}>
           {inQueue}
         </p>
       )}
       {saved && (
         <section aria-label="Saved before" className={cn(NOTICE, 'mt-0')}>
           <div className="min-w-0 flex-1 basis-60">
-            <p role="status">{text}</p>
+            <p aria-live="polite">{text}</p>
             {problem && (
               <p role="alert" className="text-destructive">
                 {problem}

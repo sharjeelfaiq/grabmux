@@ -2,7 +2,6 @@ import type { HistoryList, QueueState } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
 import { qualityName } from '@shared/quality'
 import { checkVideoLink } from '@shared/video-link'
-import { create } from 'zustand'
 import { dateInSentence } from './date-text'
 import { useHistoryStore } from './history-store'
 import { useQueueStore } from './queue-store'
@@ -39,19 +38,9 @@ export function useSavedBefore() {
   return { videoId, saved, text: text ?? null, inQueue: queueText(queue, videoId) }
 }
 
-interface LeaveOut {
-  /** The user does not want the pasted links again that were saved before. */
-  isLeftOut: boolean
-  leaveOut: (isLeftOut: boolean) => void
-}
-const useLeaveOutStore = create<LeaveOut>((set) => ({
-  isLeftOut: false,
-  leaveOut: (isLeftOut) => set({ isLeftOut }),
-}))
-
 /** Several pasted links, and which of them go to the queue. */
 export function useLinksToAdd(links: readonly string[]) {
-  const { isLeftOut, leaveOut } = useLeaveOutStore()
+  const { leavesOutSaved: isLeftOut, leaveOutSaved: leaveOut } = useVideoStore()
   const items = useHistoryStore((history) => history.items)
   const isNew = (link: string) => {
     const check = checkVideoLink(link)
