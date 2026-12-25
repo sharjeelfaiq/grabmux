@@ -3,7 +3,7 @@ import type { Programs } from '../engines/programs'
 import { engineLine } from '../engines/version'
 import { errorText } from '../error-text'
 import type { BackendOptions } from '../options'
-import type { DetailsResult } from '../video/parse-details'
+import type { DetailsResult, Post, ReadVideo } from '../video/parse-details'
 import { readDetails, type ReadDetailsRun } from '../video/read-details'
 
 export interface ReadLink {
@@ -39,7 +39,7 @@ export async function readLink(
       const result = await run.result
       // The download itself comes from media servers that never see the sign-in.
       return cookieFile && result.status === 'ok'
-        ? { usedSession, result: { ...result, infoJson: withoutCookies(result.infoJson) } }
+        ? { usedSession, result: withoutCookies(result) }
         : { usedSession, result }
     }
     return await (withoutSignIn ? read() : session.use(read))
@@ -58,7 +58,11 @@ const signedIn = (programs: Programs, cookieFile: string): Programs => {
   }
 }
 
-const withoutCookies = (infoJson: string): string =>
-  JSON.stringify(
+function withoutCookies<Read extends ReadVideo & { post?: Post }>(read: Read): Read {
+  const { infoJson, post } = read
+  const clean = JSON.stringify(
     JSON.parse(infoJson, (key, value: unknown) => (key === 'cookies' ? undefined : value)),
   )
+  const videos = post?.videos.map(withoutCookies<ReadVideo>)
+  return { ...read, infoJson: clean, ...(post && videos && { post: { ...post, videos } }) }
+}

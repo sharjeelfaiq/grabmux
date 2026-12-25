@@ -46,7 +46,8 @@ test('waits while the connection costs data, saves one that was allowed, and goe
     // A new one is read as usual, and waits too.
     await open('Download')
     await pasteLink(page, linkOf('second_0001'))
-    await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
+    await button('Add to queue').click()
+    await open(/^Queue/)
     await expect(page.getByRole('button', { name: 'Remove: Second video' })).toBeVisible()
     await page.getByRole('button', { name: 'Move up: Second video' }).click()
     await expect(hold).toContainText(/Second video, about/)

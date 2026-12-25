@@ -61,6 +61,7 @@ export interface GrabmuxApi {
   deleteFiles(input: RequestInput<'download:delete-files'>): Promise<null>
   getQueue(): Promise<QueueState>
   addToQueue(input: RequestInput<'queue:add'>): Promise<QueueAddReply>
+  addPostToQueue(input: RequestInput<'queue:add-post'>): Promise<QueueAddReply>
   addLinksToQueue(input: RequestInput<'queue:add-links'>): Promise<QueueAddLinksReply>
   saveLink(input: RequestInput<'queue:save-link'>): Promise<QueueSaveReply>
   startQueue(): Promise<QueueState>

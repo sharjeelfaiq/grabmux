@@ -11,6 +11,7 @@ import {
 import { videoForPage } from '@shared/backend/reading/video-for-page'
 import { hidePrivateText } from '@shared/backend/private-text'
 import type { Site } from '../../../shared/src/sites'
+import { linkTo } from '../../../shared/src/video-link'
 import { explain, failureMessage, FAILURES, type FailureKind } from '../../../shared/src/failures'
 import { sample } from './samples'
 
@@ -95,10 +96,28 @@ describe('Instagram', () => {
     expect(labels('instagram', 'instagram')).toEqual(['1080p', '720p'])
   })
 
-  it('finds the video between the photos of a post', () => {
-    const { details, sent } = read('instagram-post', 'instagram')
-    expect(details).toMatchObject({ id: 'instagram:CKitePost02', title: 'Video by kites' })
-    expect(sent.length).toBeGreaterThan(0)
+  it('lists all videos of a post, and counts its photos', () => {
+    const result = parseDetails(sample('instagram-post.json'), 'instagram')
+    if (result.status !== 'ok') throw new Error(result.status)
+    const { videos, photos } = result.post!
+    expect(photos).toBe(1)
+    const names = ['instagram:CKitePost02#2', 'instagram:CKitePost02#3']
+    expect(videos.map(({ details }) => details.id)).toEqual(names)
+    expect(result.details).toEqual(videos[0]!.details)
+    for (const { infoJson } of videos) {
+      expect((JSON.parse(infoJson) as { formats: object[] }).formats.length).toBeGreaterThan(0)
+    }
+    expect(linkTo(names[1]!)).toBe(linkTo('instagram:CKitePost02'))
+  })
+
+  it('shows a post with one video as before, and says that it has photos', () => {
+    const post = JSON.parse(sample('instagram-post.json')) as { entries: object[] }
+    const parts = (from: number, to: number) =>
+      parseDetails(JSON.stringify({ ...post, entries: post.entries.slice(from, to) }), 'instagram')
+    const details = { id: 'instagram:CKitePost02', title: 'Video by kites' }
+    expect(parts(0, 2)).toMatchObject({ details, post: { photos: 1, videos: [{ details }] } })
+    expect(parts(1, 2)).toMatchObject({ details })
+    expect(parts(1, 2)).not.toHaveProperty('post')
   })
 
   it('says that a post with photos has no video', () => {

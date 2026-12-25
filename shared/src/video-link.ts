@@ -62,7 +62,9 @@ const accept = (site: Site, id: string): LinkCheck => ({
 })
 
 /** The address of a video that checkVideoLink or yt-dlp has named. */
-export const linkTo = (videoId: string): string => linkOnSite(siteOf(videoId), idOnSite(videoId))
+/** For one of several videos in a post, this is the link of the post. */
+export const linkTo = (videoId: string): string =>
+  linkOnSite(siteOf(videoId), idOnSite(videoId).replace(/#\d+$/, ''))
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
 

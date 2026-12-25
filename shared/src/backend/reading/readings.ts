@@ -1,12 +1,12 @@
 import type { DetailsReply, RequestInput } from '@shared/api'
 import type { Failure } from '@shared/failures'
-import { siteOf } from '@shared/sites'
+import { partOf, siteOf } from '@shared/sites'
 import { checkVideoLink } from '@shared/video-link'
 import type { JobLog } from '@platform/job-log'
 import type { Logs } from '../logs'
 import type { BackendOptions } from '../options'
 import { classifyFailure } from '../video/classify-failure'
-import type { VideoDetails } from '../video/parse-details'
+import type { DetailsResult, ReadVideo } from '../video/parse-details'
 import type { ReadDetailsRun } from '../video/read-details'
 import { readLink, type ReadLink } from './read-link'
 import { videoForPage } from './video-for-page'
@@ -15,10 +15,15 @@ import { videoForPage } from './video-for-page'
 const KNOWN_VIDEOS = 10
 
 /** What yt-dlp said about one video. */
-export interface KnownVideo {
-  details: VideoDetails
-  infoJson: string
+export interface KnownVideo extends ReadVideo {
   readAt: number
+}
+
+/** The queue asks for one video of a post, but only the post has a link. */
+function onlyPart(videoId: string, result: DetailsResult): DetailsResult {
+  if (partOf(videoId) === undefined || result.status !== 'ok') return result
+  const video = result.post?.videos.find(({ details }) => details.id === videoId)
+  return video ? { status: 'ok', ...video } : { status: 'not-supported', reason: 'no-video' }
 }
 
 /** Details that are being read for the page, or for a video that is saved without waiting. */
@@ -67,8 +72,12 @@ export class Readings {
         onRun: (run) => (reading.run = run),
       })
         .then((read) => {
-          if (read?.result.status === 'ok') this.options.pictures.know(read.result.details)
-          return read
+          const result = read && onlyPart(id, read.result)
+          if (result?.status !== 'ok') return read && result && { ...read, result }
+          for (const { details } of result.post?.videos ?? [result]) {
+            this.options.pictures.know(details)
+          }
+          return { ...read!, result }
         })
         .finally(() => log.close()),
     }
@@ -93,9 +102,15 @@ export class Readings {
       const failure = await this.failure(read, reading)
       return turn === this.latestRead ? { status: 'failed', failure } : { status: 'replaced' }
     }
-    const { details, infoJson } = read.result
-    this.remember({ details, infoJson, readAt: Date.now() })
-    return { status: 'ok', video: videoForPage(details, read.usedSession) }
+    const { details, infoJson, post } = read.result
+    const videos = post?.videos ?? [{ details, infoJson }]
+    for (const video of videos) this.remember({ ...video, readAt: Date.now() }, videos.length)
+    const forPage = videos.map(({ details }) => videoForPage(details, read.usedSession))
+    return {
+      status: 'ok',
+      video: forPage[0]!,
+      ...(post && { post: { videos: forPage, photos: post.photos } }),
+    }
   }
 
   /** Why a video could not be read. */
@@ -124,11 +139,12 @@ export class Readings {
     if (this.pageReading) await stopReading(this.pageReading)
   }
 
-  private remember(video: KnownVideo): void {
+  /** All videos of one post can be kept together. */
+  private remember(video: KnownVideo, together: number): void {
     // Deleted first, so that it becomes the newest one.
     this.known.delete(video.details.id)
     this.known.set(video.details.id, video)
     const [oldest] = this.known.keys()
-    if (oldest && this.known.size > KNOWN_VIDEOS) this.known.delete(oldest)
+    if (oldest && this.known.size > Math.max(KNOWN_VIDEOS, together)) this.known.delete(oldest)
   }
 }

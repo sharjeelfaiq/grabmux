@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { FailureKind } from '@shared/failures'
-import { videoIdFor, type Site } from '@shared/sites'
+import { partFor, videoIdFor, type Site } from '@shared/sites'
 import type { SubtitleTrack } from '@shared/subtitles'
 import { usableFormats } from './site-formats'
 
@@ -73,9 +73,21 @@ type NotSupportedReason = Extract<
   'live' | 'upcoming' | 'drm' | 'private' | 'members-only' | 'purchase' | 'no-video'
 >
 
+export interface ReadVideo {
+  details: VideoDetails
+  /** Passed back to yt-dlp, so YouTube is asked only once per video. */
+  infoJson: string
+}
+
+/** What a post has beside its first video. */
+export interface Post {
+  /** All of them, also the first one. */
+  videos: ReadVideo[]
+  photos: number
+}
+
 export type DetailsResult =
-  /** infoJson is passed back to yt-dlp, so YouTube is asked only once per video. */
-  | { status: 'ok'; details: VideoDetails; infoJson: string }
+  | ({ status: 'ok'; post?: Post } & ReadVideo)
   | { status: 'not-supported'; reason: NotSupportedReason }
   | { status: 'failed'; output: string }
 
@@ -97,24 +109,40 @@ const postSchema = z.object({
   ),
 })
 
-/** A post can have several parts. Those with a video are videos, and the others are photos. */
-function videoOf(value: unknown): unknown {
-  const post = postSchema.safeParse(value)
-  if (!post.success) return value
-  const [video] = post.data.entries.filter((entry) => entry !== null)
-  // Only the post has an address of its own.
-  return video && { ...video, id: post.data.id }
-}
-
-/** Reads the JSON that yt-dlp prints for one video. */
+/** Reads the JSON that yt-dlp prints for one video, or for a post. */
 export function parseDetails(json: string, site: Site = 'youtube'): DetailsResult {
   let value: unknown
   try {
-    value = videoOf(JSON.parse(json))
-    if (value === undefined) return { status: 'not-supported', reason: 'no-video' }
+    value = JSON.parse(json)
   } catch {
     return { status: 'failed', output: 'yt-dlp did not return readable video details.' }
   }
+  const post = postSchema.safeParse(value)
+  return post.success ? parsePost(post.data, site) : parseVideo(value, json, site)
+}
+
+/** A post can have several parts. Those with a video are videos, and the others are photos. */
+function parsePost({ id, entries }: z.infer<typeof postSchema>, site: Site): DetailsResult {
+  const count = entries.filter((entry) => entry !== null).length
+  if (count === 0) return { status: 'not-supported', reason: 'no-video' }
+  const read = entries.flatMap((entry, index) => {
+    // Only the post has an address of its own.
+    const name = count === 1 ? id : partFor(id, index + 1)
+    return entry ? [parseVideo({ ...entry, id: name }, undefined, site)] : []
+  })
+  const videos = read.flatMap((result) => (result.status === 'ok' ? [result] : []))
+  const [first] = videos
+  if (!first) return read[0]!
+  const photos = entries.length - count
+  if (videos.length === 1 && photos === 0) return first
+  return {
+    ...first,
+    post: { videos: videos.map(({ details, infoJson }) => ({ details, infoJson })), photos },
+  }
+}
+
+/** Without its JSON as yt-dlp wrote it, that is made again. */
+function parseVideo(value: unknown, json: string | undefined, site: Site): DetailsResult {
   const parsed = detailsSchema.safeParse(value)
   if (!parsed.success) {
     return {
@@ -143,7 +171,10 @@ export function parseDetails(json: string, site: Site = 'youtube'): DetailsResul
 
   return {
     status: 'ok',
-    infoJson: isFiltered || site !== 'youtube' ? JSON.stringify(withFormats(value, formats)) : json,
+    infoJson:
+      isFiltered || site !== 'youtube' || json === undefined
+        ? JSON.stringify(withFormats(value, formats))
+        : json,
     details: {
       id: videoIdFor(site, video.id),
       title: video.title,

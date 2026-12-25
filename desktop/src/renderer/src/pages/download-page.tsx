@@ -1,4 +1,4 @@
-import type { Video } from '@shared/api'
+import type { Post, Video } from '@shared/api'
 import { ALL_SITES } from '@shared/sites'
 import { qualityName, withContainer } from '@shared/quality'
 import { AppUpdateNotice } from '@/components/app-update'
@@ -10,6 +10,7 @@ import { LinkField } from '@/components/link-field'
 import { OutageTop } from '@/components/outage'
 import { PageLayout } from '@/components/page-layout'
 import { PermissionNotice } from '@/components/permission-notice'
+import { PostVideos } from '@/components/post-videos'
 import { QualityPicker } from '@/components/quality-picker'
 import { SaveFolderLine } from '@/components/save-folder'
 import { SavedLast } from '@/components/saved-last'
@@ -21,7 +22,7 @@ import { VideoSummary } from '@/components/video-summary'
 import { NOTICE } from '@/lib/notice'
 import { estimatedBytes, sizeText } from '@shared/ui/size-text'
 import { useAppStore } from '@shared/ui/app-store'
-import { useDownloadButtons, useNotices } from '@shared/ui/download-page'
+import { useDownloadButtons, useNotices, useReadVideo } from '@shared/ui/download-page'
 import {
   useDownloadStore,
   type FailedDownload,
@@ -29,7 +30,7 @@ import {
   type RunningDownload,
 } from '@shared/ui/download-store'
 import { useQueueStore } from '@shared/ui/queue-store'
-import { currentChoice, useVideoStore } from '@shared/ui/video-store'
+import { useVideoStore } from '@shared/ui/video-store'
 
 export function DownloadPage() {
   const { download, isAdding } = useDownloadStore()
@@ -106,8 +107,7 @@ function VideoArea() {
     case 'ready':
       return (
         <div className="space-y-4">
-          <VideoSummary video={state.video} size="small" />
-          <ChooseQuality video={state.video} />
+          <ReadyVideo video={state.video} post={state.post} />
         </div>
       )
     case 'several':
@@ -131,7 +131,18 @@ function VideoArea() {
   }
 }
 
-function ChooseQuality({ video }: { video: Video }) {
+function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
+  const { several, photos, chosen } = useReadVideo(video, post)
+  return (
+    <>
+      {several ? <PostVideos post={several} /> : <VideoSummary video={video} size="small" />}
+      {photos && <p className="text-muted-foreground">{photos}</p>}
+      <ChooseQuality video={chosen} isSeveral={several !== null} />
+    </>
+  )
+}
+
+function ChooseQuality({ video, isSeveral }: { video: Video; isSeveral: boolean }) {
   const { quality, chooseQuality } = useVideoStore()
   const download = useDownloadStore((state) => state.download)
   return (
@@ -140,7 +151,7 @@ function ChooseQuality({ video }: { video: Video }) {
       <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
       <div className="divide-y divide-border rounded-md border border-border bg-card">
         <FormatPicker video={video} />
-        <SubtitlePicker key={video.id} tracks={video.subtitles} />
+        {!isSeveral && <SubtitlePicker key={video.id} tracks={video.subtitles} />}
       </div>
       {download.status === 'idle' && download.refusal && (
         <p role="alert" className="text-destructive">
@@ -228,23 +239,19 @@ function SaveNowButton() {
 
 /** While something is being downloaded, another video can only wait for its turn. */
 function DownloadButtons() {
-  const { video, canStart, isOff, start, add } = useDownloadButtons()
+  const { canStart, isOff, start, add, startLabel, addLabel } = useDownloadButtons()
   return (
     <>
       <Button
         variant={canStart ? 'outline' : 'default'}
         disabled={isOff}
-        onClick={() => video && void add(video, currentChoice())}
+        onClick={() => void add()}
       >
-        Add to queue
+        {addLabel}
       </Button>
       {canStart && (
-        <Button
-          variant="default"
-          disabled={isOff}
-          onClick={() => video && void start(video, currentChoice())}
-        >
-          Download
+        <Button variant="default" disabled={isOff} onClick={() => void start()}>
+          {startLabel}
         </Button>
       )}
     </>

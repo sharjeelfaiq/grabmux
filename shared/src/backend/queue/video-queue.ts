@@ -94,6 +94,21 @@ export class VideoQueue {
     return { ok: true, queue: this.queue.state() }
   }
 
+  /** Adds several videos of one post. Each one gets the next best quality if it lacks this one. */
+  addPost({ videoIds, quality, start }: RequestInput<'queue:add-post'>): QueueAddReply {
+    const videos = videoIds.flatMap((videoId) => this.readings.find(videoId) ?? [])
+    if (videos.length < videoIds.length) return { ok: false, message: 'Paste the link again.' }
+    const container = this.options.settings.get().defaultContainer
+    const ids = videos.map((video) => {
+      const id = this.queue.add(video.details, usableQuality(quality, video.details, container))
+      this.details.keep(id, video)
+      void this.options.pictures.save(video.details.id)
+      return id
+    })
+    if (start) for (const id of ids) this.queue.startOnly(id)
+    return { ok: true, queue: this.queue.state() }
+  }
+
   /** Adds videos that were not read yet. */
   addLinks({ links }: RequestInput<'queue:add-links'>): QueueAddLinksReply {
     const present = new Set(

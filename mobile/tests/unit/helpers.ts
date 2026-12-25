@@ -45,21 +45,30 @@ export async function serveVideo(makeInfo: (base: string) => object = videoInfo)
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   const file = join(mkdtempSync(join(tmpdir(), 'grabmux-video-')), 'info.json')
-  writeFileSync(file, JSON.stringify(makeInfo(base)))
+  const info = makeInfo(base)
+  writeFileSync(file, JSON.stringify(info))
   return Object.assign(local, {
     server,
     infoFile: file,
-    changePrograms: withInfo(file),
+    changePrograms: withInfo(file, '_type' in info && info._type === 'playlist'),
   }) as LocalVideo
 }
 
+/** Without the first option, yt-dlp takes the videos out of a saved post. */
 const withInfo =
-  (file: string) =>
+  (file: string, isPost: boolean) =>
   (programs: Programs): Programs => {
     const { leadingArgs = [], ...ytDlp } = programs.ytDlp
     return {
       ...programs,
-      ytDlp: { ...ytDlp, leadingArgs: [...leadingArgs, '--load-info-json', file] },
+      ytDlp: {
+        ...ytDlp,
+        leadingArgs: [
+          ...leadingArgs,
+          ...(isPost ? ['--no-clean-info-json'] : []),
+          ...['--load-info-json', file],
+        ],
+      },
     }
   }
 

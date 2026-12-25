@@ -31,5 +31,12 @@ export const videoIdFor = (site: Site, id: string): string =>
 export const idOnSite = (videoId: string): string =>
   siteOf(videoId) === 'youtube' ? videoId : videoId.slice(videoId.indexOf(':') + 1)
 
+/** One of several videos in a post is named by its place there, like "instagram:CKitePost01#2". */
+export const partFor = (videoId: string, place: number): string => `${videoId}#${place}`
+export const partOf = (videoId: string): number | undefined => {
+  const place = /#(\d+)$/.exec(videoId)?.[1]
+  return place ? Number(place) : undefined
+}
+
 /** The names of posts can be long. */
 export const videoIdSchema = z.string().min(1).max(250)

@@ -21,6 +21,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
     })
     expect(result.names).toEqual([
       'addLinksToQueue',
+      'addPostToQueue',
       'addSession',
       'addToQueue',
       'allowData',

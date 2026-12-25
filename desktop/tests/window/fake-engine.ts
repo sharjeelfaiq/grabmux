@@ -54,7 +54,8 @@ if (!args.includes('--load-info-json')) {
     details._has_drm = true
     details.formats = details.formats.filter(({ height }) => !(height >= protectedFrom))
   }
-  console.log(JSON.stringify({ ...details, id, title, subtitles: list(subtitles), automatic_captions: list(automaticCaptions) }))
+  const isPost = details._type === 'playlist'
+  console.log(JSON.stringify(isPost ? details : { ...details, id, title, subtitles: list(subtitles), automatic_captions: list(automaticCaptions) }))
 } else if (args.includes('--skip-download')) {
   const { id } = JSON.parse(readFileSync('info.json', 'utf8'))
   const texts = { ...videos[id].automaticCaptions, ...videos[id].subtitles }
@@ -84,6 +85,13 @@ if (!args.includes('--load-info-json')) {
 }
 `
 
+/** The files of this engine are three seconds long. */
+function shortened(text: string): string {
+  const details = JSON.parse(text) as { entries?: object[] }
+  const entries = details.entries?.map((entry) => ({ ...entry, duration: 3 }))
+  return JSON.stringify({ ...details, duration: 3, ...(entries && { entries }) })
+}
+
 /** Creates the stand-in engine and answers with the programs for launchApp. */
 export function fakeEngine(folder: string, videos: Record<string, Behaviour>): string {
   mkdirSync(folder, { recursive: true })
@@ -93,7 +101,7 @@ export function fakeEngine(folder: string, videos: Record<string, Behaviour>): s
   writeFileSync(join(folder, 'details.json'), JSON.stringify({ ...details, duration: 3 }))
   writeFileSync(join(folder, 'videos.json'), JSON.stringify(videos))
   for (const [id, { sample }] of Object.entries(videos)) {
-    if (sample) writeFileSync(join(folder, `${id}.json`), sampleText(sample))
+    if (sample) writeFileSync(join(folder, `${id}.json`), shortened(sampleText(sample)))
   }
   const sound = ['-c:a', 'aac']
   makeMedia(join(folder, 'video.m4a'), [...AUDIO_INPUT, ...sound])

@@ -1,5 +1,5 @@
 import './grabmux'
-import type { DetailsReply, Video } from '@shared/api'
+import type { DetailsReply, Post, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import { checkVideoLink, linkTo, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
 import {
@@ -18,7 +18,7 @@ export type VideoState =
   | { status: 'empty' }
   | { status: 'rejected'; message: string }
   | { status: 'loading'; isUpdating?: boolean }
-  | { status: 'ready'; video: Video }
+  | { status: 'ready'; video: Video; post?: Post }
   /** The user pasted a list, which can only go to the queue. */
   | { status: 'several'; found: SeveralLinks }
   | {
@@ -52,6 +52,9 @@ interface VideoStore {
   pasteLink: () => Promise<void>
   /** Takes over pasted text with several links. False for everything else. */
   pasteSeveral: (text: string) => boolean
+  /** The videos of a post that the user wants, by their names. At first, all of them. */
+  parts: string[]
+  choosePart: (id: string, isWanted: boolean) => void
   readAgain: () => void
   /** Reads this video once more as a guest. The sign-in stays saved. */
   readWithoutSignIn: () => void
@@ -75,17 +78,22 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       .catch((): DetailsReply => ({ status: 'failed', failure: { kind: 'unknown', log: null } }))
     if (turn !== newest) return
     const state = describe(reply)
-    set({ state, quality: startingQuality(state), container: defaultContainer(), languages: [] })
-    if (state.status === 'ready' && !state.video.thumbnailUrl) void addPicture(state.video)
+    const videos = videosOf(state)
+    const parts = videos.map(({ id }) => id)
+    set({ state, parts, quality: startingQuality(state), container: defaultContainer() })
+    set({ languages: [] })
+    for (const video of videos) if (!video.thumbnailUrl) void addPicture(video)
   }
 
   /** Most sites give their pictures only to Grabmux itself, and the page can go on without one. */
   const addPicture = async (video: Video) => {
     const thumbnailUrl = await loadPicture(video.id)
     const { state } = get()
-    if (thumbnailUrl && state.status === 'ready' && state.video.id === video.id) {
-      set({ state: { ...state, video: { ...state.video, thumbnailUrl } } })
-    }
+    if (!thumbnailUrl || state.status !== 'ready') return
+    const add = (one: Video) => (one.id === video.id ? { ...one, thumbnailUrl } : one)
+    const { post } = state
+    const withPictures = post && { post: { ...post, videos: post.videos.map(add) } }
+    set({ state: { ...state, video: add(state.video), ...withPictures } })
   }
 
   return {
@@ -97,6 +105,17 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     chooseContainer: (container) => set({ container }),
     languages: [],
     embedSubtitles: false,
+    parts: [],
+    choosePart: (id, isWanted) => {
+      const { state, parts } = get()
+      const wanted = (one: string) => (one === id ? isWanted : parts.includes(one))
+      // In the order of the post.
+      set({
+        parts: videosOf(state)
+          .map(({ id }) => id)
+          .filter(wanted),
+      })
+    },
     chooseLanguage: (id, isWanted) => {
       const others = get().languages.filter((language) => language !== id)
       set({ languages: isWanted ? [...others, id] : others })
@@ -160,12 +179,13 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       const { link: current, state } = get()
       if (current !== link || state.status !== 'ready') return null
       set(toState(choice))
-      return state.video
+      return videosOf(state).find(({ id }) => id === videoId) ?? state.video
     },
 
     showVideo: (video, choice) => {
       newest++
-      set({ link: linkTo(video.id), state: { status: 'ready', video }, ...toState(choice) })
+      const state = { status: 'ready', video } as const
+      set({ link: linkTo(video.id), state, parts: [video.id], ...toState(choice) })
     },
 
     updateAndRead: async (failure) => {
@@ -183,6 +203,10 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     },
   }
 })
+
+/** What the page offers to save. */
+export const videosOf = (state: VideoState): Video[] =>
+  state.status === 'ready' ? (state.post?.videos ?? [state.video]) : []
 
 /** What the user has chosen for the video on the page. */
 export function currentChoice(): DownloadChoice {
@@ -210,7 +234,7 @@ function startingQuality(state: VideoState): QualityChoice {
 function describe(reply: DetailsReply): VideoState {
   switch (reply.status) {
     case 'ok':
-      return { status: 'ready', video: reply.video }
+      return { status: 'ready', video: reply.video, post: reply.post }
     case 'rejected':
       return { status: 'rejected', message: reply.message }
     case 'failed':

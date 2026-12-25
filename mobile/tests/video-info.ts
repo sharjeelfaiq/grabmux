@@ -45,7 +45,7 @@ export function tikTokInfo(base: string) {
     id: '7300000000000000001',
     extractor: 'TikTok',
     extractor_key: 'TikTok',
-    webpage_url: 'https://www.tiktok.com/@maker/video/7300000000000000001',
+    webpage_url: `${base}/watch`,
     formats: [
       {
         ...whole,
@@ -65,5 +65,23 @@ export function tikTokInfo(base: string) {
       },
       { ...whole, format_id: 'h264_540p', url, vcodec: 'h264', filesize: 43084 },
     ],
+  }
+}
+
+/** A post with a photo between two videos, as Instagram would have it. */
+export function postInfo(base: string) {
+  const video = tikTokInfo(base)
+  const part = (id: string, formats: object[]) => ({
+    ...video,
+    ...{ id, formats, title: 'Video by maker' },
+    ...{ extractor: 'Instagram', extractor_key: 'Instagram' },
+  })
+  return {
+    _type: 'playlist',
+    id: 'CKitePost01',
+    title: 'Post by maker',
+    ...{ extractor: 'Instagram', extractor_key: 'Instagram' },
+    webpage_url: `${base}/watch`,
+    entries: [part('a1', video.formats), part('a2', []), part('a3', video.formats)],
   }
 }

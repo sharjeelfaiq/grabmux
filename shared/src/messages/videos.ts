@@ -45,12 +45,25 @@ const linkReply = z.discriminatedUnion('ok', [
 ])
 
 const detailsReply = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('ok'), video: videoSchema }),
+  z.object({
+    status: z.literal('ok'),
+    video: videoSchema,
+    /** Set when the link leads to more than this one video. */
+    post: z
+      .object({
+        /** All of them, also the first one. */
+        videos: z.array(videoSchema),
+        /** Photos are never saved. */
+        photos: z.number(),
+      })
+      .optional(),
+  }),
   z.object({ status: z.literal('rejected'), message: z.string() }),
   z.object({ status: z.literal('failed'), failure: failureSchema }),
   /** A newer link was pasted before this one finished loading. */
   z.object({ status: z.literal('replaced') }),
 ])
+export type Post = NonNullable<Extract<DetailsReply, { status: 'ok' }>['post']>
 export type DetailsReply = z.infer<typeof detailsReply>
 
 export const videoRequests = {

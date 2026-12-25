@@ -104,6 +104,7 @@ export class Backend implements Handlers {
   'queue:get': Answer<'queue:get'> = async () => this.queue.state()
   'queue:add': Answer<'queue:add'> = async (input) => this.queue.add(input)
   'queue:add-links': Answer<'queue:add-links'> = async (input) => this.queue.addLinks(input)
+  'queue:add-post': Answer<'queue:add-post'> = async (input) => this.queue.addPost(input)
   'queue:save-link': Answer<'queue:save-link'> = async (input) => this.queue.saveLink(input)
   'queue:start': Answer<'queue:start'> = async () => this.queue.start()
   'queue:allow-data': Answer<'queue:allow-data'> = async (input) => this.queue.allowData(input)

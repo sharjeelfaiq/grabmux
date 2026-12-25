@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { failureSchema } from '../failures'
 import { qualityChoiceSchema } from '../quality'
-import { SITE_IDS } from '../sites'
+import { SITE_IDS, videoIdSchema } from '../sites'
 import { subtitleChoiceSchema } from '../subtitles'
 import { MAX_LINKS } from '../video-link'
 import { downloadChoice, jobId } from './downloads'
@@ -78,6 +78,15 @@ export const queueRequests = {
   'queue:get': { input: z.undefined(), output: queueState },
   /** Adds the video whose details were read last. */
   'queue:add': { input: downloadChoice, output: queueAddReply },
+  /** Adds the chosen videos of a post that was read, with one quality. Saves them at once if asked. */
+  'queue:add-post': {
+    input: z.strictObject({
+      videoIds: z.array(videoIdSchema).min(1).max(MAX_LINKS),
+      quality: qualityChoiceSchema,
+      start: z.boolean(),
+    }),
+    output: queueAddReply,
+  },
   /**
    * Adds videos that were not read yet, with the quality and format from Settings. A video
    * that already waits in the queue is not added again.

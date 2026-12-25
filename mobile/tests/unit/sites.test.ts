@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { startBackend } from '../../src/backend/start-backend'
 import { savedName } from '../../src/platform/saving'
 import { phone, savedPath } from '../native/engine'
-import { tikTokInfo } from '../video-info'
+import { postInfo, tikTokInfo } from '../video-info'
 import { ended, serveVideo, until, type LocalVideo } from './helpers'
 
 // The real yt-dlp and FFmpeg with a clip in the form of TikTok. The site itself is never contacted.
@@ -22,7 +22,6 @@ const start = () =>
     databaseName: `sites-${count++}.db`,
     changePrograms: (programs) => video.changePrograms(programs),
   })
-beforeEach(async () => (video = await serveVideo(tikTokInfo)))
 afterEach(() => {
   video.server.closeAllConnections()
   video.server.close()
@@ -37,6 +36,8 @@ const streamsOf = (file: string) => {
 }
 
 withEngine('a video of TikTok', () => {
+  beforeEach(async () => (video = await serveVideo(tikTokInfo)))
+
   it.each([
     [{ kind: 'compatible' }, 'mp4', ['h264', 'aac']],
     [{ kind: 'best', container: 'mkv' }, 'mkv', ['h264', 'aac']],
@@ -69,5 +70,53 @@ withEngine('a video of TikTok', () => {
     await client.startQueue()
     await until(async () => (await client.getQueue()).items[0]?.state === 'done')
     expect((await client.getQueue()).items).toMatchObject([{ videoId: ID, title: 'Local: clip' }])
+  })
+})
+
+withEngine('a post with several videos', () => {
+  beforeEach(async () => (video = await serveVideo(postInfo)))
+  const POST = 'https://www.instagram.com/p/CKitePost01/?igsh=abc'
+  const names = ['instagram:CKitePost01#1', 'instagram:CKitePost01#3']
+  const isDone = async (client: ReturnType<typeof start>['client']) =>
+    until(async () => (await client.getQueue()).items.every(({ state }) => state === 'done'))
+  const files = async (client: ReturnType<typeof start>['client']) =>
+    (await client.getHistory()).map(({ file }) => savedName(file)).sort()
+
+  it('saves each one under its own name, with one quality', async () => {
+    const { client } = start()
+    const reply = await client.readDetails(POST)
+    if (reply.status !== 'ok') throw new Error(JSON.stringify(reply))
+    expect(reply.post).toMatchObject({ photos: 1, videos: names.map((id) => ({ id })) })
+    const quality = { kind: 'compatible' } as const
+    const unknown = { videoIds: ['instagram:CKitePost01#2'], quality, start: true }
+    expect(await client.addPostToQueue(unknown)).toMatchObject({ ok: false })
+    const added = await client.addPostToQueue({ videoIds: names, quality, start: true })
+    expect(added).toMatchObject({ ok: true, queue: { isRunning: true } })
+    await isDone(client)
+    expect(await files(client)).toEqual([
+      'Video by maker [CKitePost01-1]',
+      'Video by maker [CKitePost01-3]',
+    ])
+  })
+
+  it('is read again for one of them after a restart', async () => {
+    const databaseName = `sites-restart.db`
+    const open = () =>
+      startBackend({
+        version: '1.0.0',
+        isRelease: true,
+        databaseName,
+        changePrograms: (programs) => video.changePrograms(programs),
+      })
+    const first = open()
+    await first.client.readDetails(POST)
+    const quality = { kind: 'audio' } as const
+    await first.client.addPostToQueue({ videoIds: [names[1]!], quality, start: false })
+    await first.backend.stopEverything()
+
+    const { client } = open()
+    await client.startQueue()
+    await isDone(client)
+    expect(await client.getHistory()).toMatchObject([{ videoId: names[1] }])
   })
 })

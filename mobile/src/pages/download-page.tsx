@@ -1,8 +1,8 @@
-import type { Video } from '@shared/api'
+import type { Post, Video } from '@shared/api'
 import { ALL_SITES } from '@shared/sites'
 import { qualityName, withContainer } from '@shared/quality'
 import { useAppStore } from '@shared/ui/app-store'
-import { useDownloadButtons, useNotices } from '@shared/ui/download-page'
+import { useDownloadButtons, useNotices, useReadVideo } from '@shared/ui/download-page'
 import {
   useDownloadStore,
   type FailedDownload,
@@ -11,7 +11,7 @@ import {
 } from '@shared/ui/download-store'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { estimatedBytes, sizeText } from '@shared/ui/size-text'
-import { currentChoice, useVideoStore } from '@shared/ui/video-store'
+import { useVideoStore } from '@shared/ui/video-store'
 import { AppUpdateNotice } from '../components/app-update'
 import { DownloadProgress } from '../components/download-progress'
 import { FailureMessage } from '../components/failure-message'
@@ -22,6 +22,7 @@ import { Notice } from '../components/notice'
 import { OutageTop } from '../components/outage'
 import { PageLayout } from '../components/page-layout'
 import { PermissionNotice } from '../components/permission-notice'
+import { PostVideos } from '../components/post-videos'
 import { QualityPicker } from '../components/quality-picker'
 import { SaveFolderLine } from '../components/save-folder'
 import { SavedLast } from '../components/saved-last'
@@ -107,8 +108,7 @@ function VideoArea() {
     case 'ready':
       return (
         <Stack gap={16}>
-          <VideoSummary video={state.video} size="small" />
-          <ChooseQuality video={state.video} />
+          <ReadyVideo video={state.video} post={state.post} />
         </Stack>
       )
     case 'several':
@@ -127,7 +127,18 @@ function VideoArea() {
   }
 }
 
-function ChooseQuality({ video }: { video: Video }) {
+function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
+  const { several, photos, chosen } = useReadVideo(video, post)
+  return (
+    <>
+      {several ? <PostVideos post={several} /> : <VideoSummary video={video} size="small" />}
+      {photos && <Text tone="muted">{photos}</Text>}
+      <ChooseQuality video={chosen} isSeveral={several !== null} />
+    </>
+  )
+}
+
+function ChooseQuality({ video, isSeveral }: { video: Video; isSeveral: boolean }) {
   const { quality, chooseQuality } = useVideoStore()
   const download = useDownloadStore((state) => state.download)
   return (
@@ -139,7 +150,7 @@ function ChooseQuality({ video }: { video: Video }) {
         <Lines>
           {[
             <FormatPicker key="format" video={video} />,
-            <SubtitlePicker key={`subtitles-${video.id}`} tracks={video.subtitles} />,
+            !isSeveral && <SubtitlePicker key={`subtitles-${video.id}`} tracks={video.subtitles} />,
           ]}
         </Lines>
       </Card>
@@ -228,29 +239,25 @@ function SaveNowButton() {
 
 /** While something is being downloaded, another video can only wait for its turn. */
 function DownloadButtons() {
-  const { video, canStart, isOff, start, add } = useDownloadButtons()
+  const { canStart, isOff, start, add, startLabel, addLabel } = useDownloadButtons()
   return (
     <Wrap>
       <Button
         variant={canStart ? 'outline' : 'default'}
         style={{ flexGrow: 1 }}
         disabled={isOff}
-        onPress={() => video && void add(video, currentChoice())}
+        onPress={() => void add()}
       >
-        Add to queue
+        {addLabel}
       </Button>
       {canStart && (
         <Button
           variant="default"
           style={{ flexGrow: 1 }}
           disabled={isOff}
-          onPress={() => {
-            if (!video) return
-            const choice = currentChoice()
-            void askForNotifications().then(() => start(video, choice))
-          }}
+          onPress={() => void askForNotifications().then(start)}
         >
-          Download
+          {startLabel}
         </Button>
       )}
     </Wrap>

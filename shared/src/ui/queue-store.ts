@@ -1,5 +1,12 @@
 import './grabmux'
-import type { Progress, QueueSaveReply, QueueState, RequestInput, Video } from '@shared/api'
+import type {
+  Progress,
+  QueueAddReply,
+  QueueSaveReply,
+  QueueState,
+  RequestInput,
+  Video,
+} from '@shared/api'
 import { create } from 'zustand'
 import { countVideos } from '@shared/count-videos'
 import { useAppStore } from './app-store'
@@ -17,6 +24,8 @@ interface QueueStore {
   problem: string | null
   load: () => Promise<void>
   add: (video: Video, choice: DownloadChoice) => Promise<void>
+  /** Adds several videos of a post, or saves them at once. */
+  addPost: (videos: Video[], choice: DownloadChoice, start: boolean) => Promise<void>
   /** Adds videos without reading them first. */
   addLinks: (links: string[]) => Promise<void>
   /** Saves a video with the usual choices, without waiting until it was read. */
@@ -53,6 +62,22 @@ export const useQueueStore = create<QueueStore>((set) => {
     if (isDownloading && !queue?.isRunning && !queue?.stop) await start()
   }
 
+  /** Adds what was read before. Answers whether that worked. */
+  const addKnown = async (ask: () => Promise<QueueAddReply>, added: string) => {
+    let refusal: string | undefined
+    await change(async () => {
+      const reply = await ask()
+      if (reply.ok) return reply.queue
+      refusal = reply.message
+      return grabmux.getQueue()
+    })
+    if (refusal) set({ problem: refusal })
+    if (useQueueStore.getState().problem) return false
+    set({ added })
+    useVideoStore.getState().changeLink('', true)
+    return true
+  }
+
   return {
     queue: null,
     progress: null,
@@ -62,18 +87,16 @@ export const useQueueStore = create<QueueStore>((set) => {
     start,
 
     add: async (video, choice) => {
-      let refusal: string | undefined
-      await change(async () => {
-        const reply = await grabmux.addToQueue({ videoId: video.id, ...choice })
-        if (reply.ok) return reply.queue
-        refusal = reply.message
-        return grabmux.getQueue()
-      })
-      if (refusal) set({ problem: refusal })
-      if (useQueueStore.getState().problem) return
-      set({ added: video.title })
-      useVideoStore.getState().changeLink('', true)
-      await goOn()
+      const ask = () => grabmux.addToQueue({ videoId: video.id, ...choice })
+      if (await addKnown(ask, video.title)) await goOn()
+    },
+
+    addPost: async (videos, { quality }, start) => {
+      const videoIds = videos.map(({ id }) => id)
+      const ask = () => grabmux.addPostToQueue({ videoIds, quality, start })
+      if (!(await addKnown(ask, countVideos(videos.length)))) return
+      if (start) useAppStore.getState().openPage('queue')
+      else await goOn()
     },
 
     addLinks: async (links) => {

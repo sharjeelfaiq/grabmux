@@ -91,7 +91,12 @@ export async function saveVideo(
   // Copying needs room, and the separate streams have done their work.
   if (workBase(saveFolder) !== saveFolder) await deleteParts(parts)
   const extraRoom = longestSuffix(wanted?.tracks ?? [])
-  const name = safeFileName(video.title, idOnSite(video.id), saveFolder, extraRoom)
+  const name = safeFileName(
+    video.title,
+    idOnSite(video.id).replace('#', '-'),
+    saveFolder,
+    extraRoom,
+  )
   const file = await moveWithoutOverwriting(finished, saveFolder, name, extname(finished))
   const isEmbedded = finished !== merged
   const saved = isEmbedded
