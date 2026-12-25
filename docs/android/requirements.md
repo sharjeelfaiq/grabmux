@@ -79,11 +79,12 @@ for about 24 hours. Grabmux shows them on a page of its own and copies what the 
 
 ## The date of a file (GM-165)
 
-The day a video was published can be the date of its file only in Downloads, and from Android 11 on.
-Android lets an app reach its own files there by their path since then
+The day a video was published can be the date of its file only in Downloads. Android lets an app reach
+its own files there by their path
 ([Android: access media files](https://developer.android.com/training/data-storage/shared/media#direct-file-paths)).
-On Android 10 and in a folder that the user chose, there is only the address of the file, and no way to
-change its date. The file then has the day of the download, and Settings says so.
+Virtual Android 10 and 16 phones both kept the date. In a folder that the user chose, there is only the
+address of the file, and no way to change its date. The file then has the day of the download, and
+Settings says so.
 
 ## Rules that stay
 
