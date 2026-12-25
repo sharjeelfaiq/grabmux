@@ -14,6 +14,8 @@ concurrency:
 
 jobs:
   tests:
+    permissions:
+      contents: write
     uses: ./.github/workflows/android-checks.yml
 
   # Only people who may change this repository can see a draft. Never publish this one.

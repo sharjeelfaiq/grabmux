@@ -21,6 +21,7 @@ import { Notice } from '../components/notice'
 import { PageLayout } from '../components/page-layout'
 import { PermissionNotice } from '../components/permission-notice'
 import { QualityPicker } from '../components/quality-picker'
+import { ReadingTimes } from '../components/reading-times'
 import { SaveFolderLine } from '../components/save-folder'
 import { SavedLast } from '../components/saved-last'
 import { AddLinksButton, SeveralLinks } from '../components/several-links'
@@ -75,6 +76,7 @@ export function DownloadPage() {
         </>
       ) : (
         <Stack style={{ marginTop: 16 }}>
+          <ReadingTimes />
           <VideoArea />
         </Stack>
       )}

@@ -179,6 +179,28 @@ jobs:
 
   # The way of docs/android/signing.md with a key that is thrown away, so that it is known to
   # work before the owner's key is needed.
+  # Only on the branch for measuring: the app file goes to the draft before the long tests end.
+  hand-out:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk-arm64-v8a
+          path: files
+      - run: |
+          mv files/grabmux-test-phone.apk grabmux-measure.apk
+          gh release upload android-0.0.0 grabmux-measure.apk --clobber
+
   signing:
     needs: build
     runs-on: ubuntu-latest

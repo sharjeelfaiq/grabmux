@@ -3,6 +3,7 @@ import { words } from '@shared/ui/words'
 import Constants from 'expo-constants'
 import { registerWorkTask } from './backend/work-notice'
 import { startBackend } from './backend/start-backend'
+import { watchReadings } from './store/reading-times'
 import { setUseDownloads } from './store/save-folder'
 
 /** What is different on a phone from what the desktop app says. */
@@ -32,6 +33,7 @@ export function start(changes: Partial<Parameters<typeof startBackend>[0]> = {})
   })
   globalThis.grabmux = client
   setUseDownloads(useDownloads)
+  watchReadings()
   // Later, so that it cannot slow the start down.
   setTimeout(lookForUpdates, 5000)
 }

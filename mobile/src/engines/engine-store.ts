@@ -6,6 +6,7 @@ import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promise
 import { join } from 'node:path'
 import engines from '../../engines.json'
 import engine, { type EnginePaths } from '../../modules/grabmux-engine'
+import { MEASURE_STEPS } from './measure-steps'
 import { START_SCRIPT } from './start-script'
 
 /** Updates come from nowhere else. This file runs with any Python, so it is not made for Android. */
@@ -124,6 +125,9 @@ export class EngineStore {
       cache: join(engine.folders().cache, `yt-dlp-cache-${version}`),
       plugins: join(this.folder, PLUGINS),
     })
+    const measuring = join(this.folder, PLUGINS, 'measure', 'yt_dlp_plugins', 'extractor')
+    await mkdir(measuring, { recursive: true })
+    await writeFile(join(measuring, 'measure_steps.py'), MEASURE_STEPS)
     return {
       // yt-dlp is a Python program, so its file is the first thing that Python is told.
       ytDlp: {
