@@ -47,7 +47,9 @@ test('names buttons and headings in quotes as the app does', () => {
     'Uninstall',
     'Windows protected your PC',
   ]
-  const app = textIn('../../src')
+  const app = ['shared/src', 'desktop/src', 'mobile/src']
+    .map((folder) => textIn(`../../${folder}`))
+    .join()
   const website = textIn('../src/app') + textIn('../src/content')
   const names = new Set([...website.matchAll(/“([^”]+)”/g)].map(([, name]) => name!))
   expect(names.size).toBeGreaterThan(20)
