@@ -12,7 +12,11 @@ const failed = (kind: FailureKind): QueueOutcome => ({
 })
 
 /** A queue whose downloads end as planned, by video. Everything else is saved. */
-function createQueue(plan: Record<string, QueueOutcome> = {}, database = openDatabase(':memory:')) {
+function createQueue(
+  plan: Record<string, QueueOutcome> = {},
+  database = openDatabase(':memory:'),
+  pauseMs = 0,
+) {
   const started: string[] = []
   const reports: QueueState[] = []
   let current = 0
@@ -27,6 +31,7 @@ function createQueue(plan: Record<string, QueueOutcome> = {}, database = openDat
   }
   const queue = new DownloadQueue(new QueueStore(database), {
     run,
+    pauseMs,
     onChange: (state) => reports.push(state),
   })
   const add = (...ids: string[]) =>
@@ -133,6 +138,82 @@ describe('bot check', () => {
       expect(queue.state().stop).toBeNull()
     },
   )
+})
+
+describe('several sites', () => {
+  it.each<FailureKind>(['bot-check', 'rate-limit'])(
+    'keeps only the videos of the site waiting that answered with "%s"',
+    async (kind) => {
+      const plan: Record<string, QueueOutcome> = { 'tiktok:1': failed(kind) }
+      const { queue, add, started, reports, finish, states } = createQueue(plan)
+      add('tiktok:1', 'a', 'tiktok:2', 'instagram:1', 'b')
+      await finish()
+      expect(started).toEqual(['tiktok:1', 'a', 'instagram:1', 'b'])
+      expect(states()).toEqual([
+        'tiktok:1 waiting',
+        'a done',
+        'tiktok:2 waiting',
+        'instagram:1 done',
+        'b done',
+      ])
+      const blocked = [{ site: 'tiktok', failure: { kind } }]
+      expect(reports.find(({ blocked }) => blocked.length > 0)).toMatchObject({
+        isRunning: true,
+        stop: null,
+        blocked,
+      })
+      expect(queue.state()).toMatchObject({ stop: { failure: { kind } }, blocked })
+
+      // Only the user tries it again.
+      delete plan['tiktok:1']
+      await finish()
+      expect(started.slice(4)).toEqual(['tiktok:1', 'tiktok:2'])
+      expect(queue.state()).toMatchObject({ stop: null, blocked: [] })
+    },
+  )
+
+  it('goes on with none when the connection is lost, and forgets a block after a restart', async () => {
+    const first = createQueue({ 'tiktok:1': failed('rate-limit'), a: failed('network') })
+    first.add('tiktok:1', 'a', 'facebook:1')
+    await first.finish()
+    expect(first.started).toEqual(['tiktok:1', 'a'])
+    expect(first.queue.state().stop?.failure.kind).toBe('network')
+
+    const second = createQueue({}, first.database)
+    expect(second.queue.state()).toMatchObject({ isRunning: false, stop: null, blocked: [] })
+    await second.finish()
+    expect(second.started).toEqual(['tiktok:1', 'a', 'facebook:1'])
+  })
+
+  it('ends as usual when the user removed the videos of the blocked site', async () => {
+    const store = new QueueStore(openDatabase(':memory:'))
+    const queue: DownloadQueue = new DownloadQueue(store, {
+      run: (item) => {
+        if (item.videoId !== 'a') return Promise.resolve(failed('bot-check'))
+        queue.remove(blocked)
+        return Promise.resolve({ result: 'saved' })
+      },
+      onChange: () => undefined,
+    })
+    const blocked = queue.add({ id: 'tiktok:1', title: 'T' }, best)
+    queue.add({ id: 'a', title: 'A' }, best)
+    queue.start()
+    await expect.poll(() => queue.isRunning).toBe(false)
+    expect(queue.state()).toMatchObject({ stop: null, items: [{ state: 'done' }] })
+  })
+
+  it('waits between two videos of one site, but not for another site', async () => {
+    const { queue, add, started } = createQueue({}, undefined, 60_000)
+    add('a', 'tiktok:1', 'b')
+    queue.start()
+    await expect.poll(() => started).toEqual(['a', 'tiktok:1'])
+    await new Promise((done) => setTimeout(done, 30))
+    expect(started).toEqual(['a', 'tiktok:1'])
+    expect(queue.isRunning).toBe(true)
+    queue.close()
+    await expect.poll(() => queue.isRunning).toBe(false)
+    expect(started).toEqual(['a', 'tiktok:1'])
+  })
 })
 
 describe('restart', () => {

@@ -29,7 +29,7 @@ import { developmentPrograms } from './try-download'
 const LINKS_FILE = 'trial-links.txt'
 const RESULT_FILE = 'trial-result.txt'
 
-export interface Trial {
+interface Trial {
   /** Null when the details could not be read. */
   seconds: number | null
   qualities: string[]

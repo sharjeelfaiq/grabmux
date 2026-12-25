@@ -3,6 +3,7 @@ import { canTryAgain, explain } from '@shared/failures'
 import { qualityName } from '@shared/quality'
 import { siteOf } from '@shared/sites'
 import { missingSubtitlesMessage } from '@shared/subtitles'
+import { blockedTexts, stopNote } from '@shared/ui/blocked'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
 import { SAVED_LOW } from '@shared/ui/held-back'
 import { useAppStore } from '@shared/ui/app-store'
@@ -59,12 +60,18 @@ export function QueuePage() {
           <FailureReport
             failure={stop.failure}
             message={stop.message}
-            note="The queue stopped, because the next videos would probably fail for the same reason. They keep their place."
+            note={stopNote(stop.failure)}
             step={{ label: 'Start queue again', run: begin }}
             onSignedIn={begin}
           />
         )}
         <HoldNotice queue={queue} />
+        {blockedTexts(queue).map(({ site, title, message }) => (
+          <Notice key={site}>
+            <Text isBold>{title}</Text>
+            <Text>{message}</Text>
+          </Notice>
+        ))}
         {problem && <Alert>{problem}</Alert>}
         {items.length > 0 ? (
           <Card accessibilityLabel="Videos in the queue">

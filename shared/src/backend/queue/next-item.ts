@@ -15,8 +15,11 @@ export function whoseTurn(
   items: readonly SavedQueueItem[],
   isStarted: (id: number) => boolean,
   mayDownload: (id: number) => boolean,
+  isBlocked: (videoId: string) => boolean,
 ): Turn {
-  const started = items.filter(({ id, state }) => state === 'waiting' && isStarted(id))
+  const started = items.filter(
+    ({ id, videoId, state }) => state === 'waiting' && isStarted(id) && !isBlocked(videoId),
+  )
   const next = started.find(({ id }) => mayDownload(id))
   return next ? { next } : { held: started[0] }
 }

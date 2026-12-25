@@ -67,6 +67,8 @@ export interface BackendOptions {
   watchConnection: WatchConnection
   /** Replaces the waiting times after a lost connection in tests. */
   retrySleep?: string
+  /** Replaces the pause between two videos of one site in tests. */
+  queuePauseMs?: number
   send: (event: DownloadEvent) => void
   sendQueue: (queue: QueueState) => void
   /** Hears whether there is work that the system must not interrupt by going to sleep. */

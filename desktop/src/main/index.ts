@@ -253,6 +253,7 @@ function startBackend(): void {
     readNewCopy,
     writeClipboard: (text) => clipboard.writeText(text),
     pickFolder,
+    ...(testPrograms && { queuePauseMs: 0 }),
     watchConnection: testConnection ? watchFile(testConnection) : watchMetered(),
     logFolder: join(data, 'logs'),
     ownFolders: app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data],

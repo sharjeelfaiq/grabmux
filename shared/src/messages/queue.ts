@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { failureSchema } from '../failures'
 import { qualityChoiceSchema } from '../quality'
+import { SITE_IDS } from '../sites'
 import { subtitleChoiceSchema } from '../subtitles'
 import { MAX_LINKS } from '../video-link'
 import { downloadChoice, jobId } from './downloads'
@@ -43,6 +44,10 @@ const queueState = z.object({
       canAllow: z.boolean(),
     })
     .nullable(),
+  /** Sites that refused since the queue was started. Their videos wait, and the others go on. */
+  blocked: z.array(
+    z.object({ site: z.enum(SITE_IDS), failure: failureSchema, message: z.string() }),
+  ),
   /** Why the queue stopped before its end. Null while it runs and after a normal end. */
   stop: z.object({ failure: failureSchema, message: z.string() }).nullable(),
 })

@@ -174,6 +174,8 @@ export function startBackend(options: StartOptions) {
     readClipboard: () => Clipboard.getStringAsync(),
     writeClipboard: async (text) => void (await Clipboard.setStringAsync(text)),
     pickFolder: () => engine.pickFolder(),
+    // Tests bring their own programs, and ask no site.
+    ...(options.changePrograms && { queuePauseMs: 0 }),
     watchConnection: (tell) => {
       const listener = engine.addListener('onConnection', ({ connection }) => tell(connection))
       void engine.watchConnection(true).catch(() => tell('unknown'))

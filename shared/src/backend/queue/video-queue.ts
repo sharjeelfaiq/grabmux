@@ -20,7 +20,10 @@ import { isInQueue, type SavedQueueItem } from './queue-store'
 import { QueuedDetails } from './queued-details'
 import { QueuedDownload } from './queued-download'
 
-type QueueOptions = Pick<BackendOptions, 'queue' | 'settings' | 'pictures'>
+type QueueOptions = Pick<BackendOptions, 'queue' | 'settings' | 'pictures' | 'queuePauseMs'>
+
+/** Between two videos of one site. */
+const PAUSE_MS = 2000
 
 /** Answers every request about the queue. DownloadQueue decides what runs when. */
 export class VideoQueue {
@@ -48,6 +51,7 @@ export class VideoQueue {
     )
     this.queue = new DownloadQueue(options.queue, {
       run: (item, onJob) => this.download.run(item, onJob),
+      pauseMs: options.queuePauseMs ?? PAUSE_MS,
       onChange,
       onEnd,
       mayDownload: () => guard.mayDownload(),

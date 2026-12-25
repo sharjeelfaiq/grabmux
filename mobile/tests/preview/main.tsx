@@ -89,6 +89,7 @@ const queue: QueueState = {
       : [],
   isRunning: is('queue') || is('settings'),
   hold: null,
+  blocked: [],
   stop: null,
 }
 const progress = {

@@ -1,6 +1,8 @@
 import type { QueueState } from '@shared/api'
 import { canTryAgain, failureMessage, type Failure, type FailureKind } from '@shared/failures'
+import { BlockedSites } from './blocked-sites'
 import { whoseTurn } from './next-item'
+import { siteOf } from '@shared/sites'
 import type { QueueStore, SavedQueueItem } from './queue-store'
 
 export type QueueOutcome =
@@ -20,12 +22,10 @@ export interface QueueRun {
 }
 
 /**
- * These say something about YouTube, the connection or this PC, and nothing about
- * the video. The next one would fail in the same way, or make a block worse.
+ * These say something about the connection or this device, and nothing about the video. The next
+ * one would fail in the same way.
  */
 const STOPS_THE_QUEUE: ReadonlySet<FailureKind> = new Set<FailureKind>([
-  'bot-check',
-  'rate-limit',
   'network',
   'disk-full',
   'folder',
@@ -33,6 +33,8 @@ const STOPS_THE_QUEUE: ReadonlySet<FailureKind> = new Set<FailureKind>([
 ])
 
 interface QueueParts {
+  /** Between two videos of one site. */
+  pauseMs?: number
   /** Downloads one item. It calls onJob when progress reports begin. */
   run: (item: SavedQueueItem, onJob: (jobId: string) => void) => Promise<QueueOutcome>
   onChange: (state: QueueState) => void
@@ -58,6 +60,8 @@ export class DownloadQueue {
   private failed = 0
   /** While it runs only for some videos. Undefined when it takes every one that waits. */
   private onlyThese: Set<number> | undefined
+  private readonly sites: BlockedSites
+  private endPause: (() => void) | undefined
   private readonly jobs = new Map<number, string>()
   private readonly missingSubtitles = new Map<number, string[]>()
   private readonly heldBack = new Set<number>()
@@ -67,6 +71,7 @@ export class DownloadQueue {
     private readonly store: QueueStore,
     private readonly parts: QueueParts,
   ) {
+    this.sites = new BlockedSites(parts.pauseMs ?? 0)
     store.restore()
   }
 
@@ -93,7 +98,7 @@ export class DownloadQueue {
       log: this.logs.get(item.id) ?? null,
     }))
     const hold = this.held === null ? null : (this.parts.describeHold?.(this.held) ?? null)
-    return { items, isRunning: this.isActive, stop: this.stop, hold }
+    return { items, isRunning: this.isActive, stop: this.stop, hold, blocked: this.sites.list() }
   }
 
   add(...input: Parameters<QueueStore['add']>): number {
@@ -187,6 +192,7 @@ export class DownloadQueue {
     if (this.closed) return
     if (!this.isWaiting) {
       this.stop = null
+      this.sites.clear()
       this.saved = 0
       this.failed = 0
     }
@@ -217,6 +223,7 @@ export class DownloadQueue {
   /** Nothing is saved after this, so an interrupted item waits again after a restart. */
   close(): void {
     this.closed = true
+    this.endPause?.()
   }
 
   /** Answers with the first download that has to wait for the connection, if there is one. */
@@ -228,9 +235,19 @@ export class DownloadQueue {
         this.store.list(),
         (id) => this.isStarted(id),
         (id) => isFree || this.allowed.has(id),
+        (videoId) => this.sites.has(videoId),
       )
-      if (!item) return held
+      if (!item) {
+        if (!held) this.stopIfBlocked()
+        return held
+      }
       this.held = null
+      const pause = this.sites.pauseFor(item.videoId)
+      if (pause > 0) {
+        await this.wait(pause)
+        // Another one may be first now, or none.
+        continue
+      }
       this.store.setState(item.id, 'running')
       this.report()
       const outcome = await this.parts
@@ -240,12 +257,30 @@ export class DownloadQueue {
         })
         .catch((): QueueOutcome => ({ result: 'failed', failure: { kind: 'unknown', log: null } }))
       if (this.closed) return
-      this.finish(item.id, outcome)
+      this.sites.asked(item.videoId)
+      this.finish(item, outcome)
       this.report()
     }
   }
 
-  private finish(id: number, outcome: QueueOutcome): void {
+  private wait(ms: number): Promise<void> {
+    return new Promise((done) => {
+      const timer = setTimeout(done, ms)
+      this.endPause = () => {
+        clearTimeout(timer)
+        done()
+      }
+    })
+  }
+
+  /** Nothing is left but videos of sites that refused. The user may have removed those too. */
+  private stopIfBlocked(): void {
+    const isLeft = (id: string) =>
+      this.store.list().some(({ state, videoId }) => state === 'waiting' && siteOf(videoId) === id)
+    this.stop = this.sites.list().find(({ site }) => isLeft(site)) ?? null
+  }
+
+  private finish({ id, videoId }: SavedQueueItem, outcome: QueueOutcome): void {
     if (outcome.result === 'saved') {
       this.saved++
       this.missingSubtitles.set(id, outcome.missingSubtitles ?? [])
@@ -256,13 +291,14 @@ export class DownloadQueue {
     if (outcome.result === 'cancelled') return this.store.remove(id)
     if (outcome.result === 'held') return this.store.setState(id, 'waiting')
     const { failure, message = failureMessage(failure) } = outcome
-    if (!STOPS_THE_QUEUE.has(failure.kind)) {
+    const isBlocked = this.sites.add(videoId, { failure, message })
+    if (!isBlocked && !STOPS_THE_QUEUE.has(failure.kind)) {
       this.failed++
       if (failure.log) this.logs.set(id, failure.log)
       return this.store.setState(id, 'failed', failure.kind)
     }
     this.store.setState(id, 'waiting')
-    this.stop = { failure, message }
+    if (!isBlocked) this.stop = { failure, message }
   }
 
   private report(): void {

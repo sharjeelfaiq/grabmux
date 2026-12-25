@@ -146,6 +146,10 @@ export function rewordFailures(
   }
 }
 
+/** Then the next video of the same site would fail too, or make a block worse. */
+export const isAboutSite = (kind: FailureKind): boolean =>
+  kind === 'bot-check' || kind === 'rate-limit'
+
 /** The same texts name another site for its videos. */
 export function explain(kind: FailureKind, site: Site = 'youtube'): Explanation {
   const { title, message, next } = FAILURES[kind]

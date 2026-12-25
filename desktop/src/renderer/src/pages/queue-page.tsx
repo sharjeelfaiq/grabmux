@@ -4,6 +4,7 @@ import { canTryAgain, explain } from '@shared/failures'
 import { qualityName } from '@shared/quality'
 import { siteOf } from '@shared/sites'
 import { missingSubtitlesMessage } from '@shared/subtitles'
+import { blockedTexts, stopNote } from '@shared/ui/blocked'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
 import { SAVED_LOW } from '@shared/ui/held-back'
 import { FailureReport, LogButtons } from '@/components/failure-message'
@@ -54,12 +55,22 @@ export function QueuePage() {
           <FailureReport
             failure={stop.failure}
             message={stop.message}
-            note="The queue stopped, because the next videos would probably fail for the same reason. They keep their place."
+            note={stopNote(stop.failure)}
             step={{ label: 'Start queue again', run: () => void start() }}
             onSignedIn={() => void start()}
           />
         )}
         <HoldNotice queue={queue} />
+        {blockedTexts(queue).map(({ site, title, message }) => (
+          <section key={site} aria-label={title} className={cn(NOTICE, 'mt-0')}>
+            <div className="min-w-0 flex-1 basis-60">
+              <p role="status" className="font-semibold">
+                {title}
+              </p>
+              <p className="max-w-[62ch]">{message}</p>
+            </div>
+          </section>
+        ))}
         {problem && (
           <p role="alert" className="text-destructive">
             {problem}

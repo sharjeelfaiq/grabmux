@@ -23,6 +23,7 @@ export const testOptions = {
   queue: new QueueStore(openDatabase(':memory:')),
   sendQueue: () => undefined,
   watchConnection: () => () => undefined,
+  queuePauseMs: 0,
   keepAwake: () => undefined,
   notify: () => undefined,
   history: new HistoryStore(openDatabase(':memory:')),
