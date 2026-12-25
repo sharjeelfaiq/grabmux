@@ -115,7 +115,7 @@ jobs:
           path: desktop/dist
       - run: |
           gh release download "$UPDATE_FROM" --pattern "Grabmux-Setup-$UPDATE_FROM.exe" --pattern SHA256SUMS.txt --dir dist
-          cd dist && sha256sum --check --ignore-missing SHA256SUMS.txt
+          cd dist && grep "Grabmux-Setup-$UPDATE_FROM.exe$" SHA256SUMS.txt | sha256sum --check
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
