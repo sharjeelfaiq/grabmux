@@ -1,4 +1,5 @@
 import type { Post, Video } from '@shared/api'
+import { listBeside } from '@shared/list-link'
 import { formatDuration } from '@shared/format-duration'
 import { qualityName, withContainer } from '@shared/quality'
 import { useAppStore } from '@shared/ui/app-store'
@@ -10,28 +11,21 @@ import { useQueueStore } from '@shared/ui/queue-store'
 import { STORY_NOTICE } from '@shared/ui/story-notice'
 import { videoFacts } from '@shared/ui/video-facts'
 import { useVideoStore } from '@shared/ui/video-store'
-import type { ReactNode } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
-import { Sheet, SheetTitle } from '../ui/sheet'
+import { Wrap } from '../ui/layout'
+import { SheetTitle } from '../ui/sheet'
 import { Alert, Heading, Status, Text } from '../ui/text'
 import { ChoicePanel } from './choice-panel'
 import { FailureMessage } from './failure-message'
-import { PermissionNotice } from './permission-notice'
+import { ListPanel } from './list-panel'
 import { Frame, LargeImage, Tag, useLargePicture } from './picture'
+import { closePanel, CloseButton, Footer, Simple } from './panel-parts'
 import { PostVideos } from './post-videos'
-import { SaveFolderLine } from './save-folder'
 import { SavedBefore } from './saved-before'
 import { AddLinksButton, SeveralLinks } from './several-links'
 import { StoryNotice } from './story-notice'
-
-const close = () => useVideoStore.getState().changeLink('', true)
-const CloseButton = () => (
-  <Button isSmall onPress={close}>
-    Close
-  </Button>
-)
 
 /** Everything about a pasted link, above the page that stays as it is. */
 export function VideoPanel() {
@@ -55,6 +49,8 @@ export function VideoPanel() {
           <Status tone="muted">Grabmux tests the update, then reads the video again.</Status>
         </Simple>
       )
+    case 'list':
+      return <ListPanel list={state.list} />
     case 'several':
       return (
         <Simple
@@ -80,39 +76,11 @@ export function VideoPanel() {
             onUpdate={() => void updateAndRead(state.failure)}
             onTryAgain={readAgain}
             onReadAgain={readAgain}
-            onAnotherLink={close}
+            onAnotherLink={closePanel}
           />
         </Simple>
       )
   }
-}
-
-interface SimpleProps {
-  title: string
-  children: ReactNode
-  footer?: ReactNode
-}
-
-const Simple = ({ title, children, footer }: SimpleProps) => (
-  <Sheet label={title} onClose={close} footer={footer}>
-    <SheetTitle title={title}>
-      <CloseButton />
-    </SheetTitle>
-    {children}
-  </Sheet>
-)
-
-/** Where the file goes, and the step that saves it. */
-function Footer({ children }: { children: ReactNode }) {
-  const problem = useQueueStore((state) => state.problem)
-  return (
-    <>
-      <PermissionNotice isSmall />
-      {problem && <Alert>{problem}</Alert>}
-      <SaveFolderLine />
-      {children}
-    </>
-  )
 }
 
 function Reading() {
@@ -159,6 +127,21 @@ function CopiedNote() {
   )
 }
 
+/** The video was opened inside a playlist. */
+function PlaylistBeside() {
+  const { link, changeLink } = useVideoStore()
+  const list = listBeside(link)
+  if (!list) return null
+  return (
+    <Wrap>
+      <Text style={{ flexGrow: 1 }}>This video is part of a playlist.</Text>
+      <Button isSmall onPress={() => changeLink(list.url, true)}>
+        Show the playlist
+      </Button>
+    </Wrap>
+  )
+}
+
 function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
   const { several, photos, chosen } = useReadVideo(video, post)
   const choices = useVideoStore()
@@ -169,7 +152,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
       video={chosen}
       choices={choices}
       hasSubtitles={!several}
-      onClose={close}
+      onClose={closePanel}
       head={
         <>
           {several ? (
@@ -182,6 +165,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
           ) : (
             <VideoHead video={video} />
           )}
+          <PlaylistBeside />
           <CopiedNote />
           {!several && <SavedBefore />}
           {photos && <Text tone="muted">{photos}</Text>}

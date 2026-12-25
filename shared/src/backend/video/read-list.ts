@@ -1,0 +1,152 @@
+import { z } from 'zod'
+import type { JobLog } from '@platform/job-log'
+import { runProgram } from '@platform/run-program'
+import type { ListEntry } from '@shared/api'
+import type { FailureKind } from '@shared/failures'
+import type { Programs } from '../engines/programs'
+import type { RunningProgram } from '../running'
+import { commonArgs, isMessage } from './yt-dlp'
+
+const text = z.string().nullish()
+const entrySchema = z.object({
+  id: z.string(),
+  title: text,
+  duration: z.number().nullish(),
+  availability: text,
+  live_status: text,
+  thumbnails: z.array(z.object({ url: z.string(), width: z.number().nullish() })).nullish(),
+})
+const listSchema = z.object({
+  title: text,
+  channel: text,
+  uploader: text,
+  playlist_count: z.number().nullish(),
+})
+
+export interface ListFacts {
+  title: string
+  owner: string | null
+  count: number | null
+}
+
+const ENTRY = 'video '
+const LIST = 'list '
+const FIELDS = Object.keys(entrySchema.shape)
+const OF_LIST = Object.keys(listSchema.shape)
+/** Each video tells the facts of its list too, because an answer about the list comes only at its end. */
+const nameInEntry = (name: string) => (name.startsWith('playlist_') ? name : `playlist_${name}`)
+
+/** The picture has to be good enough for a small place on a sharp screen. */
+const PICTURE_WIDTH = 300
+
+function parseEntry(json: unknown): ListEntry | undefined {
+  const { data } = entrySchema.safeParse(json)
+  if (!data) return undefined
+  const { id, title, duration, thumbnails } = data
+  const sizes = [...(thumbnails ?? [])].sort((a, b) => (a.width ?? 0) - (b.width ?? 0))
+  const picture = sizes.find(({ width }) => (width ?? 0) >= PICTURE_WIDTH) ?? sizes.at(-1)
+  return {
+    id,
+    title: title ?? null,
+    durationSeconds: duration ?? null,
+    thumbnailUrl: picture?.url ?? null,
+    problem: problemOf(data),
+  }
+}
+
+function problemOf(entry: z.infer<typeof entrySchema>): FailureKind | null {
+  const { title, availability, live_status: live } = entry
+  if (title === '[Private video]' || availability === 'private') return 'private'
+  if (title === '[Deleted video]') return 'removed'
+  // YouTube often names no reason, and then it does not give a title.
+  if (!title) return 'unavailable'
+  if (availability === 'subscriber_only' || availability === 'premium_only') return 'members-only'
+  if (live === 'is_live' || live === 'post_live') return 'live'
+  return live === 'is_upcoming' ? 'upcoming' : null
+}
+
+function parseFacts(json: unknown, nameOf = (name: string) => name): ListFacts | undefined {
+  const values = json as Record<string, unknown>
+  const { data } = listSchema.safeParse(
+    Object.fromEntries(OF_LIST.map((name) => [name, values[nameOf(name)]])),
+  )
+  return data?.title
+    ? {
+        title: data.title,
+        owner: data.channel ?? data.uploader ?? null,
+        count: data.playlist_count ?? null,
+      }
+    : undefined
+}
+
+interface ListReader {
+  /** Before the first video, or at the end of an empty list. */
+  onFacts: (facts: ListFacts) => void
+  onEntry: (entry: ListEntry) => void
+}
+
+/** What yt-dlp said when it could not read the list to its end. */
+type ListEnd = { output: string } | undefined
+
+/** Asks yt-dlp which videos a list has. The videos themselves are not read. */
+export function readList(
+  programs: Programs,
+  link: string,
+  log: JobLog,
+  { onFacts, onEntry }: ListReader,
+): { finished: Promise<ListEnd>; stop: RunningProgram['stop'] } {
+  const messages: string[] = []
+  let hasFacts = false
+  const tell = (facts: ListFacts | undefined) => {
+    if (!facts || hasFacts) return
+    hasFacts = true
+    onFacts(facts)
+  }
+  const program = runProgram({
+    file: programs.ytDlp.path,
+    args: [
+      ...commonArgs(programs),
+      // Printing at the end of a list would otherwise allow downloads.
+      '--simulate',
+      '--yes-playlist',
+      '--flat-playlist',
+      // Tells each video as soon as it is known, so that a long list appears in parts.
+      '--lazy-playlist',
+      '--print',
+      `${ENTRY}%(.{${[...FIELDS, ...OF_LIST.map(nameInEntry)].join(',')}})j`,
+      '--print',
+      `playlist:${LIST}%(.{${OF_LIST.join(',')}})j`,
+    ],
+    links: [link],
+    timeLimitMs: 10 * 60_000,
+    log,
+    shouldLog: (_line, source) => source === 'stderr',
+    onLine: (line, source) => {
+      if (source === 'stderr') {
+        if (isMessage(line)) messages.push(line)
+        return
+      }
+      const json = parseLine(line)
+      if (line.startsWith(LIST)) return tell(parseFacts(json))
+      if (!line.startsWith(ENTRY)) return
+      tell(parseFacts(json, nameInEntry))
+      const entry = parseEntry(json)
+      if (entry) onEntry(entry)
+    },
+  })
+  const finished = program.finished.then(({ code, reason }) => {
+    if (code === 0 && hasFacts) return undefined
+    if (reason === 'time-limit') messages.push('Reading the list took too long.')
+    if (code === 0) messages.push('No readable video details in this list.')
+    return { output: messages.join('\n') }
+  })
+  return { finished, stop: program.stop }
+}
+
+function parseLine(line: string): unknown {
+  try {
+    return JSON.parse(line.slice(line.indexOf(' ') + 1))
+  } catch {
+    return {}
+  }
+}

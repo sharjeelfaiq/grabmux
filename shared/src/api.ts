@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import { videoRequests, type DetailsReply, type Video } from './messages/videos'
+import { listRequests, type ListPart, type ListReply } from './messages/lists'
 import {
   downloadRequests,
   type DownloadEvent,
@@ -25,6 +26,7 @@ import type { OutageNews } from './outage'
 
 export { DOWNLOAD_EVENT, QUEUE_EVENT, LINK_EVENT, PAGE_EVENT } from './events'
 export * from './messages/videos'
+export * from './messages/lists'
 export * from './messages/downloads'
 export * from './messages/queue'
 export * from './messages/saved-videos'
@@ -36,6 +38,7 @@ export * from './messages/about'
 /** Each request with the message it accepts and the answer it gives. */
 export const requests = {
   ...videoRequests,
+  ...listRequests,
   ...downloadRequests,
   ...queueRequests,
   ...savedVideoRequests,
@@ -57,6 +60,9 @@ export interface GrabmuxApi {
   takeLink(): Promise<string | null>
   copyLink(input: RequestInput<'link:copy'>): Promise<string | null>
   readDetails(text: string, withoutSignIn?: boolean): Promise<DetailsReply>
+  openList(input: RequestInput<'list:open'>): Promise<ListReply>
+  moreOfList(input: RequestInput<'list:more'>): Promise<ListPart>
+  closeList(): Promise<null>
   startDownload(input: RequestInput<'download:start'>): Promise<StartReply>
   cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
   mergeAgain(input: RequestInput<'download:merge-again'>): Promise<StartReply>
@@ -64,6 +70,7 @@ export interface GrabmuxApi {
   getQueue(): Promise<QueueState>
   addToQueue(input: RequestInput<'queue:add'>): Promise<QueueAddReply>
   addPostToQueue(input: RequestInput<'queue:add-post'>): Promise<QueueAddReply>
+  addListToQueue(input: RequestInput<'queue:add-list'>): Promise<QueueAddLinksReply>
   addLinksToQueue(input: RequestInput<'queue:add-links'>): Promise<QueueAddLinksReply>
   saveLink(input: RequestInput<'queue:save-link'>): Promise<QueueSaveReply>
   startQueue(): Promise<QueueState>

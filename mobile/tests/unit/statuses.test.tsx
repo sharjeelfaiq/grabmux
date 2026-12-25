@@ -33,13 +33,15 @@ function put(folder: string, name: string, minutes = 0) {
 
 beforeAll(() => {
   globalThis.fetch = () => Promise.reject(new Error('No internet in tests'))
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  // As on a phone, where this is loaded first. Nothing in it may need the backend already.
+  require('@/start')
+  const { setSaveStatus } = require('@/store/save-status') as typeof import('@/store/save-status')
   const started = startBackend({ version: '1.0.0', isRelease: false, databaseName: 'status.db' })
   globalThis.grabmux = started.client
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const store = require('@/store/status-store') as typeof import('@/store/status-store')
-  store.setSaveStatus(started.saveStatus)
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  setSaveStatus(started.saveStatus)
   App = (require('@/app') as typeof import('@/app')).App
+  /* eslint-enable @typescript-eslint/no-require-imports */
   put(FOLDER, 'photo.jpg')
   put(FOLDER, 'video.mp4', 5)
   put(FOLDER, 'voice.opus', 6)

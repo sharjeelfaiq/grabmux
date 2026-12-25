@@ -163,6 +163,21 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
   },
 }
 answers.checkAppUpdate = answers.getAppUpdate
+answers.openList = {
+  status: 'ok',
+  title: 'Space, the good parts',
+  owner: 'NASA',
+  count: 40,
+  isComplete: true,
+  isCutOff: false,
+  entries: Array.from({ length: 40 }, (_, index) => ({
+    id: `${index}`,
+    title: index % 8 === 3 ? null : history[index % 5]?.title,
+    durationSeconds: index % 8 === 3 ? null : 90 + index * 61,
+    thumbnailUrl: photo(`${(index % 5) + 1}`),
+    problem: index % 8 === 3 ? 'unavailable' : null,
+  })),
+}
 globalThis.grabmux = new Proxy({} as GrabmuxApi, {
   get: (_target, name: keyof GrabmuxApi) => {
     if (name.startsWith('on')) return () => () => undefined
@@ -191,6 +206,10 @@ for (const settingsGroup of SETTINGS_GROUPS) {
 }
 if (is('video'))
   useVideoStore.setState({ link, parts: [video.id], state: { status: 'ready', video } })
+if (is('beside')) useVideoStore.setState({ link: `${link}&list=PLabcdefghijkl` })
+if (is('playlist')) {
+  useVideoStore.getState().changeLink('https://www.youtube.com/playlist?list=PLabcdefghijkl', true)
+}
 if (is('loading')) useVideoStore.setState({ link, state: { status: 'loading' } as never })
 if (is('rejected')) {
   const message = 'This is not a link to a YouTube video.'

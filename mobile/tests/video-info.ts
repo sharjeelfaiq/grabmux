@@ -22,6 +22,10 @@ export function videoInfo(base: string) {
     title: 'Local: clip',
     channel: 'Grabmux tests',
     duration: 3,
+    // So the link of a playlist shows a list with this one video.
+    playlist_title: 'Local list',
+    playlist_channel: 'Grabmux tests',
+    playlist_count: 1,
     extractor: 'youtube',
     extractor_key: 'Youtube',
     webpage_url: `${base}/watch`,

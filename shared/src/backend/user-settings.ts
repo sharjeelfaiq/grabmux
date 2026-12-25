@@ -1,5 +1,5 @@
 import type { RequestInput, Settings, SettingsReply } from '@shared/api'
-import { checkVideoLink, linkTo } from '@shared/video-link'
+import { checkVideoLink, cleanLink, linkTo } from '@shared/video-link'
 import { saveFolderExists } from '@platform/saving'
 import type { BackendOptions } from './options'
 
@@ -48,8 +48,8 @@ export async function takeCopiedLink(
   const text = await readNewCopy()
   if (text === null || text === settings.copiedByGrabmux) return null
   settings.copiedByGrabmux = null
-  const link = checkVideoLink(text)
-  return link.ok && link.id !== latestVideo ? link.url : null
+  const video = checkVideoLink(text)
+  return video.ok && video.id === latestVideo ? null : (cleanLink(text) ?? null)
 }
 
 /** Copies the link of a saved video. Grabmux does not offer it as a new one. */

@@ -1,0 +1,102 @@
+import { useState } from 'react'
+import type { ListEntry } from '@shared/api'
+import { formatDuration } from '@shared/format-duration'
+import { listProblem } from '@shared/ui/list-store'
+import { Tick } from '@/components/ui/tick'
+
+const ROW = 64
+/** So many rows are ready above and below those in view. */
+const SPARE = 8
+
+interface ListRowsProps {
+  entries: readonly ListEntry[]
+  ticked: ReadonlySet<string>
+  onTick: (id: string, isWanted: boolean) => void
+}
+
+/** Draws only the rows near those in view, because a playlist can have thousands. */
+export function ListRows({ entries, ticked, onTick }: ListRowsProps) {
+  const [view, setView] = useState({ top: 0, height: 640 })
+  const first = Math.max(0, Math.floor(view.top / ROW) - SPARE)
+  const end = Math.ceil((view.top + view.height) / ROW) + SPARE
+  return (
+    <div
+      ref={(box) => {
+        if (!box) return
+        const watch = new ResizeObserver(() =>
+          setView(({ top }) => ({ top, height: box.clientHeight })),
+        )
+        watch.observe(box)
+        return () => watch.disconnect()
+      }}
+      tabIndex={-1}
+      onScroll={({ currentTarget: { scrollTop, clientHeight } }) =>
+        setView({ top: scrollTop, height: clientHeight })
+      }
+      className="min-h-64 flex-1 overflow-auto border-y border-border pr-3"
+    >
+      <ul
+        aria-label="Videos of the playlist"
+        className="relative"
+        style={{ height: entries.length * ROW }}
+      >
+        {entries.slice(first, end).map((entry, index) => {
+          const place = first + index + 1
+          return (
+            <li
+              key={place}
+              aria-setsize={entries.length}
+              aria-posinset={place}
+              className="absolute inset-x-0 border-b border-border last:border-0"
+              style={{ top: (place - 1) * ROW, height: ROW }}
+            >
+              <Row
+                entry={entry}
+                place={place}
+                isTicked={ticked.has(entry.id)}
+                onTick={(isWanted) => onTick(entry.id, isWanted)}
+              />
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+interface RowProps {
+  entry: ListEntry
+  place: number
+  isTicked: boolean
+  onTick: (isWanted: boolean) => void
+}
+
+function Row({ entry, place, isTicked, onTick }: RowProps) {
+  const { title, durationSeconds, thumbnailUrl, problem } = entry
+  if (problem) {
+    return (
+      <p className="flex h-full items-center gap-3 pl-9 text-muted-foreground">
+        <span className="min-w-0 flex-1 truncate">
+          {place}. {title ?? 'Video without a name'}
+        </span>
+        <span className="shrink-0">{listProblem(problem)}</span>
+      </p>
+    )
+  }
+  return (
+    <label className="flex h-full cursor-pointer items-center gap-3">
+      <Tick checked={isTicked} onChange={onTick} />
+      <span className="aspect-video w-20 shrink-0 overflow-hidden rounded-md bg-muted">
+        {thumbnailUrl && <img src={thumbnailUrl} alt="" className="size-full object-cover" />}
+      </span>
+      <span className="line-clamp-2 min-w-0 flex-1 leading-snug font-semibold wrap-anywhere">
+        {place}. {title}
+      </span>
+      {durationSeconds !== null && (
+        <span className="shrink-0 text-muted-foreground tabular-nums">
+          {formatDuration(durationSeconds)}
+        </span>
+      )}
+    </label>
+  )
+}

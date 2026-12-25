@@ -1,5 +1,5 @@
 import type { CopiedLinks } from '@shared/api'
-import { checkVideoLink } from '@shared/video-link'
+import { cleanLink } from '@shared/video-link'
 
 /** Answers with what is on the clipboard, but only once for each text. */
 export function newCopies(read: () => Promise<string>): () => Promise<string | null> {
@@ -32,8 +32,8 @@ export function createCopyWatch(
     const next = newCopies(read)
     const look = async (isNews: boolean) => {
       const text = await next()
-      const link = text && checkVideoLink(text)
-      if (isNews && link && link.ok && !isInFront()) tell(link.url)
+      const link = text && cleanLink(text)
+      if (isNews && link && !isInFront()) tell(link)
     }
     // What was copied before is not news.
     void look(false).catch(() => undefined)

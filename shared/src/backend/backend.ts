@@ -1,7 +1,7 @@
 import type { AppUpdateStatus, DownloadEvent, QueueState, StartReply } from '@shared/api'
 import { MAX_CLIPBOARD } from '@shared/api'
 import { checkVideoLink } from '@shared/video-link'
-import { describeApp, openLicence } from './about'
+import { AppRequests } from './app-requests'
 import type { Handlers } from './answer-request'
 import { ConnectionGuard } from './connection'
 import { Downloads } from './downloads/downloads'
@@ -9,13 +9,12 @@ import { deleteUnfinished, listUnfinished } from './downloads/unfinished-files'
 import { Logs } from './logs'
 import { FailedVideos } from './failed-videos'
 import { downloadNotice, holdNotice, queueNotice, type Notice } from './notices'
-import { openPage } from './open-page'
 import type { BackendOptions } from './options'
 import type { QueueRun } from './queue/queue-parts'
 import { VideoQueue } from './queue/video-queue'
 import { Readings } from './reading/readings'
+import { VideoLists } from './reading/video-lists'
 import { SavedVideos } from './saved-videos'
-import { addSession, deleteSession, sessionState } from './session/session-requests'
 import { StayAwake } from './stay-awake'
 import {
   changeSettings,
@@ -33,11 +32,12 @@ type Answer<N extends keyof Handlers> = Handlers[N]
  * Joins the parts that do the work, and answers every request with one of them. A new request needs
  * one line here. What it does belongs into a part.
  */
-export class Backend implements Handlers {
+export class Backend extends AppRequests implements Handlers {
   /** Aborted when Grabmux closes. Nothing starts after that. */
   private readonly closing = new AbortController()
   private readonly logs: Logs
   private readonly readings: Readings
+  private readonly lists: VideoLists
   private readonly downloads: Downloads
   private readonly guard: ConnectionGuard
   private readonly awake: StayAwake
@@ -45,13 +45,15 @@ export class Backend implements Handlers {
   private readonly saved: SavedVideos
   private readonly failed: FailedVideos
 
-  constructor(private readonly options: BackendOptions) {
+  constructor(options: BackendOptions) {
+    super(options)
     const { signal } = this.closing
     this.failed = new FailedVideos(options)
     this.logs = new Logs(options, (log) => this.failed.logFile(log))
     this.awake = new StayAwake(options.keepAwake)
     this.guard = new ConnectionGuard(options, () => void this.connectionChanged())
     this.readings = new Readings(options, this.logs, signal)
+    this.lists = new VideoLists(options, this.logs, signal)
     this.downloads = new Downloads(
       options,
       this.logs,
@@ -79,6 +81,9 @@ export class Backend implements Handlers {
   'link:take': Answer<'link:take'> = async () => this.options.takeLink()
   'link:copy': Answer<'link:copy'> = ({ videoId }) => copyLink(this.options, videoId)
   'video:details': Answer<'video:details'> = (input) => this.readings.readForPage(input)
+  'list:open': Answer<'list:open'> = (input) => this.lists.open(input)
+  'list:more': Answer<'list:more'> = (input) => this.lists.more(input)
+  'list:close': Answer<'list:close'> = () => this.lists.close()
 
   'download:start': Answer<'download:start'> = async (input): Promise<StartReply> => {
     const known = this.readings.find(input.videoId)
@@ -114,6 +119,7 @@ export class Backend implements Handlers {
   'queue:get': Answer<'queue:get'> = async () => this.queue.state()
   'queue:add': Answer<'queue:add'> = async (input) => this.queue.add(input)
   'queue:add-links': Answer<'queue:add-links'> = async (input) => this.queue.addLinks(input)
+  'queue:add-list': Answer<'queue:add-list'> = async (input) => this.queue.addList(input)
   'queue:add-post': Answer<'queue:add-post'> = async (input) => this.queue.addPost(input)
   'queue:save-link': Answer<'queue:save-link'> = async (input) => this.queue.saveLink(input)
   'queue:start': Answer<'queue:start'> = async () => this.queue.start()
@@ -172,31 +178,7 @@ export class Backend implements Handlers {
     return appUpdates.status()
   }
 
-  'engines:get': Answer<'engines:get'> = () => this.options.updates.status()
-  'engines:check': Answer<'engines:check'> = () => this.options.updates.check()
-  'engines:install': Answer<'engines:install'> = () => this.options.updates.install()
-  'engines:use-previous': Answer<'engines:use-previous'> = ({ name }) =>
-    this.options.updates.usePrevious(name)
-  'engines:use-channel': Answer<'engines:use-channel'> = ({ channel }) =>
-    this.options.updates.useChannel(channel)
-
-  'session:get': Answer<'session:get'> = () => sessionState(this.options)
-  'session:add': Answer<'session:add'> = ({ site }) => addSession(this.options, site)
-  'session:delete': Answer<'session:delete'> = ({ site }) => deleteSession(this.options, site)
-  'session:open-extension': Answer<'session:open-extension'> = ({ browser }) =>
-    openPage(this.options, browser)
-
-  'about:get': Answer<'about:get'> = () => describeApp(this.options)
-  'licence:open': Answer<'licence:open'> = ({ name }) => openLicence(this.options, name)
   'log:show': Answer<'log:show'> = (input) => this.logs.show(input)
-  'feedback:open': Answer<'feedback:open'> = () => openPage(this.options, 'feedback')
-  'website:open': Answer<'website:open'> = ({ page }) => openPage(this.options, page)
-  'report:open': Answer<'report:open'> = () => openPage(this.options, 'report')
-  'outage:get': Answer<'outage:get'> = () => this.options.outage.get()
-  'outage:close': Answer<'outage:close'> = async ({ id }) => {
-    this.options.outage.close(id)
-    return null
-  }
 
   get isDownloading(): boolean {
     return this.downloads.current !== undefined || this.queue.isRunning
@@ -221,7 +203,12 @@ export class Backend implements Handlers {
     this.closing.abort()
     this.guard.close()
     this.queue.close()
-    await Promise.all([this.readings.close(), this.queue.stopReading(), this.downloads.stop(true)])
+    await Promise.all([
+      this.readings.close(),
+      this.lists.close(),
+      this.queue.stopReading(),
+      this.downloads.stop(true),
+    ])
     this.updateAwake()
     await this.options.sessions.cleanUp().catch(() => undefined)
   }

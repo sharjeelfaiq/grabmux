@@ -21,7 +21,7 @@ import type { DownloadChoice } from '../downloads/job'
 import { estimateDownload, usableQuality } from '../video/qualities'
 import type { VideoDetails } from '../video/parse-details'
 import { DownloadQueue } from './download-queue'
-import { newVideos } from './new-videos'
+import { newVideos, videosOfLinks } from './new-videos'
 import type { QueueRun } from './queue-parts'
 import { isInQueue, type SavedQueueItem } from './queue-store'
 import { QueuedDetails } from './queued-details'
@@ -121,7 +121,11 @@ export class VideoQueue {
 
   /** Adds videos that were not read yet. */
   addLinks({ links }: RequestInput<'queue:add-links'>): QueueAddLinksReply {
-    const { videos, repeated } = newVideos(links, this.queue.state().items)
+    return this.addList({ videos: videosOfLinks(links) })
+  }
+
+  addList(input: RequestInput<'queue:add-list'>): QueueAddLinksReply {
+    const { videos, repeated } = newVideos(input.videos, this.queue.state().items)
     if (videos.length > 0) this.queue.addAll(videos, this.usualQuality())
     return { queue: this.queue.state(), added: videos.length, repeated }
   }

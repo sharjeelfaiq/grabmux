@@ -1,18 +1,18 @@
-import type { ReactNode } from 'react'
 import type { Post, Video } from '@shared/api'
+import { listBeside } from '@shared/list-link'
 import { formatDuration } from '@shared/format-duration'
 import { qualityName, withContainer } from '@shared/quality'
 import { ChoicePanel } from '@/components/choice-panel'
 import { FailureMessage } from '@/components/failure-message'
-import { PermissionNotice } from '@/components/permission-notice'
 import { Frame, LargeImage, Tag, useLargePicture } from '@/components/picture'
+import { ListPanel } from '@/components/list-panel'
+import { closePanel, Footer, Simple } from '@/components/panel-parts'
 import { PostVideos } from '@/components/post-videos'
-import { SaveFolderLine } from '@/components/save-folder'
 import { SavedBefore } from '@/components/saved-before'
 import { AddLinksButton, SeveralLinks } from '@/components/several-links'
 import { StoryNotice } from '@/components/story-notice'
 import { Button } from '@/components/ui/button'
-import { Panel, PanelTitle } from '@/components/ui/panel'
+import { PanelTitle } from '@/components/ui/panel'
 import { useAppStore } from '@shared/ui/app-store'
 import { useIsCopiedLink } from '@shared/ui/copied-link'
 import { useDownloadButtons, useReadVideo } from '@shared/ui/download-page'
@@ -22,8 +22,6 @@ import { useQueueStore } from '@shared/ui/queue-store'
 import { STORY_NOTICE } from '@shared/ui/story-notice'
 import { videoFacts } from '@shared/ui/video-facts'
 import { useVideoStore } from '@shared/ui/video-store'
-
-const close = () => useVideoStore.getState().changeLink('', true)
 
 /** Everything about a pasted link, above the page that stays as it is. */
 export function VideoPanel() {
@@ -50,6 +48,8 @@ export function VideoPanel() {
       ) : (
         <Reading />
       )
+    case 'list':
+      return <ListPanel list={state.list} />
     case 'several':
       return (
         <Simple
@@ -75,45 +75,11 @@ export function VideoPanel() {
             onUpdate={() => void updateAndRead(state.failure)}
             onTryAgain={readAgain}
             onReadAgain={readAgain}
-            onAnotherLink={close}
+            onAnotherLink={closePanel}
           />
         </Simple>
       )
   }
-}
-
-interface SimpleProps {
-  title: string
-  children: ReactNode
-  footer?: ReactNode
-}
-
-function Simple({ title, children, footer }: SimpleProps) {
-  return (
-    <Panel label={title} onClose={close} footer={footer}>
-      <PanelTitle title={title}>
-        <Button onClick={close}>Close</Button>
-      </PanelTitle>
-      {children}
-    </Panel>
-  )
-}
-
-/** Where the file goes, and the step that saves it. */
-function Footer({ children }: { children: ReactNode }) {
-  const problem = useQueueStore((state) => state.problem)
-  return (
-    <>
-      <PermissionNotice isSmall />
-      {problem && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
-      )}
-      <SaveFolderLine />
-      <div className="flex gap-2">{children}</div>
-    </>
-  )
 }
 
 function Reading() {
@@ -159,6 +125,19 @@ function CopiedNote() {
   )
 }
 
+/** The video was opened inside a playlist. */
+function PlaylistBeside() {
+  const { link, changeLink } = useVideoStore()
+  const list = listBeside(link)
+  if (!list) return null
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <p>This video is part of a playlist.</p>
+      <Button onClick={() => changeLink(list.url, true)}>Show the playlist</Button>
+    </div>
+  )
+}
+
 function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
   const { several, photos, chosen } = useReadVideo(video, post)
   const choices = useVideoStore()
@@ -169,19 +148,20 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
       video={chosen}
       choices={choices}
       hasSubtitles={!several}
-      onClose={close}
+      onClose={closePanel}
       head={
         <>
           {several ? (
             <>
               <PanelTitle title={postTitle(several)}>
-                <Button onClick={close}>Close</Button>
+                <Button onClick={closePanel}>Close</Button>
               </PanelTitle>
               <PostVideos post={several} />
             </>
           ) : (
             <VideoHead video={video} />
           )}
+          <PlaylistBeside />
           <CopiedNote />
           {!several && <SavedBefore />}
           {photos && <p className="text-muted-foreground">{photos}</p>}
@@ -223,7 +203,7 @@ function VideoHead({ video }: { video: Video }) {
         <h2 className="line-clamp-3 text-xl leading-tight font-bold wrap-anywhere">{title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{videoFacts(video)}</p>
       </div>
-      <Button className="absolute top-3 right-3 short:top-0 short:right-0" onClick={close}>
+      <Button className="absolute top-3 right-3 short:top-0 short:right-0" onClick={closePanel}>
         Close
       </Button>
     </section>

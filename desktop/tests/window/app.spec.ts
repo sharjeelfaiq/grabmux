@@ -21,6 +21,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
     })
     expect(result.names).toEqual([
       'addLinksToQueue',
+      'addListToQueue',
       'addPostToQueue',
       'addSession',
       'addToQueue',
@@ -33,6 +34,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'checkLink',
       'chooseSaveFolder',
       'clearHistory',
+      'closeList',
       'closeOutage',
       'copyLink',
       'deleteFiles',
@@ -55,6 +57,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'installAppUpdate',
       'installEngines',
       'mergeAgain',
+      'moreOfList',
       'moveInQueue',
       'onDownloadEvent',
       'onLinkWaiting',
@@ -65,6 +68,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'openFeedback',
       'openFromHistory',
       'openLicence',
+      'openList',
       'openReport',
       'openWebsite',
       'readClipboard',

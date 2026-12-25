@@ -8,6 +8,9 @@ import { MAX_LINKS } from '../video-link'
 import { downloadChoice, jobId, savedNotes } from './downloads'
 import { videoSchema } from './videos'
 
+/** More would keep the app busy for days. */
+export const MAX_FROM_LIST = 1000
+
 const queueId = z.number().int().positive()
 const queueState = z.object({
   /** In the order in which they are downloaded. */
@@ -103,6 +106,16 @@ export const queueRequests = {
    */
   'queue:add-links': {
     input: z.strictObject({ links: z.array(z.string().max(200)).min(1).max(MAX_LINKS) }),
+    output: queueAddLinksReply,
+  },
+  /** The same for the chosen videos of a list, whose titles are known already. */
+  'queue:add-list': {
+    input: z.strictObject({
+      videos: z
+        .array(z.strictObject({ id: videoIdSchema, title: z.string().max(500) }))
+        .min(1)
+        .max(MAX_FROM_LIST),
+    }),
     output: queueAddLinksReply,
   },
   /** Downloads one that waits, although the connection can cost data. */

@@ -23,6 +23,10 @@ export interface Behaviour {
   subtitles?: Record<string, string | null>
   automaticCaptions?: Record<string, string | null>
   download?: { error: string; keepsStreams?: boolean } | 'hang' | 'broken'
+  /** The behaviour is that of a playlist with this many videos. Every seventh is private. */
+  listOf?: number
+  /** Reading the playlist ends with an error after its videos. */
+  listError?: string
 }
 
 // Runs in Node.js in place of yt-dlp.exe and understands only what Grabmux asks of it.
@@ -33,7 +37,22 @@ const here = dirname(process.argv[1])
 const args = process.argv.slice(2)
 const fail = (text) => { console.error(text); process.exit(1) }
 const videos = JSON.parse(readFileSync(join(here, 'videos.json'), 'utf8'))
-if (!args.includes('--load-info-json')) {
+if (args.includes('--flat-playlist')) {
+  const id = new URL(args.at(-1)).searchParams.get('list')
+  appendFileSync(join(here, 'calls.txt'), 'list ' + id + '\\n')
+  const { title, readError, listOf = 0, listError } = videos[id] ?? {}
+  if (readError) fail(readError)
+  const list = { title, channel: 'Sample channel', playlist_count: listOf }
+  const inEntry = { playlist_title: title, playlist_channel: 'Sample channel', playlist_count: listOf }
+  let lines = ''
+  for (let place = 1; place <= listOf; place++) {
+    const shown = place % 7 ? { title: title + ' ' + place, duration: 60 + place } : {}
+    lines += 'video ' + JSON.stringify({ id: 'works_' + String(place).padStart(5, '0'), ...shown, ...inEntry }) + '\\n'
+  }
+  process.stdout.write(lines)
+  if (listError) fail(listError)
+  console.log('list ' + JSON.stringify(list))
+} else if (!args.includes('--load-info-json')) {
   const link = new URL(args.at(-1))
   const id = link.searchParams.get('v') ?? link.pathname.split('/').findLast(Boolean)
   appendFileSync(join(here, 'calls.txt'), 'read ' + id + '\\n')

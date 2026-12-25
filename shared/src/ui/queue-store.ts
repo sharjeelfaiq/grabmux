@@ -1,6 +1,7 @@
 import './grabmux'
 import type {
   Progress,
+  QueueAddLinksReply,
   QueueAddReply,
   QueueSaveReply,
   QueueState,
@@ -9,8 +10,8 @@ import type {
 } from '@shared/api'
 import { create } from 'zustand'
 import { countVideos } from '@shared/count-videos'
-import { useDownloadStore } from './download-store'
-import { forgetFailed } from './history-store'
+import { isDownloadRunning } from './download-store'
+import { useHistoryStore } from './history-store'
 import { useUndoStore } from './undo-store'
 import { useVideoStore, type DownloadChoice } from './video-store'
 
@@ -29,6 +30,8 @@ interface QueueStore {
   addPost: (videos: Video[], choice: DownloadChoice, start: boolean) => Promise<void>
   /** Adds videos without reading them first. */
   addLinks: (links: string[]) => Promise<void>
+  /** Adds the chosen videos of a list. */
+  addList: (videos: RequestInput<'queue:add-list'>['videos']) => Promise<void>
   /** Saves a video with the usual choices, without waiting until it was read. */
   saveLink: (link: string) => Promise<void>
   start: () => Promise<void>
@@ -78,8 +81,8 @@ export const useQueueStore = create<QueueStore>((set) => {
 
   /** The user is already downloading, so what was added simply takes its turn. */
   const goOn = async () => {
+    const isDownloading = await isDownloadRunning()
     const { queue } = useQueueStore.getState()
-    const isDownloading = useDownloadStore.getState().download.status === 'running'
     if (isDownloading && !queue?.isRunning && !queue?.stop) await start()
   }
 
@@ -97,6 +100,23 @@ export const useQueueStore = create<QueueStore>((set) => {
     say(added)
     useVideoStore.getState().changeLink('', true)
     return true
+  }
+
+  /** Adds videos that were not read yet. */
+  const addNew = async (ask: () => Promise<QueueAddLinksReply>) => {
+    let added = 0
+    let repeated = 0
+    await change(async () => {
+      const reply = await ask()
+      ;({ added, repeated } = reply)
+      return reply.queue
+    })
+    if (useQueueStore.getState().problem) return
+    if (added === 0) return set({ problem: 'All of these videos are already in the queue.' })
+    const already = repeated > 0 ? `. Already there: ${repeated}` : ''
+    say(`${countVideos(added)}${already}`)
+    useVideoStore.getState().changeLink('', true)
+    await goOn()
   }
 
   return {
@@ -118,21 +138,8 @@ export const useQueueStore = create<QueueStore>((set) => {
       if ((await addKnown(ask, countVideos(videos.length))) && !start) await goOn()
     },
 
-    addLinks: async (links) => {
-      let added = 0
-      let repeated = 0
-      await change(async () => {
-        const reply = await grabmux.addLinksToQueue({ links })
-        ;({ added, repeated } = reply)
-        return reply.queue
-      })
-      if (useQueueStore.getState().problem) return
-      if (added === 0) return set({ problem: 'All of these videos are already in the queue.' })
-      const already = repeated > 0 ? `. Already there: ${repeated}` : ''
-      say(`${countVideos(added)}${already}`)
-      useVideoStore.getState().changeLink('', true)
-      await goOn()
-    },
+    addLinks: (links) => addNew(() => grabmux.addLinksToQueue({ links })),
+    addList: (videos) => addNew(() => grabmux.addListToQueue({ videos })),
 
     saveLink: async (link) => {
       let outcome: QueueSaveReply['outcome'] | undefined
@@ -155,7 +162,7 @@ export const useQueueStore = create<QueueStore>((set) => {
     remove: async (id) => {
       const item = itemOf(id)
       await change(() => grabmux.removeFromQueue({ id }))
-      if (item?.state === 'failed') await forgetFailed(item.videoId)
+      if (item?.state === 'failed') await useHistoryStore.getState().forgetFailed(item.videoId)
       offerUndo(item?.title)
     },
     retry: (id) => change(() => grabmux.retryInQueue({ id })),

@@ -1,3 +1,5 @@
+import { listBeside, readListLink } from './list-link'
+import { parseUrl } from './parse-url'
 import { laterSite, linkOnSite, readSiteLink, type NotAVideo } from './site-links'
 import { ALL_SITES, idOnSite, isStory, siteOf, SITES, videoIdFor, type Site } from './sites'
 
@@ -12,8 +14,6 @@ type LinkCheck =
       url: string
     }
   | { ok: false; problem: LinkProblem; message: string }
-
-const HOST_NAME = /^[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)+$/i
 
 const NOT_A_VIDEO: Record<NotAVideo, (site: string) => string> = {
   playlist: () => 'This link opens a playlist. Open one video from it and paste that link.',
@@ -64,6 +64,17 @@ const accept = (site: Site, id: string): LinkCheck => ({
 })
 
 /**
+ * What Grabmux opens for a link: a list, or a video together with the list in which it was opened.
+ * Nothing for every other text.
+ */
+export function cleanLink(text: string): string | undefined {
+  const check = checkVideoLink(text)
+  if (!check.ok) return readListLink(text)?.url
+  const list = listBeside(text)
+  return list ? `${check.url}&${new URL(list.url).searchParams}` : check.url
+}
+
+/**
  * The address of a video that checkVideoLink or yt-dlp has named. For one of several videos in a
  * post, this is the link of the post.
  */
@@ -93,20 +104,7 @@ export function linkFromAddress(address: string): string | undefined {
   const encoded = /^grabmux:\/\/open\/(https%3A%2F%2F[\w%.~!*'()-]+)$/i.exec(address)?.[1]
   if (!encoded) return undefined
   try {
-    const check = checkVideoLink(decodeURIComponent(encoded))
-    return check.ok ? check.url : undefined
-  } catch {
-    return undefined
-  }
-}
-
-function parseUrl(input: string): URL | undefined {
-  if (/\s/.test(input)) return undefined
-  const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(input)
-  if (hasScheme && !/^https?:\/\//i.test(input)) return undefined
-  try {
-    const url = new URL(hasScheme ? input : `https://${input}`)
-    return HOST_NAME.test(url.hostname) ? url : undefined
+    return cleanLink(decodeURIComponent(encoded))
   } catch {
     return undefined
   }
@@ -126,6 +124,8 @@ export interface SeveralLinks {
 /** Before the first story, the user is told who may see it. A list goes to the queue without that. */
 function checkInList(line: string): LinkCheck {
   const check = checkVideoLink(line)
+  if (readListLink(line))
+    return reject('playlist', 'This link opens a playlist. Paste it on its own.')
   return check.ok && isStory(check.id)
     ? reject('story', 'This link opens a story. Paste it on its own.')
     : check

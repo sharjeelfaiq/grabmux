@@ -1,6 +1,7 @@
 import './grabmux'
 import type { DetailsReply, Post, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
+import { readListLink, type ListLink } from '@shared/list-link'
 import { checkVideoLink, linkTo, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
 import { isStory } from '@shared/sites'
 import { withAvailableSound, type QualityChoice } from '@shared/quality'
@@ -23,7 +24,9 @@ export type VideoState =
   | { status: 'before-story' }
   | { status: 'loading'; isUpdating?: boolean }
   | { status: 'ready'; video: Video; post?: Post }
-  /** The user pasted a list, which can only go to the queue. */
+  /** The link opens a list of videos, see list-store.ts. */
+  | { status: 'list'; list: ListLink }
+  /** The user pasted several links, which can only go to the queue. */
   | { status: 'several'; found: SeveralLinks }
   | {
       status: 'failed'
@@ -127,6 +130,14 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       newest++
       // The backend stops reading the previous video when it gets another link.
       if (state.status === 'loading') void grabmux.readDetails(link).catch(() => undefined)
+      const list = readListLink(link)
+      if (list) {
+        useAppStore.getState().openPage('home')
+        if (state.status !== 'list' || state.list.id !== list.id) {
+          set({ state: { status: 'list', list } })
+        }
+        return
+      }
       const isEmpty = check.problem === 'empty'
       set({
         state:
