@@ -4,7 +4,7 @@ import { linkTo } from '@shared/video-link'
 import { errorText } from '../error-text'
 import type { MergedVideo } from './finish-video'
 import type { VideoDetails } from './parse-details'
-import { remakeFile } from './remake-file'
+import { COPY_ALL, remakeFile } from './remake-file'
 
 /** What players show about a file. Nothing else that a site tells about a video is written. */
 export interface FileDetails {
@@ -40,7 +40,7 @@ export async function writeDetails(
   const file = await remakeFile(video, {
     name: `with-details${ending}`,
     args: [
-      ...['-map', '0', '-c', 'copy'],
+      ...COPY_ALL,
       // An empty one deletes what the site may have written there.
       ...Object.entries(tags).flatMap(([name, text]) => ['-metadata', `${name}=${text ?? ''}`]),
       ...(/^\.(mp4|m4a)$/.test(ending) ? ['-movflags', '+faststart'] : []),

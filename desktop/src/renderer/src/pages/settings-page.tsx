@@ -18,10 +18,12 @@ import { SITES } from '@shared/sites'
 import {
   AUDIO_CHOICES,
   CONTAINER_CHOICES,
+  COVER_NOTE,
   FILE_DETAILS_NOTE,
   ON_OR_OFF,
   qualityValue,
   RESOLUTION_CHOICES,
+  SOUND_COVERS,
   themeChoices,
 } from '@shared/ui/settings-choices'
 
@@ -54,6 +56,7 @@ export function SettingsPage() {
     setCopiedLinks,
     setOnlyFreeConnection,
     setFileDetails,
+    setCover,
     openPage,
   } = useAppStore()
   if (!settings) return <PageLayout title="Settings">{null}</PageLayout>
@@ -108,6 +111,23 @@ export function SettingsPage() {
             onChange={(isOn) => void setFileDetails(isOn)}
           />
           <p className="text-muted-foreground">{FILE_DETAILS_NOTE}</p>
+        </Row>
+        <Row name="Cover of sound files">
+          <RadioChoices
+            label="Cover of sound files"
+            choices={SOUND_COVERS}
+            chosen={settings.soundCover}
+            onChange={(soundCover) => void setCover({ soundCover })}
+          />
+          <p className="text-muted-foreground">{COVER_NOTE}</p>
+        </Row>
+        <Row name="Cover of videos">
+          <RadioChoices
+            label="Cover of videos"
+            choices={ON_OR_OFF}
+            chosen={settings.videoCover}
+            onChange={(videoCover) => void setCover({ videoCover })}
+          />
         </Row>
         <Row name="Data use">
           <RadioChoices

@@ -22,7 +22,7 @@ import type { EngineInfo } from '@shared/backend/options'
 import { OutageNotice } from '@shared/backend/outage-notice'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import { Sessions } from '@shared/backend/session/sessions'
-import { fetchPicture } from '@shared/backend/video/fetch-picture'
+import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
 import { createClient } from '@shared/client'
 import * as Clipboard from 'expo-clipboard'
 import { join } from 'node:path'
@@ -150,6 +150,7 @@ export function startBackend(options: StartOptions) {
     pictures: new PictureStore(database, (id, address) =>
       fetchPicture(id, address, (url, init) => fetch(url, init)),
     ),
+    fetchCover: (id, address) => fetchCover(id, address, (url, init) => fetch(url, init)),
     openFile: async (file) => {
       if (file.startsWith('licence:')) {
         showText({ title: 'Licence', text: await engine.readAsset(`licences/${file.slice(8)}`) })

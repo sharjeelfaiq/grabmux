@@ -52,7 +52,7 @@ test('changes the folder and the default quality, and keeps both after a restart
   }
 })
 
-test('writes details into the files until that is turned off', async () => {
+test('writes details and covers into the files as the user wants', async () => {
   const app = await launchApp()
   try {
     const page = await app.firstWindow()
@@ -60,9 +60,17 @@ test('writes details into the files until that is turned off', async () => {
     const details = page.getByRole('radiogroup', { name: 'Details in the file' })
     await expect(details.getByRole('radio', { name: 'On' })).toBeChecked()
     await details.getByRole('radio', { name: 'Off' }).check()
+    const cover = page.getByRole('radiogroup', { name: 'Cover of sound files' })
+    await expect(cover.getByRole('radio', { name: 'Whole picture' })).toBeChecked()
+    await cover.getByRole('radio', { name: 'Cut to a square' }).check()
+    const videos = page.getByRole('radiogroup', { name: 'Cover of videos' })
+    await expect(videos.getByRole('radio', { name: 'Off' })).toBeChecked()
+    await videos.getByRole('radio', { name: 'On' }).check()
     await page.reload()
     await openPage(page, 'Settings')
     await expect(details.getByRole('radio', { name: 'Off' })).toBeChecked()
+    await expect(cover.getByRole('radio', { name: 'Cut to a square' })).toBeChecked()
+    await expect(videos.getByRole('radio', { name: 'On' })).toBeChecked()
   } finally {
     await app.close()
   }

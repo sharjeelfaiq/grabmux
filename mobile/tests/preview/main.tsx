@@ -18,6 +18,8 @@ const settings: SettingsReply = {
   copiedLinks: 'fill',
   onlyFreeConnection: false,
   fileDetails: true,
+  soundCover: 'whole',
+  videoCover: false,
 }
 
 const quality = (resolution: number, label: string, estimatedBytes: number) => ({

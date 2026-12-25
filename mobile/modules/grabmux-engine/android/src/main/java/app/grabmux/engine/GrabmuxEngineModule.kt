@@ -77,6 +77,10 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("writeText") Coroutine { path: String, text: String, append: Boolean ->
       inBackground { Files.writeText(path, text, append) }
     }
+    AsyncFunction("readBytes") Coroutine { path: String -> inBackground { Files.readBytes(path) } }
+    AsyncFunction("writeBytes") Coroutine { path: String, base64: String ->
+      inBackground { Files.writeBytes(path, base64) }
+    }
     AsyncFunction("makeFolder") Coroutine { path: String -> inBackground { Files.makeFolder(path) } }
     AsyncFunction("move") Coroutine { from: String, to: String -> inBackground { Files.move(from, to) } }
     AsyncFunction("copy") Coroutine { from: String, to: String -> inBackground { Files.copy(from, to) } }

@@ -5,6 +5,7 @@ import { errorText } from '../error-text'
 import type { FileProblem } from './check-file'
 import { classifyFailure } from './classify-failure'
 import { convertToMp3 } from './convert-sound'
+import { addCover, canHaveCover, type Cover } from './cover'
 import { writeDetails, type FileDetails } from './file-details'
 import { fetchStreams, createWorkFolder, findWorkFiles, type FetchOptions } from './fetch-streams'
 import { addSubtitles, checkMerged, deleteParts, saveVideo, type MergedVideo } from './finish-video'
@@ -30,6 +31,8 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   onConverting?: (done: number) => void
   /** Written into the file. Nothing is written without them. */
   fileDetails?: FileDetails
+  /** The picture that players show. The file stays without one if this is missing. */
+  cover?: Cover
   subtitles?: WantedSubtitles
   /** Called when the video is good and its subtitles come next. */
   onSubtitles?: () => void
@@ -147,12 +150,26 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
 
     const withSubtitles = await addSubtitles(finished)
     if (stopped) return { status: 'stopped', workFolder }
+    // Last, because in an MKV each further copy would make a second video of the cover.
+    const { cover } = request
+    if (cover && canHaveCover(withSubtitles.file)) {
+      const isEmbedded = withSubtitles.file !== finished.merged
+      // Subtitles may end after the picture, so the length is not compared again.
+      const details = isEmbedded ? { ...request.video, durationSeconds: null } : request.video
+      const last = {
+        ...finished,
+        merged: withSubtitles.file,
+        request: { ...request, video: details },
+      }
+      if (!(await addCover(last, cover, stopping.signal))) notes.push('no-cover')
+      if (stopped) return { status: 'stopped', workFolder }
+    }
     return { status: 'saved', ...(await saveVideo(finished, withSubtitles)), notes }
   }
 
   /** Changes the good file as the user wants. A step that fails leaves it as it was. */
   const improve = async (video: MergedVideo) => {
-    const { settings, fileDetails } = request
+    const { settings, fileDetails, cover } = request
     const notes: SavedNote[] = []
     let finished = video
     const { mp3Kbps } = settings
@@ -161,9 +178,9 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
       if (mp3) finished = { ...video, merged: mp3, parts: [...video.parts, video.merged] }
       else notes.push('original-sound')
     }
+    // Each copy needs room, and the separate streams have done their work.
+    if ((fileDetails || cover) && !stopped) await deleteParts(video.parts)
     if (fileDetails && !stopped) {
-      // The copy needs room, and the separate streams have done their work.
-      await deleteParts(video.parts)
       if (!(await writeDetails(finished, fileDetails))) notes.push('no-details')
     }
     return { finished, notes }

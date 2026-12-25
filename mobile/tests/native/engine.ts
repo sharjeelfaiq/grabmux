@@ -136,6 +136,9 @@ const engine = {
   readText: async (path: string) => fs.readFileSync(path, 'utf8'),
   writeText: async (path: string, text: string, append: boolean) =>
     fs.writeFileSync(path, text, { flag: append ? 'a' : 'w' }),
+  readBytes: async (path: string) => fs.readFileSync(path, 'base64'),
+  writeBytes: async (path: string, base64: string) =>
+    fs.writeFileSync(path, Buffer.from(base64, 'base64')),
   makeFolder: async (path: string) => void fs.mkdirSync(path, { recursive: true }),
   move: async (from: string, to: string) => fs.renameSync(from, to),
   copy: async (from: string, to: string) => fs.copyFileSync(from, to),

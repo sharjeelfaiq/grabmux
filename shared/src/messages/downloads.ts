@@ -33,7 +33,7 @@ export const downloadChoice = z.strictObject({
 })
 
 /** What did not work, although the file is good and was saved. */
-export const savedNotes = z.array(z.enum(['original-sound', 'no-details']))
+export const savedNotes = z.array(z.enum(['original-sound', 'no-details', 'no-cover']))
 export type SavedNote = z.infer<typeof savedNotes>[number]
 
 export const progressSchema = z.object({

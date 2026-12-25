@@ -20,6 +20,7 @@ type DownloadOptions = Pick<
   | 'settings'
   | 'history'
   | 'pictures'
+  | 'fetchCover'
   | 'unfinished'
   | 'ownFolders'
   | 'retrySleep'

@@ -1,4 +1,4 @@
-import type { Video } from '@shared/api'
+import type { SoundCover, Video } from '@shared/api'
 import {
   containerSchema,
   DEFAULT_MP3_LEVEL,
@@ -94,6 +94,14 @@ export const themeChoices = (system: string): { value: Theme; label: string }[] 
 
 export const FILE_DETAILS_NOTE =
   'Title, channel, date and link are written into each file, so that players can show them. Picture and sound stay as they are.'
+
+export const SOUND_COVERS: { value: SoundCover; label: string }[] = [
+  { value: 'whole', label: 'Whole picture' },
+  { value: 'square', label: 'Cut to a square' },
+  { value: 'none', label: 'None' },
+]
+export const COVER_NOTE =
+  'Players show the picture of the video as the cover of the file. WebM files have no place for one, and YouTube often sends the original sound as WebM.'
 
 export const ON_OR_OFF = [
   { value: true, label: 'On' },

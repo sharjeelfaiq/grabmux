@@ -23,6 +23,8 @@ it('starts with defaults and remembers changes', () => {
     copiedLinks: 'fill',
     onlyFreeConnection: false,
     fileDetails: true,
+    soundCover: 'whole',
+    videoCover: false,
   })
   store.set({ saveFolder: 'D:\\Videos' })
   store.set({ defaultQuality: { kind: 'resolution', resolution: 720 }, noticeRead: true })
@@ -38,6 +40,8 @@ it('starts with defaults and remembers changes', () => {
     copiedLinks: 'off',
     onlyFreeConnection: false,
     fileDetails: true,
+    soundCover: 'whole',
+    videoCover: false,
   })
 })
 
@@ -61,5 +65,7 @@ it('uses the default for a damaged value', () => {
     copiedLinks: 'fill',
     onlyFreeConnection: false,
     fileDetails: true,
+    soundCover: 'whole',
+    videoCover: false,
   })
 })

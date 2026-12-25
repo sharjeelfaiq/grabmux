@@ -1,5 +1,5 @@
 import './grabmux'
-import type { CopiedLinks, SettingsReply } from '@shared/api'
+import type { CopiedLinks, Settings, SettingsReply } from '@shared/api'
 import type { Container, QualityChoice } from '@shared/quality'
 import type { Theme } from '@shared/theme'
 import { create } from 'zustand'
@@ -20,6 +20,7 @@ interface AppState {
   setCopiedLinks: (copiedLinks: CopiedLinks) => Promise<void>
   setOnlyFreeConnection: (onlyFreeConnection: boolean) => Promise<void>
   setFileDetails: (fileDetails: boolean) => Promise<void>
+  setCover: (cover: Partial<Pick<Settings, 'soundCover' | 'videoCover'>>) => Promise<void>
   confirmNotice: () => Promise<void>
   confirmStoryNotice: () => Promise<void>
 }
@@ -43,6 +44,7 @@ export const useAppStore = create<AppState>((set) => ({
     set({ settings: await grabmux.setSettings({ onlyFreeConnection }) }),
   setFileDetails: async (fileDetails) =>
     set({ settings: await grabmux.setSettings({ fileDetails }) }),
+  setCover: async (cover) => set({ settings: await grabmux.setSettings(cover) }),
   confirmNotice: async () => set({ settings: await grabmux.setSettings({ noticeRead: true }) }),
   confirmStoryNotice: async () =>
     set({ settings: await grabmux.setSettings({ storyNoticeRead: true }) }),

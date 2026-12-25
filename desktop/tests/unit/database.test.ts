@@ -87,6 +87,8 @@ describe('openDatabase', () => {
       copiedLinks: 'fill',
       onlyFreeConnection: false,
       fileDetails: true,
+      soundCover: 'whole',
+      videoCover: false,
       storyNoticeRead: false,
     })
     expect(new HistoryStore(upgraded).list()).toEqual([])

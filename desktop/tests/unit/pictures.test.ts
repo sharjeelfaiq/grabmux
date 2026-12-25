@@ -5,7 +5,7 @@ import { openDatabase } from '../../src/main/database/open-database'
 import { PictureStore } from '@shared/backend/database/pictures'
 import type { Fetch } from '@shared/backend/engines/releases'
 import { QueueStore } from '@shared/backend/queue/queue-store'
-import { fetchPicture } from '@shared/backend/video/fetch-picture'
+import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
 
 const jpeg = Buffer.from([0xff, 0xd8, 0xff])
 let database: Database
@@ -72,6 +72,32 @@ it('accepts only a small picture from the picture server of YouTube', async () =
   expect(await fetchPicture('a', undefined, answer(jpeg, 'image/jpeg', 404))).toBeNull()
   expect(await fetchPicture('a', undefined, answer(Buffer.alloc(800_001)))).toBeNull()
   expect(await fetchPicture('a', undefined, answer(Buffer.alloc(0)))).toBeNull()
+})
+
+it('takes the largest picture that YouTube has as cover', async () => {
+  const has = (name: string) =>
+    vi.fn<Fetch>((url) =>
+      Promise.resolve(
+        new Response(new Uint8Array(jpeg), {
+          status: url.endsWith(`/${name}.jpg`) ? 200 : 404,
+          headers: { 'content-type': 'image/jpeg' },
+        }),
+      ),
+    )
+  const largest = has('maxresdefault')
+  expect(await fetchCover('a', null, largest)).toEqual({
+    bytes: new Uint8Array(jpeg),
+    type: 'jpeg',
+  })
+  expect(largest).toHaveBeenCalledTimes(1)
+  const small = has('mqdefault')
+  expect(await fetchCover('a', null, small)).not.toBeNull()
+  expect(small).toHaveBeenCalledTimes(3)
+  expect(await fetchCover('a', null, has('nothing'))).toBeNull()
+  // Another site has no usual place, and an address at home is never asked.
+  expect(await fetchCover('tiktok:1', null, largest)).toBeNull()
+  expect(await fetchCover('tiktok:1', 'https://192.168.1.1/maxresdefault.jpg', largest)).toBeNull()
+  expect(largest).toHaveBeenCalledTimes(1)
 })
 
 it('fetches the picture of another site from the address that the site gave', async () => {

@@ -52,6 +52,9 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   list(path: string): Promise<string[]>
   readText(path: string): Promise<string>
   writeText(path: string, text: string, append: boolean): Promise<void>
+  /** Both as Base64. */
+  readBytes(path: string): Promise<string>
+  writeBytes(path: string, base64: string): Promise<void>
   makeFolder(path: string): Promise<void>
   move(from: string, to: string): Promise<void>
   copy(from: string, to: string): Promise<void>

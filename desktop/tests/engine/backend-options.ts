@@ -30,6 +30,7 @@ export const testOptions = {
   history: new HistoryStore(openDatabase(':memory:')),
   failed: new FailedStore(openDatabase(':memory:')),
   pictures: new PictureStore(openDatabase(':memory:'), () => Promise.resolve(null)),
+  fetchCover: () => Promise.resolve(null),
   applyTheme: () => undefined,
   // A new one each time, because many tests download the same video.
   get unfinished() {

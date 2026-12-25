@@ -12,6 +12,10 @@ export const MAX_CLIPBOARD = 20_000
 const copiedLinksSchema = z.enum(['off', 'fill', 'notify'])
 export type CopiedLinks = z.infer<typeof copiedLinksSchema>
 
+/** The picture of a video as the cover of a file with only its sound. */
+const soundCoverSchema = z.enum(['whole', 'square', 'none'])
+export type SoundCover = z.infer<typeof soundCoverSchema>
+
 export const settingsSchema = z.object({
   /** Windows Downloads until the user chooses another folder. */
   saveFolder: z.string().min(1),
@@ -29,6 +33,8 @@ export const settingsSchema = z.object({
   onlyFreeConnection: z.boolean(),
   /** Title, channel, date and link are written into each saved file. */
   fileDetails: z.boolean(),
+  soundCover: soundCoverSchema,
+  videoCover: z.boolean(),
 })
 export type Settings = z.infer<typeof settingsSchema>
 

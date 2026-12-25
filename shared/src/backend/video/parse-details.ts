@@ -62,6 +62,8 @@ export interface VideoDetails {
   durationSeconds: number | null
   /** Its picture, in a size that is good for the lists. */
   thumbnailUrl: string | null
+  /** The same in the size that the site itself shows, for the cover of the file. */
+  coverUrl: string | null
   /** Formats with video or audio that are not DRM-protected. */
   formats: VideoFormat[]
   /** YouTube also has protected formats, which are not in the list. */
@@ -206,6 +208,7 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
       publishedOn: dayOf(video.upload_date),
       durationSeconds: video.duration ?? null,
       thumbnailUrl: pictureOf(video),
+      coverUrl: video.thumbnail ?? pictureOf(video),
       formats,
       isPartlyProtected: isFiltered || video._has_drm === true,
       isHeldBack: false,

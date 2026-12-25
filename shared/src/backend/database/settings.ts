@@ -31,6 +31,8 @@ export class SettingsStore {
       copiedLinks: 'fill',
       onlyFreeConnection: false,
       fileDetails: true,
+      soundCover: 'whole',
+      videoCover: false,
       ...this.defaults,
     }
     for (const { key, value } of rows) {

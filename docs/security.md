@@ -115,6 +115,9 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - When a video joins the queue or is saved, Grabmux fetches its small picture once and
   keeps it in the same database. It is deleted with the video's last entry in the queue
   and the history, or at the next start. Opening these lists contacts nobody.
+- For a cover, Grabmux fetches the large picture from the same place when a download has ended (GM-179).
+  Only JPEG, WebP and PNG are accepted, and FFmpeg is told which of them it gets, so a file that only
+  pretends to be a picture cannot lead it to another address. It is not kept outside the saved file.
 - Logs leave out stream addresses,
   which contain the user's IP address, and the name of the home folder.
 - The optional YouTube sign-in is newer than this ticket's "no account or cookies".

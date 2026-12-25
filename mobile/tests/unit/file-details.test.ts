@@ -27,7 +27,7 @@ async function save(quality: QualityChoice, fileDetails = true) {
     databaseName: `details-${++count}.db`,
     changePrograms: (programs) => video.changePrograms(programs),
   })
-  await client.setSettings({ fileDetails })
+  await client.setSettings({ fileDetails, soundCover: 'none' })
   await client.readDetails(LINK)
   const end = ended(client)
   await client.startDownload({ videoId: 'localvid_01', quality })

@@ -1,5 +1,5 @@
 import { createReadStream, createWriteStream } from 'node:fs'
-import { open } from 'node:fs/promises'
+import { open, readFile, writeFile } from 'node:fs/promises'
 import { pipeline } from 'node:stream/promises'
 
 const CHUNK_BYTES = 1024 * 1024
@@ -22,6 +22,9 @@ export async function endOfData(path: string): Promise<number> {
     await file.close()
   }
 }
+
+export const readBytes = (path: string): Promise<Uint8Array> => readFile(path)
+export const writeBytes = (path: string, bytes: Uint8Array): Promise<void> => writeFile(path, bytes)
 
 export const copyLargeFile = (from: string, to: string, signal: AbortSignal): Promise<void> =>
   pipeline(createReadStream(from), createWriteStream(to), { signal })

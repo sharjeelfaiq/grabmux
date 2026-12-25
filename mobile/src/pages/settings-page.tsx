@@ -7,10 +7,12 @@ import { useAppStore } from '@shared/ui/app-store'
 import {
   AUDIO_CHOICES,
   CONTAINER_CHOICES,
+  COVER_NOTE,
   FILE_DETAILS_NOTE,
   ON_OR_OFF,
   qualityValue,
   RESOLUTION_CHOICES,
+  SOUND_COVERS,
   themeChoices,
 } from '@shared/ui/settings-choices'
 import { createSavedSessions } from '@shared/ui/sign-in'
@@ -54,6 +56,7 @@ export function SettingsPage() {
     setCopiedLinks,
     setOnlyFreeConnection,
     setFileDetails,
+    setCover,
     openPage,
   } = useAppStore()
   if (!settings) return <PageLayout title="Settings">{null}</PageLayout>
@@ -106,6 +109,25 @@ export function SettingsPage() {
             <Text size="small" tone="muted">
               {FILE_DETAILS_NOTE}
             </Text>
+          </Row>,
+          <Row key="sound-cover" name="Cover of sound files">
+            <RadioChoices
+              label="Cover of sound files"
+              choices={SOUND_COVERS}
+              chosen={settings.soundCover}
+              onChange={(soundCover) => void setCover({ soundCover })}
+            />
+            <Text size="small" tone="muted">
+              {COVER_NOTE}
+            </Text>
+          </Row>,
+          <Row key="video-cover" name="Cover of videos">
+            <RadioChoices
+              label="Cover of videos"
+              choices={ON_OR_OFF}
+              chosen={settings.videoCover}
+              onChange={(videoCover) => void setCover({ videoCover })}
+            />
           </Row>,
           <Row key="data" name="Download only on Wi-Fi">
             <RadioChoices

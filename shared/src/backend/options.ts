@@ -5,6 +5,7 @@ import type { WatchConnection } from './connection'
 import type { FailedStore } from './database/failed'
 import type { HistoryStore } from './database/history'
 import type { PictureStore } from './database/pictures'
+import type { Picture } from './video/fetch-picture'
 import type { SettingsStore } from './database/settings'
 import type { UnfinishedStore } from './database/unfinished'
 import type { Programs } from './engines/programs'
@@ -33,6 +34,8 @@ export interface BackendOptions {
   history: HistoryStore
   failed: FailedStore
   pictures: PictureStore
+  /** Gets the large picture of a video. Null when there is no usable one. */
+  fetchCover: (videoId: string, address: string | null) => Promise<Picture | null>
   /** Shows the window in light or dark colours. */
   applyTheme: (theme: Theme) => void
   /** Only where Grabmux can hear about a copied link at once. */

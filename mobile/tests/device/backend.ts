@@ -13,6 +13,13 @@ import { control, SERVER, useLocalVideo } from './local-video'
 // The whole backend on Android. The streams come from scripts/emulator/video-server.mjs.
 const LINK = 'https://youtu.be/localvid_01'
 
+// YouTube has no picture of the clip, so the video server gives one.
+const usualFetch = globalThis.fetch
+globalThis.fetch = (address, init) =>
+  String(address).startsWith('https://i.ytimg.com/')
+    ? usualFetch(`${SERVER}/cover.webp`, init)
+    : usualFetch(address, init)
+
 let count = 0
 async function start(isTikTok = false) {
   await control('')

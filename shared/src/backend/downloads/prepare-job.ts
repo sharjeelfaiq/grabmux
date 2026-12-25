@@ -9,13 +9,13 @@ import { estimateSpaceNeeded, listQualities, soundOf } from '../video/qualities'
 import { isInside } from '../video/work-folder'
 import type { DownloadChoice, Job } from './job'
 
-type JobOptions = Pick<BackendOptions, 'settings' | 'unfinished' | 'ownFolders'>
+type JobOptions = Pick<BackendOptions, 'settings' | 'unfinished' | 'ownFolders' | 'fetchCover'>
 type Prepared =
   { ok: true; job: Job; warnings: string[] } | { ok: false; reply: StartReply & { ok: false } }
 
 /** Turns a choice into a job, if there is a folder with enough room for it. */
 export async function prepareJob(
-  { settings: store, unfinished, ownFolders }: JobOptions,
+  { settings: store, unfinished, ownFolders, fetchCover }: JobOptions,
   { details, infoJson }: KnownVideo,
   { quality, subtitles }: DownloadChoice,
 ): Promise<Prepared> {
@@ -24,8 +24,15 @@ export async function prepareJob(
     listQualities(details).map((quality) => quality.resolution),
     soundOf(details),
   )
-  const { saveFolder, fileDetails: writesDetails } = store.get()
+  const { saveFolder, fileDetails: writesDetails, soundCover, videoCover } = store.get()
   const fileDetails = writesDetails ? fileDetailsOf(details) : undefined
+  const hasCover = settings.expects.video ? videoCover : soundCover !== 'none'
+  const cover = hasCover
+    ? {
+        isSquare: !settings.expects.video && soundCover === 'square',
+        get: () => fetchCover(details.id, details.coverUrl),
+      }
+    : undefined
   const earlier = unfinished.find(details.id, quality)?.folder
   const workFolder = earlier && (await folderExists(earlier)) ? earlier : undefined
   const needed = estimateSpaceNeeded(details, quality)
@@ -38,7 +45,17 @@ export async function prepareJob(
   if (!check.ok) return { ok: false, reply: check }
   return {
     ok: true,
-    job: { quality, subtitles, details, infoJson, settings, fileDetails, saveFolder, workFolder },
+    job: {
+      quality,
+      subtitles,
+      details,
+      infoJson,
+      settings,
+      fileDetails,
+      cover,
+      saveFolder,
+      workFolder,
+    },
     warnings: [settings.message, check.warning].filter((text) => text !== undefined),
   }
 }

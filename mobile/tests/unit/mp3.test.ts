@@ -36,6 +36,7 @@ async function start(change = (programs: Programs) => programs) {
     databaseName: `mp3-${++count}.db`,
     changePrograms: (programs) => change(video.changePrograms(programs)),
   })
+  await client.setSettings({ soundCover: 'none' })
   await client.readDetails(LINK)
   const steps = new Set<DownloadStep>()
   client.onDownloadEvent((event) => {
