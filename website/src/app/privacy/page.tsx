@@ -1,6 +1,7 @@
+import { REPORT_FACTS } from '@app/reports'
 import { LegalPage } from '@/components/legal-page'
 import { Bullets, Row, TextLink } from '@/components/parts'
-import { android, CONTACT, pageMetadata } from '@/lib/site'
+import { android, CONTACT, pageMetadata, REPORT_PAGE } from '@/lib/site'
 
 export const metadata = pageMetadata({
   path: '/privacy',
@@ -49,15 +50,37 @@ export default function PrivacyPage() {
       </Row>
       <Row name="The download and links to GitHub">
         <p>
-          The {android ? 'apps' : 'installer'}, the source code and the feedback form are on GitHub.
-          When you open one of them, GitHub receives your IP address and similar details, under{' '}
+          The {android ? 'apps' : 'installer'}, the source code and{' '}
+          {REPORT_PAGE ? 'one of the two feedback forms' : 'the feedback form'} are on GitHub. When
+          you open one of them, GitHub receives your IP address and similar details, under{' '}
           <TextLink href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
             its own privacy statement
           </TextLink>
-          . GitHub counts how often each file is downloaded. What you write in the feedback form is
-          public.
+          . GitHub counts how often each file is downloaded. What you write in
+          {REPORT_PAGE ? ' that' : ' the feedback'} form is public.
         </p>
       </Row>
+      {REPORT_PAGE && (
+        <Row name="The form without an account">
+          <p>
+            You can report a problem in <TextLink href={REPORT_PAGE}>a form at Tally</TextLink>.
+            Neither this website nor the app adds anything to it. Only what you write is sent. It
+            asks what happened, for the app and its version. A log and a way to reach you are
+            optional.
+          </p>
+          <p>
+            {REPORT_FACTS} Before a problem goes to the public list on GitHub, private facts are
+            taken out. When you open the form, Tally receives your IP address, as with any visit in
+            a browser. It says that it does not store it with your answers, and that deleted answers
+            leave its backups within another 90 days. See{' '}
+            <TextLink href="https://tally.so/help/gdpr">what Tally says about data</TextLink>.
+          </p>
+          <p>
+            Do you want your answers deleted sooner? Write that in the same form, with the day and
+            the first words of your report.
+          </p>
+        </Row>
+      )}
       <Row name="The app">
         <p>
           Grabmux runs on your {device}. There is no Grabmux server, no account, no telemetry and no
@@ -110,6 +133,13 @@ export default function PrivacyPage() {
         <p>
           Ask <TextLink href={CONTACT}>in the public issues on GitHub</TextLink>. Everyone can read
           them, so leave out anything private.
+          {REPORT_PAGE && (
+            <>
+              {' '}
+              For something private, use{' '}
+              <TextLink href={REPORT_PAGE}>the form without an account</TextLink>.
+            </>
+          )}
         </p>
       </Row>
     </LegalPage>

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { KnownProblem } from '@/components/known-problem'
 import { Logo } from '@/components/logo'
 import { outage } from '@/lib/outage'
-import { APP_NAME, FEEDBACK_PAGE, PROJECT } from '@/lib/site'
+import { APP_NAME, FEEDBACK_PAGE, PROJECT, REPORT_PAGE } from '@/lib/site'
 
 const PAGES = [
   { path: '/download', name: 'Download' },
@@ -72,9 +72,16 @@ export function Page({ path, children }: { path: string; children: ReactNode }) 
                 Source code on GitHub
               </a>
             </li>
+            {REPORT_PAGE && (
+              <li>
+                <a href={REPORT_PAGE} className="inline-block py-1 text-link">
+                  Report a problem
+                </a>
+              </li>
+            )}
             <li>
               <a href={FEEDBACK_PAGE} className="inline-block py-1 text-link">
-                Give feedback
+                {REPORT_PAGE ? 'Feedback on GitHub' : 'Give feedback'}
               </a>
             </li>
           </ul>

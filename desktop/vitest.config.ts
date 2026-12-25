@@ -13,8 +13,11 @@ export default defineConfig({
   test: {
     projects: [
       {
-        resolve: resolveAlias,
-        test: { name: 'unit', include: ['tests/unit/**/*.test.ts'] },
+        resolve: {
+          ...resolveAlias,
+          alias: { ...resolveAlias.alias, '@': resolve(import.meta.dirname, 'src/renderer/src') },
+        },
+        test: { name: 'unit', include: ['tests/unit/**/*.test.{ts,tsx}'] },
       },
       {
         // Runs the real yt-dlp and FFmpeg from vendor/ against a local web server.

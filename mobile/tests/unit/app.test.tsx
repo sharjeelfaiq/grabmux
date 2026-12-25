@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import type { DetailsReply, EngineChannel, EngineStatus } from '@shared/api'
 import type { ComponentType } from 'react'
 import { AppState, BackHandler, StyleSheet } from 'react-native'
+import { REPORT_PAGE } from '@shared/app-info'
+import { reportWords } from '@shared/reports'
 import { useOutageStore } from '@shared/ui/outage-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { startBackend } from '@/backend/start-backend'
@@ -318,6 +320,14 @@ withEngine('with a video', () => {
   }, 60_000)
 })
 
+it('offers in Settings the forms that exist', async () => {
+  await openPage('Settings')
+  expect(screen.getByText(reportWords.inSettings)).toBeOnTheScreen()
+  expect(screen.getByRole('button', { name: reportWords.github })).toBeOnTheScreen()
+  const reports = screen.queryAllByRole('button', { name: 'Report a problem' })
+  expect(reports).toHaveLength(REPORT_PAGE ? 1 : 0)
+})
+
 const known = 'Known problem with YouTube'
 
 it('shows a problem that everyone has at the top, until it is closed', async () => {
@@ -333,21 +343,15 @@ it('shows a problem that everyone has at the top, until it is closed', async () 
   expect(screen.queryByText(known)).toBeNull()
 })
 
-it('shows it once in the message of a failure that it explains, and in no other', async () => {
+it('shows it in the message of a failure that it explains, also when it was closed', async () => {
   const fail = (kind: 'extraction' | 'private') =>
     act(async () =>
       useVideoStore.setState({ state: { status: 'failed', failure: { kind, log: null } } }),
     )
-  await act(async () => {
-    const { news } = useOutageStore.getState()
-    useOutageStore.setState({ news: news && { ...news, isClosed: false } })
-  })
   await fail('extraction')
   await waitFor(() => expect(screen.getAllByText(known)).toHaveLength(1))
-  expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+  // This video has a reason of its own.
   await fail('private')
-  // At the top now, because this video has a reason of its own.
-  expect(screen.getAllByText(known)).toHaveLength(1)
-  expect(screen.getByRole('button', { name: 'Close' })).toBeOnTheScreen()
+  expect(screen.queryByText(known)).toBeNull()
   await act(async () => useVideoStore.setState({ state: { status: 'empty' } }))
 })

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { failureMessage, FAILURES, type Failure } from '@shared/failures'
+import { reportWords } from '@shared/reports'
 import { FeedbackButton } from '@/components/feedback-button'
 import { OutageNote } from '@/components/outage'
 import { Problem } from '@/components/problem'
@@ -142,10 +143,7 @@ export function LogButtons({ log, title }: LogButtonsProps) {
         </p>
       )}
       {!title && (
-        <p className="w-full max-w-[62ch] text-sm text-muted-foreground">
-          The form needs a free GitHub account, and your answers are public. Read the log before you
-          share it. It names the video.
-        </p>
+        <p className="w-full max-w-[62ch] text-sm text-muted-foreground">{reportWords.besideLog}</p>
       )}
     </>
   )

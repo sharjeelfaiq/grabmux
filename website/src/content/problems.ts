@@ -1,3 +1,4 @@
+import { REPORT_PAGE } from '@app/app-info'
 import type { FailureKind } from '@app/failures'
 
 export interface Answer {
@@ -178,7 +179,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     meaning: 'This is a problem that Grabmux has no better words for yet.',
     steps: [
       'Choose “Try again”.',
-      'If it returns, choose “Copy log” and tell us about it in the feedback form. Read the log first, because it names the video and the form is public.',
+      `If it returns, choose “Copy log” and tell us about it in the feedback form. Read the log first, because it names the video${REPORT_PAGE ? '' : ' and the form is public'}.`,
     ],
   },
 }

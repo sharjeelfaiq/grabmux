@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
+import { REPORT_PAGE } from '@shared/app-info'
 
 // These rules are explained in docs/security.md. Update both together.
 const filesIn = (root: string, prefix = '') =>
@@ -25,7 +26,7 @@ it('starts programs in two reviewed places, and never through a shell', () => {
   expect(filesWith(/shell: true|(?<!\.)\bexec\(|execSync|\beval\(|new Function/)).toEqual([])
 })
 
-it('names no web address except YouTube, GitHub, two extension pages and this PC', () => {
+it('names no web address except YouTube, GitHub, two extension pages, the form and this PC', () => {
   const hosts = files.flatMap(({ text }) =>
     [...text.matchAll(/(?:https?|wss?):\/\/([\w.-]+)/g)].map((match) => match[1]),
   )
@@ -37,6 +38,7 @@ it('names no web address except YouTube, GitHub, two extension pages and this PC
     'github.com',
     'i.ytimg.com',
     'raw.githubusercontent.com',
+    ...(REPORT_PAGE ? ['tally.so'] : []),
     'www.youtube.com',
   ])
 })

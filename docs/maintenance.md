@@ -10,6 +10,7 @@ signed in as the owner.
 | Every three months, or before a release | [Update the programs](#update-yt-dlp-deno-and-ffmpeg) and [the packages](#update-electron-and-the-other-packages) |
 | Everyone has the same problem           | [Tell the users](#tell-everyone-about-a-problem)                                                                  |
 | Once a month                            | [Run the 50-video test](#run-the-50-video-test) and publish the result                                            |
+| Once a week                             | [Read the reports](reports.md#read-the-reports) and the issues on GitHub                                          |
 | Something is ready for users            | [Make a release](#make-a-release)                                                                                 |
 | A published version has a serious fault | [Replace it](#when-a-published-version-is-faulty)                                                                 |
 

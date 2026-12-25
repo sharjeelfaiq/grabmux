@@ -3,8 +3,9 @@ import { FAILURES, type FailureKind } from '@app/failures'
 import { MAX_LINKS } from '@app/video-link'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, Steps, TextLink, TextPage } from '@/components/parts'
+import { TellUs } from '@/components/tell-us'
 import { ANSWERS, GROUPS } from '@/content/problems'
-import { android, FEEDBACK_PAGE, pageMetadata } from '@/lib/site'
+import { android, pageMetadata } from '@/lib/site'
 
 export const metadata = pageMetadata({
   path: '/help',
@@ -212,9 +213,7 @@ export default function HelpPage() {
         </Rows>
 
         <p className="mt-10 max-w-[66ch]">
-          Is your question not here?{' '}
-          <TextLink href={FEEDBACK_PAGE}>Ask in the feedback form</TextLink>. It needs a free GitHub
-          account, and what you write there is public.
+          Is your question not here? <TellUs verb="Ask" />
         </p>
       </TextPage>
     </Page>

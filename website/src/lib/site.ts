@@ -1,9 +1,9 @@
-import { APP_NAME, FEEDBACK_PAGE } from '@app/app-info'
+import { APP_NAME, FEEDBACK_PAGE, REPORT_PAGE } from '@app/app-info'
 import type { Metadata } from 'next'
 import saved from '@/generated/releases.json'
 import type { Releases } from '@/lib/releases'
 
-export { APP_NAME, FEEDBACK_PAGE }
+export { APP_NAME, FEEDBACK_PAGE, REPORT_PAGE }
 
 export const ADDRESS = 'https://grabmux.app'
 export const PROJECT = FEEDBACK_PAGE.slice(0, FEEDBACK_PAGE.indexOf('/issues/'))

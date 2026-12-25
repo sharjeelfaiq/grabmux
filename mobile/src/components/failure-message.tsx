@@ -1,4 +1,5 @@
 import { failureMessage, FAILURES, type Failure } from '@shared/failures'
+import { reportWords } from '@shared/reports'
 import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
@@ -163,8 +164,7 @@ export function LogButtons({ log, title }: LogButtonsProps) {
       {note && <Status tone="muted">{note}</Status>}
       {!title && (
         <Text size="small" tone="muted">
-          The form needs a free GitHub account, and your answers are public. Read the log before you
-          share it. It names the video.
+          {reportWords.besideLog}
         </Text>
       )}
     </>

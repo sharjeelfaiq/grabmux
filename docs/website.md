@@ -25,7 +25,7 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | Version, date, size, checksum, installer, news | GitHub's newest published releases, read by `website/scripts/prepare.ts`                    |
 | Colours                                        | `desktop/src/renderer/src/styles.css`                                                       |
 | Logo, icon and pictures                        | `docs/design` and `desktop/build/icon.ico`                                                  |
-| Name, project address and feedback form        | `shared/src/app-info.ts`                                                                    |
+| Name, project address and feedback forms       | `shared/src/app-info.ts`                                                                    |
 | Results of the tests with real videos          | `website/src/content/reliability.json`, written by `npm run reliability-page` in `desktop/` |
 | A problem that everyone has                    | `notice.json`, see [maintenance.md](maintenance.md)                                         |
 | Titles and messages of the help                | `shared/src/failures.ts`                                                                    |

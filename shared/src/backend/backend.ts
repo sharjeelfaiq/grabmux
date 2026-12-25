@@ -25,7 +25,7 @@ import type {
   UnfinishedList,
 } from '@shared/api'
 import { MAX_CLIPBOARD } from '@shared/api'
-import { FEEDBACK_PAGE } from '@shared/app-info'
+import { FEEDBACK_PAGE, REPORT_PAGE } from '@shared/app-info'
 import { FAILURES, type Failure, type FailureKind } from '@shared/failures'
 import { withContainer, type QualityChoice } from '@shared/quality'
 import type { SubtitleChoice, SubtitleTrack } from '@shared/subtitles'
@@ -945,6 +945,10 @@ export class Backend implements Handlers {
 
   async 'feedback:open'(): Promise<string | null> {
     return this.openInBrowser(FEEDBACK_PAGE)
+  }
+
+  async 'report:open'(): Promise<string | null> {
+    return REPORT_PAGE ? this.openInBrowser(REPORT_PAGE) : 'There is no such form yet.'
   }
 
   /** Answers with a problem or null. */

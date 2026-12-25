@@ -385,6 +385,8 @@ export const requests = {
   'outage:close': { input: z.strictObject({ id: z.string().max(40) }), output: z.null() },
   /** Opens the feedback form in the user's browser. Answers with a problem or null. */
   'feedback:open': { input: z.undefined(), output: z.string().nullable() },
+  /** The same for the form without an account. The page offers it only when there is one. */
+  'report:open': { input: z.undefined(), output: z.string().nullable() },
   /** Opens an extension's page in the user's browser. Answers with a problem or null. */
   'session:open-extension': {
     input: z.strictObject({ browser: extensionBrowser }),
@@ -488,6 +490,7 @@ export interface GrabmuxApi {
   getOutage(): Promise<OutageNews | null>
   closeOutage(input: RequestInput<'outage:close'>): Promise<null>
   openFeedback(): Promise<string | null>
+  openReport(): Promise<string | null>
   openExtension(input: RequestInput<'session:open-extension'>): Promise<string | null>
   chooseSaveFolder(): Promise<SettingsReply>
   /** Returns a function that stops listening. */

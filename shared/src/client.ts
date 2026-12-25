@@ -63,6 +63,7 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     getOutage: () => ask('outage:get', undefined),
     closeOutage: (input) => ask('outage:close', input),
     openFeedback: () => ask('feedback:open', undefined),
+    openReport: () => ask('report:open', undefined),
     openExtension: (input) => ask('session:open-extension', input),
     chooseSaveFolder: () => ask('folder:choose', undefined),
     setSettings: (input) => ask('settings:set', input),

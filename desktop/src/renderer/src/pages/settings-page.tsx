@@ -5,6 +5,7 @@ import { qualityName, type QualityChoice } from '@shared/quality'
 import type { Theme } from '@shared/theme'
 import { AppVersion } from '@/components/app-update'
 import { EngineVersions } from '@/components/engine-versions'
+import { reportWords } from '@shared/reports'
 import { FeedbackButton } from '@/components/feedback-button'
 import { CONTAINER_CHOICES } from '@/components/format-picker'
 import { PageLayout } from '@/components/page-layout'
@@ -138,10 +139,7 @@ export function SettingsPage() {
         <Row name="Feedback">
           <WithAction action={<FeedbackButton />}>
             <p>Report a problem, suggest a change or say what worked.</p>
-            <p className="text-muted-foreground">
-              The form opens in your browser. It needs a free GitHub account, and your answers are
-              public. Read a log before you share it.
-            </p>
+            <p className="text-muted-foreground">{reportWords.inSettings}</p>
           </WithAction>
         </Row>
         <SignInRow />

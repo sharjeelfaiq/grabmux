@@ -23,7 +23,8 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - The page cannot name a web address either. It can ask for one of two browser extensions,
   and `shared/src/backend/session/extensions.ts` has their addresses. They open in the user's own
   browser (GM-061). It can also ask for the feedback form, whose fixed address in
-  `shared/src/app-info.ts` never gets a video link, a log or anything else added (GM-071).
+  `shared/src/app-info.ts` never gets a video link, a log or anything else added (GM-071). The same
+  holds for the form without an account, once it has an address there (GM-228).
 - What yt-dlp and GitHub return is checked with Zod too.
 
 ## A notice is only ever text
