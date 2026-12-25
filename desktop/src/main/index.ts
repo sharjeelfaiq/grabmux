@@ -28,6 +28,7 @@ import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './backend/connect'
 import { askBeforeClosing } from './close-guard'
 import { openDatabase } from './database/open-database'
+import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
@@ -238,6 +239,7 @@ function startBackend(): void {
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
     history: new HistoryStore(database),
+    failed: new FailedStore(database),
     pictures: new PictureStore(database, (videoId, address) =>
       fetchPicture(videoId, address, fetch),
     ),

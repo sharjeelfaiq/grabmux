@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { failureSchema } from '../failures'
 import { qualityChoiceSchema } from '../quality'
 import { videoIdSchema } from '../sites'
 
@@ -18,6 +19,21 @@ const historyList = z.array(
 )
 export type HistoryList = z.infer<typeof historyList>
 
+const failedList = z.array(
+  z.object({
+    id: historyId,
+    videoId: z.string(),
+    title: z.string(),
+    quality: qualityChoiceSchema,
+    failure: failureSchema.shape.kind,
+    /** Null if the log is not there any more. */
+    log: failureSchema.shape.log,
+    /** In milliseconds. */
+    failedAt: z.number(),
+  }),
+)
+export type FailedList = z.infer<typeof failedList>
+
 export const savedVideoRequests = {
   /** Saved videos, newest first. */
   'history:get': { input: z.undefined(), output: historyList },
@@ -26,7 +42,12 @@ export const savedVideoRequests = {
     input: z.strictObject({ id: historyId, action: z.enum(['open', 'show']) }),
     output: z.string().nullable(),
   },
-  /** These two change only the list. No video is deleted. */
+  /** Downloads that failed for good, newest first. A video that is saved later is not in it. */
+  'failed:get': { input: z.undefined(), output: failedList },
+  'failed:remove': { input: z.strictObject({ id: historyId }), output: failedList },
+  /** Saves it with the same choices through the queue. False if it is not in the list any more. */
+  'failed:retry': { input: z.strictObject({ id: historyId }), output: z.boolean() },
+  /** These two change only the list. No video is deleted. Clearing also takes out the failed ones. */
   'history:remove': { input: z.strictObject({ id: historyId }), output: historyList },
   'history:clear': { input: z.undefined(), output: historyList },
   /** Brings back what these two took out, until 'removed:forget'. */

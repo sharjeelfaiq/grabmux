@@ -455,7 +455,7 @@ async function useHistory({ page }: App): Promise<string> {
   const files = readdirSync(saved)
   const videos = files.filter((name) => !isSubtitleFile(name))
   await page.getByRole('navigation').getByRole('button', { name: 'History' }).click()
-  const rows = page.getByRole('region', { name: 'Saved videos' }).getByRole('listitem')
+  const rows = page.getByRole('region', { name: 'Videos in the history' }).getByRole('listitem')
   await rows.first().waitFor()
   const listed = await rows.count()
   if (listed !== videos.length) throw new Error(`${listed} listed, ${videos.length} saved`)

@@ -10,6 +10,7 @@ import {
 import { answerRequest } from '@shared/backend/answer-request'
 import { AppUpdates } from '@shared/backend/app-updates'
 import { Backend } from '@shared/backend/backend'
+import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
@@ -145,6 +146,7 @@ export function startBackend(options: StartOptions) {
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
     history: new HistoryStore(database),
+    failed: new FailedStore(database),
     pictures: new PictureStore(database, (id, address) =>
       fetchPicture(id, address, (url, init) => fetch(url, init)),
     ),

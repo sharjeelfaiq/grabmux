@@ -1,24 +1,28 @@
-import { existsSync, readdirSync, renameSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { linkOf } from './fake-details'
-import { fakeEngine } from './fake-engine'
+import { fakeEngine, type Behaviour } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
 
 // The real window and backend. Only yt-dlp is replaced.
+let engine: string
 let programs: string
 let profile: string
 let folder: string
 let app: ElectronApplication
 let page: Page
 test.beforeAll(() => {
-  programs = fakeEngine(join(newProfile(), 'engine'), {
-    works_00001: { title: 'First video' },
-    works_00002: { title: 'Second video' },
-    hangs_00001: { title: 'Endless video', download: 'hang' },
-  })
+  engine = join(newProfile(), 'engine')
+  programs = fakeEngine(engine, videos)
 })
+const videos: Record<string, Behaviour> = {
+  works_00001: { title: 'First video' },
+  works_00002: { title: 'Second video' },
+  hangs_00001: { title: 'Endless video', download: 'hang' },
+  fails_00001: { title: 'Refused video', download: { error: 'ERROR: HTTP Error 403: Forbidden' } },
+}
 async function open() {
   app = await launchApp(profile, [], programs)
   page = await app.firstWindow()
@@ -47,7 +51,7 @@ test.afterEach(() => app.close())
 const openHistory = () =>
   page.getByRole('navigation').getByRole('button', { name: 'History' }).click()
 const button = (name: string) => page.getByRole('button', { name, exact: true })
-const rows = () => page.getByRole('region', { name: 'Saved videos' }).getByRole('listitem')
+const rows = () => page.getByRole('region', { name: 'Videos in the history' }).getByRole('listitem')
 const pathOf = (title: string, id: string) => join(folder, `${title} [${id}].mp4`)
 const first = () => pathOf('First video', 'works_00001')
 
@@ -205,4 +209,48 @@ test('asks before another video on the Download page goes away', async () => {
   await button('Download again: First video').click()
   await dialog.getByRole('button', { name: 'Open the other video' }).click()
   await expect(page.getByRole('region', { name: 'Video' })).toContainText('First video')
+})
+
+test('keeps a failed video with its reason, until it is saved after all', async () => {
+  await save('works_00001')
+  await pasteLink(page, linkOf('fails_00001'))
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
+  await expect(page.getByRole('alert')).toContainText('YouTube refused to send the video')
+  await app.close()
+  await open()
+  await openHistory()
+  await expect(rows()).toContainText([
+    'Not saved: YouTube refused to send the video',
+    'First video',
+  ])
+  await expect(button('Download again: Refused video')).toHaveCount(0)
+
+  await button('More: Refused video').click()
+  await button('Copy log: Refused video').click()
+  await expect(rows().first()).toContainText('The log was copied.')
+  const log = await app.evaluate(({ clipboard }) => clipboard.readText())
+  expect(log).toContain('HTTP Error 403')
+  await page.getByRole('radio', { name: 'Saved' }).check()
+  await expect(rows()).toHaveCount(1)
+  await page.getByRole('radio', { name: 'Failed' }).check()
+  await expect(rows()).toContainText(['Refused video'])
+
+  await button('Try again: Refused video').click()
+  await expect(button('Try again: Refused video')).toBeVisible()
+  await expect(rows()).toHaveCount(1)
+
+  const known = readFileSync(join(engine, 'videos.json'), 'utf8')
+  writeFileSync(
+    join(engine, 'videos.json'),
+    JSON.stringify({ ...videos, fails_00001: { title: 'Refused video' } }),
+  )
+  try {
+    await button('Try again: Refused video').click()
+    // The one entry is a saved video now, and nothing is left to filter.
+    await expect(button('Open file: Refused video')).toBeVisible()
+    await expect(rows()).toHaveCount(2)
+    await expect(page.getByRole('radio', { name: 'Failed' })).toHaveCount(0)
+  } finally {
+    writeFileSync(join(engine, 'videos.json'), known)
+  }
 })

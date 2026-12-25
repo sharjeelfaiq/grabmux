@@ -2,6 +2,7 @@ import type { About, CopiedLinks, DownloadEvent, LicenceName, QueueState } from 
 import type { Theme } from '@shared/theme'
 import type { AppUpdates } from './app-updates'
 import type { WatchConnection } from './connection'
+import type { FailedStore } from './database/failed'
 import type { HistoryStore } from './database/history'
 import type { PictureStore } from './database/pictures'
 import type { SettingsStore } from './database/settings'
@@ -30,6 +31,7 @@ export interface BackendOptions {
   queue: QueueStore
   unfinished: UnfinishedStore
   history: HistoryStore
+  failed: FailedStore
   pictures: PictureStore
   /** Shows the window in light or dark colours. */
   applyTheme: (theme: Theme) => void

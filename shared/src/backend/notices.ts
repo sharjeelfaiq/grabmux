@@ -1,7 +1,7 @@
 import type { DownloadEvent, NoticePage } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
 import { explain } from '@shared/failures'
-import type { QueueRun } from '@shared/backend/queue/download-queue'
+import type { QueueRun } from '@shared/backend/queue/queue-parts'
 import { CONNECTION } from '@platform/system'
 
 export interface Notice {

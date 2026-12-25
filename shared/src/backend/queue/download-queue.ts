@@ -4,24 +4,9 @@ import { BlockedSites } from './blocked-sites'
 import type { RemovedRow } from '../database/removed-rows'
 import type { DownloadChoice } from '../downloads/job'
 import { whoseTurn } from './next-item'
+import type { QueueOutcome, QueueParts } from './queue-parts'
 import { siteOf } from '@shared/sites'
 import type { QueueStore, SavedQueueItem } from './queue-store'
-
-export type QueueOutcome =
-  | { result: 'saved'; missingSubtitles?: string[]; isHeldBack?: boolean }
-  /** The user cancelled this one. It can go on later if its files were kept. */
-  | { result: 'cancelled'; keptFiles?: boolean }
-  /** It keeps its place, and goes on when it may be downloaded again. */
-  | { result: 'held' }
-  /** The message replaces the usual one for this failure. */
-  | { result: 'failed'; failure: Failure; message?: string }
-
-/** What happened between the start and the end of the queue. */
-export interface QueueRun {
-  saved: number
-  failed: number
-  stop: QueueState['stop']
-}
 
 /**
  * These say something about the connection or this device, and nothing about the video. The next
@@ -33,21 +18,6 @@ const STOPS_THE_QUEUE: ReadonlySet<FailureKind> = new Set<FailureKind>([
   'folder',
   'engine',
 ])
-
-interface QueueParts {
-  /** Between two videos of one site. */
-  pauseMs?: number
-  /** Downloads one item. It calls onJob when progress reports begin. */
-  run: (item: SavedQueueItem, onJob: (jobId: string) => void) => Promise<QueueOutcome>
-  onChange: (state: QueueState) => void
-  onEnd?: (run: QueueRun) => void
-  /** Whether the connection is free for downloads. */
-  mayDownload?: () => boolean | Promise<boolean>
-  /** Called when this one is the first to wait for the connection. */
-  onHold?: (item: SavedQueueItem, isNew: boolean) => void
-  /** What the window should know about the waiting. */
-  describeHold?: (id: number) => QueueState['hold']
-}
 
 /** Runs the waiting downloads in order, one at a time, after the user starts it. */
 export class DownloadQueue {
@@ -197,6 +167,18 @@ export class DownloadQueue {
     if (!items.some(({ state }) => state === 'waiting')) this.start()
   }
 
+  /** Saves a video with these choices, and leaves alone what the user has not started. */
+  saveAgain(video: { id: string; title: string }, { quality, subtitles }: DownloadChoice): void {
+    const known = this.store.list().filter(({ videoId }) => videoId === video.id)
+    if (known.some(({ state }) => state === 'running')) return
+    const present = known.find(({ state }) => state === 'waiting' || state === 'failed')
+    const id = present?.id ?? this.store.add(video, quality, subtitles)
+    if (present) this.store.change(id, quality, subtitles)
+    this.logs.delete(id)
+    this.store.setState(id, 'waiting')
+    this.startOnly(id)
+  }
+
   /** Answers at once. The downloads go on until none is waiting. */
   start(): void {
     this.onlyThese = undefined
@@ -337,7 +319,11 @@ export class DownloadQueue {
     if (!isBlocked && !STOPS_THE_QUEUE.has(failure.kind)) {
       this.failed++
       if (failure.log) this.logs.set(id, failure.log)
-      return this.store.setState(id, 'failed', failure.kind)
+      this.store.setState(id, 'failed', failure.kind)
+      // Its title may be known only since it was read.
+      const item = this.store.list().find((item) => item.id === id)
+      if (item) this.parts.onFailed?.(item, failure)
+      return
     }
     this.store.setState(id, 'waiting')
     if (!isBlocked) this.stop = { failure, message }

@@ -74,5 +74,13 @@ export function fillRows(database: Database, { saveFolder, workFolder } = PLACES
     started_at: at,
     subtitles: null,
   })
+  insert('failed_downloads', {
+    ...video('ggg'),
+    quality: JSON.stringify(audio),
+    subtitles: null,
+    failure: 'refused',
+    log: 'ggg.log',
+    failed_at: at,
+  })
   insert('pictures', { video_id: 'aaa', jpeg: PICTURE })
 }

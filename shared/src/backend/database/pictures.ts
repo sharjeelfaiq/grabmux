@@ -1,7 +1,8 @@
 import type { Database } from './database'
 
 /** Every video that is still in a list of the window. */
-const LISTED = 'SELECT video_id FROM downloads UNION SELECT video_id FROM queue_items'
+const LISTED =
+  'SELECT video_id FROM downloads UNION SELECT video_id FROM queue_items UNION SELECT video_id FROM failed_downloads'
 
 const MOST_REMEMBERED = 20
 

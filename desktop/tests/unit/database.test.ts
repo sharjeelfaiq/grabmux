@@ -41,6 +41,7 @@ describe('openDatabase', () => {
     const database = start(file)
     expect(tables(database)).toEqual([
       'downloads',
+      'failed_downloads',
       'pictures',
       'queue_items',
       'settings',

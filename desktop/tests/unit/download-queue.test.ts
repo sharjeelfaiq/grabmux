@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { openDatabase } from '../../src/main/database/open-database'
-import { DownloadQueue, type QueueOutcome } from '@shared/backend/queue/download-queue'
+import { DownloadQueue } from '@shared/backend/queue/download-queue'
+import type { QueueOutcome } from '@shared/backend/queue/queue-parts'
 import { QueueStore, type SavedQueueItem } from '@shared/backend/queue/queue-store'
 import type { QueueState } from '../../../shared/src/api'
 import { FAILURES, type FailureKind } from '../../../shared/src/failures'

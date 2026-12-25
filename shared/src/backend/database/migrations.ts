@@ -80,4 +80,19 @@ export const migrations: readonly Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    version: 7,
+    sql: `
+      CREATE TABLE failed_downloads (
+        id INTEGER PRIMARY KEY,
+        video_id TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL,
+        quality TEXT NOT NULL,
+        subtitles TEXT,
+        failure TEXT NOT NULL,
+        log TEXT,
+        failed_at TEXT NOT NULL
+      ) STRICT;
+    `,
+  },
 ]

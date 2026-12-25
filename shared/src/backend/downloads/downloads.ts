@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { DownloadEvent, RequestInput } from '@shared/api'
+import { FAILURES } from '@shared/failures'
 import { engineLine } from '../engines/version'
+import type { FailedVideos } from '../failed-videos'
 import type { Logs } from '../logs'
 import type { BackendOptions } from '../options'
 import type { KnownVideo } from '../reading/readings'
@@ -39,6 +41,7 @@ export class Downloads {
   constructor(
     private readonly options: DownloadOptions,
     private readonly logs: Logs,
+    private readonly failed: FailedVideos,
     private readonly closing: AbortSignal,
     /** Called after each start and each end. */
     private readonly onChange: () => void,
@@ -61,10 +64,11 @@ export class Downloads {
     return this.ended.savedFiles.get(jobId)
   }
 
-  start(video: KnownVideo, choice: DownloadChoice): Promise<Launched> {
+  start(video: KnownVideo, choice: DownloadChoice, isQueued = false): Promise<Launched> {
     return this.oneAtATime(async () => {
       const prepared = await prepareJob(this.options, video, choice)
-      return prepared.ok ? this.launch(prepared.job, prepared.warnings) : refused(prepared.reply)
+      if (!prepared.ok) return refused(prepared.reply)
+      return this.launch(prepared.job, prepared.warnings, isQueued)
     })
   }
 
@@ -78,7 +82,7 @@ export class Downloads {
     for (;;) {
       await Promise.race([this.active?.done, cancelled])
       if (signal.aborted) return undefined
-      const launched = await this.start(video, choice)
+      const launched = await this.start(video, choice, true)
       const { reply } = launched
       if (reply.ok || reply.problem !== 'busy' || this.closing.aborted) return launched
       await sleep(100)
@@ -133,7 +137,7 @@ export class Downloads {
     }
   }
 
-  private async launch(job: Job, warnings: string[]): Promise<Launched> {
+  private async launch(job: Job, warnings: string[], isQueued = false): Promise<Launched> {
     const programs = await this.options.programs()
     if (this.closing.aborted) return busy()
 
@@ -141,7 +145,14 @@ export class Downloads {
     const log = this.logs.open(jobId)
     log.write(engineLine(programs.ytDlp.version))
     const { workFolder } = job
-    const running: RunningJob = { jobId, job, log, workFolder, keepPartialFiles: true }
+    const running: RunningJob = {
+      jobId,
+      job,
+      log,
+      workFolder,
+      keepPartialFiles: true,
+      isQueued,
+    }
     const { run, stopReports } = runJob(job, {
       programs,
       log,
@@ -168,10 +179,20 @@ export class Downloads {
     const event = await endOfJob(this.options, running, run.result, this.ended, this.logs)
     stopReports()
     await running.log.close()
+    this.noteEnd(running, event)
     this.active = undefined
     this.onChange()
     this.options.send(event)
     this.onEnd(running.job.details.title, event)
     return event
+  }
+
+  /** Keeps the list of failed downloads true, before the window asks for it. */
+  private noteEnd({ job, isQueued }: RunningJob, event: DownloadEvent): void {
+    if (event.type === 'finished') this.failed.solve(job.details.id)
+    if (event.type !== 'failed' || isQueued) return
+    // Such a download is only paused, and is listed with the unfinished ones.
+    const isPaused = FAILURES[event.failure.kind].next === 'continue'
+    if (!isPaused) this.failed.add(job.details, job, event.failure)
   }
 }

@@ -10,24 +10,24 @@ the work, and the part starts yt-dlp or FFmpeg through `@platform/run-program`.
 
 ## Behind the screens: `shared/src/backend/`
 
-| Place                                                        | Its one job                                                                                                     |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `backend.ts`                                                 | Joins the parts and names the part that answers each message. No other logic                                    |
-| `options.ts`                                                 | What each app gives to the backend, like its folder picker                                                      |
-| `answer-request.ts`                                          | Refuses messages with a wrong form                                                                              |
-| `reading/`                                                   | Reads the details of a video: one at a time for the page, more for the queue. `read-link.ts` adds the sign-in   |
-| `downloads/downloads.ts`                                     | Runs one download at a time, and stops it                                                                       |
-| `downloads/prepare-job.ts`, `run-job.ts`, `end-of-job.ts`    | Before a download: folder and room. During: progress. After: history, partial files, reason of a failure        |
-| `downloads/unfinished-files.ts`                              | Lists and deletes partial files                                                                                 |
-| `queue/video-queue.ts`                                       | Answers what the page asks about the queue                                                                      |
-| `queue/download-queue.ts`, `queue/next-item.ts`              | Runs the queue in order, and decides which video is next                                                        |
-| `queue/queued-download.ts`, `queue/queued-details.ts`        | Reads and downloads the video whose turn it is, with what was read before                                       |
-| `video/`                                                     | What yt-dlp and FFmpeg do. `download-video.ts` is the order of the steps, `finish-video.ts` those after yt-dlp  |
-| `saved-videos.ts`, `user-settings.ts`, `about.ts`, `logs.ts` | History with pictures, settings with the save folder and copied links, licences, logs and the names of failures |
-| `connection.ts`, `stay-awake.ts`                             | Whether downloads have to wait because the connection can cost data, and how long the system must not sleep     |
-| `session/`                                                   | The optional sign-in                                                                                            |
-| `engines/`, `app-updates.ts`                                 | Versions of yt-dlp and of Grabmux itself                                                                        |
-| `database/`                                                  | What is kept after closing. `migrations.ts` changes the tables                                                  |
+| Place                                                                            | Its one job                                                                                                                          |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `backend.ts`                                                                     | Joins the parts and names the part that answers each message. No other logic                                                         |
+| `options.ts`                                                                     | What each app gives to the backend, like its folder picker                                                                           |
+| `answer-request.ts`                                                              | Refuses messages with a wrong form                                                                                                   |
+| `reading/`                                                                       | Reads the details of a video: one at a time for the page, more for the queue. `read-link.ts` adds the sign-in                        |
+| `downloads/downloads.ts`                                                         | Runs one download at a time, and stops it                                                                                            |
+| `downloads/prepare-job.ts`, `run-job.ts`, `end-of-job.ts`                        | Before a download: folder and room. During: progress. After: history, partial files, reason of a failure                             |
+| `downloads/unfinished-files.ts`                                                  | Lists and deletes partial files                                                                                                      |
+| `queue/video-queue.ts`                                                           | Answers what the page asks about the queue                                                                                           |
+| `queue/download-queue.ts`, `queue/next-item.ts`                                  | Runs the queue in order, and decides which video is next                                                                             |
+| `queue/queued-download.ts`, `queue/queued-details.ts`                            | Reads and downloads the video whose turn it is, with what was read before                                                            |
+| `video/`                                                                         | What yt-dlp and FFmpeg do. `download-video.ts` is the order of the steps, `finish-video.ts` those after yt-dlp                       |
+| `saved-videos.ts`, `failed-videos.ts`, `user-settings.ts`, `about.ts`, `logs.ts` | History with pictures and failed downloads, settings with the save folder and copied links, licences, logs and the names of failures |
+| `connection.ts`, `stay-awake.ts`                                                 | Whether downloads have to wait because the connection can cost data, and how long the system must not sleep                          |
+| `session/`                                                                       | The optional sign-in                                                                                                                 |
+| `engines/`, `app-updates.ts`                                                     | Versions of yt-dlp and of Grabmux itself                                                                                             |
+| `database/`                                                                      | What is kept after closing. `migrations.ts` changes the tables                                                                       |
 
 The parts get what they need when they are made. Only `Backend` knows all of them.
 

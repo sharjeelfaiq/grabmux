@@ -57,28 +57,31 @@ apps and free for everybody (GM-135). The scope above describes the published ve
 functions are planned or being built, and each one moves into the table above when a version with it
 is published.
 
-| ID  | Function                                                                                                    | Tickets                                    |
-| --- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| F25 | Download only on Wi-Fi or without a data limit                                                              | GM-215                                     |
-| F26 | Preview versions of the download engine                                                                     | GM-203                                     |
-| F27 | Say when a site offers only low quality                                                                     | GM-221                                     |
-| F28 | MP3 and more sound formats, converted only on request                                                       | GM-176, GM-177                             |
-| F29 | Title, channel, date, cover, chapters and music details in the file                                         | GM-178 to GM-180, GM-182                   |
-| F30 | More sites: TikTok, Facebook, Instagram and later others. Each keeps its own name, link, messages and queue | GM-140 to GM-148, GM-151, GM-167 to GM-172 |
-| F31 | An optional sign-in for each site that needs one, also for stories and age-restricted videos                | GM-149, GM-150, GM-206                     |
-| F32 | All videos of a post, playlist or channel, with a choice by date, length or words                           | GM-144, GM-156 to GM-162                   |
-| F33 | Search YouTube in the app                                                                                   | GM-164                                     |
-| F34 | Names and folders of files                                                                                  | GM-165                                     |
-| F35 | More subtitle languages and formats, also without the video                                                 | GM-183, GM-184                             |
-| F36 | The language of the sound, the kind of picture, and a largest size                                          | GM-185 to GM-187                           |
-| F37 | The picture and the description as files of their own                                                       | GM-181, GM-188                             |
-| F38 | Only a part of a video, clips, one file for each chapter, and sponsor parts                                 | GM-191 to GM-194                           |
-| F39 | Record a live stream, also one that is planned                                                              | GM-196, GM-198                             |
-| F40 | A speed limit, several pieces at once, a proxy and IPv4 only                                                | GM-200 to GM-202                           |
-| F41 | Presets, links from a text file, and a time for the queue                                                   | GM-204, GM-205, GM-218                     |
-| F42 | Search and tidy the history, and move it to a new device                                                    | GM-216, GM-217                             |
-| F43 | WhatsApp statuses, on Android                                                                               | GM-211 to GM-213                           |
-| F44 | A notice when downloads break for everyone, and which sites work                                            | GM-173, GM-208, GM-229                     |
+| ID  | Function                                                                                                      | Tickets                                    |
+| --- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| F25 | Download only on Wi-Fi or without a data limit                                                                | GM-215                                     |
+| F26 | Preview versions of the download engine                                                                       | GM-203                                     |
+| F27 | Say when a site offers only low quality                                                                       | GM-221                                     |
+| F28 | MP3 and more sound formats, converted only on request                                                         | GM-176, GM-177                             |
+| F29 | Title, channel, date, cover, chapters and music details in the file                                           | GM-178 to GM-180, GM-182                   |
+| F30 | More sites: TikTok, Facebook, Instagram and later others. Each keeps its own name, link, messages and queue   | GM-140 to GM-148, GM-151, GM-167 to GM-172 |
+| F31 | An optional sign-in for each site that needs one, also for stories and age-restricted videos                  | GM-149, GM-150, GM-206                     |
+| F32 | All videos of a post, playlist or channel, with a choice by date, length or words                             | GM-144, GM-156 to GM-162                   |
+| F33 | Search YouTube in the app                                                                                     | GM-164                                     |
+| F34 | Names and folders of files                                                                                    | GM-165                                     |
+| F35 | More subtitle languages and formats, also without the video                                                   | GM-183, GM-184                             |
+| F36 | The language of the sound, the kind of picture, and a largest size                                            | GM-185 to GM-187                           |
+| F37 | The picture and the description as files of their own                                                         | GM-181, GM-188                             |
+| F38 | Only a part of a video, clips, one file for each chapter, and sponsor parts                                   | GM-191 to GM-194                           |
+| F39 | Record a live stream, also one that is planned                                                                | GM-196, GM-198                             |
+| F40 | A speed limit, several pieces at once, a proxy and IPv4 only                                                  | GM-200 to GM-202                           |
+| F41 | Presets, links from a text file, and a time for the queue                                                     | GM-204, GM-205, GM-218                     |
+| F42 | Search and tidy the history, and move it to a new device                                                      | GM-216, GM-217                             |
+| F43 | WhatsApp statuses, on Android                                                                                 | GM-211 to GM-213                           |
+| F44 | A notice when downloads break for everyone, and which sites work                                              | GM-173, GM-208, GM-229                     |
+| F45 | Use the history again: download a video once more, copy its link, and say when it was saved before            | GM-235, GM-236                             |
+| F46 | Change the quality and format of waiting videos, and undo what was removed                                    | GM-237, GM-238                             |
+| F47 | Failed downloads stay in the history with their reason and log, until the video is saved or the entry removed | GM-239                                     |
 
 These rules hold for all of them:
 

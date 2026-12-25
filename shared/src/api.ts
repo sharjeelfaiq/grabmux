@@ -14,7 +14,7 @@ import {
   type QueueSaveReply,
   type QueueState,
 } from './messages/queue'
-import { savedVideoRequests, type HistoryList } from './messages/saved-videos'
+import { savedVideoRequests, type FailedList, type HistoryList } from './messages/saved-videos'
 import { settingsRequests, type SettingsReply } from './messages/settings'
 import { updateRequests, type AppUpdateStatus, type EngineStatus } from './messages/updates'
 import { sessionRequests, type SessionReply } from './messages/session'
@@ -81,6 +81,9 @@ export interface GrabmuxApi {
   openFromHistory(input: RequestInput<'history:open'>): Promise<string | null>
   removeFromHistory(input: RequestInput<'history:remove'>): Promise<HistoryList>
   clearHistory(): Promise<HistoryList>
+  getFailed(): Promise<FailedList>
+  removeFailed(input: RequestInput<'failed:remove'>): Promise<FailedList>
+  retryFailed(input: RequestInput<'failed:retry'>): Promise<boolean>
   restoreHistory(): Promise<HistoryList>
   forgetRemoved(input: RequestInput<'removed:forget'>): Promise<null>
   getPicture(input: RequestInput<'picture:get'>): Promise<string | null>

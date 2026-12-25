@@ -12,13 +12,17 @@ import { withContainer, type QualityChoice } from '@shared/quality'
 import { checkVideoLink, linkTo } from '@shared/video-link'
 import type { ConnectionGuard } from '../connection'
 import type { Downloads } from '../downloads/downloads'
+import type { FailedVideo } from '../database/failed'
+import type { FailedVideos } from '../failed-videos'
 import type { BackendOptions } from '../options'
 import { videoForPage } from '../reading/video-for-page'
 import type { KnownVideo, Reading, Readings } from '../reading/readings'
 import type { DownloadChoice } from '../downloads/job'
 import { estimateDownload, usableQuality } from '../video/qualities'
 import type { VideoDetails } from '../video/parse-details'
-import { DownloadQueue, type QueueRun } from './download-queue'
+import { DownloadQueue } from './download-queue'
+import { newVideos } from './new-videos'
+import type { QueueRun } from './queue-parts'
 import { isInQueue, type SavedQueueItem } from './queue-store'
 import { QueuedDetails } from './queued-details'
 import { QueuedDownload } from './queued-download'
@@ -39,6 +43,7 @@ export class VideoQueue {
     private readonly readings: Readings,
     private readonly downloads: Downloads,
     private readonly guard: ConnectionGuard,
+    private readonly failed: FailedVideos,
     closing: AbortSignal,
     onChange: (state: QueueState) => void,
     onEnd: (run: QueueRun) => void,
@@ -56,6 +61,8 @@ export class VideoQueue {
       run: (item, onJob) => this.download.run(item, onJob),
       pauseMs: options.queuePauseMs ?? PAUSE_MS,
       onChange,
+      onFailed: ({ videoId: id, title, ...choice }, failure) =>
+        failed.add({ id, title }, choice, failure),
       onEnd,
       mayDownload: () => guard.mayDownload(),
       describeHold: (id) => this.describeHold(id),
@@ -114,23 +121,9 @@ export class VideoQueue {
 
   /** Adds videos that were not read yet. */
   addLinks({ links }: RequestInput<'queue:add-links'>): QueueAddLinksReply {
-    const present = new Set(
-      this.queue
-        .state()
-        .items.filter(isInQueue)
-        .map(({ videoId }) => videoId),
-    )
-    // By video, so that each one is added once.
-    const wanted = new Map(
-      links.map(checkVideoLink).flatMap((link) => (link.ok ? [[link.id, link.url]] : [])),
-    )
-    // The link stands in for the title until the video is read.
-    const videos = [...wanted]
-      .filter(([id]) => !present.has(id))
-      .map(([id, title]) => ({ id, title }))
+    const { videos, repeated } = newVideos(links, this.queue.state().items)
     if (videos.length > 0) this.queue.addAll(videos, this.usualQuality())
-    const added = videos.length
-    return { queue: this.queue.state(), added, repeated: wanted.size - added }
+    return { queue: this.queue.state(), added: videos.length, repeated }
   }
 
   /** Saves one video that may still be being read. */
@@ -242,6 +235,14 @@ export class VideoQueue {
     return this.queue.state()
   }
 
+  /** Tries a failed download from the history once more. False if it is not known any more. */
+  saveAgain(wanted: FailedVideo | undefined): boolean {
+    if (!wanted) return false
+    this.queue.saveAgain({ id: wanted.videoId, title: wanted.title }, wanted)
+    void this.options.pictures.save(wanted.videoId)
+    return true
+  }
+
   async cancel(input: RequestInput<'queue:cancel'>): Promise<QueueState> {
     await this.download.cancel(input)
     return this.queue.state()
@@ -299,7 +300,10 @@ export class VideoQueue {
   }
 
   /** Answers with the quality that this video has. */
-  private describe({ id, quality }: SavedQueueItem, details: VideoDetails): QualityChoice {
+  private describe(item: SavedQueueItem, details: VideoDetails): QualityChoice {
+    const { id, quality, videoId } = item
+    // It was known only by a short link until now.
+    if (videoId !== details.id) this.failed.solve(videoId)
     const usable = usableQuality(quality, details, this.options.settings.get().defaultContainer)
     this.queue.describe(id, details, usable)
     void this.options.pictures.save(details.id)

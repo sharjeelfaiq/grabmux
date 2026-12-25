@@ -14,7 +14,11 @@ export class Logs {
   /** Where each log is that a failure named. */
   private readonly named = new Map<string, string>()
 
-  constructor(private readonly options: LogOptions) {}
+  constructor(
+    private readonly options: LogOptions,
+    /** Where the log of an earlier failure is, if the history has it. */
+    private readonly earlier: (log: string) => string | undefined = () => undefined,
+  ) {}
 
   open(name: string): JobLog {
     return new JobLog(
@@ -38,7 +42,7 @@ export class Logs {
 
   /** Answers with a problem or null. */
   async show({ log, action }: RequestInput<'log:show'>): Promise<string | null> {
-    const file = this.named.get(log)
+    const file = this.named.get(log) ?? this.earlier(log)
     const text = file && (await readFile(file, 'utf8').catch(() => undefined))
     if (!file || text === undefined) return 'The log was moved or deleted.'
     if (action === 'copy') {

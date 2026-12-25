@@ -1,27 +1,42 @@
 import './grabmux'
-import type { HistoryList, RequestInput } from '@shared/api'
+import type { FailedList, HistoryList, QueueState, RequestInput } from '@shared/api'
 import { create } from 'zustand'
 import { useUndoStore } from './undo-store'
+
+export type HistoryFilter = 'all' | 'saved' | 'failed'
 
 interface HistoryStore {
   /** Null until the backend has answered. */
   items: HistoryList | null
+  /** Downloads that failed for good. */
+  failed: FailedList
+  filter: HistoryFilter
+  show: (filter: HistoryFilter) => void
   problem: string | null
   load: () => Promise<void>
   open: (input: RequestInput<'history:open'>) => Promise<void>
   remove: (id: number) => Promise<void>
   clear: () => Promise<void>
+  removeFailed: (id: number) => Promise<void>
+  /** Saves it with the same choices as before, through the queue. */
+  retry: (id: number) => Promise<void>
 }
 
 export const useHistoryStore = create<HistoryStore>((set, get) => {
   grabmux.onDownloadEvent((event) => {
-    if (event.type === 'finished') void useHistoryStore.getState().load()
+    if (event.type === 'finished' || event.type === 'failed') void useHistoryStore.getState().load()
+  })
+  let failedBefore = ''
+  grabmux.onQueueChange((queue) => {
+    const failed = failedIn(queue)
+    if (failed !== failedBefore) void useHistoryStore.getState().load()
+    failedBefore = failed
   })
 
   /** Answers whether it worked. */
-  const change = async (ask: () => Promise<HistoryList>): Promise<boolean> => {
+  const change = async (ask: () => Promise<Lists>): Promise<boolean> => {
     try {
-      set({ items: await ask(), problem: null })
+      set({ ...(await ask()), problem: null })
       return true
     } catch {
       set({ problem: 'The history could not be used. Close Grabmux, open it and try again.' })
@@ -29,17 +44,28 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
     }
   }
   /** The user can have them back for a moment. */
-  const takeOut = async (removed: HistoryList, ask: () => Promise<HistoryList>) => {
+  const takeOut = async (removed: { title: string }[], ask: () => Promise<Lists>) => {
     if (!(await change(ask)) || removed.length === 0) return
-    const undo = () => change(() => grabmux.restoreHistory())
+    const undo = () =>
+      change(async () => ({
+        items: await grabmux.restoreHistory(),
+        failed: await grabmux.getFailed(),
+      }))
     useUndoStore
       .getState()
       .offer({ from: 'history', titles: removed.map(({ title }) => title), undo })
   }
-  const load = async () => void (await change(() => grabmux.getHistory()))
+  const load = async () =>
+    void (await change(async () => {
+      const [items, failed] = await Promise.all([grabmux.getHistory(), grabmux.getFailed()])
+      return { items, failed }
+    }))
 
   return {
     items: null,
+    failed: [],
+    filter: 'all',
+    show: (filter) => set({ filter }),
     problem: null,
     load,
     open: async (input) => {
@@ -50,11 +76,28 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
     },
     remove: (id) => {
       const removed = get().items?.filter((item) => item.id === id) ?? []
-      return takeOut(removed, () => grabmux.removeFromHistory({ id }))
+      return takeOut(removed, async () => ({ items: await grabmux.removeFromHistory({ id }) }))
     },
-    clear: () => takeOut(get().items ?? [], () => grabmux.clearHistory()),
+    clear: () =>
+      takeOut([...(get().items ?? []), ...get().failed], async () => ({
+        items: await grabmux.clearHistory(),
+        failed: [],
+      })),
+    removeFailed: (id) => {
+      const removed = get().failed.filter((item) => item.id === id)
+      return takeOut(removed, async () => ({ failed: await grabmux.removeFailed({ id }) }))
+    },
+    retry: async (id) => {
+      if (!(await grabmux.retryFailed({ id }).catch(() => false))) await load()
+    },
   }
 })
+
+/** What an answer of the backend changes. */
+type Lists = Partial<Pick<HistoryStore, 'items' | 'failed'>>
+
+const failedIn = ({ items }: QueueState): string =>
+  items.flatMap(({ id, state }) => (state === 'failed' ? id : [])).join()
 
 /** The newest videos that are still where they were saved. */
 export const savedLast = (items: HistoryList | null): HistoryList =>

@@ -13,7 +13,7 @@ interface AgainStore {
   confirm: () => void
   decline: () => void
   /** The entry of the history whose link was copied last, and how that went. */
-  copied: { id: number; note: string } | null
+  copied: { id: number; videoId: string; note: string } | null
   copyLink: (item: { id: number; videoId: string }) => Promise<void>
 }
 
@@ -34,7 +34,7 @@ export const useAgainStore = create<AgainStore>((set, get) => ({
   copyLink: async ({ id, videoId }) => {
     const failed = 'The link could not be copied. Try again.'
     const problem = await grabmux.copyLink({ videoId }).catch(() => failed)
-    set({ copied: { id, note: problem ?? 'Link copied' } })
+    set({ copied: { id, videoId, note: problem ?? 'Link copied' } })
   },
 }))
 

@@ -3,6 +3,7 @@ import { savedBytes } from '@platform/saving'
 import { SYSTEM } from '@platform/system'
 import { toBase64 } from './base64'
 import type { RemovedRow } from './database/removed-rows'
+import type { FailedVideos } from './failed-videos'
 import type { BackendOptions } from './options'
 
 type SavedOptions = Pick<BackendOptions, 'history' | 'pictures' | 'openFile' | 'showInFolder'>
@@ -11,7 +12,10 @@ type SavedOptions = Pick<BackendOptions, 'history' | 'pictures' | 'openFile' | '
 export class SavedVideos {
   private readonly removed: RemovedRow[] = []
 
-  constructor(private readonly options: SavedOptions) {}
+  constructor(
+    private readonly options: SavedOptions,
+    private readonly failed: FailedVideos,
+  ) {}
 
   list(): Promise<HistoryList> {
     return Promise.all(
@@ -36,8 +40,9 @@ export class SavedVideos {
     return problem ? `${SYSTEM} could not open this file. Try Show in folder.` : null
   }
 
-  /** Without a number, all of them. */
+  /** Without a number, the whole history with the failed ones. */
   async remove(id?: number): Promise<HistoryList> {
+    if (id === undefined) await this.failed.remove()
     this.removed.push(...this.options.history.remove(id))
     return this.list()
   }
@@ -45,12 +50,14 @@ export class SavedVideos {
   /** Brings back what was removed since the last call of forgetRemoved. */
   async restore(): Promise<HistoryList> {
     this.options.history.restore(this.removed.splice(0))
+    this.failed.restore()
     return this.list()
   }
 
   /** From now on it is gone for good. */
   forgetRemoved(): void {
     this.removed.length = 0
+    this.failed.forgetRemoved()
   }
 
   /** As an address that the window can show. */

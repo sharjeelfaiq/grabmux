@@ -5,7 +5,7 @@ import type { Downloads } from '../downloads/downloads'
 import type { DownloadChoice } from '../downloads/job'
 import { stopReading, type KnownVideo, type Readings } from '../reading/readings'
 import type { VideoDetails } from '../video/parse-details'
-import type { QueueOutcome } from './download-queue'
+import type { QueueOutcome } from './queue-parts'
 import type { SavedQueueItem } from './queue-store'
 import type { QueuedDetails } from './queued-details'
 

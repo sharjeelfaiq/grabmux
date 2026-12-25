@@ -7,10 +7,11 @@ import { ConnectionGuard } from './connection'
 import { Downloads } from './downloads/downloads'
 import { deleteUnfinished, listUnfinished } from './downloads/unfinished-files'
 import { Logs } from './logs'
+import { FailedVideos } from './failed-videos'
 import { downloadNotice, holdNotice, queueNotice, type Notice } from './notices'
 import { openPage } from './open-page'
 import type { BackendOptions } from './options'
-import type { QueueRun } from './queue/download-queue'
+import type { QueueRun } from './queue/queue-parts'
 import { VideoQueue } from './queue/video-queue'
 import { Readings } from './reading/readings'
 import { SavedVideos } from './saved-videos'
@@ -29,8 +30,8 @@ export type { BackendOptions } from './options'
 type Answer<N extends keyof Handlers> = Handlers[N]
 
 /**
- * Joins the parts that do the work, and answers every request from the window with one of them.
- * A new request needs one line here. What it does belongs into a part.
+ * Joins the parts that do the work, and answers every request with one of them. A new request needs
+ * one line here. What it does belongs into a part.
  */
 export class Backend implements Handlers {
   /** Aborted when Grabmux closes. Nothing starts after that. */
@@ -42,16 +43,19 @@ export class Backend implements Handlers {
   private readonly awake: StayAwake
   private readonly queue: VideoQueue
   private readonly saved: SavedVideos
+  private readonly failed: FailedVideos
 
   constructor(private readonly options: BackendOptions) {
     const { signal } = this.closing
-    this.logs = new Logs(options)
+    this.failed = new FailedVideos(options)
+    this.logs = new Logs(options, (log) => this.failed.logFile(log))
     this.awake = new StayAwake(options.keepAwake)
     this.guard = new ConnectionGuard(options, () => void this.connectionChanged())
     this.readings = new Readings(options, this.logs, signal)
     this.downloads = new Downloads(
       options,
       this.logs,
+      this.failed,
       signal,
       () => this.updateAwake(),
       (title, event) => this.downloadEnded(title, event),
@@ -61,12 +65,13 @@ export class Backend implements Handlers {
       this.readings,
       this.downloads,
       this.guard,
+      this.failed,
       signal,
       (state) => this.queueChanged(state),
       (run) => this.queueEnded(run),
       () => this.notify(holdNotice()),
     )
-    this.saved = new SavedVideos(options)
+    this.saved = new SavedVideos(options, this.failed)
     options.pictures.prune()
   }
 
@@ -126,6 +131,10 @@ export class Backend implements Handlers {
   'history:remove': Answer<'history:remove'> = ({ id }) => this.saved.remove(id)
   'history:clear': Answer<'history:clear'> = () => this.saved.remove()
   'history:restore': Answer<'history:restore'> = () => this.saved.restore()
+  'failed:get': Answer<'failed:get'> = () => this.failed.list()
+  'failed:remove': Answer<'failed:remove'> = ({ id }) => this.failed.remove(id)
+  'failed:retry': Answer<'failed:retry'> = async ({ id }) =>
+    this.queue.saveAgain(this.failed.find(id))
   'removed:forget': Answer<'removed:forget'> = async ({ from }) => {
     if (from === 'history') this.saved.forgetRemoved()
     else this.queue.forgetRemoved()
@@ -193,7 +202,7 @@ export class Backend implements Handlers {
     return this.downloads.current !== undefined || this.queue.isRunning
   }
 
-  /** The title of the video that is being saved now. */
+  /** Of the video that is being saved now. */
   get currentTitle(): string | undefined {
     return this.downloads.current?.title ?? this.queue.runningTitle
   }
@@ -247,7 +256,7 @@ export class Backend implements Handlers {
     if (notice && this.options.settings.get().notifications) this.options.notify(notice)
   }
 
-  /** Called after everything that can start or end a download. */
+  /** After everything that can start or end a download. */
   private updateAwake(): void {
     const isOpen = !this.closing.signal.aborted
     this.awake.update({

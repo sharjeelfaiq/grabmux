@@ -1,0 +1,84 @@
+import { z } from 'zod'
+import { failureSchema, type FailureKind } from '@shared/failures'
+import type { DownloadChoice } from '../downloads/job'
+import type { Database } from './database'
+import { letGoOfCopy } from './migrate'
+import { putBack, takeOut, type RemovedRow } from './removed-rows'
+import { savedSubtitles, toColumn } from './saved-subtitles'
+import { readVideoRows, videoColumns } from './video-rows'
+
+const rowSchema = z.object({
+  ...videoColumns,
+  subtitles: savedSubtitles,
+  failure: failureSchema.shape.kind.catch('unknown'),
+  log: z.string().nullable(),
+  failed_at: z.string().transform((text) => Date.parse(text)),
+})
+
+export interface FailedVideo extends DownloadChoice {
+  id: number
+  videoId: string
+  title: string
+  failure: FailureKind
+  /** The name of its log in the folder of the logs. */
+  log: string | null
+  /** In milliseconds. */
+  failedAt: number
+}
+
+/** Downloads that failed for good, each video once, with its last reason. */
+export class FailedStore {
+  constructor(private readonly database: Database) {}
+
+  /** The newest one first. */
+  list(): FailedVideo[] {
+    const rows = this.database
+      .prepare('SELECT * FROM failed_downloads ORDER BY failed_at DESC, id DESC')
+      .all()
+    return readVideoRows(rowSchema, rows).map(({ failed_at: failedAt, ...item }) => ({
+      ...item,
+      failedAt,
+    }))
+  }
+
+  add(
+    video: { id: string; title: string },
+    { quality, subtitles }: DownloadChoice,
+    { kind, log }: { kind: FailureKind; log: string | null },
+  ): void {
+    this.database
+      .prepare(
+        `INSERT OR REPLACE INTO failed_downloads
+         (video_id, title, quality, subtitles, failure, log, failed_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        video.id,
+        video.title,
+        JSON.stringify(quality),
+        toColumn(subtitles),
+        kind,
+        log,
+        new Date().toISOString(),
+      )
+  }
+
+  /** Without a number, all of them. */
+  remove(id?: number): RemovedRow[] {
+    const rows = takeOut(this.database, 'failed_downloads', id)
+    letGoOfCopy(this.database)
+    return rows
+  }
+
+  /** Leaves out a video that has failed again or was saved in the meantime. */
+  restore(row: RemovedRow): boolean {
+    const isKnown = this.database
+      .prepare(
+        `SELECT 1 FROM failed_downloads WHERE video_id = @videoId
+         UNION SELECT 1 FROM downloads WHERE video_id = @videoId AND finished_at > @failedAt`,
+      )
+      .get({ videoId: row['video_id'], failedAt: row['failed_at'] })
+    if (isKnown) return false
+    putBack(this.database, 'failed_downloads', row)
+    return true
+  }
+}

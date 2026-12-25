@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { DetailsReply, EngineChannel, EngineStatus } from '@shared/api'
 import * as Clipboard from 'expo-clipboard'
+import { readFileSync, writeFileSync } from 'node:fs'
 import type { ComponentType } from 'react'
 import { AppState, BackHandler, StyleSheet } from 'react-native'
 import { REPORT_PAGE } from '@shared/app-info'
@@ -390,6 +391,37 @@ withEngine('with a video', () => {
     await press(/^Remove: .*localvid_02$/)
     await press('Start queue')
     expect(await screen.findByText('saved and checked', {}, SLOW)).toBeOnTheScreen()
+  }, 60_000)
+
+  it('keeps a failed video in the history with its reason, its log and a second try', async () => {
+    const title = 'https://www.youtube.com/watch?v=localvid_02'
+    const readable = readFileSync(video.infoFile, 'utf8')
+    writeFileSync(video.infoFile, 'nothing that yt-dlp understands')
+    await act(async () => void (await grabmux.addLinksToQueue({ links: [title] })))
+    await act(async () => void (await grabmux.startQueue()))
+    await openPage('History')
+    const reason = /^Not saved: /
+    expect(await screen.findByText(reason, {}, SLOW)).toBeOnTheScreen()
+    await press('Failed', 'radio')
+    expect(screen.queryByLabelText('Open file: Local: clip')).toBeNull()
+
+    await press(`Try again: ${title}`)
+    expect(
+      await screen.findByText(/^It (is being tried again now|waits for its turn)/),
+    ).toBeTruthy()
+    await screen.findByRole('button', { name: `Try again: ${title}` }, SLOW)
+    expect(await grabmux.getFailed()).toHaveLength(1)
+    writeFileSync(video.infoFile, readable)
+
+    await press(`More: ${title}`)
+    await press(`Copy log: ${title}`)
+    expect(await screen.findByText('The log was copied.')).toBeOnTheScreen()
+    await press(`Remove from list: ${title}`)
+    await waitFor(() => expect(screen.queryByText(reason)).toBeNull())
+    await press('Undo')
+    expect(await screen.findByText(reason)).toBeOnTheScreen()
+    await press('All', 'radio')
+    expect(screen.getAllByLabelText('Open file: Local: clip').length).toBeGreaterThan(0)
   }, 60_000)
 })
 

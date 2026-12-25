@@ -22,6 +22,8 @@ export interface RunningJob {
   /** Where its partial files are, once that is known. */
   workFolder?: string
   keepPartialFiles: boolean
+  /** The queue decides for itself what has failed for good. */
+  isQueued: boolean
   /** Stopped only until the connection costs no data. */
   waits?: boolean
 }

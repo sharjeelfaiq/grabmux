@@ -41,6 +41,8 @@ describe('answerRequest', () => {
     ['download:merge-again', { jobId: 'x' }],
     ['download:delete-files', { jobId: 'x' }],
     ['log:show', { log: 'x.log', action: 'copy' }],
+    ['failed:get', undefined],
+    ['failed:retry', { id: 1 }],
     ['settings:set', { defaultQuality: { kind: 'audio' } }],
   ])('passes a valid %s message on', async (name, message) => {
     const { backend, handler } = fakeBackend()
@@ -63,6 +65,8 @@ describe('answerRequest', () => {
     ['engines:use-previous', { name: '..\\evil' }],
     ['engines:use-channel', { channel: 'master' }],
     ['log:show', { log: 'x.log', action: 'delete' }],
+    ['failed:retry', { id: 1, log: '../x' }],
+    ['failed:remove', {}],
     ['download:delete-files', { jobId: 'x', folder: 'C:\\Windows' }],
     ['session:add', { file: 'C:\\cookies.txt' }],
     ['feedback:open', { address: 'https://example.org' }],
