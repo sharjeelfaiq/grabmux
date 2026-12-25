@@ -55,7 +55,7 @@ function createBackend(name: string, database: Database = openDatabase(':memory:
     expect
       .poll(async () => (await backend['queue:get']()).isRunning, { timeout: 40_000 })
       .toBe(false)
-  const videos = () => readdirSync(saveFolder).filter((file) => file.endsWith('.mkv'))
+  const videos = () => readdirSync(saveFolder).filter((file) => /\.(mkv|mp4)$/.test(file))
   return { backend, database, saveFolder, read, add, states, ended, videos }
 }
 
