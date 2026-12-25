@@ -56,6 +56,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'openFeedback',
       'openFromHistory',
       'openLicence',
+      'openWebsite',
       'readClipboard',
       'readDetails',
       'removeFromHistory',

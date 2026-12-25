@@ -21,7 +21,7 @@ it('starts programs in two reviewed places, and never through a shell', () => {
   expect(filesWith(/shell: true|(?<!\.)\bexec\(|execSync|\beval\(|new Function/)).toEqual([])
 })
 
-it('names no web address except YouTube, GitHub, two extension pages and this PC', () => {
+it('names no web address except YouTube, GitHub, our website, two extension pages and this PC', () => {
   const hosts = files.flatMap(({ text }) =>
     [...text.matchAll(/(?:https?|wss?):\/\/([\w.-]+)/g)].map((match) => match[1]),
   )
@@ -31,6 +31,7 @@ it('names no web address except YouTube, GitHub, two extension pages and this PC
     'api.github.com',
     'chromewebstore.google.com',
     'github.com',
+    'grabmux.app',
     'i.ytimg.com',
     'www.youtube.com',
   ])

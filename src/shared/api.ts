@@ -329,6 +329,11 @@ export const requests = {
   'session:delete': { input: z.undefined(), output: sessionReply },
   /** Opens the feedback form in the user's browser. Answers with a problem or null. */
   'feedback:open': { input: z.undefined(), output: z.string().nullable() },
+  /** Opens the website or its help in the user's browser. Answers with a problem or null. */
+  'website:open': {
+    input: z.strictObject({ page: z.enum(['home', 'help']) }),
+    output: z.string().nullable(),
+  },
   /** Opens an extension's page in the user's browser. Answers with a problem or null. */
   'session:open-extension': {
     input: z.strictObject({ browser: extensionBrowser }),
@@ -435,6 +440,7 @@ export interface GrabmuxApi {
   addSession(): Promise<SessionReply>
   deleteSession(): Promise<SessionReply>
   openFeedback(): Promise<string | null>
+  openWebsite(input: RequestInput<'website:open'>): Promise<string | null>
   openExtension(input: RequestInput<'session:open-extension'>): Promise<string | null>
   chooseSaveFolder(): Promise<SettingsReply>
   /** Returns a function that stops listening. */

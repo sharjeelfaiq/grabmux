@@ -12,6 +12,7 @@ export function AboutPage() {
   const [problem, setProblem] = useState<string | null>(null)
   useEffect(() => void window.grabmux.getAbout().then(setAbout), [])
   const read = async (name: LicenceName) => setProblem(await window.grabmux.openLicence({ name }))
+  const openWebsite = async () => setProblem(await window.grabmux.openWebsite({ page: 'home' }))
 
   return (
     <PageLayout
@@ -35,7 +36,10 @@ export function AboutPage() {
       <Rows>
         <Row name={APP_NAME}>
           <p>Free software under the GNU General Public License, version 3 or later.</p>
-          <ReadLink onClick={() => void read('grabmux')}>Read the licence</ReadLink>
+          <div className="flex flex-wrap gap-x-4">
+            <ReadLink onClick={() => void read('grabmux')}>Read the licence</ReadLink>
+            <ReadLink onClick={() => void openWebsite()}>Open the website</ReadLink>
+          </div>
         </Row>
         <Row name="Included programs">
           <ul className="space-y-3">

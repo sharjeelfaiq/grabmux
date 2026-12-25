@@ -23,7 +23,7 @@ import type {
   UnfinishedList,
 } from '@shared/api'
 import { MAX_CLIPBOARD } from '@shared/api'
-import { FEEDBACK_PAGE } from '@shared/app-info'
+import { FEEDBACK_PAGE, HELP_PAGE, WEBSITE } from '@shared/app-info'
 import { FAILURES, type Failure, type FailureKind } from '@shared/failures'
 import { withContainer, type QualityChoice } from '@shared/quality'
 import type { SubtitleChoice, SubtitleTrack } from '@shared/subtitles'
@@ -783,6 +783,10 @@ export class Backend implements Handlers {
 
   async 'feedback:open'(): Promise<string | null> {
     return this.openInBrowser(FEEDBACK_PAGE)
+  }
+
+  async 'website:open'({ page }: RequestInput<'website:open'>): Promise<string | null> {
+    return this.openInBrowser(page === 'help' ? HELP_PAGE : WEBSITE)
   }
 
   /** Answers with a problem or null. */

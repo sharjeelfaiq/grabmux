@@ -24,6 +24,8 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   and `src/main/session/extensions.ts` has their addresses. They open in the user's own
   browser (GM-061). It can also ask for the feedback form, whose fixed address in
   `src/shared/app-info.ts` never gets a video link, a log or anything else added (GM-071).
+  The same holds for the website and its help, which it asks for by the words `home` and
+  `help` (GM-088).
 - What yt-dlp and GitHub return is checked with Zod too.
 
 ## Addresses from other programs can only name a video
