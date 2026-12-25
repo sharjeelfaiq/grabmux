@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { QualityChoice } from '@shared/quality'
 import type { Database } from './database'
 import { readVideoRows, videoColumns } from './video-rows'
+import { letGoOfCopy } from './migrate'
 
 const rowSchema = z.object({
   ...videoColumns,
@@ -42,9 +43,11 @@ export class HistoryStore {
 
   remove(id: number): void {
     this.database.prepare('DELETE FROM downloads WHERE id = ?').run(id)
+    letGoOfCopy(this.database)
   }
 
   clear(): void {
     this.database.prepare('DELETE FROM downloads').run()
+    letGoOfCopy(this.database)
   }
 }

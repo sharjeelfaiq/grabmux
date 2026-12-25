@@ -4,6 +4,7 @@ import { Linking, Text } from 'react-native'
 import engine from '../../modules/grabmux-engine'
 import type { Web } from '../../src/backend/app-updater'
 import { loadApp } from '../../src/load-app'
+import { useMadeUpSignIn } from './sign-in'
 import { runAll } from './harness'
 import { SERVER, useLocalVideo } from './local-video'
 import { measureSpeed } from './speed'
@@ -44,6 +45,7 @@ export function AppOrTests() {
         // Nothing outside the app can fill Android's clipboard, so the test asks for it here.
         if (wants('clipboard')) await Clipboard.setStringAsync(SEVERAL_LINKS)
         if (wants('copied')) await Clipboard.setStringAsync('https://youtu.be/localvid_01')
+        if (wants('signin')) await useMadeUpSignIn()
         return loadApp({
           changePrograms: await useLocalVideo({
             isHuge: wants('huge'),

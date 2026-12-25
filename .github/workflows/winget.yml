@@ -5,13 +5,7 @@ name: winget
 # hand (docs/maintenance.md).
 on:
   workflow_dispatch:
-  push:
-    branches: ['**']
-    paths:
-      - .github/workflows/winget.yml
-      - desktop/scripts/winget*.ts
-      - desktop/tests/winget/**
-      - desktop/winget/**
+  workflow_call:
 
 permissions:
   contents: read

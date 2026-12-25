@@ -9,13 +9,19 @@ const [name, target, abi] = process.argv.slice(2)
 const engines = JSON.parse(await readFile(join(import.meta.dirname, '../../engines.json'), 'utf8'))
 const [program, part] = name.split(':')
 const entry = engines[program]
-const { url, mirror, sha256 } = part === 'licence' ? entry.licenceFile : abi ? entry.files[abi] : entry
+const { url, mirror, sha256 } =
+  part === 'licence' ? entry.licenceFile : abi ? entry.files[abi] : entry
 
 const sum = (data) => createHash('sha256').update(data).digest('hex')
 if (existsSync(target) && sum(await readFile(target)) === sha256) process.exit(0)
 
-async function download(address) {
+async function download(address, tries = 4) {
   const response = await fetch(address)
+  if (response.status >= 500 && tries > 1) {
+    // The server is busy for a moment.
+    await new Promise((done) => setTimeout(done, 5000))
+    return download(address, tries - 1)
+  }
   if (!response.ok) throw new Error(`${address} answered ${response.status}`)
   return Buffer.from(await response.arrayBuffer())
 }

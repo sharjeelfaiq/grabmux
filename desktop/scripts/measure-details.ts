@@ -12,7 +12,7 @@ import { readList } from './reliability'
 import { developmentPrograms } from './try-download'
 
 const STEPS = ['start', 'pages', 'player', 'challenges', 'rest'] as const
-export type Seconds = Record<(typeof STEPS)[number], number>
+type Seconds = Record<(typeof STEPS)[number], number>
 
 /** Where the time goes: what follows a line of yt-dlp is the step that this line announces. */
 export function secondsOf(lines: readonly { at: number; text: string }[], end: number): Seconds {
@@ -52,7 +52,7 @@ class TimedLog extends JobLog {
   }
 }
 
-export async function readOnce(programs: Programs, link: string, logFile: string): Promise<Read> {
+async function readOnce(programs: Programs, link: string, logFile: string): Promise<Read> {
   const log = new TimedLog(logFile)
   const { details, ...read } = await readDetails(programs, link, log)
     .result.then((result) => ({
@@ -78,7 +78,7 @@ export async function readOnce(programs: Programs, link: string, logFile: string
   }
 }
 
-export interface Pair {
+interface Pair {
   id: string
   before: Read
   kept: Read

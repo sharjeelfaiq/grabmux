@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 
@@ -49,3 +49,6 @@ class FakeDatabase {
 
 export const openDatabaseSync = (name: string, _options?: object, folder = '') =>
   new FakeDatabase(name === ':memory:' ? name : join(folder, name))
+
+/** Like Expo's, it fails when there is no such file. */
+export const deleteDatabaseSync = (name: string, folder = '') => rmSync(join(folder, name))

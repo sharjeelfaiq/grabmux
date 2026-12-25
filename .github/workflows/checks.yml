@@ -3,17 +3,6 @@ name: Checks
 # A version tag runs them through release.yml.
 on:
   workflow_call:
-  push:
-    branches: ['**']
-    paths-ignore:
-      [
-        'website/**',
-        'mobile/**',
-        'notice.json',
-        '.github/workflows/android.yml',
-        'docs/website.md',
-        '.github/workflows/website.yml',
-      ]
 
 permissions:
   contents: read
@@ -27,6 +16,10 @@ jobs:
         working-directory: desktop
     steps:
       - uses: actions/checkout@v7
+        with:
+          # With the tags, because the tests read the databases of all published versions from them.
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-node@v7
         with:
           node-version: 24

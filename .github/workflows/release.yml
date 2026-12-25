@@ -10,13 +10,29 @@ permissions:
   contents: read
 
 jobs:
+  # First, so that a wrong tag is known at once.
+  ready:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - run: bash .github/scripts/on-main.sh
+      - name: The tag must be the version in package.json
+        run: test "$(jq -r .version desktop/package.json)" = "$GITHUB_REF_NAME"
+
   checks:
+    needs: ready
     uses: ./.github/workflows/checks.yml
 
   installer:
+    needs: ready
     uses: ./.github/workflows/installer.yml
 
   build:
+    needs: ready
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:
@@ -28,8 +44,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: The tag must be the version in package.json
-        run: test "$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       # Nothing here comes from a cache, so another workflow cannot change what is released.
       - run: npm ci
       - run: npm run engines

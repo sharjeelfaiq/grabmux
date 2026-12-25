@@ -25,6 +25,8 @@
     "src/renderer/src/components",
     "src/renderer/src/lib",
 
-    "../shared/src"
+    "../shared/src",
+    "../shared/tests/made-up-content.ts",
+    "../shared/tests/old-databases.ts"
   ]
 }

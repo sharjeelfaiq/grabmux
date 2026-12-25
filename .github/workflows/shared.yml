@@ -1,9 +1,7 @@
 name: Shared code checks
 
 on:
-  push:
-    branches: ['**']
-    paths: ['shared/**', 'notice.json', '.github/workflows/shared.yml']
+  workflow_call:
 
 permissions:
   contents: read

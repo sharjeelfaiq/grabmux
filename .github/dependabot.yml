@@ -1,0 +1,71 @@
+# GitHub looks for new versions of the packages and prepares the small updates as pull requests.
+# Nothing is merged by itself: each one needs "All checks" and the owner's yes (docs/maintenance.md).
+# A new main version is never proposed here. docs/maintenance.md says how to make that step.
+# Updates that fix a known security problem come at once and are not limited by any of this.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /desktop
+    schedule: { interval: weekly, day: monday, time: '05:00' }
+    open-pull-requests-limit: 2
+    groups:
+      desktop-packages: { patterns: ['*'], update-types: [minor, patch] }
+      desktop-security:
+        { applies-to: security-updates, patterns: ['*'], update-types: [minor, patch] }
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: npm
+    directory: /mobile
+    schedule: { interval: weekly, day: monday, time: '05:00' }
+    open-pull-requests-limit: 2
+    groups:
+      mobile-packages: { patterns: ['*'], update-types: [minor, patch] }
+      mobile-security:
+        { applies-to: security-updates, patterns: ['*'], update-types: [minor, patch] }
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+      # Each version of Expo names the versions of these that it works with, so they move together
+      # and by hand.
+      - dependency-name: 'expo*'
+        update-types: ['version-update:semver-minor']
+      - dependency-name: 'jest-expo'
+        update-types: ['version-update:semver-minor']
+      - dependency-name: 'react'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+      - dependency-name: 'react-native*'
+        update-types: ['version-update:semver-minor']
+
+  - package-ecosystem: npm
+    directory: /shared
+    schedule: { interval: weekly, day: monday, time: '05:00' }
+    open-pull-requests-limit: 2
+    groups:
+      shared-packages: { patterns: ['*'], update-types: [minor, patch] }
+      shared-security:
+        { applies-to: security-updates, patterns: ['*'], update-types: [minor, patch] }
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: npm
+    directory: /website
+    schedule: { interval: weekly, day: monday, time: '05:00' }
+    open-pull-requests-limit: 2
+    groups:
+      website-packages: { patterns: ['*'], update-types: [minor, patch] }
+      website-security:
+        { applies-to: security-updates, patterns: ['*'], update-types: [minor, patch] }
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  # The programs that GitHub runs for the workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, time: '05:00' }
+    open-pull-requests-limit: 2
+    groups:
+      actions: { patterns: ['*'] }
