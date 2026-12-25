@@ -4,6 +4,7 @@ import type { Failure } from '@shared/failures'
 import type { SubtitleResult } from '@shared/subtitles'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
+import { useUndoStore } from './undo-store'
 import { words } from './words'
 import { useVideoStore, type DownloadChoice } from './video-store'
 
@@ -66,7 +67,10 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
     if (download.status === 'running' && download.jobId === event.jobId) {
       if (event.type === 'cancelled' && event.waits) return showInQueue()
       set({ download: afterEvent(download, event) })
-      if (event.type === 'cancelled') showVideo(download)
+      if (event.type === 'cancelled') {
+        showVideo(download)
+        if (download.keepPartialFiles) offerUndo(download)
+      }
     }
   })
 
@@ -74,6 +78,15 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
   const showVideo = ({ video, choice }: { video: Video; choice: DownloadChoice }) => {
     if (get().isAdding) set({ isAdding: false })
     else useVideoStore.getState().showVideo(video, choice)
+  }
+
+  /** The download can go on from its files. */
+  const offerUndo = ({ video, choice }: RunningDownload) => {
+    const undo = async () => {
+      useAppStore.getState().openPage('download')
+      await get().start(video, choice)
+    }
+    useUndoStore.getState().offer({ from: 'download', titles: [video.title], undo })
   }
 
   /** The download waits there for a connection that costs no data. */

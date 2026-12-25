@@ -2,12 +2,15 @@ import type { HistoryList, RequestInput } from '@shared/api'
 import { savedBytes } from '@platform/saving'
 import { SYSTEM } from '@platform/system'
 import { toBase64 } from './base64'
+import type { RemovedRow } from './database/removed-rows'
 import type { BackendOptions } from './options'
 
 type SavedOptions = Pick<BackendOptions, 'history' | 'pictures' | 'openFile' | 'showInFolder'>
 
 /** The list of saved videos with their pictures, and what can be done with the files. */
 export class SavedVideos {
+  private readonly removed: RemovedRow[] = []
+
   constructor(private readonly options: SavedOptions) {}
 
   list(): Promise<HistoryList> {
@@ -33,16 +36,21 @@ export class SavedVideos {
     return problem ? `${SYSTEM} could not open this file. Try Show in folder.` : null
   }
 
-  async remove(id: number): Promise<HistoryList> {
-    this.options.history.remove(id)
-    this.options.pictures.prune()
+  /** Without a number, all of them. */
+  async remove(id?: number): Promise<HistoryList> {
+    this.removed.push(...this.options.history.remove(id))
     return this.list()
   }
 
-  async clear(): Promise<HistoryList> {
-    this.options.history.clear()
-    this.options.pictures.prune()
+  /** Brings back what was removed since the last call of forgetRemoved. */
+  async restore(): Promise<HistoryList> {
+    this.options.history.restore(this.removed.splice(0))
     return this.list()
+  }
+
+  /** From now on it is gone for good. */
+  forgetRemoved(): void {
+    this.removed.length = 0
   }
 
   /** As an address that the window can show. */

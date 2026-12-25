@@ -23,6 +23,7 @@ import { PageLayout } from '../components/page-layout'
 import { PermissionNotice } from '../components/permission-notice'
 import { QualityPicker } from '../components/quality-picker'
 import { SaveFolderLine } from '../components/save-folder'
+import { SavedBefore } from '../components/saved-before'
 import { SavedLast } from '../components/saved-last'
 import { AddLinksButton, SeveralLinks } from '../components/several-links'
 import { SubtitlePicker } from '../components/subtitle-picker'
@@ -101,12 +102,14 @@ function VideoArea() {
               : 'This can take up to half a minute on a phone. Wait to choose the quality and subtitles.'}
           </Text>
           {!state.isUpdating && <SaveNowHint />}
+          {!state.isUpdating && <SavedBefore />}
         </Stack>
       )
     case 'ready':
       return (
         <Stack gap={16}>
           <VideoSummary video={state.video} size="small" />
+          <SavedBefore />
           <ChooseQuality video={state.video} />
         </Stack>
       )
@@ -127,18 +130,22 @@ function VideoArea() {
 }
 
 function ChooseQuality({ video }: { video: Video }) {
-  const { quality, chooseQuality } = useVideoStore()
+  const choices = useVideoStore()
   const download = useDownloadStore((state) => state.download)
   return (
     <>
       {download.status === 'idle' && download.note && <Status>{download.note}</Status>}
       {download.status === 'idle' && download.refusal && <Alert>{download.refusal}</Alert>}
-      <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
+      <QualityPicker video={video} choice={choices.quality} onChange={choices.chooseQuality} />
       <Card>
         <Lines>
           {[
-            <FormatPicker key="format" video={video} />,
-            <SubtitlePicker key={`subtitles-${video.id}`} tracks={video.subtitles} />,
+            <FormatPicker key="format" video={video} choices={choices} />,
+            <SubtitlePicker
+              key={`subtitles-${video.id}`}
+              tracks={video.subtitles}
+              choices={choices}
+            />,
           ]}
         </Lines>
       </Card>

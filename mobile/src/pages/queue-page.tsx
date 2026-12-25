@@ -2,6 +2,7 @@ import type { QueueState } from '@shared/api'
 import { canTryAgain, FAILURES } from '@shared/failures'
 import { qualityName } from '@shared/quality'
 import { missingSubtitlesMessage } from '@shared/subtitles'
+import { canChange, useChangeStore } from '@shared/ui/change-store'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
 import { SAVED_LOW } from '@shared/ui/held-back'
 import { useAppStore } from '@shared/ui/app-store'
@@ -10,6 +11,7 @@ import { useQueueStore } from '@shared/ui/queue-store'
 import { waitingVideos } from '@shared/ui/queue-view'
 import { useState } from 'react'
 import { View } from 'react-native'
+import { ChangeDialog } from '../components/change-dialog'
 import { FailureReport, LogButtons } from '../components/failure-message'
 import { Notice } from '../components/notice'
 import { PageLayout } from '../components/page-layout'
@@ -27,6 +29,7 @@ type Item = QueueState['items'][number]
 export function QueuePage() {
   const { queue, problem, start } = useQueueStore()
   const openPage = useAppStore((state) => state.openPage)
+  const changeAll = useChangeStore((store) => store.open)
   if (!queue) return <PageLayout title="Queue">{null}</PageLayout>
 
   const { items, isRunning, stop, hold } = queue
@@ -93,6 +96,12 @@ export function QueuePage() {
             </Button>
           </Stack>
         )}
+        {waiting.length > 1 && (
+          <Button style={{ alignSelf: 'flex-start' }} onPress={() => void changeAll()}>
+            Change all waiting videos
+          </Button>
+        )}
+        <ChangeDialog />
         {isRunning && !hold && (
           <Text tone="muted">
             Videos are saved one at a time, from top to bottom, also when you use other apps.
@@ -131,6 +140,7 @@ interface QueueRowProps {
 function QueueRow({ item, isFirst, isLast, isNext }: QueueRowProps) {
   const colours = useColours()
   const { remove, cancel, move, retry } = useQueueStore()
+  const change = useChangeStore((store) => store.open)
   const [isAsking, setIsAsking] = useState(false)
   const { id, videoId, title, quality, subtitles, state, jobId, missingSubtitles, failure, log } =
     item
@@ -187,6 +197,15 @@ function QueueRow({ item, isFirst, isLast, isNext }: QueueRowProps) {
         {state === 'failed' && canTryAgain(failure ?? 'unknown') && (
           <Button accessibilityLabel={`Try again: ${title}`} onPress={() => void retry(id)}>
             Try again
+          </Button>
+        )}
+        {canChange(item) && (
+          <Button
+            variant="link"
+            accessibilityLabel={`Change: ${title}`}
+            onPress={() => void change(item)}
+          >
+            Change
           </Button>
         )}
         {state === 'failed' && log && <LogButtons key={log} log={log} title={title} />}

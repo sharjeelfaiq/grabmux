@@ -35,6 +35,6 @@ it('removes one entry, and then all of them', () => {
   for (const id of ['a', 'b', 'c']) add(id)
   history.remove(history.list()[1]!.id)
   expect(titles()).toEqual(['Title c', 'Title a'])
-  history.clear()
+  history.remove()
   expect(titles()).toEqual([])
 })

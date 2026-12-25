@@ -11,6 +11,7 @@ import { PageLayout } from '@/components/page-layout'
 import { PermissionNotice } from '@/components/permission-notice'
 import { QualityPicker } from '@/components/quality-picker'
 import { SaveFolderLine } from '@/components/save-folder'
+import { SavedBefore } from '@/components/saved-before'
 import { SavedLast } from '@/components/saved-last'
 import { AddLinksButton, SeveralLinks } from '@/components/several-links'
 import { SubtitlePicker } from '@/components/subtitle-picker'
@@ -100,12 +101,18 @@ function VideoArea() {
               : 'This can take up to half a minute. Wait to choose the quality and subtitles.'}
           </p>
           {!state.isUpdating && <SaveNowHint />}
+          {!state.isUpdating && (
+            <div className="mt-5">
+              <SavedBefore />
+            </div>
+          )}
         </div>
       )
     case 'ready':
       return (
         <div className="space-y-4">
           <VideoSummary video={state.video} size="small" />
+          <SavedBefore />
           <ChooseQuality video={state.video} />
         </div>
       )
@@ -131,15 +138,15 @@ function VideoArea() {
 }
 
 function ChooseQuality({ video }: { video: Video }) {
-  const { quality, chooseQuality } = useVideoStore()
+  const choices = useVideoStore()
   const download = useDownloadStore((state) => state.download)
   return (
     <>
       {download.status === 'idle' && download.note && <p role="status">{download.note}</p>}
-      <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
+      <QualityPicker video={video} choice={choices.quality} onChange={choices.chooseQuality} />
       <div className="divide-y divide-border rounded-md border border-border bg-card">
-        <FormatPicker video={video} />
-        <SubtitlePicker key={video.id} tracks={video.subtitles} />
+        <FormatPicker video={video} choices={choices} />
+        <SubtitlePicker key={video.id} tracks={video.subtitles} choices={choices} />
       </div>
       {download.status === 'idle' && download.refusal && (
         <p role="alert" className="text-destructive">

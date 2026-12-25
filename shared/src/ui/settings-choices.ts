@@ -10,6 +10,20 @@ export const RESOLUTION_CHOICES: QualityChoice[] = [2160, 1440, 1080, 720, 480, 
 )
 export const AUDIO_CHOICES: QualityChoice[] = [{ kind: 'audio' }, { kind: 'audio', format: 'm4a' }]
 
+/** For a video that was not read yet. */
+const GENERAL_CHOICES: QualityChoice[] = [
+  { kind: 'compatible' },
+  { kind: 'best' },
+  ...RESOLUTION_CHOICES,
+  ...AUDIO_CHOICES,
+]
+
+/** Also with a resolution that is not among the usual ones. */
+export const generalChoices = (chosen: QualityChoice): QualityChoice[] =>
+  GENERAL_CHOICES.some((choice) => qualityValue(choice) === qualityValue(chosen))
+    ? GENERAL_CHOICES
+    : [...GENERAL_CHOICES, chosen]
+
 /** A name for each of them that a list can use as its value. */
 export function qualityValue(choice: QualityChoice): string {
   if (choice.kind === 'resolution') return `${choice.resolution}`

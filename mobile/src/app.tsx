@@ -16,6 +16,7 @@ import {
 } from 'react-native-safe-area-context'
 import engine from '../modules/grabmux-engine'
 import { Brand, PageMenu, RunningNow } from './components/menu'
+import { UndoBar } from './components/undo-bar'
 import { AboutPage } from './pages/about-page'
 import { DownloadPage } from './pages/download-page'
 import { HistoryPage } from './pages/history-page'
@@ -165,6 +166,7 @@ function Frame() {
         }}
       >
         {content}
+        <UndoBar />
       </View>
       {!isWide && (
         <View

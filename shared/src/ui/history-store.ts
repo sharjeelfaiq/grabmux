@@ -1,6 +1,7 @@
 import './grabmux'
 import type { HistoryList, RequestInput } from '@shared/api'
 import { create } from 'zustand'
+import { useUndoStore } from './undo-store'
 
 interface HistoryStore {
   /** Null until the backend has answered. */
@@ -12,19 +13,30 @@ interface HistoryStore {
   clear: () => Promise<void>
 }
 
-export const useHistoryStore = create<HistoryStore>((set) => {
+export const useHistoryStore = create<HistoryStore>((set, get) => {
   grabmux.onDownloadEvent((event) => {
     if (event.type === 'finished') void useHistoryStore.getState().load()
   })
 
-  const change = async (ask: () => Promise<HistoryList>): Promise<void> => {
+  /** Answers whether it worked. */
+  const change = async (ask: () => Promise<HistoryList>): Promise<boolean> => {
     try {
       set({ items: await ask(), problem: null })
+      return true
     } catch {
       set({ problem: 'The history could not be used. Close Grabmux, open it and try again.' })
+      return false
     }
   }
-  const load = () => change(() => grabmux.getHistory())
+  /** The user can have them back for a moment. */
+  const takeOut = async (removed: HistoryList, ask: () => Promise<HistoryList>) => {
+    if (!(await change(ask)) || removed.length === 0) return
+    const undo = () => change(() => grabmux.restoreHistory())
+    useUndoStore
+      .getState()
+      .offer({ from: 'history', titles: removed.map(({ title }) => title), undo })
+  }
+  const load = async () => void (await change(() => grabmux.getHistory()))
 
   return {
     items: null,
@@ -36,8 +48,11 @@ export const useHistoryStore = create<HistoryStore>((set) => {
       await load()
       if (problem) set({ problem })
     },
-    remove: (id) => change(() => grabmux.removeFromHistory({ id })),
-    clear: () => change(() => grabmux.clearHistory()),
+    remove: (id) => {
+      const removed = get().items?.filter((item) => item.id === id) ?? []
+      return takeOut(removed, () => grabmux.removeFromHistory({ id }))
+    },
+    clear: () => takeOut(get().items ?? [], () => grabmux.clearHistory()),
   }
 })
 

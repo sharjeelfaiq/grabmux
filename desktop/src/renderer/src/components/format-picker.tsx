@@ -2,11 +2,11 @@ import type { Video } from '@shared/api'
 import { CONTAINER_CHOICES, SOUND_CHOICES } from '@shared/ui/settings-choices'
 import { OptionRow } from '@/components/option-row'
 import { RadioChoices } from '@/components/ui/radio-choices'
-import { useVideoStore } from '@shared/ui/video-store'
+import type { Choices } from '@shared/ui/choices'
 
 /** The file type of the video, where the quality leaves a choice. */
-export function FormatPicker({ video }: { video: Video }) {
-  const { quality, container, chooseContainer, chooseQuality } = useVideoStore()
+export function FormatPicker({ video, choices }: { video: Video; choices: Choices }) {
+  const { quality, container, chooseContainer, chooseQuality } = choices
   return (
     <OptionRow name="Format">
       {quality.kind === 'compatible' && <p>Plays anywhere is always saved as MP4.</p>}
