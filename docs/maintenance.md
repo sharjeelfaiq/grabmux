@@ -139,8 +139,55 @@ videos, so it runs only on the owner's PC and never automatically.
    Installed copies offer the new version the next time they start.
 8. Open Grabmux in the version before it, and check in Settings that it finds the new one.
 
+9. Once Grabmux is in winget, [send the new version there](#winget) too.
+
 Never change or delete the files of a published release. Installed copies need `latest.yml`
 and the installer, and the licences require the source files to stay there.
+
+## winget
+
+winget is Windows' own program for installing apps. Its list is a public repository of Microsoft,
+[winget-pkgs](https://github.com/microsoft/winget-pkgs), and each version of an app gets there with
+a pull request. `desktop/winget/` has the three files for the newest published version of Grabmux.
+Nothing sends them automatically: the owner does it from their own GitHub account.
+
+For each published Windows version:
+
+1. Run `npm run winget` and commit the result. It asks GitHub for the newest version and writes its
+   address, checksum and date into the files. The texts are in `desktop/scripts/winget-files.ts`.
+2. Push it. The workflow `winget` checks the files with Microsoft's `winget validate`. Then it
+   installs, updates and removes the published version without questions, with and without
+   administrator rights. It must pass before you go on. If the version named after `EARLIER` in
+   `.github/workflows/winget.yml` is very old, name a newer one.
+3. In your own copy (fork) of `microsoft/winget-pkgs`, put the three files into a new folder with the
+   number of the version, such as `manifests/s/SharjeelFaiq/Grabmux/1.5.0/`. Leave the folders of
+   earlier versions alone.
+4. Open a pull request from there, with the title `New package: SharjeelFaiq.Grabmux version 1.5.0`
+   the first time and `New version: SharjeelFaiq.Grabmux version 1.6.0` later. If Microsoft's bot asks
+   for it, read its contributor terms and accept them yourself.
+5. Microsoft tests the installer and looks for viruses. Answer remarks within ten days, or the pull
+   request is closed. The installer is not signed, so a false alarm is possible. Microsoft Defender
+   has a [page for reporting one](https://www.microsoft.com/wdsi/filesubmission).
+
+If Microsoft refuses Grabmux, write the reason into the ticket GM-219 and set it to Discarded. Do
+nothing to get around it. The README and grabmux.app name `winget install SharjeelFaiq.Grabmux` only
+after the first pull request was accepted.
+
+If `winget validate` warns about an old format, change `FORMAT` in the script to the version in
+[Microsoft's guide](https://learn.microsoft.com/windows/package-manager/package/manifest).
+
+### winget and Grabmux's own updates
+
+Both use the same installer, and winget reads the installed version from the entry that the installer
+makes in Windows' list of apps. So neither gets in the way of the other:
+
+- After Grabmux updated itself, winget sees the new version. It offers nothing until its list has a
+  newer one, and never goes back to an earlier one.
+- After an update by winget, Grabmux starts as the new version and finds no update.
+- winget closes an open Grabmux for the update, like the installer does. A running download stops and
+  can be continued afterwards.
+- `appId` in `desktop/electron-builder.yml` decides the name of that entry. If it changed, winget would
+  no longer recognise an installed Grabmux.
 
 ## Windows and Android releases
 

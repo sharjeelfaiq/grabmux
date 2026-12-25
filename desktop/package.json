@@ -16,6 +16,7 @@
     "build": "electron-vite build",
     "sources": "node scripts/release-sources.ts",
     "release-files": "node scripts/release-files.ts",
+    "winget": "node scripts/winget.ts",
     "typecheck": "tsc --build",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write . ../*.md ../docs ../.github",
