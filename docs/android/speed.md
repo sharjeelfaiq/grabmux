@@ -14,8 +14,6 @@ is not a real one, so these numbers only show that nothing is badly wrong.
 - **Battery:** not measured. The app does nothing in the background unless a video is being saved, and
   then one service holds the processor awake. It ends with the last video. Tests check that it ends.
 
-Reading the details of a real video needs YouTube and a real phone (GM-097).
-
 ## What the parts of the engine add to the size
 
 Measured on 2026-12-25 with the test app for phones that GitHub builds.
@@ -30,3 +28,29 @@ Measured on 2026-12-25 with the test app for phones that GitHub builds.
 - FFmpeg uses the OpenSSL that Python brings, so https needs no second copy.
 - OpenSSL and SQLite were in the app twice, under two names. Leaving out the second copies, which
   are 6.7 MB before they are packed, made room for most of the new parts.
+
+## Reading the details of a video
+
+The owner found this very slow on their own phone with version 1.0.0 of the test app (2026-12-25).
+Most of the work is starting yt-dlp and understanding the script of YouTube's player. Both are faster
+since GM-220, and the result is the same, so no quality is lost. Measured on 2026-12-25 on the virtual
+phones with the real script of YouTube's player, and not with a real video:
+
+| Step                                                | Android 16, virtual | Android 10, virtual |
+| --------------------------------------------------- | ------------------- | ------------------- |
+| Starting yt-dlp before                              | 0.55 s              | 0.55 to 0.85 s      |
+| Starting yt-dlp now                                 | 0.24 s              | 0.21 to 0.34 s      |
+| Fetching and understanding the player before        | 4.5 s               | 3.8 to 7.1 s        |
+| The same now, for the first video                   | 4.5 s               | 3.8 to 5.7 s        |
+| The same now, for each later video with this player | 0.6 s               | 0.5 to 0.7 s        |
+
+- `mobile/src/engines/start-script.ts` unpacks yt-dlp once and keeps Python's translation of it.
+- yt-dlp keeps the prepared player in Grabmux's cache, at most five. YouTube changes its player every
+  few days, and then the next video takes the longer way once.
+- If streams are missing because the player was not understood, the video is read again without what
+  was kept.
+- YouTube's own answers take time too, and nothing here makes them faster. That is why "Save now"
+  does not wait for the details.
+- To measure again, put `[speed]` into the message of a commit to the branch.
+
+How long a real video takes needs YouTube and a real phone (GM-097).

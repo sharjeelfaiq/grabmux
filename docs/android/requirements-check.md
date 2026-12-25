@@ -26,8 +26,24 @@ video on YouTube.** That is GM-131, and only the owner can do it.
 | F17           | `Notices.kt`                                                               | -                                           | `app-tests.mjs`; refused notifications: `function-tests.mjs`                              |
 | F21           | `src/components/feedback-button.tsx`                                       | -                                           | `function-tests.mjs`: the form opens. Nothing was sent                                    |
 | F22           | `src/backend/opened-link.ts`                                               | `unit/rules.test.ts`                        | `app-tests.mjs`: the share menu                                                           |
+| F23           | `shared/src/ui/queue-store.ts`, `shared/src/backend/backend.ts`            | `unit/app.test.tsx`, `unit/backend.test.ts` | `function-tests.mjs`: Save now                                                            |
+| F24           | `Copied.kt`, `shared/src/ui/copied-link.ts`                                | `unit/app.test.tsx`                         | `function-tests.mjs`: filled in once, nothing is saved                                    |
 | Sign-in       | `src/components/sign-in-dialog.tsx`, `Secrets.kt`                          | `unit/backend.test.ts`                      | `device/backend.ts`: the encryption. No real account was used                             |
 | New versions  | `src/backend/app-updater.ts`, `Installer.kt`                               | `unit/backend.test.ts`                      | `function-tests.mjs`: declined, then installed over the old one                           |
+
+## What only one of the two apps has
+
+| What                                                | Where   | Why                                                                                   |
+| --------------------------------------------------- | ------- | ------------------------------------------------------------------------------------- |
+| A notification as soon as a video link is copied    | Windows | Android lets no app read the clipboard from behind other apps. The share menu does it |
+| Progress on the taskbar                             | Windows | On Android the notification shows it                                                  |
+| Share button for a saved video                      | Android | Usual on a phone. Could be built for Windows, which has a share window too            |
+| Grabmux in the share menu of other apps             | Android | On Windows, `grabmux://` addresses do this. Its share window needs an app package     |
+| Cancel in the notification                          | Android | Android asks for this notification. On Windows the window is there                    |
+| Going back to the usual save folder with one button | Android | Android's folder window does not offer Downloads. On Windows it can be chosen         |
+| A newer Deno without a new version of Grabmux       | Windows | Android runs only programs that came with the app. There it is QuickJS                |
+
+GM-224 in the sheet is the final check of both apps.
 
 ## Try one real video on the emulator
 
@@ -37,11 +53,14 @@ YouTube often refuses the addresses of data centres. That says nothing about a p
 
 Tried once on 2026-12-25, on GitHub's computers. YouTube gave the app no video. On Android 10 it asked for
 proof that nobody is a bot, and on Android 16 it called the video not available. The app showed both
-answers in plain words. A download on a real connection is still untested.
+answers in plain words.
+
+The owner saved a first real video with the test app on their own phone on 2026-12-25. It worked, and
+reading the details was very slow. The phone was not named.
 
 ## Not tested anywhere yet
 
-- A real video from YouTube, and whether YouTube's bot check stops it on a phone (GM-097).
+- More than one real video from YouTube, and how often YouTube's bot check stops one on a phone (GM-097).
 - Real phones: their own battery savers can stop work behind other apps (GM-131).
 - Choosing a folder on a memory card, and a cloud folder.
 - Six hours of work in one day, after which Android 15 and newer end it.

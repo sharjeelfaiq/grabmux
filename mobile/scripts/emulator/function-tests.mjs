@@ -278,16 +278,27 @@ test('says that the phone is full, and goes on when there is room', async () => 
   await control('slow=300')
   await pressDownload()
   await waitFor(/^\d+%$/, 60)
-  // Leaves nothing. The error at its end is expected.
-  shell(
-    `dd if=/dev/zero of=${filler} bs=1048576 2>/dev/null; dd if=/dev/zero of=${filler}2 bs=512 2>/dev/null; true`,
-  )
+  // Leaves nothing. The error at the end of each file is expected.
+  const fill = (name, bytes) =>
+    shell(`dd if=/dev/zero of=${filler}${name} bs=${bytes} 2>/dev/null; true`)
+  let files = 0
   try {
-    await waitFor('The phone is full', 120)
+    // Looking at the screen would write a file and delete it again, which makes a little room. This
+    // clip is so small that it would fit there, so the test does not look until the app has stopped.
+    shell('rm -f /sdcard/window.xml')
+    fill(++files, 1048576)
+    const end = Date.now() + 200_000
+    while (isWorking() && Date.now() < end) {
+      // Android itself makes room when there is none, by emptying the caches of apps.
+      fill(++files, 512)
+      await sleep(2000)
+    }
+    check(!isWorking(), 'The download goes on although the phone is full')
     picture('phone-is-full')
   } finally {
-    shell(`rm -f ${filler} ${filler}0 ${filler}2`)
+    for (let i = 0; i <= files; i++) shell(`rm -f ${filler}${i}`)
   }
+  await waitFor('The phone is full', 20)
   await control('')
   await touch('Continue download')
   await waitFor('Saved and checked', 120)
