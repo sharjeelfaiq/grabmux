@@ -3,7 +3,7 @@
 What the Android app has to do, and how each function of the desktop app works on a phone. The
 owner asked on 2026-12-25 for an app like the desktop app with all its functions, built with
 React Native and Expo (GM-089). [../requirements.md](../requirements.md) describes the functions
-themselves. Their numbers, F1 to F22, are the same here.
+themselves. Their numbers are the same here.
 
 It runs on Android 10 and newer, on 64-bit phones and tablets. The phone does all the work. There
 is no server and no Grabmux account.
@@ -40,6 +40,20 @@ is no server and no Grabmux account.
 | -   | Updates of Grabmux itself  | It finds a newer Android version on GitHub, checks it and gives it to Android's installer, which asks the user                                                       | GM-123         |
 | -   | Installer                  | One signed APK file. Android installs, updates and removes it                                                                                                        | GM-128         |
 
+## More sites and functions
+
+[The desktop document](../requirements.md#more-sites-and-functions) lists what comes next, F25 to F44,
+with its rules (GM-135). The Android app gets the same. Differences known so far:
+
+| ID  | Difference on Android                                                                                                                   |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| F25 | Android says whether a connection costs data. Windows says whether a connection is metered                                              |
+| F26 | A preview that needs a newer Python than the one in the app is refused                                                                  |
+| F38 | An exact cut uses the video encoder of the phone. Some phones with Android 10 cannot read AV1 there, and then the normal cut is offered |
+| F39 | Android 15 and newer limit work in the background to about 6 hours a day                                                                |
+| F41 | A start at a chosen time needs a permission for exact alarms, which is asked for only when it is used                                   |
+| F43 | Android only. No open folder with WhatsApp statuses is known on Windows                                                                 |
+
 ## Things that Android does not have
 
 | On Windows                                  | On Android                                                                                         |
@@ -52,15 +66,17 @@ is no server and no Grabmux account.
 
 ## Rules that stay
 
-- Nothing is re-encoded, and FFprobe checks every finished file.
+- Nothing is converted unless the user chooses something that needs it, and FFprobe checks every
+  finished file.
 - One download runs at a time.
-- Only single public videos and Shorts of YouTube. No playlists, channels, live streams or private,
-  members-only, purchased or copy-protected videos.
+- Only public videos. Published versions save single videos and Shorts of YouTube. Private,
+  members-only, purchased and copy-protected videos stay out for good.
 - No telemetry, no server, no account. The app contacts only YouTube and its media servers, and
   GitHub for updates.
 - YouTube's bot check can stop a download on a phone too. Grabmux cannot prevent this and never
   claims to.
-- Updates of yt-dlp come only from its official releases and must match their checksum.
+- Updates of yt-dlp come only from its official releases, or from its official preview versions if the
+  user chooses them, and must match their checksum.
 
 ## Decisions
 

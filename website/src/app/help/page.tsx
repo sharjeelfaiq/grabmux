@@ -3,8 +3,9 @@ import { FAILURES, type FailureKind } from '@app/failures'
 import { MAX_LINKS } from '@app/video-link'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, Steps, TextLink, TextPage } from '@/components/parts'
+import { TellUs } from '@/components/tell-us'
 import { ANSWERS, GROUPS } from '@/content/problems'
-import { android, FEEDBACK_PAGE, pageMetadata } from '@/lib/site'
+import { android, pageMetadata } from '@/lib/site'
 
 export const metadata = pageMetadata({
   path: '/help',
@@ -59,6 +60,33 @@ const GUIDES: Guide[] = [
         <p>
           Files go to your Downloads folder unless you choose another one with “Change”, beside
           “Save to”. Save only videos that you own or have permission to save.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'which-videos',
+    name: 'Know which videos you may save',
+    content: (
+      <>
+        <Bullets>
+          <li>
+            <strong className="font-semibold">Your own videos,</strong> for example when you no
+            longer have the original file. The video has to be public.
+          </li>
+          <li>
+            <strong className="font-semibold">Videos with a free licence.</strong> Some owners allow
+            everyone to use their work. The description of the video says so, and the licence says
+            what you have to do, such as naming the maker.
+          </li>
+          <li>
+            <strong className="font-semibold">Videos whose owner said yes.</strong> Ask them, and
+            keep the answer.
+          </li>
+        </Bullets>
+        <p>
+          That everyone can watch a video is not a permission. The{' '}
+          <TextLink href="/terms">terms</TextLink> say more.
         </p>
       </>
     ),
@@ -212,9 +240,7 @@ export default function HelpPage() {
         </Rows>
 
         <p className="mt-10 max-w-[66ch]">
-          Is your question not here?{' '}
-          <TextLink href={FEEDBACK_PAGE}>Ask in the feedback form</TextLink>. It needs a free GitHub
-          account, and what you write there is public.
+          Is your question not here? <TellUs verb="Ask" />
         </p>
       </TextPage>
     </Page>

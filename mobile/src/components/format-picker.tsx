@@ -1,19 +1,9 @@
 import type { Video } from '@shared/api'
-import { containerSchema } from '@shared/quality'
+import { CONTAINER_CHOICES, SOUND_CHOICES } from '@shared/ui/settings-choices'
 import { useVideoStore } from '@shared/ui/video-store'
 import { RadioChoices } from '../ui/choice'
 import { Text } from '../ui/text'
 import { OptionRow } from './option-row'
-
-export const CONTAINER_CHOICES = containerSchema.options.map((value) => ({
-  value,
-  label: value.toUpperCase(),
-}))
-
-const SOUND_CHOICES = [
-  { value: 'original', label: 'Original' },
-  { value: 'm4a', label: 'M4A' },
-] as const
 
 /** The file type of the video, where the quality leaves a choice. */
 export function FormatPicker({ video }: { video: Video }) {

@@ -30,6 +30,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'checkLink',
       'chooseSaveFolder',
       'clearHistory',
+      'closeOutage',
       'deleteFiles',
       'deleteSession',
       'deleteUnfinished',
@@ -38,6 +39,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'getAppUpdate',
       'getEngines',
       'getHistory',
+      'getOutage',
       'getPicture',
       'getQueue',
       'getSession',
@@ -56,6 +58,8 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'openFeedback',
       'openFromHistory',
       'openLicence',
+      'openReport',
+      'openWebsite',
       'readClipboard',
       'readDetails',
       'removeFromHistory',
@@ -68,6 +72,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'startQueue',
       'takeCopiedLink',
       'takeLink',
+      'useEngineChannel',
       'usePreviousEngine',
     ])
     expect(result.link).toMatchObject({ ok: true, id: 'aqz-KE-bpKQ' })

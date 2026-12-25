@@ -124,6 +124,7 @@ test('shows the engine versions and checks for updates on request', async () => 
           channelInstalled = channel === 'engines:install'
           return {
             engines: [engine('yt-dlp', '2026.12.12', null), engine('deno', '2.9.9', update)],
+            channel: 'stable',
             checkedAt,
             problem: null,
           }
@@ -156,12 +157,75 @@ test('shows the engine versions and checks for updates on request', async () => 
   }
 })
 
+test('changes to a preview of yt-dlp and back, and says why when it cannot', async () => {
+  const app = await launchApp()
+  try {
+    const page = await app.firstWindow()
+    await app.evaluate(({ ipcMain }) => {
+      const answer = (channel: string, problem: string | null = null) => ({
+        engines: [
+          {
+            name: 'yt-dlp',
+            installed: channel === 'preview' ? '2026.12.22.232701' : '2026.12.12',
+            update: null,
+            previous: null,
+          },
+        ],
+        channel,
+        isChecking: false,
+        checkedAt: null,
+        problem,
+      })
+      const problem = "The yt-dlp preview did not pass Grabmux's test."
+      const replies = [answer('stable', problem), answer('preview'), answer('stable')]
+      const record = globalThis as { asked?: unknown[] }
+      record.asked = []
+      ipcMain.removeHandler('engines:get')
+      ipcMain.handle('engines:get', () => answer('stable'))
+      ipcMain.removeHandler('engines:use-channel')
+      ipcMain.handle('engines:use-channel', (_event, input) => {
+        record.asked!.push(input)
+        return replies.shift()
+      })
+    })
+    await openPage(page, 'Settings')
+    const kinds = page.getByRole('radiogroup', { name: 'yt-dlp versions' })
+    const stable = kinds.getByRole('radio', { name: 'Stable' })
+    const preview = kinds.getByRole('radio', { name: 'Preview' })
+    const engine = page.getByRole('row', { name: 'yt-dlp' })
+    await expect(stable).toBeChecked()
+    await kinds.getByText('Preview').click()
+    await expect(page.getByText('did not pass')).toBeVisible()
+    await expect(stable).toBeChecked()
+
+    await kinds.getByText('Preview').click()
+    await expect(engine).toContainText('2026.12.22.232701 (preview)')
+    await expect(preview).toBeChecked()
+    await kinds.getByText('Stable').click()
+    await expect(engine).not.toContainText('preview')
+    await expect(stable).toBeChecked()
+    expect(await app.evaluate(() => (globalThis as { asked?: unknown[] }).asked)).toEqual([
+      { channel: 'preview' },
+      { channel: 'preview' },
+      { channel: 'stable' },
+    ])
+  } finally {
+    await app.close()
+  }
+})
+
 test('waits for a check that is still running when Settings opens', async () => {
   const app = await launchApp()
   try {
     const page = await app.firstWindow()
     await app.evaluate(({ ipcMain }) => {
-      const status = { engines: [], isChecking: true, checkedAt: null, problem: null }
+      const status = {
+        engines: [],
+        channel: 'stable',
+        isChecking: true,
+        checkedAt: null,
+        problem: null,
+      }
       ipcMain.removeHandler('engines:get')
       ipcMain.handle('engines:get', () => status)
       ipcMain.removeHandler('engines:check')

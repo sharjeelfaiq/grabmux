@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { FailureKind } from '@shared/failures'
 import type { SubtitleTrack } from '@shared/subtitles'
 import { checkVideoLink } from '@shared/video-link'
+import { KEPT_MESSAGE, type KeptPlayers } from '../engines/keep-player'
 import type { Programs } from '../engines/programs'
 import type { JobLog } from '@platform/job-log'
 import { runProgram } from '@platform/run-program'
@@ -63,7 +64,7 @@ export interface VideoDetails {
   subtitles: SubtitleTrack[]
 }
 
-export type NotSupportedReason = Extract<
+type NotSupportedReason = Extract<
   FailureKind,
   'live' | 'upcoming' | 'drm' | 'private' | 'members-only' | 'purchase'
 >
@@ -176,17 +177,25 @@ export interface ReadDetailsRun {
 
 /** yt-dlp says this when streams are missing because YouTube's player was not understood. */
 const NOT_SOLVED = /challenge solving failed|Signature solving failed/
+const NO_FOLDER = 'Invalid plugin directory'
 
 /** Asks yt-dlp what a link points to. Nothing is downloaded. */
 export function readDetails(programs: Programs, link: string, log?: JobLog): ReadDetailsRun {
-  const { cacheFolder } = programs.ytDlp
+  const { keep } = programs.ytDlp
   let isStopped = false
-  let current = runOnce(programs, link, log)
-  const result = current.result.then(({ details, output }) => {
-    if (!cacheFolder || isStopped || !NOT_SOLVED.test(output)) return details
+  let current = runOnce(programs, link, log, keep)
+  const result = current.result.then(async ({ details, output, usedKept }) => {
+    if (isStopped) return details
+    // Something may have deleted the folder since Grabmux started.
+    if (keep && output.includes(NO_FOLDER)) {
+      current = runOnce(programs, link, log)
+      return (await current.result).details
+    }
+    if (!keep || !usedKept || !NOT_SOLVED.test(output)) return details
     // What was kept may be the reason, and a video must not lose a quality because of it.
-    current = runOnce(programs, link, log, ['--rm-cache-dir'])
-    return current.result.then(({ details }) => details)
+    current = runOnce(programs, link, log, keep, ['--rm-cache-dir'])
+    const again = (await current.result).details
+    return again.status === 'failed' ? details : again
   })
   return {
     result,
@@ -197,13 +206,21 @@ export function readDetails(programs: Programs, link: string, log?: JobLog): Rea
   }
 }
 
-function runOnce(programs: Programs, link: string, log?: JobLog, extraArgs: string[] = []) {
+function runOnce(
+  programs: Programs,
+  link: string,
+  log?: JobLog,
+  keep?: KeptPlayers,
+  extraArgs: string[] = [],
+) {
+  let usedKept = false
+  const start = Date.now()
   const json: string[] = []
   const messages: string[] = []
   const program = runProgram({
     file: programs.ytDlp.path,
     args: [
-      ...commonArgs(programs, programs.ytDlp.cacheFolder),
+      ...commonArgs(programs, keep),
       ...extraArgs,
       '-f',
       UNPROTECTED_FIRST,
@@ -217,21 +234,27 @@ function runOnce(programs: Programs, link: string, log?: JobLog, extraArgs: stri
     onLine: (line, source) => {
       if (source === 'stdout') json.push(line)
       else if (isMessage(line)) messages.push(line)
+      else if (line.startsWith(KEPT_MESSAGE)) usedKept = true
     },
   })
+  const finish = (details: DetailsResult, output: string) => {
+    const seconds = ((Date.now() - start) / 1000).toFixed(1)
+    log?.write(`Reading took ${seconds} s${usedKept ? ' with the kept player' : ''}`)
+    return { details, output, usedKept }
+  }
   const result = program.finished.then(({ code, reason }) => {
     const output = messages.join('\n')
-    const failed = (output: string): DetailsResult => ({ status: 'failed', output })
+    const failed = (text: string) => finish({ status: 'failed', output: text }, output)
     if (reason === 'time-limit') {
-      return { output, details: failed(`${output}\nReading the video details took too long.`) }
+      return failed(`${output}\nReading the video details took too long.`)
     }
-    if (code !== 0) return { output, details: failed(output) }
+    if (code !== 0) return failed(output)
     const details = parseDetails(json.join('\n'))
     const asked = checkVideoLink(link)
     // For a film that must be paid for, yt-dlp returns its trailer instead.
     const isOther = details.status === 'ok' && asked.ok && details.details.id !== asked.id
     const trailer: DetailsResult = { status: 'not-supported', reason: 'purchase' }
-    return { output, details: isOther ? trailer : details }
+    return finish(isOther ? trailer : details, output)
   })
   return { result, stop: program.stop }
 }

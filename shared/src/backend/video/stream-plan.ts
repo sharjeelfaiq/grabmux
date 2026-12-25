@@ -17,7 +17,7 @@ const planSchema = z
   )
   .min(1)
 /** The streams that a download consists of. */
-export type StreamPlan = z.infer<typeof planSchema>
+type StreamPlan = z.infer<typeof planSchema>
 
 const infoSchema = z.object({
   formats: z.array(

@@ -22,7 +22,7 @@ export const COLOURS = {
 } as const satisfies Record<string, readonly [light: string, dark: string]>
 
 export type ColourName = keyof typeof COLOURS
-export type Colours = Record<ColourName, string>
+type Colours = Record<ColourName, string>
 
 const pick = (index: 0 | 1) =>
   Object.fromEntries(Object.entries(COLOURS).map(([name, both]) => [name, both[index]])) as Colours

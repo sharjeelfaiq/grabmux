@@ -54,10 +54,8 @@ The steps of one read that took 14.9 s, without the app:
 | Deno solves YouTube's challenges, twice             | 2.5 s |
 | yt-dlp finishes                                     | 0.6 s |
 
-So the PC needs about 4 s, and the rest is waiting for the network. That suggests
-that 10 s is possible on a real 20 Mbps connection, but it has not been measured.
-yt-dlp has no option to keep the player scripts between runs, and asking YouTube for
-less could hide the best quality, so Grabmux keeps yt-dlp's own choices.
+So the PC needs about 4 s, and the rest is waiting for the network. Asking YouTube for less could
+hide the best quality, so Grabmux keeps yt-dlp's own choices.
 
 The laptop took longer. Signed in, 4K downloads ran at 12.6 to
 13.6 Mbps:
@@ -69,6 +67,71 @@ The laptop took longer. Signed in, 4K downloads ran at 12.6 to
 | 1.1, mobile hotspot, not signed in | 54.3, 30.2 and 24.0 s                                           | 1 of 3      |
 
 The speed of the hotspot was not measured, and it is not known why these reads were slower.
+
+### Keeping YouTube's player
+
+Since GM-227 the player script is fetched and prepared for the first video only. **What this saves
+with real videos has not been measured yet.** It needs the owner's connection, see below.
+
+What yt-dlp 2026.12.12 does for one video, from its source:
+
+| Request                                       | Signed out          | Signed in          |
+| --------------------------------------------- | ------------------- | ------------------ |
+| Web page of the video                         | 1                   | 1                  |
+| Page of YouTube's TV app, for the player name | 1                   | 1                  |
+| Player script, about 2.5 MB before packing    | 1 (`tv`)            | 2 (`tcl` and `tv`) |
+| Video data                                    | 2 (TV and visionOS) | 1 (TV)             |
+| Deno, once for each player that has streams   | 1                   | 2                  |
+
+- Both apps do the same. Since GM-220 the Android app kept the prepared player, but still fetched the script for every video. It now uses the same plugin.
+- Comments, translated subtitles and other extras are not fetched.
+- With a sign-in, the TV app and the web page each need their own version of the script. The only
+  official option that avoids the second one leaves out the streams of the web page. Some accounts
+  get streams there that the TV app does not have, so Grabmux does not use it.
+- yt-dlp's own cache does not help. By default it keeps only the order of the letters in a
+  signature. It can also keep the prepared player, but has this switched off, and even then it fetches the
+  script again for one number in it.
+
+Ways that were compared:
+
+| Way                                        | Result                                                                                                                                       |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| yt-dlp's cache alone (`--cache-dir`)       | Every player is still fetched for every video                                                                                                |
+| Grabmux's own small plugin with that cache | **Chosen.** No script is fetched for the next video, and Deno has less to do. yt-dlp's own file stays as it is                               |
+| One yt-dlp that keeps running              | `yt-dlp.exe` reads its whole list of links before it starts, so it cannot wait for the next. It would also save only the 1.3 s for its start |
+
+Measured on 2026-12-25 on a Linux computer in a data centre, with yt-dlp 2026.12.12 for Linux, Deno
+2.9.9 and a local server that answers like YouTube. Its player is made up and has 2.6 MB. The second
+half gives the server the waiting times of the table above, so its totals only repeat them.
+
+| Step, signed in | No waiting: before | Kept  | With the waiting times: before | Kept  |
+| --------------- | ------------------ | ----- | ------------------------------ | ----- |
+| yt-dlp starts   | 1.0 s              | 1.0 s | 1.0 s                          | 0.9 s |
+| Pages and data  | 0.0 s              | 0.1 s | 2.3 s                          | 2.4 s |
+| Player scripts  | 0.0 s              | 0.0 s | 8.3 s                          | 0.0 s |
+| Deno, twice     | 1.7 s              | 0.5 s | 1.5 s                          | 0.5 s |
+| yt-dlp finishes | 0.2 s              | 0.2 s | 0.1 s                          | 0.2 s |
+| All             | 2.9 s              | 1.7 s | 13.3 s                         | 3.9 s |
+
+For the read of 14.9 s this means about 5 s: the 8.2 s go away, and the 2.5 s of Deno become about
+0.8 s. This is a calculation. The first video after an installation, after an update of yt-dlp and
+after YouTube has changed its player takes as long as before.
+
+To measure it on a PC with a home connection, run in `desktop/`:
+
+```
+npm run measure kept
+```
+
+It reads 20 videos of [reliability.md](reliability.md) with and without the kept player, with the
+sign-in in `.dev/youtube-cookies.txt` if there is one. It waits 10 to 20 seconds between the reads,
+so it takes about 20 minutes, and stops when YouTube asks for it. At the end it prints tables for this
+page, and says whether each video had the same qualities both times. If a list differs, run it again
+before you blame the kept player: YouTube does not always offer the same streams.
+
+On a phone, record the screen and paste two links one after the other, right after installing. The
+second reading should take half the time of the first or less. The log of a reading, which can be
+copied after a failure, ends with its time, for example "Reading took 5.1 s with the kept player".
 
 ## 4K download
 

@@ -2,9 +2,11 @@ import { copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:
 import { join } from 'node:path'
 import { installRelease } from './install'
 import { isIntact, readRecord, type EngineRecord } from './record'
+import type { EngineChannel } from '@shared/api'
+import { keepPlayers } from '@shared/backend/engines/keep-player'
 import type { Program, Programs, UpdatableEngine } from '@shared/backend/engines/programs'
-import type { Fetch, Release, Source } from '@shared/backend/engines/releases'
-import { compareVersions } from '@shared/backend/engines/version'
+import { previewOf, type Fetch, type Release, type Source } from '@shared/backend/engines/releases'
+import { compareVersions, isPreview } from '@shared/backend/engines/version'
 
 /** Programs that can be replaced without reinstalling Grabmux. */
 export const UPDATABLE_ENGINES = ['yt-dlp', 'deno'] as const satisfies UpdatableEngine[]
@@ -14,6 +16,10 @@ export const RELEASES: Record<UpdatableEngine, Source> = {
   'yt-dlp': { repo: 'yt-dlp/yt-dlp', asset: 'yt-dlp.exe' },
   deno: { repo: 'denoland/deno', asset: 'deno-x86_64-pc-windows-msvc.zip' },
 }
+
+/** Only yt-dlp has previews. */
+export const sourceOf = (name: UpdatableEngine, channel: EngineChannel): Source =>
+  name === 'yt-dlp' && channel === 'preview' ? previewOf(RELEASES[name]) : RELEASES[name]
 
 export interface EngineFolders {
   /** Programs that came with the app. Read only. */
@@ -29,6 +35,8 @@ interface Choice {
   active: Versions
   /** The version that was in use before, so the user can go back to it. */
   previous: Versions
+  /** The stable version to go back to while a preview is in use. */
+  stable: Versions
 }
 
 const REMOVE = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }
@@ -41,7 +49,7 @@ export class EngineStore {
 
   /** Installs or repairs what is needed, then returns every program. */
   async prepare(): Promise<Programs> {
-    const { active, previous } = await this.readChoice()
+    const { active, previous, stable } = await this.readChoice()
     const [ytDlp, deno, ffmpeg] = await Promise.all([
       this.prepareEngine('yt-dlp', active['yt-dlp']),
       this.prepareEngine('deno', active.deno),
@@ -51,12 +59,13 @@ export class EngineStore {
       await this.writeChoice({
         active: { 'yt-dlp': ytDlp.version, deno: deno.version },
         previous,
+        stable,
       })
     }
     // Only at the start, when no download can be using an old version.
     if (!this.isCleanedUp) {
       this.isCleanedUp = true
-      await this.removeUnused('yt-dlp', [ytDlp.version, previous['yt-dlp']])
+      await this.removeUnused('yt-dlp', [ytDlp.version, previous['yt-dlp'], stable['yt-dlp']])
       await this.removeUnused('deno', [deno.version, previous.deno])
     }
     const ffmpegProgram = (file: string): Program => ({
@@ -64,7 +73,7 @@ export class EngineStore {
       version: ffmpeg.version,
     })
     return {
-      ytDlp,
+      ytDlp: await this.withKeptPlayers(ytDlp),
       js: deno,
       ffmpeg: ffmpegProgram('ffmpeg.exe'),
       ffprobe: ffmpegProgram('ffprobe.exe'),
@@ -118,11 +127,27 @@ export class EngineStore {
     await this.use(name, version)
   }
 
+  /** Goes from a preview of yt-dlp back to the stable version before it, without downloading. */
+  async useStable(): Promise<void> {
+    const name = 'yt-dlp'
+    const bundled = await this.bundledRecord(name)
+    const version = (await this.readChoice()).stable[name]
+    if (version && compareVersions(version, bundled.version) > 0) {
+      const folder = this.versionFolder(name, version)
+      const record = await readRecord(folder)
+      if (record && (await isIntact(folder, record))) return this.use(name, version)
+    }
+    // The one that came with Grabmux is always there.
+    await this.use(name, bundled.version)
+  }
+
   private async use(name: UpdatableEngine, version: string): Promise<void> {
-    const { active, previous } = await this.readChoice()
+    const { active, previous, stable } = await this.readChoice()
+    const before = active[name]
     await this.writeChoice({
       active: { ...active, [name]: version },
-      previous: { ...previous, [name]: active[name] },
+      previous: { ...previous, [name]: before },
+      stable: before && !isPreview(before) ? { ...stable, [name]: before } : stable,
     })
   }
 
@@ -177,19 +202,34 @@ export class EngineStore {
     return { path: join(this.versionFolder(name, version), `${name}.exe`), version }
   }
 
+  /** Both folders go when this version of yt-dlp goes, because another may prepare the player anew. */
+  private async withKeptPlayers(ytDlp: Program): Promise<Program> {
+    const folder = this.versionFolder('yt-dlp', ytDlp.version)
+    const folders = { cache: join(folder, 'cache'), plugins: join(folder, 'plugins') }
+    const keep = await keepPlayers(folders)
+    return keep ? { ...ytDlp, keep } : ytDlp
+  }
+
   private async readChoice(): Promise<Choice> {
     try {
       const text = await readFile(join(this.folders.data, 'active.json'), 'utf8')
       const value = JSON.parse(text) as Record<string, unknown> | null
-      return { active: safeVersions(value), previous: safeVersions(value?.['previous']) }
+      return {
+        active: safeVersions(value),
+        previous: safeVersions(value?.['previous']),
+        stable: safeVersions(value?.['stable']),
+      }
     } catch {
-      return { active: {}, previous: {} }
+      return { active: {}, previous: {}, stable: {} }
     }
   }
 
-  private async writeChoice({ active, previous }: Choice): Promise<void> {
+  private async writeChoice({ active, previous, stable }: Choice): Promise<void> {
     const file = join(this.folders.data, 'active.json')
-    await writeFile(`${file}.partial`, JSON.stringify({ ...active, previous }, null, 2) + '\n')
+    await writeFile(
+      `${file}.partial`,
+      JSON.stringify({ ...active, previous, stable }, null, 2) + '\n',
+    )
     await rename(`${file}.partial`, file)
   }
 }

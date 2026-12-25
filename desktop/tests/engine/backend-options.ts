@@ -6,6 +6,7 @@ import type { BackendOptions } from '@shared/backend/backend'
 import { HistoryStore } from '@shared/backend/database/history'
 import { openDatabase } from '../../src/main/database/open-database'
 import { PictureStore } from '@shared/backend/database/pictures'
+import { OutageNotice } from '@shared/backend/outage-notice'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import { engineInfo } from '../../src/main/engines/info'
@@ -46,8 +47,16 @@ export const testOptions = {
     install: unused,
     previousVersions: unused,
     usePrevious: unused,
+    useStable: unused,
   }),
   session: new SessionStore(join(tmpdir(), 'grabmux-no-session'), { write: unused, read: unused }),
+  outage: new OutageNotice({
+    system: 'windows',
+    fetch: unused,
+    database: openDatabase(':memory:'),
+    version: '1.2.3',
+    engine: unused,
+  }),
   pickSessionFile: () => Promise.resolve(null),
   pickFolder: () => Promise.resolve(null),
   openFile: () => Promise.resolve(''),

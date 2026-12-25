@@ -1,9 +1,7 @@
 name: Shared code checks
 
 on:
-  push:
-    branches: ['**']
-    paths: ['shared/**', '.github/workflows/shared.yml']
+  workflow_call:
 
 permissions:
   contents: read
@@ -25,5 +23,6 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run check-code
       - run: npm run format:check
       - run: npm test

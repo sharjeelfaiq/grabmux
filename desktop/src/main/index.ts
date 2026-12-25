@@ -35,12 +35,13 @@ import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import { engineFolders } from './engines/folders'
 import { selfTest } from './engines/self-test'
-import type { Programs } from '@shared/backend/engines/programs'
-import { EngineStore, RELEASES, UPDATABLE_ENGINES } from './engines/store'
+import { keepPrograms, type Programs } from '@shared/backend/engines/programs'
+import { EngineStore, sourceOf, UPDATABLE_ENGINES } from './engines/store'
 import { engineInfo } from './engines/info'
 import { latestRelease, type Fetch } from '@shared/backend/engines/releases'
 import { EngineUpdates } from '@shared/backend/engines/updates'
 import { AppUpdates } from '@shared/backend/app-updates'
+import { OutageNotice } from '@shared/backend/outage-notice'
 import { loadUpdater } from './app-updates'
 import { encryptedFiles } from './encrypted-files'
 import { createKeepAwake } from './keep-awake'
@@ -162,31 +163,19 @@ function startBackend(): void {
   const engines = new EngineStore(engineFolders())
   // Window tests bring their own engine. The packaged app ignores this.
   const testPrograms = app.isPackaged ? undefined : process.env['GRABMUX_TEST_PROGRAMS']
-  let programs: Promise<Programs> | undefined
-  const loadPrograms = () => {
-    if (testPrograms) return Promise.resolve(JSON.parse(testPrograms) as Programs)
-    // A failed start is tried again on the next request.
-    programs ??= engines.prepare().catch((error: unknown) => {
-      programs = undefined
-      throw error
-    })
-    return programs
-  }
+  const programs = keepPrograms(() => engines.prepare())
+  const loadPrograms = () =>
+    testPrograms ? Promise.resolve(JSON.parse(testPrograms) as Programs) : programs.load()
   const fetch: Fetch = (url, init) => net.fetch(url, init)
   const updates = new EngineUpdates({
     engines: UPDATABLE_ENGINES,
     programs: loadPrograms,
-    newest: (name) => latestRelease(RELEASES[name], fetch),
-    install: async (name, release) => {
-      await engines.install(name, release, fetch, selfTest)
-      // The next request looks up the programs again and finds the new one.
-      programs = undefined
-    },
+    newest: (name, channel) => latestRelease(sourceOf(name, channel), fetch),
+    install: (name, release) =>
+      programs.lookAgainAfter(engines.install(name, release, fetch, selfTest)),
     previousVersions: () => (testPrograms ? Promise.resolve({}) : engines.previousVersions()),
-    usePrevious: async (name) => {
-      await engines.usePrevious(name)
-      programs = undefined
-    },
+    usePrevious: (name) => programs.lookAgainAfter(engines.usePrevious(name)),
+    useStable: () => programs.lookAgainAfter(engines.useStable()),
   })
   // Runs once the window is visible, so it cannot slow the start down.
   if (!testPrograms) checkForUpdates = () => void updates.check().catch(() => undefined)
@@ -231,6 +220,13 @@ function startBackend(): void {
     licenceFiles: licenceFiles(),
     updates,
     session: signIn,
+    outage: new OutageNotice({
+      system: 'windows',
+      fetch,
+      database,
+      version: app.getVersion(),
+      engine: async () => (await loadPrograms()).ytDlp.version,
+    }),
     pickSessionFile,
     programs: loadPrograms,
     settings,

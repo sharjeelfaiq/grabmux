@@ -1,6 +1,9 @@
 import './grabmux'
 import type { AppUpdateStatus } from '@shared/api'
+import { APP_NAME } from '@shared/app-info'
 import { create } from 'zustand'
+import { dateInSentence } from './date-text'
+import { words } from './words'
 
 interface AppUpdateState {
   /** Null until the backend has answered. */
@@ -43,3 +46,15 @@ export const useAppUpdateStore = create<AppUpdateState>((set) => ({
   install: async () => set({ status: await grabmux.installAppUpdate() }),
   putOff: () => set({ isPutOff: true }),
 }))
+
+/** What happens with the version that was found. */
+export function updateText({ update, isReady, progress }: AppUpdateStatus): string {
+  if (isReady) return `${APP_NAME} ${update} is ready${words.updateReady}`
+  if (progress !== null) return `Downloading ${APP_NAME} ${update}: ${progress}%`
+  return `${APP_NAME} ${update} is available.`
+}
+
+export function lastCheckText({ update, checkedAt }: AppUpdateStatus): string {
+  if (!checkedAt) return 'Not checked for a new version yet.'
+  return `${update ? '' : 'Up to date. '}Last checked ${dateInSentence(checkedAt)}.`
+}

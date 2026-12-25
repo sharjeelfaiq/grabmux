@@ -1,33 +1,35 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { once } from 'node:events'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import SqliteDatabase from 'better-sqlite3'
 import { startUpdateServer } from '../update-server'
+import {
+  chooseFolder,
+  data,
+  endApp,
+  exe,
+  install,
+  installedApps,
+  isRunning,
+  openApp,
+  program,
+  setup,
+  uninstaller,
+  updateFrom,
+  updateItself,
+} from './installed'
 
-// Installs, upgrades and removes the real Grabmux and its data for this Windows user.
-// It runs only on GitHub's own machines, never on somebody's PC.
-if (!process.env['GITHUB_ACTIONS']) {
-  throw new Error('This test removes Grabmux and its data. It runs only on GitHub Actions.')
-}
 test.setTimeout(600_000)
 test.describe.configure({ mode: 'serial' })
 
-const setup = (version: string) =>
-  join(import.meta.dirname, `../../dist/Grabmux-Setup-${version}.exe`)
-const program = join(process.env['LOCALAPPDATA']!, 'Programs', 'grabmux')
-const exe = join(program, 'Grabmux.exe')
-const data = join(process.env['APPDATA']!, 'grabmux')
 const link = join(process.env['APPDATA']!, 'Microsoft/Windows/Start Menu/Programs/Grabmux.lnk')
 /** The installer keeps a copy of itself, to make the next update smaller. */
 const ownCopy = join(process.env['LOCALAPPDATA']!, 'grabmux-updater')
 const videos = mkdtempSync(join(tmpdir(), 'grabmux-videos-'))
 const video = join(videos, 'My video.mkv')
 
-const install = (version: string) => execFileSync(setup(version), ['/S'])
-const uninstaller = () => join(program, 'Uninstall Grabmux.exe')
 /**
  * The uninstaller goes on in a copy of itself, so its end is seen from its result.
  * Leaving Windows' list of apps is its last step.
@@ -53,14 +55,6 @@ async function uninstall(deleteData: 'Yes' | 'No') {
   await expectRemoved()
 }
 
-/** The entries in Windows' list of installed apps, for this user or for everyone. */
-const installedApps = (root: 'HKCU' | 'HKLM') =>
-  execFileSync('reg', [
-    'query',
-    `${root}\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall`,
-    '/s',
-  ]).toString()
-
 /** What Windows starts for a grabmux:// address, or '' when nothing is registered. */
 function addressCommand(root: 'HKCU' | 'HKLM' = 'HKCU') {
   const key = `${root}\\Software\\Classes\\grabmux\\shell\\open\\command`
@@ -68,24 +62,6 @@ function addressCommand(root: 'HKCU' | 'HKLM' = 'HKCU') {
   return /REG_SZ\s+(.*)/.exec(stdout)?.[1]?.trim() ?? ''
 }
 const ownCommand = `"${exe}" -- "%1"`
-
-const isRunning = () =>
-  execFileSync('tasklist', ['/FI', 'IMAGENAME eq Grabmux.exe']).toString().includes('Grabmux.exe')
-
-async function openApp() {
-  const app = await _electron.launch({ executablePath: exe })
-  const page = await app.firstWindow()
-  await expect(page.getByRole('group', { name: 'Save folder' })).toContainText('Save to')
-  return { app, page, version: await app.evaluate(({ app }) => app.getVersion()) }
-}
-
-async function chooseFolder(app: ElectronApplication, page: Page) {
-  await app.evaluate(({ dialog }, folder) => {
-    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] })
-  }, videos)
-  await page.getByRole('button', { name: 'Change folder' }).click()
-  await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(videos)
-}
 
 test('installs for this user only, without asking for administrator rights', async () => {
   expect(readFileSync(setup('0.1.0')).includes('level="asInvoker"')).toBe(true)
@@ -106,7 +82,7 @@ test('installs for this user only, without asking for administrator rights', asy
 
   const { app, page, version } = await openApp()
   expect(version).toBe('0.1.0')
-  await chooseFolder(app, page)
+  await chooseFolder(app, page, videos)
   await app.close()
   writeFileSync(video, 'a saved video')
 })
@@ -115,8 +91,7 @@ test('Windows opens Grabmux for its address', async () => {
   // It names no video, so YouTube is not contacted.
   execFileSync('cmd', ['/c', 'start', '', 'grabmux://video/none'])
   await expect.poll(isRunning, { timeout: 60_000 }).toBe(true)
-  execFileSync('taskkill', ['/F', '/T', '/IM', 'Grabmux.exe'])
-  await expect.poll(isRunning).toBe(false)
+  await endApp()
 })
 
 test('an upgrade keeps settings and history', async () => {
@@ -170,32 +145,15 @@ test('updates itself to a newer version, opens again and keeps the settings', as
   )
   try {
     install('0.1.0')
-    // The only change to the installed app: it looks here instead of on GitHub.
-    const config = join(program, 'resources', 'app-update.yml')
-    expect(readFileSync(config, 'utf8')).toContain('provider: github')
-    writeFileSync(
-      config,
-      `provider: generic\nurl: ${server.url}\nupdaterCacheDirName: grabmux-updater\n`,
-    )
-
+    updateFrom(server.url)
     const { app, page, version } = await openApp()
     expect(version).toBe('0.1.0')
-    await chooseFolder(app, page)
-    const notice = page.getByRole('region', { name: 'New version' })
-    await notice.getByRole('button', { name: 'Download new version' }).click()
-    await expect(notice).toContainText('is ready to install', { timeout: 120_000 })
-    // Playwright's own close event also waits for the installer, which goes on.
-    const closed = once(app.process(), 'exit', { signal: AbortSignal.timeout(30_000) })
-    await notice.getByRole('button', { name: 'Restart and install' }).click()
-    await closed
+    await chooseFolder(app, page, videos)
+    await updateItself(app, page, '0.1.1')
   } finally {
     server.close()
   }
 
-  await expect.poll(() => installedApps('HKCU'), { timeout: 120_000 }).toContain('0.1.1')
-  await expect.poll(isRunning, { timeout: 60_000 }).toBe(true)
-  execFileSync('taskkill', ['/F', '/T', '/IM', 'Grabmux.exe'])
-  await expect.poll(isRunning).toBe(false)
   expect(addressCommand()).toBe(ownCommand)
   const { app, page, version } = await openApp()
   expect(version).toBe('0.1.1')

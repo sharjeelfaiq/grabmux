@@ -25,8 +25,25 @@ export type Outcome =
   /** YouTube asks to stop, which says nothing about this video. */
   | { result: 'stopped'; reason: string }
 export type Results = Record<string, Outcome>
+/** What the website says about a test beside its numbers. scripts/reliability-page.ts reads it. */
+export interface TestFacts {
+  appVersion: string
+  engineVersion: string
+  signedIn: boolean
+  /** The day of the last video. */
+  date: string
+  stopped: 'bot-check' | 'rate-limit' | 'other' | null
+}
+export const RESULTS_FILE = 'reliability.json'
+export const FACTS_FILE = 'reliability-facts.json'
+
+type StopReason = 'bot-check' | 'rate-limit'
 
 const TARGET = 48
+
+/** One result must not mix two versions, or videos with and without a sign-in. */
+export const isSameTest = (a: TestFacts, b: TestFacts): boolean =>
+  a.appVersion === b.appVersion && a.engineVersion === b.engineVersion && a.signedIn === b.signedIn
 
 /** Reads the table in docs/reliability.md. */
 export function readList(text: string): TestVideo[] {
@@ -145,19 +162,50 @@ async function streamsOf(ffprobe: string, file: string): Promise<Stream[]> {
 
 export async function main(root: string): Promise<void> {
   const videos = readList(readFileSync(join(root, '../docs', 'reliability.md'), 'utf8'))
-  const file = join(root, '.dev', 'reliability.json')
+  const file = join(root, '.dev', RESULTS_FILE)
+  const factsFile = join(root, '.dev', FACTS_FILE)
   const results = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Results) : {}
   const programs = await developmentPrograms(root)
+  const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
+    version: string
+  }
+  const facts: TestFacts = {
+    appVersion: version,
+    engineVersion: programs.ytDlp.version,
+    signedIn: programs.ytDlp.leadingArgs?.includes('--cookies') ?? false,
+    date: '',
+    stopped: 'other',
+  }
+  if (Object.keys(results).length > 0 && existsSync(factsFile)) {
+    const before = JSON.parse(readFileSync(factsFile, 'utf8')) as TestFacts
+    if (!isSameTest(before, facts)) {
+      console.log(`The saved results are from another version or sign-in. Delete ${file} first.`)
+      process.exitCode = 1
+      return
+    }
+  }
+  const saveFacts = (stopped: TestFacts['stopped']) => {
+    const date = new Date().toISOString().slice(0, 10)
+    writeFileSync(factsFile, JSON.stringify({ ...facts, date, stopped }, null, 2))
+  }
+  let lastReason = ''
   const test = async (video: TestVideo) => {
     const outcome = await testVideo(programs, video)
     const text = outcome.result === 'passed' ? outcome.file : outcome.reason
+    lastReason = text
     const place = videos.indexOf(video) + 1
     console.log(`${place}/${videos.length} ${video.id} ${outcome.result}: ${text}`)
     return outcome
   }
-  const save = () => writeFileSync(file, JSON.stringify(results, null, 2))
+  const save = () => {
+    writeFileSync(file, JSON.stringify(results, null, 2))
+    // Whoever ends the test by hand leaves this.
+    saveFacts('other')
+  }
   const pause = () => sleep(20_000 + Math.random() * 20_000)
   const end = await runList(videos, results, test, save, pause)
+  if (end === 'stopped') saveFacts(/^(bot-check|rate-limit)/.exec(lastReason)?.[1] as StopReason)
+  else if (lastReason) saveFacts(null)
 
   const passed = videos.filter(({ id }) => results[id]?.result === 'passed').length
   if (end === 'stopped') {

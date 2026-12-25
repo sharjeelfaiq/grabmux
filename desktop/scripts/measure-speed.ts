@@ -3,6 +3,9 @@
 //   npm run measure download   whether a large 4K download from this PC freezes it
 //   npm run measure details    reads three real videos at 20 Mbps at most, with the
 //                              sign-in in .dev/youtube-cookies.txt if there is one
+// Without `npm run pack`:
+//   npm run measure kept       reads 20 real videos with and without the kept player of YouTube, see
+//                              measure-details.ts. A number after it is another number of videos
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -10,7 +13,7 @@ import { basename, dirname, join } from 'node:path'
 import { _electron } from '@playwright/test'
 import type { GrabmuxApi } from '../../shared/src/api.ts'
 import { ffmpeg, serveLocalVideo } from '../tests/engine/local-video.ts'
-import { answerPicker, startSlowProxy, watchForFreezes } from './app-driver.ts'
+import { answerPicker, showDetails, startSlowProxy, watchForFreezes } from './app-driver.ts'
 
 const project = join(import.meta.dirname, '..')
 const packaged = join(project, 'dist/win-unpacked/Grabmux.exe')
@@ -66,10 +69,7 @@ async function measureDetails(): Promise<void> {
     for (const id of VIDEOS) {
       const before = proxy.traffic.bytes
       const start = performance.now()
-      await page.getByLabel('YouTube link').fill(`https://www.youtube.com/watch?v=${id}`)
-      const ready = page.getByRole('radio', { name: /Best quality/ })
-      const failed = page.getByRole('alert')
-      await ready.or(failed).first().waitFor({ timeout: 60_000 })
+      const failed = await showDetails(page, id, 60_000)
       const megabytes = ((proxy.traffic.bytes - before) / 1e6).toFixed(1)
       const result = (await failed.count()) ? `FAILED: ${await failed.innerText()}` : 'shown'
       say(`Details of ${id}`, `${seconds(start)} s, ${megabytes} MB, ${result}`)
@@ -157,10 +157,22 @@ async function measureLargeDownload(): Promise<void> {
   }
 }
 
+/** Uses the app's own code, so it needs the program that can read it. */
+function measureKept(): void {
+  const script = join(import.meta.dirname, 'run-script.mjs')
+  const args = [script, 'measure-details.ts', ...process.argv.slice(3)]
+  execFileSync(process.execPath, args, { stdio: 'inherit' })
+}
+
 try {
-  const parts = { start: measureStart, download: measureLargeDownload, details: measureDetails }
+  const parts = {
+    kept: measureKept,
+    start: measureStart,
+    download: measureLargeDownload,
+    details: measureDetails,
+  }
   const part = parts[process.argv[2] as keyof typeof parts]
-  if (!part) throw new Error('Choose what to measure: start, download or details')
+  if (!part) throw new Error('Choose what to measure: start, download, details or kept')
   await part()
 } finally {
   rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })

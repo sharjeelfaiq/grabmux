@@ -179,3 +179,9 @@ function afterEvent(download: RunningDownload, event: DownloadEvent): DownloadSt
     }
   }
 }
+
+/** Leaves the finished download, and waits for the link of another video. */
+export function saveAnotherVideo(): void {
+  useDownloadStore.getState().clear()
+  useVideoStore.getState().changeLink('', true)
+}

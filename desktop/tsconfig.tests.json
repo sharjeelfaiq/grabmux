@@ -3,10 +3,12 @@
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
     "types": ["node", "electron-vite/node"],
     "paths": {
       "@shared/*": ["../shared/src/*"],
       "@platform/*": ["./src/main/platform/*"],
+      "@/*": ["./src/renderer/src/*"],
       "zod": ["./node_modules/zod"],
       "zustand": ["./node_modules/zustand"]
     }
@@ -20,7 +22,11 @@
     "playwright.packaged.config.ts",
     "playwright.installer.config.ts",
     "src/main",
+    "src/renderer/src/components",
+    "src/renderer/src/lib",
 
-    "../shared/src"
+    "../shared/src",
+    "../shared/tests/made-up-content.ts",
+    "../shared/tests/old-databases.ts"
   ]
 }

@@ -25,7 +25,7 @@ interface InstalledEngine extends EngineRecord {
 }
 
 /** Saves a URL to a file and deletes it again unless the checksum matches. */
-export async function downloadVerified(url: string, expected: string, file: string): Promise<void> {
+async function downloadVerified(url: string, expected: string, file: string): Promise<void> {
   try {
     const response = await fetch(url)
     if (!response.ok || !response.body) throw new Error(`${url} answered ${response.status}`)

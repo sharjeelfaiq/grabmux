@@ -11,11 +11,14 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - `desktop/src/main/engines/install.ts` runs Windows' own `tar.exe` on a checked zip file.
 - yt-dlp ignores its settings files, plugins and shared cache on the PC. It starts Deno
   itself, without access to files or the network.
+- The only plugin is Grabmux's own, from `shared/src/backend/engines/keep-player.ts` (GM-227). While a
+  video is read, it keeps YouTube's player script in a folder of Grabmux. It keeps no sign-in, cookie,
+  link or video address, and refuses to keep anything for other sites, where it could be a token.
 - `desktop/tests/unit/source-safety.test.ts` fails if any other file starts programs.
 
 ## Messages from the window are checked
 
-- Every request has a strict Zod schema in `shared/src/api.ts`. A message with a wrong
+- Every request has a strict Zod schema in `shared/src/messages/`. A message with a wrong
   or extra field is refused before it reaches the backend.
 - Only Grabmux's own page is answered, never a frame inside it.
 - The page never sends a file path. It names a download or a log, and the backend
@@ -23,8 +26,23 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - The page cannot name a web address either. It can ask for one of two browser extensions,
   and `shared/src/backend/session/extensions.ts` has their addresses. They open in the user's own
   browser (GM-061). It can also ask for the feedback form, whose fixed address in
-  `shared/src/app-info.ts` never gets a video link, a log or anything else added (GM-071).
+  `shared/src/app-info.ts` never gets a video link, a log or anything else added (GM-071). The same
+  holds for the form without an account, once it has an address there (GM-228), and for the website
+  and its help, which it asks for by the words `home` and `help` (GM-088).
 - What yt-dlp and GitHub return is checked with Zod too.
+
+## A notice is only ever text
+
+- `notice.json` on `main` can tell users about a problem that everyone has (GM-229). Someone who took
+  over the GitHub account could write into it, so nothing in it is trusted.
+- `shared/src/outage.ts` accepts short sentences of plain English letters. A file with a web address,
+  HTML, a line break, a sign that commands use, a long text or an end more than 60 days away is
+  ignored as a whole.
+- It is shown as plain text beside fixed sentences of Grabmux. Nothing in it can be pressed, opened or
+  run, and it installs nothing. It can only name a version that Settings then finds by itself.
+- The request is the same for everyone: a fixed address, without cookies, a version or a video. It is
+  sent at the start and after a failed download, at most once in 5 minutes.
+- Without an answer Grabmux works as before and says nothing.
 
 ## Addresses from other programs can only name a video
 
@@ -40,7 +58,7 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 ## Only a video link is taken from the clipboard
 
 - When Grabmux comes to the front, it can fill in a video link that was copied (GM-223).
-  `clipboard:take-link` in `shared/src/backend/backend.ts` reads the clipboard only after the user has
+  `takeCopiedLink` in `shared/src/backend/user-settings.ts` reads the clipboard only after the user has
   confirmed the notice about permission, and not when this is switched off in Settings. It
   gives the page a video link or nothing. Other text is forgotten there, and never logged or saved.
 - The details of the video are read, as after a paste. Nothing is downloaded without a press.
@@ -65,6 +83,9 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 
 - yt-dlp and Deno come only from their own GitHub releases, over HTTPS. The address is
   built by Grabmux, and the size and SHA-256 checksum must match the release.
+- yt-dlp's preview versions (GM-203) are used only if the user chooses them. They come only from
+  yt-dlp's own `yt-dlp/yt-dlp-nightly-builds` on GitHub, with the same checks and the same test.
+  They are made automatically every day, so fewer people have tried them.
 - A new version is tested before it is used, and the previous one is kept. Every
   program is checked again when Grabmux starts.
 - FFmpeg changes only with a new version of Grabmux.
@@ -82,6 +103,9 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   request. Grabmux sends the word `none` instead. A test checks this.
 - Settings, the queue, the list of unfinished downloads, the history and logs stay in
   Grabmux's data folder. The user can clear the history, which deletes no video.
+- Before a new version changes the database, Grabmux makes a copy of it in the same folder. The copy
+  is deleted after 30 days. If the user clears the history or removes a video from it, the copy goes at
+  the next start.
 - When a video joins the queue or is saved, Grabmux fetches its small picture once and
   keeps it in the same database. It is deleted with the video's last entry in the queue
   and the history, or at the next start. Opening these lists contacts nobody.
@@ -106,6 +130,9 @@ pictures that Grabmux itself fetches for GM-064:
 | `i.ytimg.com`       | The window, Grabmux | The video's picture     |
 | `api.github.com`    | Grabmux, at startup | Newest yt-dlp and Deno  |
 | `github.com`        | Grabmux, at startup | Newest Grabmux          |
+
+Since GM-229, Grabmux also asks `raw.githubusercontent.com` for the notice, at startup and after a
+failed download. This is read from the code and was not measured again.
 
 - Installing any update also uses the server that `github.com` sends files from.
 - YouTube's picture server names `csp.withgoogle.com` as a place for error reports.

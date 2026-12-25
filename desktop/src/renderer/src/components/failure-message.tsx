@@ -1,47 +1,36 @@
 import { useState, type ReactNode } from 'react'
 import { failureMessage, FAILURES, type Failure } from '@shared/failures'
+import {
+  nextStep,
+  showLog,
+  type FailureActions,
+  type LogButtonsProps,
+  type NextStep,
+} from '@shared/ui/failure-step'
+import { reportWords } from '@shared/reports'
 import { FeedbackButton } from '@/components/feedback-button'
+import { OutageNote } from '@/components/outage'
 import { Problem } from '@/components/problem'
 import { SignInDialog } from '@/components/sign-in-dialog'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
 
-interface FailureMessageProps {
+interface FailureMessageProps extends FailureActions {
   failure: Failure
-  onTryAgain: () => void
-  onReadAgain: () => void
-  onAnotherLink: () => void
-  onUpdate: () => void
   /** Something else that went wrong while dealing with the failure. */
   problem?: string
-  /** Present when both streams were kept. */
-  onMergeAgain?: () => void
   onDeleteFiles?: () => void
 }
 
 /** Why one video failed, with the usual next step for it. */
 export function FailureMessage(props: FailureMessageProps) {
   const { failure, problem, onDeleteFiles } = props
-  const steps = {
-    'try-again': { label: 'Try again', run: props.onTryAgain },
-    continue: { label: 'Continue download', run: props.onTryAgain },
-    'merge-again': props.onMergeAgain
-      ? { label: 'Merge again', run: props.onMergeAgain }
-      : { label: 'Try again', run: props.onTryAgain },
-    'read-again': { label: 'Read the video again', run: props.onReadAgain },
-    'another-link': { label: 'Use another link', run: props.onAnotherLink },
-    none: undefined,
-  }
-  const step =
-    failure.kind === 'extraction' && failure.engineUpdate === 'available'
-      ? { label: 'Install update and try again', run: props.onUpdate }
-      : steps[FAILURES[failure.kind].next]
   return (
     <FailureReport
       failure={failure}
       message={failureMessage(failure)}
       note={problem}
-      step={step}
+      step={nextStep(failure, props)}
       onSignedIn={props.onReadAgain}
     >
       {onDeleteFiles && <Button onClick={onDeleteFiles}>Delete the files</Button>}
@@ -53,7 +42,7 @@ interface FailureReportProps {
   failure: Failure
   message: string
   note?: string
-  step?: { label: string; run: () => void }
+  step?: NextStep
   onSignedIn: () => void
   /** More buttons. */
   children?: ReactNode
@@ -70,6 +59,7 @@ export function FailureReport(props: FailureReportProps) {
       message={message}
       extra={failure.log && <LogButtons key={failure.log} log={failure.log} />}
     >
+      <OutageNote kind={failure.kind} />
       {note && (
         <div className="w-full pb-3">
           <p className="max-w-[62ch]">{note}</p>
@@ -106,18 +96,9 @@ export function FailureReport(props: FailureReportProps) {
   )
 }
 
-interface LogButtonsProps {
-  log: string
-  /** Tells the buttons of a list apart, for screen readers. */
-  title?: string
-}
-
 export function LogButtons({ log, title }: LogButtonsProps) {
   const [note, setNote] = useState<string | null>(null)
-  const use = async (action: 'open' | 'copy') => {
-    const problem = await grabmux.showLog({ log, action })
-    setNote(problem ?? (action === 'copy' ? 'The log was copied.' : null))
-  }
+  const use = async (action: 'open' | 'copy') => setNote(await showLog({ log, action }))
   const labelOf = (name: string) => title && `${name}: ${title}`
   return (
     <>
@@ -135,10 +116,7 @@ export function LogButtons({ log, title }: LogButtonsProps) {
         </p>
       )}
       {!title && (
-        <p className="w-full max-w-[62ch] text-sm text-muted-foreground">
-          The form needs a free GitHub account, and your answers are public. Read the log before you
-          share it. It names the video.
-        </p>
+        <p className="w-full max-w-[62ch] text-sm text-muted-foreground">{reportWords.besideLog}</p>
       )}
     </>
   )

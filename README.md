@@ -6,7 +6,10 @@ your PC at up to the best quality YouTube offers for that video.
 
 It runs on your computer. There is no Grabmux server and no account.
 
-**[Download Grabmux for Windows 11](https://github.com/sharjeelfaiq/grabmux/releases/latest)**
+**[Download Grabmux for Windows 11](https://grabmux.app/download)**
+
+The website, https://grabmux.app, also has [help](https://grabmux.app/help) for each message that
+the app can show.
 
 | Choose the quality                                                                                                                 | Watch the download                                                                                                                                |
 | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -17,8 +20,8 @@ dark setting of Windows.
 
 ## Install it
 
-1. Open the [download page](https://github.com/sharjeelfaiq/grabmux/releases/latest). Under
-   Assets, choose the `Grabmux-Setup` file that ends in `.exe`.
+1. Open the [download page](https://grabmux.app/download) and choose the button. All versions are
+   also on [GitHub](https://github.com/sharjeelfaiq/grabmux/releases).
 2. Open the file. The installer is not signed, so Windows warns about it. The download page
    explains the warning and how to check the file.
 3. Open Grabmux from the Start menu and paste a link.
@@ -46,7 +49,14 @@ your answers are public.
 - Shows the progress on the taskbar and tells you when a download or the queue ends.
 - Saves subtitles beside the video or inside it.
 - Lists the videos you saved. The list stays on your PC.
-- Finds updates for yt-dlp, Deno and itself, and installs them when you say so.
+- Finds updates for yt-dlp, Deno and itself, and installs them when you say so. Settings also
+  offers yt-dlp's preview versions, which have repairs earlier.
+
+## Does it work?
+
+We test Grabmux with a list of 50 real videos and publish what comes out, good or bad:
+[test results](https://grabmux.app/reliability). Your connection and your videos can give another
+result.
 
 ## Only download what you may download
 
@@ -130,7 +140,8 @@ To see the screens in a browser with sample data, build the page of `mobile/test
 
 Contributors and AI agents should read [AGENTS.md](AGENTS.md) first. What Grabmux has to
 do is in [docs/requirements.md](docs/requirements.md). How to update it and make a release is
-in [docs/maintenance.md](docs/maintenance.md).
+in [docs/maintenance.md](docs/maintenance.md). The website is explained in
+[docs/website.md](docs/website.md), and which file does what is in [docs/code.md](docs/code.md).
 
 ## Licence
 

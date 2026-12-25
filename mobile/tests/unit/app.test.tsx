@@ -1,6 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import type { DetailsReply, EngineChannel, EngineStatus } from '@shared/api'
 import type { ComponentType } from 'react'
 import { AppState, BackHandler, StyleSheet } from 'react-native'
+import { REPORT_PAGE } from '@shared/app-info'
+import { reportWords } from '@shared/reports'
+import { useOutageStore } from '@shared/ui/outage-store'
+import { useVideoStore } from '@shared/ui/video-store'
 import { startBackend } from '@/backend/start-backend'
 import { setUseDownloads } from '@/store/save-folder'
 import { phone, savedPath } from '../native/engine'
@@ -18,7 +23,25 @@ let goBack: () => unknown
 /** Android lets Grabmux see what was copied from this moment on. */
 let comeToFront: () => void
 
+/** What GitHub would answer. These tests ask the internet for nothing. */
+const notice = {
+  id: '2026-12-25-youtube',
+  site: 'YouTube',
+  fails: 'Many videos cannot be read.',
+  since: new Date().toISOString().slice(0, 10),
+  until: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
+  fixedIn: { windows: null, android: '1.0.1', engine: null },
+  failures: ['extraction'],
+}
+const asked: string[] = []
+const NOTICE = 'https://raw.githubusercontent.com/sharjeelfaiq/grabmux/main/notice.json'
+
 beforeAll(async () => {
+  globalThis.fetch = (address) => {
+    asked.push(String(address))
+    if (address !== NOTICE) return Promise.reject(new Error('No internet in tests'))
+    return Promise.resolve(new Response(JSON.stringify({ version: 1, notice })))
+  }
   video = await serveVideo()
   started = startBackend({
     version: '1.0.0',
@@ -173,6 +196,66 @@ it('keeps what is chosen in Settings', async () => {
   await press('Same as the phone', 'radio')
 })
 
+describe('previews of yt-dlp', () => {
+  const PREVIEW = '2026.12.22.232701'
+  const statusOf = (channel: EngineChannel): EngineStatus => ({
+    engines: [
+      {
+        name: 'yt-dlp',
+        installed: channel === 'preview' ? PREVIEW : '2026.12.12',
+        update: null,
+        previous: null,
+      },
+    ],
+    channel,
+    isChecking: false,
+    checkedAt: null,
+    problem: null,
+  })
+  let asked: string[]
+  beforeEach(() => {
+    asked = []
+    jest.spyOn(grabmux, 'getEngines').mockResolvedValue(statusOf('stable'))
+    jest.spyOn(grabmux, 'useEngineChannel').mockImplementation(({ channel }) => {
+      asked.push(channel)
+      return Promise.resolve(statusOf(channel))
+    })
+  })
+  afterEach(() => jest.restoreAllMocks())
+
+  it('are chosen in Settings, which shows the kind in use', async () => {
+    await openPage('Settings')
+    expect(await screen.findByText('yt-dlp 2026.12.12')).toBeOnTheScreen()
+    await press('Preview', 'radio')
+    expect(await screen.findByText(`yt-dlp ${PREVIEW} (preview)`)).toBeOnTheScreen()
+    await press('Stable', 'radio')
+    expect(await screen.findByText('yt-dlp 2026.12.12')).toBeOnTheScreen()
+    expect(asked).toEqual(['preview', 'stable'])
+  })
+
+  it('are offered once after a site has changed', async () => {
+    const failed = (engineUpdate: 'preview' | 'preview-known'): DetailsReply => ({
+      status: 'failed',
+      failure: { kind: 'extraction', log: null, engineUpdate },
+    })
+    const read = jest.spyOn(grabmux, 'readDetails').mockResolvedValue(failed('preview'))
+    await act(
+      async () =>
+        void (await fireEvent.changeText(screen.getByLabelText('YouTube link'), `${LINK} `)),
+    )
+    expect(await screen.findByText(/A preview version of it has newer repairs/)).toBeOnTheScreen()
+    read.mockResolvedValue(failed('preview-known'))
+    await press('Install preview and try again')
+    expect(await screen.findByRole('button', { name: 'Read the video again' })).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Install preview and try again' })).toBeNull()
+    expect(asked).toEqual(['preview'])
+    expect(read).toHaveBeenCalledTimes(2)
+    await act(
+      async () => void (await fireEvent.changeText(screen.getByLabelText('YouTube link'), '')),
+    )
+  })
+})
+
 it('uses a folder that the user chose, and goes back to Downloads', async () => {
   phone.folders.set('content://tree/card', { path: '/tmp', name: 'Card/Videos', freeBytes: 9e9 })
   phone.picks.push('content://tree/card')
@@ -235,4 +318,40 @@ withEngine('with a video', () => {
     await press('Start queue')
     expect(await screen.findByText('saved and checked', {}, SLOW)).toBeOnTheScreen()
   }, 60_000)
+})
+
+it('offers in Settings the forms that exist', async () => {
+  await openPage('Settings')
+  expect(screen.getByText(reportWords.inSettings)).toBeOnTheScreen()
+  expect(screen.getByRole('button', { name: reportWords.github })).toBeOnTheScreen()
+  const reports = screen.queryAllByRole('button', { name: 'Report a problem' })
+  expect(reports).toHaveLength(REPORT_PAGE ? 1 : 0)
+})
+
+const known = 'Known problem with YouTube'
+
+it('shows a problem that everyone has at the top, until it is closed', async () => {
+  await waitFor(() => expect(screen.getByText(known)).toBeOnTheScreen())
+  expect(asked.filter((address) => address === NOTICE)).toHaveLength(1)
+  expect(screen.getByText(/Many videos cannot be read\./)).toHaveTextContent(
+    /Grabmux 1\.0\.1 fixes it\. Look for the new version in Settings\.$/,
+  )
+  await press('Close')
+  expect(screen.queryByText(known)).toBeNull()
+  await waitFor(async () => expect(await grabmux.getOutage()).toMatchObject({ isClosed: true }))
+  await act(() => useOutageStore.getState().load())
+  expect(screen.queryByText(known)).toBeNull()
+})
+
+it('shows it in the message of a failure that it explains, also when it was closed', async () => {
+  const fail = (kind: 'extraction' | 'private') =>
+    act(async () =>
+      useVideoStore.setState({ state: { status: 'failed', failure: { kind, log: null } } }),
+    )
+  await fail('extraction')
+  await waitFor(() => expect(screen.getAllByText(known)).toHaveLength(1))
+  // This video has a reason of its own.
+  await fail('private')
+  expect(screen.queryByText(known)).toBeNull()
+  await act(async () => useVideoStore.setState({ state: { status: 'empty' } }))
 })

@@ -137,6 +137,33 @@ test('installs an engine update and tries exactly once more', async () => {
   expect(await readCount(app)).toBe(1)
 })
 
+test('offers a preview of the download engine once', async () => {
+  const failed = (engineUpdate: 'preview' | 'preview-known') =>
+    ({ status: 'failed', failure: { kind: 'extraction', log: null, engineUpdate } }) as const
+  await fakeDetails(app, { sample_0001: { reply: failed('preview') } })
+  await app.evaluate(({ ipcMain }) => {
+    ipcMain.removeHandler('engines:use-channel')
+    ipcMain.handle('engines:use-channel', (_event, input: { channel: string }) => ({
+      engines: [],
+      channel: input.channel,
+      checkedAt: null,
+      problem: input.channel === 'preview' ? null : 'Wrong channel',
+    }))
+  })
+  await paste(linkOf('sample_0001'))
+  const problem = page.getByRole('alert')
+  await expect(problem).toContainText('A preview version of it has newer repairs')
+  await expect(problem).toContainText('go back')
+
+  await fakeDetails(app, { sample_0001: { reply: failed('preview-known') } })
+  const install = page.getByRole('button', { name: 'Install preview and try again' })
+  await install.click()
+  await expect(page.getByRole('button', { name: 'Read the video again' })).toBeVisible()
+  await expect(install).toHaveCount(0)
+  await expect(problem).toContainText('in Settings')
+  expect(await readCount(app)).toBe(1)
+})
+
 test('stops at the bot check and leaves the next try to the user', async () => {
   const failure = { kind: 'bot-check', log: null, engineUpdate: 'available' } as const
   await fakeDetails(app, { sample_0001: { reply: { status: 'failed', failure } } })

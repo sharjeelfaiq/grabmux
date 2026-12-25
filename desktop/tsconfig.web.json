@@ -11,5 +11,10 @@
       "@/*": ["./src/renderer/src/*"]
     }
   },
-  "include": ["src/renderer/src", "../shared/src/*.ts", "../shared/src/ui"]
+  "include": [
+    "src/renderer/src",
+    "../shared/src/*.ts",
+    "../shared/src/messages",
+    "../shared/src/ui"
+  ]
 }

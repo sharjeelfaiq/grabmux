@@ -1,5 +1,6 @@
 import type { QueueState } from '@shared/api'
 import { canTryAgain, failureMessage, type Failure, type FailureKind } from '@shared/failures'
+import { nextItem } from './next-item'
 import type { QueueStore, SavedQueueItem } from './queue-store'
 
 export type QueueOutcome =
@@ -169,9 +170,7 @@ export class DownloadQueue {
 
   private async work(): Promise<void> {
     while (!this.closed && !this.stop) {
-      const item = this.store
-        .list()
-        .find(({ id, state }) => state === 'waiting' && this.isStarted(id))
+      const item = nextItem(this.store.list(), (id) => this.isStarted(id))
       if (!item) return
       this.store.setState(item.id, 'running')
       this.report()

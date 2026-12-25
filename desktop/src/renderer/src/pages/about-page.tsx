@@ -1,17 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import type { About, LicenceName } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { PageLayout } from '@/components/page-layout'
 import { Row, Rows, WithAction } from '@/components/rows'
 import { Button } from '@/components/ui/button'
+import { createAbout } from '@shared/ui/about'
 import { useAppStore } from '@shared/ui/app-store'
 
 export function AboutPage() {
   const openPage = useAppStore((state) => state.openPage)
-  const [about, setAbout] = useState<About | null>(null)
-  const [problem, setProblem] = useState<string | null>(null)
-  useEffect(() => void grabmux.getAbout().then(setAbout), [])
-  const read = async (name: LicenceName) => setProblem(await grabmux.openLicence({ name }))
+  const [useAbout] = useState(createAbout)
+  const { about, problem, load, read, openWebsite } = useAbout()
+  useEffect(() => void load(), [load])
 
   return (
     <PageLayout
@@ -35,7 +34,10 @@ export function AboutPage() {
       <Rows>
         <Row name={APP_NAME}>
           <p>Free software under the GNU General Public License, version 3 or later.</p>
-          <ReadLink onClick={() => void read('grabmux')}>Read the licence</ReadLink>
+          <div className="flex flex-wrap gap-x-4">
+            <ReadLink onClick={() => void read('grabmux')}>Read the licence</ReadLink>
+            <ReadLink onClick={() => void openWebsite()}>Open the website</ReadLink>
+          </div>
         </Row>
         <Row name="Included programs">
           <ul className="space-y-3">

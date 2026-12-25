@@ -1,6 +1,6 @@
 import { requireNativeModule, type NativeModule } from 'expo'
 
-export interface FileState {
+interface FileState {
   size: number
   isFile: boolean
   isFolder: boolean

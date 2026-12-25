@@ -22,6 +22,11 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - run: bash .github/scripts/on-main.sh
+        working-directory: .
       - name: The tag must be the version in package.json
         run: test "android-$(jq -r .version package.json)" = "$GITHUB_REF_NAME"
       - name: The owner's key must be there

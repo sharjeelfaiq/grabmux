@@ -2,15 +2,13 @@ import { useEffect } from 'react'
 import { SavedPicture } from '@/components/saved-picture'
 import { Button } from '@/components/ui/button'
 import { dateText } from '@shared/ui/date-text'
-import { useHistoryStore } from '@shared/ui/history-store'
-
-const SHOWN = 3
+import { savedLast, useHistoryStore } from '@shared/ui/history-store'
 
 /** The newest videos that are still where they were saved. */
 export function SavedLast() {
   const { items, problem, load, open } = useHistoryStore()
   useEffect(() => void load(), [load])
-  const newest = items?.filter(({ isMissing }) => !isMissing).slice(0, SHOWN) ?? []
+  const newest = savedLast(items)
   if (newest.length === 0) return null
   return (
     <section aria-labelledby="saved-last" className="mt-9">

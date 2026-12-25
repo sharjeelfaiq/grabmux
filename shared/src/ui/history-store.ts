@@ -40,3 +40,11 @@ export const useHistoryStore = create<HistoryStore>((set) => {
     clear: () => change(() => grabmux.clearHistory()),
   }
 })
+
+/** The newest videos that are still where they were saved. */
+export const savedLast = (items: HistoryList | null): HistoryList =>
+  items?.filter(({ isMissing }) => !isMissing).slice(0, 3) ?? []
+
+/** The lists work just as well without a picture. */
+export const loadPicture = (videoId: string): Promise<string | null> =>
+  grabmux.getPicture({ videoId }).catch(() => null)

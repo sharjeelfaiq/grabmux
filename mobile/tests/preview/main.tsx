@@ -115,6 +115,7 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
   },
   getEngines: {
     engines: [{ name: 'yt-dlp', installed: '2026.12.12', update: null, previous: '2026.11.30' }],
+    channel: 'stable',
     isChecking: false,
     checkedAt: Date.now(),
     problem: null,

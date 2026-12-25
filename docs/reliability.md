@@ -17,10 +17,37 @@ npm run reliability
 - It stops at YouTube's bot check or when YouTube asks to slow down, and never tries
   again by itself. Run the same command later: finished videos are not downloaded again.
 - It uses the test sign-in in `desktop/.dev/youtube-cookies.txt` if there is one.
-- Results stay in `desktop/.dev/reliability.json`. Delete that file to begin again.
+- Results stay in `desktop/.dev/reliability.json`. Delete that file to begin again. A run is not
+  continued with another version of Grabmux or yt-dlp, or with another choice about the sign-in.
 
 A video passes when the file has picture and sound, the right length, and the
 resolution and codecs that were asked for. Every video that fails is explained here.
+
+## Put the result on the website
+
+https://grabmux.app/reliability shows the last result of each app and every older one, also bad ones.
+
+1. After the test on the PC, run `npm run reliability-page`. It adds the result to
+   `website/src/content/reliability.json`: the date, the versions, whether a sign-in was used, how many
+   videos were saved, and how many failed for which reason. No link, title, address or line of a log
+   is taken along, and a check refuses anything else.
+2. On a phone, paste the 50 links into the queue, with the quality that you test, and count. Then:
+
+   ```
+   npm run reliability-page -- --android 1.0.0 --engine 2026.12.12 --date 2026-12-28 --saved 48 --failed network=1 --failed extraction=1
+   ```
+
+   The numbers must add up to 50. If the test ended early, add `--stopped bot-check`, for example.
+   A wrong command lists all choices and changes nothing.
+
+3. Read what it prints. If you agree, bring the file to `main`, and the page follows in some minutes.
+
+The page marks a result that is older than 60 days. Its pages are finished files, so a workflow asks
+for a new build once a day, and the build happens only when a mark is missing
+(`.github/workflows/website-release.yml`).
+
+The result of 2026-12-23 was written into the file by hand from the text below. The test ran with the
+code of version 0.1.0, before the first published version, as the commit of that day shows.
 
 ## Result of 2026-12-23
 

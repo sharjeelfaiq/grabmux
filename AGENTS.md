@@ -18,7 +18,8 @@ Each folder has its own `package.json`. The top of the repository has none. `npm
 Expo, and a lint rule checks this. What Windows and Android do differently, like starting a program
 or saving a file, is behind `@platform/...`: `shared/platform/` describes these functions, and each
 app has its own in `desktop/src/main/platform/` and `mobile/src/platform/`. Its own checks run in `shared/` and are `npm run typecheck`,
-`npm run lint`, `npm run format:check` and `npm test`.
+`npm run lint`, `npm run check-code`, `npm run format:check` and `npm test`.
+[docs/code.md](docs/code.md) says which file does what, and where something new belongs.
 
 ## How to work
 
@@ -36,8 +37,9 @@ app has its own in `desktop/src/main/platform/` and `mobile/src/platform/`. Its 
 
 ## Product
 
-6. Grabmux is a free app that saves single public YouTube videos and Shorts at the
-   best quality offered. It runs on the user's own device with no server and no
+6. Grabmux is a free app that saves public videos at the best quality offered. The published
+   versions save single YouTube videos and Shorts. More sites and functions are being built,
+   see "More sites and functions" below. It runs on the user's own device with no server and no
    account. There is a desktop app for Windows 11 (64-bit) and, since GM-089, an
    Android app with the same functions. The Android app is not published yet.
 
@@ -69,16 +71,32 @@ app has its own in `desktop/src/main/platform/` and `mobile/src/platform/`. Its 
 
 8. None of these may be added:
    - DRM bypass
-   - private, members-only or purchased videos
-   - cookies or sign-in, except the optional YouTube sign-in below
-   - telemetry
-   - re-encoding
-   - playlists
-   - channels
-   - live streams
-   - trimming or editing
-   - other sites
+   - private, members-only, rented or purchased videos, also with a sign-in that may see them
+   - ways around a bot check or a country block
+   - reading cookies from browsers, asking for a password of an account, or a sign-in other than
+     the optional ones below
+   - telemetry, a Grabmux account, advertising or paid functions
+   - free command lines, plugins or outside download programs for yt-dlp
+   - a browser extension, app languages, or subtitles made from sound
    - macOS, Linux, iPhone or web versions
+
+### More sites and functions
+
+Decided by the owner on 2026-12-25 (GM-135). The tickets are in the sheet after GM-134, and
+[docs/requirements.md](docs/requirements.md#more-sites-and-functions) lists the functions.
+
+- **Conversion** happens only when the user chooses something that needs it, like MP3 or an exact
+  cut, and the app says so. Best quality is never changed.
+- **A sign-in** is optional for every site that needs one, with the rules for YouTube below. Each
+  site has its own session, and it is sent to that site only.
+- **Public videos only**, on every site.
+- **Sites that nobody tested** may be tried, with a clear notice (GM-172).
+- **Requests like those of a normal browser** are used only for public videos of sites that accept
+  nothing else, and never for a sign-in page or a bot check.
+- **Both apps** get every function, free for everybody. Where one system does not allow it, use the
+  nearest way and write the reason with a source in docs/android/requirements.md.
+- The first screen stays simple. Pasting a link and pressing Download must always be enough.
+- README, website and release notes name a function or site only once a published version has it.
 
 ### Optional YouTube sign-in
 
@@ -160,14 +178,35 @@ Before a website commit, run in `website/`: `npm run typecheck`, `npm run lint`,
     `graphify-out/GRAPH_REPORT.md`. The graph is a snapshot, so trust the code
     where they differ. Refresh it only when the owner asks, in its own commit.
 12. Run `git status` before editing, and leave changes you did not make alone.
-13. Change only what the ticket needs. No unrelated refactoring.
+13. Change only what the ticket needs. No unrelated refactoring. Instead, the last ticket of each
+    group cleans up what the group left behind, in a pull request of its own that changes nothing a
+    user can see. All tests pass before and after it without changing what they expect.
 14. Never put secrets, cookies or session data in code, documents, logs or output.
 15. Keep each fact in one place and import it from there: the app name in
     `shared/src/app-info.ts`, messages between the page and the backend in
-    `shared/src/api.ts`, and program versions in `desktop/engines.json`.
+    `shared/src/api.ts` and `shared/src/messages/`, and program versions in `desktop/engines.json`.
 16. Before each commit to the desktop app, run in `desktop/`: `npm run typecheck`, `npm run lint`,
     `npm run format:check`, `npm test`, `npm run test:engine` and
     `npm run test:window`. For packaging changes, also run `npm run pack` and
     `npm run test:packaged`. Before each commit to the Android app, run in `mobile/`:
     `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm test`. GitHub builds the
     Android app and tries it on an emulator. Report any check you could not run.
+    For both, also run `npm run check-code` in `shared/`.
+17. Never push to `main`. Work on a branch and open a pull request. It may be merged only when
+    "All checks" has passed on GitHub and the owner agreed. A failed or stopped check is never
+    skipped, switched off or weakened to get a change through. The rule on GitHub, what is
+    tested when, and what to do in an emergency are in [docs/protect-main.md](docs/protect-main.md).
+
+### Limits for the code
+
+`npm run check-code` in `shared/` checks all code of `desktop/`, `mobile/` and `shared/`. It reads
+the limits from this table, names each place that breaks one, and GitHub runs it too.
+
+| What                | Limit             | Where                                                                                                                                                                 |
+| ------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Length of a file    | 12,000 characters | Everywhere except `desktop/scripts/`. A longer file does more than one job, so split it                                                                               |
+| The same code twice | 75 words          | Everywhere, whatever the layout. What a screen draws is compared only inside one app, because React for Windows and for Android cannot share it. Imports do not count |
+| Code without a use  | none              | An export that no other file uses, tests included, and a method that nothing calls                                                                                    |
+
+Logic that both apps need goes into `shared/`, also when it is shorter than that. Raise a limit only
+with the owner's yes, never to get a change through.

@@ -1,5 +1,4 @@
-import type { QueueState, Video } from '@shared/api'
-import { FAILURES } from '@shared/failures'
+import type { Video } from '@shared/api'
 import { qualityName, withContainer } from '@shared/quality'
 import { AppUpdateNotice } from '@/components/app-update'
 import { DownloadProgress } from '@/components/download-progress'
@@ -7,6 +6,7 @@ import { FailureMessage } from '@/components/failure-message'
 import { FinishedDownload } from '@/components/finished-download'
 import { FormatPicker } from '@/components/format-picker'
 import { LinkField } from '@/components/link-field'
+import { OutageTop } from '@/components/outage'
 import { PageLayout } from '@/components/page-layout'
 import { PermissionNotice } from '@/components/permission-notice'
 import { QualityPicker } from '@/components/quality-picker'
@@ -20,6 +20,7 @@ import { VideoSummary } from '@/components/video-summary'
 import { NOTICE } from '@/lib/notice'
 import { estimatedBytes, sizeText } from '@shared/ui/size-text'
 import { useAppStore } from '@shared/ui/app-store'
+import { useDownloadButtons, useNotices } from '@shared/ui/download-page'
 import {
   useDownloadStore,
   type FailedDownload,
@@ -226,13 +227,7 @@ function SaveNowButton() {
 
 /** While something is being downloaded, another video can only wait for its turn. */
 function DownloadButtons() {
-  const state = useVideoStore((video) => video.state)
-  const { download, start } = useDownloadStore()
-  const { queue, add } = useQueueStore()
-  const isBusy = download.status === 'running' || download.status === 'failed'
-  const canStart = !isBusy && !queue?.isRunning
-  const video = state.status === 'ready' ? state.video : undefined
-  const isOff = !video || download.status === 'starting'
+  const { video, canStart, isOff, start, add } = useDownloadButtons()
   return (
     <>
       <Button
@@ -255,41 +250,20 @@ function DownloadButtons() {
   )
 }
 
-/** Without waiting videos, the reason for the stop does not matter any more. */
-const hasStopped = (queue: QueueState | null) =>
-  Boolean(queue?.stop && queue.items.some(({ state }) => state === 'waiting'))
-
 /** What the user should know while choosing a video. */
 function Notices() {
-  const { download, isAdding, showDownload } = useDownloadStore()
-  const { queue, added, problem } = useQueueStore()
-  const isEmpty = useVideoStore(({ state }) => state.status === 'empty')
-  const openPage = useAppStore((state) => state.openPage)
-  const showQueue = { button: 'Show queue', open: () => openPage('queue') }
-  const notices: { text: string; button: string; open: () => void }[] = []
-  if (isAdding && 'video' in download) {
-    const { title } = download.video
-    const text = {
-      running: `Downloading: ${title}`,
-      finished: `Saved and checked: ${title}`,
-      failed: `Not saved: ${title}`,
-    }[download.status]
-    notices.push({ text, button: 'Show download', open: showDownload })
-  }
-  if (queue?.stop && hasStopped(queue)) {
-    const text = `The queue stopped: ${FAILURES[queue.stop.failure.kind].title}`
-    notices.push({ text, ...showQueue })
-  }
+  const { added, showQueue, notices, problem } = useNotices()
   return (
     <>
+      <OutageTop />
       <AppUpdateNotice />
-      {isEmpty && added && (
+      {added && (
         <div className={NOTICE}>
           <p role="status" className="line-clamp-2 min-w-0 flex-1 basis-60 wrap-anywhere">
-            Added to the queue: {added}
+            {added}
           </p>
           {/* A stopped queue already has this button below. */}
-          {!hasStopped(queue) && <Button onClick={showQueue.open}>{showQueue.button}</Button>}
+          {showQueue && <Button onClick={showQueue.open}>{showQueue.button}</Button>}
         </div>
       )}
       {notices.map(({ text, button, open }) => (

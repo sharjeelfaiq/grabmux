@@ -1,7 +1,7 @@
 import './grabmux'
 import type { DetailsReply, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
-import { checkVideoLink, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
+import { checkVideoLink, linkTo, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
 import {
   DEFAULT_CONTAINER,
   withAvailableSound,
@@ -56,7 +56,7 @@ interface VideoStore {
   openVideo: (videoId: string, choice: DownloadChoice) => Promise<Video | null>
   /** Goes back to a video whose details are already known. */
   showVideo: (video: Video, choice: DownloadChoice) => void
-  /** Installs the engine update that was found, then reads the video once more. */
+  /** Installs the engine update or the preview that was offered, then reads the video once more. */
   updateAndRead: (failure: Failure) => Promise<void>
 }
 
@@ -156,7 +156,11 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     updateAndRead: async (failure) => {
       const turn = ++newest
       set({ state: { status: 'loading', isUpdating: true } })
-      const status = await grabmux.installEngines().catch(() => null)
+      const install = () =>
+        failure.engineUpdate === 'preview'
+          ? grabmux.useEngineChannel({ channel: 'preview' })
+          : grabmux.installEngines()
+      const status = await install().catch(() => null)
       if (turn !== newest) return
       if (status && !status.problem) return read(get().link)
       const problem = status?.problem ?? 'The update could not be installed.'
@@ -178,8 +182,6 @@ const toState = ({ quality, subtitles }: DownloadChoice) => ({
   languages: subtitles?.languages ?? [],
   ...(subtitles && { embedSubtitles: subtitles.embed }),
 })
-
-const linkTo = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`
 
 const defaultContainer = () =>
   useAppStore.getState().settings?.defaultContainer ?? DEFAULT_CONTAINER

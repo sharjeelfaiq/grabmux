@@ -1,0 +1,77 @@
+name: winget
+
+# Checks the files in desktop/winget with Microsoft's own program, and installs, updates and
+# removes the published version with them. It sends nothing to Microsoft: the owner does that by
+# hand (docs/maintenance.md).
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  winget:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      # A published version before the newest one, to update from.
+      EARLIER: 1.4.1
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - name: The files must be for the newest published version
+        run: |
+          npm run winget
+          git diff --exit-code -- winget
+          if ($LASTEXITCODE) { throw 'Run "npm run winget" and commit the result.' }
+      - name: Get winget ready
+        run: |
+          # The one that comes with this machine may be too old to know the format of the files.
+          Install-Module Microsoft.WinGet.Client -Force
+          Repair-WinGetPackageManager -Latest -Force
+          winget --info
+          winget settings --enable LocalManifestFiles
+      - name: Microsoft's check
+        run: |
+          winget validate --manifest winget --disable-interactivity
+          if ($LASTEXITCODE) { throw "winget validate ended with $LASTEXITCODE" }
+      - name: Get two versions
+        run: |
+          New-Item -ItemType Directory C:\winget-test\new | Out-Null
+          Copy-Item winget\* C:\winget-test\new
+          Copy-Item tests\winget\try-winget.ps1 C:\winget-test
+          node scripts/winget.ts $env:EARLIER C:\winget-test\old
+          $installer = Get-Content C:\winget-test\new\*.installer.yaml -Raw
+          Invoke-WebRequest ([regex]::Match($installer, 'InstallerUrl: (\S+)').Groups[1].Value) -OutFile C:\winget-test\setup.exe
+          $sum = [regex]::Match($installer, 'InstallerSha256: (\S+)').Groups[1].Value
+          if ((Get-FileHash C:\winget-test\setup.exe).Hash -ne $sum) { throw 'The installer has another checksum.' }
+      - name: Install, update and remove as administrator
+        timeout-minutes: 12
+        run: |
+          C:\winget-test\try-winget.ps1 -Old C:\winget-test\old -New C:\winget-test\new -Setup C:\winget-test\setup.exe -As administrator -Result C:\winget-test\administrator.txt
+      # Everything on this machine runs as administrator. runas gives the same user a session
+      # without these rights.
+      - name: Install, update and remove without administrator rights
+        timeout-minutes: 15
+        run: |
+          @'
+          powershell -NoProfile -ExecutionPolicy Bypass -File C:\winget-test\try-winget.ps1 -Old C:\winget-test\old -New C:\winget-test\new -Setup C:\winget-test\setup.exe -As user -Result C:\winget-test\user.txt > C:\winget-test\user.log 2>&1
+          '@ | Set-Content C:\winget-test\user.cmd
+          icacls C:\winget-test /grant "$($env:USERNAME):(OI)(CI)F" /T | Out-Null
+          runas /trustlevel:0x20000 C:\winget-test\user.cmd
+          $end = (Get-Date).AddMinutes(12)
+          while (-not (Test-Path C:\winget-test\user.txt) -and (Get-Date) -lt $end) { Start-Sleep 3 }
+          Start-Sleep 2
+          Get-Content C:\winget-test\user.log
+          if ((Get-Content C:\winget-test\user.txt -ErrorAction SilentlyContinue) -ne 'passed') { throw 'It did not pass.' }

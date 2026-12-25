@@ -2,11 +2,15 @@ import { describe, expect, it, vi } from 'vitest'
 import { latestRelease, type Fetch } from '@shared/backend/engines/releases'
 import { SelfTestError } from '@shared/backend/engines/programs'
 import type { Programs } from '@shared/backend/engines/programs'
-import { RELEASES, UPDATABLE_ENGINES } from '../../src/main/engines/store'
+import { RELEASES, sourceOf, UPDATABLE_ENGINES } from '../../src/main/engines/store'
 import { EngineUpdates } from '@shared/backend/engines/updates'
 
 const SUM = 'a'.repeat(64)
-const FILES = { 'yt-dlp/yt-dlp': 'yt-dlp.exe', 'denoland/deno': 'deno-x86_64-pc-windows-msvc.zip' }
+const FILES = {
+  'yt-dlp/yt-dlp': 'yt-dlp.exe',
+  'yt-dlp/yt-dlp-nightly-builds': 'yt-dlp.exe',
+  'denoland/deno': 'deno-x86_64-pc-windows-msvc.zip',
+}
 
 function release(repo: keyof typeof FILES, tag: string, changes = {}, fileChanges = {}) {
   const name = FILES[repo]
@@ -35,6 +39,7 @@ const updatesWith = (fetch: Fetch, install = () => Promise.resolve()) =>
     install,
     previousVersions: () => Promise.resolve({ deno: '2.9.8' }),
     usePrevious: () => Promise.reject(new Error('missing')),
+    useStable: () => Promise.reject(new Error('not used')),
   })
 
 describe('EngineUpdates', () => {
@@ -83,6 +88,7 @@ describe('EngineUpdates', () => {
         { name: 'yt-dlp', installed: '2026.12.12', update: '2027.01.05', previous: null },
         { name: 'deno', installed: '2.9.9', update: null, previous: '2.9.8' },
       ],
+      channel: 'stable',
       isChecking: false,
       checkedAt: expect.any(Number) as number,
       problem: null,
@@ -122,6 +128,137 @@ describe('EngineUpdates', () => {
   })
 })
 
+describe('previews of yt-dlp', () => {
+  const PREVIEW = '2026.12.22.232701'
+  const preview = release('yt-dlp/yt-dlp-nightly-builds', PREVIEW)
+
+  /** A PC with one stable version, and GitHub with one answer for each kind of version. */
+  function setUp(answers: { stable?: unknown; preview?: unknown } = {}) {
+    let installed = '2026.12.12'
+    const asked: string[] = []
+    const fetch: Fetch = (url) => {
+      asked.push(url)
+      if (url.includes('denoland')) return Promise.resolve(Response.json(sameDeno))
+      const isPreview = url.includes('/yt-dlp/yt-dlp-nightly-builds/')
+      const answer = isPreview
+        ? (answers.preview ?? preview)
+        : (answers.stable ?? release('yt-dlp/yt-dlp', '2026.12.12'))
+      if (answer === 'offline') return Promise.reject(new TypeError('fetch failed'))
+      return Promise.resolve(Response.json(answer))
+    }
+    const install = vi.fn((_name: string, { version }: { version: string }) => {
+      installed = version
+      return Promise.resolve()
+    })
+    const updates = new EngineUpdates({
+      engines: UPDATABLE_ENGINES,
+      programs: () =>
+        Promise.resolve({ ytDlp: program(installed), js: program('2.9.9') } as Programs),
+      newest: (name, channel) => latestRelease(sourceOf(name, channel), fetch),
+      install,
+      previousVersions: () => Promise.resolve({}),
+      usePrevious: () => Promise.reject(new Error('not used')),
+      useStable: () => {
+        installed = '2026.12.12'
+        return Promise.resolve()
+      },
+    })
+    return { updates, install, asked }
+  }
+  const ytDlp = { name: 'yt-dlp', installed: '2026.12.12', update: null, previous: null }
+
+  it('are used only when they are chosen, and one step goes back', async () => {
+    const { updates, asked } = setUp()
+    expect(await updates.check()).toMatchObject({ channel: 'stable', engines: [ytDlp, {}] })
+    expect(asked.filter((url) => url.includes('nightly'))).toEqual([])
+
+    expect(await updates.useChannel('preview')).toMatchObject({
+      channel: 'preview',
+      engines: [{ installed: PREVIEW, update: null }, {}],
+      problem: null,
+    })
+    expect(await updates.useChannel('stable')).toMatchObject({
+      channel: 'stable',
+      engines: [ytDlp, {}],
+      problem: null,
+    })
+  })
+
+  it('come from their own address, and so do their updates', async () => {
+    const answers = { preview }
+    const { updates, install, asked } = setUp(answers)
+    await updates.useChannel('preview')
+    expect(install).toHaveBeenCalledExactlyOnceWith('yt-dlp', {
+      version: PREVIEW,
+      url: `https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/download/${PREVIEW}/yt-dlp.exe`,
+      bytes: 5,
+      sha256: SUM,
+    })
+    asked.length = 0
+    answers.preview = release('yt-dlp/yt-dlp-nightly-builds', '2026.12.23.232701')
+    expect((await updates.check()).engines[0]?.update).toBe('2026.12.23.232701')
+    expect(asked[0]).toBe(
+      'https://api.github.com/repos/yt-dlp/yt-dlp-nightly-builds/releases/latest',
+    )
+    expect((await updates.install()).engines[0]?.installed).toBe('2026.12.23.232701')
+  })
+
+  it.each([
+    ['has a wrong checksum', new Error('wrong checksum'), 'could not be installed'],
+    ['does not work', new SelfTestError('no clip'), "did not pass Grabmux's test"],
+    [
+      'needs a newer Python',
+      new SelfTestError(
+        'python ended with 1: ImportError: You are using an unsupported version of Python. Only Python versions 3.15 and above are supported by yt-dlp',
+      ),
+      'needs a newer Python',
+    ],
+  ])('are left out when one %s', async (_name, error, reason) => {
+    const { updates, install } = setUp()
+    install.mockRejectedValue(error)
+    const status = await updates.useChannel('preview')
+    expect(status).toMatchObject({ channel: 'stable', engines: [ytDlp, {}] })
+    expect(status.problem).toContain(`The yt-dlp preview ${reason}`)
+    expect(status.problem).toContain('Grabmux keeps using version 2026.12.12.')
+  })
+
+  it.each([
+    ['offline', 'offline', 'could not check'],
+    [
+      'not newer',
+      release('yt-dlp/yt-dlp-nightly-builds', '2026.12.10.232701'),
+      'There is no preview that is newer',
+    ],
+  ])('change nothing when they are %s', async (_name, preview, problem) => {
+    const { updates, install } = setUp({ preview })
+    const status = await updates.useChannel('preview')
+    expect(status.channel).toBe('stable')
+    expect(status.problem).toContain(problem)
+    expect(install).not.toHaveBeenCalled()
+  })
+
+  it('are offered once, and only when the newest stable version does not help', async () => {
+    const { updates } = setUp()
+    expect(await updates.lookForFix()).toBe('none')
+    expect(await updates.lookForFix(true)).toBe('preview')
+    expect(await updates.lookForFix(true)).toBe('preview-known')
+    await updates.useChannel('preview')
+    expect(await updates.lookForFix(true)).toBe('none')
+  })
+
+  it.each([
+    ['a newer stable version exists', { stable: newestYtDlp }, 'available'],
+    ['no preview can be found', { preview: 'offline' }, 'none'],
+    [
+      'the preview is older',
+      { preview: release('yt-dlp/yt-dlp-nightly-builds', '2026.12.10.232701') },
+      'none',
+    ],
+  ])('are not offered when %s', async (_name, answers, expected) => {
+    expect(await setUp(answers).updates.lookForFix(true)).toBe(expected)
+  })
+})
+
 describe('latestRelease', () => {
   it('returns the official file with its checksum', async () => {
     expect(
@@ -137,6 +274,7 @@ describe('latestRelease', () => {
   it.each([
     ['a test version', release('yt-dlp/yt-dlp', '2027.01.05', { prerelease: true })],
     ['an unsafe version name', release('yt-dlp/yt-dlp', '..\\..\\evil')],
+    ['a version of the other kind', release('yt-dlp/yt-dlp', '2026.12.22.232701')],
     ['no Windows file', release('yt-dlp/yt-dlp', '2027.01.05', { assets: [] })],
     ['no checksum', release('yt-dlp/yt-dlp', '2027.01.05', {}, { digest: null })],
     [

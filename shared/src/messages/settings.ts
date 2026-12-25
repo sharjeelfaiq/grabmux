@@ -1,0 +1,47 @@
+import { z } from 'zod'
+import { containerSchema, qualityChoiceSchema } from '../quality'
+import { themeSchema } from '../theme'
+
+/** Room for a long list of links. */
+export const MAX_CLIPBOARD = 20_000
+
+/**
+ * What Grabmux does with a video link that was copied in another app: nothing, put it into the link
+ * field when the user opens Grabmux, or also tell the user at once. Android cannot do the last one.
+ */
+const copiedLinksSchema = z.enum(['off', 'fill', 'notify'])
+export type CopiedLinks = z.infer<typeof copiedLinksSchema>
+
+export const settingsSchema = z.object({
+  /** Windows Downloads until the user chooses another folder. */
+  saveFolder: z.string().min(1),
+  defaultQuality: qualityChoiceSchema,
+  defaultContainer: containerSchema,
+  /** True once the user has confirmed the notice about permission. */
+  noticeRead: z.boolean(),
+  theme: themeSchema,
+  /** Windows notifications when a download or the queue ends. */
+  notifications: z.boolean(),
+  copiedLinks: copiedLinksSchema,
+})
+export type Settings = z.infer<typeof settingsSchema>
+
+const settingsReply = settingsSchema.extend({ saveFolderFound: z.boolean() })
+export type SettingsReply = z.infer<typeof settingsReply>
+
+export const settingsRequests = {
+  'settings:get': { input: z.undefined(), output: settingsReply },
+  'settings:set': {
+    input: settingsSchema.omit({ saveFolder: true }).partial().strict(),
+    output: settingsReply,
+  },
+  /** Opens the Windows folder picker. The page never names a folder itself. */
+  'folder:choose': { input: z.undefined(), output: settingsReply },
+  /** Text only, and only when the user presses Paste. */
+  'clipboard:read': { input: z.undefined(), output: z.string().max(MAX_CLIPBOARD) },
+  /**
+   * The video link that the user copied in another app, for when Grabmux comes to the front. Null
+   * when there is none, when it was offered before, and when the user does not want this.
+   */
+  'clipboard:take-link': { input: z.undefined(), output: z.string().nullable() },
+} as const

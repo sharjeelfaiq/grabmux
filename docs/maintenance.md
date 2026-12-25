@@ -7,9 +7,21 @@ signed in as the owner.
 | When                                    | Do this                                                                                                           |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Downloads stop working                  | [Fix broken downloads](#when-youtube-breaks-downloads)                                                            |
-| Every three months, or before a release | [Update the programs](#update-yt-dlp-deno-and-ffmpeg) and [the packages](#update-electron-and-the-other-packages) |
+| Everyone has the same problem           | [Tell the users](#tell-everyone-about-a-problem)                                                                  |
+| Once a month                            | [Run the 50-video test](#run-the-50-video-test) and publish the result                                            |
+| Once a week                             | [Read the reports](reports.md#read-the-reports) and the issues on GitHub                                          |
+| Before a release                        | [Update the programs](#update-yt-dlp-deno-and-ffmpeg) and [the packages](#update-electron-and-the-other-packages) |
+| An issue says that a version fails      | [When a new program fails its trial](#when-a-new-program-fails-its-trial)                                         |
+| Dependabot opened a pull request        | [Pull requests from Dependabot](#pull-requests-from-dependabot)                                                   |
+| The database changes                    | [Change the database](#change-the-database)                                                                       |
 | Something is ready for users            | [Make a release](#make-a-release)                                                                                 |
 | A published version has a serious fault | [Replace it](#when-a-published-version-is-faulty)                                                                 |
+| The website is wrong or out of date     | [Look after the website](#look-after-the-website)                                                                 |
+| Someone complains or warns about it     | [Warnings](#when-a-browser-or-search-engine-warns) and [complaints](#when-someone-complains-about-copyright)      |
+
+Changes reach `main` only through a pull request whose check "All checks" has passed.
+[protect-main.md](protect-main.md) explains this rule, how to switch it on, and what to do in an
+emergency.
 
 ## When YouTube breaks downloads
 
@@ -30,16 +42,108 @@ the app, without a new version of Grabmux.
    | Something went wrong                           | Grabmux does not know this error. Choose "Open log" and continue with step 3                |
 
 3. Search [yt-dlp's issues](https://github.com/yt-dlp/yt-dlp/issues) for the error in the log.
-   - If others have it too, wait for yt-dlp's next stable release. Grabmux offers it by
-     itself. It never installs yt-dlp's nightly versions.
+   - If others have it too, the repair often reaches yt-dlp's daily builds first. Try it: in
+     Settings, under "Download engine", choose "Preview". If that helps, users can do the same, and
+     Grabmux offers it to them when a video cannot be read. "Stable" goes back.
+   - Otherwise wait for yt-dlp's next stable release. Grabmux offers it by itself.
    - If a new yt-dlp made it worse, users can go back with "Use version ..." in Settings.
    - If only Grabmux has it, the fault is in Grabmux. Fix it and make a release.
+   - On Android, a preview may need a newer Python than the app has. Grabmux then refuses it and says
+     so. Only a new version of the app brings another Python.
 4. If yt-dlp has a new error text, add it to `desktop/tests/samples/errors.json` and to
    `shared/src/backend/video/classify-failure.ts`, so that users see the right message.
 
 Never put a log with a cookie or a stream address in a public issue.
 
+## Tell everyone about a problem
+
+When downloads stop for everybody, each person sees only their own failure. `notice.json` at the top
+of the repository tells them that it is known. Both apps show it once at the top and in the messages of
+the failures that it explains, and the website shows it on every page. The owner approves each notice
+before it goes out.
+
+1. First make sure that it is not only your connection: try another video, and look for the same error
+   in [yt-dlp's issues](https://github.com/yt-dlp/yt-dlp/issues).
+2. Write one sentence that says what does not work:
+
+   ```
+   npm run notice -- "Many videos cannot be read."
+   ```
+
+   It is for YouTube, ends after 14 days and belongs to the messages "Grabmux could not read this
+   video" and "YouTube refused to send the video". `npm run notice` alone lists how to change that.
+
+3. Read what the command prints. That is what people will see.
+4. Commit `notice.json` and bring it to `main`. The apps see it after about 5 minutes, at their next
+   start or after a failed download. The website needs a few minutes more. No release is needed.
+
+When a fix is out, say so. The notice then disappears for everyone who has it:
+
+```
+npm run notice -- --fixed engine=2026.12.30
+npm run notice -- --fixed windows=1.5.1 --fixed android=1.0.1
+```
+
+`engine` is a version of yt-dlp, and the other two are versions of Grabmux. When the problem is over
+without an update, remove the notice with `npm run notice -- --end`. Bring each change to `main`.
+
+A notice that nobody removes ends by itself after its last day. Write only what you know. Never
+promise a date for a fix, and never write that a fix helps against the bot check.
+
+If you have no computer at hand, edit `notice.json` on GitHub. The tests of `shared/` say whether the
+apps can read it. The rules are in `shared/src/outage.ts`: plain English letters, at most 200 characters,
+no web address, at most 60 days.
+
+The file is on `raw.githubusercontent.com`, and not on grabmux.app, for these reasons:
+
+- The apps already get their updates from GitHub, so nobody new learns a user's address. The website
+  belongs to another company, Vercel.
+- It works at once. A page of the website first has to be built.
+- `api.github.com` allows only 60 questions an hour for each internet connection, and the check for
+  updates needs them.
+
+The address and the place of the file never change, because installed copies keep asking for it.
+
+## New programs are tried every week
+
+Each Monday the workflow "New engines" (`.github/workflows/new-engines.yml`) looks for new versions of
+yt-dlp, Deno, QuickJS and FFmpeg. It runs the engine tests of both apps with each new version, one at a
+time, so that a failure has one cause. This replaces looking for them every three months.
+
+- The tests use small videos of their own. Real sites are not tested there, because they refuse
+  GitHub's computers. [The 50-video test](#run-the-50-video-test) does that.
+- Every file is checked against the checksum that its makers published. QuickJS publishes none, so its
+  address names the exact commit.
+- For FFmpeg it takes the last build of a month, because only those are kept.
+- It changes, updates and publishes nothing, and it uses no secrets.
+- To run it at once, open "Actions" on GitHub, choose "New engines" and then "Run workflow".
+- GitHub switches weekly workflows off when nothing happened in the project for 60 days, and sends an
+  email. "Enable workflow" on the same page switches it on again.
+
+### When a new program fails its trial
+
+The workflow then opens one issue for that version, such as "yt-dlp 2027.01.09 does not pass the tests
+of Grabmux". It names the failed tests and the run.
+
+1. Open the run and choose "Re-run failed jobs". If it passes now, close the issue. The same version
+   never gets a second one.
+2. If "The program could not be fetched, checked or built" stands there, look at the log of the run. A
+   wrong checksum is serious: do not use the file, and look at the page of the program.
+3. yt-dlp and Deno reach users inside the app as soon as they are out, also when they fail here. So look
+   at yt-dlp first and soon:
+   - Try the new version in Grabmux with a real video.
+   - If downloads fail, go on with [step 3 above](#when-youtube-breaks-downloads). Users can go back with
+     "Use version ..." in Settings.
+   - If only the test is too strict, correct the test.
+4. QuickJS and FFmpeg reach users only with a new version of Grabmux. Leave `engines.json` as it is until
+   the reason is known.
+5. Close the issue when Grabmux works with that version, or when a newer one has replaced it.
+
 ## Update yt-dlp, Deno and FFmpeg
+
+The weekly trial says whether a new version works. The run of "New engines" also has the finished
+`engines.json` for each new version, with its checksums, in the download "engines" at the bottom of its
+page. You can copy the entry of the program from there and go on with step 4.
 
 `desktop/engines.json` names the versions that come with the installer. Updating them helps people
 who install Grabmux for the first time. yt-dlp and Deno also update inside the app, but
@@ -70,6 +174,24 @@ FFmpeg changes only with a new version of Grabmux.
 6. Read the release notes of yt-dlp for changed options, a changed licence or new web
    addresses. Update [licences.md](licences.md) and [security.md](security.md) if needed.
 
+### The kept player of YouTube
+
+`shared/src/backend/engines/keep-player.ts` holds a small plugin for yt-dlp, which Grabmux writes
+beside each version of yt-dlp. yt-dlp's own file is not changed. While a video is read, it does this:
+
+- It switches on `_ENABLE_PREPROCESSED_PLAYER_CACHE`, with which yt-dlp keeps the prepared player.
+- It also keeps the number (`sts`) for which yt-dlp would fetch the player again.
+- It replaces the reading and writing of yt-dlp's cache. Only these files and the order of signatures
+  are kept, each with a checksum. The six players that were used last stay, with about 5 MB each.
+
+A player is kept under its own address, which has its version, and each version of yt-dlp has its own
+folder. If streams are missing although a kept player was used, Grabmux deletes the folder and
+reads the video once more. If the plugin does not fit a new yt-dlp, videos are read as before,
+only slower, and nobody sees an error.
+
+So after an update of yt-dlp, `desktop/tests/engine/keep-player.test.ts` must pass. If it fails, look for the
+names above in yt-dlp's `extractor/youtube/`. When yt-dlp keeps the player by itself one day, delete the plugin.
+
 ### FFmpeg
 
 Take it only from [BtbN's builds](https://github.com/BtbN/FFmpeg-Builds/releases).
@@ -89,6 +211,40 @@ Take it only from [BtbN's builds](https://github.com/BtbN/FFmpeg-Builds/releases
 
 - `buildScripts` uses the same `autobuild-...` name as `url`.
 
+### The engine of the Android app
+
+`mobile/engines.json` names everything that is built or packed for Android. Change `version`, `url`,
+`sha256` and `source` together, with a checksum of a file that you downloaded yourself. GitHub then
+builds the engine, and its virtual phones test each part.
+
+- `curl_cffi` and `curl-impersonate` belong together. `scripts/build.py` in curl_cffi names the
+  version of the library that it needs. yt-dlp accepts only some versions of curl_cffi, which are in
+  its file `yt_dlp/networking/_curlcffi.py`. Update them when sites start to refuse the app, because
+  the browsers that they look like become old.
+- `cffi` has the same version in both of its files.
+- `openssl` is the version inside Python for Android. The build stops when they differ.
+- The build also stops when FFmpeg is not under the LGPL, when a file does not fit phones with memory
+  pages of 16 KB, and when a library is missing.
+
+## Pull requests from Dependabot
+
+Dependabot is GitHub's own service. `.github/dependabot.yml` tells it to look at the packages of
+`desktop/`, `mobile/`, `shared/` and `website/` and at the programs of the workflows every Monday. It
+puts the small updates of each folder into one pull request, and never merges anything. New main
+versions, and new versions of Expo and React Native, are left out, because they need work by hand.
+
+The owner switches the reports about security problems on, once: open the project on GitHub, choose
+**Settings**, then **Advanced Security** in the left column. Choose **Enable** beside **Dependabot
+alerts** and beside **Dependabot security updates**. The alerts are then under "Security", and only
+people who may change the project see them.
+
+For each pull request:
+
+1. Wait for "All checks". A failed one is not merged. Write into it what failed, or close it.
+2. Look at the list of packages. For `electron` and `better-sqlite3`, read their notes too.
+3. If "All checks" passed and you agree, merge it. The next release brings it to the users.
+4. A security update comes first. If it fails, do the update by hand as described below.
+
 ## Update Electron and the other packages
 
 Electron contains Chromium, so its updates fix security faults. The Electron team supports
@@ -102,9 +258,39 @@ only the latest three main versions. Never release with an older one.
    warnings that `npm audit` shows for the build tools.
 4. Run every check in rule 16 of [AGENTS.md](../AGENTS.md), including the ones for packaging.
 
+## Change the database
+
+The settings, the queue and the history of every user are in one database, on Windows and on Android.
+`shared/src/backend/database/migrations.ts` has the steps from the first version to the present one.
+
+- Add a new step at the end. Never change or remove a published one: a test compares them with every
+  published version.
+- Before an update of the database, Grabmux copies it to a file such as `grabmux-before-update-5.db` in
+  the same folder, and checks the copy. All steps together happen completely or not at all. If they
+  fail, or if there is no space, the old database stays as it was and Grabmux says what to do.
+- To go back to such a copy by hand: close Grabmux, move `grabmux.db` and the files beside it with
+  `-wal` and `-shm` to another place, and rename the copy to `grabmux.db`. Then only a version of
+  Grabmux before the update may open it, or a repaired one.
+- The copy is deleted after 30 days, or at the next start after the user cleared the history.
+- An older Grabmux that finds the database of a newer one says so and changes nothing.
+
+GitHub practises the update from every published version, before each release and when something
+about the saved data changes:
+
+- **Windows** (`desktop/tests/installer/updates.spec.ts`): it installs each published version, fills it,
+  and lets it update itself. It also tries an installer that is cut off, an app that is ended while it
+  starts, a full drive, and a database from a newer version.
+- **Android** (`mobile/scripts/emulator/update-tests.mjs`): the same on virtual phones, from the oldest
+  and the three newest published versions. The published file has the owner's signature, so it builds
+  the same source as a test version.
+- **Both** (`updates.test.ts` in the tests of each app): the database of every version that has a tag.
+
+The lists come from the page of releases and from the tags, so there is nothing to add for a new
+version. When the app saves something new, add it to `shared/tests/made-up-content.ts`.
+
 ## Run the 50-video test
 
-Run it before a release that changes how videos are read, downloaded or joined. It uses real
+Run it about once a month, on the PC and on a phone, and before a release that changes how videos are read, downloaded or joined. It uses real
 videos, so it runs only on the owner's PC and never automatically.
 [reliability.md](reliability.md) has the steps, the list and the last result.
 
@@ -113,7 +299,9 @@ videos, so it runs only on the owner's PC and never automatically.
   from a spare account, or delete it to test without a sign-in.
 - If a video was removed from YouTube, replace it in the list with a similar one that you may
   download.
-- Write the new result and date in `reliability.md`.
+- Write the new result and date in `reliability.md`, and explain every video that failed.
+- Put it on the website with `npm run reliability-page`, also when it is a bad one. The owner approves
+  it first. After 60 days the website says that the result is old.
 
 ## Make a release
 
@@ -121,15 +309,19 @@ videos, so it runs only on the owner's PC and never automatically.
    (1.4.0). A number that was published is never used again.
 2. Set it: `npm version 1.4.0 --no-git-tag-version`.
 3. Update `.github/release-notes.md`. It becomes the text of the release page.
-4. Run every check in rule 16 of `AGENTS.md`, commit, and push `main`.
-5. Tag that commit:
+4. Run every check in rule 16 of `AGENTS.md`, commit it on a branch, open a pull request and merge
+   it when "All checks" has passed.
+5. Get the new `main` and tag it:
 
    ```
+   git switch main
+   git pull
    git tag -a 1.4.0 -m "Grabmux 1.4.0"
    git push origin 1.4.0
    ```
 
-   GitHub now runs every test, builds the installer and makes a draft release. Follow it with
+   GitHub first looks whether the commit is on `main` and stops if it is not. Then it runs every
+   test, builds the installer and makes a draft release. Follow it with
    `gh run watch`. If it fails, nothing is published. Correct the fault, delete the tag with
    `git push --delete origin 1.4.0` and `git tag -d 1.4.0`, and tag again.
 
@@ -138,9 +330,57 @@ videos, so it runs only on the owner's PC and never automatically.
 7. On the draft's page, choose "Publish release" with "Set as the latest release" on.
    Installed copies offer the new version the next time they start.
 8. Open Grabmux in the version before it, and check in Settings that it finds the new one.
+9. Check the website, as described [below](#after-each-release).
+
+10. Once Grabmux is in winget, [send the new version there](#winget) too.
 
 Never change or delete the files of a published release. Installed copies need `latest.yml`
 and the installer, and the licences require the source files to stay there.
+
+## winget
+
+winget is Windows' own program for installing apps. Its list is a public repository of Microsoft,
+[winget-pkgs](https://github.com/microsoft/winget-pkgs), and each version of an app gets there with
+a pull request. `desktop/winget/` has the three files for the newest published version of Grabmux.
+Nothing sends them automatically: the owner does it from their own GitHub account.
+
+For each published Windows version:
+
+1. Run `npm run winget` and commit the result. It asks GitHub for the newest version and writes its
+   address, checksum and date into the files. The texts are in `desktop/scripts/winget-files.ts`.
+2. Push it on a branch. The workflow `winget` checks the files with Microsoft's `winget validate`. Then it
+   installs, updates and removes the published version without questions, with and without
+   administrator rights. It must pass before you go on. If the version named after `EARLIER` in
+   `.github/workflows/winget.yml` is very old, name a newer one.
+3. In your own copy (fork) of `microsoft/winget-pkgs`, put the three files into a new folder with the
+   number of the version, such as `manifests/s/SharjeelFaiq/Grabmux/1.5.0/`. Leave the folders of
+   earlier versions alone.
+4. Open a pull request from there, with the title `New package: SharjeelFaiq.Grabmux version 1.5.0`
+   the first time and `New version: SharjeelFaiq.Grabmux version 1.6.0` later. If Microsoft's bot asks
+   for it, read its contributor terms and accept them yourself.
+5. Microsoft tests the installer and looks for viruses. Answer remarks within ten days, or the pull
+   request is closed. The installer is not signed, so a false alarm is possible. Microsoft Defender
+   has a [page for reporting one](https://www.microsoft.com/wdsi/filesubmission).
+
+If Microsoft refuses Grabmux, write the reason into the ticket GM-219 and set it to Discarded. Do
+nothing to get around it. The README and grabmux.app name `winget install SharjeelFaiq.Grabmux` only
+after the first pull request was accepted.
+
+If `winget validate` warns about an old format, change `FORMAT` in the script to the version in
+[Microsoft's guide](https://learn.microsoft.com/windows/package-manager/package/manifest).
+
+### winget and Grabmux's own updates
+
+Both use the same installer, and winget reads the installed version from the entry that the installer
+makes in Windows' list of apps. So neither gets in the way of the other:
+
+- After Grabmux updated itself, winget sees the new version. It offers nothing until its list has a
+  newer one, and never goes back to an earlier one.
+- After an update by winget, Grabmux starts as the new version and finds no update.
+- winget closes an open Grabmux for the update, like the installer does. A running download stops and
+  can be continued afterwards.
+- `appId` in `desktop/electron-builder.yml` decides the name of that entry. If it changed, winget would
+  no longer recognise an installed Grabmux.
 
 ## Windows and Android releases
 
@@ -166,15 +406,17 @@ The first time, make the signing key as [android/signing.md](android/signing.md)
 1. Put the new number into `version` of `mobile/package.json` and run `npm install` there. Each part can
    go up to 99.
 2. Write what is new in `mobile/release-notes.md`, under "New in" and the number.
-3. When everything is on `main`, make the tag:
+3. When everything is on `main`, get it and make the tag:
 
    ```
+   git switch main
+   git pull
    git tag android-1.0.0
    git push origin android-1.0.0
    ```
 
-4. GitHub runs all tests, builds and signs the app, looks into it and makes a draft. This takes about
-   half an hour.
+4. GitHub looks whether the commit is on `main`, runs all tests, builds and signs the app, looks into
+   it and makes a draft. This takes about half an hour.
 5. Install the draft's `.apk` file on a phone over the version before it. Save one video.
 6. Publish the draft. **"Set as the latest release" stays off.**
 7. The website shows the new version a few minutes later. Look at https://grabmux.app/download.
@@ -211,3 +453,94 @@ approved. It looks for:
 
 It did not say whether a YouTube downloader can qualify. Its
 [terms](https://signpath.org/terms) also ask for a code signing policy on the project's page.
+
+## Look after the website
+
+[website.md](website.md) explains how https://grabmux.app is made, how it goes online and how to go
+back to an earlier version.
+
+### Change a text
+
+1. Find the sentence in `website/src/app` or `website/src/content`. Titles and messages of the help
+   come from `src/shared/failures.ts`, and what is new comes from the release on GitHub.
+2. Change it on a branch of its own, in plain English and true for the newest published version.
+   After a change of the privacy, terms or licence page, also change `LEGAL_CHANGED` in
+   `website/src/lib/site.ts`. The owner approves these three pages.
+3. Run the checks for the website in [AGENTS.md](../AGENTS.md) and push the branch.
+4. When "Website checks" is green on GitHub, bring the change to `main`. Vercel then puts it online.
+5. Open the page on https://grabmux.app and read it once.
+
+### After each release
+
+"Show the new version on the website" under Actions on GitHub must be green. It is only green when
+the download page offers the new version. If it failed, open the project in Vercel, read why the
+last build stopped, and run the workflow again by hand.
+
+Then look at the website:
+
+- The download page shows the new version, its date and size. The button downloads the installer,
+  and its checksum is the one on the page.
+- The release notes page begins with the new version.
+- The texts are still true. Compare them with what is new: what Grabmux saves and leaves out, what
+  the installer changes on the PC, the names of buttons, and which servers the app contacts.
+- The pictures still look like the app. New ones go into `docs/design/pictures`.
+
+### Update its packages
+
+Every three months, together with those of the app. In `website/`:
+
+1. `npm outdated` lists what is new, and `npm update` installs the small updates.
+2. Read the notes of a new main version first, and update one package at a time. Next.js is the one
+   that changes how the pages are made.
+3. `npm audit` lists known faults. The finished website has no scripts and no server, so most of
+   them concern only the computer that builds it.
+4. Push a branch and wait for "Website checks", as for a text.
+
+### Renew the domain
+
+The registry's public record says that `grabmux.app` was registered on 2026-12-24 and ends on
+2027-12-24, if it is not renewed. In Vercel, open Domains and check before December each year that
+automatic renewal is on and that the way of paying still works. Without the domain the website, and
+the links to it in the app, stop working. Somebody else could then register the name and offer a
+false installer.
+
+### Search engines
+
+Once, the owner adds `grabmux.app` to [Google Search Console](https://search.google.com/search-console)
+and [Bing Webmaster Tools](https://www.bing.com/webmasters), and gives both the address
+https://grabmux.app/sitemap.xml. Not done yet on 2026-12-25.
+
+After that, look there once a month: at the pages that were left out, and in Google's
+[Security issues](https://support.google.com/webmasters/answer/9044101) report.
+
+## When a browser or search engine warns
+
+First find out whether the warning is right. Do not tell people to ignore it.
+
+1. Write down what it says, in which program, on what day, and for which file or page.
+2. Download the installer from the website and compare its checksum with `SHA256SUMS.txt` of the
+   release. Look at the last changes on `main`, and at the last deployments in Vercel.
+3. If something was changed that you did not change, it is serious. On GitHub, take the release
+   back. In Vercel, go back to an earlier website. Change the passwords of both accounts, look for
+   unknown sign-ins and keys, and say openly in the release notes what happened.
+4. If everything is as it should be, ask for a new check:
+   - **Google Search and Chrome:** Search Console, Security issues, then "Request review". Say what
+     Grabmux is, where its source code is, and what you checked.
+   - **Microsoft Defender and SmartScreen:** send the installer on
+     [Microsoft's page for files](https://www.microsoft.com/en-us/wdsi/filesubmission) as a software
+     developer, and say that it is detected wrongly.
+   - **Another antivirus program:** its maker has a similar page for wrong detections.
+5. "Windows protected your PC" alone is no such report. It appears because the installer is not
+   signed, and the download page explains it. See [Signing](#signing).
+
+## When someone complains about copyright
+
+A complaint can arrive as an issue, by mail, or through GitHub, Vercel or the registrar.
+
+1. Keep the whole message, with its date, sender and attachments. If it is an issue, also save a
+   copy of the page.
+2. Change nothing in a hurry. Do not delete the issue, the code, a release or a page, and do not
+   argue or admit anything. Your answer is only that you received it and will look into it.
+3. Send it to the lawyer the same day, with every date by which someone wants an answer. A host may
+   act by itself when its date passes, so say so to the lawyer.
+4. Do what the lawyer says, and write down what was changed and when.

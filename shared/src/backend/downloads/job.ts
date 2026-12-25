@@ -1,0 +1,32 @@
+import type { DownloadEvent, StartReply } from '@shared/api'
+import type { QualityChoice } from '@shared/quality'
+import type { SubtitleChoice } from '@shared/subtitles'
+import type { DownloadSettings } from '../video/download-settings'
+import type { VideoDetails } from '../video/read-details'
+
+/** What the user chose for one video. */
+export interface DownloadChoice {
+  quality: QualityChoice
+  subtitles?: SubtitleChoice
+}
+
+/** What is needed to run a download, and to go on with it later. */
+export interface Job extends DownloadChoice {
+  details: VideoDetails
+  infoJson: string
+  settings: DownloadSettings
+  saveFolder: string
+  workFolder?: string
+  mergeOnly?: boolean
+}
+
+/** The answer for the window, and the end of the download if it started. */
+export interface Launched {
+  reply: StartReply
+  done?: Promise<DownloadEvent>
+}
+
+export const refused = (reply: Extract<StartReply, { ok: false }>): Launched => ({ reply })
+
+export const busy = (): Launched =>
+  refused({ ok: false, problem: 'busy', message: 'Another download is still running.' })

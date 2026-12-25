@@ -1,4 +1,5 @@
 // The functions of the desktop app, one by one. The numbers are in docs/android/requirements.md.
+import { readFileSync } from 'node:fs'
 import {
   APP,
   LINK,
@@ -25,6 +26,12 @@ import {
   until,
   waitFor,
 } from './phone.mjs'
+
+const appInfo = readFileSync(new URL('../../../shared/src/app-info.ts', import.meta.url), 'utf8')
+/** The button for the form on GitHub, see shared/src/reports.ts. */
+const GITHUB_FORM = /REPORT_PAGE: string = ''/.test(appInfo)
+  ? 'Open the feedback form'
+  : 'Use GitHub instead'
 
 test('saves only the sound', async () => {
   await restart()
@@ -67,10 +74,7 @@ test('opens and shares the saved video, and opens its folder and the feedback fo
     /act=android\.intent\.action\.VIEW .*typ=vnd\.android\.document\/directory/,
   )
   await touch('Settings')
-  await press(
-    'Open the feedback form',
-    /act=android\.intent\.action\.VIEW dat=https:\/\/github\.com/,
-  )
+  await press(GITHUB_FORM, /act=android\.intent\.action\.VIEW dat=https:\/\/github\.com/)
 })
 
 test('saves subtitles beside the video', async () => {

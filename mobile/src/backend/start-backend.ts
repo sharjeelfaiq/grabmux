@@ -9,14 +9,16 @@ import {
 } from '@shared/api'
 import { answerRequest } from '@shared/backend/answer-request'
 import { AppUpdates } from '@shared/backend/app-updates'
-import { Backend, type EngineInfo } from '@shared/backend/backend'
+import { Backend } from '@shared/backend/backend'
 import { HistoryStore } from '@shared/backend/database/history'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
-import type { Programs } from '@shared/backend/engines/programs'
-import { latestRelease } from '@shared/backend/engines/releases'
+import { keepPrograms, type Programs } from '@shared/backend/engines/programs'
+import { latestRelease, previewOf } from '@shared/backend/engines/releases'
 import { EngineUpdates } from '@shared/backend/engines/updates'
+import type { EngineInfo } from '@shared/backend/options'
+import { OutageNotice } from '@shared/backend/outage-notice'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import { SessionStore } from '@shared/backend/session/session-store'
 import { fetchPicture } from '@shared/backend/video/fetch-picture'
@@ -82,32 +84,25 @@ export function startBackend(options: StartOptions) {
     defaultQuality: { kind: 'compatible' },
   })
 
-  let programs: Promise<Programs> | undefined
+  const programs = keepPrograms(() => store.prepare())
   const loadPrograms = async () => {
-    // A failed start is tried again on the next request.
-    programs ??= store.prepare().catch((error: unknown) => {
-      programs = undefined
-      throw error
-    })
-    return options.changePrograms?.(await programs) ?? programs
+    const found = await programs.load()
+    return options.changePrograms?.(found) ?? found
   }
   const updates = new EngineUpdates({
     engines: ['yt-dlp'],
     programs: loadPrograms,
-    newest: () => latestRelease(YT_DLP, (url, init) => fetch(url, init)),
-    install: async (_name, release) => {
-      await store.install(release, selfTest)
-      // The next request looks up the programs again and finds the new one.
-      programs = undefined
-    },
+    newest: (_name, channel) =>
+      latestRelease(channel === 'preview' ? previewOf(YT_DLP) : YT_DLP, (url, init) =>
+        fetch(url, init),
+      ),
+    install: (_name, release) => programs.lookAgainAfter(store.install(release, selfTest)),
     previousVersions: async () => {
       const version = await store.previousVersion()
       return version ? { 'yt-dlp': version } : {}
     },
-    usePrevious: async () => {
-      await store.usePrevious()
-      programs = undefined
-    },
+    usePrevious: () => programs.lookAgainAfter(store.usePrevious()),
+    useStable: () => programs.lookAgainAfter(store.useStable()),
   })
   const session = new SessionStore(join(files, 'youtube-session'), {
     write: (file, text) => engine.writeSecret(file, text),
@@ -136,6 +131,13 @@ export function startBackend(options: StartOptions) {
     licenceFiles: LICENCES,
     updates,
     session,
+    outage: new OutageNotice({
+      system: 'android',
+      fetch: (url, init) => fetch(url, init),
+      database,
+      version: options.version,
+      engine: async () => (await loadPrograms()).ytDlp.version,
+    }),
     pickSessionFile: async () => (pickedFile = await engine.pickFile()),
     programs: loadPrograms,
     settings,

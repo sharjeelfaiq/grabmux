@@ -2,6 +2,8 @@ Grabmux saves single public YouTube videos and Shorts to your PC, at up to the b
 
 **Download only videos you own or have permission to save.** YouTube's terms generally prohibit downloading without permission, and copyright still applies. Grabmux is an independent project. It is not made, approved or sponsored by YouTube or Google.
 
+The website https://grabmux.app shows how Grabmux works, and https://grabmux.app/help explains each message that it can show.
+
 ## New in 1.5.0
 
 - Paste up to 100 links at once, one on each line, and add them to the queue together. Links that cannot be used are listed with the reason.

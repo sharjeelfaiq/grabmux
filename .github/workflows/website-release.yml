@@ -1,19 +1,41 @@
-name: Show the new version on the website
+name: Build the website again
 
 # Runs when the owner publishes a release. Run it by hand after changing which one is the latest.
+# Once a day it asks too, because a page can become old: a notice ends, or a test result is 60 days
+# old. website/scripts/needs-build.ts then decides, and most days it skips the build.
+# If the version does not appear, this fails and GitHub tells the owner by email.
 on:
   release:
     types: [released]
   workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - name: Ask Vercel to build the website again
         run: curl --fail --silent --show-error --retry 3 --output /dev/null --request POST "$HOOK"
         env:
           HOOK: ${{ secrets.WEBSITE_BUILD_HOOK }}
+      - name: Wait until the website offers the new version
+        run: |
+          version="${PUBLISHED:-$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)}"
+          for attempt in $(seq 30); do
+            sleep 30
+            page=$(curl --fail --silent --show-error https://grabmux.app/download || true)
+            if [[ "$page" == *"/releases/download/$version/"* ]]; then
+              echo "The website offers $version."
+              exit 0
+            fi
+          done
+          echo "::error::The website does not offer $version after 15 minutes. See docs/website.md."
+          exit 1
+        env:
+          PUBLISHED: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}

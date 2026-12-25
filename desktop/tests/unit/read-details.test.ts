@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import type { Programs } from '@shared/backend/engines/programs'
 import { listQualities } from '@shared/backend/video/qualities'
 import { parseDetails, readDetails } from '@shared/backend/video/read-details'
+import { commonArgs } from '@shared/backend/video/yt-dlp'
 import { sample, sampleDetails } from './samples'
 
 describe('parseDetails', () => {
@@ -75,6 +76,17 @@ it('runs yt-dlp with only the options that Grabmux sets', async () => {
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+it('lets yt-dlp use one plugin folder and one cache, and none without them', () => {
+  const program = { path: 'C:\\engines\\a.exe', version: '1' }
+  const programs: Programs = { ytDlp: program, js: program, ffmpeg: program, ffprobe: program }
+  const plain = commonArgs(programs)
+  expect(plain).toEqual(expect.arrayContaining(['--no-plugin-dirs', '--no-cache-dir']))
+  expect(plain).not.toContain('--plugin-dirs')
+  const args = commonArgs(programs, { cache: 'C:\\cache', plugins: 'C:\\plugins' }).join(' ')
+  // The first option forgets every folder that yt-dlp would look into by itself.
+  expect(args).toContain('--no-plugin-dirs --plugin-dirs C:\\plugins --cache-dir C:\\cache')
 })
 
 describe('subtitles', () => {

@@ -1,6 +1,7 @@
+import { keepPlayers } from '@shared/backend/engines/keep-player'
 import type { Programs } from '@shared/backend/engines/programs'
 import type { Release, Source } from '@shared/backend/engines/releases'
-import { compareVersions } from '@shared/backend/engines/version'
+import { compareVersions, isPreview } from '@shared/backend/engines/version'
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import engines from '../../engines.json'
@@ -15,6 +16,8 @@ interface Choice {
   active?: string
   /** The version that was in use before, so the user can go back to it. */
   previous?: string
+  /** The stable version to go back to while a preview is in use. */
+  stable?: string
 }
 
 const BUNDLED = engines['yt-dlp'].version
@@ -23,6 +26,7 @@ const RECORD = 'sha256.txt'
 /** Where the start script unpacks each version. */
 const UNPACKED = 'unpacked'
 const SCRIPT = 'start.py'
+const PLUGINS = 'plugins'
 const REMOVE = { recursive: true, force: true }
 
 const isVersion = (value: unknown): value is string =>
@@ -53,12 +57,12 @@ export class EngineStore {
     }
     await mkdir(this.folder, { recursive: true })
     await writeFile(join(this.folder, SCRIPT), START_SCRIPT)
-    const { active, previous } = await this.readChoice()
+    const { active, previous, stable } = await this.readChoice()
     // Only at the start, when no download can be using an old version.
     if (!this.isCleanedUp) {
       this.isCleanedUp = true
       await this.removeUnused(
-        [active, previous].flatMap((version) => version ?? []),
+        [active, previous, stable].flatMap((version) => version ?? []),
         this.bundled,
       )
     }
@@ -87,13 +91,13 @@ export class EngineStore {
       await rm(join(this.folder, UNPACKED, release.version), REMOVE)
       await rename(partial, folder)
       const paths = await engine.prepare(false)
-      await test(this.programs(paths, join(folder, FILE), release.version))
+      await test(await this.programs(paths, join(folder, FILE), release.version))
     } catch (error) {
       await rm(partial, REMOVE).catch(() => undefined)
       await rm(folder, REMOVE).catch(() => undefined)
       throw error
     }
-    await this.writeChoice({ active: release.version, previous: programs.ytDlp.version })
+    await this.use(release.version, programs.ytDlp.version)
   }
 
   /** The version that the user can go back to. */
@@ -109,18 +113,45 @@ export class EngineStore {
     if (!previous || (previous !== this.bundled && !(await this.isIntact(previous)))) {
       throw new Error('There is no earlier yt-dlp to go back to')
     }
-    await this.writeChoice({ active: previous, previous: active })
+    await this.use(previous, active)
   }
 
-  private programs({ python, qjs, ffmpeg, ffprobe }: EnginePaths, file: string, version: string) {
+  /** Goes from a preview back to the stable version before it, without downloading. */
+  async useStable(): Promise<void> {
+    const { active, stable } = await this.readChoice()
+    const isUsable =
+      stable && compareVersions(stable, this.bundled) > 0 && (await this.isIntact(stable))
+    // The one that came with the app is always there.
+    await this.use(isUsable ? stable : this.bundled, active)
+  }
+
+  private async use(version: string, before: string | undefined): Promise<void> {
+    const { stable } = await this.readChoice()
+    const isStable = before !== undefined && !isPreview(before)
+    await this.writeChoice({
+      active: version,
+      previous: before,
+      stable: isStable ? before : stable,
+    })
+  }
+
+  private async programs(
+    { python, qjs, ffmpeg, ffprobe }: EnginePaths,
+    file: string,
+    version: string,
+  ): Promise<Programs> {
+    const keep = await keepPlayers({
+      // Another version may prepare YouTube's player in another way.
+      cache: join(engine.folders().cache, `yt-dlp-cache-${version}`),
+      plugins: join(this.folder, PLUGINS),
+    })
     return {
       // yt-dlp is a Python program, so its file is the first thing that Python is told.
       ytDlp: {
         path: python,
         version,
         leadingArgs: [join(this.folder, SCRIPT), file, join(this.folder, UNPACKED, version)],
-        // Another version may prepare YouTube's player in another way.
-        cacheFolder: join(engine.folders().cache, `yt-dlp-cache-${version}`),
+        ...(keep && { keep }),
       },
       js: { path: qjs, version: engines.quickjs.version },
       ffmpeg: { path: ffmpeg, version: engines.ffmpeg.version },
@@ -145,7 +176,7 @@ export class EngineStore {
       }
     }
     const inUse = [...chosen, bundled]
-    await removeOthers(this.folder, ['active.json', SCRIPT, UNPACKED, ...chosen])
+    await removeOthers(this.folder, ['active.json', SCRIPT, UNPACKED, PLUGINS, ...chosen])
     await removeOthers(join(this.folder, UNPACKED), inUse)
     const caches = inUse.map((version) => `yt-dlp-cache-${version}`)
     await removeOthers(engine.folders().cache, caches, /^yt-dlp-cache-/)
@@ -158,6 +189,7 @@ export class EngineStore {
       return {
         ...(isVersion(value.active) && { active: value.active }),
         ...(isVersion(value.previous) && { previous: value.previous }),
+        ...(isVersion(value.stable) && { stable: value.stable }),
       }
     } catch {
       return {}

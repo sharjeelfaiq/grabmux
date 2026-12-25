@@ -1,5 +1,6 @@
-import type { About, LicenceName } from '@shared/api'
+import type { LicenceName } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
+import { createAbout } from '@shared/ui/about'
 import { useAppStore } from '@shared/ui/app-store'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
@@ -11,16 +12,14 @@ import { Alert, Text } from '../ui/text'
 
 export function AboutPage() {
   const openPage = useAppStore((state) => state.openPage)
-  const [about, setAbout] = useState<About | null>(null)
-  const [problem, setProblem] = useState<string | null>(null)
-  useEffect(() => void grabmux.getAbout().then(setAbout), [])
-  const read = async (name: LicenceName) =>
-    setProblem(await grabmux.openLicence({ name }).catch(() => 'This text could not be opened.'))
-  const link = (name: LicenceName, text: string) => (
+  const [useAbout] = useState(createAbout)
+  const { about, problem, load, read, openWebsite } = useAbout()
+  useEffect(() => void load(), [load])
+  const link = (target: LicenceName | (() => Promise<void>), text: string) => (
     <Button
       variant="link"
       style={{ alignSelf: 'flex-start', marginLeft: -8 }}
-      onPress={() => void read(name)}
+      onPress={() => void (typeof target === 'string' ? read(target) : target())}
     >
       {text}
     </Button>
@@ -45,6 +44,7 @@ export function AboutPage() {
           <Row key="app" name={APP_NAME}>
             <Text>Free software under the GNU General Public License, version 3 or later.</Text>
             {link('grabmux', 'Read the licence')}
+            {link(openWebsite, 'Open the website')}
           </Row>,
           <Row key="programs" name="Included programs">
             {about?.programs.map(({ name, title, version, licence }) => (

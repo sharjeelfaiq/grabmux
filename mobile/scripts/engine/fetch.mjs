@@ -9,14 +9,27 @@ const [name, target, abi] = process.argv.slice(2)
 const engines = JSON.parse(await readFile(join(import.meta.dirname, '../../engines.json'), 'utf8'))
 const [program, part] = name.split(':')
 const entry = engines[program]
-const { url, sha256 } = part === 'licence' ? entry.licenceFile : abi ? entry.files[abi] : entry
+const { url, mirror, sha256 } =
+  part === 'licence' ? entry.licenceFile : abi ? entry.files[abi] : entry
 
 const sum = (data) => createHash('sha256').update(data).digest('hex')
 if (existsSync(target) && sum(await readFile(target)) === sha256) process.exit(0)
 
-const response = await fetch(url)
-if (!response.ok) throw new Error(`${url} answered ${response.status}`)
-const data = Buffer.from(await response.arrayBuffer())
+async function download(address, tries = 4) {
+  const response = await fetch(address)
+  if (response.status >= 500 && tries > 1) {
+    // The server is busy for a moment.
+    await new Promise((done) => setTimeout(done, 5000))
+    return download(address, tries - 1)
+  }
+  if (!response.ok) throw new Error(`${address} answered ${response.status}`)
+  return Buffer.from(await response.arrayBuffer())
+}
+// The checksum is the same, wherever the file comes from.
+const data = await download(url).catch((error) => {
+  if (!mirror) throw error
+  return download(mirror)
+})
 if (sum(data) !== sha256) throw new Error(`${url} has the checksum ${sum(data)}, not ${sha256}`)
 await mkdir(dirname(target), { recursive: true })
 await writeFile(`${target}.new`, data)
