@@ -19,6 +19,16 @@ interface OwnServer {
 export const often = (times: number) =>
   ['h264.mp4', 'aac.m4a'].flatMap((name) => ['-stream_loop', `${times - 1}`, '-i', name])
 
+/** The clip again and again as p0.ts, p1.ts and so on. The FFmpeg of the phone writes no lists of them. */
+export const pieces = (times: number) => [
+  ...['h264.mp4', 'aac.m4a'].flatMap((name) => ['-i', name]),
+  ...Array.from({ length: times }, (_, index) => [
+    ...['-map', '0', '-map', '1', '-c', 'copy'],
+    ...['-mpegts_flags', 'initial_discontinuity'],
+    ...['-output_ts_offset', `${3 * index}`, `p${index}.ts`],
+  ]).flat(),
+]
+
 /** Saves the video, and says how long it took. */
 export async function saveTimed(client: GrabmuxApi) {
   const events: DownloadEvent[] = []

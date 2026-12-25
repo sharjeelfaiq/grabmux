@@ -1,14 +1,14 @@
 import type { DownloadEvent } from '@shared/api'
 import { check, same, test, until } from './harness'
-import { often, withOwnServer } from './own-server'
+import { pieces, withOwnServer } from './own-server'
 
 // The recorder itself is tested in desktop/tests/engine/live-streams.test.ts. Here it runs with the
 // Python and the FFmpeg of the phone.
 const PORT = 8798
 const LOCAL = `http://127.0.0.1:${PORT}`
 /** A stream that grows by one piece every second, and lists only the last five. */
-const STREAM = `import http.server, re, time
-pieces = re.findall(r'#EXTINF.*\\n.*', open('all.m3u8').read())
+const STREAM = `import http.server, time
+pieces = [f'#EXTINF:3,\\np{i}.ts' for i in range(20)]
 began = time.time()
 class Live(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
@@ -37,10 +37,8 @@ const INFO = {
 }
 
 test('records a stream that is still running, until the user ends it', async () => {
-  const cut = ['-f', 'hls', '-hls_time', '3', '-hls_list_size', '0', 'all.m3u8']
-  const make = [...often(20), '-c', 'copy', ...cut]
   await withOwnServer(
-    { name: 'live-test', make, serve: ['-c', STREAM], info: INFO },
+    { name: 'live-test', make: pieces(20), serve: ['-c', STREAM], info: INFO },
     async (client) => {
       const events: DownloadEvent[] = []
       client.onDownloadEvent((event) => void events.push(event))
