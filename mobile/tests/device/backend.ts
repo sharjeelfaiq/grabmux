@@ -13,14 +13,21 @@ import { control, SERVER, useLocalVideo } from './local-video'
 // The whole backend on Android. The streams come from scripts/emulator/video-server.mjs.
 const LINK = 'https://youtu.be/localvid_01'
 
+// YouTube has no picture of the clip, so the video server gives one.
+const usualFetch = globalThis.fetch
+globalThis.fetch = (address, init) =>
+  String(address).startsWith('https://i.ytimg.com/')
+    ? usualFetch(`${SERVER}/cover.webp`, init)
+    : usualFetch(address, init)
+
 let count = 0
-async function start() {
+async function start(isTikTok = false) {
   await control('')
   return startBackend({
     version: '1.0.0',
     isRelease: false,
     databaseName: `test-${Date.now()}-${count++}.db`,
-    changePrograms: await useLocalVideo(),
+    changePrograms: await useLocalVideo({ isTikTok }),
   })
 }
 type Started = Awaited<ReturnType<typeof start>>
@@ -93,6 +100,7 @@ for (const quality of [
   { kind: 'compatible' },
   { kind: 'best', container: 'mkv' },
   { kind: 'audio', format: 'm4a' },
+  { kind: 'audio', format: 'mp3', level: 'normal' },
 ] satisfies QualityChoice[]) {
   test(`saves a video in Downloads: ${JSON.stringify(quality)}`, async () => {
     const started = await start()
@@ -104,12 +112,35 @@ for (const quality of [
     const event = await end()
     check(event.type === 'finished', JSON.stringify(event))
     const { address, name } = savedFile(event.file)
-    check(/^Local clip \[localvid_01\].*\.(mp4|mkv|m4a)$/.test(name), name)
+    check(/^Local clip \[localvid_01\].*\.(mp4|mkv|m4a|mp3)$/.test(name), name)
+    same(event.notes, [], 'What did not work')
     same(await engine.savedBytes(address), event.bytes, 'The size of the saved file')
     same((await client.getHistory()).length, 1, 'The length of the history')
     const left = (await engine.list(engine.folders().work)).filter((it) => it.startsWith('.grab'))
     same(left, [], 'What is left in the work folder')
     check(jobId, 'No job')
+  })
+}
+
+for (const quality of [{ kind: 'compatible' }, { kind: 'audio' }] satisfies QualityChoice[]) {
+  test(`saves a video in the form of TikTok: ${JSON.stringify(quality)}`, async () => {
+    const { client } = await start(true)
+    const videoId = 'tiktok:7300000000000000001'
+    const reply = await client.readDetails(
+      'https://www.tiktok.com/@maker/video/7300000000000000001',
+    )
+    check(reply.status === 'ok', JSON.stringify(reply))
+    same(reply.video.id, videoId, 'The name of the video')
+    const events: DownloadEvent[] = []
+    client.onDownloadEvent((event) => void events.push(event))
+    const started = await client.startDownload({ videoId, quality })
+    check(started.ok, JSON.stringify(started))
+    await until(() => events.some(({ type }) => type !== 'progress'), 'The end', 90_000)
+    const event = events.find(({ type }) => type !== 'progress')
+    check(event?.type === 'finished', JSON.stringify(event))
+    const { name } = savedFile(event.file)
+    const ending = quality.kind === 'audio' ? 'm4a' : 'mp4'
+    check(name.includes('[7300000000000000001]') && name.endsWith(`.${ending}`), name)
   })
 }
 

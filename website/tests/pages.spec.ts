@@ -14,6 +14,9 @@ const { newest, android } = JSON.parse(
   readFileSync(path.join(import.meta.dirname, '../src/generated/releases.json'), 'utf8'),
 ) as { newest: AppFile; android: AppFile | null }
 
+/** From the version that understands the address on, see hasSites in src/lib/site.ts. */
+const hasField = files.includes('open-in-app.js')
+
 for (const address of pages) {
   test(`${address} is complete, accessible and loads only its own files`, async ({
     page,
@@ -41,7 +44,8 @@ for (const address of pages) {
       `https://grabmux.app${address === '/' ? '' : address}`,
     )
     await expect(page.locator('footer')).toContainText('not made, approved or sponsored by YouTube')
-    await expect(page.locator('script:not([type="application/ld+json"])')).toHaveCount(0)
+    const scripts = page.locator('script:not([type="application/ld+json"])')
+    await expect(scripts).toHaveCount(address === '/' && hasField ? 1 : 0)
     const width = await page.evaluate(() => document.documentElement.scrollWidth)
     expect(width, 'fits the smallest phone').toBeLessThanOrEqual(320)
 
@@ -58,7 +62,7 @@ for (const address of pages) {
   test(`${address} can be used with the keyboard alone`, async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'Safari reaches links with Tab only when the user says so')
     await page.goto(address)
-    const stops = page.locator('a, [tabindex="0"]')
+    const stops = page.locator('a, input, button, [tabindex="0"]')
     for (let place = 0; place < (await stops.count()); place++) {
       await page.keyboard.press('Tab')
       await expect(stops.nth(place)).toBeFocused()
@@ -130,8 +134,11 @@ test('every answer forbids scripts, frames and other servers', async ({ request 
     expect(policy).toContain("frame-ancestors 'none'")
     expect(policy).toContain("form-action 'none'")
     expect(policy).toContain("base-uri 'none'")
-    // Nothing allows a script, and no part names another server or an exception.
-    expect(policy.join(' ')).not.toMatch(/script|unsafe|https?:|\*/)
+    // Only the home page allows a script of its own. No part names another server or an exception.
+    expect(policy.filter((part) => part.startsWith('script'))).toEqual(
+      address === '/' ? ["script-src 'self'"] : [],
+    )
+    expect(policy.join(' ')).not.toMatch(/unsafe|https?:|\*/)
     expect(sent).toMatchObject({
       'x-content-type-options': 'nosniff',
       'x-frame-options': 'DENY',
@@ -199,6 +206,66 @@ test('the Android app is offered only when it is published', async ({ page }) =>
   await expect(file).toHaveAttribute('href', android.url)
   await expect(page.getByText(android.sha256)).toBeVisible()
   await expect(page.getByText('on only one real phone so far')).toBeVisible()
+})
+
+test.describe('the field "Open in Grabmux"', () => {
+  test('is there only when the newest version can open its address', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('button', { name: 'Open in Grabmux' })).toHaveCount(
+      hasField ? 1 : 0,
+    )
+  })
+
+  const devices = {
+    Windows: ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', /^grabmux:\/\/open\/https%3A%2F%2F/],
+    Android: ['Mozilla/5.0 (Linux; Android 16; K)', /^intent:\/\/open\/.+browser_fallback_url=/],
+    'another device': ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', null],
+  } as const
+  for (const [name, [userAgent, opens]] of Object.entries(devices)) {
+    test(`works with the keyboard on ${name}`, async ({ browser }) => {
+      test.skip(!hasField, 'Not published yet')
+      const context = await browser.newContext({ userAgent })
+      const page = await context.newPage()
+      // A test cannot see which program a browser opens, so it reads the script's own words.
+      const sent: string[] = []
+      page.on('request', (request) => sent.push(request.url()))
+      await page.route('**/open-in-app.js', async (route) => {
+        const script = await (await route.fetch()).text()
+        expect(script).toMatch(/location\.href\s*=/)
+        const body = script.replace(/location\.href\s*=\s*(\w+)/, 'document.title=$1')
+        await route.fulfill({ body, contentType: 'text/javascript; charset=utf-8' })
+      })
+      await page.goto('/')
+      const field = page.getByLabel('Paste a video link')
+      const answer = page.getByRole('status')
+      const title = await page.title()
+
+      await field.press('Enter')
+      await expect(answer).toHaveText('Paste the link of a video.')
+      await expect(field).toHaveAttribute('aria-invalid', 'true')
+      await field.fill('https://example.com/a')
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Enter')
+      await expect(answer).toContainText('This link is from another site.')
+      await expect(field).toBeFocused()
+      expect(await page.title()).toBe(title)
+
+      const before = sent.length
+      await field.fill('https://www.tiktok.com/@someone/video/7300000000000000001?_r=1')
+      await field.press('Enter')
+      if (opens) {
+        await expect(answer).toContainText('Your browser may ask')
+        await expect(page).toHaveTitle(opens)
+        expect(await page.title()).not.toContain('_r')
+      } else {
+        await expect(answer).toContainText('Grabmux is for Windows 11 and Android.')
+        expect(await page.title()).toBe(title)
+      }
+      expect(sent.length, 'the link leaves the page only to the app').toBe(before)
+      expect(page.url()).toBe('http://localhost:4180/')
+      await context.close()
+    })
+  }
 })
 
 test('the keyboard reaches the content first and shows where it is', async ({

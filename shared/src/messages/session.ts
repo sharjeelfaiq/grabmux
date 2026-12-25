@@ -1,7 +1,9 @@
 import { z } from 'zod'
+import { SITE_IDS } from '../sites'
 
 const sessionReply = z.object({
-  isSaved: z.boolean(),
+  /** The sites with a saved sign-in. */
+  saved: z.array(z.enum(SITE_IDS)),
   /** True when this request saved a new sign-in. */
   isAdded: z.boolean(),
   problem: z.string().nullable(),
@@ -11,12 +13,14 @@ export type SessionReply = z.infer<typeof sessionReply>
 const extensionBrowser = z.enum(['chrome', 'firefox'])
 export type ExtensionBrowser = z.infer<typeof extensionBrowser>
 
+const ofSite = z.strictObject({ site: z.enum(SITE_IDS) })
+
 export const sessionRequests = {
-  /** The optional YouTube sign-in. Its content never reaches the page. */
+  /** The optional sign-ins, one for each site. Their content never reaches the page. */
   'session:get': { input: z.undefined(), output: sessionReply },
-  /** Opens the Windows file picker. */
-  'session:add': { input: z.undefined(), output: sessionReply },
-  'session:delete': { input: z.undefined(), output: sessionReply },
+  /** Opens the file picker of the system. */
+  'session:add': { input: ofSite, output: sessionReply },
+  'session:delete': { input: ofSite, output: sessionReply },
   /** Opens an extension's page in the user's browser. Answers with a problem or null. */
   'session:open-extension': {
     input: z.strictObject({ browser: extensionBrowser }),

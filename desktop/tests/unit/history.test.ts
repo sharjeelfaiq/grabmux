@@ -35,6 +35,28 @@ it('removes one entry, and then all of them', () => {
   for (const id of ['a', 'b', 'c']) add(id)
   history.remove(history.list()[1]!.id)
   expect(titles()).toEqual(['Title c', 'Title a'])
-  history.clear()
+  history.remove()
   expect(titles()).toEqual([])
+})
+
+it('brings back what was removed, each one to its place', () => {
+  const at = (id: string, time: string) => {
+    add(id)
+    database.prepare('UPDATE downloads SET finished_at = ? WHERE video_id = ?').run(time, id)
+  }
+  at('a', '2026-01-01T00:00:00.000Z')
+  at('b', '2026-01-02T00:00:00.000Z')
+  at('c', '2026-01-03T00:00:00.000Z')
+  const before = history.list()
+  history.restore(history.remove(before[1]!.id))
+  expect(history.list()).toEqual(before)
+  history.restore(history.remove())
+  expect(history.list()).toEqual(before)
+
+  // Its number belongs to a newer entry now.
+  const newest = history.remove(before[0]!.id)
+  add('d')
+  history.restore(newest)
+  expect(titles()).toEqual(['Title d', 'Title c', 'Title b', 'Title a'])
+  expect(new Set(history.list().map(({ id }) => id)).size).toBe(4)
 })

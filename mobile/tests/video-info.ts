@@ -34,3 +34,54 @@ export function videoInfo(base: string) {
     subtitles: { en: [{ ext: 'srt', url: `${base}/en.srt`, name: 'English' }] },
   }
 }
+
+/** The same clip as TikTok would have it: whole files, one that no player opens, and the music alone. */
+export function tikTokInfo(base: string) {
+  const whole = { ext: 'mp4', protocol: 'http', acodec: 'aac', width: 180, height: 320 }
+  const url = `${base}/whole.mp4`
+  return {
+    ...videoInfo(base),
+    subtitles: {},
+    id: '7300000000000000001',
+    extractor: 'TikTok',
+    extractor_key: 'TikTok',
+    webpage_url: `${base}/watch`,
+    formats: [
+      {
+        ...whole,
+        format_id: 'bytevc2_1080p',
+        url: `${base}/none.mp4`,
+        vcodec: 'bytevc2',
+        height: 1920,
+        width: 1080,
+      },
+      {
+        format_id: 'audio',
+        url: `${base}/opus.webm`,
+        ext: 'webm',
+        protocol: 'http',
+        vcodec: 'none',
+        acodec: 'opus',
+      },
+      { ...whole, format_id: 'h264_540p', url, vcodec: 'h264', filesize: 43084 },
+    ],
+  }
+}
+
+/** A post with a photo between two videos, as Instagram would have it. */
+export function postInfo(base: string) {
+  const video = tikTokInfo(base)
+  const part = (id: string, formats: object[]) => ({
+    ...video,
+    ...{ id, formats, title: 'Video by maker' },
+    ...{ extractor: 'Instagram', extractor_key: 'Instagram' },
+  })
+  return {
+    _type: 'playlist',
+    id: 'CKitePost01',
+    title: 'Post by maker',
+    ...{ extractor: 'Instagram', extractor_key: 'Instagram' },
+    webpage_url: `${base}/watch`,
+    entries: [part('a1', video.formats), part('a2', []), part('a3', video.formats)],
+  }
+}

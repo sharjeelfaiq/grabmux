@@ -1,8 +1,9 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { SessionStore } from '@shared/backend/session/session-store'
+import { Sessions } from '@shared/backend/session/sessions'
 import { AppUpdates } from '@shared/backend/app-updates'
 import type { BackendOptions } from '@shared/backend/backend'
+import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
 import { openDatabase } from '../../src/main/database/open-database'
 import { PictureStore } from '@shared/backend/database/pictures'
@@ -22,10 +23,14 @@ export const testOptions = {
   ownFolders: [],
   queue: new QueueStore(openDatabase(':memory:')),
   sendQueue: () => undefined,
+  watchConnection: () => () => undefined,
+  queuePauseMs: 0,
   keepAwake: () => undefined,
   notify: () => undefined,
   history: new HistoryStore(openDatabase(':memory:')),
+  failed: new FailedStore(openDatabase(':memory:')),
   pictures: new PictureStore(openDatabase(':memory:'), () => Promise.resolve(null)),
+  fetchCover: () => Promise.resolve(null),
   applyTheme: () => undefined,
   // A new one each time, because many tests download the same video.
   get unfinished() {
@@ -49,7 +54,7 @@ export const testOptions = {
     usePrevious: unused,
     useStable: unused,
   }),
-  session: new SessionStore(join(tmpdir(), 'grabmux-no-session'), { write: unused, read: unused }),
+  sessions: new Sessions(join(tmpdir(), 'grabmux-no-session'), { write: unused, read: unused }),
   outage: new OutageNotice({
     system: 'windows',
     fetch: unused,

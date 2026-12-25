@@ -1,4 +1,5 @@
-import type { Video } from '@shared/api'
+import type { Post, Video } from '@shared/api'
+import { ALL_SITES } from '@shared/sites'
 import { qualityName, withContainer } from '@shared/quality'
 import { AppUpdateNotice } from '@/components/app-update'
 import { DownloadProgress } from '@/components/download-progress'
@@ -9,10 +10,13 @@ import { LinkField } from '@/components/link-field'
 import { OutageTop } from '@/components/outage'
 import { PageLayout } from '@/components/page-layout'
 import { PermissionNotice } from '@/components/permission-notice'
+import { PostVideos } from '@/components/post-videos'
 import { QualityPicker } from '@/components/quality-picker'
 import { SaveFolderLine } from '@/components/save-folder'
+import { SavedBefore } from '@/components/saved-before'
 import { SavedLast } from '@/components/saved-last'
 import { AddLinksButton, SeveralLinks } from '@/components/several-links'
+import { StoryNotice } from '@/components/story-notice'
 import { SubtitlePicker } from '@/components/subtitle-picker'
 import { Button } from '@/components/ui/button'
 import { UnfinishedDownloads } from '@/components/unfinished-downloads'
@@ -20,7 +24,7 @@ import { VideoSummary } from '@/components/video-summary'
 import { NOTICE } from '@/lib/notice'
 import { estimatedBytes, sizeText } from '@shared/ui/size-text'
 import { useAppStore } from '@shared/ui/app-store'
-import { useDownloadButtons, useNotices } from '@shared/ui/download-page'
+import { useDownloadButtons, useNotices, useReadVideo } from '@shared/ui/download-page'
 import {
   useDownloadStore,
   type FailedDownload,
@@ -28,7 +32,7 @@ import {
   type RunningDownload,
 } from '@shared/ui/download-store'
 import { useQueueStore } from '@shared/ui/queue-store'
-import { currentChoice, useVideoStore } from '@shared/ui/video-store'
+import { useVideoStore } from '@shared/ui/video-store'
 
 export function DownloadPage() {
   const { download, isAdding } = useDownloadStore()
@@ -40,7 +44,7 @@ export function DownloadPage() {
   const isStart = status === 'empty' || status === 'rejected'
   return (
     <PageLayout
-      title={isStart ? 'Save a YouTube video or Short to this PC' : 'Download'}
+      title={isStart ? 'Save a video to this PC' : 'Download'}
       titleStyle={isStart ? 'big' : 'hidden'}
       footer={
         !isStart && (
@@ -60,8 +64,8 @@ export function DownloadPage() {
     >
       {isStart && (
         <p className="mb-4 text-muted-foreground md:mb-6 md:text-[17px]">
-          Paste the link of one public video. You see what was found before anything is downloaded.
-          Several links, one on each line, go to the queue.
+          Paste the link of one public video from {ALL_SITES}. You see what was found before
+          anything is downloaded. Several links, one on each line, go to the queue.
         </p>
       )}
       <LinkField isLarge={isStart} />
@@ -88,6 +92,8 @@ function VideoArea() {
     case 'empty':
     case 'rejected':
       return null
+    case 'before-story':
+      return <StoryNotice />
     case 'loading':
       return (
         <div role="status" className="md:pt-8">
@@ -100,13 +106,17 @@ function VideoArea() {
               : 'This can take up to half a minute. Wait to choose the quality and subtitles.'}
           </p>
           {!state.isUpdating && <SaveNowHint />}
+          {!state.isUpdating && (
+            <div className="mt-5">
+              <SavedBefore />
+            </div>
+          )}
         </div>
       )
     case 'ready':
       return (
         <div className="space-y-4">
-          <VideoSummary video={state.video} size="small" />
-          <ChooseQuality video={state.video} />
+          <ReadyVideo video={state.video} post={state.post} />
         </div>
       )
     case 'several':
@@ -130,16 +140,28 @@ function VideoArea() {
   }
 }
 
-function ChooseQuality({ video }: { video: Video }) {
-  const { quality, chooseQuality } = useVideoStore()
+function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
+  const { several, photos, chosen } = useReadVideo(video, post)
+  return (
+    <>
+      {several ? <PostVideos post={several} /> : <VideoSummary video={video} size="small" />}
+      {!several && <SavedBefore />}
+      {photos && <p className="text-muted-foreground">{photos}</p>}
+      <ChooseQuality video={chosen} isSeveral={several !== null} />
+    </>
+  )
+}
+
+function ChooseQuality({ video, isSeveral }: { video: Video; isSeveral: boolean }) {
+  const choices = useVideoStore()
   const download = useDownloadStore((state) => state.download)
   return (
     <>
       {download.status === 'idle' && download.note && <p role="status">{download.note}</p>}
-      <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
+      <QualityPicker video={video} choice={choices.quality} onChange={choices.chooseQuality} />
       <div className="divide-y divide-border rounded-md border border-border bg-card">
-        <FormatPicker video={video} />
-        <SubtitlePicker key={video.id} tracks={video.subtitles} />
+        <FormatPicker video={video} choices={choices} />
+        {!isSeveral && <SubtitlePicker key={video.id} tracks={video.subtitles} choices={choices} />}
       </div>
       {download.status === 'idle' && download.refusal && (
         <p role="alert" className="text-destructive">
@@ -227,23 +249,19 @@ function SaveNowButton() {
 
 /** While something is being downloaded, another video can only wait for its turn. */
 function DownloadButtons() {
-  const { video, canStart, isOff, start, add } = useDownloadButtons()
+  const { canStart, isOff, start, add, startLabel, addLabel } = useDownloadButtons()
   return (
     <>
       <Button
         variant={canStart ? 'outline' : 'default'}
         disabled={isOff}
-        onClick={() => video && void add(video, currentChoice())}
+        onClick={() => void add()}
       >
-        Add to queue
+        {addLabel}
       </Button>
       {canStart && (
-        <Button
-          variant="default"
-          disabled={isOff}
-          onClick={() => video && void start(video, currentChoice())}
-        >
-          Download
+        <Button variant="default" disabled={isOff} onClick={() => void start()}>
+          {startLabel}
         </Button>
       )}
     </>

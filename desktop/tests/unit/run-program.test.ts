@@ -103,6 +103,24 @@ describe('runProgram', () => {
     await waitFor(() => !isRunning(childPid) && !isRunning(program.pid!))
   })
 
+  it('leaves no temporary files behind, also when the program is stopped', async () => {
+    const script = `import { mkdirSync, writeFileSync } from 'node:fs'
+       import { tmpdir } from 'node:os'
+       mkdirSync(tmpdir() + '/_MEI1'); writeFileSync(tmpdir() + '/_MEI1/python.dll', 'x')
+       console.log(tmpdir()); if (process.argv[2] === 'wait') setInterval(() => {}, 1000)`
+    const usual = tmpdir()
+    const ended = runScript(script)
+    await ended.program.finished
+    const stopped = runScript(script, { args: ['wait'] })
+    await waitFor(() => stopped.lines.length > 0)
+    expect(existsSync(join(stopped.lines[0]!, '_MEI1', 'python.dll'))).toBe(true)
+    await stopped.program.stop()
+    for (const { lines } of [ended, stopped]) {
+      expect(lines[0]).not.toBe(usual)
+      expect(existsSync(lines[0]!)).toBe(false)
+    }
+  })
+
   it('stops a program that takes too long', async () => {
     const { program } = runScript('setInterval(() => {}, 1000)', { timeLimitMs: 300 })
     expect(await program.finished).toEqual({ code: null, reason: 'time-limit' })

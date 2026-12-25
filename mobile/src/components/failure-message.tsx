@@ -1,4 +1,4 @@
-import { failureMessage, FAILURES, type Failure } from '@shared/failures'
+import { failureMessage, explain, type Failure } from '@shared/failures'
 import {
   nextStep,
   showLog,
@@ -7,6 +7,7 @@ import {
   type NextStep,
 } from '@shared/ui/failure-step'
 import { reportWords } from '@shared/reports'
+import { signInOf } from '@shared/ui/sign-in'
 import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
@@ -55,7 +56,8 @@ interface FailureReportProps {
 export function FailureReport(props: FailureReportProps) {
   const { failure, message, note, step, onSignedIn, children } = props
   const colours = useColours()
-  const { title, next } = FAILURES[failure.kind]
+  const { title, next } = explain(failure.kind, failure.site)
+  const site = failure.site ?? 'youtube'
   const [isSigningIn, setIsSigningIn] = useState(false)
   return (
     <Stack>
@@ -81,7 +83,7 @@ export function FailureReport(props: FailureReportProps) {
         {children}
         {failure.signIn && (
           <Button onPress={() => setIsSigningIn(true)}>
-            {failure.signIn === 'none' ? 'Use a YouTube sign-in' : 'Replace the sign-in'}
+            {failure.signIn === 'none' ? `Use ${signInOf(site)}` : 'Replace the sign-in'}
           </Button>
         )}
       </Wrap>
@@ -99,6 +101,7 @@ export function FailureReport(props: FailureReportProps) {
       )}
       {isSigningIn && (
         <SignInDialog
+          site={site}
           onClose={() => setIsSigningIn(false)}
           onAdded={() => {
             setIsSigningIn(false)

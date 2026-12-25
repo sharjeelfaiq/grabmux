@@ -1,14 +1,21 @@
 import type { QueueState } from '@shared/api'
-import { canTryAgain, FAILURES } from '@shared/failures'
+import { canTryAgain, explain } from '@shared/failures'
 import { qualityName } from '@shared/quality'
+import { siteOf } from '@shared/sites'
 import { missingSubtitlesMessage } from '@shared/subtitles'
+import { blockedTexts, stopNote } from '@shared/ui/blocked'
+import { canChange, useChangeStore } from '@shared/ui/change-store'
+import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
+import { SAVED_LOW } from '@shared/ui/held-back'
 import { useAppStore } from '@shared/ui/app-store'
-import { progressText, RESTARTED } from '@shared/ui/progress-text'
+import { progressText, RESTARTED, SAVED_NOTES } from '@shared/ui/progress-text'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { waitingVideos } from '@shared/ui/queue-view'
 import { useState } from 'react'
 import { View } from 'react-native'
+import { ChangeDialog } from '../components/change-dialog'
 import { FailureReport, LogButtons } from '../components/failure-message'
+import { Notice } from '../components/notice'
 import { PageLayout } from '../components/page-layout'
 import { ProgressLine } from '../components/progress-line'
 import { SavedPicture } from '../components/saved-picture'
@@ -24,9 +31,10 @@ type Item = QueueState['items'][number]
 export function QueuePage() {
   const { queue, problem, start } = useQueueStore()
   const openPage = useAppStore((state) => state.openPage)
+  const changeAll = useChangeStore((store) => store.open)
   if (!queue) return <PageLayout title="Queue">{null}</PageLayout>
 
-  const { items, isRunning, stop } = queue
+  const { items, isRunning, stop, hold } = queue
   const { waiting, next, needsStart } = waitingVideos(queue)
   const isIdle = waiting.length > 0 && !isRunning
   const begin = () => void askForNotifications().then(start)
@@ -55,11 +63,18 @@ export function QueuePage() {
           <FailureReport
             failure={stop.failure}
             message={stop.message}
-            note="The queue stopped, because the next videos would probably fail for the same reason. They keep their place."
+            note={stopNote(stop.failure)}
             step={{ label: 'Start queue again', run: begin }}
             onSignedIn={begin}
           />
         )}
+        <HoldNotice queue={queue} />
+        {blockedTexts(queue).map(({ site, title, message }) => (
+          <Notice key={site}>
+            <Text isBold>{title}</Text>
+            <Text>{message}</Text>
+          </Notice>
+        ))}
         {problem && <Alert>{problem}</Alert>}
         {items.length > 0 ? (
           <Card accessibilityLabel="Videos in the queue">
@@ -89,13 +104,36 @@ export function QueuePage() {
             </Button>
           </Stack>
         )}
-        {isRunning && (
+        {waiting.length > 1 && (
+          <Button style={{ alignSelf: 'flex-start' }} onPress={() => void changeAll()}>
+            Change all waiting videos
+          </Button>
+        )}
+        <ChangeDialog />
+        {isRunning && !hold && (
           <Text tone="muted">
             Videos are saved one at a time, from top to bottom, also when you use other apps.
           </Text>
         )}
       </Stack>
     </PageLayout>
+  )
+}
+
+function HoldNotice({ queue }: { queue: QueueState }) {
+  const allowData = useQueueStore((state) => state.allowData)
+  const hold = holdTexts(queue)
+  if (!hold) return null
+  const button = hold.canAllow && (
+    <Button onPress={() => void allowData(hold.id)}>{ALLOW_DATA}</Button>
+  )
+  return (
+    <Notice action={button}>
+      <Text>{hold.message}</Text>
+      <Text tone="muted" numberOfLines={2}>
+        {hold.video}, {hold.size}
+      </Text>
+    </Notice>
   )
 }
 
@@ -110,6 +148,7 @@ interface QueueRowProps {
 function QueueRow({ item, isFirst, isLast, isNext }: QueueRowProps) {
   const colours = useColours()
   const { remove, cancel, move, retry } = useQueueStore()
+  const change = useChangeStore((store) => store.open)
   const [isAsking, setIsAsking] = useState(false)
   const { id, videoId, title, quality, subtitles, state, jobId, missingSubtitles, failure, log } =
     item
@@ -137,6 +176,10 @@ function QueueRow({ item, isFirst, isLast, isNext }: QueueRowProps) {
         </View>
       </View>
       {missingSubtitles.length > 0 && <Text>{missingSubtitlesMessage(missingSubtitles)}</Text>}
+      {item.isHeldBack && <Text>{SAVED_LOW}</Text>}
+      {item.notes.map((note) => (
+        <Text key={note}>{SAVED_NOTES[note]}</Text>
+      ))}
       {jobId && state === 'running' && <ItemProgress jobId={jobId} />}
       <Wrap
         gap={4}
@@ -165,6 +208,15 @@ function QueueRow({ item, isFirst, isLast, isNext }: QueueRowProps) {
         {state === 'failed' && canTryAgain(failure ?? 'unknown') && (
           <Button accessibilityLabel={`Try again: ${title}`} onPress={() => void retry(id)}>
             Try again
+          </Button>
+        )}
+        {canChange(item) && (
+          <Button
+            variant="link"
+            accessibilityLabel={`Change: ${title}`}
+            onPress={() => void change(item)}
+          >
+            Change
           </Button>
         )}
         {state === 'failed' && log && <LogButtons key={log} log={log} title={title} />}
@@ -202,11 +254,17 @@ function QueueRow({ item, isFirst, isLast, isNext }: QueueRowProps) {
   )
 }
 
-function ItemState({ item: { state, failure, jobId }, isNext }: { item: Item; isNext: boolean }) {
+function ItemState({
+  item: { state, failure, jobId, videoId },
+  isNext,
+}: {
+  item: Item
+  isNext: boolean
+}) {
   if (state === 'waiting') return isNext ? 'next' : 'waiting'
   if (state === 'done') return <Text tone="success">saved and checked</Text>
   if (state === 'running') return jobId ? 'downloading' : 'getting ready'
-  return <Text tone="error">not saved: {FAILURES[failure ?? 'unknown'].title}</Text>
+  return <Text tone="error">not saved: {explain(failure ?? 'unknown', siteOf(videoId)).title}</Text>
 }
 
 function ItemProgress({ jobId }: { jobId: string }) {

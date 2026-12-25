@@ -39,9 +39,8 @@ describe('the source code', () => {
     expect([...new Set(hosts)].sort()).toEqual([
       'api.github.com',
       'github.com',
-      // Only a name for the attributes of Android's own files, and an example of a link.
+      // Only a name for the attributes of Android's own files.
       'schemas.android.com',
-      'www.youtube.com',
     ])
   })
 
@@ -56,14 +55,34 @@ describe('what another app sends', () => {
     ['https://youtu.be/dQw4w9WgXcQ?si=x', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'],
     ['A title https://www.youtube.com/shorts/dQw4w9WgXcQ', 'watch?v=dQw4w9WgXcQ'],
     ['grabmux://video/dQw4w9WgXcQ', 'watch?v=dQw4w9WgXcQ'],
+    [
+      'Check out this video! #kites https://www.tiktok.com/@someone/video/7300000000000000001?_r=1',
+      'https://www.tiktok.com/@/video/7300000000000000001',
+    ],
+    [
+      'Someone made this (https://vt.tiktok.com/ZSmadeUp1/). Nice!',
+      'https://vt.tiktok.com/ZSmadeUp1',
+    ],
+    ['https://www.facebook.com/share/r/1MadeUpAbC/?mibextid=x', 'facebook.com/share/r/1MadeUpAbC'],
+    [
+      'See it here:\nhttps://www.instagram.com/reel/CKiteReel01/?igsh=x',
+      'instagram.com/p/CKiteReel01',
+    ],
+    [
+      'grabmux://open/https%3A%2F%2Fwww.instagram.com%2Freel%2FCKiteReel01%2F',
+      'https://www.instagram.com/p/CKiteReel01/',
+    ],
   ])('finds the video in "%s"', (text, link) => {
     expect(linkIn(text)).toContain(link)
   })
 
-  it.each(['grabmux://settings', 'grabmux://video/../x', 'only words', ''])(
-    'finds nothing in "%s"',
-    (text) => expect(linkIn(text)).toBeUndefined(),
-  )
+  it.each([
+    'grabmux://settings',
+    'grabmux://open/https%3A%2F%2Fexample.com%2Fa',
+    'grabmux://video/../x',
+    'only words',
+    '',
+  ])('finds nothing in "%s"', (text) => expect(linkIn(text)).toBeUndefined())
 
   it('keeps another address, so that the page can explain it', () => {
     expect(linkIn('Look: https://example.com/a')).toBe('https://example.com/a')

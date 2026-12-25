@@ -13,13 +13,18 @@ import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { RadioChoices } from '@/components/ui/radio-choices'
 import { useAppStore } from '@shared/ui/app-store'
+import { createSavedSessions } from '@shared/ui/sign-in'
+import { SITES } from '@shared/sites'
 import {
   AUDIO_CHOICES,
+  CHAPTERS_NOTE,
   CONTAINER_CHOICES,
-  createSavedSession,
+  COVER_NOTE,
+  FILE_DETAILS_NOTE,
   ON_OR_OFF,
   qualityValue,
   RESOLUTION_CHOICES,
+  SOUND_COVERS,
   themeChoices,
 } from '@shared/ui/settings-choices'
 
@@ -30,6 +35,11 @@ const DEFAULT_QUALITIES: QualityChoice[] = [
   ...AUDIO_CHOICES,
 ]
 const THEMES = themeChoices('Same as Windows')
+
+const DATA_USE = [
+  { value: false, label: 'Any connection' },
+  { value: true, label: 'Only without a data limit' },
+]
 
 const COPIED_LINKS: { value: CopiedLinks; label: string }[] = [
   { value: 'fill', label: 'Fill in when I open Grabmux' },
@@ -45,6 +55,10 @@ export function SettingsPage() {
     setTheme,
     setNotifications,
     setCopiedLinks,
+    setOnlyFreeConnection,
+    setFileDetails,
+    setChapters,
+    setCover,
     openPage,
   } = useAppStore()
   if (!settings) return <PageLayout title="Settings">{null}</PageLayout>
@@ -89,6 +103,54 @@ export function SettingsPage() {
           />
           <p className="text-muted-foreground">
             Used for Best quality and for a chosen resolution.
+          </p>
+        </Row>
+        <Row name="Details in the file">
+          <RadioChoices
+            label="Details in the file"
+            choices={ON_OR_OFF}
+            chosen={settings.fileDetails}
+            onChange={(isOn) => void setFileDetails(isOn)}
+          />
+          <p className="text-muted-foreground">{FILE_DETAILS_NOTE}</p>
+        </Row>
+        <Row name="Chapters in the file">
+          <RadioChoices
+            label="Chapters in the file"
+            choices={ON_OR_OFF}
+            chosen={settings.chapters}
+            onChange={(isOn) => void setChapters(isOn)}
+          />
+          <p className="text-muted-foreground">{CHAPTERS_NOTE}</p>
+        </Row>
+        <Row name="Cover of sound files">
+          <RadioChoices
+            label="Cover of sound files"
+            choices={SOUND_COVERS}
+            chosen={settings.soundCover}
+            onChange={(soundCover) => void setCover({ soundCover })}
+          />
+          <p className="text-muted-foreground">{COVER_NOTE}</p>
+        </Row>
+        <Row name="Cover of videos">
+          <RadioChoices
+            label="Cover of videos"
+            choices={ON_OR_OFF}
+            chosen={settings.videoCover}
+            onChange={(videoCover) => void setCover({ videoCover })}
+          />
+        </Row>
+        <Row name="Data use">
+          <RadioChoices
+            label="Data use"
+            choices={DATA_USE}
+            chosen={settings.onlyFreeConnection}
+            onChange={(only) => void setOnlyFreeConnection(only)}
+          />
+          <p className="text-muted-foreground">
+            With the second choice, downloads wait while Windows calls the connection metered, as it
+            does with many phone hotspots. You can still allow a single video. Reading the details
+            of a video always works.
           </p>
         </Row>
         <Row name="Theme">
@@ -141,9 +203,12 @@ export function SettingsPage() {
             <p className="text-muted-foreground">{reportWords.inSettings}</p>
           </WithAction>
         </Row>
-        <SignInRow />
+        <SignInRows />
       </Rows>
-      <div className="border-t border-border pt-2">
+      <div className="flex flex-wrap gap-x-4 border-t border-border pt-2">
+        <Button variant="link" className="-ml-2" onClick={() => openPage('sites')}>
+          Which sites work
+        </Button>
         <Button variant="link" className="-ml-2" onClick={() => openPage('about')}>
           About and licences
         </Button>
@@ -152,22 +217,27 @@ export function SettingsPage() {
   )
 }
 
-/** Shown only when there is a sign-in to delete. */
-function SignInRow() {
-  const [useSavedSession] = useState(createSavedSession)
-  const { session, hasFailed, load, remove } = useSavedSession()
+/** Only the sites with a sign-in that can be deleted. */
+function SignInRows() {
+  const [useSavedSessions] = useState(createSavedSessions)
+  const { saved, failed, load, remove } = useSavedSessions()
   useEffect(() => void load(), [load])
-  if (!session?.isSaved) return null
-  return (
-    <Row name="YouTube sign-in">
-      <WithAction action={<Button onClick={() => void remove()}>Delete sign-in</Button>}>
-        <p>A sign-in is saved on this PC. It is encrypted and sent only to YouTube.</p>
+  return saved.map((site) => (
+    <Row key={site} name={`${SITES[site]} sign-in`}>
+      <WithAction
+        action={
+          <Button aria-label={`Delete sign-in: ${SITES[site]}`} onClick={() => void remove(site)}>
+            Delete sign-in
+          </Button>
+        }
+      >
+        <p>A sign-in is saved on this PC. It is encrypted and sent only to {SITES[site]}.</p>
       </WithAction>
-      {hasFailed && (
+      {failed === site && (
         <p role="alert" className="text-destructive">
           The sign-in could not be deleted. Close Grabmux, open it and try again.
         </p>
       )}
     </Row>
-  )
+  ))
 }

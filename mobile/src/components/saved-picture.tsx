@@ -1,4 +1,4 @@
-import { loadPicture } from '@shared/ui/history-store'
+import { loadPicture } from '@shared/ui/picture'
 import { useEffect, useState } from 'react'
 import { Image, View } from 'react-native'
 import { useColours } from '../ui/colours'

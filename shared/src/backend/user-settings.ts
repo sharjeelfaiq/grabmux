@@ -1,5 +1,5 @@
 import type { RequestInput, Settings, SettingsReply } from '@shared/api'
-import { checkVideoLink } from '@shared/video-link'
+import { checkVideoLink, linkTo } from '@shared/video-link'
 import { saveFolderExists } from '@platform/saving'
 import type { BackendOptions } from './options'
 
@@ -7,6 +7,8 @@ type SettingsOptions = Pick<
   BackendOptions,
   'settings' | 'applyTheme' | 'applyCopiedLinks' | 'pickFolder'
 >
+
+type ClipboardOptions = Pick<BackendOptions, 'settings' | 'readNewCopy' | 'writeClipboard'>
 
 export const withFolderState = async (settings: Settings): Promise<SettingsReply> => ({
   ...settings,
@@ -43,6 +45,26 @@ export async function takeCopiedLink(
   // even read, and anything but a video link is forgotten here.
   const { copiedLinks, noticeRead } = settings.get()
   if (copiedLinks === 'off' || !noticeRead) return null
-  const link = checkVideoLink((await readNewCopy()) ?? '')
+  const text = await readNewCopy()
+  if (text === null || text === settings.copiedByGrabmux) return null
+  settings.copiedByGrabmux = null
+  const link = checkVideoLink(text)
   return link.ok && link.id !== latestVideo ? link.url : null
+}
+
+/** Copies the link of a saved video. Grabmux does not offer it as a new one. */
+export async function copyLink(
+  { settings, writeClipboard, readNewCopy }: ClipboardOptions,
+  videoId: string,
+): Promise<string | null> {
+  try {
+    const link = linkTo(videoId)
+    settings.copiedByGrabmux = link
+    await writeClipboard(link)
+    // From here on it is an old one.
+    await readNewCopy().catch(() => null)
+    return null
+  } catch {
+    return 'The link could not be copied. Try again.'
+  }
 }

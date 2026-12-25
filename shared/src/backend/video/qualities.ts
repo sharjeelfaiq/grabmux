@@ -1,4 +1,6 @@
 import {
+  mp3Bytes,
+  mp3LevelOf,
   nearestResolution,
   withAvailableSound,
   withContainer,
@@ -6,11 +8,8 @@ import {
   type Container,
   type QualityChoice,
 } from '@shared/quality'
-import type { VideoDetails, VideoFormat } from './read-details'
-
-const present = (codec: string | null | undefined) => (codec ?? 'none') !== 'none'
-export const hasVideo = (format: VideoFormat) => present(format.vcodec)
-const hasAudio = (format: VideoFormat) => present(format.acodec)
+import type { VideoDetails, VideoFormat } from './parse-details'
+import { hasAudio, hasVideo } from './site-formats'
 
 function resolutionOf(format: VideoFormat): number | undefined {
   const { width, height } = format
@@ -81,11 +80,26 @@ export function bestAudio(
   details: VideoDetails,
   wanted?: 'm4a',
 ): { estimatedBytes: number | null } | null {
-  const audio = details.formats
-    .filter((format) => hasAudio(format) && !hasVideo(format) && (!wanted || isM4a(format)))
-    .sort(byAudioPreference)[0]
+  const sounds = details.formats.filter((format) => hasAudio(format) && !hasVideo(format))
+  if (sounds.length === 0) return soundInside(details, wanted)
+  const audio = sounds.filter((format) => !wanted || isM4a(format)).sort(byAudioPreference)[0]
   return audio ? { estimatedBytes: bytesOf(audio, details.durationSeconds) } : null
 }
+
+/** Many sites have only whole files. The sound is taken out of one, without converting it. */
+function soundInside(details: VideoDetails, wanted?: 'm4a'): { estimatedBytes: null } | null {
+  const isAac = ({ acodec }: VideoFormat) => /^(mp4a|aac)/.test(acodec ?? '')
+  const has = details.formats.some((format) => hasAudio(format) && (!wanted || isAac(format)))
+  // How much of the file is sound is not known before.
+  return has ? { estimatedBytes: null } : null
+}
+
+/** What a download has to know about the streams of a video. */
+export const soundOf = ({ formats }: VideoDetails) => ({
+  isInside: !formats.some((format) => hasAudio(format) && !hasVideo(format)),
+  /** Without a named codec, the video may turn out to be silent. */
+  isCertain: formats.some(({ acodec }) => acodec && acodec !== 'none'),
+})
 
 /** What a quality that was chosen before the video was read means for this video. */
 export function usableQuality(
@@ -93,8 +107,9 @@ export function usableQuality(
   details: VideoDetails,
   container: Container,
 ): QualityChoice {
-  if (choice.kind === 'audio') {
-    const sound = { audio: bestAudio(details), audioM4a: bestAudio(details, 'm4a') }
+  const hasPicture = details.formats.some(hasVideo)
+  if (choice.kind === 'audio' || !hasPicture) {
+    const sound = { hasPicture, audio: bestAudio(details), audioM4a: bestAudio(details, 'm4a') }
     return withContainer(withAvailableSound(choice, sound), container)
   }
   if (choice.kind !== 'resolution') return choice
@@ -114,7 +129,22 @@ export const estimateAudioBytes = (details: VideoDetails) =>
  * until the merged file has been checked, so a video needs its size twice.
  */
 export function estimateSpaceNeeded(details: VideoDetails, choice: QualityChoice): number | null {
-  if (choice.kind === 'audio') return bestAudio(details, choice.format)?.estimatedBytes ?? null
+  const bytes = estimateDownload(details, choice)
+  const level = mp3LevelOf(choice)
+  if (level) {
+    // The original stays until the MP3 has been checked.
+    const converted = mp3Bytes(level, details.durationSeconds)
+    return bytes === null || converted === null ? null : bytes + converted
+  }
+  return bytes !== null && choice.kind !== 'audio' ? bytes * 2 : bytes
+}
+
+/** What has to be downloaded for it. */
+export function estimateDownload(details: VideoDetails, choice: QualityChoice): number | null {
+  if (choice.kind === 'audio') {
+    const wanted = choice.format === 'm4a' ? choice.format : undefined
+    return bestAudio(details, wanted)?.estimatedBytes ?? null
+  }
   const qualities = choice.kind === 'compatible' ? listCompatible(details) : listQualities(details)
   const resolution =
     choice.kind === 'resolution'
@@ -123,8 +153,7 @@ export function estimateSpaceNeeded(details: VideoDetails, choice: QualityChoice
           qualities.map((quality) => quality.resolution),
         )
       : qualities[0]?.resolution
-  const bytes = qualities.find((quality) => quality.resolution === resolution)?.estimatedBytes
-  return bytes == null ? null : bytes * 2
+  return qualities.find((quality) => quality.resolution === resolution)?.estimatedBytes ?? null
 }
 
 /** The resolutions of the widely supported formats, highest first. */

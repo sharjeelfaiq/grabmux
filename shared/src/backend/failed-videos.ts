@@ -1,0 +1,90 @@
+import { rm, stat } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { FailedList } from '@shared/api'
+import type { Failure } from '@shared/failures'
+import type { FailedVideo } from './database/failed'
+import type { RemovedRow } from './database/removed-rows'
+import type { DownloadChoice } from './downloads/job'
+import type { BackendOptions } from './options'
+
+type FailedOptions = Pick<BackendOptions, 'failed' | 'logFolder' | 'pictures'>
+
+/** The failed downloads in the history. The log of each one goes together with its entry. */
+export class FailedVideos {
+  private readonly removed: RemovedRow[] = []
+
+  constructor(private readonly options: FailedOptions) {}
+
+  list(): Promise<FailedList> {
+    return Promise.all(
+      this.options.failed.list().map(async (item) => {
+        const { log } = item
+        const hasLog = log !== null && (await stat(this.fileOf(log)).catch(() => null)) !== null
+        return { ...item, log: hasLog ? log : null }
+      }),
+    )
+  }
+
+  find(id: number): FailedVideo | undefined {
+    return this.options.failed.list().find((item) => item.id === id)
+  }
+
+  /** Where a log is that an entry names, also after the app was closed. */
+  logFile(log: string): string | undefined {
+    return this.options.failed.list().some((item) => item.log === log)
+      ? this.fileOf(log)
+      : undefined
+  }
+
+  /** The download matters more than the list, so nothing here stops it. */
+  add(video: { id: string; title: string }, choice: DownloadChoice, failure: Failure): void {
+    try {
+      const before = this.of(video.id)
+      this.options.failed.add(video, choice, failure)
+      if (before?.log !== failure.log) this.deleteLog(before?.log)
+      void this.options.pictures.save(video.id)
+    } catch {
+      // The database could not be written.
+    }
+  }
+
+  /** The video was saved after all. */
+  solve(videoId: string): void {
+    try {
+      const found = this.of(videoId)
+      if (!found) return
+      this.options.failed.remove(found.id)
+      this.deleteLog(found.log)
+    } catch {
+      // The database could not be written.
+    }
+  }
+
+  /** Without a number, all of them. The logs stay until it is too late to have the entries back. */
+  remove(id?: number): Promise<FailedList> {
+    this.removed.push(...this.options.failed.remove(id))
+    return this.list()
+  }
+
+  restore(): void {
+    for (const row of this.removed.splice(0)) {
+      if (!this.options.failed.restore(row)) this.deleteLog(row['log'])
+    }
+  }
+
+  forgetRemoved(): void {
+    for (const row of this.removed.splice(0)) this.deleteLog(row['log'])
+  }
+
+  private of(videoId: string): FailedVideo | undefined {
+    return this.options.failed.list().find((item) => item.videoId === videoId)
+  }
+
+  private fileOf(log: string): string {
+    return join(this.options.logFolder, log)
+  }
+
+  private deleteLog(log: unknown): void {
+    if (typeof log === 'string') void rm(this.fileOf(log), { force: true }).catch(() => undefined)
+  }
+}

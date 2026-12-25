@@ -1,31 +1,42 @@
 import type { Video } from '@shared/api'
-import { CONTAINER_CHOICES, SOUND_CHOICES } from '@shared/ui/settings-choices'
+import {
+  CONTAINER_CHOICES,
+  MP3_LEVELS,
+  soundChoices,
+  withMp3Level,
+  withSoundFormat,
+} from '@shared/ui/settings-choices'
 import { OptionRow } from '@/components/option-row'
 import { RadioChoices } from '@/components/ui/radio-choices'
-import { useVideoStore } from '@shared/ui/video-store'
+import type { Choices } from '@shared/ui/choices'
 
 /** The file type of the video, where the quality leaves a choice. */
-export function FormatPicker({ video }: { video: Video }) {
-  const { quality, container, chooseContainer, chooseQuality } = useVideoStore()
+export function FormatPicker({ video, choices }: { video: Video; choices: Choices }) {
+  const { quality, container, chooseContainer, chooseQuality } = choices
+  const sound = soundChoices(video, quality)
   return (
     <OptionRow name="Format">
       {quality.kind === 'compatible' && <p>Plays anywhere is always saved as MP4.</p>}
-      {quality.kind === 'audio' && !video.audioM4a && (
-        <p>This video has no M4A sound. Grabmux will save it in its original format.</p>
-      )}
-      {quality.kind === 'audio' && video.audioM4a && (
+      {quality.kind === 'audio' && (
         <div className="flex flex-wrap items-center gap-x-6">
           <RadioChoices
             label="Sound format"
-            choices={SOUND_CHOICES}
-            chosen={quality.format ?? 'original'}
-            onChange={(format) =>
-              chooseQuality(format === 'm4a' ? { kind: 'audio', format } : { kind: 'audio' })
-            }
+            choices={sound.formats}
+            chosen={sound.chosen}
+            onChange={(format) => chooseQuality(withSoundFormat(format))}
           />
-          <p className="text-sm text-muted-foreground">
-            Original is the best sound. If a player cannot open it, choose M4A.
-          </p>
+          <p className="text-sm text-muted-foreground">{sound.note}</p>
+          {sound.level && (
+            <div className="flex w-full flex-wrap items-center gap-x-6">
+              <p>MP3 quality</p>
+              <RadioChoices
+                label="MP3 quality"
+                choices={MP3_LEVELS}
+                chosen={sound.level}
+                onChange={(level) => chooseQuality(withMp3Level(level))}
+              />
+            </div>
+          )}
         </div>
       )}
       {(quality.kind === 'best' || quality.kind === 'resolution') && (

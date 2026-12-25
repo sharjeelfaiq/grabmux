@@ -35,6 +35,11 @@ for Windows 11 only.**
 | F20 | GM-070                 | `shared/backend/video/download-settings.ts`, `shared/backend/video/qualities.ts`, `renderer/src/components/format-picker.tsx` | `unit/qualities.test.ts`, `engine/download-video.test.ts`, `window/quality.spec.ts`                                 |
 | F21 | GM-071                 | `renderer/src/components/feedback-button.tsx`, `shared/backend/backend.ts`                                                    | `window/feedback.spec.ts`, `unit/answer-request.test.ts`                                                            |
 | F22 | GM-072                 | `shared/video-link.ts`, `main/index.ts`, `desktop/build/installer.nsh`                                                        | `shared/tests/video-link.test.ts`, `window/open-link.spec.ts`, `installer/installer.spec.ts`                        |
+| F25 | GM-215                 | `shared/backend/connection.ts`, `main/metered.ts`                                                                             | `unit/connection.test.ts`, `unit/metered.test.ts`, `window/metered.spec.ts`                                         |
+| F27 | GM-221                 | `shared/backend/video/read-details.ts`, `shared/ui/held-back.ts`                                                              | `unit/read-details.test.ts`, `window/held-back.spec.ts`                                                             |
+| F45 | GM-235, GM-236         | `shared/ui/again-store.ts`, `shared/ui/saved-before.ts`                                                                       | `unit/copied-links.test.ts`, `window/history.spec.ts`                                                               |
+| F46 | GM-237, GM-238         | `shared/ui/change-store.ts`, `shared/ui/undo-store.ts`                                                                        | `unit/download-queue.test.ts`, `unit/undo-store.test.ts`, `window/queue.spec.ts`                                    |
+| F47 | GM-239                 | `shared/backend/failed-videos.ts`, `renderer/src/components/failed-row.tsx`                                                   | `unit/failed-videos.test.ts`, `unit/updates.test.ts`, `window/history.spec.ts`                                      |
 
 ## Quality rules
 

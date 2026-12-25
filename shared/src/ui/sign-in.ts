@@ -1,0 +1,54 @@
+import './grabmux'
+import type { SessionReply } from '@shared/api'
+import { SITES, type Site } from '@shared/sites'
+import { create } from 'zustand'
+
+/** As in "Use an Instagram sign-in". */
+export const signInOf = (site: Site): string =>
+  `${site === 'instagram' ? 'an' : 'a'} ${SITES[site]} sign-in`
+
+/** What both apps say before a sign-in is added. */
+export function signInTexts(site: Site) {
+  const name = SITES[site]
+  const host = `${site}.com`
+  const isYouTube = site === 'youtube'
+  return {
+    host,
+    title: `Use ${signInOf(site)}?`,
+    warning: `${name} may ban an account that is used this way. Use a spare account, never your main one.`,
+    limits: isYouTube
+      ? 'Signing in does not always get past this check. Google does not allow signing in inside apps like Grabmux, so you bring the sign-in from'
+      : `Signing in does not always help, and private videos stay out also with a sign-in. Grabmux never asks for a password, so you bring the sign-in from`,
+    signIn: `Open one private window and sign in to ${host} with the spare account.`,
+    /** Google ends a sign-in sooner when such a window shows its other pages. */
+    plainPage: isYouTube ? `${host}/robots.txt` : null,
+    keeps: `Grabmux uses only the cookies of ${host}. It keeps an encrypted copy on this`,
+    sends: `and sends it only to ${name}. You can delete it in Settings.`,
+  }
+}
+
+interface SavedSessions {
+  saved: readonly Site[]
+  /** The site whose sign-in could not be deleted. */
+  failed: Site | null
+  load: () => Promise<void>
+  remove: (site: Site) => Promise<void>
+}
+
+/** The saved sign-ins on one opened Settings page, so each page makes its own. */
+export const createSavedSessions = () =>
+  create<SavedSessions>((set) => ({
+    saved: [],
+    failed: null,
+    load: async () => set({ saved: (await grabmux.getSession()).saved }),
+    remove: async (site) => {
+      try {
+        set({ saved: (await grabmux.deleteSession({ site })).saved, failed: null })
+      } catch {
+        set({ failed: site })
+      }
+    },
+  }))
+
+export const addSignIn = (site: Site): Promise<SessionReply | null> =>
+  grabmux.addSession({ site }).catch(() => null)

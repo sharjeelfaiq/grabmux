@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { moveWithoutOverwriting, workBase } from '@platform/saving'
+import { idOnSite } from '@shared/sites'
 import type { SubtitleResult } from '@shared/subtitles'
 import { errorText } from '../error-text'
 import { checkFile, isDamagedInside, type Expected, type FileProblem } from './check-file'
@@ -32,12 +33,13 @@ interface AddedSubtitles {
   found: Awaited<ReturnType<typeof fetchSubtitles>>
 }
 
-const expectedOf = ({ settings, video }: DownloadRequest): Expected => ({
+export const expectedOf = ({ settings, video }: DownloadRequest): Expected => ({
   ...settings.expects,
   durationSeconds: video.durationSeconds,
 })
 
-const deleteParts = (parts: string[]) => Promise.all(parts.map((part) => rm(part, { force: true })))
+export const deleteParts = (parts: string[]) =>
+  Promise.all(parts.map((part) => rm(part, { force: true })))
 
 export async function checkMerged(
   { request, merged, parts, isStopped, onStart }: MergedVideo,
@@ -90,7 +92,12 @@ export async function saveVideo(
   // Copying needs room, and the separate streams have done their work.
   if (workBase(saveFolder) !== saveFolder) await deleteParts(parts)
   const extraRoom = longestSuffix(wanted?.tracks ?? [])
-  const name = safeFileName(video.title, video.id, saveFolder, extraRoom)
+  const name = safeFileName(
+    video.title,
+    idOnSite(video.id).replace('#', '-'),
+    saveFolder,
+    extraRoom,
+  )
   const file = await moveWithoutOverwriting(finished, saveFolder, name, extname(finished))
   const isEmbedded = finished !== merged
   const saved = isEmbedded

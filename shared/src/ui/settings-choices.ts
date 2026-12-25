@@ -1,18 +1,49 @@
-import './grabmux'
-import type { SessionReply } from '@shared/api'
-import { containerSchema, type QualityChoice } from '@shared/quality'
+import type { SoundCover, Video } from '@shared/api'
+import {
+  containerSchema,
+  DEFAULT_MP3_LEVEL,
+  mp3LevelOf,
+  type Mp3Level,
+  type QualityChoice,
+} from '@shared/quality'
 import type { Theme } from '@shared/theme'
-import { create } from 'zustand'
 
 /** The choices on the page Settings that both apps have. */
 export const RESOLUTION_CHOICES: QualityChoice[] = [2160, 1440, 1080, 720, 480, 360].map(
   (resolution) => ({ kind: 'resolution', resolution }),
 )
-export const AUDIO_CHOICES: QualityChoice[] = [{ kind: 'audio' }, { kind: 'audio', format: 'm4a' }]
+
+export const MP3_LEVELS: { value: Mp3Level; label: string }[] = [
+  { value: 'high', label: 'High' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'small', label: 'Small' },
+]
+const mp3 = (level: Mp3Level): QualityChoice => ({ kind: 'audio', format: 'mp3', level })
+export const AUDIO_CHOICES: QualityChoice[] = [
+  { kind: 'audio' },
+  { kind: 'audio', format: 'm4a' },
+  ...MP3_LEVELS.map(({ value }) => mp3(value)),
+]
+
+/** For a video that was not read yet. */
+const GENERAL_CHOICES: QualityChoice[] = [
+  { kind: 'compatible' },
+  { kind: 'best' },
+  ...RESOLUTION_CHOICES,
+  ...AUDIO_CHOICES,
+]
+
+/** Also with a resolution that is not among the usual ones. */
+export const generalChoices = (chosen: QualityChoice): QualityChoice[] =>
+  GENERAL_CHOICES.some((choice) => qualityValue(choice) === qualityValue(chosen))
+    ? GENERAL_CHOICES
+    : [...GENERAL_CHOICES, chosen]
 
 /** A name for each of them that a list can use as its value. */
 export function qualityValue(choice: QualityChoice): string {
   if (choice.kind === 'resolution') return `${choice.resolution}`
+  const level = mp3LevelOf(choice)
+  if (level) return `mp3-${level}`
   return choice.kind === 'audio' && choice.format ? choice.format : choice.kind
 }
 
@@ -21,10 +52,39 @@ export const CONTAINER_CHOICES = containerSchema.options.map((value) => ({
   label: value.toUpperCase(),
 }))
 
-export const SOUND_CHOICES = [
+const SOUND_CHOICES = [
   { value: 'original', label: 'Original' },
   { value: 'm4a', label: 'M4A' },
+  { value: 'mp3', label: 'MP3' },
 ] as const
+type SoundFormat = (typeof SOUND_CHOICES)[number]['value']
+
+/** What can be chosen for the sound of this video, and what it means. */
+export function soundChoices({ audioM4a }: Video, choice: QualityChoice) {
+  const level = mp3LevelOf(choice)
+  const chosen: SoundFormat = choice.kind === 'audio' && choice.format ? choice.format : 'original'
+  const original = audioM4a
+    ? 'Original is the best sound. If a player cannot open it, choose M4A or MP3.'
+    : 'This video has no M4A sound. Grabmux will save it in its original format.'
+  return {
+    formats: SOUND_CHOICES.filter(({ value }) => value !== 'm4a' || audioM4a),
+    chosen,
+    level,
+    note: level
+      ? 'MP3 is converted, which loses a little. Original keeps the best sound.'
+      : original,
+  }
+}
+
+export function withSoundFormat(format: SoundFormat): QualityChoice {
+  if (format === 'mp3') return mp3(DEFAULT_MP3_LEVEL)
+  return format === 'm4a' ? { kind: 'audio', format } : { kind: 'audio' }
+}
+export const withMp3Level = mp3
+
+/** Beside "Audio only" in the list of qualities. */
+export const soundNote = (choice: QualityChoice): string =>
+  mp3LevelOf(choice) ? 'Converted to MP3' : 'The original sound, not converted'
 
 export const themeChoices = (system: string): { value: Theme; label: string }[] => [
   { value: 'system', label: system },
@@ -32,29 +92,21 @@ export const themeChoices = (system: string): { value: Theme; label: string }[] 
   { value: 'dark', label: 'Dark' },
 ]
 
+export const FILE_DETAILS_NOTE =
+  'Title, channel, date and link are written into each file, so that players can show them. Picture and sound stay as they are.'
+
+export const CHAPTERS_NOTE =
+  'If a video has chapters, they are written into its file, so that players can jump to them.'
+
+export const SOUND_COVERS: { value: SoundCover; label: string }[] = [
+  { value: 'whole', label: 'Whole picture' },
+  { value: 'square', label: 'Cut to a square' },
+  { value: 'none', label: 'None' },
+]
+export const COVER_NOTE =
+  'Players show the picture of the video as the cover of the file. WebM files have no place for one, and YouTube often sends the original sound as WebM.'
+
 export const ON_OR_OFF = [
   { value: true, label: 'On' },
   { value: false, label: 'Off' },
 ]
-
-interface SavedSession {
-  session: SessionReply | null
-  hasFailed: boolean
-  load: () => Promise<void>
-  remove: () => Promise<void>
-}
-
-/** The saved sign-in on one opened Settings page, so each page makes its own. */
-export const createSavedSession = () =>
-  create<SavedSession>((set) => ({
-    session: null,
-    hasFailed: false,
-    load: async () => set({ session: await grabmux.getSession() }),
-    remove: async () => {
-      try {
-        set({ session: await grabmux.deleteSession() })
-      } catch {
-        set({ hasFailed: true })
-      }
-    },
-  }))

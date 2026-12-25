@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 
-export const linkField = (page: Page) => page.getByLabel('YouTube link')
+export const linkField = (page: Page) => page.getByLabel('Video link')
 
 /** Pastes the way Ctrl+V does, without touching the real clipboard. */
 export async function pasteLink(page: Page, text: string): Promise<void> {

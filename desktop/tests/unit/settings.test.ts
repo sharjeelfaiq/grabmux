@@ -17,9 +17,15 @@ it('starts with defaults and remembers changes', () => {
     defaultQuality: { kind: 'best' },
     defaultContainer: 'mp4',
     noticeRead: false,
+    storyNoticeRead: false,
     theme: 'system',
     notifications: true,
     copiedLinks: 'fill',
+    onlyFreeConnection: false,
+    fileDetails: true,
+    chapters: true,
+    soundCover: 'whole',
+    videoCover: false,
   })
   store.set({ saveFolder: 'D:\\Videos' })
   store.set({ defaultQuality: { kind: 'resolution', resolution: 720 }, noticeRead: true })
@@ -29,9 +35,15 @@ it('starts with defaults and remembers changes', () => {
     defaultQuality: { kind: 'resolution', resolution: 720 },
     defaultContainer: 'mkv',
     noticeRead: true,
+    storyNoticeRead: false,
     theme: 'dark',
     notifications: false,
     copiedLinks: 'off',
+    onlyFreeConnection: false,
+    fileDetails: true,
+    chapters: true,
+    soundCover: 'whole',
+    videoCover: false,
   })
 })
 
@@ -49,8 +61,14 @@ it('uses the default for a damaged value', () => {
     defaultQuality: { kind: 'best' },
     defaultContainer: 'mp4',
     noticeRead: false,
+    storyNoticeRead: false,
     theme: 'system',
     notifications: true,
     copiedLinks: 'fill',
+    onlyFreeConnection: false,
+    fileDetails: true,
+    chapters: true,
+    soundCover: 'whole',
+    videoCover: false,
   })
 })

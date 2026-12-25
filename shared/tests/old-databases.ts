@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import type { Database } from '../src/backend/database/database'
+import { FailedStore } from '../src/backend/database/failed'
 import { HistoryStore } from '../src/backend/database/history'
 import type { Migration } from '../src/backend/database/migrations'
 import { SettingsStore } from '../src/backend/database/settings'
@@ -64,6 +65,9 @@ export function contentOf(database: Database) {
     unfinished: new UnfinishedStore(database)
       .list()
       .map(({ videoId, quality, folder }) => ({ videoId, quality, folder })),
+    failed: new FailedStore(database)
+      .list()
+      .map(({ videoId, quality, failure, log }) => ({ videoId, quality, failure, log })),
     pictures: pictures.map((picture) => [...picture]),
   }
 }
@@ -95,6 +99,8 @@ export function expectedContent(
       { videoId: 'eee', quality: best, state: 'failed', failure: version >= 2 ? 'network' : null },
     ],
     unfinished: version >= 3 ? [{ videoId: 'fff', quality: best, folder: workFolder }] : [],
+    failed:
+      version >= 7 ? [{ videoId: 'ggg', quality: audio, failure: 'refused', log: 'ggg.log' }] : [],
     pictures: version >= 6 ? [[...PICTURE]] : [],
   }
 }

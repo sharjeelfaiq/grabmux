@@ -14,7 +14,7 @@ export const answerPicker = (app: ElectronApplication, path: string) =>
 
 /** Pastes a link and waits for its details or a failure. Answers with where a failure stands. */
 export async function showDetails(page: Page, id: string, timeout: number): Promise<Locator> {
-  await page.getByLabel('YouTube link').fill(`https://www.youtube.com/watch?v=${id}`)
+  await page.getByLabel(/^(YouTube|Video) link$/).fill(`https://www.youtube.com/watch?v=${id}`)
   const ready = page.getByRole('radio', { name: /Best quality/ })
   const failed = page.getByRole('alert')
   await ready.or(failed).first().waitFor({ timeout })

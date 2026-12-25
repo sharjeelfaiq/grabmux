@@ -33,6 +33,8 @@ type Events = {
   onWorkTimeOver: () => void
   onOpened: (event: Opened) => void
   onDownloadBytes: (event: { target: string; bytes: number }) => void
+  /** What downloads would use now. Only after watchConnection. */
+  onConnection: (event: { connection: 'free' | 'costs-data' | 'none' }) => void
   onInstallProblem: (event: { problem: string }) => void
 }
 
@@ -50,6 +52,9 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   list(path: string): Promise<string[]>
   readText(path: string): Promise<string>
   writeText(path: string, text: string, append: boolean): Promise<void>
+  /** Both as Base64. */
+  readBytes(path: string): Promise<string>
+  writeBytes(path: string, base64: string): Promise<void>
   makeFolder(path: string): Promise<void>
   move(from: string, to: string): Promise<void>
   copy(from: string, to: string): Promise<void>
@@ -99,6 +104,8 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   ): Promise<void>
   endWork(): Promise<void>
   notify(title: string, body: string, page: string): Promise<void>
+  /** Tells the first state soon, and then each change, until it is called with false. */
+  watchConnection(isWanted: boolean): Promise<void>
   takeOpened(): Promise<Opened | null>
   /** The text that another app copied since the last time, if it can hold a link. */
   readNewCopy(): Promise<string | null>

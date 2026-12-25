@@ -1,0 +1,270 @@
+import { z } from 'zod'
+import { chaptersOf, chaptersSchema, type Chapter } from './chapters'
+import type { FailureKind } from '@shared/failures'
+import { partFor, videoIdFor, type Site } from '@shared/sites'
+import type { SubtitleTrack } from '@shared/subtitles'
+import { usableFormats } from './site-formats'
+import { photosIn, withStoryNames } from './stories'
+
+const formatSchema = z.object({
+  format_id: z.string(),
+  ext: z.string(),
+  width: z.number().nullish(),
+  height: z.number().nullish(),
+  fps: z.number().nullish(),
+  vcodec: z.string().nullish(),
+  acodec: z.string().nullish(),
+  audio_channels: z.number().nullish(),
+  tbr: z.number().nullish(),
+  filesize: z.number().nullish(),
+  filesize_approx: z.number().nullish(),
+  dynamic_range: z.string().nullish(),
+  language_preference: z.number().nullish(),
+  /** True, or 'maybe' if yt-dlp is not sure. */
+  has_drm: z.union([z.boolean(), z.string()]).nullish(),
+})
+export type VideoFormat = z.infer<typeof formatSchema>
+
+/** By language. A list that cannot be read must not stop the download of the video. */
+const subtitlesSchema = z
+  .record(z.string(), z.array(z.object({ name: z.string().nullish(), url: z.string().nullish() })))
+  .nullish()
+  .catch(null)
+type SubtitleLists = z.infer<typeof subtitlesSchema>
+
+const detailsSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  channel: z.string().nullish(),
+  uploader: z.string().nullish(),
+  duration: z.number().nullish(),
+  upload_date: z.string().nullish().catch(null),
+  thumbnail: z.string().nullish(),
+  thumbnails: z
+    .array(z.object({ url: z.string(), width: z.number().nullish() }))
+    .nullish()
+    .catch(null),
+  live_status: z.string().nullish(),
+  availability: z.string().nullish(),
+  formats: z.array(formatSchema).default([]),
+  /** yt-dlp has already left out streams that are certainly protected. */
+  _has_drm: z.boolean().nullish().catch(null),
+  chapters: chaptersSchema,
+  subtitles: subtitlesSchema,
+  automatic_captions: subtitlesSchema,
+})
+
+export interface VideoDetails {
+  /** With the site, see sites.ts. */
+  id: string
+  title: string
+  channel: string | null
+  /** The day it was published, like 2026-12-25. */
+  publishedOn: string | null
+  durationSeconds: number | null
+  /** Its picture, in a size that is good for the lists. */
+  thumbnailUrl: string | null
+  /** The same in the size that the site itself shows, for the cover of the file. */
+  coverUrl: string | null
+  /** Formats with video or audio that are not DRM-protected. */
+  formats: VideoFormat[]
+  /** YouTube also has protected formats, which are not in the list. */
+  isPartlyProtected: boolean
+  /** YouTube offers only a low quality, and yt-dlp says that it may be holding back better ones. */
+  isHeldBack: boolean
+  /** Real subtitles first, then automatic captions. */
+  subtitles: SubtitleTrack[]
+  chapters: Chapter[]
+}
+
+type NotSupportedReason = Extract<
+  FailureKind,
+  'live' | 'upcoming' | 'drm' | 'private' | 'members-only' | 'purchase' | 'no-video' | 'not-public'
+>
+
+export interface ReadVideo {
+  details: VideoDetails
+  /** Passed back to yt-dlp, so YouTube is asked only once per video. */
+  infoJson: string
+}
+
+/** What a post has beside its first video. */
+export interface Post {
+  /** All of them, also the first one. */
+  videos: ReadVideo[]
+  photos: number
+}
+
+export type DetailsResult =
+  | ({
+      status: 'ok'
+      post?: Post
+      /** The site says that everyone can see it. It is asked only when someone is signed in. */
+      isPublic?: boolean
+    } & ReadVideo)
+  | { status: 'not-supported'; reason: NotSupportedReason }
+  | { status: 'failed'; output: string }
+
+const RESTRICTED: Partial<Record<string, NotSupportedReason>> = {
+  private: 'private',
+  subscriber_only: 'members-only',
+  premium_only: 'purchase',
+}
+
+const postSchema = z.object({
+  _type: z.literal('playlist'),
+  id: z.string(),
+  availability: z.string().nullish(),
+  entries: z.array(
+    z
+      .object({ formats: z.array(z.unknown()).min(1) })
+      .loose()
+      .nullable()
+      .catch(null),
+  ),
+})
+
+/** Reads the JSON that yt-dlp prints for one video, or for a post. */
+export function parseDetails(json: string, site: Site = 'youtube'): DetailsResult {
+  let value: unknown
+  try {
+    value = JSON.parse(json)
+  } catch {
+    return { status: 'failed', output: 'yt-dlp did not return readable video details.' }
+  }
+  // A single story that is a photo.
+  if (value === null && site === 'instagram') return { status: 'not-supported', reason: 'no-video' }
+  const named = withStoryNames(value)
+  const post = postSchema.safeParse(named)
+  return post.success
+    ? parsePost(post.data, site, photosIn(named))
+    : parseVideo(named, named === value ? json : undefined, site)
+}
+
+/** A post can have several parts. Those with a video are videos, and the others are photos. */
+function parsePost(
+  { id, entries, availability }: z.infer<typeof postSchema>,
+  site: Site,
+  otherPhotos: number,
+): DetailsResult {
+  if (availability === 'private') return { status: 'not-supported', reason: 'private' }
+  const isPublic = availability === 'public'
+  const count = entries.filter((entry) => entry !== null).length
+  if (count === 0) return { status: 'not-supported', reason: 'no-video' }
+  const isOfStory = id.startsWith('stories/')
+  const read = entries.flatMap((entry, index) => {
+    // Of a post, only the whole has an address of its own.
+    const name = isOfStory ? entry?.id : count === 1 ? id : partFor(id, index + 1)
+    return entry ? [parseVideo({ ...entry, id: name }, undefined, site)] : []
+  })
+  const videos = read.flatMap((result) => (result.status === 'ok' ? [result] : []))
+  const [first] = videos
+  if (!first) return read[0]!
+  const photos = entries.length - count + otherPhotos
+  if (videos.length === 1 && photos === 0) return { ...first, isPublic }
+  return {
+    ...first,
+    isPublic,
+    post: { videos: videos.map(({ details, infoJson }) => ({ details, infoJson })), photos },
+  }
+}
+
+/** Without its JSON as yt-dlp wrote it, that is made again. */
+function parseVideo(value: unknown, json: string | undefined, site: Site): DetailsResult {
+  const parsed = detailsSchema.safeParse(value)
+  if (!parsed.success) {
+    return {
+      status: 'failed',
+      output: `yt-dlp returned unexpected video details.\n${z.prettifyError(parsed.error)}`,
+    }
+  }
+  const video = parsed.data
+
+  // Someone signed in may be shown videos that are not public. Those stay out of scope.
+  const restricted = RESTRICTED[video.availability ?? '']
+  if (restricted) return { status: 'not-supported', reason: restricted }
+
+  // post_live: the stream has ended but YouTube has not finished the recording.
+  if (video.live_status === 'is_live' || video.live_status === 'post_live') {
+    return { status: 'not-supported', reason: 'live' }
+  }
+  if (video.live_status === 'is_upcoming') return { status: 'not-supported', reason: 'upcoming' }
+
+  const media = usableFormats(site, video.formats)
+  if (media.length === 0 && site !== 'youtube')
+    return { status: 'not-supported', reason: 'no-video' }
+  const formats = media.filter((format) => !format.has_drm)
+  const isFiltered = formats.length < media.length
+  if (media.length > 0 && formats.length === 0) return { status: 'not-supported', reason: 'drm' }
+
+  return {
+    status: 'ok',
+    ...(video.availability === 'public' && { isPublic: true }),
+    infoJson:
+      isFiltered || site !== 'youtube' || json === undefined
+        ? JSON.stringify(withFormats(value, formats))
+        : json,
+    details: {
+      id: videoIdFor(site, video.id),
+      title: video.title,
+      channel: video.channel ?? video.uploader ?? null,
+      publishedOn: dayOf(video.upload_date),
+      durationSeconds: video.duration ?? null,
+      thumbnailUrl: pictureOf(video),
+      coverUrl: video.thumbnail ?? pictureOf(video),
+      formats,
+      isPartlyProtected: isFiltered || video._has_drm === true,
+      isHeldBack: false,
+      subtitles: listSubtitles(video.subtitles, video.automatic_captions),
+      chapters: chaptersOf(video.chapters, video.duration),
+    },
+  }
+}
+
+function dayOf(date: string | null | undefined): string | null {
+  const [, year, month, day] = /^(\d{4})(\d\d)(\d\d)$/.exec(date ?? '') ?? []
+  return year ? `${year}-${month}-${day}` : null
+}
+
+/** yt-dlp gets this back for the download, so it cannot choose a stream that was left out. */
+function withFormats(info: unknown, usable: VideoFormat[]): object {
+  const { formats = [], ...rest } = info as { formats?: { format_id: string }[] }
+  const ids = new Set(usable.map(({ format_id }) => format_id))
+  return { ...rest, formats: formats.filter(({ format_id }) => ids.has(format_id)) }
+}
+
+/** Wide enough for the lists. */
+const PICTURE_WIDTH = 320
+
+function pictureOf({ thumbnail, thumbnails }: z.infer<typeof detailsSchema>): string | null {
+  const small = (thumbnails ?? [])
+    .filter(({ width }) => width && width >= PICTURE_WIDTH)
+    .sort((a, b) => a.width! - b.width!)[0]
+  return small?.url ?? thumbnail ?? null
+}
+
+/**
+ * YouTube offers its automatic captions in every language, as machine translations.
+ * Only those in the language that is spoken are listed.
+ */
+function listSubtitles(manual: SubtitleLists, automatic: SubtitleLists): SubtitleTrack[] {
+  const list = (lists: SubtitleLists, isAutomatic: boolean) =>
+    Object.entries(lists ?? {})
+      // The replay of a live chat is listed as if it were a language.
+      .filter(([id, files]) => /^\w[\w-]{0,63}$/.test(id) && id !== 'live_chat' && files.length > 0)
+      .filter(([, files]) => !files.some(({ url }) => /[?&]tlang=/.test(url ?? '')))
+      .map(([id, files]) => {
+        const name = files.find(({ name }) => name)?.name ?? id
+        return { id, name: name.replace(/ \(Original\)$/, ''), isAutomatic }
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, 'en'))
+  const real = list(manual, false)
+  const captions = list(automatic, true)
+  const originals = captions.filter(({ id }) => id.endsWith('-orig'))
+  return [
+    ...real,
+    ...(originals.length > 0 ? originals : captions).filter(
+      ({ id }) => !real.some((track) => track.id === id),
+    ),
+  ]
+}

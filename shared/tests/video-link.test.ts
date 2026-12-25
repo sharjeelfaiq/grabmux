@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { checkVideoLink, linkFromAddress, MAX_LINKS, readSeveralLinks } from '../src/video-link'
+import {
+  addressOf,
+  checkVideoLink,
+  linkFromAddress,
+  linkTo,
+  MAX_LINKS,
+  readSeveralLinks,
+} from '../src/video-link'
 
 const accepted = {
   ok: true,
@@ -56,6 +63,116 @@ describe('checkVideoLink', () => {
     const result = checkVideoLink(link)
     expect(result).toMatchObject({ ok: false, problem })
     expect(!result.ok && result.message.length).toBeGreaterThan(20)
+  })
+})
+
+describe('links of other sites', () => {
+  const tiktok = [
+    'tiktok:7300000000000000001',
+    'https://www.tiktok.com/@/video/7300000000000000001',
+  ]
+  const facebook = ['facebook:900000000000001', 'https://www.facebook.com/watch/?v=900000000000001']
+  const instagram = ['instagram:CKitePost01', 'https://www.instagram.com/p/CKitePost01/']
+  const post = 'pfbid0abcdefghijklmnopqrstuvwxyz'
+  it.each([
+    ['https://www.tiktok.com/@maker/video/7300000000000000001?_r=1&u_code=x&user_id=1', ...tiktok],
+    ['tiktok.com/@some.maker_1/photo/7300000000000000001', ...tiktok],
+    ['https://m.tiktok.com/v/7300000000000000001.html', ...tiktok],
+    ['https://www.tiktok.com/embed/v2/7300000000000000001', ...tiktok],
+    ['https://www.tiktok.com/share/video/7300000000000000001/', ...tiktok],
+    ['https://vm.tiktok.com/ZMkite123/', 'tiktok:vm/ZMkite123', 'https://vm.tiktok.com/ZMkite123/'],
+    ['https://vt.tiktok.com/ZSkite123', 'tiktok:vt/ZSkite123', 'https://vt.tiktok.com/ZSkite123/'],
+    [
+      'https://www.tiktok.com/t/ZTkite123/',
+      'tiktok:t/ZTkite123',
+      'https://www.tiktok.com/t/ZTkite123/',
+    ],
+    ['https://www.facebook.com/reel/900000000000001/?mibextid=abc&s=yW&fs=e', ...facebook],
+    ['https://m.facebook.com/watch/?v=900000000000001&ref=sharing', ...facebook],
+    ['https://www.facebook.com/kites/videos/a-kite/900000000000001/', ...facebook],
+    ['https://de-de.facebook.com/kites/videos/900000000000001', ...facebook],
+    ['https://www.facebook.com/video.php?v=900000000000001', ...facebook],
+    [
+      'https://fb.watch/aBc-12_x/?mibextid=1',
+      'facebook:fb.watch/aBc-12_x',
+      'https://fb.watch/aBc-12_x/',
+    ],
+    [
+      'https://www.facebook.com/share/v/1AbCdEf/?mibextid=1',
+      'facebook:share/v/1AbCdEf',
+      'https://www.facebook.com/share/v/1AbCdEf/',
+    ],
+    [
+      'https://www.facebook.com/share/1AbCdEf/',
+      'facebook:share/1AbCdEf',
+      'https://www.facebook.com/share/1AbCdEf/',
+    ],
+    [
+      `https://www.facebook.com/kites/posts/${post}`,
+      `facebook:kites/posts/${post}`,
+      `https://www.facebook.com/kites/posts/${post}/`,
+    ],
+    [
+      'https://www.facebook.com/groups/kites/permalink/900000000000001/',
+      'facebook:groups/kites/posts/900000000000001',
+      'https://www.facebook.com/groups/kites/posts/900000000000001/',
+    ],
+    [
+      `https://www.facebook.com/story.php?story_fbid=${post}&id=5000001`,
+      `facebook:5000001/posts/${post}`,
+      `https://www.facebook.com/5000001/posts/${post}/`,
+    ],
+    ['https://www.instagram.com/reel/CKitePost01/?igsh=abc', ...instagram],
+    ['https://instagram.com/p/CKitePost01', ...instagram],
+    ['https://www.instagram.com/kites/reel/CKitePost01/', ...instagram],
+    ['https://www.instagram.com/tv/CKitePost01/', ...instagram],
+    [
+      'https://www.instagram.com/share/AbCdEf123',
+      'instagram:share/AbCdEf123',
+      'https://www.instagram.com/share/AbCdEf123/',
+    ],
+    [
+      'https://www.instagram.com/share/reel/AbCdEf123/',
+      'instagram:share/reel/AbCdEf123',
+      'https://www.instagram.com/share/reel/AbCdEf123/',
+    ],
+  ])('understands %s', (link, id, url) => {
+    expect(checkVideoLink(link)).toEqual({ ok: true, id, url })
+    // The name alone is enough to find the video again, and its link leads to the same name.
+    expect(linkTo(id!)).toBe(url)
+    expect(checkVideoLink(url!)).toEqual({ ok: true, id, url })
+  })
+
+  it.each([
+    ['https://www.tiktok.com/@maker', 'channel', 'profile'],
+    ['https://www.tiktok.com/@maker/live', 'live', 'live'],
+    ['https://www.tiktok.com/@maker/playlist/Kites-123456', 'playlist', 'playlist'],
+    ['https://www.tiktok.com/', 'no-video', 'TikTok'],
+    ['https://www.tiktok.com/@maker/video/--exec', 'no-video', 'TikTok'],
+    ['https://www.facebook.com/kites', 'channel', 'profile'],
+    ['https://www.facebook.com/stories/123456/abc', 'story', 'Facebook'],
+    ['https://www.tiktok.com/shortdrama/episode/7300000000000000001/2', 'drama', 'TikTok'],
+    ['https://www.facebook.com/photo/?fbid=123456', 'no-video', 'Facebook'],
+    ['https://www.facebook.com/watch/', 'no-video', 'Facebook'],
+    ['https://www.facebook.com/a%2F..%2Fb/posts/123456', 'no-video', 'Facebook'],
+    ['https://www.instagram.com/kites/', 'channel', 'profile'],
+    ['https://www.instagram.com/stories/', 'story', 'Instagram'],
+    ['https://www.instagram.com/explore/tags/kites/', 'no-video', 'Instagram'],
+    ['https://www.instagram.com/reels/audio/123456/', 'no-video', 'Instagram'],
+    ['https://x.com/kites/status/123456', 'other-site', 'cannot save from X yet'],
+    ['https://www.snapchat.com/spotlight/abc', 'other-site', 'Snapchat yet'],
+    [
+      'https://tiktok.com.example.org/@maker/video/7300000000000000001',
+      'other-site',
+      'another site',
+    ],
+    ['https://notfacebook.com/reel/900000000000001', 'other-site', 'another site'],
+    ['https://192.168.1.1/reel/900000000000001', 'other-site', 'another site'],
+    ['http://localhost/reel/900000000000001', 'not-a-link', 'not a link'],
+  ])('explains %s as %s', (link, problem, words) => {
+    const result = checkVideoLink(link)
+    expect(result).toMatchObject({ ok: false, problem })
+    expect(!result.ok && result.message).toContain(words)
   })
 })
 
@@ -135,5 +252,75 @@ describe('linkFromAddress', () => {
     '--url=grabmux://video/aqz-KE-bpKQ',
   ])('ignores %j', (address) => {
     expect(linkFromAddress(address)).toBeUndefined()
+  })
+  it.each([
+    'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    'https://www.tiktok.com/@someone/video/7300000000000000001',
+    'https://vt.tiktok.com/ZSmadeUp1/',
+    'https://www.facebook.com/reel/1000000000000001',
+    'https://www.instagram.com/reel/CKiteReel01/',
+  ])('reads the link of any site: %s', (link) => {
+    const check = checkVideoLink(link)
+    expect(check.ok).toBe(true)
+    expect(linkFromAddress(addressOf(link))).toBe(check.ok && check.url)
+    expect(
+      linkFromAddress(addressOf(`${link}${link.includes('?') ? '&' : '?'}igsh=who-shared-it&_r=1`)),
+    ).toBe(check.ok && check.url)
+  })
+
+  const wrapped = (text: string) => `grabmux://open/${encodeURIComponent(text)}`
+  it.each([
+    'grabmux://open/',
+    'grabmux://open/https://www.tiktok.com/@someone/video/7300000000000000001',
+    'grabmux://open/https%3A%2F%2Fwww.tiktok.com%2F%',
+    'grabmux://open/https%3A%2F%2Fwww.tiktok.com%2F%FF',
+    `${wrapped('https://www.youtube.com/watch?v=aqz-KE-bpKQ')}\n`,
+    `${wrapped('https://www.youtube.com/watch?v=aqz-KE-bpKQ')}" --exec=calc.exe`,
+    `${wrapped('https://www.youtube.com/watch?v=aqz-KE-bpKQ')}?download=1`,
+    wrapped(wrapped('https://www.youtube.com/watch?v=aqz-KE-bpKQ')),
+    wrapped('www.youtube.com/watch?v=aqz-KE-bpKQ'),
+    wrapped('file:///C:/Windows/win.ini'),
+    wrapped('https://127.0.0.1/watch?v=aqz-KE-bpKQ'),
+    wrapped('https://192.168.1.1/admin'),
+    wrapped('https://localhost/watch?v=aqz-KE-bpKQ'),
+    wrapped('https://www.tiktok.com.example.com/@someone/video/7300000000000000001'),
+    wrapped('https://someone@example.com/https://www.tiktok.com/video/7300000000000000001'),
+    wrapped('https://example.com/a'),
+    wrapped('https://www.youtube.com/@someone'),
+    wrapped('https://www.youtube.com/watch?v=aqz-KE-bpKQ --exec calc.exe'),
+    wrapped(`https://www.youtube.com/watch?v=aqz-KE-bpKQ&x=${'a'.repeat(2000)}`),
+  ])('ignores the link in %j', (address) => {
+    expect(linkFromAddress(address)).toBeUndefined()
+  })
+})
+
+describe('links of Instagram stories', () => {
+  const highlight = 'https://www.instagram.com/stories/highlights/18090946048123978/'
+  it.each([
+    ['https://www.instagram.com/stories/kites/?igsh=x', 'https://www.instagram.com/stories/kites/'],
+    [
+      'https://instagram.com/stories/kites/3570766765028588805?igsh=x',
+      'https://www.instagram.com/stories/kites/3570766765028588805/',
+    ],
+    [highlight, highlight],
+    [
+      `https://www.instagram.com/s/${btoa('highlight:18090946048123978')}?story_media_id=1`,
+      highlight,
+    ],
+  ])('reads %s', (link, url) => {
+    expect(checkVideoLink(link)).toMatchObject({ ok: true, url })
+  })
+
+  it.each([
+    'https://www.instagram.com/stories/highlights/',
+    'https://www.instagram.com/stories/kites/not-a-number',
+    'https://www.instagram.com/s/%%%',
+    `https://www.instagram.com/s/${btoa('user:1')}`,
+  ])('refuses %s', (link) => expect(checkVideoLink(link).ok).toBe(false))
+
+  it('are opened one at a time', () => {
+    const found = readSeveralLinks(`${highlight}\nhttps://youtu.be/aqz-KE-bpKQ`)
+    expect(found?.links).toHaveLength(1)
+    expect(found?.refused[0]?.message).toContain('Paste it on its own')
   })
 })

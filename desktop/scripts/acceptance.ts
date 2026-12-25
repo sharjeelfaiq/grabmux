@@ -102,7 +102,7 @@ async function open(
     env: { ...(process.env as Record<string, string>), ...env },
   })
   const page = await app.firstWindow()
-  await page.getByLabel('YouTube link').fill('')
+  await page.getByLabel(/^(YouTube|Video) link$/).fill('')
   await page.getByRole('button', { name: 'Change folder' }).waitFor()
   return { app, page }
 }
@@ -211,10 +211,10 @@ async function signIn(window: App, id: string): Promise<number | string> {
   isSignedIn = true
   await answerPicker(window.app, cookies)
   const reply = await window.page.evaluate(() =>
-    (window as unknown as { grabmux: GrabmuxApi }).grabmux.addSession(),
+    (window as unknown as { grabmux: GrabmuxApi }).grabmux.addSession({ site: 'youtube' }),
   )
   write(`NOTE  YouTube's bot check appeared. The sign-in was ${reply.isAdded ? '' : 'not '}added.`)
-  await window.page.getByLabel('YouTube link').fill('')
+  await window.page.getByLabel(/^(YouTube|Video) link$/).fill('')
   return read(window, id)
 }
 
@@ -268,7 +268,7 @@ function describeNew(before: string[]) {
 async function startAgain({ page }: App): Promise<void> {
   const back = page.getByRole('button', { name: /^(Save another video|Back to the video)$/ })
   if (await back.count()) await back.click()
-  await page.getByLabel('YouTube link').fill('')
+  await page.getByLabel(/^(YouTube|Video) link$/).fill('')
 }
 const best = (page: Page) => page.getByRole('radio', { name: /Best quality/ }).check()
 
@@ -455,7 +455,7 @@ async function useHistory({ page }: App): Promise<string> {
   const files = readdirSync(saved)
   const videos = files.filter((name) => !isSubtitleFile(name))
   await page.getByRole('navigation').getByRole('button', { name: 'History' }).click()
-  const rows = page.getByRole('region', { name: 'Saved videos' }).getByRole('listitem')
+  const rows = page.getByRole('region', { name: 'Videos in the history' }).getByRole('listitem')
   await rows.first().waitFor()
   const listed = await rows.count()
   if (listed !== videos.length) throw new Error(`${listed} listed, ${videos.length} saved`)
@@ -529,7 +529,9 @@ async function testWithYouTube(): Promise<void> {
   } finally {
     if (isSignedIn) {
       await window.page
-        .evaluate(() => (window as unknown as { grabmux: GrabmuxApi }).grabmux.deleteSession())
+        .evaluate(() =>
+          (window as unknown as { grabmux: GrabmuxApi }).grabmux.deleteSession({ site: 'youtube' }),
+        )
         .catch(() => undefined)
     }
     await window.app.close()

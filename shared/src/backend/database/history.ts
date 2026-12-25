@@ -3,6 +3,7 @@ import type { QualityChoice } from '@shared/quality'
 import type { Database } from './database'
 import { readVideoRows, videoColumns } from './video-rows'
 import { letGoOfCopy } from './migrate'
+import { putBack, takeOut, type RemovedRow } from './removed-rows'
 
 const rowSchema = z.object({
   ...videoColumns,
@@ -26,7 +27,9 @@ export class HistoryStore {
 
   /** The newest one first. */
   list(): SavedVideo[] {
-    const rows = this.database.prepare('SELECT * FROM downloads ORDER BY id DESC').all()
+    const rows = this.database
+      .prepare('SELECT * FROM downloads ORDER BY finished_at DESC, id DESC')
+      .all()
     return readVideoRows(rowSchema, rows).map(
       ({ file_path: file, finished_at: finishedAt, ...item }) => ({ ...item, file, finishedAt }),
     )
@@ -41,13 +44,17 @@ export class HistoryStore {
       .run(video.id, video.title, JSON.stringify(quality), file, new Date().toISOString())
   }
 
-  remove(id: number): void {
-    this.database.prepare('DELETE FROM downloads WHERE id = ?').run(id)
+  /** Without a number, all of them. */
+  remove(id?: number): RemovedRow[] {
+    const rows = takeOut(this.database, 'downloads', id)
     letGoOfCopy(this.database)
+    return rows
   }
 
-  clear(): void {
-    this.database.prepare('DELETE FROM downloads').run()
-    letGoOfCopy(this.database)
+  /** Each one comes back to its place, which is the time when it was saved. */
+  restore(rows: readonly RemovedRow[]): void {
+    this.database.transaction(() => {
+      for (const row of rows) putBack(this.database, 'downloads', row)
+    })()
   }
 }

@@ -1,6 +1,8 @@
 import { homedir } from 'node:os'
 
 export const SYSTEM = 'Windows'
+/** What downloads wait for when they must not cost data. */
+export const CONNECTION = 'a connection without a data limit'
 export const JS_RUNTIME = 'deno'
 
 const MAX_NAME = 200

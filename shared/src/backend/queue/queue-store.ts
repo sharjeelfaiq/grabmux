@@ -4,6 +4,7 @@ import type { QualityChoice } from '@shared/quality'
 import type { SubtitleChoice } from '@shared/subtitles'
 import { savedSubtitles, toColumn } from '../database/saved-subtitles'
 import type { Database } from '../database/database'
+import { putBack, takeOut, type RemovedRow } from '../database/removed-rows'
 import { readVideoRows, videoColumns } from '../database/video-rows'
 
 const stateSchema = z.enum(['waiting', 'running', 'failed', 'done'])
@@ -68,11 +69,11 @@ export class QueueStore {
     return ids
   }
 
-  /** Corrects what was not known before the video was read. */
-  describe(id: number, title: string, quality: QualityChoice): void {
+  /** Corrects what was not known before the video was read. A short link does not name the video. */
+  describe(id: number, video: { id: string; title: string }, quality: QualityChoice): void {
     this.database
-      .prepare('UPDATE queue_items SET title = ?, quality = ? WHERE id = ?')
-      .run(title, JSON.stringify(quality), id)
+      .prepare('UPDATE queue_items SET video_id = ?, title = ?, quality = ? WHERE id = ?')
+      .run(video.id, video.title, JSON.stringify(quality), id)
   }
 
   setState(id: number, state: QueueItemState, failure: FailureKind | null = null): void {
@@ -94,8 +95,34 @@ export class QueueStore {
     })()
   }
 
-  remove(id: number): void {
-    this.database.prepare('DELETE FROM queue_items WHERE id = ?').run(id)
+  /** What the user wants instead. The place stays. */
+  change(id: number, quality: QualityChoice, subtitles?: SubtitleChoice): void {
+    this.database
+      .prepare('UPDATE queue_items SET quality = ?, subtitles = ? WHERE id = ?')
+      .run(JSON.stringify(quality), toColumn(subtitles), id)
+  }
+
+  remove(id: number): RemovedRow | undefined {
+    return takeOut(this.database, 'queue_items', id)[0]
+  }
+
+  /** Brings it back to its place, and answers with its number. It waits if it was running. */
+  putBack(row: RemovedRow): number {
+    let id = 0
+    this.database.transaction(() => {
+      const { position, state } = row
+      const isTaken = this.database
+        .prepare('SELECT 1 FROM queue_items WHERE position = ?')
+        .get(position)
+      if (isTaken) {
+        this.database
+          .prepare('UPDATE queue_items SET position = position + 1 WHERE position >= ?')
+          .run(position)
+      }
+      const waits = state === 'running' ? 'waiting' : state
+      id = putBack(this.database, 'queue_items', { ...row, state: waits })
+    })()
+    return id
   }
 
   /** After a restart: what was interrupted waits again, and what was saved is over. */

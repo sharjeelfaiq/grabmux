@@ -8,7 +8,9 @@ export function linkIn(text: string): string | undefined {
   const named = linkFromAddress(text)
   if (named) return named
   if (/^grabmux:/i.test(text)) return undefined
-  for (const word of text.split(/\s+/)) {
+  for (const part of text.split(/\s+/)) {
+    // A sentence can put the link in brackets or end right after it.
+    const word = part.replace(/^[("'<«]+|[)"'>».,!]+$/g, '')
     const check = checkVideoLink(word)
     if (word.includes('/') && check.ok) return check.url
   }
