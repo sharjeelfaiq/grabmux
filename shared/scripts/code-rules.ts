@@ -2,7 +2,7 @@
 import { dirname, join } from 'node:path'
 import ts from 'typescript'
 
-/** Where the names in imports lead. Both apps have their own @platform. */
+/** Where the names in imports lead. Both apps have their own @platform. '@app/' is the website's name for '@shared/'. */
 const PLATFORMS = ['desktop/src/main/platform', 'mobile/src/platform']
 /** Where '@/' leads, by app. */
 const PAGES = ['desktop/src/renderer/src', 'mobile/src', 'website/src']
@@ -28,8 +28,8 @@ export const parse = (path: string, text: string): SourceFile => ({
 function targets(from: string, name: string, known: ReadonlySet<string>): string[] {
   const places = name.startsWith('.')
     ? [join(dirname(from), name)]
-    : name.startsWith('@shared/')
-      ? [name.replace('@shared', 'shared/src')]
+    : /^@(shared|app)\//.test(name)
+      ? [name.replace(/^@(shared|app)/, 'shared/src')]
       : name.startsWith('@platform/')
         ? PLATFORMS.map((folder) => name.replace('@platform', folder))
         : name.startsWith('node:')

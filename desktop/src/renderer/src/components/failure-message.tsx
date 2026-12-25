@@ -7,7 +7,9 @@ import {
   type LogButtonsProps,
   type NextStep,
 } from '@shared/ui/failure-step'
+import { reportWords } from '@shared/reports'
 import { FeedbackButton } from '@/components/feedback-button'
+import { OutageNote } from '@/components/outage'
 import { Problem } from '@/components/problem'
 import { SignInDialog } from '@/components/sign-in-dialog'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
@@ -57,6 +59,7 @@ export function FailureReport(props: FailureReportProps) {
       message={message}
       extra={failure.log && <LogButtons key={failure.log} log={failure.log} />}
     >
+      <OutageNote kind={failure.kind} />
       {note && (
         <div className="w-full pb-3">
           <p className="max-w-[62ch]">{note}</p>
@@ -113,10 +116,7 @@ export function LogButtons({ log, title }: LogButtonsProps) {
         </p>
       )}
       {!title && (
-        <p className="w-full max-w-[62ch] text-sm text-muted-foreground">
-          The form needs a free GitHub account, and your answers are public. Read the log before you
-          share it. It names the video.
-        </p>
+        <p className="w-full max-w-[62ch] text-sm text-muted-foreground">{reportWords.besideLog}</p>
       )}
     </>
   )

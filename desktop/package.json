@@ -27,6 +27,8 @@
     "test:engine": "vitest run --project engine",
     "try": "node scripts/run-script.mjs try-download.ts",
     "reliability": "node scripts/run-script.mjs reliability.ts",
+    "reliability-page": "node scripts/run-script.mjs reliability-page.ts",
+    "notice": "node scripts/run-script.mjs notice.ts",
     "measure": "node scripts/measure-speed.ts",
     "pack": "electron-vite build && electron-builder --win dir --x64 --publish never",
     "installer": "electron-vite build && electron-builder --win nsis --x64 --publish never",

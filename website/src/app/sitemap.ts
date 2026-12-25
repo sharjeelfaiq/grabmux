@@ -5,7 +5,16 @@ import { ADDRESS } from '@/lib/site'
 export const dynamic = 'force-static'
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const pages = ['/', '/download', '/help', '/releases', '/privacy', '/terms', '/licences']
+  const pages = [
+    '/',
+    '/download',
+    '/help',
+    '/releases',
+    '/reliability',
+    '/privacy',
+    '/terms',
+    '/licences',
+  ]
   const problems = Object.keys(FAILURES).map((kind) => `/help/${kind}`)
   return [...pages, ...problems].map((path) => ({ url: path === '/' ? ADDRESS : ADDRESS + path }))
 }

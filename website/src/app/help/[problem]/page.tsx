@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import { FAILURES, type FailureKind } from '@app/failures'
 import { Page } from '@/components/page'
-import { Steps, TextLink } from '@/components/parts'
+import { Steps } from '@/components/parts'
+import { TellUs } from '@/components/tell-us'
 import { ANSWERS } from '@/content/problems'
-import { FEEDBACK_PAGE, pageMetadata } from '@/lib/site'
+import { pageMetadata } from '@/lib/site'
 
 interface Props {
   params: Promise<{ problem: FailureKind }>
@@ -50,10 +51,8 @@ export default async function ProblemPage({ params }: Props) {
           </Steps>
           {more && <p className="mt-5">{more}</p>}
           <p className="mt-10 border-t border-border pt-5 text-muted-foreground">
-            Did this not help?{' '}
-            <TextLink href={FEEDBACK_PAGE}>Tell us in the feedback form</TextLink>. It needs a free
-            GitHub account, and what you write there is public. Read a log before you share it,
-            because it names the video.
+            Did this not help? <TellUs verb="Tell us" /> Read a log before you share it, because it
+            names the video.
           </p>
         </div>
       </article>

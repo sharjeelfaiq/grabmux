@@ -5,6 +5,7 @@ on:
     branches: ['**']
     paths:
       - 'website/**'
+      - 'notice.json'
       - 'shared/src/**'
       - 'desktop/src/renderer/src/styles.css'
       - 'docs/design/**'

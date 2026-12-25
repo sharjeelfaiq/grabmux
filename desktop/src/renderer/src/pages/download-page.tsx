@@ -6,6 +6,7 @@ import { FailureMessage } from '@/components/failure-message'
 import { FinishedDownload } from '@/components/finished-download'
 import { FormatPicker } from '@/components/format-picker'
 import { LinkField } from '@/components/link-field'
+import { OutageTop } from '@/components/outage'
 import { PageLayout } from '@/components/page-layout'
 import { PermissionNotice } from '@/components/permission-notice'
 import { QualityPicker } from '@/components/quality-picker'
@@ -254,6 +255,7 @@ function Notices() {
   const { added, showQueue, notices, problem } = useNotices()
   return (
     <>
+      <OutageTop />
       <AppUpdateNotice />
       {added && (
         <div className={NOTICE}>

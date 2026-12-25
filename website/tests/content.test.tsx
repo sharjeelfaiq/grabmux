@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import { FAILURES } from '@app/failures'
+import { KnownProblem } from '@/components/known-problem'
 import { Notes } from '@/components/notes'
+import { TestResultFacts } from '@/components/test-result'
 import { ANSWERS } from '@/content/problems'
 import { FEEDBACK_PAGE, PROJECT } from '@/lib/site'
 
@@ -32,4 +34,57 @@ test('shows release notes as text and runs nothing in them', () => {
       '<li><strong class="font-semibold">Bold</strong> and <code>code</code></li>' +
       '<li>&lt;script&gt;alert(1)&lt;/script&gt;</li></ul><p>[x](javascript:alert(1))</p>',
   )
+})
+
+test('shows a known problem as text, with what fixes it on each system', () => {
+  const outage = {
+    id: 'one',
+    site: 'YouTube',
+    fails: 'Many videos cannot be read.',
+    since: '2026-12-25',
+    until: '2027-01-08',
+    fixedIn: { windows: null, android: null, engine: null as string | null },
+    failures: ['extraction'],
+  }
+  const text = () => renderToStaticMarkup(<KnownProblem outage={outage} />)
+  expect(text()).toContain('Known problem with YouTube')
+  expect(text()).toContain('There is no fix yet. This notice ends on 8 January 2027 at the latest.')
+  expect(text()).not.toContain('<a ')
+  outage.fixedIn = { windows: '1.5.1', android: '1.0.1', engine: '2026.12.30' } as never
+  expect(text()).toContain(
+    'Fixed with the download engine yt-dlp 2026.12.30 or Grabmux 1.5.1 for Windows or Grabmux 1.0.1 for Android.',
+  )
+})
+
+const result = {
+  app: 'Windows' as const,
+  date: '2026-12-23',
+  appVersion: '1.5.0',
+  engineVersion: '2026.12.12',
+  connection: 'home' as const,
+  signedIn: false,
+  planned: 50,
+  saved: 30,
+  savedLower: 0,
+  failures: [{ kind: 'network' as const, count: 2 }],
+  stopped: 'bot-check' as const,
+}
+const shown = (day: string, isLatest = true) =>
+  renderToStaticMarkup(
+    <TestResultFacts result={result} newest="1.6.0" today={new Date(day)} isLatest={isLatest} />,
+  )
+
+test('shows a bad test result as it is', () => {
+  const text = shown('2026-12-25')
+  expect(text).toContain('30 of 32 videos saved')
+  expect(text).toContain('2 videos: YouTube could not be reached')
+  expect(text).toContain('ended after 32 of 50 videos, because YouTube asked for proof')
+  expect(text).toContain('without a sign-in')
+  expect(text).toContain('The newest version is 1.6.0. It has not had this test yet.')
+})
+
+test('marks the last result once it is older than 60 days', () => {
+  expect(shown('2027-02-21')).not.toContain('data-old-result')
+  expect(shown('2027-02-22')).toContain('older than 60 days')
+  expect(shown('2027-02-22', false)).not.toContain('data-old-result')
 })

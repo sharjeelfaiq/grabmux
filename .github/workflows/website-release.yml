@@ -1,10 +1,14 @@
-name: Show the new version on the website
+name: Build the website again
 
 # Runs when the owner publishes a release. Run it by hand after changing which one is the latest.
+# Once a day it asks too, because a page can become old: a notice ends, or a test result is 60 days
+# old. website/scripts/needs-build.ts then decides, and most days it skips the build.
 on:
   release:
     types: [released]
   workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
 
 permissions: {}
 

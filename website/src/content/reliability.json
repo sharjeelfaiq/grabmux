@@ -1,0 +1,15 @@
+[
+  {
+    "app": "Windows",
+    "date": "2026-12-23",
+    "appVersion": "0.1.0",
+    "engineVersion": "2026.12.12",
+    "connection": "home",
+    "signedIn": true,
+    "planned": 50,
+    "saved": 50,
+    "savedLower": 4,
+    "failures": [],
+    "stopped": null
+  }
+]

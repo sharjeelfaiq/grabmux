@@ -1,6 +1,6 @@
 import type { AppUpdateStatus, DownloadEvent, QueueState, StartReply } from '@shared/api'
 import { MAX_CLIPBOARD } from '@shared/api'
-import { FEEDBACK_PAGE } from '@shared/app-info'
+import { FEEDBACK_PAGE, REPORT_PAGE } from '@shared/app-info'
 import { checkVideoLink } from '@shared/video-link'
 import { SYSTEM } from '@platform/system'
 import { describeApp, openLicence } from './about'
@@ -148,6 +148,13 @@ export class Backend implements Handlers {
   'licence:open': Answer<'licence:open'> = ({ name }) => openLicence(this.options, name)
   'log:show': Answer<'log:show'> = (input) => this.logs.show(input)
   'feedback:open': Answer<'feedback:open'> = () => this.openInBrowser(FEEDBACK_PAGE)
+  'report:open': Answer<'report:open'> = async () =>
+    REPORT_PAGE ? this.openInBrowser(REPORT_PAGE) : 'There is no such form yet.'
+  'outage:get': Answer<'outage:get'> = () => this.options.outage.get()
+  'outage:close': Answer<'outage:close'> = async ({ id }) => {
+    this.options.outage.close(id)
+    return null
+  }
 
   get isDownloading(): boolean {
     return this.downloads.current !== undefined || this.queue.isRunning

@@ -6,6 +6,7 @@ import {
   type LogButtonsProps,
   type NextStep,
 } from '@shared/ui/failure-step'
+import { reportWords } from '@shared/reports'
 import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
@@ -13,6 +14,7 @@ import { useColours } from '../ui/colours'
 import { Stack, Wrap } from '../ui/layout'
 import { Heading, Status, Text } from '../ui/text'
 import { FeedbackButton } from './feedback-button'
+import { OutageNote } from './outage'
 import { ChangeFolderButton, SaveFolderPath } from './save-folder'
 import { SignInDialog } from './sign-in-dialog'
 
@@ -59,6 +61,7 @@ export function FailureReport(props: FailureReportProps) {
     <Stack>
       <Heading accessibilityLiveRegion="assertive">{title}</Heading>
       <Text>{message}</Text>
+      <OutageNote kind={failure.kind} />
       {note && <Text>{note}</Text>}
       {next === 'continue' && (
         <View>
@@ -134,8 +137,7 @@ export function LogButtons({ log, title }: LogButtonsProps) {
       {note && <Status tone="muted">{note}</Status>}
       {!title && (
         <Text size="small" tone="muted">
-          The form needs a free GitHub account, and your answers are public. Read the log before you
-          share it. It names the video.
+          {reportWords.besideLog}
         </Text>
       )}
     </>

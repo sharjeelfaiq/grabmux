@@ -18,6 +18,7 @@ import { keepPrograms, type Programs } from '@shared/backend/engines/programs'
 import { latestRelease, previewOf } from '@shared/backend/engines/releases'
 import { EngineUpdates } from '@shared/backend/engines/updates'
 import type { EngineInfo } from '@shared/backend/options'
+import { OutageNotice } from '@shared/backend/outage-notice'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import { SessionStore } from '@shared/backend/session/session-store'
 import { fetchPicture } from '@shared/backend/video/fetch-picture'
@@ -130,6 +131,13 @@ export function startBackend(options: StartOptions) {
     licenceFiles: LICENCES,
     updates,
     session,
+    outage: new OutageNotice({
+      system: 'android',
+      fetch: (url, init) => fetch(url, init),
+      database,
+      version: options.version,
+      engine: async () => (await loadPrograms()).ytDlp.version,
+    }),
     pickSessionFile: async () => (pickedFile = await engine.pickFile()),
     programs: loadPrograms,
     settings,

@@ -1,6 +1,7 @@
 import type { CopiedLinks } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { qualityName, type QualityChoice } from '@shared/quality'
+import { reportWords } from '@shared/reports'
 import { useAppStore } from '@shared/ui/app-store'
 import {
   AUDIO_CHOICES,
@@ -114,8 +115,7 @@ export function SettingsPage() {
             <WithAction action={<FeedbackButton />}>
               <Text>Report a problem, suggest a change or say what worked.</Text>
               <Text size="small" tone="muted">
-                The form opens in your browser. It needs a free GitHub account, and your answers are
-                public. Read a log before you share it.
+                {reportWords.inSettings}
               </Text>
             </WithAction>
           </Row>,

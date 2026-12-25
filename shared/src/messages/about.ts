@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { outageNewsSchema } from '../outage'
 
 const licenceName = z.enum([
   'grabmux',
@@ -36,4 +37,10 @@ export const aboutRequests = {
   },
   /** Opens the feedback form in the user's browser. Answers with a problem or null. */
   'feedback:open': { input: z.undefined(), output: z.string().nullable() },
+  /** The same for the form without an account. The page offers it only when there is one. */
+  'report:open': { input: z.undefined(), output: z.string().nullable() },
+  /** A problem that everyone has at the moment. Asked at the start and after a failure. */
+  'outage:get': { input: z.undefined(), output: outageNewsSchema.nullable() },
+  /** Does not show this one at the top again. */
+  'outage:close': { input: z.strictObject({ id: z.string().max(40) }), output: z.null() },
 } as const

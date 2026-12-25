@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react'
+import { KnownProblem } from '@/components/known-problem'
 import { Logo } from '@/components/logo'
-import { APP_NAME, FEEDBACK_PAGE, PROJECT } from '@/lib/site'
+import { outage } from '@/lib/outage'
+import { APP_NAME, FEEDBACK_PAGE, PROJECT, REPORT_PAGE } from '@/lib/site'
 
 const PAGES = [
   { path: '/download', name: 'Download' },
   { path: '/help', name: 'Help' },
   { path: '/releases', name: 'Release notes' },
 ]
-const LEGAL = [
+const MORE = [
+  { path: '/reliability', name: 'Test results' },
   { path: '/privacy', name: 'Privacy' },
   { path: '/terms', name: 'Terms' },
   { path: '/licences', name: 'Licences' },
@@ -50,13 +53,14 @@ export function Page({ path, children }: { path: string; children: ReactNode }) 
           </nav>
         </div>
       </header>
+      {outage && <KnownProblem outage={outage} />}
       <main id="content" tabIndex={-1} className="outline-none">
         {children}
       </main>
       <footer className="border-t border-border bg-sidebar">
         <div className="mx-auto max-w-[1120px] px-5 py-10 text-[15px]">
           <ul className="flex flex-wrap gap-x-7 gap-y-1">
-            {LEGAL.map(({ path: page, name }) => (
+            {MORE.map(({ path: page, name }) => (
               <li key={page}>
                 <a href={page} aria-current={current(page)} className="inline-block py-1 text-link">
                   {name}
@@ -68,9 +72,16 @@ export function Page({ path, children }: { path: string; children: ReactNode }) 
                 Source code on GitHub
               </a>
             </li>
+            {REPORT_PAGE && (
+              <li>
+                <a href={REPORT_PAGE} className="inline-block py-1 text-link">
+                  Report a problem
+                </a>
+              </li>
+            )}
             <li>
               <a href={FEEDBACK_PAGE} className="inline-block py-1 text-link">
-                Give feedback
+                {REPORT_PAGE ? 'Feedback on GitHub' : 'Give feedback'}
               </a>
             </li>
           </ul>

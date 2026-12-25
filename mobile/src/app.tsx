@@ -2,6 +2,7 @@ import { useAppStore, type Page } from '@shared/ui/app-store'
 import { offerCopiedLink } from '@shared/ui/copied-link'
 import { useAppUpdateStore } from '@shared/ui/app-update-store'
 import { useDownloadStore } from '@shared/ui/download-store'
+import { useOutageStore } from '@shared/ui/outage-store'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { useUnfinishedStore } from '@shared/ui/unfinished-store'
 import { StatusBar } from 'expo-status-bar'
@@ -109,6 +110,7 @@ function useConnections(): void {
 
   // A failed check is only mentioned in Settings.
   useEffect(() => void useAppUpdateStore.getState().check(), [])
+  useEffect(() => void useOutageStore.getState().load(), [])
 
   useEffect(() => {
     // A function of its own each time. When Android makes the screen again, for example for larger

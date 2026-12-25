@@ -8,6 +8,7 @@ import type { UnfinishedStore } from './database/unfinished'
 import type { Programs } from './engines/programs'
 import type { EngineUpdates } from './engines/updates'
 import type { Notice } from './notices'
+import type { OutageNotice } from './outage-notice'
 import type { QueueStore } from './queue/queue-store'
 import type { SessionStore } from './session/session-store'
 
@@ -42,6 +43,7 @@ export interface BackendOptions {
   licenceFiles: Partial<Record<LicenceName, string>>
   updates: EngineUpdates
   session: SessionStore
+  outage: OutageNotice
   /** Shows the file picker of the system for a cookie file. Null when the user closes it. */
   pickSessionFile: () => Promise<string | null>
   /** Opens a file in its usual program. Answers with a problem, or ''. */

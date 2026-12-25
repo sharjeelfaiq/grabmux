@@ -18,6 +18,7 @@ import { settingsRequests, type SettingsReply } from './messages/settings'
 import { updateRequests, type AppUpdateStatus, type EngineStatus } from './messages/updates'
 import { sessionRequests, type SessionReply } from './messages/session'
 import { aboutRequests, type About } from './messages/about'
+import type { OutageNews } from './outage'
 
 // Everything the window and the backend say to each other. Each subject has a file in messages/.
 
@@ -94,7 +95,10 @@ export interface GrabmuxApi {
   getSession(): Promise<SessionReply>
   addSession(): Promise<SessionReply>
   deleteSession(): Promise<SessionReply>
+  getOutage(): Promise<OutageNews | null>
+  closeOutage(input: RequestInput<'outage:close'>): Promise<null>
   openFeedback(): Promise<string | null>
+  openReport(): Promise<string | null>
   openExtension(input: RequestInput<'session:open-extension'>): Promise<string | null>
   chooseSaveFolder(): Promise<SettingsReply>
   /** Returns a function that stops listening. */
