@@ -63,8 +63,8 @@ export function AndroidDownload({ app }: { app: AppFile }) {
         </Row>
         <Row level={3} id="android-remove" name="Remove it">
           <p>
-            Remove it like any other app. Its settings, history, logs and a saved YouTube sign-in
-            are deleted with it. The videos you saved are kept.
+            Remove it like any other app. Its settings, history, logs and saved sign-ins are deleted
+            with it. The videos you saved are kept.
           </p>
         </Row>
       </Rows>
