@@ -57,6 +57,8 @@ test('saves a playlist into its own folder, with a number', async () => {
   await showList()
   await touch('Filter and order')
   await touch('Number the files in the order of the playlist')
+  // The tests before saved this video, so it has no tick.
+  await touch('All')
   await touch('Download 1 video')
   await until(() => inFolder().length === 1, 'the file in the folder of the playlist', 120)
   const [file] = inFolder()
@@ -73,6 +75,7 @@ test('waits when Android ends the work of this day, and goes on when it is opene
   await control('slow=300')
   shell(`device_config put ${limit} 15000`)
   try {
+    await touch('All')
     await touch('Download 1 video')
     await until(isWorking, 'the start of the work')
     shell('input keyevent KEYCODE_HOME')
@@ -107,8 +110,7 @@ test('sorts files into folders, and gives them the day they were published', asy
   await waitFor('Saved and checked', 90)
   const folder = "'/sdcard/Download/Grabmux/YouTube/Grabmux tests'"
   const [day] = shell(`stat -c %y ${folder}/*`).split(' ')
-  // Android 10 lets no app change the date of a file in Downloads.
-  check((day === '2026-12-24') === api >= 30, `The file is from ${day}`)
+  check(day === '2026-12-24', `The file is from ${day}`)
 
   await openSettings('Files')
   for (const name of folders) await turn(name)
