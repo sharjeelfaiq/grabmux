@@ -129,6 +129,15 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     meaning: 'The post has only photos or text. Grabmux saves videos and their sound.',
     steps: ['Check that the link is the one of the post with the video.'],
   },
+  elsewhere: {
+    group: 'video',
+    meaning:
+      'The post has no video of its own, only a link to another page. Grabmux reads the post, and never the page behind such a link.',
+    steps: [
+      'Open the post in your browser and follow its link.',
+      'If the video is there, copy the address of that page and paste it into Grabmux.',
+    ],
+  },
   'bot-check': {
     group: 'youtube',
     meaning:
