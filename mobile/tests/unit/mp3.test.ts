@@ -19,7 +19,7 @@ afterEach(() => {
   video.server.close()
 })
 
-/** Replaces FFmpeg for the conversion only. */
+/** Replaces FFmpeg for the conversion only. Programs find nothing but those of the app by name. */
 const converter = (command: string) => (programs: Programs) => {
   const path = join(phone.root, `converter-${count}`)
   const real = programs.ffmpeg.path
@@ -71,7 +71,7 @@ withEngine('saving the sound as MP3', () => {
   })
 
   it('can be cancelled within two seconds', async () => {
-    const { client, steps, end } = await start(converter('exec sleep 60'))
+    const { client, steps, end } = await start(converter('exec /bin/sleep 60'))
     const quality = { kind: 'audio', format: 'mp3' } as const
     const reply = await client.startDownload({ videoId: 'localvid_01', quality })
     if (!reply.ok) throw new Error(reply.message)
