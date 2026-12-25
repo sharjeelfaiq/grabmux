@@ -6,7 +6,8 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 
 const media = join(import.meta.dirname, '../../tests/device/media')
-/** /control?stalls=1 sends only the start of each file, and ?slow=1 sends it in small pieces. */
+/** /control?stalls=1 sends only the start of each file, and ?slow=1 sends it in small pieces, or
+ * in pieces of as many bytes as the number says. */
 let control = new URLSearchParams()
 let requests = []
 
@@ -72,10 +73,11 @@ createServer((request, response) => {
   const body = file.subarray(start)
   if (control.has('stalls')) return response.write(body.subarray(0, 4096))
   if (!control.has('slow')) return response.end(body)
+  const piece = Number(control.get('slow')) > 1 ? Number(control.get('slow')) : 1024
   let sent = 0
   const timer = setInterval(() => {
-    response.write(body.subarray(sent, sent + 1024))
-    sent += 1024
+    response.write(body.subarray(sent, sent + piece))
+    sent += piece
     if (sent < body.length) return
     clearInterval(timer)
     response.end()

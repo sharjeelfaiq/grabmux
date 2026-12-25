@@ -69,9 +69,12 @@ export async function touch(wanted, seconds) {
   shell(`input tap ${(box.left + box.right) >> 1} ${(box.top + box.bottom) >> 1}`)
   await sleep(600)
 }
-/** Scrolls down until it is there. */
+/** Scrolls down until it is there. A touch while the page still moves would only stop it. */
 export async function touchBelow(wanted) {
-  for (let i = 0; i < 12 && !find(wanted); i++) scroll()
+  for (let i = 0; i < 12 && !find(wanted); i++) {
+    scroll()
+    await sleep(1500)
+  }
   await touch(wanted, 5)
 }
 export const size = () => {

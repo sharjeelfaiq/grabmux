@@ -107,7 +107,7 @@ test('goes on after the app was swiped away, and shows the result when it is ope
 test('is stopped from its notification', async () => {
   open()
   await showClip()
-  await control('slow=1')
+  await control('slow=200')
   await pressDownload()
   await waitFor(/^\d+%$/, 30)
   const { width, height } = size()

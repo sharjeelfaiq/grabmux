@@ -286,6 +286,8 @@ test('installs a new version over this one and keeps the history', async () => {
   picture('update-question')
   await touch(/^(update|install)$/i, 30)
   await until(() => version() === '99.0.0', 'the new version', 60)
+  // Android still ends the old one for a moment.
+  await sleep(6000)
   open()
   await touch(/^History$/, 60)
   await waitFor(/^Open file: Local: clip/, 20)

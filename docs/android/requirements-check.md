@@ -35,6 +35,10 @@ Put `[real video]` into the message of a commit to the branch. After the usual t
 and saves one freely licensed video from YouTube. It is never part of the automatic tests, because
 YouTube often refuses the addresses of data centres. That says nothing about a phone at home.
 
+Tried once on 2026-12-25, on GitHub's computers. YouTube gave the app no video. On Android 10 it asked for
+proof that nobody is a bot, and on Android 16 it called the video not available. The app showed both
+answers in plain words. A download on a real connection is still untested.
+
 ## Not tested anywhere yet
 
 - A real video from YouTube, and whether YouTube's bot check stops it on a phone (GM-097).
