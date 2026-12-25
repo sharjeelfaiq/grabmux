@@ -387,6 +387,8 @@ if (is('search')) {
 }
 if (is('video'))
   useVideoStore.setState({ link, parts: [video.id], state: { status: 'ready', video } })
+if (is('extras')) useVideoStore.setState({ extras: ['picture'] })
+if (is('alone')) useVideoStore.setState({ isWithoutVideo: true })
 if (is('flac')) useVideoStore.getState().chooseQuality({ kind: 'audio', format: 'flac' })
 const live: Video = {
   ...{ id: 'twitch:nasa/live', title: 'Spacewalk outside the station', channel: 'NASA' },

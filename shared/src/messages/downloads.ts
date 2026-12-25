@@ -40,7 +40,7 @@ export const downloadChoice = z.strictObject({
 export const savedNotes = z.array(
   z.enum([
     ...['original-sound', 'other-language', 'other-picture', 'over-limit', 'not-exact'],
-    ...['no-details', 'no-chapters', 'no-cover', 'not-split'],
+    ...['no-details', 'no-chapters', 'no-cover', 'no-extras', 'not-split'],
     ...['no-sponsors', 'sponsors-unknown', 'sponsors-left'],
     ...['live-lost', 'live-gap', 'live-limit', 'live-full'],
   ] as const),
@@ -59,6 +59,7 @@ export const progressSchema = z.object({
     'removing',
     'splitting',
     'subtitles',
+    'files',
   ]),
   /** For the whole job. Null while the size is unknown. */
   percent: z.number().min(0).max(100).nullable(),

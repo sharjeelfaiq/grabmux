@@ -14,6 +14,7 @@ const STEP_NAMES: Record<DownloadStep, string> = {
   removing: 'Leaving out the marked parts',
   splitting: 'Making a file for each chapter',
   subtitles: 'Adding the subtitles',
+  files: 'Saving the files',
 }
 
 export const SAVED_NOTES: Record<SavedNote, string> = {
@@ -45,6 +46,8 @@ export const SAVED_NOTES: Record<SavedNote, string> = {
     'The connection was gone for a while during the recording, so a piece of the stream is missing.',
   'live-limit': 'The recording ended at the limit that you chose.',
   'live-full': 'The recording ended early, because the drive was almost full.',
+  'no-extras':
+    'Not every file that you wanted beside the video could be saved. The video itself is complete.',
   'no-cover':
     'The picture of the video could not be added as cover. Nothing else is missing from the file.',
 }

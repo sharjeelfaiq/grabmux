@@ -1,4 +1,5 @@
 import {
+  isVideoChoice,
   nearestResolution,
   withAvailableSound,
   withContainer,
@@ -211,6 +212,7 @@ export function estimateSpaceNeeded(details: VideoDetails, choice: QualityChoice
 
 /** What has to be downloaded for it. */
 export function estimateDownload(details: VideoDetails, choice: QualityChoice): number | null {
+  if (choice.kind === 'files') return null
   const { found } = wantedSounds(soundsOf(details), choice.sounds ?? [])
   const [first, ...others] = choice.kind === 'audio' ? found.slice(0, 1) : found
   if (!first) return estimateUsual(details, choice)
@@ -226,8 +228,8 @@ function estimateUsual(
   choice: QualityChoice,
   extraBytes = 0,
 ): number | null {
-  if (choice.kind === 'audio') {
-    const wanted = choice.format === 'm4a' ? choice.format : undefined
+  if (!isVideoChoice(choice)) {
+    const wanted = 'format' in choice && choice.format === 'm4a' ? choice.format : undefined
     return bestAudio(details, wanted)?.estimatedBytes ?? null
   }
   const hasWish = choice.maxMb !== undefined || (choice.kind !== 'compatible' && choice.picture)

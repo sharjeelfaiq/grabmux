@@ -3,10 +3,14 @@ import { LANGUAGES, languageName } from '@shared/language-names'
 import {
   MAX_USUAL_LANGUAGES,
   subtitleFormatSchema,
+  trackName,
+  usualTracks,
   type SubtitleFormat,
   type SubtitleTrack,
 } from '@shared/subtitles'
+import { choiceOf, findPreset } from '@shared/preset'
 import { useAppStore } from './app-store'
+import type { Choices } from './choices'
 
 export const SUBTITLE_PLACES = [
   { value: false, label: 'Files beside it' },
@@ -77,3 +81,18 @@ export const setUsualPlace = (place: Place) =>
         ? { embedSubtitles: true }
         : { embedSubtitles: false, subtitleFormat: place },
     )
+
+/** The chosen subtitles in one line. */
+export function subtitlesText({ subtitles, translations = [] }: Video, choices: Choices): string {
+  if (subtitles.length === 0) return 'This video has none'
+  const chosen = [...subtitles, ...translations]
+    .filter(({ id }) => choices.languages.includes(id))
+    .map(trackName)
+  const { settings } = useAppStore.getState()
+  const wanted = settings
+    ? choiceOf(settings, findPreset(settings, choices.preset ?? settings.defaultPreset)).subtitles
+        .languages
+    : []
+  const missing = usualTracks(subtitles, wanted).missing.map((name) => `no ${name}`)
+  return [...(chosen.length > 0 ? chosen : ['None']), ...missing].join(', ')
+}

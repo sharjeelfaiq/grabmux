@@ -1,7 +1,12 @@
 import type { Settings, Video } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
 import { choiceOf } from '@shared/preset'
-import { missingResolutionMessage, nearestResolution, type QualityChoice } from '@shared/quality'
+import {
+  isVideoChoice,
+  missingResolutionMessage,
+  nearestResolution,
+  type QualityChoice,
+} from '@shared/quality'
 import { soundChoices, withSoundFormat } from './settings-choices'
 import { estimatedBytes } from './size-text'
 
@@ -97,5 +102,5 @@ export function missingResolution(video: Video, choice: QualityChoice, hasWishes
 /** Back from the sound to the picture: the usual choice of the user, if it is one. */
 export function pictureAgain(settings: Settings | null): QualityChoice {
   const usual = settings && choiceOf(settings).quality
-  return usual && usual.kind !== 'audio' ? usual : { kind: 'best' }
+  return usual && isVideoChoice(usual) ? usual : { kind: 'best' }
 }

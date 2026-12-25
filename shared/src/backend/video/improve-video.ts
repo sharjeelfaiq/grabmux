@@ -6,6 +6,7 @@ import type { DownloadRequest } from './download-video'
 import { writeDetails } from './file-details'
 import { addSubtitles, deleteParts, type AddedSubtitles, type MergedVideo } from './finish-video'
 import { removeSponsors, withMarks } from './sponsor-parts'
+import { makeExtras } from './extra-files'
 import type { FetchedSubtitles } from './subtitles'
 
 /** What a step made of the video, and what did not work. The file is good in any case. */
@@ -47,7 +48,7 @@ export async function convert(video: MergedVideo, request: DownloadRequest): Pro
     if (made && made !== merged) finished = { ...finished, merged: made, parts: [...parts, merged] }
     if (!made) notes.push('original-sound')
   }
-  return { video: finished, notes }
+  return { video: { ...finished, extras: await makeExtras(video) }, notes }
 }
 
 /** Writes into the file what it is about. The file with this name stays, to go on from it later. */

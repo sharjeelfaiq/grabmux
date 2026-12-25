@@ -11,6 +11,7 @@ import { Stack, Wrap } from '../ui/layout'
 import { Select } from '../ui/select'
 import { Alert, Status, Text } from '../ui/text'
 import { TextField } from '../ui/text-field'
+import { ListExtras } from './extra-picker'
 import { FailureMessage } from './failure-message'
 import { GeneralQuality } from './general-quality'
 import { closePanel } from './panel-parts'
@@ -26,6 +27,7 @@ export function ListChoices() {
     <>
       <PresetBar choices={list} isGeneral isOnlySound={list.isOnlySound} />
       <GeneralQuality {...list} />
+      <ListExtras choices={list} isOnlySound={list.isOnlySound} />
       <Wrap>
         {isByDate(of) &&
           !kept &&

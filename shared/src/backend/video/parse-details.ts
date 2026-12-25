@@ -72,7 +72,7 @@ export interface VideoDetails {
   /** Its picture, in a size that is good for the lists. */
   thumbnailUrl: string | null
   /** The same in the size that the site itself shows, for the cover of the file. */
-  coverUrl: string | null
+  coverUrls: string[]
   /** Formats with video or audio that are not DRM-protected. */
   formats: VideoFormat[]
   /** YouTube also has protected formats, which are not in the list. */
@@ -254,7 +254,7 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
       publishedOn: dayOf(video.upload_date),
       durationSeconds: isLive ? null : (video.duration ?? null),
       thumbnailUrl: pictureOf(video),
-      coverUrl: video.thumbnail ?? pictureOf(video),
+      coverUrls: coversOf(video),
       formats,
       isPartlyProtected: isFiltered || video._has_drm === true,
       isHeldBack: false,
@@ -284,6 +284,16 @@ function withFormats(info: unknown, usable: VideoFormat[]): object {
 
 /** Wide enough for the lists. */
 const PICTURE_WIDTH = 320
+const MOST_COVERS = 4
+
+/** The largest one first, because not every address of a site works. */
+function coversOf({ thumbnail, thumbnails }: z.infer<typeof detailsSchema>): string[] {
+  const others = (thumbnails ?? [])
+    .filter(({ width }) => width && width >= PICTURE_WIDTH)
+    .sort((a, b) => b.width! - a.width!)
+    .map(({ url }) => url)
+  return [...new Set([...(thumbnail ? [thumbnail] : []), ...others])].slice(0, MOST_COVERS)
+}
 
 function pictureOf({ thumbnail, thumbnails }: z.infer<typeof detailsSchema>): string | null {
   const small = (thumbnails ?? [])

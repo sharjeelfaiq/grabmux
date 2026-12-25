@@ -2,7 +2,9 @@ import { useId, useState, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
 import type { PictureCodec } from '@shared/picture'
 import type { Choices } from '@shared/ui/choices'
+import { isAlone } from '@shared/ui/extra-choices'
 import { CODEC_NOTE, moreChoices, VERSIONS_NOTE } from '@shared/ui/picture-choices'
+import { ExtraPicker } from '@/components/extra-picker'
 import { SizeLimit } from '@/components/size-limit'
 import { SplitPicker } from '@/components/split-picker'
 import { Button } from '@/components/ui/button'
@@ -18,8 +20,15 @@ interface MoreChoicesProps {
 /** The step More choices. It shows only what this video has. */
 export const MoreChoices = (props: MoreChoicesProps) => (
   <>
-    {props.choices.quality.kind !== 'audio' && <PictureChoices {...props} />}
-    <SplitPicker {...props} />
+    {!isAlone(props.choices) && (
+      <>
+        {props.choices.quality.kind !== 'audio' && <PictureChoices {...props} />}
+        <SplitPicker {...props} />
+      </>
+    )}
+    <Named name="Also save">
+      <ExtraPicker choices={props.choices} hasPicture={props.video.hasPicture} />
+    </Named>
   </>
 )
 

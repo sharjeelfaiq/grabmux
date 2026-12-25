@@ -110,19 +110,26 @@ it('takes the largest picture that YouTube has as cover', async () => {
       ),
     )
   const largest = has('maxresdefault')
-  expect(await fetchCover('a', null, largest)).toEqual({
+  expect(await fetchCover('a', [], largest)).toEqual({
     bytes: new Uint8Array(jpeg),
     type: 'jpeg',
   })
   expect(largest).toHaveBeenCalledTimes(1)
   const small = has('mqdefault')
-  expect(await fetchCover('a', null, small)).not.toBeNull()
+  expect(await fetchCover('a', [], small)).not.toBeNull()
   expect(small).toHaveBeenCalledTimes(3)
-  expect(await fetchCover('a', null, has('nothing'))).toBeNull()
+  expect(await fetchCover('a', [], has('nothing'))).toBeNull()
   // Another site has no usual place, and an address at home is never asked.
-  expect(await fetchCover('tiktok:1', null, largest)).toBeNull()
-  expect(await fetchCover('tiktok:1', 'https://192.168.1.1/maxresdefault.jpg', largest)).toBeNull()
+  expect(await fetchCover('tiktok:1', [], largest)).toBeNull()
+  expect(
+    await fetchCover('tiktok:1', ['https://192.168.1.1/maxresdefault.jpg'], largest),
+  ).toBeNull()
   expect(largest).toHaveBeenCalledTimes(1)
+  // The next smaller one is used when the largest is missing.
+  const sizes = ['large', 'middle', 'little'].map((name) => `https://p16.example.com/${name}.jpg`)
+  const middle = has('middle')
+  expect(await fetchCover('tiktok:1', sizes, middle)).not.toBeNull()
+  expect(middle.mock.calls.map(([url]) => url)).toEqual(sizes.slice(0, 2))
 })
 
 it('fetches the picture of another site from the address that the site gave', async () => {

@@ -132,6 +132,12 @@ const TEXTS = {
       'Wait a while before you try again. If you use a VPN, turn it off. Another connection, like the hotspot of your phone, may work too, but it uses mobile data.',
     next: 'read-again',
   },
+  'no-files': {
+    title: 'YouTube has nothing of what you chose',
+    message:
+      'You wanted only the files beside this video, and it has none of them. You can save the video itself.',
+    next: 'none',
+  },
   'rate-limit': {
     title: 'YouTube is limiting your connection',
     message: 'It has had too many requests from you. Wait an hour, then try again.',

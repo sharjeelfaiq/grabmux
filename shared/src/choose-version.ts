@@ -1,6 +1,6 @@
 import { formatBytes } from './format-bytes'
 import { matching, type Version } from './picture'
-import { nearestResolution, type QualityChoice } from './quality'
+import { isVideoChoice, nearestResolution, type QualityChoice } from './quality'
 
 /** Of a thousand bytes each, because others count like that, and it is never too much then. */
 const BYTES = 1_000_000
@@ -20,7 +20,7 @@ interface Chosen {
   hasSmallSound?: boolean
 }
 
-const limitOf = (choice: QualityChoice) => (choice.kind === 'audio' ? undefined : choice.maxMb)
+const limitOf = (choice: QualityChoice) => (isVideoChoice(choice) ? choice.maxMb : undefined)
 
 /** One language that the user chose, WebM, MOV and Plays anywhere need a sound of their own. */
 function canHaveSmallSound(choice: QualityChoice): boolean {
@@ -99,7 +99,7 @@ export function versionFor(
   choice: QualityChoice,
   extraBytes = 0,
 ): Chosen {
-  if (choice.kind === 'audio') return { unmet: [] }
+  if (!isVideoChoice(choice)) return { unmet: [] }
   const wanted = choice.kind === 'compatible' ? undefined : choice.picture?.version
   const exact = wanted && versions.find(({ id }) => id === wanted)
   if (exact) return { version: exact, unmet: [] }

@@ -1,5 +1,5 @@
 import { limitBytes } from './choose-version'
-import type { QualityChoice } from './quality'
+import { isVideoChoice, type QualityChoice } from './quality'
 import { bytesOfMade, madeSoundOf } from './sound-format'
 
 /**
@@ -19,7 +19,7 @@ const SOUND_KBPS = 130
 const COMPATIBLE_KBPS = 3200
 
 function usualKbps(choice: QualityChoice): number {
-  if (choice.kind === 'audio') return SOUND_KBPS
+  if (!isVideoChoice(choice)) return SOUND_KBPS
   if (choice.kind === 'compatible') return COMPATIBLE_KBPS
   // Most videos end at 1080p.
   const wanted = choice.kind === 'best' ? 1080 : choice.resolution
@@ -28,17 +28,19 @@ function usualKbps(choice: QualityChoice): number {
 
 /**
  * What videos of these lengths take up together, roughly. A video without a known length counts
- * like the others. Null when no length is known.
+ * like the others. Null when no length is known, and
+ * for files without their videos.
  */
 export function roughSize(
   lengths: readonly (number | null)[],
   choice: QualityChoice,
 ): number | null {
+  if (choice.kind === 'files') return null
   const known = lengths.filter((seconds) => seconds !== null)
   if (known.length === 0) return null
   const made = madeSoundOf(choice)
   const kbps = usualKbps(choice)
-  const most = choice.kind !== 'audio' && choice.maxMb ? limitBytes(choice.maxMb) : Infinity
+  const most = isVideoChoice(choice) && choice.maxMb ? limitBytes(choice.maxMb) : Infinity
   const sizeOf = (seconds: number) =>
     made ? bytesOfMade(made, seconds)! : Math.min((kbps * 1000 * seconds) / 8, most)
   const all = known.reduce((sum, seconds) => sum + sizeOf(seconds), 0)

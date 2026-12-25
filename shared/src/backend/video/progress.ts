@@ -155,6 +155,10 @@ export class ProgressTracker {
     this.enter('subtitles', CHECKED)
   }
 
+  savingFiles(): void {
+    this.enter('files', 0)
+  }
+
   private plan(ids: string[]): void {
     for (const id of ids) this.stream(id)
     const first = ids[0]

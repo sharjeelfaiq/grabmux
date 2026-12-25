@@ -1,5 +1,6 @@
 import {
   DEFAULT_CONTAINER,
+  isVideoChoice,
   usualContainerSchema,
   withContainer,
   withMaxMb,
@@ -12,10 +13,12 @@ import {
   type QualityChoice,
 } from '@shared/quality'
 import type { Video } from '@shared/api'
+import { isAlone } from './extra-choices'
+import type { Extra } from '@shared/extras'
 import type { RecordingLimit } from '@shared/recording-limit'
 import type { PictureWish } from '@shared/picture'
 import { choiceOf, findPreset, type Preset } from '@shared/preset'
-import { trackName, usualTracks, type SubtitleChoice, type SubtitleFormat } from '@shared/subtitles'
+import { usualTracks, type SubtitleChoice, type SubtitleFormat } from '@shared/subtitles'
 import { canSplit, type Split } from '@shared/split'
 import { qualityValue } from './settings-choices'
 import { useAppStore } from './app-store'
@@ -54,6 +57,12 @@ export interface Choices {
   /** When the recording of a stream ends by itself. Null for the end of the stream. */
   limit: RecordingLimit | null
   chooseLimit: (limit: RecordingLimit | null) => void
+  /** Small files beside the video. */
+  extras: Extra[]
+  chooseExtras: (extras: Extra[]) => void
+  /** Only those files are saved, if there are some. */
+  isWithoutVideo: boolean
+  chooseWithoutVideo: (isWithoutVideo: boolean) => void
   /** The languages of the sound. Empty for the one that the site plays by itself. */
   sounds: string[]
   chooseSounds: (sounds: string[]) => void
@@ -100,6 +109,8 @@ type Change = Partial<
     | 'split'
     | 'keepsSponsors'
     | 'limit'
+    | 'extras'
+    | 'isWithoutVideo'
     | 'sounds'
     | 'languages'
     | 'embedSubtitles'
@@ -145,6 +156,11 @@ export function createChoices(put: (change: Change) => void, get: () => Choices)
     chooseSponsors: (keepsSponsors) => set({ keepsSponsors }),
     limit: null,
     chooseLimit: (limit) => put({ limit }),
+    extras: [],
+    chooseExtras: (extras) =>
+      set(extras.length > 0 ? { extras } : { extras, isWithoutVideo: false }),
+    isWithoutVideo: false,
+    chooseWithoutVideo: (isWithoutVideo) => set({ isWithoutVideo }),
     sounds: [],
     chooseSounds: (sounds) => set({ sounds }),
     languages: [],
@@ -193,6 +209,8 @@ export function startingChoices(preset: Preset | null, { video, sound }: StartFo
 export function chosenIn(choices: Choices, video?: Video | null): DownloadChoice {
   const { quality: wanted, container, picture, maxMb, sounds, languages } = choices
   const { embedSubtitles: embed, subtitleFormat: format } = choices
+  const extras = !video?.isLive && choices.extras.length > 0 ? choices.extras : undefined
+  if (extras && isAlone(choices, video)) return { quality: { kind: 'files', extras } }
   const subtitles = languages.length > 0 && { subtitles: { languages, embed, format } }
   const inFile = withMaxMb(withPicture(withContainer(wanted, container), picture), maxMb)
   // Several parts are several files, see partsIn.
@@ -205,13 +223,17 @@ export function chosenIn(choices: Choices, video?: Video | null): DownloadChoice
     split: isSplit ? split : undefined,
     keepsSponsors: choices.keepsSponsors || undefined,
     limit: (video?.isLive && choices.limit) || undefined,
+    extras,
   })
   return { quality, ...subtitles }
 }
 
 /** Shows a choice that was made before, for a video whose details can be known. */
 export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video | null) => ({
-  quality,
+  // Without the video there is no quality, until the user wants the video after all.
+  quality: quality.kind === 'files' ? ({ kind: 'best' } as const) : quality,
+  extras: quality.extras ?? [],
+  isWithoutVideo: quality.kind === 'files',
   sounds: quality.sounds ?? [],
   pieces: toPieces(quality.part),
   isExact: quality.part?.isExact === true,
@@ -219,7 +241,7 @@ export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video 
   keepsSponsors: quality.keepsSponsors === true,
   limit: quality.limit ?? null,
   picture: ('picture' in quality && quality.picture) || {},
-  maxMb: (quality.kind !== 'audio' && quality.maxMb) || null,
+  maxMb: (isVideoChoice(quality) && quality.maxMb) || null,
   container: ('container' in quality && quality.container) || defaultContainer(),
   languages: languagesOf(subtitles, video),
   ...(subtitles && {
@@ -232,11 +254,11 @@ export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video 
 /** What makes two choices the same, without what belongs to one video. */
 function gist(choices: ReturnType<typeof startingChoices>): string {
   const { quality, container, picture, maxMb, sounds, split, keepsSponsors, languages } = choices
-  const { embedSubtitles, subtitleFormat } = choices
+  const { embedSubtitles, subtitleFormat, extras, isWithoutVideo } = choices
   const place = languages.length > 0 && [embedSubtitles, subtitleFormat]
   return JSON.stringify([
     ...[qualityValue(quality), container, picture, maxMb, sounds],
-    ...[split, keepsSponsors, languages, place],
+    ...[split, keepsSponsors, languages, place, extras, isWithoutVideo],
   ])
 }
 
@@ -272,18 +294,3 @@ export const usualSubtitlesIn = ({ subtitles }: DownloadChoice): SubtitleChoice 
 
 const defaultContainer = () =>
   useAppStore.getState().settings?.defaultContainer ?? DEFAULT_CONTAINER
-
-/** The chosen subtitles in one line. */
-export function subtitlesText({ subtitles, translations = [] }: Video, choices: Choices): string {
-  if (subtitles.length === 0) return 'This video has none'
-  const chosen = [...subtitles, ...translations]
-    .filter(({ id }) => choices.languages.includes(id))
-    .map(trackName)
-  const { settings } = useAppStore.getState()
-  const wanted = settings
-    ? choiceOf(settings, findPreset(settings, choices.preset ?? settings.defaultPreset)).subtitles
-        .languages
-    : []
-  const missing = usualTracks(subtitles, wanted).missing.map((name) => `no ${name}`)
-  return [...(chosen.length > 0 ? chosen : ['None']), ...missing].join(', ')
-}

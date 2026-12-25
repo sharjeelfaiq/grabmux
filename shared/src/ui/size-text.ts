@@ -19,6 +19,8 @@ export function estimatedBytes(video: Video, choice: QualityChoice): number | nu
       const used = nearestResolution(choice.resolution, available)
       return qualities.find(({ resolution }) => resolution === used)?.estimatedBytes
     }
+    case 'files':
+      return null
     case 'compatible':
       return compatible?.estimatedBytes
     case 'audio': {

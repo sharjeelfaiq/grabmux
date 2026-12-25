@@ -3,7 +3,7 @@ import type { Fetch } from '../engines/releases'
 
 /** The real ones of YouTube have about 15 kB. Other sites have larger ones. */
 const MAX_BYTES = 800_000
-const MAX_COVER_BYTES = 3_000_000
+const MAX_COVER_BYTES = 15_000_000
 /** A name on the internet, never a number or a computer at home. */
 const PUBLIC_HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i
 const AT_HOME = /\.(local|lan|home|internal|localhost|arpa)$/i
@@ -27,19 +27,20 @@ export async function fetchPicture(
   return (url && (await fetchFrom(url, fetch, MAX_BYTES))?.bytes) || null
 }
 
-/** Gets the largest picture of a video, for the cover of its file. */
+/** Gets the largest picture of a video that there is. */
 export async function fetchCover(
   videoId: string,
-  address: string | null,
+  /** Where the site has it, with the largest one first. */
+  addresses: readonly string[],
   fetch: Fetch,
 ): Promise<Picture | null> {
   // YouTube has the first two only for some videos.
   const urls =
     siteOf(videoId) === 'youtube'
       ? ['maxresdefault', 'hq720', 'mqdefault'].map((name) => onYouTube(videoId, name))
-      : [address]
+      : addresses
   for (const url of urls) {
-    const picture = url && (await fetchFrom(url, fetch, MAX_COVER_BYTES))
+    const picture = await fetchFrom(url, fetch, MAX_COVER_BYTES)
     if (picture) return picture
   }
   return null

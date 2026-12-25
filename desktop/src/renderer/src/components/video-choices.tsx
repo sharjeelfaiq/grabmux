@@ -1,10 +1,13 @@
 import type { Video } from '@shared/api'
 import { isMusic, siteOf } from '@shared/sites'
-import { subtitlesText, type Choices } from '@shared/ui/choices'
+import type { Choices } from '@shared/ui/choices'
+import { isAlone } from '@shared/ui/extra-choices'
 import { hasWishes, moreChoices, withWishes } from '@shared/ui/picture-choices'
 import { partChoices } from '@shared/ui/part-choices'
-import { hasMoreChoices, moreText } from '@shared/ui/split-choices'
+import { moreText } from '@shared/ui/split-choices'
 import { soundList } from '@shared/ui/sound-choices'
+import { subtitlesText } from '@shared/ui/subtitle-choices'
+import { OnlyExtras } from '@/components/extra-picker'
 import { QualityPicker } from '@/components/quality-picker'
 
 /** What can be opened from the choices for a video. */
@@ -22,34 +25,41 @@ interface VideoChoicesProps {
 export function VideoChoices({ video, choices, hasSubtitles, open }: VideoChoicesProps) {
   const { quality, chooseQuality } = choices
   const more = moreChoices(video, choices)
+  const isOnlyFiles = isAlone(choices, video)
   return (
     <>
-      <QualityPicker
-        video={withWishes(video, choices)}
-        choice={quality}
-        onChange={chooseQuality}
-        hasWishes={hasWishes(choices)}
-      />
-      {quality.kind !== 'audio' && more.problem && <p role="status">{more.problem}</p>}
+      {isOnlyFiles ? (
+        <OnlyExtras choices={choices} hasPicture={video.hasPicture} />
+      ) : (
+        <QualityPicker
+          video={withWishes(video, choices)}
+          choice={quality}
+          onChange={chooseQuality}
+          hasWishes={hasWishes(choices)}
+        />
+      )}
+      {!isOnlyFiles && quality.kind !== 'audio' && more.problem && (
+        <p role="status">{more.problem}</p>
+      )}
       <div className="divide-y divide-border border-y border-border">
-        {hasSubtitles && (
+        {hasSubtitles && !isOnlyFiles && (
           <Wish
             name="Part"
             value={partChoices(video, choices, true).text}
             onOpen={() => open('part')}
           />
         )}
-        {video.sounds && (
+        {video.sounds && !isOnlyFiles && (
           <Wish name="Sound" value={soundList(video, choices).text} onOpen={() => open('sound')} />
         )}
-        {hasSubtitles && !isMusic(siteOf(video.id)) && (
+        {hasSubtitles && !isOnlyFiles && !isMusic(siteOf(video.id)) && (
           <Wish
             name="Subtitles"
             value={subtitlesText(video, choices)}
             onOpen={video.subtitles.length > 0 ? () => open('subtitles') : undefined}
           />
         )}
-        {hasMoreChoices(video, choices) && (
+        {!video.isLive && (
           <Wish
             name="More choices"
             value={moreText(video, choices, more.text)}

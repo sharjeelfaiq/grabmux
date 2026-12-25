@@ -1,11 +1,13 @@
 import { rm } from 'node:fs/promises'
 import { extname } from 'node:path'
-import { moveWithoutOverwriting, setFileDate, workBase } from '@platform/saving'
+import { moveWithoutOverwriting, savedName, setFileDate, workBase } from '@platform/saving'
 import type { SubtitleResult, SubtitleTrack } from '@shared/subtitles'
 import { errorText } from '../error-text'
 import { checkFile, isDamagedInside, type Expected, type FileProblem } from './check-file'
 import type { DownloadRequest } from './download-video'
+import { moveExtras, type MadeExtra } from './extra-files'
 import { dateOf, placeOf } from './list-folder'
+import type { SavedPiece } from './split-video'
 import {
   cutFetched,
   embedSubtitles,
@@ -24,6 +26,8 @@ export interface MergedVideo {
   merged: string
   /** The separate streams, if they are still there. */
   parts: string[]
+  /** What is saved beside it. */
+  extras?: MadeExtra[]
   isStopped: () => boolean
   /** Hears how to stop the program that a step has started. */
   onStart: (stop: () => Promise<void>) => void
@@ -110,16 +114,22 @@ export async function moveVideo(
 export async function saveVideo(
   video: MergedVideo,
   added: AddedSubtitles,
-): Promise<{ file: string; subtitles?: SubtitleResult }> {
+): Promise<{ file: string; files?: SavedPiece[]; subtitles?: SubtitleResult }> {
   const { request, workFolder, merged, parts } = video
   const { saveFolder, subtitles: wanted } = request
   // Copying needs room, and the separate streams have done their work.
   if (workBase(saveFolder) !== saveFolder) await deleteParts(parts)
   const place = await placeOf(request, longestSuffix(wanted?.tracks ?? []))
   const { file, tracks } = await moveVideo(video, added, place)
+  const others = await moveExtras(video, { folder: place.folder, name: savedName(file) })
+  const title = request.settings.expects.video ? 'Video' : 'Sound'
   await deleteWorkFolder(workFolder)
   const subtitles = wanted && subtitleResult(wanted, tracks, added.file !== merged, added)
-  return { file, ...(subtitles && { subtitles }) }
+  return {
+    file,
+    ...(others.length > 0 && { files: [{ title, file }, ...others] }),
+    ...(subtitles && { subtitles }),
+  }
 }
 
 /** The video is safe by then, so a leftover folder is not worth an error. */

@@ -4,6 +4,7 @@ import { isByDate } from '@shared/list-link'
 import { useListStore } from '@shared/ui/list-store'
 import { useListTexts } from '@shared/ui/list-texts'
 import { ORDERS, periodChoices } from '@shared/ui/list-view'
+import { ListExtras } from '@/components/extra-picker'
 import { FailureMessage } from '@/components/failure-message'
 import { GeneralQuality } from '@/components/general-quality'
 import { closePanel } from '@/components/panel-parts'
@@ -26,6 +27,7 @@ export function ListChoices() {
       <div className="flex flex-wrap items-center gap-2">
         <GeneralQuality {...list} />
       </div>
+      <ListExtras choices={list} isOnlySound={list.isOnlySound} />
       <div className="flex flex-wrap items-center gap-2">
         {isByDate(of) &&
           !kept &&

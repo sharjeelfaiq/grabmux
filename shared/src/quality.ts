@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { recordingLimitSchema, type RecordingLimit } from './recording-limit'
+import { extrasSchema, extrasText, type Extra } from './extras'
 import { partSchema, partText, type Part } from './part'
 import { pictureWishSchema, wishNames, type PictureWish } from './picture'
 import { splitSchema, type Split } from './split'
@@ -40,32 +41,19 @@ const split = splitSchema.optional()
 const keepsSponsors = z.literal(true).optional()
 /** Of a stream that is still running. Without it, the recording ends with the stream. */
 const limit = recordingLimitSchema.optional()
+/** Small files beside the video. */
+const extras = extrasSchema.optional()
+const common = { sounds, part, split, keepsSponsors, limit, extras }
 
 export const qualityChoiceSchema = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('best'),
-    container,
-    sounds,
-    picture,
-    maxMb,
-    part,
-    split,
-    keepsSponsors,
-    limit,
-  }),
+  z.object({ kind: z.literal('best'), container, picture, maxMb, ...common }),
   z.object({
     kind: z.literal('resolution'),
     resolution: z.int().positive().max(20_000),
-    container,
-    sounds,
-    picture,
-    maxMb,
-    part,
-    split,
-    keepsSponsors,
-    limit,
+    ...{ container, picture, maxMb },
+    ...common,
   }),
-  z.object({ kind: z.literal('compatible'), sounds, maxMb, part, split, keepsSponsors, limit }),
+  z.object({ kind: z.literal('compatible'), maxMb, ...common }),
   /**
    * Without a format, the best sound in the format that the site uses for it. MP3 is the only one with
    * a level.
@@ -74,14 +62,16 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
     kind: z.literal('audio'),
     format: soundFormatSchema.optional(),
     level: mp3LevelSchema.optional(),
-    sounds,
-    part,
-    split,
-    keepsSponsors,
-    limit,
+    ...common,
   }),
+  /** Only the small files, without the video. */
+  z.object({ kind: z.literal('files'), ...common }),
 ])
 export type QualityChoice = z.infer<typeof qualityChoiceSchema>
+type VideoChoice = Exclude<QualityChoice, { kind: 'audio' | 'files' }>
+/** Whether the file has a picture that moves. */
+export const isVideoChoice = (choice: QualityChoice): choice is VideoChoice =>
+  choice.kind !== 'audio' && choice.kind !== 'files'
 
 /** The level of an MP3, or nothing for everything else. */
 export const mp3LevelOf = (choice: QualityChoice): Mp3Level | undefined =>
@@ -103,7 +93,7 @@ export function withPicture(choice: QualityChoice, wish: PictureWish): QualityCh
 
 /** The same with this largest size in megabytes, or with none. A file with only sound has none. */
 export function withMaxMb(choice: QualityChoice, maxMb: number | null): QualityChoice {
-  if (choice.kind === 'audio') return choice
+  if (!isVideoChoice(choice)) return choice
   const without = { ...choice }
   delete without.maxMb
   return maxMb === null ? without : { ...without, maxMb }
@@ -146,13 +136,23 @@ function withLimit(choice: QualityChoice, limit: RecordingLimit | undefined): Qu
   return limit ? { ...without, limit } : without
 }
 
-type OwnPieces = Pick<QualityChoice, 'part' | 'split' | 'keepsSponsors' | 'limit'>
+/** The same with these small files beside it, or with none. */
+function withExtras(choice: QualityChoice, extras: Extra[] | undefined): QualityChoice {
+  const without = { ...choice }
+  delete without.extras
+  return extras?.length ? { ...without, extras } : without
+}
 
-/** What belongs to one video alone, taken over from the choice that it had. */
+type OwnPieces = Pick<QualityChoice, 'part' | 'split' | 'keepsSponsors' | 'limit' | 'extras'>
+
+/** What does not depend on the quality, taken over from another choice. */
 export const withOwnPieces = (choice: QualityChoice, own: OwnPieces) =>
-  withLimit(
-    withSponsors(withSplit(withPart(choice, own.part), own.split), own.keepsSponsors),
-    own.limit,
+  withExtras(
+    withLimit(
+      withSponsors(withSplit(withPart(choice, own.part), own.split), own.keepsSponsors),
+      own.limit,
+    ),
+    own.extras,
   )
 
 /** The name of a choice when no video is known. */
@@ -162,6 +162,7 @@ export const qualityName = (choice: QualityChoice): string =>
     ...(choice.sounds ? [`${languagesText(choice.sounds)} sound`] : []),
     ...(choice.part ? [partText(choice.part)] : []),
     ...(choice.split ? ['one file for each chapter'] : []),
+    ...(choice.extras && choice.kind !== 'files' ? [`with ${extrasText(choice.extras)}`] : []),
   ].join(', ')
 
 function nameOf(choice: QualityChoice): string {
@@ -174,6 +175,8 @@ function nameOf(choice: QualityChoice): string {
       return `Plays anywhere${details(choice)}`
     case 'audio':
       return `Audio only${soundFormat(choice)}`
+    case 'files':
+      return `Only ${extrasText(choice.extras ?? [])}`
   }
 }
 
@@ -222,6 +225,7 @@ export const withAvailableSound = (choice: QualityChoice, sound: AvailableSound)
   withOwnPieces(withSounds(available(choice, sound), choice.sounds), choice)
 
 function available(choice: QualityChoice, sound: AvailableSound): QualityChoice {
+  if (choice.kind === 'files') return choice
   if (!sound.hasPicture) {
     const isM4a = choice.kind === 'audio' && choice.format === 'm4a' && sound.audioM4a
     return isM4a || madeSoundOf(choice) ? choice : { kind: 'audio' }

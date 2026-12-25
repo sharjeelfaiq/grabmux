@@ -31,7 +31,7 @@ const downloading = (kind: FailureKind): Behaviour => ({ download: { error: reco
 
 /** How to cause each error. A new error type does not compile until it is added here. */
 const CAUSES: Record<
-  Exclude<FailureKind, 'engine' | 'not-public' | 'story' | 'preview'>,
+  Exclude<FailureKind, 'engine' | 'not-public' | 'story' | 'preview' | 'no-files'>,
   Behaviour
 > = {
   private: reading('private'),

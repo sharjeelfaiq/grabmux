@@ -176,7 +176,7 @@ export function startBackend(options: StartOptions) {
     kept: new KeptListStore(database),
     pictures,
     sponsorBlock: new SponsorBlock({ fetch: (url, init) => fetch(url, init) }),
-    fetchCover: (id, address) => fetchCover(id, address, (url, init) => fetch(url, init)),
+    fetchCover: (id, addresses) => fetchCover(id, addresses, (url, init) => fetch(url, init)),
     openFile: async (file) => {
       if (file.startsWith('licence:')) {
         showText({ title: 'Licence', text: await engine.readAsset(`licences/${file.slice(8)}`) })

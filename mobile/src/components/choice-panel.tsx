@@ -1,10 +1,12 @@
 import type { Video } from '@shared/api'
 import { isMusic, siteOf } from '@shared/sites'
-import { subtitlesText, type Choices } from '@shared/ui/choices'
+import type { Choices } from '@shared/ui/choices'
+import { isAlone } from '@shared/ui/extra-choices'
 import { hasWishes, moreChoices, withWishes } from '@shared/ui/picture-choices'
 import { partChoices } from '@shared/ui/part-choices'
-import { hasMoreChoices, moreText } from '@shared/ui/split-choices'
+import { moreText } from '@shared/ui/split-choices'
 import { soundList } from '@shared/ui/sound-choices'
+import { subtitlesText } from '@shared/ui/subtitle-choices'
 import { useState, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
@@ -14,6 +16,7 @@ import { Lines } from '../ui/layout'
 import { Sheet, SheetTitle } from '../ui/sheet'
 import { Status, Text } from '../ui/text'
 import { MoreChoices } from './more-choices'
+import { OnlyExtras } from './extra-picker'
 import { PartPicker } from './part-picker'
 import { PresetBar } from './preset-bar'
 import { QualityPicker } from './quality-picker'
@@ -51,6 +54,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
   const { isGeneral, onClose, head, children, footer } = props
   const { quality, chooseQuality } = choices
   const more = moreChoices(video, choices)
+  const isOnlyFiles = isAlone(choices, video)
   const [step, setStep] = useState<keyof typeof STEPS | null>(null)
   const part = partChoices(video, choices, hasSeveralParts)
   if (step) {
@@ -87,19 +91,23 @@ export function ChoicePanel(props: ChoicePanelProps) {
     <Sheet key="all" label={label} onClose={onClose} footer={footer}>
       {head}
       <PresetBar choices={choices} video={video} isGeneral={isGeneral} />
-      <QualityPicker
-        video={withWishes(video, choices)}
-        choice={quality}
-        onChange={chooseQuality}
-        hasWishes={hasWishes(choices)}
-      />
-      {quality.kind !== 'audio' && more.problem && <Status>{more.problem}</Status>}
+      {isOnlyFiles ? (
+        <OnlyExtras choices={choices} hasPicture={video.hasPicture} />
+      ) : (
+        <QualityPicker
+          video={withWishes(video, choices)}
+          choice={quality}
+          onChange={chooseQuality}
+          hasWishes={hasWishes(choices)}
+        />
+      )}
+      {!isOnlyFiles && quality.kind !== 'audio' && more.problem && <Status>{more.problem}</Status>}
       <Lines>
         {[
-          hasSubtitles && (
+          hasSubtitles && !isOnlyFiles && (
             <Wish key="part" name="Part" value={part.text} onOpen={() => setStep('part')} />
           ),
-          video.sounds && (
+          video.sounds && !isOnlyFiles && (
             <Wish
               key="sound"
               name="Sound"
@@ -107,7 +115,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
               onOpen={() => setStep('sound')}
             />
           ),
-          hasSubtitles && !isMusic(siteOf(video.id)) && (
+          hasSubtitles && !isOnlyFiles && !isMusic(siteOf(video.id)) && (
             <Wish
               key="subtitles"
               name="Subtitles"
@@ -115,7 +123,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
               onOpen={video.subtitles.length > 0 ? () => setStep('subtitles') : undefined}
             />
           ),
-          hasMoreChoices(video, choices) && (
+          !video.isLive && (
             <Wish
               key="more"
               name="More choices"

@@ -47,7 +47,7 @@ it.each<[Site, string, object, string[]]>([
   expect(result.details).toMatchObject(facts)
   expect(result.details.formats.some(hasVideo)).toBe(false)
   expect(formatsOf(result)).toEqual(formats)
-  expect(result.details.coverUrl).toMatch(/^https:/)
+  expect(result.details.coverUrls[0]).toMatch(/^https:/)
 })
 
 it('takes the lossless file of a track that is given away, once', () => {

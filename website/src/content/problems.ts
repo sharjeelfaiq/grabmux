@@ -188,6 +188,15 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     ],
     more: 'After this message, Grabmux also offers an optional YouTube sign-in. It does not always get past the check, and YouTube may ban an account that is used this way. If you try it, use a spare account and never your main one. Your answer can always be no.',
   },
+  'no-files': {
+    group: 'video',
+    meaning:
+      'You chose to save only the files beside a video, like its preview picture, and the site did not give out any of them.',
+    steps: [
+      'Open the video on its site and check that it is still there.',
+      'Try again later, or save the video itself.',
+    ],
+  },
   'rate-limit': {
     group: 'youtube',
     meaning: 'YouTube received many requests from your connection and has slowed it down for now.',

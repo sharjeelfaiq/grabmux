@@ -2,6 +2,7 @@ import { sizeProblem, versionFor } from '@shared/choose-version'
 import type { Version } from '@shared/picture'
 import {
   CONTAINER_NAMES,
+  isVideoChoice,
   missingResolutionMessage,
   nearestResolution,
   withPicture,
@@ -104,7 +105,7 @@ function pictureSettings(
   { versions = [], isCertain, smallSound }: Streams,
   chosen: SoundTrack[],
 ): Partial<DownloadSettings> | undefined {
-  if (choice.kind === 'audio') return undefined
+  if (!isVideoChoice(choice)) return undefined
   const { maxMb } = choice
   const isCompatible = choice.kind === 'compatible'
   const wanted = isCompatible ? 'mp4' : (choice.container ?? 'mkv')
@@ -196,6 +197,8 @@ function settingsFor(
         }),
       }
     }
+    case 'files':
+      return { args: [], container: null, expects: { video: false, audio: false } }
     case 'compatible':
       return {
         args: ['-t', 'mp4', ...(chosen.length > 0 ? streamsIn(chosen) : [])],

@@ -2,6 +2,7 @@ import type { Video } from '@shared/api'
 import { timeText } from '@shared/time-text'
 import { canSplit, countFiles, wantedChapters, type Split } from '@shared/split'
 import type { Choices } from './choices'
+import { extraChoices, isAlone } from './extra-choices'
 
 export const SPLIT_LABEL = 'One file for each chapter'
 export const WHOLE_LABEL = 'Keep the whole video too'
@@ -61,14 +62,12 @@ export function splitChoices(video: Video, choices: Choices) {
   }
 }
 
-/** The row More choices in one line. Sound has no other choices there than this one. */
+/** The row More choices in one line. Sound has only these two choices there. */
 export function moreText(video: Video, choices: Choices, ofPicture: string): string {
   const found = splitIn(video, choices)
   const split = found && (found.problem ?? `${countFiles(found.files)}, one for each chapter`)
-  if (choices.quality.kind === 'audio') return split ?? 'One file'
-  return [ofPicture, split].filter(Boolean).join(', ')
+  const { text } = extraChoices(choices)
+  if (text && isAlone(choices, video)) return text
+  const isSound = choices.quality.kind === 'audio'
+  return [!isSound && ofPicture, split, text].filter(Boolean).join(', ') || 'One file'
 }
-
-/** Sound has only this choice there, and only when it has chapters. */
-export const hasMoreChoices = ({ chapters, isLive }: Video, { quality }: Choices): boolean =>
-  !isLive && (quality.kind !== 'audio' || canSplit(chapters))

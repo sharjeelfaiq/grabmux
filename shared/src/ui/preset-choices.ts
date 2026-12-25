@@ -1,6 +1,7 @@
 import type { Settings, Video } from '@shared/api'
 import {
   CONTAINER_NAMES,
+  isVideoChoice,
   ONLY_SOUND,
   qualityName,
   withOwnPieces,
@@ -45,6 +46,7 @@ function generalOf(choices: Choices): Omit<Preset, 'id' | 'name'> {
       // The chapters that the user left out belong to this video.
       split: split && (split.keepsWhole ? { keepsWhole: true } : {}),
       keepsSponsors,
+      extras: quality.extras,
     }),
     subtitles: {
       languages: languages.slice(0, MAX_USUAL_LANGUAGES),
@@ -68,7 +70,7 @@ export function presetNotes(video: Video, choices: Choices): string[] {
       'This video has no chapters, so it is saved as one file.',
     missing.length > 0 &&
       `This video has no ${languagesText(missing)} sound. Grabmux uses ${found.length > 0 ? 'the other languages' : 'its usual sound'}.`,
-    choices.quality.kind !== 'audio' &&
+    isVideoChoice(choices.quality) &&
       holds === false &&
       `${CONTAINER_NAMES[container]} cannot hold this video as it is. Grabmux will save it as ${container === 'webm' ? 'MKV' : 'MP4'}.`,
   ].filter((note) => typeof note === 'string')

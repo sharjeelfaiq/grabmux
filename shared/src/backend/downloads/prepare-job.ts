@@ -6,6 +6,7 @@ import type { SponsorWish } from '@shared/sponsors'
 import type { BackendOptions } from '../options'
 import type { KnownVideo } from '../reading/readings'
 import { detailsOfPart, fetchesPart } from '../video/cut-part'
+import type { Cover } from '../video/cover'
 import { downloadSettings } from '../video/download-settings'
 import type { VideoDetails } from '../video/parse-details'
 import { planSplit, shareOf, type SplitPlan } from '../video/split-video'
@@ -40,6 +41,8 @@ export async function prepareJob(
   const { programs, settings: store, unfinished, ownFolders, sponsorBlock } = options
   const { part } = quality
   const { durationSeconds, isLive } = details
+  if (quality.kind === 'files')
+    return prepareFiles(options, { details, infoJson }, { quality, place })
   if (part && durationSeconds !== null && part.start >= durationSeconds) {
     const message = `This video ends at ${timeText(durationSeconds)}, before the part that you chose.`
     return { ok: false, reply: { ok: false, problem: 'wrong-part', message } }
@@ -80,6 +83,7 @@ export async function prepareJob(
     ownFolders,
   )
   if (!check.ok) return { ok: false, reply: check }
+  const getPicture = pictureOf(options, details)
   return {
     ok: true,
     job: {
@@ -94,7 +98,8 @@ export async function prepareJob(
       sponsors,
       fileDetails,
       chapters: saved.chapters ? details.chapters : undefined,
-      cover: coverOf(options, { details, settings }),
+      cover: coverOf(options, { details, settings }, getPicture),
+      extras: extrasOf(quality, getPicture),
       saveFolder,
       naming: saved,
       place,
@@ -120,19 +125,59 @@ const NO_RECORDER = {
     'Grabmux could not prepare its recorder. Close Grabmux, open it again and try once more.',
 } as const
 
+type GetPicture = Cover['get']
+
+/** Both the cover and the file of the picture need it, and the site is asked only once. */
+function pictureOf(
+  { fetchCover }: Pick<BackendOptions, 'fetchCover'>,
+  { id, coverUrls }: VideoDetails,
+): GetPicture {
+  let found: ReturnType<GetPicture> | undefined
+  return () => (found ??= fetchCover(id, coverUrls))
+}
+
 /** The picture for the file, as Settings say. */
 export function coverOf(
-  { settings: store, fetchCover }: Pick<BackendOptions, 'settings' | 'fetchCover'>,
+  options: Pick<BackendOptions, 'settings' | 'fetchCover'>,
   { details, settings }: Pick<Job, 'details' | 'settings'>,
+  get = pictureOf(options, details),
 ): Job['cover'] {
-  const { soundCover, videoCover } = store.get()
+  const { soundCover, videoCover } = options.settings.get()
   const hasPicture = settings.expects.video
   if (hasPicture ? !videoCover : soundCover === 'none') return undefined
-  return {
-    isSquare: !hasPicture && soundCover === 'square',
-    get: () => fetchCover(details.id, details.coverUrl),
-  }
+  return { isSquare: !hasPicture && soundCover === 'square', get }
 }
+
+const extrasOf = ({ extras }: QualityChoice, getPicture: GetPicture): Job['extras'] =>
+  extras && { kinds: extras, getPicture }
+
+/** Without the video, a job needs little of the rest. */
+async function prepareFiles(
+  options: JobOptions,
+  { details, infoJson }: Pick<KnownVideo, 'details' | 'infoJson'>,
+  { quality, place }: DownloadChoice,
+): Promise<Prepared> {
+  const saved = options.settings.get()
+  const { saveFolder } = saved
+  const check = await checkSaveFolder(saveFolder, ROOM_FOR_FILES, options.ownFolders)
+  if (!check.ok) return { ok: false, reply: check }
+  const settings = downloadSettings(quality, [])
+  const extras = extrasOf(quality, pictureOf(options, details))
+  const workFolder = options.unfinished.find(details.id, quality)?.folder
+  const job = {
+    quality,
+    details,
+    infoJson,
+    settings,
+    extras,
+    saveFolder,
+    naming: saved,
+    place,
+    workFolder,
+  }
+  return { ok: true, job, warnings: check.warning ? [check.warning] : [] }
+}
+const ROOM_FOR_FILES = 50_000_000
 
 const NO_CHAPTERS = 'This video has no chapters any more, so Grabmux saves it as one file.'
 

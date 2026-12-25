@@ -1,5 +1,6 @@
 import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/choices'
+import { isAlone } from '@shared/ui/extra-choices'
 import { CODEC_NOTE, moreChoices, VERSIONS_NOTE } from '@shared/ui/picture-choices'
 import { useState } from 'react'
 import { Button } from '../ui/button'
@@ -7,6 +8,7 @@ import { Choice, RadioChoices } from '../ui/choice'
 import { Lines } from '../ui/layout'
 import { Select } from '../ui/select'
 import { Status, Text } from '../ui/text'
+import { ExtraPicker } from './extra-picker'
 import { SizeLimit } from './size-limit'
 import { SplitPicker } from './split-picker'
 
@@ -18,8 +20,14 @@ interface MoreChoicesProps {
 /** The step More choices. It shows only what this video has. */
 export const MoreChoices = (props: MoreChoicesProps) => (
   <>
-    {props.choices.quality.kind !== 'audio' && <PictureChoices {...props} />}
-    <SplitPicker {...props} />
+    {!isAlone(props.choices) && (
+      <>
+        {props.choices.quality.kind !== 'audio' && <PictureChoices {...props} />}
+        <SplitPicker {...props} />
+      </>
+    )}
+    <Text isBold>Also save</Text>
+    <ExtraPicker choices={props.choices} hasPicture={props.video.hasPicture} />
   </>
 )
 

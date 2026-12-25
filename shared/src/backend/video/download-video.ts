@@ -1,6 +1,7 @@
 import { stat } from 'node:fs/promises'
 import type { RestartReason, SavedNote } from '@shared/api'
 import { isOverLimit } from '@shared/choose-version'
+import type { Extra } from '@shared/extras'
 import type { FailureKind } from '@shared/failures'
 import type { Naming } from '@shared/naming'
 import type { Part } from '@shared/part'
@@ -73,6 +74,8 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   chapters?: Chapter[]
   /** The picture that players show. The file stays without one if this is missing. */
   cover?: Cover
+  /** What is saved beside the video, and where its picture is from. */
+  extras?: { kinds: readonly Extra[]; getPicture: Cover['get'] }
   subtitles?: WantedSubtitles
   /** Called when the video is good and its subtitles come next. */
   onSubtitles?: () => void
@@ -91,7 +94,7 @@ export type DownloadResult =
       notes: SavedNote[]
     }
   | { status: 'stopped'; workFolder: string }
-  | { status: 'failed'; step: 'download' | 'merge'; output: string; workFolder: string }
+  | { status: 'failed'; step: 'download' | 'merge' | 'files'; output: string; workFolder: string }
   | { status: 'failed'; step: 'check'; problem: FileProblem; workFolder: string }
 
 type FailedDownload = Extract<DownloadResult, { status: 'failed' }>
@@ -99,6 +102,7 @@ type FailedDownload = Extract<DownloadResult, { status: 'failed' }>
 export async function failureKind(result: FailedDownload): Promise<FailureKind> {
   if (result.step === 'check') return 'check'
   const kind = classifyFailure(result.output)
+  if (result.step === 'files') return kind === 'unknown' ? 'no-files' : kind
   if (result.step === 'download' || kind === 'disk-full' || kind === 'engine') return kind
   if (!(await folderExists(result.workFolder))) return 'folder'
   // FFmpeg does not always say that the drive is full.

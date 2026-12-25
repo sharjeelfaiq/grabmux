@@ -148,6 +148,16 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
   and the app says so. Tracks with descriptions are never taken for such a wish.
 - Settings have no language of the sound, so that nobody gets a dubbed video without asking for it.
 
+### Files beside the video
+
+- More choices can also save the preview picture (GM-181), in the largest size that the site has. If that one is
+  missing, the next smaller one is taken. For lists the same choice stands below the quality.
+- A JPG and a PNG are saved as the site sends them. A WebP becomes a JPG of the same size, because not every program can
+  open WebP. The picture has the same name as the video and lies beside it, or in the folder of its chapters.
+- The same can be saved without the video. The panel says so then, and one button brings the video back.
+- A picture that could not be saved never costs the video. The app says that it is missing. If only the picture was
+  wanted, there is nothing to save, and the app says that instead.
+
 ### Type of the picture, frame rate, HDR and file type
 
 - These are only behind More choices, for one video that was read. Without a wish nothing changes: the best picture is

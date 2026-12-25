@@ -5,6 +5,7 @@ import type { QualityChoice } from '@shared/quality'
 import type { SubtitleChoice } from '@shared/subtitles'
 import type { Chapter } from '../video/chapters'
 import type { Cover } from '../video/cover'
+import type { DownloadRequest } from '../video/download-video'
 import type { DownloadSettings } from '../video/download-settings'
 import type { FileDetails } from '../video/file-details'
 import type { ListPlace } from '../video/list-folder'
@@ -33,6 +34,7 @@ export interface Job extends DownloadChoice {
   fileDetails?: FileDetails
   chapters?: Chapter[]
   cover?: Cover
+  extras?: DownloadRequest['extras']
   saveFolder: string
   naming: Naming
   workFolder?: string

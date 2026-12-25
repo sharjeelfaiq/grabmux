@@ -1,6 +1,7 @@
 import type { Post, Video } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
 import { useDownloadStore } from './download-store'
+import { isAlone } from './extra-choices'
 import { countParts, ofPart, partsIn, timesOfLongest } from './part-choices'
 import { withWishes } from './picture-choices'
 import { asOne, photosText } from './post'
@@ -22,15 +23,16 @@ export function useDownloadButtons() {
   const videos = videosOf(state).filter(({ id }) => parts.includes(id))
   const [video, ...others] = videos
   const isSeveral = others.length > 0
+  const isOnlyFiles = isAlone(choices, isSeveral ? null : video)
   const { parts: chosen, problem } = partsIn(choices, video?.durationSeconds ?? null)
-  const hasParts = !isSeveral && chosen.length > 1
+  const hasParts = !isSeveral && !isOnlyFiles && chosen.length > 1
   const count = isSeveral
     ? ` ${countVideos(videos.length)}`
     : hasParts
       ? ` ${countParts(chosen.length)}`
       : ''
-  const split = video && !isSeveral ? splitIn(video, choices) : null
-  const usual = video && estimatedBytes(withWishes(asOne(videos), choices), quality)
+  const split = video && !isSeveral && !isOnlyFiles ? splitIn(video, choices) : null
+  const usual = video && !isOnlyFiles && estimatedBytes(withWishes(asOne(videos), choices), quality)
   const each = usual && usual + extraSoundBytes(ofPart(video, choices), quality, sounds)
   const times = hasParts ? timesOfLongest(chosen, video?.durationSeconds ?? null) : 1
   const isLive = video?.isLive === true && !isSeveral
@@ -41,12 +43,14 @@ export function useDownloadButtons() {
     isOff:
       !video ||
       (isLive && !canStart) ||
-      problem !== null ||
+      (problem !== null && !isOnlyFiles) ||
       !!split?.problem ||
       download.status === 'starting',
     startLabel: isLive
       ? 'Record from now'
-      : `Download${split ? ` ${countFiles(split.files)}` : count}${bytes ? `, ${sizeText(bytes)}` : ''}`,
+      : isOnlyFiles && !isSeveral
+        ? `Download ${countFiles(choices.extras.length)}`
+        : `Download${split ? ` ${countFiles(split.files)}` : count}${bytes ? `, ${sizeText(bytes)}` : ''}`,
     /** Later the stream would be another one, so it cannot wait. */
     addLabel: isLive ? null : `Add${count} to queue`,
     start: async () => {

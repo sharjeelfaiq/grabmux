@@ -12,7 +12,7 @@ vi.stubGlobal('grabmux', {
 })
 const { chosenIn, toChoices, toGeneralChoices } = await import('@shared/ui/choices')
 const { useVideoStore } = await import('@shared/ui/video-store')
-const { hasMoreChoices, moreText, splitChoices, splitIn } = await import('@shared/ui/split-choices')
+const { moreText, splitChoices, splitIn } = await import('@shared/ui/split-choices')
 
 const chapters = [
   { title: 'Intro', startSeconds: 0, endSeconds: 10 },
@@ -70,8 +70,7 @@ it('is not combined with a part of the video', () => {
 it('is the only thing among the other choices for sound', () => {
   useVideoStore.setState({ quality: { kind: 'audio' }, split: {} })
   expect(moreText(video, store(), 'MP4')).toBe('3 files, one for each chapter')
-  expect(hasMoreChoices(video, store())).toBe(true)
-  expect(hasMoreChoices({ ...video, chapters: [] }, store())).toBe(false)
+  expect(moreText({ ...video, chapters: [] }, store(), 'MP4')).toBe('One file')
 })
 
 it('stays when a choice is shown again, but not for several videos', () => {

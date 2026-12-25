@@ -4,6 +4,7 @@ import type { JobLog } from '@platform/job-log'
 import type { Programs } from '../engines/programs'
 import { detailsOfPart } from '../video/cut-part'
 import { downloadVideo, type DownloadRun } from '../video/download-video'
+import { saveFiles } from '../video/save-files'
 import type { SpeedLimit } from '../video/fetch-streams'
 import { ProgressTracker } from '../video/progress'
 import type { VideoDetails } from '../video/parse-details'
@@ -47,7 +48,7 @@ export function runJob(
     onProgress({ ...progress, ...(isLimited && { speedLimit: speedLimit.megabytes }) })
   }
   speedLimit?.lifted.addEventListener('abort', report, { once: true })
-  const run = downloadVideo({
+  const run = (job.quality.kind === 'files' ? saveFiles : downloadVideo)({
     ...job,
     ...how,
     programs,
@@ -104,6 +105,7 @@ export function runJob(
     },
   })
   if (job.mergeOnly) tracker.merging()
+  if (job.quality.kind === 'files') tracker.savingFiles()
   const timer = setInterval(report, REPORT_EVERY_MS)
   return { run, stopReports: () => clearInterval(timer) }
 }

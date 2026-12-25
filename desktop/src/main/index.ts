@@ -227,7 +227,7 @@ function startBackend(): void {
       fetchPicture(videoId, address, fetch),
     ),
     sponsorBlock: new SponsorBlock({ fetch }),
-    fetchCover: (videoId, address) => fetchCover(videoId, address, fetch),
+    fetchCover: (videoId, addresses) => fetchCover(videoId, addresses, fetch),
     openFile: (file) => shell.openPath(file),
     deleteFile: (file, savedAt) => deleteFile(file, savedAt, (file) => shell.trashItem(file)),
     openPage: (address) => shell.openExternal(address),

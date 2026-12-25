@@ -42,7 +42,7 @@ export interface BackendOptions {
   kept: KeptListStore
   pictures: PictureStore
   /** Gets the large picture of a video. Null when there is no usable one. */
-  fetchCover: (videoId: string, address: string | null) => Promise<Picture | null>
+  fetchCover: (videoId: string, addresses: readonly string[]) => Promise<Picture | null>
   /** Shows the window in light or dark colours. */
   applyTheme: (theme: Theme) => void
   /** Only where Grabmux can hear about a copied link at once. */

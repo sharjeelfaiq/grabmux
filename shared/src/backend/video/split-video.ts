@@ -5,6 +5,7 @@ import type { SavedNote } from '@shared/api'
 import { canSplit, wantedChapters, type Split } from '@shared/split'
 import type { SubtitleResult } from '@shared/subtitles'
 import { errorText } from '../error-text'
+import { moveExtras } from './extra-files'
 import type { Chapter } from './chapters'
 import { cutOut } from './cut-part'
 import {
@@ -195,6 +196,10 @@ export async function saveSplit(
   } catch (error) {
     await Promise.all(moved.map((file) => deleteSaved(file).catch(() => undefined)))
     throw error
+  }
+  if (whole.video.extras?.length) {
+    const { name } = await placeOf(inFolder(request, folder), room)
+    files.push(...(await moveExtras(whole.video, { folder, name })))
   }
   await deleteWorkFolder(workFolder)
   return {

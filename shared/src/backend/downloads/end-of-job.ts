@@ -1,4 +1,5 @@
 import type { DownloadEvent } from '@shared/api'
+import { EXTRA_NAMES } from '@shared/extras'
 import { FAILURES } from '@shared/failures'
 import { withOwnPieces, withSplit } from '@shared/quality'
 import type { JobLog } from '@platform/job-log'
@@ -71,16 +72,23 @@ async function saved(
   try {
     const isOriginal = notes.includes('original-sound')
     const quality = isOriginal ? withOwnPieces({ kind: 'audio' }, job.quality) : job.quality
-    const details = job.details.isLive
-      ? { ...job.details, durationSeconds: recordedSeconds ?? null }
-      : job.details
-    history.add(details, files ? quality : withSplit(quality, undefined), file, files)
+    // A picture alone has no length.
+    const details =
+      job.details.isLive || job.quality.kind === 'files'
+        ? { ...job.details, durationSeconds: recordedSeconds ?? null }
+        : job.details
+    const isSplit = job.split !== undefined && !notes.includes('not-split')
+    history.add(details, isSplit ? quality : withSplit(quality, undefined), file, files)
     void pictures.save(job.details.id)
   } catch (error) {
     // The video is saved, and that matters more than the list.
     log.write(`History: ${errorText(error)}`)
   }
   if (workFolder) unfinished.forget(workFolder)
+  const missing = (job.quality.extras ?? []).filter(
+    (one) => !files?.some(({ title }) => title === EXTRA_NAMES[one]),
+  )
+  if (job.quality.kind !== 'files' && missing.length > 0) notes.push('no-extras')
   const sizes = await Promise.all((files ?? [{ file }]).map((one) => savedBytes(one.file)))
   const bytes = sizes.reduce<number>((sum, size) => sum + (size ?? 0), 0)
   return { type: 'finished', jobId, file, bytes, files: files?.length, subtitles, notes }

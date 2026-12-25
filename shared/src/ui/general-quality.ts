@@ -1,3 +1,4 @@
+import { isVideoChoice } from '@shared/quality'
 import type { Choices } from './choices'
 import { generalChoices, largeSoundNote } from './settings-choices'
 import { generalSounds } from './sound-choices'
@@ -25,6 +26,6 @@ export function generalQuality(choices: GeneralQualityProps) {
     sound: generalSounds(choices),
     note: largeSoundNote(quality),
     hasContainer: quality.kind === 'best' || quality.kind === 'resolution',
-    hasLimit: quality.kind !== 'audio' && !isOnlySound,
+    hasLimit: isVideoChoice(quality) && !isOnlySound,
   }
 }

@@ -14,7 +14,8 @@ vi.stubGlobal(
   ),
 )
 const { useAppStore } = await import('@shared/ui/app-store')
-const { chosenIn, subtitlesText } = await import('@shared/ui/choices')
+const { chosenIn } = await import('@shared/ui/choices')
+const { subtitlesText } = await import('@shared/ui/subtitle-choices')
 const { defaultChoices, presetNotes, savePreset } = await import('@shared/ui/preset-choices')
 const { usePresetStore } = await import('@shared/ui/preset-store')
 const { useVideoStore } = await import('@shared/ui/video-store')
