@@ -51,9 +51,14 @@ test('names buttons and headings in quotes as the app does', () => {
     .map((folder) => textIn(`../../${folder}`))
     .join()
   const website = textIn('../src/app') + textIn('../src/content')
+  /** A button of the website itself. */
+  const own = textIn('../src/components')
   const names = new Set([...website.matchAll(/“([^”]+)”/g)].map(([, name]) => name!))
   expect(names.size).toBeGreaterThan(20)
-  const unknown = [...names].filter((name) => !windows.includes(name) && !app.includes(name))
+  const unknown = [...names].filter(
+    (name) =>
+      !windows.includes(name) && !app.includes(name) && !own.includes(`> ${name} </button>`),
+  )
   expect(unknown).toEqual([])
 })
 

@@ -35,10 +35,27 @@ Until the first Android version is published, the pages speak only of Windows. W
 pages offer both apps, without another change. The texts about Android are where `android` from
 `website/src/lib/site.ts` is used.
 
+The same goes for TikTok, Facebook and Instagram, and for the field "Open in Grabmux": they appear with
+the version in `SITES_SINCE` in `website/src/lib/site.ts`, because an older app cannot do any of it.
+To see the pages as they will be, build them with `SAVED_RELEASES=tests/saved-next-releases.json`.
+
 The rest of the text is written only once, in the page that shows it: `website/src/app/<address>/page.tsx`,
 `website/src/app/page.tsx` for the home page, and `website/src/content/problems.ts` for the answers
 to the messages. The owner approved the whole text on 2026-12-24. Change `LEGAL_CHANGED` in
 `website/src/lib/site.ts` whenever the privacy, terms or licence page changes.
+
+## Open in Grabmux
+
+The field on the home page hands a link to the app on the same device.
+
+1. The script checks the link with `shared/src/video-link.ts` and explains a wrong one in the words
+   of the app.
+2. On Windows it opens `grabmux://open/<link>`. On Android it opens an `intent:` address, which leads
+   to the download page if the app is missing and the browser understands it.
+3. On any other device it says where Grabmux runs.
+
+A website cannot know whether an app is installed, so the way to the download always stands below. The
+form itself is never sent, which `form-action 'none'` in `vercel.json` makes sure of.
 
 ## Work on it
 
@@ -49,9 +66,9 @@ npm install
 npm run dev
 ```
 
-- `npm run build` writes the finished pages to `out/`. They ship no scripts:
-  `scripts/static-only.ts` takes out the ones that Next.js adds, so that `vercel.json` can forbid
-  every script.
+- `npm run build` writes the finished pages to `out/`. `scripts/static-only.ts` takes out the
+  scripts that Next.js adds, so that `vercel.json` can forbid every script. Only the home page may
+  run one, `open-in-app.js`, which the same program makes from `src/script/`.
 - `npm run test:pages` opens the pages from `out/` with the headers of `vercel.json`. It checks
   each page at a width of 320 px, in light and dark, for accessibility, dead links and requests
   to other servers. It also uses each page with the keyboard alone, measures how fast it appears on
@@ -112,7 +129,7 @@ Before the website went online on 2026-12-24, and again on 2026-12-25 (GM-086):
 | WCAG 2.2 AA as far as a program can tell, in light and dark, at 320 px                                            | `npm run test:pages`, every page, in the engines of Chrome, Firefox and Safari |
 | Every link reached with Tab, in order and with a visible outline                                                  | The same, without Safari's engine                                              |
 | Largest Contentful Paint within 2.5 seconds and layout shift at most 0.1, on a slow phone                         | The same, only in Chrome's engine                                              |
-| No scripts, nothing from other servers, strict headers                                                            | The same                                                                       |
+| No scripts but the one of the field, nothing from other servers, strict headers                                   | The same                                                                       |
 | Lighthouse for phones: 100 in all four parts                                                                      | By hand, only the home page                                                    |
 | All pages open on https://grabmux.app, with the version, size, checksum and installer that GitHub has             | By hand                                                                        |
 | The installer from the download button has the checksum on the page                                               | By hand                                                                        |

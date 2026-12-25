@@ -1,4 +1,5 @@
 import { APP_NAME, FEEDBACK_PAGE, REPORT_PAGE, WEBSITE } from '@app/app-info'
+import { compareVersions } from '@app/backend/engines/version'
 import type { Metadata } from 'next'
 import saved from '@/generated/releases.json'
 import type { Releases } from '@/lib/releases'
@@ -16,6 +17,14 @@ export const { newest, android, versions } = releases
 
 /** The day the privacy, terms and licence pages were last changed. */
 export const LEGAL_CHANGED = '2026-12-25'
+
+/**
+ * The first version that saves from TikTok, Facebook and Instagram and understands the address of
+ * "Open in Grabmux". Until it is published, the pages do not speak of any of this. Change the
+ * number if the version gets another one.
+ */
+const SITES_SINCE = '1.6.0'
+export const hasSites = compareVersions(newest.version, SITES_SINCE) >= 0
 
 export const dayText = (date: string) =>
   new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date))

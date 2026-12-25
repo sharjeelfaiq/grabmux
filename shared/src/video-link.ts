@@ -76,7 +76,7 @@ const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
 const LONGEST_ADDRESS = 2000
 const OPEN = 'grabmux://open/'
 
-/** The address that opens Grabmux with the video of this link. */
+/** The address that opens Grabmux with the video of this link, which checkVideoLink made. */
 export const addressOf = (link: string): string => OPEN + encodeURIComponent(link)
 
 /**

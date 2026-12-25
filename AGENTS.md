@@ -158,7 +158,10 @@ and is published at https://grabmux.app by Vercel. [docs/website.md](docs/websit
 it.
 
 - It explains Grabmux and offers the installer. It never downloads, reads or embeds videos.
-- It has no accounts, forms, cookies or visitor statistics, and it ships no scripts.
+- It has no accounts, cookies or visitor statistics. The only field and the only script are "Open in
+  Grabmux" on the home page (GM-152, owner's yes on 2026-12-25). The script checks a link with the
+  app's own rules and hands it to the installed app. The link is sent to nobody else, and the app
+  only shows the video.
 - It is made of static pages with Next.js, TypeScript and Tailwind CSS.
 - Everything on it must be true for the newest published version. "Never claim" below applies
   to it too.

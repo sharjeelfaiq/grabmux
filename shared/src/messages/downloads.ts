@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { failureSchema } from '../failures'
-import { videoIdSchema } from '../sites'
+import { videoIdSchema } from './video-id'
 import { qualityChoiceSchema } from '../quality'
 import { subtitleChoiceSchema, subtitleResultSchema } from '../subtitles'
 

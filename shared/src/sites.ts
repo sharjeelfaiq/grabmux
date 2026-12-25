@@ -1,5 +1,3 @@
-import { z } from 'zod'
-
 /** The sites whose videos Grabmux saves. */
 export const SITES = {
   youtube: 'YouTube',
@@ -37,6 +35,3 @@ export const partOf = (videoId: string): number | undefined => {
   const place = /#(\d+)$/.exec(videoId)?.[1]
   return place ? Number(place) : undefined
 }
-
-/** The names of posts can be long. */
-export const videoIdSchema = z.string().min(1).max(250)

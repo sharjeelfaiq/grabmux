@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { failureSchema } from '../failures'
 import { qualityChoiceSchema } from '../quality'
-import { videoIdSchema } from '../sites'
+import { videoIdSchema } from './video-id'
 
 const historyId = z.number().int().positive()
 const historyList = z.array(
