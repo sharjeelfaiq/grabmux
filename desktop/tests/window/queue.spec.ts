@@ -4,12 +4,22 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { FAILURES } from '../../../shared/src/failures'
 import errors from '../samples/errors.json' with { type: 'json' }
 import { linkOf } from './fake-details'
-import { fakeEngine, sampleText } from './fake-engine'
+import { fakeEngine, sampleText, type Behaviour } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { linkField, pasteLink } from './paste'
 
 // The real window and backend. Only yt-dlp is replaced, so YouTube is never contacted.
 const refused = errors.find(({ kind }) => kind === 'private')!.output
+const known: Record<string, Behaviour> = {
+  works_00001: { title: 'First video' },
+  works_00002: { title: 'Second video' },
+  works_00003: { title: 'Third video' },
+  refused_001: { title: 'Refused video', download: { error: refused } },
+  blocked_001: { title: 'Blocked video', download: { error: sampleText('bot-check.txt') } },
+  broken_0001: { title: 'Broken video', download: { error: 'ERROR: something new' } },
+  hangs_00001: { title: 'Endless video', download: 'hang' },
+  later_00001: { title: 'Slow video', readDelayMs: 3000 },
+}
 let programs: string
 let engine: string
 let profile: string
@@ -18,16 +28,7 @@ let app: ElectronApplication
 let page: Page
 test.beforeAll(() => {
   engine = join(newProfile(), 'engine')
-  programs = fakeEngine(engine, {
-    works_00001: { title: 'First video' },
-    works_00002: { title: 'Second video' },
-    works_00003: { title: 'Third video' },
-    refused_001: { title: 'Refused video', download: { error: refused } },
-    blocked_001: { title: 'Blocked video', download: { error: sampleText('bot-check.txt') } },
-    broken_0001: { title: 'Broken video', download: { error: 'ERROR: something new' } },
-    hangs_00001: { title: 'Endless video', download: 'hang' },
-    later_00001: { title: 'Slow video', readDelayMs: 3000 },
-  })
+  programs = fakeEngine(engine, known)
 })
 test.beforeEach(async () => {
   profile = newProfile()
@@ -190,7 +191,8 @@ test('tries a failed video again, but not a private one', async () => {
   expect(copied).toContain('something new')
 
   // YouTube is fine again.
-  writeFileSync(join(engine, 'videos.json'), '{"broken_0001":{"title":"Broken video"}}')
+  const fine = { ...known, broken_0001: { title: 'Broken video' } }
+  writeFileSync(join(engine, 'videos.json'), JSON.stringify(fine))
   await button('Try again: Broken video').click()
   await expect(rows().first()).toContainText('Audio only, saved and checked')
   await expect(rows().first().getByRole('button', { name: /log/ })).toHaveCount(0)

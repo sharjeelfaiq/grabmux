@@ -61,6 +61,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'removeFromHistory',
       'removeFromQueue',
       'retryInQueue',
+      'saveLink',
       'setSettings',
       'showLog',
       'startDownload',
