@@ -70,7 +70,7 @@ export interface VideoDetails {
 
 type NotSupportedReason = Extract<
   FailureKind,
-  'live' | 'upcoming' | 'drm' | 'private' | 'members-only' | 'purchase' | 'no-video'
+  'live' | 'upcoming' | 'drm' | 'private' | 'members-only' | 'purchase' | 'no-video' | 'not-public'
 >
 
 export interface ReadVideo {
@@ -87,7 +87,12 @@ export interface Post {
 }
 
 export type DetailsResult =
-  | ({ status: 'ok'; post?: Post } & ReadVideo)
+  | ({
+      status: 'ok'
+      post?: Post
+      /** The site says that everyone can see it. It is asked only when someone is signed in. */
+      isPublic?: boolean
+    } & ReadVideo)
   | { status: 'not-supported'; reason: NotSupportedReason }
   | { status: 'failed'; output: string }
 
@@ -100,6 +105,7 @@ const RESTRICTED: Partial<Record<string, NotSupportedReason>> = {
 const postSchema = z.object({
   _type: z.literal('playlist'),
   id: z.string(),
+  availability: z.string().nullish(),
   entries: z.array(
     z
       .object({ formats: z.array(z.unknown()).min(1) })
@@ -122,7 +128,12 @@ export function parseDetails(json: string, site: Site = 'youtube'): DetailsResul
 }
 
 /** A post can have several parts. Those with a video are videos, and the others are photos. */
-function parsePost({ id, entries }: z.infer<typeof postSchema>, site: Site): DetailsResult {
+function parsePost(
+  { id, entries, availability }: z.infer<typeof postSchema>,
+  site: Site,
+): DetailsResult {
+  if (availability === 'private') return { status: 'not-supported', reason: 'private' }
+  const isPublic = availability === 'public'
   const count = entries.filter((entry) => entry !== null).length
   if (count === 0) return { status: 'not-supported', reason: 'no-video' }
   const read = entries.flatMap((entry, index) => {
@@ -134,9 +145,10 @@ function parsePost({ id, entries }: z.infer<typeof postSchema>, site: Site): Det
   const [first] = videos
   if (!first) return read[0]!
   const photos = entries.length - count
-  if (videos.length === 1 && photos === 0) return first
+  if (videos.length === 1 && photos === 0) return { ...first, isPublic }
   return {
     ...first,
+    isPublic,
     post: { videos: videos.map(({ details, infoJson }) => ({ details, infoJson })), photos },
   }
 }
@@ -171,6 +183,7 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
 
   return {
     status: 'ok',
+    ...(video.availability === 'public' && { isPublic: true }),
     infoJson:
       isFiltered || site !== 'youtube' || json === undefined
         ? JSON.stringify(withFormats(value, formats))

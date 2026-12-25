@@ -98,24 +98,30 @@ Decided by the owner on 2026-12-25 (GM-135). The tickets are in the sheet after 
 - The first screen stays simple. Pasting a link and pressing Download must always be enough.
 - README, website and release notes name a function or site only once a published version has it.
 
-### Optional YouTube sign-in
+### Optional sign-ins
 
 Approved by the owner on 2026-12-22, because YouTube's bot check blocked every
-signed-out download on the owner's connection (GM-014).
+signed-out download on the owner's connection (GM-014). TikTok, Facebook and Instagram followed on
+2026-12-25 (GM-135, GM-149).
 
 - Grabmux works without an account. Sign-in is offered only after YouTube's bot
-  check has stopped a download, and the user can always decline.
-- Before sign-in, warn that YouTube may ban the account and suggest a spare one.
-- The session stays on the PC, is stored encrypted, is sent only to YouTube, and
-  can be deleted in Settings. It never appears in logs.
-- Sign-in must not open private, members-only or purchased videos.
+  check has stopped a download, or after another site has asked for a sign-in. The user can always
+  decline.
+- Before sign-in, warn that the site may ban the account and suggest a spare one.
+- Each site has a session of its own. It stays on the device, is stored encrypted, is sent only to
+  that site, and can be deleted in Settings. It never appears in logs.
+- The other sites are always read as a guest first. Their session is used only if that answer asks
+  for a sign-in.
+- Sign-in must not open private, members-only or purchased videos. Someone signed in to TikTok,
+  Facebook or Instagram may be shown videos that are not for everyone. So a video that was read with
+  a session is refused unless the site says that it is public (`engines/say-public.ts`).
 - Do not promise that sign-in gets past the bot check.
 - Do not read or break the protection of another browser's cookies.
 
-Google blocks signing in inside apps, so the user chooses a cookie file that they
+Grabmux never asks for a password, and Google blocks signing in inside apps. So the user chooses a cookie file that they
 exported themselves. Do not disguise Grabmux as another browser to get around
-this. `shared/src/backend/session/session-store.ts` is the only place that handles the
-session. The development command `npm run try` uses its own, from
+this. `shared/src/backend/session/` is the only place that handles the
+sessions. The development command `npm run try` uses its own, from
 `desktop/.dev/youtube-cookies.txt`.
 
 ### Opening videos from other programs

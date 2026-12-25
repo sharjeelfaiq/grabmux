@@ -29,6 +29,12 @@ const TEXTS = {
       'It may have been removed, the link may be wrong, or it may not be shown where you are.',
     next: 'another-link',
   },
+  'not-public': {
+    title: 'YouTube does not say that everyone can see this video',
+    message:
+      'With your sign-in, Grabmux could see it. It saves public videos only, so it left this one out.',
+    next: 'another-link',
+  },
   withheld: {
     title: 'YouTube does not give out this video',
     message:
@@ -195,8 +201,8 @@ const ENGINE_UPDATE = {
 /** The message for one failure, with what is known about engine updates. */
 export function failureMessage({ kind, site, engineUpdate, signIn }: Failure): string {
   const { message } = explain(kind, site)
-  if (kind === 'bot-check' && signIn === 'not-accepted') {
-    return `YouTube did not accept the saved sign-in, which may have expired. ${message}`
+  if (signIn === 'not-accepted') {
+    return `${SITES[site ?? 'youtube']} did not accept the saved sign-in, which may have expired. ${message}`
   }
   // An update rarely changes the bot check, so it is mentioned without a promise.
   if (kind === 'bot-check' && engineUpdate === 'available') {

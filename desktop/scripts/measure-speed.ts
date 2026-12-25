@@ -62,7 +62,7 @@ async function measureDetails(): Promise<void> {
     if (existsSync(cookies)) {
       await answerPicker(app, cookies)
       const { isAdded } = await page.evaluate(() =>
-        (window as unknown as { grabmux: GrabmuxApi }).grabmux.addSession(),
+        (window as unknown as { grabmux: GrabmuxApi }).grabmux.addSession({ site: 'youtube' }),
       )
       say('Uses a YouTube sign-in', isAdded ? 'yes' : 'no')
     }

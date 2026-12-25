@@ -44,8 +44,11 @@ const siteOfLink = (link: string): Site => {
 
 /** Asks yt-dlp what a link points to. Nothing is downloaded. */
 export function readDetails(programs: Programs, link: string, log?: JobLog): ReadDetailsRun {
-  // Only YouTube has a player that is worth keeping.
-  const keep = siteOfLink(link) === 'youtube' ? programs.ytDlp.keep : undefined
+  // Only YouTube has a player that is worth keeping. For the others, the same folder has the file that
+  // tells whether someone signed in was shown a public video.
+  const isYouTube = siteOfLink(link) === 'youtube'
+  const isSignedIn = programs.ytDlp.leadingArgs?.includes('--cookies')
+  const keep = isYouTube || isSignedIn ? programs.ytDlp.keep : undefined
   let isStopped = false
   let current = runOnce(programs, link, log, keep)
   const result = current.result.then(async ({ details, output, usedKept }) => {

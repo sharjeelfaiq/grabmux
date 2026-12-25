@@ -1,0 +1,165 @@
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { Backend } from '@shared/backend/backend'
+import { SettingsStore } from '@shared/backend/database/settings'
+import { SESSION_SITES } from '@shared/backend/session/session-sites'
+import { Sessions } from '@shared/backend/session/sessions'
+import { failureMessage } from '@shared/failures'
+import { SITE_IDS, type Site } from '@shared/sites'
+import { encryptedFiles } from '../../src/main/encrypted-files'
+import { openDatabase } from '../../src/main/database/open-database'
+import { testOptions } from '../engine/backend-options'
+
+// The sign-ins of the other sites. session-store.test.ts has what every sign-in does.
+const flip = (text: string) => [...text].reverse().join('')
+const secrets = encryptedFiles({
+  encrypt: (text) => Promise.resolve(Buffer.from(flip(text))),
+  decrypt: (data) => Promise.resolve(flip(data.toString())),
+})
+const row = (domain: string, name: string, value = 'secret') =>
+  `${domain}\tTRUE\t/\tTRUE\t1900000000\t${name}\t${value}`
+const cookiesOf = (site: Site) =>
+  SESSION_SITES[site].proof.map((name) => row(`.${SESSION_SITES[site].host}`, name, `of-${site}`))
+
+let root: string
+let file: string
+let sessions: Sessions
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'grabmux-sessions-'))
+  file = join(root, 'cookies.txt')
+  sessions = new Sessions(root, secrets)
+})
+afterEach(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }))
+const write = (...rows: string[]) =>
+  writeFileSync(file, ['# Netscape HTTP Cookie File', ...rows, ''].join('\n'))
+const plain = (site: Site) =>
+  sessions.of(site).use((copy) => Promise.resolve(copy && readFileSync(copy, 'utf8')))
+
+it('keeps one sign-in for each site, and never the cookies of another one', async () => {
+  // One file can have them all.
+  write(...SITE_IDS.flatMap(cookiesOf), row('.bank.example', 'id'), row('.fakeinstagram.com', 'x'))
+  for (const site of SITE_IDS) expect(await sessions.of(site).add(file)).toBeNull()
+  for (const site of SITE_IDS) {
+    const text = await plain(site)
+    expect(text).toContain(`of-${site}`)
+    for (const other of SITE_IDS) if (other !== site) expect(text).not.toContain(`of-${other}`)
+    expect(text).not.toMatch(/bank|fake/)
+  }
+  await sessions.of('tiktok').delete()
+  expect(await sessions.saved()).toEqual(['youtube', 'facebook', 'instagram'])
+})
+
+it.each(['tiktok', 'facebook', 'instagram'] as const)(
+  'refuses a file from someone who was not signed in to %s',
+  async (site) => {
+    write(row(`.${site}.com`, 'csrftoken'))
+    expect(await sessions.of(site).add(file)).toMatch(/you were not signed in to \w+ when/)
+    write(...cookiesOf('youtube'))
+    expect(await sessions.of(site).add(file)).toContain(`no readable cookies of ${site}.com`)
+    expect(await sessions.saved()).toEqual([])
+  },
+)
+
+describe('a video of Instagram', () => {
+  const LINK = 'https://www.instagram.com/reel/CKiteReel01/'
+  const ASKS = 'ERROR: [Instagram] CKiteReel01: Instagram sent an empty media response.'
+  const video = (availability?: string) =>
+    JSON.stringify({
+      id: 'CKiteReel01',
+      title: 'Kites',
+      duration: 3,
+      availability,
+      formats: [
+        { format_id: '1', url: 'https://x.example/1', ext: 'mp4', vcodec: 'h264', acodec: 'aac' },
+      ],
+    })
+
+  /** The site answers a guest and someone who is signed in. Each request is written down. */
+  function open(guest: string, member: string) {
+    const fake = join(root, 'fake.mjs')
+    const seen = join(root, 'seen.txt')
+    writeFileSync(
+      fake,
+      `import { appendFileSync, readFileSync } from 'node:fs'
+       const at = process.argv.indexOf('--cookies')
+       const cookies = at > 0 ? readFileSync(process.argv[at + 1], 'utf8') : ''
+       appendFileSync(${JSON.stringify(seen)}, at > 0 ? 'member ' + /of-\\w+/.exec(cookies)[0] + '\\n' : 'guest\\n')
+       const answer = at > 0 ? ${JSON.stringify(member)} : ${JSON.stringify(guest)}
+       if (answer.startsWith('ERROR')) { console.error(answer); process.exitCode = 1 } else console.log(answer)`,
+    )
+    const program = { path: process.execPath, version: '1' }
+    const ytDlp = { ...program, leadingArgs: [fake] }
+    const backend = new Backend({
+      ...testOptions,
+      sessions,
+      pickSessionFile: () => Promise.resolve(file),
+      programs: () => Promise.resolve({ ytDlp, js: program, ffmpeg: program, ffprobe: program }),
+      settings: new SettingsStore(openDatabase(':memory:'), root),
+      logFolder: join(root, 'logs'),
+      send: () => undefined,
+    })
+    return {
+      add: async () => {
+        write(...cookiesOf('instagram'))
+        expect(await backend['session:add']({ site: 'instagram' })).toMatchObject({ isAdded: true })
+      },
+      read: async (withoutSignIn = false) => {
+        const reply = await backend['video:details']({ text: LINK, withoutSignIn })
+        const asked = readFileSync(seen, 'utf8').trim().split('\n')
+        rmSync(seen)
+        return { asked, reply, failure: reply.status === 'failed' ? reply.failure : undefined }
+      },
+    }
+  }
+
+  it('is read as a guest when the site allows that, also with a saved sign-in', async () => {
+    const { add, read } = open(video(), video('public'))
+    await add()
+    expect(await read()).toMatchObject({ asked: ['guest'], reply: { status: 'ok' } })
+  })
+
+  it('offers the sign-in when the site asks for it, and then reads a public video', async () => {
+    const { add, read } = open(ASKS, video('public'))
+    expect(await read()).toMatchObject({
+      asked: ['guest'],
+      failure: { kind: 'sign-in', signIn: 'none' },
+    })
+    await add()
+    expect(await read()).toMatchObject({
+      asked: ['guest', 'member of-instagram'],
+      reply: { status: 'ok' },
+    })
+    expect((await read(true)).asked).toEqual(['guest'])
+    const logs = readdirSync(join(root, 'logs')).map((name) =>
+      readFileSync(join(root, 'logs', name), 'utf8'),
+    )
+    expect(logs.join()).not.toContain('of-instagram')
+  })
+
+  it('stays out when it is private, or when the site does not say that it is public', async () => {
+    const hidden = open(ASKS, video('private'))
+    await hidden.add()
+    expect(await hidden.read()).toMatchObject({ failure: { kind: 'private' } })
+    expect((await open(ASKS, video()).read()).failure).toMatchObject({ kind: 'not-public' })
+  })
+
+  it('is not asked for with a sign-in when the site calls it private', async () => {
+    const { add, read } = open(
+      'ERROR: [Instagram] CKiteReel01: This content is only available for registered users who follow this account',
+      video('public'),
+    )
+    await add()
+    expect(await read()).toMatchObject({ asked: ['guest'], failure: { kind: 'private' } })
+  })
+
+  it('says so when the site does not accept the sign-in any more', async () => {
+    const { add, read } = open(ASKS, ASKS)
+    await add()
+    const { failure } = await read()
+    expect(failure).toMatchObject({ kind: 'sign-in', signIn: 'not-accepted' })
+    expect(failureMessage(failure!)).toMatch(/^Instagram did not accept the saved sign-in/)
+    expect(existsSync(join(root, 'instagram-session', 'session.bin'))).toBe(true)
+  })
+})

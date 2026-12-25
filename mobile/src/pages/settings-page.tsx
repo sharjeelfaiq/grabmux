@@ -2,16 +2,17 @@ import type { CopiedLinks } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { qualityName, type QualityChoice } from '@shared/quality'
 import { reportWords } from '@shared/reports'
+import { SITES, type Site } from '@shared/sites'
 import { useAppStore } from '@shared/ui/app-store'
 import {
   AUDIO_CHOICES,
   CONTAINER_CHOICES,
-  createSavedSession,
   ON_OR_OFF,
   qualityValue,
   RESOLUTION_CHOICES,
   themeChoices,
 } from '@shared/ui/settings-choices'
+import { createSavedSessions } from '@shared/ui/sign-in'
 import { useEffect, useState } from 'react'
 import { AppState, Linking } from 'react-native'
 import { AppVersion } from '../components/app-update'
@@ -41,6 +42,9 @@ const COPIED_LINKS: { value: CopiedLinks; label: string }[] = [
 ]
 
 export function SettingsPage() {
+  const [useSavedSessions] = useState(createSavedSessions)
+  const { saved, failed, load, remove } = useSavedSessions()
+  useEffect(() => void load(), [load])
   const {
     settings,
     setDefaultQuality,
@@ -147,7 +151,14 @@ export function SettingsPage() {
               </Text>
             </WithAction>
           </Row>,
-          <SignInRow key="sign-in" />,
+          ...saved.map((site) => (
+            <SignInRow
+              key={`sign-in-${site}`}
+              site={site}
+              hasFailed={failed === site}
+              onDelete={() => void remove(site)}
+            />
+          )),
         ]}
       </Lines>
       <Button variant="link" style={{ alignSelf: 'flex-start' }} onPress={() => openPage('about')}>
@@ -196,16 +207,24 @@ function NotificationsRow({ isOn }: { isOn: boolean }) {
   )
 }
 
-/** Shown only when there is a sign-in to delete. */
-function SignInRow() {
-  const [useSavedSession] = useState(createSavedSession)
-  const { session, hasFailed, load, remove } = useSavedSession()
-  useEffect(() => void load(), [load])
-  if (!session?.isSaved) return null
+interface SignInRowProps {
+  site: Site
+  hasFailed: boolean
+  onDelete: () => void
+}
+
+function SignInRow({ site, hasFailed, onDelete }: SignInRowProps) {
+  const name = SITES[site]
   return (
-    <Row name="YouTube sign-in">
-      <WithAction action={<Button onPress={() => void remove()}>Delete sign-in</Button>}>
-        <Text>A sign-in is saved on this phone. It is encrypted and sent only to YouTube.</Text>
+    <Row name={`${name} sign-in`}>
+      <WithAction
+        action={
+          <Button accessibilityLabel={`Delete sign-in: ${name}`} onPress={onDelete}>
+            Delete sign-in
+          </Button>
+        }
+      >
+        <Text>A sign-in is saved on this phone. It is encrypted and sent only to {name}.</Text>
       </WithAction>
       {hasFailed && (
         <Alert>The sign-in could not be deleted. Close Grabmux, open it and try again.</Alert>

@@ -20,6 +20,20 @@ it does for YouTube.
 - No automatic test contacts any of these sites. The samples in `desktop/tests/samples` were made with
   yt-dlp's own code from made-up pages.
 
+## Sign-in
+
+TikTok, Facebook and Instagram may show even public videos only to people who are signed in. Then the
+apps offer an optional sign-in, with the rules in [AGENTS.md](../AGENTS.md).
+
+1. The link is always read as a guest first.
+2. If the site asks for a sign-in and one is saved, yt-dlp reads the link again with it.
+3. `shared/src/backend/engines/say-public.ts` passes on what the site says about who can see the video.
+   "Private", and no answer at all, both end with a refusal.
+
+yt-dlp's own fields do not have this, so the names come from what the sites' pages are known to contain.
+They were tested only with made-up answers. If a site uses other names, Grabmux refuses such a video too
+often, but never too seldom.
+
 ## Try real links
 
 Only on a home connection, and only with public videos that you may save:

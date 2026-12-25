@@ -1,11 +1,12 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { SAY_PUBLIC } from './say-public'
 
 /** What makes yt-dlp keep YouTube's player between two videos. Used only while a video is read. */
 export interface KeptPlayers {
   /** Grabmux's own cache of yt-dlp, one for each version of it. */
   cache: string
-  /** Has nothing but the file below, and is the only place where yt-dlp may look for plugins. */
+  /** Has nothing but Grabmux's own two files, and is the only place where yt-dlp may look for plugins. */
   plugins: string
 }
 
@@ -101,14 +102,17 @@ with contextlib.suppress(Exception):
     keep_players()
 `.trimStart()
 
-/** Puts the file where yt-dlp looks for it. Without it, every video is read as if it were the first. */
+/** Puts the files where yt-dlp looks for them. Without them, every video is read as if it were the first. */
 export async function keepPlayers(folders: KeptPlayers): Promise<KeptPlayers | undefined> {
-  const file = join(folders.plugins, 'grabmux', 'yt_dlp_plugins', 'extractor', 'keep_player.py')
+  const put = async (name: string, text: string) => {
+    const file = join(folders.plugins, 'grabmux', 'yt_dlp_plugins', 'extractor', name)
+    if ((await readFile(file, 'utf8').catch(() => '')) === text) return
+    await mkdir(dirname(file), { recursive: true })
+    await writeFile(file, text)
+  }
   try {
-    if ((await readFile(file, 'utf8').catch(() => '')) !== KEEP_PLAYER) {
-      await mkdir(dirname(file), { recursive: true })
-      await writeFile(file, KEEP_PLAYER)
-    }
+    await put('keep_player.py', KEEP_PLAYER)
+    await put('say_public.py', SAY_PUBLIC)
     return folders
   } catch {
     return undefined

@@ -180,9 +180,9 @@ export class Backend implements Handlers {
   'engines:use-channel': Answer<'engines:use-channel'> = ({ channel }) =>
     this.options.updates.useChannel(channel)
 
-  'session:get': Answer<'session:get'> = () => sessionState(this.options.session)
-  'session:add': Answer<'session:add'> = () => addSession(this.options)
-  'session:delete': Answer<'session:delete'> = () => deleteSession(this.options.session)
+  'session:get': Answer<'session:get'> = () => sessionState(this.options)
+  'session:add': Answer<'session:add'> = ({ site }) => addSession(this.options, site)
+  'session:delete': Answer<'session:delete'> = ({ site }) => deleteSession(this.options, site)
   'session:open-extension': Answer<'session:open-extension'> = ({ browser }) =>
     openPage(this.options, browser)
 
@@ -216,14 +216,14 @@ export class Backend implements Handlers {
     else await this.downloads.stop(true)
   }
 
-  /** Stops every outside program for good. Partial files stay, so they can be resumed. */
+  /** Stops every outside program for good. Partial files stay for later. */
   async stopEverything(): Promise<void> {
     this.closing.abort()
     this.guard.close()
     this.queue.close()
     await Promise.all([this.readings.close(), this.queue.stopReading(), this.downloads.stop(true)])
     this.updateAwake()
-    await this.options.session.cleanUp().catch(() => undefined)
+    await this.options.sessions.cleanUp().catch(() => undefined)
   }
 
   /** Downloads stop or go on when the user wants them to cost no data. */

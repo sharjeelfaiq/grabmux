@@ -211,7 +211,7 @@ async function signIn(window: App, id: string): Promise<number | string> {
   isSignedIn = true
   await answerPicker(window.app, cookies)
   const reply = await window.page.evaluate(() =>
-    (window as unknown as { grabmux: GrabmuxApi }).grabmux.addSession(),
+    (window as unknown as { grabmux: GrabmuxApi }).grabmux.addSession({ site: 'youtube' }),
   )
   write(`NOTE  YouTube's bot check appeared. The sign-in was ${reply.isAdded ? '' : 'not '}added.`)
   await window.page.getByLabel(/^(YouTube|Video) link$/).fill('')
@@ -529,7 +529,9 @@ async function testWithYouTube(): Promise<void> {
   } finally {
     if (isSignedIn) {
       await window.page
-        .evaluate(() => (window as unknown as { grabmux: GrabmuxApi }).grabmux.deleteSession())
+        .evaluate(() =>
+          (window as unknown as { grabmux: GrabmuxApi }).grabmux.deleteSession({ site: 'youtube' }),
+        )
         .catch(() => undefined)
     }
     await window.app.close()

@@ -484,7 +484,11 @@ case "$*" in *--plugin-dirs*) echo 'ValueError: Invalid plugin directory: plugin
       ['# Netscape HTTP Cookie File', ...cookies, row('.example.com', 'OTHER')].join('\n'),
     )
     phone.picks.push(chosen)
-    expect(await client.addSession()).toEqual({ isSaved: true, isAdded: true, problem: null })
+    expect(await client.addSession({ site: 'youtube' })).toEqual({
+      saved: ['youtube'],
+      isAdded: true,
+      problem: null,
+    })
     expect(existsSync(chosen)).toBe(false)
     const folder = join(phone.root, 'files/youtube-session')
     const files = readdirSync(folder).map((name) => readFileSync(join(folder, name), 'utf8'))
@@ -492,10 +496,13 @@ case "$*" in *--plugin-dirs*) echo 'ValueError: Invalid plugin directory: plugin
     const plain = files.map((text) => Buffer.from(text, 'base64').toString()).join()
     expect(plain).toContain('LOGIN_INFO')
     expect(plain).not.toContain('example.com')
-    expect(await client.deleteSession()).toMatchObject({ isSaved: false })
+    expect(await client.deleteSession({ site: 'youtube' })).toMatchObject({ saved: [] })
 
     phone.picks.push(null)
-    expect(await client.addSession()).toMatchObject({ isAdded: false, problem: null })
+    expect(await client.addSession({ site: 'youtube' })).toMatchObject({
+      isAdded: false,
+      problem: null,
+    })
   })
 
   it('names every program, and finds the text of each licence', async () => {

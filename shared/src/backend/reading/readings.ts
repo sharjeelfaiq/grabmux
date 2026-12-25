@@ -51,7 +51,7 @@ export class Readings {
   private readonly known = new Map<string, KnownVideo>()
 
   constructor(
-    private readonly options: Pick<BackendOptions, 'programs' | 'session' | 'pictures'>,
+    private readonly options: Pick<BackendOptions, 'programs' | 'sessions' | 'pictures'>,
     private readonly logs: Logs,
     private readonly closing: AbortSignal,
   ) {}
@@ -65,8 +65,8 @@ export class Readings {
       log,
       read: readLink(this.options, {
         url,
-        // The saved sign-in is for YouTube.
-        withoutSignIn: withoutSignIn || siteOf(id) !== 'youtube',
+        site: siteOf(id),
+        withoutSignIn,
         log,
         isWanted: () => !reading.isStopped && !this.closing.aborted,
         onRun: (run) => (reading.run = run),
@@ -118,8 +118,8 @@ export class Readings {
     if (result.status === 'ok') throw new Error('Nothing failed')
     const kind = result.status === 'not-supported' ? result.reason : classifyFailure(result.output)
     const failure = await this.logs.failure(kind, log, videoId)
-    if (kind === 'bot-check' && siteOf(videoId) === 'youtube')
-      failure.signIn = usedSession ? 'not-accepted' : 'none'
+    const asksForIt = siteOf(videoId) === 'youtube' ? 'bot-check' : 'sign-in'
+    if (kind === asksForIt) failure.signIn = usedSession ? 'not-accepted' : 'none'
     return failure
   }
 

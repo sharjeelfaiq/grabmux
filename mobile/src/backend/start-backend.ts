@@ -21,7 +21,7 @@ import { EngineUpdates } from '@shared/backend/engines/updates'
 import type { EngineInfo } from '@shared/backend/options'
 import { OutageNotice } from '@shared/backend/outage-notice'
 import { QueueStore } from '@shared/backend/queue/queue-store'
-import { SessionStore } from '@shared/backend/session/session-store'
+import { Sessions } from '@shared/backend/session/sessions'
 import { fetchPicture } from '@shared/backend/video/fetch-picture'
 import { createClient } from '@shared/client'
 import * as Clipboard from 'expo-clipboard'
@@ -105,11 +105,11 @@ export function startBackend(options: StartOptions) {
     usePrevious: () => programs.lookAgainAfter(store.usePrevious()),
     useStable: () => programs.lookAgainAfter(store.useStable()),
   })
-  const session = new SessionStore(join(files, 'youtube-session'), {
+  const sessions = new Sessions(files, {
     write: (file, text) => engine.writeSecret(file, text),
     read: (file) => engine.readSecret(file),
   })
-  void session.cleanUp().catch(() => undefined)
+  void sessions.cleanUp().catch(() => undefined)
 
   let waitingLink: string | undefined
   /** A copy of the cookie file that the user chose. It must not stay. */
@@ -131,7 +131,7 @@ export function startBackend(options: StartOptions) {
     engines: engineInfo,
     licenceFiles: LICENCES,
     updates,
-    session,
+    sessions,
     outage: new OutageNotice({
       system: 'android',
       fetch: (url, init) => fetch(url, init),

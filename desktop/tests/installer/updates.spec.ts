@@ -85,7 +85,7 @@ async function expectEverything() {
     return { history: await grabmux.getHistory(), session: await grabmux.getSession() }
   })
   expect(history).toHaveLength(3)
-  expect(session.isSaved).toBe(true)
+  expect(session.saved).toEqual(['youtube'])
   const signIn = await app.evaluate(
     async ({ safeStorage }, file) => {
       const { readFileSync } = process.getBuiltinModule('node:fs')
@@ -131,7 +131,7 @@ test(`${FROM} updates itself, and everything is still there`, async () => {
   )
   await answerPicker(first.app, cookies)
   const reply = await first.page.evaluate(() =>
-    (window as unknown as { grabmux: GrabmuxApi }).grabmux.addSession(),
+    (window as unknown as { grabmux: GrabmuxApi }).grabmux.addSession({ site: 'youtube' }),
   )
   expect(reply).toMatchObject({ isSaved: true })
   await first.app.close()

@@ -51,7 +51,7 @@ test('says that YouTube may hold back better versions, and reads once without th
     await expect(page.getByText(/only a low quality/)).toHaveCount(0)
 
     await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
-    await expect(button('Delete sign-in')).toBeVisible()
+    await expect(button('Delete sign-in: YouTube')).toBeVisible()
   } finally {
     await app.close()
   }

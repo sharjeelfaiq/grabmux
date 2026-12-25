@@ -12,7 +12,7 @@ import type { EngineUpdates } from './engines/updates'
 import type { Notice } from './notices'
 import type { OutageNotice } from './outage-notice'
 import type { QueueStore } from './queue/queue-store'
-import type { SessionStore } from './session/session-store'
+import type { Sessions } from './session/sessions'
 
 export interface EngineInfo {
   name: About['programs'][number]['name']
@@ -45,7 +45,7 @@ export interface BackendOptions {
   engines: readonly EngineInfo[]
   licenceFiles: Partial<Record<LicenceName, string>>
   updates: EngineUpdates
-  session: SessionStore
+  sessions: Sessions
   outage: OutageNotice
   /** Shows the file picker of the system for a cookie file. Null when the user closes it. */
   pickSessionFile: () => Promise<string | null>

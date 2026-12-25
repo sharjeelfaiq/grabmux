@@ -50,7 +50,7 @@ import { licenceFiles } from './licences'
 import { createCopyWatch, newCopies } from './copied-links'
 import { watchFile, watchMetered } from './metered'
 import { createNotifier } from './notifications'
-import { SessionStore } from '@shared/backend/session/session-store'
+import { Sessions } from '@shared/backend/session/sessions'
 import {
   applyContentSecurityPolicy,
   blockNavigation,
@@ -181,14 +181,14 @@ function startBackend(): void {
   })
   // Runs once the window is visible, so it cannot slow the start down.
   if (!testPrograms) checkForUpdates = () => void updates.check().catch(() => undefined)
-  const signIn = new SessionStore(
-    join(data, 'youtube-session'),
+  const sessions = new Sessions(
+    data,
     encryptedFiles({
       encrypt: (text) => safeStorage.encryptStringAsync(text),
       decrypt: async (saved) => (await safeStorage.decryptStringAsync(saved)).result,
     }),
   )
-  void signIn.cleanUp().catch(() => undefined)
+  void sessions.cleanUp().catch(() => undefined)
   const settings = new SettingsStore(database, app.getPath('downloads'))
   nativeTheme.themeSource = settings.get().theme
   const showNotification = createNotifier(
@@ -223,7 +223,7 @@ function startBackend(): void {
     engines: engineInfo,
     licenceFiles: licenceFiles(),
     updates,
-    session: signIn,
+    sessions,
     outage: new OutageNotice({
       system: 'windows',
       fetch,

@@ -42,6 +42,14 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Copy the address again from the browser and paste it into Grabmux.',
     ],
   },
+  'not-public': {
+    group: 'video',
+    meaning:
+      'You use an optional sign-in, and with it the website shows you more than others can see. Grabmux saves public videos only, and the website did not say that this one is public.',
+    steps: [
+      'Open the link in a private window of your browser. If the video plays there, delete the sign-in in Settings and choose “Read the video again”.',
+    ],
+  },
   withheld: {
     group: 'video',
     meaning:

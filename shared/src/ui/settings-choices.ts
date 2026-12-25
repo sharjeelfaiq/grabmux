@@ -1,8 +1,5 @@
-import './grabmux'
-import type { SessionReply } from '@shared/api'
 import { containerSchema, type QualityChoice } from '@shared/quality'
 import type { Theme } from '@shared/theme'
-import { create } from 'zustand'
 
 /** The choices on the page Settings that both apps have. */
 export const RESOLUTION_CHOICES: QualityChoice[] = [2160, 1440, 1080, 720, 480, 360].map(
@@ -50,25 +47,3 @@ export const ON_OR_OFF = [
   { value: true, label: 'On' },
   { value: false, label: 'Off' },
 ]
-
-interface SavedSession {
-  session: SessionReply | null
-  hasFailed: boolean
-  load: () => Promise<void>
-  remove: () => Promise<void>
-}
-
-/** The saved sign-in on one opened Settings page, so each page makes its own. */
-export const createSavedSession = () =>
-  create<SavedSession>((set) => ({
-    session: null,
-    hasFailed: false,
-    load: async () => set({ session: await grabmux.getSession() }),
-    remove: async () => {
-      try {
-        set({ session: await grabmux.deleteSession() })
-      } catch {
-        set({ hasFailed: true })
-      }
-    },
-  }))

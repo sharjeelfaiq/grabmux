@@ -1,8 +1,10 @@
 import type { JobLog } from '@platform/job-log'
+import type { Site } from '@shared/sites'
 import type { Programs } from '../engines/programs'
 import { engineLine } from '../engines/version'
 import { errorText } from '../error-text'
 import type { BackendOptions } from '../options'
+import { classifyFailure } from '../video/classify-failure'
 import type { DetailsResult, Post, ReadVideo } from '../video/parse-details'
 import { readDetails, type ReadDetailsRun } from '../video/read-details'
 
@@ -13,6 +15,7 @@ export interface ReadLink {
 
 interface ReadLinkRequest {
   url: string
+  site: Site
   /** Leaves out the sign-in this time. */
   withoutSignIn?: boolean
   log: JobLog
@@ -22,8 +25,8 @@ interface ReadLinkRequest {
 
 /** Reads one video, with the sign-in if there is one. Answers with nothing if it is not wanted. */
 export async function readLink(
-  { programs: loadPrograms, session }: Pick<BackendOptions, 'programs' | 'session'>,
-  { url, withoutSignIn, log, isWanted, onRun }: ReadLinkRequest,
+  { programs: loadPrograms, sessions }: Pick<BackendOptions, 'programs' | 'sessions'>,
+  { url, site, withoutSignIn, log, isWanted, onRun }: ReadLinkRequest,
 ): Promise<ReadLink | undefined> {
   let usedSession = false
   try {
@@ -42,12 +45,31 @@ export async function readLink(
         ? { usedSession, result: withoutCookies(result) }
         : { usedSession, result }
     }
-    return await (withoutSignIn ? read() : session.use(read))
+    const session = sessions.of(site)
+    if (site === 'youtube' && !withoutSignIn) return await session.use(read)
+    // What everyone can see is read as a guest. So the sign-in is sent only when the site asks for it,
+    // and never for a video that the site calls private.
+    const asGuest = await read()
+    if (withoutSignIn || !asGuest || !asksForSignIn(asGuest.result)) return asGuest
+    return await session.use(async (cookieFile) => {
+      const answer = cookieFile ? await read(cookieFile) : asGuest
+      return answer && answer.usedSession ? onlyPublic(answer) : answer
+    })
   } catch (error) {
     const output = errorText(error)
     log.write(output)
     return { usedSession, result: { status: 'failed', output } }
   }
+}
+
+const asksForSignIn = (result: DetailsResult): boolean =>
+  result.status === 'failed' && classifyFailure(result.output) === 'sign-in'
+
+/** say-public.ts makes yt-dlp add what the site says about this. */
+function onlyPublic(answer: ReadLink): ReadLink {
+  const { result } = answer
+  if (result.status !== 'ok' || result.isPublic) return answer
+  return { ...answer, result: { status: 'not-supported', reason: 'not-public' } }
 }
 
 const signedIn = (programs: Programs, cookieFile: string): Programs => {

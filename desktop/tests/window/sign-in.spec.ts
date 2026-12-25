@@ -100,9 +100,31 @@ test('saves the sign-in encrypted, reads the video once more, and can delete it'
   try {
     const page = await app.firstWindow()
     await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
-    await page.getByRole('button', { name: 'Delete sign-in' }).click()
+    await page.getByRole('button', { name: 'Delete sign-in: YouTube' }).click()
     await expect(page.getByText('YouTube sign-in')).toHaveCount(0)
     expect(existsSync(saved(profile))).toBe(false)
+  } finally {
+    await app.close()
+  }
+})
+
+test('offers a sign-in of its own for each other site that asks for it', async () => {
+  const app = await launchApp()
+  try {
+    const page = await app.firstWindow()
+    const link = 'https://www.instagram.com/reel/CKiteReel01/'
+    const failure = { kind: 'sign-in', site: 'instagram', log: null, signIn: 'none' } as const
+    await fakeDetails(app, { [link]: { reply: { status: 'failed', failure } } })
+    await pasteLink(page, link)
+    await expect(page.getByRole('alert')).toContainText('Instagram asks for a sign-in')
+    await page.getByRole('button', { name: 'Use an Instagram sign-in' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Use an Instagram sign-in?' })
+    await expect(dialog).toContainText('Instagram may ban an account')
+    await expect(dialog).toContainText('private videos stay out also with a sign-in')
+    await expect(dialog).toContainText('sign in to instagram.com')
+    await expect(dialog).not.toContainText('robots.txt')
+    await expect(dialog.getByRole('listitem')).toHaveCount(5)
+    await expect(dialog).not.toContainText('YouTube')
   } finally {
     await app.close()
   }

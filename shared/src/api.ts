@@ -105,8 +105,8 @@ export interface GrabmuxApi {
   usePreviousEngine(input: RequestInput<'engines:use-previous'>): Promise<EngineStatus>
   useEngineChannel(input: RequestInput<'engines:use-channel'>): Promise<EngineStatus>
   getSession(): Promise<SessionReply>
-  addSession(): Promise<SessionReply>
-  deleteSession(): Promise<SessionReply>
+  addSession(input: RequestInput<'session:add'>): Promise<SessionReply>
+  deleteSession(input: RequestInput<'session:delete'>): Promise<SessionReply>
   getOutage(): Promise<OutageNews | null>
   closeOutage(input: RequestInput<'outage:close'>): Promise<null>
   openFeedback(): Promise<string | null>

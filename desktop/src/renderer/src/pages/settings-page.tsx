@@ -13,10 +13,11 @@ import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { RadioChoices } from '@/components/ui/radio-choices'
 import { useAppStore } from '@shared/ui/app-store'
+import { createSavedSessions } from '@shared/ui/sign-in'
+import { SITES } from '@shared/sites'
 import {
   AUDIO_CHOICES,
   CONTAINER_CHOICES,
-  createSavedSession,
   ON_OR_OFF,
   qualityValue,
   RESOLUTION_CHOICES,
@@ -160,7 +161,7 @@ export function SettingsPage() {
             <p className="text-muted-foreground">{reportWords.inSettings}</p>
           </WithAction>
         </Row>
-        <SignInRow />
+        <SignInRows />
       </Rows>
       <div className="border-t border-border pt-2">
         <Button variant="link" className="-ml-2" onClick={() => openPage('about')}>
@@ -171,22 +172,27 @@ export function SettingsPage() {
   )
 }
 
-/** Shown only when there is a sign-in to delete. */
-function SignInRow() {
-  const [useSavedSession] = useState(createSavedSession)
-  const { session, hasFailed, load, remove } = useSavedSession()
+/** Only the sites with a sign-in that can be deleted. */
+function SignInRows() {
+  const [useSavedSessions] = useState(createSavedSessions)
+  const { saved, failed, load, remove } = useSavedSessions()
   useEffect(() => void load(), [load])
-  if (!session?.isSaved) return null
-  return (
-    <Row name="YouTube sign-in">
-      <WithAction action={<Button onClick={() => void remove()}>Delete sign-in</Button>}>
-        <p>A sign-in is saved on this PC. It is encrypted and sent only to YouTube.</p>
+  return saved.map((site) => (
+    <Row key={site} name={`${SITES[site]} sign-in`}>
+      <WithAction
+        action={
+          <Button aria-label={`Delete sign-in: ${SITES[site]}`} onClick={() => void remove(site)}>
+            Delete sign-in
+          </Button>
+        }
+      >
+        <p>A sign-in is saved on this PC. It is encrypted and sent only to {SITES[site]}.</p>
       </WithAction>
-      {hasFailed && (
+      {failed === site && (
         <p role="alert" className="text-destructive">
           The sign-in could not be deleted. Close Grabmux, open it and try again.
         </p>
       )}
     </Row>
-  )
+  ))
 }

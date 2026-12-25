@@ -1,6 +1,6 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { SessionStore } from '@shared/backend/session/session-store'
+import { Sessions } from '@shared/backend/session/sessions'
 import { AppUpdates } from '@shared/backend/app-updates'
 import type { BackendOptions } from '@shared/backend/backend'
 import { FailedStore } from '@shared/backend/database/failed'
@@ -53,7 +53,7 @@ export const testOptions = {
     usePrevious: unused,
     useStable: unused,
   }),
-  session: new SessionStore(join(tmpdir(), 'grabmux-no-session'), { write: unused, read: unused }),
+  sessions: new Sessions(join(tmpdir(), 'grabmux-no-session'), { write: unused, read: unused }),
   outage: new OutageNotice({
     system: 'windows',
     fetch: unused,
