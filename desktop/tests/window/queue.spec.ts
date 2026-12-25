@@ -266,4 +266,8 @@ test('says why a video that is being saved cannot be changed, and goes on after 
   await expect(rows()).toHaveCount(0)
   await button('Undo').click()
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', /[1-9]/)
+  // Closing during a download would ask first.
+  await button('Cancel: Endless video').click()
+  await button('Stop and delete files').click()
+  await expect(rows()).toHaveCount(0)
 })
