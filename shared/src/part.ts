@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { formatDuration } from './format-duration'
+import { timeText } from './time-text'
 
 /** The longest video of a site is much shorter. */
 const seconds = z.number().min(0).max(1_000_000)
@@ -20,25 +20,6 @@ export const partSchema = z
 /** So many can be saved in one go. */
 export const MAX_PARTS = 50
 export type Part = z.infer<typeof partSchema>
-
-/** Reads what people type: 1:02:03, 2:05, 125 or 12.5. Nothing if it is no time. */
-export function readTime(text: string): number | undefined {
-  const [, hours, minutes, rest] =
-    /^(?:(?:(\d{1,3}):)?(\d{1,3}):)?(\d{1,6}(?:[.,]\d{1,3})?)$/.exec(text.trim()) ?? []
-  if (rest === undefined) return undefined
-  const last = Number(rest.replace(',', '.'))
-  if (minutes !== undefined && last >= 60) return undefined
-  if (hours !== undefined && Number(minutes) >= 60) return undefined
-  return Number(hours ?? 0) * 3600 + Number(minutes ?? 0) * 60 + last
-}
-
-/** The same the other way round. Parts of a second are shown only where there are some. */
-export function timeText(time: number): string {
-  const thousandths = Math.round(time * 1000)
-  const rest = thousandths % 1000
-  const whole = formatDuration((thousandths - rest) / 1000)
-  return rest === 0 ? whole : `${whole}.${String(rest).padStart(3, '0').replace(/0+$/, '')}`
-}
 
 export const partText = ({ start, end }: Part): string =>
   `${timeText(start)} to ${end === null ? 'the end' : timeText(end)}`

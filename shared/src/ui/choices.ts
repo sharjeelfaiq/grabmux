@@ -10,7 +10,7 @@ import {
   type QualityChoice,
 } from '@shared/quality'
 import type { Video } from '@shared/api'
-import type { RecordingLimit } from '@shared/live'
+import type { RecordingLimit } from '@shared/recording-limit'
 import type { PictureWish } from '@shared/picture'
 import { trackName, usualTracks, type SubtitleChoice, type SubtitleFormat } from '@shared/subtitles'
 import { canSplit, type Split } from '@shared/split'

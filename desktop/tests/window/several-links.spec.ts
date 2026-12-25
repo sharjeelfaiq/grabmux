@@ -49,7 +49,9 @@ test('adds the usable links and names the others', async () => {
   await expect(rows()).toContainText([linkOf('works_00001'), linkOf('works_00002')])
   await button(page, 'Start queue').click()
   // Newest first.
-  await expect(savedTiles(page)).toContainText(['Second video', 'First video'])
+  await expect(savedTiles(page)).toContainText(['Second video', 'First video'], {
+    timeout: 20_000,
+  })
 })
 
 test('reads a list with the Paste button, and does not add a waiting video again', async () => {

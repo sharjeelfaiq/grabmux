@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { recordingLimitSchema, type RecordingLimit } from './live'
+import { recordingLimitSchema, type RecordingLimit } from './recording-limit'
 import { partSchema, partText, type Part } from './part'
 import { pictureWishSchema, wishNames, type PictureWish } from './picture'
 import { splitSchema, type Split } from './split'

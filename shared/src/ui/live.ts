@@ -1,6 +1,6 @@
 import type { UnfinishedList, Video } from '@shared/api'
 import { readListLink } from '@shared/list-link'
-import type { RecordingLimit } from '@shared/live'
+import type { RecordingLimit } from '@shared/recording-limit'
 import type { Choices } from './choices'
 import { useIsDownloading } from './running-now'
 import { useVideoStore } from './video-store'

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { videoForPage } from '@shared/backend/reading/video-for-page'
 import { classifyFailure } from '@shared/backend/video/classify-failure'
 import { parseDetails } from '@shared/backend/video/parse-details'
-import { recordingLimitSchema } from '@shared/live'
+import { recordingLimitSchema } from '@shared/recording-limit'
 import type { Site } from '@shared/sites'
 import { qualityChoiceSchema, withOwnPieces } from '@shared/quality'
 

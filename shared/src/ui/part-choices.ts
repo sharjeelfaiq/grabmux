@@ -1,5 +1,6 @@
 import type { Video } from '@shared/api'
-import { lengthOf, MAX_PARTS, partText, readTime, timeText, type Part } from '@shared/part'
+import { lengthOf, MAX_PARTS, partText, type Part } from '@shared/part'
+import { readTime, timeText } from '@shared/time-text'
 import type { Choices } from './choices'
 
 /** One part as it stands in the two fields. */

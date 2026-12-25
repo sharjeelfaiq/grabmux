@@ -1,6 +1,6 @@
 import type { SponsorReply, StartReply } from '@shared/api'
 import { checkSaveFolder } from '@platform/saving'
-import { timeText } from '@shared/part'
+import { timeText } from '@shared/time-text'
 import type { QualityChoice } from '@shared/quality'
 import type { SponsorWish } from '@shared/sponsors'
 import type { BackendOptions } from '../options'

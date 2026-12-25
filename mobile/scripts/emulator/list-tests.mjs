@@ -55,10 +55,10 @@ test('puts a playlist into the queue as one row, and takes it out again', async 
 
 test('saves a playlist into its own folder, with a number', async () => {
   await showList()
-  await touch('Filter and order')
-  await touch('Number the files in the order of the playlist')
   // The tests before saved this video, so it has no tick.
   await touch('All')
+  await touch('Filter and order')
+  await touchBelow('Number the files in the order of the playlist')
   await touch('Download 1 video')
   await until(() => inFolder().length === 1, 'the file in the folder of the playlist', 120)
   const [file] = inFolder()

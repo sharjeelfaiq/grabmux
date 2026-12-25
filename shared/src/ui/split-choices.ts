@@ -1,5 +1,5 @@
 import type { Video } from '@shared/api'
-import { timeText } from '@shared/part'
+import { timeText } from '@shared/time-text'
 import { canSplit, countFiles, wantedChapters, type Split } from '@shared/split'
 import type { Choices } from './choices'
 

@@ -1,5 +1,5 @@
 import { parseUrl } from './parse-url'
-import { readTime } from './part'
+import { readTime } from './time-text'
 
 const WITH_UNITS = /^(?:(\d{1,3})h)?(?:(\d{1,4})m)?(?:(\d{1,6}(?:\.\d{1,3})?)s?)?$/i
 /** What the sites call it. Some write it behind a "#". */
