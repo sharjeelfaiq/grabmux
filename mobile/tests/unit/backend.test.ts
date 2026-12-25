@@ -333,7 +333,7 @@ case "$*" in *--rm-cache-dir*) ;; *) echo '[debug] Grabmux kept this: challenge-
 
   it('reads without keeping anything when its own folder is gone', async () => {
     const script = join(phone.root, 'no-folder.sh')
-    const info = join(phone.root, 'calls.txt')
+    const info = join(phone.root, 'calls-without-folder.txt')
     writeFileSync(
       script,
       `#!/bin/sh
