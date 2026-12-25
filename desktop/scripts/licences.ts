@@ -32,7 +32,7 @@ const WITHOUT_TEXT: Record<string, string> = {
 }
 
 /** Part of every build, although no module of theirs is listed. */
-const ALWAYS = ['electron', 'tailwindcss', 'vite']
+const ALWAYS = ['@fontsource-variable/figtree', 'electron', 'tailwindcss', 'vite']
 
 /** Names the npm package that a bundled file belongs to. */
 export function packageOf(file: string): string | undefined {

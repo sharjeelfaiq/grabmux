@@ -1,7 +1,8 @@
 import type { AppUpdateStatus } from '@shared/api'
-import { WithAction } from '@/components/rows'
+import { APP_NAME } from '@shared/app-info'
+import { Row } from '@/components/rows'
+import { NOTICE } from '@/components/ui/notice'
 import { Button } from '@/components/ui/button'
-import { NOTICE } from '@/lib/notice'
 import { lastCheckText, updateText, useAppUpdateStore } from '@shared/ui/app-update-store'
 
 /** Tells on the download page that a newer Grabmux exists. Silent in every other case. */
@@ -27,8 +28,9 @@ export function AppVersion() {
   if (!status) return null
   const { installed, update, problem } = status
   return (
-    <WithAction
-      action={
+    <Row
+      name={APP_NAME}
+      control={
         update ? (
           <NextStep status={status} />
         ) : (
@@ -40,10 +42,10 @@ export function AppVersion() {
     >
       <p>Version {installed}</p>
       {update && <p>{updateText(status)}</p>}
-      <p role="status" className="text-muted-foreground">
+      <p role="status" className="text-sm text-muted-foreground">
         {isChecking ? 'Checking for a new version' : (problem ?? lastCheckText(status))}
       </p>
-    </WithAction>
+    </Row>
   )
 }
 
@@ -54,7 +56,7 @@ interface NextStepProps {
 }
 
 function NextStep({ status: { isReady, progress }, isQuiet }: NextStepProps) {
-  const variant = isQuiet ? 'outline' : 'default'
+  const variant = isQuiet ? 'quiet' : 'default'
   const { download, install } = useAppUpdateStore()
   if (isReady) {
     return (

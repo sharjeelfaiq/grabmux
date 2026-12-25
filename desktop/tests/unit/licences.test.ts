@@ -17,6 +17,7 @@ it('includes bundled, installed and built-in packages with their licence texts',
   for (const name of ['react', 'better-sqlite3', 'zod', 'electron', 'tailwindcss']) {
     expect(text).toMatch(new RegExp(`^${name} \\d+\\.\\d+\\.\\d+ \\(MIT\\)$`, 'm'))
   }
+  expect(text).toMatch(/^@fontsource-variable\/figtree [\d.]+ \(OFL-1\.1\)$/m)
   expect(text).toContain('Permission is hereby granted')
   expect(text).not.toContain('vitest ')
 })
@@ -24,10 +25,10 @@ it('includes bundled, installed and built-in packages with their licence texts',
 it('stops the build when a licence text is missing', () => {
   const dir = mkdtempSync(join(tmpdir(), 'grabmux-licences-'))
   try {
-    mkdirSync(join(dir, 'node_modules', 'bare'), { recursive: true })
-    writeFileSync(join(dir, 'node_modules', 'bare', 'package.json'), '{"version":"1.0.0"}')
-    writeFileSync(join(dir, 'package-lock.json'), '{"packages":{"node_modules/bare":{}}}')
-    expect(() => packageNotices(dir, [])).toThrow('bare has no licence text')
+    mkdirSync(join(dir, 'node_modules', '@a', 'bare'), { recursive: true })
+    writeFileSync(join(dir, 'node_modules', '@a', 'bare', 'package.json'), '{"version":"1.0.0"}')
+    writeFileSync(join(dir, 'package-lock.json'), '{"packages":{"node_modules/@a/bare":{}}}')
+    expect(() => packageNotices(dir, [])).toThrow('@a/bare has no licence text')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

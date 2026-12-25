@@ -1,9 +1,15 @@
 import type { Video } from '@shared/api'
-import { formatDuration } from '@shared/format-duration'
+import { SITES, siteOf } from '@shared/sites'
 
-/** The line below the title of a video. */
-export function videoFacts({ channel, durationSeconds, chapters }: Video, extra?: string): string {
-  const length = durationSeconds !== null && formatDuration(durationSeconds)
+/** The line below the title of a video. Its length stands on the picture. */
+export function videoFacts({ id, channel, chapters }: Video): string {
+  const site = SITES[siteOf(id)]
   const count = chapters > 0 && (chapters === 1 ? '1 chapter' : `${chapters} chapters`)
-  return [channel, length, count, extra].filter(Boolean).join(', ')
+  return [channel ? `${channel} on ${site}` : site, count].filter(Boolean).join(', ')
 }
+
+/** Of YouTube there is a larger picture for most videos, in place of the small one of the lists. */
+export const largePicture = (videoId: string): string | null =>
+  siteOf(videoId) === 'youtube'
+    ? `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hq720.jpg`
+    : null

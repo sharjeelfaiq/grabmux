@@ -10,10 +10,14 @@ beforeEach(() => {
   history = new HistoryStore(database)
 })
 const add = (id: string) =>
-  history.add({ id, title: `Title ${id}` }, { kind: 'resolution', resolution: 720 }, `C:\\${id}`)
+  history.add(
+    { id, title: `Title ${id}`, durationSeconds: 217 },
+    { kind: 'resolution', resolution: 720 },
+    `C:\\${id}`,
+  )
 const titles = () => history.list().map(({ title }) => title)
 
-it('keeps the title, quality, place and time, newest first', () => {
+it('keeps the title, quality, place, length and time, newest first', () => {
   const before = Date.now()
   add('a')
   add('b')
@@ -21,6 +25,7 @@ it('keeps the title, quality, place and time, newest first', () => {
   expect(history.list()[1]).toMatchObject({
     quality: { kind: 'resolution', resolution: 720 },
     file: 'C:\\a',
+    durationSeconds: 217,
   })
   expect(history.list()[1]!.finishedAt).toBeGreaterThanOrEqual(before)
 })

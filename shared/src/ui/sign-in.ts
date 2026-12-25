@@ -27,6 +27,9 @@ export function signInTexts(site: Site) {
   }
 }
 
+export const SIGN_INS_NOTE =
+  'Grabmux works without an account. It offers a sign-in only after a site has asked for one.'
+
 interface SavedSessions {
   saved: readonly Site[]
   /** The site whose sign-in could not be deleted. */

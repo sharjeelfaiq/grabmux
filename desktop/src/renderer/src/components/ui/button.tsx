@@ -4,26 +4,33 @@ import { cn } from '@/lib/utils'
 
 // From shadcn/ui, with the colours and sizes of the Grabmux design.
 const buttonVariants = cva(
-  'min-h-10 shrink-0 rounded-md border px-4 py-2 whitespace-nowrap disabled:border-border disabled:bg-transparent disabled:text-muted-foreground',
+  'min-h-9 shrink-0 rounded-md px-3.5 py-1.5 font-semibold whitespace-nowrap disabled:bg-muted disabled:text-muted-foreground',
   {
     variants: {
       variant: {
-        default:
-          'border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary-hover',
-        outline: 'border-input bg-card hover:border-foreground hover:bg-muted',
+        default: 'bg-primary text-primary-foreground hover:bg-primary-hover',
+        quiet: 'bg-muted hover:bg-muted-hover',
         // For what is seldom needed, so that it does not compete with the other buttons.
-        link: 'border-transparent px-2 underline underline-offset-3 hover:text-muted-foreground disabled:border-transparent disabled:no-underline',
+        link: 'px-0 font-normal underline underline-offset-3 hover:text-muted-foreground disabled:bg-transparent disabled:no-underline',
+      },
+      size: {
+        normal: '',
+        /** The one step that a panel is for. */
+        large: 'min-h-13 flex-1 px-6 text-[17px] font-bold',
       },
     },
-    defaultVariants: { variant: 'outline' },
+    defaultVariants: { variant: 'quiet', size: 'normal' },
   },
 )
 
 export function Button({
   className,
   variant,
+  size,
   type = 'button',
   ...props
 }: ComponentProps<'button'> & VariantProps<typeof buttonVariants>) {
-  return <button type={type} className={cn(buttonVariants({ variant }), className)} {...props} />
+  return (
+    <button type={type} className={cn(buttonVariants({ variant, size }), className)} {...props} />
+  )
 }

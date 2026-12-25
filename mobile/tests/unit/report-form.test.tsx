@@ -3,10 +3,8 @@ import { FEEDBACK_PAGE, HELP_PAGE, REPORT_PAGE, WEBSITE } from '@shared/app-info
 import { reportWords } from '@shared/reports'
 import { Linking } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
-import { LogButtons } from '@/components/failure-message'
-import { HelpButton } from '@/components/feedback-button'
-import { AboutPage } from '@/pages/about-page'
 
+// The screens listen to the backend from their first line, so each test loads them after it.
 // As it is when docs/reports.md was followed. tests/unit/app.test.tsx has the app of today.
 jest.mock('@shared/app-info', () => ({
   ...jest.requireActual<object>('@shared/app-info'),
@@ -20,6 +18,9 @@ it('offers the form without an account first, and opens it with nothing added', 
   const open = jest.spyOn(Linking, 'openURL').mockResolvedValue()
   const { client } = startBackend({ version: '1.0.0', isRelease: false, databaseName: 'report.db' })
   globalThis.grabmux = client
+  const { LogButtons } = jest.requireActual<typeof import('@/components/failure-message')>(
+    '@/components/failure-message',
+  )
   await render(<LogButtons log="a.log" />)
   expect(screen.getByText(reportWords.besideLog)).toBeOnTheScreen()
   const names = screen.getAllByRole('button').map((button) => button.props.accessibilityLabel)
@@ -34,6 +35,11 @@ it('opens the help and the website with nothing added', async () => {
   const open = jest.spyOn(Linking, 'openURL').mockResolvedValue()
   const { client } = startBackend({ version: '1.0.0', isRelease: false, databaseName: 'help.db' })
   globalThis.grabmux = client
+  const { HelpButton } = jest.requireActual<typeof import('@/components/feedback-button')>(
+    '@/components/feedback-button',
+  )
+  const { AboutPage } =
+    jest.requireActual<typeof import('@/pages/about-page')>('@/pages/about-page')
   await render(<HelpButton />)
   await press('Open the help')
   expect(open).toHaveBeenLastCalledWith(HELP_PAGE)

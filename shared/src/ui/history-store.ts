@@ -3,7 +3,7 @@ import type { FailedList, HistoryList, QueueState, RequestInput } from '@shared/
 import { create } from 'zustand'
 import { useUndoStore } from './undo-store'
 
-export type HistoryFilter = 'all' | 'saved' | 'failed'
+export type HistoryFilter = 'all' | 'video' | 'sound' | 'failed'
 
 interface HistoryStore {
   /** Null until the backend has answered. */
@@ -93,12 +93,19 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
   }
 })
 
+/**
+ * Who removes a failed video from the queue does not want to see it among the saved ones. Undo
+ * brings back the one in the queue, which is the only one that was shown.
+ */
+export async function forgetFailed(videoId: string): Promise<void> {
+  const item = useHistoryStore.getState().failed.find((one) => one.videoId === videoId)
+  if (!item) return
+  useHistoryStore.setState({ failed: await grabmux.removeFailed({ id: item.id }) })
+  await grabmux.forgetRemoved({ from: 'history' })
+}
+
 /** What an answer of the backend changes. */
 type Lists = Partial<Pick<HistoryStore, 'items' | 'failed'>>
 
 const failedIn = ({ items }: QueueState): string =>
   items.flatMap(({ id, state }) => (state === 'failed' ? id : [])).join()
-
-/** The newest videos that are still where they were saved. */
-export const savedLast = (items: HistoryList | null): HistoryList =>
-  items?.filter(({ isMissing }) => !isMissing).slice(0, 3) ?? []

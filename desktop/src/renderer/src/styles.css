@@ -1,39 +1,54 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+
+/* A window with little height, where the choices matter more than the picture. */
+@custom-variant short (@media (max-height: 600px));
 
 /* The colours and type from docs/design, under the names shadcn/ui uses. */
 @theme {
   --color-*: initial;
-  --color-background: light-dark(#ffffff, #181c1a);
-  --color-foreground: light-dark(#171b18, #f1f3ee);
-  --color-sidebar: light-dark(#eef0ea, #101312);
-  --color-card: light-dark(#ffffff, #202522);
+  --color-background: light-dark(#ffffff, #0e100f);
+  --color-foreground: light-dark(#121512, #f4f6f2);
+  /* What lies above the page. */
+  --color-card: light-dark(#ffffff, #181b19);
+  /* What can be pressed, and fields. */
+  --color-muted: light-dark(#eff1ed, #262a27);
+  --color-muted-hover: light-dark(#e2e5df, #343935);
+  --color-muted-foreground: light-dark(#565e58, #a9b1ab);
+  --color-border: light-dark(#dfe3dc, #2f3431);
+  --color-input: light-dark(#7a827b, #737c76);
   --color-primary: #ffc629;
   --color-primary-hover: #ffd65c;
-  --color-primary-foreground: #171b18;
-  --color-muted: light-dark(#f5f6f2, #202522);
-  --color-muted-foreground: light-dark(#535b55, #aeb6af);
-  --color-border: light-dark(#d8dcd3, #363d39);
-  --color-input: light-dark(#7a827b, #7f8982);
+  --color-primary-foreground: #121512;
   --color-ring: light-dark(#0a5bd3, #8bbcff);
-  --color-signal: #ffc629;
-  --color-signal-pale: light-dark(#fff1bf, #40371a);
-  /* A chosen radio button or checkbox. */
-  --color-mark: light-dark(#171b18, #ffc629);
+  /* A switch that is on, and its knob. */
+  --color-mark: light-dark(#121512, #ffc629);
+  --color-mark-foreground: light-dark(#ffc629, #121512);
   --color-destructive: light-dark(#a3261b, #ff9d90);
   --color-success: light-dark(#1e6b43, #84d6a8);
-  --color-backdrop: rgb(0 0 0 / 55%);
+  /* Words on a picture. */
+  --color-tag: rgb(10 12 11 / 86%);
+  --color-tag-foreground: #ffffff;
+  --color-backdrop: light-dark(rgb(12 15 13 / 46%), rgb(0 0 0 / 62%));
 
-  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
-  --font-display: Bahnschrift, 'Segoe UI', sans-serif;
+  --font-sans: 'Figtree Variable', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
 
+  /* Words on pictures, what can be pressed, pictures and groups, and what lies above the page. */
   --radius-*: initial;
-  --radius-md: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 20px;
 }
 
 @layer base {
   /* Follows Windows, or the choice in Settings, which the backend applies. */
   :root {
     color-scheme: light dark;
+    scrollbar-color: var(--color-input) transparent;
+  }
+  * {
+    scrollbar-width: thin;
   }
   html,
   body,

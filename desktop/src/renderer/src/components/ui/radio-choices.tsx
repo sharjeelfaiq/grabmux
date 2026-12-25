@@ -12,15 +12,22 @@ interface RadioChoicesProps<T> {
 export function RadioChoices<T>({ label, choices, chosen, onChange }: RadioChoicesProps<T>) {
   const name = useId()
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-x-6">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="flex flex-wrap gap-1 rounded-lg bg-muted p-1"
+    >
       {choices.map((choice) => (
-        <label key={choice.label} className="flex items-baseline gap-3 py-1">
+        <label
+          key={choice.label}
+          className="relative grid min-h-9 flex-1 cursor-pointer place-items-center rounded-md px-3 font-semibold whitespace-nowrap hover:bg-muted-hover has-checked:bg-foreground has-checked:text-background has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+        >
           <input
             type="radio"
             name={name}
             checked={choice.value === chosen}
             onChange={() => onChange(choice.value)}
-            className="size-4.5 self-center accent-mark"
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
           />
           {choice.label}
         </label>

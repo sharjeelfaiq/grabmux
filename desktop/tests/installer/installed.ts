@@ -44,7 +44,7 @@ export async function openApp(args: string[] = []) {
     env: { ...(process.env as Record<string, string>), ...NO_INTERNET },
   })
   const page = await app.firstWindow()
-  await expect(page.getByRole('button', { name: 'Change folder' })).toBeVisible()
+  await expect(page.getByLabel(/^(YouTube|Video) link$/)).toBeVisible()
   return { app, page, version: await app.evaluate(({ app }) => app.getVersion()) }
 }
 

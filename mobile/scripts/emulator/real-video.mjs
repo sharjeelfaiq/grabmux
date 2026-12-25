@@ -4,6 +4,7 @@
 // get around it.
 import {
   APP,
+  LINK_FIELD,
   find,
   look,
   picture,
@@ -28,11 +29,11 @@ test('reads and saves one real video in the smallest size', async () => {
   shell(`pm clear ${APP}`)
   // Without the address of the tests, this is the real app.
   shell(`am start -W -n ${APP}/.MainActivity`)
-  await waitFor(/^(YouTube|Video) link$/, 60)
+  await waitFor(LINK_FIELD, 60)
   await touch('I understand')
   const start = Date.now()
   share(LINK)
-  await waitFor(/^(Plays anywhere,|For a problem report)/, 120)
+  await waitFor(/^(Audio only|For a problem report:)$/, 120)
   console.log(`     Answer after ${Math.round((Date.now() - start) / 1000)} s`)
   picture('real-video')
   if (find('For a problem report:')) {
@@ -40,7 +41,7 @@ test('reads and saves one real video in the smallest size', async () => {
     await sleep(1500)
     throw new Error(`YouTube did not give the details.\n${words()}`)
   }
-  await touch(/^Audio only/)
+  await touch('Audio only')
   const before = saved().length
   await pressDownload()
   if (find('Allow')) await touch('Allow')

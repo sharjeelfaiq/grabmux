@@ -4,21 +4,25 @@ import { join } from 'node:path'
 import {
   APP,
   LINK,
+  LINK_FIELD,
   api,
   check,
   control,
   find,
   freezePrograms,
+  goHome,
   isWorking,
   look,
   notices,
   open,
+  openSettings,
   picture,
   pressDownload,
   restart,
   results,
   runTests,
   saved,
+  scroll,
   share,
   shell,
   showClip,
@@ -44,8 +48,8 @@ test('opens on its first page and shows the notice about permission', async () =
 
 test('takes a link from the share menu of another app', async () => {
   share(`Look at this ${LINK}?si=abc`)
-  await waitFor('Local: clip', 60)
-  await waitFor(/^Plays anywhere/)
+  await waitFor('Audio only', 60)
+  await waitFor('Local: clip')
   picture('video')
 })
 
@@ -165,7 +169,7 @@ test('starts quickly', async () => {
     times.push(Number(/TotalTime: (\d+)/.exec(answer)?.[1]))
   }
   console.log(`     First picture after ${times.join(', ')} ms`)
-  await waitFor(/^(YouTube|Video) link$/, 20)
+  await waitFor(LINK_FIELD, 20)
   const memory = /TOTAL PSS:\s+(\d+)|TOTAL\s+(\d+)/.exec(shell(`dumpsys meminfo ${APP}`))
   console.log(`     Memory: ${Math.round(Number(memory?.[1] ?? memory?.[2]) / 1024)} MB`)
 })
@@ -173,22 +177,28 @@ test('starts quickly', async () => {
 test('has every page, in light and dark, with large letters and sideways', async () => {
   shell(`am start -n ${APP}/.MainActivity`)
   const visit = async (name) => {
-    for (const page of ['Queue', 'History', 'Settings', 'Download']) {
-      await touch(new RegExp(`^${page}( \\(\\d+\\))?$`), 20)
-      picture(`${name}-${page.toLowerCase()}`)
+    await goHome()
+    picture(`${name}-home`)
+    for (const group of ['Saving', 'Files', 'Internet', 'Sign-ins', 'App']) {
+      await touch(group === 'Saving' ? 'Settings' : group, 20)
+      if (group === 'Saving') await touch(group)
+      picture(`${name}-${group.toLowerCase()}`)
     }
+    await showClip()
+    picture(`${name}-video`)
+    await goHome()
   }
   await visit('light')
   // The older one does not let a test change the phone, so the choice in the app is used there.
   const isOld = api < 30
   if (isOld) {
-    await touch('Settings')
+    await openSettings('App')
     await touchBelow('Dark')
   } else shell('cmd uimode night yes')
   await sleep(1500)
   await visit('dark')
   if (isOld) {
-    await touch('Settings')
+    await openSettings('App')
     await touchBelow('Same as the phone')
   } else shell('cmd uimode night no')
   shell('settings put system font_scale 1.3')
@@ -206,21 +216,21 @@ test('has every page, in light and dark, with large letters and sideways', async
 })
 
 test('shows About and a licence, and goes back with the Back button', async () => {
-  await touch('Settings')
+  await openSettings('App')
   await touchBelow('About and licences')
   await waitFor(/^Python 3/)
   picture('about')
   await touchBelow('Read the Python licence')
   await waitFor('Copy all')
   picture('licence')
-  for (const wanted of ['Included programs', 'Save folder', /^(YouTube|Video) link$/]) {
+  for (const wanted of ['Included programs', 'Theme', LINK_FIELD]) {
     shell('input keyevent KEYCODE_BACK')
     await waitFor(wanted, 10)
   }
 })
 
 test('opens Android’s own folder picker and keeps Downloads when nothing is chosen', async () => {
-  await touch('Settings')
+  await openSettings('Saving')
   await touch('Change folder')
   await sleep(2500)
   picture('folder-picker')
@@ -234,8 +244,10 @@ test('opens Android’s own folder picker and keeps Downloads when nothing is ch
 
 test('keeps the history after Android has ended the app', async () => {
   await restart()
-  await touch(/^History$/, 60)
-  await waitFor(/^Open file: Local: clip/, 20)
+  await until(async () => {
+    if (find(/^Open file: Local: clip/)) return true
+    scroll()
+  }, 'the saved video in the list')
   picture('history-after-restart')
 })
 

@@ -8,13 +8,16 @@ import {
   check,
   control,
   find,
+  goHome,
   isWorking,
   open,
+  openSettings,
   picture,
   pressDownload,
   restart,
   runTests,
   saved,
+  scroll,
   share,
   shell,
   size,
@@ -73,16 +76,17 @@ test('opens and shares the saved video, and opens its folder and the feedback fo
     'Show in folder',
     /act=android\.intent\.action\.VIEW .*typ=vnd\.android\.document\/directory/,
   )
-  await touch('Settings')
+  await openSettings('App')
   await press(GITHUB_FORM, /act=android\.intent\.action\.VIEW dat=https:\/\/github\.com/)
 })
 
 test('saves subtitles beside the video', async () => {
   const before = saved()
   await showClip()
-  await touchBelow('Choose subtitles')
+  await touchBelow(/^Subtitles: /)
   await touchBelow('English')
   picture('subtitles')
+  await touch('Use these subtitles')
   await pressDownload()
   await waitFor('Saved and checked', 90)
   await waitFor(/^Subtitles beside the video: English/)
@@ -99,12 +103,15 @@ test('saves an MKV file in the best quality with subtitles inside', async () => 
   await restart()
   const before = saved()
   await showClip()
-  await touch(/^Best quality/)
+  await touch(/^\S+ Best, /)
+  await touchBelow(/^More choices: /)
   await touchBelow('MKV')
-  await touchBelow('Choose subtitles')
+  await touch('Use these choices')
+  await touchBelow(/^Subtitles: /)
   await touchBelow('English')
   picture('subtitles-mkv')
-  await touchBelow('Inside the video file')
+  await touchBelow('Inside the video')
+  await touch('Use these subtitles')
   await pressDownload()
   await waitFor('Saved and checked', 90)
   await waitFor(/^Subtitles inside the video: English/)
@@ -117,7 +124,7 @@ test('saves in a folder that the person chose, and says when it is gone', async 
   shell(`rm -rf ${folder}; mkdir -p ${folder}`)
   const files = () => shell(`ls ${folder} 2>/dev/null || true`).split(/\r?\n/).filter(Boolean)
   await restart()
-  await touch('Settings')
+  await openSettings('Saving')
   await touch('Change folder')
   // Newer versions begin above it.
   await sleep(2500)
@@ -136,8 +143,9 @@ test('saves in a folder that the person chose, and says when it is gone', async 
   await waitFor(/Chosen$/, 20)
   const before = saved().length
   await showClip()
-  await touchBelow('Choose subtitles')
+  await touchBelow(/^Subtitles: /)
   await touchBelow('English')
+  await touch('Use these subtitles')
   await pressDownload()
   await waitFor('Saved and checked', 90)
   check(
@@ -152,7 +160,7 @@ test('saves in a folder that the person chose, and says when it is gone', async 
 
   shell(`rm -rf ${folder}`)
   await restart()
-  await touch('Settings')
+  await openSettings('Saving')
   await waitFor('This folder was not found. Choose another one.', 20)
   picture('folder-gone')
   await touch('Use Downloads')
@@ -165,7 +173,7 @@ test('stops a download, keeps its files and goes on from them after a restart', 
   await control('stalls=1')
   await pressDownload()
   await waitFor(/^[1-9]\d?%$/, 60)
-  await touchBelow('Cancel download')
+  await touchBelow('Cancel')
   picture('stop-question')
   await touch('Stop and keep files')
   await restart()
@@ -179,20 +187,18 @@ test('saves a shared video before its details are read', async () => {
   const before = saved().length
   share(LINK)
   await touch('Save now', 20)
-  await waitFor(/saved and checked/, 90)
+  await until(() => saved().length === before + 1, 'the saved video', 90)
   picture('save-now')
-  check(saved().length === before + 1, 'The video was not saved')
-  await touch(/^Remove: /)
 })
 
 test('fills in a video link that was copied, once, and saves nothing by itself', async () => {
   const before = saved().length
   await restart('?copied')
   await waitFor(/^This is the link that you copied/, 30)
-  await waitFor(/^Plays anywhere/, 60)
+  await waitFor('Audio only', 60)
   picture('copied-link')
-  await touch('Queue')
-  await waitFor('The queue is empty')
+  await goHome()
+  check(!find('Next'), 'A copied link is in the queue')
   check(saved().length === before, 'A copied link was downloaded')
   check(!isWorking(), 'Something is being saved')
 
@@ -204,7 +210,7 @@ test('fills in a video link that was copied, once, and saves nothing by itself',
 
 test('lists several pasted links and leaves out the wrong one', async () => {
   await restart('?clipboard')
-  await touch('Paste link')
+  await touch('Paste')
   await waitFor('2 videos for the queue')
   await waitFor('https://example.com/video')
   picture('several-links')
@@ -213,29 +219,28 @@ test('lists several pasted links and leaves out the wrong one', async () => {
 
 test('saves the queue one after the other, also when one video fails', async () => {
   const before = saved().length
-  await touch(/^Queue \(2\)$/)
-  await touch('Start queue')
+  await touchBelow('Start queue')
   // The clip has another number than the first link, so that one counts as not available.
   await waitFor(/not saved: /, 90)
-  await waitFor(/saved and checked/, 90)
+  await until(() => saved().length === before + 1, 'the second video', 90)
   picture('queue-after')
   check(saved().length === before + 1, 'The second video was not saved')
   check(!isWorking(), 'The service is still there after the queue')
 })
 
 test('adds a video to the queue, changes the order and removes one', async () => {
-  for (const quality of [/^Audio only/, /^Plays anywhere/]) {
+  for (const quality of ['Audio only', /^Plays anywhere /]) {
     await showClip()
     await touch(quality)
     await touch('Add to queue')
     await waitFor(/^Added to the queue: /)
   }
-  await touch(/^Queue \(2\)$/)
   await waitFor(/^Audio only.*next$/)
+  await touchBelow('Change list')
   await touchBelow(/^Move down: /)
   await waitFor(/^Plays anywhere.*next$/)
-  for (let i = 0; i < 6 && !find('The queue is empty'); i++) await touch(/^Remove: /)
-  await waitFor('The queue is empty', 5)
+  for (let i = 0; i < 6 && find('Done changing'); i++) await touch(/^Remove: /)
+  check(!find('Done changing'), 'Something is still waiting')
 })
 
 test('refuses a playlist, another site and a video that does not fit', async () => {
@@ -301,7 +306,7 @@ test('downloads also when the person refuses notifications, and says so in Setti
   await touch(/^Don.t allow$/, 20)
   await waitFor('Saved and checked', 90)
   check(saved().length === before + 1, 'The video was not saved')
-  await touch('Settings')
+  await openSettings('Saving')
   await touchBelow("Open Android's settings")
   await sleep(1500)
   shell('input keyevent KEYCODE_BACK')
@@ -326,8 +331,10 @@ test('installs a new version over this one and keeps the history', async () => {
   // Android still ends the old one for a moment.
   await sleep(6000)
   open()
-  await touch(/^History$/, 60)
-  await waitFor(/^Open file: Local: clip/, 20)
+  await until(async () => {
+    if (find(/^Open file: Local: clip/)) return true
+    scroll()
+  }, 'the saved video in the list')
 })
 
 await runTests('functions')

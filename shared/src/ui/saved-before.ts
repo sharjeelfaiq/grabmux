@@ -10,7 +10,7 @@ import { useVideoStore } from './video-store'
 /** The newest file of a video that is still there, or else the newest entry. */
 function lastSaved(items: HistoryList | null, videoId: string) {
   const saved = items?.filter((item) => item.videoId === videoId) ?? []
-  return saved.find(({ isMissing }) => !isMissing) ?? saved[0]
+  return saved.find(({ bytes }) => bytes !== null) ?? saved[0]
 }
 
 function queueText(queue: QueueState | null, videoId: string): string | null {
@@ -33,7 +33,7 @@ export function useSavedBefore() {
   const text =
     saved &&
     `You saved this video ${dateInSentence(saved.finishedAt)}: ${qualityName(saved.quality)}.${
-      saved.isMissing ? ' That file was moved, renamed or deleted.' : ''
+      saved.bytes === null ? ' That file was moved, renamed or deleted.' : ''
     }`
   return { videoId, saved, text: text ?? null, inQueue: queueText(queue, videoId) }
 }

@@ -5,6 +5,7 @@ import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
+import { button, downloadButton, lastDownload, panel, queueRows, saveTo } from './screen'
 
 // The real window, backend and FFmpeg. Only yt-dlp is replaced.
 let programs: string
@@ -24,71 +25,68 @@ test.beforeEach(async () => {
   folder = newProfile()
   app = await launchApp(newProfile(), [], programs)
   page = await app.firstWindow()
-  await app.evaluate(({ dialog }, folder) => {
-    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] })
-  }, folder)
-  await page.getByRole('button', { name: 'Change folder' }).click()
+  await saveTo(app, page, folder)
 })
 test.afterEach(() => app.close())
 
-const group = () => page.getByRole('group', { name: 'Subtitles' })
-const language = (name: string) => group().getByRole('checkbox', { name, exact: true })
-const openList = () => group().getByRole('button', { name: 'Choose subtitles' }).click()
-const download = () =>
-  page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
-const saved = () => page.getByRole('status')
+const wish = () => panel(page).getByRole('button', { name: /^Subtitles/ })
+const language = (name: string) => panel(page).getByRole('checkbox', { name, exact: true })
+const place = (name: string) => panel(page).getByRole('radio', { name })
+const use = () => button(page, 'Use these subtitles').click()
 
 test('lists the languages and saves the chosen ones beside the video', async () => {
   await pasteLink(page, linkOf('several_001'))
-  await expect(group()).toContainText('None')
-  await expect(group().getByRole('checkbox')).toHaveCount(0)
-  await openList()
-  await expect(group().getByRole('checkbox')).toHaveCount(4)
-  await expect(group()).toContainText('English (automatic)')
-  await expect(group().getByRole('radio')).toHaveCount(0)
+  await expect(wish()).toContainText('None')
+  await wish().click()
+  await expect(panel(page).getByRole('checkbox')).toHaveCount(4)
+  await expect(panel(page)).toContainText('English (automatic)')
+  await expect(panel(page)).toContainText('they can have mistakes')
+  await expect(panel(page).getByRole('radio')).toHaveCount(0)
   await language('English').check()
   await language('English (automatic)').check()
-  await expect(group().getByRole('radio', { name: /beside the video/ })).toBeChecked()
-  await group().getByRole('button', { name: 'Close the list' }).click()
-  await expect(group().getByRole('checkbox')).toHaveCount(0)
-  await expect(group()).toContainText('English, English (automatic)')
-  await download()
-  await expect(saved()).toContainText('Subtitles beside the video: English, English (automatic).')
+  await expect(place('SRT files beside it')).toBeChecked()
+  await use()
+  await expect(wish()).toContainText('English, English (automatic)')
+  await downloadButton(page).click()
+  await expect(lastDownload(page)).toContainText(
+    'Subtitles beside the video: English, English (automatic).',
+  )
   const endings = readdirSync(folder).map((name) => name.split(']')[1])
   expect(endings.sort()).toEqual(['.en-auto.srt', '.en.srt', '.mp4'])
 })
 
 test('puts them inside the video, and says which one is missing', async () => {
   await pasteLink(page, linkOf('several_001'))
-  await openList()
+  await wish().click()
   await language('German').check()
   await language('French').check()
-  await group().getByRole('radio', { name: 'Inside the video file' }).check()
-  await download()
-  await expect(saved()).toContainText('Subtitles inside the video: German.')
-  await expect(saved()).toContainText('These subtitles could not be saved: French.')
-  await expect(saved()).toContainText('The video is complete.')
+  await place('Inside the video').check()
+  await use()
+  await downloadButton(page).click()
+  await expect(lastDownload(page)).toContainText('Subtitles inside the video: German.')
+  await expect(lastDownload(page)).toContainText('These subtitles could not be saved: French.')
+  await expect(lastDownload(page)).toContainText('The video is complete.')
   expect(readdirSync(folder)).toHaveLength(1)
 })
 
 test('says that a video has no subtitles', async () => {
   await pasteLink(page, linkOf('nothing_001'))
-  await expect(page.getByText('This video has no subtitles.')).toBeVisible()
-  await expect(group().getByRole('button')).toHaveCount(0)
-  await download()
-  await expect(saved()).toContainText('Saved and checked')
-  await expect(saved()).not.toContainText('ubtitles')
+  await expect(panel(page)).toContainText('This video has none')
+  await expect(wish()).toHaveCount(0)
+  await downloadButton(page).click()
+  await expect(lastDownload(page)).toContainText('Saved and checked')
+  await expect(lastDownload(page)).not.toContainText('ubtitles')
 })
 
 test('saves them for a video in the queue', async () => {
   await pasteLink(page, linkOf('several_001'))
-  await openList()
+  await wish().click()
   await language('French').check()
-  await page.getByRole('button', { name: 'Add to queue' }).click()
-  await page.getByRole('button', { name: 'Show queue' }).click()
-  const row = page.getByRole('list', { name: 'Videos in the queue' }).getByRole('listitem')
-  await expect(row).toContainText('Best quality (MP4) with subtitles, next')
-  await page.getByRole('button', { name: 'Start queue' }).click()
-  await expect(row).toContainText('saved and checked')
-  await expect(row).toContainText('These subtitles could not be saved: French.')
+  await use()
+  await button(page, 'Add to queue').click()
+  await expect(queueRows(page)).toContainText('Best quality (MP4) with subtitles, next')
+  await button(page, 'Start queue').click()
+  // It stays in the list, because there is something to say about it.
+  await expect(queueRows(page)).toContainText('saved and checked')
+  await expect(queueRows(page)).toContainText('These subtitles could not be saved: French.')
 })

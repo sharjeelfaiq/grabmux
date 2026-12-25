@@ -3,14 +3,23 @@ import type { CopiedLinks, Settings, SettingsReply } from '@shared/api'
 import type { Container, QualityChoice } from '@shared/quality'
 import type { Theme } from '@shared/theme'
 import { create } from 'zustand'
+import type { SettingsGroup } from './settings-choices'
 
-export type Page = 'download' | 'queue' | 'history' | 'settings' | 'sites' | 'about'
+/** The downloads, what waits and what was saved are all on the page Home. */
+export type Page = 'home' | 'settings' | 'sites' | 'about'
+
+/** Some pages are a part of Settings. */
+export const pageAbove = (page: Page): Page =>
+  page === 'about' || page === 'sites' ? 'settings' : 'home'
 
 interface AppState {
   page: Page
+  /** Which part of Settings is open, also after its other pages. */
+  settingsGroup: SettingsGroup
   /** Null until the backend has answered. */
   settings: SettingsReply | null
   openPage: (page: Page) => void
+  openGroup: (settingsGroup: SettingsGroup) => void
   loadSettings: () => Promise<void>
   chooseSaveFolder: () => Promise<void>
   setDefaultQuality: (quality: QualityChoice) => Promise<void>
@@ -27,9 +36,11 @@ interface AppState {
 }
 
 export const useAppStore = create<AppState>((set) => ({
-  page: 'download',
+  page: 'home',
+  settingsGroup: 'Saving',
   settings: null,
   openPage: (page) => set({ page }),
+  openGroup: (settingsGroup) => set({ settingsGroup }),
   loadSettings: async () => set({ settings: await grabmux.getSettings() }),
   chooseSaveFolder: async () => set({ settings: await grabmux.chooseSaveFolder() }),
   setDefaultQuality: async (defaultQuality) =>

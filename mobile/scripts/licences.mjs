@@ -99,7 +99,7 @@ const notices = [...packages].sort().map((path) => {
 if (missing.length > 0) throw new Error(`No licence text for: ${missing.join(', ')}`)
 
 const own = (name) => readFileSync(join(import.meta.dirname, 'licences', name), 'utf8')
-const fonts = ['Selawik', 'DINish'].map((name) =>
+const fonts = ['Figtree'].map((name) =>
   notice(
     `Font ${name}`,
     'OFL-1.1',

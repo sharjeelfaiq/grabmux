@@ -2,9 +2,8 @@ import { useHistoryStore } from '@shared/ui/history-store'
 import { useSavedBefore } from '@shared/ui/saved-before'
 import { useEffect } from 'react'
 import { Button } from '../ui/button'
-import { Stack } from '../ui/layout'
+import { Notice } from '../ui/layout'
 import { Alert, Status } from '../ui/text'
-import { Notice } from './notice'
 
 /** Says that this video was saved before. It can be saved again all the same. */
 export function SavedBefore() {
@@ -14,7 +13,7 @@ export function SavedBefore() {
   useEffect(() => void load(), [load, videoId])
   if (!saved && !inQueue) return null
   return (
-    <Stack gap={0}>
+    <>
       {inQueue && (
         <Notice>
           <Status>{inQueue}</Status>
@@ -23,10 +22,12 @@ export function SavedBefore() {
       {saved && (
         <Notice
           action={
-            !saved.isMissing && (
+            saved.bytes !== null && (
               <>
-                <Button onPress={() => void open({ id: saved.id, action: 'open' })}>Open</Button>
-                <Button variant="link" onPress={() => void open({ id: saved.id, action: 'show' })}>
+                <Button onPress={() => void open({ id: saved.id, action: 'open' })}>
+                  Open file
+                </Button>
+                <Button onPress={() => void open({ id: saved.id, action: 'show' })}>
                   Show in folder
                 </Button>
               </>
@@ -37,6 +38,6 @@ export function SavedBefore() {
           {problem && <Alert>{problem}</Alert>}
         </Notice>
       )}
-    </Stack>
+    </>
   )
 }

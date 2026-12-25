@@ -13,8 +13,10 @@ const historyList = z.array(
     file: z.string(),
     /** In milliseconds. */
     finishedAt: z.number(),
-    /** The file is not where it was saved. */
-    isMissing: z.boolean(),
+    /** Null for videos that an older version saved. */
+    durationSeconds: z.number().nullable(),
+    /** The size of the file. Null when it is not where it was saved. */
+    bytes: z.number().nullable(),
   }),
 )
 export type HistoryList = z.infer<typeof historyList>

@@ -1,70 +1,84 @@
 # Grabmux design
 
-Status: the owner chose this design and both themes on 2026-12-24 (GM-064). It replaces the
-one of GM-020. The pictures show the real app with sample data. Windows adds its three
-buttons at the top right. The video pictures are from NASA.
+Status: the owner chose this design on 2026-12-25 (GM-139). It replaces the one of GM-064 and is the
+same in both apps. The pictures show the real apps with sample data. Windows adds its three buttons at
+the top right. The video pictures are from NASA.
 
-| Screen             | Light                                    | Dark                                   |
-| ------------------ | ---------------------------------------- | -------------------------------------- |
-| Start              | [light](pictures/light-start.webp)       | [dark](pictures/dark-start.webp)       |
-| First start        | [light](pictures/light-first.webp)       | [dark](pictures/dark-first.webp)       |
-| Choose quality     | [light](pictures/light-video.webp)       | [dark](pictures/dark-video.webp)       |
-| Downloading        | [light](pictures/light-downloading.webp) | [dark](pictures/dark-downloading.webp) |
-| Saved              | [light](pictures/light-saved.webp)       | [dark](pictures/dark-saved.webp)       |
-| Queue              | [light](pictures/light-queue.webp)       | [dark](pictures/dark-queue.webp)       |
-| History            | [light](pictures/light-history.webp)     | [dark](pictures/dark-history.webp)     |
-| Settings           | [light](pictures/light-settings.webp)    | [dark](pictures/dark-settings.webp)    |
-| About and licences | [light](pictures/light-about.webp)       | [dark](pictures/dark-about.webp)       |
-| Problem            | [light](pictures/light-problem.webp)     | [dark](pictures/dark-problem.webp)     |
-| Smallest window    | [light](pictures/light-small.webp)       | [dark](pictures/dark-small.webp)       |
+| Screen      | PC, light                              | PC, dark                             | Phone, light                              | Phone, dark                             |
+| ----------- | -------------------------------------- | ------------------------------------ | ----------------------------------------- | --------------------------------------- |
+| First start | [light](new/pc-light-first.webp)       | [dark](new/pc-dark-first.webp)       | [light](new/phone-light-first.webp)       | [dark](new/phone-dark-first.webp)       |
+| Home        | [light](new/pc-light-home.webp)        | [dark](new/pc-dark-home.webp)        | [light](new/phone-light-home.webp)        | [dark](new/phone-dark-home.webp)        |
+| Choose      | [light](new/pc-light-video.webp)       | [dark](new/pc-dark-video.webp)       | [light](new/phone-light-video.webp)       | [dark](new/phone-dark-video.webp)       |
+| Downloading | [light](new/pc-light-downloading.webp) | [dark](new/pc-dark-downloading.webp) | [light](new/phone-light-downloading.webp) | [dark](new/phone-dark-downloading.webp) |
+| Settings    | [light](new/pc-light-settings.webp)    | [dark](new/pc-dark-settings.webp)    | [light](new/phone-light-settings.webp)    | [dark](new/phone-dark-settings.webp)    |
+| Problem     | [light](new/pc-light-problem.webp)     | [dark](new/pc-dark-problem.webp)     | [light](new/phone-light-problem.webp)     | [dark](new/phone-dark-problem.webp)     |
+
+The pictures in `pictures/` show the design before this one. README.md and the website use them until
+a version with the new design is published. The website then changes to `new/` by itself.
+
+## The idea
+
+There is one page. From top to bottom it has what is being saved now, what comes next, and what was
+saved, each with the real picture of the video. A link opens a panel above the page, so the page never
+changes while the user chooses.
+
+- The field for a link is always there: at the top on a PC, and at the bottom on a phone, where a
+  thumb reaches it.
+- The best quality is chosen already. Pasting a link and pressing Download is enough.
+- Qualities are tiles with their size, so the choice and its price are seen together.
+- Subtitles and "More choices" are one line each, which says what is chosen now. They open in the same
+  panel, one step deeper. New choices for one video belong there.
+- A choice that a video or a site does not offer is not shown.
+- Settings has five groups: Saving, Files, Internet, Sign-ins and App. A new setting goes into one of
+  them.
 
 ## Logo
 
 Two lines join into one, because Grabmux takes the video and the sound and merges them
-into one file. It does not use YouTube's name, logo or colours. File: [logo.svg](logo.svg).
+into one file. It does not use YouTube's name, logo or colours. File: [logo.svg](logo.svg). Until
+something was saved, the same lines fill the empty part of the page.
 
 `desktop/build/icon.ico` has the same drawing in nine sizes, for Windows and the installer. At 16
-pixels its outer lines are half a pixel further out, so that they stay sharp. If the logo
-changes, make the icon again.
+pixels its outer lines are half a pixel further out, so that they stay sharp. If the logo changes,
+`mobile/scripts/icons/draw.cjs` makes the icons of both apps again.
 
 ## Type
 
-- Segoe UI Variable for all text. Windows already has it, and it stays sharp at every
-  Windows scaling level.
-- Bahnschrift for headings and the large percentage. It also comes with Windows, and its
-  road-sign shapes are easy to read from a distance during a long download.
+Figtree for everything, in both apps. Its letters are open and stay easy to read at the small sizes
+below a picture. It has the SIL Open Font License and is part of the apps, so it looks the same on
+every device.
 
 ## Colours
 
-Grabmux follows the light or dark setting of Windows. Settings can choose one of them.
+Grabmux follows the light or dark setting of the device. Settings can choose one of them.
 
-| Name        | Light     | Dark      | Used for                                    |
-| ----------- | --------- | --------- | ------------------------------------------- |
-| Ink         | `#171b18` | `#f1f3ee` | Text                                        |
-| Muted       | `#535b55` | `#aeb6af` | Secondary text                              |
-| Background  | `#ffffff` | `#181c1a` | The page                                    |
-| Sidebar     | `#eef0ea` | `#101312` | The menu and the title bar                  |
-| Card        | `#ffffff` | `#202522` | Lists, fields and buttons                   |
-| Border      | `#d8dcd3` | `#363d39` | Lines between parts                         |
-| Edge        | `#7a827b` | `#7f8982` | Borders of fields and buttons               |
-| Signal      | `#ffc629` | `#ffc629` | The main button, progress and the open page |
-| Pale signal | `#fff1bf` | `#40371a` | The chosen quality and the running download |
-| Mark        | `#171b18` | `#ffc629` | A chosen radio button or checkbox           |
-| Error       | `#a3261b` | `#ff9d90` | Problems                                    |
-| Good        | `#1e6b43` | `#84d6a8` | A finished download                         |
-| Focus       | `#0a5bd3` | `#8bbcff` | Outline of the control in keyboard use      |
+| Name        | Light     | Dark      | Used for                               |
+| ----------- | --------- | --------- | -------------------------------------- |
+| Foreground  | `#121512` | `#f4f6f2` | Text, and the ground of what is chosen |
+| Muted text  | `#565e58` | `#a9b1ab` | Secondary text                         |
+| Background  | `#ffffff` | `#0e100f` | The page                               |
+| Card        | `#ffffff` | `#181b19` | Panels above the page                  |
+| Muted       | `#eff1ed` | `#262a27` | What can be pressed                    |
+| Border      | `#dfe3dc` | `#2f3431` | Lines between parts                    |
+| Input       | `#7a827b` | `#737c76` | Borders of fields                      |
+| Primary     | `#ffc629` | `#ffc629` | The main button, progress and the logo |
+| Mark        | `#121512` | `#ffc629` | A switch that is on                    |
+| Destructive | `#a3261b` | `#ff9d90` | Problems                               |
+| Success     | `#1e6b43` | `#84d6a8` | A finished download                    |
+| Ring        | `#0a5bd3` | `#8bbcff` | Outline of the control in keyboard use |
 
 - The colours are in `desktop/src/renderer/src/styles.css`. The ones that Windows needs for the title
-  bar are also in `desktop/src/main/window-colours.ts`.
+  bar are also in `desktop/src/main/window-colours.ts`, and those of the phone in
+  `mobile/src/ui/colours.ts`. Tests compare them.
 - Text has a contrast of at least 4.5 to 1 in both themes, and borders of fields 3 to 1. A
   test checks this.
-- Text on yellow is always `#171b18`. Yellow never carries meaning alone.
+- Text on yellow is always `#121512`. Yellow never carries meaning alone.
 
 ## The website
 
 The owner approved this design on 2026-12-24 (GM-077), before the website went online.
 
-https://grabmux.app belongs to the app: the same logo, colours, 4 px corners and one yellow
+https://grabmux.app belongs to the app: the same logo and colours, 4 px corners and one yellow
 button for the main action. It follows the light or dark setting of the visitor.
 
 - Segoe UI Variable and Bahnschrift come with Windows, are missing on phones and Macs, and may
@@ -74,7 +88,7 @@ button for the main action. It follows the light or dark setting of the visitor.
 - The two joining lines of the logo are the main motif, where the page explains that picture and
   sound become one file.
 - Lists look like the rows of the app's Settings: a name on the left, its meaning on the right.
-- The pictures are the real ones from `pictures/`. Phones get the part beside the menu.
+- The pictures are the real ones of the published version. Phones get a part of them.
 - No icon sets, no rows of equal cards, no badges and nothing that moves.
 - One picture is missing: the real Windows warning about the installer, for the download page. It
   has to be taken on a PC with Windows 11, with nothing private in view. Until then the page
@@ -82,17 +96,15 @@ button for the main action. It follows the light or dark setting of the visitor.
 
 ## Rules
 
-- The window starts at 960 by 720 and can shrink to 640 by 440, which fits a small laptop
-  screen at 150% scaling.
-- One corner radius (4 px). Spacing steps: 4, 8, 12, 16, 24 and 32 px.
-- No icons where a word works. Nothing moves, grows or glows when pointed at.
-- The menu is on the left. On the other pages it also shows a download that is running.
-- One yellow button for the main action of a page, and none where there is no main action.
-- The Download button appears when a video was found. Then it stays in view with the save
-  folder at every window size.
-- The progress is drawn as two lines that join into one, as in the logo.
-- Quality, Format and Subtitles fit in the starting window once the permission notice is
-  confirmed. Subtitles are one line that opens when clicked.
-- What is seldom needed is a text link: the log, moving and removing videos, and About,
-  which opens from Settings.
+- The window starts at 1180 by 800 and can shrink to 640 by 440, which fits a small laptop
+  screen at 150% scaling. The phone screens fit from 320 dp to a tablet, upright and sideways.
+- Corners: 6 px for words on a picture, 8 px for what can be pressed, 12 px for pictures and groups,
+  20 px for panels.
+- No icons where a word works. Nothing moves, grows or glows when pointed at. Only colours change.
+- One yellow button for the main action of a place, and none where there is no main action.
+- In the panel of a video, the save folder and the Download button stay in view at every size.
+- The progress is a yellow line that crosses the picture of the video, with the percentage as text.
+- What is seldom needed is behind "More" beside a video, or in "Change list" for those that wait.
+- A video is shown in one place only: now, next or saved.
+- When something starts that the user asked for, the page shows it at its top.
 - Each error shows one plain message, one next step, and the log.

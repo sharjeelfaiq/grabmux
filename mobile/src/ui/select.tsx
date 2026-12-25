@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { Choice } from './choice'
-import { useColours } from './colours'
+import { RADIUS, useColours } from './colours'
 import { Dialog } from './dialog'
 import { Text } from './text'
 
@@ -33,12 +33,14 @@ export function Select<T extends string | number>(props: SelectProps<T>) {
           minHeight: 48,
           paddingHorizontal: 12,
           borderWidth: 1,
-          borderRadius: 4,
+          borderRadius: RADIUS.medium,
           borderColor: colours.input,
-          backgroundColor: pressed ? colours.muted : colours.card,
+          backgroundColor: pressed ? colours['muted-hover'] : colours.muted,
         })}
       >
-        <Text style={{ flex: 1 }}>{chosen}</Text>
+        <Text isBold style={{ flexShrink: 1, flexGrow: 1 }}>
+          {chosen}
+        </Text>
         <Svg width={12} height={8} viewBox="0 0 12 8">
           <Path d="M1 1.5l5 5 5-5" fill="none" stroke={colours.foreground} strokeWidth={1.5} />
         </Svg>

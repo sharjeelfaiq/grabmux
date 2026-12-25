@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { ffprobe, serveLocalVideo, type LocalVideo } from '../engine/local-video'
 import { launchApp, newProfile } from './launch'
 import { linkField } from './paste'
+import { downloadButton, lastDownload, panel, saveTo } from './screen'
 
 // Slow PCs need a while to start yt-dlp for the first time.
 const STARTUP = 40_000
@@ -29,16 +30,13 @@ async function save(name: string, choose: (page: Page) => Promise<void>) {
   const app = await launchApp(newProfile(), [], programs)
   try {
     const page = await app.firstWindow()
-    await app.evaluate(({ dialog }, folder) => {
-      dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] })
-    }, folder)
-    await page.getByRole('button', { name: 'Change folder' }).click()
+    await saveTo(app, page, folder)
     const inUse = await app.evaluate(() => process.env['GRABMUX_TEST_PROGRAMS'])
     expect(inUse).toBe(programs)
     await linkField(page).fill('https://youtu.be/localvid_01')
     await choose(page)
-    await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
-    await expect(page.getByRole('status')).toContainText('Saved and checked', { timeout: 40_000 })
+    await downloadButton(page).click()
+    await expect(lastDownload(page)).toContainText('Saved and checked', { timeout: 40_000 })
   } finally {
     await app.close()
   }
@@ -51,7 +49,7 @@ async function save(name: string, choose: (page: Page) => Promise<void>) {
 
 test('saves a video from the window to a finished file', async () => {
   const { file, codecs } = await save('video', async (page) => {
-    await expect(page.getByRole('radio', { name: /Best quality/ })).toBeChecked({
+    await expect(panel(page).getByRole('radio', { name: / Best,/ })).toBeChecked({
       timeout: STARTUP,
     })
   })
@@ -61,7 +59,7 @@ test('saves a video from the window to a finished file', async () => {
 
 test('saves only the sound, in its original codec', async () => {
   const { file, codecs } = await save('audio', (page) =>
-    page.getByRole('radio', { name: /Audio only/ }).check(),
+    panel(page).getByRole('radio', { name: 'Audio only' }).check({ timeout: STARTUP }),
   )
   expect(file).toMatch(/\.webm$/)
   expect(codecs).toEqual(['opus'])

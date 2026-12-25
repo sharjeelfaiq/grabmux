@@ -25,7 +25,14 @@ import { selfTest } from '../src/main/engines/self-test'
 import { EngineStore } from '../src/main/engines/store'
 import type { GrabmuxApi } from '../../shared/src/api'
 import { FAILURES } from '../../shared/src/failures'
-import { answerPicker, showDetails, startSlowProxy, watchForFreezes } from './app-driver'
+import {
+  answerPicker,
+  bestTile,
+  downloadButton,
+  showDetails,
+  startSlowProxy,
+  watchForFreezes,
+} from './app-driver'
 
 const VIDEOS = {
   fourK: 'o77I18xl4H0',
@@ -103,7 +110,6 @@ async function open(
   })
   const page = await app.firstWindow()
   await page.getByLabel(/^(YouTube|Video) link$/).fill('')
-  await page.getByRole('button', { name: 'Change folder' }).waitFor()
   return { app, page }
 }
 
@@ -232,7 +238,7 @@ async function save(window: App, id: string, choose: (page: Page) => Promise<voi
   await readOrFail(window, id)
   await choose(page)
   const before = readdirSync(saved)
-  await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
+  await downloadButton(page).click()
   const done = page.getByText('Saved and checked')
   const failed = page.getByRole('alert')
   await done
@@ -266,11 +272,12 @@ function describeNew(before: string[]) {
 
 /** Goes back to an empty link field, also after a check that failed. */
 async function startAgain({ page }: App): Promise<void> {
-  const back = page.getByRole('button', { name: /^(Save another video|Back to the video)$/ })
-  if (await back.count()) await back.click()
+  const close = page.getByRole('button', { name: 'Close', exact: true })
+  while (await close.count()) await close.last().click()
   await page.getByLabel(/^(YouTube|Video) link$/).fill('')
 }
-const best = (page: Page) => page.getByRole('radio', { name: /Best quality/ }).check()
+const best = (page: Page) => bestTile(page).check()
+const fullHd = (page: Page) => page.getByRole('radio', { name: /^1080p/ }).check()
 
 async function save4K(window: App, proxy: Proxy): Promise<string> {
   const pauses = await watchForFreezes(window.app, window.page)
@@ -298,10 +305,7 @@ async function save4K(window: App, proxy: Proxy): Promise<string> {
 }
 
 async function save1080(window: App): Promise<string> {
-  const { size, text } = await save(window, VIDEOS.fullHd, async (page) => {
-    await page.getByRole('radio', { name: /Choose a resolution/ }).check()
-    await page.getByLabel('Resolution', { exact: true }).selectOption('1080')
-  })
+  const { size, text } = await save(window, VIDEOS.fullHd, fullHd)
   if (size !== '1920x1080') throw new Error(`It is ${text}`)
   return text
 }
@@ -333,11 +337,11 @@ async function cancel(window: App): Promise<string> {
   await readOrFail(window, VIDEOS.long)
   await best(page)
   const before = readdirSync(saved)
-  await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
+  await downloadButton(page).click()
   await page.getByText(/per second/).waitFor({ timeout: 2 * MINUTE })
   await sleep(3000)
   if (!isRunning('yt-dlp.exe')) throw new Error('No download was running')
-  await page.getByRole('button', { name: 'Cancel download' }).click()
+  await page.getByRole('button', { name: /^Cancel: / }).click()
   const start = performance.now()
   await page.getByRole('button', { name: 'Stop and delete files' }).click()
   await page.getByRole('status').filter({ hasText: 'stopped' }).waitFor({ timeout: MINUTE })
@@ -348,19 +352,19 @@ async function cancel(window: App): Promise<string> {
   return `stopped in ${seconds.toFixed(1)} s and left no files`
 }
 
-const chooseSubtitles = async (page: Page, place: RegExp) => {
-  const group = page.getByRole('group', { name: 'Subtitles' })
-  await group.getByRole('button', { name: 'Choose subtitles' }).click()
+const chooseSubtitles = async (page: Page, place: string) => {
+  await page.getByRole('button', { name: /^Subtitles/ }).click()
   for (const name of ['English', 'German']) {
-    await group.getByRole('checkbox', { name, exact: true }).check()
+    await page.getByRole('checkbox', { name, exact: true }).check()
   }
-  await group.getByRole('radio', { name: place }).check()
+  await page.getByRole('radio', { name: place }).check()
+  await page.getByRole('button', { name: 'Use these subtitles' }).click()
 }
 
 async function saveSubtitlesBeside(window: App): Promise<string> {
   const { inside, subtitleFiles } = await save(window, VIDEOS.subtitled, async (page) => {
     await best(page)
-    await chooseSubtitles(page, /beside the video/)
+    await chooseSubtitles(page, 'SRT files beside it')
   })
   const texts = subtitleFiles.map((name) => readFileSync(join(saved, name), 'utf8'))
   if (texts.length !== 2 || !texts.every((text) => text.includes(' --> ')) || inside.length) {
@@ -372,7 +376,7 @@ async function saveSubtitlesBeside(window: App): Promise<string> {
 async function saveSubtitlesInside(window: App): Promise<string> {
   const { inside, subtitleFiles } = await save(window, VIDEOS.subtitled, async (page) => {
     await page.getByRole('radio', { name: /Plays anywhere/ }).check()
-    await chooseSubtitles(page, /Inside the video file/)
+    await chooseSubtitles(page, 'Inside the video')
   })
   const languages = inside.map(({ tags }) => tags?.language).sort()
   if (languages.join() !== 'deu,eng' || subtitleFiles.length) {
@@ -387,7 +391,7 @@ async function runQueue(window: App, reopen: () => Promise<App>): Promise<string
     await readOrFail(window, VIDEOS.subtitled)
     await window.page.getByRole('radio', { name: /Audio only/ }).check()
     await window.page.getByRole('button', { name: 'Add to queue' }).click()
-    await window.page.getByText('Added to the queue').waitFor()
+    await window.page.getByRole('dialog').waitFor({ state: 'detached' })
   }
   await window.app.close()
   // A private video cannot be added, so this one becomes private while it waits.
@@ -399,31 +403,29 @@ async function runQueue(window: App, reopen: () => Promise<App>): Promise<string
 
   const { page } = await reopen()
   const before = readdirSync(saved)
-  await page
-    .getByRole('navigation')
-    .getByRole('button', { name: /^Queue/ })
-    .click()
+  const tiles = page
+    .getByRole('list', { name: 'Saved videos' })
+    .getByRole('listitem')
+    .filter({ hasNotText: 'Not saved' })
+  const savedBefore = await tiles.count()
   await page.getByRole('button', { name: 'Start queue' }).click()
   const rows = page.getByRole('list', { name: 'Videos in the queue' }).getByRole('listitem')
-  const ended = rows.filter({ hasText: /failed|saved and checked/ })
-  await ended.nth(1).waitFor({ timeout: 5 * MINUTE })
-  const [first = '', second = ''] = await rows.allInnerTexts()
+  await tiles.nth(savedBefore).waitFor({ timeout: 5 * MINUTE })
+  const [first = '', ...others] = await rows.allInnerTexts()
   const added = readdirSync(saved).length - before.length
-  if (!first.includes(FAILURES.private.title) || !second.includes('saved and checked')) {
-    throw new Error(`The queue shows: ${first} / ${second}`.replace(/\s+/g, ' '))
+  if (!first.includes(FAILURES.private.title) || others.length > 0) {
+    throw new Error(`The queue shows: ${[first, ...others].join(' / ')}`.replace(/\s+/g, ' '))
   }
   if (added !== 1) throw new Error(`Expected one new file, found ${added}`)
-  await page.getByRole('navigation').getByRole('button', { name: 'Download' }).click()
   return 'the private video failed and the next one was saved'
 }
 
 /** Ends Grabmux by force during a download, opens it again and continues. */
 async function resume(window: App, proxy: Proxy, reopen: () => Promise<App>): Promise<string> {
   await readOrFail(window, VIDEOS.fullHd)
-  await window.page.getByRole('radio', { name: /Choose a resolution/ }).check()
-  await window.page.getByLabel('Resolution', { exact: true }).selectOption('1080')
+  await fullHd(window.page)
   const before = readdirSync(saved)
-  await window.page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
+  await downloadButton(window.page).click()
   await window.page.waitForFunction(
     () => Number(document.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')) >= 40,
     undefined,
@@ -454,15 +456,14 @@ async function resume(window: App, proxy: Proxy, reopen: () => Promise<App>): Pr
 async function useHistory({ page }: App): Promise<string> {
   const files = readdirSync(saved)
   const videos = files.filter((name) => !isSubtitleFile(name))
-  await page.getByRole('navigation').getByRole('button', { name: 'History' }).click()
-  const rows = page.getByRole('region', { name: 'Videos in the history' }).getByRole('listitem')
+  const rows = page.getByRole('list', { name: 'Saved videos' }).getByRole('listitem')
   await rows.first().waitFor()
   const listed = await rows.count()
   if (listed !== videos.length) throw new Error(`${listed} listed, ${videos.length} saved`)
   if (await rows.filter({ hasText: 'Missing' }).count()) throw new Error('A file is missing')
   await page.getByRole('button', { name: 'Clear history' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Clear history' }).click()
-  await page.getByText('No saved videos in the list').waitFor()
+  await page.getByRole('heading', { name: 'Save a video to this PC' }).waitFor()
   if (readdirSync(saved).length !== files.length) throw new Error('Clearing it deleted files')
   return `all ${listed} videos were listed, and clearing the list deleted none`
 }

@@ -231,6 +231,7 @@ Version 1.1 adds:
 | Windows 10 and 11                           | Windows 11 only, until Windows 10 has been tested. Owner approved          | GM-056         |
 | A desktop app only                          | Also opens a video from a link such as `grabmux://video/<video ID>`        | GM-072         |
 | YouTube only, and nothing is ever converted | More sites, lists, live streams and conversion on request. The owner asked | GM-135         |
+| Pages for download, queue and history       | One page with what is saved now, next and before. The owner chose it       | GM-139         |
 | No mobile version                           | An Android app with the same functions. The owner asked                    | GM-089         |
 
 The name Grabmux stays (GM-052), and version 1.3.0 was published after a legal review (GM-053,

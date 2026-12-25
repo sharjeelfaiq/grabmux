@@ -1,7 +1,5 @@
 import './grabmux'
 import { create } from 'zustand'
-import { useAppStore } from './app-store'
-import { useDownloadStore } from './download-store'
 import { useVideoStore } from './video-store'
 
 /** The link that Grabmux put into the field itself, so that the page can say where it is from. */
@@ -16,11 +14,8 @@ export function useIsCopiedLink(): boolean {
 
 /** Nothing that the user typed or opened may be replaced. */
 function isFree(): boolean {
-  const { download, isAdding } = useDownloadStore.getState()
-  // What was in the field has been saved.
-  if (download.status === 'finished' && !isAdding) return true
   const { link, state } = useVideoStore.getState()
-  return link === '' && state.status === 'empty' && (download.status === 'idle' || isAdding)
+  return link === '' && state.status === 'empty'
 }
 
 /**
@@ -32,7 +27,6 @@ export async function offerCopiedLink(): Promise<boolean> {
   const link = await grabmux.takeCopiedLink().catch(() => null)
   if (!link || !isFree()) return false
   useCopiedLinkStore.setState({ link })
-  useDownloadStore.getState().showLink(link)
-  useAppStore.getState().openPage('download')
+  useVideoStore.getState().changeLink(link, true)
   return true
 }

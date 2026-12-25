@@ -1,8 +1,25 @@
 import type { ReactNode } from 'react'
 import { Modal, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useColours } from './colours'
+import { BACKDROP, RADIUS, useColours } from './colours'
 import { Heading } from './text'
+
+/** The page below, darkened. A touch on it closes what lies above. */
+export const Backdrop = ({ onPress }: { onPress: () => void }) => (
+  <Pressable
+    accessibilityElementsHidden
+    importantForAccessibility="no"
+    onPress={onPress}
+    style={{
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: BACKDROP,
+    }}
+  />
+)
 
 interface DialogProps {
   title: string
@@ -26,33 +43,19 @@ export function Dialog({ title, onClose, children }: DialogProps) {
           paddingBottom: insets.bottom + 20,
         }}
       >
-        <Pressable
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-          onPress={onClose}
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.55)',
-          }}
-        />
+        <Backdrop onPress={onClose} />
         <View
           accessibilityViewIsModal
           style={{
             width: '100%',
-            maxWidth: 568,
+            maxWidth: 520,
             maxHeight: '100%',
-            borderWidth: 1,
-            borderRadius: 4,
-            borderColor: colours.input,
+            borderRadius: RADIUS.sheet,
             backgroundColor: colours.card,
           }}
         >
           <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
-            <Heading style={{ fontSize: 21, lineHeight: 26 }}>{title}</Heading>
+            <Heading>{title}</Heading>
             {children}
           </ScrollView>
         </View>

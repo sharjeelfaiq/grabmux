@@ -1,5 +1,5 @@
 export const MIN_SIZE = { width: 640, height: 440 }
-const PREFERRED = { width: 960, height: 720 }
+const PREFERRED = { width: 1180, height: 800 }
 
 /** The starting size. It is smaller on small or strongly scaled screens. */
 export function startSize(workArea: { width: number; height: number }) {

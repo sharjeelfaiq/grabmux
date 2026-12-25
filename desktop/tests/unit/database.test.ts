@@ -103,8 +103,11 @@ describe('openDatabase', () => {
     const best = { kind: 'best' } as const
     const resolution = { kind: 'resolution', resolution: 720 } as const
     const audio = { kind: 'audio' } as const
-    const history = new HistoryStore(old)
-    for (const quality of [best, resolution, audio]) history.add(video, quality, 'C:\\a')
+    const addSaved = old.prepare(
+      `INSERT INTO downloads (video_id, title, quality, file_path, finished_at)
+       VALUES ('x', 'Title', ?, 'C:\\a', '2026-12-22T10:00:00.000Z')`,
+    )
+    for (const quality of [best, resolution, audio]) addSaved.run(JSON.stringify(quality))
     new QueueStore(old).add(video, best)
     const partial = { videoId: 'x', title: 'Title', folder: 'C:\\b' }
     new UnfinishedStore(old).save({ ...partial, quality: resolution })

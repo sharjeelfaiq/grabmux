@@ -3,6 +3,7 @@ import { countVideos } from '@shared/count-videos'
 import { qualityName, withContainer } from '@shared/quality'
 import type { SeveralLinks as Links } from '@shared/video-link'
 import { Button } from '@/components/ui/button'
+import { Tick } from '@/components/ui/tick'
 import { useAppStore } from '@shared/ui/app-store'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { useLinksToAdd } from '@shared/ui/saved-before'
@@ -12,7 +13,7 @@ export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Li
   const settings = useAppStore((state) => state.settings)
   const { text, isLeftOut, leaveOut } = useLinksToAdd(links)
   return (
-    <section aria-label="Pasted links" className="space-y-5 md:pt-4">
+    <section aria-label="Pasted links" className="space-y-5">
       {links.length > 0 ? (
         <div className="space-y-2">
           <h2 className="text-[19px] font-semibold">{countVideos(links.length)} for the queue</h2>
@@ -25,19 +26,14 @@ export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Li
           )}
           <LinkList label="Videos to add">
             {links.map((link) => (
-              <li key={link} className="px-4 py-1.5 wrap-anywhere">
+              <li key={link} className="py-2 wrap-anywhere">
                 {link}
               </li>
             ))}
           </LinkList>
           {text && (
-            <label className="flex items-center gap-3 py-1">
-              <input
-                type="checkbox"
-                checked={isLeftOut}
-                onChange={({ target }) => leaveOut(target.checked)}
-                className="size-4.5 shrink-0 accent-mark"
-              />
+            <label className="flex cursor-pointer items-center gap-3 py-1">
+              <Tick checked={isLeftOut} onChange={leaveOut} />
               {text}
             </label>
           )}
@@ -56,7 +52,7 @@ export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Li
           {links.length > 0 && <h2 className="font-semibold">Left out</h2>}
           <LinkList label="Links that cannot be used">
             {refused.map(({ text, message }, index) => (
-              <li key={index} className="px-4 py-1.5">
+              <li key={index} className="py-2">
                 <p className="truncate">{text}</p>
                 <p className="text-destructive">{message}</p>
               </li>
@@ -70,10 +66,7 @@ export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Li
 
 function LinkList({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <ul
-      aria-label={label}
-      className="divide-y divide-border rounded-md border border-border bg-card"
-    >
+    <ul aria-label={label} className="divide-y divide-border border-y border-border">
       {children}
     </ul>
   )
@@ -83,7 +76,12 @@ export function AddLinksButton({ links: found }: { links: string[] }) {
   const { links } = useLinksToAdd(found)
   const addLinks = useQueueStore((state) => state.addLinks)
   return (
-    <Button variant="default" disabled={links.length === 0} onClick={() => void addLinks(links)}>
+    <Button
+      variant="default"
+      size="large"
+      disabled={links.length === 0}
+      onClick={() => void addLinks(links)}
+    >
       Add {countVideos(links.length)} to queue
     </Button>
   )

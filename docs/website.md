@@ -37,8 +37,9 @@ Until the first Android version is published, the pages speak only of Windows. W
 pages offer both apps, without another change. The texts about Android are where `android` from
 `website/src/lib/site.ts` is used.
 
-The same goes for TikTok, Facebook and Instagram, and for the field "Open in Grabmux": they appear with
-the version in `SITES_SINCE` in `website/src/lib/site.ts`, because an older app cannot do any of it.
+The same goes for TikTok, Facebook and Instagram, for the field "Open in Grabmux", and for the pictures
+and button names of the new design: they appear with the version in `SITES_SINCE` in
+`website/src/lib/releases.ts`, because an older app has none of it.
 To see the pages as they will be, build them with `SAVED_RELEASES=tests/saved-next-releases.json`.
 
 The rest of the text is written only once, in the page that shows it: `website/src/app/<address>/page.tsx`,

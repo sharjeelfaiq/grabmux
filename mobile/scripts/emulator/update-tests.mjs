@@ -10,20 +10,25 @@ import { migrations } from '../../../shared/src/backend/database/migrations.ts'
 import { fillRows } from '../../../shared/tests/made-up-content.ts'
 import {
   APP,
+  LINK_FIELD,
   adb,
   check,
   control,
   find,
+  goHome,
   picture,
   pressDownload,
   restart,
   runTests,
   saved,
+  scroll,
   shell,
   showClip,
   sleep,
   test,
   touch,
+  touchBelow,
+  until,
   waitFor,
 } from './phone.mjs'
 
@@ -96,9 +101,16 @@ function oldDatabase() {
   return database
 }
 const startNormally = () => shell(`am start -n ${APP}/.MainActivity`)
+/** Scrolls until it is there, also while the app still starts. */
+const seeBelow = async (wanted) => {
+  await waitFor(LINK_FIELD, 60)
+  await until(async () => {
+    if (find(wanted)) return true
+    scroll()
+  }, `on the page: ${wanted}`)
+}
 async function expectOldContent() {
-  await touch(/^History$/, 60)
-  await waitFor(/^Title of aaa/, 20)
+  await seeBelow(/^Title of aaa/)
   endApp()
   const database = readDatabase()
   check(versionOf(database) === latest, `The database has version ${versionOf(database)}`)
@@ -141,13 +153,11 @@ for (const start of starts) {
     adb('logcat', '-c')
     await restart('?signin')
     check(adb('logcat', '-d').includes('MADE-UP SIGN-IN: still there'), 'The sign-in is lost')
-    await touch(/^History$/, 20)
-    await waitFor(/^Title of aaa/, 20)
+    await seeBelow(/Title of ddd/)
+    await seeBelow(/^Title of aaa/)
     picture('updated-history')
-    await touch(/^Queue/)
-    await waitFor(/Title of ddd/, 20)
-    await touch(/^Download$/)
-    await touch('Continue: Local: clip', 20)
+    await goHome()
+    await touchBelow('Continue: Local: clip')
     await waitFor('Saved and checked', 120)
     picture('updated-download')
     check(saved().length === 1, `In the folder: ${saved().join(', ')}`)

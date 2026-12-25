@@ -2,6 +2,14 @@ import { compareVersions } from '../../../shared/src/backend/engines/version.ts'
 import { androidVersion } from '../../../shared/src/release-tags.ts'
 import { z } from 'zod'
 
+/**
+ * The first version that has the design of GM-139, saves from TikTok, Facebook and Instagram and
+ * understands the address of "Open in Grabmux". Until it is published, the pages show and name what
+ * the version before it has. Change the number if the version gets another one.
+ */
+const SITES_SINCE = '1.6.0'
+export const isSinceSites = (version: string) => compareVersions(version, SITES_SINCE) >= 0
+
 /** What the website needs from GitHub's answer. Everything else in it is ignored. */
 const PROJECT = 'https://github.com/sharjeelfaiq/grabmux'
 

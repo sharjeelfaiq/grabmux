@@ -5,10 +5,11 @@ import {
   hasEngineUpdate,
 } from '@shared/ui/engine-versions'
 import { useEffect, useState } from 'react'
+import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { RadioChoices } from '../ui/choice'
 import { Status, Text } from '../ui/text'
-import { WithAction } from './rows'
+import { Row } from './rows'
 
 export function EngineVersions() {
   const [useEngineVersions] = useState(createEngineVersions)
@@ -16,38 +17,8 @@ export function EngineVersions() {
   useEffect(() => void load(), [load])
 
   return (
-    <>
-      <WithAction
-        action={
-          <>
-            {hasEngineUpdate(status) && (
-              <Button
-                variant="default"
-                disabled={busy !== null}
-                onPress={() => void installUpdate()}
-              >
-                Install update
-              </Button>
-            )}
-            <Button disabled={busy !== null} onPress={() => void check()}>
-              Check now
-            </Button>
-            {status?.engines.map(
-              ({ name, previous }) =>
-                previous && (
-                  <Button
-                    key={name}
-                    variant="link"
-                    disabled={busy !== null}
-                    onPress={() => void goBack(name)}
-                  >
-                    Use version {previous}
-                  </Button>
-                ),
-            )}
-          </>
-        }
-      >
+    <Row name="Download engine">
+      <View>
         {status?.engines.map(({ name, installed, update }) => (
           <Text key={name}>
             {name} {installed}
@@ -55,8 +26,34 @@ export function EngineVersions() {
             {update && `. Version ${update} is available`}
           </Text>
         ))}
-        {status && <Status tone="muted">{busy ?? engineSummary(status)}</Status>}
-      </WithAction>
+        {status && (
+          <Status size="small" tone="muted">
+            {busy ?? engineSummary(status)}
+          </Status>
+        )}
+      </View>
+      {hasEngineUpdate(status) && (
+        <Button variant="default" disabled={busy !== null} onPress={() => void installUpdate()}>
+          Install update
+        </Button>
+      )}
+      <Button disabled={busy !== null} onPress={() => void check()}>
+        Check now
+      </Button>
+      {status?.engines.map(
+        ({ name, previous }) =>
+          previous && (
+            <Button
+              key={name}
+              variant="link"
+              style={{ alignSelf: 'flex-start' }}
+              disabled={busy !== null}
+              onPress={() => void goBack(name)}
+            >
+              Use version {previous}
+            </Button>
+          ),
+      )}
       {status && (
         <>
           <RadioChoices
@@ -71,6 +68,6 @@ export function EngineVersions() {
           </Text>
         </>
       )}
-    </>
+    </Row>
   )
 }
