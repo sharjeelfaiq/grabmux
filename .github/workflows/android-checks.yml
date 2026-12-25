@@ -228,6 +228,8 @@ jobs:
       fail-fast: false
       matrix:
         api: [29, 36]
+        # Side by side, because an emulator is slow.
+        part: [app, updates]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -258,11 +260,11 @@ jobs:
           profile: pixel_6
           disable-animations: true
           working-directory: mobile
-          script: bash scripts/emulator/run-all.sh
+          script: bash scripts/emulator/run-all.sh ${{ matrix.part }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: emulator-${{ matrix.api }}
+          name: emulator-${{ matrix.api }}-${{ matrix.part }}
           path: mobile/test-results
           retention-days: 7
 
