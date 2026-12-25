@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { EngineStore } from '../../src/main/engines/store'
+import { KEEP_PLAYER } from '@shared/backend/engines/keep-player'
 import { compareVersions, isPreview } from '@shared/backend/engines/version'
 
 let root: string
@@ -45,7 +46,14 @@ describe('EngineStore', () => {
   it('copies yt-dlp and Deno on the first run and leaves FFmpeg with the app', async () => {
     const programs = await prepare()
     expect(programs).toEqual({
-      ytDlp: { path: join(data, 'yt-dlp', '2026.12.12', 'yt-dlp.exe'), version: '2026.12.12' },
+      ytDlp: {
+        path: join(data, 'yt-dlp', '2026.12.12', 'yt-dlp.exe'),
+        version: '2026.12.12',
+        keep: {
+          cache: join(data, 'yt-dlp', '2026.12.12', 'cache'),
+          plugins: join(data, 'yt-dlp', '2026.12.12', 'plugins'),
+        },
+      },
       js: { path: join(data, 'deno', '2.9.9', 'deno.exe'), version: '2.9.9' },
       ffmpeg: { path: join(bundled, 'ffmpeg', 'ffmpeg.exe'), version: 'n9.1' },
       ffprobe: { path: join(bundled, 'ffmpeg', 'ffprobe.exe'), version: 'n9.1' },
@@ -53,6 +61,22 @@ describe('EngineStore', () => {
     expect(readFileSync(programs.ytDlp.path, 'utf8')).toBe('yt-dlp')
     expect(readFileSync(programs.js.path, 'utf8')).toBe('deno')
     expect(existsSync(join(data, 'ffmpeg'))).toBe(false)
+  })
+
+  it("puts Grabmux's own file for yt-dlp in its place, and repairs it", async () => {
+    const { ytDlp } = await prepare()
+    const file = join(ytDlp.keep!.plugins, 'grabmux/yt_dlp_plugins/extractor/keep_player.py')
+    expect(readFileSync(file, 'utf8')).toBe(KEEP_PLAYER)
+    writeFileSync(file, 'changed')
+    await prepare()
+    expect(readFileSync(file, 'utf8')).toBe(KEEP_PLAYER)
+  })
+
+  it('reads as before when that file cannot be written', async () => {
+    const { ytDlp } = await prepare()
+    rmSync(ytDlp.keep!.plugins, { recursive: true })
+    writeFileSync(ytDlp.keep!.plugins, 'This is a file, so it cannot be a folder.')
+    expect((await prepare()).ytDlp).toEqual({ path: ytDlp.path, version: ytDlp.version })
   })
 
   it('does not copy again on a normal run', async () => {

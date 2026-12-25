@@ -1,0 +1,116 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+
+/** What makes yt-dlp keep YouTube's player between two videos. Used only while a video is read. */
+export interface KeptPlayers {
+  /** Grabmux's own cache of yt-dlp, one for each version of it. */
+  cache: string
+  /** Has nothing but the file below, and is the only place where yt-dlp may look for plugins. */
+  plugins: string
+}
+
+/** yt-dlp writes this to its log when it uses something that was kept. */
+export const KEPT_MESSAGE = '[debug] Grabmux kept this: '
+
+/**
+ * YouTube's player is a script of several megabytes. yt-dlp fetches it for every video and prepares
+ * it again, although it changes only when YouTube publishes a new version. yt-dlp can keep the
+ * prepared form, but has that switched off, because it never tidies those files, and still fetches
+ * the script to look up one number in it.
+ *
+ * This file switches it on, keeps the number too, checks what was kept, and tidies. It keeps nothing
+ * else: some other sites would put a token of a sign-in there. If a new yt-dlp works in another way,
+ * it reads as usual.
+ */
+export const KEEP_PLAYER = `
+import contextlib
+import hashlib
+import json
+import os
+
+# What may be kept, and how many files of it. A player has a few megabytes, the others a few bytes.
+LIMITS = {'challenge-solver': 6, 'youtube-sts': 50, 'youtube-sigfuncs': 50}
+
+
+def checksum(key, data):
+    return hashlib.sha256(json.dumps([key, data]).encode()).hexdigest()
+
+
+def own_cache():
+    from yt_dlp.cache import Cache
+
+    def place(cache, section, key):
+        folder = os.path.join(cache._get_root_dir(), section)
+        return folder, os.path.join(folder, hashlib.sha256(key.encode()).hexdigest()[:32] + '.json')
+
+    def store(self, section, key, data, dtype='json'):
+        if section not in LIMITS or not self.enabled:
+            return
+        with contextlib.suppress(Exception):
+            from yt_dlp.utils import write_json_file
+            folder, file = place(self, section, key)
+            os.makedirs(folder, exist_ok=True)
+            write_json_file({'sum': checksum(key, data), 'data': data}, file)
+            files = sorted(os.scandir(folder), key=lambda one: one.stat().st_mtime, reverse=True)
+            for old in files[LIMITS[section]:]:
+                os.unlink(old.path)
+
+    def load(self, section, key, dtype='json', default=None, *, min_ver=None):
+        if section not in LIMITS or not self.enabled:
+            return default
+        try:
+            file = place(self, section, key)[1]
+            with open(file, encoding='utf-8') as opened:
+                kept = json.load(opened)
+            if kept['sum'] != checksum(key, kept['data']):
+                return default
+        except Exception:
+            return default
+        with contextlib.suppress(Exception):
+            # The ones that were not used for the longest time are removed first.
+            os.utime(file)
+        self._ydl.write_debug(f'Grabmux kept this: {section}')
+        return kept['data']
+
+    Cache.store, Cache.load = store, load
+
+
+def keep_players():
+    from yt_dlp.extractor.youtube import YoutubeIE
+    from yt_dlp.extractor.youtube.jsc._builtin.ejs import EJSBaseJCP
+
+    if EJSBaseJCP._ENABLE_PREPROCESSED_PLAYER_CACHE is False:
+        EJSBaseJCP._ENABLE_PREPROCESSED_PLAYER_CACHE = True
+
+    look_up = YoutubeIE._load_player_data_from_cache
+    put = YoutubeIE._store_player_data_to_cache
+
+    # 'sts' is the number that YouTube wants to hear, and it belongs to one version of the player.
+    def _load_player_data_from_cache(self, name, *keys, use_disk_cache=False):
+        return look_up(self, name, *keys, use_disk_cache=use_disk_cache or name == 'sts')
+
+    def _store_player_data_to_cache(self, data, name, *keys, use_disk_cache=False):
+        return put(self, data, name, *keys, use_disk_cache=use_disk_cache or name == 'sts')
+
+    YoutubeIE._load_player_data_from_cache = _load_player_data_from_cache
+    YoutubeIE._store_player_data_to_cache = _store_player_data_to_cache
+
+
+own_cache()
+with contextlib.suppress(Exception):
+    keep_players()
+`.trimStart()
+
+/** Puts the file where yt-dlp looks for it. Without it, every video is read as if it were the first. */
+export async function keepPlayers(folders: KeptPlayers): Promise<KeptPlayers | undefined> {
+  const file = join(folders.plugins, 'grabmux', 'yt_dlp_plugins', 'extractor', 'keep_player.py')
+  try {
+    if ((await readFile(file, 'utf8').catch(() => '')) !== KEEP_PLAYER) {
+      await mkdir(dirname(file), { recursive: true })
+      await writeFile(file, KEEP_PLAYER)
+    }
+    return folders
+  } catch {
+    return undefined
+  }
+}
