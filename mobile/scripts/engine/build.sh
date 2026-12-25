@@ -105,6 +105,42 @@ if [ ! -f "$parts/lib/libopus.a" ]; then
   cp "$build/opus/COPYING" "$licences/opus.txt"
 fi
 
+echo "--- libxml2"
+fetch libxml2 "$sources/libxml2.tar.gz"
+if [ ! -f "$parts/lib/libxml2.a" ]; then
+  unpack libxml2
+  options=()
+  for part in CATALOG DEBUG HTML ICONV ISO8859X MODULES OUTPUT PATTERN PROGRAMS PUSH REGEXPS SAX1 TESTS VALID XINCLUDE XPATH; do
+    options+=("-DLIBXML2_WITH_$part=OFF")
+  done
+  with_cmake "$build/libxml2" "${options[@]}"
+  cp "$build/libxml2/Copyright" "$licences/libxml2.txt"
+fi
+
+echo "--- OpenSSL"
+# Python for Android brings it, and FFmpeg uses the same files. This is only for its licence.
+fetch openssl "$sources/openssl.tar.gz"
+tar xzOf "$sources/openssl.tar.gz" "openssl-$(version openssl)/LICENSE.txt" > "$licences/openssl.txt"
+if [ "$abi" != host ]; then
+  fetch python "$sources/python-$abi.tar.gz" "$abi"
+  if [ ! -d "$build/python" ]; then
+    mkdir -p "$build/python.new"
+    tar xzf "$sources/python-$abi.tar.gz" -C "$build/python.new"
+    mv "$build/python.new" "$build/python"
+  fi
+  prefix=$(cd "$(find "$build/python" -type d -path '*/lib/python3.14' | head -1)/../.." && pwd)
+  grep -q "OPENSSL_VERSION_STR \"$(version openssl)\"" "$prefix/include/openssl/opensslv.h" ||
+    { echo 'Python has another OpenSSL than engines.json says'; exit 1; }
+  cat > "$parts/lib/pkgconfig/openssl.pc" << END
+Name: OpenSSL
+Description: As it comes with Python for Android
+Version: $(version openssl)
+Libs: -L$prefix/lib -lssl_python -lcrypto_python
+Cflags: -I$prefix/include
+END
+  FFMPEG_OPTIONS+=("${FFMPEG_ANDROID_OPTIONS[@]}")
+fi
+
 echo "--- FFmpeg"
 fetch ffmpeg "$sources/ffmpeg.tar.gz"
 if [ ! -f "$libs/libgrabmux_ffmpeg.so" ]; then
@@ -148,15 +184,11 @@ fetch yt-dlp:licence "$licences/yt-dlp.txt"
 [ "$abi" != host ] || exit 0
 
 echo "--- Python"
-fetch python "$sources/python-$abi.tar.gz" "$abi"
 if [ ! -f "$assets/python-$abi.zip" ]; then
-  rm -rf "$build/python" && mkdir -p "$build/python"
-  tar xzf "$sources/python-$abi.tar.gz" -C "$build/python"
-  prefix=$(dirname "$(find "$build/python" -type d -path '*/lib/python3.14' | head -1)")/..
-  prefix=$(cd "$prefix" && pwd)
   "$CC" -O2 -fPIE -pie "$here/launcher.c" -I"$prefix/include/python3.14" -L"$prefix/lib" \
     -lpython3.14 -o "$libs/libgrabmux_python.so" "${link[@]}"
-  cp "$prefix"/lib/lib*.so "$libs/"
+  # Some libraries are there under two names. One is enough, and it is the one that is a real file.
+  find "$prefix/lib" -maxdepth 1 -name 'lib*.so' -type f -exec cp {} "$libs/" ';'
   "$STRIP" "$libs/libgrabmux_python.so"
   python3.14 "$here/pack-python.py" "$prefix/lib/python3.14" "$assets/python-$abi.zip"
   cp "$prefix/lib/python3.14/LICENSE.txt" "$licences/python.txt"

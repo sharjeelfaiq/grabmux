@@ -26,6 +26,7 @@ const TITLES = {
   ffmpeg: 'FFmpeg',
   lame: 'LAME',
   opus: 'Opus',
+  openssl: 'OpenSSL',
 }
 const sources = await Promise.all(
   Object.entries(engines).map(async ([name, { version, licence, source }]) => {

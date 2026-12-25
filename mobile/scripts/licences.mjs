@@ -23,7 +23,12 @@ const notice = (title, licence, text) =>
   `${line}\n${title}${licence ? ` (${licence})` : ''}\n${line}\n\n${text.trim()}\n`
 
 /** What is inside a program has its text below the text of the program. */
-const PARTS = { 'yt-dlp': [], python: [], quickjs: [], ffmpeg: ['lame', 'opus'] }
+const PARTS = {
+  'yt-dlp': [],
+  python: ['openssl'],
+  quickjs: [],
+  ffmpeg: ['lame', 'opus', 'libxml2', 'openssl'],
+}
 const engines = JSON.parse(readFileSync(join(root, 'engines.json'), 'utf8'))
 const inEngine = (name) => readFileSync(join(root, `engine/licences/${name}.txt`), 'utf8')
 for (const [program, parts] of Object.entries(PARTS)) {
