@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { ComponentType } from 'react'
-import { BackHandler, StyleSheet } from 'react-native'
+import { AppState, BackHandler, StyleSheet } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import { setUseDownloads } from '@/store/save-folder'
 import { phone, savedPath } from '../native/engine'
@@ -15,6 +15,8 @@ let video: LocalVideo
 let started: ReturnType<typeof startBackend>
 let App: ComponentType
 let goBack: () => unknown
+/** Android lets Grabmux see what was copied from this moment on. */
+let comeToFront: () => void
 
 beforeAll(async () => {
   video = await serveVideo()
@@ -38,6 +40,10 @@ beforeEach(async () => {
     goBack = listener as () => unknown
     return { remove: () => undefined }
   })
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((name, listener) => {
+    if (name === 'focus') comeToFront = () => listener('active')
+    return { remove: () => undefined }
+  })
   await render(<App />)
   await openPage('Download')
 })
@@ -50,8 +56,58 @@ it('starts with the link field, the folder and the notice, until it is confirmed
   expect(screen.getByRole('header', { name: /Save a YouTube video or Short/ })).toBeOnTheScreen()
   expect(screen.getByLabelText('YouTube link')).toBeOnTheScreen()
   expect(await screen.findByText('Downloads/Grabmux')).toBeOnTheScreen()
+  // Before that, what was copied is left alone.
+  phone.copied = 'some words'
+  await act(async () => comeToFront())
+  expect(phone.copied).toBe('some words')
   await press('I understand')
+  await waitFor(() => expect(phone.copied).toBeNull())
   await waitFor(() => expect(screen.queryByText(/Copyright and YouTube/)).toBeNull())
+})
+
+/** The user copies something in another app and opens Grabmux again. */
+const copy = async (text: string) => {
+  phone.copied = text
+  await act(async () => comeToFront())
+  await act(async () => void (await new Promise((done) => setTimeout(done, 50))))
+}
+const field = () => screen.getByLabelText('YouTube link')
+
+it('fills in a video link that was copied, once, and does not download it', async () => {
+  await copy('some other words')
+  expect(field()).toHaveDisplayValue('')
+  await openPage('Settings')
+  await copy('https://youtu.be/localvid_01?si=abc')
+  expect(field()).toHaveDisplayValue('https://www.youtube.com/watch?v=localvid_01')
+  expect(screen.getByText(/the link that you copied/)).toBeOnTheScreen()
+  expect(await grabmux.getQueue()).toMatchObject({ items: [], isRunning: false })
+  expect(phone.isWorking).toBe(false)
+
+  // It never replaces what is in the field.
+  await copy('https://youtu.be/othervid_01')
+  expect(field()).toHaveDisplayValue('https://www.youtube.com/watch?v=localvid_01')
+  await act(async () => void (await fireEvent.changeText(field(), '')))
+  expect(screen.queryByText(/the link that you copied/)).toBeNull()
+  phone.copied = null
+})
+
+it('does not even look at what was copied when that is switched off', async () => {
+  await openPage('Settings')
+  await act(
+    async () =>
+      void (await fireEvent.press(
+        within(screen.getByLabelText('Copied links')).getByRole('radio', { name: 'Off' }),
+      )),
+  )
+  await waitFor(async () =>
+    expect(await grabmux.getSettings()).toMatchObject({ copiedLinks: 'off' }),
+  )
+  await openPage('Download')
+  await copy('https://youtu.be/othervid_01')
+  expect(field()).toHaveDisplayValue('')
+  expect(phone.copied).toBe('https://youtu.be/othervid_01')
+  phone.copied = null
+  await act(async () => void (await grabmux.setSettings({ copiedLinks: 'fill' })))
 })
 
 it('explains a wrong link beside the field', async () => {
@@ -151,8 +207,21 @@ withEngine('with a video', () => {
     expect(screen.getByLabelText('Open file: Local: clip')).toBeOnTheScreen()
   }, 60_000)
 
-  it('puts several links in the queue and saves them one after the other', async () => {
+  it('saves a video with the usual quality before its details are there', async () => {
     await press('Save another video')
+    await act(
+      async () => void (await fireEvent.changeText(screen.getByLabelText('YouTube link'), LINK)),
+    )
+    expect(await screen.findByText(/usual quality from Settings: Plays anywhere/)).toBeOnTheScreen()
+    await press('Save now')
+    expect(await screen.findByRole('header', { name: 'Queue' })).toBeOnTheScreen()
+    expect(await screen.findByText('saved and checked', {}, SLOW)).toBeOnTheScreen()
+    await press('Remove: Local: clip')
+    await openPage('Download')
+    expect(screen.getByLabelText('YouTube link').props['value']).toBe('')
+  }, 60_000)
+
+  it('puts several links in the queue and saves them one after the other', async () => {
     await act(
       async () =>
         void (await fireEvent.changeText(

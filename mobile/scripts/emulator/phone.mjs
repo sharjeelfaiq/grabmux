@@ -25,6 +25,8 @@ export const picture = (name) =>
 export function look() {
   let xml = ''
   try {
+    // Otherwise a failed look would show what was there before.
+    shell('rm -f /sdcard/window.xml')
     shell('uiautomator dump /sdcard/window.xml')
     xml = shell('cat /sdcard/window.xml')
   } catch {
@@ -71,7 +73,12 @@ export async function touch(wanted, seconds) {
 }
 /** Scrolls down until it is there. A touch while the page still moves would only stop it. */
 export async function touchBelow(wanted) {
-  for (let i = 0; i < 12 && !find(wanted); i++) {
+  // Also when only its edge can be seen.
+  const isInView = () => {
+    const box = find(wanted)?.box
+    return box && box.bottom - box.top > 30
+  }
+  for (let i = 0; i < 12 && !isInView(); i++) {
     scroll()
     await sleep(1500)
   }
@@ -106,6 +113,12 @@ export const isWorking = () => /isForeground=true/.test(shell(`dumpsys activity 
 
 const tests = []
 export const test = (name, run) => tests.push({ name, run })
+
+/**
+ * Holds yt-dlp as it is. Notifications are described only while nothing on them changes. The
+ * brackets keep the command from finding itself.
+ */
+export const freezePrograms = () => shell("su 0 pkill -STOP -f '[g]rabmux_' || true")
 
 /** The menu has the same word, but only this one is a button. */
 export async function pressDownload() {
@@ -168,6 +181,7 @@ export async function runTests(title) {
         picture(`${title}-failed-${failed}`)
         // So that the next test does not find the notifications over the app or a slow video.
         shell('cmd statusbar collapse')
+        shell(`am start -n ${APP}/.MainActivity`)
         await control('').catch(() => {})
       }
     }

@@ -174,13 +174,41 @@ export interface ReadDetailsRun {
   stop: () => Promise<void>
 }
 
+/** yt-dlp says this when streams are missing because YouTube's player was not understood. */
+const NOT_SOLVED = /challenge solving failed|Signature solving failed/
+
 /** Asks yt-dlp what a link points to. Nothing is downloaded. */
 export function readDetails(programs: Programs, link: string, log?: JobLog): ReadDetailsRun {
+  const { cacheFolder } = programs.ytDlp
+  let isStopped = false
+  let current = runOnce(programs, link, log)
+  const result = current.result.then(({ details, output }) => {
+    if (!cacheFolder || isStopped || !NOT_SOLVED.test(output)) return details
+    // What was kept may be the reason, and a video must not lose a quality because of it.
+    current = runOnce(programs, link, log, ['--rm-cache-dir'])
+    return current.result.then(({ details }) => details)
+  })
+  return {
+    result,
+    stop: async () => {
+      isStopped = true
+      await current.stop()
+    },
+  }
+}
+
+function runOnce(programs: Programs, link: string, log?: JobLog, extraArgs: string[] = []) {
   const json: string[] = []
   const messages: string[] = []
   const program = runProgram({
     file: programs.ytDlp.path,
-    args: [...commonArgs(programs), '-f', UNPROTECTED_FIRST, '--dump-single-json'],
+    args: [
+      ...commonArgs(programs, programs.ytDlp.cacheFolder),
+      ...extraArgs,
+      '-f',
+      UNPROTECTED_FIRST,
+      '--dump-single-json',
+    ],
     links: [link],
     timeLimitMs: 90_000,
     log,
@@ -191,19 +219,19 @@ export function readDetails(programs: Programs, link: string, log?: JobLog): Rea
       else if (isMessage(line)) messages.push(line)
     },
   })
-  const result = program.finished.then(({ code, reason }): DetailsResult => {
+  const result = program.finished.then(({ code, reason }) => {
     const output = messages.join('\n')
-    if (code === 0) {
-      const details = parseDetails(json.join('\n'))
-      const asked = checkVideoLink(link)
-      // For a film that must be paid for, yt-dlp returns its trailer instead.
-      const isOther = details.status === 'ok' && asked.ok && details.details.id !== asked.id
-      return isOther ? { status: 'not-supported', reason: 'purchase' } : details
-    }
+    const failed = (output: string): DetailsResult => ({ status: 'failed', output })
     if (reason === 'time-limit') {
-      return { status: 'failed', output: `${output}\nReading the video details took too long.` }
+      return { output, details: failed(`${output}\nReading the video details took too long.`) }
     }
-    return { status: 'failed', output }
+    if (code !== 0) return { output, details: failed(output) }
+    const details = parseDetails(json.join('\n'))
+    const asked = checkVideoLink(link)
+    // For a film that must be paid for, yt-dlp returns its trailer instead.
+    const isOther = details.status === 'ok' && asked.ok && details.details.id !== asked.id
+    const trailer: DetailsResult = { status: 'not-supported', reason: 'purchase' }
+    return { output, details: isOther ? trailer : details }
   })
   return { result, stop: program.stop }
 }

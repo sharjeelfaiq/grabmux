@@ -1,4 +1,4 @@
-import type { SessionReply } from '@shared/api'
+import type { CopiedLinks, SessionReply } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { qualityName, type QualityChoice } from '@shared/quality'
 import type { Theme } from '@shared/theme'
@@ -38,13 +38,19 @@ const THEMES: { value: Theme; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ]
 
+const COPIED_LINKS: { value: CopiedLinks; label: string }[] = [
+  { value: 'fill', label: 'On' },
+  { value: 'off', label: 'Off' },
+]
+
 const NOTIFICATIONS = [
   { value: true, label: 'On' },
   { value: false, label: 'Off' },
 ]
 
 export function SettingsPage() {
-  const { settings, setDefaultQuality, setDefaultContainer, setTheme, openPage } = useAppStore()
+  const { settings, setDefaultQuality, setDefaultContainer, setTheme, setCopiedLinks, openPage } =
+    useAppStore()
   if (!settings) return <PageLayout title="Settings">{null}</PageLayout>
   return (
     <PageLayout title="Settings">
@@ -92,6 +98,19 @@ export function SettingsPage() {
               chosen={settings.theme}
               onChange={(theme) => void setTheme(theme)}
             />
+          </Row>,
+          <Row key="copied" name="Copied links">
+            <RadioChoices<CopiedLinks>
+              label="Copied links"
+              choices={COPIED_LINKS}
+              chosen={settings.copiedLinks === 'off' ? 'off' : 'fill'}
+              onChange={(copiedLinks) => void setCopiedLinks(copiedLinks)}
+            />
+            <Text size="small" tone="muted">
+              When you open Grabmux after copying a video link, the link is already filled in.
+              Android may tell you that Grabmux read what you copied. Anything else that you copied
+              is ignored and never kept.
+            </Text>
           </Row>,
           <NotificationsRow key="notifications" isOn={settings.notifications} />,
           <Row key="engine" name="Download engine">

@@ -60,9 +60,8 @@ function setUp(state: { focused?: boolean; minimized?: boolean; closed?: boolean
   const notify = createNotifier(
     () => (state.closed ? undefined : (window as never)),
     () => ({ on: events.on.bind(events), show }) as never,
-    (_window, page) => did.push(`open ${page}`),
   )
-  notify({ title: 'Title', body: 'Body', page: 'queue' })
+  notify({ title: 'Title', body: 'Body' }, () => did.push('open queue'))
   return { state, did, show, click: () => events.emit('click') }
 }
 

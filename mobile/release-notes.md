@@ -10,12 +10,13 @@ The first version for Android. It does what the Windows app does:
 - Goes on while you use other apps or the screen is off. A notification shows the progress.
 - Saves several videos one after another, and continues unfinished downloads.
 - Saves subtitles beside the video or inside it.
-- Appears in the share menu of other apps, so you can send a video's link to it.
+- Appears in the share menu of other apps, so you can send a video's link to it. It also fills in a video link that you copied, which you can switch off.
+- Can save a video at once with "Save now", without waiting for its details.
 - Keeps a list of saved videos on your phone. There is no telemetry and no Grabmux account.
 
 ## Not tested yet
 
-This version was tested on virtual phones with test videos. **It has not been tested on real phones, and not with real videos on a phone.** Please say what works and what does not in the [feedback form](https://github.com/sharjeelfaiq/grabmux/issues/new?template=feedback.yml).
+This version was tested on virtual phones with test videos, and a real video was saved on one real phone. **It has not been tested on other phones, or with many real videos on a phone.** Please say what works and what does not in the [feedback form](https://github.com/sharjeelfaiq/grabmux/issues/new?template=feedback.yml).
 
 ## Install
 

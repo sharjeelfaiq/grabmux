@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { SessionReply } from '@shared/api'
+import type { CopiedLinks, SessionReply } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { qualityName, type QualityChoice } from '@shared/quality'
 import type { Theme } from '@shared/theme'
@@ -34,14 +34,27 @@ const THEMES: { value: Theme; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ]
 
+const COPIED_LINKS: { value: CopiedLinks; label: string }[] = [
+  { value: 'fill', label: 'Fill in when I open Grabmux' },
+  { value: 'notify', label: 'Also tell me at once' },
+  { value: 'off', label: 'Off' },
+]
+
 const NOTIFICATIONS = [
   { value: true, label: 'On' },
   { value: false, label: 'Off' },
 ]
 
 export function SettingsPage() {
-  const { settings, setDefaultQuality, setDefaultContainer, setTheme, setNotifications, openPage } =
-    useAppStore()
+  const {
+    settings,
+    setDefaultQuality,
+    setDefaultContainer,
+    setTheme,
+    setNotifications,
+    setCopiedLinks,
+    openPage,
+  } = useAppStore()
   if (!settings) return <PageLayout title="Settings">{null}</PageLayout>
   return (
     <PageLayout title="Settings">
@@ -91,6 +104,19 @@ export function SettingsPage() {
             chosen={settings.theme}
             onChange={(theme) => void setTheme(theme)}
           />
+        </Row>
+        <Row name="Copied links">
+          <RadioChoices
+            label="Copied links"
+            choices={COPIED_LINKS}
+            chosen={settings.copiedLinks}
+            onChange={(copiedLinks) => void setCopiedLinks(copiedLinks)}
+          />
+          <p className="text-muted-foreground">
+            When you go to Grabmux after copying a video link, the link is already filled in.
+            Windows can also show a notification as soon as you copy one, while Grabmux is open.
+            Anything else that you copied is ignored and never kept.
+          </p>
         </Row>
         <Row name="Notifications">
           <RadioChoices

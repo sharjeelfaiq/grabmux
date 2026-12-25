@@ -24,6 +24,7 @@ export class SettingsStore {
       noticeRead: false,
       theme: DEFAULT_THEME,
       notifications: true,
+      copiedLinks: 'fill',
       ...this.defaults,
     }
     for (const { key, value } of rows) {

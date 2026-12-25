@@ -1,9 +1,10 @@
 import { useVideoStore } from '@shared/ui/video-store'
+import { useIsCopiedLink } from '@shared/ui/copied-link'
 import { useState } from 'react'
 import { TextInput, View } from 'react-native'
 import { useColours } from '../ui/colours'
 import { Button } from '../ui/button'
-import { Alert } from '../ui/text'
+import { Alert, Text } from '../ui/text'
 
 /** Typing adds one letter at a time. Anything much longer was pasted or suggested. */
 const PASTED = 8
@@ -12,6 +13,7 @@ const PASTED = 8
 export function LinkField({ isLarge }: { isLarge: boolean }) {
   const colours = useColours()
   const { link, state, changeLink, leaveLink, pasteLink, pasteSeveral } = useVideoStore()
+  const isCopied = useIsCopiedLink()
   const [isFocused, setIsFocused] = useState(false)
   const problem = state.status === 'rejected' ? state.message : undefined
 
@@ -70,6 +72,11 @@ export function LinkField({ isLarge }: { isLarge: boolean }) {
           {isLarge ? 'Paste link' : 'Paste'}
         </Button>
       </View>
+      {isCopied && (
+        <Text size="small" tone="muted">
+          This is the link that you copied. You can switch this off in Settings.
+        </Text>
+      )}
       {problem && <Alert>{problem}</Alert>}
     </View>
   )

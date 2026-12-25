@@ -60,8 +60,8 @@ export default function HomePage() {
               <>
                 Windows: version {newest.version}, {formatBytes(newest.bytes)}, for 64-bit Windows
                 11. Windows 10 has not been tested. Android: version {android.version},{' '}
-                {formatBytes(android.bytes)}, for Android 10 or newer, not tested on real phones
-                yet. No account needed. There is no version for iPhones or Macs.
+                {formatBytes(android.bytes)}, for Android 10 or newer, tested on only one real phone
+                so far. No account needed. There is no version for iPhones or Macs.
               </>
             ) : (
               <>

@@ -8,4 +8,5 @@ node scripts/emulator/function-tests.mjs || failed=1
 # Only when somebody asks for it in the message of a commit. It does not count as a failure, because
 # YouTube often refuses the addresses of data centres.
 if [ "${REAL_VIDEO:-}" = true ]; then node scripts/emulator/real-video.mjs || true; fi
+if [ "${SPEED:-}" = true ]; then bash scripts/emulator/speed.sh || true; fi
 exit $failed

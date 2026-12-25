@@ -6,6 +6,7 @@ import { qualityName } from '@shared/quality'
 import { missingSubtitlesMessage } from '@shared/subtitles'
 import { useAppStore } from '@shared/ui/app-store'
 import { useQueueStore } from '@shared/ui/queue-store'
+import { waitingVideos } from '@shared/ui/queue-view'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { RESTARTED } from '../components/download-progress'
@@ -29,7 +30,7 @@ export function QueuePage() {
   if (!queue) return <PageLayout title="Queue">{null}</PageLayout>
 
   const { items, isRunning, stop } = queue
-  const waiting = items.filter(({ state }) => state === 'waiting')
+  const { waiting, next, needsStart } = waitingVideos(queue)
   const isIdle = waiting.length > 0 && !isRunning
   const begin = () => void askForNotifications().then(start)
   return (
@@ -37,11 +38,13 @@ export function QueuePage() {
       title="Queue"
       footer={
         // After a stop, the button is beside the explanation.
-        isIdle &&
-        !stop && (
+        needsStart &&
+        !(stop && isIdle) && (
           <Stack gap={10}>
             <Text>
-              The queue is not running. Videos are saved one at a time, from top to bottom.
+              {isRunning
+                ? 'The videos you did not start wait until you start the queue.'
+                : 'The queue is not running. Videos are saved one at a time, from top to bottom.'}
             </Text>
             <Button variant="default" onPress={begin}>
               Start queue
@@ -69,6 +72,7 @@ export function QueuePage() {
                   key={item.id}
                   item={item}
                   isFirst={item === waiting[0]}
+                  isNext={item === next}
                   isLast={item === waiting.at(-1)}
                 />
               ))}
@@ -98,7 +102,15 @@ export function QueuePage() {
   )
 }
 
-function QueueRow({ item, isFirst, isLast }: { item: Item; isFirst: boolean; isLast: boolean }) {
+interface QueueRowProps {
+  item: Item
+  /** Among those that wait. */
+  isFirst: boolean
+  isLast: boolean
+  isNext: boolean
+}
+
+function QueueRow({ item, isFirst, isLast, isNext }: QueueRowProps) {
   const colours = useColours()
   const { remove, cancel, move, retry } = useQueueStore()
   const [isAsking, setIsAsking] = useState(false)
@@ -123,7 +135,7 @@ function QueueRow({ item, isFirst, isLast }: { item: Item; isFirst: boolean; isL
           </Text>
           <Text tone={state === 'running' ? 'normal' : 'muted'}>
             {qualityName(quality)}
-            {subtitles && ' with subtitles'}, <ItemState item={item} isNext={isFirst} />
+            {subtitles && ' with subtitles'}, <ItemState item={item} isNext={isNext} />
           </Text>
         </View>
       </View>

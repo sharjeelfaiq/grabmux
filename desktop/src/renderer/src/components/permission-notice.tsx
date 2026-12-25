@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@shared/ui/app-store'
+import { offerCopiedLink } from '@shared/ui/copied-link'
 
 /** Shown until the user has confirmed it once. Small beside the choices for a video. */
 export function PermissionNotice({ isSmall }: { isSmall?: boolean }) {
@@ -24,7 +25,7 @@ export function PermissionNotice({ isSmall }: { isSmall?: boolean }) {
           Copyright and YouTube's terms still apply to everything you save with Grabmux.
         </p>
       </div>
-      <Button onClick={() => void confirmNotice()}>I understand</Button>
+      <Button onClick={() => void confirmNotice().then(offerCopiedLink)}>I understand</Button>
     </section>
   )
 }

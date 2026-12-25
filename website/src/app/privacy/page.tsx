@@ -70,6 +70,13 @@ export default function PrivacyPage() {
           <TextLink href="/download#remove">remove Grabmux</TextLink>.
           {android && ' On Android, removing the app always deletes them.'}
         </p>
+        <p>
+          {android ? 'The Android app, and versions' : 'Versions'} after 1.5 on Windows, can fill in
+          a video link that you copied. For that, the app looks at the clipboard when you go to it.
+          On Windows you can also choose to be told as soon as you copy a link, and then it looks
+          every second while it is open. Only a video link is used. Anything else is ignored and
+          never saved, logged or sent. You can switch this off in Settings.
+        </p>
       </Row>
       <Row name="Servers that the app contacts">
         <p>These servers receive your IP address, as with any visit in a browser:</p>

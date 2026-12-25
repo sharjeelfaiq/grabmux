@@ -14,6 +14,8 @@ export interface LocalVideo {
   requests: string[]
   /** When true, the server sends the start of a file and then nothing. */
   stalls: boolean
+  /** What yt-dlp would answer about it. */
+  infoFile: string
   /** Makes the real yt-dlp read this video instead of one on YouTube. */
   changePrograms: (programs: Programs) => Programs
 }
@@ -46,6 +48,7 @@ export async function serveVideo(change: (info: object) => object = (info) => in
   writeFileSync(file, JSON.stringify(change(videoInfo(base))))
   return Object.assign(local, {
     server,
+    infoFile: file,
     changePrograms: withInfo(file),
   }) as LocalVideo
 }

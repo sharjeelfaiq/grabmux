@@ -27,6 +27,8 @@ export const phone = {
   opened: [] as string[],
   shared: [] as string[],
   picks: [] as (string | null)[],
+  /** What another app copied, and Grabmux has not read. */
+  copied: null as string | null,
   opener: null as { text?: string; page?: string } | null,
   downloadsFromWeb: new Map<string, Buffer>(),
   installed: [] as string[],
@@ -184,6 +186,11 @@ const engine = {
   notify: async (title: string, body: string, page: string) =>
     void phone.notices.push({ title, body, page }),
   takeOpened: async () => phone.opener,
+  readNewCopy: async () => {
+    const { copied } = phone
+    phone.copied = null
+    return copied
+  },
 
   async download(address: string, target: string, maxBytes: number) {
     const file = phone.downloadsFromWeb.get(address)

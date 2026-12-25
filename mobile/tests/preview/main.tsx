@@ -14,6 +14,7 @@ const settings: SettingsReply = {
   noticeRead: !is('first'),
   theme: 'system',
   notifications: true,
+  copiedLinks: 'fill',
 }
 
 const quality = (resolution: number, label: string, estimatedBytes: number) => ({
@@ -69,6 +70,7 @@ const queued = (id: number, title: string, state: QueueState['items'][number]['s
     log: null,
     jobId: state === 'running' ? 'job' : null,
     missingSubtitles: [],
+    isStarted: false,
   }) satisfies QueueState['items'][number]
 const queue: QueueState = {
   items:

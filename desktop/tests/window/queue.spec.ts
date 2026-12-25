@@ -4,12 +4,22 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { FAILURES } from '../../../shared/src/failures'
 import errors from '../samples/errors.json' with { type: 'json' }
 import { linkOf } from './fake-details'
-import { fakeEngine, sampleText } from './fake-engine'
+import { fakeEngine, sampleText, type Behaviour } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { linkField, pasteLink } from './paste'
 
 // The real window and backend. Only yt-dlp is replaced, so YouTube is never contacted.
 const refused = errors.find(({ kind }) => kind === 'private')!.output
+const known: Record<string, Behaviour> = {
+  works_00001: { title: 'First video' },
+  works_00002: { title: 'Second video' },
+  works_00003: { title: 'Third video' },
+  refused_001: { title: 'Refused video', download: { error: refused } },
+  blocked_001: { title: 'Blocked video', download: { error: sampleText('bot-check.txt') } },
+  broken_0001: { title: 'Broken video', download: { error: 'ERROR: something new' } },
+  hangs_00001: { title: 'Endless video', download: 'hang' },
+  later_00001: { title: 'Slow video', readDelayMs: 3000 },
+}
 let programs: string
 let engine: string
 let profile: string
@@ -18,15 +28,7 @@ let app: ElectronApplication
 let page: Page
 test.beforeAll(() => {
   engine = join(newProfile(), 'engine')
-  programs = fakeEngine(engine, {
-    works_00001: { title: 'First video' },
-    works_00002: { title: 'Second video' },
-    works_00003: { title: 'Third video' },
-    refused_001: { title: 'Refused video', download: { error: refused } },
-    blocked_001: { title: 'Blocked video', download: { error: sampleText('bot-check.txt') } },
-    broken_0001: { title: 'Broken video', download: { error: 'ERROR: something new' } },
-    hangs_00001: { title: 'Endless video', download: 'hang' },
-  })
+  programs = fakeEngine(engine, known)
 })
 test.beforeEach(async () => {
   profile = newProfile()
@@ -189,8 +191,36 @@ test('tries a failed video again, but not a private one', async () => {
   expect(copied).toContain('something new')
 
   // YouTube is fine again.
-  writeFileSync(join(engine, 'videos.json'), '{"broken_0001":{"title":"Broken video"}}')
+  const fine = { ...known, broken_0001: { title: 'Broken video' } }
+  writeFileSync(join(engine, 'videos.json'), JSON.stringify(fine))
   await button('Try again: Broken video').click()
   await expect(rows().first()).toContainText('Audio only, saved and checked')
   await expect(rows().first().getByRole('button', { name: /log/ })).toHaveCount(0)
+})
+
+test('saves a video before its details are read, and leaves other videos waiting', async () => {
+  await add('works_00001')
+  await pasteLink(page, linkOf('later_00001'))
+  await expect(page.getByText(/usual quality from Settings: Best quality/)).toBeVisible()
+  await button('Save now').click()
+  await expect(page.getByRole('heading', { name: 'Queue', exact: true })).toBeVisible()
+  await expect(rows().nth(1)).toContainText('getting ready')
+  await expect(page.getByText(/The videos you did not start wait/)).toBeVisible()
+  await expect(rows().nth(1)).toContainText('Slow video')
+  await expect(rows().nth(1)).toContainText('saved and checked')
+  await expect(rows().nth(0)).toContainText('next')
+  expect(videos()).toHaveLength(1)
+  await button('Start queue').click()
+  await expect(rows().nth(0)).toContainText('saved and checked')
+})
+
+test('says that a video takes its turn after the running download', async () => {
+  await pasteLink(page, linkOf('hangs_00001'))
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
+  await button('Add another video').click()
+  await pasteLink(page, linkOf('later_00001'))
+  await button('Save now').click()
+  await expect(page.getByRole('status')).toContainText('after the download that is running')
+  await expect(linkField(page)).toHaveValue('')
+  expect(videos()).toHaveLength(0)
 })
