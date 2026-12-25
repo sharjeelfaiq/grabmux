@@ -202,9 +202,11 @@ picture before the chosen time. After an update of yt-dlp or FFmpeg, `desktop/te
 
 With a speed limit, the same file lets FFmpeg read slower with `-readrate`, see `speed-limit.test.ts`.
 
-For a video in pieces, yt-dlp adds each piece to the file and then writes its number into the `.ytdl` file beside it. If
-it is stopped between the two, `work-folder.ts` takes the last piece off again. It reads the number from that file and
-the piece from `video.mp4.part-Frag12`, so look at both when an update of yt-dlp makes `long-recording.test.ts` fail.
+For a video in pieces, yt-dlp adds each piece to the file and writes its number into the `.ytdl` file beside it. With
+several pieces at once this number can be too high, and after a break pieces would be missing. So
+`shared/src/backend/engines/keep-pieces.ts`, also a file of that plugin, writes the right number and the length of the
+file, and `work-folder.ts` cuts the file to this length before yt-dlp goes on. It changes
+`FragmentFD._write_ytdl_file`. After an update of yt-dlp, `keep-pieces.test.ts` and `long-recording.test.ts` must pass.
 
 Splitting a video into its chapters uses the same cut, see `split-video.ts` and `desktop/tests/engine/split.test.ts`.
 

@@ -28,22 +28,23 @@ it('trims unfinished streams only', async () => {
   })
 })
 
-it('drops a piece that yt-dlp added without writing it down', async () => {
-  const piece = (first: number) =>
-    Buffer.from(Array.from({ length: 1000 }, (_, i) => (i * first) % 251))
-  const [one, two, three] = [piece(3), piece(5), piece(7)]
-  const part = join(folder, 'video.mp4.part')
-  writeFileSync(
-    join(folder, 'video.mp4.ytdl'),
-    '{"downloader": {"current_fragment": {"index": 2}, "extra_state": {}}}',
-  )
-  writeFileSync(`${part}-Frag3`, three)
-  writeFileSync(`${part}-Frag4`, two)
-  for (const extra of [three, three.subarray(0, 400), Buffer.alloc(0)]) {
-    writeFileSync(part, Buffer.concat([one, two, extra]))
-    await trimUnfinished(folder)
-    expect(readFileSync(part)).toEqual(Buffer.concat([one, two]))
+it('drops what yt-dlp added without writing it down', async () => {
+  const [part, record] = [join(folder, 'video.mp4.part'), join(folder, 'video.mp4.ytdl')]
+  const after = async (bytes: object, size: number) => {
+    writeFileSync(
+      record,
+      JSON.stringify({ downloader: { current_fragment: { index: 2 }, ...bytes } }),
+    )
+    writeFileSync(part, Buffer.alloc(size, 1))
+    return [await trimUnfinished(folder), readFileSync(part).length]
   }
+  expect(await after({ bytes: 2000 }, 3000)).toEqual([true, 2000])
+  expect(await after({ bytes: 2000 }, 2000)).toEqual([true, 2000])
+  expect(await after({ bytes: 0 }, 400)).toEqual([true, 0])
+  // Not everything reached the drive.
+  expect(await after({ bytes: 2000 }, 1999)).toEqual([false, 1999])
+  // From an earlier version of Grabmux.
+  expect(await after({}, 3000)).toEqual([true, 3000])
 })
 
 describe('checkEarlierFiles', () => {

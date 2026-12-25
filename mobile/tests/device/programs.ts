@@ -122,15 +122,6 @@ test('works with files in its own folder', async () => {
     'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
     'The checksum',
   )
-  const [start, end] = [`${folder}/start`, `${folder}/end`]
-  const piece = Array.from({ length: 300 }, (_, index) => `${index} `).join('')
-  await engine.writeText(end, piece, false)
-  await engine.writeText(start, `0 1 2 ${piece}`, false)
-  same(await engine.overlapOf(start, end), piece.length, 'A whole piece at the end')
-  await engine.cut(start, 400)
-  same(await engine.overlapOf(start, end), 394, 'A part of a piece at the end')
-  await engine.cut(start, 100)
-  same(await engine.overlapOf(start, end), 0, 'Too little of a piece at the end')
   await engine.copy(file, `${folder}/copy.txt`)
   await engine.move(file, `${folder}/moved.txt`)
   same(await engine.list(folder), ['a', 'copy.txt', 'moved.txt'], 'The list')

@@ -143,11 +143,12 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
   const start = async () => {
     await writeFile(join(workFolder, INFO_FILE), infoJson)
     // The limit is for each piece, so there must be only one.
-    const atOnce = isLimited() ? 1 : pieces
+    // Several at once need the record of engines/keep-pieces.ts.
+    const atOnce = isLimited() || !programs.ytDlp.keep ? 1 : pieces
     return runProgram({
       file: programs.ytDlp.path,
       args: [
-        ...commonArgs(programs, part && programs.ytDlp.keep),
+        ...commonArgs(programs, programs.ytDlp.keep),
         ...settings.args,
         ...(options.streams ? ['-f', options.streams] : []),
         ...(part ? partArgs(part, settings) : []),

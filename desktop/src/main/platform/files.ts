@@ -23,28 +23,6 @@ export async function endOfData(path: string): Promise<number> {
   }
 }
 
-/** One packet of a video in pieces is this long. */
-const LEAST_OVERLAP = 188
-
-export async function overlapOf(path: string, other: string): Promise<number> {
-  const piece = await readFile(other)
-  const file = await open(path)
-  try {
-    const { size } = await file.stat()
-    const end = Buffer.alloc(Math.min(size, piece.length))
-    await file.read(end, 0, end.length, size - end.length)
-    if (end.length < LEAST_OVERLAP) return 0
-    const head = piece.subarray(0, LEAST_OVERLAP)
-    for (let at = end.indexOf(head); at >= 0; at = end.indexOf(head, at + 1)) {
-      const length = end.length - at
-      if (end.subarray(at).equals(piece.subarray(0, length))) return length
-    }
-    return 0
-  } finally {
-    await file.close()
-  }
-}
-
 export const readBytes = (path: string): Promise<Uint8Array> => readFile(path)
 export const writeBytes = (path: string, bytes: Uint8Array): Promise<void> => writeFile(path, bytes)
 

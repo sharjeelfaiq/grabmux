@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { Backend } from '@shared/backend/backend'
 import { SettingsStore } from '@shared/backend/database/settings'
+import { keepPlayers } from '@shared/backend/engines/keep-player'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import type { DownloadEvent } from '../../../shared/src/api'
 import { openDatabase } from '../../src/main/database/open-database'
@@ -57,6 +58,8 @@ beforeAll(async () => {
       formats: [{ ...format, ...codecs }],
     })
   })
+  const plugin = { cache: join(root, 'cache'), plugins: join(root, 'plugins') }
+  local.programs.ytDlp.keep = await keepPlayers(plugin)
 }, 120_000)
 afterAll(() => {
   for (const one of [server, local.server]) {

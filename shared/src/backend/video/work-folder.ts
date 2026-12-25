@@ -1,6 +1,6 @@
 import { readdir, readFile, rename, rm, stat, truncate } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
-import { copyLargeFile, endOfData, overlapOf } from '@platform/files'
+import { copyLargeFile, endOfData } from '@platform/files'
 import { workBase } from '@platform/saving'
 import type { RestartReason } from '@shared/api'
 import { createWorkFolder } from './fetch-streams'
@@ -64,7 +64,7 @@ async function waitUntilFree(file: string, signal: AbortSignal): Promise<void> {
 /**
  * Drops the end of unfinished streams before yt-dlp goes on with them. The end may
  * be damaged, and yt-dlp fails if a stream turns out to be complete already.
- * Answers false if a stream had nothing in it but zeros.
+ * Answers false if a stream had nothing in it but zeros, or is shorter than its record says.
  */
 export async function trimUnfinished(workFolder: string): Promise<boolean> {
   const names = await readdir(workFolder)
@@ -74,7 +74,7 @@ export async function trimUnfinished(workFolder: string): Promise<boolean> {
     // Streams that arrive in pieces keep their own record of what is there.
     const record = name.replace(/\.part$/, '.ytdl')
     if (names.includes(record)) {
-      await dropUnrecorded(file, join(workFolder, record))
+      if (!(await dropUnrecorded(file, join(workFolder, record)))) isUsable = false
       continue
     }
     const { size } = await stat(file)
@@ -86,19 +86,16 @@ export async function trimUnfinished(workFolder: string): Promise<boolean> {
 }
 
 /**
- * yt-dlp adds a piece to the stream and then writes down that it is there. If it was stopped between
- * the two, it would add this piece once more.
+ * If yt-dlp was stopped after it had added a piece and before it wrote that down, it would add this
+ * piece once more. See engines/keep-pieces.ts for the record.
  */
-async function dropUnrecorded(file: string, record: string): Promise<void> {
-  const [, last] = /"index": ?(\d+)/.exec(await readFile(record, 'utf8')) ?? []
-  if (last === undefined) return
-  const next = `${file}-Frag${Number(last) + 1}`
-  const isThere = await stat(next).then(
-    () => true,
-    () => false,
-  )
-  const extra = isThere ? await overlapOf(file, next) : 0
-  if (extra > 0) await truncate(file, (await stat(file)).size - extra)
+async function dropUnrecorded(file: string, record: string): Promise<boolean> {
+  const [, recorded] = /"bytes": ?(\d+)/.exec(await readFile(record, 'utf8')) ?? []
+  // An earlier version of Grabmux left this one.
+  if (recorded === undefined) return true
+  const { size } = await stat(file)
+  if (size > Number(recorded)) await truncate(file, Number(recorded))
+  return size >= Number(recorded)
 }
 
 export async function emptyWorkFolder(workFolder: string): Promise<void> {

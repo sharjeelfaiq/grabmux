@@ -2,13 +2,14 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { CLIPS } from './clips'
 import { CUT_PARTS } from './cut-parts'
+import { KEEP_PIECES } from './keep-pieces'
 import { MUSIC_LISTS } from './music-lists'
 import { NAME_LISTS } from './name-lists'
 import { POST_SITES } from './post-sites'
 import { RECORD_LIVE } from './record-live'
 import { SAY_PUBLIC } from './say-public'
 
-/** What makes yt-dlp keep YouTube's player between two videos. Used only while a video is read. */
+/** What makes yt-dlp keep YouTube's player between two videos, and where Grabmux's own additions are. */
 export interface KeptPlayers {
   /** Grabmux's own cache of yt-dlp, one for each version of it. */
   cache: string
@@ -123,6 +124,7 @@ export async function keepPlayers(folders: KeptPlayers): Promise<KeptPlayers | u
     await put('post_sites.py', POST_SITES)
     await put('music_lists.py', MUSIC_LISTS)
     await put('cut_parts.py', CUT_PARTS)
+    await put('keep_pieces.py', KEEP_PIECES)
     await put('clips.py', CLIPS)
     await put('record_live.py', RECORD_LIVE)
     return folders

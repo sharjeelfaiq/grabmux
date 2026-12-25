@@ -75,8 +75,6 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   sha256OfText(text: string): Promise<string>
   /** The length of a file without the zeros at its end. */
   endOfData(path: string): Promise<number>
-  /** How many bytes at its end are also the beginning of the other file. */
-  overlapOf(path: string, other: string): Promise<number>
   readAsset(name: string): Promise<string>
   copyAsset(name: string, target: string): Promise<void>
 

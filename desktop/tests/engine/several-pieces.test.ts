@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { DownloadEvent } from '@shared/api'
 import { Backend } from '@shared/backend/backend'
 import { SettingsStore } from '@shared/backend/database/settings'
+import { keepPlayers } from '@shared/backend/engines/keep-player'
 import type { Programs } from '@shared/backend/engines/programs'
 import type { Settings } from '@shared/messages/settings'
 import { openDatabase } from '../../src/main/database/open-database'
@@ -118,9 +119,11 @@ async function begin(name: string, change: Partial<Settings> = {}, how: Partial<
   const settings = new SettingsStore(openDatabase(':memory:'), saveFolder)
   settings.set(change)
   const version = 'test'
+  const keep = await keepPlayers({ cache: join(root, 'cache'), plugins: join(root, 'plugins') })
   const programs: Programs = {
     ytDlp: {
       path: join(vendor, 'yt-dlp', 'yt-dlp.exe'),
+      keep,
       ...{ version, leadingArgs: ['--load-info-json', join(root, `${name}.json`)] },
     },
     js: { path: join(vendor, 'deno', 'deno.exe'), version },

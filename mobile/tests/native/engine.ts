@@ -151,12 +151,6 @@ const engine = {
   sha256: async (path: string) => createHash('sha256').update(fs.readFileSync(path)).digest('hex'),
   sha256OfText: async (text: string) => createHash('sha256').update(text).digest('hex'),
   endOfData: async (path: string) => fs.readFileSync(path).findLastIndex((byte) => byte !== 0) + 1,
-  overlapOf: async (path: string, other: string) => {
-    const [file, piece] = [fs.readFileSync(path), fs.readFileSync(other)]
-    let length = Math.min(file.length, piece.length)
-    while (length >= 188 && !file.subarray(-length).equals(piece.subarray(0, length))) length--
-    return length >= 188 ? length : 0
-  },
   readAsset: async (name: string) => fs.readFileSync(join(__dirname, '../../engine', name), 'utf8'),
   copyAsset: async (name: string, target: string) =>
     fs.copyFileSync(join(__dirname, '../../assets/self-test', name), target),

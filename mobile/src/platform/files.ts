@@ -3,9 +3,6 @@ import engine from '../../modules/grabmux-engine'
 
 export const endOfData = (path: string): Promise<number> => engine.endOfData(path)
 
-export const overlapOf = (path: string, other: string): Promise<number> =>
-  engine.overlapOf(path, other)
-
 // Expo passes text to Kotlin, not bytes.
 export const readBytes = async (path: string): Promise<Uint8Array> =>
   fromBase64(await engine.readBytes(path))
