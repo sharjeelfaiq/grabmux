@@ -10,6 +10,7 @@ const PAGES = [
   { path: '/releases', name: 'Release notes' },
 ]
 const MORE = [
+  { path: '/sites', name: 'Sites' },
   { path: '/reliability', name: 'Test results' },
   { path: '/privacy', name: 'Privacy' },
   { path: '/terms', name: 'Terms' },

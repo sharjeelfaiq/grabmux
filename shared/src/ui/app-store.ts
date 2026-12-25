@@ -4,7 +4,7 @@ import type { Container, QualityChoice } from '@shared/quality'
 import type { Theme } from '@shared/theme'
 import { create } from 'zustand'
 
-export type Page = 'download' | 'queue' | 'history' | 'settings' | 'about'
+export type Page = 'download' | 'queue' | 'history' | 'settings' | 'sites' | 'about'
 
 interface AppState {
   page: Page

@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/download',
     '/help',
     '/releases',
+    '/sites',
     '/reliability',
     '/privacy',
     '/terms',

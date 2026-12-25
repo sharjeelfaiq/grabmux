@@ -10,14 +10,17 @@ const PAGES: { page: Page; label: string }[] = [
   { page: 'settings', label: 'Settings' },
 ]
 
+/** Some pages are a part of Settings. Null for those in the menu. */
+export const pageAbove = (page: Page): Page | null =>
+  page === 'about' || page === 'sites' ? 'settings' : null
+
 const NONE: QueueState['items'] = []
 
 /** The pages in the menu. The queue also has the number of videos that are not saved yet. */
 export function useMenu() {
   const { page: open, openPage } = useAppStore()
   const items = useQueueStore((state) => state.queue?.items ?? NONE)
-  // About is a part of Settings.
-  const current = open === 'about' ? 'settings' : open
+  const current = pageAbove(open) ?? open
   const left = items.filter(({ state }) => state === 'waiting' || state === 'running').length
   return PAGES.map(({ page, label }) => ({
     page,

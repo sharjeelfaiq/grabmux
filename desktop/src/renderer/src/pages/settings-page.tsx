@@ -163,7 +163,10 @@ export function SettingsPage() {
         </Row>
         <SignInRows />
       </Rows>
-      <div className="border-t border-border pt-2">
+      <div className="flex flex-wrap gap-x-4 border-t border-border pt-2">
+        <Button variant="link" className="-ml-2" onClick={() => openPage('sites')}>
+          Which sites work
+        </Button>
         <Button variant="link" className="-ml-2" onClick={() => openPage('about')}>
           About and licences
         </Button>

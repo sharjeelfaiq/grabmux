@@ -12,6 +12,7 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | `/help`           | Guides, and a list of all messages of the app                                                                                  |
 | `/help/<message>` | One answer for each message in `shared/src/failures.ts`                                                                        |
 | `/releases`       | What is new in each published version, from GitHub                                                                             |
+| `/sites`          | What works on each site, from `shared/src/site-list.ts`                                                                        |
 | `/reliability`    | The results of our own tests with real videos, also bad and older ones                                                         |
 | `/privacy`        | What the website and the app do with data                                                                                      |
 | `/terms`          | What Grabmux may be used for, no warranty, and its independence                                                                |
@@ -27,6 +28,7 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | Logo, icon and pictures                        | `docs/design` and `desktop/build/icon.ico`                                                  |
 | Name, project address and feedback forms       | `shared/src/app-info.ts`                                                                    |
 | Results of the tests with real videos          | `website/src/content/reliability.json`, written by `npm run reliability-page` in `desktop/` |
+| What works on each site                        | `shared/src/site-list.ts`, which the apps show too                                          |
 | A problem that everyone has                    | `notice.json`, see [maintenance.md](maintenance.md)                                         |
 | Titles and messages of the help                | `shared/src/failures.ts`                                                                    |
 | Sites of yt-dlp, Deno and FFmpeg               | `desktop/engines.json`                                                                      |

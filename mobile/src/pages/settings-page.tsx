@@ -161,6 +161,9 @@ export function SettingsPage() {
           )),
         ]}
       </Lines>
+      <Button variant="link" style={{ alignSelf: 'flex-start' }} onPress={() => openPage('sites')}>
+        Which sites work
+      </Button>
       <Button variant="link" style={{ alignSelf: 'flex-start' }} onPress={() => openPage('about')}>
         About and licences
       </Button>

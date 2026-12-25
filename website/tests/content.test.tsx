@@ -7,8 +7,11 @@ import { KnownProblem } from '@/components/known-problem'
 import { Notes } from '@/components/notes'
 import { TestResultFacts } from '@/components/test-result'
 import { ANSWERS } from '@/content/problems'
-import { ADDRESS, FEEDBACK_PAGE, PROJECT } from '@/lib/site'
+import { ADDRESS, FEEDBACK_PAGE, hasSites, PROJECT } from '@/lib/site'
 import { HELP_PAGE } from '@app/app-info'
+import { SITE_FACTS } from '@app/site-list'
+import { SITE_IDS, SITES } from '@app/sites'
+import SitesPage from '@/app/sites/page'
 
 test('has an answer for each message of the app, and for nothing else', () => {
   expect(Object.keys(ANSWERS).sort()).toEqual(Object.keys(FAILURES).sort())
@@ -16,6 +19,17 @@ test('has an answer for each message of the app, and for nothing else', () => {
     expect(steps.length).toBeGreaterThan(0)
     expect(meaning).not.toBe('')
   }
+})
+
+test('lists the sites as the apps do, but only those of the published version', () => {
+  const page = renderToStaticMarkup(<SitesPage />)
+  for (const site of SITE_IDS) {
+    const isShown = hasSites || site === 'youtube'
+    const { works, not } = SITE_FACTS[site]
+    expect(page.includes(`>${SITES[site]}</h2>`)).toBe(isShown)
+    if (isShown) for (const part of [...works, ...not]) expect(page).toContain(`<li>${part}</li>`)
+  }
+  expect(page).not.toContain('<img')
 })
 
 test('never promises to avoid the bot check', () => {

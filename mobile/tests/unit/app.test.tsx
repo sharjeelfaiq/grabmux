@@ -6,6 +6,7 @@ import type { ComponentType } from 'react'
 import { AppState, BackHandler, StyleSheet } from 'react-native'
 import { REPORT_PAGE } from '@shared/app-info'
 import { reportWords } from '@shared/reports'
+import { SITES } from '@shared/sites'
 import { useOutageStore } from '@shared/ui/outage-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { startBackend } from '@/backend/start-backend'
@@ -423,6 +424,17 @@ withEngine('with a video', () => {
     await press('All', 'radio')
     expect(screen.getAllByLabelText('Open file: Local: clip').length).toBeGreaterThan(0)
   }, 60_000)
+})
+
+it('lists the sites with what works, and goes back to Settings', async () => {
+  await openPage('Settings')
+  await press('Which sites work')
+  for (const site of Object.values(SITES)) {
+    expect(screen.getByRole('header', { name: site })).toBeOnTheScreen()
+  }
+  expect(screen.getByText(/^Works: Videos and Shorts/)).toBeOnTheScreen()
+  await act(() => void goBack())
+  expect(screen.getByRole('button', { name: 'Which sites work' })).toBeOnTheScreen()
 })
 
 it('says who may see it before the first story is opened, once', async () => {
