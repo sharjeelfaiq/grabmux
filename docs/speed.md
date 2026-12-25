@@ -149,6 +149,9 @@ desktop PC with the yt-dlp of the app (2026.12.12) and public videos. Each run w
 - These are few and short runs on one connection. More than 4 pieces were not tried.
 - Kick was not measured, because the clip could not be read that day.
 - Streams that come as one file, as YouTube usually sends them, are not changed by this.
+- The Android app was measured on GitHub's emulators, with a test server that lets every piece wait like a far
+  site. 20 pieces took 4.5 seconds instead of 12.0 on Android 10, and 4.0 instead of 11.5 on Android 16. No real
+  phone was measured yet.
 
 ## 4K download
 
