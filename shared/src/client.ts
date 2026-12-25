@@ -104,6 +104,9 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     openWebsite: (input) => ask('website:open', input),
     openReport: () => ask('report:open', undefined),
     openExtension: (input) => ask('session:open-extension', input),
+    saveBackup: () => ask('backup:save', undefined),
+    openBackup: () => ask('backup:open', undefined),
+    addBackupVideos: () => ask('backup:add-videos', undefined),
     chooseSaveFolder: () => ask('folder:choose', undefined),
     setSettings: (input) => ask('settings:set', input),
     onDownloadEvent: (listener) =>

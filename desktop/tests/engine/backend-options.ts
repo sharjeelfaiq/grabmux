@@ -36,6 +36,8 @@ export const testOptions = {
   sponsorBlock: new SponsorBlock({ fetch: unused }),
   fetchCover: () => Promise.resolve(null),
   applyTheme: () => undefined,
+  saveText: unused,
+  pickText: unused,
   deleteFile: unused,
   // A new one each time, because many tests download the same video.
   get unfinished() {

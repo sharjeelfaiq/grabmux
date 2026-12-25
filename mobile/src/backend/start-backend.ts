@@ -159,6 +159,8 @@ export function startBackend(options: StartOptions) {
       version: options.version,
       engine: async () => (await loadPrograms()).ytDlp.version,
     }),
+    saveText: async (name, text) => (await engine.saveText(name, text)) !== null,
+    pickText: () => engine.pickText(),
     pickSessionFile: async () => (pickedFile = await engine.pickFile()),
     programs: loadPrograms,
     settings,

@@ -1,0 +1,112 @@
+import { addressesOf, placeOf, savedSizes } from '@platform/saving'
+import { SYSTEM } from '@platform/system'
+import type { BackupAddReply, BackupOpenReply, BackupSaveReply } from '@shared/api'
+import { APP_NAME } from '@shared/app-info'
+import type { BackendOptions } from '../options'
+import { readBackup, writeBackup, type Backup } from './backup-file'
+
+type BackupOptions = Pick<BackendOptions, 'settings' | 'history' | 'saveText' | 'pickText'>
+
+/** Moves the history and the settings to another device, in a file that the user keeps. */
+export class Backups {
+  /** The one that the user was asked about. */
+  private opened: Backup | null = null
+
+  constructor(private readonly options: BackupOptions) {}
+
+  async save(): Promise<BackupSaveReply> {
+    const { settings: store, history: list, saveText } = this.options
+    const settings = store.get()
+    const inFolder = (file: string) => placeOf(file, settings.saveFolder)
+    const history = list.list().map(({ videoId, title, quality, finishedAt, ...item }) => ({
+      ...{ videoId, title, quality, finishedAt, durationSeconds: item.durationSeconds },
+      place: inFolder(item.file),
+      ...(item.files && {
+        files: item.files.map(({ title, file }) => ({ title, place: inFolder(file) })),
+      }),
+    }))
+    const remembered = list
+      .remembered()
+      .map(({ file, ...video }) => ({ ...video, place: inFolder(file) }))
+    const madeAt = Date.now()
+    const text = await writeBackup({ madeAt, system: SYSTEM, settings, history, remembered })
+    const day = new Date(madeAt).toISOString().slice(0, 10)
+    try {
+      const isSaved = await saveText(`${APP_NAME} copy ${day}.json`, text)
+      return isSaved ? { status: 'ok', videos: history.length } : { status: 'closed' }
+    } catch {
+      const message = `${SYSTEM} could not save the copy there. Choose another place.`
+      return { status: 'failed', message }
+    }
+  }
+
+  /** Changes nothing yet. */
+  async open(): Promise<BackupOpenReply> {
+    this.opened = null
+    let text: string | null
+    try {
+      text = await this.options.pickText()
+    } catch {
+      return { status: 'refused', message: 'The file could not be read. Nothing was changed.' }
+    }
+    if (text === null) return { status: 'closed' }
+    const backup = await readBackup(text)
+    if (typeof backup === 'string') return { status: 'refused', message: backup }
+    this.opened = backup
+    const { madeAt, system, history, settings } = backup
+    const known = history.length - this.options.history.newOnes(history).length
+    return { status: 'ok', madeAt, system, videos: history.length, known, settings }
+  }
+
+  async addVideos(): Promise<BackupAddReply> {
+    const { opened } = this
+    this.opened = null
+    if (!opened) return { added: 0, missing: 0 }
+    const { history } = this.options
+    const fresh = history.newOnes(opened.history)
+    const places = [
+      ...fresh.flatMap(({ files, place }) => files ?? [{ place }]),
+      ...opened.remembered,
+    ]
+    const { fileFor, isThere } = await this.look(places.map(({ place }) => place))
+    const videos = fresh.map(({ place, files: pieces, ...video }) => {
+      const files = pieces?.map((one) => ({ title: one.title, file: fileFor(one.place) }))
+      return { ...video, file: files?.[0]?.file ?? fileFor(place), files }
+    })
+    history.addFromCopy(
+      videos,
+      opened.remembered.map(({ place, ...video }) => ({ ...video, file: fileFor(place) })),
+    )
+    const isMissing = ({ place, files }: Backup['history'][number]) =>
+      !(files ?? [{ place }]).some((one) => isThere(one.place))
+    return { added: fresh.length, missing: fresh.filter(isMissing).length }
+  }
+
+  /**
+   * Anyone can have made the file, so nothing outside the save folder is looked for, and nothing but
+   * videos, sounds and pictures. One that is missing gets the place where it would be.
+   */
+  private async look(places: string[]) {
+    const wanted = [...new Set(places.filter(isSafe).flatMap((place) => [place, nameOf(place)]))]
+    const addresses = await addressesOf(wanted, this.options.settings.get().saveFolder)
+    const sizes = await savedSizes(addresses)
+    const files = new Map(wanted.map((place, index) => [place, addresses[index] ?? '']))
+    const there = new Set(wanted.filter((_, index) => (sizes[index] ?? null) !== null))
+    // The other device can have had it in a folder of its own.
+    const found = (place: string) => [place, nameOf(place)].find((one) => there.has(one))
+    return {
+      fileFor: (place: string) => files.get(found(place) ?? place) ?? '',
+      isThere: (place: string) => found(place) !== undefined,
+    }
+  }
+}
+
+const nameOf = (place: string): string => place.split('/').at(-1) ?? place
+
+const ENDINGS =
+  /\.(mp4|mkv|webm|mov|3gp|mp3|m4a|opus|ogg|flac|wav|aac|aiff|mka|jpe?g|png|webp|gif|heic)$/i
+const PART = /^(?!\.{1,2}$)[^<>:"|?*\\/\p{Cc}]{1,255}$/u
+const isSafe = (place: string): boolean => {
+  const parts = place.split('/')
+  return parts.length <= 6 && parts.every((part) => PART.test(part)) && ENDINGS.test(place)
+}

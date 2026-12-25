@@ -1,5 +1,5 @@
 import './grabmux'
-import type { CopiedLinks, Settings, SettingsReply } from '@shared/api'
+import type { CopiedLinks, MovedSettings, Settings, SettingsReply } from '@shared/api'
 import type { Naming } from '@shared/naming'
 import type { Preset } from '@shared/preset'
 import type { QualityChoice, UsualContainer } from '@shared/quality'
@@ -35,6 +35,8 @@ interface AppState {
   /** Another default is set only if one is named. Null is the default quality. */
   setPresets: (presets: Preset[], defaultPreset?: string | null) => Promise<void>
   setDefaultPreset: (id: string) => Promise<void>
+  /** The settings of another device. */
+  useCopy: (settings: MovedSettings) => Promise<void>
   setTheme: (theme: Theme) => Promise<void>
   setNotifications: (notifications: boolean) => Promise<void>
   setCopiedLinks: (copiedLinks: CopiedLinks) => Promise<void>
@@ -72,6 +74,7 @@ export const useAppStore = create<AppState>((set) => ({
     set({ settings: await grabmux.setSettings({ defaultPreset }) }),
   setDefaultContainer: async (defaultContainer) =>
     set({ settings: await grabmux.setSettings({ defaultContainer }) }),
+  useCopy: async (settings) => set({ settings: await grabmux.setSettings(settings) }),
   setTheme: async (theme) => set({ settings: await grabmux.setSettings({ theme }) }),
   setNotifications: async (notifications) =>
     set({ settings: await grabmux.setSettings({ notifications }) }),

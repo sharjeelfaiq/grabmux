@@ -16,10 +16,15 @@ export function takeOut(database: Database, table: ListTable, id?: number) {
 }
 
 /** Another row can have got the same number in the meantime. Then this one gets a new number. */
-export function putBack(database: Database, table: ListTable, row: RemovedRow): number {
-  const isTaken = database.prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(row.id)
+export function putBack(
+  database: Database,
+  table: ListTable,
+  row: Omit<RemovedRow, 'id'> & { id?: number },
+): number {
   const { id, ...rest } = row
-  const values = isTaken ? rest : { id, ...rest }
+  const isFree =
+    id !== undefined && !database.prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id)
+  const values = isFree ? { id, ...rest } : rest
   const names = Object.keys(values)
   const { lastInsertRowid } = database
     .prepare(

@@ -1,0 +1,227 @@
+import { createHash } from 'node:crypto'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, expect, it, vi } from 'vitest'
+import { HistoryStore } from '@shared/backend/database/history'
+import { SettingsStore } from '@shared/backend/database/settings'
+import { Backups } from '@shared/backend/backup/backups'
+import { requests } from '@shared/api'
+import { FIRST_PRESETS, withOthers } from '@shared/preset'
+import { openDatabase } from '../../src/main/database/open-database'
+
+const root = mkdtempSync(join(tmpdir(), 'grabmux-backup-'))
+afterAll(() => rmSync(root, { recursive: true, force: true }))
+
+const best = { kind: 'best' } as const
+const NAME = 'Kites [kites_00001].mp4'
+
+/** A PC with its own save folder. Both use the same file. */
+let file: string | null = null
+function device(name: string) {
+  const saveFolder = join(root, name)
+  mkdirSync(saveFolder, { recursive: true })
+  const database = openDatabase(':memory:')
+  const settings = new SettingsStore(database, saveFolder)
+  const history = new HistoryStore(database)
+  const backups = new Backups({
+    settings,
+    history,
+    saveText: async (_name, text) => ((file = text), true),
+    pickText: async () => file,
+  })
+  const put = (place: string) => writeFileSync(join(saveFolder, place), 'video')
+  return { saveFolder, settings, history, backups, put }
+}
+const video = (id: string, title: string) => ({ id, title, durationSeconds: 60 })
+
+/** Changes what is in the file, with the right checksum. */
+function forge(change: (content: Record<string, unknown>) => void, more: object = {}): void {
+  const whole = JSON.parse(file!) as { content: Record<string, unknown> }
+  change(whole.content)
+  const sha256 = createHash('sha256').update(JSON.stringify(whole.content)).digest('hex')
+  file = JSON.stringify({ ...whole, sha256, ...more })
+}
+
+it('brings the history and the settings to another device, and deletes nothing there', async () => {
+  const old = device('old')
+  mkdirSync(join(old.saveFolder, 'Boats'))
+  old.history.add(video('kites_00001', 'Kites'), best, join(old.saveFolder, NAME))
+  const chapters = ['One', 'Two'].map((title) => ({
+    title,
+    file: join(old.saveFolder, 'Boats', `${title}.mp4`),
+  }))
+  old.history.add(video('boats_00001', 'Boats'), best, chapters[0]!.file, chapters)
+  old.history.add(video('gone_000001', 'Gone'), best, 'E:\\Elsewhere\\Gone.mkv')
+  old.history.add(video('removed_001', 'Removed'), best, join(old.saveFolder, 'Removed.mp4'))
+  old.history.remove(old.history.list().find(({ title }) => title === 'Removed')!.id)
+  old.settings.set({ theme: 'dark', noticeRead: true, idInName: false })
+  expect(await old.backups.save()).toEqual({ status: 'ok', videos: 3 })
+  expect(file).not.toContain(JSON.stringify(old.saveFolder).slice(1, -1))
+  expect(file).not.toContain('Elsewhere')
+
+  const fresh = device('fresh')
+  fresh.history.add(video('mine_000001', 'Mine'), best, join(fresh.saveFolder, 'Mine.mp4'))
+  fresh.put(NAME)
+  mkdirSync(join(fresh.saveFolder, 'Boats'))
+  fresh.put('Boats/Two.mp4')
+  const before = fresh.settings.get()
+  const reply = await fresh.backups.open()
+  expect(reply).toMatchObject({ status: 'ok', system: 'Windows', videos: 3, known: 0 })
+  expect(requests['backup:open'].output.parse(reply)).toEqual(reply)
+  if (reply.status !== 'ok') throw new Error()
+  expect(reply.settings).toMatchObject({ theme: 'dark', idInName: false })
+  for (const own of ['saveFolder', 'noticeRead', 'storyNoticeRead', 'sponsorNoticeRead']) {
+    expect(reply.settings).not.toHaveProperty(own)
+  }
+  // The window hands them to the same request as every other setting.
+  expect(requests['settings:set'].input.parse(reply.settings)).toEqual(reply.settings)
+  expect(fresh.history.list()).toHaveLength(1)
+  expect(fresh.settings.get()).toEqual(before)
+
+  expect(await fresh.backups.addVideos()).toEqual({ added: 3, missing: 1 })
+  const files = Object.fromEntries(fresh.history.list().map((one) => [one.title, one]))
+  expect(files['Mine']).toMatchObject({ isCopied: false })
+  expect(files['Kites']).toMatchObject({ file: join(fresh.saveFolder, NAME), isCopied: true })
+  expect(files['Kites']?.finishedAt).toBe(
+    old.history.list().find(({ title }) => title === 'Kites')?.finishedAt,
+  )
+  expect(files['Boats']?.files?.map((one) => one.file)).toEqual(
+    ['One', 'Two'].map((title) => join(fresh.saveFolder, 'Boats', `${title}.mp4`)),
+  )
+  // It is there as soon as the user copies it.
+  expect(files['Gone']?.file).toBe(join(fresh.saveFolder, 'Gone.mkv'))
+  expect(fresh.history.remembered()).toMatchObject([{ videoId: 'removed_001' }])
+
+  // Once more adds nothing.
+  expect(await fresh.backups.open()).toMatchObject({ videos: 3, known: 3 })
+  expect(await fresh.backups.addVideos()).toEqual({ added: 0, missing: 0 })
+  expect(await fresh.backups.addVideos()).toEqual({ added: 0, missing: 0 })
+  expect(fresh.history.list()).toHaveLength(4)
+})
+
+it('finds a file that the phone had in another folder', async () => {
+  const phone = device('phone')
+  phone.history.add(video('kites_00001', 'Kites'), best, join(phone.saveFolder, 'YouTube', NAME))
+  await phone.backups.save()
+  forge((content) => (content['system'] = 'Android'))
+  const pc = device('pc')
+  pc.put(NAME)
+  expect(await pc.backups.open()).toMatchObject({ status: 'ok', system: 'Android' })
+  expect(await pc.backups.addVideos()).toEqual({ added: 1, missing: 0 })
+  expect(pc.history.list()[0]?.file).toBe(join(pc.saveFolder, NAME))
+})
+
+it('refuses a damaged, a changed and a newer file, and a file of something else', async () => {
+  const pc = device('refusing')
+  pc.history.add(video('kites_00001', 'Kites'), best, join(pc.saveFolder, NAME))
+  await pc.backups.save()
+  const good = file!
+  for (const bad of [
+    good.slice(0, -20),
+    good.replace('Kites', 'Boats'),
+    '',
+    '[]',
+    '{"app":"Grabmux","format":1,"sha256":"","content":{}}',
+    good.replace('"Grabmux"', '"Other"'),
+  ]) {
+    file = bad
+    expect(await pc.backups.open()).toMatchObject({
+      status: 'refused',
+      message: expect.stringContaining('damaged. Nothing was changed.') as string,
+    })
+    expect(await pc.backups.addVideos()).toEqual({ added: 0, missing: 0 })
+  }
+  file = good
+  forge(() => undefined, { format: 2 })
+  expect(await pc.backups.open()).toMatchObject({
+    message: expect.stringContaining('newer version') as string,
+  })
+  file = null
+  expect(await pc.backups.open()).toEqual({ status: 'closed' })
+  expect(pc.history.list()).toHaveLength(1)
+})
+
+it('never lets a harmful file lead out of the save folder or to a program', async () => {
+  const pc = device('harmed')
+  writeFileSync(join(root, 'secret.mp4'), 'video')
+  pc.put('tool.exe')
+  pc.history.add(video('kites_00001', 'Kites'), best, join(pc.saveFolder, NAME))
+  await pc.backups.save()
+  const places = [
+    '../secret.mp4',
+    '..\\secret.mp4',
+    join(root, 'secret.mp4'),
+    '//server/share/secret.mp4',
+    '\\\\server\\share\\secret.mp4',
+    'tool.exe',
+    'tool.exe:hidden.mp4',
+    'a/../../secret.mp4',
+    '',
+  ]
+  forge((content) => {
+    const [entry] = content['history'] as object[]
+    content['history'] = [
+      ...places.map((place, index) => ({ ...entry, place, finishedAt: index })),
+      { ...entry, finishedAt: 8e15, title: 'From the future' },
+      { ...entry, finishedAt: 1e300 },
+      { ...entry, videoId: "'; DROP TABLE downloads; --" },
+      { ...entry, quality: { kind: 'run' } },
+      null,
+    ]
+    content['settings'] = {
+      ...{ saveFolder: 'C:\\Windows', noticeRead: true, theme: 'dark', speedLimit: 'fast' },
+      ...{ __proto__: { idInName: false }, unknown: 1 },
+    }
+  })
+  const reply = await pc.backups.open()
+  expect(reply).toMatchObject({ status: 'ok', settings: { theme: 'dark' } })
+  expect(Object.keys(reply.status === 'ok' ? reply.settings : {})).toEqual(['theme'])
+  expect(await pc.backups.addVideos()).toEqual({
+    added: places.length + 1,
+    missing: places.length + 1,
+  })
+  const added = pc.history.list().filter(({ isCopied }) => isCopied)
+  const future = added.find(({ title }) => title === 'From the future')
+  expect(future?.finishedAt).toBeLessThanOrEqual(Date.now())
+  expect(new Set(added.filter((one) => one !== future).map((one) => one.file))).toEqual(
+    new Set(['']),
+  )
+})
+
+it('says when the copy could not be written, and when the user closed the picker', async () => {
+  const { settings, history } = device('closing')
+  const saveText = vi.fn().mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('EACCES'))
+  const backups = new Backups({
+    ...{ settings, history, saveText },
+    pickText: () => Promise.reject(new Error('EIO')),
+  })
+  expect(await backups.save()).toEqual({ status: 'closed' })
+  expect(await backups.save()).toMatchObject({ status: 'failed' })
+  expect(await backups.open()).toMatchObject({ status: 'refused' })
+})
+
+it('puts the presets of two devices together', () => {
+  const mine = { presets: [...FIRST_PRESETS], defaultPreset: null }
+  const others = [
+    { id: 'music', name: 'MUSIC', quality: { kind: 'audio', format: 'm4a' } },
+    { id: 'small', name: 'For the train', quality: { kind: 'resolution', resolution: 360 } },
+  ] as const
+  const { presets, defaultPreset } = withOthers(mine, {
+    ...{ presets: [...others], defaultPreset: 'small' },
+  })
+  expect(presets.map(({ name }) => name)).toEqual([
+    'Best video',
+    'MUSIC',
+    'Small file',
+    'For the train',
+  ])
+  expect(new Set(presets.map(({ id }) => id)).size).toBe(4)
+  expect(presets.find(({ id }) => id === defaultPreset)?.name).toBe('For the train')
+  expect(withOthers(mine, { defaultPreset: 'nobody' })).toEqual({ presets: [...FIRST_PRESETS] })
+  const many = Array.from({ length: 20 }, (_, index) => ({
+    ...others[0],
+    ...{ id: `many-${index}`, name: `Preset ${index}` },
+  }))
+  expect(withOthers(mine, { presets: many }).presets).toHaveLength(20)
+})

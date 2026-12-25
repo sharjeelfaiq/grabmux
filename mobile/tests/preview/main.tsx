@@ -353,6 +353,17 @@ const link = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 for (const page of ['settings', 'sites', 'about'] as const) {
   if (is(page)) useAppStore.setState({ page })
 }
+if (is('backup')) {
+  const { useBackupStore } = await import('@shared/ui/backup-store')
+  const opened = {
+    status: 'ok',
+    madeAt: Date.now() - 9e8,
+    system: 'Windows',
+    videos: 41,
+    known: 3,
+  } as const
+  useBackupStore.setState({ opened: { ...opened, settings: { theme: 'dark' } } })
+}
 for (const settingsGroup of SETTINGS_GROUPS) {
   if (is(settingsGroup.toLowerCase())) useAppStore.setState({ page: 'settings', settingsGroup })
 }

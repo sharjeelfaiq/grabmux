@@ -12,7 +12,6 @@ import {
   screen,
   session,
   shell,
-  type OpenDialogOptions,
 } from 'electron'
 import {
   DOWNLOAD_EVENT,
@@ -28,6 +27,7 @@ import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './backend/connect'
 import { askBeforeClosing, closeQuestion } from './close-guard'
 import { deleteFile } from './delete-file'
+import { createDialogs } from './dialogs'
 import { openDatabase } from './database/open-database'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
@@ -136,29 +136,7 @@ function createWindow(): void {
   void window.loadURL(devServerUrl ?? APP_URL)
 }
 
-async function pickFolder(current: string): Promise<string | null> {
-  const options: OpenDialogOptions = {
-    title: 'Choose where to save videos',
-    defaultPath: current,
-    properties: ['openDirectory'],
-  }
-  const { canceled, filePaths } = mainWindow
-    ? await dialog.showOpenDialog(mainWindow, options)
-    : await dialog.showOpenDialog(options)
-  return canceled ? null : (filePaths[0] ?? null)
-}
-
-async function pickSessionFile(): Promise<string | null> {
-  const options: OpenDialogOptions = {
-    title: 'Choose the cookies.txt file of your spare account',
-    filters: [{ name: 'Cookie file', extensions: ['txt'] }],
-    properties: ['openFile', 'dontAddToRecent'],
-  }
-  const { canceled, filePaths } = mainWindow
-    ? await dialog.showOpenDialog(mainWindow, options)
-    : await dialog.showOpenDialog(options)
-  return canceled ? null : (filePaths[0] ?? null)
-}
+const dialogs = createDialogs(() => mainWindow)
 
 function startBackend(): void {
   const data = app.getPath('userData')
@@ -235,7 +213,7 @@ function startBackend(): void {
       version: app.getVersion(),
       engine: async () => (await loadPrograms()).ytDlp.version,
     }),
-    pickSessionFile,
+    ...dialogs,
     programs: loadPrograms,
     settings,
     applyTheme: (theme) => (nativeTheme.themeSource = theme),
@@ -262,7 +240,6 @@ function startBackend(): void {
     readClipboard,
     readNewCopy,
     writeClipboard: (text) => clipboard.writeText(text),
-    pickFolder,
     ...(testPrograms && { queuePauseMs: 0 }),
     watchConnection: testConnection ? watchFile(testConnection) : watchMetered(),
     logFolder: join(data, 'logs'),

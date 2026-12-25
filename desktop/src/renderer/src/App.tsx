@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { KeptPanel } from '@/components/kept-panel'
+import { BackupDialog } from '@/components/settings/backup'
 import { PresetPanel } from '@/components/settings/preset-settings'
 import { ChangePanel } from '@/components/change-panel'
 import { TopBar } from '@/components/top-bar'
@@ -67,6 +68,7 @@ export function App() {
       <ChangePanel />
       <KeptPanel />
       <PresetPanel />
+      <BackupDialog />
     </div>
   )
 }

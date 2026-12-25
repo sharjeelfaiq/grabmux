@@ -40,14 +40,14 @@ internal class Picking(private val context: Context) {
   }
 
   /** A copy that the app deletes after reading. The size is limited, because any file can be chosen. */
-  fun copy(uri: Uri): String {
+  fun copy(uri: Uri, most: Int = MOST_BYTES): String {
     val target = File(context.cacheDir, "picked-${UUID.randomUUID()}")
     val source = context.contentResolver.openInputStream(uri) ?: throw IOException("The file could not be opened")
     source.use { input ->
       target.outputStream().use { output ->
         val buffer = ByteArray(64 * 1024)
         var bytes = 0
-        while (bytes <= MOST_BYTES) {
+        while (bytes <= most) {
           val read = input.read(buffer)
           if (read < 0) break
           output.write(buffer, 0, read)
@@ -58,9 +58,29 @@ internal class Picking(private val context: Context) {
     return target.path
   }
 
+  fun text(uri: Uri): String {
+    val file = File(copy(uri, MOST_TEXT))
+    try {
+      if (file.length() > MOST_TEXT) throw IOException("The file is too large")
+      return file.readText()
+    } finally {
+      file.delete()
+    }
+  }
+
+  fun write(uri: Uri, text: String): Boolean {
+    val target = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("The file could not be opened")
+    target.use { it.write(text.toByteArray()) }
+    return true
+  }
+
   companion object {
     private const val REQUEST = 7301
     private const val MOST_BYTES = 2 * 1024 * 1024
+    /** A copy of the longest history has a few megabytes. */
+    private const val MOST_TEXT = 32 * 1024 * 1024
+    fun newFile(name: String): Intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+      .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, name)
     val FOLDER = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
     val FILE: Intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
   }

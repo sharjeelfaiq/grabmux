@@ -70,3 +70,27 @@ export function presetText({ quality, subtitles }: Preset): string {
   const names = subtitles.languages.map(languageName).join(' and ')
   return `${qualityName(quality)}, ${names ? `${names} subtitles` : 'no subtitles'}`
 }
+
+type PresetSettings = Pick<Usual, 'presets' | 'defaultPreset'>
+
+const plainName = ({ name }: Preset) => name.trim().toLowerCase()
+
+/** The presets of this device with those of another one, which win where the names are the same. */
+export function withOthers(
+  mine: PresetSettings,
+  others: Partial<PresetSettings>,
+): { presets: Preset[]; defaultPreset?: string | null } {
+  const presets = [...mine.presets]
+  let { defaultPreset } = others
+  for (const other of others.presets ?? []) {
+    const present = presets.findIndex((one) => plainName(one) === plainName(other))
+    const isTaken = (id: string) => presets.some((one) => one.id === id)
+    let id = presets[present]?.id ?? other.id
+    if (present < 0) for (let copy = 2; isTaken(id); copy++) id = `copy-${copy}`
+    if (present < 0 && presets.length >= MAX_PRESETS) continue
+    presets.splice(present < 0 ? presets.length : present, 1, { ...other, id })
+    if (others.defaultPreset === other.id) defaultPreset = id
+  }
+  const isThere = defaultPreset === null || presets.some(({ id }) => id === defaultPreset)
+  return { presets, ...(defaultPreset !== undefined && isThere && { defaultPreset }) }
+}

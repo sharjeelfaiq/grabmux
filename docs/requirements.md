@@ -471,6 +471,21 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
   same name and stays. Files beside the video, such as subtitles, stay too.
 - If a file was moved, is open in another program or belongs to another app, the message says so and the entry stays.
 
+### Moving to another device
+
+- "Save a copy" in Settings writes one file with the settings, the presets, the history and what is known of videos that were
+  taken out of it. The user chooses where it goes. "Open a copy" adds it on another PC or phone, also from Windows to
+  Android and back.
+- Sign-ins, logs, pictures, the queue, unfinished downloads and kept lists are not in the file. The text beside the
+  button says that the videos themselves, sign-ins and logs are left out.
+- Before anything changes, Grabmux says when the copy was made, on which system, and how many videos are new. The user chooses the
+  settings, the history or both.
+- The settings of the copy replace those of the device. The save folder stays, and so does whether the notices were read. Presets
+  with the same name are replaced, and the others are added, up to 20.
+- A video that both devices have is added once. An entry of the copy opens its file if that lies at the same place in the save
+  folder. Otherwise it is shown as missing. Grabmux never deletes the file of such an entry.
+- A file that is damaged, too large, not from Grabmux or from a newer version is refused with the reason, and nothing changes.
+
 ### Lists that the user keeps
 
 - "Keep this list" puts a playlist or a part of a channel on the page Home, with its quality and the

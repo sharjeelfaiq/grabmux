@@ -13,6 +13,8 @@ type SavedOptions = Pick<
 >
 
 const NOT_THERE = 'The file was moved, renamed or deleted.'
+const NOT_FROM_HERE =
+  'This entry came from another device, so Grabmux does not delete its file. Use Show in folder and delete it there.'
 const WHY_NOT: Record<Exclude<DeleteAnswer, 'deleted'>, string> = {
   missing: NOT_THERE,
   another:
@@ -101,6 +103,7 @@ export class SavedVideos {
   async deleteFiles(id: number): Promise<string | null> {
     const item = this.options.history.list().find((item) => item.id === id)
     if (!item) return NOT_THERE
+    if (item.isCopied) return NOT_FROM_HERE
     const answers = new Set<DeleteAnswer>()
     for (const { file } of filesOf(item)) {
       answers.add(await this.options.deleteFile(file, item.finishedAt))

@@ -118,6 +118,7 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("setFileDate") Coroutine { uri: String, date: Double -> inBackground { saving.setDate(uri, date) } }
     AsyncFunction("takeBack") Coroutine { uri: String -> inBackground { saving.takeBack(uri) } }
     AsyncFunction("savedBytes") Coroutine { uri: String -> inBackground { saving.bytes(uri) } }
+    AsyncFunction("ownDownloads") Coroutine { -> inBackground { savedFiles.own() } }
     AsyncFunction("savedSizes") Coroutine { uris: List<String> -> inBackground { savedFiles.sizes(uris) } }
     AsyncFunction("deleteSaved") Coroutine { uri: String, savedAt: Double ->
       inBackground { savedFiles.delete(uri, savedAt) }
@@ -142,7 +143,13 @@ class GrabmuxEngineModule : Module() {
       picking.ask(appContext.throwingActivity, Picking.FOLDER, promise, saving::keep)
     }.runOnQueue(Queues.MAIN)
     AsyncFunction("pickFile") { promise: Promise ->
-      picking.ask(appContext.throwingActivity, Picking.FILE, promise, picking::copy)
+      picking.ask(appContext.throwingActivity, Picking.FILE, promise) { picking.copy(it) }
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("pickText") { promise: Promise ->
+      picking.ask(appContext.throwingActivity, Picking.FILE, promise, picking::text)
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("saveText") { name: String, text: String, promise: Promise ->
+      picking.ask(appContext.throwingActivity, Picking.newFile(name), promise) { picking.write(it, text) }
     }.runOnQueue(Queues.MAIN)
     // False for a folder of something else.
     AsyncFunction("pickStatusFolder") { app: String, promise: Promise ->

@@ -147,4 +147,9 @@ export const migrations: readonly Migration[] = [
     version: 12,
     sql: 'ALTER TABLE downloads ADD COLUMN files TEXT;',
   },
+  {
+    // From the copy of another device, so its file is not known to be one of Grabmux.
+    version: 13,
+    sql: 'ALTER TABLE downloads ADD COLUMN is_copied INTEGER NOT NULL DEFAULT 0;',
+  },
 ]

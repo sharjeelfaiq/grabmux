@@ -132,3 +132,22 @@ export const savedBytes = (file: string): Promise<number | null> =>
 
 export const savedSizes = (files: readonly string[]): Promise<(number | null)[]> =>
   engine.savedSizes(files.map((file) => splitFile(file).address))
+
+/** Android tells the name of a file, but not in which folder it is. */
+export const placeOf = (file: string, _saveFolder: string): string => splitFile(file).name
+
+/** What Android calls the phone's own storage. It names files there by their path. */
+const STORAGE = 'content://com.android.externalstorage.documents/tree/'
+
+export async function addressesOf(places: string[], saveFolder: string): Promise<string[]> {
+  const folder = chosenFolder(saveFolder)
+  if (folder === null) {
+    const own = new Map((await engine.ownDownloads()).map(({ uri, name }) => [name, uri]))
+    return places.map((name) => fileOf({ uri: own.get(name) ?? '', name }))
+  }
+  const tree = folder.startsWith(STORAGE) && decodeURIComponent(folder.slice(STORAGE.length))
+  return places.map((place) => {
+    const uri = tree ? `${folder}/document/${encodeURIComponent(`${tree}/${place}`)}` : ''
+    return fileOf({ uri, name: place })
+  })
+}

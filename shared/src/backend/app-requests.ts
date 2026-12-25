@@ -2,6 +2,7 @@ import { MAX_CLIPBOARD } from '@shared/api'
 import { checkVideoLink } from '@shared/video-link'
 import { describeApp, openLicence } from './about'
 import type { Handlers } from './answer-request'
+import { Backups } from './backup/backups'
 import { forgetBotCheck } from './bot-checks'
 import { openPage } from './open-page'
 import type { BackendOptions } from './options'
@@ -12,7 +13,11 @@ type Answer<N extends keyof Handlers> = Handlers[N]
 
 /** Answers the requests that need nothing of what is being read or saved. */
 export class AppRequests {
-  constructor(protected readonly options: BackendOptions) {}
+  private readonly backups: Backups
+
+  constructor(protected readonly options: BackendOptions) {
+    this.backups = new Backups(options)
+  }
 
   'link:check': Answer<'link:check'> = async ({ text }) => checkVideoLink(text)
   'link:take': Answer<'link:take'> = async () => this.options.takeLink()
@@ -52,6 +57,10 @@ export class AppRequests {
 
   'sponsors:find': Answer<'sponsors:find'> = (video) =>
     this.options.sponsorBlock.find(this.options.settings.get(), video)
+
+  'backup:save': Answer<'backup:save'> = () => this.backups.save()
+  'backup:open': Answer<'backup:open'> = () => this.backups.open()
+  'backup:add-videos': Answer<'backup:add-videos'> = () => this.backups.addVideos()
 
   'about:get': Answer<'about:get'> = () => describeApp(this.options)
   'licence:open': Answer<'licence:open'> = ({ name }) => openLicence(this.options, name)

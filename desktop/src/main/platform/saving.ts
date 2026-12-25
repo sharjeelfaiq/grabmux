@@ -104,3 +104,9 @@ export const savedBytes = (file: string): Promise<number | null> =>
 
 export const savedSizes = (files: readonly string[]): Promise<(number | null)[]> =>
   Promise.all(files.map(savedBytes))
+
+export const placeOf = (file: string, saveFolder: string): string =>
+  contains(saveFolder, file) ? relative(saveFolder, file).replaceAll('\\', '/') : basename(file)
+
+export const addressesOf = (places: string[], saveFolder: string): Promise<string[]> =>
+  Promise.resolve(places.map((place) => join(saveFolder, ...place.split('/'))))

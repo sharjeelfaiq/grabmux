@@ -14,6 +14,7 @@ const rowSchema = z.object({
   file_path: z.string(),
   finished_at: z.string().transform((text) => Date.parse(text)),
   duration_seconds: z.number().nullable(),
+  is_copied: z.number(),
   files: z
     .string()
     .nullable()
@@ -32,7 +33,17 @@ interface SavedVideo {
   durationSeconds: number | null
   /** Those of its chapters, if it was split. */
   files?: Pieces
+  /** It came with the history of another device. */
+  isCopied: boolean
 }
+
+/** The same video, saved in the same way at the same time. */
+const keyOf = ({
+  videoId,
+  finishedAt,
+  quality,
+}: Pick<SavedVideo, 'videoId' | 'finishedAt' | 'quality'>) =>
+  JSON.stringify([videoId, finishedAt, quality])
 
 interface NewVideo {
   id: string
@@ -54,12 +65,14 @@ export class HistoryStore {
         file_path: file,
         finished_at: finishedAt,
         duration_seconds: durationSeconds,
+        is_copied: isCopied,
         ...item
       }) => ({
         ...item,
         file,
         finishedAt,
         durationSeconds,
+        isCopied: isCopied === 1,
       }),
     )
   }
@@ -79,6 +92,41 @@ export class HistoryStore {
         video.durationSeconds,
         files ? JSON.stringify(files) : null,
       )
+  }
+
+  /** Those from another device that this list does not have. */
+  newOnes<T extends Parameters<typeof keyOf>[0]>(videos: T[]): T[] {
+    const known = new Set(this.list().map(keyOf))
+    return videos.filter((video) => {
+      const key = keyOf(video)
+      return !known.has(key) && known.add(key)
+    })
+  }
+
+  /** Adds all of them or none. */
+  addFromCopy(videos: Omit<SavedVideo, 'id' | 'isCopied'>[], taken: RememberedVideo[]): void {
+    const rowOf = ({ videoId, quality, file, finishedAt }: RememberedVideo) => ({
+      video_id: videoId,
+      quality: JSON.stringify(quality),
+      file_path: file,
+      // The clock of the other device can be wrong.
+      finished_at: new Date(Math.min(finishedAt, Date.now())).toISOString(),
+    })
+    this.database.transaction(() => {
+      for (const video of videos) {
+        putBack(this.database, 'downloads', {
+          ...rowOf(video),
+          title: video.title,
+          duration_seconds: video.durationSeconds,
+          files: video.files ? JSON.stringify(video.files) : null,
+          is_copied: 1,
+        })
+      }
+      remember(
+        this.database,
+        taken.map((video) => ({ id: 0, ...rowOf(video) })),
+      )
+    })()
   }
 
   /** Without a number, all of them. That they were saved is still known, see remembered. */

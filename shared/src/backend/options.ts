@@ -60,6 +60,10 @@ export interface BackendOptions {
   sponsorBlock: SponsorBlock
   /** Shows the file picker of the system for a cookie file. Null when the user closes it. */
   pickSessionFile: () => Promise<string | null>
+  /** Writes a text where the user chooses. False when the user closes the picker. */
+  saveText: (name: string, text: string) => Promise<boolean>
+  /** Reads the file that the user chooses. */
+  pickText: () => Promise<string | null>
   /** Opens a file in its usual program. Answers with a problem, or ''. */
   openFile: (file: string) => Promise<string>
   /** Deletes a file that Grabmux saved at this time. On Windows it goes to the Recycle Bin. */

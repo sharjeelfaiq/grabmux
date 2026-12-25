@@ -36,6 +36,12 @@ export declare function setFileDate(file: string, date: Date): Promise<void>
 /** The name of a saved file, without its ending. */
 export declare function savedName(file: string): string
 
+/** Where a saved file is inside the save folder, with "/" between folders, for another device. */
+export declare function placeOf(file: string, saveFolder: string): string
+
+/** Where such places are on this device. Nothing says that the files are there. */
+export declare function addressesOf(places: string[], saveFolder: string): Promise<string[]>
+
 /** Null if the saved file is not there any more. */
 export declare function savedBytes(file: string): Promise<number | null>
 

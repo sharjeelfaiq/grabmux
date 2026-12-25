@@ -23,6 +23,12 @@ import {
   type HistoryList,
   type RememberedList,
 } from './messages/saved-videos'
+import {
+  backupRequests,
+  type BackupAddReply,
+  type BackupOpenReply,
+  type BackupSaveReply,
+} from './messages/backup'
 import { settingsRequests, type SettingsReply } from './messages/settings'
 import { updateRequests, type AppUpdateStatus, type EngineStatus } from './messages/updates'
 import { sessionRequests, type SessionReply } from './messages/session'
@@ -42,6 +48,7 @@ export * from './messages/downloads'
 export * from './messages/queue'
 export * from './messages/saved-videos'
 export * from './messages/settings'
+export * from './messages/backup'
 export * from './messages/updates'
 export * from './messages/session'
 export * from './messages/sponsors'
@@ -57,6 +64,7 @@ export const requests = {
   ...queueRequests,
   ...savedVideoRequests,
   ...settingsRequests,
+  ...backupRequests,
   ...updateRequests,
   ...sessionRequests,
   ...sponsorRequests,
@@ -162,6 +170,9 @@ export interface GrabmuxApi {
   openWebsite(input: RequestInput<'website:open'>): Promise<string | null>
   openReport(): Promise<string | null>
   openExtension(input: RequestInput<'session:open-extension'>): Promise<string | null>
+  saveBackup(): Promise<BackupSaveReply>
+  openBackup(): Promise<BackupOpenReply>
+  addBackupVideos(): Promise<BackupAddReply>
   chooseSaveFolder(): Promise<SettingsReply>
   /** Returns a function that stops listening. */
   onDownloadEvent(listener: (event: DownloadEvent) => void): () => void

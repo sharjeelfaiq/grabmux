@@ -94,6 +94,8 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   takeBack(uri: string): Promise<boolean>
   savedBytes(uri: string): Promise<number | null>
   /** The same for many files, in their order. */
+  /** The files in Downloads that this installation saved. */
+  ownDownloads(): Promise<{ uri: string; name: string }[]>
   savedSizes(uris: string[]): Promise<(number | null)[]>
   /** Deletes a file that was saved at this time in milliseconds, unless it is another one now. */
   deleteSaved(uri: string, savedAt: number): Promise<'deleted' | 'missing' | 'another' | 'refused'>
@@ -128,6 +130,10 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   pickStatusFolder(app: StatusApp): Promise<boolean | null>
   /** Answers with the path of a copy. */
   pickFile(): Promise<string | null>
+  /** The text of a file that the user chooses. */
+  pickText(): Promise<string | null>
+  /** Writes a text to a new file where the user wants it. */
+  saveText(name: string, text: string): Promise<true | null>
 
   startWork(
     title: string,

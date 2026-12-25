@@ -35,6 +35,7 @@ export const phone = {
   opened: [] as string[],
   shared: [] as string[],
   picks: [] as (string | null)[],
+  texts: [] as { name: string; text: string }[],
   /** What another app copied, and Grabmux has not read. */
   copied: null as string | null,
   opener: null as { text?: string; page?: string } | null,
@@ -214,6 +215,13 @@ const engine = {
   showFolder: async (folder: string | null) => void phone.opened.push(folder ?? 'Downloads'),
   pickFolder: async () => phone.picks.shift() ?? null,
   pickFile: async () => phone.picks.shift() ?? null,
+  pickText: async () => phone.picks.shift() ?? null,
+  async saveText(name: string, text: string) {
+    phone.texts.push({ name, text })
+    return true
+  },
+  ownDownloads: async () =>
+    [...saved.entries()].map(([uri, path]) => ({ uri, name: basename(path) })),
 
   async startWork(title: string, text: string, percent: number | null) {
     phone.isWorking = true

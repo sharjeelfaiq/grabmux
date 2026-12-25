@@ -21,6 +21,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       }
     })
     expect(result.names).toEqual([
+      'addBackupVideos',
       'addLinksToQueue',
       'addListToQueue',
       'addPostToQueue',
@@ -78,6 +79,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'onLinkWaiting',
       'onOpenPage',
       'onQueueChange',
+      'openBackup',
       'openDownload',
       'openExtension',
       'openFeedback',
@@ -98,6 +100,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'restoreQueue',
       'retryFailed',
       'retryInQueue',
+      'saveBackup',
       'saveLink',
       'saveRecording',
       'search',

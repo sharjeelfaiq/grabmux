@@ -1,5 +1,6 @@
 package app.grabmux.engine
 
+import android.content.ContentUris
 import android.content.Context
 import android.database.Cursor
 import android.net.Uri
@@ -79,6 +80,20 @@ internal class SavedFiles(private val context: Context, private val saving: Savi
 
   private fun isFileFrom(row: Cursor, savedAt: Double) =
     row.getString(0) != DocumentsContract.Document.MIME_TYPE_DIR && row.getLong(1) <= savedAt + SPARE_MS
+
+  /** Those in Downloads that this installation saved. Android shows an app no others. */
+  fun own(): List<Map<String, String>> {
+    val list = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+    val columns = arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME)
+    return resolver.query(list, columns, null, null, null)?.use { rows ->
+      buildList {
+        while (rows.moveToNext()) {
+          val uri = ContentUris.withAppendedId(list, rows.getLong(0))
+          add(mapOf("uri" to uri.toString(), "name" to rows.getString(1)))
+        }
+      }
+    }.orEmpty()
+  }
 
   private companion object {
     const val STORAGE = "com.android.externalstorage.documents"
