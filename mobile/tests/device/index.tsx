@@ -42,7 +42,10 @@ export function AppOrTests() {
         if (wants('clipboard')) await Clipboard.setStringAsync(SEVERAL_LINKS)
         if (wants('copied')) await Clipboard.setStringAsync('https://youtu.be/localvid_01')
         return loadApp({
-          changePrograms: await useLocalVideo(wants('huge')),
+          changePrograms: await useLocalVideo({
+            isHuge: wants('huge'),
+            isUnhurried: wants('unhurried'),
+          }),
           ...(wants('next') && { isRelease: true, web: OWN_GITHUB }),
         })
       }

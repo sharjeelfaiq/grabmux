@@ -114,6 +114,12 @@ export const isWorking = () => /isForeground=true/.test(shell(`dumpsys activity 
 const tests = []
 export const test = (name, run) => tests.push({ name, run })
 
+/**
+ * Holds yt-dlp as it is. Notifications are described only while nothing on them changes. The
+ * brackets keep the command from finding itself.
+ */
+export const freezePrograms = () => shell("su 0 pkill -STOP -f '[g]rabmux_' || true")
+
 /** The menu has the same word, but only this one is a button. */
 export async function pressDownload() {
   const isIt = ({ words, type }) => type === 'android.widget.Button' && words.includes('Download')

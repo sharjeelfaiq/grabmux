@@ -2,6 +2,7 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  freezePrograms,
   APP,
   LINK,
   api,
@@ -111,6 +112,7 @@ test('is stopped from its notification', async () => {
   await control('stalls=1')
   await pressDownload()
   await waitFor(/^\d+%$/, 30)
+  freezePrograms()
   const { width, height } = size()
   // Android 10 goes on describing the app behind the notifications until a finger touches them.
   for (let i = 0; i < 4 && !find(/^(Manage|Clear all)$/i); i++) {

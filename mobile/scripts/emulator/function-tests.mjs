@@ -16,6 +16,7 @@ import {
   saved,
   share,
   shell,
+  size,
   showClip,
   sleep,
   test,
@@ -119,7 +120,14 @@ test('saves in a folder that the person chose, and says when it is gone', async 
   if (!find('Chosen')) await touch('Download', 10)
   await touch('Chosen', 20)
   picture('folder-chosen')
-  await touch(/^(use this folder|allow access to[^]*)$/i, 20)
+  const allow = /^(use this folder|allow access to[^]*)$/i
+  if (find(allow)) await touch(allow)
+  else {
+    // Android 10 does not always describe this wide button at the bottom.
+    const { width, height } = size()
+    shell(`input tap ${width >> 1} ${Math.round(height * 0.92)}`)
+    await sleep(1000)
+  }
   await touch(/^allow$/i, 20)
   await waitFor(/Chosen$/, 20)
   const before = saved().length
@@ -163,10 +171,9 @@ test('stops a download, keeps its files and goes on from them after a restart', 
 })
 
 test('saves a shared video before its details are read', async () => {
-  await restart()
+  await restart('?unhurried')
   const before = saved().length
   share(LINK)
-  // The clip is read within a second or two, which can be before the button was seen.
   await touch('Save now', 20)
   await waitFor(/saved and checked/, 90)
   picture('save-now')

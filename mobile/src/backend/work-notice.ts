@@ -46,6 +46,8 @@ export class WorkNotice {
   private isShown = false
   private shownAt = 0
   private isOver = false
+  /** What it says now. Android redraws all notifications for each change. */
+  private said = ''
 
   constructor(
     /** The title of the video that is being saved. */
@@ -75,6 +77,7 @@ export class WorkNotice {
     if (this.isOver) return
     this.isShown = true
     this.shownAt = 0
+    this.said = ''
     // Android refuses this when the app is not in front. The download still runs.
     void engine.startWork(this.name(), 'Getting ready', null, CANCEL).catch(() => {
       this.isShown = false
@@ -84,11 +87,12 @@ export class WorkNotice {
   show(event: DownloadEvent): void {
     if (event.type !== 'progress' || !this.isShown) return
     if (Date.now() - this.shownAt < EVERY_MS) return
-    this.shownAt = Date.now()
     const { progress } = event
-    void engine
-      .updateWork(this.name(), textOf(progress), progress.percent, CANCEL)
-      .catch(() => undefined)
+    const now = [this.name(), textOf(progress), progress.percent] as const
+    if (now.join('\n') === this.said) return
+    this.shownAt = Date.now()
+    this.said = now.join('\n')
+    void engine.updateWork(...now, CANCEL).catch(() => undefined)
   }
 
   private name(): string {
