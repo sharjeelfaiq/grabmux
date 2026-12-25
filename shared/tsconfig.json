@@ -15,8 +15,9 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "types": ["node"],
     "paths": { "@shared/*": ["./src/*"], "@platform/*": ["./platform/*"] }
   },
-  "include": ["src", "platform", "tests", "vitest.config.ts"]
+  "include": ["src", "scripts", "platform", "tests", "vitest.config.ts"]
 }

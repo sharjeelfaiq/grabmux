@@ -15,7 +15,7 @@ const SIZES = {
   large: { fontSize: 19, lineHeight: 26 },
 }
 
-export interface TextProps extends NativeProps {
+interface TextProps extends NativeProps {
   tone?: keyof typeof TONES
   size?: keyof typeof SIZES
   isBold?: boolean

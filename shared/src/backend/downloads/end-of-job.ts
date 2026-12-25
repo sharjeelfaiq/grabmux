@@ -1,0 +1,102 @@
+import type { DownloadEvent } from '@shared/api'
+import { FAILURES } from '@shared/failures'
+import type { JobLog } from '@platform/job-log'
+import { savedBytes } from '@platform/saving'
+import { errorText } from '../error-text'
+import type { Logs } from '../logs'
+import type { BackendOptions } from '../options'
+import { classifyFailure } from '../video/classify-failure'
+import { failureKind, type DownloadResult } from '../video/download-video'
+import { findWorkFiles } from '../video/fetch-streams'
+import type { Job } from './job'
+import { discard } from './unfinished-files'
+
+type EndOptions = Pick<BackendOptions, 'history' | 'pictures' | 'unfinished'>
+type Result<S extends DownloadResult['status']> = Extract<DownloadResult, { status: S }>
+
+/** A download that is running. */
+export interface RunningJob {
+  jobId: string
+  job: Job
+  log: JobLog
+  /** Where its partial files are, once that is known. */
+  workFolder?: string
+  keepPartialFiles: boolean
+}
+
+/** What stays known about jobs that have ended, by job. */
+export interface EndedJobs {
+  savedFiles: Map<string, string>
+  /** Failed jobs whose streams were kept. */
+  mergeable: Map<string, Job>
+}
+
+/** Waits for the end of a job, tidies up after it and says how it ended. Never throws. */
+export async function endOfJob(
+  options: EndOptions,
+  running: RunningJob,
+  resultOfRun: Promise<DownloadResult>,
+  ended: EndedJobs,
+  logs: Logs,
+): Promise<DownloadEvent> {
+  const { jobId, job, log } = running
+  try {
+    const result = await resultOfRun
+    if (result.status === 'saved') return await saved(options, running, ended, result)
+    if (result.status === 'failed') return await failed(options, running, ended, logs, result)
+    if (!running.keepPartialFiles) await discard(options.unfinished, result.workFolder)
+    return { type: 'cancelled', jobId }
+  } catch (error) {
+    const output = errorText(error)
+    log.write(output)
+    const failure = await logs.failure(classifyFailure(output), log)
+    const canResume = options.unfinished.find(job.details.id, job.quality) !== undefined
+    return { type: 'failed', jobId, failure, canResume, canMergeAgain: false }
+  }
+}
+
+async function saved(
+  { history, pictures, unfinished }: EndOptions,
+  { jobId, job, log, workFolder }: RunningJob,
+  { savedFiles }: EndedJobs,
+  { file, subtitles }: Result<'saved'>,
+): Promise<DownloadEvent> {
+  savedFiles.set(jobId, file)
+  try {
+    history.add(job.details, job.quality, file)
+    void pictures.save(job.details.id)
+  } catch (error) {
+    // The video is saved, and that matters more than the list.
+    log.write(`History: ${errorText(error)}`)
+  }
+  if (workFolder) unfinished.forget(workFolder)
+  return { type: 'finished', jobId, file, bytes: (await savedBytes(file)) ?? 0, subtitles }
+}
+
+async function failed(
+  { unfinished }: EndOptions,
+  { jobId, job, log }: RunningJob,
+  { mergeable }: EndedJobs,
+  logs: Logs,
+  result: Result<'failed'>,
+): Promise<DownloadEvent> {
+  if (result.step === 'check') log.write(`Check: ${JSON.stringify(result.problem)}`)
+  const kind = await failureKind(result)
+  const isDamaged = kind === 'merge' || kind === 'check'
+  const { workFolder } = result
+  const canMergeAgain = isDamaged && (await hasBothStreams(workFolder))
+  if (canMergeAgain) mergeable.set(jobId, { ...job, workFolder })
+  // Trying again cannot help, so the unfinished files have no use.
+  if (FAILURES[kind].next === 'another-link' || (isDamaged && !canMergeAgain)) {
+    await discard(unfinished, workFolder).catch(() => undefined)
+  }
+  const canResume = !isDamaged && FAILURES[kind].next !== 'another-link'
+  const failure = await logs.failure(kind, log)
+  return { type: 'failed', jobId, failure, canResume, canMergeAgain }
+}
+
+const hasBothStreams = (workFolder: string): Promise<boolean> =>
+  findWorkFiles(workFolder, null).then(
+    ({ streams }) => streams.length > 1,
+    () => false,
+  )

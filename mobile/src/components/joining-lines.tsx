@@ -1,29 +1,13 @@
-import type { DownloadStep, Progress } from '@shared/api'
+import type { DownloadStep } from '@shared/api'
+import { joiningSteps, stepName, type JoiningLinesProps } from '@shared/ui/progress-text'
 import { useState } from 'react'
 import { View, type ViewStyle } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { useColours } from '../ui/colours'
 import { Text } from '../ui/text'
 
-const STEPS: DownloadStep[] = ['video', 'audio', 'merging', 'checking', 'subtitles']
-const LABELS: Record<DownloadStep, string> = {
-  video: 'Video',
-  audio: 'Audio',
-  merging: 'Merging',
-  checking: 'Checking',
-  subtitles: 'Subtitles',
-}
-export const stepName = (step: DownloadStep) => LABELS[step]
-
 const LINE = 20
 const TOP = 24
-
-interface JoiningLinesProps {
-  progress: Progress | null
-  /** Sound on its own has nothing to join. */
-  isSoundOnly: boolean
-  hasSubtitles: boolean
-}
 
 /** As in the logo: the picture and the sound arrive apart and become one file. */
 export function JoiningLines(props: JoiningLinesProps) {
@@ -49,12 +33,8 @@ function curveLength(x: number, y: number): number {
   return length
 }
 
-function Drawing({
-  progress,
-  isSoundOnly,
-  hasSubtitles,
-  width,
-}: JoiningLinesProps & { width: number }) {
+function Drawing(props: JoiningLinesProps & { width: number }) {
+  const { isSoundOnly, hasSubtitles, width } = props
   const colours = useColours()
   const [left, right] = [1, width - 1]
   const [first, second] = [TOP + LINE / 2, TOP + LINE / 2 + 62]
@@ -73,26 +53,14 @@ function Drawing({
         { step: 'audio', y: second, path: curve(second), length: curved },
       ]
   const last = `M${joint} ${joined}H${right}`
-  const lastSteps: DownloadStep[] = [
-    ...(isSoundOnly ? [] : (['merging'] as const)),
-    'checking',
-    ...(hasSubtitles ? (['subtitles'] as const) : []),
-  ]
-
-  const current = progress?.step
-  const now = current ? STEPS.indexOf(current) : -1
-  const filled = (step: DownloadStep) => {
-    const place = STEPS.indexOf(step)
-    return place === now ? (progress?.streamPercent ?? 0) : place < now ? 100 : 0
-  }
-  const place = current ? lastSteps.indexOf(current) : -1
+  const { current, lastSteps, filled, lastFilled } = joiningSteps(props)
   const fills = [
     ...lines.map(({ step, path, length }) => ({ path, length, percent: filled(step) })),
     // These steps are short and tell no percentage, so the line only reaches their name.
     {
       path: last,
       length: right - joint,
-      percent: place < 0 ? 0 : ((place + 0.5) / lastSteps.length) * 100,
+      percent: lastFilled,
     },
   ]
   const label = (step: DownloadStep, y: number, style: ViewStyle) => (
@@ -103,9 +71,9 @@ function Drawing({
         tone={step === current ? 'normal' : 'muted'}
         maxFontSizeMultiplier={1.2}
         numberOfLines={1}
-        accessibilityLabel={step === current ? `${LABELS[step]}, now` : LABELS[step]}
+        accessibilityLabel={step === current ? `${stepName(step)}, now` : stepName(step)}
       >
-        {LABELS[step]}
+        {stepName(step)}
       </Text>
     </View>
   )

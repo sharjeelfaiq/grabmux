@@ -5,7 +5,7 @@ import { PageLayout } from '@/components/page-layout'
 import { SavedPicture } from '@/components/saved-picture'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
-import { dayText, timeText } from '@shared/ui/date-text'
+import { byDay, timeText } from '@shared/ui/date-text'
 import { useAppStore } from '@shared/ui/app-store'
 import { useHistoryStore } from '@shared/ui/history-store'
 
@@ -87,18 +87,6 @@ export function HistoryPage() {
       )}
     </PageLayout>
   )
-}
-
-/** The list has the newest first, so each day is one piece of it. */
-function byDay(items: HistoryList) {
-  const days: { day: string; items: HistoryList }[] = []
-  for (const item of items) {
-    const day = dayText(item.finishedAt)
-    const last = days.at(-1)
-    if (last?.day === day) last.items.push(item)
-    else days.push({ day, items: [item] })
-  }
-  return days
 }
 
 /** Keeps the backslash of a drive, such as D:\. */

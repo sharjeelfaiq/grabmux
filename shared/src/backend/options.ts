@@ -1,0 +1,71 @@
+import type { About, CopiedLinks, DownloadEvent, LicenceName, QueueState } from '@shared/api'
+import type { Theme } from '@shared/theme'
+import type { AppUpdates } from './app-updates'
+import type { HistoryStore } from './database/history'
+import type { PictureStore } from './database/pictures'
+import type { SettingsStore } from './database/settings'
+import type { UnfinishedStore } from './database/unfinished'
+import type { Programs } from './engines/programs'
+import type { EngineUpdates } from './engines/updates'
+import type { Notice } from './notices'
+import type { QueueStore } from './queue/queue-store'
+import type { SessionStore } from './session/session-store'
+
+export interface EngineInfo {
+  name: About['programs'][number]['name']
+  title: string
+  /** The version that came with Grabmux. */
+  version: string
+  licence: string
+  /** Where the version in use is known. */
+  program?: keyof Programs
+}
+
+/** What each app gives to the backend. */
+export interface BackendOptions {
+  programs: () => Promise<Programs>
+  settings: SettingsStore
+  queue: QueueStore
+  unfinished: UnfinishedStore
+  history: HistoryStore
+  pictures: PictureStore
+  /** Shows the window in light or dark colours. */
+  applyTheme: (theme: Theme) => void
+  /** Only where Grabmux can hear about a copied link at once. */
+  applyCopiedLinks?: (choice: CopiedLinks) => void
+  version: string
+  appUpdates: AppUpdates
+  /** Android asks the user first, and ends Grabmux itself if the answer is yes. */
+  systemEndsApp?: boolean
+  /** The programs that download videos, for the page About. */
+  engines: readonly EngineInfo[]
+  licenceFiles: Partial<Record<LicenceName, string>>
+  updates: EngineUpdates
+  session: SessionStore
+  /** Shows the file picker of the system for a cookie file. Null when the user closes it. */
+  pickSessionFile: () => Promise<string | null>
+  /** Opens a file in its usual program. Answers with a problem, or ''. */
+  openFile: (file: string) => Promise<string>
+  /** Opens a web page in the user's browser. Only for addresses in Grabmux's own code. */
+  openPage: (address: string) => Promise<void>
+  showInFolder: (file: string) => void
+  /** The video that another program asked for. Null when there is none, or it was taken. */
+  takeLink: () => string | null
+  readClipboard: () => Promise<string>
+  /** What another app copied since the last time. Null if there is nothing new. */
+  readNewCopy: () => Promise<string | null>
+  writeClipboard: (text: string) => Promise<void>
+  /** Shows the folder picker of the system. Null when the user closes it. */
+  pickFolder: (current: string) => Promise<string | null>
+  logFolder: string
+  /** Folders that are deleted together with Grabmux, so no video may go there. */
+  ownFolders: readonly string[]
+  /** Replaces the waiting times after a lost connection in tests. */
+  retrySleep?: string
+  send: (event: DownloadEvent) => void
+  sendQueue: (queue: QueueState) => void
+  /** Hears whether there is work that the system must not interrupt by going to sleep. */
+  keepAwake: (hasWork: boolean) => void
+  /** Tells the user outside the window that something has ended. */
+  notify: (notice: Notice) => void
+}

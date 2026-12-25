@@ -4,7 +4,7 @@ import { SelfTestError, type Programs, type UpdatableEngine } from './programs'
 import type { Release } from './releases'
 import { compareVersions, isPreview } from './version'
 
-export interface EngineUpdatesOptions {
+interface EngineUpdatesOptions {
   /** The engines that this system can replace, in the order in which they are shown. */
   engines: readonly UpdatableEngine[]
   programs: () => Promise<Programs>

@@ -131,7 +131,8 @@ To see the screens in a browser with sample data, build the page of `mobile/test
 
 Contributors and AI agents should read [AGENTS.md](AGENTS.md) first. What Grabmux has to
 do is in [docs/requirements.md](docs/requirements.md). How to update it and make a release is
-in [docs/maintenance.md](docs/maintenance.md).
+in [docs/maintenance.md](docs/maintenance.md). Which file does what is in
+[docs/code.md](docs/code.md).
 
 ## Licence
 

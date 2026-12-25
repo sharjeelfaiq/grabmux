@@ -1,7 +1,7 @@
 import type { HistoryList } from '@shared/api'
 import { qualityName } from '@shared/quality'
 import { useAppStore } from '@shared/ui/app-store'
-import { dayText, timeText } from '@shared/ui/date-text'
+import { byDay, timeText } from '@shared/ui/date-text'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { useEffect, useState } from 'react'
 import { AppState, View } from 'react-native'
@@ -94,18 +94,6 @@ export function HistoryPage() {
       )}
     </PageLayout>
   )
-}
-
-/** The list has the newest first, so each day is one piece of it. */
-function byDay(items: HistoryList) {
-  const days: { day: string; items: HistoryList }[] = []
-  for (const item of items) {
-    const day = dayText(item.finishedAt)
-    const last = days.at(-1)
-    if (last?.day === day) last.items.push(item)
-    else days.push({ day, items: [item] })
-  }
-  return days
 }
 
 function HistoryRow({ item }: { item: HistoryList[number] }) {

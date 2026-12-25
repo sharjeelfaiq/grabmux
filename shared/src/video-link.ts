@@ -1,7 +1,7 @@
-export type LinkProblem =
+type LinkProblem =
   'empty' | 'not-a-link' | 'other-site' | 'playlist' | 'channel' | 'live' | 'no-video'
 
-export type LinkCheck =
+type LinkCheck =
   { ok: true; id: string; url: string } | { ok: false; problem: LinkProblem; message: string }
 
 const MESSAGES: Record<LinkProblem, string> = {
@@ -65,9 +65,11 @@ export function checkVideoLink(text: string): LinkCheck {
   }
 }
 
+export const linkTo = (videoId: string): string => `https://www.youtube.com/watch?v=${videoId}`
+
 function accept(id: string): LinkCheck {
   if (!VIDEO_ID.test(id)) return reject('no-video')
-  return { ok: true, id, url: `https://www.youtube.com/watch?v=${id}` }
+  return { ok: true, id, url: linkTo(id) }
 }
 
 /**

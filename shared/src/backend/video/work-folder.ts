@@ -15,7 +15,7 @@ const TAIL_BYTES = 1024
 /** After a crash, yt-dlp can hold its file until its connection times out. */
 const WAIT_MS = 30_000
 
-export type EarlierFiles =
+type EarlierFiles =
   { state: 'none' } | { state: 'usable'; streams: string } | { state: RestartReason }
 
 /** Finds out whether an earlier attempt can go on, and gets its files ready for it. */

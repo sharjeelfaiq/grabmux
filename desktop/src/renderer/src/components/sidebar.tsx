@@ -1,20 +1,8 @@
-import type { Progress } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
-import { formatTimeLeft } from '@shared/format-time-left'
 import { Logo } from '@/components/logo'
 import { cn } from '@/lib/utils'
-import { useAppStore, type Page } from '@shared/ui/app-store'
-import { useDownloadStore } from '@shared/ui/download-store'
-import { useQueueStore } from '@shared/ui/queue-store'
-
-const PAGES: { page: Page; label: string }[] = [
-  { page: 'download', label: 'Download' },
-  { page: 'queue', label: 'Queue' },
-  { page: 'history', label: 'History' },
-  { page: 'settings', label: 'Settings' },
-]
-
-const NONE: never[] = []
+import { useMenu, useRunningNow } from '@shared/ui/menu'
+import { percentOf, shortProgressText } from '@shared/ui/progress-text'
 
 export function Sidebar() {
   return (
@@ -30,25 +18,20 @@ export function Sidebar() {
 }
 
 function PageMenu() {
-  const { page: open, openPage } = useAppStore()
-  // About is a part of Settings.
-  const current = open === 'about' ? 'settings' : open
-  const items = useQueueStore((state) => state.queue?.items ?? NONE)
-  const left = items.filter(({ state }) => state === 'waiting' || state === 'running').length
+  const menu = useMenu()
   return (
     <nav aria-label="Pages" className="space-y-1">
-      {PAGES.map(({ page, label }) => {
-        const count = page === 'queue' && left > 0 ? left : null
+      {menu.map(({ page, label, isCurrent, count, open }) => {
         return (
           <button
             key={page}
             type="button"
             aria-label={count ? `${label} (${count})` : undefined}
-            aria-current={page === current ? 'page' : undefined}
-            onClick={() => openPage(page)}
+            aria-current={isCurrent ? 'page' : undefined}
+            onClick={open}
             className={cn(
               'flex min-h-10 w-full items-center justify-between rounded-md border-l-4 pr-3 pl-2',
-              page === current
+              isCurrent
                 ? 'border-signal bg-card font-semibold'
                 : 'border-transparent text-muted-foreground hover:text-foreground hover:underline',
             )}
@@ -64,46 +47,21 @@ function PageMenu() {
 
 /** Follows a download from the pages that do not show it themselves. */
 function RunningNow() {
-  const { page, openPage } = useAppStore()
-  const { download, showDownload } = useDownloadStore()
-  const { queue, progress: latest } = useQueueStore()
-  const queued = queue?.items.find(({ state }) => state === 'running')
-
-  if (download.status === 'running') {
-    if (page === 'download') return null
-    const open = () => {
-      showDownload()
-      openPage('download')
-    }
-    return <Running title={download.video.title} progress={download.progress} onOpen={open} />
-  }
-  if (!queued || page === 'queue') return null
-  const progress = latest && latest.jobId === queued.jobId ? latest.report : null
-  return <Running title={queued.title} progress={progress} onOpen={() => openPage('queue')} />
-}
-
-interface RunningProps {
-  title: string
-  progress: Progress | null
-  onOpen: () => void
-}
-
-function Running({ title, progress, onOpen }: RunningProps) {
-  const percent = progress ? progress.percent : 0
-  const text = [
-    percent === null ? 'Size unknown' : `${Math.floor(percent)}%`,
-    progress?.secondsLeft != null && formatTimeLeft(progress.secondsLeft),
-  ]
+  const running = useRunningNow()
+  if (!running) return null
+  const { title, progress, open } = running
+  const percent = percentOf(progress)
+  const text = shortProgressText(progress)
   return (
     <button
       type="button"
-      onClick={onOpen}
+      onClick={open}
       className="mt-auto rounded-md px-2 pt-4 text-left text-[13px] hover:underline"
     >
       <span className="sr-only">Now downloading: </span>
       <span className="block truncate font-semibold">{title}</span>
       <ProgressLine percent={percent} className="my-1.5 h-2" />
-      <span className="text-muted-foreground tabular-nums">{text.filter(Boolean).join(', ')}</span>
+      <span className="text-muted-foreground tabular-nums">{text}</span>
     </button>
   )
 }

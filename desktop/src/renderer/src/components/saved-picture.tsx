@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { loadPicture } from '@shared/ui/history-store'
 import { cn } from '@/lib/utils'
 
 /** The small picture that Grabmux keeps on this PC for a video in one of its lists. */
@@ -6,10 +7,7 @@ export function SavedPicture({ videoId, className }: { videoId: string; classNam
   const [address, setAddress] = useState<string | null>(null)
   useEffect(() => {
     let isShown = true
-    void grabmux
-      .getPicture({ videoId })
-      .catch(() => null)
-      .then((address) => isShown && setAddress(address))
+    void loadPicture(videoId).then((address) => isShown && setAddress(address))
     return () => void (isShown = false)
   }, [videoId])
   return (

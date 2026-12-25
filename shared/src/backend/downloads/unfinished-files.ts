@@ -1,0 +1,45 @@
+import { rm } from 'node:fs/promises'
+import { dirname } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
+import type { QueueState, UnfinishedList } from '@shared/api'
+import type { UnfinishedDownload, UnfinishedStore } from '../database/unfinished'
+import { isInQueue } from '../queue/queue-store'
+import { folderExists, sizeOf } from '../video/folders'
+
+const REMOVE = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }
+
+/** Deletes partial files. The entry goes last, so files that stayed can be deleted later. */
+export async function discard(store: UnfinishedStore, workFolder: string): Promise<void> {
+  await rm(workFolder, REMOVE)
+  store.forget(workFolder)
+}
+
+/** Downloads that stopped before the end and are neither running nor in the queue. */
+export async function listUnfinished(
+  store: UnfinishedStore,
+  { items }: QueueState,
+  activeFolder: string | undefined,
+): Promise<UnfinishedList> {
+  const queued = items.filter(isInQueue)
+  const isQueued = ({ videoId, quality }: UnfinishedDownload) =>
+    queued.some((item) => item.videoId === videoId && isDeepStrictEqual(item.quality, quality))
+  const list: UnfinishedList = []
+  for (const item of store.list()) {
+    const { folder, ...shown } = item
+    if (folder === activeFolder || isQueued(item)) continue
+    const bytes = await sizeOf(folder).catch(() => null)
+    if (bytes !== null) list.push({ ...shown, bytes })
+    // If the save folder is missing too, its drive may only be unplugged.
+    else if (await folderExists(dirname(folder))) store.forget(folder)
+  }
+  return list
+}
+
+export async function deleteUnfinished(
+  store: UnfinishedStore,
+  id: number,
+  activeFolder: string | undefined,
+): Promise<void> {
+  const item = store.list().find((item) => item.id === id)
+  if (item && item.folder !== activeFolder) await discard(store, item.folder)
+}

@@ -1,14 +1,21 @@
-import type { CopiedLinks, SessionReply } from '@shared/api'
+import type { CopiedLinks } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { qualityName, type QualityChoice } from '@shared/quality'
-import type { Theme } from '@shared/theme'
 import { useAppStore } from '@shared/ui/app-store'
+import {
+  AUDIO_CHOICES,
+  CONTAINER_CHOICES,
+  createSavedSession,
+  ON_OR_OFF,
+  qualityValue,
+  RESOLUTION_CHOICES,
+  themeChoices,
+} from '@shared/ui/settings-choices'
 import { useEffect, useState } from 'react'
 import { AppState, Linking } from 'react-native'
 import { AppVersion } from '../components/app-update'
 import { EngineVersions } from '../components/engine-versions'
 import { FeedbackButton } from '../components/feedback-button'
-import { CONTAINER_CHOICES } from '../components/format-picker'
 import { PageLayout } from '../components/page-layout'
 import { Row, WithAction } from '../components/rows'
 import { ChangeFolderButton, SaveFolderPath } from '../components/save-folder'
@@ -19,33 +26,17 @@ import { Lines } from '../ui/layout'
 import { Select } from '../ui/select'
 import { Alert, Text } from '../ui/text'
 
-const RESOLUTIONS = [2160, 1440, 1080, 720, 480, 360]
 const DEFAULT_QUALITIES: QualityChoice[] = [
   { kind: 'compatible' },
   { kind: 'best' },
-  ...RESOLUTIONS.map((resolution) => ({ kind: 'resolution' as const, resolution })),
-  { kind: 'audio' },
-  { kind: 'audio', format: 'm4a' },
+  ...RESOLUTION_CHOICES,
+  ...AUDIO_CHOICES,
 ]
-function valueOf(choice: QualityChoice): string {
-  if (choice.kind === 'resolution') return `${choice.resolution}`
-  return choice.kind === 'audio' && choice.format ? choice.format : choice.kind
-}
-
-const THEMES: { value: Theme; label: string }[] = [
-  { value: 'system', label: 'Same as the phone' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-]
+const THEMES = themeChoices('Same as the phone')
 
 const COPIED_LINKS: { value: CopiedLinks; label: string }[] = [
   { value: 'fill', label: 'On' },
   { value: 'off', label: 'Off' },
-]
-
-const NOTIFICATIONS = [
-  { value: true, label: 'On' },
-  { value: false, label: 'Off' },
 ]
 
 export function SettingsPage() {
@@ -64,13 +55,13 @@ export function SettingsPage() {
           <Row key="quality" name="Default quality">
             <Select
               label="Default quality"
-              value={valueOf(settings.defaultQuality)}
+              value={qualityValue(settings.defaultQuality)}
               options={DEFAULT_QUALITIES.map((choice) => ({
-                value: valueOf(choice),
+                value: qualityValue(choice),
                 label: qualityName(choice),
               }))}
               onChange={(value) => {
-                const picked = DEFAULT_QUALITIES.find((choice) => valueOf(choice) === value)
+                const picked = DEFAULT_QUALITIES.find((choice) => qualityValue(choice) === value)
                 if (picked) void setDefaultQuality(picked)
               }}
             />
@@ -152,7 +143,7 @@ function NotificationsRow({ isOn }: { isOn: boolean }) {
     <Row name="Notifications">
       <RadioChoices
         label="Notifications"
-        choices={NOTIFICATIONS}
+        choices={ON_OR_OFF}
         chosen={isOn}
         onChange={(notifications) =>
           void setNotifications(notifications)
@@ -179,16 +170,9 @@ function NotificationsRow({ isOn }: { isOn: boolean }) {
 
 /** Shown only when there is a sign-in to delete. */
 function SignInRow() {
-  const [session, setSession] = useState<SessionReply | null>(null)
-  const [hasFailed, setHasFailed] = useState(false)
-  useEffect(() => void grabmux.getSession().then(setSession), [])
-  const remove = async () => {
-    try {
-      setSession(await grabmux.deleteSession())
-    } catch {
-      setHasFailed(true)
-    }
-  }
+  const [useSavedSession] = useState(createSavedSession)
+  const { session, hasFailed, load, remove } = useSavedSession()
+  useEffect(() => void load(), [load])
   if (!session?.isSaved) return null
   return (
     <Row name="YouTube sign-in">

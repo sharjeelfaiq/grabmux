@@ -3,12 +3,9 @@ import { formatBytes } from '@shared/format-bytes'
 import { missingSubtitlesMessage, type SubtitleResult } from '@shared/subtitles'
 import { Button } from '@/components/ui/button'
 import { VideoSummary } from '@/components/video-summary'
-import { useDownloadStore, type FinishedDownload as Finished } from '@shared/ui/download-store'
-import { useVideoStore } from '@shared/ui/video-store'
+import { saveAnotherVideo, type FinishedDownload as Finished } from '@shared/ui/download-store'
 
 export function FinishedDownload({ download }: { download: Finished }) {
-  const clear = useDownloadStore((state) => state.clear)
-  const changeLink = useVideoStore((state) => state.changeLink)
   const [problem, setProblem] = useState<string | null>(null)
 
   const { jobId, video, file, bytes, subtitles } = download
@@ -28,14 +25,7 @@ export function FinishedDownload({ download }: { download: Finished }) {
           Open file
         </Button>
         <Button onClick={() => void open('show')}>Show in folder</Button>
-        <Button
-          onClick={() => {
-            clear()
-            changeLink('', true)
-          }}
-        >
-          Save another video
-        </Button>
+        <Button onClick={saveAnotherVideo}>Save another video</Button>
       </div>
       {problem && (
         <p role="alert" className="mt-3 text-destructive">

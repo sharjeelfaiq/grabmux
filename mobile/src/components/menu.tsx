@@ -1,23 +1,11 @@
-import type { Progress } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
-import { formatTimeLeft } from '@shared/format-time-left'
-import { useAppStore, type Page } from '@shared/ui/app-store'
-import { useDownloadStore } from '@shared/ui/download-store'
-import { useQueueStore } from '@shared/ui/queue-store'
+import { useMenu, useRunningNow } from '@shared/ui/menu'
+import { percentOf, shortProgressText } from '@shared/ui/progress-text'
 import { Pressable, View } from 'react-native'
 import { useColours } from '../ui/colours'
 import { Logo } from '../ui/logo'
 import { Heading, Text } from '../ui/text'
 import { ProgressLine } from './progress-line'
-
-const PAGES: { page: Page; label: string }[] = [
-  { page: 'download', label: 'Download' },
-  { page: 'queue', label: 'Queue' },
-  { page: 'history', label: 'History' },
-  { page: 'settings', label: 'Settings' },
-]
-
-const NONE: never[] = []
 
 export function Brand() {
   return (
@@ -31,19 +19,13 @@ export function Brand() {
 /** At the bottom of a phone, and at the left side of a wide screen. */
 export function PageMenu({ isWide }: { isWide: boolean }) {
   const colours = useColours()
-  const { page: open, openPage } = useAppStore()
-  // About is a part of Settings.
-  const current = open === 'about' ? 'settings' : open
-  const items = useQueueStore((state) => state.queue?.items ?? NONE)
-  const left = items.filter(({ state }) => state === 'waiting' || state === 'running').length
+  const menu = useMenu()
   return (
     <View
       accessibilityRole="tablist"
       style={isWide ? { gap: 4, paddingHorizontal: 12 } : { flexDirection: 'row' }}
     >
-      {PAGES.map(({ page, label }) => {
-        const count = page === 'queue' && left > 0 ? left : null
-        const isCurrent = page === current
+      {menu.map(({ page, label, isCurrent, count, open }) => {
         const line = isCurrent ? colours.signal : 'transparent'
         return (
           <Pressable
@@ -51,7 +33,7 @@ export function PageMenu({ isWide }: { isWide: boolean }) {
             accessibilityRole="tab"
             accessibilityLabel={count ? `${label} (${count})` : label}
             accessibilityState={{ selected: isCurrent }}
-            onPress={() => openPage(page)}
+            onPress={open}
             style={[
               { minHeight: 52, justifyContent: 'center', flexDirection: 'row', gap: 6 },
               { alignItems: 'center', backgroundColor: isCurrent ? colours.card : undefined },
@@ -86,43 +68,16 @@ export function PageMenu({ isWide }: { isWide: boolean }) {
 
 /** Follows a download from the pages that do not show it themselves. */
 export function RunningNow() {
-  const { page, openPage } = useAppStore()
-  const { download, showDownload } = useDownloadStore()
-  const { queue, progress: latest } = useQueueStore()
-  const queued = queue?.items.find(({ state }) => state === 'running')
-
-  if (download.status === 'running') {
-    if (page === 'download') return null
-    const open = () => {
-      showDownload()
-      openPage('download')
-    }
-    return <Running title={download.video.title} progress={download.progress} onOpen={open} />
-  }
-  if (!queued || page === 'queue') return null
-  const progress = latest && latest.jobId === queued.jobId ? latest.report : null
-  return <Running title={queued.title} progress={progress} onOpen={() => openPage('queue')} />
-}
-
-interface RunningProps {
-  title: string
-  progress: Progress | null
-  onOpen: () => void
-}
-
-function Running({ title, progress, onOpen }: RunningProps) {
-  const percent = progress ? progress.percent : 0
-  const text = [
-    percent === null ? 'Size unknown' : `${Math.floor(percent)}%`,
-    progress?.secondsLeft != null && formatTimeLeft(progress.secondsLeft),
-  ]
-    .filter(Boolean)
-    .join(', ')
+  const running = useRunningNow()
+  if (!running) return null
+  const { title, progress, open } = running
+  const percent = percentOf(progress)
+  const text = shortProgressText(progress)
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Now downloading: ${title}, ${text}`}
-      onPress={onOpen}
+      onPress={open}
       style={{ paddingHorizontal: 16, paddingVertical: 8, gap: 4 }}
     >
       <Text size="small" isBold numberOfLines={1}>

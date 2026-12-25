@@ -1,18 +1,16 @@
 import { z } from 'zod'
 import { failureSchema, type FailureKind } from '@shared/failures'
-import { qualityChoiceSchema, type QualityChoice } from '@shared/quality'
+import type { QualityChoice } from '@shared/quality'
 import type { SubtitleChoice } from '@shared/subtitles'
 import { savedSubtitles, toColumn } from '../database/saved-subtitles'
 import type { Database } from '../database/database'
+import { readVideoRows, videoColumns } from '../database/video-rows'
 
 const stateSchema = z.enum(['waiting', 'running', 'failed', 'done'])
-export type QueueItemState = z.infer<typeof stateSchema>
+type QueueItemState = z.infer<typeof stateSchema>
 
 const rowSchema = z.object({
-  id: z.number(),
-  video_id: z.string(),
-  title: z.string(),
-  quality: z.string().transform((text) => qualityChoiceSchema.parse(JSON.parse(text))),
+  ...videoColumns,
   state: stateSchema,
   failure: failureSchema.shape.kind.nullable().catch('unknown'),
   subtitles: savedSubtitles,
@@ -29,6 +27,10 @@ export interface SavedQueueItem {
   failure: FailureKind | null
 }
 
+/** Not for those that are over. */
+export const isInQueue = ({ state }: { state: QueueItemState }): boolean =>
+  state === 'waiting' || state === 'running'
+
 /** Keeps the queue in the database, so it is still there after a restart. */
 export class QueueStore {
   constructor(private readonly database: Database) {}
@@ -36,12 +38,7 @@ export class QueueStore {
   /** In the order in which they are downloaded. */
   list(): SavedQueueItem[] {
     const rows = this.database.prepare('SELECT * FROM queue_items ORDER BY position, id').all()
-    return rows.flatMap((row) => {
-      const parsed = rowSchema.safeParse(row)
-      if (!parsed.success) return []
-      const { video_id: videoId, ...item } = parsed.data
-      return [{ ...item, videoId }]
-    })
+    return readVideoRows(rowSchema, rows)
   }
 
   add(

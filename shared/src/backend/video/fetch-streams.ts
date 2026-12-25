@@ -19,7 +19,7 @@ const RETRY_SLEEP = 'exp=5:45:3'
 const GAVE_UP = /^\[download\] Got error: .*Giving up after \d+/
 
 /** The separate streams and the merged file in a job's temporary folder. */
-export interface WorkFiles {
+interface WorkFiles {
   /** The finished file, if yt-dlp got that far. */
   merged?: string
   /** Complete video and audio streams, kept so they can be merged again. */

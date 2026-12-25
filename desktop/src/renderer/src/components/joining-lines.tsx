@@ -1,29 +1,14 @@
 import type { CSSProperties } from 'react'
-import type { DownloadStep, Progress } from '@shared/api'
+import type { DownloadStep } from '@shared/api'
+import { joiningSteps, stepName, type JoiningLinesProps } from '@shared/ui/progress-text'
 import { cn } from '@/lib/utils'
-
-const STEPS: DownloadStep[] = ['video', 'audio', 'merging', 'checking', 'subtitles']
-const LABELS: Record<DownloadStep, string> = {
-  video: 'Video',
-  audio: 'Audio',
-  merging: 'Merging',
-  checking: 'Checking',
-  subtitles: 'Subtitles',
-}
-export const stepName = (step: DownloadStep) => LABELS[step]
 
 const [LEFT, RIGHT] = [12, 700]
 const WIDTH = 690
 
-interface JoiningLinesProps {
-  progress: Progress | null
-  /** Sound on its own has nothing to join. */
-  isSoundOnly: boolean
-  hasSubtitles: boolean
-}
-
 /** As in the logo: the picture and the sound arrive apart and become one file. */
-export function JoiningLines({ progress, isSoundOnly, hasSubtitles }: JoiningLinesProps) {
+export function JoiningLines(props: JoiningLinesProps) {
+  const { isSoundOnly, hasSubtitles } = props
   const height = isSoundOnly ? 56 : 126
   const joint = isSoundOnly || hasSubtitles ? 400 : 480
   const curve = (y: number) =>
@@ -36,23 +21,11 @@ export function JoiningLines({ progress, isSoundOnly, hasSubtitles }: JoiningLin
         { step: 'audio', y: 110, path: curve(110) },
       ]
   const last = `M${joint} ${joined}H${RIGHT}`
-  const lastSteps: DownloadStep[] = [
-    ...(isSoundOnly ? [] : (['merging'] as const)),
-    'checking',
-    ...(hasSubtitles ? (['subtitles'] as const) : []),
-  ]
-
-  const current = progress?.step
-  const now = current ? STEPS.indexOf(current) : -1
-  const filled = (step: DownloadStep) => {
-    const place = STEPS.indexOf(step)
-    return place === now ? (progress?.streamPercent ?? 0) : place < now ? 100 : 0
-  }
-  const place = current ? lastSteps.indexOf(current) : -1
+  const { current, lastSteps, filled, lastFilled } = joiningSteps(props)
   const fills = [
     ...lines.map(({ step, path }) => ({ path, percent: filled(step) })),
     // These steps are short and tell no percentage, so the line only reaches their name.
-    { path: last, percent: place < 0 ? 0 : ((place + 0.5) / lastSteps.length) * 100 },
+    { path: last, percent: lastFilled },
   ]
   const above = (y: number): CSSProperties => ({ bottom: `${((height - y + 16) / height) * 100}%` })
   const from = (x: number) => `${((x - LEFT + 1) / WIDTH) * 100}%`
@@ -67,7 +40,7 @@ export function JoiningLines({ progress, isSoundOnly, hasSubtitles }: JoiningLin
         className,
       )}
     >
-      {LABELS[step]}
+      {stepName(step)}
     </li>
   )
 

@@ -1,0 +1,67 @@
+import type { Progress } from '@shared/api'
+import type { SubtitleChoice, SubtitleTrack } from '@shared/subtitles'
+import type { JobLog } from '@platform/job-log'
+import type { Programs } from '../engines/programs'
+import { downloadVideo, type DownloadRun } from '../video/download-video'
+import { ProgressTracker } from '../video/progress'
+import type { VideoDetails } from '../video/read-details'
+import type { Job } from './job'
+
+const REPORT_EVERY_MS = 500
+
+interface JobRun {
+  programs: Programs
+  log: JobLog
+  /** Replaces the waiting times after a lost connection in tests. */
+  retrySleep: string | undefined
+  onProgress: (progress: Progress) => void
+  /** Called with the folder for the partial files, as soon as it is known. */
+  onWorkFolder: (folder: string) => void
+}
+
+/** Starts a job and reports how far it is, until stopReports is called. */
+export function runJob(
+  job: Job,
+  { programs, log, retrySleep, onProgress, onWorkFolder }: JobRun,
+): { run: DownloadRun; stopReports: () => void } {
+  const tracker = new ProgressTracker(job.details)
+  const report = () => onProgress(tracker.current)
+  const run = downloadVideo({
+    ...job,
+    programs,
+    video: job.details,
+    subtitles: job.subtitles && {
+      tracks: findTracks(job.details, job.subtitles),
+      // A file with only sound has no picture to show them on.
+      embed: job.subtitles.embed && job.quality.kind !== 'audio',
+    },
+    retrySleep,
+    log,
+    onLine: (line) => {
+      if (tracker.read(line)) report()
+    },
+    onWorkFolder,
+    onRestart: (reason) => {
+      tracker.restart(reason)
+      report()
+    },
+    onChecking: () => {
+      tracker.checking()
+      report()
+    },
+    onSubtitles: () => {
+      tracker.savingSubtitles()
+      report()
+    },
+  })
+  if (job.mergeOnly) tracker.merging()
+  const timer = setInterval(report, REPORT_EVERY_MS)
+  return { run, stopReports: () => clearInterval(timer) }
+}
+
+/** YouTube may have removed a language since it was chosen. Then it is reported as missing. */
+const findTracks = (details: VideoDetails, { languages }: SubtitleChoice): SubtitleTrack[] =>
+  languages.map(
+    (id) =>
+      details.subtitles.find((track) => track.id === id) ?? { id, name: id, isAutomatic: false },
+  )

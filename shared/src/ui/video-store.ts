@@ -1,7 +1,7 @@
 import './grabmux'
 import type { DetailsReply, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
-import { checkVideoLink, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
+import { checkVideoLink, linkTo, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
 import {
   DEFAULT_CONTAINER,
   withAvailableSound,
@@ -182,8 +182,6 @@ const toState = ({ quality, subtitles }: DownloadChoice) => ({
   languages: subtitles?.languages ?? [],
   ...(subtitles && { embedSubtitles: subtitles.embed }),
 })
-
-const linkTo = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`
 
 const defaultContainer = () =>
   useAppStore.getState().settings?.defaultContainer ?? DEFAULT_CONTAINER

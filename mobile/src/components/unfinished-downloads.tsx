@@ -1,7 +1,6 @@
 import { formatBytes } from '@shared/format-bytes'
 import { qualityName } from '@shared/quality'
-import { useDownloadStore } from '@shared/ui/download-store'
-import { useQueueStore } from '@shared/ui/queue-store'
+import { useIsDownloading } from '@shared/ui/menu'
 import { useUnfinishedStore } from '@shared/ui/unfinished-store'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
@@ -11,9 +10,7 @@ import { Alert, Text } from '../ui/text'
 /** Downloads that a restart, a crash or a lost connection stopped before the end. */
 export function UnfinishedDownloads() {
   const { items, problem, goOn, remove } = useUnfinishedStore()
-  const isDownloading = useDownloadStore(({ download }) => download.status === 'running')
-  const isQueueRunning = useQueueStore(({ queue }) => queue?.isRunning === true)
-  const isBusy = isDownloading || isQueueRunning
+  const isBusy = useIsDownloading()
   if (items.length === 0 && !problem) return null
   return (
     <Stack gap={8} style={{ marginTop: 28 }}>

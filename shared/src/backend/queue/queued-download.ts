@@ -1,0 +1,110 @@
+import type { RequestInput } from '@shared/api'
+import type { QualityChoice } from '@shared/quality'
+import { linkTo } from '@shared/video-link'
+import type { Downloads } from '../downloads/downloads'
+import type { DownloadChoice } from '../downloads/job'
+import { stopReading, type KnownVideo, type Readings } from '../reading/readings'
+import type { VideoDetails } from '../video/read-details'
+import type { QueueOutcome } from './download-queue'
+import type { SavedQueueItem } from './queue-store'
+import type { QueuedDetails } from './queued-details'
+
+/** YouTube's stream addresses stop working after some hours. */
+const DETAILS_LAST_MS = 60 * 60 * 1000
+
+interface Current {
+  id: number
+  cancelling: AbortController
+  stopReading?: () => Promise<void>
+  jobId?: string
+}
+
+/** Reads and downloads the queued video whose turn it is. */
+export class QueuedDownload {
+  /** The one that is running or getting ready, or was the last. */
+  private current: Current | undefined
+
+  constructor(
+    private readonly readings: Readings,
+    private readonly downloads: Downloads,
+    private readonly details: QueuedDetails,
+    /** Shows what was read, and answers with the quality that this video has. */
+    private readonly describe: (item: SavedQueueItem, details: VideoDetails) => QualityChoice,
+    private readonly closing: AbortSignal,
+  ) {}
+
+  get id(): number | undefined {
+    return this.current?.id
+  }
+
+  get jobId(): string | undefined {
+    return this.current?.jobId
+  }
+
+  /** Calls onJob when progress reports begin. */
+  async run(item: SavedQueueItem, onJob: (jobId: string) => void): Promise<QueueOutcome> {
+    const cancelling = new AbortController()
+    const { signal } = cancelling
+    const current: Current = { id: item.id, cancelling }
+    this.current = current
+    const found = await this.find(item, current)
+    if ('result' in found) return found
+
+    const launched = await this.downloads.startInTurn(found.video, found.choice, signal)
+    if (!launched) return { result: 'cancelled' }
+    const { reply, done } = launched
+    if (!reply.ok) {
+      const kind = reply.problem === 'not-enough-space' ? 'disk-full' : 'folder'
+      return { result: 'failed', failure: { kind, log: null }, message: reply.message }
+    }
+    current.jobId = reply.jobId
+    onJob(reply.jobId)
+    // Cancelled while the save folder was being checked.
+    if (signal.aborted) await this.downloads.stop(false)
+    const event = await done
+    if (event?.type === 'failed') return { result: 'failed', failure: event.failure }
+    if (event?.type !== 'finished') return { result: 'cancelled' }
+    return { result: 'saved', missingSubtitles: event.subtitles?.missing }
+  }
+
+  async cancel({ id, keepPartialFiles }: RequestInput<'queue:cancel'>): Promise<void> {
+    const { current } = this
+    if (current?.id !== id) return
+    current.cancelling.abort()
+    await current.stopReading?.()
+    const { jobId } = current
+    if (jobId) await this.downloads.cancel({ jobId, keepPartialFiles })
+  }
+
+  async stopReading(): Promise<void> {
+    await this.current?.stopReading?.()
+  }
+
+  /** Reads the video now, unless that was done a short time ago. */
+  private async find(
+    item: SavedQueueItem,
+    current: Current,
+  ): Promise<{ video: KnownVideo; choice: DownloadChoice } | QueueOutcome> {
+    const known = this.details.take(item.id)
+    if (known && Date.now() - known.readAt <= DETAILS_LAST_MS) return { video: known, choice: item }
+
+    const { signal } = current.cancelling
+    const reading =
+      this.details.takeReading(item.id) ??
+      this.readings.start({ id: item.videoId, url: linkTo(item.videoId) })
+    current.stopReading = () => stopReading(reading)
+    if (this.closing.aborted || signal.aborted) await current.stopReading()
+    const read = await reading.read
+    if (!read || signal.aborted) return { result: 'cancelled' }
+    const { result, usedSession } = read
+    if (result.status !== 'ok') {
+      const failure = await this.readings.failure(result, usedSession, reading.log)
+      return { result: 'failed', failure }
+    }
+    const quality = this.describe(item, result.details)
+    return {
+      video: { ...result, readAt: Date.now() },
+      choice: { quality, subtitles: item.subtitles },
+    }
+  }
+}

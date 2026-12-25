@@ -15,7 +15,7 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 
 ## Messages from the window are checked
 
-- Every request has a strict Zod schema in `shared/src/api.ts`. A message with a wrong
+- Every request has a strict Zod schema in `shared/src/messages/`. A message with a wrong
   or extra field is refused before it reaches the backend.
 - Only Grabmux's own page is answered, never a frame inside it.
 - The page never sends a file path. It names a download or a log, and the backend
@@ -40,7 +40,7 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 ## Only a video link is taken from the clipboard
 
 - When Grabmux comes to the front, it can fill in a video link that was copied (GM-223).
-  `clipboard:take-link` in `shared/src/backend/backend.ts` reads the clipboard only after the user has
+  `takeCopiedLink` in `shared/src/backend/user-settings.ts` reads the clipboard only after the user has
   confirmed the notice about permission, and not when this is switched off in Settings. It
   gives the page a video link or nothing. Other text is forgotten there, and never logged or saved.
 - The details of the video are read, as after a paste. Nothing is downloaded without a press.

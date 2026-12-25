@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react'
-import type { CopiedLinks, SessionReply } from '@shared/api'
+import type { CopiedLinks } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { qualityName, type QualityChoice } from '@shared/quality'
-import type { Theme } from '@shared/theme'
 import { AppVersion } from '@/components/app-update'
 import { EngineVersions } from '@/components/engine-versions'
 import { FeedbackButton } from '@/components/feedback-button'
-import { CONTAINER_CHOICES } from '@/components/format-picker'
 import { PageLayout } from '@/components/page-layout'
 import { Row, Rows, WithAction } from '@/components/rows'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
@@ -14,35 +12,28 @@ import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { RadioChoices } from '@/components/ui/radio-choices'
 import { useAppStore } from '@shared/ui/app-store'
+import {
+  AUDIO_CHOICES,
+  CONTAINER_CHOICES,
+  createSavedSession,
+  ON_OR_OFF,
+  qualityValue,
+  RESOLUTION_CHOICES,
+  themeChoices,
+} from '@shared/ui/settings-choices'
 
-const RESOLUTIONS = [2160, 1440, 1080, 720, 480, 360]
 const DEFAULT_QUALITIES: QualityChoice[] = [
   { kind: 'best' },
-  ...RESOLUTIONS.map((resolution) => ({ kind: 'resolution' as const, resolution })),
+  ...RESOLUTION_CHOICES,
   { kind: 'compatible' },
-  { kind: 'audio' },
-  { kind: 'audio', format: 'm4a' },
+  ...AUDIO_CHOICES,
 ]
-function valueOf(choice: QualityChoice): string {
-  if (choice.kind === 'resolution') return `${choice.resolution}`
-  return choice.kind === 'audio' && choice.format ? choice.format : choice.kind
-}
-
-const THEMES: { value: Theme; label: string }[] = [
-  { value: 'system', label: 'Same as Windows' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-]
+const THEMES = themeChoices('Same as Windows')
 
 const COPIED_LINKS: { value: CopiedLinks; label: string }[] = [
   { value: 'fill', label: 'Fill in when I open Grabmux' },
   { value: 'notify', label: 'Also tell me at once' },
   { value: 'off', label: 'Off' },
-]
-
-const NOTIFICATIONS = [
-  { value: true, label: 'On' },
-  { value: false, label: 'Off' },
 ]
 
 export function SettingsPage() {
@@ -68,14 +59,16 @@ export function SettingsPage() {
           <NativeSelect
             aria-label="Default quality"
             className="min-h-10"
-            value={valueOf(settings.defaultQuality)}
+            value={qualityValue(settings.defaultQuality)}
             onChange={({ target }) => {
-              const picked = DEFAULT_QUALITIES.find((choice) => valueOf(choice) === target.value)
+              const picked = DEFAULT_QUALITIES.find(
+                (choice) => qualityValue(choice) === target.value,
+              )
               if (picked) void setDefaultQuality(picked)
             }}
           >
             {DEFAULT_QUALITIES.map((choice) => (
-              <option key={valueOf(choice)} value={valueOf(choice)}>
+              <option key={qualityValue(choice)} value={qualityValue(choice)}>
                 {qualityName(choice)}
               </option>
             ))}
@@ -121,7 +114,7 @@ export function SettingsPage() {
         <Row name="Notifications">
           <RadioChoices
             label="Notifications"
-            choices={NOTIFICATIONS}
+            choices={ON_OR_OFF}
             chosen={settings.notifications}
             onChange={(notifications) => void setNotifications(notifications)}
           />
@@ -157,16 +150,9 @@ export function SettingsPage() {
 
 /** Shown only when there is a sign-in to delete. */
 function SignInRow() {
-  const [session, setSession] = useState<SessionReply | null>(null)
-  const [hasFailed, setHasFailed] = useState(false)
-  useEffect(() => void grabmux.getSession().then(setSession), [])
-  const remove = async () => {
-    try {
-      setSession(await grabmux.deleteSession())
-    } catch {
-      setHasFailed(true)
-    }
-  }
+  const [useSavedSession] = useState(createSavedSession)
+  const { session, hasFailed, load, remove } = useSavedSession()
+  useEffect(() => void load(), [load])
   if (!session?.isSaved) return null
   return (
     <Row name="YouTube sign-in">

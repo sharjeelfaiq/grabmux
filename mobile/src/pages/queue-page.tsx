@@ -1,17 +1,14 @@
-import type { Progress, QueueState } from '@shared/api'
+import type { QueueState } from '@shared/api'
 import { canTryAgain, FAILURES } from '@shared/failures'
-import { formatBytes } from '@shared/format-bytes'
-import { formatTimeLeft } from '@shared/format-time-left'
 import { qualityName } from '@shared/quality'
 import { missingSubtitlesMessage } from '@shared/subtitles'
 import { useAppStore } from '@shared/ui/app-store'
+import { progressText, RESTARTED } from '@shared/ui/progress-text'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { waitingVideos } from '@shared/ui/queue-view'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { RESTARTED } from '../components/download-progress'
 import { FailureReport, LogButtons } from '../components/failure-message'
-import { stepName } from '../components/joining-lines'
 import { PageLayout } from '../components/page-layout'
 import { ProgressLine } from '../components/progress-line'
 import { SavedPicture } from '../components/saved-picture'
@@ -229,20 +226,8 @@ function ItemProgress({ jobId }: { jobId: string }) {
       >
         <ProgressLine percent={percent} height={12} />
       </View>
-      <Text>{report ? describe(report) : 'Starting'}</Text>
+      <Text>{report ? progressText(report) : 'Starting'}</Text>
       {report?.restarted && <Text>{RESTARTED[report.restarted]}</Text>}
     </View>
   )
-}
-
-function describe({ step, percent, bytesPerSecond, secondsLeft, retry }: Progress): string {
-  if (retry) return `The connection was lost. Trying again (${retry.attempt} of ${retry.of}).`
-  return [
-    percent === null ? 'Size unknown' : `${Math.floor(percent)}%`,
-    stepName(step),
-    bytesPerSecond && `${formatBytes(bytesPerSecond)} per second`,
-    secondsLeft !== null && formatTimeLeft(secondsLeft),
-  ]
-    .filter(Boolean)
-    .join(', ')
 }

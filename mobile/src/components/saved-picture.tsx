@@ -1,3 +1,4 @@
+import { loadPicture } from '@shared/ui/history-store'
 import { useEffect, useState } from 'react'
 import { Image, View } from 'react-native'
 import { useColours } from '../ui/colours'
@@ -11,10 +12,7 @@ export function SavedPicture({ videoId }: { videoId: string }) {
   const [address, setAddress] = useState<string | null>(null)
   useEffect(() => {
     let isShown = true
-    void grabmux
-      .getPicture({ videoId })
-      .catch(() => null)
-      .then((address) => isShown && setAddress(address))
+    void loadPicture(videoId).then((address) => isShown && setAddress(address))
     return () => void (isShown = false)
   }, [videoId])
   return (

@@ -1,0 +1,54 @@
+import { z } from 'zod'
+import { failureSchema } from '../failures'
+import { subtitleTrackSchema } from '../subtitles'
+
+const pastedText = z.string().max(4000)
+
+const availableSound = z.object({ estimatedBytes: z.number().nullable() }).nullable()
+const availableQuality = z.object({
+  resolution: z.number(),
+  label: z.string(),
+  estimatedBytes: z.number().nullable(),
+})
+
+const videoSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  channel: z.string().nullable(),
+  durationSeconds: z.number().nullable(),
+  thumbnailUrl: z.string().nullable(),
+  /** Highest first. */
+  qualities: z.array(availableQuality),
+  /** YouTube also has copy-protected versions, which are not offered. */
+  isPartlyProtected: z.boolean(),
+  /** What 'Plays anywhere' would save. */
+  compatible: availableQuality.nullable(),
+  /** Null when the video has no separate audio stream. */
+  audio: availableSound,
+  /** Null when none of its separate audio streams is AAC. */
+  audioM4a: availableSound,
+  /** Real subtitles first, then automatic captions. */
+  subtitles: z.array(subtitleTrackSchema),
+})
+export type Video = z.infer<typeof videoSchema>
+
+const linkReply = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), id: z.string(), url: z.string() }),
+  z.object({ ok: z.literal(false), problem: z.string(), message: z.string() }),
+])
+
+const detailsReply = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('ok'), video: videoSchema }),
+  z.object({ status: z.literal('rejected'), message: z.string() }),
+  z.object({ status: z.literal('failed'), failure: failureSchema }),
+  /** A newer link was pasted before this one finished loading. */
+  z.object({ status: z.literal('replaced') }),
+])
+export type DetailsReply = z.infer<typeof detailsReply>
+
+export const videoRequests = {
+  'link:check': { input: z.strictObject({ text: pastedText }), output: linkReply },
+  /** The video that another program asked Grabmux to show. Answers with each one only once. */
+  'link:take': { input: z.undefined(), output: z.string().nullable() },
+  'video:details': { input: z.strictObject({ text: pastedText }), output: detailsReply },
+} as const
