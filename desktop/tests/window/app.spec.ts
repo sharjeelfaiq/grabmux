@@ -23,6 +23,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'addLinksToQueue',
       'addSession',
       'addToQueue',
+      'allowData',
       'cancelDownload',
       'cancelInQueue',
       'checkAppUpdate',

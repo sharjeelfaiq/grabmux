@@ -44,8 +44,11 @@ test('shows a new notice once at the top and lets the user close it', async () =
   await open()
   await expect(known()).toHaveCount(0)
   await publish(JSON.stringify({ version: 1, notice }))
-  await page.reload()
-  await expect(known()).toContainText('Many videos cannot be read.')
+  // The question of the start may still be on its way, and a new page then gets its answer.
+  await expect(async () => {
+    await page.reload()
+    await expect(known()).toContainText('Many videos cannot be read.', { timeout: 2000 })
+  }).toPass()
   await expect(known()).toContainText('There is no fix yet.')
   await expect(known().getByRole('link')).toHaveCount(0)
   await known().getByRole('button', { name: 'Close' }).click()

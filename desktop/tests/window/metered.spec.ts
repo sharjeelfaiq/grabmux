@@ -36,7 +36,7 @@ test('waits while the connection costs data, saves one that was allowed, and goe
 
     // A running download moves to the queue and keeps its files.
     await pasteLink(page, linkOf('hangs_00001'))
-    await button('Download').click()
+    await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
     await expect(page.getByRole('progressbar')).toBeVisible()
     setConnection('costs-data')
     const hold = page.getByRole('region', { name: 'Waiting for the connection' })
@@ -46,7 +46,7 @@ test('waits while the connection costs data, saves one that was allowed, and goe
     // A new one is read as usual, and waits too.
     await open('Download')
     await pasteLink(page, linkOf('second_0001'))
-    await button('Download').click()
+    await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
     await expect(page.getByRole('button', { name: 'Remove: Second video' })).toBeVisible()
     await page.getByRole('button', { name: 'Move up: Second video' }).click()
     await expect(hold).toContainText(/Second video, about/)
