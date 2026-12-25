@@ -193,8 +193,8 @@ test('saves a shared video before its details are read', async () => {
 
 test('fills in a video link that was copied, once, and saves nothing by itself', async () => {
   const before = saved().length
-  await restart('?copied')
-  await waitFor(/^This is the link that you copied/, 30)
+  // The panel of the video is over the field.
+  await restart('?copied', /^This is the link that you copied/)
   await waitFor('Audio only', 60)
   picture('copied-link')
   await goHome()

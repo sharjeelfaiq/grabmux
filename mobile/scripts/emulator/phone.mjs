@@ -138,13 +138,13 @@ export async function pressDownload() {
 }
 
 /** Ends the app and starts it again with what the test needs, see tests/device/index.tsx. */
-export async function restart(wants = '') {
+export async function restart(wants = '', shows = LINK_FIELD) {
   shell(`am force-stop ${APP}`)
   await control('')
   shell(
     `am start -W -n ${APP}/.MainActivity -a android.intent.action.VIEW -d 'grabmux://device-app${wants}'`,
   )
-  await waitFor(LINK_FIELD, 60)
+  await waitFor(shows, 60)
 }
 /** The first page, from its top, without a panel or the result of the last download. */
 export async function goHome() {

@@ -175,7 +175,8 @@ test('starts quickly', async () => {
 })
 
 test('has every page, in light and dark, with large letters and sideways', async () => {
-  shell(`am start -n ${APP}/.MainActivity`)
+  // The test before started the app that asks YouTube.
+  await restart()
   const visit = async (name) => {
     await goHome()
     picture(`${name}-home`)
