@@ -11,6 +11,7 @@ const read = async (path) => JSON.parse(await readFile(join(root, path), 'utf8')
 const { version } = await read('package.json')
 const engines = await read('engines.json')
 const folder = join(root, 'dist/release')
+const fetchScript = join(root, 'scripts/engine/fetch.mjs')
 const sum = async (name) =>
   createHash('sha256')
     .update(await readFile(join(folder, name)))
@@ -30,9 +31,11 @@ const TITLES = {
 }
 const included = Object.entries(engines).filter(([, { onlyForBuild }]) => !onlyForBuild)
 const sources = await Promise.all(
-  included.map(async ([name, { version, licence, source }]) => {
+  included.map(async ([name, { version, licence, url, source }]) => {
     const file = `${name}-${version}-source.tar.gz`
-    execFileSync('curl', ['-fsSL', '--retry', '3', '-o', join(folder, file), source])
+    // What was built has to be what is published.
+    if (url === source) execFileSync('node', [fetchScript, name, join(folder, file)])
+    else execFileSync('curl', ['-fsSL', '--retry', '3', '-o', join(folder, file), source])
     return `${TITLES[name] ?? name} ${version}: ${licence}\n${file}\n  from ${source}\n  SHA-256 ${await sum(file)}`
   }),
 )
