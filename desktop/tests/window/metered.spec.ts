@@ -31,7 +31,10 @@ test('waits while the connection costs data, saves one that was allowed, and goe
     await button('Change folder').click()
 
     await open('Settings')
-    await page.getByRole('radio', { name: 'Only without a data limit' }).check()
+    // It is chosen only after the app has stored it, which check() does not wait for.
+    const onlyFree = page.getByRole('radio', { name: 'Only without a data limit' })
+    await onlyFree.click()
+    await expect(onlyFree).toBeChecked()
     await open('Download')
 
     // A running download moves to the queue and keeps its files.
