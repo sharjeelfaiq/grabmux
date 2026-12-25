@@ -23,7 +23,7 @@ buttons at the top right. The video pictures are from NASA.
 Two lines join into one, because Grabmux takes the video and the sound and merges them
 into one file. It does not use YouTube's name, logo or colours. File: [logo.svg](logo.svg).
 
-`build/icon.ico` has the same drawing in nine sizes, for Windows and the installer. At 16
+`desktop/build/icon.ico` has the same drawing in nine sizes, for Windows and the installer. At 16
 pixels its outer lines are half a pixel further out, so that they stay sharp. If the logo
 changes, make the icon again.
 
@@ -54,8 +54,8 @@ Grabmux follows the light or dark setting of Windows. Settings can choose one of
 | Good        | `#1e6b43` | `#84d6a8` | A finished download                         |
 | Focus       | `#0a5bd3` | `#8bbcff` | Outline of the control in keyboard use      |
 
-- The colours are in `src/renderer/src/styles.css`. The ones that Windows needs for the title
-  bar are also in `src/main/window-colours.ts`.
+- The colours are in `desktop/src/renderer/src/styles.css`. The ones that Windows needs for the title
+  bar are also in `desktop/src/main/window-colours.ts`.
 - Text has a contrast of at least 4.5 to 1 in both themes, and borders of fields 3 to 1. A
   test checks this.
 - Text on yellow is always `#171b18`. Yellow never carries meaning alone.

@@ -1,0 +1,401 @@
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { StartReply } from '@shared/api'
+import { phone, savedPath } from '../native/engine'
+import { startBackend } from '../../src/backend/start-backend'
+import { savedName } from '../../src/platform/saving'
+import { useTextStore } from '../../src/store/text-store'
+import { startLater } from '../start-later'
+import { ended, serveVideo, until, type LocalVideo } from './helpers'
+
+// The whole backend with the real yt-dlp, FFmpeg and QuickJS of scripts/engine/build.sh host.
+const LINK = 'https://youtu.be/localvid_01'
+const withEngine = phone.hasEngine ? describe : describe.skip
+
+// Several runs of real programs in one test.
+jest.setTimeout(20_000)
+
+let video: LocalVideo
+let count = 0
+const start = (seconds = 0) =>
+  startBackend({
+    version: '1.0.0',
+    isRelease: true,
+    databaseName: `test-${count++}.db`,
+    changePrograms: (usual) => {
+      const programs = video.changePrograms(usual)
+      const { leadingArgs = [], ...ytDlp } = programs.ytDlp
+      if (seconds === 0) return programs
+      return { ...programs, ytDlp: { ...ytDlp, leadingArgs: startLater(seconds, leadingArgs) } }
+    },
+  })
+const jobOf = (reply: StartReply) => {
+  if (!reply.ok) throw new Error(reply.message)
+  return reply.jobId
+}
+
+beforeEach(async () => {
+  video = await serveVideo()
+  phone.notices = []
+  phone.work = []
+})
+afterEach(() => {
+  video.server.closeAllConnections()
+  video.server.close()
+})
+
+withEngine('the backend', () => {
+  it('reads, downloads, joins, checks and saves a video in Downloads', async () => {
+    const { client } = start()
+    const reply = await client.readDetails(LINK)
+    if (reply.status !== 'ok') throw new Error(JSON.stringify(reply))
+    expect(reply.video).toMatchObject({ title: 'Local: clip', compatible: { resolution: 180 } })
+
+    const end = ended(client)
+    jobOf(await client.startDownload({ videoId: 'localvid_01', quality: { kind: 'compatible' } }))
+    expect(phone.isWorking).toBe(true)
+    const event = await end
+    if (event.type !== 'finished') throw new Error(JSON.stringify(event))
+    expect(savedName(event.file)).toBe('Local clip [localvid_01]')
+    expect(readFileSync(savedPath(event.file)!)).toHaveLength(event.bytes)
+    expect(phone.isWorking).toBe(false)
+    expect(phone.work[0]).toMatchObject({ title: 'Local: clip' })
+
+    expect(await client.getHistory()).toMatchObject([{ title: 'Local: clip', isMissing: false }])
+    expect(readdirSync(join(phone.root, 'work'))).toEqual([])
+    expect(await client.openDownload({ jobId: event.jobId, action: 'open' })).toBeNull()
+    expect(phone.opened.at(-1)).toMatch(/^content:\/\/media\S+ video\/mp4$/)
+  })
+
+  it('never replaces a video, and saves sound alone as it is', async () => {
+    const { client } = start()
+    await client.readDetails(LINK)
+    const names: string[] = []
+    for (const quality of [{ kind: 'audio' }, { kind: 'audio' }] as const) {
+      const end = ended(client)
+      jobOf(await client.startDownload({ videoId: 'localvid_01', quality }))
+      const event = await end
+      if (event.type === 'finished') names.push(savedPath(event.file)!)
+    }
+    expect(names.map((name) => name.split('/').at(-1))).toEqual([
+      'Local clip [localvid_01].webm',
+      'Local clip [localvid_01] (1).webm',
+    ])
+  })
+
+  it('saves in a chosen folder, and says so when it is gone', async () => {
+    const { client, useDownloads } = start()
+    const folder = 'content://com.android.externalstorage.documents/tree/primary%3AMovies'
+    const path = join(phone.root, 'Movies')
+    mkdirSync(path, { recursive: true })
+    phone.folders.set(folder, { path, name: 'Movies', freeBytes: 1e9 })
+    phone.picks.push(folder)
+    expect(await client.chooseSaveFolder()).toMatchObject({
+      saveFolder: folder,
+      saveFolderFound: true,
+    })
+    await client.readDetails(LINK)
+    const end = ended(client)
+    const choice = { videoId: 'localvid_01', quality: { kind: 'best', container: 'mkv' } } as const
+    jobOf(await client.startDownload(choice))
+    expect(await end).toMatchObject({ type: 'finished' })
+    expect(readdirSync(path)).toEqual(['Local clip [localvid_01].mkv'])
+
+    phone.folders.delete(folder)
+    expect(await client.getSettings()).toMatchObject({ saveFolderFound: false })
+    expect(await client.startDownload(choice)).toMatchObject({ problem: 'folder-missing' })
+    expect(await useDownloads()).toMatchObject({
+      saveFolder: 'Download/Grabmux',
+      saveFolderFound: true,
+    })
+  })
+
+  it('saves subtitles beside the video or inside it', async () => {
+    const { client } = start()
+    const reply = await client.readDetails(LINK)
+    if (reply.status !== 'ok') throw new Error(JSON.stringify(reply))
+    const [english] = reply.video.subtitles
+    const save = async (embed: boolean) => {
+      const end = ended(client)
+      jobOf(
+        await client.startDownload({
+          videoId: 'localvid_01',
+          quality: { kind: 'compatible' },
+          subtitles: { languages: [english!.id], embed },
+        }),
+      )
+      const event = await end
+      if (event.type !== 'finished') throw new Error(JSON.stringify(event))
+      return event
+    }
+    const beside = await save(false)
+    expect(beside.subtitles).toMatchObject({ place: 'beside', missing: [] })
+    const video = savedPath(beside.file)!
+    const text = readdirSync(join(video, '..')).filter((name) => name.endsWith('.srt'))
+    expect(text).toHaveLength(1)
+    expect(readFileSync(join(video, '..', text[0]!), 'utf8')).toContain('Hello')
+    expect((await save(true)).subtitles).toMatchObject({ place: 'inside' })
+  })
+
+  it('updates yt-dlp only to a file that works, and can go back', async () => {
+    const own = join(__dirname, '../../engine/assets/common/yt-dlp')
+    const version = '2099.01.02'
+    const next = join(phone.root, 'next-yt-dlp')
+    // The same program with another number in it.
+    execFileSync('python3', [
+      '-I',
+      '-c',
+      [
+        'import sys, zipfile, re',
+        'own, target, version = sys.argv[1:]',
+        "with zipfile.ZipFile(own) as old, open(target, 'wb') as file:",
+        "    file.write(b'#!/usr/bin/env python3\\n')",
+        "    with zipfile.ZipFile(file, 'w', zipfile.ZIP_DEFLATED) as new:",
+        '        for item in old.infolist():',
+        '            data = old.read(item)',
+        "            if item.filename == 'yt_dlp/version.py':",
+        "                data = re.sub(rb\"__version__ = '[^']+'\", b\"__version__ = '%s'\" % version.encode(), data)",
+        '            new.writestr(item.filename, data)',
+      ].join('\n'),
+      ...[own, next, version],
+    ])
+    const url = `https://github.com/yt-dlp/yt-dlp/releases/download/${version}/yt-dlp`
+    const offer = (file: Buffer) => {
+      phone.downloadsFromWeb.set(url, file)
+      const digest = `sha256:${createHash('sha256').update(file).digest('hex')}`
+      const asset = { name: 'yt-dlp', size: file.length, digest, browser_download_url: url }
+      const answer = { tag_name: version, draft: false, prerelease: false, assets: [asset] }
+      jest
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue({ ok: true, json: () => Promise.resolve(answer) } as Response)
+    }
+    const { client } = start()
+    const versionInUse = async () => (await client.getEngines()).engines[0]!.installed
+    const before = await versionInUse()
+
+    offer(Buffer.from('not a program'))
+    expect(await client.checkEngines()).toMatchObject({ engines: [{ update: version }] })
+    expect(await client.installEngines()).toMatchObject({ problem: expect.any(String) })
+    expect(await versionInUse()).toBe(before)
+
+    offer(readFileSync(next))
+    await client.checkEngines()
+    expect(await client.installEngines()).toMatchObject({
+      problem: null,
+      engines: [{ installed: version, previous: before }],
+    })
+    expect(await client.usePreviousEngine({ name: 'yt-dlp' })).toMatchObject({
+      engines: [{ installed: before, previous: version }],
+    })
+    jest.restoreAllMocks()
+  })
+
+  it('refuses a video that does not fit', async () => {
+    const { client } = start()
+    await client.readDetails(LINK)
+    phone.freeBytes = 10
+    const change = serveVideo((info) => ({
+      ...info,
+      formats: (info as { formats: object[] }).formats.map((one) => ({ ...one, filesize: 1e9 })),
+    }))
+    const big = await change
+    const other = startBackend({
+      version: '1.0.0',
+      isRelease: true,
+      databaseName: `test-${count++}.db`,
+      changePrograms: big.changePrograms,
+    })
+    await other.client.readDetails(LINK)
+    const reply = await other.client.startDownload({
+      videoId: 'localvid_01',
+      quality: { kind: 'compatible' },
+    })
+    phone.freeBytes = 50e9
+    big.server.close()
+    expect(reply).toMatchObject({ ok: false, problem: 'not-enough-space' })
+  })
+
+  it('stops from the notification, keeps the files, and goes on from them', async () => {
+    video.stalls = true
+    const { client } = start()
+    await client.readDetails(LINK)
+    const choice = { videoId: 'localvid_01', quality: { kind: 'compatible' } } as const
+    const stopped = ended(client)
+    jobOf(await client.startDownload(choice))
+    await until(() => video.requests.some((name) => name.endsWith('.mp4')))
+    await until(() =>
+      readdirSync(join(phone.root, 'work'), { recursive: true }).some((name) =>
+        String(name).endsWith('.part'),
+      ),
+    )
+    phone.send('onCancelWork')
+    expect(await stopped).toMatchObject({ type: 'cancelled' })
+    expect(await client.getUnfinished()).toMatchObject([{ title: 'Local: clip' }])
+
+    video.stalls = false
+    const end = ended(client)
+    jobOf(await client.startDownload(choice))
+    expect(await end).toMatchObject({ type: 'finished' })
+    expect(await client.getUnfinished()).toEqual([])
+  })
+
+  it('reads again without what was kept, when streams would be missing because of it', async () => {
+    const script = join(phone.root, 'half-understood.sh')
+    const info = join(phone.root, 'calls.txt')
+    writeFileSync(
+      script,
+      `#!/bin/sh
+echo "$*" >> '${info}'
+case "$*" in *--rm-cache-dir*) ;; *) echo 'WARNING: [youtube] localvid_01: n challenge solving failed: Some formats may be missing' >&2 ;; esac
+/bin/cat '${video.infoFile}'
+`,
+      { mode: 0o755 },
+    )
+    const { client } = startBackend({
+      version: '1.0.0',
+      isRelease: true,
+      databaseName: `test-${count++}.db`,
+      changePrograms: (programs) => ({
+        ...programs,
+        ytDlp: { ...programs.ytDlp, path: script, leadingArgs: [] },
+      }),
+    })
+    expect(await client.readDetails(LINK)).toMatchObject({ status: 'ok' })
+    const calls = readFileSync(info, 'utf8').trim().split('\n')
+    expect(calls.map((call) => call.includes('--rm-cache-dir'))).toEqual([false, true])
+    expect(calls[0]).toMatch(/--cache-dir \S+yt-dlp-cache-/)
+  })
+
+  it('saves a video while its details are still being read, and nothing else', async () => {
+    const { client } = start(1)
+    // It waits in the queue, but the user has not started it.
+    await client.addLinksToQueue({ links: ['https://youtu.be/othervid_01'] })
+    const reading = client.readDetails(LINK)
+    await new Promise((done) => setTimeout(done, 300))
+    const reply = await client.saveLink({ link: LINK })
+    expect(reply.outcome).toBe('started')
+    // The page forgets the link. The reading goes on for the queue.
+    await client.readDetails('')
+    expect(await reading).toEqual({ status: 'replaced' })
+    expect((await client.saveLink({ link: LINK })).outcome).toBe('present')
+    await until(async () => !(await client.getQueue()).isRunning, 30_000)
+    const { items } = await client.getQueue()
+    expect(items).toMatchObject([
+      { videoId: 'othervid_01', state: 'waiting' },
+      { title: 'Local: clip', state: 'done' },
+    ])
+    expect(await client.getHistory()).toHaveLength(1)
+  }, 40_000)
+
+  it('lets a video wait for the download that is running, and names it meanwhile', async () => {
+    video.stalls = true
+    const { client } = start(1)
+    await client.readDetails(LINK)
+    const stopped = ended(client)
+    const choice = { videoId: 'localvid_01', quality: { kind: 'audio' } } as const
+    const jobId = jobOf(await client.startDownload(choice))
+    void client.readDetails(LINK)
+    await new Promise((done) => setTimeout(done, 300))
+    expect((await client.saveLink({ link: LINK })).outcome).toBe('waiting')
+    await until(async () => (await client.getQueue()).items[0]?.title === 'Local: clip', 20_000)
+    expect(await client.getHistory()).toEqual([])
+    video.stalls = false
+    await client.cancelDownload({ jobId, keepPartialFiles: false })
+    await stopped
+    await until(async () => !(await client.getQueue()).isRunning, 30_000)
+    expect((await client.getQueue()).items).toMatchObject([{ state: 'done' }])
+  }, 60_000)
+
+  it('explains a failure and shows its log without private addresses', async () => {
+    const { client } = start()
+    video.server.closeAllConnections()
+    await client.readDetails(LINK)
+    video.server.close()
+    video.server.closeAllConnections()
+    const reply = await client.readDetails('https://youtu.be/othervid_01')
+    // The local file always answers with the same video, so another one counts as not available.
+    expect(reply.status).toBe('failed')
+    if (reply.status !== 'failed') return
+    expect(await client.showLog({ log: reply.failure.log!, action: 'open' })).toBeNull()
+    expect(useTextStore.getState().shown).toMatchObject({ title: 'Log' })
+    expect(useTextStore.getState().shown?.text).toContain('yt-dlp version')
+  })
+
+  it('keeps a sign-in without the cookies of other sites, and deletes the chosen file', async () => {
+    const { client } = start()
+    const row = (site: string, name: string) =>
+      [site, 'TRUE', '/', 'TRUE', '2000000000', name, 'secret-value'].join('\t')
+    const chosen = join(phone.root, 'cache', 'picked')
+    const cookies = ['LOGIN_INFO', '__Secure-3PAPISID', 'SAPISID', 'SID'].map((name) =>
+      row('.youtube.com', name),
+    )
+    writeFileSync(
+      chosen,
+      ['# Netscape HTTP Cookie File', ...cookies, row('.example.com', 'OTHER')].join('\n'),
+    )
+    phone.picks.push(chosen)
+    expect(await client.addSession()).toEqual({ isSaved: true, isAdded: true, problem: null })
+    expect(existsSync(chosen)).toBe(false)
+    const folder = join(phone.root, 'files/youtube-session')
+    const files = readdirSync(folder).map((name) => readFileSync(join(folder, name), 'utf8'))
+    expect(files.join()).not.toContain('secret-value')
+    const plain = files.map((text) => Buffer.from(text, 'base64').toString()).join()
+    expect(plain).toContain('LOGIN_INFO')
+    expect(plain).not.toContain('example.com')
+    expect(await client.deleteSession()).toMatchObject({ isSaved: false })
+
+    phone.picks.push(null)
+    expect(await client.addSession()).toMatchObject({ isAdded: false, problem: null })
+  })
+
+  it('names every program, and finds the text of each licence', async () => {
+    const { client } = start()
+    const { programs, version } = await client.getAbout()
+    expect(version).toBe('1.0.0')
+    expect(programs.map(({ title }) => title)).toEqual(['yt-dlp', 'Python', 'QuickJS', 'FFmpeg'])
+    expect(existsSync(join(phone.root, 'files/engine/bin/ffmpeg'))).toBe(true)
+  })
+})
+
+describe('a new version of the app', () => {
+  const file = Buffer.from('a new app')
+  const name = 'Grabmux-1.1.0.apk'
+  const url = `https://github.com/sharjeelfaiq/grabmux/releases/download/android-1.1.0/${name}`
+  const offer = (sum: string) => {
+    phone.downloadsFromWeb.set(url, file)
+    const asset = {
+      name,
+      size: file.length,
+      digest: `sha256:${sum}`,
+      browser_download_url: url,
+    }
+    const answer = [
+      { tag_name: 'android-1.1.0', draft: false, prerelease: false, assets: [asset] },
+      { tag_name: '1.6.0', draft: false, prerelease: false, assets: [] },
+    ]
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, json: () => Promise.resolve(answer) } as Response)
+  }
+  afterEach(() => void jest.restoreAllMocks())
+
+  it('is offered, downloaded only when asked, checked, and given to Android', async () => {
+    offer(createHash('sha256').update(file).digest('hex'))
+    const { client } = start()
+    expect(await client.checkAppUpdate()).toMatchObject({ update: '1.1.0', isReady: false })
+    expect(existsSync(join(phone.root, 'cache/app-update/grabmux.apk'))).toBe(false)
+    expect(await client.downloadAppUpdate()).toMatchObject({ isReady: true, problem: null })
+    await client.installAppUpdate()
+    expect(phone.installed).toEqual([join(phone.root, 'cache/app-update/grabmux.apk')])
+  })
+
+  it('is refused when it is not the published file', async () => {
+    offer('b'.repeat(64))
+    const { client } = start()
+    await client.checkAppUpdate()
+    expect(await client.downloadAppUpdate()).toMatchObject({ isReady: false })
+    expect(existsSync(join(phone.root, 'cache/app-update'))).toBe(false)
+  })
+})

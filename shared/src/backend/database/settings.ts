@@ -1,0 +1,56 @@
+import { settingsSchema, type Settings } from '@shared/api'
+import { DEFAULT_CONTAINER } from '@shared/quality'
+import { DEFAULT_THEME } from '@shared/theme'
+import type { Database } from './database'
+
+/** Reads and saves settings. A value that no longer makes sense uses its default. */
+export class SettingsStore {
+  constructor(
+    private readonly database: Database,
+    private readonly defaultSaveFolder: string,
+    /** What suits this kind of device better than the usual defaults. */
+    private readonly defaults: Partial<Settings> = {},
+  ) {}
+
+  get(): Settings {
+    const rows = this.database.prepare('SELECT key, value FROM settings').all() as {
+      key: string
+      value: string
+    }[]
+    const settings: Settings = {
+      saveFolder: this.defaultSaveFolder,
+      defaultQuality: { kind: 'best' },
+      defaultContainer: DEFAULT_CONTAINER,
+      noticeRead: false,
+      theme: DEFAULT_THEME,
+      notifications: true,
+      copiedLinks: 'fill',
+      ...this.defaults,
+    }
+    for (const { key, value } of rows) {
+      const saved = parseJson(value)
+      if (saved === undefined) continue
+      const parsed = settingsSchema.partial().safeParse({ [key]: saved })
+      if (parsed.success) Object.assign(settings, parsed.data)
+    }
+    return settings
+  }
+
+  set(changes: Partial<Settings>): Settings {
+    const save = this.database.prepare(
+      'INSERT INTO settings VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+    )
+    this.database.transaction(() => {
+      for (const [key, value] of Object.entries(changes)) save.run(key, JSON.stringify(value))
+    })()
+    return this.get()
+  }
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}

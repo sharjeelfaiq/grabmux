@@ -1,0 +1,237 @@
+// The app as a whole: its start, the background, its pages and Android's own buttons.
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import {
+  APP,
+  LINK,
+  api,
+  check,
+  control,
+  find,
+  freezePrograms,
+  isWorking,
+  look,
+  notices,
+  open,
+  picture,
+  pressDownload,
+  restart,
+  results,
+  runTests,
+  saved,
+  share,
+  shell,
+  showClip,
+  size,
+  sleep,
+  test,
+  touch,
+  touchBelow,
+  waitFor,
+} from './phone.mjs'
+
+test('opens on its first page and shows the notice about permission', async () => {
+  shell(`pm clear ${APP}`)
+  shell('rm -rf /sdcard/Download/Grabmux')
+  await control('')
+  shell(`am start -W -n ${APP}/.MainActivity -a android.intent.action.VIEW -d grabmux://device-app`)
+  await waitFor('Save a YouTube video or Short to this phone', 60)
+  picture('start')
+  await touch('I understand')
+  check(!find('I understand'), 'The notice is still there')
+})
+
+test('takes a link from the share menu of another app', async () => {
+  share(`Look at this ${LINK}?si=abc`)
+  await waitFor('Local: clip', 60)
+  await waitFor(/^Plays anywhere/)
+  picture('video')
+})
+
+test('asks for notifications once, saves the video and opens it', async () => {
+  const before = saved().length
+  await pressDownload()
+  if (api >= 33) await touch('Allow', 20)
+  await waitFor('Saved and checked', 90)
+  picture('saved')
+  check(saved().length === before + 1, `In the folder: ${saved().join(', ')}`)
+})
+
+test('goes on behind other apps with the screen off, and tells when it ends', async () => {
+  const before = saved().length
+  await showClip()
+  await control('slow=1')
+  await pressDownload()
+  await waitFor(/^\d+%$/, 30)
+  picture('downloading')
+  check(isWorking(), 'There is no foreground service')
+  shell('input keyevent KEYCODE_HOME')
+  shell('input keyevent KEYCODE_SLEEP')
+  await sleep(4000)
+  check(isWorking(), 'The service has ended behind other apps')
+  check(/Local: clip/.test(notices()), 'There is no notification with the progress')
+  const end = Date.now() + 120_000
+  while (saved().length === before && Date.now() < end) await sleep(1000)
+  check(saved().length === before + 1, 'It did not end behind other apps')
+  await sleep(1500)
+  check(!isWorking(), 'The service is still there after the end')
+  const shown = notices()
+  check(/ended/.test(shown), 'There is no notification about the end')
+  writeFileSync(join(results, 'notifications.txt'), shown)
+  shell('input keyevent KEYCODE_WAKEUP')
+  shell('wm dismiss-keyguard')
+  await control('')
+})
+
+test('goes on after the app was swiped away, and shows the result when it is opened again', async () => {
+  const before = saved().length
+  open()
+  await showClip()
+  await control('slow=1')
+  await pressDownload()
+  await waitFor(/^\d+%$/, 30)
+  shell('input keyevent KEYCODE_APP_SWITCH')
+  await sleep(2500)
+  picture('recent-apps')
+  const { width, height } = size()
+  shell(`input swipe ${width >> 1} ${height >> 1} ${width >> 1} 50 150`)
+  await sleep(2000)
+  check(isWorking(), 'The download ended when the app was swiped away')
+  const end = Date.now() + 120_000
+  while (saved().length === before && Date.now() < end) await sleep(1000)
+  check(saved().length === before + 1, 'The video was not saved')
+  await control('')
+  open()
+  await waitFor('Saved and checked', 30)
+})
+
+test('is stopped from its notification', async () => {
+  open()
+  await showClip()
+  // It stands still, because Android describes the screen only when nothing moves on it.
+  await control('stalls=1')
+  await pressDownload()
+  await waitFor(/^\d+%$/, 30)
+  freezePrograms()
+  const { width, height } = size()
+  // Android 10 goes on describing the app behind the notifications until a finger touches them.
+  for (let i = 0; i < 4 && !find(/^(Manage|Clear all)$/i); i++) {
+    shell('cmd statusbar expand-notifications')
+    await sleep(1500)
+    if (i > 0)
+      shell(`input swipe ${width >> 1} ${height >> 1} ${width >> 1} ${(height >> 1) - 60} 200`)
+  }
+  picture('notification')
+  const cancel = /^cancel$/i
+  const press = async () => {
+    if (!find(cancel)) {
+      // The notification is folded. Pulling at it shows its button.
+      // The last one, because above it can be the news of an earlier download that ended.
+      await waitFor(/Local: clip/, 15)
+      const { box } = look().findLast(({ words }) =>
+        words.some((text) => text.includes('Local: clip')),
+      )
+      shell(`input swipe ${width >> 1} ${box.top} ${width >> 1} ${box.top + 500} 600`)
+      await sleep(1000)
+      picture('notification-open')
+    }
+    await touch(cancel, 15)
+  }
+  try {
+    await press()
+  } catch {
+    // Some versions never describe their notifications. Then Android gets what the button sends.
+    console.log('     The button was not found, so its message was sent without a touch')
+    shell(`su 0 am startservice -n ${APP}/app.grabmux.engine.WorkService -a app.grabmux.CANCEL`)
+  }
+  shell('cmd statusbar collapse')
+  const end = Date.now() + 30_000
+  while (isWorking() && Date.now() < end) await sleep(500)
+  check(!isWorking(), 'The download goes on')
+  await control('')
+})
+
+test('starts quickly', async () => {
+  const times = []
+  for (let i = 0; i < 5; i++) {
+    shell(`am force-stop ${APP}`)
+    await sleep(1000)
+    const answer = shell(`am start -W -n ${APP}/.MainActivity`)
+    times.push(Number(/TotalTime: (\d+)/.exec(answer)?.[1]))
+  }
+  console.log(`     First picture after ${times.join(', ')} ms`)
+  await waitFor('YouTube link', 20)
+  const memory = /TOTAL PSS:\s+(\d+)|TOTAL\s+(\d+)/.exec(shell(`dumpsys meminfo ${APP}`))
+  console.log(`     Memory: ${Math.round(Number(memory?.[1] ?? memory?.[2]) / 1024)} MB`)
+})
+
+test('has every page, in light and dark, with large letters and sideways', async () => {
+  shell(`am start -n ${APP}/.MainActivity`)
+  const visit = async (name) => {
+    for (const page of ['Queue', 'History', 'Settings', 'Download']) {
+      await touch(new RegExp(`^${page}( \\(\\d+\\))?$`), 20)
+      picture(`${name}-${page.toLowerCase()}`)
+    }
+  }
+  await visit('light')
+  // The older one does not let a test change the phone, so the choice in the app is used there.
+  const isOld = api < 30
+  if (isOld) {
+    await touch('Settings')
+    await touchBelow('Dark')
+  } else shell('cmd uimode night yes')
+  await sleep(1500)
+  await visit('dark')
+  if (isOld) {
+    await touch('Settings')
+    await touchBelow('Same as the phone')
+  } else shell('cmd uimode night no')
+  shell('settings put system font_scale 1.3')
+  await sleep(2500)
+  await visit('large')
+  shell('settings put system font_scale 1.0')
+  shell('settings put system accelerometer_rotation 0')
+  shell('settings put system user_rotation 1')
+  if (isOld) shell('wm set-user-rotation lock 1')
+  await sleep(2500)
+  await visit('sideways')
+  shell('settings put system user_rotation 0')
+  if (isOld) shell('wm set-user-rotation lock 0')
+  await sleep(1500)
+})
+
+test('shows About and a licence, and goes back with the Back button', async () => {
+  await touch('Settings')
+  await touchBelow('About and licences')
+  await waitFor(/^Python 3/)
+  picture('about')
+  await touchBelow('Read the Python licence')
+  await waitFor('Copy all')
+  picture('licence')
+  for (const wanted of ['Included programs', 'Save folder', 'YouTube link']) {
+    shell('input keyevent KEYCODE_BACK')
+    await waitFor(wanted, 10)
+  }
+})
+
+test('opens Android’s own folder picker and keeps Downloads when nothing is chosen', async () => {
+  await touch('Settings')
+  await touch('Change folder')
+  await sleep(2500)
+  picture('folder-picker')
+  check(!find('Default quality'), 'The picker did not open')
+  for (let i = 0; i < 6 && !find('Default quality'); i++) {
+    shell('input keyevent KEYCODE_BACK')
+    await sleep(1000)
+  }
+  await waitFor('Downloads/Grabmux', 10)
+})
+
+test('keeps the history after Android has ended the app', async () => {
+  await restart()
+  await touch(/^History$/, 60)
+  await waitFor(/^Open file: Local: clip/, 20)
+  picture('history-after-restart')
+})
+
+await runTests('app')

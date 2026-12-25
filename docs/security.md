@@ -5,37 +5,51 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 
 ## Programs are started safely
 
-- `src/main/process/run-program.ts` starts yt-dlp, FFmpeg and FFprobe directly, with
+- `desktop/src/main/platform/run-program.ts` starts yt-dlp, FFmpeg and FFprobe directly, with
   `shell: false`. It accepts only a full path to an `.exe` file, and links are placed
   after `--`, so a link can never be read as an option.
-- `src/main/engines/install.ts` runs Windows' own `tar.exe` on a checked zip file.
+- `desktop/src/main/engines/install.ts` runs Windows' own `tar.exe` on a checked zip file.
 - yt-dlp ignores its settings files, plugins and shared cache on the PC. It starts Deno
   itself, without access to files or the network.
-- `tests/unit/source-safety.test.ts` fails if any other file starts programs.
+- `desktop/tests/unit/source-safety.test.ts` fails if any other file starts programs.
 
 ## Messages from the window are checked
 
-- Every request has a strict Zod schema in `src/shared/api.ts`. A message with a wrong
+- Every request has a strict Zod schema in `shared/src/api.ts`. A message with a wrong
   or extra field is refused before it reaches the backend.
 - Only Grabmux's own page is answered, never a frame inside it.
 - The page never sends a file path. It names a download or a log, and the backend
   opens it only if it made that file in this session.
 - The page cannot name a web address either. It can ask for one of two browser extensions,
-  and `src/main/session/extensions.ts` has their addresses. They open in the user's own
+  and `shared/src/backend/session/extensions.ts` has their addresses. They open in the user's own
   browser (GM-061). It can also ask for the feedback form, whose fixed address in
-  `src/shared/app-info.ts` never gets a video link, a log or anything else added (GM-071).
+  `shared/src/app-info.ts` never gets a video link, a log or anything else added (GM-071).
 - What yt-dlp and GitHub return is checked with Zod too.
 
 ## Addresses from other programs can only name a video
 
 - The installer registers `grabmux://` for this Windows user (GM-072). Any website can open
   such an address, although browsers normally ask the user first.
-- `src/shared/video-link.ts` accepts only `grabmux://video/` with a valid video ID and makes a
+- `shared/src/video-link.ts` accepts only `grabmux://video/` with a valid video ID and makes a
   normal YouTube link from it. Anything else only brings the window to the front.
 - Grabmux then reads the video's details, as after a paste, also with the optional sign-in.
   A download, the queue and the settings always need a click in the window.
 - Windows passes the address on after `--`, so nothing in it can act as an option of
   `Grabmux.exe`.
+
+## Only a video link is taken from the clipboard
+
+- When Grabmux comes to the front, it can fill in a video link that was copied (GM-223).
+  `clipboard:take-link` in `shared/src/backend/backend.ts` reads the clipboard only after the user has
+  confirmed the notice about permission, and not when this is switched off in Settings. It
+  gives the page a video link or nothing. Other text is forgotten there, and never logged or saved.
+- The details of the video are read, as after a paste. Nothing is downloaded without a press.
+- On Android, `Copied.kt` first asks what kind of thing was copied. It does not read what
+  is no text, what a password manager marked as private, or what Android itself found to hold
+  no link. Each copy is read once, and only its time is kept. Android shows its own note each time.
+- On Windows, the setting "Also tell me at once" is off at first. While it is on, Grabmux reads the text on
+  the clipboard every second, as long as it is open. The last text stays in its memory, so
+  that it can tell when there is another one.
 
 ## Electron settings
 
@@ -43,7 +57,7 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   page, no navigation, no new windows, no permissions and a strict content policy.
   Tests cover them.
 - `Grabmux.exe` cannot be used as plain Node.js, ignores `NODE_OPTIONS` and refuses
-  changed app code (`electronFuses` in `electron-builder.yml`).
+  changed app code (`electronFuses` in `desktop/electron-builder.yml`).
 - Its debugging options still work, because the packaged app test needs them. Using
   them takes someone who can already start programs as this Windows user.
 
@@ -98,7 +112,39 @@ pictures that Grabmux itself fetches for GM-064:
   Chromium notes the address. In the runs that were checked it sent nothing there.
 - Windows proxy detection may look up the name `wpad` on the local network.
 - yt-dlp chooses its own YouTube addresses, so a new version can use others.
-  `tests/unit/source-safety.test.ts` checks only the addresses in Grabmux's own code.
+  `desktop/tests/unit/source-safety.test.ts` checks only the addresses in Grabmux's own code.
+
+## The Android app
+
+Checked on 2026-12-25 for GM-126, by reading the code and with `mobile/tests/unit/rules.test.ts` and
+the tests on the emulator. What is said above about requests, addresses, updates and privacy holds
+here too, because the same code in `shared/` does it. This is different:
+
+- **Programs:** `Programs.kt` is the only place that starts programs, never through a shell. It runs
+  only files that Android itself unpacked from the installed app and that no app can change. yt-dlp is
+  a script that this Python runs. The programs get an environment of their own, not the app's.
+- **Permissions:** the internet, a notification and a service while a video is being saved, and asking
+  Android to install a new version. No access to photos, videos, contacts, the place or other files.
+  `mobile/scripts/release/check-app.sh` stops a release that asks for anything else.
+- **Files:** it writes to Downloads through Android's media store and to a chosen folder through
+  Android's picker, so it never sees other files. Work files, logs and the database are in the app's own
+  folders. Android's backup is off, so they do not leave the phone.
+- **Other apps** can open Grabmux with a text, a `grabmux://` address or a page name. From a text it
+  takes only a link, which then has to be a YouTube video. A page name must be one of two. Nothing
+  starts by itself.
+- **The optional sign-in** is encrypted with a key that never leaves Android's Keystore. The copy of
+  the chosen file is deleted straight after reading.
+- **New versions** of Grabmux are found on GitHub and must match the published checksum. Android asks
+  the user and refuses an app that was not signed with the owner's key
+  ([android/signing.md](android/signing.md)).
+- **Clear text:** the app refuses addresses without HTTPS. Only the build for the emulator allows them,
+  for the video server of the tests.
+- **Network contacts:** the same as below, with one difference. It asks `api.github.com` for new
+  versions of yt-dlp and of Grabmux, and does not look for Deno. This is read from the code. It was
+  not measured on a phone.
+
+Found and fixed: on Android 10 to 12, another app could have sent the answer of Android's installer
+and opened a window through Grabmux. That answer now needs a permission that only Grabmux has.
 
 ## Dependency warnings
 
@@ -110,10 +156,10 @@ Grabmux is built, on files from this repository and electron-builder's own tools
 | ----------- | ------------------------------------------------------------------------ |
 | `tar`       | The fix is a new major version that electron-builder does not accept yet |
 | `plist`     | Same. It is used only for macOS builds, which Grabmux does not make      |
-| `minimatch` | Same. It only reads the file patterns in `electron-builder.yml`          |
+| `minimatch` | Same. It only reads the file patterns in `desktop/electron-builder.yml`  |
 
 `semver` had a warning too, also inside electron-updater, and was fixed with overrides in
-`package.json`. Check
+`desktop/package.json`. Check
 again when electron-builder 27 is released.
 
 ## Found and fixed

@@ -1,0 +1,70 @@
+import * as Clipboard from 'expo-clipboard'
+import { useEffect, useState, type ComponentType } from 'react'
+import { Linking, Text } from 'react-native'
+import engine from '../../modules/grabmux-engine'
+import type { Web } from '../../src/backend/app-updater'
+import { loadApp } from '../../src/load-app'
+import { runAll } from './harness'
+import { SERVER, useLocalVideo } from './local-video'
+import { measureSpeed } from './speed'
+import './programs'
+import './backend'
+
+/** These addresses start tests instead of the usual app. scripts/emulator opens them. */
+const TESTS = 'grabmux://device-tests'
+const SPEED = 'grabmux://device-speed'
+/** The whole app, but every link shows the clip of the video server. */
+const APP_WITH_CLIP = 'grabmux://device-app'
+
+const SEVERAL_LINKS = `https://youtu.be/othervid_01
+https://youtu.be/localvid_01
+https://example.com/video`
+
+/** The server of the tests has a newer version of this app. */
+const OWN_GITHUB: Web = {
+  fetch: () => fetch(`${SERVER}/releases`),
+  download: (_url, target, maxBytes) => engine.download(`${SERVER}/next.apk`, target, maxBytes),
+}
+
+/** Kept, because Android can make the screen again while the app stays. */
+let chosen: Promise<ComponentType> | undefined
+
+export function AppOrTests() {
+  const [Shown, setShown] = useState<ComponentType | null>(null)
+  useEffect(() => {
+    const choose = async (): Promise<ComponentType> => {
+      const address = await Linking.getInitialURL()
+      if (address === TESTS) return DeviceTests
+      if (address === SPEED) return Speed
+      if (address?.startsWith(APP_WITH_CLIP)) {
+        const wants = (what: string) => address.includes(what)
+        // Nothing outside the app can fill Android's clipboard, so the test asks for it here.
+        if (wants('clipboard')) await Clipboard.setStringAsync(SEVERAL_LINKS)
+        if (wants('copied')) await Clipboard.setStringAsync('https://youtu.be/localvid_01')
+        return loadApp({
+          changePrograms: await useLocalVideo({
+            isHuge: wants('huge'),
+            isUnhurried: wants('unhurried'),
+          }),
+          ...(wants('next') && { isRelease: true, web: OWN_GITHUB }),
+        })
+      }
+      return loadApp()
+    }
+    chosen ??= choose()
+    void chosen.then((Chosen) => setShown(() => Chosen))
+  }, [])
+  return Shown && <Shown />
+}
+
+function Speed() {
+  const [state, setState] = useState('Measuring')
+  useEffect(() => void measureSpeed().finally(() => setState('Measured')), [])
+  return <Text style={{ margin: 80 }}>{state}</Text>
+}
+
+function DeviceTests() {
+  const [state, setState] = useState('Testing')
+  useEffect(() => void runAll().finally(() => setState('Tested')), [])
+  return <Text style={{ margin: 80 }}>{state}</Text>
+}

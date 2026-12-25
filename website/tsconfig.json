@@ -23,7 +23,7 @@
     ],
     "paths": {
       "@/*": ["./src/*"],
-      "@app/*": ["../src/shared/*"],
+      "@app/*": ["../shared/src/*"],
       "zod": ["./node_modules/zod"]
     },
     "allowJs": true

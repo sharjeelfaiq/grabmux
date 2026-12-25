@@ -5,11 +5,13 @@ on:
     branches: ['**']
     paths:
       - 'website/**'
-      - 'src/shared/**'
-      - 'src/renderer/src/styles.css'
+      - 'shared/src/**'
+      - 'desktop/src/renderer/src/styles.css'
       - 'docs/design/**'
-      - 'build/icon.ico'
-      - 'engines.json'
+      - 'desktop/build/icon.ico'
+      - 'desktop/engines.json'
+      - 'mobile/engines.json'
+      - 'mobile/release-notes.md'
       - '.github/workflows/website.yml'
 
 permissions:
@@ -19,11 +21,17 @@ jobs:
   website:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      matrix:
+        # Before and after the first Android version is published.
+        releases:
+          - tests/saved-releases.json
+          - tests/saved-releases.json,tests/saved-android-release.json
     defaults:
       run:
         working-directory: website
     env:
-      SAVED_RELEASES: tests/saved-releases.json
+      SAVED_RELEASES: ${{ matrix.releases }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

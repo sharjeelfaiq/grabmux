@@ -1,0 +1,114 @@
+import { requireNativeModule, type NativeModule } from 'expo'
+
+export interface FileState {
+  size: number
+  isFile: boolean
+  isFolder: boolean
+  /** In milliseconds. */
+  changedAt: number
+}
+
+/** Where the programs are that came with the app. */
+export interface EnginePaths {
+  python: string
+  qjs: string
+  ffmpeg: string
+  ffprobe: string
+  ytDlp: string
+}
+
+/** What opened the app: a link from another app, or a tap on a notification. */
+export interface Opened {
+  text?: string
+  page?: string
+}
+
+type Events = {
+  onOutput: (event: { id: number; source: 'stdout' | 'stderr'; lines: string[] }) => void
+  /** The code is 137 or -9 for a program that was stopped. */
+  onExit: (event: { id: number; code: number }) => void
+  /** The user pressed the button on the notification. */
+  onCancelWork: () => void
+  /** Android allows this work no longer today. */
+  onWorkTimeOver: () => void
+  onOpened: (event: Opened) => void
+  onDownloadBytes: (event: { target: string; bytes: number }) => void
+  onInstallProblem: (event: { problem: string }) => void
+}
+
+declare class GrabmuxEngine extends NativeModule<Events> {
+  /** Repairing unpacks everything again. */
+  prepare(repair: boolean): Promise<EnginePaths>
+  start(id: number, program: string, args: readonly string[], folder: string | null): Promise<void>
+  stop(id: number): Promise<void>
+  /** Names of the app's programs that are running, for tests. */
+  listPrograms(): Promise<string[]>
+
+  folders(): { files: string; cache: string; work: string }
+  newId(): string
+  stat(path: string): Promise<FileState | null>
+  list(path: string): Promise<string[]>
+  readText(path: string): Promise<string>
+  writeText(path: string, text: string, append: boolean): Promise<void>
+  makeFolder(path: string): Promise<void>
+  move(from: string, to: string): Promise<void>
+  copy(from: string, to: string): Promise<void>
+  remove(path: string): Promise<void>
+  cut(path: string, bytes: number): Promise<void>
+  freeBytes(path: string): Promise<number>
+  sha256(path: string): Promise<string>
+  /** The length of a file without the zeros at its end. */
+  endOfData(path: string): Promise<number>
+  readAsset(name: string): Promise<string>
+  copyAsset(name: string, target: string): Promise<void>
+
+  /** Encrypts with a key that never leaves the phone's key store. */
+  writeSecret(path: string, text: string): Promise<void>
+  readSecret(path: string): Promise<string>
+
+  /** Without a folder, the video goes to Downloads. */
+  saveVideo(
+    source: string,
+    folder: string | null,
+    name: string,
+    type: string,
+  ): Promise<{ uri: string; name: string }>
+  savedBytes(uri: string): Promise<number | null>
+  /** Null if the folder is gone, or may not be used any more. */
+  describeFolder(
+    folder: string,
+  ): Promise<{ name: string; path: string | null; freeBytes: number | null } | null>
+  openVideo(uri: string, type: string): Promise<void>
+  shareVideo(uri: string, type: string): Promise<void>
+  showFolder(folder: string | null): Promise<void>
+  pickFolder(): Promise<string | null>
+  /** Answers with the path of a copy. */
+  pickFile(): Promise<string | null>
+
+  startWork(
+    title: string,
+    text: string,
+    percent: number | null,
+    cancel: string | null,
+  ): Promise<void>
+  updateWork(
+    title: string,
+    text: string,
+    percent: number | null,
+    cancel: string | null,
+  ): Promise<void>
+  endWork(): Promise<void>
+  notify(title: string, body: string, page: string): Promise<void>
+  takeOpened(): Promise<Opened | null>
+  /** The text that another app copied since the last time, if it can hold a link. */
+  readNewCopy(): Promise<string | null>
+
+  /** Answers with the SHA-256 of what arrived. */
+  download(address: string, target: string, maxBytes: number): Promise<string>
+  /** Colours Android's own Back, Home and Recent buttons for the page behind them. */
+  setButtonsForDark(isDark: boolean): Promise<void>
+  /** Android asks the user. */
+  install(file: string): Promise<void>
+}
+
+export default requireNativeModule<GrabmuxEngine>('GrabmuxEngine')

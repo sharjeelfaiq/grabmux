@@ -1,0 +1,119 @@
+name: Android release
+
+# A tag such as android-1.0.0 runs every test, builds the app from the tagged source, signs it with
+# the owner's key and makes a draft release with the text of mobile/release-notes.md. Only the
+# owner publishes a draft, by hand, on its page. docs/android/signing.md explains the key.
+on:
+  push:
+    tags: ['android-[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: mobile
+
+jobs:
+  # First, so that a missing key is known at once.
+  ready:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag must be the version in package.json
+        run: test "android-$(jq -r .version package.json)" = "$GITHUB_REF_NAME"
+      - name: The owner's key must be there
+        run: test -n "$KEY" && test -n "$PASSWORD" || { echo '::error::Add ANDROID_KEY and ANDROID_KEY_PASSWORD, see docs/android/signing.md'; exit 1; }
+        env:
+          KEY: ${{ secrets.ANDROID_KEY }}
+          PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+  checks:
+    needs: ready
+    uses: ./.github/workflows/android-checks.yml
+
+  # Nothing here comes from a cache, so another workflow cannot change what is released.
+  build:
+    needs: ready
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: scripts/engine/build.sh arm64-v8a
+      - run: npm ci
+      - run: npm run prebuild
+        env:
+          GRABMUX_BUILD: release
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+        working-directory: mobile/android
+        env:
+          GRABMUX_BUILD: release
+      - run: mkdir -p dist/unsigned && mv android/app/build/outputs/apk/release/app-release.apk dist/unsigned/app.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unsigned
+          path: |
+            mobile/dist/unsigned
+            mobile/engine/texts/licences
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+
+  # Apart from the build, so that no package of the build can read the key.
+  sign:
+    needs: [checks, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: unsigned
+          path: mobile
+      - run: bash scripts/release/sign.sh dist/unsigned/app.apk dist/signed.apk
+        env:
+          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - run: bash scripts/release/check-app.sh dist/signed.apk "${GITHUB_REF_NAME#android-}"
+      - run: node scripts/release/release-files.mjs dist/signed.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: mobile/dist/release
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+
+  draft:
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - run: sha256sum --check SHA256SUMS.txt
+        working-directory: release
+      # Never the latest release: installed Windows copies look for their new version there.
+      - run: >
+          gh release create "$GITHUB_REF_NAME" release/* --draft --verify-tag --latest=false
+          --title "Grabmux for Android ${GITHUB_REF_NAME#android-}" --notes-file mobile/release-notes.md
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -74,13 +74,26 @@ export function PermissionRule() {
   )
 }
 
+const BUTTON = 'inline-block rounded-md border-2 px-6 py-3 text-[18px] leading-tight font-semibold'
+const YELLOW = 'border-primary bg-primary text-primary-foreground hover:bg-primary-hover'
+const PLAIN = 'border-foreground hover:bg-muted'
+const YELLOW_ON_TOUCH =
+  'pointer-coarse:border-primary pointer-coarse:bg-primary pointer-coarse:text-primary-foreground'
+const PLAIN_ON_TOUCH =
+  'pointer-coarse:border-foreground pointer-coarse:bg-transparent pointer-coarse:text-foreground'
+
+interface MainButtonProps {
+  href: string
+  /** With two apps, the yellow one is for the kind of device that the reader uses. */
+  system?: 'Windows' | 'Android'
+  children: ReactNode
+}
+
 /** One yellow button for the main action of a page. */
-export function MainButton({ href, children }: { href: string; children: ReactNode }) {
+export function MainButton({ href, system, children }: MainButtonProps) {
+  const look = { Windows: `${YELLOW} ${PLAIN_ON_TOUCH}`, Android: `${PLAIN} ${YELLOW_ON_TOUCH}` }
   return (
-    <a
-      href={href}
-      className="inline-block rounded-md bg-primary px-6 py-3.5 text-[18px] leading-tight font-semibold text-primary-foreground hover:bg-primary-hover"
-    >
+    <a href={href} className={`${BUTTON} ${system ? look[system] : YELLOW}`}>
       {children}
     </a>
   )

@@ -1,0 +1,210 @@
+import { spawn, type ChildProcess } from 'node:child_process'
+import { createHash, randomUUID } from 'node:crypto'
+import { EventEmitter } from 'node:events'
+import * as fs from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, dirname, extname, join } from 'node:path'
+import { createInterface } from 'node:readline'
+
+// The native part of the app for tests on this computer. Files and programs are real ones:
+// scripts/engine/build.sh host makes the programs. Android itself is played by "phone".
+
+const root = fs.mkdtempSync(join(tmpdir(), 'grabmux-phone-'))
+const events = new EventEmitter()
+const running = new Map<number, ChildProcess>()
+const host = join(__dirname, '../../engine/host')
+
+/** What the phone has and does, for tests to look at and to change. */
+export const phone = {
+  root,
+  downloads: join(root, 'Download'),
+  /** Chosen folders by address. */
+  folders: new Map<string, { path: string; name: string; freeBytes: number | null }>(),
+  freeBytes: 50e9,
+  notices: [] as { title: string; body: string; page: string }[],
+  work: [] as { title: string; text: string; percent: number | null }[],
+  isWorking: false,
+  opened: [] as string[],
+  shared: [] as string[],
+  picks: [] as (string | null)[],
+  /** What another app copied, and Grabmux has not read. */
+  copied: null as string | null,
+  opener: null as { text?: string; page?: string } | null,
+  downloadsFromWeb: new Map<string, Buffer>(),
+  installed: [] as string[],
+  hasEngine: fs.existsSync(join(host, 'libgrabmux_ffmpeg.so')),
+  send: (event: string, message?: unknown) => events.emit(event, message),
+}
+
+const fail = (code: string, path: string) => new Error(`${code} (${path})`)
+const saved = new Map<string, string>()
+
+function pathsOf() {
+  const bin = join(root, 'files/engine/bin')
+  fs.mkdirSync(bin, { recursive: true })
+  for (const name of ['ffmpeg', 'ffprobe', 'qjs']) {
+    if (!fs.existsSync(join(bin, name)) && phone.hasEngine) {
+      fs.symlinkSync(join(host, `libgrabmux_${name}.so`), join(bin, name))
+    }
+  }
+  const ytDlp = join(root, 'files/engine/yt-dlp')
+  const own = join(host, '../assets/common/yt-dlp')
+  return { bin, ytDlp, own }
+}
+
+const environment = () =>
+  ({
+    PATH: pathsOf().bin,
+    LD_LIBRARY_PATH: host,
+    HOME: root,
+    PYTHONUNBUFFERED: '1',
+  }) as unknown as NodeJS.ProcessEnv
+
+const engine = {
+  addListener(event: string, listener: (...message: unknown[]) => void) {
+    events.on(event, listener)
+    return { remove: () => void events.off(event, listener) }
+  },
+  prepare(repair: boolean) {
+    const { bin, ytDlp, own } = pathsOf()
+    if (fs.existsSync(own) && (repair || !fs.existsSync(ytDlp))) fs.copyFileSync(own, ytDlp)
+    return Promise.resolve({
+      python: '/usr/bin/python3',
+      ytDlp,
+      qjs: join(bin, 'qjs'),
+      ffmpeg: join(bin, 'ffmpeg'),
+      ffprobe: join(bin, 'ffprobe'),
+    })
+  },
+  start(id: number, program: string, args: readonly string[], folder: string | null) {
+    const child = spawn(program, args, {
+      cwd: folder ?? undefined,
+      detached: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: environment(),
+    })
+    running.set(id, child)
+    for (const source of ['stdout', 'stderr'] as const) {
+      createInterface({ input: child[source], crlfDelay: Infinity }).on('line', (line) =>
+        events.emit('onOutput', { id, source, lines: [line] }),
+      )
+    }
+    child.once('close', (code) => {
+      running.delete(id)
+      // The last lines come first, as on the phone.
+      setImmediate(() => events.emit('onExit', { id, code: code ?? 137 }))
+    })
+    return new Promise<void>((done, reject) => {
+      child.once('spawn', done)
+      child.once('error', reject)
+    })
+  },
+  stop(id: number) {
+    const child = running.get(id)
+    try {
+      if (child?.pid) process.kill(-child.pid, 'SIGKILL')
+    } catch {
+      // It has just ended by itself.
+    }
+    return Promise.resolve()
+  },
+  listPrograms: () => Promise.resolve([...running.values()].map(({ spawnfile }) => spawnfile)),
+
+  folders() {
+    for (const name of ['files', 'cache', 'work']) {
+      fs.mkdirSync(join(root, name), { recursive: true })
+    }
+    return { files: join(root, 'files'), cache: join(root, 'cache'), work: join(root, 'work') }
+  },
+  newId: () => randomUUID(),
+  stat(path: string) {
+    const found = fs.statSync(path, { throwIfNoEntry: false })
+    return Promise.resolve(
+      found
+        ? { size: found.size, isFile: found.isFile(), isFolder: found.isDirectory(), changedAt: 0 }
+        : null,
+    )
+  },
+  list: async (path: string) => fs.readdirSync(path).sort(),
+  readText: async (path: string) => fs.readFileSync(path, 'utf8'),
+  writeText: async (path: string, text: string, append: boolean) =>
+    fs.writeFileSync(path, text, { flag: append ? 'a' : 'w' }),
+  makeFolder: async (path: string) => void fs.mkdirSync(path, { recursive: true }),
+  move: async (from: string, to: string) => fs.renameSync(from, to),
+  copy: async (from: string, to: string) => fs.copyFileSync(from, to),
+  remove: async (path: string) => fs.rmSync(path, { recursive: true, force: true }),
+  cut: async (path: string, bytes: number) => fs.truncateSync(path, bytes),
+  freeBytes: () => Promise.resolve(phone.freeBytes),
+  sha256: async (path: string) => createHash('sha256').update(fs.readFileSync(path)).digest('hex'),
+  endOfData: async (path: string) => fs.readFileSync(path).findLastIndex((byte) => byte !== 0) + 1,
+  readAsset: async (name: string) => fs.readFileSync(join(__dirname, '../../engine', name), 'utf8'),
+  copyAsset: async (name: string, target: string) =>
+    fs.copyFileSync(join(__dirname, '../../assets/self-test', name), target),
+
+  writeSecret: async (path: string, text: string) =>
+    fs.writeFileSync(path, Buffer.from(text).toString('base64')),
+  readSecret: async (path: string) =>
+    Buffer.from(fs.readFileSync(path, 'utf8'), 'base64').toString(),
+
+  async saveVideo(source: string, folder: string | null, name: string) {
+    const target = folder ? phone.folders.get(folder)?.path : join(phone.downloads, 'Grabmux')
+    if (!target) throw fail('EACCES', folder ?? '')
+    fs.mkdirSync(target, { recursive: true })
+    const [stem, ending] = [basename(name, extname(name)), extname(name)]
+    let file = join(target, name)
+    for (let i = 1; fs.existsSync(file); i++) file = join(target, `${stem} (${i})${ending}`)
+    fs.copyFileSync(source, file)
+    const uri = folder
+      ? `${folder}/document/${saved.size + 1}`
+      : `content://media/external/downloads/${saved.size + 1}`
+    saved.set(uri, file)
+    return { uri, name: basename(file) }
+  },
+  async savedBytes(uri: string) {
+    const file = saved.get(uri)
+    return file && fs.existsSync(file) ? fs.statSync(file).size : null
+  },
+  async describeFolder(folder: string) {
+    const found = phone.folders.get(folder)
+    return found
+      ? { name: basename(found.name), path: found.name, freeBytes: found.freeBytes }
+      : null
+  },
+  openVideo: async (uri: string, type: string) => void phone.opened.push(`${uri} ${type}`),
+  shareVideo: async (uri: string, type: string) => void phone.shared.push(`${uri} ${type}`),
+  showFolder: async (folder: string | null) => void phone.opened.push(folder ?? 'Downloads'),
+  pickFolder: async () => phone.picks.shift() ?? null,
+  pickFile: async () => phone.picks.shift() ?? null,
+
+  async startWork(title: string, text: string, percent: number | null) {
+    phone.isWorking = true
+    phone.work.push({ title, text, percent })
+  },
+  updateWork: async (title: string, text: string, percent: number | null) =>
+    void phone.work.push({ title, text, percent }),
+  endWork: async () => void (phone.isWorking = false),
+  notify: async (title: string, body: string, page: string) =>
+    void phone.notices.push({ title, body, page }),
+  takeOpened: async () => phone.opener,
+  readNewCopy: async () => {
+    const { copied } = phone
+    phone.copied = null
+    return copied
+  },
+
+  async download(address: string, target: string, maxBytes: number) {
+    const file = phone.downloadsFromWeb.get(address)
+    if (!file) throw new Error('The update could not be downloaded (404)')
+    if (file.length > maxBytes) throw new Error('The update is larger than expected')
+    fs.mkdirSync(dirname(target), { recursive: true })
+    fs.writeFileSync(target, file)
+    events.emit('onDownloadBytes', { target, bytes: file.length })
+    return createHash('sha256').update(file).digest('hex')
+  },
+  setButtonsForDark: async () => undefined,
+  install: async (file: string) => void phone.installed.push(file),
+}
+
+export default engine
+/** The file behind the address of a saved video. */
+export const savedPath = (file: string) => saved.get(file.split('#')[0] ?? '')

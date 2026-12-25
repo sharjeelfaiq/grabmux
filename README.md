@@ -66,7 +66,7 @@ YouTube or Google.
 - Sites other than YouTube
 - Re-encoding, trimming and editing
 - Telemetry
-- macOS, Linux, mobile and web versions
+- macOS, Linux, iPhone and web versions. An Android app is being built and is not published yet.
 
 YouTube may ask to confirm that you are not a bot. Grabmux cannot prevent this. It
 depends on YouTube, and on some connections it can happen with every video. Waiting or
@@ -92,23 +92,41 @@ You need 64-bit Windows 11, Git, and Node.js 22.18 or newer.
 
 ```
 git clone https://github.com/sharjeelfaiq/grabmux.git
-cd grabmux
+cd grabmux/desktop
 npm install
 npm run engines
 npm run dev
 ```
 
-`npm run engines` downloads yt-dlp, Deno and FFmpeg into `vendor/`. It takes the
-versions, checksums and source links from [engines.json](engines.json).
+`npm run engines` downloads yt-dlp, Deno and FFmpeg into `desktop/vendor/`. It takes the
+versions, checksums and source links from [desktop/engines.json](desktop/engines.json).
 
-To build the installer, run `npm run installer`. It is written to `dist/` and is not
+To build the installer, run `npm run installer`. It is written to `desktop/dist/` and is not
 signed, so Windows warns about it.
+
+All commands run in `desktop/`. The other folders are explained in [AGENTS.md](AGENTS.md).
 
 To run one real download without the window, use a video you own or may download:
 
 ```
 npm run try -- "<link>" <best, compatible, audio or a resolution> "<folder>"
 ```
+
+### The Android app
+
+It is in `mobile/`. Its programs are built from source with `mobile/scripts/engine/build.sh`, which needs
+Linux and the Android NDK, so GitHub does this for every change. On any Linux computer you can run the
+tests, which use the real screens, yt-dlp and FFmpeg:
+
+```
+cd grabmux/mobile
+npm install
+scripts/engine/build.sh host
+npm test
+```
+
+To see the screens in a browser with sample data, build the page of `mobile/tests/preview/` with
+`../desktop/node_modules/.bin/vite build --config tests/preview/vite.config.mjs`.
 
 Contributors and AI agents should read [AGENTS.md](AGENTS.md) first. What Grabmux has to
 do is in [docs/requirements.md](docs/requirements.md). How to update it and make a release is

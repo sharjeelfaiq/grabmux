@@ -35,17 +35,27 @@ async function ask(address: string): Promise<unknown> {
   }
 }
 
-/** Tests use a saved answer, so that they never depend on GitHub. */
+/** Tests use saved answers, so that they never depend on GitHub. A second file adds a release. */
+async function readSaved(files: string): Promise<unknown> {
+  const [answers, more] = await Promise.all(
+    files
+      .split(',')
+      .map(
+        async (file) => JSON.parse(await readFile(path.resolve(website, file), 'utf8')) as object,
+      ),
+  )
+  return more ? { ...answers, all: [more, ...(answers as { all: object[] }).all] } : answers
+}
 const saved = process.env.SAVED_RELEASES
 const answers: unknown = saved
-  ? JSON.parse(await readFile(path.resolve(website, saved), 'utf8'))
+  ? await readSaved(saved)
   : { latest: await ask(`${API}/latest`), all: await ask(`${API}?per_page=100`) }
 const releases = readReleases(answers)
 await writeFile(path.join(generated, 'releases.json'), JSON.stringify(releases, null, 2))
 
 // ---- Colours
 
-const appStyles = await readFile(path.join(project, 'src/renderer/src/styles.css'), 'utf8')
+const appStyles = await readFile(path.join(project, 'desktop/src/renderer/src/styles.css'), 'utf8')
 const colours = appStyles.match(/^ {2}--color-.+;$/gm) ?? []
 if (colours.length < 15) throw new Error("The colours were not found in the app's styles.css")
 await writeFile(path.join(generated, 'colours.css'), `@theme {\n${colours.join('\n')}\n}\n`)
@@ -63,7 +73,7 @@ for (const name of ['Selawik', 'DINish']) {
 
 const logo = await readFile(path.join(project, 'docs/design/logo.svg'))
 await writeFile(path.join(pages, 'icon.svg'), logo)
-await copyFile(path.join(project, 'build/icon.ico'), path.join(pages, 'favicon.ico'))
+await copyFile(path.join(project, 'desktop/build/icon.ico'), path.join(pages, 'favicon.ico'))
 const logoAt = (size: number) => sharp(logo, { density: (72 * size) / 32 }).resize(size)
 await logoAt(180)
   .flatten({ background: '#1d211f' })
@@ -103,4 +113,5 @@ await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#ffc
   .jpeg({ quality: 88 })
   .toFile(path.join(website, 'public/share.jpg'))
 
-console.log(`Prepared the website for Grabmux ${releases.newest.version}`)
+const { newest, android } = releases
+console.log(`Prepared for ${newest.version}${android ? ` and Android ${android.version}` : ''}`)

@@ -40,6 +40,44 @@ test('leaves out a draft', () => {
   expect(readReleases(answers).versions[0]!.version).toBe('1.4.1')
 })
 
+const android = (version = '1.0.0'): Release =>
+  JSON.parse(
+    readFileSync(path.join(import.meta.dirname, 'saved-android-release.json'), 'utf8').replace(
+      /(?<=android-|Grabmux-)1\.0\.0/g,
+      version,
+    ),
+  ) as Release
+
+test('offers the newest Android version beside the one for Windows', () => {
+  const windows = readReleases(answers)
+  expect(windows.android).toBeNull()
+  answers.all.unshift(android('1.9.0'), android('1.10.0'))
+  const both = readReleases(answers)
+  expect(both.newest).toEqual(windows.newest)
+  expect(both.android).toMatchObject({
+    version: '1.10.0',
+    name: 'Grabmux-1.10.0.apk',
+    url: 'https://github.com/sharjeelfaiq/grabmux/releases/download/android-1.10.0/Grabmux-1.10.0.apk',
+  })
+  expect(both.versions[0]).toMatchObject({ system: 'Android' })
+  expect(both.versions.at(-1)).toMatchObject({ system: 'Windows', version: '1.3.0' })
+})
+
+test('does not offer an Android version that is still a draft', () => {
+  answers.all.unshift({ ...android(), draft: true })
+  expect(readReleases(answers).android).toBeNull()
+})
+
+test('stops when the newest Android version has no app file', () => {
+  answers.all.unshift({ ...android(), assets: [] })
+  expect(() => readReleases(answers)).toThrow('android-1.0.0 has no Grabmux-1.0.0.apk')
+})
+
+test('stops when a version for Android was marked as the latest one', () => {
+  answers.latest.tag_name = 'android-1.0.0'
+  expect(() => readReleases(answers)).toThrow()
+})
+
 test.each<[string, (release: Release) => void]>([
   ['the newest version is a draft', (release) => (release.draft = true)],
   ['the installer is missing', (release) => (release.assets = [])],

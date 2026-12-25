@@ -1,0 +1,29 @@
+# What FFmpeg has to do in Grabmux: join streams without changing them, put subtitles into a file,
+# and look into files. Everything else is left out. Never add --enable-gpl or --enable-nonfree.
+FFMPEG_OPTIONS=(
+  --disable-autodetect
+  --disable-debug
+  --disable-doc
+  --disable-ffplay
+  --disable-avdevice
+  --disable-network
+  --disable-hwaccels
+  --disable-indevs
+  --disable-outdevs
+  --disable-static
+  --enable-shared
+  --enable-small
+  --disable-encoders
+  --enable-encoder=ass,movtext,srt,ssa,subrip,text,webvtt
+  --disable-decoders
+  --enable-decoder=aac,aac_latm,ac3,av1,eac3,h264,hevc,mp3,opus,vorbis,vp8,vp9
+  --enable-decoder=ass,mjpeg,movtext,srt,ssa,subrip,text,webvtt
+  --disable-muxers
+  --enable-muxer=ass,ffmetadata,ipod,matroska,matroska_audio,mov,mp4,null,opus,srt,webm,webvtt
+  --disable-demuxers
+  --enable-demuxer=aac,ass,concat,ffmetadata,matroska,mov,mp3,mpegts,ogg,srt,webvtt
+  --disable-filters
+  --enable-filter=aformat,anull,aresample,atrim,copy,format,null,scale,trim
+  --disable-protocols
+  --enable-protocol=file,pipe
+)

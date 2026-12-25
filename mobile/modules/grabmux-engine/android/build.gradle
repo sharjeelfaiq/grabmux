@@ -1,0 +1,42 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.grabmux'
+version = '1.0.0'
+
+// scripts/engine/build.sh puts the programs here, one folder for each kind of processor.
+def engine = new File(projectDir, '../../../engine')
+def abis = (findProperty('reactNativeArchitectures') ?: 'arm64-v8a,x86_64').split(',')
+abis.each { abi ->
+  if (!new File(engine, "jniLibs/$abi/libgrabmux_python.so").exists()) {
+    throw new GradleException("The programs for $abi are missing. Run mobile/scripts/engine/build.sh $abi")
+  }
+}
+
+android {
+  namespace "app.grabmux.engine"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+  sourceSets {
+    main {
+      jniLibs.srcDirs = [new File(engine, 'jniLibs')]
+      assets.srcDirs = [new File(engine, 'assets/common'), new File(engine, 'texts'), new File(projectDir, '../../../assets/self-test')] + abis.collect { new File(engine, "assets/$it") }
+    }
+  }
+  packagingOptions {
+    jniLibs {
+      // They are stripped already, and Android's tool does not know the programs among them.
+      keepDebugSymbols += ['**/libgrabmux_*.so', '**/libpython*.so']
+    }
+  }
+}
+
+dependencies {
+  implementation "com.facebook.react:react-android"
+  implementation "androidx.core:core-ktx:1.17.0"
+  implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
+}

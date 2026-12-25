@@ -1,0 +1,37 @@
+import { rewordFailures } from '@shared/failures'
+import { words } from '@shared/ui/words'
+import Constants from 'expo-constants'
+import { registerWorkTask } from './backend/work-notice'
+import { startBackend } from './backend/start-backend'
+import { setUseDownloads } from './store/save-folder'
+
+/** What is different on a phone from what the desktop app says. */
+function chooseWords(): void {
+  words.unfinishedPlace = 'on this phone'
+  rewordFailures({
+    'disk-full': {
+      title: 'The phone is full',
+      message: 'The download is paused. Free some space, then continue.',
+    },
+    folder: {
+      message:
+        'The download is paused. The folder may have been deleted, or its memory card removed. Choose another one, then continue.',
+    },
+    engine: { message: 'Install Grabmux again to repair it.' },
+  })
+}
+
+/** Everything that has to be there before the first screen. */
+export function start(changes: Partial<Parameters<typeof startBackend>[0]> = {}): void {
+  chooseWords()
+  registerWorkTask()
+  const { client, useDownloads, lookForUpdates } = startBackend({
+    version: Constants.expoConfig?.version ?? '0.0.0',
+    isRelease: Constants.expoConfig?.extra?.['isRelease'] === true,
+    ...changes,
+  })
+  globalThis.grabmux = client
+  setUseDownloads(useDownloads)
+  // Later, so that it cannot slow the start down.
+  setTimeout(lookForUpdates, 5000)
+}

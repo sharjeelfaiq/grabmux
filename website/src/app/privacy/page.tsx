@@ -1,6 +1,6 @@
 import { LegalPage } from '@/components/legal-page'
 import { Bullets, Row, TextLink } from '@/components/parts'
-import { CONTACT, pageMetadata } from '@/lib/site'
+import { android, CONTACT, pageMetadata } from '@/lib/site'
 
 export const metadata = pageMetadata({
   path: '/privacy',
@@ -14,9 +14,15 @@ const SERVERS = [
   ['www.youtube.com', 'The details and the subtitles of a video'],
   ['*.googlevideo.com', 'The picture and the sound of a video'],
   ['i.ytimg.com', 'The small picture of a video'],
-  ['api.github.com', 'Looks for a new yt-dlp or Deno, at each start'],
-  ['github.com', 'Looks for a new Grabmux, at each start'],
+  [
+    'api.github.com',
+    android
+      ? 'Looks for a new yt-dlp, on Windows also Deno and on Android also Grabmux, at each start'
+      : 'Looks for a new yt-dlp or Deno, at each start',
+  ],
+  ['github.com', `Looks for a new Grabmux${android ? ' on Windows' : ''}, at each start`],
 ]
+const device = android ? 'PC or phone' : 'PC'
 
 export default function PrivacyPage() {
   return (
@@ -39,8 +45,8 @@ export default function PrivacyPage() {
       </Row>
       <Row name="The download and links to GitHub">
         <p>
-          The installer, the source code and the feedback form are on GitHub. When you open one of
-          them, GitHub receives your IP address and similar details, under{' '}
+          The {android ? 'apps' : 'installer'}, the source code and the feedback form are on GitHub.
+          When you open one of them, GitHub receives your IP address and similar details, under{' '}
           <TextLink href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
             its own privacy statement
           </TextLink>
@@ -50,8 +56,8 @@ export default function PrivacyPage() {
       </Row>
       <Row name="The app">
         <p>
-          Grabmux runs on your PC. There is no Grabmux server, no account, no telemetry and no crash
-          reporting. These stay on your PC:
+          Grabmux runs on your {device}. There is no Grabmux server, no account, no telemetry and no
+          crash reporting. These stay on your {device}:
         </p>
         <Bullets>
           <li>your settings, the queue and the list of unfinished downloads</li>
@@ -62,6 +68,14 @@ export default function PrivacyPage() {
         <p>
           You can delete all of this, except the videos, when you{' '}
           <TextLink href="/download#remove">remove Grabmux</TextLink>.
+          {android && ' On Android, removing the app always deletes them.'}
+        </p>
+        <p>
+          {android ? 'The Android app, and versions' : 'Versions'} after 1.5 on Windows, can fill in
+          a video link that you copied. For that, the app looks at the clipboard when you go to it.
+          On Windows you can also choose to be told as soon as you copy a link, and then it looks
+          every second while it is open. Only a video link is used. Anything else is ignored and
+          never saved, logged or sent. You can switch this off in Settings.
         </p>
       </Row>
       <Row name="Servers that the app contacts">
@@ -83,9 +97,9 @@ export default function PrivacyPage() {
       <Row name="The optional YouTube sign-in">
         <p>
           Grabmux works without it and offers it only after YouTube&apos;s bot check has stopped a
-          download. If you use it, Grabmux keeps an encrypted copy of the sign-in on your PC and
-          sends it only to YouTube. While it reads a video there is a readable copy on your PC,
-          which is deleted straight after. You can delete the sign-in in Settings.
+          download. If you use it, Grabmux keeps an encrypted copy of the sign-in on your {device}{' '}
+          and sends it only to YouTube. While it reads a video there is a readable copy there, which
+          is deleted straight after. You can delete the sign-in in Settings.
         </p>
       </Row>
       <Row name="Questions">

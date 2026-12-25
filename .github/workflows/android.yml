@@ -1,0 +1,44 @@
+name: Android
+
+on:
+  push:
+    branches: ['**']
+    paths: ['mobile/**', 'shared/**', '.github/workflows/android*.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    uses: ./.github/workflows/android-checks.yml
+
+  # Only people who may change this repository can see a draft. Never publish this one.
+  test-build:
+    needs: tests
+    if: ${{ !cancelled() && github.ref == 'refs/heads/android' && needs.tests.outputs.built == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: android-0.0.0
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+      - run: |
+          mkdir -p out && cp files/apk-arm64-v8a/grabmux-test-phone.apk out/
+          (cd files && zip -qr ../out/emulator.zip emulator-* || true)
+          echo "Commit $GITHUB_SHA. The tests ended with: ${{ needs.tests.result }}." > notes.md
+          (cd out && sha256sum *) >> notes.md
+          title='Test build for Android, do not publish'
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$title" --notes-file notes.md
+          gh release upload "$TAG" out/* --clobber
+          gh release edit "$TAG" --draft --notes-file notes.md

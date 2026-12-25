@@ -1,0 +1,170 @@
+import { z } from 'zod'
+
+interface Explanation {
+  title: string
+  message: string
+  /**
+   * The one thing to do next: ask for another link, read this link again, start
+   * the same download again, continue a paused one, or nothing that Grabmux can help with.
+   */
+  next: 'another-link' | 'read-again' | 'try-again' | 'continue' | 'merge-again' | 'none'
+}
+
+/** Every way a video can fail, with the text that the window shows. */
+const TEXTS = {
+  private: {
+    title: 'This video is private',
+    message: 'Only people chosen by its owner can watch it, so Grabmux cannot save it.',
+    next: 'another-link',
+  },
+  removed: {
+    title: 'This video was removed',
+    message: 'It is no longer on YouTube, so it cannot be saved.',
+    next: 'another-link',
+  },
+  unavailable: {
+    title: 'YouTube says this video is not available',
+    message:
+      'It may have been removed, the link may be wrong, or it may not be shown where you are.',
+    next: 'another-link',
+  },
+  'members-only': {
+    title: 'This video is for channel members',
+    message: 'Only paying members of the channel can watch it. Grabmux saves public videos only.',
+    next: 'another-link',
+  },
+  purchase: {
+    title: 'This video has to be paid for',
+    message: 'YouTube sells or rents it, or shows it only to subscribers. Grabmux cannot save it.',
+    next: 'another-link',
+  },
+  region: {
+    title: 'This video is blocked in your country',
+    message: 'Its owner has not made it available where you are.',
+    next: 'another-link',
+  },
+  live: {
+    title: 'Live streams are not supported',
+    message: 'This is a live stream, or one that YouTube has not finished turning into a video.',
+    next: 'another-link',
+  },
+  upcoming: {
+    title: 'This video has not started yet',
+    message: 'Try again after it has been published.',
+    next: 'read-again',
+  },
+  drm: {
+    title: 'This video is copy-protected',
+    message:
+      'YouTube sends it only with copy protection (DRM). Grabmux does not save protected videos.',
+    next: 'another-link',
+  },
+  'age-check': {
+    title: 'YouTube asks for your age',
+    message: 'This video is shown only to signed-in adults, so Grabmux cannot save it.',
+    next: 'another-link',
+  },
+  'bot-check': {
+    title: 'YouTube asked for proof that you are not a bot',
+    message: 'Wait a while before you try again. If you use a VPN, turn it off first.',
+    next: 'read-again',
+  },
+  'rate-limit': {
+    title: 'YouTube is limiting your connection',
+    message: 'It has had too many requests from you. Wait an hour, then try again.',
+    next: 'read-again',
+  },
+  network: {
+    title: 'YouTube could not be reached',
+    message: 'Check your internet connection, then try again.',
+    next: 'try-again',
+  },
+  refused: {
+    title: 'YouTube refused to send the video',
+    message: 'Its download links may have expired. Read the video again to get new ones.',
+    next: 'read-again',
+  },
+  extraction: {
+    title: 'Grabmux could not read this video',
+    message: 'YouTube may have changed something.',
+    next: 'read-again',
+  },
+  'disk-full': {
+    title: 'The drive is full',
+    message: 'The download is paused. Free some space or choose another folder, then continue.',
+    next: 'continue',
+  },
+  folder: {
+    title: 'The save folder cannot be used',
+    message:
+      'The download is paused. The folder may be locked, moved or disconnected. Make it available or choose another one, then continue.',
+    next: 'continue',
+  },
+  merge: {
+    title: 'Picture and sound could not be joined',
+    message: 'Both were downloaded, but the finished video could not be made from them.',
+    next: 'merge-again',
+  },
+  check: {
+    title: 'The finished file is not complete',
+    message: 'Grabmux checked it and found a problem, so it was not saved as a finished video.',
+    next: 'merge-again',
+  },
+  engine: {
+    title: 'Part of Grabmux is missing or damaged',
+    message: 'Your antivirus may have removed it. Install Grabmux again to repair it.',
+    next: 'none',
+  },
+  unknown: {
+    title: 'Something went wrong',
+    message: 'Grabmux does not recognise this problem. Try again, and check the log if it returns.',
+    next: 'try-again',
+  },
+} as const satisfies Record<string, Explanation>
+
+export type FailureKind = keyof typeof TEXTS
+export const FAILURES: Record<FailureKind, Explanation> = { ...TEXTS }
+
+/** For a system where some of these words are wrong. Called once, when the app starts. */
+export function rewordFailures(
+  words: Partial<Record<FailureKind, Partial<Pick<Explanation, 'title' | 'message'>>>>,
+): void {
+  for (const [kind, text] of Object.entries(words) as [FailureKind, object][]) {
+    FAILURES[kind] = { ...FAILURES[kind], ...text }
+  }
+}
+
+/** False when the video itself is the reason, so the next attempt would fail in the same way. */
+export const canTryAgain = (kind: FailureKind): boolean => FAILURES[kind].next !== 'another-link'
+
+export const failureSchema = z.object({
+  kind: z.enum(Object.keys(FAILURES) as [FailureKind, ...FailureKind[]]),
+  /** Names the log for "Open log" and "Copy log". Null if there is none. */
+  log: z.string().nullable(),
+  /** Set when YouTube may have changed: whether a newer download engine exists. */
+  engineUpdate: z.enum(['available', 'none', 'unknown']).optional(),
+  /** Set after the bot check: whether a YouTube sign-in was in use. */
+  signIn: z.enum(['none', 'not-accepted']).optional(),
+})
+export type Failure = z.infer<typeof failureSchema>
+
+const ENGINE_UPDATE = {
+  available: 'A download engine update is available and may fix this.',
+  none: 'The download engine is up to date, so a fix is not available yet. Try again later.',
+  unknown: 'Grabmux could not check for a download engine update. Try again when you are online.',
+}
+
+/** The message for one failure, with what is known about engine updates. */
+export function failureMessage({ kind, engineUpdate, signIn }: Failure): string {
+  const { message } = FAILURES[kind]
+  if (kind === 'bot-check' && signIn === 'not-accepted') {
+    return `YouTube did not accept the saved sign-in, which may have expired. ${message}`
+  }
+  // An update rarely changes the bot check, so it is mentioned without a promise.
+  if (kind === 'bot-check' && engineUpdate === 'available') {
+    return `${message} Settings also has a download engine update, which may not help here.`
+  }
+  return kind === 'extraction' && engineUpdate
+    ? `${message} ${ENGINE_UPDATE[engineUpdate]}`
+    : message
+}

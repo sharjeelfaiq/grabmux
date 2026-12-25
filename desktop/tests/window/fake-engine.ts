@@ -1,0 +1,97 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { AUDIO_INPUT, ffmpeg, ffprobe, makeMedia, VIDEO_INPUT } from '../engine/local-video'
+
+const samples = join(import.meta.dirname, '../samples')
+export const sampleText = (name: string) => readFileSync(join(samples, name), 'utf8')
+
+/** What the stand-in for yt-dlp does with one video. */
+export interface Behaviour {
+  title?: string
+  /** An error while the details are read. Without it they are read normally. */
+  readError?: string
+  /** How long reading the details takes. */
+  readDelayMs?: number
+  /** Streams with at least this many lines are copy-protected, and yt-dlp leaves them out. */
+  protectedFrom?: number
+  /** An error while downloading, "hang" to never finish, or "broken" for a damaged file. */
+  /** By language, or null for one that cannot be downloaded. */
+  subtitles?: Record<string, string | null>
+  automaticCaptions?: Record<string, string | null>
+  download?: { error: string; keepsStreams?: boolean } | 'hang' | 'broken'
+}
+
+// Runs in Node.js in place of yt-dlp.exe and understands only what Grabmux asks of it.
+const SCRIPT = `
+import { appendFileSync, copyFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+const here = dirname(process.argv[1])
+const args = process.argv.slice(2)
+const fail = (text) => { console.error(text); process.exit(1) }
+const videos = JSON.parse(readFileSync(join(here, 'videos.json'), 'utf8'))
+if (!args.includes('--load-info-json')) {
+  const id = new URL(args.at(-1)).searchParams.get('v')
+  appendFileSync(join(here, 'calls.txt'), 'read ' + id + '\\n')
+  if (videos[id]?.readError) fail(videos[id].readError)
+  const details = JSON.parse(readFileSync(join(here, 'details.json'), 'utf8'))
+  await new Promise((done) => setTimeout(done, videos[id]?.readDelayMs ?? 0))
+  const list = (texts) =>
+    Object.fromEntries(Object.keys(texts ?? {}).map((language) => [language, [{ name: names.of(language.split('-')[0]) }]]))
+  const names = new Intl.DisplayNames('en', { type: 'language' })
+  const { title = details.title, subtitles, automaticCaptions, protectedFrom } = videos[id] ?? {}
+  if (protectedFrom) {
+    details._has_drm = true
+    details.formats = details.formats.filter(({ height }) => !(height >= protectedFrom))
+  }
+  console.log(JSON.stringify({ ...details, id, title, subtitles: list(subtitles), automatic_captions: list(automaticCaptions) }))
+} else if (args.includes('--skip-download')) {
+  const { id } = JSON.parse(readFileSync('info.json', 'utf8'))
+  const texts = { ...videos[id].automaticCaptions, ...videos[id].subtitles }
+  for (const language of args[args.indexOf('--sub-langs') + 1].split(',')) {
+    const text = texts[language]
+    if (text) writeFileSync('subs.' + language + '.srt', '1\\n00:00:00,500 --> 00:00:02,000\\n' + text + '\\n')
+    else console.error('WARNING: Unable to download video subtitles for ' + language)
+  }
+} else {
+  const { id } = JSON.parse(readFileSync('info.json', 'utf8'))
+  const does = videos[id]?.download
+  const progress = { status: 'downloading', downloaded_bytes: 50, total_bytes: 100, speed: 10 }
+  console.log('@progress ' + JSON.stringify({ id: 'v', progress }))
+  const isAudio = /^ba\\b/.test(args[args.indexOf('-f') + 1])
+  const result = isAudio ? 'video.m4a' : 'video.' + (args[args.indexOf('--remux-video') + 1] ?? 'mp4')
+  if (does === 'hang') {
+    writeFileSync('video.f1.mp4.part', 'half')
+    setInterval(() => {}, 1000)
+  } else if (does) {
+    if (does === 'broken' || does.keepsStreams) {
+      copyFileSync(join(here, 'video.mkv'), 'video.f1.mkv')
+      copyFileSync(join(here, 'video.m4a'), 'video.f2.m4a')
+    }
+    if (does !== 'broken') fail(does.error)
+    writeFileSync(result, 'not a video')
+  } else copyFileSync(join(here, result), result)
+}
+`
+
+/** Creates the stand-in engine and answers with the programs for launchApp. */
+export function fakeEngine(folder: string, videos: Record<string, Behaviour>): string {
+  mkdirSync(folder, { recursive: true })
+  const script = join(folder, 'yt-dlp.mjs')
+  const details = JSON.parse(sampleText('4k.json')) as Record<string, unknown>
+  writeFileSync(script, SCRIPT)
+  writeFileSync(join(folder, 'details.json'), JSON.stringify({ ...details, duration: 3 }))
+  writeFileSync(join(folder, 'videos.json'), JSON.stringify(videos))
+  const sound = ['-c:a', 'aac']
+  makeMedia(join(folder, 'video.m4a'), [...AUDIO_INPUT, ...sound])
+  for (const name of ['video.mkv', 'video.mp4']) {
+    makeMedia(join(folder, name), [...VIDEO_INPUT, ...AUDIO_INPUT, '-c:v', 'mpeg4', ...sound])
+  }
+
+  const version = 'test'
+  return JSON.stringify({
+    ytDlp: { path: process.execPath, version, leadingArgs: [script] },
+    js: { path: process.execPath, version },
+    ffmpeg: { path: ffmpeg, version },
+    ffprobe: { path: ffprobe, version },
+  })
+}

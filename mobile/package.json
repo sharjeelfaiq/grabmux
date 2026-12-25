@@ -1,0 +1,57 @@
+{
+  "name": "grabmux-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android app that saves single public YouTube videos and Shorts at the best quality offered",
+  "license": "GPL-3.0-or-later",
+  "author": "Sharjeel Faiq",
+  "main": "index.ts",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "expo start",
+    "licences": "node scripts/licences.mjs",
+    "prebuild": "npm run licences && expo prebuild --platform android --clean --no-install",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "jest",
+    "postinstall": "npm ci --prefix ../shared"
+  },
+  "dependencies": {
+    "expo": "~58.1.5",
+    "expo-build-properties": "~58.0.12",
+    "expo-clipboard": "~58.0.4",
+    "expo-constants": "~58.0.16",
+    "expo-font": "~58.0.12",
+    "expo-splash-screen": "~58.0.16",
+    "expo-sqlite": "~58.0.20",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "^15.16.0",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@testing-library/react-native": "^14.1.1",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "~19.3.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "jest": "^30.5.2",
+    "jest-expo": "~58.0.18",
+    "prettier": "^3.10.3",
+    "react-dom": "^19.3.0",
+    "react-native-web": "^0.21.4",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}

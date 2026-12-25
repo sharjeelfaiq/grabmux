@@ -1,0 +1,348 @@
+// The functions of the desktop app, one by one. The numbers are in docs/android/requirements.md.
+import {
+  APP,
+  LINK,
+  adb,
+  api,
+  check,
+  control,
+  find,
+  isWorking,
+  open,
+  picture,
+  pressDownload,
+  restart,
+  runTests,
+  saved,
+  share,
+  shell,
+  size,
+  showClip,
+  sleep,
+  test,
+  touch,
+  touchBelow,
+  until,
+  waitFor,
+} from './phone.mjs'
+
+test('saves only the sound', async () => {
+  await restart()
+  const before = saved()
+  await showClip()
+  await touch(/^Audio only/)
+  await pressDownload()
+  await waitFor('Saved and checked', 90)
+  const [file] = saved().filter((name) => !before.includes(name))
+  check(/\.(webm|opus|m4a)$/.test(file), `Saved as ${file}`)
+})
+
+test('opens and shares the saved video, and opens its folder and the feedback form', async () => {
+  // Android's log tells what the app asked for, whichever apps this phone has.
+  const asked = () =>
+    adb('logcat', '-d')
+      .split('\n')
+      .filter((line) => / START u0 /.test(line))
+  const press = async (label, expected) => {
+    const before = asked().length
+    await touchBelow(label)
+    await until(
+      () =>
+        asked()
+          .slice(before)
+          .some((line) => expected.test(line)),
+      `${label}: ${expected}`,
+      20,
+    )
+    await sleep(2500)
+    picture(`pressed-${label.toLowerCase().replaceAll(' ', '-')}`)
+    // Some of these apps have several pages of their own.
+    shell(`am start -n ${APP}/.MainActivity`)
+    await sleep(1000)
+  }
+  await press('Open file', /act=android\.intent\.action\.VIEW .*typ=(audio|video)\//)
+  await press('Share', /act=android\.intent\.action\.CHOOSER/)
+  await press(
+    'Show in folder',
+    /act=android\.intent\.action\.VIEW .*typ=vnd\.android\.document\/directory/,
+  )
+  await touch('Settings')
+  await press(
+    'Open the feedback form',
+    /act=android\.intent\.action\.VIEW dat=https:\/\/github\.com/,
+  )
+})
+
+test('saves subtitles beside the video', async () => {
+  const before = saved()
+  await showClip()
+  await touchBelow('Choose subtitles')
+  await touchBelow('English')
+  picture('subtitles')
+  await pressDownload()
+  await waitFor('Saved and checked', 90)
+  await waitFor(/^Subtitles beside the video: English/)
+  const files = saved().filter((name) => !before.includes(name))
+  check(files.length === 2, `Saved: ${files.join(', ')}`)
+  const [text, video] = files.sort(
+    (a, b) => Number(b.endsWith('.srt')) - Number(a.endsWith('.srt')),
+  )
+  check(/\.en\.srt$/.test(text) && /\.mp4$/.test(video), `Saved: ${files.join(', ')}`)
+})
+
+test('saves an MKV file in the best quality with subtitles inside', async () => {
+  // The app remembers the choices of the last test for the same link.
+  await restart()
+  const before = saved()
+  await showClip()
+  await touch(/^Best quality/)
+  await touchBelow('MKV')
+  await touchBelow('Choose subtitles')
+  await touchBelow('English')
+  picture('subtitles-mkv')
+  await touchBelow('Inside the video file')
+  await pressDownload()
+  await waitFor('Saved and checked', 90)
+  await waitFor(/^Subtitles inside the video: English/)
+  const files = saved().filter((name) => !before.includes(name))
+  check(files.length === 1 && files[0].endsWith('.mkv'), `Saved: ${files.join(', ')}`)
+})
+
+test('saves in a folder that the person chose, and says when it is gone', async () => {
+  const folder = '/sdcard/Download/Chosen'
+  shell(`rm -rf ${folder}; mkdir -p ${folder}`)
+  const files = () => shell(`ls ${folder} 2>/dev/null || true`).split(/\r?\n/).filter(Boolean)
+  await restart()
+  await touch('Settings')
+  await touch('Change folder')
+  // Newer versions begin above it.
+  await sleep(2500)
+  if (!find('Chosen')) await touch('Download', 10)
+  await touch('Chosen', 20)
+  picture('folder-chosen')
+  const allow = /^(use this folder|allow access to[^]*)$/i
+  if (find(allow)) await touch(allow)
+  else {
+    // Android 10 does not always describe this wide button at the bottom.
+    const { width, height } = size()
+    shell(`input tap ${width >> 1} ${Math.round(height * 0.92)}`)
+    await sleep(1000)
+  }
+  await touch(/^allow$/i, 20)
+  await waitFor(/Chosen$/, 20)
+  const before = saved().length
+  await showClip()
+  await touchBelow('Choose subtitles')
+  await touchBelow('English')
+  await pressDownload()
+  await waitFor('Saved and checked', 90)
+  check(
+    files().some((name) => name.endsWith('.mp4')),
+    `In the folder: ${files().join(', ')}`,
+  )
+  check(
+    files().some((name) => name.endsWith('.en.srt')),
+    `In the folder: ${files().join(', ')}`,
+  )
+  check(saved().length === before, 'It is in Downloads as well')
+
+  shell(`rm -rf ${folder}`)
+  await restart()
+  await touch('Settings')
+  await waitFor('This folder was not found. Choose another one.', 20)
+  picture('folder-gone')
+  await touch('Use Downloads')
+  await waitFor('Downloads/Grabmux', 10)
+})
+
+test('stops a download, keeps its files and goes on from them after a restart', async () => {
+  const before = saved().length
+  await showClip()
+  await control('stalls=1')
+  await pressDownload()
+  await waitFor(/^[1-9]\d?%$/, 60)
+  await touchBelow('Cancel download')
+  picture('stop-question')
+  await touch('Stop and keep files')
+  await restart()
+  await touchBelow(/^Continue: Local: clip/)
+  await waitFor('Saved and checked', 90)
+  check(saved().length === before + 1, 'The video was not saved')
+})
+
+test('saves a shared video before its details are read', async () => {
+  await restart('?unhurried')
+  const before = saved().length
+  share(LINK)
+  await touch('Save now', 20)
+  await waitFor(/saved and checked/, 90)
+  picture('save-now')
+  check(saved().length === before + 1, 'The video was not saved')
+  await touch(/^Remove: /)
+})
+
+test('fills in a video link that was copied, once, and saves nothing by itself', async () => {
+  const before = saved().length
+  await restart('?copied')
+  await waitFor(/^This is the link that you copied/, 30)
+  await waitFor(/^Plays anywhere/, 60)
+  picture('copied-link')
+  await touch('Queue')
+  await waitFor('The queue is empty')
+  check(saved().length === before, 'A copied link was downloaded')
+  check(!isWorking(), 'Something is being saved')
+
+  // The same copy is not offered again.
+  await restart()
+  await sleep(4000)
+  check(!find(/^This is the link that you copied/), 'The copied link was offered twice')
+})
+
+test('lists several pasted links and leaves out the wrong one', async () => {
+  await restart('?clipboard')
+  await touch('Paste link')
+  await waitFor('2 videos for the queue')
+  await waitFor('https://example.com/video')
+  picture('several-links')
+  await touch('Add 2 videos to queue')
+})
+
+test('saves the queue one after the other, also when one video fails', async () => {
+  const before = saved().length
+  await touch(/^Queue \(2\)$/)
+  await touch('Start queue')
+  // The clip has another number than the first link, so that one counts as not available.
+  await waitFor(/not saved: /, 90)
+  await waitFor(/saved and checked/, 90)
+  picture('queue-after')
+  check(saved().length === before + 1, 'The second video was not saved')
+  check(!isWorking(), 'The service is still there after the queue')
+})
+
+test('adds a video to the queue, changes the order and removes one', async () => {
+  for (const quality of [/^Audio only/, /^Plays anywhere/]) {
+    await showClip()
+    await touch(quality)
+    await touch('Add to queue')
+    await waitFor(/^Added to the queue: /)
+  }
+  await touch(/^Queue \(2\)$/)
+  await waitFor(/^Audio only.*next$/)
+  await touchBelow(/^Move down: /)
+  await waitFor(/^Plays anywhere.*next$/)
+  for (let i = 0; i < 6 && !find('The queue is empty'); i++) await touch(/^Remove: /)
+  await waitFor('The queue is empty', 5)
+})
+
+test('refuses a playlist, another site and a video that does not fit', async () => {
+  share('https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf')
+  await waitFor(/playlist/i, 20)
+  picture('playlist')
+  share('https://example.com/video')
+  await waitFor(/YouTube/, 20)
+  await restart('?huge')
+  await showClip()
+  await pressDownload()
+  await waitFor(/^This download needs about .* of free space, but only .* is free/, 30)
+  picture('too-big')
+})
+
+test('waits for the internet and goes on when it is back', async () => {
+  await restart()
+  const before = saved().length
+  await showClip()
+  await control('slow=1')
+  await pressDownload()
+  await waitFor(/^\d+%$/, 60)
+  shell('svc wifi disable')
+  shell('svc data disable')
+  try {
+    await waitFor(/^The connection was lost\. Trying again/, 90)
+    picture('no-internet')
+  } finally {
+    shell('svc wifi enable')
+    shell('svc data enable')
+  }
+  await control('')
+  await waitFor('Saved and checked', 180)
+  check(saved().length === before + 1, 'The video was not saved')
+})
+
+test('says that the phone is full, and goes on when there is room', async () => {
+  const filler = '/data/local/tmp/grabmux-filler'
+  const before = saved().length
+  await showClip()
+  // Most of the room goes first and at once, because the slow clip also comes to its end.
+  const free = Number(/\s(\d+)\s+\d+%/.exec(shell('df -k /data'))?.[1])
+  shell(`fallocate -l ${(free - 1_000_000) * 1024} ${filler}0`)
+  await control('slow=300')
+  await pressDownload()
+  await waitFor(/^\d+%$/, 60)
+  // Leaves nothing. The error at the end of each file is expected.
+  const fill = (name, bytes) =>
+    shell(`dd if=/dev/zero of=${filler}${name} bs=${bytes} 2>/dev/null; true`)
+  let files = 0
+  try {
+    // Looking at the screen would write a file and delete it again, which makes a little room. This
+    // clip is so small that it would fit there, so the test does not look until the app has stopped.
+    shell('rm -f /sdcard/window.xml')
+    fill(++files, 1048576)
+    const end = Date.now() + 200_000
+    while (isWorking() && Date.now() < end) {
+      // Android itself makes room when there is none, by emptying the caches of apps.
+      fill(++files, 512)
+      await sleep(2000)
+    }
+    check(!isWorking(), 'The download goes on although the phone is full')
+    picture('phone-is-full')
+  } finally {
+    for (let i = 0; i <= files; i++) shell(`rm -f ${filler}${i}`)
+  }
+  await waitFor('The phone is full', 20)
+  await control('')
+  await touch('Continue download')
+  await waitFor('Saved and checked', 120)
+  check(saved().length === before + 1, 'The video was not saved')
+})
+
+test('downloads also when the person refuses notifications, and says so in Settings', async () => {
+  if (api < 33) return 'This Android has no such question'
+  shell(`pm clear ${APP}`)
+  await restart()
+  await touch('I understand')
+  const before = saved().length
+  await showClip()
+  await pressDownload()
+  await touch(/^Don.t allow$/, 20)
+  await waitFor('Saved and checked', 90)
+  check(saved().length === before + 1, 'The video was not saved')
+  await touch('Settings')
+  await touchBelow("Open Android's settings")
+  await sleep(1500)
+  shell('input keyevent KEYCODE_BACK')
+})
+
+test('installs a new version over this one and keeps the history', async () => {
+  const version = () => /versionName=(\S+)/.exec(shell(`dumpsys package ${APP}`))?.[1]
+  shell(`appops set ${APP} REQUEST_INSTALL_PACKAGES allow`)
+  await restart('?next')
+  await touchBelow('Download new version')
+  await touch('Install', 60)
+  // The first time the person changes their mind.
+  await touch(/^cancel$/i, 30)
+  await waitFor(/^The new version was not installed/, 20)
+  picture('update-declined')
+  check(version() !== '99.0.0', 'It was installed after a no')
+  await touch('Install', 20)
+  await sleep(1500)
+  picture('update-question')
+  await touch(/^(update|install)$/i, 30)
+  await until(() => version() === '99.0.0', 'the new version', 60)
+  // Android still ends the old one for a moment.
+  await sleep(6000)
+  open()
+  await touch(/^History$/, 60)
+  await waitFor(/^Open file: Local: clip/, 20)
+})
+
+await runTests('functions')

@@ -1,3 +1,5 @@
+import { compareVersions } from '../../../shared/src/backend/engines/version.ts'
+import { androidVersion } from '../../../shared/src/release-tags.ts'
 import { z } from 'zod'
 
 /** What the website needs from GitHub's answer. Everything else in it is ignored. */
@@ -10,7 +12,7 @@ const assetSchema = z.object({
   browser_download_url: z.string(),
 })
 const releaseSchema = z.object({
-  tag_name: z.string().regex(/^\d+\.\d+\.\d+$/),
+  tag_name: z.string().regex(/^(android-)?\d+\.\d+\.\d+$/),
   draft: z.boolean(),
   prerelease: z.boolean(),
   published_at: z.iso.datetime().nullable(),
@@ -18,9 +20,11 @@ const releaseSchema = z.object({
   body: z.string().nullable(),
   assets: z.array(assetSchema),
 })
+type Release = z.infer<typeof releaseSchema>
 const answersSchema = z.object({ latest: releaseSchema, all: z.array(releaseSchema) })
 
-export interface Installer {
+/** A file that people download: the Windows installer or the Android app. */
+export interface AppFile {
   version: string
   publishedAt: string
   page: string
@@ -30,51 +34,73 @@ export interface Installer {
   sha256: string
 }
 export interface PublishedVersion {
+  system: 'Windows' | 'Android'
   version: string
   publishedAt: string
   page: string
   notes: string
 }
 export interface Releases {
-  newest: Installer
+  newest: AppFile
+  /** Null until the first Android version is published. The pages then speak only of Windows. */
+  android: AppFile | null
   versions: PublishedVersion[]
 }
+
+const isPublished = ({ draft, prerelease, published_at }: Release) =>
+  !draft && !prerelease && published_at !== null
 
 /** Throws when the newest version cannot be offered, so that a build stops instead of guessing. */
 export function readReleases(answers: unknown): Releases {
   const { latest, all } = answersSchema.parse(answers)
-  if (latest.draft || latest.prerelease || !latest.published_at) {
-    throw new Error(`${latest.tag_name} is not a published version`)
+  if (androidVersion(latest.tag_name)) {
+    throw new Error(`${latest.tag_name} is marked as the latest release, which must be for Windows`)
   }
-  const version = latest.tag_name
-  const name = `Grabmux-Setup-${version}.exe`
-  const installer = latest.assets.find((asset) => asset.name === name)
-  if (!installer) throw new Error(`Version ${version} has no ${name}`)
-  const sha256 = /^sha256:([0-9a-f]{64})$/.exec(installer.digest ?? '')?.[1]
-  if (!sha256) throw new Error(`${name} has no SHA-256 checksum`)
-  const url = `${PROJECT}/releases/download/${version}/${name}`
-  if (installer.browser_download_url !== url) throw new Error(`${name} has an unexpected address`)
-
-  const versions = all
-    .filter(({ draft, prerelease, published_at }) => !draft && !prerelease && published_at)
-    .map(({ tag_name, published_at, html_url, body }) => ({
-      version: tag_name,
-      publishedAt: published_at!,
-      page: html_url,
-      notes: whatIsNew(body ?? '', tag_name),
-    }))
+  const published = all.filter(isPublished)
+  const [android] = published
+    .filter(({ tag_name }) => androidVersion(tag_name))
+    .sort((a, b) => compareVersions(androidVersion(b.tag_name)!, androidVersion(a.tag_name)!))
+  const versions = published
+    .map(({ tag_name, published_at, html_url, body }) => {
+      const forAndroid = androidVersion(tag_name)
+      const version = forAndroid ?? tag_name
+      return {
+        system: forAndroid ? ('Android' as const) : ('Windows' as const),
+        version,
+        publishedAt: published_at!,
+        page: html_url,
+        notes: whatIsNew(body ?? '', version),
+      }
+    })
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
   return {
-    newest: {
-      version,
-      publishedAt: latest.published_at,
-      page: latest.html_url,
-      name,
-      url,
-      bytes: installer.size,
-      sha256,
-    },
+    newest: appFile(latest, latest.tag_name, `Grabmux-Setup-${latest.tag_name}.exe`),
+    android: android ? androidFile(android) : null,
     versions,
+  }
+}
+
+function androidFile(release: Release): AppFile {
+  const version = androidVersion(release.tag_name)!
+  return appFile(release, version, `Grabmux-${version}.apk`)
+}
+
+function appFile(release: Release, version: string, name: string): AppFile {
+  if (!isPublished(release)) throw new Error(`${release.tag_name} is not a published version`)
+  const file = release.assets.find((asset) => asset.name === name)
+  if (!file) throw new Error(`Version ${release.tag_name} has no ${name}`)
+  const sha256 = /^sha256:([0-9a-f]{64})$/.exec(file.digest ?? '')?.[1]
+  if (!sha256) throw new Error(`${name} has no SHA-256 checksum`)
+  const url = `${PROJECT}/releases/download/${release.tag_name}/${name}`
+  if (file.browser_download_url !== url) throw new Error(`${name} has an unexpected address`)
+  return {
+    version,
+    publishedAt: release.published_at!,
+    page: release.html_url,
+    name,
+    url,
+    bytes: file.size,
+    sha256,
   }
 }
 

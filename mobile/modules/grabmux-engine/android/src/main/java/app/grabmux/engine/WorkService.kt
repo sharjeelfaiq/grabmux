@@ -1,0 +1,121 @@
+package app.grabmux.engine
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
+import android.os.Bundle
+import android.os.IBinder
+import android.os.PowerManager
+
+/**
+ * Keeps downloads going while another app is in front or the screen is off. Android asks for a
+ * notification as long as such work goes on, and it shows the progress.
+ */
+class WorkService : Service() {
+  private var awake: PowerManager.WakeLock? = null
+
+  override fun onBind(intent: Intent?): IBinder? = null
+
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    if (intent?.action == CANCEL) {
+      onCancel?.invoke()
+      return START_NOT_STICKY
+    }
+    startForeground(
+      NOTICE,
+      createNotification(this, intent?.extras ?: Bundle.EMPTY),
+      ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+    )
+    if (awake == null) {
+      awake = getSystemService(PowerManager::class.java)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "grabmux:download")
+        .apply {
+          setReferenceCounted(false)
+          acquire(LONGEST_MS)
+        }
+    }
+    // Without the app itself there is nothing that could go on with the work.
+    return START_NOT_STICKY
+  }
+
+  /** Android 15 and newer end such work after six hours in a day. */
+  override fun onTimeout(startId: Int, fgsType: Int) {
+    onTimeOver?.invoke()
+    stopSelf()
+  }
+
+  override fun onDestroy() {
+    awake?.release()
+    awake = null
+    super.onDestroy()
+  }
+
+  internal companion object {
+    private const val CANCEL = "app.grabmux.CANCEL"
+    private const val CHANNEL = "work"
+    private const val NOTICE = 1
+    private const val LONGEST_MS = 12 * 60 * 60 * 1000L
+
+    var onCancel: (() -> Unit)? = null
+    var onTimeOver: (() -> Unit)? = null
+
+    fun start(context: Context, title: String, text: String, percent: Double?, cancel: String?) {
+      context.startForegroundService(
+        Intent(context, WorkService::class.java).putExtras(extras(title, text, percent, cancel)),
+      )
+    }
+
+    fun update(context: Context, title: String, text: String, percent: Double?, cancel: String?) =
+      context.getSystemService(NotificationManager::class.java)
+        .notify(NOTICE, createNotification(context, extras(title, text, percent, cancel)))
+
+    fun stop(context: Context) {
+      context.stopService(Intent(context, WorkService::class.java))
+    }
+
+    private fun extras(title: String, text: String, percent: Double?, cancel: String?) = Bundle().apply {
+      putString("title", title)
+      putString("text", text)
+      putInt("percent", percent?.toInt() ?: -1)
+      putString("cancel", cancel)
+    }
+
+    private fun createNotification(context: Context, values: Bundle): Notification {
+      context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+        // Quiet: it changes twice a second.
+        NotificationChannel(CHANNEL, "Downloads in progress", NotificationManager.IMPORTANCE_LOW),
+      )
+      val percent = values.getInt("percent", -1)
+      val builder = Notification.Builder(context, CHANNEL)
+        .setSmallIcon(R.drawable.grabmux_notice)
+        .setContentTitle(values.getString("title"))
+        .setContentText(values.getString("text"))
+        .setContentIntent(Notices.openApp(context, "download"))
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .setShowWhen(false)
+        .setProgress(100, maxOf(percent, 0), percent < 0)
+      if (android.os.Build.VERSION.SDK_INT >= 31) {
+        builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+      }
+      values.getString("cancel")?.let { label ->
+        val cancel = PendingIntent.getService(
+          context,
+          0,
+          Intent(context, WorkService::class.java).setAction(CANCEL),
+          PendingIntent.FLAG_IMMUTABLE,
+        )
+        builder.addAction(
+          Notification.Action.Builder(Icon.createWithResource(context, R.drawable.grabmux_notice), label, cancel).build(),
+        )
+      }
+      return builder.build()
+    }
+  }
+}

@@ -1,18 +1,20 @@
 /**
  * Vercel asks this before each build: status 1 builds, status 0 skips. Changes that touch only
- * the app are skipped, unless GitHub has a newer version than the website shows.
+ * the apps are skipped, unless GitHub has a newer version of one of them than the website shows.
  */
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
+import { readReleases } from '../src/lib/releases.ts'
 
 const project = path.join(import.meta.dirname, '../..')
 const USED = [
   'website',
-  'src/shared',
-  'src/renderer/src/styles.css',
+  'shared/src',
+  'desktop/src/renderer/src/styles.css',
   'docs/design',
-  'build/icon.ico',
-  'engines.json',
+  'desktop/build/icon.ico',
+  'desktop/engines.json',
+  'mobile/engines.json',
 ]
 
 function reason(): string | undefined {
@@ -28,14 +30,16 @@ function reason(): string | undefined {
 
 async function newVersion(): Promise<string | undefined> {
   try {
-    const [page, latest] = await Promise.all([
+    const releases = 'https://api.github.com/repos/sharjeelfaiq/grabmux/releases'
+    const ask = (address: string) => fetch(address).then((answer) => answer.json() as unknown)
+    const [page, latest, all] = await Promise.all([
       fetch('https://grabmux.app/download').then((answer) => answer.text()),
-      fetch('https://api.github.com/repos/sharjeelfaiq/grabmux/releases/latest').then(
-        (answer) => answer.json() as Promise<{ tag_name?: string }>,
-      ),
+      ask(`${releases}/latest`),
+      ask(`${releases}?per_page=100`),
     ])
-    if (latest.tag_name && page.includes(`Grabmux-Setup-${latest.tag_name}.exe`)) return undefined
-    return 'the website does not show the newest version'
+    const { newest, android } = readReleases({ latest, all })
+    if ([newest, android].every((file) => !file || page.includes(file.name))) return undefined
+    return 'the website does not show the newest version for Windows or for Android'
   } catch {
     return 'the versions could not be compared'
   }

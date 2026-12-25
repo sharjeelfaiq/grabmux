@@ -1,12 +1,12 @@
 import { Notes } from '@/components/notes'
 import { Page } from '@/components/page'
 import { Row, Rows, TextLink, TextPage } from '@/components/parts'
-import { ALL_VERSIONS, dayText, pageMetadata, versions } from '@/lib/site'
+import { ALL_VERSIONS, android, dayText, pageMetadata, versions } from '@/lib/site'
 
 export const metadata = pageMetadata({
   path: '/releases',
   title: 'Grabmux release notes',
-  description: 'What is new in each published version of Grabmux for Windows 11, newest first.',
+  description: `What is new in each published version of Grabmux for Windows 11${android ? ' and for Android' : ''}, newest first.`,
 })
 
 export default function ReleasesPage() {
@@ -22,8 +22,12 @@ export default function ReleasesPage() {
         }
       >
         <Rows>
-          {versions.map(({ version, publishedAt, page, notes }) => (
-            <Row key={version} id={`v${version}`} name={`Version ${version}`}>
+          {versions.map(({ system, version, publishedAt, page, notes }) => (
+            <Row
+              key={page}
+              id={system === 'Android' ? `android-${version}` : `v${version}`}
+              name={android ? `${version} for ${system}` : `Version ${version}`}
+            >
               <p className="text-muted-foreground">
                 <time dateTime={publishedAt}>{dayText(publishedAt)}</time>
               </p>

@@ -1,0 +1,76 @@
+import type { ReactNode } from 'react'
+import { countVideos } from '@shared/count-videos'
+import { qualityName, withContainer } from '@shared/quality'
+import type { SeveralLinks as Links } from '@shared/video-link'
+import { Button } from '@/components/ui/button'
+import { useAppStore } from '@shared/ui/app-store'
+import { useQueueStore } from '@shared/ui/queue-store'
+
+/** What was found in a pasted list, before anything is added to the queue. */
+export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Links }) {
+  const settings = useAppStore((state) => state.settings)
+  return (
+    <section aria-label="Pasted links" className="space-y-5 md:pt-4">
+      {links.length > 0 ? (
+        <div className="space-y-2">
+          <h2 className="text-[19px] font-semibold">{countVideos(links.length)} for the queue</h2>
+          {settings && (
+            <p className="max-w-[62ch]">
+              Saved with your defaults from Settings:{' '}
+              {qualityName(withContainer(settings.defaultQuality, settings.defaultContainer))}. Each
+              title appears when it is the video's turn.
+            </p>
+          )}
+          <LinkList label="Videos to add">
+            {links.map((link) => (
+              <li key={link} className="px-4 py-1.5 wrap-anywhere">
+                {link}
+              </li>
+            ))}
+          </LinkList>
+          {leftOut > 0 && (
+            <p role="alert" className="text-destructive">
+              Only the first {links.length} can be added together. Paste the other {leftOut} after
+              that.
+            </p>
+          )}
+        </div>
+      ) : (
+        <h2 className="text-[19px] font-semibold">None of these links can be used</h2>
+      )}
+      {refused.length > 0 && (
+        <div className="space-y-2">
+          {links.length > 0 && <h2 className="font-semibold">Left out</h2>}
+          <LinkList label="Links that cannot be used">
+            {refused.map(({ text, message }, index) => (
+              <li key={index} className="px-4 py-1.5">
+                <p className="truncate">{text}</p>
+                <p className="text-destructive">{message}</p>
+              </li>
+            ))}
+          </LinkList>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function LinkList({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <ul
+      aria-label={label}
+      className="divide-y divide-border rounded-md border border-border bg-card"
+    >
+      {children}
+    </ul>
+  )
+}
+
+export function AddLinksButton({ links }: { links: string[] }) {
+  const addLinks = useQueueStore((state) => state.addLinks)
+  return (
+    <Button variant="default" onClick={() => void addLinks(links)}>
+      Add {countVideos(links.length)} to queue
+    </Button>
+  )
+}

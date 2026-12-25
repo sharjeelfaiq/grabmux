@@ -1,6 +1,6 @@
 # Maintenance guide
 
-How to keep Grabmux working after its release. The commands run in the project folder, in
+How to keep Grabmux working after its release. The commands run in `desktop/`, in
 PowerShell. They need the setup in the [README](../README.md) and GitHub's `gh` program,
 signed in as the owner.
 
@@ -34,14 +34,14 @@ the app, without a new version of Grabmux.
      itself. It never installs yt-dlp's nightly versions.
    - If a new yt-dlp made it worse, users can go back with "Use version ..." in Settings.
    - If only Grabmux has it, the fault is in Grabmux. Fix it and make a release.
-4. If yt-dlp has a new error text, add it to `tests/samples/errors.json` and to
-   `src/main/video/classify-failure.ts`, so that users see the right message.
+4. If yt-dlp has a new error text, add it to `desktop/tests/samples/errors.json` and to
+   `shared/src/backend/video/classify-failure.ts`, so that users see the right message.
 
 Never put a log with a cookie or a stream address in a public issue.
 
 ## Update yt-dlp, Deno and FFmpeg
 
-`engines.json` names the versions that come with the installer. Updating them helps people
+`desktop/engines.json` names the versions that come with the installer. Updating them helps people
 who install Grabmux for the first time. yt-dlp and Deno also update inside the app, but
 FFmpeg changes only with a new version of Grabmux.
 
@@ -55,7 +55,7 @@ FFmpeg changes only with a new version of Grabmux.
    ($yt.assets + $deno.assets) | Where-Object name -in $files | Format-List name, digest
    ```
 
-2. In `engines.json`, change `version`, `url`, `sha256` (without `sha256:`), `source` and the
+2. In `desktop/engines.json`, change `version`, `url`, `sha256` (without `sha256:`), `source` and the
    address in `licenceFile`.
 3. The licence text has its own checksum. Download it from the new address and copy the
    result, in small letters, to the `sha256` in `licenceFile`:
@@ -108,8 +108,8 @@ Run it before a release that changes how videos are read, downloaded or joined. 
 videos, so it runs only on the owner's PC and never automatically.
 [reliability.md](reliability.md) has the steps, the list and the last result.
 
-- Delete `.dev/reliability.json` first, or finished videos are skipped.
-- An old sign-in in `.dev/youtube-cookies.txt` stops working after a while. Export a new file
+- Delete `desktop/.dev/reliability.json` first, or finished videos are skipped.
+- An old sign-in in `desktop/.dev/youtube-cookies.txt` stops working after a while. Export a new file
   from a spare account, or delete it to test without a sign-in.
 - If a video was removed from YouTube, replace it in the list with a similar one that you may
   download.
@@ -141,6 +141,49 @@ videos, so it runs only on the owner's PC and never automatically.
 
 Never change or delete the files of a published release. Installed copies need `latest.yml`
 and the installer, and the licences require the source files to stay there.
+
+## Windows and Android releases
+
+Both apps are published on the same page of GitHub, so their releases must not be mixed up.
+
+|                             | Windows                         | Android                                          |
+| --------------------------- | ------------------------------- | ------------------------------------------------ |
+| Tag                         | A plain number, such as `1.6.0` | `android-` and a number, such as `android-1.0.0` |
+| Workflow                    | `.github/workflows/release.yml` | `.github/workflows/android-release.yml`          |
+| "Set as the latest release" | On                              | **Always off**                                   |
+
+- Installed Windows copies and the website ask GitHub for the latest release. If an Android version
+  were marked as the latest, Windows copies would find no update and the website would not build.
+  It would keep showing the version from before.
+- If it happened, edit the newest Windows release and turn on "Set as the latest release".
+- The website knows Android versions by their tag (`shared/src/release-tags.ts`). Any other kind of
+  tag stops its build, so use only these two.
+
+## Release the Android app
+
+The first time, make the signing key as [android/signing.md](android/signing.md) says.
+
+1. Put the new number into `version` of `mobile/package.json` and run `npm install` there. Each part can
+   go up to 99.
+2. Write what is new in `mobile/release-notes.md`, under "New in" and the number.
+3. When everything is on `main`, make the tag:
+
+   ```
+   git tag android-1.0.0
+   git push origin android-1.0.0
+   ```
+
+4. GitHub runs all tests, builds and signs the app, looks into it and makes a draft. This takes about
+   half an hour.
+5. Install the draft's `.apk` file on a phone over the version before it. Save one video.
+6. Publish the draft. **"Set as the latest release" stays off.**
+7. The website shows the new version a few minutes later. Look at https://grabmux.app/download.
+8. After the first version, change the sentences in `README.md` and `AGENTS.md` that say that the Android
+   app is not published yet.
+
+To try the app without a release, use the draft "Test build for Android" on the page of all releases.
+Each push to the branch `android` renews it. Its app is called Grabmux Test and is separate from the
+real one. Never publish that draft.
 
 ## When a published version is faulty
 

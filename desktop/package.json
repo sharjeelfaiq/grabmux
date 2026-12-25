@@ -1,0 +1,76 @@
+{
+  "name": "grabmux",
+  "version": "1.5.0",
+  "private": true,
+  "description": "Windows desktop app that saves single public YouTube videos and Shorts at the best quality offered",
+  "license": "GPL-3.0-or-later",
+  "author": "Sharjeel Faiq",
+  "type": "module",
+  "main": "out/main/index.js",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "engines": "node scripts/fetch-engines.ts",
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "sources": "node scripts/release-sources.ts",
+    "release-files": "node scripts/release-files.ts",
+    "typecheck": "tsc --build",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write . ../*.md ../docs ../.github",
+    "format:check": "prettier --check . ../*.md ../docs ../.github",
+    "test": "vitest run --project unit",
+    "test:window": "electron-vite build && playwright test",
+    "postinstall": "install-electron && npm ci --prefix ../shared",
+    "test:engine": "vitest run --project engine",
+    "try": "node scripts/run-script.mjs try-download.ts",
+    "reliability": "node scripts/run-script.mjs reliability.ts",
+    "measure": "node scripts/measure-speed.ts",
+    "pack": "electron-vite build && electron-builder --win dir --x64 --publish never",
+    "installer": "electron-vite build && electron-builder --win nsis --x64 --publish never",
+    "test-kit": "node scripts/run-script.mjs test-kit.ts",
+    "test:packaged": "npm run pack && playwright test --config playwright.packaged.config.ts"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "electron-updater": "^6.8.11",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "zustand": "^5.1.1"
+  },
+  "overrides": {
+    "app-builder-lib": {
+      "semver": "^7.8.6"
+    },
+    "electron-updater": {
+      "semver": "^7.8.6"
+    }
+  }
+}
