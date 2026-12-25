@@ -1,8 +1,8 @@
-import { SITE_IDS, SITES } from '@app/sites'
+import { SITE_IDS, SITES, type Site } from '@app/sites'
 import { brokenText, SITE_FACTS, triedText } from '@app/site-list'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, TextLink, TextPage } from '@/components/parts'
-import { android, hasSites, pageMetadata } from '@/lib/site'
+import { android, hasSites, newest, pageMetadata } from '@/lib/site'
 
 export const metadata = pageMetadata({
   path: '/sites',
@@ -11,8 +11,10 @@ export const metadata = pageMetadata({
     'What Grabmux can save from each site and what it cannot, whether a sign-in is needed, and when it was last tried on a PC and on a phone.',
 })
 
-/** Only what the published version can do. */
-const shown = hasSites ? SITE_IDS : (['youtube'] as const)
+/** Only what the published versions can do. */
+const shown = hasSites || android ? SITE_IDS : (['youtube'] as const)
+const onWindows = (site: Site) =>
+  hasSites || site === 'youtube' ? triedText(site, 'windows') : `Not in version ${newest.version}.`
 
 export default function SitesPage() {
   return (
@@ -47,7 +49,7 @@ export default function SitesPage() {
                 </Bullets>
                 <p>Sign-in: {signIn}</p>
                 <p className="text-muted-foreground">
-                  Windows: {triedText(site, 'windows')}
+                  Windows: {onWindows(site)}
                   {android && ` Android: ${triedText(site, 'android')}`}
                 </p>
               </Row>
@@ -56,7 +58,7 @@ export default function SitesPage() {
           <Row name="Something does not work?">
             <p>
               <TextLink href="/help">The help</TextLink> explains every message of Grabmux.
-              {hasSites
+              {shown.length > 1
                 ? ' Grabmux does not belong to any of these sites, and none of them has approved it.'
                 : ''}
             </p>

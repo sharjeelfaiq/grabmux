@@ -1,7 +1,7 @@
 import { REPORT_FACTS } from '@app/reports'
 import { LegalPage } from '@/components/legal-page'
 import { Bullets, Row, TextLink } from '@/components/parts'
-import { android, CONTACT, hasSites, pageMetadata, REPORT_PAGE } from '@/lib/site'
+import { android, CONTACT, hasSites, isAndroidAhead, pageMetadata, REPORT_PAGE } from '@/lib/site'
 
 export const metadata = pageMetadata({
   path: '/privacy',
@@ -28,6 +28,8 @@ const SERVERS = [
   ['github.com', `Looks for a new Grabmux${android ? ' on Windows' : ''}, at each start`],
 ]
 const device = android ? 'PC or phone' : 'PC'
+/** The app that also saves from other sites than YouTube, once one is published. */
+const withSites = hasSites ? 'Grabmux' : isAndroidAhead ? 'the Android app' : null
 
 export default function PrivacyPage() {
   return (
@@ -127,6 +129,13 @@ export default function PrivacyPage() {
           addresses at YouTube itself, so a new version of it can use others. Google&apos;s privacy
           policy applies to what YouTube receives.
         </p>
+        {withSites && (
+          <p>
+            For a video from TikTok, Facebook or Instagram, {withSites} contacts that site and the
+            servers that the site keeps its videos and pictures on, instead of YouTube&apos;s. The
+            privacy policy of that site applies to what it receives.
+          </p>
+        )}
       </Row>
       <Row name="The optional YouTube sign-in">
         <p>
@@ -135,6 +144,13 @@ export default function PrivacyPage() {
           and sends it only to YouTube. While it reads a video there is a readable copy there, which
           is deleted straight after. You can delete the sign-in in Settings.
         </p>
+        {withSites && (
+          <p>
+            When TikTok, Facebook or Instagram shows a video only to people who are signed in,{' '}
+            {withSites} offers the same for that site. Each sign-in is kept apart and sent only to
+            its own site.
+          </p>
+        )}
       </Row>
       <Row name="Questions">
         <p>
