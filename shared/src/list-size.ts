@@ -1,5 +1,6 @@
 import { limitBytes } from './choose-version'
-import { mp3Bytes, mp3LevelOf, type QualityChoice } from './quality'
+import type { QualityChoice } from './quality'
+import { bytesOfMade, madeSoundOf } from './sound-format'
 
 /**
  * How many kbit/s videos on YouTube usually have with their sound. A list does not say how large
@@ -35,11 +36,11 @@ export function roughSize(
 ): number | null {
   const known = lengths.filter((seconds) => seconds !== null)
   if (known.length === 0) return null
-  const level = mp3LevelOf(choice)
+  const made = madeSoundOf(choice)
   const kbps = usualKbps(choice)
   const most = choice.kind !== 'audio' && choice.maxMb ? limitBytes(choice.maxMb) : Infinity
   const sizeOf = (seconds: number) =>
-    level ? mp3Bytes(level, seconds)! : Math.min((kbps * 1000 * seconds) / 8, most)
+    made ? bytesOfMade(made, seconds)! : Math.min((kbps * 1000 * seconds) / 8, most)
   const all = known.reduce((sum, seconds) => sum + sizeOf(seconds), 0)
   return Math.round((all / known.length) * lengths.length)
 }

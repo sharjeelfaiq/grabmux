@@ -11,6 +11,7 @@ const probed = z.object({
     .array(
       z.object({
         codec_name: z.string().optional(),
+        bit_rate: time,
         width: z.number().default(0),
         height: z.number().default(0),
         avg_frame_rate: z.string().default(''),

@@ -34,7 +34,7 @@ export function runJob(
   const isMadeAgain =
     split !== undefined ||
     (sponsors?.how === 'remove' && sponsors.parts.length > 0) ||
-    settings.mp3Kbps !== undefined ||
+    settings.makes !== undefined ||
     (part?.isExact === true && settings.expects.video)
   const tracker = new ProgressTracker(
     detailsOfPart(details, fetchesPart ? part : undefined),

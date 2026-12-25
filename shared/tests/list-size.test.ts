@@ -21,3 +21,8 @@ it('counts a video without a known length like the others', () => {
 it('knows an MP3 exactly', () => {
   expect(roughSize([10], { kind: 'audio', format: 'mp3', level: 'small' })).toBe(160_000)
 })
+
+it('knows the size of a WAV exactly, and that of a FLAC roughly', () => {
+  expect(roughSize([10], { kind: 'audio', format: 'wav' })).toBe(1_920_000)
+  expect(roughSize([10], { kind: 'audio', format: 'flac' })).toBe(1_125_000)
+})

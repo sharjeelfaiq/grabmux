@@ -356,7 +356,7 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 
 ## Quality rules
 
-Grabmux re-encodes only when the user chooses MP3 (GM-176). YouTube sends its best video and audio
+Grabmux re-encodes only when the user chooses something that needs it, like MP3 (GM-176). YouTube sends its best video and audio
 separately, and FFmpeg joins them. The yt-dlp options are in `shared/src/backend/video/download-settings.ts`.
 
 | User picks          | Streams chosen                                                        | File            |
@@ -367,6 +367,10 @@ separately, and FFmpeg joins them. The yt-dlp options are in `shared/src/backend
 | Audio only          | Best audio stream                                                     | Original format |
 | Audio only (M4A)    | Best AAC audio stream                                                 | M4A             |
 | Audio only (MP3)    | Best audio stream, converted at 320, 192 or 128 kbit/s                | MP3             |
+| Audio only (Opus)   | Best audio stream, as it is or converted at 160 kbit/s                | OPUS            |
+| Audio only (AAC)    | Best AAC audio stream, or the best one converted at 256 kbit/s        | M4A             |
+| Audio only (FLAC)   | Best audio stream, as it is or converted                              | FLAC            |
+| Audio only (WAV)    | Best audio stream, converted to 16 bits                               | WAV             |
 
 - MP4 is the default format, and Settings can change that. Both formats hold the same
   streams, so some players cannot play the best quality in either.
@@ -376,7 +380,12 @@ separately, and FFmpeg joins them. The yt-dlp options are in `shared/src/backend
   of the original.
 - An MP3 is made from the finished and checked original, by `convert-sound.ts` beside that file. The
   original is deleted only after the MP3 was checked too. If the MP3 cannot be made, the original is
-  saved instead, and the app says so.
+  saved instead, and the app says so. The other formats of the sound are made in the same way (GM-177).
+- Opus, AAC and FLAC are not converted if the site sends the sound in that format. It is only put into
+  the right kind of file then, and the page says so. WAV and FLAC are larger than the original but do
+  not sound better, because nobody can bring back what the site has left out. The page says that too.
+  Both keep the title, the channel, the date and the link, but have no place for chapters, and a WAV has
+  none for a cover.
 - Title, channel, date and the plain link of the video are written into the file, unless the user turns
   that off in Settings (GM-178). `file-details.ts` does it with FFmpeg, which only copies the picture
   and the sound. If it fails, the file is saved without them, and the app says so.

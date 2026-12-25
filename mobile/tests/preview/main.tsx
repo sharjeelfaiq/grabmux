@@ -78,6 +78,7 @@ const video: Video = {
   compatible: quality(1080, '1080p', 2.9e8),
   audio: { estimatedBytes: 1.2e7 },
   audioM4a: { estimatedBytes: 1.2e7 },
+  ownSounds: { opus: { estimatedBytes: 1.2e7 } },
   versions: (
     [
       ['337', 2160, 'vp9', 60, true, 1_400_000_000],
@@ -386,6 +387,7 @@ if (is('search')) {
 }
 if (is('video'))
   useVideoStore.setState({ link, parts: [video.id], state: { status: 'ready', video } })
+if (is('flac')) useVideoStore.getState().chooseQuality({ kind: 'audio', format: 'flac' })
 const live: Video = {
   ...{ id: 'twitch:nasa/live', title: 'Spacewalk outside the station', channel: 'NASA' },
   ...{ durationSeconds: null, isLive: true, hasPicture: true, thumbnailUrl: photo('9') },

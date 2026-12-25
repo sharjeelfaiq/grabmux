@@ -3,13 +3,12 @@ import type { Version } from '@shared/picture'
 import {
   CONTAINER_NAMES,
   missingResolutionMessage,
-  mp3Kbps,
-  mp3LevelOf,
   nearestResolution,
   withPicture,
   type Container,
   type QualityChoice,
 } from '@shared/quality'
+import { madeSoundOf, type MadeFormat, type MadeSound } from '@shared/sound-format'
 import { languagesText, usualSound, wantedSounds, type SoundTrack } from '@shared/sound-languages'
 
 export interface DownloadSettings {
@@ -20,8 +19,8 @@ export interface DownloadSettings {
   expects: { video: boolean; audio: boolean }
   /** The sound is taken out of a file that also has a picture. */
   takesSoundOut?: boolean
-  /** The finished sound is converted to an MP3 with this many kbit/s. */
-  mp3Kbps?: number
+  /** The finished sound becomes this. */
+  makes?: MadeSound
   /** The languages of the sound, in the order of the file. */
   sounds?: SoundTrack[]
   /** The video does not have all the languages that were chosen. */
@@ -156,6 +155,13 @@ function pictureSettings(
   }
 }
 
+/** What the site may have already, so that nothing has to be converted. */
+const OWN_SOUND: Partial<Record<MadeFormat, string>> = {
+  opus: 'ba[acodec^=opus]',
+  aac: 'ba[acodec^=mp4a]',
+  flac: 'ba[acodec=flac]',
+}
+
 /** A picture with these languages, or whatever the video has. */
 function streamsIn(chosen: SoundTrack[]): string[] {
   const [first] = chosen
@@ -197,19 +203,24 @@ function settingsFor(
         expects: video,
       }
     case 'audio': {
-      const level = mp3LevelOf(choice)
+      const makes = madeSoundOf(choice)
       const expects = { video: false, audio: true }
-      const convert = level && { mp3Kbps: mp3Kbps(level) }
-      const inLanguage = (streams: string) =>
-        [...chosen.map(({ id }) => `${streams}[language=${id}]`), streams].join('/')
+      const convert = makes && { makes }
+      const inLanguage = (...streams: string[]) =>
+        [
+          ...chosen.flatMap(({ id }) => streams.map((one) => `${one}[language=${id}]`)),
+          ...streams,
+        ].join('/')
       if (sound.isInside) {
         // The smallest one, because the sound is the same in all of them.
         const args = ['-f', inLanguage('b'), '-S', '+res,+size,+br', '--extract-audio']
         return { args, container: null, expects, takesSoundOut: true, ...convert }
       }
       // Another stream is chosen for M4A, so nothing has to be converted.
-      const streams = choice.format === 'm4a' ? 'ba[ext=m4a][acodec^=mp4a]' : 'ba'
-      return { args: ['-f', inLanguage(streams)], container: null, expects, ...convert }
+      const own = makes && OWN_SOUND[makes.format]
+      const streams = choice.format === 'm4a' ? ['ba[ext=m4a][acodec^=mp4a]'] : ['ba']
+      const args = ['-f', inLanguage(...(own ? [own] : []), ...streams)]
+      return { args, container: null, expects, ...convert }
     }
   }
 }

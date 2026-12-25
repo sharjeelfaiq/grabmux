@@ -1,13 +1,65 @@
+import type { MadeFormat, MadeSound } from '@shared/sound-format'
+import { extname } from 'node:path'
+import { argsForEnding } from './ffmpeg-args'
 import type { MergedVideo } from './finish-video'
+import { probe } from './probe'
 import { remakeFile } from './remake-file'
 
-/** Makes an MP3 of the finished sound, because the user asked for one. */
-export function convertToMp3(video: MergedVideo, kbps: number): Promise<string | undefined> {
+interface Format {
+  ending: string
+  codec: RegExp
+  encoder: (kbps: number, isLossless: boolean) => string[]
+}
+const FORMATS: Record<MadeFormat, Format> = {
+  mp3: {
+    ...{ ending: '.mp3', codec: /^mp3$/ },
+    encoder: (kbps) => ['libmp3lame', '-b:a', `${kbps}k`],
+  },
+  opus: {
+    ...{ ending: '.opus', codec: /^opus$/ },
+    encoder: (kbps) => ['libopus', '-b:a', `${kbps}k`],
+  },
+  aac: { ending: '.m4a', codec: /^aac$/, encoder: (kbps) => ['aac', '-b:a', `${kbps}k`] },
+  flac: {
+    ...{ ending: '.flac', codec: /^flac$/ },
+    // Without this, the sound of the site would be stretched to 24 bits, which only take up room.
+    encoder: (_, isLossless) => ['flac', ...(isLossless ? [] : ['-sample_fmt', 's16'])],
+  },
+  wav: { ending: '.wav', codec: /^pcm_s16le$/, encoder: () => ['pcm_s16le'] },
+}
+/** The MP3 of the site may be a little larger than it says. */
+const SPARE = 1.05
+
+/**
+ * Makes the finished sound into what the user asked for. If the site has sent that already, it is only
+ * put into the right kind of file, without converting it. Answers with nothing if it cannot be made.
+ */
+export async function convertSound(
+  video: MergedVideo,
+  { format, kbps }: MadeSound,
+): Promise<string | undefined> {
   const { onConverting } = video.request
+  const { ending, codec, encoder } = FORMATS[format]
   onConverting?.(0)
+  const found = await soundIn(video)
+  const name = found?.codec_name ?? ''
+  const bits = found?.bit_rate
+  const isSmall = format !== 'mp3' || (bits !== undefined && bits <= kbps * 1000 * SPARE)
+  const isReady = codec.test(name) && isSmall
+  if (isReady && extname(video.merged) === ending) return video.merged
   return remakeFile(video, {
-    name: 'converted.mp3',
-    args: ['-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', `${kbps}k`],
+    name: `converted${ending}`,
+    args: [
+      ...['-map', '0:a:0', '-c:a'],
+      ...(isReady ? ['copy'] : encoder(kbps, /^(flac|alac|pcm_)/.test(name))),
+      ...argsForEnding(ending),
+    ],
     onDone: onConverting,
   })
+}
+
+async function soundIn(video: MergedVideo) {
+  const show = ['-select_streams', 'a:0', '-show_entries', 'stream=codec_name,bit_rate']
+  const found = await probe(video, show).catch(() => undefined)
+  return found?.streams[0]
 }

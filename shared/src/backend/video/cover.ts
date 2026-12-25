@@ -6,7 +6,7 @@ import { toBase64 } from '../base64'
 import { errorText } from '../error-text'
 import type { Picture } from './fetch-picture'
 import type { MergedVideo } from './finish-video'
-import { COPY_ALL, startFast } from './ffmpeg-args'
+import { COPY_ALL, argsForEnding } from './ffmpeg-args'
 import { remakeFile } from './remake-file'
 
 export interface Cover {
@@ -100,7 +100,7 @@ async function argsFor(
   return [
     ...['-i', jpeg, ...COPY_ALL, '-map', '1', `-disposition:v:${place}`, 'attached_pic'],
     ...[`-metadata:s:v:${place}`, 'comment=Cover (front)'],
-    ...startFast(ending),
+    ...argsForEnding(ending),
   ]
 }
 

@@ -6,7 +6,8 @@ import { subtitleTrackSchema } from '../subtitles'
 
 const pastedText = z.string().max(4000)
 
-const availableSound = z.object({ estimatedBytes: z.number().nullable() }).nullable()
+const soundSize = z.object({ estimatedBytes: z.number().nullable() })
+const availableSound = soundSize.nullable()
 const availableQuality = z.object({
   resolution: z.number(),
   label: z.string(),
@@ -45,6 +46,10 @@ export const videoSchema = z.object({
   audio: availableSound,
   /** Null when none of its separate audio streams is AAC. */
   audioM4a: availableSound,
+  /** The formats in which the site itself sends the sound, so that nothing is converted. */
+  ownSounds: z
+    .object({ opus: soundSize.optional(), aac: soundSize.optional(), flac: soundSize.optional() })
+    .optional(),
   /** The languages of the sound. Missing unless there are several. */
   sounds: z.array(soundTrackSchema).optional(),
   /** Real subtitles first, then automatic captions. */

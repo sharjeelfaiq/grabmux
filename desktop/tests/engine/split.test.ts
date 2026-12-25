@@ -73,6 +73,8 @@ describe.concurrent('one file for each chapter', () => {
     ['mp4', { kind: 'compatible' }, ['h264', 'aac']],
     ['webm', { kind: 'audio' }, ['opus']],
     ['mp3', { kind: 'audio', format: 'mp3' }, ['mp3']],
+    ['flac', { kind: 'audio', format: 'flac' }, ['flac']],
+    ['wav', { kind: 'audio', format: 'wav' }, ['pcm_s16le']],
   ] as const)('splits a video into %s files', async (ending, quality, codecs) => {
     const { files, notes, folders, saveFolder } = await save(ending, quality, { fileDetails })
     expect(notes).toEqual([])

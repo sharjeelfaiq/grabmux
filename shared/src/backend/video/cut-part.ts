@@ -6,7 +6,7 @@ import { lengthOf, type Part } from '@shared/part'
 import type { Programs } from '../engines/programs'
 import { withCuts } from './cuts'
 import type { DownloadRequest } from './download-video'
-import { COPY_ALL, OF_PART, startFast } from './ffmpeg-args'
+import { COPY_ALL, OF_PART, argsForEnding } from './ffmpeg-args'
 import { deleteParts, type MergedVideo } from './finish-video'
 import type { VideoDetails, VideoFormat } from './parse-details'
 import { OF_PICTURE, probe } from './probe'
@@ -107,7 +107,7 @@ export async function cutOut(
 
 /** A copied FLAC would still tell the length of the whole. The sound stays the same to the last bit. */
 const copyPart = (ending: string) => [
-  ...[...COPY_ALL, ...OF_PART, ...startFast(ending)],
+  ...[...COPY_ALL, ...OF_PART, ...argsForEnding(ending)],
   ...(ending === '.flac' ? ['-c:a', 'flac'] : []),
 ]
 
@@ -151,7 +151,7 @@ export async function cutExactly(
       args: [
         ...['-ss', `${extra}`, ...COPY_ALL, ...encode],
         ...['-b:v', `${bitsFor(width, height, rateOf(avg_frame_rate))}`],
-        ...startFast(ending),
+        ...argsForEnding(ending),
       ],
       onDone: onCutting,
     },

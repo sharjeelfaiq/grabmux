@@ -162,6 +162,29 @@ test('offers MP3 in three qualities, and says that it is converted', async () =>
   await expect(now(page)).toContainText('Converting the sound')
 })
 
+test('offers more formats, and says which are converted and which are only larger', async () => {
+  await fakeDetails(app, {
+    sample_0001: {
+      reply: {
+        status: 'ok',
+        video: { ...sampleVideo, ownSounds: { opus: { estimatedBytes: 7 * 1024 ** 2 } } },
+      },
+    },
+  })
+  await pasteLink(page, linkOf('sample_0001'))
+  await chooseSound()
+  await sound('Opus').check()
+  await expect(panel(page)).toContainText('The site sends Opus, so nothing is converted.')
+  await expectSize('about 7.0 MB')
+  for (const name of ['FLAC', 'WAV']) {
+    await sound(name).check()
+    await expect(panel(page)).toContainText(
+      `${name} files are much larger than the original, but do not sound better.`,
+    )
+  }
+  await expectSent({ kind: 'audio', format: 'wav' })
+})
+
 test('uses MP3 from Settings', async () => {
   await openSettings(page, 'Saving')
   await page

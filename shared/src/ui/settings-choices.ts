@@ -2,13 +2,18 @@ import type { SoundCover, Video } from '@shared/api'
 import { inWordsOf } from '@shared/count-videos'
 import {
   CONTAINER_NAMES,
-  DEFAULT_MP3_LEVEL,
   mp3LevelOf,
   usualContainerSchema,
-  type Mp3Level,
   type QualityChoice,
 } from '@shared/quality'
 import { siteOf } from '@shared/sites'
+import {
+  DEFAULT_MP3_LEVEL,
+  isLarge,
+  SOUND_FORMAT_NAMES,
+  type Mp3Level,
+  type SoundFormat,
+} from '@shared/sound-format'
 import type { Theme } from '@shared/theme'
 
 /** The choices on the page Settings that both apps have. */
@@ -26,6 +31,10 @@ export const AUDIO_CHOICES: QualityChoice[] = [
   { kind: 'audio' },
   { kind: 'audio', format: 'm4a' },
   ...MP3_LEVELS.map(({ value }) => mp3(value)),
+  ...(['opus', 'aac', 'flac', 'wav'] as const).map((format): QualityChoice => ({
+    kind: 'audio',
+    format,
+  })),
 ]
 
 /** For a video that was not read yet. */
@@ -56,36 +65,62 @@ export const CONTAINER_CHOICES = usualContainerSchema.options.map((value) => ({
   label: CONTAINER_NAMES[value],
 }))
 
-const SOUND_CHOICES = [
-  { value: 'original', label: 'Original' },
-  { value: 'm4a', label: 'M4A' },
-  { value: 'mp3', label: 'MP3' },
-] as const
-type SoundFormat = (typeof SOUND_CHOICES)[number]['value']
+type SoundKind = 'original' | SoundFormat
+const SOUND_KINDS: SoundKind[] = ['original', 'm4a', 'mp3', 'opus', 'aac', 'flac', 'wav']
+const nameOfKind = (kind: SoundKind) =>
+  kind === 'original' ? 'Original' : SOUND_FORMAT_NAMES[kind]
 
-/** What can be chosen for the sound of this video, and what it means. */
-export function soundChoices({ id, audioM4a }: Video, choice: QualityChoice) {
-  const level = mp3LevelOf(choice)
-  const chosen: SoundFormat = choice.kind === 'audio' && choice.format ? choice.format : 'original'
-  const original = audioM4a
+/** The sound of the site, if that is what the user wants to have. */
+export function ownSound({ ownSounds }: Pick<Video, 'ownSounds'>, choice: QualityChoice) {
+  if (choice.kind !== 'audio') return undefined
+  const { format } = choice
+  return format === 'opus' || format === 'aac' || format === 'flac'
+    ? ownSounds?.[format]
+    : undefined
+}
+
+/** What someone has to know before choosing one of these for videos that were not read yet. */
+export const largeSoundNote = (choice: QualityChoice): string | null =>
+  choice.kind === 'audio' && choice.format && isLarge(choice.format)
+    ? `${SOUND_FORMAT_NAMES[choice.format]} files are much larger than the original, but do not sound better.`
+    : null
+
+function noteOf(video: Video, choice: QualityChoice): string {
+  const format = choice.kind === 'audio' ? choice.format : undefined
+  if (format && format !== 'm4a') {
+    const name = SOUND_FORMAT_NAMES[format]
+    if (ownSound(video, choice)) return `The site sends ${name}, so nothing is converted.`
+    const large = largeSoundNote(choice)
+    if (large) return `${name} is converted. ${large}`
+    return `${name} is converted, which loses a little. Original keeps the best sound.`
+  }
+  return video.audioM4a
     ? 'Original is the best sound. If a player cannot open it, choose M4A or MP3.'
     : inWordsOf(
-        siteOf(id),
+        siteOf(video.id),
         'This video has no M4A sound. Grabmux will save it in its original format.',
       )
+}
+
+/** What can be chosen for the sound of this video, and what it means. */
+export function soundChoices(video: Video, choice: QualityChoice) {
+  // M4A is AAC as the site sends it. Only a video without it has to be converted for that.
+  const missing: SoundKind = video.audioM4a ? 'aac' : 'm4a'
+  const chosen: SoundKind = (choice.kind === 'audio' && choice.format) || 'original'
   return {
-    formats: SOUND_CHOICES.filter(({ value }) => value !== 'm4a' || audioM4a),
-    chosen,
-    level,
-    note: level
-      ? 'MP3 is converted, which loses a little. Original keeps the best sound.'
-      : original,
+    formats: SOUND_KINDS.filter((kind) => kind !== missing).map((value) => ({
+      value,
+      label: nameOfKind(value),
+    })),
+    chosen: chosen === 'aac' && video.audioM4a ? 'm4a' : chosen,
+    level: mp3LevelOf(choice),
+    note: noteOf(video, choice),
   }
 }
 
-export function withSoundFormat(format: SoundFormat): QualityChoice {
-  if (format === 'mp3') return mp3(DEFAULT_MP3_LEVEL)
-  return format === 'm4a' ? { kind: 'audio', format } : { kind: 'audio' }
+export function withSoundFormat(kind: SoundKind): QualityChoice {
+  if (kind === 'mp3') return mp3(DEFAULT_MP3_LEVEL)
+  return kind === 'original' ? { kind: 'audio' } : { kind: 'audio', format: kind }
 }
 export const withMp3Level = mp3
 

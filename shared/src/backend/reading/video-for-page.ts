@@ -35,6 +35,7 @@ const describe = (details: VideoDetails, usedSession: boolean): Video => ({
   compatible: listCompatible(details)[0] ?? null,
   audio: bestAudio(details),
   audioM4a: bestAudio(details, 'm4a'),
+  ownSounds: ownSounds(details),
   subtitles: details.subtitles,
   ...(details.translations.length > 0 && { translations: details.translations }),
   chapters: details.chapters,
@@ -50,4 +51,10 @@ function severalVersions(details: VideoDetails): Pick<Video, 'versions'> {
 function severalSounds(details: VideoDetails): Pick<Video, 'sounds'> {
   const sounds = soundsOf(details)
   return sounds.length > 1 ? { sounds } : {}
+}
+
+/** The formats for which nothing has to be converted. */
+function ownSounds(details: VideoDetails) {
+  const has = (format: 'opus' | 'aac' | 'flac') => bestAudio(details, format) ?? undefined
+  return { opus: has('opus'), aac: has('aac'), flac: has('flac') }
 }

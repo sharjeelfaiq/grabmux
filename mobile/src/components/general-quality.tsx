@@ -1,31 +1,15 @@
 import { qualityName } from '@shared/quality'
-import type { Choices } from '@shared/ui/choices'
-import { CONTAINER_CHOICES, generalChoices, qualityValue } from '@shared/ui/settings-choices'
-import { generalSounds } from '@shared/ui/sound-choices'
+import { generalQuality, type GeneralQualityProps } from '@shared/ui/general-quality'
+import { CONTAINER_CHOICES, qualityValue } from '@shared/ui/settings-choices'
 import { RadioChoices } from '../ui/choice'
 import { Select } from '../ui/select'
+import { Text } from '../ui/text'
 import { SizeLimit } from './size-limit'
-
-type GeneralQualityProps = Pick<
-  Choices,
-  | 'quality'
-  | 'chooseQuality'
-  | 'container'
-  | 'chooseContainer'
-  | 'sounds'
-  | 'chooseSounds'
-  | 'maxMb'
-  | 'chooseMaxMb'
-> & {
-  /** Of a site that has no pictures to choose. */
-  isOnlySound?: boolean
-}
 
 /** Quality and file type for videos that were not read yet. */
 export function GeneralQuality(choices: GeneralQualityProps) {
   const { quality, chooseQuality, container, chooseContainer, isOnlySound } = choices
-  const general = generalChoices(quality, isOnlySound)
-  const sound = generalSounds(choices)
+  const { general, sound, note, hasContainer, hasLimit } = generalQuality(choices)
   return (
     <>
       <Select
@@ -45,7 +29,7 @@ export function GeneralQuality(choices: GeneralQualityProps) {
           onChange={sound.choose}
         />
       )}
-      {(quality.kind === 'best' || quality.kind === 'resolution') && (
+      {hasContainer && (
         <RadioChoices
           label="File type"
           choices={CONTAINER_CHOICES}
@@ -53,7 +37,12 @@ export function GeneralQuality(choices: GeneralQualityProps) {
           onChange={chooseContainer}
         />
       )}
-      {quality.kind !== 'audio' && !isOnlySound && <SizeLimit {...choices} />}
+      {hasLimit && <SizeLimit {...choices} />}
+      {note && (
+        <Text size="small" tone="muted">
+          {note}
+        </Text>
+      )}
     </>
   )
 }

@@ -5,7 +5,7 @@ import { runProgram } from '@platform/run-program'
 import type { SavedNote } from '@shared/api'
 import type { RecordingLimit } from '@shared/recording-limit'
 import { INFO_FILE, type FetchOptions, type FetchRun } from './fetch-streams'
-import { startFast } from './ffmpeg-args'
+import { argsForEnding } from './ffmpeg-args'
 import { freeBytesIn } from './folders'
 import { commonArgs, isMessage } from './yt-dlp'
 
@@ -163,7 +163,7 @@ function joinTracks({ programs, settings, workFolder, log }: FetchOptions, track
         tracks.flatMap((_, index) => ['-map', `${index}:${type}?`]),
       ),
       ...['-c', 'copy', '-avoid_negative_ts', 'make_zero'],
-      ...startFast(ending),
+      ...argsForEnding(ending),
       join(workFolder, `video${ending}`),
     ],
     log,

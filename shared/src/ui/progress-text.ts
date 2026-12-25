@@ -18,7 +18,7 @@ const STEP_NAMES: Record<DownloadStep, string> = {
 
 export const SAVED_NOTES: Record<SavedNote, string> = {
   'original-sound':
-    'The MP3 could not be made, so Grabmux saved the original sound. Nothing is missing from it.',
+    'The sound could not be converted, so Grabmux saved the original sound. Nothing is missing from it.',
   'other-language':
     'This video does not have every language that you chose for the sound. Grabmux saved those that it has, or else its usual sound.',
   'other-picture':

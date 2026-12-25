@@ -1,6 +1,4 @@
 import {
-  mp3Bytes,
-  mp3LevelOf,
   nearestResolution,
   withAvailableSound,
   withContainer,
@@ -9,6 +7,7 @@ import {
   type QualityChoice,
 } from '@shared/quality'
 import { versionFor } from '@shared/choose-version'
+import { bytesOfMade, madeSoundOf } from '@shared/sound-format'
 import { codecOf, versionSchema, type Version } from '@shared/picture'
 import { wantedSounds } from '@shared/sound-languages'
 import { inOneLanguage, listSounds } from './list-sounds'
@@ -134,21 +133,26 @@ export function listVersions(details: VideoDetails): Version[] {
   return [...known.values()]
 }
 
+const OWN_CODECS = { opus: /^opus/, aac: /^(mp4a|aac)/, flac: /^flac/ }
+type Wanted = 'm4a' | keyof typeof OWN_CODECS | undefined
+const isWanted = (format: VideoFormat, wanted: Wanted): boolean =>
+  !wanted || (wanted === 'm4a' ? isM4a(format) : OWN_CODECS[wanted].test(format.acodec ?? ''))
+
 /** The best audio-only stream, or null if the video has none of that format. */
 export function bestAudio(
   details: VideoDetails,
-  wanted?: 'm4a',
+  wanted?: Wanted,
 ): { estimatedBytes: number | null } | null {
   const sounds = details.formats.filter((format) => hasAudio(format) && !hasVideo(format))
   if (sounds.length === 0) return soundInside(details, wanted)
-  const audio = sounds.filter((format) => !wanted || isM4a(format)).sort(byAudioPreference)[0]
+  const audio = sounds.filter((format) => isWanted(format, wanted)).sort(byAudioPreference)[0]
   return audio ? { estimatedBytes: bytesOf(audio, details.durationSeconds) } : null
 }
 
 /** Many sites have only whole files. The sound is taken out of one, without converting it. */
-function soundInside(details: VideoDetails, wanted?: 'm4a'): { estimatedBytes: null } | null {
-  const isAac = ({ acodec }: VideoFormat) => /^(mp4a|aac)/.test(acodec ?? '')
-  const has = details.formats.some((format) => hasAudio(format) && (!wanted || isAac(format)))
+function soundInside(details: VideoDetails, wanted?: Wanted): { estimatedBytes: null } | null {
+  const kind = wanted === 'm4a' ? 'aac' : wanted
+  const has = details.formats.some((format) => hasAudio(format) && isWanted(format, kind))
   // How much of the file is sound is not known before.
   return has ? { estimatedBytes: null } : null
 }
@@ -196,10 +200,10 @@ export const estimateAudioBytes = (details: VideoDetails) =>
  */
 export function estimateSpaceNeeded(details: VideoDetails, choice: QualityChoice): number | null {
   const bytes = estimateDownload(details, choice)
-  const level = mp3LevelOf(choice)
-  if (level) {
-    // The original stays until the MP3 has been checked.
-    const converted = mp3Bytes(level, details.durationSeconds)
+  const made = madeSoundOf(choice)
+  if (made) {
+    // The original stays until the new one has been checked.
+    const converted = bytesOfMade(made, details.durationSeconds)
     return bytes === null || converted === null ? null : bytes + converted
   }
   return bytes !== null && choice.kind !== 'audio' ? bytes * 2 : bytes

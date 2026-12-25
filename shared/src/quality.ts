@@ -3,6 +3,14 @@ import { recordingLimitSchema, type RecordingLimit } from './recording-limit'
 import { partSchema, partText, type Part } from './part'
 import { pictureWishSchema, wishNames, type PictureWish } from './picture'
 import { splitSchema, type Split } from './split'
+import {
+  DEFAULT_MP3_LEVEL,
+  madeSoundOf,
+  mp3LevelSchema,
+  SOUND_FORMAT_NAMES,
+  soundFormatSchema,
+  type Mp3Level,
+} from './sound-format'
 import { languagesText, soundLanguagesSchema } from './sound-languages'
 
 /** The file types that can hold every video. They keep its picture and sound as they are. */
@@ -15,12 +23,6 @@ export type Container = z.infer<typeof containerSchema>
 export const CONTAINER_NAMES: Record<Container, string> = {
   ...{ mp4: 'MP4', mkv: 'MKV', webm: 'WebM', mov: 'MOV' },
 }
-
-/** How large an MP3 is, in kbit/s. */
-const MP3_KBPS = { high: 320, normal: 192, small: 128 } as const
-const mp3Level = z.enum(['high', 'normal', 'small'])
-export type Mp3Level = z.infer<typeof mp3Level>
-export const DEFAULT_MP3_LEVEL: Mp3Level = 'high'
 
 /** Settings keep the file type apart from the quality. A download without one is an MKV. */
 const container = containerSchema.optional()
@@ -65,13 +67,13 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
   }),
   z.object({ kind: z.literal('compatible'), sounds, maxMb, part, split, keepsSponsors, limit }),
   /**
-   * Without a format, the best sound in the format that YouTube uses for it. MP3 is the only one that
-   * is converted, and the only one with a level.
+   * Without a format, the best sound in the format that the site uses for it. MP3 is the only one with
+   * a level.
    */
   z.object({
     kind: z.literal('audio'),
-    format: z.enum(['m4a', 'mp3']).optional(),
-    level: mp3Level.optional(),
+    format: soundFormatSchema.optional(),
+    level: mp3LevelSchema.optional(),
     sounds,
     part,
     split,
@@ -81,14 +83,11 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
 ])
 export type QualityChoice = z.infer<typeof qualityChoiceSchema>
 
-/** The level of an MP3, or nothing when the sound is saved as it is. */
+/** The level of an MP3, or nothing for everything else. */
 export const mp3LevelOf = (choice: QualityChoice): Mp3Level | undefined =>
   choice.kind === 'audio' && choice.format === 'mp3'
     ? (choice.level ?? DEFAULT_MP3_LEVEL)
     : undefined
-export const mp3Kbps = (level: Mp3Level): number => MP3_KBPS[level]
-export const mp3Bytes = (level: Mp3Level, seconds: number | null): number | null =>
-  seconds === null ? null : Math.round((MP3_KBPS[level] * 1000 * seconds) / 8)
 
 /** Adds the file type to a choice that does not have a fixed one. */
 export const withContainer = (choice: QualityChoice, container: Container): QualityChoice =>
@@ -181,7 +180,7 @@ function nameOf(choice: QualityChoice): string {
 function soundFormat(choice: QualityChoice): string {
   const level = mp3LevelOf(choice)
   if (level) return ` (MP3, ${level})`
-  return choice.kind === 'audio' && choice.format ? ' (M4A)' : ''
+  return choice.kind === 'audio' && choice.format ? ` (${SOUND_FORMAT_NAMES[choice.format]})` : ''
 }
 
 interface Details {
@@ -225,7 +224,7 @@ export const withAvailableSound = (choice: QualityChoice, sound: AvailableSound)
 function available(choice: QualityChoice, sound: AvailableSound): QualityChoice {
   if (!sound.hasPicture) {
     const isM4a = choice.kind === 'audio' && choice.format === 'm4a' && sound.audioM4a
-    return isM4a || mp3LevelOf(choice) ? choice : { kind: 'audio' }
+    return isM4a || madeSoundOf(choice) ? choice : { kind: 'audio' }
   }
   if (choice.kind !== 'audio') return choice
   if (!sound.audio) return { kind: 'best' }

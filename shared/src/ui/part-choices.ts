@@ -80,7 +80,7 @@ export function ofPart(video: Video, choices: PartChoices): Video {
     ...one,
     estimatedBytes: one.estimatedBytes && Math.round(one.estimatedBytes * share),
   })
-  const { versions, sounds, compatible, audio, audioM4a } = video
+  const { versions, sounds, compatible, audio, audioM4a, ownSounds } = video
   return {
     ...video,
     durationSeconds: length,
@@ -88,6 +88,11 @@ export function ofPart(video: Video, choices: PartChoices): Video {
     compatible: compatible && cut(compatible),
     audio: audio && cut(audio),
     audioM4a: audioM4a && cut(audioM4a),
+    ...(ownSounds && {
+      ownSounds: Object.fromEntries(
+        Object.entries(ownSounds).map(([format, one]) => [format, one && cut(one)]),
+      ),
+    }),
     ...(sounds && { sounds: sounds.map(cut) }),
     ...(versions && {
       versions: versions.map((one) => ({

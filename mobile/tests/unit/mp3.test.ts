@@ -71,6 +71,20 @@ withEngine('saving the sound as MP3', () => {
     expect(await client.getHistory()).toMatchObject([{ quality }])
   })
 
+  it.each([
+    ['opus', /^opus/],
+    ['aac', /^aac/],
+    ['flac', /^flac/],
+    ['wav', /^pcm_s16le/],
+  ] as const)('works for the format %s too', async (format, sound) => {
+    const { client, end } = await start()
+    await client.startDownload({ videoId: 'localvid_01', quality: { kind: 'audio', format } })
+    const event = await end
+    if (event.type !== 'finished') throw new Error(JSON.stringify(event))
+    expect(event.notes).toEqual([])
+    expect(soundOf(savedPath(event.file)!)).toMatch(sound)
+  })
+
   it('can be cancelled within two seconds', async () => {
     const { client, steps, end } = await start(converter('exec /bin/sleep 60'))
     const quality = { kind: 'audio', format: 'mp3' } as const

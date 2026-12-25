@@ -1,7 +1,9 @@
 import type { Video } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
 import { wantedSounds } from '@shared/sound-languages'
-import { mp3Bytes, mp3LevelOf, nearestResolution, type QualityChoice } from '@shared/quality'
+import { nearestResolution, type QualityChoice } from '@shared/quality'
+import { bytesOfMade, madeSoundOf } from '@shared/sound-format'
+import { ownSound } from './settings-choices'
 
 export const sizeText = (bytes: number | null | undefined) =>
   bytes ? `about ${formatBytes(bytes)}` : 'size unknown'
@@ -20,8 +22,10 @@ export function estimatedBytes(video: Video, choice: QualityChoice): number | nu
     case 'compatible':
       return compatible?.estimatedBytes
     case 'audio': {
-      const level = mp3LevelOf(choice)
-      if (level) return mp3Bytes(level, video.isLive ? 3600 : video.durationSeconds)
+      const own = ownSound(video, choice)
+      if (own) return own.estimatedBytes
+      const made = madeSoundOf(choice)
+      if (made) return bytesOfMade(made, video.isLive ? 3600 : video.durationSeconds)
       return (choice.format ? audioM4a : audio)?.estimatedBytes
     }
   }

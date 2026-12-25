@@ -1,6 +1,6 @@
 import type { SavedNote } from '@shared/api'
 import { addCover, canHaveCover } from './cover'
-import { convertToMp3 } from './convert-sound'
+import { convertSound } from './convert-sound'
 import { cutExactly } from './cut-part'
 import type { DownloadRequest } from './download-video'
 import { writeDetails } from './file-details'
@@ -17,7 +17,7 @@ interface Improved {
 /** Converts what the user wants to have converted. The request is the one for the whole video. */
 export async function convert(video: MergedVideo, request: DownloadRequest): Promise<Improved> {
   const { settings, part } = request
-  const { mp3Kbps, lacksSound, lacksPicture } = settings
+  const { makes, lacksSound, lacksPicture } = settings
   const notes: SavedNote[] = []
   if (lacksPicture) notes.push('other-picture')
   if (lacksSound) notes.push('other-language')
@@ -41,10 +41,11 @@ export async function convert(video: MergedVideo, request: DownloadRequest): Pro
       if (!removed.isComplete) notes.push('sponsors-left')
     }
   }
-  if (mp3Kbps) {
-    const mp3 = await convertToMp3(finished, mp3Kbps)
-    if (mp3) finished = { ...finished, merged: mp3, parts: [...finished.parts, finished.merged] }
-    else notes.push('original-sound')
+  if (makes) {
+    const { merged, parts } = finished
+    const made = await convertSound(finished, makes)
+    if (made && made !== merged) finished = { ...finished, merged: made, parts: [...parts, merged] }
+    if (!made) notes.push('original-sound')
   }
   return { video: finished, notes }
 }

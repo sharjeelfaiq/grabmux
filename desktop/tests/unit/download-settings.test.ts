@@ -72,9 +72,23 @@ describe('downloadSettings', () => {
   it('takes the best sound for MP3, and converts it afterwards', () => {
     const settings = { args: ['-f', 'ba'], container: null, expects: { video: false, audio: true } }
     const mp3 = { kind: 'audio', format: 'mp3' } as const
-    expect(downloadSettings(mp3, available)).toEqual({ ...settings, mp3Kbps: 320 })
+    expect(downloadSettings(mp3, available)).toEqual({
+      ...settings,
+      makes: { format: 'mp3', kbps: 320 },
+    })
     const small = downloadSettings({ ...mp3, level: 'small' }, available)
-    expect(small).toEqual({ ...settings, mp3Kbps: 128 })
+    expect(small).toEqual({ ...settings, makes: { format: 'mp3', kbps: 128 } })
+  })
+
+  it.each([
+    ['opus', 'ba[acodec^=opus]/ba'],
+    ['aac', 'ba[acodec^=mp4a]/ba'],
+    ['flac', 'ba[acodec=flac]/ba'],
+    ['wav', 'ba'],
+  ] as const)('prefers what the site has as %s', (format, streams) => {
+    const { args, makes } = downloadSettings({ kind: 'audio', format }, available)
+    expect(args).toEqual(['-f', streams])
+    expect(makes).toMatchObject({ format })
   })
 
   it.each([
@@ -95,7 +109,7 @@ it('accepts only known choices', () => {
     { kind: 'x' },
     { kind: 'resolution' },
     { kind: 'best', container: 'avi' },
-    { kind: 'audio', format: 'wav' },
+    { kind: 'audio', format: 'aiff' },
     { kind: 'audio', format: 'mp3', level: 'tiny' },
     { kind: 'resolution', resolution: '1' },
   ]) {

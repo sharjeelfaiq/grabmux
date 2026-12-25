@@ -6,7 +6,7 @@ import { errorText } from '../error-text'
 import type { Chapter } from './chapters'
 import { cutOut } from './cut-part'
 import { withCuts, type Cut } from './cuts'
-import { COPY_ALL, startFast } from './ffmpeg-args'
+import { COPY_ALL, argsForEnding } from './ffmpeg-args'
 import type { MergedVideo } from './finish-video'
 import { probe } from './probe'
 import { remakeFile } from './remake-file'
@@ -181,7 +181,7 @@ export async function removeSponsors(
       {
         name: `without-parts${ending}`,
         before: ['-f', 'concat', '-safe', '0'],
-        args: [...COPY_ALL, '-map_chapters', '-1', ...startFast(ending)],
+        args: [...COPY_ALL, '-map_chapters', '-1', ...argsForEnding(ending)],
         onDone: onRemoving,
       },
     )

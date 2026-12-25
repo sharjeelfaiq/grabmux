@@ -44,7 +44,7 @@ test.afterEach(() => app.close())
 test('saves a track, with choices for sound only', async () => {
   await pasteLink(page, 'https://m.soundcloud.com/kite-club/red-kites?si=abc')
   await expect(panel(page)).toContainText('Kite Club on SoundCloud')
-  await expect(panel(page).getByRole('radio')).toHaveCount(3)
+  await expect(panel(page).getByRole('radio')).toHaveCount(6)
   await expect(panel(page).getByRole('radio', { name: /^Original/ })).toBeChecked()
   await expect(panel(page)).not.toContainText('photos')
   await expect(panel(page)).not.toContainText('Subtitles')
@@ -67,6 +67,10 @@ test('opens the set of a short link and saves its tracks', async () => {
     'Audio only (MP3, high)',
     'Audio only (MP3, normal)',
     'Audio only (MP3, small)',
+    'Audio only (Opus)',
+    'Audio only (AAC)',
+    'Audio only (FLAC)',
+    'Audio only (WAV)',
   ])
   await button(page, 'Download 2 tracks').click()
   await expect(savedTiles(page)).toHaveCount(2)
