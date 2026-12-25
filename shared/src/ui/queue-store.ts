@@ -9,8 +9,8 @@ import type {
 } from '@shared/api'
 import { create } from 'zustand'
 import { countVideos } from '@shared/count-videos'
-import { useDownloadStore } from './download-store'
-import { forgetFailed } from './history-store'
+import { isDownloadRunning } from './download-store'
+import { useHistoryStore } from './history-store'
 import { useUndoStore } from './undo-store'
 import { useVideoStore, type DownloadChoice } from './video-store'
 
@@ -78,8 +78,8 @@ export const useQueueStore = create<QueueStore>((set) => {
 
   /** The user is already downloading, so what was added simply takes its turn. */
   const goOn = async () => {
+    const isDownloading = await isDownloadRunning()
     const { queue } = useQueueStore.getState()
-    const isDownloading = useDownloadStore.getState().download.status === 'running'
     if (isDownloading && !queue?.isRunning && !queue?.stop) await start()
   }
 
@@ -155,7 +155,7 @@ export const useQueueStore = create<QueueStore>((set) => {
     remove: async (id) => {
       const item = itemOf(id)
       await change(() => grabmux.removeFromQueue({ id }))
-      if (item?.state === 'failed') await forgetFailed(item.videoId)
+      if (item?.state === 'failed') await useHistoryStore.getState().forgetFailed(item.videoId)
       offerUndo(item?.title)
     },
     retry: (id) => change(() => grabmux.retryInQueue({ id })),

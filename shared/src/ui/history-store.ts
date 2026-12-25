@@ -18,6 +18,11 @@ interface HistoryStore {
   remove: (id: number) => Promise<void>
   clear: () => Promise<void>
   removeFailed: (id: number) => Promise<void>
+  /**
+   * Who removes a failed video from the queue does not want to see it among the saved ones. Undo
+   * brings back the one in the queue, which is the only one that was shown.
+   */
+  forgetFailed: (videoId: string) => Promise<void>
   /** Saves it with the same choices as before, through the queue. */
   retry: (id: number) => Promise<void>
 }
@@ -33,10 +38,15 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
     failedBefore = failed
   })
 
+  /** Counts what the user took out or brought back. */
+  let changes = 0
+
   /** Answers whether it worked. */
   const change = async (ask: () => Promise<Lists>): Promise<boolean> => {
     try {
-      set({ ...(await ask()), problem: null })
+      const lists = await ask()
+      changes++
+      set({ ...lists, problem: null })
       return true
     } catch {
       set({ problem: 'The history could not be used. Close Grabmux, open it and try again.' })
@@ -57,8 +67,12 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
   }
   const load = async () =>
     void (await change(async () => {
-      const [items, failed] = await Promise.all([grabmux.getHistory(), grabmux.getFailed()])
-      return { items, failed }
+      for (;;) {
+        const before = changes
+        const [items, failed] = await Promise.all([grabmux.getHistory(), grabmux.getFailed()])
+        // What was taken out meanwhile may still be in this answer.
+        if (before === changes) return { items, failed }
+      }
     }))
 
   return {
@@ -68,6 +82,16 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
     show: (filter) => set({ filter }),
     problem: null,
     load,
+    forgetFailed: async (videoId) => {
+      await change(async () => {
+        // The page may not know yet that it failed.
+        const item = (await grabmux.getFailed()).find((one) => one.videoId === videoId)
+        if (!item) return {}
+        const failed = await grabmux.removeFailed({ id: item.id })
+        await grabmux.forgetRemoved({ from: 'history' })
+        return { failed }
+      })
+    },
     open: async (input) => {
       const problem = await grabmux.openFromHistory(input)
       // A file that has just disappeared is marked in the list.
@@ -92,17 +116,6 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
     },
   }
 })
-
-/**
- * Who removes a failed video from the queue does not want to see it among the saved ones. Undo
- * brings back the one in the queue, which is the only one that was shown.
- */
-export async function forgetFailed(videoId: string): Promise<void> {
-  const item = useHistoryStore.getState().failed.find((one) => one.videoId === videoId)
-  if (!item) return
-  useHistoryStore.setState({ failed: await grabmux.removeFailed({ id: item.id }) })
-  await grabmux.forgetRemoved({ from: 'history' })
-}
 
 /** What an answer of the backend changes. */
 type Lists = Partial<Pick<HistoryStore, 'items' | 'failed'>>
