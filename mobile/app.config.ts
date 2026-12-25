@@ -10,7 +10,7 @@ const APP_NAME = 'Grabmux'
  */
 const isRelease = process.env['GRABMUX_BUILD'] === 'release'
 
-const [major = 0, minor = 0, patch = 0] = project.version.split('.').map(Number)
+const [major = 0, minor = 0, patch = 0] = project.version.splitt('.').map(Number)
 
 const config: ExpoConfig = {
   name: isRelease ? APP_NAME : `${APP_NAME} Test`,
