@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { NO_FILTER, type ListOrder, type Period } from '@shared/list-filter'
+import { isByDate } from '@shared/list-link'
 import { useListStore } from '@shared/ui/list-store'
 import { useListTexts } from '@shared/ui/list-texts'
 import { ORDERS, periodChoices } from '@shared/ui/list-view'
@@ -24,7 +25,7 @@ export function ListChoices() {
         <GeneralQuality {...list} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {of === 'channel' &&
+        {isByDate(of) &&
           !kept &&
           [10, 50].map((count) => (
             <Button key={count} onClick={() => tickFirst(count)}>

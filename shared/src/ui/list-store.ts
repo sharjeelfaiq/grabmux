@@ -1,6 +1,6 @@
 import './grabmux'
 import type { KeptList, ListEntry, ListPart, ListReply } from '@shared/api'
-import { readListLink, tabIn, type ListLink } from '@shared/list-link'
+import { isByDate, readListLink, tabIn, type ListLink } from '@shared/list-link'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
 import { chosenIn, createChoices, toChoices, type Choices } from './choices'
@@ -132,7 +132,7 @@ export const useListStore = create<ListStore>((set, get) => {
       const list = readListLink(link)
       const of = list?.kind ?? 'playlist'
       places = all
-      most = of === 'channel' && !kept ? NEWEST : Infinity
+      most = isByDate(of) && !kept ? NEWEST : Infinity
       onlyNew = true
       isByHand = false
       get().stopReading()

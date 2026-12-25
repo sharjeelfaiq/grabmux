@@ -1,6 +1,7 @@
 import type { KeptList, ListEntry, ListReply, LookReply, RequestInput } from '@shared/api'
 import type { Failure } from '@shared/failures'
-import { readListLink, type ListLink } from '@shared/list-link'
+import { isByDate, readListLink, type ListLink } from '@shared/list-link'
+import { siteOf } from '@shared/sites'
 import { earlierBotCheck } from '../bot-checks'
 import { engineLine } from '../engines/version'
 import type { Logs } from '../logs'
@@ -18,7 +19,7 @@ const ENOUGH_KNOWN = 5
 
 /** A playlist can get a new video at any place, so it is read to its end. */
 const hasNewestFirst = ({ kind, id }: ListLink): boolean =>
-  kind === 'channel' || id.startsWith('playlist:UU')
+  isByDate(kind) || id.startsWith('playlist:UU')
 
 const GONE: ListReply = { status: 'rejected', message: 'You do not keep this list any more.' }
 
@@ -35,7 +36,7 @@ export class KeptLists {
   private stopLook: RunningProgram['stop'] = () => Promise.resolve()
 
   constructor(
-    private readonly options: Pick<BackendOptions, 'programs' | 'settings' | 'kept'>,
+    private readonly options: Pick<BackendOptions, 'programs' | 'settings' | 'kept' | 'pictures'>,
     private readonly logs: Logs,
     private readonly shown: () => ShownList | undefined,
     private readonly closing: AbortSignal,
@@ -98,7 +99,7 @@ export class KeptLists {
 
   /** Answers with why the list could not be read. */
   private async read(id: number, asked: ListLink): Promise<Failure | null> {
-    const earlier = earlierBotCheck(this.options, 'youtube')
+    const earlier = earlierBotCheck(this.options, siteOf(asked.id))
     if (earlier) return asGuest(earlier)
     await this.stop()
     const { kept } = this.options
@@ -118,7 +119,7 @@ export class KeptLists {
     log.write(engineLine(programs.ytDlp.version))
     const run = readList(programs, asked.url, log, {
       onFacts: (read) => (facts = read),
-      onEntry: (entry) => {
+      onEntry: (entry, picture) => {
         // One that cannot be saved now may be possible later.
         if (isEnough || entry.problem || entry.playlist) return
         if (known.has(entry.id)) {
@@ -128,6 +129,7 @@ export class KeptLists {
         else if (!taken.has(entry.id)) {
           inARow = 0
           found.set(entry.id, entry)
+          this.options.pictures.know({ id: entry.id, thumbnailUrl: picture })
         }
       },
     })

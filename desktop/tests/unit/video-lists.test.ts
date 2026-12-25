@@ -17,6 +17,7 @@ import { openDatabase } from '../../src/main/database/open-database'
 
 let dir: string
 let lists: VideoLists
+let know: ReturnType<typeof vi.fn>
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'grabmux-lists-'))
 })
@@ -38,7 +39,9 @@ function speaking(lines: string[], { stays = false, error = '' } = {}) {
   )
   const program = { path: process.execPath, version: '1', leadingArgs: [script] }
   const programs: Programs = { ytDlp: program, js: program, ffmpeg: program, ffprobe: program }
+  know = vi.fn()
   const options = {
+    pictures: { know },
     programs: () => Promise.resolve(programs),
     logFolder: dir,
     updates: { lookForFix: () => Promise.resolve(undefined) },
@@ -183,6 +186,76 @@ describe('a channel', () => {
   ])('explains "%s"', async (error, expected) => {
     speaking([], { error })
     expect(await lists.open({ link: `${channel}/videos` })).toMatchObject(expected)
+  })
+})
+
+describe('a list on TikTok', () => {
+  const profile = 'https://www.tiktok.com/@kites'
+  const collection = `${profile}/collection/Red%20ones-7300000000000000009`
+  const clip = (id: number, more: object) => {
+    const facts = { ie_key: 'TikTok', playlist_title: 'kites', duration: 12 }
+    return `video ${JSON.stringify({ id: `${id}`, ...facts, ...more })}`
+  }
+
+  it('names its videos like a single one, and keeps the addresses of pictures from the page', async () => {
+    const thumbnails = [
+      { url: 'https://p16.example.com/moving' },
+      { url: 'https://p16.example.com/still' },
+    ]
+    speaking([
+      clip(1, { title: 'Red', upload_date: '20261222', thumbnails }),
+      clip(2, { title: '' }),
+    ])
+    const reply = await lists.open({ link: `${profile}?lang=en` })
+    expect(reply).toMatchObject({
+      status: 'ok',
+      title: 'kites',
+      entries: [
+        {
+          id: 'tiktok:1',
+          title: 'Red',
+          publishedOn: '2026-12-22',
+          thumbnailUrl: null,
+          problem: null,
+        },
+        { id: 'tiktok:2', title: 'TikTok video #2', problem: null },
+      ],
+    })
+    expect(know).toHaveBeenCalledWith({
+      id: 'tiktok:1',
+      thumbnailUrl: 'https://p16.example.com/still',
+    })
+    const args = JSON.parse(readFileSync(join(dir, 'args.json'), 'utf8')) as string[]
+    expect(args.slice(-2)).toEqual(['--', profile])
+    expect(args.join(' ')).not.toContain('cookies')
+  })
+
+  it('shows the first page at once', async () => {
+    const lines = Array.from({ length: 16 }, (_, index) => clip(index, { title: 'Kite' }))
+    speaking(lines, { stays: true })
+    expect(await lists.open({ link: profile })).toMatchObject({ status: 'ok', isComplete: false })
+  })
+
+  it('takes the names of a collection from its link', async () => {
+    speaking([clip(1, { title: 'Red' })])
+    const names = { title: 'Red ones', owner: '@kites' }
+    expect(await lists.open({ link: collection })).toMatchObject({ status: 'ok', ...names })
+  })
+
+  it.each([
+    [profile, "This user's account is private. Log into an account that has access", 'only public'],
+    [profile, 'This account does not have any videos posted', 'has no videos'],
+    [profile, 'Unable to extract secondary user ID. If you are able to', 'may want a sign-in'],
+  ])('explains %s with "%s"', async (link, error, words) => {
+    speaking([], { error: `ERROR: [tiktok:user] kites: ${error}` })
+    const message = expect.stringContaining(words) as string
+    expect(await lists.open({ link })).toEqual({ status: 'rejected', message })
+  })
+
+  it('explains a collection that TikTok shows only as empty', async () => {
+    speaking(['list {"title": "kites-Red%20ones"}'])
+    const message = expect.stringContaining('may want a sign-in') as string
+    expect(await lists.open({ link: collection })).toEqual({ status: 'rejected', message })
   })
 })
 

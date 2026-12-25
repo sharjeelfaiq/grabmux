@@ -27,7 +27,10 @@ export interface Behaviour {
   download?: { error: string; keepsStreams?: boolean } | 'hang' | 'broken'
   /** The behaviour is that of a playlist with this many videos. Every seventh is private. */
   listOf?: number
-  /** The behaviour is that of a part of a channel with this name, like "@kites/shorts". */
+  /**
+   * The behaviour is that of a part of a channel with this name, like "@kites/shorts". A profile of
+   * TikTok is called "@kites".
+   */
   channel?: string
   /** The list tells neither lengths nor dates, like one of Shorts. */
   isSilent?: boolean
@@ -60,8 +63,11 @@ if (args.includes('--flat-playlist')) {
   if (tab && !videos[id]) fail('ERROR: [youtube:tab] x: This channel does not have a ' + tab + ' tab')
   const { title, readError, listOf = 0, firstIds = [], listError, channel = 'Sample channel', playlists = [], isSilent } = videos[id] ?? {}
   if (readError) fail(readError)
-  const list = { title, channel, playlist_count: listOf }
-  const inEntry = { playlist_title: title, playlist_channel: channel, playlist_count: listOf }
+  const isTikTok = args.at(-1).includes('tiktok.com')
+  const list = isTikTok ? { title } : { title, channel, playlist_count: listOf }
+  const inEntry = isTikTok
+    ? { playlist_title: title, ie_key: 'TikTok' }
+    : { playlist_title: title, playlist_channel: channel, playlist_count: listOf }
   let lines = ''
   for (const one of playlists) {
     const url = 'https://www.youtube.com/playlist?list=' + one

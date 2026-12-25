@@ -3,7 +3,7 @@ import { countVideos } from '@shared/count-videos'
 import type { FailureKind } from '@shared/failures'
 import { formatBytes } from '@shared/format-bytes'
 import type { ListOrder } from '@shared/list-filter'
-import type { ListLink } from '@shared/list-link'
+import { isByDate, type ListLink } from '@shared/list-link'
 import { roughSize } from '@shared/list-size'
 import type { QualityChoice } from '@shared/quality'
 import type { OpenedList } from './channel-store'
@@ -21,7 +21,12 @@ const PROBLEMS: Partial<Record<FailureKind, string>> = {
 /** Why a video of a list has no tick. */
 export const listProblem = (kind: FailureKind): string => PROBLEMS[kind] ?? 'Private or removed'
 
-const WORD = { playlist: 'Playlist', channel: 'Channel' }
+const WORD: Record<ListLink['kind'], string> = {
+  playlist: 'Playlist',
+  channel: 'Channel',
+  profile: 'Profile',
+  collection: 'Collection',
+}
 /** The words before anything of the list is known. */
 export const waitingTexts = ({ list: { kind } }: OpenedList, { refusal }: ListStore) => ({
   title: refusal?.status === 'failed' ? `Problem with this ${kind}` : WORD[kind],
@@ -59,7 +64,7 @@ export function useListTexts() {
     folder: kept
       ? `The files go into the folder ${kept.folder}.`
       : `The files get a folder with the name of the ${of}.`,
-    order: NUMBERED[of === 'channel' && list.order === 'list' ? 'newest' : list.order](of),
+    order: NUMBERED[isByDate(of) && list.order === 'list' ? 'newest' : list.order](of),
     videos: shownOf(list).videos,
     /** Null when none of them was saved before. */
     savedBefore: savedBefore > 0 ? `Saved before: ${countVideos(savedBefore)}` : null,
@@ -70,9 +75,8 @@ export function useListTexts() {
 }
 
 const NUMBERED: Record<ListOrder, (of: ListLink['kind']) => string> = {
-  list: () => 'Number the files in the order of the playlist',
-  reverse: (of) =>
-    `Number the files, the ${of === 'channel' ? 'oldest' : 'last of the playlist'} first`,
+  list: (of) => `Number the files in the order of the ${of}`,
+  reverse: (of) => `Number the files, the ${isByDate(of) ? 'oldest' : `last of the ${of}`} first`,
   newest: () => 'Number the files, the newest first',
 }
 const countPlaylists = (count: number) => `${count} ${count === 1 ? 'playlist' : 'playlists'}`

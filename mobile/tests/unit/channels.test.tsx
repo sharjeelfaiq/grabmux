@@ -65,6 +65,16 @@ const press = async (name: string | RegExp, role = 'button') =>
   act(async () => void (await fireEvent.press(screen.getByRole(role as 'button', { name }))))
 const save = (count: string) => screen.getByRole('button', { name: `Download ${count}` })
 
+/** Opens the app with this link. The one of the test before is still there. */
+async function paste(link: string) {
+  await render(<App />)
+  for (const text of ['', link]) {
+    await act(
+      async () => void (await fireEvent.changeText(screen.getByLabelText('Video link'), text)),
+    )
+  }
+}
+
 /** What a channel has, by the address of each part. */
 async function openChannel(parts: Record<string, ListReply>) {
   const names = ['shorts', 'streams', 'playlists'] as const
@@ -74,13 +84,7 @@ async function openChannel(parts: Record<string, ListReply>) {
   jest
     .spyOn(grabmux, 'openList')
     .mockImplementation(({ link }) => Promise.resolve(parts[link] ?? { status: 'no-tab' }))
-  await render(<App />)
-  // The link of the test before is still there.
-  for (const text of ['', CHANNEL]) {
-    await act(
-      async () => void (await fireEvent.changeText(screen.getByLabelText('Video link'), text)),
-    )
-  }
+  await paste(CHANNEL)
 }
 
 it('shows a large channel, and asks before it saves very many', async () => {
@@ -187,4 +191,29 @@ it('narrows a list, and reads what it does not tell only when the user wants it'
   expect(await screen.findByText('1 video matches')).toBeOnTheScreen()
   expect(read).toHaveBeenCalledTimes(3)
   expect(save('1 video')).toBeEnabled()
+})
+
+it('shows a profile of TikTok, which has no parts', async () => {
+  const link = 'https://www.tiktok.com/@kites'
+  const ids = ['tiktok:7300000000000000001', 'tiktok:7300000000000000002']
+  const parts = jest.spyOn(grabmux, 'channelTabs')
+  const picture = jest.spyOn(grabmux, 'getPicture').mockResolvedValue(null)
+  const open = jest.spyOn(grabmux, 'openList').mockResolvedValue(
+    reply(
+      ids.map((id) => entry(id)),
+      'kites',
+    ),
+  )
+  await paste(link)
+  expect(await screen.findByRole('header', { name: 'kites' })).toBeOnTheScreen()
+  expect(screen.getByText(/a folder with the name of the profile/)).toBeOnTheScreen()
+  expect(open).toHaveBeenCalledWith({ link })
+  expect(parts).not.toHaveBeenCalledWith({ link })
+  // The phone asks for its pictures through Grabmux, because their addresses change.
+  expect(picture).toHaveBeenCalledWith({ videoId: ids[0] })
+  await press('Add to queue')
+  await waitFor(async () => {
+    const { items } = await grabmux.getQueue()
+    expect(items.map(({ videoId }) => videoId)).toEqual(expect.arrayContaining(ids))
+  })
 })

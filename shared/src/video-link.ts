@@ -15,10 +15,20 @@ type LinkCheck =
     }
   | { ok: false; problem: LinkProblem; message: string }
 
+/** For lists that yt-dlp does not know, or whose code does not work any more. */
+const notRead = (list: string, site: string) =>
+  `This link opens ${list}. Grabmux cannot read such lists of ${site} at the moment. Single videos work: open one and paste its link.`
+
 const NOT_A_VIDEO: Record<NotAVideo, (site: string) => string> = {
-  playlist: () => 'This link opens a playlist. Open one video from it and paste that link.',
+  playlist: (site) =>
+    site === 'YouTube'
+      ? 'This link opens a playlist. Open one video from it and paste that link.'
+      : notRead('a playlist', site),
   channel: (site) =>
-    `This link opens a ${site === 'YouTube' ? 'channel' : 'profile or a page'}. Open one video from it and paste that link.`,
+    site === 'YouTube'
+      ? 'This link opens a channel. Open one video from it and paste that link.'
+      : notRead('a profile or a page', site),
+  list: (site) => notRead('a list of videos, such as those with one sound or tag', site),
   live: () => 'This link opens a live stream. Grabmux cannot save live streams.',
   story: (site) => `This link opens a story. Grabmux cannot save stories of ${site}.`,
   drama: (site) =>

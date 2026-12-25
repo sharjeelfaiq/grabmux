@@ -6,6 +6,7 @@ import type { Programs } from '@shared/backend/engines/programs'
 import type { Database } from '@shared/backend/database/database'
 import { HistoryStore } from '@shared/backend/database/history'
 import { KeptListStore } from '@shared/backend/database/kept-lists'
+import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { Logs } from '@shared/backend/logs'
 import type { BackendOptions } from '@shared/backend/options'
@@ -42,6 +43,7 @@ beforeEach(() => {
     settings: new SettingsStore(database, dir),
     sessions: { saved: () => Promise.resolve([]) },
     kept: new KeptListStore(database),
+    pictures: new PictureStore(database, () => Promise.resolve(null)),
   } as unknown as BackendOptions
   const logs = new Logs(options)
   const { signal } = new AbortController()
@@ -54,12 +56,15 @@ afterEach(async () => {
 })
 
 /** What the site has now. A name with an exclamation mark is a private video. */
-function site(names: string, more: { error?: string; stays?: boolean } = {}) {
+function site(
+  names: string,
+  { ie_key, ...more }: { error?: string; stays?: boolean; ie_key?: string } = {},
+) {
   const facts = { playlist_title: 'Kites', playlist_channel: 'Kites' }
   const lines = names.split(' ').map((name) => {
     const id = name.replace('!', '')
     const title = name.endsWith('!') ? '[Private video]' : `Video ${id}`
-    return `video ${JSON.stringify({ id, title, ...facts })}\n`
+    return `video ${JSON.stringify({ id, title, ie_key, ...facts })}\n`
   })
   writeFileSync(join(dir, 'site.json'), JSON.stringify({ lines: names ? lines : [], ...more }))
 }
@@ -188,4 +193,20 @@ it('keeps only the list that is open', async () => {
   site(KNOWN)
   await lists.open({ link: PLAYLIST })
   expect(() => lists.kept.add({ link: CHANNEL, quality })).toThrow('not open')
+})
+
+it('looks in a profile of TikTok until it has seen enough, and keeps what it found', async () => {
+  const ie_key = 'TikTok'
+  site('1 2 3 4 5 6', { ie_key })
+  const id = await keep('https://www.tiktok.com/@kites')
+  site('9 1 2 3 4 5 6', { ie_key, stays: true })
+  await lists.kept.look({ id })
+  expect(shown(id)).toBe('tiktok:9')
+  // TikTok does not always answer a guest, which does not mean that the profile is gone.
+  site('', { error: 'ERROR: [tiktok:user] kites: Unable to extract secondary user ID' })
+  const { failure, lists: after } = await lists.kept.look({ id })
+  expect(failure).toMatchObject({ kind: 'extraction', site: 'tiktok' })
+  expect(after).toMatchObject([{ isGone: false, found: 1 }])
+  site('', { error: "ERROR: [tiktok:user] kites: This user's account is private." })
+  expect((await lists.kept.look({ id })).lists).toMatchObject([{ isGone: true }])
 })

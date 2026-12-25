@@ -1,6 +1,7 @@
 import type { KeptList } from '@shared/api'
-import { readListLink, tabIn } from '@shared/list-link'
+import { isByDate, readListLink, tabIn } from '@shared/list-link'
 import { qualityName } from '@shared/quality'
+import { siteOf, SITES } from '@shared/sites'
 import { TAB_NAMES } from './channel-store'
 import { dateInSentence } from './date-text'
 import { useKeptStore } from './kept-store'
@@ -48,9 +49,10 @@ export function useKeptLists() {
   }
 }
 
-function statusOf({ isGone, found, lookedAt }: KeptList, isNotRead: boolean): string {
+function statusOf({ isGone, found, lookedAt, link }: KeptList, isNotRead: boolean): string {
   if (isGone) {
-    return 'YouTube does not show this list any more. It was deleted, made private or renamed.'
+    const site = SITES[siteOf(readListLink(link)?.id ?? '')]
+    return `${site} does not show this list any more. It was deleted, made private or renamed.`
   }
   if (isNotRead) return 'This list could not be read. Look again later.'
   if (lookedAt === null) return 'What was in it when you kept it does not count as new.'
@@ -79,7 +81,7 @@ export function useKeepList() {
   const { link, of, facts, entries, isComplete, isCutOff, hasPlaylists, kept } = useListStore()
   const { lists, keep, skip, problem } = useKeptStore()
   // The new videos of a playlist are found by knowing all that it had.
-  const isKnown = of === 'channel' ? entries.length > 0 || isComplete : isComplete && !isCutOff
+  const isKnown = isByDate(of) ? entries.length > 0 || isComplete : isComplete && !isCutOff
   const isKept = lists.some((list) => list.link === link)
   return {
     isOffered: facts !== null && !hasPlaylists && !kept,

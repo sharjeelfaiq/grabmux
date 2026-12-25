@@ -31,9 +31,9 @@ test('shows the loading state and then the video', async () => {
 })
 
 test('says at once why a link is rejected', async () => {
-  await paste('https://www.tiktok.com/@blender')
+  await paste('https://www.facebook.com/blender')
   await expect(page.getByRole('alert')).toHaveText(
-    'This link opens a profile or a page. Open one video from it and paste that link.',
+    'This link opens a profile or a page. Grabmux cannot read such lists of Facebook at the moment. Single videos work: open one and paste its link.',
   )
   await expect(field()).toHaveAttribute('aria-invalid', 'true')
   await paste('')

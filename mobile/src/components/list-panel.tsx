@@ -18,6 +18,7 @@ import { FailureMessage } from './failure-message'
 import { KeepList } from './kept-lists'
 import { ListChoices } from './list-choices'
 import { closePanel, CloseButton, Footer, Simple } from './panel-parts'
+import { useSavedPicture } from './picture'
 
 const ROW = 72
 
@@ -208,6 +209,8 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
   const colours = useColours()
   const { title, durationSeconds, thumbnailUrl, problem, playlist } = entry
   const mark = useSavedMark(entry.id)
+  const kept = useSavedPicture(thumbnailUrl || problem ? null : entry.id)
+  const address = thumbnailUrl ?? kept
   const line = { minHeight: ROW, borderTopWidth: 1, borderTopColor: colours.border } as const
   if (problem) {
     return (
@@ -231,9 +234,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
         backgroundColor: colours.muted,
       }}
     >
-      {thumbnailUrl && (
-        <Image source={{ uri: thumbnailUrl }} style={{ width: '100%', height: '100%' }} />
-      )}
+      {address && <Image source={{ uri: address }} style={{ width: '100%', height: '100%' }} />}
     </View>
   )
   if (playlist) {

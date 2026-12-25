@@ -1,6 +1,6 @@
 import type { Site } from './sites'
 
-export type NotAVideo = 'playlist' | 'channel' | 'live' | 'story' | 'drama' | 'no-video'
+export type NotAVideo = 'playlist' | 'channel' | 'list' | 'live' | 'story' | 'drama' | 'no-video'
 /** What a link of a site points to: a video, by the name that linkOnSite understands, or not. */
 type Target = { id: string } | { problem: NotAVideo }
 
@@ -56,6 +56,8 @@ function readTikTok(url: URL, parts: string[]): Target {
   if (first === 'embed') return video(parts.at(-1), NUMBER)
   if (first === 'v') return video(second?.replace(/\.html$/, ''), NUMBER)
   if (first === 'shortdrama') return problem('drama')
+  // The videos with one sound, one effect or one tag.
+  if (first === 'music' || first === 'sticker' || first === 'tag') return problem('list')
   if (!first.startsWith('@')) return problem('no-video')
   if (second === 'video' || second === 'photo') return video(third, NUMBER)
   if (second === 'live') return problem('live')
@@ -134,8 +136,10 @@ function readInstagram(_url: URL, parts: string[]): Target {
   if (first === 's') return readStory(['highlights', highlightIn(second)])
   // The name of the account can come first.
   const at = parts.findIndex((part) => /^(p|tv|reels?)$/.test(part))
-  // Such a page lists the videos with one sound.
-  if (parts[at + 1] === 'audio') return problem('no-video')
+  // Such pages list the videos with one sound or tag.
+  if (parts[at + 1] === 'audio' || (first === 'explore' && second === 'tags')) {
+    return problem('list')
+  }
   if (at === 0 || at === 1) return video(parts[at + 1], INSTAGRAM_ID)
   return problem(first && first !== 'explore' ? 'channel' : 'no-video')
 }

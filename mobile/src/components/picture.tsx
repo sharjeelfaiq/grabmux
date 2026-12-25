@@ -111,7 +111,7 @@ export const Tag = ({ isLarge, style, children }: TagProps) => (
 )
 
 /** The small picture that Grabmux keeps on this phone for a video in one of its lists. */
-export function useSavedPicture(videoId: string): string | null {
+export function useSavedPicture(videoId: string | null): string | null {
   const [address, setAddress] = useState<string | null>(null)
   useEffect(() => showPicture(videoId, setAddress), [videoId])
   return address

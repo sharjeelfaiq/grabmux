@@ -2,12 +2,17 @@ import { parseUrl } from './parse-url'
 
 /** A list of videos that a link opens. */
 export interface ListLink {
-  kind: 'playlist' | 'channel'
-  /** With its kind, such as "playlist:PL...". */
+  /** The word that its site uses. TikTok has profiles and collections. */
+  kind: 'playlist' | 'channel' | 'profile' | 'collection'
+  /** Such as "playlist:PL...". For other sites than YouTube it begins with the site, see sites.ts. */
   id: string
   /** Its shortest address, without the parts that tell who shared it. */
   url: string
 }
+
+/** Whether the newest video comes first. */
+export const isByDate = (kind: ListLink['kind']): boolean =>
+  kind === 'channel' || kind === 'profile'
 
 const YOUTUBE = /^((www|m|music)\.)?youtube\.com$|^(www\.)?youtu\.be$/i
 /** Playlists, all uploads of a channel, liked videos that are public, and albums. */
@@ -49,7 +54,7 @@ function channelIn({ hostname, pathname }: URL): ListLink | undefined {
 /** The names in a path as a person reads them. Nothing for a broken one. */
 function namesIn(pathname: string): string[] {
   try {
-    return decodeURIComponent(pathname).split('/').filter(Boolean)
+    return pathname.split('/').filter(Boolean).map(decodeURIComponent)
   } catch {
     return []
   }
@@ -73,10 +78,34 @@ export const tabLink = ({ id }: ListLink, tab?: ChannelTab): string =>
 export const tabIn = ({ kind, url }: ListLink): ChannelTab | undefined =>
   kind === 'channel' ? CHANNEL_TABS.find((tab) => url.endsWith(`/${tab}`)) : undefined
 
+const TIKTOK = /^((www|m)\.)?tiktok\.com$/i
+const ACCOUNT = /^@[\w.-]{1,40}$/
+
+function tikTokListIn({ pathname }: URL): ListLink | undefined {
+  const [account = '', part, name = '', ...others] = namesIn(pathname)
+  if (!ACCOUNT.test(account) || others.length > 0) return undefined
+  const url = `https://www.tiktok.com/${account}`
+  if (!part) return { kind: 'profile', id: `tiktok:${account}`, url }
+  const [, number] = (part === 'collection' && /.-(\d{5,25})$/.exec(name)) || []
+  if (!number) return undefined
+  return {
+    kind: 'collection',
+    id: `tiktok:collection/${number}`,
+    url: `${url}/collection/${encodeURIComponent(name)}`,
+  }
+}
+
+/** Who made a collection, and what it is called. Both are only in its link. */
+export function namesOfCollection({ url }: ListLink): { owner: string; title: string } {
+  const [owner = '', , name = ''] = namesIn(new URL(url).pathname)
+  return { owner, title: name.replace(/-\d+$/, '') }
+}
+
 /** The list that a link opens. */
 export function readListLink(text: string): ListLink | undefined {
   const url = parseUrl(text.trim())
   if (!url) return undefined
+  if (TIKTOK.test(url.hostname)) return tikTokListIn(url)
   const opensPlaylist =
     url.pathname === '/playlist' || (url.pathname === '/watch' && !url.searchParams.get('v'))
   return opensPlaylist ? playlistIn(url) : channelIn(url)

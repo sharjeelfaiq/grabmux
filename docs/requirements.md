@@ -115,6 +115,16 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
   videos are marked and cannot be ticked.
 - The files go into a folder with the name of the channel. Everything else works as for a playlist.
 
+### TikTok profiles and collections
+
+- A link of a public TikTok profile shows its videos with the newest first, like a channel. A
+  collection is shown like a playlist. Ticks, filters, marks and "Keep this list" work as there.
+- TikTok lists are always read without a sign-in. On 2026-12-25 TikTok showed profiles to guests, but
+  answered for two public collections without any video. The app then says that TikTok may want a
+  sign-in, and that single videos work. A private profile is refused.
+- yt-dlp marks its code for the lists of one sound, effect or tag on TikTok and for Instagram profiles
+  as not working, and has none for Facebook pages. Links to them get a message that says so.
+
 ### Filter and order
 
 - "Filter and order" narrows a list by words in the title, the shortest and longest length, and the

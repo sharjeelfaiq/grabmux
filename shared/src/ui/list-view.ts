@@ -15,6 +15,7 @@ import {
 } from '@shared/list-filter'
 import type { Failure } from '@shared/failures'
 import type { ListLink } from '@shared/list-link'
+import { siteOf } from '@shared/sites'
 
 /** What the user wants to see of a list, and in which order. */
 export interface ListView {
@@ -146,17 +147,22 @@ export const periodChoices = (entries: ListEntry[], { period }: ListFilter) => {
   return [...PERIODS, ...[...years].map((value) => ({ value, label: `In ${value}` }))]
 }
 
-/** A channel has the newest first by itself. */
-export const ORDERS: Record<ListLink['kind'], { value: ListOrder; label: string }[]> = {
-  playlist: [
-    { value: 'list', label: 'Order of the playlist' },
-    { value: 'reverse', label: 'Last ones first' },
-    { value: 'newest', label: 'Newest first' },
-  ],
-  channel: [
-    { value: 'list', label: 'Newest first' },
-    { value: 'reverse', label: 'Oldest first' },
-  ],
+type Orders = { value: ListOrder; label: string }[]
+/** For lists that have the newest first by themselves. */
+const BY_DATE: Orders = [
+  { value: 'list', label: 'Newest first' },
+  { value: 'reverse', label: 'Oldest first' },
+]
+const inOrderOf = (kind: ListLink['kind']): Orders => [
+  { value: 'list', label: `Order of the ${kind}` },
+  { value: 'reverse', label: 'Last ones first' },
+  { value: 'newest', label: 'Newest first' },
+]
+export const ORDERS: Record<ListLink['kind'], Orders> = {
+  playlist: inOrderOf('playlist'),
+  channel: BY_DATE,
+  profile: BY_DATE,
+  collection: inOrderOf('collection'),
 }
 
 /** The words about the filter and the order. */
@@ -175,7 +181,10 @@ export function viewTexts(view: Viewed & Pick<ListView, 'reading'>) {
     byDate &&
     videos.some(
       ({ entry: { id, publishedOn } }) =>
-        publishedOn && !wasRead.has(id) && isRoughDay(publishedOn, Date.now()),
+        publishedOn &&
+        siteOf(id) === 'youtube' &&
+        !wasRead.has(id) &&
+        isRoughDay(publishedOn, Date.now()),
     )
   return {
     canClear: Object.entries(NO_FILTER).some(

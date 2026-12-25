@@ -4,6 +4,7 @@ import { formatDuration } from '@shared/format-duration'
 import type { PlacedEntry } from '@shared/list-filter'
 import { listProblem } from '@shared/ui/list-texts'
 import { useSavedMark } from '@shared/ui/saved-before'
+import { useSavedPicture } from '@/components/picture'
 import { Tick } from '@/components/ui/tick'
 
 const ROW = 64
@@ -80,6 +81,8 @@ interface RowProps {
 function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
   const { title, durationSeconds, thumbnailUrl, problem, playlist } = entry
   const mark = useSavedMark(entry.id)
+  const kept = useSavedPicture(thumbnailUrl || problem ? null : entry.id)
+  const address = thumbnailUrl ?? kept
   if (problem) {
     return (
       <p className="flex h-full items-center gap-3 pl-9 text-muted-foreground">
@@ -92,7 +95,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
   }
   const picture = (
     <span className="aspect-video w-20 shrink-0 overflow-hidden rounded-md bg-muted">
-      {thumbnailUrl && <img src={thumbnailUrl} alt="" className="size-full object-cover" />}
+      {address && <img src={address} alt="" className="size-full object-cover" />}
     </span>
   )
   if (playlist) {

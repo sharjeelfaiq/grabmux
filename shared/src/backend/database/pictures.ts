@@ -4,13 +4,16 @@ import type { Database } from './database'
 const LISTED =
   'SELECT video_id FROM downloads UNION SELECT video_id FROM queue_items UNION SELECT video_id FROM failed_downloads'
 
-const MOST_REMEMBERED = 20
+/** Enough for the rows of a list around those that the user looks at. */
+const MOST_PICTURES = 60
+/** A long profile has thousands of videos. */
+const MOST_ADDRESSES = 5000
 
-function remember<Value>(map: Map<string, Value>, id: string, value: Value): void {
+function remember<Value>(map: Map<string, Value>, most: number, id: string, value: Value): void {
   map.delete(id)
   map.set(id, value)
   const [oldest] = map.keys()
-  if (oldest !== undefined && map.size > MOST_REMEMBERED) map.delete(oldest)
+  if (oldest !== undefined && map.size > most) map.delete(oldest)
 }
 
 /** Small pictures for the queue and the history, so that these lists never need YouTube. */
@@ -32,7 +35,7 @@ export class PictureStore {
 
   /** Such an address often works only for some hours, so it is not kept for longer than the app runs. */
   know({ id, thumbnailUrl }: { id: string; thumbnailUrl: string | null }): void {
-    if (thumbnailUrl) remember(this.addresses, id, thumbnailUrl)
+    if (thumbnailUrl) remember(this.addresses, MOST_ADDRESSES, id, thumbnailUrl)
   }
 
   /** Keeps the picture of a listed video. Without one the lists work just as well. */
@@ -67,7 +70,7 @@ export class PictureStore {
     const jpeg =
       this.latest.get(videoId) ?? (await this.fetchPicture(videoId, this.addresses.get(videoId)))
     if (!jpeg) return
-    remember(this.latest, videoId, jpeg)
+    remember(this.latest, MOST_PICTURES, videoId, jpeg)
     // The video may have been removed from the lists in the meantime.
     this.database
       .prepare(

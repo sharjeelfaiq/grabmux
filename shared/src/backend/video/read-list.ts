@@ -4,6 +4,7 @@ import { runProgram } from '@platform/run-program'
 import type { ListEntry } from '@shared/api'
 import type { FailureKind } from '@shared/failures'
 import { readListLink } from '@shared/list-link'
+import { siteOf, videoIdFor } from '@shared/sites'
 import type { Programs } from '../engines/programs'
 import type { RunningProgram } from '../running'
 import { dayOf } from './parse-details'
@@ -44,24 +45,37 @@ const nameInEntry = (name: string) => (name.startsWith('playlist_') ? name : `pl
 /** The picture has to be good enough for a small place on a sharp screen. */
 const PICTURE_WIDTH = 300
 
-function parseEntry(json: unknown): ListEntry | undefined {
+interface ReadEntry {
+  entry: ListEntry
+  /** Where its picture is, for the sites that the page does not ask itself. */
+  picture: string | null
+}
+
+function parseEntry(json: unknown): ReadEntry | undefined {
   const { data } = entrySchema.safeParse(json)
   if (!data) return undefined
-  const { id, title, duration, thumbnails } = data
+  const { duration, thumbnails } = data
   const isList = data.ie_key === 'YoutubeTab'
   const list = isList ? readListLink(data.url ?? '') : undefined
   // Not a playlist that Grabmux can open, such as a mix that YouTube makes for each person.
   if (isList && list?.kind !== 'playlist') return undefined
   const sizes = [...(thumbnails ?? [])].sort((a, b) => (a.width ?? 0) - (b.width ?? 0))
   const picture = sizes.find(({ width }) => (width ?? 0) >= PICTURE_WIDTH) ?? sizes.at(-1)
+  const isTikTok = data.ie_key === 'TikTok'
+  // Many videos of TikTok have no text. A single one gets this name from yt-dlp.
+  const title = data.title || (isTikTok ? `TikTok video #${data.id}` : null)
+  const address = picture?.url ?? null
   return {
-    id,
-    title: title ?? null,
-    durationSeconds: duration ?? null,
-    publishedOn: dayOf(data.upload_date),
-    thumbnailUrl: picture?.url ?? null,
-    problem: problemOf(data),
-    playlist: list?.url ?? null,
+    entry: {
+      id: isTikTok ? videoIdFor('tiktok', data.id) : data.id,
+      title,
+      durationSeconds: duration ?? null,
+      publishedOn: dayOf(data.upload_date),
+      thumbnailUrl: isTikTok ? null : address,
+      problem: problemOf({ ...data, title }),
+      playlist: list?.url ?? null,
+    },
+    picture: isTikTok ? address : null,
   }
 }
 
@@ -93,7 +107,7 @@ function parseFacts(json: unknown, nameOf = (name: string) => name): ListFacts |
 interface ListReader {
   /** Before the first video, or at the end of an empty list. */
   onFacts: (facts: ListFacts) => void
-  onEntry: (entry: ListEntry) => void
+  onEntry: (entry: ListEntry, picture: string | null) => void
 }
 
 /** What yt-dlp said when it could not read the list to its end. */
@@ -140,6 +154,7 @@ export function readList(
 ): { finished: Promise<ListEnd>; stop: RunningProgram['stop'] } {
   const messages: string[] = []
   let hasFacts = false
+  let isEmpty = true
   const tell = (facts: ListFacts | undefined) => {
     if (!facts || hasFacts) return
     hasFacts = true
@@ -176,14 +191,22 @@ export function readList(
       if (line.startsWith(LIST)) return tell(parseFacts(json))
       if (!line.startsWith(ENTRY)) return
       tell(parseFacts(json, nameInEntry))
-      const entry = parseEntry(json)
-      if (entry) onEntry(entry)
+      const read = parseEntry(json)
+      if (!read) return
+      isEmpty = false
+      onEntry(read.entry, read.picture)
     },
   })
   const finished = program.finished.then(({ code, reason }) => {
-    if (code === 0 && hasFacts) return undefined
+    // TikTok answers like this when it does not want to show a collection to a guest.
+    const isKeptBack = isEmpty && siteOf(readListLink(link)?.id ?? '') === 'tiktok'
+    if (code === 0 && hasFacts && !isKeptBack) return undefined
     if (reason === 'time-limit') messages.push('Reading the list took too long.')
-    if (code === 0) messages.push('No readable video details in this list.')
+    if (code === 0) {
+      messages.push(
+        isKeptBack ? 'TikTok named no videos.' : 'No readable video details in this list.',
+      )
+    }
     return { output: messages.join('\n') }
   })
   return { finished, stop: program.stop }

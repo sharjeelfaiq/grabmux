@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { listBeside, readListLink, tabIn, tabLink } from '@shared/list-link'
+import {
+  isByDate,
+  listBeside,
+  namesOfCollection,
+  readListLink,
+  tabIn,
+  tabLink,
+} from '@shared/list-link'
 import { readPlaces } from '@shared/ui/ticked-range'
 import { cleanLink, linkFromAddress, readSeveralLinks } from '@shared/video-link'
 
@@ -78,7 +85,6 @@ describe('the link of a channel', () => {
     'https://www.youtube.com/channel/NASA',
     'https://www.youtube.com/feed/subscriptions',
     'https://youtu.be/@NASA',
-    'https://www.tiktok.com/@someone',
   ])('is not %s', (link) => expect(readListLink(link)?.kind).toBeUndefined())
 
   it('leads to each part of the channel', () => {
@@ -93,6 +99,38 @@ describe('the link of a channel', () => {
     const found = readSeveralLinks(`${video}\nhttps://www.youtube.com/@NASA`)
     expect(found?.refused[0]?.message).toBe('This link opens a channel. Paste it on its own.')
   })
+})
+
+describe('a list on TikTok', () => {
+  it.each([
+    'https://www.tiktok.com/@kites.of_1',
+    'tiktok.com/@kites.of_1/?lang=en&_r=1',
+    'https://m.tiktok.com/%40kites.of_1',
+  ])('is the profile %s', (link) => {
+    const url = 'https://www.tiktok.com/@kites.of_1'
+    const profile = { kind: 'profile', id: 'tiktok:@kites.of_1', url }
+    expect(readListLink(link)).toEqual(profile)
+    expect(cleanLink(link)).toBe(url)
+    expect(isByDate('profile')).toBe(true)
+  })
+
+  it('is a collection with its owner and name', () => {
+    const url = 'https://www.tiktok.com/@kites/collection/Red%20ones%2F2-7300000000000000009'
+    const found = readListLink(`${url}?is_from_webapp=1`)!
+    expect(found).toEqual({ kind: 'collection', id: 'tiktok:collection/7300000000000000009', url })
+    expect(namesOfCollection(found)).toEqual({ owner: '@kites', title: 'Red ones/2' })
+    expect(tabIn(found)).toBeUndefined()
+  })
+
+  it.each([
+    'https://www.tiktok.com/@kites/liked',
+    'https://www.tiktok.com/@kites/collection/Red',
+    'https://www.tiktok.com/@kites/collection/Red-7300000000000000009/more',
+    'https://www.tiktok.com/@--exec%20calc',
+    'https://www.tiktok.com/tag/kites',
+    'https://vm.tiktok.com/@kites',
+    'https://www.tiktok.com.example.org/@kites',
+  ])('is not %s', (link) => expect(readListLink(link)).toBeUndefined())
 })
 
 describe('the places to tick', () => {

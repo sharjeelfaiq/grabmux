@@ -1,4 +1,5 @@
 import { NO_FILTER } from '@shared/list-filter'
+import { isByDate } from '@shared/list-link'
 import { useListStore } from '@shared/ui/list-store'
 import { useListTexts } from '@shared/ui/list-texts'
 import { ORDERS, periodChoices } from '@shared/ui/list-view'
@@ -24,7 +25,7 @@ export function ListChoices() {
     <>
       <GeneralQuality {...list} />
       <Wrap>
-        {of === 'channel' &&
+        {isByDate(of) &&
           !kept &&
           [10, 50].map((count) => (
             <Button key={count} isSmall onPress={() => tickFirst(count)}>
