@@ -11,6 +11,9 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - `desktop/src/main/engines/install.ts` runs Windows' own `tar.exe` on a checked zip file.
 - yt-dlp ignores its settings files, plugins and shared cache on the PC. It starts Deno
   itself, without access to files or the network.
+- The only plugin is Grabmux's own, from `shared/src/backend/engines/keep-player.ts` (GM-227). While a
+  video is read, it keeps YouTube's player script in a folder of Grabmux. It keeps no sign-in, cookie,
+  link or video address, and refuses to keep anything for other sites, where it could be a token.
 - `desktop/tests/unit/source-safety.test.ts` fails if any other file starts programs.
 
 ## Messages from the window are checked

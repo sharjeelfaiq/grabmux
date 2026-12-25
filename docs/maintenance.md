@@ -70,6 +70,24 @@ FFmpeg changes only with a new version of Grabmux.
 6. Read the release notes of yt-dlp for changed options, a changed licence or new web
    addresses. Update [licences.md](licences.md) and [security.md](security.md) if needed.
 
+### The kept player of YouTube
+
+`shared/src/backend/engines/keep-player.ts` holds a small plugin for yt-dlp, which Grabmux writes
+beside each version of yt-dlp. yt-dlp's own file is not changed. While a video is read, it does this:
+
+- It switches on `_ENABLE_PREPROCESSED_PLAYER_CACHE`, with which yt-dlp keeps the prepared player.
+- It also keeps the number (`sts`) for which yt-dlp would fetch the player again.
+- It replaces the reading and writing of yt-dlp's cache. Only these files and the order of signatures
+  are kept, each with a checksum. The six players that were used last stay, with about 5 MB each.
+
+A player is kept under its own address, which has its version, and each version of yt-dlp has its own
+folder. If streams are missing although a kept player was used, Grabmux deletes the folder and
+reads the video once more. If the plugin does not fit a new yt-dlp, videos are read as before,
+only slower, and nobody sees an error.
+
+So after an update of yt-dlp, `desktop/tests/engine/keep-player.test.ts` must pass. If it fails, look for the
+names above in yt-dlp's `extractor/youtube/`. When yt-dlp keeps the player by itself one day, delete the plugin.
+
 ### FFmpeg
 
 Take it only from [BtbN's builds](https://github.com/BtbN/FFmpeg-Builds/releases).
