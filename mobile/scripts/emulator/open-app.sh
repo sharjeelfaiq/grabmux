@@ -12,6 +12,7 @@ for _ in $(seq 30); do
   sleep 2
 done
 adb exec-out screencap -p > test-results/start.png
-adb logcat -d > test-results/logcat.txt
+# Only for people to read. Android sometimes ends this early, which says nothing about the app.
+adb logcat -d > test-results/logcat.txt || echo 'The log of Android is not complete.'
 grep -q 'text="Grabmux"' test-results/screen.xml || { grep -E 'AndroidRuntime|ReactNative|DEBUG' test-results/logcat.txt | tail -60; exit 1; }
 adb shell pidof "$app"
