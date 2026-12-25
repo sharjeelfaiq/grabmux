@@ -1,0 +1,22 @@
+name: Documents and workflows
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  repository:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: shared/package-lock.json
+      - run: npm ci --prefix shared
+      - run: shared/node_modules/.bin/prettier --check '*.md' docs .github
+      - run: node --test '.github/scripts/*.test.mjs'

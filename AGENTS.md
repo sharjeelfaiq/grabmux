@@ -188,3 +188,7 @@ Before a website commit, run in `website/`: `npm run typecheck`, `npm run lint`,
     `npm run test:packaged`. Before each commit to the Android app, run in `mobile/`:
     `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm test`. GitHub builds the
     Android app and tries it on an emulator. Report any check you could not run.
+17. Never push to `main`. Work on a branch and open a pull request. It may be merged only when
+    "All checks" has passed on GitHub and the owner agreed. A failed or stopped check is never
+    skipped, switched off or weakened to get a change through. The rule on GitHub, what is
+    tested when, and what to do in an emergency are in [docs/protect-main.md](docs/protect-main.md).

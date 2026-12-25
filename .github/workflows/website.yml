@@ -1,18 +1,7 @@
 name: Website checks
 
 on:
-  push:
-    branches: ['**']
-    paths:
-      - 'website/**'
-      - 'shared/src/**'
-      - 'desktop/src/renderer/src/styles.css'
-      - 'docs/design/**'
-      - 'desktop/build/icon.ico'
-      - 'desktop/engines.json'
-      - 'mobile/engines.json'
-      - 'mobile/release-notes.md'
-      - '.github/workflows/website.yml'
+  workflow_call:
 
 permissions:
   contents: read

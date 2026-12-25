@@ -1,0 +1,226 @@
+name: All checks
+
+# Every change on a branch is tested here, each part in its own workflow. The job "All checks" at the
+# end stands for all of them, so that main needs only this one (docs/protect-main.md).
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  # Tests every part.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A newer push replaces the tests of the one before it, except on main.
+  group: all-checks-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changed:
+    # A branch of this repository was tested when it was pushed. A pull request brings something
+    # new only when it comes from somebody's own copy.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      repository: ${{ steps.parts.outputs.repository == 'true' && steps.repository.outputs.cache-hit != 'true' }}
+      repository-key: ${{ steps.parts.outputs.repository-key }}
+      shared: ${{ steps.parts.outputs.shared == 'true' && steps.shared.outputs.cache-hit != 'true' }}
+      shared-key: ${{ steps.parts.outputs.shared-key }}
+      desktop: ${{ steps.parts.outputs.desktop == 'true' && steps.desktop.outputs.cache-hit != 'true' }}
+      desktop-key: ${{ steps.parts.outputs.desktop-key }}
+      installer: ${{ steps.parts.outputs.installer == 'true' && steps.installer.outputs.cache-hit != 'true' }}
+      installer-key: ${{ steps.parts.outputs.installer-key }}
+      mobile: ${{ steps.parts.outputs.mobile == 'true' && steps.mobile.outputs.cache-hit != 'true' }}
+      mobile-key: ${{ steps.parts.outputs.mobile-key }}
+      website: ${{ steps.parts.outputs.website == 'true' && steps.website.outputs.cache-hit != 'true' }}
+      website-key: ${{ steps.parts.outputs.website-key }}
+      winget: ${{ steps.parts.outputs.winget == 'true' && steps.winget.outputs.cache-hit != 'true' }}
+      winget-key: ${{ steps.parts.outputs.winget-key }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: parts
+        # On main it is compared with the push before, elsewhere with where the branch left main.
+        run: |
+          case "$EVENT" in
+            workflow_dispatch) base= ;;
+            pull_request) base=$(git merge-base "origin/$TARGET" HEAD) ;;
+            *) if [ "$GITHUB_REF" = refs/heads/main ]; then base=$BEFORE; else base=$(git merge-base origin/main HEAD || true); fi ;;
+          esac
+          node .github/scripts/parts.mjs "$base"
+        env:
+          EVENT: ${{ github.event_name }}
+          TARGET: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+      # The last job leaves a mark for each part that passed. With exactly the same files its tests
+      # would only say the same again.
+      - run: mkdir -p passed
+      - uses: actions/cache/restore@v6
+        id: repository
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          path: passed
+          key: passed-repository-${{ steps.parts.outputs.repository-key }}
+          lookup-only: true
+      - uses: actions/cache/restore@v6
+        id: shared
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          path: passed
+          key: passed-shared-${{ steps.parts.outputs.shared-key }}
+          lookup-only: true
+      - uses: actions/cache/restore@v6
+        id: desktop
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          path: passed
+          key: passed-desktop-${{ steps.parts.outputs.desktop-key }}
+          lookup-only: true
+      - uses: actions/cache/restore@v6
+        id: installer
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          path: passed
+          key: passed-installer-${{ steps.parts.outputs.installer-key }}
+          lookup-only: true
+      - uses: actions/cache/restore@v6
+        id: mobile
+        # These words in the message of a commit ask for more than the usual tests.
+        if: ${{ !contains(github.event.head_commit.message, '[speed]') && !contains(github.event.head_commit.message, '[real video]') && github.event_name != 'workflow_dispatch' }}
+        with:
+          path: passed
+          key: passed-mobile-${{ steps.parts.outputs.mobile-key }}
+          lookup-only: true
+      - uses: actions/cache/restore@v6
+        id: website
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          path: passed
+          key: passed-website-${{ steps.parts.outputs.website-key }}
+          lookup-only: true
+      - uses: actions/cache/restore@v6
+        id: winget
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          path: passed
+          key: passed-winget-${{ steps.parts.outputs.winget-key }}
+          lookup-only: true
+
+  repository:
+    needs: changed
+    if: needs.changed.outputs.repository == 'true'
+    uses: ./.github/workflows/repository.yml
+
+  shared:
+    needs: changed
+    if: needs.changed.outputs.shared == 'true'
+    uses: ./.github/workflows/shared.yml
+
+  desktop:
+    needs: changed
+    if: needs.changed.outputs.desktop == 'true'
+    uses: ./.github/workflows/checks.yml
+
+  installer:
+    needs: changed
+    if: needs.changed.outputs.installer == 'true'
+    uses: ./.github/workflows/installer.yml
+
+  mobile:
+    needs: changed
+    if: needs.changed.outputs.mobile == 'true'
+    uses: ./.github/workflows/android-checks.yml
+
+  website:
+    needs: changed
+    if: needs.changed.outputs.website == 'true'
+    uses: ./.github/workflows/website.yml
+
+  winget:
+    needs: changed
+    if: needs.changed.outputs.winget == 'true'
+    uses: ./.github/workflows/winget.yml
+
+  all:
+    name: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && 'Tested when it was pushed' || 'All checks' }}
+    needs: [changed, repository, shared, desktop, installer, mobile, website, winget]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      IS_NEEDED: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - if: env.IS_NEEDED == 'true'
+        run: node .github/scripts/all-passed.mjs
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+      - if: always()
+        run: mkdir -p passed && date > passed/when.txt
+      - uses: actions/cache/save@v6
+        if: always() && needs.repository.result == 'success'
+        with:
+          path: passed
+          key: passed-repository-${{ needs.changed.outputs.repository-key }}
+      - uses: actions/cache/save@v6
+        if: always() && needs.shared.result == 'success'
+        with:
+          path: passed
+          key: passed-shared-${{ needs.changed.outputs.shared-key }}
+      - uses: actions/cache/save@v6
+        if: always() && needs.desktop.result == 'success'
+        with:
+          path: passed
+          key: passed-desktop-${{ needs.changed.outputs.desktop-key }}
+      - uses: actions/cache/save@v6
+        if: always() && needs.installer.result == 'success'
+        with:
+          path: passed
+          key: passed-installer-${{ needs.changed.outputs.installer-key }}
+      - uses: actions/cache/save@v6
+        if: always() && needs.mobile.result == 'success'
+        with:
+          path: passed
+          key: passed-mobile-${{ needs.changed.outputs.mobile-key }}
+      - uses: actions/cache/save@v6
+        if: always() && needs.website.result == 'success'
+        with:
+          path: passed
+          key: passed-website-${{ needs.changed.outputs.website-key }}
+      - uses: actions/cache/save@v6
+        if: always() && needs.winget.result == 'success'
+        with:
+          path: passed
+          key: passed-winget-${{ needs.changed.outputs.winget-key }}
+
+  # Only people who may change this repository can see a draft. Never publish this one.
+  test-build:
+    needs: mobile
+    if: ${{ !cancelled() && github.ref == 'refs/heads/android' && needs.mobile.outputs.built == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: android-0.0.0
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+      - run: |
+          mkdir -p out && cp files/apk-arm64-v8a/grabmux-test-phone.apk out/
+          (cd files && zip -qr ../out/emulator.zip emulator-* || true)
+          echo "Commit $GITHUB_SHA. The tests ended with: ${{ needs.mobile.result }}." > notes.md
+          (cd out && sha256sum *) >> notes.md
+          title='Test build for Android, do not publish'
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$title" --notes-file notes.md
+          gh release upload "$TAG" out/* --clobber
+          gh release edit "$TAG" --draft --notes-file notes.md

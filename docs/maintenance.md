@@ -11,6 +11,10 @@ signed in as the owner.
 | Something is ready for users            | [Make a release](#make-a-release)                                                                                 |
 | A published version has a serious fault | [Replace it](#when-a-published-version-is-faulty)                                                                 |
 
+Changes reach `main` only through a pull request whose check "All checks" has passed.
+[protect-main.md](protect-main.md) explains this rule, how to switch it on, and what to do in an
+emergency.
+
 ## When YouTube breaks downloads
 
 Usually yt-dlp needs an update, and Grabmux itself does not. Users get that update inside
@@ -140,15 +144,19 @@ videos, so it runs only on the owner's PC and never automatically.
    (1.4.0). A number that was published is never used again.
 2. Set it: `npm version 1.4.0 --no-git-tag-version`.
 3. Update `.github/release-notes.md`. It becomes the text of the release page.
-4. Run every check in rule 16 of `AGENTS.md`, commit, and push `main`.
-5. Tag that commit:
+4. Run every check in rule 16 of `AGENTS.md`, commit it on a branch, open a pull request and merge
+   it when "All checks" has passed.
+5. Get the new `main` and tag it:
 
    ```
+   git switch main
+   git pull
    git tag -a 1.4.0 -m "Grabmux 1.4.0"
    git push origin 1.4.0
    ```
 
-   GitHub now runs every test, builds the installer and makes a draft release. Follow it with
+   GitHub first looks whether the commit is on `main` and stops if it is not. Then it runs every
+   test, builds the installer and makes a draft release. Follow it with
    `gh run watch`. If it fails, nothing is published. Correct the fault, delete the tag with
    `git push --delete origin 1.4.0` and `git tag -d 1.4.0`, and tag again.
 
@@ -174,7 +182,7 @@ For each published Windows version:
 
 1. Run `npm run winget` and commit the result. It asks GitHub for the newest version and writes its
    address, checksum and date into the files. The texts are in `desktop/scripts/winget-files.ts`.
-2. Push it. The workflow `winget` checks the files with Microsoft's `winget validate`. Then it
+2. Push it on a branch. The workflow `winget` checks the files with Microsoft's `winget validate`. Then it
    installs, updates and removes the published version without questions, with and without
    administrator rights. It must pass before you go on. If the version named after `EARLIER` in
    `.github/workflows/winget.yml` is very old, name a newer one.
@@ -232,15 +240,17 @@ The first time, make the signing key as [android/signing.md](android/signing.md)
 1. Put the new number into `version` of `mobile/package.json` and run `npm install` there. Each part can
    go up to 99.
 2. Write what is new in `mobile/release-notes.md`, under "New in" and the number.
-3. When everything is on `main`, make the tag:
+3. When everything is on `main`, get it and make the tag:
 
    ```
+   git switch main
+   git pull
    git tag android-1.0.0
    git push origin android-1.0.0
    ```
 
-4. GitHub runs all tests, builds and signs the app, looks into it and makes a draft. This takes about
-   half an hour.
+4. GitHub looks whether the commit is on `main`, runs all tests, builds and signs the app, looks into
+   it and makes a draft. This takes about half an hour.
 5. Install the draft's `.apk` file on a phone over the version before it. Save one video.
 6. Publish the draft. **"Set as the latest release" stays off.**
 7. The website shows the new version a few minutes later. Look at https://grabmux.app/download.

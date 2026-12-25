@@ -5,21 +5,6 @@ name: Installer
 on:
   workflow_dispatch:
   workflow_call:
-  push:
-    branches: ['**']
-    paths:
-      - .github/workflows/installer.yml
-      - desktop/build/**
-      - desktop/electron-builder.yml
-      - desktop/engines.json
-      - desktop/package-lock.json
-      - desktop/playwright.installer.config.ts
-      - desktop/src/main/app-updates.ts
-      - desktop/src/preload/**
-      - shared/src/backend/app-updates.ts
-      - desktop/tests/installer/**
-      - desktop/tests/update-server.ts
-      - shared/package-lock.json
 
 permissions:
   contents: read
