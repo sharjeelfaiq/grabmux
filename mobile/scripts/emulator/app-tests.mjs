@@ -174,47 +174,63 @@ test('starts quickly', async () => {
   console.log(`     Memory: ${Math.round(Number(memory?.[1] ?? memory?.[2]) / 1024)} MB`)
 })
 
-test('has every page, in light and dark, with large letters and sideways', async () => {
-  // The test before started the app that asks YouTube.
-  await restart()
-  const visit = async (name) => {
-    await goHome()
-    picture(`${name}-home`)
-    for (const group of ['Saving', 'Files', 'Internet', 'Sign-ins', 'App']) {
-      await touch(group === 'Saving' ? 'Settings' : group, 20)
-      if (group === 'Saving') await touch(group)
-      picture(`${name}-${group.toLowerCase()}`)
+// The older one does not let a test change the phone, so the choice in the app is used there.
+const isOld = api < 30
+const chooseTheme = async (name) => {
+  await openSettings('App')
+  await touchBelow(name)
+}
+// One test for each, so that a failure in one does not hide the results of the next.
+const LOOKS = {
+  light: {},
+  dark: {
+    begin: () => (isOld ? chooseTheme('Dark') : shell('cmd uimode night yes')),
+    end: async () => {
+      if (!isOld) return shell('cmd uimode night no')
+      // From wherever the test has stopped.
+      await restart()
+      await chooseTheme('Same as the phone')
+    },
+  },
+  large: {
+    begin: () => shell('settings put system font_scale 1.3'),
+    end: () => shell('settings put system font_scale 1.0'),
+  },
+  sideways: {
+    begin: () => {
+      shell('settings put system accelerometer_rotation 0')
+      shell('settings put system user_rotation 1')
+      if (isOld) shell('wm set-user-rotation lock 1')
+    },
+    end: () => {
+      shell('settings put system user_rotation 0')
+      if (isOld) shell('wm set-user-rotation lock 0')
+    },
+  },
+}
+for (const [name, { begin, end }] of Object.entries(LOOKS)) {
+  test(`has every page: ${name}`, async () => {
+    // The test before may have started the usual app, which would ask YouTube for the clip.
+    await restart()
+    try {
+      await begin?.()
+      await sleep(2500)
+      await goHome()
+      picture(`${name}-home`)
+      for (const group of ['Saving', 'Files', 'Internet', 'Sign-ins', 'App']) {
+        await touch(group === 'Saving' ? 'Settings' : group, 20)
+        if (group === 'Saving') await touch(group)
+        picture(`${name}-${group.toLowerCase()}`)
+      }
+      await showClip()
+      picture(`${name}-video`)
+      await goHome()
+    } finally {
+      await end?.()
+      await sleep(2500)
     }
-    await showClip()
-    picture(`${name}-video`)
-    await goHome()
-  }
-  await visit('light')
-  // The older one does not let a test change the phone, so the choice in the app is used there.
-  const isOld = api < 30
-  if (isOld) {
-    await openSettings('App')
-    await touchBelow('Dark')
-  } else shell('cmd uimode night yes')
-  await sleep(1500)
-  await visit('dark')
-  if (isOld) {
-    await openSettings('App')
-    await touchBelow('Same as the phone')
-  } else shell('cmd uimode night no')
-  shell('settings put system font_scale 1.3')
-  await sleep(2500)
-  await visit('large')
-  shell('settings put system font_scale 1.0')
-  shell('settings put system accelerometer_rotation 0')
-  shell('settings put system user_rotation 1')
-  if (isOld) shell('wm set-user-rotation lock 1')
-  await sleep(2500)
-  await visit('sideways')
-  shell('settings put system user_rotation 0')
-  if (isOld) shell('wm set-user-rotation lock 0')
-  await sleep(1500)
-})
+  })
+}
 
 test('shows About and a licence, and goes back with the Back button', async () => {
   await openSettings('App')
