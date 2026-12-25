@@ -1,4 +1,4 @@
-import type { QueueState, SavedNote } from '@shared/api'
+import type { QueueSchedule, QueueState, SavedNote } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import type { Site } from '@shared/sites'
 import type { SavedQueueItem } from './queue-store'
@@ -17,6 +17,8 @@ export interface QueueRun {
   saved: number
   failed: number
   stop: QueueState['stop']
+  /** The user wanted it to pause at this time. */
+  isPaused?: boolean
 }
 
 /** What the queue needs from the parts around it. */
@@ -28,6 +30,8 @@ export interface QueueParts {
   /** Downloads one item. It calls onJob when progress reports begin. */
   run: (item: SavedQueueItem, onJob: (jobId: string) => void) => Promise<QueueOutcome>
   onChange: (state: QueueState) => void
+  /** When it starts or pauses by itself. */
+  schedule?: () => QueueSchedule | undefined
   /** Called when this one has failed and the queue goes on without it. */
   onFailed?: (item: SavedQueueItem, failure: Failure) => void
   onEnd?: (run: QueueRun) => void

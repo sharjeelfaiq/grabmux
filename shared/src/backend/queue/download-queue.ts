@@ -5,11 +5,14 @@ import { BlockedSites } from './blocked-sites'
 import type { DownloadChoice } from '../downloads/job'
 import { ItemFacts } from './item-facts'
 import { newOrder, type Direction } from './new-order'
+import { Pause } from './pause'
 import { whoseTurn } from './next-item'
 import type { QueueOutcome, QueueParts } from './queue-parts'
 import { siteOf } from '@shared/sites'
 import { RemovedItems } from './removed-items'
 import type { QueueStore, SavedQueueItem } from './queue-store'
+
+const UNKNOWN: Failure = { kind: 'unknown', log: null }
 
 /** Runs the waiting downloads in order, one at a time, after the user starts it. */
 export class DownloadQueue {
@@ -27,7 +30,9 @@ export class DownloadQueue {
   /** The videos of these lists wait until the user goes on with them. */
   private readonly paused = new Set<number>()
   private readonly sites: BlockedSites
-  private endPause: (() => void) | undefined
+  private readonly pause = new Pause()
+  /** Nothing more is started in this run. */
+  private isEnding = false
   private readonly facts = new ItemFacts()
   private readonly removed: RemovedItems
 
@@ -62,12 +67,20 @@ export class DownloadQueue {
     const groups = this.store.groups.list().map(({ id, name, saved }) => ({ id, name, saved }))
     const hold = this.held === null ? null : (this.parts.describeHold?.(this.held) ?? null)
     const { isActive: isRunning, stop } = this
-    return { items, groups, isRunning, stop, hold, blocked: this.sites.list() }
+    return {
+      items,
+      groups,
+      isRunning,
+      stop,
+      hold,
+      blocked: this.sites.list(),
+      schedule: this.parts.schedule?.(),
+    }
   }
 
   add(...input: Parameters<QueueStore['add']>): number {
     const id = this.store.add(...input)
-    // Something is being saved already, so what is added takes its turn.
+    // Something is being saved, so this takes its turn.
     this.onlyThese?.add(id)
     this.report()
     return id
@@ -121,10 +134,7 @@ export class DownloadQueue {
     items.forEach(({ id }) => this.facts.setJob(id, null))
   }
 
-  /**
-   * Brings back what was removed since the last call of forgetRemoved, each one to its place. What
-   * was started goes on.
-   */
+  /** Brings back what was removed since forgetRemoved, to its place. What was started goes on. */
   restore(): void {
     const goOn = this.removed.putBack()
     this.report()
@@ -187,7 +197,7 @@ export class DownloadQueue {
     this.startOnly(id)
   }
 
-  /** Answers at once. The downloads go on until none is waiting. */
+  /** Answers at once, and goes on until none is waiting. */
   start(): void {
     this.onlyThese = undefined
     this.paused.clear()
@@ -220,7 +230,18 @@ export class DownloadQueue {
     if (this.isWaiting && !this.running) this.work()
   }
 
+  /** The user starts it again. The one that is running has to be stopped too. */
+  end(): void {
+    this.isEnding = true
+    this.pause.end()
+    if (this.running) return
+    this.held = null
+    this.onlyThese = undefined
+    this.report()
+  }
+
   private beginOrReport(): void {
+    this.isEnding = false
     if (this.running) return this.report()
     if (this.closed) return
     if (!this.isWaiting) {
@@ -239,8 +260,7 @@ export class DownloadQueue {
     void this.runAll()
       .catch(() => {
         // The database could not be read or written.
-        const failure: Failure = { kind: 'unknown', log: null }
-        this.stop = { failure, message: failureMessage(failure) }
+        this.stop = { failure: UNKNOWN, message: failureMessage(UNKNOWN) }
       })
       .then((held) => {
         this.running = false
@@ -248,7 +268,8 @@ export class DownloadQueue {
         if (!held) this.onlyThese = undefined
         if (this.closed) return
         this.report()
-        if (!held) this.parts.onEnd?.({ saved: this.saved, failed: this.failed, stop: this.stop })
+        const { saved, failed, stop, isEnding: isPaused } = this
+        if (!held) this.parts.onEnd?.({ saved, failed, stop, isPaused })
         else this.parts.onHold?.(held, !wasWaiting)
       })
   }
@@ -256,12 +277,12 @@ export class DownloadQueue {
   /** Nothing is saved after this, so an interrupted item waits again after a restart. */
   close(): void {
     this.closed = true
-    this.endPause?.()
+    this.pause.end()
   }
 
-  /** Answers with the first download that has to wait for the connection, if there is one. */
+  /** Answers with the first download that has to wait for the connection, if any. */
   private async runAll(): Promise<SavedQueueItem | undefined> {
-    while (!this.closed && !this.stop) {
+    while (!this.closed && !this.stop && !this.isEnding) {
       const answer = this.parts.mayDownload?.() ?? true
       const isFree = typeof answer === 'boolean' ? answer : await answer
       const { next: item, held } = whoseTurn(
@@ -277,7 +298,7 @@ export class DownloadQueue {
       this.held = null
       const pause = this.sites.pauseFor(item.videoId)
       if (pause > 0) {
-        await this.wait(pause)
+        await this.pause.begin(pause)
         // Another one may be first now, or none.
         continue
       }
@@ -288,7 +309,7 @@ export class DownloadQueue {
           this.facts.setJob(item.id, jobId)
           this.report()
         })
-        .catch((): QueueOutcome => ({ result: 'failed', failure: { kind: 'unknown', log: null } }))
+        .catch((): QueueOutcome => ({ result: 'failed', failure: UNKNOWN }))
       if (this.closed) return
       this.sites.asked(item.videoId)
       this.finish(item, outcome)
@@ -296,17 +317,7 @@ export class DownloadQueue {
     }
   }
 
-  private wait(ms: number): Promise<void> {
-    return new Promise((done) => {
-      const timer = setTimeout(done, ms)
-      this.endPause = () => {
-        clearTimeout(timer)
-        done()
-      }
-    })
-  }
-
-  /** Nothing is left but videos of sites that refused. The user may have removed those too. */
+  /** Only videos of sites that refused are left. The user may have removed those too. */
   private stopIfBlocked(): void {
     const isLeft = (id: string) =>
       this.store.list().some(({ state, videoId }) => state === 'waiting' && siteOf(videoId) === id)
@@ -333,7 +344,7 @@ export class DownloadQueue {
       this.failed++
       this.facts.setLog(id, failure.log)
       this.store.setState(id, 'failed', failure.kind)
-      // Its title may be known only since it was read.
+      // Its title may be known only now.
       const item = this.store.list().find((item) => item.id === id)
       if (item) this.parts.onFailed?.(item, failure)
       return
@@ -342,7 +353,7 @@ export class DownloadQueue {
     if (!isBlocked) this.stop = { failure, message }
   }
 
-  private report(): void {
+  report(): void {
     this.parts.onChange(this.state())
   }
 }

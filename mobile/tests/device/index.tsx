@@ -39,6 +39,13 @@ const OWN_GITHUB: Web = {
 /** Kept, because Android can make the screen again while the app stays. */
 let chosen: Promise<ComponentType> | undefined
 
+/** Android has opened the app only for the queue, so there is no screen that could choose. */
+if (engine.isWoken()) {
+  chosen = useLocalVideo({ isHuge: false, isUnhurried: false }).then((changePrograms) =>
+    loadApp({ changePrograms }),
+  )
+}
+
 export function AppOrTests() {
   const [Shown, setShown] = useState<ComponentType | null>(null)
   useEffect(() => {

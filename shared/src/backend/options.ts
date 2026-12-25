@@ -66,6 +66,13 @@ export interface BackendOptions {
   pickText: () => Promise<string | null>
   /** Opens a file in its usual program. Answers with a problem, or ''. */
   openFile: (file: string) => Promise<string>
+  /**
+   * Whether the queue may start by itself now. On Android another app may be in front, and then only
+   * its alarm can start work. It calls startPlanned.
+   */
+  mayStartQueue?: () => boolean
+  /** Android has opened Grabmux only for this. */
+  isWoken?: boolean
   /** Deletes a file that Grabmux saved at this time. On Windows it goes to the Recycle Bin. */
   deleteFile: (file: string, savedAt: number) => Promise<DeleteAnswer>
   /** Opens a web page in the user's browser. Only for addresses in Grabmux's own code. */

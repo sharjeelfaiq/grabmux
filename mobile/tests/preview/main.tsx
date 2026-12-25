@@ -178,6 +178,13 @@ const queue: QueueState = {
   hold: null,
   blocked: [],
   stop: null,
+  ...(is('planned') && {
+    ...{ isRunning: false },
+    schedule: {
+      startAt: new Date().setHours(26, 0),
+      ...{ pauseAt: new Date().setHours(31, 0), staysAwake: false, phase: 'waiting' as const },
+    },
+  }),
 }
 const progress = {
   step: 'audio' as const,
@@ -352,6 +359,10 @@ const { showText } = await import('../../src/store/text-store')
 const link = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 for (const page of ['settings', 'sites', 'about'] as const) {
   if (is(page)) useAppStore.setState({ page })
+}
+if (is('later')) {
+  const { useScheduleStore } = await import('@shared/ui/schedule-store')
+  useScheduleStore.setState({ isOpen: true, pause: '07:00' })
 }
 if (is('backup')) {
   const { useBackupStore } = await import('@shared/ui/backup-store')

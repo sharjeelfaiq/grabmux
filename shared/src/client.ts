@@ -53,6 +53,7 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     saveLink: (input) => ask('queue:save-link', input),
     allowData: (input) => ask('queue:allow-data', input),
     startQueue: () => ask('queue:start', undefined),
+    scheduleQueue: (input) => ask('queue:schedule', input),
     moveInQueue: (input) => ask('queue:move', input),
     changeGroup: (input) => ask('queue:group', input),
     getQueuedVideo: (input) => ask('queue:video', input),

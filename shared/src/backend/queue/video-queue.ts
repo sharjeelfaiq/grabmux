@@ -20,10 +20,11 @@ import type { QueueRun } from './queue-parts'
 import type { SavedQueueItem } from './queue-store'
 import { QueuedDetails } from './queued-details'
 import { QueuedDownload } from './queued-download'
+import { Schedule } from './schedule'
 
 type QueueOptions = Pick<
   BackendOptions,
-  'queue' | 'settings' | 'pictures' | 'kept' | 'queuePauseMs'
+  'queue' | 'settings' | 'pictures' | 'kept' | 'queuePauseMs' | 'mayStartQueue' | 'isWoken'
 >
 
 /** Between two videos of one site. */
@@ -37,6 +38,7 @@ export class VideoQueue {
   private readonly groups: QueueGroups
   /** Everything that puts videos into the queue. */
   readonly additions: QueueAdditions
+  readonly schedule: Schedule
 
   constructor(
     private readonly options: QueueOptions,
@@ -64,13 +66,29 @@ export class VideoQueue {
       onChange,
       onFailed: ({ videoId: id, title, quality, subtitles }, failure) =>
         failed.add({ id, title }, { quality, subtitles }, failure),
-      onEnd,
+      onEnd: (run) => {
+        this.schedule.queueEnded()
+        onEnd(run)
+      },
+      schedule: () => this.schedule.state ?? undefined,
       mayDownload: () => guard.mayDownload(),
       describeHold: (id) => this.describeHold(id),
       onHold: (item, isNew) => {
         void this.readHeld(item)
         if (isNew) onHold()
       },
+    })
+    this.schedule = new Schedule({
+      settings: options.settings,
+      start: () => this.queue.start(),
+      pause: () => {
+        this.queue.end()
+        void this.hold(true)
+      },
+      isRunning: () => this.queue.isRunning || this.queue.isWaiting,
+      onChange: () => this.queue.report(),
+      mayStart: options.mayStartQueue,
+      isWoken: options.isWoken,
     })
     this.groups = new QueueGroups(options.queue, this.queue, async (id, andRemove) => {
       if (andRemove) await this.download.cancel({ id, keepPartialFiles: true })
@@ -125,7 +143,15 @@ export class VideoQueue {
     return this.queue.state()
   }
 
+  /** Null takes the time back. */
+  plan(times: RequestInput<'queue:schedule'>): QueueState {
+    if (!times) this.schedule.clear()
+    else if (!this.schedule.set(times)) throw new Error('This time is over')
+    return this.queue.state()
+  }
+
   start(): QueueState {
+    this.schedule.startedByHand()
     this.queue.start()
     return this.queue.state()
   }
@@ -213,6 +239,7 @@ export class VideoQueue {
 
   /** Nothing starts any more. */
   close(): void {
+    this.schedule.close()
     this.queue.close()
   }
 

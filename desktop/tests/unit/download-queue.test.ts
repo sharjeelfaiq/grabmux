@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { openDatabase } from '../../src/main/database/open-database'
 import { DownloadQueue } from '@shared/backend/queue/download-queue'
-import type { QueueOutcome } from '@shared/backend/queue/queue-parts'
+import type { QueueOutcome, QueueRun } from '@shared/backend/queue/queue-parts'
 import { QueueStore, type SavedQueueItem } from '@shared/backend/queue/queue-store'
 import type { QueueState } from '../../../shared/src/api'
 import { failureMessage, type FailureKind } from '../../../shared/src/failures'
@@ -20,6 +20,7 @@ function createQueue(
 ) {
   const started: string[] = []
   const reports: QueueState[] = []
+  const ends: QueueRun[] = []
   let current = 0
   let most = 0
   const run = async (item: SavedQueueItem, onJob: (jobId: string) => void) => {
@@ -34,6 +35,7 @@ function createQueue(
     run,
     pauseMs,
     onChange: (state) => reports.push(state),
+    onEnd: (run) => ends.push(run),
   })
   const add = (...ids: string[]) =>
     ids.forEach((id) => queue.add({ id, title: `Title ${id}` }, best))
@@ -42,8 +44,23 @@ function createQueue(
     await expect.poll(() => queue.isRunning).toBe(false)
   }
   const states = () => queue.state().items.map(({ videoId, state }) => `${videoId} ${state}`)
-  return { queue, database, started, reports, add, finish, states, most: () => most }
+  return { queue, database, started, reports, ends, add, finish, states, most: () => most }
 }
+
+describe('a pause at a chosen time', () => {
+  it('starts nothing more until the user goes on, and says that it was paused', async () => {
+    const { ends, queue, add, started, finish, states } = createQueue()
+    add('a', 'b')
+    queue.start()
+    queue.end()
+    await expect.poll(() => queue.isRunning).toBe(false)
+    expect(states()).toEqual(['a done', 'b waiting'])
+    expect(ends).toEqual([{ saved: 1, failed: 0, stop: null, isPaused: true }])
+    await finish()
+    expect(started).toEqual(['a', 'b'])
+    expect(ends[1]).toMatchObject({ isPaused: false })
+  })
+})
 
 describe('order', () => {
   it('downloads in the order of adding, one at a time, after the user starts it', async () => {

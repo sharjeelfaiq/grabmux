@@ -40,6 +40,7 @@ import { showText } from '../store/text-store'
 import { createUpdater, type Web } from './app-updater'
 import { Events } from './events'
 import { linkIn } from './opened-link'
+import { QueueAlarm } from './queue-alarm'
 import { createSaveStatus, statusPicture } from './save-status'
 import { WorkNotice } from './work-notice'
 
@@ -130,8 +131,11 @@ export function startBackend(options: StartOptions) {
   AppState.addEventListener('change', (state) => {
     if (state !== 'active') return
     work.goOn()
+    alarm.setAgain()
     backend.setTimeOver(false)
   })
+  const alarm = new QueueAlarm(() => backend.startPlanned())
+  const isWoken = engine.isWoken()
   const applyTheme = (theme: 'system' | 'light' | 'dark') =>
     Appearance.setColorScheme(theme === 'system' ? 'unspecified' : theme)
   applyTheme(settings.get().theme)
@@ -216,7 +220,10 @@ export function startBackend(options: StartOptions) {
       work.show(event)
       events.send(DOWNLOAD_EVENT, event)
     },
+    isWoken,
+    mayStartQueue: () => AppState.currentState === 'active',
     sendQueue: (queue) => {
+      alarm.update(queue.schedule)
       if (queue.hold) work.wait(queue.hold.message)
       events.send(QUEUE_EVENT, queue)
     },
@@ -228,6 +235,9 @@ export function startBackend(options: StartOptions) {
       }
     },
   })
+
+  if (isWoken) alarm.ring()
+  void backend['queue:get']().then(({ schedule }) => alarm.update(schedule))
 
   const readOpened = ({ text, page }: Opened) => {
     const link = text && linkIn(text)

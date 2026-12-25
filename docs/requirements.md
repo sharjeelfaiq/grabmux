@@ -249,6 +249,20 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 - If a video lacks something, the panel says what is used instead. For a video that is read later, the entry in the
   history says it.
 
+### A time for the queue
+
+- "Start later" beside "Start queue" sets a time at which all waiting videos start, within the next 24 hours, and if wanted another
+  one at which the queue pauses. Page Home shows it, and it can be changed or taken back.
+- It counts once. The user sets a new time for the next night.
+- On Windows, Grabmux must stay open and the PC switched on, and the app says so. The PC is kept awake until then only if the user
+  ticks that.
+- If the PC was asleep or Grabmux was closed at that time, nothing starts by itself later. Grabmux says so and offers to
+  start now. A delay of up to five minutes is accepted.
+- A pause stops the running video and keeps its files. The download goes on when the queue is started again.
+- Start queue, also before the time, takes the place of the chosen start. A later pause stays.
+- The clock of the device decides. A clock or time zone that changes never starts the queue twice.
+- A site that asked for proof before is not asked again by such a start, see "After a bot check".
+
 ### Speed
 
 - Settings, Internet can limit the speed, from 0.1 to 1000 MB per second. There is no limit at the start. It counts for

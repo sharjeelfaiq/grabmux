@@ -35,7 +35,7 @@ export const holdNotice = (isTimeOver: boolean): Notice =>
       }
 
 /** One message for the whole queue. Silent when the user removed everything. */
-export function queueNotice({ saved, failed, stop }: QueueRun): Notice | undefined {
+export function queueNotice({ saved, failed, stop, isPaused }: QueueRun): Notice | undefined {
   const counts = [
     saved > 0 && `${countVideos(saved)} saved`,
     failed > 0 && `${failed} not saved`,
@@ -43,6 +43,10 @@ export function queueNotice({ saved, failed, stop }: QueueRun): Notice | undefin
   if (stop) {
     const reason = explain(stop.failure.kind, stop.failure.site).title
     return { title: 'The queue stopped', body: [reason, ...counts].join('. '), page: 'queue' }
+  }
+  if (isPaused) {
+    const body = [...counts, 'What is unfinished was kept'].join('. ')
+    return { title: 'The queue was paused, as you wanted', body, page: 'queue' }
   }
   if (counts.length === 0) return undefined
   return { title: 'The queue has ended', body: counts.join(', '), page: 'queue' }

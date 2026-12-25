@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { settingsSchema, type Settings } from '@shared/api'
+import { queueScheduleSchema, settingsSchema, type QueueSchedule, type Settings } from '@shared/api'
 import { USUAL_NAMING } from '@shared/naming'
 import { FIRST_PRESETS } from '@shared/preset'
 import { DEFAULT_CONTAINER } from '@shared/quality'
@@ -11,6 +11,7 @@ import type { Database } from './database'
 /** Beside the settings of the user, who never sees them. */
 const OWN_COPY = 'ownCopy'
 const BOT_CHECKS = 'botChecks'
+const SCHEDULE = 'schedule'
 
 const botChecksSchema = z.partialRecord(
   z.enum(SITE_IDS),
@@ -73,9 +74,7 @@ export class SettingsStore {
 
   /** The video link that Grabmux itself copied last. Another text takes its place. */
   get copiedByGrabmux(): string | null {
-    const row = this.database.prepare('SELECT value FROM settings WHERE key = ?').pluck()
-    const saved = row.get(OWN_COPY)
-    return typeof saved === 'string' ? saved : null
+    return this.read(OWN_COPY) ?? null
   }
 
   set copiedByGrabmux(link: string | null) {
@@ -85,9 +84,7 @@ export class SettingsStore {
 
   /** The sites that asked for proof that the user is not a bot, see bot-checks.ts. */
   get botChecks(): BotChecks {
-    const row = this.database.prepare('SELECT value FROM settings WHERE key = ?').pluck()
-    const saved = row.get(BOT_CHECKS)
-    const parsed = botChecksSchema.safeParse(typeof saved === 'string' ? parseJson(saved) : {})
+    const parsed = botChecksSchema.safeParse(parseJson(this.read(BOT_CHECKS) ?? '{}'))
     return parsed.success ? parsed.data : {}
   }
 
@@ -95,9 +92,25 @@ export class SettingsStore {
     this.save({ [BOT_CHECKS]: checks })
   }
 
+  /** When the queue starts by itself, see schedule.ts. */
+  get schedule(): QueueSchedule | null {
+    const parsed = queueScheduleSchema.safeParse(parseJson(this.read(SCHEDULE) ?? 'null'))
+    return parsed.success ? parsed.data : null
+  }
+
+  set schedule(schedule: QueueSchedule | null) {
+    this.save({ [SCHEDULE]: schedule })
+  }
+
   set(changes: Partial<Settings>): Settings {
     this.save(changes)
     return this.get()
+  }
+
+  private read(key: string): string | undefined {
+    const row = this.database.prepare('SELECT value FROM settings WHERE key = ?').pluck()
+    const saved = row.get(key)
+    return typeof saved === 'string' ? saved : undefined
   }
 
   private save(values: object): void {

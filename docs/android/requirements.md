@@ -78,6 +78,18 @@ for about 24 hours. Grabmux shows them on a page of its own and copies what the 
 | Any folder on any drive                     | Android's own folder picker does not offer every folder, for example not the top of the storage    |
 | Replacing every program of the engine       | Only yt-dlp can be replaced by itself, see F9                                                      |
 
+## The queue at a chosen time (GM-218)
+
+- Android opens Grabmux at that time with an exact alarm, also when it was closed, and the queue starts behind other apps.
+- Android 12 and 13 allow exact alarms at once, and newer versions only after the user's yes. Grabmux asks for it only once a time is
+  set: "Allow in Android" opens the right page.
+- Without the permission, Android may not start such work behind other apps
+  ([source](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start)). A notification at
+  about that time then offers to start.
+- Android forgets alarms when the phone is restarted or Grabmux is ended in Android's settings. Grabmux then says when it is
+  opened that the queue did not start.
+- Android 15 and newer end the work after about 6 hours a day, and the app says so beside the time.
+
 ## The date of a file (GM-165)
 
 The day a video was published can be the date of its file only in Downloads. Android lets an app reach

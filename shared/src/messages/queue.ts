@@ -16,6 +16,21 @@ export const MAX_FROM_LIST = 1000
 const usualSubtitles = subtitleChoiceSchema.nullish()
 
 const queueId = z.number().int().positive()
+const queueTimes = {
+  /** In milliseconds. */
+  startAt: z.number(),
+  /** Null for no pause. */
+  pauseAt: z.number().nullable(),
+  /** The user agrees that the PC does not go to sleep before. */
+  staysAwake: z.boolean(),
+}
+/** When the queue starts by itself, and how that went. */
+export const queueScheduleSchema = z.object({
+  ...queueTimes,
+  phase: z.enum(['waiting', 'running', 'paused', 'missed']),
+})
+export type QueueSchedule = z.infer<typeof queueScheduleSchema>
+
 const queueState = z.object({
   /** In the order in which they are downloaded. */
   items: z.array(
@@ -64,6 +79,7 @@ const queueState = z.object({
   ),
   /** Why the queue stopped before its end. Null while it runs and after a normal end. */
   stop: z.object({ failure: failureSchema, message: z.string() }).nullable(),
+  schedule: queueScheduleSchema.optional(),
 })
 export type QueueState = z.infer<typeof queueState>
 
@@ -164,6 +180,8 @@ export const queueRequests = {
   },
   /** Starts the waiting downloads, or goes on after the queue stopped. */
   'queue:start': { input: z.undefined(), output: queueState },
+  /** Starts the waiting downloads at this time. Null takes it back, or closes what is said about it. */
+  'queue:schedule': { input: z.strictObject(queueTimes).nullable(), output: queueState },
   /** Changes places with the waiting download before or after it. */
   'queue:move': {
     input: z.strictObject({ id: queueId, to: z.enum(['up', 'down']) }),

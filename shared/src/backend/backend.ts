@@ -121,6 +121,7 @@ export class Backend extends ListRequests implements Handlers {
   'queue:save-link': Answer<'queue:save-link'> = async (input) =>
     this.queue.additions.saveLink(input)
   'queue:start': Answer<'queue:start'> = async () => this.queue.start()
+  'queue:schedule': Answer<'queue:schedule'> = async (input) => this.queue.plan(input)
   'queue:allow-data': Answer<'queue:allow-data'> = async (input) => this.queue.allowData(input)
   'queue:move': Answer<'queue:move'> = async (input) => this.queue.move(input)
   'queue:group': Answer<'queue:group'> = (input) => this.queue.changeGroup(input)
@@ -206,6 +207,12 @@ export class Backend extends ListRequests implements Handlers {
     this.guard.setTimeOver(isOver)
   }
 
+  /** Android has called Grabmux because it is time. Answers whether something is being saved. */
+  startPlanned(): boolean {
+    this.queue.schedule.look(true)
+    return this.isDownloading
+  }
+
   /** Stops every outside program for good. Partial files stay for later. */
   async stopEverything(): Promise<void> {
     this.closing.abort()
@@ -256,7 +263,7 @@ export class Backend extends ListRequests implements Handlers {
   private updateAwake(): void {
     const isOpen = !this.closing.signal.aborted
     this.awake.update({
-      isWorking: isOpen && this.isDownloading,
+      isWorking: isOpen && (this.isDownloading || this.queue.schedule.needsDevice),
       isWaiting: isOpen && this.queue.isWaiting,
     })
   }

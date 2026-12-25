@@ -46,6 +46,8 @@ type Events = {
   /** What downloads would use now. Only after watchConnection. */
   onConnection: (event: { connection: 'free' | 'costs-data' | 'none' }) => void
   onInstallProblem: (event: { problem: string }) => void
+  /** It is time for the queue. Without an exact alarm, Android lets no work start behind other apps. */
+  onAlarm: (event: { mayStart: boolean }) => void
 }
 
 declare class GrabmuxEngine extends NativeModule<Events> {
@@ -148,6 +150,15 @@ declare class GrabmuxEngine extends NativeModule<Events> {
     cancel: string | null,
   ): Promise<void>
   endWork(): Promise<void>
+  /** Calls onAlarm at this time in milliseconds, and opens the app for it. Null takes it back. */
+  setQueueAlarm(at: number | null): Promise<void>
+  /** Whether an alarm has opened the app just now. */
+  isWoken(): boolean
+  /** Without the user's permission, Android is late and only reminds. */
+  canStartOnTime(): Promise<boolean>
+  /** Opens the page of Android that has this permission. */
+  askToStartOnTime(): Promise<void>
+  remindOfQueue(): Promise<void>
   notify(title: string, body: string, page: string): Promise<void>
   /** Tells the first state soon, and then each change, until it is called with false. */
   watchConnection(isWanted: boolean): Promise<void>

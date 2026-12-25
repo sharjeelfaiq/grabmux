@@ -47,12 +47,13 @@ class GrabmuxEngineModule : Module() {
     Name("GrabmuxEngine")
     Events(
       "onOutput", "onExit", "onCancelWork", "onWorkTimeOver", "onOpened", "onDownloadBytes", "onInstallProblem",
-      "onConnection",
+      "onConnection", "onAlarm",
     )
 
     OnCreate {
       WorkService.onCancel = { sendEvent("onCancelWork") }
       WorkService.onTimeOver = { sendEvent("onWorkTimeOver") }
+      QueueAlarm.onAlarm = { mayStart -> sendEvent("onAlarm", mapOf("mayStart" to mayStart)) }
     }
 
     // Programs
@@ -159,6 +160,7 @@ class GrabmuxEngineModule : Module() {
 
     // Work that goes on behind other apps
     AsyncFunction("startWork") { title: String, text: String, percent: Double?, cancel: String? ->
+      QueueAlarm.isOpening = false
       WorkService.start(context, title, text, percent, cancel)
       // Otherwise the timers of React Native stand still while the app is not in front.
       HeadlessJsTaskContext.getInstance(context as ReactContext)
@@ -168,7 +170,15 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("updateWork") { title: String, text: String, percent: Double?, cancel: String? ->
       WorkService.update(context, title, text, percent, cancel)
     }
-    AsyncFunction("endWork") { WorkService.stop(context) }
+    AsyncFunction("endWork") {
+      QueueAlarm.isOpening = false
+      WorkService.stop(context)
+    }
+    AsyncFunction("setQueueAlarm") { at: Double? -> QueueAlarm.set(context, at) }
+    Function("isWoken") { QueueAlarm.isOpening }
+    AsyncFunction("canStartOnTime") { QueueAlarm.canBeExact(context) }
+    AsyncFunction("askToStartOnTime") { QueueAlarm.askForExact(context) }.runOnQueue(Queues.MAIN)
+    AsyncFunction("remindOfQueue") { QueueAlarm.remind(context) }
     AsyncFunction("notify") { title: String, body: String, page: String ->
       Notices.show(context, title, body, page)
     }
@@ -208,6 +218,7 @@ class GrabmuxEngineModule : Module() {
       programs.stopAll()
       connections.watch(false)
       WorkService.stop(context)
+      QueueAlarm.onAlarm = null
     }
   }
 

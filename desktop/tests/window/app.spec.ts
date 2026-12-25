@@ -103,6 +103,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'saveBackup',
       'saveLink',
       'saveRecording',
+      'scheduleQueue',
       'search',
       'setSettings',
       'showLog',
