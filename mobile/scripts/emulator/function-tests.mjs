@@ -37,14 +37,21 @@ test('saves only the sound', async () => {
 
 test('opens and shares the saved video, and opens its folder and the feedback form', async () => {
   // Android's log tells what the app asked for, whichever apps this phone has.
+  const asked = () =>
+    adb('logcat', '-d')
+      .split('\n')
+      .filter((line) => / START u0 /.test(line))
   const press = async (label, expected) => {
-    adb('logcat', '-c')
+    const before = asked().length
     await touchBelow(label)
-    const asked = () =>
-      adb('logcat', '-d')
-        .split('\n')
-        .filter((line) => / START u0 /.test(line))
-    await until(() => asked().some((line) => expected.test(line)), `${label}: ${expected}`, 20)
+    await until(
+      () =>
+        asked()
+          .slice(before)
+          .some((line) => expected.test(line)),
+      `${label}: ${expected}`,
+      20,
+    )
     await sleep(2500)
     picture(`pressed-${label.toLowerCase().replaceAll(' ', '-')}`)
     // Some of these apps have several pages of their own.
