@@ -278,15 +278,18 @@ test('says that the phone is full, and goes on when there is room', async () => 
   await control('slow=300')
   await pressDownload()
   await waitFor(/^\d+%$/, 60)
-  // Leaves nothing. The error at its end is expected.
-  shell(
-    `dd if=/dev/zero of=${filler} bs=1048576 2>/dev/null; dd if=/dev/zero of=${filler}2 bs=512 2>/dev/null; true`,
-  )
+  // Leaves nothing. The error at the end of each file is expected.
+  const fill = (name, bytes) =>
+    shell(`dd if=/dev/zero of=${filler}${name} bs=${bytes} 2>/dev/null; true`)
+  let files = 0
   try {
-    await waitFor('The phone is full', 120)
+    fill(++files, 1048576)
+    // Android itself makes room when there is none, by emptying the caches of apps.
+    for (let i = 0; i < 40 && !find('The phone is full'); i++) fill(++files, 512)
+    await waitFor('The phone is full', 5)
     picture('phone-is-full')
   } finally {
-    shell(`rm -f ${filler} ${filler}0 ${filler}2`)
+    for (let i = 0; i <= files; i++) shell(`rm -f ${filler}${i}`)
   }
   await control('')
   await touch('Continue download')
