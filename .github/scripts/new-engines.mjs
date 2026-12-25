@@ -40,11 +40,14 @@ async function publishedSum(assets, name, sumsName, read) {
   const asset = assets.find((asset) => asset.name === name)
   const sums = assets.find((asset) => asset.name === sumsName)
   if (!asset || !sums) throw new Error(`The release has no ${asset ? sumsName : name}`)
-  const lines = (await read(sums.browser_download_url)).toString().split(/\r?\n/)
+  // PowerShell writes two bytes for each letter.
+  const text = (await read(sums.browser_download_url)).toString().replaceAll('\0', '')
+  const HASH = /\b[0-9a-f]{64}\b/i
   // Either one line for each file, or a file for this program alone.
-  const line = lines.find((line) => line.trim().endsWith(name)) ?? lines.join(' ')
-  const found = /\b[0-9a-f]{64}\b/i.exec(line)?.[0].toLowerCase()
-  if (!found) throw new Error(`${sumsName} has no checksum of ${name}`)
+  const own = text.split(/\r?\n/).find((line) => line.trim().endsWith(name) && HASH.test(line))
+  const isAlone = sumsName.startsWith(name)
+  const found = HASH.exec(own ?? (isAlone ? text : ''))?.[0].toLowerCase()
+  if (!found) throw new Error(`${sumsName} has no checksum of ${name}: ${text.slice(0, 300)}`)
   if (asset.digest !== `sha256:${found}`) throw new Error(`${name} has two different checksums`)
   return { url: asset.browser_download_url, sha256: found }
 }

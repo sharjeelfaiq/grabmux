@@ -198,14 +198,15 @@ test('explains a full phone, and goes on when there is room', async () => {
   const free = Number(/\s(\d+)\s+\d+%/.exec(shell('df -k /data'))?.[1])
   shell(`fallocate -l ${(free - 1_000_000) * 1024} ${filler}0`)
   // Leaves nothing. The error at its end is expected.
-  asRoot(`dd if=/dev/zero of=${filler} bs=1048576 2>/dev/null; true`)
-  asRoot(`dd if=/dev/zero of=${filler}2 bs=512 2>/dev/null; true`)
+  shell(
+    `dd if=/dev/zero of=${filler} bs=1048576 2>/dev/null; dd if=/dev/zero of=${filler}2 bs=512 2>/dev/null; true`,
+  )
   try {
     startNormally()
     await waitFor(/free space/, 60)
     picture('full-phone')
   } finally {
-    asRoot(`rm -f ${filler} ${filler}0 ${filler}2`)
+    shell(`rm -f ${filler} ${filler}0 ${filler}2`)
   }
   endApp()
   check(titles(readDatabase()) === before, 'The database was changed')

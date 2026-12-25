@@ -32,7 +32,7 @@ function web({ ytDlp, deno, quickjs, ffmpeg, changes = {} }) {
       tag_name: `v${deno}`,
       assets: ['', '.sha256sum'].map((end) => asset(`deno-x86_64-pc-windows-msvc.zip${end}`)),
     },
-    'files/deno-x86_64-pc-windows-msvc.zip.sha256sum': `Algorithm : SHA256\r\nHash      : ${sum('https://files/deno-x86_64-pc-windows-msvc.zip').toUpperCase()}\r\nPath : x`,
+    'files/deno-x86_64-pc-windows-msvc.zip.sha256sum': `Algorithm : SHA256\r\nHash      : ${sum('https://files/deno-x86_64-pc-windows-msvc.zip').toUpperCase()}\r\nPath      : D:\\a\\deno-x86_64-pc-windows-msvc.zip\r\n`,
     'repos/bellard/quickjs/commits?path=VERSION&per_page=1': [{ sha: 'abc' }],
     'raw.githubusercontent.com/bellard/quickjs/abc/VERSION': `${quickjs}\n`,
     'repos/BtbN/FFmpeg-Builds/releases?per_page=100': [
