@@ -27,11 +27,13 @@ class WorkService : Service() {
       onCancel?.invoke()
       return START_NOT_STICKY
     }
-    startForeground(
-      NOTICE,
-      createNotification(this, intent?.extras ?: Bundle.EMPTY),
-      ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-    )
+    synchronized(Companion) {
+      startForeground(
+        NOTICE,
+        createNotification(this, newest),
+        ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+      )
+    }
     if (awake == null) {
       awake = getSystemService(PowerManager::class.java)
         .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "grabmux:download")
@@ -62,18 +64,26 @@ class WorkService : Service() {
     private const val NOTICE = 1
     private const val LONGEST_MS = 12 * 60 * 60 * 1000L
 
+    /**
+     * What the notification has to say. Android starts the service a moment after it was asked to,
+     * and an update in between must not be replaced by the older words.
+     */
+    private var newest: Bundle = Bundle.EMPTY
+
     var onCancel: (() -> Unit)? = null
     var onTimeOver: (() -> Unit)? = null
 
     fun start(context: Context, title: String, text: String, percent: Double?, cancel: String?) {
-      context.startForegroundService(
-        Intent(context, WorkService::class.java).putExtras(extras(title, text, percent, cancel)),
-      )
+      synchronized(this) { newest = extras(title, text, percent, cancel) }
+      context.startForegroundService(Intent(context, WorkService::class.java))
     }
 
     fun update(context: Context, title: String, text: String, percent: Double?, cancel: String?) =
-      context.getSystemService(NotificationManager::class.java)
-        .notify(NOTICE, createNotification(context, extras(title, text, percent, cancel)))
+      synchronized(this) {
+        newest = extras(title, text, percent, cancel)
+        context.getSystemService(NotificationManager::class.java)
+          .notify(NOTICE, createNotification(context, newest))
+      }
 
     fun stop(context: Context) {
       context.stopService(Intent(context, WorkService::class.java))
