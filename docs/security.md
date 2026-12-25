@@ -7,7 +7,8 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 
 - `desktop/src/main/platform/run-program.ts` starts yt-dlp, FFmpeg and FFprobe directly, with
   `shell: false`. It accepts only a full path to an `.exe` file, and links are placed
-  after `--`, so a link can never be read as an option.
+  after `--`, so a link can never be read as an option. Each program gets a folder of its own for
+  temporary files, which is deleted when it ends or is stopped.
 - `desktop/src/main/engines/install.ts` runs Windows' own `tar.exe` on a checked zip file.
 - `desktop/src/main/metered.ts` runs the PowerShell of Windows with one fixed script, only while the
   user wants downloads to wait for a connection without a data limit (GM-215). The script asks Windows

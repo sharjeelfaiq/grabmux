@@ -50,6 +50,7 @@ import { licenceFiles } from './licences'
 import { createCopyWatch, newCopies } from './copied-links'
 import { watchFile, watchMetered } from './metered'
 import { createNotifier } from './notifications'
+import { removeOldProgramFolders } from './platform/program-folder'
 import { Sessions } from '@shared/backend/session/sessions'
 import {
   applyContentSecurityPolicy,
@@ -189,6 +190,7 @@ function startBackend(): void {
     }),
   )
   void sessions.cleanUp().catch(() => undefined)
+  void removeOldProgramFolders()
   const settings = new SettingsStore(database, app.getPath('downloads'))
   nativeTheme.themeSource = settings.get().theme
   const showNotification = createNotifier(
