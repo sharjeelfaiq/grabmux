@@ -62,7 +62,9 @@ export function FailureReport(props: FailureReportProps) {
   return (
     <Stack>
       <Heading accessibilityLiveRegion="assertive">{title}</Heading>
-      <Text>{message}</Text>
+      {message.split('\n').map((line) => (
+        <Text key={line}>{line}</Text>
+      ))}
       <OutageNote kind={failure.kind} />
       {note && <Text>{note}</Text>}
       {next === 'continue' && (

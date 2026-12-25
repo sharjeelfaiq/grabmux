@@ -304,7 +304,8 @@ if (is('several')) {
   })
 }
 if (is('problem')) {
-  const failure = { kind: 'bot-check', log: 'a.log', signIn: 'none' }
+  const askedAt = is('earlier') ? { askedAt: Date.now() - 3e6, log: null } : { log: 'a.log' }
+  const failure = { kind: 'bot-check', signIn: 'none', ...askedAt }
   useVideoStore.setState({ link, state: { status: 'failed', failure } as never })
 }
 const choice = { quality: { kind: 'compatible' as const }, container: 'mp4', subtitles: undefined }

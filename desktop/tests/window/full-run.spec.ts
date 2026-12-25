@@ -135,7 +135,8 @@ for (const kind of kinds) {
     const problem = page.getByRole('alert')
     await expect(problem).toContainText(FAILURES[kind].title)
     await expect(problem).toContainText(FAILURES[kind].message)
-    const step = NEXT_STEP[FAILURES[kind].next]
+    // More requests can make a bot check last longer.
+    const step = kind === 'bot-check' ? 'Try anyway' : NEXT_STEP[FAILURES[kind].next]
     if (step) await expect(problem.getByRole('button', { name: step })).toBeVisible()
     await expect(problem.getByRole('button', { name: 'Open log' })).toBeVisible()
     // Nothing that looks like a finished video may be left behind.

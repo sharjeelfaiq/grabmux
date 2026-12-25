@@ -491,7 +491,7 @@ it('says that YouTube may hold back better versions, and can read without the si
   await act(async () => useVideoStore.setState({ link, state: { status: 'ready', video } }))
   expect(screen.getByText(/only a low quality with your sign-in/)).toBeOnTheScreen()
   await press('Read without the sign-in')
-  expect(read).toHaveBeenCalledWith(link, true)
+  expect(read).toHaveBeenCalledWith(link, { withoutSignIn: true })
   read.mockRestore()
   await act(async () => useVideoStore.setState({ link: '', state: { status: 'empty' } }))
 })

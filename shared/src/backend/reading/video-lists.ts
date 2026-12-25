@@ -1,7 +1,9 @@
 import type { ListEntry, ListPart, ListReply, RequestInput } from '@shared/api'
+import type { Failure } from '@shared/failures'
 import { readListLink, tabLink, type ChannelTab, type ListLink } from '@shared/list-link'
 import { engineLine } from '../engines/version'
 import { errorText } from '../error-text'
+import { earlierBotCheck } from '../bot-checks'
 import type { Logs } from '../logs'
 import type { BackendOptions } from '../options'
 import { classifyFailure } from '../video/classify-failure'
@@ -27,6 +29,12 @@ const OTHER_TABS = ['shorts', 'streams', 'playlists'] as const
 /** yt-dlp adds the part to the name of a channel, like "NASA - Videos". */
 const namesOf = (asked: ListLink, facts: ListFacts): ListFacts =>
   asked.kind === 'channel' ? { ...facts, title: facts.owner ?? facts.title, owner: null } : facts
+
+/** Lists are always read as a guest, so a sign-in would not help them. */
+const refusedAsGuest = (failure: Failure): ListReply => ({
+  status: 'failed',
+  failure: { ...failure, signIn: undefined },
+})
 
 /** One list that is read, or was read to its end. */
 class OpenList {
@@ -69,7 +77,7 @@ export class VideoLists {
   readonly videos: ListVideos
 
   constructor(
-    private readonly options: Pick<BackendOptions, 'programs'>,
+    private readonly options: Pick<BackendOptions, 'programs' | 'settings'>,
     private readonly logs: Logs,
     readings: Readings,
     private readonly closing: AbortSignal,
@@ -86,6 +94,8 @@ export class VideoLists {
       return { status: 'rejected', message: 'This is not the link of a playlist or a channel.' }
     }
     if (list.isClosed) return { status: 'replaced' }
+    const earlier = earlierBotCheck(this.options, 'youtube')
+    if (earlier) return refusedAsGuest(earlier)
     const log = this.logs.open(asked.id)
     void this.read(list, asked.url, log)
       .catch((error: unknown) => (list.problem = errorText(error)))
@@ -103,13 +113,13 @@ export class VideoLists {
       return { status: 'rejected', message: NOT_SHOWN_TEXT[asked.kind] }
     }
     const kind = classifyFailure(problem ?? '')
-    return { status: 'failed', failure: await this.logs.failure(kind, log, asked.id) }
+    return refusedAsGuest(await this.logs.failure(kind, log, asked.id))
   }
 
   /** Asked beside the first part, so that nobody waits for it. */
   async tabs({ link }: RequestInput<'list:tabs'>): Promise<ChannelTab[]> {
     const asked = readListLink(link)
-    if (asked?.kind !== 'channel') return []
+    if (asked?.kind !== 'channel' || earlierBotCheck(this.options, 'youtube')) return []
     const programs = await this.options.programs()
     if (this.closing.aborted) return []
     await this.stopTabs()

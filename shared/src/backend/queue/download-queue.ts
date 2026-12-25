@@ -34,7 +34,7 @@ export class DownloadQueue {
     private readonly store: QueueStore,
     private readonly parts: QueueParts,
   ) {
-    this.sites = new BlockedSites(parts.pauseMs ?? 0)
+    this.sites = new BlockedSites(parts.pauseMs ?? 0, parts.earlierBlock)
     this.removed = new RemovedItems(store)
     store.restore()
   }

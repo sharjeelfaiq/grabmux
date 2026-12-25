@@ -1,5 +1,6 @@
 import { REPORT_PAGE } from '@app/app-info'
 import type { FailureKind } from '@app/failures'
+import { hasSites } from '@/lib/site'
 
 export interface Answer {
   group: 'video' | 'youtube' | 'pc'
@@ -135,7 +136,12 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     steps: [
       'Wait a while before you try again.',
       'If you use a VPN, turn it off.',
-      'Then choose “Read the video again”.',
+      ...(hasSites
+        ? [
+            'Try another connection, like the hotspot of your phone. This uses mobile data.',
+            'Then choose “Try anyway”. None of these steps is sure to help.',
+          ]
+        : ['Then choose “Read the video again”.']),
     ],
     more: 'After this message, Grabmux also offers an optional YouTube sign-in. It does not always get past the check, and YouTube may ban an account that is used this way. If you try it, use a spare account and never your main one. Your answer can always be no.',
   },

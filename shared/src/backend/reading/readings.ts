@@ -3,6 +3,7 @@ import type { Failure } from '@shared/failures'
 import { isStory, partOf, siteOf } from '@shared/sites'
 import { checkVideoLink } from '@shared/video-link'
 import type { JobLog } from '@platform/job-log'
+import { earlierBotCheck, forgetBotCheck } from '../bot-checks'
 import type { Logs } from '../logs'
 import type { BackendOptions } from '../options'
 import { classifyFailure } from '../video/classify-failure'
@@ -14,10 +15,20 @@ import { videoForPage } from './video-for-page'
 /** The answers for one 4K video can be a megabyte, so only the newest are kept. */
 const KNOWN_VIDEOS = 10
 
+/** The addresses of the streams stop working after some hours. */
+const DETAILS_LAST_MS = 60 * 60 * 1000
+
 /** What yt-dlp said about one video. */
 export interface KnownVideo extends ReadVideo {
   readAt: number
+  usedSession?: boolean
+  /** A download with it has failed, so it may be the reason. */
+  isDoubtful?: boolean
 }
+
+/** Whether a download can use it, so that the site is not asked once more. */
+export const isFresh = ({ readAt, isDoubtful }: KnownVideo): boolean =>
+  !isDoubtful && Date.now() - readAt <= DETAILS_LAST_MS
 
 /** The queue asks for one video of a post, but only the post has a link. */
 function onlyPart(videoId: string, result: DetailsResult): DetailsResult {
@@ -53,7 +64,10 @@ export class Readings {
   private readonly known = new Map<string, KnownVideo>()
 
   constructor(
-    private readonly options: Pick<BackendOptions, 'programs' | 'sessions' | 'pictures'>,
+    private readonly options: Pick<
+      BackendOptions,
+      'programs' | 'sessions' | 'settings' | 'pictures'
+    >,
     private readonly logs: Logs,
     private readonly closing: AbortSignal,
   ) {}
@@ -76,6 +90,7 @@ export class Readings {
         .then((read) => {
           const result = read && onlyPart(id, read.result)
           if (result?.status !== 'ok') return read && result && { ...read, result }
+          forgetBotCheck(this.options, siteOf(id))
           for (const { details } of result.post?.videos ?? [result]) {
             this.options.pictures.know(details)
           }
@@ -87,13 +102,19 @@ export class Readings {
   }
 
   /** The page shows one video, so a newer link replaces the one before. */
-  async readForPage({ text, withoutSignIn }: RequestInput<'video:details'>): Promise<DetailsReply> {
+  async readForPage(input: RequestInput<'video:details'>): Promise<DetailsReply> {
+    const { text, withoutSignIn, goesOn } = input
     const link = checkVideoLink(text)
     const turn = ++this.latestRead
     if (this.pageReading && !this.pageReading.isForQueue) void stopReading(this.pageReading)
     this.pageReading = undefined
     if (!link.ok) return { status: 'rejected', message: link.message }
     this.latestVideo = link.id
+    const known = goesOn && this.fresh(link.id)
+    if (known)
+      return { status: 'ok', video: videoForPage(known.details, known.usedSession ?? false) }
+    const failure = this.warning(link.id)
+    if (failure) return { status: 'failed', failure }
 
     const reading = this.start(link, withoutSignIn)
     this.pageReading = reading
@@ -106,13 +127,21 @@ export class Readings {
     }
     const { details, infoJson, post } = read.result
     const videos = post?.videos ?? [{ details, infoJson }]
-    for (const video of videos) this.remember({ ...video, readAt: Date.now() }, videos.length)
-    const forPage = videos.map(({ details }) => videoForPage(details, read.usedSession))
+    const { usedSession } = read
+    for (const video of videos) {
+      this.remember({ ...video, usedSession, readAt: Date.now() }, videos.length)
+    }
+    const forPage = videos.map(({ details }) => videoForPage(details, usedSession))
     return {
       status: 'ok',
       video: forPage[0]!,
       ...(post && { post: { videos: forPage, photos: post.photos } }),
     }
+  }
+
+  /** What to show instead of reading this video, until the user wants to try it. */
+  warning(videoId: string): Failure | undefined {
+    return earlierBotCheck(this.options, siteOf(videoId))
   }
 
   /** Why a video could not be read. */
@@ -132,6 +161,12 @@ export class Readings {
     return this.known.get(videoId)
   }
 
+  /** The same, if a download can still use it. */
+  fresh(videoId: string): KnownVideo | undefined {
+    const known = this.known.get(videoId)
+    return known && isFresh(known) ? known : undefined
+  }
+
   /** The reading for the page, if it is about this video and goes on. */
   forPage(videoId: string): Reading | undefined {
     const { pageReading } = this
@@ -145,7 +180,7 @@ export class Readings {
   }
 
   /** All videos of one post can be kept together. */
-  private remember(video: KnownVideo, together: number): void {
+  remember(video: KnownVideo, together = 1): void {
     // Deleted first, so that it becomes the newest one.
     this.known.delete(video.details.id)
     this.known.set(video.details.id, video)

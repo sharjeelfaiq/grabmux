@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { DownloadEvent, RequestInput } from '@shared/api'
-import { FAILURES } from '@shared/failures'
+import { FAILURES, isAboutDevice } from '@shared/failures'
 import { engineLine } from '../engines/version'
 import type { FailedVideos } from '../failed-videos'
 import type { Logs } from '../logs'
@@ -69,7 +69,12 @@ export class Downloads {
     return this.oneAtATime(async () => {
       const prepared = await prepareJob(this.options, video, choice)
       if (!prepared.ok) return refused(prepared.reply)
-      return this.launch(prepared.job, prepared.warnings, isQueued)
+      const launched = await this.launch(prepared.job, prepared.warnings, isQueued)
+      void launched.done?.then((event) => {
+        // The next try reads the video again then.
+        if (event.type === 'failed' && !isAboutDevice(event.failure.kind)) video.isDoubtful = true
+      })
+      return launched
     })
   }
 

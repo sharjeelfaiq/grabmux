@@ -20,6 +20,10 @@ function chooseWords(): void {
         'The download is paused. The folder may have been deleted, or its memory card removed. Choose another one, then continue.',
     },
     engine: { message: 'Install Grabmux again to repair it.' },
+    'bot-check': {
+      message:
+        'Wait a while before you try again. If you use a VPN, turn it off. Another connection, like mobile data or the hotspot of another phone, may work too, but mobile data can cost money.',
+    },
   })
 }
 

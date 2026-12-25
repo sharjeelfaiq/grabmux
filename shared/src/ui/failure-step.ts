@@ -1,6 +1,7 @@
 import './grabmux'
 import type { RequestInput } from '@shared/api'
 import { FAILURES, type Failure } from '@shared/failures'
+import type { Site } from '@shared/sites'
 
 /** What the button of a failure can do. */
 export interface FailureActions {
@@ -17,9 +18,15 @@ export interface NextStep {
   run: () => void
 }
 
+/** The user decides to ask a site again that asked for proof. */
+export const tryAnyway = (site: Site = 'youtube', run: () => void): NextStep => ({
+  label: 'Try anyway',
+  run: () => void grabmux.forgetBotCheck({ site }).then(run, run),
+})
+
 /** The usual next step for a failure. */
 export function nextStep(
-  { kind, engineUpdate }: Failure,
+  { kind, site, engineUpdate }: Failure,
   { onTryAgain, onReadAgain, onAnotherLink, onUpdate, onMergeAgain }: FailureActions,
 ): NextStep | undefined {
   if (kind === 'extraction' && engineUpdate === 'available') {
@@ -28,6 +35,7 @@ export function nextStep(
   if (kind === 'extraction' && engineUpdate === 'preview') {
     return { label: 'Install preview and try again', run: onUpdate }
   }
+  if (kind === 'bot-check') return tryAnyway(site, onReadAgain)
   const tryAgain = { label: 'Try again', run: onTryAgain }
   return {
     'try-again': tryAgain,

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { SITE_IDS, SITES, type Site } from './sites'
+import { dateInSentence } from './ui/date-text'
 
 interface Explanation {
   title: string
@@ -96,7 +97,8 @@ const TEXTS = {
   },
   'bot-check': {
     title: 'YouTube asked for proof that you are not a bot',
-    message: 'Wait a while before you try again. If you use a VPN, turn it off first.',
+    message:
+      'Wait a while before you try again. If you use a VPN, turn it off. Another connection, like the hotspot of your phone, may work too, but it uses mobile data.',
     next: 'read-again',
   },
   'rate-limit': {
@@ -200,6 +202,8 @@ export const failureSchema = z.object({
   engineUpdate: z.enum(['available', 'none', 'unknown', 'preview', 'preview-known']).optional(),
   /** Set after the bot check: whether a YouTube sign-in was in use. */
   signIn: z.enum(['none', 'not-accepted']).optional(),
+  /** The site was not asked now, because it asked for proof at this time, in milliseconds. */
+  askedAt: z.number().optional(),
 })
 export type Failure = z.infer<typeof failureSchema>
 
@@ -213,18 +217,36 @@ const ENGINE_UPDATE = {
   'preview-known': PREVIEW,
 }
 
+/** One line for each thing to know. Nothing is sure to help, so nothing is promised. */
+function botCheckMessage({ kind, site = 'youtube', engineUpdate, signIn, askedAt }: Failure) {
+  const name = SITES[site]
+  return [
+    askedAt !== undefined &&
+      `That was ${dateInSentence(askedAt)}. Grabmux has not asked ${name} again since then, because more requests can make it last longer.`,
+    signIn === 'not-accepted' &&
+      `${name} did not accept the saved sign-in, which may have expired.`,
+    explain(kind, site).message,
+    signIn === 'none' &&
+      `You can also use a sign-in. ${name} may ban an account that is used this way, so take a spare one and never your main one.`,
+    // An update rarely changes the bot check.
+    engineUpdate === 'available' &&
+      'Settings also has a download engine update, which may not help here.',
+    'None of this is sure to help.',
+  ]
+    .filter((text) => text !== false)
+    .join('\n')
+}
+
 /** The message for one failure, with what is known about engine updates. */
-export function failureMessage({ kind, site, engineUpdate, signIn }: Failure): string {
+export function failureMessage(failure: Failure): string {
+  const { kind, site, engineUpdate, signIn } = failure
+  if (kind === 'bot-check') return botCheckMessage(failure)
   const { message } = explain(kind, site)
   if (kind === 'story' && signIn === 'not-accepted') {
     return 'Grabmux asked for it with your sign-in. The story may have ended, its account may be private, or the sign-in may have expired.'
   }
   if (signIn === 'not-accepted') {
     return `${SITES[site ?? 'youtube']} did not accept the saved sign-in, which may have expired. ${message}`
-  }
-  // An update rarely changes the bot check, so it is mentioned without a promise.
-  if (kind === 'bot-check' && engineUpdate === 'available') {
-    return `${message} Settings also has a download engine update, which may not help here.`
   }
   return kind === 'extraction' && engineUpdate
     ? `${message} ${ENGINE_UPDATE[engineUpdate]}`

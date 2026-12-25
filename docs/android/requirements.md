@@ -87,7 +87,7 @@ for about 24 hours. Grabmux shows them on a page of its own and copies what the 
 - No telemetry, no server, no account. The app contacts only YouTube and its media servers, and
   GitHub for updates.
 - YouTube's bot check can stop a download on a phone too. Grabmux cannot prevent this and never
-  claims to.
+  claims to. It suggests mobile data or the hotspot of another phone, and says that this can cost money.
 - Updates of yt-dlp come only from its official releases, or from its official preview versions if the
   user chooses them, and must match their checksum.
 

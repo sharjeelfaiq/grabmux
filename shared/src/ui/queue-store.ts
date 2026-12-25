@@ -46,7 +46,11 @@ interface QueueStore {
 }
 
 export const useQueueStore = create<QueueStore>((set) => {
-  grabmux.onQueueChange((queue) => set({ queue }))
+  let reports = 0
+  grabmux.onQueueChange((queue) => {
+    reports++
+    set({ queue })
+  })
   grabmux.onDownloadEvent((event) => {
     if (event.type !== 'progress') return
     set({ progress: { jobId: event.jobId, report: event.progress } })
@@ -64,8 +68,11 @@ export const useQueueStore = create<QueueStore>((set) => {
   }
 
   const change = async (ask: () => Promise<QueueState>): Promise<void> => {
+    const before = reports
     try {
-      set({ queue: await ask(), problem: null })
+      const queue = await ask()
+      // A report that came first is newer, like one of a queue that has stopped at once.
+      set({ problem: null, ...(reports === before && { queue }) })
     } catch {
       set({ problem: 'The queue could not be changed. Close Grabmux, open it and try again.' })
     }

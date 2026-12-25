@@ -1,10 +1,24 @@
+import { z } from 'zod'
 import { settingsSchema, type Settings } from '@shared/api'
 import { DEFAULT_CONTAINER } from '@shared/quality'
+import { SITE_IDS } from '@shared/sites'
 import { DEFAULT_THEME } from '@shared/theme'
 import type { Database } from './database'
 
-/** Beside the settings of the user, who never sees it. */
+/** Beside the settings of the user, who never sees them. */
 const OWN_COPY = 'ownCopy'
+const BOT_CHECKS = 'botChecks'
+
+const botChecksSchema = z.partialRecord(
+  z.enum(SITE_IDS),
+  z.object({
+    /** In milliseconds. */
+    at: z.number(),
+    /** No sign-in was saved, so one can be offered. */
+    signIn: z.literal('none').optional(),
+  }),
+)
+type BotChecks = z.infer<typeof botChecksSchema>
 
 /** Reads and saves settings. A value that no longer makes sense uses its default. */
 export class SettingsStore {
@@ -57,14 +71,30 @@ export class SettingsStore {
     if (link) this.database.prepare('INSERT INTO settings VALUES (?, ?)').run(OWN_COPY, link)
   }
 
+  /** The sites that asked for proof that the user is not a bot, see bot-checks.ts. */
+  get botChecks(): BotChecks {
+    const row = this.database.prepare('SELECT value FROM settings WHERE key = ?').pluck()
+    const saved = row.get(BOT_CHECKS)
+    const parsed = botChecksSchema.safeParse(typeof saved === 'string' ? parseJson(saved) : {})
+    return parsed.success ? parsed.data : {}
+  }
+
+  set botChecks(checks: BotChecks) {
+    this.save({ [BOT_CHECKS]: checks })
+  }
+
   set(changes: Partial<Settings>): Settings {
+    this.save(changes)
+    return this.get()
+  }
+
+  private save(values: object): void {
     const save = this.database.prepare(
       'INSERT INTO settings VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
     )
     this.database.transaction(() => {
-      for (const [key, value] of Object.entries(changes)) save.run(key, JSON.stringify(value))
+      for (const [key, value] of Object.entries(values)) save.run(key, JSON.stringify(value))
     })()
-    return this.get()
   }
 }
 

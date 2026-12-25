@@ -109,6 +109,8 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   request. Grabmux sends the word `none` instead. A test checks this.
 - Settings, the queue, the list of unfinished downloads, the history and logs stay in
   Grabmux's data folder. The user can clear the history, which deletes no video.
+- After a bot check, Grabmux keeps the name of the site and the time, to warn before the next request
+  (GM-242). It is deleted when the site answers again.
 - For a video that the user takes out of the history, Grabmux keeps its ID, quality, file and time, to
   mark it when it is seen again (GM-160). It keeps neither its title nor its picture. "Forget these
   videos" in Settings deletes them.

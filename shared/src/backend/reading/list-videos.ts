@@ -13,6 +13,8 @@ export class ListVideos {
 
   async read({ id }: RequestInput<'list:read-video'>): Promise<ListVideoReply> {
     await this.close()
+    const warning = this.readings.warning(id)
+    if (warning) return { ...NOTHING, stop: warning }
     const reading = this.readings.start({ id, url: linkTo(id) })
     this.reading = reading
     const read = await reading.read

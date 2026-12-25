@@ -1,6 +1,7 @@
 import type { QueueChangeReply, QueueState, RequestInput, Video } from '@shared/api'
 import type { QualityChoice } from '@shared/quality'
 import { linkTo } from '@shared/video-link'
+import { earlierBotCheck } from '../bot-checks'
 import type { ConnectionGuard } from '../connection'
 import type { Downloads } from '../downloads/downloads'
 import type { FailedVideo } from '../database/failed'
@@ -54,6 +55,7 @@ export class VideoQueue {
     this.queue = new DownloadQueue(options.queue, {
       run: (item, onJob) => this.download.run(item, options.queue.groups.placeOf(item), onJob),
       pauseMs: options.queuePauseMs ?? PAUSE_MS,
+      earlierBlock: (site) => earlierBotCheck(options, site),
       onChange,
       onFailed: ({ videoId: id, title, quality, subtitles }, failure) =>
         failed.add({ id, title }, { quality, subtitles }, failure),
@@ -215,6 +217,7 @@ export class VideoQueue {
   /** The user sees the size before allowing it. Reading the details costs little data. */
   private async readHeld({ id, videoId }: SavedQueueItem): Promise<void> {
     if (this.guard.isMissing || this.details.has(id) || this.details.isBeingRead(id)) return
+    if (this.readings.warning(videoId)) return
     const reading = this.readings.start({ id: videoId, url: linkTo(videoId) })
     this.details.keepReading(id, reading)
     await this.describeWhenRead(id, reading)
@@ -229,9 +232,10 @@ export class VideoQueue {
     if (!this.details.isReading(id, reading) || read?.result.status !== 'ok') return
     this.details.takeReading(id)
     const { details, infoJson } = read.result
+    const { usedSession } = read
     const item = this.queue.state().items.find((item) => item.id === id)
     if (!item) return
-    this.details.keep(id, { details, infoJson, readAt: Date.now() })
+    this.details.keep(id, { details, infoJson, usedSession, readAt: Date.now() })
     this.describe(item, details)
   }
 

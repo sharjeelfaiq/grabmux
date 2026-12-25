@@ -3,15 +3,12 @@ import type { QualityChoice } from '@shared/quality'
 import { linkTo } from '@shared/video-link'
 import type { Downloads } from '../downloads/downloads'
 import type { DownloadChoice } from '../downloads/job'
-import { stopReading, type KnownVideo, type Readings } from '../reading/readings'
+import { isFresh, stopReading, type KnownVideo, type Readings } from '../reading/readings'
 import type { VideoDetails } from '../video/parse-details'
 import type { ListPlace } from '../video/list-folder'
 import type { QueueOutcome } from './queue-parts'
 import type { SavedQueueItem } from './queue-store'
 import type { QueuedDetails } from './queued-details'
-
-/** YouTube's stream addresses stop working after some hours. */
-const DETAILS_LAST_MS = 60 * 60 * 1000
 
 interface Current {
   id: number
@@ -68,6 +65,7 @@ export class QueuedDownload {
     if (!launched) return { result: 'cancelled' }
     const { reply, done } = launched
     if (!reply.ok) {
+      this.details.keep(item.id, found.video)
       const kind = reply.problem === 'not-enough-space' ? 'disk-full' : 'folder'
       return { result: 'failed', failure: { kind, log: null }, message: reply.message }
     }
@@ -77,9 +75,16 @@ export class QueuedDownload {
     if (signal.aborted) await this.downloads.stop(false)
     else if (current.isHeld) await this.downloads.stop(true)
     const event = await done
-    if (event?.type === 'failed') return { result: 'failed', failure: event.failure }
+    if (event?.type === 'failed') {
+      // The next try needs no new details then.
+      if (isFresh(found.video)) this.details.keep(item.id, found.video)
+      return { result: 'failed', failure: event.failure }
+    }
     if (event?.type !== 'finished') {
-      if (current.isHeld && !signal.aborted) return { result: 'held' }
+      if (current.isHeld && !signal.aborted) {
+        this.details.keep(item.id, found.video)
+        return { result: 'held' }
+      }
       return { result: 'cancelled', keptFiles: current.keepsFiles }
     }
     const { isHeldBack } = found.video.details
@@ -117,15 +122,19 @@ export class QueuedDownload {
     current: Current,
   ): Promise<{ video: KnownVideo; choice: DownloadChoice } | QueueOutcome> {
     const known = this.details.take(item.id)
-    if (known && Date.now() - known.readAt <= DETAILS_LAST_MS) {
+    if (known && isFresh(known)) {
       const { quality, subtitles } = item
       return { video: known, choice: { quality, subtitles } }
     }
 
     const { signal } = current.cancelling
-    const reading =
-      this.details.takeReading(item.id) ??
-      this.readings.start({ id: item.videoId, url: linkTo(item.videoId) })
+    const started = this.details.takeReading(item.id)
+    const onPage = started ? undefined : this.readings.fresh(item.videoId)
+    if (onPage) {
+      const quality = this.describe(item, onPage.details)
+      return { video: onPage, choice: { quality, subtitles: item.subtitles } }
+    }
+    const reading = started ?? this.readings.start({ id: item.videoId, url: linkTo(item.videoId) })
     current.stopReading = () => stopReading(reading)
     if (this.closing.aborted || signal.aborted) await current.stopReading()
     const read = await reading.read
@@ -136,8 +145,12 @@ export class QueuedDownload {
       return { result: 'failed', failure }
     }
     const quality = this.describe(item, result.details)
+    const { details, infoJson } = result
+    const video = { details, infoJson, usedSession: read.usedSession, readAt: Date.now() }
+    // The user may stop it and go on later.
+    this.readings.remember(video)
     return {
-      video: { ...result, readAt: Date.now() },
+      video,
       choice: { quality, subtitles: item.subtitles },
     }
   }

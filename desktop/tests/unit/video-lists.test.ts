@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Programs } from '@shared/backend/engines/programs'
+import { SettingsStore } from '@shared/backend/database/settings'
 import { Logs } from '@shared/backend/logs'
 import type { BackendOptions } from '@shared/backend/options'
 import { Readings } from '@shared/backend/reading/readings'
@@ -11,6 +12,8 @@ import { VideoLists } from '@shared/backend/reading/video-lists'
 const ID = 'PLkites_0000001'
 const link = `https://www.youtube.com/playlist?list=${ID}`
 const facts = { playlist_title: 'Kites', playlist_uploader: 'Someone', playlist_count: 4 }
+
+import { openDatabase } from '../../src/main/database/open-database'
 
 let dir: string
 let lists: VideoLists
@@ -39,6 +42,8 @@ function speaking(lines: string[], { stays = false, error = '' } = {}) {
     programs: () => Promise.resolve(programs),
     logFolder: dir,
     updates: { lookForFix: () => Promise.resolve(undefined) },
+    settings: new SettingsStore(openDatabase(':memory:'), dir),
+    sessions: { saved: () => Promise.resolve([]) },
   } as unknown as BackendOptions
   const logs = new Logs(options)
   const { signal } = new AbortController()
@@ -196,7 +201,7 @@ it('refuses every other link without starting anything', async () => {
   const { signal } = new AbortController()
   const logs = new Logs({} as never)
   const readings = new Readings({ programs } as never, logs, signal)
-  lists = new VideoLists({ programs }, logs, readings, signal)
+  lists = new VideoLists({ programs } as never, logs, readings, signal)
   for (const other of ['https://youtu.be/aqz-KE-bpKQ', '--exec=calc', 'https://example.com/']) {
     expect((await lists.open({ link: other })).status).toBe('rejected')
   }

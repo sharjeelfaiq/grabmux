@@ -189,18 +189,32 @@ replaced whenever YouTube changes.
 
 Every failure shows a plain message, one next step and the log.
 
-| Problem                                           | What Grabmux does                                                                                                                                         |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| YouTube asks for proof that the user is not a bot | Stops, also the queue, and looks for an engine update. Suggests waiting or turning off a VPN, and offers the optional sign-in. It never retries in a loop |
-| Private, removed, members-only, paid or blocked   | Says which. The queue goes on with the next video                                                                                                         |
-| Copy-protected (DRM)                              | Says that Grabmux does not save it, and never tries to                                                                                                    |
-| A video cannot be read after a change at YouTube  | Offers the engine update, then tries once more                                                                                                            |
-| The network drops                                 | Retries 3 times with growing delays, then keeps the partial file                                                                                          |
-| The drive is full or the folder cannot be used    | Pauses, and asks for free space or another folder                                                                                                         |
-| The merge or the check fails                      | Keeps both streams and offers to merge again without downloading                                                                                          |
+| Problem                                           | What Grabmux does                                                                                                                  |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| YouTube asks for proof that the user is not a bot | Stops, also the queue, and looks for an engine update. It never retries by itself. What it suggests is [below](#after-a-bot-check) |
+| Private, removed, members-only, paid or blocked   | Says which. The queue goes on with the next video                                                                                  |
+| Copy-protected (DRM)                              | Says that Grabmux does not save it, and never tries to                                                                             |
+| A video cannot be read after a change at YouTube  | Offers the engine update, then tries once more                                                                                     |
+| The network drops                                 | Retries 3 times with growing delays, then keeps the partial file                                                                   |
+| The drive is full or the folder cannot be used    | Pauses, and asks for free space or another folder                                                                                  |
+| The merge or the check fails                      | Keeps both streams and offers to merge again without downloading                                                                   |
 
 Grabmux must never claim to avoid the bot check, because YouTube applies it on its own
 servers.
+
+### After a bot check
+
+Nothing can prevent the check, so Grabmux makes it easier to deal with (GM-242):
+
+- The message suggests waiting, turning off a VPN, and another connection like the hotspot of a phone,
+  with a word about mobile data. It offers the optional sign-in with a spare account, except for lists,
+  which are always read as a guest. It says that none of this is sure to help.
+- For a day, Grabmux asks that site nothing more by itself, also after a restart. A link, a list or the
+  queue shows when the check was and offers "Try anyway". The warning ends when the site answers, when
+  the user presses that button, or when a sign-in is added.
+- A download uses what was read of its video in the last hour, also when it goes on after a pause or a
+  lost connection. If a download failed for another reason, its video is read again.
+- No proxies, no disguise as another program and no automatic retries.
 
 ## Legal limits and risks
 

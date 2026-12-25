@@ -1,5 +1,5 @@
 import type { QueueState } from '@shared/api'
-import { blockedTexts, stopNote } from '@shared/ui/blocked'
+import { blockedTexts, stopNote, stopStep } from '@shared/ui/blocked'
 import { useChangeStore } from '@shared/ui/change-store'
 import { useAdded } from '@shared/ui/download-page'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
@@ -87,7 +87,7 @@ export function QueueNotices({ queue }: { queue: QueueState }) {
           failure={stop.failure}
           message={stop.message}
           note={stopNote(stop.failure)}
-          step={{ label: 'Start queue again', run: start }}
+          step={stopStep(stop.failure, start)}
           onSignedIn={start}
         />
       )}

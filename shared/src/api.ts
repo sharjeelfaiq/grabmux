@@ -65,7 +65,11 @@ export interface GrabmuxApi {
   checkLink(text: string): Promise<RequestOutput<'link:check'>>
   takeLink(): Promise<string | null>
   copyLink(input: RequestInput<'link:copy'>): Promise<string | null>
-  readDetails(text: string, withoutSignIn?: boolean): Promise<DetailsReply>
+  readDetails(
+    text: string,
+    how?: Omit<RequestInput<'video:details'>, 'text'>,
+  ): Promise<DetailsReply>
+  forgetBotCheck(input: RequestInput<'bot-check:forget'>): Promise<null>
   openList(input: RequestInput<'list:open'>): Promise<ListReply>
   channelTabs(input: RequestInput<'list:tabs'>): Promise<ChannelTab[]>
   moreOfList(input: RequestInput<'list:more'>): Promise<ListPart>

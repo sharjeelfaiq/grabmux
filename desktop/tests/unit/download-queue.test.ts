@@ -4,7 +4,7 @@ import { DownloadQueue } from '@shared/backend/queue/download-queue'
 import type { QueueOutcome } from '@shared/backend/queue/queue-parts'
 import { QueueStore, type SavedQueueItem } from '@shared/backend/queue/queue-store'
 import type { QueueState } from '../../../shared/src/api'
-import { FAILURES, type FailureKind } from '../../../shared/src/failures'
+import { failureMessage, type FailureKind } from '../../../shared/src/failures'
 
 const best = { kind: 'best' } as const
 const failed = (kind: FailureKind): QueueOutcome => ({
@@ -130,7 +130,7 @@ describe('bot check', () => {
       expect(states()).toEqual(['a done', 'b waiting', 'c waiting'])
       expect(queue.state().stop).toMatchObject({
         failure: { kind },
-        message: FAILURES[kind].message,
+        message: failureMessage({ kind, log: null }),
       })
 
       delete plan['b']

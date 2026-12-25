@@ -1,5 +1,6 @@
 import { describeApp, openLicence } from './about'
 import type { Handlers } from './answer-request'
+import { forgetBotCheck } from './bot-checks'
 import { openPage } from './open-page'
 import type { BackendOptions } from './options'
 import { addSession, deleteSession, sessionState } from './session/session-requests'
@@ -19,10 +20,19 @@ export class AppRequests {
     this.options.updates.useChannel(channel)
 
   'session:get': Answer<'session:get'> = () => sessionState(this.options)
-  'session:add': Answer<'session:add'> = ({ site }) => addSession(this.options, site)
+  'session:add': Answer<'session:add'> = async ({ site }) => {
+    const reply = await addSession(this.options, site)
+    if (reply.isAdded) forgetBotCheck(this.options, site)
+    return reply
+  }
   'session:delete': Answer<'session:delete'> = ({ site }) => deleteSession(this.options, site)
   'session:open-extension': Answer<'session:open-extension'> = ({ browser }) =>
     openPage(this.options, browser)
+
+  'bot-check:forget': Answer<'bot-check:forget'> = async ({ site }) => {
+    forgetBotCheck(this.options, site)
+    return null
+  }
 
   'about:get': Answer<'about:get'> = () => describeApp(this.options)
   'licence:open': Answer<'licence:open'> = ({ name }) => openLicence(this.options, name)

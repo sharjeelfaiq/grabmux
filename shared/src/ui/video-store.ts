@@ -57,7 +57,7 @@ interface VideoStore extends Choices {
   openStory: () => Promise<void>
   /** Reads this video once more as a guest. The sign-in stays saved. */
   readWithoutSignIn: () => void
-  /** Reads a video that was chosen before. Answers with nothing if it is not shown any more. */
+  /** Shows a video whose download goes on. Answers with nothing if it is not shown any more. */
   openVideo: (videoId: string, choice: DownloadChoice) => Promise<Video | null>
   /** Goes back to a video whose details are already known. */
   showVideo: (video: Video, choice: DownloadChoice) => void
@@ -69,7 +69,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
   // Only the answer to the newest link may be shown.
   let newest = 0
 
-  const read = async (link: string, withoutSignIn?: boolean) => {
+  const read = async (link: string, how?: { withoutSignIn?: boolean; goesOn?: boolean }) => {
     useAppStore.getState().openPage('home')
     const turn = ++newest
     const check = checkVideoLink(link)
@@ -78,7 +78,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     }
     set({ state: { status: 'loading' } })
     const reply = await grabmux
-      .readDetails(link, withoutSignIn)
+      .readDetails(link, how)
       .catch((): DetailsReply => ({ status: 'failed', failure: { kind: 'unknown', log: null } }))
     if (turn !== newest) return
     const state = describe(reply)
@@ -183,12 +183,12 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       if (get().link === link) await read(link)
     },
 
-    readWithoutSignIn: () => void read(get().link, true),
+    readWithoutSignIn: () => void read(get().link, { withoutSignIn: true }),
 
     openVideo: async (videoId, choice) => {
       const link = linkTo(videoId)
       set({ link })
-      await read(link)
+      await read(link, { goesOn: true })
       const { link: current, state } = get()
       if (current !== link || state.status !== 'ready') return null
       set(toChoices(choice))
