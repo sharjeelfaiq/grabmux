@@ -146,7 +146,6 @@ function PlaylistBeside() {
 function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
   const { several, isLive, isFinished, photos, chosen } = useReadVideo(video, post)
   const choices = useVideoStore()
-  const download = useDownloadStore((state) => state.download)
   return (
     <ChoicePanel
       label={several ? postTitle(several) : 'Video'}
@@ -177,18 +176,24 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
         </>
       }
       footer={
-        <Footer>
+        <Footer note={<DownloadRefusal />}>
           <DownloadButtons />
         </Footer>
       }
     >
       {isLive && <LiveChoices choices={choices} />}
-      {download.status === 'idle' && download.refusal && (
-        <p role="alert" className="text-destructive">
-          {download.refusal}
-        </p>
-      )}
     </ChoicePanel>
+  )
+}
+
+/** Beside the button that was pressed, because the choices can be longer than the window. */
+function DownloadRefusal() {
+  const { download } = useDownloadStore()
+  if (download.status !== 'idle' || !download.refusal) return null
+  return (
+    <p role="alert" className="text-destructive">
+      {download.refusal}
+    </p>
   )
 }
 

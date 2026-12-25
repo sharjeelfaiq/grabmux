@@ -213,5 +213,8 @@ test('shows why a download was refused', async () => {
   await pasteLink(page, linkOf('sample_0001'))
   await downloadButton(page).click()
   await expect(page.getByRole('alert')).toHaveText(message)
+  // Also in the smallest window, where the choices are longer than the panel.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(560, 480))
+  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 })
   await expect(downloadButton(page)).toBeEnabled()
 })

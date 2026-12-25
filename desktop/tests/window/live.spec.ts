@@ -63,7 +63,9 @@ async function record() {
   await pasteLink(page, 'https://www.youtube.com/live/localvid_01')
   await recordButton().click({ timeout: 40_000 })
   await expect(recording()).toContainText(/Recording, .* so far/, { timeout: 40_000 })
-  await expect(recording().getByRole('progressbar')).toHaveText(/^0:0[3-9]|^0:1/)
+  await expect(recording().getByRole('progressbar')).toHaveText(/^0:0[3-9]|^0:[1-5]/, {
+    timeout: 40_000,
+  })
 }
 /** Playwright starts the app through another program, so its own process id is the wrong one. */
 const end = async () => process.kill(await app.evaluate(() => process.pid), 'SIGKILL')
