@@ -32,10 +32,15 @@ export function FailureMessage(props: FailureMessageProps) {
     'another-link': { label: 'Use another link', run: props.onAnotherLink },
     none: undefined,
   }
+  const updates = {
+    available: { label: 'Install update and try again', run: props.onUpdate },
+    preview: { label: 'Install preview and try again', run: props.onUpdate },
+  }
+  const { kind, engineUpdate } = failure
   const step =
-    failure.kind === 'extraction' && failure.engineUpdate === 'available'
-      ? { label: 'Install update and try again', run: props.onUpdate }
-      : steps[FAILURES[failure.kind].next]
+    kind === 'extraction' && (engineUpdate === 'available' || engineUpdate === 'preview')
+      ? updates[engineUpdate]
+      : steps[FAILURES[kind].next]
   return (
     <FailureReport
       failure={failure}

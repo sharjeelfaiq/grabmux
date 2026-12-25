@@ -56,7 +56,7 @@ interface VideoStore {
   openVideo: (videoId: string, choice: DownloadChoice) => Promise<Video | null>
   /** Goes back to a video whose details are already known. */
   showVideo: (video: Video, choice: DownloadChoice) => void
-  /** Installs the engine update that was found, then reads the video once more. */
+  /** Installs the engine update or the preview that was offered, then reads the video once more. */
   updateAndRead: (failure: Failure) => Promise<void>
 }
 
@@ -156,7 +156,11 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     updateAndRead: async (failure) => {
       const turn = ++newest
       set({ state: { status: 'loading', isUpdating: true } })
-      const status = await grabmux.installEngines().catch(() => null)
+      const install = () =>
+        failure.engineUpdate === 'preview'
+          ? grabmux.useEngineChannel({ channel: 'preview' })
+          : grabmux.installEngines()
+      const status = await install().catch(() => null)
       if (turn !== newest) return
       if (status && !status.problem) return read(get().link)
       const problem = status?.problem ?? 'The update could not be installed.'

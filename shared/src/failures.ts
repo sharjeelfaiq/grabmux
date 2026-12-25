@@ -141,17 +141,24 @@ export const failureSchema = z.object({
   kind: z.enum(Object.keys(FAILURES) as [FailureKind, ...FailureKind[]]),
   /** Names the log for "Open log" and "Copy log". Null if there is none. */
   log: z.string().nullable(),
-  /** Set when YouTube may have changed: whether a newer download engine exists. */
-  engineUpdate: z.enum(['available', 'none', 'unknown']).optional(),
+  /**
+   * Set when YouTube may have changed: whether a newer download engine exists. 'preview' offers a
+   * preview version, and 'preview-known' only mentions it, because it was offered before.
+   */
+  engineUpdate: z.enum(['available', 'none', 'unknown', 'preview', 'preview-known']).optional(),
   /** Set after the bot check: whether a YouTube sign-in was in use. */
   signIn: z.enum(['none', 'not-accepted']).optional(),
 })
 export type Failure = z.infer<typeof failureSchema>
 
+const PREVIEW =
+  'The download engine is up to date. A preview version of it has newer repairs and may fix this. You can choose it in Settings, and go back there.'
 const ENGINE_UPDATE = {
   available: 'A download engine update is available and may fix this.',
   none: 'The download engine is up to date, so a fix is not available yet. Try again later.',
   unknown: 'Grabmux could not check for a download engine update. Try again when you are online.',
+  preview: PREVIEW,
+  'preview-known': PREVIEW,
 }
 
 /** The message for one failure, with what is known about engine updates. */

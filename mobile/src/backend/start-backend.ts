@@ -15,7 +15,7 @@ import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import type { Programs } from '@shared/backend/engines/programs'
-import { latestRelease } from '@shared/backend/engines/releases'
+import { latestRelease, previewOf } from '@shared/backend/engines/releases'
 import { EngineUpdates } from '@shared/backend/engines/updates'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import { SessionStore } from '@shared/backend/session/session-store'
@@ -94,7 +94,10 @@ export function startBackend(options: StartOptions) {
   const updates = new EngineUpdates({
     engines: ['yt-dlp'],
     programs: loadPrograms,
-    newest: () => latestRelease(YT_DLP, (url, init) => fetch(url, init)),
+    newest: (_name, channel) =>
+      latestRelease(channel === 'preview' ? previewOf(YT_DLP) : YT_DLP, (url, init) =>
+        fetch(url, init),
+      ),
     install: async (_name, release) => {
       await store.install(release, selfTest)
       // The next request looks up the programs again and finds the new one.
@@ -106,6 +109,10 @@ export function startBackend(options: StartOptions) {
     },
     usePrevious: async () => {
       await store.usePrevious()
+      programs = undefined
+    },
+    useStable: async () => {
+      await store.useStable()
       programs = undefined
     },
   })

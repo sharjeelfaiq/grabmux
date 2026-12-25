@@ -58,7 +58,8 @@ is no server and no Grabmux account.
   GitHub for updates.
 - YouTube's bot check can stop a download on a phone too. Grabmux cannot prevent this and never
   claims to.
-- Updates of yt-dlp come only from its official releases and must match their checksum.
+- Updates of yt-dlp come only from its official releases, or from its official preview versions if the
+  user chooses them, and must match their checksum.
 
 ## Decisions
 

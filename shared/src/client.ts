@@ -54,6 +54,7 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     checkEngines: () => ask('engines:check', undefined),
     installEngines: () => ask('engines:install', undefined),
     usePreviousEngine: (input) => ask('engines:use-previous', input),
+    useEngineChannel: (input) => ask('engines:use-channel', input),
     getSession: () => ask('session:get', undefined),
     addSession: () => ask('session:add', undefined),
     deleteSession: () => ask('session:delete', undefined),

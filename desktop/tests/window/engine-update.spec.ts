@@ -1,6 +1,7 @@
 import {
   copyFileSync,
   cpSync,
+  existsSync,
   mkdirSync,
   readFileSync,
   rmdirSync,
@@ -17,6 +18,7 @@ import { launchApp, newProfile, projectRoot } from './launch'
 test.setTimeout(120_000)
 
 const OLD = '2020.01.01'
+const PREVIEW = '2098.01.03.232701'
 const vendor = join(projectRoot, 'vendor')
 const exe = join(vendor, 'yt-dlp', 'yt-dlp.exe')
 const recordOf = (name: string) =>
@@ -63,20 +65,27 @@ function answerAsGitHub(app: ElectronApplication, isDamaged: boolean): Promise<v
   })
   const sum = isDamaged ? 'a'.repeat(64) : newest.files['yt-dlp.exe']!
   const deno = 'deno-x86_64-pc-windows-msvc.zip'
+  const previews = 'yt-dlp/yt-dlp-nightly-builds'
+  const size = statSync(exe).size
   const answers = {
     exe,
-    ytDlp: release('yt-dlp/yt-dlp', newest.version, 'yt-dlp.exe', statSync(exe).size, sum),
+    // The real yt-dlp under a number that it does not know, so that it fails the test.
+    preview: release(previews, PREVIEW, 'yt-dlp.exe', size, sum),
+    ytDlp: release('yt-dlp/yt-dlp', newest.version, 'yt-dlp.exe', size, sum),
     deno: release('denoland/deno', `v${recordOf('deno').version}`, deno, 1, sum),
   }
   return app.evaluate(({ net }, answers) => {
     const { readFileSync } = process.getBuiltinModule('node:fs')
     net.fetch = (address) => {
       const url = String(address)
-      if (url === answers.ytDlp.assets[0]!.browser_download_url) {
+      const files = [answers.ytDlp, answers.preview].map(({ assets: [file] }) => file)
+      if (files.some((file) => file?.browser_download_url === url)) {
         return Promise.resolve(new Response(new Uint8Array(readFileSync(answers.exe))))
       }
       if (!url.startsWith('https://api.github.com/')) throw new Error(`Unexpected address ${url}`)
-      return Promise.resolve(Response.json(url.includes('denoland') ? answers.deno : answers.ytDlp))
+      if (url.includes('denoland')) return Promise.resolve(Response.json(answers.deno))
+      const { preview, ytDlp } = answers
+      return Promise.resolve(Response.json(url.includes('nightly') ? preview : ytDlp))
     }
   }, answers)
 }
@@ -118,6 +127,19 @@ test('installs a tested engine update, goes back, and refuses a damaged one', as
     await engine.getByRole('button', { name: `Use version ${OLD}` }).click()
     await expect(engine.getByRole('cell').first()).toHaveText(OLD, { timeout: 30_000 })
     expect(inUse()).toBe(OLD)
+
+    const kinds = page.getByRole('radiogroup', { name: 'yt-dlp versions' })
+    for (const [isDamaged, reason] of [
+      [true, 'could not be installed'],
+      [false, "did not pass Grabmux's test"],
+    ] as const) {
+      await answerAsGitHub(app, isDamaged)
+      await kinds.getByText('Preview').click()
+      await expect(status).toContainText(`The yt-dlp preview ${reason}`, { timeout: 60_000 })
+      await expect(kinds.getByRole('radio', { name: 'Stable' })).toBeChecked()
+      expect(inUse()).toBe(OLD)
+      expect(existsSync(join(profile, 'engines', 'yt-dlp', PREVIEW))).toBe(false)
+    }
   } finally {
     await app.close()
   }

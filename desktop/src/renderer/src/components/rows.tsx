@@ -14,11 +14,20 @@ export function Row({ name, children }: { name: string; children: ReactNode }) {
   )
 }
 
+interface WithActionProps {
+  children: ReactNode
+  action: ReactNode
+  /** A table is not squeezed. If it is wide, the button goes below it. */
+  isTable?: boolean
+}
+
 /** Text with its button or link on the right, or below it where there is no room. */
-export function WithAction({ children, action }: { children: ReactNode; action: ReactNode }) {
+export function WithAction({ children, action, isTable }: WithActionProps) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <div className="min-w-0 flex-1 basis-56">{children}</div>
+      <div className={`${isTable ? 'max-w-full min-w-fit' : 'min-w-0'} flex-1 basis-56`}>
+        {children}
+      </div>
       <div className="flex shrink-0 flex-wrap gap-2">{action}</div>
     </div>
   )

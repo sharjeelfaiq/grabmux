@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isPreview } from './version'
 
 /** Where a program is officially published. */
 export interface Source {
@@ -6,6 +7,10 @@ export interface Source {
   /** The file for this system. */
   asset: string
 }
+
+const PREVIEWS = 'yt-dlp/yt-dlp-nightly-builds'
+/** Where yt-dlp itself publishes what it builds between two stable versions. */
+export const previewOf = ({ asset }: Source): Source => ({ repo: PREVIEWS, asset })
 
 export interface Release {
   version: string
@@ -30,7 +35,7 @@ const releaseSchema = z.object({
   ),
 })
 
-/** Asks GitHub for the newest stable release. Throws if there is no usable answer. */
+/** Asks GitHub for the newest release at this address. Throws if there is no usable answer. */
 export async function latestRelease({ repo, asset }: Source, fetch: Fetch): Promise<Release> {
   const response = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
     headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Grabmux' },
@@ -45,5 +50,9 @@ export async function latestRelease({ repo, asset }: Source, fetch: Fetch): Prom
   if (!file || !sha256 || file.browser_download_url !== url) {
     throw new Error(`The newest release of ${repo} has no usable file`)
   }
-  return { version: release.tag_name.replace(/^v/, ''), url, bytes: file.size, sha256 }
+  const version = release.tag_name.replace(/^v/, '')
+  if (isPreview(version) !== (repo === PREVIEWS)) {
+    throw new Error(`${version} is not the kind of version that ${repo} publishes`)
+  }
+  return { version, url, bytes: file.size, sha256 }
 }

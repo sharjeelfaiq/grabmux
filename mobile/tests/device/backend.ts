@@ -1,5 +1,5 @@
 import type { DownloadEvent } from '@shared/api'
-import { latestRelease } from '@shared/backend/engines/releases'
+import { latestRelease, previewOf, type Fetch } from '@shared/backend/engines/releases'
 import type { QualityChoice } from '@shared/quality'
 import { startBackend } from '../../src/backend/start-backend'
 import { savedFile } from '../../src/platform/saving'
@@ -45,13 +45,14 @@ test('passes its own test of the engine', async () => {
   await selfTest(await new EngineStore().prepare())
 })
 
+// GitHub answers few questions without an account, so the computer of the tests asks it.
+const askThroughServer: Fetch = (url, init) =>
+  fetch(`${SERVER}/github${new URL(url).pathname}`, init)
+
 test('replaces yt-dlp with the newest one from GitHub, and goes back', async () => {
   const folder = `${engine.folders().files}/engine-test-${Date.now()}`
   const open = () => new EngineStore(folder, '2000.1.1')
-  // GitHub answers few questions without an account, so the computer of the tests asks it.
-  const release = await latestRelease(YT_DLP, (url, init) =>
-    fetch(`${SERVER}/github${new URL(url).pathname}`, init),
-  )
+  const release = await latestRelease(YT_DLP, askThroughServer)
   const refused = await open()
     .install({ ...release, sha256: '0'.repeat(64) }, selfTest)
     .catch((error: Error) => error.message)
@@ -66,6 +67,25 @@ test('replaces yt-dlp with the newest one from GitHub, and goes back', async () 
   console.log(`DEVICE-INFO yt-dlp ${release.version} came from GitHub`)
 
   await open().usePrevious()
+  same((await open().prepare()).ytDlp.version, '2000.1.1', 'After going back')
+})
+
+test('uses the newest preview of yt-dlp from GitHub, or refuses it, and goes back', async () => {
+  const folder = `${engine.folders().files}/preview-test-${Date.now()}`
+  const open = () => new EngineStore(folder, '2000.1.1')
+  const release = await latestRelease(previewOf(YT_DLP), askThroughServer)
+  const problem = await open()
+    .install(release, selfTest)
+    .then(
+      () => '',
+      (error: Error) => error.message,
+    )
+  // A preview of today can have a fault. Then the version before stays in use.
+  const expected = problem ? '2000.1.1' : release.version
+  same((await open().prepare()).ytDlp.version, expected, 'The version in use')
+  console.log(`DEVICE-INFO yt-dlp preview ${release.version}: ${problem || 'works'}`)
+
+  await open().useStable()
   same((await open().prepare()).ytDlp.version, '2000.1.1', 'After going back')
 })
 

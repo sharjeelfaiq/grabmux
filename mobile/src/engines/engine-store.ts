@@ -1,6 +1,6 @@
 import type { Programs } from '@shared/backend/engines/programs'
 import type { Release, Source } from '@shared/backend/engines/releases'
-import { compareVersions } from '@shared/backend/engines/version'
+import { compareVersions, isPreview } from '@shared/backend/engines/version'
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import engines from '../../engines.json'
@@ -14,6 +14,8 @@ interface Choice {
   active?: string
   /** The version that was in use before, so the user can go back to it. */
   previous?: string
+  /** The stable version to go back to while a preview is in use. */
+  stable?: string
 }
 
 const BUNDLED = engines['yt-dlp'].version
@@ -46,11 +48,11 @@ export class EngineStore {
         throw new Error('The copy of yt-dlp that came with Grabmux is damaged. Reinstall Grabmux.')
       }
     }
-    const { active, previous } = await this.readChoice()
+    const { active, previous, stable } = await this.readChoice()
     // Only at the start, when no download can be using an old version.
     if (!this.isCleanedUp) {
       this.isCleanedUp = true
-      await this.removeUnused([active, previous])
+      await this.removeUnused([active, previous, stable])
     }
     // A newer copy that arrived with an app update replaces an older one.
     if (active && compareVersions(active, this.bundled) > 0 && (await this.isIntact(active))) {
@@ -82,7 +84,7 @@ export class EngineStore {
       await rm(folder, REMOVE).catch(() => undefined)
       throw error
     }
-    await this.writeChoice({ active: release.version, previous: programs.ytDlp.version })
+    await this.use(release.version, programs.ytDlp.version)
   }
 
   /** The version that the user can go back to. */
@@ -98,7 +100,26 @@ export class EngineStore {
     if (!previous || (previous !== this.bundled && !(await this.isIntact(previous)))) {
       throw new Error('There is no earlier yt-dlp to go back to')
     }
-    await this.writeChoice({ active: previous, previous: active })
+    await this.use(previous, active)
+  }
+
+  /** Goes from a preview back to the stable version before it, without downloading. */
+  async useStable(): Promise<void> {
+    const { active, stable } = await this.readChoice()
+    const isUsable =
+      stable && compareVersions(stable, this.bundled) > 0 && (await this.isIntact(stable))
+    // The one that came with the app is always there.
+    await this.use(isUsable ? stable : this.bundled, active)
+  }
+
+  private async use(version: string, before: string | undefined): Promise<void> {
+    const { stable } = await this.readChoice()
+    const isStable = before !== undefined && !isPreview(before)
+    await this.writeChoice({
+      active: version,
+      previous: before,
+      stable: isStable ? before : stable,
+    })
   }
 
   private programs({ python, qjs, ffmpeg, ffprobe }: EnginePaths, file: string, version: string) {
@@ -134,6 +155,7 @@ export class EngineStore {
       return {
         ...(isVersion(value.active) && { active: value.active }),
         ...(isVersion(value.previous) && { previous: value.previous }),
+        ...(isVersion(value.stable) && { stable: value.stable }),
       }
     } catch {
       return {}

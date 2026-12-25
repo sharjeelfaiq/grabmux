@@ -66,6 +66,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'startDownload',
       'startQueue',
       'takeLink',
+      'useEngineChannel',
       'usePreviousEngine',
     ])
     expect(result.link).toMatchObject({ ok: true, id: 'aqz-KE-bpKQ' })

@@ -150,6 +150,7 @@ it('names the log of a failure, which can be opened and copied', async () => {
     expect(await backend['log:show']({ log, action: 'copy' })).toBeNull()
     expect(opened).toEqual([join(root, 'failure logs', log)])
     expect(copied[0]).toContain('--ignore-config')
+    expect(copied[0]).toMatch(/^Download engine: yt-dlp \S+ \(stable\)/)
     expect(await backend['log:show']({ log: '../x.log', action: 'open' })).toContain('moved')
   } finally {
     broken.server.close()

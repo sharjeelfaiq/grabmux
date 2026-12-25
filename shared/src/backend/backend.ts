@@ -40,6 +40,7 @@ import type { SettingsStore } from './database/settings'
 import type { UnfinishedDownload, UnfinishedStore } from './database/unfinished'
 import type { Programs } from './engines/programs'
 import type { EngineUpdates } from './engines/updates'
+import { engineLine } from './engines/version'
 import { EXTENSION_PAGES } from './session/extensions'
 import type { SessionStore } from './session/session-store'
 import { downloadNotice, queueNotice, type Notice } from './notices'
@@ -283,6 +284,7 @@ export class Backend implements Handlers {
     try {
       const programs = await this.options.programs()
       if (!isWanted()) return undefined
+      log.write(engineLine(programs.ytDlp.version))
       return await this.options.session.use(async (cookieFile) => {
         // Another link may have arrived while the sign-in was being read.
         if (!isWanted()) return undefined
@@ -561,6 +563,7 @@ export class Backend implements Handlers {
 
     const jobId = randomUUID()
     const log = this.openLog(jobId)
+    log.write(engineLine(programs.ytDlp.version))
     const tracker = new ProgressTracker(job.details)
     const report = () => this.options.send({ type: 'progress', jobId, progress: tracker.current })
     const active: { workFolder?: string } = { workFolder: job.workFolder }
@@ -793,6 +796,10 @@ export class Backend implements Handlers {
     return this.options.updates.usePrevious(name)
   }
 
+  async 'engines:use-channel'({ channel }: RequestInput<'engines:use-channel'>) {
+    return this.options.updates.useChannel(channel)
+  }
+
   async 'session:get'(): Promise<SessionReply> {
     return { isSaved: await this.options.session.isSaved(), isAdded: false, problem: null }
   }
@@ -901,7 +908,9 @@ export class Backend implements Handlers {
     const name = basename(log.path)
     this.logs.set(name, log.path)
     if (kind !== 'extraction' && kind !== 'bot-check') return { kind, log: name }
-    return { kind, log: name, engineUpdate: await this.options.updates.lookForFix() }
+    // A preview has repairs for changed sites. It does not help with the bot check.
+    const engineUpdate = await this.options.updates.lookForFix(kind === 'extraction')
+    return { kind, log: name, engineUpdate }
   }
 
   private openLog(name: string): JobLog {

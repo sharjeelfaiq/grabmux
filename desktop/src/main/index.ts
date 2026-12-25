@@ -36,7 +36,7 @@ import { QueueStore } from '@shared/backend/queue/queue-store'
 import { engineFolders } from './engines/folders'
 import { selfTest } from './engines/self-test'
 import type { Programs } from '@shared/backend/engines/programs'
-import { EngineStore, RELEASES, UPDATABLE_ENGINES } from './engines/store'
+import { EngineStore, sourceOf, UPDATABLE_ENGINES } from './engines/store'
 import { engineInfo } from './engines/info'
 import { latestRelease, type Fetch } from '@shared/backend/engines/releases'
 import { EngineUpdates } from '@shared/backend/engines/updates'
@@ -175,7 +175,7 @@ function startBackend(): void {
   const updates = new EngineUpdates({
     engines: UPDATABLE_ENGINES,
     programs: loadPrograms,
-    newest: (name) => latestRelease(RELEASES[name], fetch),
+    newest: (name, channel) => latestRelease(sourceOf(name, channel), fetch),
     install: async (name, release) => {
       await engines.install(name, release, fetch, selfTest)
       // The next request looks up the programs again and finds the new one.
@@ -184,6 +184,10 @@ function startBackend(): void {
     previousVersions: () => (testPrograms ? Promise.resolve({}) : engines.previousVersions()),
     usePrevious: async (name) => {
       await engines.usePrevious(name)
+      programs = undefined
+    },
+    useStable: async () => {
+      await engines.useStable()
       programs = undefined
     },
   })

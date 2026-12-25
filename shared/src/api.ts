@@ -167,6 +167,9 @@ const historyList = z.array(
 export type HistoryList = z.infer<typeof historyList>
 
 const engineName = z.enum(['yt-dlp', 'deno'])
+/** Which versions of yt-dlp are used: the tested ones, or those with the newest repairs. */
+const engineChannel = z.enum(['stable', 'preview'])
+export type EngineChannel = z.infer<typeof engineChannel>
 
 const engineStatus = z.object({
   engines: z.array(
@@ -179,6 +182,8 @@ const engineStatus = z.object({
       previous: z.string().nullable(),
     }),
   ),
+  /** The kind of the yt-dlp version in use. */
+  channel: engineChannel,
   isChecking: z.boolean(),
   /** When the last complete check ended, in milliseconds. */
   checkedAt: z.number().nullable(),
@@ -333,6 +338,11 @@ export const requests = {
   /** Installs what the last check found. The page cannot name a file or address. */
   'engines:install': { input: z.undefined(), output: engineStatus },
   'engines:use-previous': { input: z.strictObject({ name: engineName }), output: engineStatus },
+  /** Installs the newest preview of yt-dlp, or goes back to the stable version. */
+  'engines:use-channel': {
+    input: z.strictObject({ channel: engineChannel }),
+    output: engineStatus,
+  },
   /** The optional YouTube sign-in. Its content never reaches the page. */
   'session:get': { input: z.undefined(), output: sessionReply },
   /** Opens the Windows file picker. */
@@ -434,6 +444,7 @@ export interface GrabmuxApi {
   checkEngines(): Promise<EngineStatus>
   installEngines(): Promise<EngineStatus>
   usePreviousEngine(input: RequestInput<'engines:use-previous'>): Promise<EngineStatus>
+  useEngineChannel(input: RequestInput<'engines:use-channel'>): Promise<EngineStatus>
   getSession(): Promise<SessionReply>
   addSession(): Promise<SessionReply>
   deleteSession(): Promise<SessionReply>

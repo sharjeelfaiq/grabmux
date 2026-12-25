@@ -31,4 +31,4 @@ text that does not match.
 ## Engine updates inside the app
 
 These come straight from yt-dlp's and Deno's own releases, which publish their source
-code there. The licence texts shown in About are the ones that came with Grabmux.
+code there. This includes yt-dlp's preview versions. The licence texts shown in About are the ones that came with Grabmux.

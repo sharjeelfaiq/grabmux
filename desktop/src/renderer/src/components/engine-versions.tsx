@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react'
-import type { EngineStatus } from '@shared/api'
+import type { EngineChannel, EngineStatus } from '@shared/api'
 import { WithAction } from '@/components/rows'
 import { Button } from '@/components/ui/button'
+import { RadioChoices } from '@/components/ui/radio-choices'
 import { dateInSentence } from '@shared/ui/date-text'
+
+const CHANNELS = [
+  { value: 'stable', label: 'Stable' },
+  { value: 'preview', label: 'Preview' },
+] as const
 
 export function EngineVersions() {
   const [status, setStatus] = useState<EngineStatus | null>(null)
@@ -17,6 +23,13 @@ export function EngineVersions() {
     }
   }
 
+  const changeChannel = (channel: EngineChannel) => {
+    if (busy !== null || channel === status?.channel) return
+    const text =
+      channel === 'preview' ? 'Installing and testing the preview' : 'Changing the version'
+    void run(text, () => grabmux.useEngineChannel({ channel }))
+  }
+
   useEffect(() => {
     void grabmux.getEngines().then((status) => {
       setStatus(status)
@@ -26,60 +39,80 @@ export function EngineVersions() {
   }, [])
 
   return (
-    <WithAction
-      action={
-        <>
-          {hasUpdate && (
+    <>
+      <WithAction
+        isTable
+        action={
+          <>
+            {hasUpdate && (
+              <Button
+                variant="default"
+                disabled={busy !== null}
+                onClick={() =>
+                  void run('Installing and testing the update', grabmux.installEngines)
+                }
+              >
+                Install update
+              </Button>
+            )}
             <Button
-              variant="default"
               disabled={busy !== null}
-              onClick={() => void run('Installing and testing the update', grabmux.installEngines)}
+              onClick={() => void run('Checking for updates', grabmux.checkEngines)}
             >
-              Install update
+              Check now
             </Button>
-          )}
-          <Button
-            disabled={busy !== null}
-            onClick={() => void run('Checking for updates', grabmux.checkEngines)}
-          >
-            Check now
-          </Button>
-        </>
-      }
-    >
-      <table>
-        <tbody>
-          {status?.engines.map(({ name, installed, update, previous }) => (
-            <tr key={name}>
-              <th scope="row" className="pr-4 text-left font-normal">
-                {name === 'deno' ? 'Deno' : name}
-              </th>
-              <td className="pr-4 tabular-nums">{installed}</td>
-              <td className="pr-4">{update && `Version ${update} is available`}</td>
-              <td>
-                {previous && (
-                  <button
-                    type="button"
-                    disabled={busy !== null}
-                    className="underline hover:text-muted-foreground"
-                    onClick={() =>
-                      void run('Changing the version', () => grabmux.usePreviousEngine({ name }))
-                    }
-                  >
-                    Use version {previous}
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </>
+        }
+      >
+        <table>
+          <tbody>
+            {status?.engines.map(({ name, installed, update, previous }) => (
+              <tr key={name}>
+                <th scope="row" className="pr-4 text-left font-normal whitespace-nowrap">
+                  {name === 'deno' ? 'Deno' : name}
+                </th>
+                <td className="pr-4 tabular-nums">
+                  {installed}
+                  {name === 'yt-dlp' && status.channel === 'preview' && ' (preview)'}
+                </td>
+                <td className="pr-4">{update && `Version ${update} is available`}</td>
+                <td>
+                  {previous && (
+                    <button
+                      type="button"
+                      disabled={busy !== null}
+                      className="underline hover:text-muted-foreground"
+                      onClick={() =>
+                        void run('Changing the version', () => grabmux.usePreviousEngine({ name }))
+                      }
+                    >
+                      Use version {previous}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </WithAction>
       {status && (
-        <p role="status" className="text-muted-foreground">
-          {busy ?? summary(status)}
-        </p>
+        <>
+          <p role="status" className="text-muted-foreground">
+            {busy ?? summary(status)}
+          </p>
+          <RadioChoices
+            label="yt-dlp versions"
+            choices={CHANNELS}
+            chosen={status.channel}
+            onChange={changeChannel}
+          />
+          <p className="text-muted-foreground">
+            Preview versions of yt-dlp have repairs earlier than stable ones, but they can also have
+            new faults. Grabmux tests each version before it uses it and keeps the one before.
+          </p>
+        </>
       )}
-    </WithAction>
+    </>
   )
 }
 

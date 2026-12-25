@@ -30,10 +30,14 @@ the app, without a new version of Grabmux.
    | Something went wrong                           | Grabmux does not know this error. Choose "Open log" and continue with step 3                |
 
 3. Search [yt-dlp's issues](https://github.com/yt-dlp/yt-dlp/issues) for the error in the log.
-   - If others have it too, wait for yt-dlp's next stable release. Grabmux offers it by
-     itself. It never installs yt-dlp's nightly versions.
+   - If others have it too, the repair often reaches yt-dlp's daily builds first. Try it: in
+     Settings, under "Download engine", choose "Preview". If that helps, users can do the same, and
+     Grabmux offers it to them when a video cannot be read. "Stable" goes back.
+   - Otherwise wait for yt-dlp's next stable release. Grabmux offers it by itself.
    - If a new yt-dlp made it worse, users can go back with "Use version ..." in Settings.
    - If only Grabmux has it, the fault is in Grabmux. Fix it and make a release.
+   - On Android, a preview may need a newer Python than the app has. Grabmux then refuses it and says
+     so. Only a new version of the app brings another Python.
 4. If yt-dlp has a new error text, add it to `desktop/tests/samples/errors.json` and to
    `shared/src/backend/video/classify-failure.ts`, so that users see the right message.
 

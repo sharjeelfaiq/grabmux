@@ -130,17 +130,35 @@ withEngine('the backend', () => {
     expect((await save(true)).subtitles).toMatchObject({ place: 'inside' })
   })
 
-  it('updates yt-dlp only to a file that works, and can go back', async () => {
-    const own = join(__dirname, '../../engine/assets/common/yt-dlp')
-    const version = '2099.01.02'
-    const next = join(phone.root, 'next-yt-dlp')
-    // The same program with another number in it.
-    execFileSync('python3', [
-      '-I',
-      '-c',
-      [
+  describe('updates of yt-dlp', () => {
+    const PREVIEWS = 'yt-dlp/yt-dlp-nightly-builds'
+    const answers = new Map<string, object>()
+    beforeEach(() => {
+      jest.spyOn(globalThis, 'fetch').mockImplementation((address) => {
+        const repo = /repos\/(.+)\/releases\/latest$/.exec(String(address))?.[1] ?? ''
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve(answers.get(repo)),
+        } as Response)
+      })
+    })
+    afterEach(() => jest.restoreAllMocks())
+
+    /** GitHub has this file as the newest release. */
+    const offer = (file: Buffer, version: string, repo = 'yt-dlp/yt-dlp', sum = '') => {
+      const url = `https://github.com/${repo}/releases/download/${version}/yt-dlp`
+      phone.downloadsFromWeb.set(url, file)
+      const digest = `sha256:${sum || createHash('sha256').update(file).digest('hex')}`
+      const asset = { name: 'yt-dlp', size: file.length, digest, browser_download_url: url }
+      answers.set(repo, { tag_name: version, draft: false, prerelease: false, assets: [asset] })
+    }
+    /** The same program with another number in it, which may ask for another Python. */
+    const ytDlp = (version: string, python = '3, 11') => {
+      const own = join(__dirname, '../../engine/assets/common/yt-dlp')
+      const target = join(phone.root, `yt-dlp-${version}`)
+      const script = [
         'import sys, zipfile, re',
-        'own, target, version = sys.argv[1:]',
+        'own, target, version, python = sys.argv[1:]',
         "with zipfile.ZipFile(own) as old, open(target, 'wb') as file:",
         "    file.write(b'#!/usr/bin/env python3\\n')",
         "    with zipfile.ZipFile(file, 'w', zipfile.ZIP_DEFLATED) as new:",
@@ -148,39 +166,90 @@ withEngine('the backend', () => {
         '            data = old.read(item)',
         "            if item.filename == 'yt_dlp/version.py':",
         "                data = re.sub(rb\"__version__ = '[^']+'\", b\"__version__ = '%s'\" % version.encode(), data)",
+        "            if item.filename == 'yt_dlp/__init__.py':",
+        "                data, count = re.subn(rb'version_info < \\(3, \\d+\\)', b'version_info < (%s)' % python.encode(), data)",
+        '                assert count == 1',
         '            new.writestr(item.filename, data)',
-      ].join('\n'),
-      ...[own, next, version],
-    ])
-    const url = `https://github.com/yt-dlp/yt-dlp/releases/download/${version}/yt-dlp`
-    const offer = (file: Buffer) => {
-      phone.downloadsFromWeb.set(url, file)
-      const digest = `sha256:${createHash('sha256').update(file).digest('hex')}`
-      const asset = { name: 'yt-dlp', size: file.length, digest, browser_download_url: url }
-      const answer = { tag_name: version, draft: false, prerelease: false, assets: [asset] }
-      jest
-        .spyOn(globalThis, 'fetch')
-        .mockResolvedValue({ ok: true, json: () => Promise.resolve(answer) } as Response)
+      ].join('\n')
+      execFileSync('python3', ['-I', '-c', script, own, target, version, python])
+      return readFileSync(target)
     }
-    const { client } = start()
-    const versionInUse = async () => (await client.getEngines()).engines[0]!.installed
-    const before = await versionInUse()
 
-    offer(Buffer.from('not a program'))
-    expect(await client.checkEngines()).toMatchObject({ engines: [{ update: version }] })
-    expect(await client.installEngines()).toMatchObject({ problem: expect.any(String) })
-    expect(await versionInUse()).toBe(before)
+    it('are used only when the file works, and the user can go back', async () => {
+      const version = '2099.01.02'
+      const { client } = start()
+      const versionInUse = async () => (await client.getEngines()).engines[0]!.installed
+      const before = await versionInUse()
 
-    offer(readFileSync(next))
-    await client.checkEngines()
-    expect(await client.installEngines()).toMatchObject({
-      problem: null,
-      engines: [{ installed: version, previous: before }],
+      offer(Buffer.from('not a program'), version)
+      expect(await client.checkEngines()).toMatchObject({ engines: [{ update: version }] })
+      expect(await client.installEngines()).toMatchObject({ problem: expect.any(String) })
+      expect(await versionInUse()).toBe(before)
+
+      offer(ytDlp(version), version)
+      await client.checkEngines()
+      expect(await client.installEngines()).toMatchObject({
+        problem: null,
+        engines: [{ installed: version, previous: before }],
+      })
+      expect(await client.usePreviousEngine({ name: 'yt-dlp' })).toMatchObject({
+        engines: [{ installed: before, previous: version }],
+      })
     })
-    expect(await client.usePreviousEngine({ name: 'yt-dlp' })).toMatchObject({
-      engines: [{ installed: before, previous: version }],
+
+    it('can be previews, which work and are named in the log, and one step goes back', async () => {
+      const preview = '2098.01.03.232701'
+      offer(ytDlp(preview), preview, PREVIEWS)
+      const { client } = start()
+      const { engines, channel } = await client.getEngines()
+      const before = engines[0]!.installed
+      expect(channel).toBe('stable')
+
+      expect(await client.useEngineChannel({ channel: 'preview' })).toMatchObject({
+        channel: 'preview',
+        problem: null,
+        engines: [{ installed: preview, update: null, previous: before }],
+      })
+      const reply = await client.readDetails('https://youtu.be/othervid_01')
+      if (reply.status !== 'failed') throw new Error('The local file is another video')
+      await client.showLog({ log: reply.failure.log!, action: 'open' })
+      expect(useTextStore.getState().shown?.text).toContain(
+        `Download engine: yt-dlp ${preview} (preview)`,
+      )
+
+      const next = '2098.01.04.232701'
+      offer(ytDlp(next), next, PREVIEWS)
+      expect(await client.checkEngines()).toMatchObject({ engines: [{ update: next }] })
+      expect(await client.installEngines()).toMatchObject({ engines: [{ installed: next }] })
+      // A new start deletes old versions, but not the stable one.
+      expect(await start().client.useEngineChannel({ channel: 'stable' })).toMatchObject({
+        channel: 'stable',
+        problem: null,
+        engines: [{ installed: before, previous: next }],
+      })
     })
-    jest.restoreAllMocks()
+
+    it.each([
+      ['has another checksum', '3, 11', 'a'.repeat(64), 'could not be installed'],
+      ['needs a newer Python', '3, 99', '', 'needs a newer Python'],
+    ])('leave out a preview that %s', async (_name, python, sum, reason) => {
+      const preview = '2098.02.03.232701'
+      offer(ytDlp(preview, python), preview, PREVIEWS, sum)
+      const { client } = start()
+      const before = (await client.getEngines()).engines[0]!.installed
+      const status = await client.useEngineChannel({ channel: 'preview' })
+      expect(status).toMatchObject({ channel: 'stable', engines: [{ installed: before }] })
+      expect(status.problem).toContain(reason)
+      expect(existsSync(join(phone.root, 'files/yt-dlp', preview))).toBe(false)
+    })
+
+    it('leave out a preview that does not work', async () => {
+      const preview = '2098.02.04.232701'
+      offer(Buffer.from('not a program'), preview, PREVIEWS)
+      const status = await start().client.useEngineChannel({ channel: 'preview' })
+      expect(status.channel).toBe('stable')
+      expect(status.problem).toContain("did not pass Grabmux's test")
+    })
   })
 
   it('refuses a video that does not fit', async () => {

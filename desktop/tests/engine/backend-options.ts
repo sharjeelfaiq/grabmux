@@ -46,6 +46,7 @@ export const testOptions = {
     install: unused,
     previousVersions: unused,
     usePrevious: unused,
+    useStable: unused,
   }),
   session: new SessionStore(join(tmpdir(), 'grabmux-no-session'), { write: unused, read: unused }),
   pickSessionFile: () => Promise.resolve(null),

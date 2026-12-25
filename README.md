@@ -46,7 +46,8 @@ your answers are public.
 - Shows the progress on the taskbar and tells you when a download or the queue ends.
 - Saves subtitles beside the video or inside it.
 - Lists the videos you saved. The list stays on your PC.
-- Finds updates for yt-dlp, Deno and itself, and installs them when you say so.
+- Finds updates for yt-dlp, Deno and itself, and installs them when you say so. Settings also
+  offers yt-dlp's preview versions, which have repairs earlier.
 
 ## Only download what you may download
 

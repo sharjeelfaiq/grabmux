@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import type { DetailsReply, EngineChannel, EngineStatus } from '@shared/api'
 import type { ComponentType } from 'react'
 import { BackHandler, StyleSheet } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
@@ -115,6 +116,66 @@ it('keeps what is chosen in Settings', async () => {
   )
   await press('MP4', 'radio')
   await press('Same as the phone', 'radio')
+})
+
+describe('previews of yt-dlp', () => {
+  const PREVIEW = '2026.12.22.232701'
+  const statusOf = (channel: EngineChannel): EngineStatus => ({
+    engines: [
+      {
+        name: 'yt-dlp',
+        installed: channel === 'preview' ? PREVIEW : '2026.12.12',
+        update: null,
+        previous: null,
+      },
+    ],
+    channel,
+    isChecking: false,
+    checkedAt: null,
+    problem: null,
+  })
+  let asked: string[]
+  beforeEach(() => {
+    asked = []
+    jest.spyOn(grabmux, 'getEngines').mockResolvedValue(statusOf('stable'))
+    jest.spyOn(grabmux, 'useEngineChannel').mockImplementation(({ channel }) => {
+      asked.push(channel)
+      return Promise.resolve(statusOf(channel))
+    })
+  })
+  afterEach(() => jest.restoreAllMocks())
+
+  it('are chosen in Settings, which shows the kind in use', async () => {
+    await openPage('Settings')
+    expect(await screen.findByText('yt-dlp 2026.12.12')).toBeOnTheScreen()
+    await press('Preview', 'radio')
+    expect(await screen.findByText(`yt-dlp ${PREVIEW} (preview)`)).toBeOnTheScreen()
+    await press('Stable', 'radio')
+    expect(await screen.findByText('yt-dlp 2026.12.12')).toBeOnTheScreen()
+    expect(asked).toEqual(['preview', 'stable'])
+  })
+
+  it('are offered once after a site has changed', async () => {
+    const failed = (engineUpdate: 'preview' | 'preview-known'): DetailsReply => ({
+      status: 'failed',
+      failure: { kind: 'extraction', log: null, engineUpdate },
+    })
+    const read = jest.spyOn(grabmux, 'readDetails').mockResolvedValue(failed('preview'))
+    await act(
+      async () =>
+        void (await fireEvent.changeText(screen.getByLabelText('YouTube link'), `${LINK} `)),
+    )
+    expect(await screen.findByText(/A preview version of it has newer repairs/)).toBeOnTheScreen()
+    read.mockResolvedValue(failed('preview-known'))
+    await press('Install preview and try again')
+    expect(await screen.findByRole('button', { name: 'Read the video again' })).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Install preview and try again' })).toBeNull()
+    expect(asked).toEqual(['preview'])
+    expect(read).toHaveBeenCalledTimes(2)
+    await act(
+      async () => void (await fireEvent.changeText(screen.getByLabelText('YouTube link'), '')),
+    )
+  })
 })
 
 it('uses a folder that the user chose, and goes back to Downloads', async () => {

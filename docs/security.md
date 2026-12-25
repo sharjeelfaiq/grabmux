@@ -51,6 +51,9 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 
 - yt-dlp and Deno come only from their own GitHub releases, over HTTPS. The address is
   built by Grabmux, and the size and SHA-256 checksum must match the release.
+- yt-dlp's preview versions (GM-203) are used only if the user chooses them. They come only from
+  yt-dlp's own `yt-dlp/yt-dlp-nightly-builds` on GitHub, with the same checks and the same test.
+  They are made automatically every day, so fewer people have tried them.
 - A new version is tested before it is used, and the previous one is kept. Every
   program is checked again when Grabmux starts.
 - FFmpeg changes only with a new version of Grabmux.
