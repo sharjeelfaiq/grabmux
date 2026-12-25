@@ -9,6 +9,7 @@ import { usableFormats } from './site-formats'
 import { problemOfPost, withPostNames } from './post-names'
 import { photosIn, withStoryNames } from './stories'
 import { withStreamNames } from './streams'
+import { isPostSite, withPostLink } from './social-posts'
 import { withVimeoFacts } from './vimeo'
 
 const formatSchema = z.object({
@@ -162,6 +163,7 @@ function withOwnNames(value: unknown, site: Site): unknown {
   if (site === 'vimeo') return withVimeoFacts(value)
   if (site === 'dailymotion') return withCaptionsApart(value)
   if (site === 'twitch' || site === 'kick') return withStreamNames(value)
+  if (isPostSite(site)) return withPostLink(value)
   return withPostNames(withStoryNames(value), site)
 }
 

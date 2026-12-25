@@ -47,6 +47,12 @@ it('names no web address except the known sites, our website, the form and this 
     'www.twitch.tv',
     'clips.twitch.tv',
     'kick.com',
+    'www.pinterest.com',
+    'www.snapchat.com',
+    'www.linkedin.com',
+    'bsky.app',
+    // Only pictures come from here.
+    'video.cdn.bsky.app',
     'www.facebook.com',
     'www.instagram.com',
     'www.reddit.com',

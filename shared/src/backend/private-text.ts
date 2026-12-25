@@ -5,7 +5,7 @@ import { hideHome } from '@platform/system'
  * IP address, and the folder of a Windows user contains their name.
  */
 const STREAMS =
-  /(https?:\/\/[\w.-]*(?:googlevideo\.com|tiktokcdn[\w-]*\.com|tiktokv\.\w+|webapp-prime[\w.-]*|fbcdn\.net|cdninstagram\.com|twimg\.com|redd\.it|vimeocdn\.com|dmcdn\.net|cdndirector\.dailymotion\.com|cloudfront\.net|ttvnw\.net|(?<=clips\.)kick\.com|akamaized\.net))\/[^\s"'<>]*/gi
+  /(https?:\/\/[\w.-]*(?:googlevideo\.com|tiktokcdn[\w-]*\.com|tiktokv\.\w+|webapp-prime[\w.-]*|fbcdn\.net|cdninstagram\.com|twimg\.com|redd\.it|vimeocdn\.com|dmcdn\.net|cdndirector\.dailymotion\.com|pinimg\.com|sc-cdn\.net|licdn\.com|(?<=video\.)bsky\.app|bsky\.network|cloudfront\.net|ttvnw\.net|(?<=clips\.)kick\.com|akamaized\.net))\/[^\s"'<>]*/gi
 
 /** An address, and wherever yt-dlp writes out what it looks for. */
 const hideWords = (line: string, words: string | undefined): string => {

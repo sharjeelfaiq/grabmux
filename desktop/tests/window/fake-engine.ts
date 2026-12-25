@@ -100,7 +100,7 @@ if (args.at(-1).includes('/results?')) {
   console.log('list ' + JSON.stringify(list))
 } else if (!args.includes('--load-info-json')) {
   const link = new URL(args.at(-1))
-  const id = link.searchParams.get('v') ?? link.pathname.split('/').findLast(Boolean)
+  const id = link.searchParams.get('v') ?? link.pathname.split(/[/:]/).findLast(Boolean)
   appendFileSync(join(here, 'calls.txt'), 'read ' + id + '\\n')
   if (videos[id]?.readError) fail(videos[id].readError)
   const { password } = videos[id] ?? {}

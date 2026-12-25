@@ -28,8 +28,8 @@ export async function placeOf(
   }
   const channel = shortName(video.channel ?? '', roomForChannel(folder))
   const title = nameOf({ ...video, channel }, naming.fileName)
-  // The ID of a story or of a video on Kick has a slash in it.
-  const id = idOnSite(video.id).replace(/[#/]/g, '-')
+  // Some IDs have a slash or a colon in them, like those of stories, Kick and Bluesky.
+  const id = idOnSite(video.id).replace(/[#/:]/g, '-')
   const numbered = place?.number ? `${place.number} - ${title}` : title
   return { folder, name: safeFileName(numbered, id, folder, extraRoom, naming.idInName) }
 }

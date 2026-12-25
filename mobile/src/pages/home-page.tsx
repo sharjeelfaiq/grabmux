@@ -1,4 +1,4 @@
-import { ALL_SITES } from '@shared/sites'
+import { MAIN_SITES } from '@shared/sites'
 import { useAppStore } from '@shared/ui/app-store'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { onStarted, useHome } from '@shared/ui/home'
@@ -74,7 +74,7 @@ function FirstStart() {
             Save a video to this phone
           </Heading>
           <Text tone="muted">
-            Public videos from {ALL_SITES}. You see what was found before anything is downloaded.
+            Public videos from {MAIN_SITES}. You see what was found before anything is downloaded.
             Several links work too, one on each line. Or type words to search YouTube.
           </Text>
           <SaveFolderLine />

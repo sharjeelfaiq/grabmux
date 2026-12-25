@@ -51,7 +51,11 @@ Reddit       not tried
 Vimeo        not tried
 Dailymotion  not tried
 Twitch       not tried
-Kick         not tried`)
+Kick         not tried
+Pinterest    not tried
+Snapchat     not tried
+LinkedIn     not tried
+Bluesky      not tried`)
 })
 
 it('has something to do for every result in the guide, and names every site', () => {

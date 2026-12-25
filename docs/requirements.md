@@ -142,6 +142,12 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 - The link of a channel opens its recordings, and the link of its clips opens those. Collections of Twitch work too.
 - Streams that are still running, and recordings for subscribers only, are refused with the reason.
 
+### Pinterest, Snapchat, LinkedIn and Bluesky
+
+- Videos of public pins, Spotlight and posts, without a sign-in. A post of Bluesky with several videos shows them as a
+  list. Posts with photos only, posts that link to another site and accounts that want a sign-in are explained.
+- Tumblr is left out until somebody could try it.
+
 ### Search
 
 - When the text in the field is no link, the button beside it says "Search YouTube". Nothing is sent

@@ -33,6 +33,10 @@ body:
         - Dailymotion
         - Twitch
         - Kick
+        - Pinterest
+        - Snapchat
+        - LinkedIn
+        - Bluesky
         - None of them, or another one
   - type: textarea
     id: story

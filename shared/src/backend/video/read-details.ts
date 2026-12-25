@@ -38,14 +38,28 @@ function noteHeldBack(result: DetailsResult, output: string): DetailsResult {
 const NOT_SOLVED = /challenge solving failed|Signature solving failed/
 const NO_FOLDER = 'Invalid plugin directory'
 
+/** The parts of yt-dlp for the sites whose posts can hold something of another site. */
+const READERS: Partial<Record<Site, string>> = {
+  x: 'twitter,twitter:shortener',
+  reddit: 'reddit',
+  pinterest: 'pinterest',
+  // The first ones are Grabmux's own, see engines/post-sites.ts.
+  snapchat: 'snapchat:spotlight,snapchatspotlight',
+  linkedin: 'linkedin:post,linkedin',
+  bluesky: 'bluesky',
+}
+const SHORT_LINK =
+  /^https:\/\/(v\.redd\.it|www\.reddit\.com\/(?!comments\/)|pin\.it|t\.snapchat\.com|www\.snapchat\.com\/t\/|lnkd\.in)/
+
 /**
  * A post of these sites can link to any page, which yt-dlp would then read too. Only the site itself
  * knows where its short links lead, so yt-dlp has to follow those. problemOfPost looks at the end.
  */
 function onlyFrom(site: Site, link: string): string[] {
-  if (site === 'x') return ['--use-extractors', 'twitter,twitter:shortener']
-  if (site !== 'reddit') return []
-  return ['--use-extractors', link.includes('/comments/') ? 'reddit' : 'reddit,generic']
+  const own = READERS[site]
+  if (!own) return []
+  const isShort = site !== 'x' && SHORT_LINK.test(link)
+  return ['--use-extractors', isShort ? `${own},generic` : own]
 }
 
 const siteOfLink = (link: string): Site => {
@@ -64,8 +78,8 @@ export function readDetails(programs: Programs, link: string, asked: Asked = {})
   // Only YouTube has a player that is worth keeping. For the others, the same folder has the file that
   // tells whether someone signed in was shown a public video.
   const site = siteOfLink(link)
-  // The file for lists also knows where Kick has its newer clips.
-  const isHelped = site === 'youtube' || site === 'kick'
+  // The other files know where Kick has its newer clips, and how to read some sites with posts.
+  const isHelped = /^(youtube|kick|snapchat|linkedin|bluesky)$/.test(site)
   const isSignedIn = programs.ytDlp.leadingArgs?.includes('--cookies')
   const keep = isHelped || isSignedIn ? programs.ytDlp.keep : undefined
   let isStopped = false

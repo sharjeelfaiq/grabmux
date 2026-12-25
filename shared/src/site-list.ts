@@ -95,6 +95,30 @@ export const SITE_FACTS: Record<Site, SiteFacts> = {
     signIn: 'Not offered. Grabmux saves what Kick shows to everyone.',
     tried: { windows: null, android: null },
   },
+  pinterest: {
+    works: ['Pins with a video', SOUND],
+    not: ['Boards and profiles', 'Photos', 'Videos of other sites'],
+    signIn: 'Not offered. Grabmux saves what Pinterest shows to everyone.',
+    tried: { windows: null, android: null },
+  },
+  snapchat: {
+    works: ['Spotlight videos', SOUND],
+    not: ['Stories', 'Profiles', 'Anything that needs the Snapchat app'],
+    signIn: 'Not offered. Grabmux saves what Snapchat shows to everyone.',
+    tried: { windows: null, android: null },
+  },
+  linkedin: {
+    works: ['Videos in public posts', SOUND],
+    not: ['People and companies', 'LinkedIn Learning', 'Events and live videos', 'Photos'],
+    signIn: 'Not offered. Grabmux saves what LinkedIn shows to everyone.',
+    tried: { windows: null, android: null },
+  },
+  bluesky: {
+    works: ['Videos in public posts', 'All videos of one post', SOUND],
+    not: ['Accounts and feeds', 'Photos', 'Accounts that want a sign-in'],
+    signIn: 'Not offered. Grabmux saves what Bluesky shows to everyone.',
+    tried: { windows: null, android: null },
+  },
 }
 
 /** One sentence about the last try on one system. */

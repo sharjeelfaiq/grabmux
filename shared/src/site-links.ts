@@ -1,5 +1,6 @@
 import { problem, video, type SiteLinks, type Target } from './link-parts'
 import type { Site } from './sites'
+import { POST_SITE_LINKS } from './post-site-links'
 import { STREAM_SITE_LINKS } from './stream-site-links'
 import { VIDEO_SITE_LINKS } from './video-site-links'
 
@@ -211,6 +212,7 @@ const LINKS: Record<Site, SiteLinks> = {
   },
   ...VIDEO_SITE_LINKS,
   ...STREAM_SITE_LINKS,
+  ...POST_SITE_LINKS,
 }
 
 /** What a link points to, if it belongs to one of the sites. */
@@ -227,10 +229,8 @@ export const linkOnSite = (site: Site, id: string): string => LINKS[site].link(i
 
 /** Sites that many people ask for. Their links get an answer of their own. */
 const LATER: [name: string, hosts: RegExp][] = [
-  ['Pinterest', /(^|\.)(pinterest\.[a-z.]+|pin\.it)$/],
-  ['Snapchat', /(^|\.)snapchat\.com$/],
   ['Threads', /(^|\.)threads\.(net|com)$/],
-  ['LinkedIn', /(^|\.)(linkedin\.com|lnkd\.in)$/],
+  ['Tumblr', /(^|\.)tumblr\.com$/],
 ]
 export const laterSite = (url: URL): string | undefined =>
   LATER.find(([, hosts]) => hosts.test(url.hostname.toLowerCase()))?.[0]

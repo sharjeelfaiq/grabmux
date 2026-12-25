@@ -1,22 +1,26 @@
 # Sites
 
-Grabmux saves videos from YouTube, TikTok, Facebook, Instagram, X, Reddit, Vimeo, Dailymotion, Twitch
-and Kick. `shared/src/sites.ts` names the sites. `shared/src/site-links.ts`, `video-site-links.ts` and
-`stream-site-links.ts` beside it know the forms of their links. yt-dlp does the reading, as
+Grabmux saves videos from YouTube, TikTok, Facebook, Instagram, X, Reddit, Vimeo, Dailymotion, Twitch,
+Kick, Pinterest, Snapchat, LinkedIn and Bluesky. `shared/src/sites.ts` names the sites.
+`shared/src/site-links.ts`, `video-site-links.ts`, `stream-site-links.ts` and `post-site-links.ts` beside it know the forms of their links. yt-dlp does the reading, as
 it does for YouTube.
 
-| Site        | Links                                                                    | What differs from YouTube                                                                               |
-| ----------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| YouTube     | watch, youtu.be, shorts, live, embed                                     | -                                                                                                       |
-| TikTok      | video, photo, and the short links of the Share button                    | Picture and sound are one file. A post with photos has only sound.                                      |
-| Facebook    | watch, reel, videos, share, fb.watch and posts                           | Has HD and SD without numbers beside other qualities.                                                   |
-| Instagram   | reel, p, tv, stories, highlights and the short links of the Share button | Often asks for a sign-in. A post can hold photos and several videos.                                    |
-| X           | posts on x.com and twitter.com, and t.co                                 | Each size exists twice, as a whole file and as picture and sound apart. A post can hold several videos. |
-| Reddit      | posts, redd.it, v.redd.it and the short links of the Share button        | Picture and sound are always apart. A post can link to a video of another site.                         |
-| Vimeo       | vimeo.com, its player, and videos in channels, groups and showcases      | Picture and sound are apart. A video can have a password or copy protection.                            |
-| Dailymotion | video, dai.ly and its players                                            | Picture and sound are one file. Captions of its speech recognition are marked as automatic.             |
-| Twitch      | clips, and recordings under videos, v or a channel                       | Recordings can have many hours. Picture and sound are one file, and the sound alone is there too.       |
-| Kick        | clips and videos of a channel                                            | No link works without the channel, so it is a part of the video's name.                                 |
+| Site        | Links                                                                    | What differs from YouTube                                                                                |
+| ----------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| YouTube     | watch, youtu.be, shorts, live, embed                                     | -                                                                                                        |
+| TikTok      | video, photo, and the short links of the Share button                    | Picture and sound are one file. A post with photos has only sound.                                       |
+| Facebook    | watch, reel, videos, share, fb.watch and posts                           | Has HD and SD without numbers beside other qualities.                                                    |
+| Instagram   | reel, p, tv, stories, highlights and the short links of the Share button | Often asks for a sign-in. A post can hold photos and several videos.                                     |
+| X           | posts on x.com and twitter.com, and t.co                                 | Each size exists twice, as a whole file and as picture and sound apart. A post can hold several videos.  |
+| Reddit      | posts, redd.it, v.redd.it and the short links of the Share button        | Picture and sound are always apart. A post can link to a video of another site.                          |
+| Vimeo       | vimeo.com, its player, and videos in channels, groups and showcases      | Picture and sound are apart. A video can have a password or copy protection.                             |
+| Dailymotion | video, dai.ly and its players                                            | Picture and sound are one file. Captions of its speech recognition are marked as automatic.              |
+| Twitch      | clips, and recordings under videos, v or a channel                       | Recordings can have many hours. Picture and sound are one file, and the sound alone is there too.        |
+| Kick        | clips and videos of a channel                                            | No link works without the channel, so it is a part of the video's name.                                  |
+| Pinterest   | pins, and pin.it                                                         | A pin can show a video of another site.                                                                  |
+| Snapchat    | Spotlight, and the short links of the Share button                       | One file of 540 by 960. Stories do not work.                                                             |
+| LinkedIn    | posts, feed/update, and lnkd.in                                          | One post has up to three numbers. Only the address of a file names its size.                             |
+| Bluesky     | posts on bsky.app                                                        | Has the file that was uploaded, beside copies in fixed sizes. A post can quote another one with a video. |
 
 - The part of a link that follows a person around, like `igsh`, `_r` or `share_id`, is cut off before
   anything else happens. It is never sent, saved or written to a log.
@@ -25,7 +29,7 @@ it does for YouTube.
 - The sound of a video whose picture and sound are one file is taken out of it without converting it.
 - The YouTube sign-in is used only for YouTube.
 - No automatic test contacts any of these sites. The samples in `desktop/tests/samples` were made with
-  yt-dlp's own code from made-up pages. Those of Vimeo, Dailymotion, Twitch and Kick are real answers with every name and
+  yt-dlp's own code from made-up pages. Those of Vimeo, Dailymotion, Twitch, Kick, Pinterest, Snapchat, LinkedIn and Bluesky are real answers with every name and
   address replaced.
 
 ## Sign-in
@@ -104,6 +108,21 @@ Running streams are for GM-196.
   without it. Kick states the length of its clips wrong by up to seven seconds, so it is
   counted from the pieces of the clip.
 - Kick accepts only requests like those of a normal browser. yt-dlp makes them, and the videos are public (GM-135).
+
+## Pinterest, Snapchat, LinkedIn and Bluesky
+
+They work without a sign-in, and Grabmux offers none. Only single posts are saved, no boards, accounts or feeds.
+
+- `engines/post-sites.ts` is a file of Grabmux for yt-dlp. On 2026-12-25 yt-dlp found nothing on the pages of
+  Snapchat, which had changed. The file reads what these pages tell search engines about their video. For LinkedIn it
+  adds the size, the account, the day and the length, and the numbers of a post that yt-dlp does not know.
+- **Bluesky** lets people ask that only those with an account see their posts. The public answer has such posts anyway.
+  Grabmux refuses them and says that a sign-in is needed.
+- A copy of Bluesky that is larger than the uploaded file was only stretched, so it is not offered.
+- A pin or a post that only links to another site is explained, as on Reddit. Short links can lead anywhere, so
+  `problemOfPost` looks at where the files are.
+- **Tumblr** is not in the list. It could not be tried on 2026-12-25, because the name server of the owner's connection
+  does not know its address. yt-dlp can read it.
 
 ## Stories and highlights of Instagram
 

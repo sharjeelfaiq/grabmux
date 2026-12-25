@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { ALL_SITES } from '@shared/sites'
+import { MAIN_SITES } from '@shared/sites'
 import { AppUpdateNotice } from '@/components/app-update'
 import { LastDownload } from '@/components/last-download'
 import { LinkField } from '@/components/link-field'
@@ -41,7 +41,7 @@ function FirstStart() {
           Save a video to this PC
         </h1>
         <p className="max-w-[46ch] text-muted-foreground md:text-[17px]">
-          Public videos from {ALL_SITES}. You see what was found before anything is downloaded.
+          Public videos from {MAIN_SITES}. You see what was found before anything is downloaded.
           Several links work too, one on each line. Or type words to search YouTube.
         </p>
         <LinkField />

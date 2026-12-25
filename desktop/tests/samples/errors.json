@@ -343,5 +343,40 @@
     "kind": "unavailable",
     "source": "real PC, 2026-12-25",
     "output": "ERROR: [kick:clip] clip_01KITE0001: Clip not found"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [Pinterest] 900000001: Unable to download JSON metadata: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)"
+  },
+  {
+    "kind": "elsewhere",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: No suitable extractor found for URL http://player.example.com/video/900000001"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [snapchat:spotlight] W7_RedKiteOverTheHill01: Unable to download webpage: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)"
+  },
+  {
+    "kind": "no-video",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [linkedin:post] 7000000000000000001: There is no video in this post"
+  },
+  {
+    "kind": "no-video",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [Bluesky] 3kitered00001: No video could be found in this post"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [Bluesky] 3kitered00001: Unable to download JSON metadata: HTTP Error 400: Bad Request (caused by <HTTPError 400: Bad Request>)"
+  },
+  {
+    "kind": "sign-in",
+    "source": "Grabmux's own file for yt-dlp",
+    "output": "ERROR: [Bluesky] 3kitered00001: This is shown only to people who are logged in"
   }
 ]

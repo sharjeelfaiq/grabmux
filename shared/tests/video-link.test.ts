@@ -251,7 +251,7 @@ describe('links of other sites', () => {
     ['https://kick.com/kiteclub/videos/900000001', 'no-video', 'Kick'],
     ['https://kick.com/kiteclub?clip=--exec', 'no-video', 'Kick'],
     ['https://dai.ly/--exec', 'no-video', 'Dailymotion'],
-    ['https://www.snapchat.com/spotlight/abc', 'other-site', 'Snapchat yet'],
+    ['https://www.threads.com/@kites/post/Red', 'other-site', 'Threads yet'],
     [
       'https://tiktok.com.example.org/@maker/video/7300000000000000001',
       'other-site',

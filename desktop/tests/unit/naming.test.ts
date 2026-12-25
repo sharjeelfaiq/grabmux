@@ -61,7 +61,8 @@ it.each([
   ['instagram:stories/kites/3570766765028588801', 'stories-kites-3570766765028588801'],
   ['instagram:stories/highlights/180909#357076', 'stories-highlights-180909-357076'],
   ['kick:kites/clip_01J8RGZRKH', 'kites-clip_01J8RGZRKH'],
-])('makes no folder out of the slash in %s', async (id, inName) => {
+  ['bluesky:did:plc:kite1/3kitered00001', 'did-plc-kite1-3kitered00001'],
+])('makes a usable name out of %s', async (id, inName) => {
   expect(await place({}, { video: { ...video, id } as DownloadRequest['video'] })).toBe(
     `Big Buck Bunny [${inName}]`,
   )

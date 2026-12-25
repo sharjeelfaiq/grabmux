@@ -10,6 +10,10 @@ export const SITES = {
   dailymotion: 'Dailymotion',
   twitch: 'Twitch',
   kick: 'Kick',
+  pinterest: 'Pinterest',
+  snapchat: 'Snapchat',
+  linkedin: 'LinkedIn',
+  bluesky: 'Bluesky',
 } as const
 export type Site = keyof typeof SITES
 export const SITE_IDS = Object.keys(SITES) as [Site, ...Site[]]
@@ -28,6 +32,9 @@ export const hasSignIn = (site: Site): site is SignInSite =>
   (SIGN_IN_SITES as readonly Site[]).includes(site)
 
 export const SITE_NAMES = Object.values(SITES).join(', ')
+
+/** For the first screen, which has no room for all of them. The page About Grabmux has the others. */
+export const MAIN_SITES = `${Object.values(SITES).slice(0, 4).join(', ')} and ${SITE_IDS.length - 4} other sites`
 
 /** As in a sentence: "YouTube, TikTok or Vimeo". */
 export const ALL_SITES = Object.values(SITES)

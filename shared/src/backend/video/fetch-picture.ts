@@ -54,16 +54,20 @@ async function fetchFrom(url: string, fetch: Fetch, maxBytes: number): Promise<P
   })
   const said = response.headers.get('content-type') ?? ''
   const [, type] = /^image\/(jpeg|webp|png)$/.exec(said) ?? []
-  // Kick does not say that its pictures are some.
+  // Kick and LinkedIn do not say that their pictures are some.
   if (!response.ok || (!type && said !== 'application/octet-stream')) return null
   const bytes = new Uint8Array(await response.arrayBuffer())
   if (bytes.length === 0 || bytes.length > maxBytes) return null
-  if (type) return { bytes, type: type as Picture['type'] }
-  return isWebp(bytes) ? { bytes, type: 'webp' } : null
+  const seen = (type as Picture['type'] | undefined) ?? typeOf(bytes)
+  return seen ? { bytes, type: seen } : null
 }
 
-const isWebp = (bytes: Uint8Array): boolean =>
-  /^RIFF.{4}WEBP$/s.test(String.fromCharCode(...bytes.subarray(0, 12)))
+/** What a file begins with tells what it is. */
+function typeOf(bytes: Uint8Array): Picture['type'] | undefined {
+  const start = String.fromCharCode(...bytes.subarray(0, 12))
+  if (start.startsWith('\xff\xd8\xff')) return 'jpeg'
+  return /^RIFF.{4}WEBP$/s.test(start) ? 'webp' : undefined
+}
 
 function isPublic(address: string): boolean {
   try {

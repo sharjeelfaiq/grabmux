@@ -55,15 +55,22 @@ export function withPostNames(value: unknown, site: Site): unknown {
 const isPost = (value: unknown, site: Site): value is PostJson =>
   (site === 'x' || site === 'reddit') && typeof value === 'object' && value !== null
 
-/** Where Reddit keeps the videos that people upload there. */
-const ON_REDDIT = /^https:\/\/([\w-]+\.)*(redd\.it|reddit\.com)\//
+/** Where some sites keep the videos that people upload there. */
+const OWN_FILES: Partial<Record<Site, RegExp>> = {
+  reddit: /^https:\/\/([\w-]+\.)*(redd\.it|reddit\.com)\//,
+  pinterest: /^https:\/\/([\w-]+\.)*pinimg\.com\//,
+  snapchat: /^https:\/\/([\w-]+\.)*sc-cdn\.net\//,
+  linkedin: /^https:\/\/([\w-]+\.)*licdn\.com\//,
+}
 
 /** What a post is when it has no video of its own. */
 export function problemOfPost(value: unknown, site: Site): 'elsewhere' | 'unavailable' | undefined {
-  if (!isPost(value, site) || value.entries) return undefined
-  const formats = value.formats ?? []
+  const { formats: found, entries, uploader } = (value ?? {}) as PostJson
+  if (entries) return undefined
+  const formats = found ?? []
   // X says nothing at all about a post that was deleted or never existed.
-  if (site === 'x') return formats.length === 0 && !value.uploader ? 'unavailable' : undefined
-  // A post can link to any page, and yt-dlp can read many of them.
-  return formats.some(({ url }) => !ON_REDDIT.test(url ?? '')) ? 'elsewhere' : undefined
+  if (site === 'x') return formats.length === 0 && !uploader ? 'unavailable' : undefined
+  const own = OWN_FILES[site]
+  // A post or a short link can lead to any page, and yt-dlp can read many of them.
+  return own && formats.some(({ url }) => !own.test(url ?? '')) ? 'elsewhere' : undefined
 }

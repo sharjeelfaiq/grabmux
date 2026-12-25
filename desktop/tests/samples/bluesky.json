@@ -1,0 +1,209 @@
+{
+  "one": {
+    "_type": "video",
+    "extractor": "Bluesky",
+    "extractor_key": "Bluesky",
+    "formats": [
+      {
+        "protocol": "m3u8_native",
+        "tbr": 655.6,
+        "dynamic_range": "SDR",
+        "vcodec": "avc1.64001e",
+        "resolution": "640x360",
+        "manifest_url": "https://video.bsky.app/kite/all.m3u8",
+        "width": 640,
+        "height": 360,
+        "format_id": "hls-655",
+        "url": "https://video.bsky.app/kite/hls-655.m3u8",
+        "acodec": "mp4a.40.2",
+        "ext": "mp4",
+        "has_drm": false
+      },
+      {
+        "protocol": "m3u8_native",
+        "tbr": 1240.8,
+        "dynamic_range": "SDR",
+        "vcodec": "avc1.64001f",
+        "resolution": "1280x720",
+        "manifest_url": "https://video.bsky.app/kite/all.m3u8",
+        "width": 1280,
+        "height": 720,
+        "format_id": "hls-1240",
+        "url": "https://video.bsky.app/kite/hls-1240.m3u8",
+        "acodec": "mp4a.40.2",
+        "ext": "mp4",
+        "has_drm": false
+      },
+      {
+        "protocol": "https",
+        "filesize": 6688967,
+        "dynamic_range": "SDR",
+        "resolution": "1920x1080",
+        "width": 1920,
+        "height": 1080,
+        "format_id": "blob",
+        "url": "https://puffball.us-east.host.bsky.network/kite/blob",
+        "ext": "mp4",
+        "quality": 1
+      }
+    ],
+    "id": "3kitered00002",
+    "original_url": "https://bsky.app/profile/kites.example/post/3kitered00002",
+    "subtitles": {
+      "en": [
+        {
+          "url": "https://video.bsky.app/kite/en.vtt.m3u8",
+          "ext": "vtt"
+        },
+        {
+          "url": "https://puffball.us-east.host.bsky.network/kite/en.vtt",
+          "ext": "vtt"
+        }
+      ]
+    },
+    "thumbnail": "https://video.bsky.app/kite/kite.jpg",
+    "thumbnails": [
+      {
+        "id": "0",
+        "url": "https://video.bsky.app/kite/kite-0.jpg"
+      }
+    ],
+    "title": "A red kite over the hill",
+    "upload_date": "20240911",
+    "uploader": "Kite Club",
+    "webpage_url": "https://bsky.app/profile/kites.example/post/3kitered00002"
+  },
+  "quote": {
+    "_type": "playlist",
+    "id": "3kitered00001",
+    "webpage_url": "https://bsky.app/profile/kites.example/post/3kitered00001",
+    "extractor": "Bluesky",
+    "extractor_key": "Bluesky",
+    "entries": [
+      {
+        "extractor": "Bluesky",
+        "extractor_key": "Bluesky",
+        "formats": [
+          {
+            "protocol": "m3u8_native",
+            "tbr": 655.6,
+            "dynamic_range": "SDR",
+            "vcodec": "avc1.64001e",
+            "resolution": "638x360",
+            "manifest_url": "https://video.bsky.app/kite/all.m3u8",
+            "width": 638,
+            "height": 360,
+            "format_id": "hls-655",
+            "url": "https://video.bsky.app/kite/hls-655.m3u8",
+            "acodec": "mp4a.40.2",
+            "ext": "mp4",
+            "has_drm": false
+          },
+          {
+            "protocol": "m3u8_native",
+            "tbr": 1240.8,
+            "dynamic_range": "SDR",
+            "vcodec": "avc1.64001f",
+            "resolution": "1276x720",
+            "manifest_url": "https://video.bsky.app/kite/all.m3u8",
+            "width": 1276,
+            "height": 720,
+            "format_id": "hls-1240",
+            "url": "https://video.bsky.app/kite/hls-1240.m3u8",
+            "acodec": "mp4a.40.2",
+            "ext": "mp4",
+            "has_drm": false
+          },
+          {
+            "protocol": "https",
+            "filesize": 1765578,
+            "dynamic_range": "SDR",
+            "resolution": "638x360",
+            "width": 638,
+            "height": 360,
+            "format_id": "blob",
+            "url": "https://oyster.us-east.host.bsky.network/kite/blob",
+            "ext": "mp4",
+            "quality": 1
+          }
+        ],
+        "id": "3kitered00001",
+        "original_url": "https://bsky.app/profile/kites.example/post/3kitered00001",
+        "subtitles": {},
+        "thumbnail": "https://video.bsky.app/kite/kite.jpg",
+        "thumbnails": [
+          {
+            "id": "0",
+            "url": "https://video.bsky.app/kite/kite-0.jpg"
+          }
+        ],
+        "title": "One of my favorite kites",
+        "upload_date": "20241026",
+        "uploader": "Kite Club",
+        "webpage_url": "https://bsky.app/profile/kites.example/post/3kitered00001"
+      },
+      {
+        "extractor": "Bluesky",
+        "extractor_key": "Bluesky",
+        "formats": [
+          {
+            "protocol": "m3u8_native",
+            "tbr": 655.6,
+            "dynamic_range": "SDR",
+            "vcodec": "avc1.640014",
+            "resolution": "202x360",
+            "manifest_url": "https://video.bsky.app/kite/all.m3u8",
+            "width": 202,
+            "height": 360,
+            "format_id": "hls-655",
+            "url": "https://video.bsky.app/kite/hls-655.m3u8",
+            "acodec": "mp4a.40.2",
+            "ext": "mp4",
+            "has_drm": false
+          },
+          {
+            "protocol": "m3u8_native",
+            "tbr": 1240.8,
+            "dynamic_range": "SDR",
+            "vcodec": "avc1.64001e",
+            "resolution": "406x720",
+            "manifest_url": "https://video.bsky.app/kite/all.m3u8",
+            "width": 406,
+            "height": 720,
+            "format_id": "hls-1240",
+            "url": "https://video.bsky.app/kite/hls-1240.m3u8",
+            "acodec": "mp4a.40.2",
+            "ext": "mp4",
+            "has_drm": false
+          },
+          {
+            "protocol": "https",
+            "filesize": 2446223,
+            "dynamic_range": "SDR",
+            "resolution": "720x1280",
+            "width": 720,
+            "height": 1280,
+            "format_id": "blob",
+            "url": "https://inkcap.us-east.host.bsky.network/kite/blob",
+            "ext": "mp4",
+            "quality": 1
+          }
+        ],
+        "id": "3kiteblue0001",
+        "original_url": "https://bsky.app/profile/kites.example/post/3kitered00001",
+        "subtitles": {},
+        "thumbnail": "https://video.bsky.app/kite/kite.jpg",
+        "thumbnails": [
+          {
+            "id": "0",
+            "url": "https://video.bsky.app/kite/kite-0.jpg"
+          }
+        ],
+        "title": "Bluesky video #3kiteblue0001",
+        "upload_date": "20241024",
+        "uploader": "Blue Kites",
+        "webpage_url": "https://bsky.app/profile/kites.example/post/3kitered00001"
+      }
+    ]
+  }
+}

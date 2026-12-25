@@ -21,7 +21,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ],
   [
     'no-video',
-    /There is no video in this post|Unsupported URL: https?:\/\/\S*instagram\.com\/p\//i,
+    /There is no video in this post|No video could be found in this post|Unsupported URL: https?:\/\/\S*instagram\.com\/p\//i,
   ],
   // Facebook and Instagram often do not say whether a video is gone or only for people signed in.
   [
@@ -55,6 +55,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ],
   // Vimeo says no more about a video that may be shown only on some pages, or that is not there.
   ['unavailable', /\[vimeo\S*\] .*(HTTP Error 40[34]|embed-only)/i],
+  ['unavailable', /\[(pinterest|snapchat|linkedin|bluesky)\S*\] .*HTTP Error 40[04]/i],
   ['unavailable', /\[(twitch|kick)\S*\] .*(does not exist|not.found)/i],
   ['refused', /HTTP Error 403/],
   [
