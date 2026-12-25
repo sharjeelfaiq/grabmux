@@ -1,17 +1,17 @@
 import type { Video } from '@shared/api'
 import { isMusic, siteOf } from '@shared/sites'
 import { subtitlesText, type Choices } from '@shared/ui/choices'
-import { CONTAINER_CHOICES } from '@shared/ui/settings-choices'
+import { moreChoices, withWishes } from '@shared/ui/picture-choices'
 import { soundList } from '@shared/ui/sound-choices'
 import { useState, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { Button } from '../ui/button'
-import { RadioChoices } from '../ui/choice'
 import { useColours } from '../ui/colours'
 import { Lines } from '../ui/layout'
 import { Sheet, SheetTitle } from '../ui/sheet'
 import { Text } from '../ui/text'
+import { MoreChoices } from './more-choices'
 import { QualityPicker } from './quality-picker'
 import { SoundPicker } from './sound-picker'
 import { SubtitlePicker } from './subtitle-picker'
@@ -39,7 +39,7 @@ interface ChoicePanelProps {
 /** The choices for one video. What is seldom needed opens in the same place, one step deeper. */
 export function ChoicePanel(props: ChoicePanelProps) {
   const { label, video, choices, hasSubtitles, onClose, head, children, footer } = props
-  const { quality, container, chooseQuality } = choices
+  const { quality, chooseQuality } = choices
   const [step, setStep] = useState<keyof typeof STEPS | null>(null)
   if (step) {
     const back = () => setStep(null)
@@ -62,27 +62,14 @@ export function ChoicePanel(props: ChoicePanelProps) {
         </SheetTitle>
         {step === 'sound' && <SoundPicker video={video} choices={choices} />}
         {step === 'subtitles' && <SubtitlePicker video={video} choices={choices} />}
-        {step === 'more' && (
-          <>
-            <Text isBold>File type</Text>
-            <RadioChoices
-              label="File type"
-              choices={CONTAINER_CHOICES}
-              chosen={container}
-              onChange={choices.chooseContainer}
-            />
-            <Text size="small" tone="muted">
-              If a player cannot open it, choose Plays anywhere.
-            </Text>
-          </>
-        )}
+        {step === 'more' && <MoreChoices video={video} choices={choices} />}
       </Sheet>
     )
   }
   return (
     <Sheet key="all" label={label} onClose={onClose} footer={footer}>
       {head}
-      <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
+      <QualityPicker video={withWishes(video, choices)} choice={quality} onChange={chooseQuality} />
       <Lines>
         {[
           video.sounds && (
@@ -105,7 +92,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
             <Wish
               key="more"
               name="More choices"
-              value={container.toUpperCase()}
+              value={moreChoices(video, choices).text}
               onOpen={() => setStep('more')}
             />
           ),

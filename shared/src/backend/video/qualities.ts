@@ -2,12 +2,14 @@ import {
   mp3Bytes,
   mp3LevelOf,
   nearestResolution,
+  versionFor,
   withAvailableSound,
   withContainer,
   type AvailableQuality,
   type Container,
   type QualityChoice,
 } from '@shared/quality'
+import { codecOf, versionSchema, type Version } from '@shared/picture'
 import { wantedSounds } from '@shared/sound-languages'
 import { inOneLanguage, listSounds } from './list-sounds'
 import type { VideoDetails, VideoFormat } from './parse-details'
@@ -75,6 +77,44 @@ export function listQualities(details: VideoDetails): AvailableQuality[] {
         estimatedBytes: videoBytes === null || extraBytes === null ? null : videoBytes + extraBytes,
       }
     })
+}
+
+const FITS = {
+  webm: { video: /^(vp0?[89]|av0?1)/, audio: /^(opus|vorbis)/ },
+  mov: { video: /^(avc|h264|hev|hvc|h265)/, audio: /^(mp4a|aac)/ },
+}
+
+/** Every picture that can be told apart, best first. */
+export function listVersions(details: VideoDetails): Version[] {
+  const audioBytes = estimateAudioBytes(details)
+  const sounds = details.formats.filter((format) => hasAudio(format) && !hasVideo(format))
+  const fits = (format: VideoFormat) =>
+    (['webm', 'mov'] as const).filter((type) => {
+      const own = hasAudio(format) ? [format] : sounds
+      const { video, audio } = FITS[type]
+      return video.test(format.vcodec ?? '') && own.some(({ acodec }) => audio.test(acodec ?? ''))
+    })
+  const known = new Map<string, Version>()
+  const formats = details.formats
+    .filter((format) => hasVideo(format) && resolutionOf(format))
+    .sort((a, b) => resolutionOf(b)! - resolutionOf(a)! || byVideoPreference(a, b))
+  for (const format of formats) {
+    const bytes = bytesOf(format, details.durationSeconds)
+    const more = hasAudio(format) ? 0 : audioBytes
+    const version = {
+      id: format.format_id,
+      resolution: resolutionOf(format)!,
+      codec: codecOf(format.vcodec),
+      fps: format.fps ?? null,
+      isHdr: isHdr(format),
+      estimatedBytes: bytes === null || more === null ? null : bytes + more,
+      fits: fits(format),
+    }
+    // Sites offer the same picture in several ways, and yt-dlp takes the best one of them.
+    const key = [version.resolution, version.codec, version.fps, version.isHdr].join()
+    if (!known.has(key) && versionSchema.safeParse(version).success) known.set(key, version)
+  }
+  return [...known.values()]
 }
 
 /** The best audio-only stream, or null if the video has none of that format. */
@@ -163,6 +203,9 @@ function estimateUsual(details: VideoDetails, choice: QualityChoice): number | n
   if (choice.kind === 'audio') {
     const wanted = choice.format === 'm4a' ? choice.format : undefined
     return bestAudio(details, wanted)?.estimatedBytes ?? null
+  }
+  if (choice.kind !== 'compatible' && choice.picture) {
+    return versionFor(listVersions(details), choice).version?.estimatedBytes ?? null
   }
   const qualities = choice.kind === 'compatible' ? listCompatible(details) : listQualities(details)
   const resolution =

@@ -15,7 +15,8 @@ export interface Cover {
 }
 
 /** These have no place for a picture. */
-export const canHaveCover = (file: string): boolean => !/^\.(webm|wav|aiff)$/.test(extname(file))
+export const canHaveCover = (file: string): boolean =>
+  !/^\.(webm|mov|wav|aiff)$/.test(extname(file))
 
 /** Old players do not show larger ones. */
 const MAX_WIDTH = 1280

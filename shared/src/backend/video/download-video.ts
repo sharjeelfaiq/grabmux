@@ -184,10 +184,12 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
   /** Changes the good file as the user wants. A step that fails leaves it as it was. */
   const improve = async (video: MergedVideo) => {
     const { settings, fileDetails, chapters = [], cover } = request
-    const { mp3Kbps, sounds, lacksSound } = settings
+    const { mp3Kbps, sounds, lacksSound, lacksPicture } = settings
     const hasChapters = chapters.length > 0
     const hasFacts = fileDetails !== undefined || hasChapters || sounds !== undefined
-    const notes: SavedNote[] = lacksSound ? ['other-language'] : []
+    const notes: SavedNote[] = []
+    if (lacksPicture) notes.push('other-picture')
+    if (lacksSound) notes.push('other-language')
     let finished = video
     if (mp3Kbps) {
       const mp3 = await convertToMp3(video, mp3Kbps)

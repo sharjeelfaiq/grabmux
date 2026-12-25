@@ -6,4 +6,4 @@ export const COPY_ALL = ['-map', '0:V?', '-map', '0:a?', '-map', '0:s?', '-c', '
 
 /** Lets a player begin before it has read the whole file. */
 export const startFast = (ending: string): string[] =>
-  /^\.(mp4|m4a)$/.test(ending) ? ['-movflags', '+faststart'] : []
+  /^\.(mp4|m4a|mov)$/.test(ending) ? ['-movflags', '+faststart'] : []

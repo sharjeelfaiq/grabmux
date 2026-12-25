@@ -1,7 +1,7 @@
 import './grabmux'
 import type { CopiedLinks, Settings, SettingsReply } from '@shared/api'
 import type { Naming } from '@shared/naming'
-import type { Container, QualityChoice } from '@shared/quality'
+import type { QualityChoice, UsualContainer } from '@shared/quality'
 import type { Theme } from '@shared/theme'
 import { create } from 'zustand'
 import type { SettingsGroup } from './settings-choices'
@@ -27,7 +27,7 @@ interface AppState {
   loadSettings: () => Promise<void>
   chooseSaveFolder: () => Promise<void>
   setDefaultQuality: (quality: QualityChoice) => Promise<void>
-  setDefaultContainer: (container: Container) => Promise<void>
+  setDefaultContainer: (container: UsualContainer) => Promise<void>
   setTheme: (theme: Theme) => Promise<void>
   setNotifications: (notifications: boolean) => Promise<void>
   setCopiedLinks: (copiedLinks: CopiedLinks) => Promise<void>

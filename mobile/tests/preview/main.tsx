@@ -64,6 +64,18 @@ const video: Video = {
   compatible: quality(1080, '1080p', 2.9e8),
   audio: { estimatedBytes: 1.2e7 },
   audioM4a: { estimatedBytes: 1.2e7 },
+  versions: (
+    [
+      ['337', 2160, 'vp9', 60, true, 1_400_000_000],
+      ['401', 2160, 'av1', 60, false, 1_100_000_000],
+      ['299', 1080, 'h264', 60, false, 310_000_000],
+      ['248', 1080, 'vp9', 30, false, 180_000_000],
+      ['136', 720, 'h264', 30, false, 160_000_000],
+    ] as const
+  ).map(([id, resolution, codec, fps, isHdr, estimatedBytes]) => ({
+    ...{ id, resolution, codec, fps, isHdr, estimatedBytes },
+    fits: codec === 'h264' ? ['mov'] : ['webm'],
+  })),
   sounds: [
     { id: 'en', name: 'English', kind: 'original', estimatedBytes: 9_800_000 },
     { id: 'de', name: 'German', kind: 'machine', estimatedBytes: 9_700_000 },

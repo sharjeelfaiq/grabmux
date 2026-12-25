@@ -148,6 +148,17 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
   and the app says so. Tracks with descriptions are never taken for such a wish.
 - Settings have no language of the sound, so that nobody gets a dubbed video without asking for it.
 
+### Type of the picture, frame rate, HDR and file type
+
+- These are only behind More choices, for one video that was read. Without a wish nothing changes: the best picture is
+  saved. For the queue and lists they are not offered, because nobody knows yet what each video has.
+- The user can prefer H.264, H.265, VP9 or AV1, leave out HDR and get at most 30 pictures a second. Only what makes a
+  difference for the video is shown. The resolutions in the panel are then those that have such a picture.
+- WebM is offered for VP9 and AV1 with Opus or Vorbis, and MOV for H.264 and H.265 with AAC. These fit without
+  conversion. Neither gets a cover, because WebM has no place for one and players do not show one in MOV.
+- A list shows every version with its resolution, type, frame rate and size, and one of them can be chosen.
+- If a site has changed its versions before the download starts, the nearest one is saved, and the app says so.
+
 ### Vimeo and Dailymotion
 
 - Public videos of both sites with all resolutions and subtitles. No sign-in is offered, because both show them to

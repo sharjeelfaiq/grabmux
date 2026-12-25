@@ -1,11 +1,14 @@
 import {
   DEFAULT_CONTAINER,
+  usualContainerSchema,
   withContainer,
+  withPicture,
   withSounds,
   type Container,
   type QualityChoice,
 } from '@shared/quality'
 import type { Video } from '@shared/api'
+import type { PictureWish } from '@shared/picture'
 import { trackName, usualTracks, type SubtitleChoice, type SubtitleFormat } from '@shared/subtitles'
 import { useAppStore } from './app-store'
 
@@ -21,6 +24,9 @@ export interface Choices {
   /** The file type, for the qualities that do not have a fixed one. */
   container: Container
   chooseContainer: (container: Container) => void
+  /** Wishes for the picture beside its size. */
+  picture: PictureWish
+  choosePicture: (picture: PictureWish) => void
   /** The languages of the sound. Empty for the one that the site plays by itself. */
   sounds: string[]
   chooseSounds: (sounds: string[]) => void
@@ -37,16 +43,29 @@ export interface Choices {
 type Change = Partial<
   Pick<
     Choices,
-    'quality' | 'container' | 'sounds' | 'languages' | 'embedSubtitles' | 'subtitleFormat'
+    | 'quality'
+    | 'container'
+    | 'picture'
+    | 'sounds'
+    | 'languages'
+    | 'embedSubtitles'
+    | 'subtitleFormat'
   >
 >
 
 /** This part of a store. */
 export const createChoices = (set: (change: Change) => void, get: () => Choices): Choices => ({
   quality: { kind: 'best' },
-  chooseQuality: (quality) => set({ quality }),
+  chooseQuality: (quality) => {
+    // One exact version belongs to the resolution before.
+    const picture = { ...get().picture }
+    delete picture.version
+    set({ quality, picture })
+  },
   container: DEFAULT_CONTAINER,
   chooseContainer: (container) => set({ container }),
+  picture: {},
+  choosePicture: (picture) => set({ picture }),
   sounds: [],
   chooseSounds: (sounds) => set({ sounds }),
   languages: [],
@@ -63,19 +82,22 @@ export const createChoices = (set: (change: Change) => void, get: () => Choices)
 export function chosenIn({
   quality,
   container,
+  picture,
   sounds,
   languages,
   embedSubtitles: embed,
   subtitleFormat: format,
 }: Choices): DownloadChoice {
   const subtitles = languages.length > 0 && { subtitles: { languages, embed, format } }
-  return { quality: withSounds(withContainer(quality, container), sounds), ...subtitles }
+  const inFile = withPicture(withContainer(quality, container), picture)
+  return { quality: withSounds(inFile, sounds), ...subtitles }
 }
 
 /** Shows a choice that was made before, for a video whose details can be known. */
 export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video | null) => ({
   quality,
   sounds: quality.sounds ?? [],
+  picture: ('picture' in quality && quality.picture) || {},
   container: ('container' in quality && quality.container) || defaultContainer(),
   languages: languagesOf(subtitles, video),
   ...(subtitles && {
@@ -83,6 +105,13 @@ export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video 
     subtitleFormat: subtitles.format ?? ('srt' as const),
   }),
 })
+
+/** For several videos, only what every one of them can have. */
+export function toGeneralChoices(choice: DownloadChoice) {
+  const choices = toChoices(choice)
+  const { success } = usualContainerSchema.safeParse(choices.container)
+  return { ...choices, picture: {}, ...(!success && { container: defaultContainer() }) }
+}
 
 function languagesOf(subtitles: SubtitleChoice | undefined, video?: Video | null): string[] {
   if (!subtitles) return []

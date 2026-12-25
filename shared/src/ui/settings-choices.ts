@@ -1,9 +1,10 @@
 import type { SoundCover, Video } from '@shared/api'
 import { inWordsOf } from '@shared/count-videos'
 import {
-  containerSchema,
+  CONTAINER_NAMES,
   DEFAULT_MP3_LEVEL,
   mp3LevelOf,
+  usualContainerSchema,
   type Mp3Level,
   type QualityChoice,
 } from '@shared/quality'
@@ -50,9 +51,9 @@ export function qualityValue(choice: QualityChoice): string {
   return choice.kind === 'audio' && choice.format ? choice.format : choice.kind
 }
 
-export const CONTAINER_CHOICES = containerSchema.options.map((value) => ({
+export const CONTAINER_CHOICES = usualContainerSchema.options.map((value) => ({
   value,
-  label: value.toUpperCase(),
+  label: CONTAINER_NAMES[value],
 }))
 
 const SOUND_CHOICES = [

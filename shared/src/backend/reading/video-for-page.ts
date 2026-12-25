@@ -1,12 +1,19 @@
 import type { Video } from '@shared/api'
 import { siteOf } from '@shared/sites'
-import { bestAudio, listCompatible, listQualities, soundsOf } from '../video/qualities'
+import {
+  bestAudio,
+  listCompatible,
+  listQualities,
+  listVersions,
+  soundsOf,
+} from '../video/qualities'
 import type { VideoDetails } from '../video/parse-details'
 import { hasVideo } from '../video/site-formats'
 
 /** What the page Download shows about a video. */
 export const videoForPage = (details: VideoDetails, usedSession: boolean): Video => ({
   ...severalSounds(details),
+  ...severalVersions(details),
   id: details.id,
   title: details.title,
   channel: details.channel,
@@ -24,6 +31,11 @@ export const videoForPage = (details: VideoDetails, usedSession: boolean): Video
   ...(details.translations.length > 0 && { translations: details.translations }),
   chapters: details.chapters.length,
 })
+
+function severalVersions(details: VideoDetails): Pick<Video, 'versions'> {
+  const versions = listVersions(details)
+  return versions.length > 1 || versions[0]?.fits.length ? { versions } : {}
+}
 
 function severalSounds(details: VideoDetails): Pick<Video, 'sounds'> {
   const sounds = soundsOf(details)

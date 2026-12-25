@@ -1,6 +1,7 @@
 import type { Post, Video } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
 import { useDownloadStore } from './download-store'
+import { withWishes } from './picture-choices'
 import { asOne, photosText } from './post'
 import { useQueueStore } from './queue-store'
 import { estimatedBytes, extraSoundBytes, sizeText } from './size-text'
@@ -11,14 +12,15 @@ export function useDownloadButtons() {
   const state = useVideoStore((video) => video.state)
   const { download, start } = useDownloadStore()
   const { queue, add, addPost } = useQueueStore()
-  const quality = useVideoStore((video) => video.quality)
+  const choices = useVideoStore()
+  const { quality } = choices
   const sounds = useVideoStore((video) => video.sounds)
   const parts = useVideoStore((video) => video.parts)
   const videos = videosOf(state).filter(({ id }) => parts.includes(id))
   const [video, ...others] = videos
   const isSeveral = others.length > 0
   const count = isSeveral ? ` ${countVideos(videos.length)}` : ''
-  const usual = video && estimatedBytes(asOne(videos), quality)
+  const usual = video && estimatedBytes(withWishes(asOne(videos), choices), quality)
   const bytes = usual && usual + extraSoundBytes(video, quality, sounds)
   return {
     canStart: download.status !== 'running' && !queue?.isRunning,

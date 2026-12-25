@@ -2,7 +2,7 @@ import './grabmux'
 import type { QueueState, Video } from '@shared/api'
 import { canTryAgain } from '@shared/failures'
 import { create } from 'zustand'
-import { chosenIn, createChoices, toChoices, type Choices } from './choices'
+import { chosenIn, createChoices, toChoices, toGeneralChoices, type Choices } from './choices'
 import { useQueueStore } from './queue-store'
 
 type Item = QueueState['items'][number]
@@ -38,14 +38,16 @@ export const useChangeStore = create<ChangeStore>((set, get) => ({
     const [first] = useQueueStore.getState().queue?.items.filter(isWaiting) ?? []
     const like = item ?? first
     if (!like) return
-    set({ ...toChoices(like, video), target: { item: item ?? null, video }, problem: null })
+    const choices = item ? toChoices(item, video) : toGeneralChoices(like)
+    set({ ...choices, target: { item: item ?? null, video }, problem: null })
   },
 
   openGroup: (group) => {
     const like = useQueueStore
       .getState()
       .queue?.items.find((item) => item.groupId === group.id && isWaiting(item))
-    if (like) set({ ...toChoices(like), target: { item: null, group, video: null }, problem: null })
+    if (like)
+      set({ ...toGeneralChoices(like), target: { item: null, group, video: null }, problem: null })
   },
 
   save: async () => {

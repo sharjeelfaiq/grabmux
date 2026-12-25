@@ -9,6 +9,7 @@ const TYPES: Partial<Record<string, string>> = {
   mp4: 'video/mp4',
   mkv: 'video/x-matroska',
   webm: 'video/webm',
+  mov: 'video/quicktime',
   m4a: 'audio/mp4',
   opus: 'audio/ogg',
   ogg: 'audio/ogg',

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { failureSchema } from '../failures'
+import { versionSchema } from '../picture'
 import { soundTrackSchema } from '../sound-languages'
 import { subtitleTrackSchema } from '../subtitles'
 
@@ -22,6 +23,8 @@ export const videoSchema = z.object({
   hasPicture: z.boolean(),
   /** Highest first. */
   qualities: z.array(availableQuality),
+  /** The pictures behind them, best first. Missing if there is nothing to choose. */
+  versions: z.array(versionSchema).optional(),
   /** YouTube also has copy-protected versions, which are not offered. */
   isPartlyProtected: z.boolean(),
   /**

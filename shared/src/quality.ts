@@ -1,10 +1,17 @@
 import { z } from 'zod'
+import { matching, pictureWishSchema, wishNames, type PictureWish, type Version } from './picture'
 import { languagesText, soundLanguagesSchema } from './sound-languages'
 
-/** The file type of a video. Both keep YouTube's picture and sound as they are. */
-export const containerSchema = z.enum(['mp4', 'mkv'])
+/** The file types that can hold every video. They keep its picture and sound as they are. */
+export const usualContainerSchema = z.enum(['mp4', 'mkv'])
+export type UsualContainer = z.infer<typeof usualContainerSchema>
+export const DEFAULT_CONTAINER: UsualContainer = 'mp4'
+/** The others can hold only some. */
+const containerSchema = z.enum([...usualContainerSchema.options, 'webm', 'mov'])
 export type Container = z.infer<typeof containerSchema>
-export const DEFAULT_CONTAINER: Container = 'mp4'
+export const CONTAINER_NAMES: Record<Container, string> = {
+  ...{ mp4: 'MP4', mkv: 'MKV', webm: 'WebM', mov: 'MOV' },
+}
 
 /** How large an MP3 is, in kbit/s. */
 const MP3_KBPS = { high: 320, normal: 192, small: 128 } as const
@@ -16,14 +23,16 @@ export const DEFAULT_MP3_LEVEL: Mp3Level = 'high'
 const container = containerSchema.optional()
 /** Without one, the sound that the site plays by itself, which is the original where a site says so. */
 const sounds = soundLanguagesSchema.optional()
+const picture = pictureWishSchema.optional()
 
 export const qualityChoiceSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('best'), container, sounds }),
+  z.object({ kind: z.literal('best'), container, sounds, picture }),
   z.object({
     kind: z.literal('resolution'),
     resolution: z.int().positive().max(20_000),
     container,
     sounds,
+    picture,
   }),
   z.object({ kind: z.literal('compatible'), sounds }),
   /**
@@ -52,6 +61,34 @@ export const mp3Bytes = (level: Mp3Level, seconds: number | null): number | null
 export const withContainer = (choice: QualityChoice, container: Container): QualityChoice =>
   choice.kind === 'best' || choice.kind === 'resolution' ? { ...choice, container } : choice
 
+/** The same with these wishes for the picture. Only a choice of a resolution can have some. */
+export function withPicture(choice: QualityChoice, wish: PictureWish): QualityChoice {
+  if (choice.kind !== 'best' && choice.kind !== 'resolution') return choice
+  const without = { ...choice }
+  delete without.picture
+  return Object.values(wish).some(Boolean) ? { ...without, picture: wish } : without
+}
+
+/** The version that is saved for a choice, and the wishes that it does not meet. */
+export function versionFor(
+  versions: readonly Version[],
+  choice: QualityChoice,
+): { version?: Version; unmet: string[] } {
+  if (choice.kind !== 'best' && choice.kind !== 'resolution') return { unmet: [] }
+  const { picture = {} } = choice
+  const exact = picture.version && versions.find(({ id }) => id === picture.version)
+  if (exact) return { version: exact, unmet: [] }
+  const { left, unmet } = matching(versions, picture)
+  const [best] = left
+  const available = left.map(({ resolution }) => resolution)
+  const wanted =
+    choice.kind === 'best' ? best?.resolution : nearestResolution(choice.resolution, available)
+  return {
+    version: left.find(({ resolution }) => resolution === wanted),
+    unmet: picture.version ? ['exactly the chosen picture'] : unmet,
+  }
+}
+
 /** The same with these languages of the sound, or with none. */
 export function withSounds(
   choice: QualityChoice,
@@ -69,9 +106,9 @@ export const qualityName = (choice: QualityChoice): string =>
 function nameOf(choice: QualityChoice): string {
   switch (choice.kind) {
     case 'best':
-      return `Best quality${inContainer(choice.container)}`
+      return `Best quality${details(choice)}`
     case 'resolution':
-      return `${choice.resolution}p${inContainer(choice.container)}`
+      return `${choice.resolution}p${details(choice)}`
     case 'compatible':
       return 'Plays anywhere'
     case 'audio':
@@ -85,7 +122,10 @@ function soundFormat(choice: QualityChoice): string {
   return choice.kind === 'audio' && choice.format ? ' (M4A)' : ''
 }
 
-const inContainer = (container?: Container) => (container ? ` (${container.toUpperCase()})` : '')
+function details({ container, picture = {} }: { container?: Container; picture?: PictureWish }) {
+  const names = [...(container ? [CONTAINER_NAMES[container]] : []), ...wishNames(picture)]
+  return names.length > 0 ? ` (${names.join(', ')})` : ''
+}
 
 export interface AvailableQuality {
   /** The shorter side in pixels, so a 1080 x 1920 Short is 1080. */

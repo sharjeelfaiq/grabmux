@@ -108,7 +108,7 @@ export async function embedSubtitles(
   subtitles: readonly SubtitleFile[],
   expected: Expected,
 ): Promise<string | undefined> {
-  const isMp4 = extname(video) === '.mp4'
+  const isMp4 = /^\.(mp4|mov)$/.test(extname(video))
   const output = join(workFolder, `with-subtitles${extname(video)}`)
   const program = runProgram({
     file: programs.ffmpeg.path,
@@ -117,7 +117,7 @@ export async function embedSubtitles(
       ...subtitles.flatMap(({ file }) => ['-i', file]),
       ...COPY_ALL,
       ...subtitles.flatMap((_, i) => ['-map', `${i + 1}:s`]),
-      ...['-c:s', isMp4 ? 'mov_text' : 'srt'],
+      ...['-c:s', isMp4 ? 'mov_text' : extname(video) === '.webm' ? 'webvtt' : 'srt'],
       ...subtitles.flatMap(({ track }, i) => [
         ...[`-metadata:s:s:${i}`, `language=${threeLetterCode(track.id)}`],
         ...[`-metadata:s:s:${i}`, `${isMp4 ? 'handler_name' : 'title'}=${trackName(track)}`],

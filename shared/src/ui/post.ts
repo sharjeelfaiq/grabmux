@@ -24,6 +24,10 @@ const sum = (sizes: (number | null | undefined)[]): number | null =>
 export function asOne(videos: readonly Video[]): Video {
   const [first] = videos as [Video, ...Video[]]
   if (videos.length === 1) return first
+  // These can be chosen only for one video.
+  const base = { ...first }
+  delete base.versions
+  delete base.sounds
   const all = videos.flatMap(({ qualities }) => qualities)
   const resolutions = [...new Set(all.map(({ resolution }) => resolution))].sort((a, b) => b - a)
   const sound = (of: (video: Video) => Video['audio']) => {
@@ -35,7 +39,7 @@ export function asOne(videos: readonly Video[]): Video {
   const compatible = videos.map((video) => video.compatible)
   const best = compatible.reduce((a, b) => ((b?.resolution ?? 0) > (a?.resolution ?? 0) ? b : a))
   return {
-    ...first,
+    ...base,
     hasPicture: videos.some(({ hasPicture }) => hasPicture),
     isPartlyProtected: videos.some(({ isPartlyProtected }) => isPartlyProtected),
     qualities: resolutions.map((resolution) => ({

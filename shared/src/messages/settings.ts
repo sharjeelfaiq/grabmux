@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { containerSchema, qualityChoiceSchema } from '../quality'
+import { usualContainerSchema, qualityChoiceSchema } from '../quality'
 import { subtitleFormatSchema, usualLanguagesSchema } from '../subtitles'
 import { themeSchema } from '../theme'
 
@@ -24,7 +24,7 @@ export const settingsSchema = z.object({
   /** Windows Downloads until the user chooses another folder. */
   saveFolder: z.string().min(1),
   defaultQuality: qualityChoiceSchema,
-  defaultContainer: containerSchema,
+  defaultContainer: usualContainerSchema,
   /** True once the user has confirmed the notice about permission. */
   noticeRead: z.boolean(),
   /** The same for the notice about who sees that a story was opened. */

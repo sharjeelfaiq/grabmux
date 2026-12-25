@@ -5,7 +5,13 @@ import type { KnownVideo } from '../reading/readings'
 import { downloadSettings } from '../video/download-settings'
 import { fileDetailsOf } from '../video/file-details'
 import { folderExists, sizeOf } from '../video/folders'
-import { estimateSpaceNeeded, listQualities, soundOf, soundsOf } from '../video/qualities'
+import {
+  estimateSpaceNeeded,
+  listQualities,
+  listVersions,
+  soundOf,
+  soundsOf,
+} from '../video/qualities'
 import { isInside } from '../video/work-folder'
 import type { DownloadChoice, Job } from './job'
 
@@ -22,7 +28,7 @@ export async function prepareJob(
   const settings = downloadSettings(
     quality,
     listQualities(details).map((quality) => quality.resolution),
-    { ...soundOf(details), tracks: soundsOf(details) },
+    { ...soundOf(details), tracks: soundsOf(details), versions: listVersions(details) },
   )
   const saved = store.get()
   const { saveFolder, soundCover, videoCover } = saved

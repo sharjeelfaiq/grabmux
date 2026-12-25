@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/choices'
+import { MoreChoices } from '@/components/more-choices'
 import { SoundPicker } from '@/components/sound-picker'
 import { SubtitlePicker } from '@/components/subtitle-picker'
 import { Button } from '@/components/ui/button'
 import { Panel, PanelTitle } from '@/components/ui/panel'
-import { MoreChoices, VideoChoices, type ChoiceStep } from '@/components/video-choices'
+import { VideoChoices, type ChoiceStep } from '@/components/video-choices'
 
 interface ChoicePanelProps {
   label: string
@@ -56,7 +57,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
       <PanelTitle title={title}>
         <Button onClick={back}>Back</Button>
       </PanelTitle>
-      {step === 'more' && <MoreChoices choices={choices} />}
+      {step === 'more' && <MoreChoices video={video} choices={choices} />}
       {step === 'sound' && <SoundPicker video={video} choices={choices} />}
       {step === 'subtitles' && <SubtitlePicker video={video} choices={choices} />}
     </Panel>
