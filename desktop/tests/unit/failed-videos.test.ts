@@ -99,7 +99,7 @@ it('keeps the log of a removed entry only as long as it can come back', async ()
 
 it('is cleared and brought back together with the saved videos', async () => {
   const { history } = open()
-  history.add({ id: 'c', title: 'Title c' }, audio, 'C:\\c')
+  history.add({ id: 'c', title: 'Title c', durationSeconds: 5 }, audio, 'C:\\c')
   fail('a')
   fail('b')
   expect(await saved.remove()).toEqual([])
@@ -119,7 +119,7 @@ it('does not bring back what was saved in the meantime', async () => {
   fail('a')
   await failed.remove()
   vi.setSystemTime(Date.now() + 1000)
-  history.add({ id: 'a', title: 'Title a' }, audio, 'C:\\a')
+  history.add({ id: 'a', title: 'Title a', durationSeconds: 5 }, audio, 'C:\\a')
   await saved.restore()
   expect(await titles()).toEqual([])
 })

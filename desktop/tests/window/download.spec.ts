@@ -1,8 +1,8 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import type { DownloadEvent, Progress } from '../../../shared/src/api'
-import { fakeDetails, fakeStart, linkOf, sampleVideo, startedDownloads } from './fake-details'
+import { fakeDetails, fakeStart, sampleVideo, startedDownloads } from './fake-details'
 import { launchApp } from './launch'
-import { pasteLink } from './paste'
+import { button, download, downloadButton, now, openSettings, stop } from './screen'
 
 let app: ElectronApplication
 let page: Page
@@ -30,8 +30,7 @@ test.beforeEach(async () => {
       return input.action === 'open' ? null : 'The file was moved, renamed or deleted.'
     })
   })
-  await pasteLink(page, linkOf('sample_0001'))
-  await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
+  await download(page, 'sample_0001')
 })
 test.afterEach(() => app.close())
 
@@ -50,25 +49,24 @@ test('shows percent, speed, time left and the current step', async () => {
   const bytesPerSecond = 6.2 * 1024 ** 2
   await report({ step: 'video', percent: 42.7, bytesPerSecond, secondsLeft: 65 })
   await expect(bar).toHaveAttribute('aria-valuenow', '42')
-  const panel = page.getByRole('region', { name: 'Download progress' })
-  await expect(panel).toContainText('42%')
-  await expect(panel).toContainText('6.2 MB per second')
-  await expect(panel).toContainText('about 2 min left')
-  await expect(panel.locator('[aria-current=step]')).toHaveText('Video')
+  await expect(now(page)).toContainText('42%')
+  await expect(now(page)).toContainText('6.2 MB per second')
+  await expect(now(page)).toContainText('about 2 min left')
+  await expect(now(page)).toContainText('Downloading the video')
 
   // Another job's report must not show up here.
   const other = { step: 'audio', percent: 90, bytesPerSecond, secondsLeft: 1 } as const
   await send({ type: 'progress', jobId: 'other', progress: other })
   await report({ step: 'merging', percent: 96, bytesPerSecond: null, secondsLeft: null })
-  await expect(panel).toContainText('96%')
-  await expect(panel.locator('[aria-current=step]')).toHaveText('Merging')
+  await expect(now(page)).toContainText('96%')
+  await expect(now(page)).toContainText('Joining picture and sound')
   const waiting = { bytesPerSecond: null, secondsLeft: null, retry: { attempt: 2, of: 3 } }
   await report({ step: 'video', percent: 60, ...waiting })
-  await expect(panel.getByRole('status')).toContainText('Trying again (2 of 3)')
-  await expect(panel).toContainText('60%')
+  await expect(now(page)).toContainText('Trying again (2 of 3)')
+  await expect(now(page)).toContainText('60%')
   await report({ step: 'video', percent: null, bytesPerSecond, secondsLeft: null })
-  await expect(panel.getByRole('status')).toHaveCount(0)
-  await expect(panel).toContainText('size unknown')
+  await expect(now(page)).not.toContainText('Trying again')
+  await expect(now(page)).toContainText('Size unknown')
 })
 
 test('opens the finished file, and says when it is gone', async () => {
@@ -83,13 +81,13 @@ test('opens the finished file, and says when it is gone', async () => {
     { jobId: 'job', action: 'open' },
     { jobId: 'job', action: 'show' },
   ])
-  await page.getByRole('button', { name: 'Save another video' }).click()
+  await button(page, 'Close').click()
   await expect(page.getByLabel('Video link')).toHaveValue('')
   await expect(page.getByLabel('Video link')).toBeFocused()
 })
 
 test('asks before it cancels', async () => {
-  const cancel = page.getByRole('button', { name: 'Cancel download' })
+  const cancel = button(page, 'Cancel: A sample video')
   const dialog = page.getByRole('dialog', { name: 'Stop this download?' })
   await cancel.click()
   await expect(dialog.getByRole('button', { name: 'Keep downloading' })).toBeFocused()
@@ -101,7 +99,8 @@ test('asks before it cancels', async () => {
   await dialog.getByRole('button', { name: 'Stop and delete files' }).click()
   await expect(page.getByRole('status')).toContainText('the unfinished files were deleted')
   expect(await asked()).toEqual([{ jobId: 'job', keepPartialFiles: false }])
-  await expect(page.getByRole('group', { name: 'Quality' })).toBeVisible()
+  await button(page, 'Show the video again').click()
+  await expect(downloadButton(page)).toBeEnabled()
 })
 
 test('says when the original sound was saved instead of an MP3', async () => {
@@ -118,8 +117,7 @@ test('says when the original sound was saved instead of an MP3', async () => {
 })
 
 test('can keep the unfinished files', async () => {
-  await page.getByRole('button', { name: 'Cancel download' }).click()
-  await page.getByRole('button', { name: 'Stop and keep files' }).click()
+  await stop(page, 'A sample video', 'Stop and keep files')
   await expect(page.getByRole('status')).toContainText('still in the save folder')
   expect(await asked()).toEqual([{ jobId: 'job', keepPartialFiles: true }])
 })
@@ -145,8 +143,7 @@ test('pauses for a full drive and continues in another folder', async () => {
 })
 
 test('keeps following the download from other pages', async () => {
-  const open = (name: string) => page.getByRole('navigation').getByRole('button', { name }).click()
-  await open('Settings')
+  await openSettings(page, 'App')
   await report({ step: 'audio', percent: 80, bytesPerSecond: null, secondsLeft: 65 })
   const running = page.getByRole('button', { name: /^Now downloading: A sample video/ })
   await expect(running).toContainText('80%, about 2 min left')
@@ -162,7 +159,10 @@ test('keeps following the download from other pages', async () => {
   })
   await expect(page.getByRole('alert')).toContainText('could not be joined')
   await expect(page.getByRole('button', { name: 'Open log' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Try again' }).click()
+  // The other way on: the same video with other choices.
+  await button(page, 'Choose another quality').click()
+  await expect(downloadButton(page)).toBeEnabled()
+  await downloadButton(page).click()
   await expect(page.getByRole('progressbar')).toBeVisible()
 })
 

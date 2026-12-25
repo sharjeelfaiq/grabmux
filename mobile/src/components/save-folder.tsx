@@ -41,23 +41,19 @@ export function ChangeFolderButton() {
   )
 }
 
-/** The folder and a link to change it, without taking room for a button. */
+/** The folder and the button to change it, on one line. */
 export function SaveFolderLine() {
   const { settings, chooseSaveFolder } = useAppStore()
   const name = useFolderName(settings?.saveFolder)
   if (!settings) return null
   return (
     <View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text tone="muted">Save to</Text>
-        <Text numberOfLines={1} style={{ flexShrink: 1 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Text tone="muted">Goes to</Text>
+        <Text isBold numberOfLines={1} style={{ flex: 1 }}>
           {name}
         </Text>
-        <Button
-          variant="link"
-          accessibilityLabel="Change folder"
-          onPress={() => void chooseSaveFolder()}
-        >
+        <Button isSmall accessibilityLabel="Change folder" onPress={() => void chooseSaveFolder()}>
           Change
         </Button>
       </View>

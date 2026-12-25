@@ -1,4 +1,4 @@
-export const timeText = (time: number): string =>
+const timeText = (time: number): string =>
   new Date(time).toLocaleTimeString([], { timeStyle: 'short' })
 
 /** Today, Yesterday or the date. */
@@ -15,17 +15,3 @@ export const dateText = (time: number): string => `${dayText(time)}, ${timeText(
 /** For the middle of a sentence. */
 export const dateInSentence = (time: number): string =>
   dateText(time).replace(/^(Today|Yesterday)/, (word) => word.toLowerCase())
-
-/** The list has the newest first, so each day is one piece of it. */
-export function byDay<Item extends { time: number }>(
-  items: readonly Item[],
-): { day: string; items: Item[] }[] {
-  const days: { day: string; items: Item[] }[] = []
-  for (const item of items) {
-    const day = dayText(item.time)
-    const last = days.at(-1)
-    if (last?.day === day) last.items.push(item)
-    else days.push({ day, items: [item] })
-  }
-  return days
-}

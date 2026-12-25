@@ -5,6 +5,7 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import sharp from 'sharp'
+import { picturesOf } from '../src/lib/pictures.ts'
 import { readReleases } from '../src/lib/releases.ts'
 
 const website = path.join(import.meta.dirname, '..')
@@ -76,28 +77,28 @@ await writeFile(path.join(pages, 'icon.svg'), logo)
 await copyFile(path.join(project, 'desktop/build/icon.ico'), path.join(pages, 'favicon.ico'))
 const logoAt = (size: number) => sharp(logo, { density: (72 * size) / 32 }).resize(size)
 await logoAt(180)
-  .flatten({ background: '#1d211f' })
+  .flatten({ background: '#ffc629' })
   .png()
   .toFile(path.join(pages, 'apple-icon.png'))
 
 // ---- Pictures of the app
 
-/** The part beside the menu, which stays readable on a phone. */
-const SMALL = { left: 200, top: 34, width: 728, height: 576 }
-for (const theme of ['light', 'dark']) {
-  for (const screen of ['downloading', 'video']) {
-    const file = path.join(project, `docs/design/pictures/${theme}-${screen}.webp`)
-    await copyFile(file, path.join(pictures, `${theme}-${screen}.webp`))
-    await sharp(file)
-      .extract(SMALL)
+const shown = picturesOf(releases.newest.version)
+const design = path.join(project, 'docs/design')
+for (const [screen, { file, small }] of Object.entries(shown)) {
+  for (const theme of ['light', 'dark']) {
+    const picture = path.join(design, file(theme))
+    await copyFile(picture, path.join(pictures, `${theme}-${screen}.webp`))
+    await sharp(picture)
+      .extract(small)
       .webp({ quality: 88 })
       .toFile(path.join(pictures, `${theme}-${screen}-small.webp`))
   }
 }
 
 /** The picture of a shared link: the logo and the real app, without words to translate. */
-const app = await sharp(path.join(project, 'docs/design/pictures/light-downloading.webp'))
-  .resize({ width: 800 })
+const app = await sharp(path.join(design, shown.downloading.file('light')))
+  .resize({ width: 840 })
   .extend({ top: 2, bottom: 2, left: 2, right: 2, background: '#171b18' })
   .png()
   .toBuffer()

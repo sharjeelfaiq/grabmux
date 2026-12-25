@@ -1,19 +1,12 @@
 import { mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { fakeDetails, linkOf, sampleVideo } from './fake-details'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
+import { answerPicker, button, closePanel, openSettings, panel, saveFolder } from './screen'
 
-/** Answers the Windows folder picker. Null means that the user closed it. */
-const answerPicker = (app: ElectronApplication, folder: string | null) =>
-  app.evaluate(({ dialog }, folder) => {
-    dialog.showOpenDialog = () =>
-      Promise.resolve({ canceled: !folder, filePaths: folder ? [folder] : [] })
-  }, folder)
-
-const openPage = (page: Page, name: string) =>
-  page.getByRole('navigation').getByRole('button', { name }).click()
+const defaultQuality = (page: Page) => page.getByRole('combobox', { name: 'Default quality' })
 
 test('changes the folder and the default quality, and keeps both after a restart', async () => {
   const profile = newProfile()
@@ -23,17 +16,16 @@ test('changes the folder and the default quality, and keeps both after a restart
   let app = await launchApp(profile)
   try {
     const page = await app.firstWindow()
-    const place = page.getByRole('group', { name: 'Save folder' })
     await answerPicker(app, folder)
-    await place.getByRole('button', { name: 'Change folder' }).click()
-    await expect(place).toContainText(folder)
+    await button(page, 'Change folder').click()
+    await expect(saveFolder(page)).toContainText(folder)
     await answerPicker(app, null)
-    await place.getByRole('button', { name: 'Change folder' }).click()
-    await expect(place).toContainText(folder)
+    await button(page, 'Change folder').click()
+    await expect(saveFolder(page)).toContainText(folder)
 
-    await openPage(page, 'Settings')
+    await openSettings(page, 'Saving')
     await expect(page.getByRole('main')).toContainText(folder)
-    await page.getByLabel('Default quality').selectOption('Plays anywhere')
+    await defaultQuality(page).selectOption('Plays anywhere')
   } finally {
     await app.close()
   }
@@ -41,12 +33,13 @@ test('changes the folder and the default quality, and keeps both after a restart
   app = await launchApp(profile)
   try {
     const page = await app.firstWindow()
-    await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(folder)
+    await expect(saveFolder(page)).toContainText(folder)
     await fakeDetails(app, { sample_0001: { reply: { status: 'ok', video: sampleVideo } } })
     await pasteLink(page, linkOf('sample_0001'))
-    await expect(page.getByRole('radio', { name: /Plays anywhere/ })).toBeChecked()
-    await openPage(page, 'Settings')
-    await expect(page.getByLabel('Default quality')).toHaveValue('compatible')
+    await expect(page.getByRole('radio', { name: /^Plays anywhere/ })).toBeChecked()
+    await closePanel(page)
+    await openSettings(page, 'Saving')
+    await expect(defaultQuality(page)).toHaveValue('compatible')
   } finally {
     await app.close()
   }
@@ -56,25 +49,26 @@ test('writes details, chapters and covers into the files as the user wants', asy
   const app = await launchApp()
   try {
     const page = await app.firstWindow()
-    await openPage(page, 'Settings')
-    const details = page.getByRole('radiogroup', { name: 'Details in the file' })
-    await expect(details.getByRole('radio', { name: 'On' })).toBeChecked()
-    await details.getByRole('radio', { name: 'Off' }).check()
-    const chapters = page.getByRole('radiogroup', { name: 'Chapters in the file' })
-    await expect(chapters.getByRole('radio', { name: 'On' })).toBeChecked()
-    await chapters.getByRole('radio', { name: 'Off' }).check()
-    const cover = page.getByRole('radiogroup', { name: 'Cover of sound files' })
-    await expect(cover.getByRole('radio', { name: 'Whole picture' })).toBeChecked()
-    await cover.getByRole('radio', { name: 'Cut to a square' }).check()
-    const videos = page.getByRole('radiogroup', { name: 'Cover of videos' })
-    await expect(videos.getByRole('radio', { name: 'Off' })).toBeChecked()
-    await videos.getByRole('radio', { name: 'On' }).check()
+    await openSettings(page, 'Files')
+    const turn = (name: string) => page.getByRole('switch', { name })
+    const cover = page.getByRole('combobox', { name: 'Cover of sound files' })
+    await expect(turn('Details in the file')).toBeChecked()
+    await turn('Details in the file').click()
+    await expect(turn('Details in the file')).not.toBeChecked()
+    await expect(turn('Chapters in the file')).toBeChecked()
+    await turn('Chapters in the file').click()
+    await expect(turn('Chapters in the file')).not.toBeChecked()
+    await expect(cover).toHaveValue('whole')
+    await cover.selectOption('Cut to a square')
+    await expect(turn('Cover of videos')).not.toBeChecked()
+    await turn('Cover of videos').click()
+    await expect(turn('Cover of videos')).toBeChecked()
     await page.reload()
-    await openPage(page, 'Settings')
-    await expect(details.getByRole('radio', { name: 'Off' })).toBeChecked()
-    await expect(chapters.getByRole('radio', { name: 'Off' })).toBeChecked()
-    await expect(cover.getByRole('radio', { name: 'Cut to a square' })).toBeChecked()
-    await expect(videos.getByRole('radio', { name: 'On' })).toBeChecked()
+    await openSettings(page, 'Files')
+    await expect(turn('Details in the file')).not.toBeChecked()
+    await expect(turn('Chapters in the file')).not.toBeChecked()
+    await expect(cover).toHaveValue('square')
+    await expect(turn('Cover of videos')).toBeChecked()
   } finally {
     await app.close()
   }
@@ -87,7 +81,7 @@ test('starts with MP4 and keeps another default format after a restart', async (
   let app = await launchApp(profile)
   try {
     const page = await app.firstWindow()
-    await openPage(page, 'Settings')
+    await openSettings(page, 'Saving')
     await expect(format(page, 'MP4')).toBeChecked()
     await format(page, 'MKV').click()
     await expect(format(page, 'MKV')).toBeChecked()
@@ -100,7 +94,7 @@ test('starts with MP4 and keeps another default format after a restart', async (
     const page = await app.firstWindow()
     await fakeDetails(app, { sample_0001: { reply: { status: 'ok', video: sampleVideo } } })
     await pasteLink(page, linkOf('sample_0001'))
-    await expect(page.getByRole('radio', { name: 'MKV' })).toBeChecked()
+    await expect(panel(page).getByRole('button', { name: /^More choices/ })).toContainText('MKV')
   } finally {
     await app.close()
   }
@@ -117,12 +111,12 @@ test('reports a folder that is gone until another one is chosen', async () => {
     const page = await app.firstWindow()
     await answerPicker(app, folder)
     await page.getByRole('button', { name: 'Change folder' }).click()
-    await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(folder)
+    await expect(saveFolder(page)).toContainText(folder)
     rmSync(folder, { recursive: true })
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     const warning = page.getByText('This folder was not found. Choose another one.')
     await expect(warning).toBeVisible()
-    await openPage(page, 'Settings')
+    await openSettings(page, 'Saving')
     await expect(warning).toBeVisible()
 
     await answerPicker(app, other)
@@ -163,9 +157,9 @@ test('shows the engine versions and checks for updates on request', async () => 
       answer('engines:install', null, 1_798_000_000_000)
       answer('engines:use-previous', '2.9.10', 1_798_000_000_000)
     })
-    await openPage(page, 'Settings')
+    await openSettings(page, 'App')
     await expect(page.getByRole('row', { name: 'yt-dlp' })).toContainText('2026.12.12')
-    const engine = page.locator('dd', { hasText: 'yt-dlp' }).getByRole('status')
+    const engine = page.getByRole('region', { name: 'Download engine' }).getByRole('status')
     await expect(engine).toHaveText('Not checked for updates yet.')
     await page.getByRole('button', { name: 'Check now' }).click()
     await expect(page.getByRole('row', { name: 'Deno' })).toContainText(
@@ -216,7 +210,7 @@ test('changes to a preview of yt-dlp and back, and says why when it cannot', asy
         return replies.shift()
       })
     })
-    await openPage(page, 'Settings')
+    await openSettings(page, 'App')
     const kinds = page.getByRole('radiogroup', { name: 'yt-dlp versions' })
     const stable = kinds.getByRole('radio', { name: 'Stable' })
     const preview = kinds.getByRole('radio', { name: 'Preview' })
@@ -262,9 +256,11 @@ test('waits for a check that is still running when Settings opens', async () => 
         return { ...status, isChecking: false, checkedAt: 1_798_000_000_000 }
       })
     })
-    await openPage(page, 'Settings')
+    await openSettings(page, 'App')
     await expect(page.getByText('Checking for updates')).toBeVisible()
-    await expect(page.getByRole('status').first()).toContainText('Last checked')
+    await expect(
+      page.getByRole('region', { name: 'Download engine' }).getByRole('status'),
+    ).toContainText('Last checked')
   } finally {
     await app.close()
   }

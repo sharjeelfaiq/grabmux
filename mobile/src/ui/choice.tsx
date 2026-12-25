@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Pressable, View, type ViewStyle } from 'react-native'
-import { useColours } from './colours'
-import { Wrap } from './layout'
+import Svg, { Path } from 'react-native-svg'
+import { RADIUS, useColours } from './colours'
 import { Text } from './text'
 
 /** Only a drawing. The row around it is the control. */
@@ -10,24 +10,25 @@ function Mark({ isChosen, isRound }: { isChosen: boolean; isRound: boolean }) {
   return (
     <View
       style={{
-        width: 20,
-        height: 20,
-        borderWidth: 2,
-        borderRadius: isRound ? 10 : 3,
-        borderColor: isChosen ? colours.mark : colours.input,
+        width: 24,
+        height: 24,
+        borderWidth: isChosen ? 0 : 2,
+        borderRadius: isRound ? 12 : RADIUS.small,
+        borderColor: colours.input,
+        backgroundColor: isChosen ? colours.mark : undefined,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
       {isChosen && (
-        <View
-          style={{
-            width: 10,
-            height: 10,
-            borderRadius: isRound ? 5 : 1,
-            backgroundColor: colours.mark,
-          }}
-        />
+        <Svg width={14} height={11} viewBox="0 0 14 11">
+          <Path
+            d="M1.5 5.5 5 9l7.5-7.5"
+            fill="none"
+            stroke={colours['mark-foreground']}
+            strokeWidth={2.5}
+          />
+        </Svg>
       )}
     </View>
   )
@@ -70,23 +71,50 @@ interface RadioChoicesProps<T> {
   onChange: (value: T) => void
 }
 
-/** A few choices, all in view. */
+/** A few choices on one line, all in view. */
 export function RadioChoices<T>({ label, choices, chosen, onChange }: RadioChoicesProps<T>) {
+  const colours = useColours()
   return (
-    <Wrap
+    <View
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
-      style={{ columnGap: 24, rowGap: 0 }}
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 4,
+        padding: 4,
+        borderRadius: RADIUS.large,
+        backgroundColor: colours.muted,
+      }}
     >
-      {choices.map((choice) => (
-        <Choice
-          key={choice.label}
-          isChosen={choice.value === chosen}
-          onChoose={() => onChange(choice.value)}
-        >
-          <Text style={{ flexShrink: 1 }}>{choice.label}</Text>
-        </Choice>
-      ))}
-    </Wrap>
+      {choices.map((choice) => {
+        const isChosen = choice.value === chosen
+        return (
+          <Pressable
+            key={choice.label}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: isChosen }}
+            onPress={() => onChange(choice.value)}
+            style={({ pressed }) => ({
+              flexGrow: 1,
+              minHeight: 48,
+              alignItems: 'center',
+              justifyContent: 'center',
+              paddingHorizontal: 12,
+              borderRadius: RADIUS.medium,
+              backgroundColor: isChosen
+                ? colours.foreground
+                : pressed
+                  ? colours['muted-hover']
+                  : undefined,
+            })}
+          >
+            <Text isBold tone={isChosen ? 'onChosen' : 'normal'}>
+              {choice.label}
+            </Text>
+          </Pressable>
+        )
+      })}
+    </View>
   )
 }

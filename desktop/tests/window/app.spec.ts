@@ -133,7 +133,7 @@ test('opens a safe Grabmux window', async () => {
   try {
     const page = await app.firstWindow()
     await expect(page).toHaveTitle('Grabmux')
-    await expect(page.getByRole('navigation', { name: 'Pages' })).toBeVisible()
+    await expect(page.getByLabel('Video link')).toBeVisible()
 
     // Its dictionaries would come from Google.
     const checksSpelling = await app.evaluate(({ session }) =>

@@ -83,7 +83,11 @@ export default function HomePage() {
         <AppPicture
           screen="downloading"
           isFirst
-          alt="Grabmux while it downloads a video by NASA. It shows 42 percent, the speed and the time left, and two lines for video and audio that join into one."
+          alt={
+            hasSites
+              ? 'Grabmux while it downloads a video by NASA. It shows 42 percent, the speed and the time left. Beside it are the videos that come next.'
+              : 'Grabmux while it downloads a video by NASA. It shows 42 percent, the speed and the time left, and two lines for video and audio that join into one.'
+          }
         />
       </div>
 
@@ -102,7 +106,11 @@ export default function HomePage() {
       <section className="mx-auto grid max-w-[1120px] items-center gap-x-12 gap-y-10 px-5 py-16 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:py-24">
         <AppPicture
           screen="video"
-          alt="The Download page of Grabmux with one video. The choices are best quality, a resolution, plays anywhere and audio only, each with its size."
+          alt={
+            hasSites
+              ? 'Grabmux with one video. The choices are its resolutions, plays anywhere and audio only, each with its size.'
+              : 'The Download page of Grabmux with one video. The choices are best quality, a resolution, plays anywhere and audio only, each with its size.'
+          }
         />
         <div className="max-lg:order-first">
           <h2 className={TITLE}>Three steps, and you see each one</h2>
@@ -173,7 +181,7 @@ export default function HomePage() {
               <li>Private, members-only and purchased videos</li>
               <li>Copy-protected (DRM) videos</li>
               <li>Whole playlists, channels and live streams</li>
-              <li>Videos from sites other than YouTube</li>
+              {!hasSites && <li>Videos from sites other than YouTube</li>}
             </Bullets>
           </Row>
           <Row level={3} name="YouTube’s bot check">

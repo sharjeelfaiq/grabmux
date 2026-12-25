@@ -44,7 +44,7 @@ export async function openApp(args: string[] = []) {
     env: { ...(process.env as Record<string, string>), ...NO_INTERNET },
   })
   const page = await app.firstWindow()
-  await expect(page.getByRole('button', { name: 'Change folder' })).toBeVisible()
+  await expect(page.getByLabel(/^(YouTube|Video) link$/)).toBeVisible()
   return { app, page, version: await app.evaluate(({ app }) => app.getVersion()) }
 }
 
@@ -58,6 +58,12 @@ export async function chooseFolder(app: ElectronApplication, page: Page, folder:
   await answerPicker(app, folder)
   await page.getByRole('button', { name: 'Change folder' }).click()
   await expect(page.getByText(folder).first()).toBeVisible()
+}
+
+/** The first page shows the folder only until something is saved. Settings always shows it. */
+export async function expectFolder(page: Page, folder: string) {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await expect(page.getByTitle(folder, { exact: true })).toHaveText(folder)
 }
 
 /** Makes the installed app look for its new version on this PC instead of on GitHub. */

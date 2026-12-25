@@ -9,6 +9,7 @@ const rowSchema = z.object({
   ...videoColumns,
   file_path: z.string(),
   finished_at: z.string().transform((text) => Date.parse(text)),
+  duration_seconds: z.number().nullable(),
 })
 
 interface SavedVideo {
@@ -19,6 +20,14 @@ interface SavedVideo {
   file: string
   /** In milliseconds. */
   finishedAt: number
+  /** Null for videos from before this was kept. */
+  durationSeconds: number | null
+}
+
+interface NewVideo {
+  id: string
+  title: string
+  durationSeconds: number | null
 }
 
 /** The list of saved videos. It never touches the videos themselves. */
@@ -31,17 +40,34 @@ export class HistoryStore {
       .prepare('SELECT * FROM downloads ORDER BY finished_at DESC, id DESC')
       .all()
     return readVideoRows(rowSchema, rows).map(
-      ({ file_path: file, finished_at: finishedAt, ...item }) => ({ ...item, file, finishedAt }),
+      ({
+        file_path: file,
+        finished_at: finishedAt,
+        duration_seconds: durationSeconds,
+        ...item
+      }) => ({
+        ...item,
+        file,
+        finishedAt,
+        durationSeconds,
+      }),
     )
   }
 
-  add(video: { id: string; title: string }, quality: QualityChoice, file: string): void {
+  add(video: NewVideo, quality: QualityChoice, file: string): void {
     this.database
       .prepare(
-        `INSERT INTO downloads (video_id, title, quality, file_path, finished_at)
-         VALUES (?, ?, ?, ?, ?)`,
+        `INSERT INTO downloads (video_id, title, quality, file_path, finished_at, duration_seconds)
+         VALUES (?, ?, ?, ?, ?, ?)`,
       )
-      .run(video.id, video.title, JSON.stringify(quality), file, new Date().toISOString())
+      .run(
+        video.id,
+        video.title,
+        JSON.stringify(quality),
+        file,
+        new Date().toISOString(),
+        video.durationSeconds,
+      )
   }
 
   /** Without a number, all of them. */

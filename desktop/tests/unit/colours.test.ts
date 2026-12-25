@@ -31,8 +31,10 @@ function luminance(hex: string): number {
 
 describe.each(['light', 'dark'] as const)('the %s theme', (theme) => {
   it.each([
-    ['foreground', ['background', 'sidebar', 'card', 'muted', 'signal-pale']],
-    ['muted-foreground', ['background', 'sidebar', 'card', 'muted', 'signal-pale']],
+    ['foreground', ['background', 'card', 'muted', 'muted-hover']],
+    ['muted-foreground', ['background', 'card', 'muted', 'muted-hover']],
+    // What is chosen has these two the other way round.
+    ['background', ['foreground']],
     ['destructive', ['background', 'card']],
     ['success', ['background', 'card']],
     ['primary-foreground', ['primary', 'primary-hover']],
@@ -44,9 +46,9 @@ describe.each(['light', 'dark'] as const)('the %s theme', (theme) => {
   })
 
   it.each([
-    ['input', ['background', 'card']],
-    ['ring', ['background', 'sidebar', 'card']],
-    ['mark', ['card', 'signal-pale']],
+    ['input', ['background', 'card', 'muted']],
+    ['ring', ['background', 'card', 'muted']],
+    ['mark', ['background', 'card', 'mark-foreground']],
   ])('has visible lines in %s', (line, backgrounds) => {
     for (const background of backgrounds) {
       const ratio = contrast(colour(line, theme), colour(background, theme))

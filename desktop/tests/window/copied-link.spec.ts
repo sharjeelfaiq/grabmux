@@ -4,6 +4,7 @@ import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { linkField } from './paste'
+import { closePanel, goHome, openSettings, videoTitle } from './screen'
 
 // The real window and backend. Only yt-dlp and the clipboard are replaced.
 let app: ElectronApplication
@@ -25,25 +26,22 @@ const copy = (text: string) =>
   }, text)
 /** The user clicks on the window of Grabmux. */
 const comeToFront = () => page.evaluate(() => void window.dispatchEvent(new Event('focus')))
-const title = () => page.getByRole('region', { name: 'Video' }).getByRole('heading')
 const hint = () => page.getByText('This is the link that you copied.')
-const openPage = (name: string) =>
-  page.getByRole('navigation').getByRole('button', { name }).click()
 
 test('fills in a copied video link once the notice is confirmed, and only once', async () => {
   await copy(linkOf('works_00001'))
   await comeToFront()
   await expect(linkField(page)).toHaveValue('')
   await page.getByRole('button', { name: 'I understand' }).click()
-  await expect(title()).toHaveText('First video')
+  await expect(videoTitle(page)).toHaveText('First video')
   await expect(hint()).toBeVisible()
   await expect(page.getByRole('progressbar')).toHaveCount(0)
 
   // An open video is never replaced.
   await copy(linkOf('works_00002'))
   await comeToFront()
-  await expect(title()).toHaveText('First video')
-  await linkField(page).fill('')
+  await expect(videoTitle(page)).toHaveText('First video')
+  await closePanel(page)
   await expect(hint()).toHaveCount(0)
 
   // Nor is something that is being typed.
@@ -52,16 +50,17 @@ test('fills in a copied video link once the notice is confirmed, and only once',
   await expect(linkField(page)).toHaveValue('https://you')
   await linkField(page).fill('')
   await comeToFront()
-  await expect(title()).toHaveText('Second video')
-  await linkField(page).fill('')
+  await expect(videoTitle(page)).toHaveText('Second video')
+  await closePanel(page)
   await comeToFront()
   await expect(linkField(page)).toHaveValue('')
 })
 
 test('tells about a link at once only when the user wants that', async () => {
   await page.getByRole('button', { name: 'I understand' }).click()
-  await openPage('Settings')
-  await page.getByRole('radio', { name: 'Also tell me at once' }).click()
+  await openSettings(page, 'Saving')
+  const choice = page.getByRole('combobox', { name: 'Copied links' })
+  await choice.selectOption('Also tell me at once')
   await app.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()[0]!.isFocused = () => false
   })
@@ -82,18 +81,15 @@ test('tells about a link at once only when the user wants that', async () => {
     ).shownNotifications
     notification!.emit('click')
   })
-  await expect(title()).toHaveText('First video')
+  await expect(videoTitle(page)).toHaveText('First video')
 
-  await openPage('Settings')
-  await page
-    .getByRole('radiogroup', { name: 'Copied links' })
-    .getByRole('radio', { name: 'Off' })
-    .click()
+  await closePanel(page)
+  await openSettings(page, 'Saving')
+  await choice.selectOption('Off')
   await copy(linkOf('works_00002'))
   await page.waitForTimeout(1500)
   expect(await shown()).toHaveLength(1)
-  await openPage('Download')
-  await linkField(page).fill('')
+  await goHome(page)
   await comeToFront()
   await expect(linkField(page)).toHaveValue('')
 })

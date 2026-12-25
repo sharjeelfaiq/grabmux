@@ -5,6 +5,18 @@ import { linkOf } from './fake-details'
 import { fakeEngine, type Behaviour } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
+import {
+  button,
+  download,
+  downloadButton,
+  lastDownload,
+  panel,
+  queueRows,
+  savedTiles,
+  saveTo,
+  stop,
+  useMenu,
+} from './screen'
 
 // The real window and backend. Only yt-dlp is replaced.
 let engine: string
@@ -41,203 +53,190 @@ test.beforeEach(async () => {
   profile = newProfile()
   folder = newProfile()
   await open()
-  await app.evaluate(({ dialog }, folder) => {
-    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] })
-  }, folder)
-  await page.getByRole('button', { name: 'Change folder' }).click()
+  await saveTo(app, page, folder)
 })
 test.afterEach(() => app.close())
 
-const openHistory = () =>
-  page.getByRole('navigation').getByRole('button', { name: 'History' }).click()
-const button = (name: string) => page.getByRole('button', { name, exact: true })
-const rows = () => page.getByRole('region', { name: 'Videos in the history' }).getByRole('listitem')
+const press = (name: string) => button(page, name).click()
+const tiles = () => savedTiles(page)
 const pathOf = (title: string, id: string) => join(folder, `${title} [${id}].mp4`)
 const first = () => pathOf('First video', 'works_00001')
+const start = () => page.getByRole('heading', { name: 'Save a video to this PC' })
+const show = (name: string) =>
+  page.getByRole('group', { name: 'Show' }).getByRole('button', { name })
+/** What Windows was asked to open. */
+const opened = () => app.evaluate(() => (globalThis as { opened?: string[] }).opened)
+/** The user comes back from another program. */
+const comeBack = () => page.evaluate(() => window.dispatchEvent(new Event('focus')))
 
 async function save(id: string) {
-  await pasteLink(page, linkOf(id))
-  await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
-  await expect(page.getByRole('status')).toContainText('Saved and checked')
-  await button('Save another video').click()
+  await download(page, id)
+  await expect(lastDownload(page)).toContainText('Saved and checked')
+  await press('Close')
 }
 
-test('lists saved videos after a restart, and opens them', async () => {
-  await openHistory()
-  await expect(page.getByRole('heading', { name: 'No saved videos in the list' })).toBeVisible()
-  await button('Go to Download').click()
+test('shows saved videos after a restart, and opens them', async () => {
+  await expect(start()).toBeVisible()
   await save('works_00001')
   await save('works_00002')
   await app.close()
   await open()
-  await openHistory()
-  await expect(rows()).toContainText(['Second video', 'First video'])
-  await expect(rows().nth(1)).toContainText('Best quality (MP4)')
-  await expect(page.getByRole('list', { name: 'Today' }).getByRole('listitem')).toHaveCount(2)
-  const place = rows().nth(1).getByText(folder, { exact: true })
-  await expect(place).toHaveAttribute('title', first())
-  await button('Open file: First video').click()
-  await button('More: First video').click()
-  await button('Show in folder: First video').click()
-  const opened = () => app.evaluate(() => (globalThis as { opened?: string[] }).opened)
-  await expect.poll(opened).toEqual([`open ${first()}`, `show ${first()}`])
+  await expect(tiles()).toContainText(['Second video', 'First video'])
+  await expect(tiles().nth(1)).toContainText(/Best quality \(MP4\), \d/)
+  await expect(tiles().nth(1)).toContainText('Today')
+  await expect(page.getByText(/^2 files, /)).toBeVisible()
+  await press('More: First video')
+  await expect(tiles().nth(1).getByText(folder, { exact: true })).toHaveAttribute('title', first())
+  await press('Show in folder: First video')
+  await press('Open file: First video')
+  await expect.poll(opened).toEqual([`show ${first()}`, `open ${first()}`])
 })
 
 test('keeps a small picture of each video on this PC', async () => {
-  const picture = () => rows().locator('img')
+  const picture = () => tiles().locator('img')
   await app.evaluate(({ net }) => {
     const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9])
     const headers = { 'content-type': 'image/jpeg' }
     net.fetch = () => Promise.resolve(new Response(jpeg, { headers }))
   })
   await save('works_00001')
-  await openHistory()
   await expect(picture()).toHaveAttribute('src', /^data:image\/jpeg;base64,/)
   // The next start has no internet, so the picture can only come from this PC.
   await app.close()
   await open()
-  await expect(page.getByRole('region', { name: 'Saved last' })).toContainText('First video')
-  await button('Open file: First video').click()
-  await expect
-    .poll(() => app.evaluate(() => (globalThis as { opened?: string[] }).opened))
-    .toEqual([`open ${first()}`])
-  await openHistory()
-  await expect(picture()).toHaveCount(1)
+  await expect(picture()).toHaveAttribute('src', /^data:image\/jpeg;base64,/)
 })
 
 test('marks a missing file, and finds it again', async () => {
   await save('works_00001')
-  await openHistory()
-  await expect(button('Open file: First video')).toBeVisible()
+  await expect(button(page, 'Open file: First video')).toBeVisible()
   renameSync(first(), `${first()}.moved`)
   // The page does not know yet.
-  await button('Open file: First video').click()
+  await press('Open file: First video')
   await expect(page.getByRole('alert')).toContainText('The file was moved, renamed or deleted.')
-  await expect(rows()).toContainText(['Missing'])
-  await expect(button('Open file: First video')).toHaveCount(0)
+  await expect(tiles()).toContainText(['Missing'])
+  await expect(button(page, 'Open file: First video')).toHaveCount(0)
 
   renameSync(`${first()}.moved`, first())
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-  await expect(button('Open file: First video')).toBeVisible()
-  await expect(rows()).not.toContainText(['Missing'])
+  await comeBack()
+  await expect(button(page, 'Open file: First video')).toBeVisible()
+  await expect(tiles()).not.toContainText(['Missing'])
 })
 
 test('removes and clears only the list, never a video', async () => {
   await save('works_00001')
   await save('works_00002')
-  await openHistory()
-  await button('More: Second video').click()
-  await button('Remove from list: Second video').click()
-  await expect(rows()).toHaveCount(1)
+  await useMenu(page, 'Second video', 'Remove from list')
+  await expect(tiles()).toHaveCount(1)
   await expect(page.getByText('Removed from the history: Second video')).toBeVisible()
-  await button('Undo').click()
-  await expect(rows()).toContainText(['Second video', 'First video'])
-  await button('More: Second video').click()
-  await button('Remove from list: Second video').click()
-  await expect(rows()).toHaveCount(1)
+  await press('Undo')
+  await expect(tiles()).toContainText(['Second video', 'First video'])
+  await useMenu(page, 'Second video', 'Remove from list')
+  await expect(tiles()).toHaveCount(1)
   expect(existsSync(pathOf('Second video', 'works_00002'))).toBe(true)
 
-  await button('Clear history').click()
+  await press('Clear history')
   const dialog = page.getByRole('dialog', { name: 'Clear the history?' })
   await dialog.getByRole('button', { name: 'Keep history' }).click()
-  await expect(rows()).toHaveCount(1)
-  await button('Clear history').click()
+  await expect(tiles()).toHaveCount(1)
+  await press('Clear history')
   await dialog.getByRole('button', { name: 'Clear history' }).click()
-  await expect(page.getByRole('heading', { name: 'No saved videos in the list' })).toBeVisible()
+  await expect(start()).toBeVisible()
   await expect(page.getByText('Removed from the history: 2 videos')).toBeVisible()
-  await button('Undo').click()
-  await expect(rows()).toHaveCount(2)
+  await press('Undo')
+  await expect(tiles()).toHaveCount(2)
   expect(readdirSync(folder)).toHaveLength(2)
 
   // Closing Grabmux ends the chance to have it back.
-  await button('Clear history').click()
+  await press('Clear history')
   await dialog.getByRole('button', { name: 'Clear history' }).click()
-  await expect(button('Undo')).toBeVisible()
+  await expect(button(page, 'Undo')).toBeVisible()
   await app.close()
   await open()
-  await openHistory()
-  await expect(page.getByRole('heading', { name: 'No saved videos in the list' })).toBeVisible()
-  await expect(button('Undo')).toHaveCount(0)
+  await expect(start()).toBeVisible()
+  await expect(button(page, 'Undo')).toHaveCount(0)
 })
 
 test('lists only videos that were finished', async () => {
-  await pasteLink(page, linkOf('hangs_00001'))
-  await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
-  await button('Cancel download').click()
-  await button('Stop and delete files').click()
-  await expect(page.getByRole('status')).toContainText('was stopped')
-  await openHistory()
-  await expect(page.getByRole('heading', { name: 'No saved videos in the list' })).toBeVisible()
+  await download(page, 'hangs_00001')
+  await stop(page, 'Endless video')
+  await expect(lastDownload(page)).toContainText('was stopped')
+  await press('Close')
+  await expect(start()).toBeVisible()
+  await expect(tiles()).toHaveCount(0)
+})
+
+test('shows only the videos or only the sound', async () => {
+  await save('works_00001')
+  await pasteLink(page, linkOf('works_00002'))
+  await panel(page).getByRole('radio', { name: 'Audio only' }).check()
+  await downloadButton(page).click()
+  await expect(tiles()).toHaveCount(2)
+  await show('Sound').click()
+  await expect(tiles()).toHaveCount(1)
+  await expect(tiles()).toContainText('Second video')
+  await show('Videos').click()
+  await expect(tiles()).toHaveCount(1)
+  await expect(tiles()).toContainText('First video')
+  await show('All').click()
+  await expect(tiles()).toHaveCount(2)
+  // There is no such button before something has failed.
+  await expect(show('Failed')).toHaveCount(0)
 })
 
 test('downloads a video again in another quality, beside the first file', async () => {
   await save('works_00001')
-  await openHistory()
-  await button('More: First video').click()
-  await button('Copy link: First video').click()
-  await expect(rows()).toContainText(['Link copied'])
+  await useMenu(page, 'First video', 'Copy link')
+  await expect(tiles()).toContainText(['Link copied'])
   const copied = await app.evaluate(({ clipboard }) => clipboard.readText())
   expect(copied).toBe(linkOf('works_00001'))
   // Coming back to Grabmux does not offer its own copy as a new link.
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-  await expect(page.getByRole('heading', { name: 'History' })).toBeVisible()
+  await comeBack()
+  await expect(tiles()).toHaveCount(1)
+  await expect(panel(page)).toHaveCount(0)
 
   renameSync(first(), `${first()}.moved`)
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-  await expect(rows()).toContainText(['Missing'])
-  await button('Download again: First video').click()
+  await comeBack()
+  await expect(tiles()).toContainText(['Missing'])
+  await useMenu(page, 'First video', 'Download again')
   const before = page.getByRole('region', { name: 'Saved before' })
   await expect(before).toContainText('You saved this video today')
   await expect(before).toContainText('Best quality (MP4)')
   await expect(before).toContainText('moved, renamed or deleted')
   renameSync(`${first()}.moved`, first())
-  await page.getByRole('radio', { name: /^Audio only/ }).check()
-  await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
-  await expect(page.getByRole('status')).toContainText('Saved and checked')
+  await panel(page).getByRole('radio', { name: 'Audio only' }).check()
+  await downloadButton(page).click()
+  await expect(lastDownload(page)).toContainText('Saved and checked')
   expect(readdirSync(folder)).toHaveLength(2)
-})
-
-test('asks before another video on the Download page goes away', async () => {
-  await save('works_00001')
-  await pasteLink(page, linkOf('works_00002'))
-  await expect(page.getByRole('region', { name: 'Video' })).toContainText('Second video')
-  await openHistory()
-  await button('Download again: First video').click()
-  const dialog = page.getByRole('dialog', { name: 'Open another video?' })
-  await expect(dialog).toContainText('Second video')
-  await dialog.getByRole('button', { name: 'Keep it open' }).click()
-  await button('Download again: First video').click()
-  await dialog.getByRole('button', { name: 'Open the other video' }).click()
-  await expect(page.getByRole('region', { name: 'Video' })).toContainText('First video')
 })
 
 test('keeps a failed video with its reason, until it is saved after all', async () => {
   await save('works_00001')
-  await pasteLink(page, linkOf('fails_00001'))
-  await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
+  await download(page, 'fails_00001')
   await expect(page.getByRole('alert')).toContainText('YouTube refused to send the video')
   await app.close()
   await open()
-  await openHistory()
-  await expect(rows()).toContainText([
+  await expect(tiles()).toContainText([
     'Not saved: YouTube refused to send the video',
     'First video',
   ])
-  await expect(button('Download again: Refused video')).toHaveCount(0)
-
-  await button('More: Refused video').click()
-  await button('Copy log: Refused video').click()
-  await expect(rows().first()).toContainText('The log was copied.')
+  await press('More: Refused video')
+  await expect(button(page, 'Download again: Refused video')).toHaveCount(0)
+  await press('Copy log: Refused video')
+  await expect(tiles().first()).toContainText('The log was copied.')
   const log = await app.evaluate(({ clipboard }) => clipboard.readText())
   expect(log).toContain('HTTP Error 403')
-  await page.getByRole('radio', { name: 'Saved' }).check()
-  await expect(rows()).toHaveCount(1)
-  await page.getByRole('radio', { name: 'Failed' }).check()
-  await expect(rows()).toContainText(['Refused video'])
+  await page.keyboard.press('Escape')
+  await show('Videos').click()
+  await expect(tiles()).toHaveCount(1)
+  await show('Failed').click()
+  await expect(tiles()).toContainText(['Refused video'])
 
-  await button('Try again: Refused video').click()
-  await expect(button('Try again: Refused video')).toBeVisible()
-  await expect(rows()).toHaveCount(1)
+  await press('Try again: Refused video')
+  // It goes through the queue, and has its place there until it is saved or removed.
+  await expect(queueRows(page)).toContainText('not saved: YouTube refused to send the video')
+  await expect(button(page, 'Try again: Refused video')).toHaveCount(1)
+  await expect(tiles()).toHaveCount(1)
 
   const known = readFileSync(join(engine, 'videos.json'), 'utf8')
   writeFileSync(
@@ -245,11 +244,11 @@ test('keeps a failed video with its reason, until it is saved after all', async 
     JSON.stringify({ ...videos, fails_00001: { title: 'Refused video' } }),
   )
   try {
-    await button('Try again: Refused video').click()
+    await press('Try again: Refused video')
     // The one entry is a saved video now, and nothing is left to filter.
-    await expect(button('Open file: Refused video')).toBeVisible()
-    await expect(rows()).toHaveCount(2)
-    await expect(page.getByRole('radio', { name: 'Failed' })).toHaveCount(0)
+    await expect(button(page, 'Open file: Refused video')).toBeVisible()
+    await expect(tiles()).toHaveCount(2)
+    await expect(show('Failed')).toHaveCount(0)
   } finally {
     writeFileSync(join(engine, 'videos.json'), known)
   }

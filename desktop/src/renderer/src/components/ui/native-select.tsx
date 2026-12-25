@@ -5,7 +5,10 @@ import { cn } from '@/lib/utils'
 export function NativeSelect({ className, ...props }: ComponentProps<'select'>) {
   return (
     <select
-      className={cn('min-h-9 rounded-md border border-input bg-card px-2 py-1', className)}
+      className={cn(
+        'min-h-9.5 max-w-full rounded-md border border-input bg-muted px-2.5 font-semibold',
+        className,
+      )}
       {...props}
     />
   )

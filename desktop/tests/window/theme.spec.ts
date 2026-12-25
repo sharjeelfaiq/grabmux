@@ -1,8 +1,9 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { launchApp, newProfile } from './launch'
+import { openSettings } from './screen'
 
 const LIGHT = 'rgb(255, 255, 255)'
-const DARK = 'rgb(24, 28, 26)'
+const DARK = 'rgb(14, 16, 15)'
 
 async function open(profile: string) {
   const app = await launchApp(profile)
@@ -18,8 +19,6 @@ const windowColour = (app: ElectronApplication) =>
   app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getBackgroundColor())
 const theme = (page: Page, name: string) =>
   page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name })
-const openSettings = (page: Page) =>
-  page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
 
 test('follows Windows until the user chooses a theme, and keeps the choice', async () => {
   const profile = newProfile()
@@ -29,14 +28,14 @@ test('follows Windows until the user chooses a theme, and keeps the choice', asy
     const isDark = await app.evaluate(({ nativeTheme }) => nativeTheme.shouldUseDarkColors)
     await background(page).toHaveCSS('background-color', isDark ? DARK : LIGHT)
 
-    await openSettings(page)
+    await openSettings(page, 'App')
     await expect(theme(page, 'Same as Windows')).toBeChecked()
     await theme(page, 'Light').click()
     await background(page).toHaveCSS('background-color', LIGHT)
     await expect.poll(() => windowColour(app)).toBe('#FFFFFF')
     await theme(page, 'Dark').click()
     await background(page).toHaveCSS('background-color', DARK)
-    await expect.poll(() => windowColour(app)).toBe('#181C1A')
+    await expect.poll(() => windowColour(app)).toBe('#0E100F')
   } finally {
     await app.close()
   }
@@ -44,8 +43,8 @@ test('follows Windows until the user chooses a theme, and keeps the choice', asy
   ;({ app, page } = await open(profile))
   try {
     await background(page).toHaveCSS('background-color', DARK)
-    expect(await windowColour(app)).toBe('#181C1A')
-    await openSettings(page)
+    expect(await windowColour(app)).toBe('#0E100F')
+    await openSettings(page, 'App')
     await expect(theme(page, 'Dark')).toBeChecked()
     await theme(page, 'Same as Windows').click()
     await expect.poll(() => source(app)).toBe('system')

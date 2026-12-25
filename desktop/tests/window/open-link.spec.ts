@@ -6,7 +6,19 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile, projectRoot } from './launch'
-import { linkField, pasteLink } from './paste'
+import { linkField } from './paste'
+import {
+  button,
+  closePanel,
+  download,
+  downloadButton,
+  now,
+  openSettings,
+  panel,
+  saveTo,
+  stop,
+  videoTitle,
+} from './screen'
 
 // The real window and backend. Only yt-dlp is replaced, so YouTube is never contacted.
 const electronPath = createRequire(import.meta.url)('electron') as string
@@ -35,8 +47,6 @@ const startAgain = (address: string) =>
   promisify(execFile)(electronPath, [projectRoot, `--user-data-dir=${profile}`, '--', address], {
     timeout: 15_000,
   })
-const title = () => page.getByRole('region', { name: 'Video' }).getByRole('heading')
-const button = (name: string) => page.getByRole('button', { name, exact: true })
 const isMinimized = () =>
   app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isMinimized())
 const nothingWasStarted = async () => {
@@ -53,65 +63,57 @@ const nothingWasStarted = async () => {
 
 test('opens with the video of an address, and downloads nothing', async () => {
   await start('--', addressOf('works_00001'))
-  await expect(title()).toHaveText('First video')
+  await expect(videoTitle(page)).toHaveText('First video')
   await expect(linkField(page)).toHaveValue(linkOf('works_00001'))
-  await expect(button('Download').last()).toBeEnabled()
-  await expect(page.getByRole('region', { name: 'Before you start' })).toBeVisible()
+  await expect(downloadButton(page)).toBeEnabled()
+  await expect(panel(page).getByRole('region', { name: 'Before you start' })).toBeVisible()
   await nothingWasStarted()
 })
 
 test('shows the video in the window that is already open', async () => {
   await start()
-  await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+  await openSettings(page, 'App')
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.minimize())
   await expect.poll(isMinimized).toBe(true)
   await startAgain(addressOf('works_00001'))
-  await expect(title()).toHaveText('First video')
+  await expect(videoTitle(page)).toHaveText('First video')
   expect(await isMinimized()).toBe(false)
   expect(app.windows()).toHaveLength(1)
   await nothingWasStarted()
 
   await startAgain(addressOf('works_00002'))
-  await expect(title()).toHaveText('Second video')
+  await expect(videoTitle(page)).toHaveText('Second video')
 })
 
 test('a running download goes on', async () => {
   await start()
-  const folder = newProfile()
-  await app.evaluate(({ dialog }, folder) => {
-    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] })
-  }, folder)
-  await button('Change folder').click()
-  await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(folder)
-  await pasteLink(page, linkOf('hangs_00001'))
-  await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
+  await saveTo(app, page, newProfile())
+  await download(page, 'hangs_00001')
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', /[1-9]/)
 
   await startAgain(addressOf('works_00001'))
-  await expect(title()).toHaveText('First video')
-  const notice = page.getByRole('region', { name: 'Show download' })
-  await expect(notice).toContainText('Downloading: Endless video')
-  await expect(page.getByRole('contentinfo').getByRole('button', { name: 'Download' })).toHaveCount(
-    0,
-  )
-  await notice.getByRole('button').click()
+  await expect(videoTitle(page)).toHaveText('First video')
+  // While something is being saved, another video can only wait for its turn.
+  await expect(button(page, 'Add to queue')).toBeEnabled()
+  await expect(downloadButton(page)).toHaveCount(0)
+  await closePanel(page)
+  await expect(now(page)).toContainText('Endless video')
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', /[1-9]/)
-  await button('Cancel download').click()
-  await button('Stop and delete files').click()
+  await stop(page, 'Endless video')
   await expect(page.getByRole('status')).toContainText('stopped')
 })
 
 test('shows only the newest of several addresses', async () => {
   await start('--', addressOf('slow_000001'))
-  await expect(page.getByRole('status')).toContainText("Reading the video's details")
+  await expect(page.getByRole('dialog', { name: "Reading the video's details" })).toBeVisible()
   await app.evaluate(({ app }) => {
     for (const id of ['works_00001', 'works_00002']) {
       app.emit('second-instance', {}, ['Grabmux.exe', '--', `grabmux://video/${id}`])
     }
   })
-  await expect(title()).toHaveText('Second video')
+  await expect(videoTitle(page)).toHaveText('Second video')
   await page.waitForTimeout(2000)
-  await expect(title()).toHaveText('Second video')
+  await expect(videoTitle(page)).toHaveText('Second video')
 })
 
 test('opens the video of a link from any site', async () => {
@@ -119,7 +121,7 @@ test('opens the video of a link from any site', async () => {
   await start('--', `grabmux://open/${encodeURIComponent(`${post}?_r=1&share_id=7`)}`)
   await expect(linkField(page)).toHaveValue('https://www.tiktok.com/@/video/7300000000000000001')
   await expect(
-    page.getByRole('region', { name: 'Video' }).or(page.getByRole('alert')),
+    page.getByRole('region', { name: 'Video', exact: true }).or(page.getByRole('alert')),
   ).toBeVisible()
   await nothingWasStarted()
 })

@@ -7,7 +7,7 @@ import type { SeveralLinks as Links } from '@shared/video-link'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { Choice } from '../ui/choice'
-import { Card, Lines, Stack } from '../ui/layout'
+import { Lines, Stack } from '../ui/layout'
 import { Alert, Text } from '../ui/text'
 
 /** What was found in a pasted list, before anything is added to the queue. */
@@ -28,15 +28,13 @@ export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Li
               title appears when it is the video's turn.
             </Text>
           )}
-          <Card>
-            <Lines>
-              {links.map((link) => (
-                <Text key={link} style={{ paddingHorizontal: 14, paddingVertical: 8 }}>
-                  {link}
-                </Text>
-              ))}
-            </Lines>
-          </Card>
+          <Lines>
+            {links.map((link) => (
+              <Text key={link} style={{ paddingVertical: 8 }}>
+                {link}
+              </Text>
+            ))}
+          </Lines>
           {text && (
             <Choice isMany isChosen={isLeftOut} onChoose={() => leaveOut(!isLeftOut)}>
               <Text style={{ flex: 1 }}>{text}</Text>
@@ -57,16 +55,14 @@ export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Li
       {refused.length > 0 && (
         <Stack gap={8}>
           {links.length > 0 && <Text isBold>Left out</Text>}
-          <Card>
-            <Lines>
-              {refused.map(({ text, message }, index) => (
-                <View key={index} style={{ paddingHorizontal: 14, paddingVertical: 8 }}>
-                  <Text numberOfLines={1}>{text}</Text>
-                  <Text tone="error">{message}</Text>
-                </View>
-              ))}
-            </Lines>
-          </Card>
+          <Lines>
+            {refused.map(({ text, message }, index) => (
+              <View key={index} style={{ paddingVertical: 8 }}>
+                <Text numberOfLines={1}>{text}</Text>
+                <Text tone="error">{message}</Text>
+              </View>
+            ))}
+          </Lines>
         </Stack>
       )}
     </Stack>
@@ -77,12 +73,7 @@ export function AddLinksButton({ links: found }: { links: string[] }) {
   const { links } = useLinksToAdd(found)
   const addLinks = useQueueStore((state) => state.addLinks)
   return (
-    <Button
-      variant="default"
-      style={{ flexGrow: 1 }}
-      disabled={links.length === 0}
-      onPress={() => void addLinks(links)}
-    >
+    <Button variant="default" disabled={links.length === 0} onPress={() => void addLinks(links)}>
       Add {countVideos(links.length)} to queue
     </Button>
   )

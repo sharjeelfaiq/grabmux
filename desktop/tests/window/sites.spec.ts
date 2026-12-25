@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
+import { downloadButton, lastDownload, panel, savedTiles, saveTo } from './screen'
 
 // Made-up links, and no site is contacted.
 const TIKTOK = 'https://www.tiktok.com/@maker/video/7300000000000000001?_r=1&user_id=2'
@@ -17,23 +18,15 @@ test('saves a video of TikTok, and names it in the queue and the history', async
   const app = await launchApp(profile, [], programs)
   try {
     const page = await app.firstWindow()
-    await app.evaluate(({ dialog }, folder) => {
-      dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] })
-    }, folder)
-    await page.getByRole('button', { name: 'Change folder' }).click()
-    await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(folder)
+    await saveTo(app, page, folder)
 
     await pasteLink(page, TIKTOK)
-    await expect(page.getByRole('radio', { name: /^Best quality/ })).toBeVisible()
-    await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
-    await expect(page.getByRole('status')).toContainText('Saved and checked')
+    await expect(panel(page)).toContainText('on TikTok')
+    await downloadButton(page).click()
+    await expect(lastDownload(page)).toContainText('Saved and checked')
     expect(readdirSync(folder)).toEqual(['Kite video [7300000000000000001].mp4'])
 
-    await page
-      .getByRole('navigation')
-      .getByRole('button', { name: /^History/ })
-      .click()
-    await expect(page.getByText('Kite video')).toBeVisible()
+    await expect(savedTiles(page)).toContainText(['Kite video'])
   } finally {
     await app.close()
   }
@@ -48,23 +41,19 @@ test('lists the videos of a post, and saves the chosen ones together', async () 
   const app = await launchApp(profile, [], programs)
   try {
     const page = await app.firstWindow()
-    await app.evaluate(({ dialog }, folder) => {
-      dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] })
-    }, folder)
-    await page.getByRole('button', { name: 'Change folder' }).click()
-    await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(folder)
+    await saveTo(app, page, folder)
 
     await pasteLink(page, 'https://www.instagram.com/p/CKitePost02/?igsh=abc')
-    const post = page.getByRole('region', { name: 'Videos in this post' })
+    const post = page.getByRole('list', { name: 'Videos in this post' })
     await expect(post.getByRole('checkbox')).toHaveCount(2)
     await expect(page.getByText('The post also has 1 photo.')).toBeVisible()
-    const buttons = page.getByRole('contentinfo')
+    const buttons = panel(page)
     await expect(buttons.getByRole('button', { name: 'Add 2 videos to queue' })).toBeEnabled()
     for (const box of await post.getByRole('checkbox').all()) await box.uncheck()
-    await expect(buttons.getByRole('button', { name: 'Download' })).toBeDisabled()
+    await expect(downloadButton(page)).toBeDisabled()
     for (const box of await post.getByRole('checkbox').all()) await box.check()
-    await buttons.getByRole('button', { name: 'Download 2 videos' }).click()
-    await expect(page.getByText('saved and checked')).toHaveCount(2)
+    await buttons.getByRole('button', { name: /^Download 2 videos/ }).click()
+    await expect(savedTiles(page)).toHaveCount(2)
     expect(readdirSync(folder).sort()).toEqual([
       'Video by kites [CKitePost02-2].mp4',
       'Video by kites [CKitePost02-3].mp4',

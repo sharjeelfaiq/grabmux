@@ -1,0 +1,35 @@
+import { isSinceSites } from './releases.ts'
+
+interface Size {
+  width: number
+  height: number
+}
+interface Picture {
+  /** In docs/design, for each theme. */
+  file: (theme: string) => string
+  size: Size
+  /** The part that stays readable on a phone. */
+  small: Size & { left: number; top: number }
+}
+export type Screen = 'downloading' | 'video'
+
+const before = (screen: Screen): Picture => ({
+  file: (theme) => `pictures/${theme}-${screen}.webp`,
+  size: { width: 944, height: 712 },
+  // Beside the menu.
+  small: { left: 200, top: 34, width: 728, height: 576 },
+})
+const now = (screen: Screen, small: Picture['small']): Picture => ({
+  file: (theme) => `new/pc-${theme}-${screen}.webp`,
+  size: { width: 1180, height: 800 },
+  small,
+})
+
+/** The pictures that look like the newest published version. */
+export const picturesOf = (version: string): Record<Screen, Picture> =>
+  isSinceSites(version)
+    ? {
+        downloading: now('downloading', { left: 16, top: 190, width: 640, height: 480 }),
+        video: now('video', { left: 672, top: 24, width: 508, height: 776 }),
+      }
+    : { downloading: before('downloading'), video: before('video') }

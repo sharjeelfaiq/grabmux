@@ -10,6 +10,7 @@ import {
   data,
   endApp,
   exe,
+  expectFolder,
   install,
   installedApps,
   isRunning,
@@ -106,7 +107,7 @@ test('an upgrade keeps settings and history', async () => {
   expect(addressCommand()).toBe(ownCommand)
   const { app, page, version } = await openApp()
   expect(version).toBe('0.1.1')
-  await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(videos)
+  await expectFolder(page, videos)
   await app.close()
   const database = new SqliteDatabase(join(data, 'grabmux.db'), { readonly: true })
   expect(database.prepare('SELECT title FROM downloads').pluck().all()).toEqual(['My video'])
@@ -157,6 +158,6 @@ test('updates itself to a newer version, opens again and keeps the settings', as
   expect(addressCommand()).toBe(ownCommand)
   const { app, page, version } = await openApp()
   expect(version).toBe('0.1.1')
-  await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(videos)
+  await expectFolder(page, videos)
   await app.close()
 })

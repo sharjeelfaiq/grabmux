@@ -14,7 +14,8 @@ beforeEach(() => {
   database = openDatabase(':memory:')
   history = new HistoryStore(database)
 })
-const saveVideo = (id: string) => history.add({ id, title: id }, { kind: 'audio' }, `C:\\${id}`)
+const saveVideo = (id: string) =>
+  history.add({ id, title: id, durationSeconds: null }, { kind: 'audio' }, `C:\\${id}`)
 
 it('keeps the picture of a listed video and gets it only once', async () => {
   const fetch = vi.fn(() => Promise.resolve(jpeg))

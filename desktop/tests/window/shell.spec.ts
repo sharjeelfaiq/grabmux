@@ -2,17 +2,17 @@ import { execFile } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { promisify } from 'node:util'
 import { expect, test, type Page } from '@playwright/test'
+import { SETTINGS_GROUPS } from '../../../shared/src/ui/settings-choices'
+import { fakeDetails, linkOf, sampleVideo } from './fake-details'
 import { launchApp, newProfile, projectRoot } from './launch'
+import { pasteLink } from './paste'
+import { button, openSettings, panel, saveFolder } from './screen'
 
 const electronPath = createRequire(import.meta.url)('electron') as string
 
-/** Nothing is cut off sideways, and the menu is in view. */
+/** Nothing is cut off sideways, and the way back is in view. */
 async function expectToFit(page: Page) {
-  for (const name of ['Download', 'Queue', 'History', 'Settings', 'About and licences']) {
-    await page.getByRole('button', { name, exact: true }).first().click()
-    const current = page.getByRole('navigation').locator('[aria-current=page]')
-    await expect(current).toHaveText(name.startsWith('About') ? 'Settings' : name)
-    await expect(current).toBeInViewport({ ratio: 1 })
+  const check = async () => {
     const extra = await page.evaluate(() =>
       [document.documentElement, document.querySelector('main')!].map(
         (element) => element.scrollWidth - element.clientWidth,
@@ -20,39 +20,77 @@ async function expectToFit(page: Page) {
     )
     expect(extra).toEqual([0, 0])
   }
+  await expect(button(page, 'Settings')).toBeInViewport({ ratio: 1 })
+  await check()
+  for (const group of SETTINGS_GROUPS) {
+    await openSettings(page, group)
+    await expect(page.getByRole('heading', { name: group, exact: true })).toBeVisible()
+    await expect(button(page, 'Done')).toBeInViewport({ ratio: 1 })
+    await check()
+  }
+  await button(page, 'About and licences').click()
+  await check()
+  await openAgain(page)
+  await openSettings(page, 'Sign-ins')
+  await button(page, 'Which sites work').click()
+  await check()
+  await button(page, 'Done').click()
 }
+const openAgain = (page: Page) => button(page, 'Back to Settings').click()
 
 test('reaches every page with the keyboard', async () => {
   const app = await launchApp()
   try {
     const page = await app.firstWindow()
-    const menu = page.getByRole('navigation', { name: 'Pages' })
-    await expect(menu.locator('[aria-current=page]')).toHaveText('Download')
-    await expect(page.getByRole('group', { name: 'Save folder' })).toContainText(/Save to[A-Z]:\\/)
+    await expect(saveFolder(page)).toContainText(/Goes to[A-Z]:\\/)
 
-    // The link field has the focus at the start. The menu is before it, the notice after it.
+    // The link field has the focus at the start, and the order is the one on the screen.
     const link = page.getByLabel('Video link')
     await expect(link).toBeFocused()
-    for (const name of ['Paste link', 'Change folder', 'I understand']) {
+    for (const name of ['Paste', 'Change folder', 'I understand', 'Settings']) {
       await page.keyboard.press('Tab')
-      await expect(page.getByRole('button', { name })).toBeFocused()
+      await expect(button(page, name)).toBeFocused()
     }
-    await link.focus()
-    await page.keyboard.press('Shift+Tab')
-    const settings = menu.getByRole('button', { name: 'Settings' })
-    await expect(settings).toBeFocused()
-    await expect(settings).toHaveCSS('outline-style', 'solid')
+    await expect(button(page, 'Settings')).toHaveCSS('outline-style', 'solid')
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached()
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
+    await expect(button(page, 'Done')).toBeFocused()
+    await page.keyboard.press('Tab')
+    const groups = page.getByRole('navigation', { name: 'Settings' })
+    await expect(groups.getByRole('button', { name: 'Saving' })).toBeFocused()
+    await expect(groups.locator('[aria-current=page]')).toHaveText('Saving')
 
     // About is a part of Settings, and the way back gets the focus.
-    await page.getByRole('button', { name: 'About and licences' }).focus()
+    await openSettings(page, 'App')
+    await button(page, 'About and licences').focus()
     await page.keyboard.press('Space')
-    await expect(page.getByRole('heading', { level: 1, name: 'About and licences' })).toBeAttached()
-    await expect(menu.locator('[aria-current=page]')).toHaveText('Settings')
-    await expect(page.getByRole('button', { name: 'Back to Settings' })).toBeFocused()
+    await expect(page.getByRole('heading', { level: 1, name: 'About and licences' })).toBeVisible()
+    await expect(button(page, 'Back to Settings')).toBeFocused()
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached()
+    await expect(groups.locator('[aria-current=page]')).toHaveText('App')
+  } finally {
+    await app.close()
+  }
+})
+
+test('opens a panel that Escape closes, and goes on at the link', async () => {
+  const app = await launchApp()
+  try {
+    const page = await app.firstWindow()
+    const video = { ...sampleVideo, subtitles: [{ id: 'en', name: 'English', isAutomatic: false }] }
+    await fakeDetails(app, { sample_0001: { reply: { status: 'ok', video } } })
+    await pasteLink(page, linkOf('sample_0001'))
+    await panel(page)
+      .getByRole('button', { name: /^Subtitles/ })
+      .click()
+    await expect(page.getByRole('dialog', { name: 'Subtitles' })).toBeVisible()
+    // One step back, and only then out of the panel.
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog', { name: 'Video' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(panel(page)).toHaveCount(0)
+    await expect(page.getByLabel('Video link')).toHaveValue('')
+    await expect(page.getByLabel('Video link')).toBeFocused()
   } finally {
     await app.close()
   }
@@ -80,7 +118,7 @@ test('runs only one copy at a time', async () => {
     const args = [projectRoot, `--user-data-dir=${profile}`]
     await promisify(execFile)(electronPath, args, { timeout: 15_000 })
     expect(app.windows()).toHaveLength(1)
-    await expect(page.getByRole('navigation')).toBeVisible()
+    await expect(page.getByLabel('Video link')).toBeVisible()
   } finally {
     await app.close()
   }

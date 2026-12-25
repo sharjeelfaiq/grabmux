@@ -3,14 +3,13 @@ import { formatBytes } from '@shared/format-bytes'
 import { formatTimeLeft } from '@shared/format-time-left'
 
 const STEP_NAMES: Record<DownloadStep, string> = {
-  video: 'Video',
-  audio: 'Audio',
-  merging: 'Merging',
-  checking: 'Checking',
-  converting: 'Converting',
-  subtitles: 'Subtitles',
+  video: 'Downloading the video',
+  audio: 'Downloading the sound',
+  merging: 'Joining picture and sound',
+  checking: 'Checking the file',
+  converting: 'Converting the sound',
+  subtitles: 'Adding the subtitles',
 }
-export const stepName = (step: DownloadStep): string => STEP_NAMES[step]
 
 export const SAVED_NOTES: Record<SavedNote, string> = {
   'original-sound':
@@ -29,16 +28,16 @@ export const RESTARTED: Record<RestartReason, string> = {
   damaged: 'The unfinished files were damaged, so the download started again.',
 }
 
-const percentText = (percent: number | null): string =>
+export const percentText = (percent: number | null): string =>
   percent === null ? 'Size unknown' : `${Math.floor(percent)}%`
 
-/** Everything about a queued download in one line. */
-export function progressText(progress: Progress): string {
-  const { step, percent, bytesPerSecond, secondsLeft, retry } = progress
+/** What is being done, how fast it is and how long it takes. The percentage stands beside it. */
+export function progressText(progress: Progress | null): string {
+  if (!progress) return 'Starting'
+  const { step, bytesPerSecond, secondsLeft, retry } = progress
   if (retry) return `The connection was lost. Trying again (${retry.attempt} of ${retry.of}).`
   return [
-    percentText(percent),
-    stepName(step),
+    STEP_NAMES[step],
     bytesPerSecond && `${formatBytes(bytesPerSecond)} per second`,
     secondsLeft !== null && formatTimeLeft(secondsLeft),
   ]
@@ -50,7 +49,7 @@ export function progressText(progress: Progress): string {
 export const percentOf = (progress: Progress | null): number | null =>
   progress ? progress.percent : 0
 
-/** For the small line that is on every page. */
+/** For the small line on the pages that do not show the download itself. */
 export function shortProgressText(progress: Progress | null): string {
   return [
     percentText(percentOf(progress)),
@@ -58,42 +57,4 @@ export function shortProgressText(progress: Progress | null): string {
   ]
     .filter(Boolean)
     .join(', ')
-}
-
-const STEPS: DownloadStep[] = ['video', 'audio', 'merging', 'checking', 'converting', 'subtitles']
-
-export interface JoiningLinesProps {
-  progress: Progress | null
-  /** Sound on its own has nothing to join. */
-  isSoundOnly: boolean
-  isConverted: boolean
-  hasSubtitles: boolean
-}
-
-const partOf = (progress: Progress | null): number =>
-  progress?.step === 'converting' ? (progress.streamPercent ?? 0) / 100 : 0.5
-
-/** How far the lines of the drawing are filled, in percent. */
-export function joiningSteps(props: JoiningLinesProps) {
-  const { progress, isSoundOnly, isConverted, hasSubtitles } = props
-  /** What happens after the picture and the sound were joined. */
-  const lastSteps: DownloadStep[] = [
-    ...(isSoundOnly ? [] : (['merging'] as const)),
-    'checking',
-    ...(isConverted ? (['converting'] as const) : []),
-    ...(hasSubtitles ? (['subtitles'] as const) : []),
-  ]
-  const current = progress?.step
-  const now = current ? STEPS.indexOf(current) : -1
-  const place = current ? lastSteps.indexOf(current) : -1
-  return {
-    current,
-    lastSteps,
-    filled: (step: DownloadStep): number => {
-      const place = STEPS.indexOf(step)
-      return place === now ? (progress?.streamPercent ?? 0) : place < now ? 100 : 0
-    },
-    // The other steps are short and tell no percentage, so the line only reaches their name.
-    lastFilled: place < 0 ? 0 : ((place + partOf(progress)) / lastSteps.length) * 100,
-  }
 }

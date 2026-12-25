@@ -8,7 +8,7 @@ export function UndoBar() {
     <div aria-live="polite" className="shrink-0">
       {removal && (
         <div
-          className="flex items-center gap-4 border-t border-border bg-muted px-4 py-2.5 md:px-8"
+          className="flex items-center gap-4 border-t border-border px-4 py-2.5 md:px-7"
           onFocus={hold}
           onBlur={release}
           onMouseEnter={hold}

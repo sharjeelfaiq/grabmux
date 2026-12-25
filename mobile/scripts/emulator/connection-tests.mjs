@@ -4,16 +4,15 @@ import {
   api,
   check,
   control,
-  find,
   isWorking,
   look,
   notices,
+  openSettings,
   picture,
   pressDownload,
   restart,
   runTests,
   saved,
-  scroll,
   shell,
   showClip,
   sleep,
@@ -47,21 +46,11 @@ test('waits for the internet and goes on when it is back', async () => {
   check(saved().length === before + 1, 'The video was not saved')
 })
 
-/** Chooses in Settings whether downloads wait for Wi-Fi. Other rows have the same two choices. */
-async function setOnlyWifi(choice) {
-  await touch('Settings')
-  const row = () => find('Download only on Wi-Fi')
-  const button = () => {
-    const label = row()
-    return (
-      label && look().find(({ words, box }) => words.includes(choice) && box.top >= label.box.top)
-    )
-  }
-  for (let i = 0; i < 12 && !button(); i++) {
-    scroll()
-    await sleep(1500)
-  }
-  const { box } = button()
+async function switchOnlyWifi() {
+  await openSettings('Internet')
+  // Its words are beside it. The switch has the same name, and is the last one with it.
+  await waitFor('Download only on Wi-Fi')
+  const { box } = look().findLast(({ words }) => words.includes('Download only on Wi-Fi'))
   shell(`input tap ${(box.left + box.right) >> 1} ${(box.top + box.bottom) >> 1}`)
   await sleep(1000)
 }
@@ -69,7 +58,7 @@ async function setOnlyWifi(choice) {
 test('waits for Wi-Fi with its files, and goes on by itself when Wi-Fi is back', async () => {
   await restart()
   const before = saved().length
-  await setOnlyWifi('On')
+  await switchOnlyWifi()
   picture('only-wifi')
   await showClip()
   await control('slow=1')
@@ -86,7 +75,7 @@ test('waits for Wi-Fi with its files, and goes on by itself when Wi-Fi is back',
   } finally {
     shell('svc wifi enable')
   }
-  await waitFor(/saved and checked/, 120)
+  await waitFor(/saved and checked/i, 120)
   check(saved().length === before + 1, 'The video was not saved')
   await until(() => !isWorking(), 'the end of the service')
 })
@@ -104,7 +93,7 @@ test('saves one video with mobile data when the person allows it', async () => {
   } finally {
     shell('svc wifi enable')
   }
-  await setOnlyWifi('Off')
+  await switchOnlyWifi()
 })
 
 await runTests('connection')

@@ -2,7 +2,10 @@ import type { GrabmuxApi, HistoryList, QueueState, SettingsReply, Video } from '
 import { rewordFailures } from '@shared/failures'
 import { AppRegistry } from 'react-native'
 
-// The hash names the scene, for example #queue. Everything below is sample data.
+// The hash names the scene, for example #queue. Everything below is sample data. The query may name
+// a folder with photos, 1.jpg and so on, which stand in for the pictures of the videos.
+const photos = new URLSearchParams(location.search).get('photos')
+const photo = (id: string) => (photos ? `${photos}/${id}.jpg` : null)
 const scene = location.hash.slice(1).split('+')
 const is = (name: string) => scene.includes(name)
 
@@ -29,12 +32,12 @@ const quality = (resolution: number, label: string, estimatedBytes: number) => (
   estimatedBytes,
 })
 const video: Video = {
-  id: 'a',
-  title: 'Apollo 11 landing site from orbit, a guided tour in 4K',
+  id: '9',
+  title: 'Building the Webb telescope',
   channel: 'NASA',
-  durationSeconds: 754,
+  durationSeconds: 217,
   hasPicture: true,
-  thumbnailUrl: null,
+  thumbnailUrl: photo('9'),
   qualities: [
     quality(2160, '4K (2160p60)', 1.42e9),
     quality(1080, '1080p60', 3.1e8),
@@ -42,7 +45,7 @@ const video: Video = {
   ],
   isPartlyProtected: false,
   heldBack: null,
-  chapters: 12,
+  chapters: 4,
   compatible: quality(1080, '1080p', 2.9e8),
   audio: { estimatedBytes: 1.2e7 },
   audioM4a: { estimatedBytes: 1.2e7 },
@@ -52,21 +55,29 @@ const video: Video = {
   ] as unknown as Video['subtitles'],
 }
 const day = 86_400_000
-const saved = (id: number, title: string, age: number, isMissing = false): HistoryList[number] => ({
+const saved = (
+  id: number,
+  title: string,
+  age: number,
+  bytes: number | null = 7.2e7,
+): HistoryList[number] => ({
   id,
   videoId: `${id}`,
   title,
   quality: { kind: 'compatible' },
   file: `content://downloads/${id}#${encodeURIComponent(`${title} [1080p].mp4`)}`,
   finishedAt: Date.now() - age,
-  isMissing,
+  durationSeconds: 90 + id * 61,
+  bytes,
 })
 const history = is('first')
   ? []
   : [
-      saved(1, 'How the James Webb telescope unfolds', 3_600_000),
-      saved(2, 'Building the SLS rocket', day),
-      saved(3, 'A walk around the space station', day + 9_000_000, true),
+      saved(1, 'A walk through Jezero crater', 3_600_000),
+      saved(2, 'Jupiter from pole to pole', day),
+      saved(3, 'How a spacesuit is put on', day + 9_000_000, null),
+      saved(4, 'Aurora below the space station', 2 * day),
+      saved(5, 'Neptune, the last giant', 3 * day),
     ]
 const queued = (id: number, title: string, state: QueueState['items'][number]['state']) =>
   ({
@@ -87,11 +98,11 @@ const queue: QueueState = {
   items:
     is('queue') || is('settings')
       ? [
-          queued(1, 'Building the SLS rocket', 'done'),
-          queued(2, 'Apollo 11 landing site from orbit, a guided tour in 4K', 'running'),
-          queued(3, 'A walk around the space station', 'waiting'),
-          queued(4, 'Parker Solar Probe touches the Sun', 'waiting'),
-          queued(5, 'An unlisted test', 'failed'),
+          queued(1, 'A walk through Jezero crater', 'done'),
+          queued(9, 'Building the Webb telescope', 'running'),
+          queued(6, 'Loops of fire on the sun', 'waiting'),
+          queued(7, 'Lightning at the launch pad', 'waiting'),
+          queued(8, 'An unlisted test', 'failed'),
         ]
       : [],
   isRunning: is('queue') || is('settings'),
@@ -112,12 +123,20 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
   setSettings: settings,
   getQueue: queue,
   getUnfinished: is('unfinished')
-    ? [{ id: 1, videoId: 'x', title: 'Rover selfie', quality: { kind: 'best' }, bytes: 2.1e8 }]
+    ? [
+        {
+          id: 1,
+          videoId: '10',
+          title: 'First drive of the rover',
+          quality: { kind: 'best' },
+          bytes: 2.1e8,
+        },
+      ]
     : [],
   getHistory: history,
-  getPicture: null,
+  getFailed: [],
+  getSession: { saved: ['youtube'], isAdded: false, problem: null },
   takeLink: null,
-  getSession: { isSaved: true, isAdded: false, problem: null },
   getAppUpdate: {
     installed: '1.0.0',
     update: is('update') ? '1.1.0' : null,
@@ -145,8 +164,12 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
 }
 answers.checkAppUpdate = answers.getAppUpdate
 globalThis.grabmux = new Proxy({} as GrabmuxApi, {
-  get: (_target, name: keyof GrabmuxApi) =>
-    name.startsWith('on') ? () => () => undefined : () => Promise.resolve(answers[name] ?? null),
+  get: (_target, name: keyof GrabmuxApi) => {
+    if (name.startsWith('on')) return () => () => undefined
+    if (name === 'getPicture')
+      return ({ videoId }: { videoId: string }) => Promise.resolve(photo(videoId))
+    return () => Promise.resolve(answers[name] ?? null)
+  },
 })
 rewordFailures({})
 
@@ -155,13 +178,18 @@ const { useAppStore } = await import('@shared/ui/app-store')
 const { useVideoStore } = await import('@shared/ui/video-store')
 const { useDownloadStore } = await import('@shared/ui/download-store')
 const { useQueueStore } = await import('@shared/ui/queue-store')
+const { SETTINGS_GROUPS } = await import('@shared/ui/settings-choices')
 const { showText } = await import('../../src/store/text-store')
 
 const link = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
-for (const page of ['queue', 'history', 'settings', 'about'] as const) {
+for (const page of ['settings', 'sites', 'about'] as const) {
   if (is(page)) useAppStore.setState({ page })
 }
-if (is('video')) useVideoStore.setState({ link, state: { status: 'ready', video } })
+for (const settingsGroup of SETTINGS_GROUPS) {
+  if (is(settingsGroup.toLowerCase())) useAppStore.setState({ page: 'settings', settingsGroup })
+}
+if (is('video'))
+  useVideoStore.setState({ link, parts: [video.id], state: { status: 'ready', video } })
 if (is('loading')) useVideoStore.setState({ link, state: { status: 'loading' } as never })
 if (is('rejected')) {
   const message = 'This is not a link to a YouTube video.'
@@ -204,7 +232,7 @@ if (is('saved')) {
       jobId: 'job',
       video,
       choice,
-      file: saved(9, 'Apollo 11 landing site from orbit', 0).file,
+      file: saved(9, video.title, 0).file,
       bytes: 2.9e8,
     } as never,
   })

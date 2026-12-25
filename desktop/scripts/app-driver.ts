@@ -12,10 +12,15 @@ export const answerPicker = (app: ElectronApplication, path: string) =>
     dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [path] })
   }, path)
 
+/** The first quality of a video. */
+export const bestTile = (page: Page) => page.getByRole('radio', { name: / Best,/ })
+export const downloadButton = (page: Page) =>
+  page.getByRole('dialog').getByRole('button', { name: /^Download/ })
+
 /** Pastes a link and waits for its details or a failure. Answers with where a failure stands. */
 export async function showDetails(page: Page, id: string, timeout: number): Promise<Locator> {
   await page.getByLabel(/^(YouTube|Video) link$/).fill(`https://www.youtube.com/watch?v=${id}`)
-  const ready = page.getByRole('radio', { name: /Best quality/ })
+  const ready = bestTile(page)
   const failed = page.getByRole('alert')
   await ready.or(failed).first().waitFor({ timeout })
   return failed

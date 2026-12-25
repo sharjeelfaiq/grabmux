@@ -13,7 +13,14 @@ import { basename, dirname, join } from 'node:path'
 import { _electron } from '@playwright/test'
 import type { GrabmuxApi } from '../../shared/src/api.ts'
 import { ffmpeg, serveLocalVideo } from '../tests/engine/local-video.ts'
-import { answerPicker, showDetails, startSlowProxy, watchForFreezes } from './app-driver.ts'
+import {
+  answerPicker,
+  bestTile,
+  downloadButton,
+  showDetails,
+  startSlowProxy,
+  watchForFreezes,
+} from './app-driver.ts'
 
 const project = join(import.meta.dirname, '..')
 const packaged = join(project, 'dist/win-unpacked/Grabmux.exe')
@@ -35,7 +42,6 @@ async function open(options: { env?: Record<string, string>; built?: boolean; ex
   })
   const page = await app.firstWindow()
   await page.getByLabel(/^(YouTube|Video) link$/).fill('')
-  await page.getByRole('button', { name: 'Change folder' }).waitFor()
   return { app, page }
 }
 
@@ -120,24 +126,24 @@ async function measureLargeDownload(): Promise<void> {
     await answerPicker(app, saved)
     await page.getByRole('button', { name: 'Change folder' }).click()
     await page.getByLabel(/^(YouTube|Video) link$/).fill('https://youtu.be/localvid_01')
-    await page.getByRole('radio', { name: /Best quality/ }).waitFor({ timeout: 60_000 })
+    await bestTile(page).waitFor({ timeout: 60_000 })
     const pauses = await watchForFreezes(app, page)
     const start = performance.now()
-    await page.getByRole('contentinfo').getByRole('button', { name: 'Download' }).click()
+    await downloadButton(page).click()
     const worst = new Map<string, { backend: number; page: number; click: number }>()
-    const menu = page.getByRole('navigation')
     for (let isDone = false; !isDone;) {
       isDone = (await page.getByText('Saved and checked').count()) > 0
       const failed = page.getByRole('alert')
       if (await failed.count()) throw new Error(await failed.innerText())
-      const [current] = await page.locator('[aria-current=step]').allInnerTexts()
+      const text = page.getByRole('region', { name: 'Downloading now' }).locator('p').first()
+      const current = (await text.count()) ? (await text.innerText()).split(',')[0] : undefined
       const step = isDone ? 'end' : (current ?? 'start')
       // Opening another page and coming back shows that the window still reacts.
       const clicked = performance.now()
-      await menu.getByRole('button', { name: 'Settings' }).click()
-      await page.getByRole('heading', { name: 'Settings' }).waitFor()
+      await page.getByRole('button', { name: 'Settings', exact: true }).click()
+      await page.getByRole('heading', { name: 'Settings', exact: true }).waitFor()
       const click = Math.round(performance.now() - clicked)
-      await menu.getByRole('button', { name: 'Download' }).click()
+      await page.getByRole('button', { name: 'Done' }).click()
       const now = { ...(await pauses()), click }
       const old = worst.get(step) ?? { backend: 0, page: 0, click: 0 }
       worst.set(step, {

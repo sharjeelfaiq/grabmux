@@ -68,7 +68,7 @@ export function FailureReport(props: FailureReportProps) {
       {next === 'continue' && (
         <View>
           <Text size="small" tone="muted">
-            Save to
+            Goes to
           </Text>
           <SaveFolderPath />
         </View>
@@ -116,27 +116,29 @@ export function FailureReport(props: FailureReportProps) {
 export function LogButtons({ log, title }: LogButtonsProps) {
   const [note, setNote] = useState<string | null>(null)
   const use = async (action: 'open' | 'copy') => setNote(await showLog({ log, action }))
-  const labelOf = (name: string) => title && `${name}: ${title}`
   return (
     <>
       {!title && <Text tone="muted">For a problem report:</Text>}
-      <Wrap gap={0} style={{ marginLeft: -8 }}>
-        <Button
-          variant="link"
-          accessibilityLabel={labelOf('Open log')}
-          onPress={() => void use('open')}
-        >
-          Open log
-        </Button>
-        <Button
-          variant="link"
-          accessibilityLabel={labelOf('Copy log')}
-          onPress={() => void use('copy')}
-        >
-          Copy log
-        </Button>
-        {!title && <FeedbackButton variant="link" />}
-      </Wrap>
+      {title ? (
+        <>
+          <Button accessibilityLabel={`Open log: ${title}`} onPress={() => void use('open')}>
+            Open log
+          </Button>
+          <Button accessibilityLabel={`Copy log: ${title}`} onPress={() => void use('copy')}>
+            Copy log
+          </Button>
+        </>
+      ) : (
+        <Wrap gap={0} style={{ marginLeft: -8 }}>
+          <Button variant="link" onPress={() => void use('open')}>
+            Open log
+          </Button>
+          <Button variant="link" onPress={() => void use('copy')}>
+            Copy log
+          </Button>
+          <FeedbackButton variant="link" />
+        </Wrap>
+      )}
       {note && <Status tone="muted">{note}</Status>}
       {!title && (
         <Text size="small" tone="muted">

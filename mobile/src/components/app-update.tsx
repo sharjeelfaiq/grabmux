@@ -1,13 +1,15 @@
 import type { AppUpdateStatus } from '@shared/api'
+import { APP_NAME } from '@shared/app-info'
 import { lastCheckText, updateText, useAppUpdateStore } from '@shared/ui/app-update-store'
 import { useSyncExternalStore } from 'react'
+import { View } from 'react-native'
 import { installProblem } from '../store/install-problem'
 import { Button } from '../ui/button'
+import { Notice } from '../ui/layout'
 import { Status, Text } from '../ui/text'
-import { Notice } from './notice'
-import { WithAction } from './rows'
+import { Row } from './rows'
 
-/** Tells on the download page that a newer Grabmux exists. Silent in every other case. */
+/** Tells above the videos that a newer Grabmux exists. Silent in every other case. */
 export function AppUpdateNotice() {
   const { status, isPutOff, putOff } = useAppUpdateStore()
   if (!status?.update || isPutOff) return null
@@ -32,24 +34,23 @@ export function AppVersion() {
   if (!status) return null
   const { installed, update, problem } = status
   return (
-    <WithAction
-      action={
-        update ? (
-          <NextStep status={status} />
-        ) : (
-          <Button disabled={isChecking} onPress={() => void check()}>
-            Check for a new version
-          </Button>
-        )
-      }
-    >
-      <Text>Version {installed}</Text>
-      {update && <Text>{updateText(status)}</Text>}
-      <Status tone="muted">
-        {isChecking ? 'Checking for a new version' : (problem ?? lastCheckText(status))}
-      </Status>
+    <Row name={APP_NAME}>
+      <View>
+        <Text>Version {installed}</Text>
+        {update && <Text>{updateText(status)}</Text>}
+        <Status size="small" tone="muted">
+          {isChecking ? 'Checking for a new version' : (problem ?? lastCheckText(status))}
+        </Status>
+      </View>
       <InstallProblem />
-    </WithAction>
+      {update ? (
+        <NextStep status={status} />
+      ) : (
+        <Button disabled={isChecking} onPress={() => void check()}>
+          Check for a new version
+        </Button>
+      )}
+    </Row>
   )
 }
 
@@ -66,7 +67,7 @@ interface NextStepProps {
 }
 
 function NextStep({ status: { isReady, progress }, isQuiet }: NextStepProps) {
-  const variant = isQuiet ? 'outline' : 'default'
+  const variant = isQuiet ? 'quiet' : 'default'
   const { download, install } = useAppUpdateStore()
   if (isReady) {
     return (

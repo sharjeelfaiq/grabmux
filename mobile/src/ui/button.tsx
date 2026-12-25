@@ -1,63 +1,66 @@
 import type { ReactNode } from 'react'
-import { Pressable, type PressableProps, type ViewStyle } from 'react-native'
-import { useColours } from './colours'
+import { Pressable, View, type PressableProps, type ViewStyle } from 'react-native'
+import { RADIUS, useColours } from './colours'
 import { Text } from './text'
 
 interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
-  /** "link" is for what is seldom needed, so that it does not compete with the other buttons. */
-  variant?: 'default' | 'outline' | 'link'
+  /**
+   * "default" is the one main button, and "link" is for what is seldom needed. "raised" stands on a
+   * grey ground.
+   */
+  variant?: 'default' | 'quiet' | 'raised' | 'link'
+  /** Lower, for a button beside a heading or in a row. A finger still has the usual room. */
+  isSmall?: boolean
+  /** One of several of which some are on. */
+  isOn?: boolean
   children: ReactNode
   style?: ViewStyle
 }
 
-export function Button({ variant = 'outline', disabled, children, style, ...props }: ButtonProps) {
+export function Button(props: ButtonProps) {
+  const { variant = 'quiet', isSmall, isOn, disabled, children, style, ...others } = props
   const colours = useColours()
   const isMain = variant === 'default' && !disabled
-  const shape = (isPressed: boolean): ViewStyle => ({
-    minHeight: 48,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 4,
-    paddingHorizontal: variant === 'link' ? 8 : 16,
-    paddingVertical: 10,
-    borderColor:
-      variant === 'link'
-        ? 'transparent'
-        : disabled
-          ? colours.border
-          : isMain
-            ? colours.primary
-            : colours.input,
-    backgroundColor: isMain
-      ? isPressed
-        ? colours['primary-hover']
-        : colours.primary
-      : variant === 'link' || disabled
-        ? 'transparent'
-        : isPressed
-          ? colours.muted
-          : colours.card,
-    opacity: isPressed && variant === 'link' ? 0.6 : 1,
-  })
+  const ground = (isPressed: boolean): string => {
+    if (variant === 'link') return isPressed ? colours.muted : 'transparent'
+    if (isOn) return colours.foreground
+    if (isMain) return isPressed ? colours['primary-hover'] : colours.primary
+    if (variant === 'raised') return isPressed ? colours.muted : colours.background
+    return isPressed ? colours['muted-hover'] : colours.muted
+  }
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: disabled === true }}
+      accessibilityState={{ disabled: disabled === true, selected: isOn }}
       disabled={disabled}
-      style={({ pressed }) => [shape(pressed), style]}
-      {...props}
+      style={[{ minHeight: 48, justifyContent: 'center' }, style]}
+      {...others}
     >
-      <Text
-        isBold={variant === 'default'}
-        tone={disabled ? 'muted' : isMain ? 'onSignal' : 'normal'}
-        style={[
-          { textAlign: 'center' },
-          variant === 'link' && !disabled && { textDecorationLine: 'underline' },
-        ]}
-      >
-        {children}
-      </Text>
+      {({ pressed }) => (
+        <View
+          style={{
+            minHeight: isSmall ? 38 : 48,
+            justifyContent: 'center',
+            alignItems: 'center',
+            borderRadius: RADIUS.medium,
+            paddingHorizontal: variant === 'link' ? 8 : isSmall ? 13 : 16,
+            paddingVertical: isSmall ? 6 : 10,
+            backgroundColor: ground(pressed),
+          }}
+        >
+          <Text
+            isBold
+            tone={disabled ? 'muted' : isOn ? 'onChosen' : isMain ? 'onSignal' : 'normal'}
+            style={[
+              { textAlign: 'center' },
+              isSmall && { fontSize: 15, lineHeight: 20 },
+              variant === 'link' && !disabled && { textDecorationLine: 'underline' },
+            ]}
+          >
+            {children}
+          </Text>
+        </View>
+      )}
     </Pressable>
   )
 }

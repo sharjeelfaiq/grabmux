@@ -67,6 +67,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
   let newest = 0
 
   const read = async (link: string, withoutSignIn?: boolean) => {
+    useAppStore.getState().openPage('home')
     const turn = ++newest
     const check = checkVideoLink(link)
     if (check.ok && isStory(check.id) && !useAppStore.getState().settings?.storyNoticeRead) {
@@ -153,6 +154,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       } else {
         // Also stops the reading of an earlier link.
         get().changeLink('', true)
+        useAppStore.getState().openPage('home')
         set({ state: { status: 'several', found }, leavesOutSaved: false })
       }
       return true
@@ -183,6 +185,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
 
     showVideo: (video, choice) => {
       newest++
+      useAppStore.getState().openPage('home')
       const state = { status: 'ready', video } as const
       set({ link: linkTo(video.id), state, parts: [video.id], ...toChoices(choice) })
     },

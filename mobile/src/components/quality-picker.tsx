@@ -1,16 +1,21 @@
 import type { Video } from '@shared/api'
 import { missingResolutionMessage, type QualityChoice } from '@shared/quality'
+import { useAppStore } from '@shared/ui/app-store'
 import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/held-back'
-import { soundNote } from '@shared/ui/settings-choices'
-import { estimatedBytes, shownResolution, sizeText } from '@shared/ui/size-text'
+import {
+  missingResolution,
+  pictureAgain,
+  pictureTiles,
+  soundTiles,
+  type QualityTile,
+} from '@shared/ui/quality-tiles'
+import { MP3_LEVELS, soundChoices, withMp3Level } from '@shared/ui/settings-choices'
 import { useVideoStore } from '@shared/ui/video-store'
-import type { ReactNode } from 'react'
-import { View } from 'react-native'
+import { Pressable, useWindowDimensions, View } from 'react-native'
 import { Button } from '../ui/button'
-import { Choice } from '../ui/choice'
-import { useColours } from '../ui/colours'
-import { Card, Lines, Stack } from '../ui/layout'
-import { Select } from '../ui/select'
+import { RadioChoices } from '../ui/choice'
+import { RADIUS, useColours } from '../ui/colours'
+import { Stack } from '../ui/layout'
 import { Status, Text } from '../ui/text'
 
 interface QualityPickerProps {
@@ -19,133 +24,117 @@ interface QualityPickerProps {
   onChange: (choice: QualityChoice) => void
 }
 
-export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
-  const { qualities, compatible, audio, hasPicture } = video
-  const { wanted, used } = shownResolution(video, choice)
-  const best = qualities[0]
-  const option = (kind: QualityChoice['kind'], next: QualityChoice) => ({
-    isChosen: choice.kind === kind,
-    onChoose: () => onChange(next),
-  })
-  const audioBytes =
-    audio && (choice.kind === 'audio' ? estimatedBytes(video, choice) : audio.estimatedBytes)
+const KINDS = [
+  { value: false, label: 'Video' },
+  { value: true, label: 'Audio only' },
+]
 
+/** Only what this video has. */
+export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
+  const usual = useAppStore((state) => state.settings?.defaultQuality)
+  const { hasPicture, audio, heldBack } = video
+  const isSound = choice.kind === 'audio'
+  const sound = soundChoices(video, choice)
+  const missing = missingResolution(video, choice)
   return (
-    <Stack gap={8}>
-      <Text isBold accessibilityRole="header">
-        Quality
-      </Text>
-      <Card accessibilityRole="radiogroup" accessibilityLabel="Quality">
-        <Lines>
-          {[
-            hasPicture && (
-              <Quality
-                key="compatible"
-                {...option('compatible', { kind: 'compatible' })}
-                name="Plays anywhere"
-                note={compatible?.label}
-                size={sizeText(compatible?.estimatedBytes)}
-              />
-            ),
-            hasPicture && (
-              <Quality
-                key="best"
-                {...option('best', { kind: 'best' })}
-                name="Best quality"
-                note={best?.label}
-                size={sizeText(best?.estimatedBytes)}
-              />
-            ),
-            used !== undefined && (
-              <Quality
-                key="resolution"
-                {...option('resolution', { kind: 'resolution', resolution: used })}
-                name="Choose a resolution"
-              >
-                {choice.kind === 'resolution' && (
-                  <Select
-                    label="Resolution"
-                    value={used}
-                    onChange={(resolution) => onChange({ kind: 'resolution', resolution })}
-                    options={qualities.map(({ resolution, label, estimatedBytes }) => ({
-                      value: resolution,
-                      label: `${label} (${sizeText(estimatedBytes)})`,
-                    }))}
-                  />
-                )}
-              </Quality>
-            ),
-            audio && (
-              <Quality
-                key="audio"
-                {...option('audio', { kind: 'audio' })}
-                name="Audio only"
-                note={soundNote(choice)}
-                size={sizeText(audioBytes)}
-              />
-            ),
-          ]}
-        </Lines>
-      </Card>
-      {choice.kind === 'resolution' && used !== undefined && used !== wanted && (
-        <Status>{missingResolutionMessage(wanted, used)}</Status>
+    <Stack>
+      {hasPicture && audio && (
+        <RadioChoices
+          label="What to save"
+          choices={KINDS}
+          chosen={isSound}
+          onChange={(wantsSound) => onChange(wantsSound ? { kind: 'audio' } : pictureAgain(usual))}
+        />
       )}
+      <Tiles
+        label={isSound ? 'Sound format' : 'Resolution'}
+        tiles={isSound ? soundTiles(video, choice) : pictureTiles(video, choice)}
+        onChange={onChange}
+      />
+      {isSound && sound.level && (
+        <RadioChoices
+          label="MP3 quality"
+          choices={MP3_LEVELS}
+          chosen={sound.level}
+          onChange={(level) => onChange(withMp3Level(level))}
+        />
+      )}
+      {isSound && <Note>{sound.note}</Note>}
+      {choice.kind === 'compatible' && <Note>Plays anywhere is always saved as MP4.</Note>}
+      {missing && <Status>{missingResolutionMessage(missing.wanted, missing.used)}</Status>}
       {!hasPicture && <Status>This post has photos. Grabmux saves only its sound.</Status>}
-      {video.heldBack && (
-        <Stack gap={8}>
-          <Status>{heldBackText(video.heldBack)}</Status>
-          {video.heldBack === 'signed-in' && (
-            <Button variant="outline" onPress={useVideoStore.getState().readWithoutSignIn}>
-              {READ_WITHOUT_SIGN_IN}
-            </Button>
-          )}
-        </Stack>
+      {heldBack && <Status>{heldBackText(heldBack)}</Status>}
+      {heldBack === 'signed-in' && (
+        <Button onPress={useVideoStore.getState().readWithoutSignIn}>{READ_WITHOUT_SIGN_IN}</Button>
       )}
       {video.isPartlyProtected && (
-        <Text tone="muted">
+        <Note>
           Some versions of this video are copy-protected. Grabmux does not save those, so a quality
           that you see on YouTube may be missing here.
-        </Text>
+        </Note>
       )}
     </Stack>
   )
 }
 
-interface QualityProps {
-  isChosen: boolean
-  onChoose: () => void
-  name: string
-  note?: string
-  size?: string
-  children?: ReactNode
+const Note = ({ children }: { children: string }) => (
+  <Text size="small" tone="muted">
+    {children}
+  </Text>
+)
+
+interface TilesProps {
+  label: string
+  tiles: QualityTile[]
+  onChange: (choice: QualityChoice) => void
 }
 
-function Quality({ isChosen, onChoose, name, note, size, children }: QualityProps) {
+const GAP = 8
+
+function Tiles({ label, tiles, onChange }: TilesProps) {
   const colours = useColours()
+  // Large letters need more room.
+  const columns = useWindowDimensions().fontScale > 1.3 ? 2 : 3
   return (
     <View
-      style={{
-        paddingHorizontal: 14,
-        backgroundColor: isChosen ? colours['signal-pale'] : undefined,
-      }}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -GAP / 2 }}
     >
-      <Choice
-        isChosen={isChosen}
-        onChoose={onChoose}
-        label={[name, note, size].filter(Boolean).join(', ')}
-      >
-        <Text style={{ flex: 1 }}>
-          {name}
-          {note && (
-            <Text size="small" tone="muted">
-              {'  '}
+      {tiles.map(({ key, label, note, choice, isChosen }) => (
+        <View key={key} style={{ width: `${100 / columns}%`, padding: GAP / 2 }}>
+          <Pressable
+            accessibilityRole="radio"
+            accessibilityState={{ checked: isChosen }}
+            accessibilityLabel={`${label} ${note}`}
+            onPress={() => onChange(choice)}
+            style={({ pressed }) => ({
+              flexGrow: 1,
+              minHeight: 58,
+              justifyContent: 'center',
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+              borderRadius: RADIUS.medium,
+              backgroundColor: isChosen
+                ? colours.foreground
+                : pressed
+                  ? colours['muted-hover']
+                  : colours.muted,
+            })}
+          >
+            <Text isBold tone={isChosen ? 'onChosen' : 'normal'} style={{ lineHeight: 20 }}>
+              {label}
+            </Text>
+            <Text
+              size="small"
+              tone={isChosen ? 'onChosen' : 'muted'}
+              style={{ fontSize: 13, lineHeight: 17 }}
+            >
               {note}
             </Text>
-          )}
-        </Text>
-        {size && <Text>{size}</Text>}
-      </Choice>
-      {children && <View style={{ paddingBottom: 12, paddingLeft: 32 }}>{children}</View>}
+          </Pressable>
+        </View>
+      ))}
     </View>
   )
 }

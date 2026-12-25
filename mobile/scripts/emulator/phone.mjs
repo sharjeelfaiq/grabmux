@@ -6,6 +6,8 @@ import { join } from 'node:path'
 
 export const APP = 'app.grabmux.dev'
 export const LINK = 'https://youtu.be/localvid_01'
+/** The field for a link, which only the first page has. */
+export const LINK_FIELD = /^(YouTube|Video) link$/
 export const results = join(import.meta.dirname, '../../test-results')
 export const pictures = join(results, 'pictures')
 mkdirSync(pictures, { recursive: true })
@@ -94,11 +96,11 @@ export const size = () => {
 }
 /** As a touch on its icon. */
 export const open = () => shell(`monkey -p ${APP} -c android.intent.category.LAUNCHER 1`)
-export function scroll() {
+export function scroll(way = 'down') {
   const { width, height } = size()
-  shell(
-    `input swipe ${width >> 1} ${Math.round(height * 0.6)} ${width >> 1} ${Math.round(height * 0.3)} 300`,
-  )
+  const places = [Math.round(height * 0.6), Math.round(height * 0.3)]
+  const [from, to] = way === 'down' ? places : places.reverse()
+  shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} 300`)
 }
 export const check = (is, text) => {
   if (!is) throw new Error(text)
@@ -125,9 +127,10 @@ export function freezePrograms() {
   if (ids.length > 0) shell(`su 0 kill -STOP ${ids.join(' ')}`)
 }
 
-/** The menu has the same word, but only this one is a button. */
+/** In the panel of a video. Its button also says how large the file is. */
 export async function pressDownload() {
-  const isIt = ({ words, type }) => type === 'android.widget.Button' && words.includes('Download')
+  const isIt = ({ words, type }) =>
+    type === 'android.widget.Button' && words.some((text) => /^Download(,|$)/.test(text))
   await until(() => look().some(isIt), 'a Download button', 15)
   const { box } = look().find(isIt)
   shell(`input tap ${(box.left + box.right) >> 1} ${(box.top + box.bottom) >> 1}`)
@@ -141,20 +144,31 @@ export async function restart(wants = '') {
   shell(
     `am start -W -n ${APP}/.MainActivity -a android.intent.action.VIEW -d 'grabmux://device-app${wants}'`,
   )
-  await waitFor(/^(YouTube|Video) link$/, 60)
+  await waitFor(LINK_FIELD, 60)
 }
-/** Shows the clip on the page Download, ready to choose. */
+/** The first page, from its top, without a panel or the result of the last download. */
+export async function goHome() {
+  for (let i = 0; i < 6 && !find(LINK_FIELD); i++) {
+    shell('input keyevent KEYCODE_BACK')
+    await sleep(1000)
+  }
+  await waitFor(LINK_FIELD, 10)
+  for (let i = 0; i < 4; i++) scroll('up')
+  await sleep(1000)
+}
+/** Opens a group of Settings. */
+export async function openSettings(group) {
+  await goHome()
+  await touch('Settings')
+  await touch(group)
+}
+/** Shows the panel of the clip, ready to choose. */
 export async function showClip() {
-  // The page in the menu, which is the last one. The button for the video has the same word.
-  await waitFor(/^Download$/)
-  const { box } = look().findLast(({ words }) => words.includes('Download'))
-  shell(`input tap ${(box.left + box.right) >> 1} ${(box.top + box.bottom) >> 1}`)
-  await sleep(600)
-  const another = find('Save another video')
-  if (another) await touch('Save another video')
+  await goHome()
+  if (find('Saved and checked')) await touchBelow('Close')
   share(LINK)
-  await waitFor('Local: clip', 60)
-  await waitFor(/^Plays anywhere/)
+  // Only the panel has this choice.
+  await waitFor('Audio only', 60)
 }
 export async function until(is, text, seconds = 60) {
   const end = Date.now() + seconds * 1000
