@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import {
   cpSync,
@@ -166,8 +166,10 @@ test('an installer that was cut off loses nothing, and works the second time', a
   const installer = spawn(setup(NEXT), ['/S'])
   const ended = once(installer, 'exit')
   await wait(4000)
-  execFileSync('taskkill', ['/F', '/T', '/PID', String(installer.pid)])
-  await ended
+  // It also complains when one of the programs that the installer started has just ended by itself.
+  spawnSync('taskkill', ['/F', '/T', '/PID', String(installer.pid)])
+  const [code] = (await ended) as [number | null]
+  expect(code, 'The installer was finished before it was cut off').not.toBe(0)
   expect(filesIn(data)).toEqual(before)
   install(NEXT)
   await expectEverything()
