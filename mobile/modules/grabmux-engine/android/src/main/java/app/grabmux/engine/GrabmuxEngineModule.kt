@@ -92,6 +92,9 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("sha256") Coroutine { path: String -> inBackground { Files.sha256(path) } }
     AsyncFunction("sha256OfText") { text: String -> Files.sha256OfText(text) }
     AsyncFunction("endOfData") Coroutine { path: String -> inBackground { Files.endOfData(path) } }
+    AsyncFunction("overlapOf") Coroutine { path: String, other: String ->
+      inBackground { Files.overlapOf(path, other) }
+    }
     AsyncFunction("readAsset") Coroutine { name: String ->
       inBackground { context.assets.open(name).use { it.readBytes().decodeToString() } }
     }

@@ -46,6 +46,7 @@ export class SettingsStore {
       notifications: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
+      severalPieces: true,
       speedLimit: null,
       fileDetails: true,
       chapters: true,

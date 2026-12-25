@@ -1,7 +1,7 @@
 import type { DetailsReply, RequestInput } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import { hasSignIn, isStory, partOf, siteOf } from '@shared/sites'
-import { checkVideoLink } from '@shared/video-link'
+import { checkVideoLink, linkTo } from '@shared/video-link'
 import type { JobLog } from '@platform/job-log'
 import { earlierBotCheck, forgetBotCheck } from '../bot-checks'
 import type { Logs } from '../logs'
@@ -58,6 +58,8 @@ export async function stopReading(reading: Reading): Promise<void> {
 /** Reads the details of videos, and remembers those that were read last. */
 export class Readings {
   private pageReading: Reading | undefined
+  /** For a download that is running. */
+  private secondReading: Reading | undefined
   private latestRead = 0
   /** The video that the page asked for last. */
   latestVideo: string | undefined
@@ -146,6 +148,24 @@ export class Readings {
     }
   }
 
+  /** Reads a video once more, and answers with nothing if the site does not want that. */
+  async again(videoId: string): Promise<string | undefined> {
+    if (this.warning(videoId)) return undefined
+    const reading = this.start({ id: videoId, url: linkTo(videoId) })
+    this.secondReading = reading
+    const read = await reading.read
+    if (!read) return undefined
+    const { result, usedSession } = read
+    if (result.status !== 'ok') {
+      // Remembers a bot check, so that nobody asks once more.
+      await this.failure(read, reading)
+      return undefined
+    }
+    const { details, infoJson } = result
+    this.remember({ details, infoJson, usedSession, readAt: Date.now() })
+    return infoJson
+  }
+
   /** What to show instead of reading this video, until the user wants to try it. */
   warning(videoId: string): Failure | undefined {
     return earlierBotCheck(this.options, siteOf(videoId))
@@ -184,7 +204,9 @@ export class Readings {
   /** Stops the reading for the page, and its answer is not wanted any more. */
   async close(): Promise<void> {
     this.latestRead++
-    if (this.pageReading) await stopReading(this.pageReading)
+    for (const reading of [this.pageReading, this.secondReading]) {
+      if (reading) await stopReading(reading)
+    }
   }
 
   /** All videos of one post can be kept together. */

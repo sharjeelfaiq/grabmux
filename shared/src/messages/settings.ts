@@ -37,6 +37,8 @@ export const settingsSchema = z.object({
   copiedLinks: copiedLinksSchema,
   /** Downloads wait while the connection can cost data. */
   onlyFreeConnection: z.boolean(),
+  /** For sites that send a video in many small pieces. */
+  severalPieces: z.boolean(),
   /** For everything that is downloaded, except the recording of a stream. */
   speedLimit: speedLimitSchema,
   /** Title, channel, date and link are written into each saved file. */

@@ -41,6 +41,13 @@ const progressSchema = z.object({
     speed: amount,
   }),
 })
+/** How much of a stream has arrived, if this line says so. */
+export function bytesSoFar(line: string): { id: string; bytes: number } | undefined {
+  if (!line.startsWith(PROGRESS)) return undefined
+  const { data } = progressSchema.safeParse(parseJson(line.slice(PROGRESS.length)))
+  const bytes = data?.progress.downloaded_bytes
+  return data && bytes ? { id: data.id, bytes } : undefined
+}
 const stepSchema = z.object({ status: z.string(), postprocessor: z.string() })
 
 // Merging and checking are short, so downloading gets most of the bar.

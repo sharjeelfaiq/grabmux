@@ -17,6 +17,9 @@ interface JobRun {
   /** Replaces the waiting times after a lost connection in tests. */
   retrySleep: string | undefined
   speedLimit: SpeedLimit | undefined
+  pieces: number
+  onRefused: () => void
+  readAgain: () => Promise<string | undefined>
   onProgress: (progress: Progress) => void
   /** Called with the folder for the partial files, as soon as it is known. */
   onWorkFolder: (folder: string) => void
@@ -25,7 +28,7 @@ interface JobRun {
 /** Starts a job and reports how far it is, until stopReports is called. */
 export function runJob(
   job: Job,
-  { programs, log, retrySleep, speedLimit, onProgress, onWorkFolder }: JobRun,
+  { programs, log, retrySleep, speedLimit, onProgress, onWorkFolder, ...how }: JobRun,
 ): { run: DownloadRun; stopReports: () => void } {
   const { details, part, fetchesPart, settings, split, sponsors } = job
   const isMadeAgain =
@@ -46,6 +49,7 @@ export function runJob(
   speedLimit?.lifted.addEventListener('abort', report, { once: true })
   const run = downloadVideo({
     ...job,
+    ...how,
     programs,
     video: job.details,
     live: isLive

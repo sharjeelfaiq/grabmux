@@ -10,7 +10,9 @@ import type { RunResult } from '../running'
 import { OF_PART } from './ffmpeg-args'
 import type { DownloadSettings } from './download-settings'
 import { isPartProgress, isProgressLine, PART_PROGRESS_ARGS, PROGRESS_ARGS } from './progress'
-import { chosenStreams, savePlan } from './stream-plan'
+import { SlowWatch } from './slow-watch'
+import { chosenStreams, isSamePlan, savePlan } from './stream-plan'
+import { trimUnfinished } from './work-folder'
 import { commonArgs, isMessage } from './yt-dlp'
 
 export const INFO_FILE = 'info.json'
@@ -72,6 +74,12 @@ export interface FetchOptions {
   /** Downloads only this part, see engines/cut-parts.ts. */
   part?: Part
   speedLimit?: SpeedLimit
+  /** So many are downloaded at once if a stream comes in pieces. */
+  pieces?: number
+  /** Called when the site did not like that. */
+  onRefused?: () => void
+  /** Asks the site for new addresses. Answers with nothing if it has none. */
+  readAgain?: () => Promise<string | undefined>
   log?: JobLog
   onLine?: (line: string) => void
 }
@@ -100,18 +108,43 @@ const partArgs = ({ start, end }: Part, { expects }: DownloadSettings) => [
   `ffmpeg_o:${[...PART_PROGRESS_ARGS, ...OF_PART, ...(expects.video ? [] : ['-vn'])].join(' ')}`,
 ]
 
+/** What the site says when it does not like several pieces at once. Then one after the other comes. */
+const REFUSED = /^\[download\] Got error: HTTP Error \d+/
+
 /** Downloads the streams into the job's folder and merges them there. */
 export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
   const { programs, settings, workFolder, part, speedLimit, log, onLine } = options
   const { retrySleep = RETRY_SLEEP } = options
   const isLimited = () => speedLimit !== undefined && !speedLimit.lifted.aborted
-  const messages: string[] = []
+  let { infoJson, pieces = 1 } = options
+  let messages: string[] = []
   let gaveUp = false
+  let isStopped = false
   let startsAt = part?.start
+  let chosen: string[] | undefined
   let planning: Promise<void> | undefined
-  await writeFile(join(workFolder, INFO_FILE), options.infoJson)
-  const start = () =>
-    runProgram({
+  /** The next yt-dlp goes on from the files of this one. */
+  let goesOn = false
+  const startAgain = () => {
+    if (isStopped) return
+    goesOn = true
+    void program.stop()
+  }
+  const watch = new SlowWatch()
+  const readAgain = async () => {
+    log?.write('This is extremely slow, so the site is asked for the streams once more')
+    const fresh = await options.readAgain?.()
+    if (!fresh || !chosen || !isSamePlan(infoJson, fresh, chosen)) return
+    infoJson = fresh
+    // The site may also hold back those who take several pieces.
+    pieces = 1
+    startAgain()
+  }
+  const start = async () => {
+    await writeFile(join(workFolder, INFO_FILE), infoJson)
+    // The limit is for each piece, so there must be only one.
+    const atOnce = isLimited() ? 1 : pieces
+    return runProgram({
       file: programs.ytDlp.path,
       args: [
         ...commonArgs(programs, part && programs.ytDlp.keep),
@@ -119,6 +152,7 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
         ...(options.streams ? ['-f', options.streams] : []),
         ...(part ? partArgs(part, settings) : []),
         ...(isLimited() ? ['--limit-rate', `${speedLimit!.megabytes}M`] : []),
+        ...(atOnce > 1 ? ['--concurrent-fragments', `${atOnce}`] : []),
         '--keep-video',
         '--no-mtime',
         '--retries',
@@ -143,16 +177,23 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
       log,
       shouldLog: (line) => !isProgressLine(line) && !(part && isPartProgress(line)),
       onLine: (line, source) => {
-        if (!isMessage(line)) return
+        if (goesOn || !isMessage(line)) return
+        if (atOnce > 1 && REFUSED.test(line)) {
+          pieces = 1
+          options.onRefused?.()
+          return startAgain()
+        }
         onLine?.(line)
         if (part && isPartProgress(line)) return
         if (source === 'stderr') messages.push(line)
         startsAt = Number(PART_START.exec(line)?.[1] ?? startsAt)
-        const chosen = chosenStreams(line)
+        const streams = chosenStreams(line)
         // Without the plan, a later attempt only has to start from the beginning.
-        if (chosen) {
-          planning = savePlan(workFolder, options.infoJson, chosen).catch(() => undefined)
+        if (streams) {
+          chosen = streams
+          planning = savePlan(workFolder, infoJson, streams).catch(() => undefined)
         }
+        if (!isLimited() && watch.isSlow(line)) void readAgain().catch(() => undefined)
         // yt-dlp would go on with the other stream and wait just as long again.
         if (GAVE_UP.test(line)) {
           gaveUp = true
@@ -160,22 +201,25 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
         }
       },
     })
-  let wasLimited = isLimited()
-  let isStopped = false
-  let program = start()
-  const lift = () => void program.stop()
-  if (wasLimited) speedLimit?.lifted.addEventListener('abort', lift, { once: true })
-  /** Without its limit, yt-dlp goes on from the files that it has. */
+  }
+  let program = await start()
+  if (isLimited()) speedLimit?.lifted.addEventListener('abort', startAgain, { once: true })
   const finished = async (): Promise<RunResult> => {
-    const run = await program.finished
-    speedLimit?.lifted.removeEventListener('abort', lift)
-    if (run.reason !== 'stopped' || !wasLimited || isLimited() || isStopped || gaveUp) return run
-    wasLimited = false
-    program = start()
-    return program.finished
+    for (;;) {
+      const run = await program.finished
+      if (!goesOn || isStopped || (run.reason === 'exited' && run.code === 0)) return run
+      goesOn = false
+      gaveUp = false
+      messages = []
+      await trimUnfinished(workFolder)
+      program = await start()
+      // The user can stop it between two programs.
+      if (isStopped) await program.stop()
+    }
   }
   return {
     result: finished().then(async (run) => {
+      speedLimit?.lifted.removeEventListener('abort', startAgain)
       await planning
       return {
         ...(gaveUp ? { code: 1, reason: 'exited' as const } : run),

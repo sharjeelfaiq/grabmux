@@ -51,6 +51,7 @@ export class Backend extends ListRequests implements Handlers {
       this.logs,
       this.failed,
       signal,
+      (videoId) => this.readings.again(videoId),
       () => this.updateAwake(),
       (title, event) => this.downloadEnded(title, event),
     )

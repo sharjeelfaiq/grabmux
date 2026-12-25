@@ -134,6 +134,22 @@ On a phone, record the screen and paste two links one after the other, right aft
 second reading should take half the time of the first or less. The log of a reading, which can be
 copied after a failure, ends with its time, for example "Reading took 5.1 s with the kept player".
 
+## Several pieces at once
+
+Since GM-201 up to 4 pieces are downloaded at once if a site sends a video in pieces. Measured on 2026-12-26 on the
+desktop PC with the yt-dlp of the app (2026.12.12) and public videos. Each run was stopped after 12 to 20 seconds.
+
+| Video                        | One piece        | Two pieces        | Four pieces        |
+| ---------------------------- | ---------------- | ----------------- | ------------------ |
+| Twitch, recording of 57 min  | 5.2 and 9.1 MB/s | 9.6 and 10.8 MB/s | 10.2 and 11.0 MB/s |
+| Dailymotion, best resolution | 2.3 to 3.2 MB/s  | 6.6 MB/s          | 8.7 and 9.6 MB/s   |
+
+- Dailymotion was about three times as fast. For Twitch the gain is less certain, because its two runs with one piece
+  differ a lot.
+- These are few and short runs on one connection. More than 4 pieces were not tried.
+- Kick was not measured, because the clip could not be read that day.
+- Streams that come as one file, as YouTube usually sends them, are not changed by this.
+
 ## 4K download
 
 The runs used a 2.9 GB file and three of 1.2 GB, sent from this PC as fast as it

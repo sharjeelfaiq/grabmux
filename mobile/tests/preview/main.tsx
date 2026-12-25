@@ -32,6 +32,7 @@ const settings: SettingsReply = {
   notifications: true,
   copiedLinks: 'fill',
   onlyFreeConnection: false,
+  severalPieces: true,
   speedLimit: is('limited') ? 2 : null,
   fileDetails: true,
   chapters: true,

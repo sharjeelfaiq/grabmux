@@ -126,6 +126,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       notifications: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
+      severalPieces: true,
       speedLimit: null,
       fileDetails: true,
       chapters: true,

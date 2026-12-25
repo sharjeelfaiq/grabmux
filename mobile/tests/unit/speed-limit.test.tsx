@@ -37,6 +37,13 @@ it('keeps only a speed that makes sense', async () => {
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
+it('lets the user turn off several pieces at once', async () => {
+  useAppStore.setState({ settings: { speedLimit: null, severalPieces: true } as SettingsReply })
+  await render(<InternetSettings />)
+  await fireEvent.press(screen.getByRole('switch', { name: 'Several pieces at once' }))
+  expect(setSettings).toHaveBeenLastCalledWith({ severalPieces: false })
+})
+
 it('says that a download is limited, and takes the limit away', async () => {
   const video = { id: 'kites_00001', title: 'Red kites', durationSeconds: 3, thumbnailUrl: null }
   const progress = { step: 'video', percent: 40, bytesPerSecond: null, secondsLeft: null }

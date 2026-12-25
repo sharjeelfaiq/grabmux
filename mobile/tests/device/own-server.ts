@@ -1,8 +1,8 @@
-import type { GrabmuxApi } from '@shared/api'
+import type { DownloadEvent, GrabmuxApi } from '@shared/api'
 import engine from '../../modules/grabmux-engine'
 import { startBackend } from '../../src/backend/start-backend'
 import { runProgram } from '../../src/platform/run-program'
-import { same } from './harness'
+import { check, same, until } from './harness'
 import { SERVER } from './local-video'
 
 interface OwnServer {
@@ -18,6 +18,24 @@ interface OwnServer {
 /** The clip of three seconds, this many times. */
 export const often = (times: number) =>
   ['h264.mp4', 'aac.m4a'].flatMap((name) => ['-stream_loop', `${times - 1}`, '-i', name])
+
+/** Saves the video, and says how long it took. */
+export async function saveTimed(client: GrabmuxApi) {
+  const events: DownloadEvent[] = []
+  const stop = client.onDownloadEvent((event) => void events.push(event))
+  const read = await client.readDetails('https://youtu.be/localvid_01')
+  check(read.status === 'ok', JSON.stringify(read))
+  const began = Date.now()
+  const quality = { kind: 'compatible' } as const
+  const reply = await client.startDownload({ videoId: 'localvid_01', quality })
+  check(reply.ok, JSON.stringify(reply))
+  await until(() => events.some(({ type }) => type !== 'progress'), 'The end', 90_000)
+  const seconds = (Date.now() - began) / 1000
+  stop()
+  const event = events.find(({ type }) => type !== 'progress')
+  check(event?.type === 'finished', JSON.stringify(event))
+  return { bytes: event.bytes, seconds, events }
+}
 
 /** Runs the whole backend with streams that the phone makes and serves by itself. */
 export async function withOwnServer(

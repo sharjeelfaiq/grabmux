@@ -3,7 +3,7 @@ import { Switch } from '@/components/ui/switch'
 import { TextField } from '@/components/ui/text-field'
 import { readSpeedLimit } from '@shared/speed-limit'
 import { useAppStore } from '@shared/ui/app-store'
-import { SPEED, startOf, typeSpeed } from '@shared/ui/speed-choice'
+import { PIECES, SPEED, startOf, typeSpeed } from '@shared/ui/speed-choice'
 import { useState } from 'react'
 
 function SpeedLimit({ usual }: { usual: string }) {
@@ -37,7 +37,7 @@ function SpeedLimit({ usual }: { usual: string }) {
 }
 
 export function InternetSettings() {
-  const { settings, setOnlyFreeConnection } = useAppStore()
+  const { settings, setOnlyFreeConnection, setSeveralPieces } = useAppStore()
   if (!settings) return null
   return (
     <Rows>
@@ -53,6 +53,17 @@ export function InternetSettings() {
         }
       />
       <SpeedLimit usual={startOf(settings)} />
+      <Row
+        name={PIECES.name}
+        note={PIECES.note}
+        control={
+          <Switch
+            label={PIECES.name}
+            isOn={settings.severalPieces}
+            onChange={(several) => void setSeveralPieces(several)}
+          />
+        }
+      />
     </Rows>
   )
 }

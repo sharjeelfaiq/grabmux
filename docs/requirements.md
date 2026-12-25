@@ -243,6 +243,14 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
   download goes on from its files, also after a change of the connection. A part of a video starts again.
 - A part is downloaded by FFmpeg, which knows no limit in bytes. There, the limit follows from what the site says about
   the size of the video. Recordings of live streams are never slowed down.
+- Some sites, such as Twitch and Dailymotion, send a video in many small pieces. Grabmux downloads up to 4 of them at
+  once, see [speed.md](speed.md#several-pieces-at-once). Settings, Internet can turn this off. With a speed limit there
+  is one at a time, because yt-dlp counts the limit for each piece.
+- If the site answers one of several requests with an error, Grabmux goes back to one piece at a time. It does not try
+  several again for this video until Grabmux is closed.
+- If less than 64 KB per second arrive for 20 seconds, the site is asked for the addresses of the streams once more. The
+  download goes on from its files if the site still offers the same streams. This happens once for each download, and
+  never after a bot check or with a speed limit.
 
 ### Clips and links with a start time
 

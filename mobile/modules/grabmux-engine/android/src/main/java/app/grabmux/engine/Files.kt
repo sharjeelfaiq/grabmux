@@ -103,5 +103,21 @@ internal object Files {
     0.0
   }
 
+  /** How many bytes at the end of a file are also the beginning of the other one. */
+  fun overlapOf(path: String, other: String): Double = RandomAccessFile(path, "r").use { file ->
+    val piece = File(other).readBytes()
+    val end = ByteArray(minOf(file.length(), piece.size.toLong()).toInt())
+    file.seek(file.length() - end.size)
+    file.readFully(end)
+    // The first place is the longest overlap.
+    val at = (0..end.size - LEAST_OVERLAP).firstOrNull { start ->
+      (start until end.size).all { end[it] == piece[it - start] }
+    }
+    if (at == null) 0.0 else (end.size - at).toDouble()
+  }
+
   private const val BUFFER = 1024 * 1024
+
+  /** One packet of a video in pieces is this long. Less can be the same by chance. */
+  private const val LEAST_OVERLAP = 188
 }

@@ -11,6 +11,11 @@ export const SPEED = {
   problem: 'Write a number from 0.1 to 1000, or leave the field empty for no limit.',
 }
 
+export const PIECES = {
+  name: 'Several pieces at once',
+  note: 'Some sites, such as Twitch, send a video in many small pieces. Grabmux then downloads up to 4 of them at once, which is faster. It goes back to one if the site does not like that, and with a speed limit.',
+}
+
 export const startOf = ({ speedLimit }: Settings): string => `${speedLimit ?? ''}`
 
 /** Keeps every speed that makes sense, while the user types. */

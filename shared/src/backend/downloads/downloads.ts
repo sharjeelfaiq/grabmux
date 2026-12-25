@@ -37,6 +37,9 @@ interface ActiveDownload extends RunningJob {
   done: Promise<DownloadEvent>
 }
 
+/** Measured in docs/speed.md. */
+const PIECES = 4
+
 const NOT_IN_QUEUE = {
   ok: false,
   problem: 'cannot-record',
@@ -49,6 +52,8 @@ export class Downloads {
   private starting = false
   /** The folders of downloads whose speed limit the user took away. */
   private readonly withoutLimit = new Set<string>()
+  /** The videos whose site did not like several pieces at once. */
+  private readonly inSinglePieces = new Set<string>()
   private readonly ended: EndedJobs = { savedFiles: new Map(), mergeable: new Map() }
 
   constructor(
@@ -56,6 +61,8 @@ export class Downloads {
     private readonly logs: Logs,
     private readonly failed: FailedVideos,
     private readonly closing: AbortSignal,
+    /** Asks the site for new addresses of a video. */
+    private readonly readAgain: (videoId: string) => Promise<string | undefined>,
     /** Called after each start and each end. */
     private readonly onChange: () => void,
     /** Called after the window has heard about the end. */
@@ -218,19 +225,23 @@ export class Downloads {
       isQueued,
     }
     const lifting = new AbortController()
-    const { speedLimit: megabytes } = this.options.settings.get()
+    const { id } = job.details
+    const { speedLimit: megabytes, severalPieces } = this.options.settings.get()
     const hasLimit = megabytes !== null && !this.withoutLimit.has(job.workFolder ?? '')
     const { run, stopReports } = runJob(job, {
       programs,
       log,
       retrySleep: this.options.retrySleep,
       speedLimit: hasLimit ? { megabytes, lifted: lifting.signal } : undefined,
+      pieces: severalPieces && !this.inSinglePieces.has(id) ? PIECES : 1,
+      onRefused: () => this.inSinglePieces.add(id),
+      readAgain: () => this.readAgain(id),
       onProgress: (progress) => this.options.send({ type: 'progress', jobId, progress }),
       onWorkFolder: (folder) => {
         running.workFolder = folder
         const { quality, subtitles } = job
-        const { id: videoId, title } = job.details
-        this.options.unfinished.save({ videoId, title, quality, subtitles, folder })
+        const { title } = job.details
+        this.options.unfinished.save({ videoId: id, title, quality, subtitles, folder })
         if (job.details.isLive && !job.mergeOnly) {
           noteRecording(folder, job).catch((error: unknown) => log.write(errorText(error)))
         }

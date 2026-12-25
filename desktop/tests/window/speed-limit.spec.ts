@@ -43,6 +43,11 @@ test('limits the speed, and lets the user take the limit away for one download',
     await goHome(page)
     await openSettings(page, 'Internet')
     await expect(field).toHaveValue('')
+
+    const several = page.getByRole('switch', { name: 'Several pieces at once' })
+    await expect(several).toBeChecked()
+    await several.click()
+    await expect(several).not.toBeChecked()
   } finally {
     await app.close()
   }

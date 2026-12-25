@@ -202,6 +202,10 @@ picture before the chosen time. After an update of yt-dlp or FFmpeg, `desktop/te
 
 With a speed limit, the same file lets FFmpeg read slower with `-readrate`, see `speed-limit.test.ts`.
 
+For a video in pieces, yt-dlp adds each piece to the file and then writes its number into the `.ytdl` file beside it. If
+it is stopped between the two, `work-folder.ts` takes the last piece off again. It reads the number from that file and
+the piece from `video.mp4.part-Frag12`, so look at both when an update of yt-dlp makes `long-recording.test.ts` fail.
+
 Splitting a video into its chapters uses the same cut, see `split-video.ts` and `desktop/tests/engine/split.test.ts`.
 
 Leaving out sponsor parts joins pieces of the same file with FFmpeg's `concat`, see `sponsor-parts.ts`. If SponsorBlock

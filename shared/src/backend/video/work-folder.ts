@@ -1,6 +1,6 @@
-import { readdir, rename, rm, stat, truncate } from 'node:fs/promises'
+import { readdir, readFile, rename, rm, stat, truncate } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
-import { copyLargeFile, endOfData } from '@platform/files'
+import { copyLargeFile, endOfData, overlapOf } from '@platform/files'
 import { workBase } from '@platform/saving'
 import type { RestartReason } from '@shared/api'
 import { createWorkFolder } from './fetch-streams'
@@ -70,15 +70,35 @@ export async function trimUnfinished(workFolder: string): Promise<boolean> {
   const names = await readdir(workFolder)
   let isUsable = true
   for (const name of names.filter((name) => name.endsWith('.part'))) {
-    // Streams that arrive in pieces keep their own record of what is there.
-    if (names.includes(name.replace(/\.part$/, '.ytdl'))) continue
     const file = join(workFolder, name)
+    // Streams that arrive in pieces keep their own record of what is there.
+    const record = name.replace(/\.part$/, '.ytdl')
+    if (names.includes(record)) {
+      await dropUnrecorded(file, join(workFolder, record))
+      continue
+    }
     const { size } = await stat(file)
     const end = await endOfData(file)
     if (size > 0 && end === 0) isUsable = false
     await truncate(file, Math.max(0, end - TAIL_BYTES))
   }
   return isUsable
+}
+
+/**
+ * yt-dlp adds a piece to the stream and then writes down that it is there. If it was stopped between
+ * the two, it would add this piece once more.
+ */
+async function dropUnrecorded(file: string, record: string): Promise<void> {
+  const [, last] = /"index": ?(\d+)/.exec(await readFile(record, 'utf8')) ?? []
+  if (last === undefined) return
+  const next = `${file}-Frag${Number(last) + 1}`
+  const isThere = await stat(next).then(
+    () => true,
+    () => false,
+  )
+  const extra = isThere ? await overlapOf(file, next) : 0
+  if (extra > 0) await truncate(file, (await stat(file)).size - extra)
 }
 
 export async function emptyWorkFolder(workFolder: string): Promise<void> {
