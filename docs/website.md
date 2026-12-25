@@ -35,7 +35,9 @@ Until the first Android version is published, the pages speak only of Windows. W
 pages offer both apps, without another change. The texts about Android are where `android` from
 `website/src/lib/site.ts` is used.
 
-The rest of the text is in `website/src/app` and `website/src/content`. Change `LEGAL_CHANGED` in
+The rest of the text is written only once, in the page that shows it: `website/src/app/<address>/page.tsx`,
+`website/src/app/page.tsx` for the home page, and `website/src/content/problems.ts` for the answers
+to the messages. The owner approved the whole text on 2026-12-24. Change `LEGAL_CHANGED` in
 `website/src/lib/site.ts` whenever the privacy, terms or licence page changes.
 
 ## Work on it
@@ -52,7 +54,9 @@ npm run dev
   every script.
 - `npm run test:pages` opens the pages from `out/` with the headers of `vercel.json`. It checks
   each page at a width of 320 px, in light and dark, for accessibility, dead links and requests
-  to other servers. It needs `npx playwright install chromium` once.
+  to other servers. It also uses each page with the keyboard alone, measures how fast it appears on
+  a phone with a slow connection, and reads the security headers. It needs
+  `npx playwright install chromium` once. GitHub repeats it with the engines of Firefox and Safari.
 - To build without GitHub, set `SAVED_RELEASES` to `tests/saved-releases.json`. Never publish
   such a build.
 
@@ -60,15 +64,60 @@ npm run dev
 
 1. Vercel builds every change on `main` with `npm run deploy`, which runs the checks first. If a
    check fails, or GitHub gives no usable answer, the website that is online stays as it was.
+   Vercel does not run `npm run test:pages`, because it has no browser. GitHub runs it for every
+   branch, but does not hold Vercel back. So push a change to its own branch first, and bring it to
+   `main` only when "Website checks" is green.
 2. Vercel skips changes that touch only the apps (`website/scripts/needs-build.ts`).
 3. When a release is published, `.github/workflows/website-release.yml` asks Vercel to build
-   again, so the new version appears. The secret address for this is the GitHub secret
-   `WEBSITE_BUILD_HOOK`. Without it, the workflow fails and GitHub tells the owner by email.
+   again, and waits until the download page offers the new version. The secret address for this is
+   the GitHub secret `WEBSITE_BUILD_HOOK`. If it is missing, or the version does not appear within
+   15 minutes, the workflow fails and GitHub tells the owner by email.
 4. Once a day the same workflow asks Vercel to look again, because a finished page cannot change by
    itself: a notice ends, or a test result becomes old. Vercel builds only if that happened.
 5. Other branches get a test address that search engines are told to leave out.
 
-To go back to an earlier website, open the project in Vercel, choose a deployment that worked and
-then "Instant Rollback".
+## Go back to an earlier website
 
-GitHub delivers the installers, so they do not count towards the limits of Vercel.
+1. Open the project in Vercel and choose "Instant Rollback" on the tile of the production
+   deployment.
+2. Choose a deployment that worked and confirm. It is online within seconds.
+3. **From then on, Vercel no longer puts changes on `main` online, and no new Grabmux version
+   either.** When the fault is corrected on `main`, choose "Manage" on the same tile and promote the
+   newest deployment. This also turns the automatic way on again.
+
+Not tried yet. [Vercel's guide](https://vercel.com/docs/instant-rollback) has pictures of each step.
+
+## Limits of the hosting
+
+The plan is under Settings, Billing, in Vercel. As read on 2026-12-25:
+
+|                         | [Hobby](https://vercel.com/docs/plans/hobby) (free)                                 | [Pro](https://vercel.com/docs/plans/pro-plan) (paid)                                                                             |
+| ----------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Requests in a month     | 1 million                                                                           | 1 million                                                                                                                        |
+| Data in a month         | 100 GB                                                                              | 1 TB                                                                                                                             |
+| Builds in a day         | 100                                                                                 | 6,000                                                                                                                            |
+| Builds by the hook      | 60 in an hour                                                                       | 60 in an hour                                                                                                                    |
+| When a limit is reached | Vercel can pause the website. It usually takes 30 days and does not go on by itself | With the [flat rate](https://vercel.com/docs/pricing/flat-rate-cdn), the next month costs more. Without it, each use costs money |
+
+A first visit to the home page needs about 8 files and 0.2 MB, so requests are the limit that is
+reached first, after roughly 100,000 such visits in a month. GitHub delivers the installers, so they
+do not count.
+
+## Last check
+
+Before the website went online on 2026-12-24, and again on 2026-12-25 (GM-086):
+
+| What                                                                                                              | How                                                                            |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| WCAG 2.2 AA as far as a program can tell, in light and dark, at 320 px                                            | `npm run test:pages`, every page, in the engines of Chrome, Firefox and Safari |
+| Every link reached with Tab, in order and with a visible outline                                                  | The same, without Safari's engine                                              |
+| Largest Contentful Paint within 2.5 seconds and layout shift at most 0.1, on a slow phone                         | The same, only in Chrome's engine                                              |
+| No scripts, nothing from other servers, strict headers                                                            | The same                                                                       |
+| Lighthouse for phones: 100 in all four parts                                                                      | By hand, only the home page                                                    |
+| All pages open on https://grabmux.app, with the version, size, checksum and installer that GitHub has             | By hand                                                                        |
+| The installer from the download button has the checksum on the page                                               | By hand                                                                        |
+| Every name in quotes is written as in the app                                                                     | `npm test`                                                                     |
+| Every number and limit is the one in the app: 100 links, three more attempts, servers, the uninstaller's question | By hand                                                                        |
+
+Still to be done by a person: a screen reader, the real Safari, Edge and Firefox, a real phone, and
+Lighthouse for the other pages.

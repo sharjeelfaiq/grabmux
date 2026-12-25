@@ -2,15 +2,18 @@ import { countVideos } from '@shared/count-videos'
 import { qualityName, withContainer } from '@shared/quality'
 import { useAppStore } from '@shared/ui/app-store'
 import { useQueueStore } from '@shared/ui/queue-store'
+import { useLinksToAdd } from '@shared/ui/saved-before'
 import type { SeveralLinks as Links } from '@shared/video-link'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
+import { Choice } from '../ui/choice'
 import { Card, Lines, Stack } from '../ui/layout'
 import { Alert, Text } from '../ui/text'
 
 /** What was found in a pasted list, before anything is added to the queue. */
 export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Links }) {
   const settings = useAppStore((state) => state.settings)
+  const { text, isLeftOut, leaveOut } = useLinksToAdd(links)
   return (
     <Stack gap={20}>
       {links.length > 0 ? (
@@ -34,6 +37,11 @@ export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Li
               ))}
             </Lines>
           </Card>
+          {text && (
+            <Choice isMany isChosen={isLeftOut} onChoose={() => leaveOut(!isLeftOut)}>
+              <Text style={{ flex: 1 }}>{text}</Text>
+            </Choice>
+          )}
           {leftOut > 0 && (
             <Alert>
               Only the first {links.length} can be added together. Paste the other {leftOut} after
@@ -65,10 +73,16 @@ export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Li
   )
 }
 
-export function AddLinksButton({ links }: { links: string[] }) {
+export function AddLinksButton({ links: found }: { links: string[] }) {
+  const { links } = useLinksToAdd(found)
   const addLinks = useQueueStore((state) => state.addLinks)
   return (
-    <Button variant="default" style={{ flexGrow: 1 }} onPress={() => void addLinks(links)}>
+    <Button
+      variant="default"
+      style={{ flexGrow: 1 }}
+      disabled={links.length === 0}
+      onPress={() => void addLinks(links)}
+    >
       Add {countVideos(links.length)} to queue
     </Button>
   )

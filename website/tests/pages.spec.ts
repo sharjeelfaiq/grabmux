@@ -15,9 +15,15 @@ const { newest, android } = JSON.parse(
 ) as { newest: AppFile; android: AppFile | null }
 
 for (const address of pages) {
-  test(`${address} is complete, accessible and loads only its own files`, async ({ page }) => {
+  test(`${address} is complete, accessible and loads only its own files`, async ({
+    page,
+    browserName,
+  }) => {
     const problems: string[] = []
-    page.on('console', (message) => problems.push(message.text()))
+    page.on('console', (message) => {
+      // Firefox and Safari also write remarks about headers that they do not know.
+      if (browserName === 'chromium' || message.type() === 'error') problems.push(message.text())
+    })
     page.on('request', (request) => {
       if (!request.url().startsWith('http://localhost:4180/')) problems.push(request.url())
     })
@@ -48,7 +54,93 @@ for (const address of pages) {
     }
     expect(problems).toEqual([])
   })
+
+  test(`${address} can be used with the keyboard alone`, async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'Safari reaches links with Tab only when the user says so')
+    await page.goto(address)
+    const stops = page.locator('a, [tabindex="0"]')
+    for (let place = 0; place < (await stops.count()); place++) {
+      await page.keyboard.press('Tab')
+      await expect(stops.nth(place)).toBeFocused()
+      await expect(stops.nth(place)).toBeInViewport()
+      await expect(stops.nth(place)).toHaveCSS('outline-style', 'solid')
+    }
+  })
+
+  /** The speed that Lighthouse uses for a phone: a slow connection and a slow processor. */
+  test(`${address} appears fast on a phone and does not jump`, async ({ browser, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium measures this')
+    const phone = await browser.newContext({
+      viewport: { width: 412, height: 823 },
+      deviceScaleFactor: 1.75,
+      isMobile: true,
+      hasTouch: true,
+    })
+    const page = await phone.newPage()
+    const tools = await phone.newCDPSession(page)
+    await tools.send('Network.enable')
+    await tools.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 150,
+      downloadThroughput: (1.6 * 1024 * 1024) / 8,
+      uploadThroughput: (750 * 1024) / 8,
+    })
+    await tools.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+    await page.goto(address)
+    const { largest, shift } = await page.evaluate(async () => {
+      await document.fonts.ready
+      const entries = (type: string) =>
+        new Promise<PerformanceEntry[]>((resolve) => {
+          const found: PerformanceEntry[] = []
+          const observer = new PerformanceObserver((list) => found.push(...list.getEntries()))
+          observer.observe({ type, buffered: true })
+          setTimeout(() => resolve(found), 500)
+        })
+      const [paints, shifts] = await Promise.all([
+        entries('largest-contentful-paint'),
+        entries('layout-shift'),
+      ])
+      return {
+        largest: paints.at(-1)?.startTime,
+        shift: shifts.reduce(
+          (sum, entry) => sum + (entry as unknown as { value: number }).value,
+          0,
+        ),
+      }
+    })
+    await phone.close()
+    expect(largest).toBeGreaterThan(0)
+    expect(largest).toBeLessThanOrEqual(2500)
+    expect(shift).toBeLessThanOrEqual(0.1)
+  })
 }
+
+test('every answer forbids scripts, frames and other servers', async ({ request }) => {
+  const { headers } = JSON.parse(
+    readFileSync(path.join(import.meta.dirname, '../vercel.json'), 'utf8'),
+  ) as { headers: { source: string; headers: { key: string; value: string }[] }[] }
+  // The server of these tests leaves this one out, because it has no https:// address.
+  const transport = headers[0]!.headers.find(({ key }) => key === 'Strict-Transport-Security')
+  expect(transport?.value).toBe('max-age=63072000')
+
+  for (const address of ['/', '/download', '/help/bot-check', '/share.jpg', '/not-a-page']) {
+    const sent = (await request.get(address)).headers()
+    const policy = sent['content-security-policy']!.split('; ')
+    expect(policy).toContain("default-src 'none'")
+    expect(policy).toContain("frame-ancestors 'none'")
+    expect(policy).toContain("form-action 'none'")
+    expect(policy).toContain("base-uri 'none'")
+    // Nothing allows a script, and no part names another server or an exception.
+    expect(policy.join(' ')).not.toMatch(/script|unsafe|https?:|\*/)
+    expect(sent).toMatchObject({
+      'x-content-type-options': 'nosniff',
+      'x-frame-options': 'DENY',
+      'referrer-policy': 'no-referrer',
+      'cross-origin-opener-policy': 'same-origin',
+      'permissions-policy': 'camera=(), geolocation=(), microphone=()',
+    })
+  }
+})
 
 test('titles and descriptions are different on every page', async ({ request }) => {
   const heads = await Promise.all(pages.map(async (address) => (await request.get(address)).text()))
@@ -109,7 +201,11 @@ test('the Android app is offered only when it is published', async ({ page }) =>
   await expect(page.getByText('on only one real phone so far')).toBeVisible()
 })
 
-test('the keyboard reaches the content first and shows where it is', async ({ page }) => {
+test('the keyboard reaches the content first and shows where it is', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'Safari reaches links with Tab only when the user says so')
   await page.goto('/download')
   await page.keyboard.press('Tab')
   const skip = page.getByRole('link', { name: 'Skip to the content' })

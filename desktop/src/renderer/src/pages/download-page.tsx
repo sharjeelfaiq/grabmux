@@ -13,6 +13,7 @@ import { PermissionNotice } from '@/components/permission-notice'
 import { PostVideos } from '@/components/post-videos'
 import { QualityPicker } from '@/components/quality-picker'
 import { SaveFolderLine } from '@/components/save-folder'
+import { SavedBefore } from '@/components/saved-before'
 import { SavedLast } from '@/components/saved-last'
 import { AddLinksButton, SeveralLinks } from '@/components/several-links'
 import { SubtitlePicker } from '@/components/subtitle-picker'
@@ -102,6 +103,11 @@ function VideoArea() {
               : 'This can take up to half a minute. Wait to choose the quality and subtitles.'}
           </p>
           {!state.isUpdating && <SaveNowHint />}
+          {!state.isUpdating && (
+            <div className="mt-5">
+              <SavedBefore />
+            </div>
+          )}
         </div>
       )
     case 'ready':
@@ -136,6 +142,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
   return (
     <>
       {several ? <PostVideos post={several} /> : <VideoSummary video={video} size="small" />}
+      {!several && <SavedBefore />}
       {photos && <p className="text-muted-foreground">{photos}</p>}
       <ChooseQuality video={chosen} isSeveral={several !== null} />
     </>
@@ -143,15 +150,15 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
 }
 
 function ChooseQuality({ video, isSeveral }: { video: Video; isSeveral: boolean }) {
-  const { quality, chooseQuality } = useVideoStore()
+  const choices = useVideoStore()
   const download = useDownloadStore((state) => state.download)
   return (
     <>
       {download.status === 'idle' && download.note && <p role="status">{download.note}</p>}
-      <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
+      <QualityPicker video={video} choice={choices.quality} onChange={choices.chooseQuality} />
       <div className="divide-y divide-border rounded-md border border-border bg-card">
-        <FormatPicker video={video} />
-        {!isSeveral && <SubtitlePicker key={video.id} tracks={video.subtitles} />}
+        <FormatPicker video={video} choices={choices} />
+        {!isSeveral && <SubtitlePicker key={video.id} tracks={video.subtitles} choices={choices} />}
       </div>
       {download.status === 'idle' && download.refusal && (
         <p role="alert" className="text-destructive">

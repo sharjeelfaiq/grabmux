@@ -29,6 +29,12 @@ const TEXTS = {
       'It may have been removed, the link may be wrong, or it may not be shown where you are.',
     next: 'another-link',
   },
+  withheld: {
+    title: 'YouTube does not give out this video',
+    message:
+      'It did not say why. The video may have been removed, or it may be an episode of a short drama. Grabmux cannot save every one of those.',
+    next: 'another-link',
+  },
   'members-only': {
     title: 'This video is for channel members',
     message: 'Only paying members of the channel can watch it. Grabmux saves public videos only.',

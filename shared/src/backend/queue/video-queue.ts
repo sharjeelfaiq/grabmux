@@ -1,9 +1,11 @@
 import type {
   QueueAddLinksReply,
   QueueAddReply,
+  QueueChangeReply,
   QueueSaveReply,
   QueueState,
   RequestInput,
+  Video,
 } from '@shared/api'
 import { isDeepStrictEqual } from 'node:util'
 import { withContainer, type QualityChoice } from '@shared/quality'
@@ -11,6 +13,7 @@ import { checkVideoLink, linkTo } from '@shared/video-link'
 import type { ConnectionGuard } from '../connection'
 import type { Downloads } from '../downloads/downloads'
 import type { BackendOptions } from '../options'
+import { videoForPage } from '../reading/video-for-page'
 import type { KnownVideo, Reading, Readings } from '../reading/readings'
 import type { DownloadChoice } from '../downloads/job'
 import { estimateDownload, usableQuality } from '../video/qualities'
@@ -200,11 +203,38 @@ export class VideoQueue {
   }
 
   remove({ id }: RequestInput<'queue:remove'>): QueueState {
-    if (this.queue.remove(id)) {
-      this.details.forget(id)
-      this.options.pictures.prune()
-    }
+    if (this.queue.remove(id)) this.details.forget(id)
     return this.queue.state()
+  }
+
+  restore(): QueueState {
+    this.queue.restore()
+    return this.queue.state()
+  }
+
+  forgetRemoved(): void {
+    this.queue.forgetRemoved()
+  }
+
+  /** What is known about a video in the queue, for changing it. */
+  video(id: number): Video | null {
+    const known = this.details.find(id)
+    return known ? videoForPage(known.details, false) : null
+  }
+
+  /** Changes one of them, or all that wait. */
+  change({ id, quality, subtitles }: RequestInput<'queue:change'>): QueueChangeReply {
+    const waiting = this.queue.state().items.filter(({ state }) => state === 'waiting')
+    const ids = id === null ? waiting.map((item) => item.id) : [id]
+    const container = this.options.settings.get().defaultContainer
+    const changed = this.queue.change(ids, (item) => {
+      const known = this.details.find(item.id)
+      return {
+        quality: known ? usableQuality(quality, known.details, container) : quality,
+        subtitles: id === null ? item.subtitles : subtitles,
+      }
+    })
+    return { queue: this.queue.state(), isChanged: changed > 0 }
   }
 
   retry({ id }: RequestInput<'queue:retry'>): QueueState {

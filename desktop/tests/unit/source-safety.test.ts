@@ -27,7 +27,7 @@ it('starts programs in three reviewed places, and never through a shell', () => 
   expect(filesWith(/shell: true|(?<!\.)\bexec\(|execSync|\beval\(|new Function/)).toEqual([])
 })
 
-it('names no web address except the four sites, GitHub, two extension pages, the form and this PC', () => {
+it('names no web address except the known sites, our website, the form and this PC', () => {
   const hosts = files.flatMap(({ text }) =>
     [...text.matchAll(/(?:https?|wss?):\/\/([\w.-]+)/g)].map((match) => match[1]),
   )
@@ -37,6 +37,7 @@ it('names no web address except the four sites, GitHub, two extension pages, the
     'api.github.com',
     'chromewebstore.google.com',
     'github.com',
+    'grabmux.app',
     'i.ytimg.com',
     'raw.githubusercontent.com',
     ...(REPORT_PAGE ? ['tally.so'] : []),
@@ -51,7 +52,7 @@ it('opens web pages in one reviewed place', () => {
   expect(filesWith(/openExternal/)).toEqual(['main/index.ts'])
   // In the screens, openPage shows one of the app's own pages.
   const outsideScreens = filesWith(/\.openPage\(/).filter((file) => !file.startsWith('shared/ui/'))
-  expect(outsideScreens).toEqual(['shared/backend/backend.ts'])
+  expect(outsideScreens).toEqual(['shared/backend/open-page.ts'])
 })
 
 it('gives the page no way to insert raw HTML', () => {

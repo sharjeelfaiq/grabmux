@@ -11,7 +11,7 @@ const availableQuality = z.object({
   estimatedBytes: z.number().nullable(),
 })
 
-const videoSchema = z.object({
+export const videoSchema = z.object({
   id: z.string(),
   title: z.string(),
   channel: z.string().nullable(),
@@ -68,6 +68,11 @@ export type DetailsReply = z.infer<typeof detailsReply>
 
 export const videoRequests = {
   'link:check': { input: z.strictObject({ text: pastedText }), output: linkReply },
+  /** Copies the link of a video that Grabmux knows. Answers with a problem or null. */
+  'link:copy': {
+    input: z.strictObject({ videoId: z.string().min(1).max(64) }),
+    output: z.string().nullable(),
+  },
   /** The video that another program asked Grabmux to show. Answers with each one only once. */
   'link:take': { input: z.undefined(), output: z.string().nullable() },
   'video:details': {

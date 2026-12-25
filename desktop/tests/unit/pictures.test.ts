@@ -34,7 +34,7 @@ it('deletes a picture with the last entry of its video', async () => {
   const queued = queue.add({ id: 'a', title: 'a' }, { kind: 'audio' })
   saveVideo('a')
   await pictures.save('a')
-  history.clear()
+  history.remove()
   pictures.prune()
   expect(await pictures.get('a')).toEqual(jpeg)
   queue.remove(queued)

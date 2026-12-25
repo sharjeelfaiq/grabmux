@@ -17,6 +17,8 @@ interface Current {
   cancelling: AbortController
   /** Stopped because the connection can cost data now. */
   isHeld?: boolean
+  /** The user wants to go on with it later. */
+  keepsFiles?: boolean
   stopReading?: () => Promise<void>
   jobId?: string
 }
@@ -71,7 +73,8 @@ export class QueuedDownload {
     const event = await done
     if (event?.type === 'failed') return { result: 'failed', failure: event.failure }
     if (event?.type !== 'finished') {
-      return { result: current.isHeld && !signal.aborted ? 'held' : 'cancelled' }
+      if (current.isHeld && !signal.aborted) return { result: 'held' }
+      return { result: 'cancelled', keptFiles: current.keepsFiles }
     }
     const { isHeldBack } = found.video.details
     return { result: 'saved', missingSubtitles: event.subtitles?.missing, isHeldBack }
@@ -80,6 +83,7 @@ export class QueuedDownload {
   async cancel({ id, keepPartialFiles }: RequestInput<'queue:cancel'>): Promise<void> {
     const { current } = this
     if (current?.id !== id) return
+    current.keepsFiles = keepPartialFiles
     current.cancelling.abort()
     await current.stopReading?.()
     const { jobId } = current

@@ -2,12 +2,17 @@ import type { SubtitleTrack } from '@shared/subtitles'
 import { useState } from 'react'
 import { OptionRow } from '@/components/option-row'
 import { RadioChoices } from '@/components/ui/radio-choices'
-import { useVideoStore } from '@shared/ui/video-store'
+import type { Choices } from '@shared/ui/choices'
+
+interface SubtitlePickerProps {
+  tracks: SubtitleTrack[]
+  choices: Choices
+}
 
 /** The languages this video has, and where to put the chosen ones. Closed at first. */
-export function SubtitlePicker({ tracks }: { tracks: SubtitleTrack[] }) {
+export function SubtitlePicker({ tracks, choices }: SubtitlePickerProps) {
   const [isOpen, setIsOpen] = useState(false)
-  const { quality, languages, embedSubtitles, chooseLanguage, chooseEmbed } = useVideoStore()
+  const { quality, languages, embedSubtitles, chooseLanguage, chooseEmbed } = choices
   if (tracks.length === 0) {
     return (
       <OptionRow name="Subtitles">

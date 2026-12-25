@@ -1,6 +1,6 @@
 import type { Site } from './sites'
 
-export type NotAVideo = 'playlist' | 'channel' | 'live' | 'story' | 'no-video'
+export type NotAVideo = 'playlist' | 'channel' | 'live' | 'story' | 'drama' | 'no-video'
 /** What a link of a site points to: a video, by the name that linkOnSite understands, or not. */
 type Target = { id: string } | { problem: NotAVideo }
 
@@ -55,6 +55,7 @@ function readTikTok(url: URL, parts: string[]): Target {
   if (first === 'share') return video(third, NUMBER)
   if (first === 'embed') return video(parts.at(-1), NUMBER)
   if (first === 'v') return video(second?.replace(/\.html$/, ''), NUMBER)
+  if (first === 'shortdrama') return problem('drama')
   if (!first.startsWith('@')) return problem('no-video')
   if (second === 'video' || second === 'photo') return video(third, NUMBER)
   if (second === 'live') return problem('live')

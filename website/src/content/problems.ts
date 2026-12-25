@@ -42,6 +42,15 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Copy the address again from the browser and paste it into Grabmux.',
     ],
   },
+  withheld: {
+    group: 'video',
+    meaning:
+      'The website answered with a number and no reason. TikTok does this for some episodes of short dramas, and for videos that are gone.',
+    steps: [
+      'Open the link in a private window of your browser. If the video does not play there, Grabmux cannot save it either.',
+      'If it plays there, choose “Open the feedback form” and tell us, without the link if you want to keep it to yourself.',
+    ],
+  },
   'members-only': {
     group: 'video',
     meaning:

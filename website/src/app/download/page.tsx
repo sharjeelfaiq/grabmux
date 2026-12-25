@@ -94,7 +94,7 @@ export default function DownloadPage() {
               Grabmux and the programs it uses: yt-dlp, Deno and FFmpeg. It is installed for your
               Windows user only and needs no administrator. You find it in the Start menu.
             </p>
-            <p>Nothing else is added.</p>
+            <p>No other software is added.</p>
           </Row>
 
           <Row id="updates" name="Updates">

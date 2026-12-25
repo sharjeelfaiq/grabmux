@@ -278,6 +278,85 @@ describe('changes', () => {
   })
 })
 
+describe('having it back', () => {
+  const idOf = (queue: DownloadQueue, video: string) =>
+    queue.state().items.find(({ videoId }) => videoId === video)!.id
+
+  it('puts removed downloads back in their places', () => {
+    const { queue, add, states } = createQueue()
+    add('a', 'b', 'c')
+    queue.remove(idOf(queue, 'b'))
+    queue.remove(idOf(queue, 'c'))
+    add('d')
+    queue.restore()
+    expect(states()).toEqual(['a waiting', 'b waiting', 'c waiting', 'd waiting'])
+    // The places still differ, so that they can be changed.
+    queue.move(idOf(queue, 'd'), 'up')
+    expect(states()).toEqual(['a waiting', 'b waiting', 'd waiting', 'c waiting'])
+  })
+
+  it('does so once, not after it was forgotten, and not after a restart', () => {
+    const { queue, add, states, database } = createQueue()
+    add('a', 'b')
+    queue.remove(idOf(queue, 'a'))
+    queue.forgetRemoved()
+    queue.restore()
+    expect(states()).toEqual(['b waiting'])
+    queue.remove(idOf(queue, 'b'))
+    const next = createQueue({}, database)
+    next.queue.restore()
+    expect(next.states()).toEqual([])
+    queue.restore()
+    queue.restore()
+    expect(states()).toEqual(['b waiting'])
+  })
+
+  it('goes on with a cancelled download whose files were kept, and with no other', async () => {
+    const plan: Record<string, QueueOutcome> = {
+      a: { result: 'cancelled', keptFiles: true },
+      b: { result: 'cancelled' },
+    }
+    const { queue, add, states, finish, started } = createQueue(plan)
+    add('a', 'b')
+    await finish()
+    expect(states()).toEqual([])
+    delete plan['a']
+    queue.restore()
+    await expect.poll(states).toEqual(['a done'])
+    expect(started).toEqual(['a', 'b', 'a'])
+  })
+})
+
+describe('another choice', () => {
+  const audio = { quality: { kind: 'audio' } } as const
+
+  it('is saved for those that wait or failed, in the same place', async () => {
+    const { queue, add, finish, database } = createQueue({ a: failed('unknown') })
+    add('a')
+    await finish()
+    add('b', 'c')
+    const [a, , c] = queue.state().items
+    const subtitles = { languages: ['en'], embed: true }
+    expect(queue.change([a!.id, c!.id, 999], () => ({ ...audio, subtitles }))).toBe(2)
+    const expected = [
+      { videoId: 'a', state: 'failed', quality: audio.quality, subtitles },
+      { videoId: 'b', quality: best },
+      { videoId: 'c', state: 'waiting', quality: audio.quality, subtitles },
+    ]
+    expect(queue.state().items).toMatchObject(expected)
+    expect(createQueue({}, database).queue.state().items).toMatchObject(expected)
+  })
+
+  it('is refused while the video is being saved', async () => {
+    const { queue, add, states } = createQueue()
+    add('a')
+    queue.start()
+    await expect.poll(() => states()[0]).toBe('a running')
+    expect(queue.change([queue.state().items[0]!.id], () => audio)).toBe(0)
+    expect(queue.state().items[0]!.quality).toEqual(best)
+  })
+})
+
 describe('trying again', () => {
   const ids = (queue: DownloadQueue) =>
     Object.fromEntries(queue.state().items.map(({ videoId, id }) => [videoId, id]))

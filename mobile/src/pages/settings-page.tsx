@@ -16,7 +16,7 @@ import { useEffect, useState } from 'react'
 import { AppState, Linking } from 'react-native'
 import { AppVersion } from '../components/app-update'
 import { EngineVersions } from '../components/engine-versions'
-import { FeedbackButton } from '../components/feedback-button'
+import { FeedbackButton, HelpButton } from '../components/feedback-button'
 import { PageLayout } from '../components/page-layout'
 import { Row, WithAction } from '../components/rows'
 import { ChangeFolderButton, SaveFolderPath } from '../components/save-folder'
@@ -130,6 +130,14 @@ export function SettingsPage() {
           </Row>,
           <Row key="app" name={APP_NAME}>
             <AppVersion />
+          </Row>,
+          <Row key="help" name="Help">
+            <WithAction action={<HelpButton />}>
+              <Text>Guides, and what each message of Grabmux means.</Text>
+              <Text size="small" tone="muted">
+                The help opens in your browser.
+              </Text>
+            </WithAction>
           </Row>,
           <Row key="feedback" name="Feedback">
             <WithAction action={<FeedbackButton />}>

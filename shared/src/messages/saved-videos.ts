@@ -29,6 +29,13 @@ export const savedVideoRequests = {
   /** These two change only the list. No video is deleted. */
   'history:remove': { input: z.strictObject({ id: historyId }), output: historyList },
   'history:clear': { input: z.undefined(), output: historyList },
+  /** Brings back what these two took out, until 'removed:forget'. */
+  'history:restore': { input: z.undefined(), output: historyList },
+  /** The user does not want back what was taken out of this list. */
+  'removed:forget': {
+    input: z.strictObject({ from: z.enum(['history', 'queue']) }),
+    output: z.null(),
+  },
   /** The saved small picture of a video in the queue or the history, as an address. */
   'picture:get': {
     input: z.strictObject({ videoId: videoIdSchema }),

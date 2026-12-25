@@ -1,14 +1,16 @@
 import type { QueueState } from '@shared/api'
 import { canTryAgain, failureMessage, type Failure, type FailureKind } from '@shared/failures'
 import { BlockedSites } from './blocked-sites'
+import type { RemovedRow } from '../database/removed-rows'
+import type { DownloadChoice } from '../downloads/job'
 import { whoseTurn } from './next-item'
 import { siteOf } from '@shared/sites'
 import type { QueueStore, SavedQueueItem } from './queue-store'
 
 export type QueueOutcome =
   | { result: 'saved'; missingSubtitles?: string[]; isHeldBack?: boolean }
-  /** The user cancelled this one. */
-  | { result: 'cancelled' }
+  /** The user cancelled this one. It can go on later if its files were kept. */
+  | { result: 'cancelled'; keptFiles?: boolean }
   /** It keeps its place, and goes on when it may be downloaded again. */
   | { result: 'held' }
   /** The message replaces the usual one for this failure. */
@@ -66,6 +68,7 @@ export class DownloadQueue {
   private readonly missingSubtitles = new Map<number, string[]>()
   private readonly heldBack = new Set<number>()
   private readonly logs = new Map<number, string>()
+  private readonly removed: { row: RemovedRow; wasCancelled: boolean }[] = []
 
   constructor(
     private readonly store: QueueStore,
@@ -139,12 +142,47 @@ export class DownloadQueue {
   remove(id: number): boolean {
     const item = this.store.list().find((item) => item.id === id)
     if (!item || item.state === 'running') return false
-    this.store.remove(id)
-    this.jobs.delete(id)
-    this.logs.delete(id)
+    this.takeOut(id)
     this.report()
     this.goOn()
     return true
+  }
+
+  private takeOut(id: number, wasCancelled = false): void {
+    const row = this.store.remove(id)
+    this.jobs.delete(id)
+    if (row) this.removed.push({ row, wasCancelled })
+  }
+
+  /**
+   * Brings back what was removed since the last call of forgetRemoved, each one to its place. One
+   * that was cancelled goes on.
+   */
+  restore(): void {
+    const cancelled: number[] = []
+    for (const { row, wasCancelled } of this.removed.splice(0)) {
+      const id = this.store.putBack(row)
+      if (wasCancelled) cancelled.push(id)
+    }
+    this.report()
+    cancelled.forEach((id) => this.startOnly(id))
+  }
+
+  forgetRemoved(): void {
+    this.removed.length = 0
+  }
+
+  /** Changes what is saved of those that are not being saved now. Answers with their number. */
+  change(ids: readonly number[], choose: (item: SavedQueueItem) => DownloadChoice): number {
+    const items = this.store
+      .list()
+      .filter(({ id, state }) => ids.includes(id) && (state === 'waiting' || state === 'failed'))
+    for (const item of items) {
+      const { quality, subtitles } = choose(item)
+      this.store.change(item.id, quality, subtitles)
+    }
+    this.report()
+    return items.length
   }
 
   /** Never starts other videos that the user has not started yet. */
@@ -288,7 +326,11 @@ export class DownloadQueue {
       return this.store.setState(id, 'done')
     }
     this.jobs.delete(id)
-    if (outcome.result === 'cancelled') return this.store.remove(id)
+    if (outcome.result === 'cancelled') {
+      if (outcome.keptFiles) this.takeOut(id, true)
+      else this.store.remove(id)
+      return
+    }
     if (outcome.result === 'held') return this.store.setState(id, 'waiting')
     const { failure, message = failureMessage(failure) } = outcome
     const isBlocked = this.sites.add(videoId, { failure, message })

@@ -11,6 +11,7 @@ import { create } from 'zustand'
 import { countVideos } from '@shared/count-videos'
 import { useAppStore } from './app-store'
 import { useDownloadStore } from './download-store'
+import { useUndoStore } from './undo-store'
 import { useVideoStore, type DownloadChoice } from './video-store'
 
 interface QueueStore {
@@ -54,6 +55,15 @@ export const useQueueStore = create<QueueStore>((set) => {
     }
   }
   const start = () => change(() => grabmux.startQueue())
+
+  const titleOf = (id: number) =>
+    useQueueStore.getState().queue?.items.find((item) => item.id === id)?.title
+  /** The user can have it back for a moment. */
+  const offerUndo = (title: string | undefined) => {
+    if (title === undefined || useQueueStore.getState().problem) return
+    const undo = () => change(() => grabmux.restoreQueue())
+    useUndoStore.getState().offer({ from: 'queue', titles: [title], undo })
+  }
 
   /** The user is already downloading, so what was added simply takes its turn. */
   const goOn = async () => {
@@ -132,8 +142,17 @@ export const useQueueStore = create<QueueStore>((set) => {
 
     allowData: (id) => change(() => grabmux.allowData({ id })),
     move: (input) => change(() => grabmux.moveInQueue(input)),
-    remove: (id) => change(() => grabmux.removeFromQueue({ id })),
+    remove: async (id) => {
+      const title = titleOf(id)
+      await change(() => grabmux.removeFromQueue({ id }))
+      offerUndo(title)
+    },
     retry: (id) => change(() => grabmux.retryInQueue({ id })),
-    cancel: (input) => change(() => grabmux.cancelInQueue(input)),
+    cancel: async (input) => {
+      const title = titleOf(input.id)
+      await change(() => grabmux.cancelInQueue(input))
+      // The user decided about deleted files in a question.
+      if (input.keepPartialFiles) offerUndo(title)
+    },
   }
 })

@@ -1,18 +1,20 @@
 import type { HistoryList } from '@shared/api'
 import { qualityName } from '@shared/quality'
+import { useAgainStore } from '@shared/ui/again-store'
 import { useAppStore } from '@shared/ui/app-store'
 import { byDay, timeText } from '@shared/ui/date-text'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { useEffect, useState } from 'react'
 import { AppState, View } from 'react-native'
 import { share } from '../components/finished-download'
+import { MoreActions } from '../components/more-actions'
 import { PageLayout } from '../components/page-layout'
 import { SavedPicture } from '../components/saved-picture'
 import { savedFile } from '../platform/saving'
 import { Button } from '../ui/button'
 import { Dialog } from '../ui/dialog'
 import { Card, Lines, Stack, Wrap } from '../ui/layout'
-import { Alert, Text } from '../ui/text'
+import { Alert, Status, Text } from '../ui/text'
 
 export function HistoryPage() {
   const { items, problem, load, clear } = useHistoryStore()
@@ -74,6 +76,7 @@ export function HistoryPage() {
           </Button>
         </Stack>
       )}
+      <OpenAnother />
       {isAsking && (
         <Dialog title="Clear the history?" onClose={() => setIsAsking(false)}>
           <Text>
@@ -96,8 +99,24 @@ export function HistoryPage() {
   )
 }
 
+/** The page Download shows one video at a time. */
+function OpenAnother() {
+  const { asking, confirm, decline } = useAgainStore()
+  if (!asking) return null
+  return (
+    <Dialog title="Open another video?" onClose={decline}>
+      <Text>This is open on the Download page, and is not saved yet: {asking.other}</Text>
+      <Button variant="default" onPress={decline}>
+        Keep it open
+      </Button>
+      <Button onPress={confirm}>Open the other video</Button>
+    </Dialog>
+  )
+}
+
 function HistoryRow({ item }: { item: HistoryList[number] }) {
   const { open, remove } = useHistoryStore()
+  const { open: downloadAgain, copyLink, copied } = useAgainStore()
   const { id, videoId, title, quality, file, finishedAt, isMissing } = item
   return (
     <View style={{ padding: 14, paddingBottom: 6, gap: 6 }}>
@@ -118,40 +137,63 @@ function HistoryRow({ item }: { item: HistoryList[number] }) {
       {isMissing && <Text tone="error">Missing: the file was moved, renamed or deleted.</Text>}
       <Wrap gap={0} style={{ marginLeft: -8 }}>
         {!isMissing && (
-          <>
-            <Button
-              variant="link"
-              accessibilityLabel={`Open file: ${title}`}
-              onPress={() => void open({ id, action: 'open' })}
-            >
-              Open
-            </Button>
-            <Button
-              variant="link"
-              accessibilityLabel={`Share: ${title}`}
-              onPress={() =>
-                void share(file).then((problem) => useHistoryStore.setState({ problem }))
-              }
-            >
-              Share
-            </Button>
-            <Button
-              variant="link"
-              accessibilityLabel={`Show in folder: ${title}`}
-              onPress={() => void open({ id, action: 'show' })}
-            >
-              Show in folder
-            </Button>
-          </>
+          <Button
+            variant="link"
+            accessibilityLabel={`Open file: ${title}`}
+            onPress={() => void open({ id, action: 'open' })}
+          >
+            Open
+          </Button>
         )}
         <Button
           variant="link"
-          accessibilityLabel={`Remove from list: ${title}`}
-          onPress={() => void remove(id)}
+          accessibilityLabel={`Download again: ${title}`}
+          onPress={() => downloadAgain(videoId)}
         >
-          Remove
+          Download again
         </Button>
+        <MoreActions title={title}>
+          {!isMissing && (
+            <>
+              <Button
+                variant="link"
+                accessibilityLabel={`Share: ${title}`}
+                onPress={() =>
+                  void share(file).then((problem) => useHistoryStore.setState({ problem }))
+                }
+              >
+                Share
+              </Button>
+              <Button
+                variant="link"
+                accessibilityLabel={`Show in folder: ${title}`}
+                onPress={() => void open({ id, action: 'show' })}
+              >
+                Show in folder
+              </Button>
+            </>
+          )}
+          <Button
+            variant="link"
+            accessibilityLabel={`Copy link: ${title}`}
+            onPress={() => void copyLink(item)}
+          >
+            Copy link
+          </Button>
+          <Button
+            variant="link"
+            accessibilityLabel={`Remove from list: ${title}`}
+            onPress={() => void remove(id)}
+          >
+            Remove
+          </Button>
+        </MoreActions>
       </Wrap>
+      {copied?.id === id && (
+        <Status tone="muted" style={{ paddingBottom: 6 }}>
+          {copied.note}
+        </Status>
+      )}
     </View>
   )
 }

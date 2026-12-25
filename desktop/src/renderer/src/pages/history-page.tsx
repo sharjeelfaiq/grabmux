@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { HistoryList } from '@shared/api'
 import { qualityName } from '@shared/quality'
+import { MoreActions } from '@/components/more-actions'
 import { PageLayout } from '@/components/page-layout'
 import { SavedPicture } from '@/components/saved-picture'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
+import { useAgainStore } from '@shared/ui/again-store'
 import { byDay, timeText } from '@shared/ui/date-text'
 import { useAppStore } from '@shared/ui/app-store'
 import { useHistoryStore } from '@shared/ui/history-store'
@@ -65,6 +67,7 @@ export function HistoryPage() {
           <Button onClick={() => openPage('download')}>Go to Download</Button>
         </div>
       )}
+      <OpenAnother />
       {isAsking && (
         <Dialog title="Clear the history?" onClose={() => setIsAsking(false)}>
           <p className="mt-2">
@@ -89,11 +92,31 @@ export function HistoryPage() {
   )
 }
 
+/** The page Download shows one video at a time. */
+function OpenAnother() {
+  const { asking, confirm, decline } = useAgainStore()
+  if (!asking) return null
+  return (
+    <Dialog title="Open another video?" onClose={decline}>
+      <p className="mt-2 wrap-anywhere">
+        This is open on the Download page, and is not saved yet: {asking.other}
+      </p>
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Button variant="default" onClick={decline}>
+          Keep it open
+        </Button>
+        <Button onClick={confirm}>Open the other video</Button>
+      </div>
+    </Dialog>
+  )
+}
+
 /** Keeps the backslash of a drive, such as D:\. */
 const folderOf = (file: string) => file.replace(/[^\\]+$/, '').replace(/(?<!:)\\$/, '')
 
 function HistoryRow({ item }: { item: HistoryList[number] }) {
   const { open, remove } = useHistoryStore()
+  const { open: downloadAgain, copyLink, copied } = useAgainStore()
   const { id, videoId, title, quality, file, finishedAt, isMissing } = item
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5">
@@ -112,14 +135,23 @@ function HistoryRow({ item }: { item: HistoryList[number] }) {
       </div>
       <div className="flex flex-wrap items-center">
         {!isMissing && (
-          <>
-            <Button
-              className="mr-2"
-              aria-label={`Open file: ${title}`}
-              onClick={() => void open({ id, action: 'open' })}
-            >
-              Open file
-            </Button>
+          <Button
+            className="mr-2"
+            aria-label={`Open file: ${title}`}
+            onClick={() => void open({ id, action: 'open' })}
+          >
+            Open file
+          </Button>
+        )}
+        <Button
+          variant="link"
+          aria-label={`Download again: ${title}`}
+          onClick={() => downloadAgain(videoId)}
+        >
+          Download again
+        </Button>
+        <MoreActions title={title}>
+          {!isMissing && (
             <Button
               variant="link"
               aria-label={`Show in folder: ${title}`}
@@ -127,16 +159,28 @@ function HistoryRow({ item }: { item: HistoryList[number] }) {
             >
               Show in folder
             </Button>
-          </>
-        )}
-        <Button
-          variant="link"
-          aria-label={`Remove from list: ${title}`}
-          onClick={() => void remove(id)}
-        >
-          Remove
-        </Button>
+          )}
+          <Button
+            variant="link"
+            aria-label={`Copy link: ${title}`}
+            onClick={() => void copyLink(item)}
+          >
+            Copy link
+          </Button>
+          <Button
+            variant="link"
+            aria-label={`Remove from list: ${title}`}
+            onClick={() => void remove(id)}
+          >
+            Remove
+          </Button>
+        </MoreActions>
       </div>
+      {copied?.id === id && (
+        <p role="status" className="w-full text-right text-muted-foreground">
+          {copied.note}
+        </p>
+      )}
     </li>
   )
 }

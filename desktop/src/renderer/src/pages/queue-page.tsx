@@ -5,8 +5,10 @@ import { qualityName } from '@shared/quality'
 import { siteOf } from '@shared/sites'
 import { missingSubtitlesMessage } from '@shared/subtitles'
 import { blockedTexts, stopNote } from '@shared/ui/blocked'
+import { canChange, useChangeStore } from '@shared/ui/change-store'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
 import { SAVED_LOW } from '@shared/ui/held-back'
+import { ChangeDialog } from '@/components/change-dialog'
 import { FailureReport, LogButtons } from '@/components/failure-message'
 import { PageLayout } from '@/components/page-layout'
 import { SavedPicture } from '@/components/saved-picture'
@@ -25,6 +27,7 @@ type Item = QueueState['items'][number]
 export function QueuePage() {
   const { queue, problem, start } = useQueueStore()
   const openPage = useAppStore((state) => state.openPage)
+  const changeAll = useChangeStore((store) => store.open)
   if (!queue) return <PageLayout title="Queue">{null}</PageLayout>
 
   const { items, isRunning, stop, hold } = queue
@@ -101,6 +104,10 @@ export function QueuePage() {
             <Button onClick={() => openPage('download')}>Go to Download</Button>
           </div>
         )}
+        {waiting.length > 1 && (
+          <Button onClick={() => void changeAll()}>Change all waiting videos</Button>
+        )}
+        <ChangeDialog />
         {isRunning && !hold && (
           <p className="text-muted-foreground">
             Videos are saved one at a time, from top to bottom.
@@ -138,6 +145,7 @@ interface QueueRowProps {
 
 function QueueRow({ item, isFirst, isLast, isNext }: QueueRowProps) {
   const { remove, cancel, move, retry } = useQueueStore()
+  const change = useChangeStore((store) => store.open)
   const [isAsking, setIsAsking] = useState(false)
   const { id, videoId, title, quality, subtitles, state, jobId, missingSubtitles, failure, log } =
     item
@@ -194,6 +202,11 @@ function QueueRow({ item, isFirst, isLast, isNext }: QueueRowProps) {
         {state === 'failed' && canTryAgain(failure ?? 'unknown') && (
           <Button aria-label={`Try again: ${title}`} onClick={() => void retry(id)}>
             Try again
+          </Button>
+        )}
+        {canChange(item) && (
+          <Button variant="link" aria-label={`Change: ${title}`} onClick={() => void change(item)}>
+            Change
           </Button>
         )}
         {state === 'failed' && log && <LogButtons key={log} log={log} title={title} />}

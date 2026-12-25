@@ -23,6 +23,7 @@ const CAUSES: Record<Exclude<FailureKind, 'engine'>, Behaviour> = {
   private: reading('private'),
   removed: reading('removed'),
   unavailable: reading('unavailable'),
+  withheld: reading('withheld'),
   'members-only': reading('members-only'),
   purchase: reading('purchase'),
   region: reading('region'),

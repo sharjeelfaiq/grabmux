@@ -21,6 +21,8 @@ const NOT_A_VIDEO: Record<NotAVideo, (site: string) => string> = {
     `This link opens a ${site === 'YouTube' ? 'channel' : 'profile or a page'}. Open one video from it and paste that link.`,
   live: () => 'This link opens a live stream. Grabmux cannot save live streams.',
   story: (site) => `This link opens a story. Grabmux cannot save stories of ${site}.`,
+  drama: (site) =>
+    `This link opens the page of a short drama. Grabmux cannot save from those pages of ${site} yet.`,
   'no-video': (site) =>
     `This ${site} link does not point to a video. Open the video and copy its own link.`,
 }
@@ -61,8 +63,10 @@ const accept = (site: Site, id: string): LinkCheck => ({
   url: linkOnSite(site, id),
 })
 
-/** The address of a video that checkVideoLink or yt-dlp has named. */
-/** For one of several videos in a post, this is the link of the post. */
+/**
+ * The address of a video that checkVideoLink or yt-dlp has named. For one of several videos in a
+ * post, this is the link of the post.
+ */
 export const linkTo = (videoId: string): string =>
   linkOnSite(siteOf(videoId), idOnSite(videoId).replace(/#\d+$/, ''))
 

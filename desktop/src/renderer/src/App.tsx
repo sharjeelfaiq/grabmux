@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Sidebar } from '@/components/sidebar'
+import { UndoBar } from '@/components/undo-bar'
 import { AboutPage } from '@/pages/about-page'
 import { DownloadPage } from '@/pages/download-page'
 import { HistoryPage } from '@/pages/history-page'
@@ -77,6 +78,7 @@ export function App() {
       <Sidebar />
       <div className="flex min-h-0 flex-col">
         <CurrentPage />
+        <UndoBar />
       </div>
     </div>
   )

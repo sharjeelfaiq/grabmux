@@ -5,6 +5,7 @@ import { SITE_IDS, videoIdSchema } from '../sites'
 import { subtitleChoiceSchema } from '../subtitles'
 import { MAX_LINKS } from '../video-link'
 import { downloadChoice, jobId } from './downloads'
+import { videoSchema } from './videos'
 
 const queueId = z.number().int().positive()
 const queueState = z.object({
@@ -74,6 +75,13 @@ const queueSaveReply = z.object({
 })
 export type QueueSaveReply = z.infer<typeof queueSaveReply>
 
+const queueChangeReply = z.object({
+  queue: queueState,
+  /** False when it is being saved now, or is not there any more. */
+  isChanged: z.boolean(),
+})
+export type QueueChangeReply = z.infer<typeof queueChangeReply>
+
 export const queueRequests = {
   'queue:get': { input: z.undefined(), output: queueState },
   /** Adds the video whose details were read last. */
@@ -112,6 +120,20 @@ export const queueRequests = {
     input: z.strictObject({ id: queueId, to: z.enum(['up', 'down']) }),
     output: queueState,
   },
+  /** What is known about a video in the queue. Null when it was not read since the app was opened. */
+  'queue:video': { input: z.strictObject({ id: queueId }), output: videoSchema.nullable() },
+  /** Changes what is saved of one that waits or failed, or of all that wait. */
+  'queue:change': {
+    input: z.strictObject({
+      id: queueId.nullable(),
+      quality: qualityChoiceSchema,
+      /** Those of all videos stay as they are. */
+      subtitles: subtitleChoiceSchema.optional(),
+    }),
+    output: queueChangeReply,
+  },
+  /** Brings back what was taken out, until 'removed:forget'. */
+  'queue:restore': { input: z.undefined(), output: queueState },
   /** Takes out a download that is not running. */
   'queue:remove': { input: z.strictObject({ id: queueId }), output: queueState },
   /**

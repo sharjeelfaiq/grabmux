@@ -170,9 +170,14 @@
     "output": "ERROR: [TikTok] 7300000000000000001: Your IP address is blocked from accessing this post"
   },
   {
-    "kind": "unavailable",
+    "kind": "withheld",
     "source": "yt-dlp code",
-    "output": "ERROR: [TikTok] 7300000000000000001: Video not available, status code 10204; please report this issue"
+    "output": "ERROR: [TikTok] 7300000000000000001: Video not available, status code 100004; please report this issue"
+  },
+  {
+    "kind": "withheld",
+    "source": "real phone, 2026-12-25",
+    "output": "ERROR: [TikTok] 7300000000000000001: Video not available, status code 203009; please report this issue"
   },
   {
     "kind": "unavailable",

@@ -150,6 +150,7 @@ describe('links of other sites', () => {
     ['https://www.tiktok.com/@maker/video/--exec', 'no-video', 'TikTok'],
     ['https://www.facebook.com/kites', 'channel', 'profile'],
     ['https://www.facebook.com/stories/123456/abc', 'story', 'Facebook'],
+    ['https://www.tiktok.com/shortdrama/episode/7300000000000000001/2', 'drama', 'TikTok'],
     ['https://www.facebook.com/photo/?fbid=123456', 'no-video', 'Facebook'],
     ['https://www.facebook.com/watch/', 'no-video', 'Facebook'],
     ['https://www.facebook.com/a%2F..%2Fb/posts/123456', 'no-video', 'Facebook'],

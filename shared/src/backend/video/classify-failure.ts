@@ -32,8 +32,8 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ['upcoming', /live event will begin|Premieres in|Premiere will begin/i],
   ['live', /live event has ended|live stream recording is not available/i],
   ['removed', /has been removed|has been terminated|no longer available/i],
-  // TikTok names only a number, and yt-dlp asks to report each of them.
-  ['unavailable', /not available, status code \d+/i],
+  // TikTok names only a number, such as 203009 for a short drama, and yt-dlp asks to report each.
+  ['withheld', /not available, status code \d+/i],
   ['disk-full', /No space left on device|WinError 112\b|ENOSPC/],
   [
     'folder',
