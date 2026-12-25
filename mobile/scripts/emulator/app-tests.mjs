@@ -107,7 +107,8 @@ test('goes on after the app was swiped away, and shows the result when it is ope
 test('is stopped from its notification', async () => {
   open()
   await showClip()
-  await control('slow=200')
+  // It stands still, because Android describes the screen only when nothing moves on it.
+  await control('stalls=1')
   await pressDownload()
   await waitFor(/^\d+%$/, 30)
   const { width, height } = size()

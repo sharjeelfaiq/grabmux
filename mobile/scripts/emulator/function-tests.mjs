@@ -58,7 +58,7 @@ test('opens and shares the saved video, and opens its folder and the feedback fo
     shell(`am start -n ${APP}/.MainActivity`)
     await sleep(1000)
   }
-  await press('Open file', /act=android\.intent\.action\.VIEW .*typ=audio\//)
+  await press('Open file', /act=android\.intent\.action\.VIEW .*typ=(audio|video)\//)
   await press('Share', /act=android\.intent\.action\.CHOOSER/)
   await press(
     'Show in folder',
@@ -97,6 +97,7 @@ test('saves an MKV file in the best quality with subtitles inside', async () => 
   await touchBelow('MKV')
   await touchBelow('Choose subtitles')
   await touchBelow('English')
+  picture('subtitles-mkv')
   await touchBelow('Inside the video file')
   await pressDownload()
   await waitFor('Saved and checked', 90)
@@ -114,7 +115,7 @@ test('saves in a folder that the person chose, and says when it is gone', async 
   await touch('Change folder')
   await touch('Chosen', 20)
   picture('folder-chosen')
-  await touch(/^(use this folder|allow access to .*)$/i, 20)
+  await touch(/^(use this folder|allow access to[^]*)$/i, 20)
   await touch(/^allow$/i, 20)
   await waitFor(/Chosen$/, 20)
   const before = saved().length
