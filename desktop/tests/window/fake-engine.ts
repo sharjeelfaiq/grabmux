@@ -14,6 +14,8 @@ export interface Behaviour {
   readDelayMs?: number
   /** Only these streams are offered, and yt-dlp warns that YouTube may hold back others. */
   heldBackAbove?: number
+  /** One of tests/samples, for a video of another site than YouTube. */
+  sample?: string
   /** Streams with at least this many lines are copy-protected, and yt-dlp leaves them out. */
   protectedFrom?: number
   /** An error while downloading, "hang" to never finish, or "broken" for a damaged file. */
@@ -32,10 +34,12 @@ const args = process.argv.slice(2)
 const fail = (text) => { console.error(text); process.exit(1) }
 const videos = JSON.parse(readFileSync(join(here, 'videos.json'), 'utf8'))
 if (!args.includes('--load-info-json')) {
-  const id = new URL(args.at(-1)).searchParams.get('v')
+  const link = new URL(args.at(-1))
+  const id = link.searchParams.get('v') ?? link.pathname.split('/').findLast(Boolean)
   appendFileSync(join(here, 'calls.txt'), 'read ' + id + '\\n')
   if (videos[id]?.readError) fail(videos[id].readError)
-  const details = JSON.parse(readFileSync(join(here, 'details.json'), 'utf8'))
+  const file = videos[id]?.sample ? id + '.json' : 'details.json'
+  const details = JSON.parse(readFileSync(join(here, file), 'utf8'))
   await new Promise((done) => setTimeout(done, videos[id]?.readDelayMs ?? 0))
   const list = (texts) =>
     Object.fromEntries(Object.keys(texts ?? {}).map((language) => [language, [{ name: names.of(language.split('-')[0]) }]]))
@@ -88,6 +92,9 @@ export function fakeEngine(folder: string, videos: Record<string, Behaviour>): s
   writeFileSync(script, SCRIPT)
   writeFileSync(join(folder, 'details.json'), JSON.stringify({ ...details, duration: 3 }))
   writeFileSync(join(folder, 'videos.json'), JSON.stringify(videos))
+  for (const [id, { sample }] of Object.entries(videos)) {
+    if (sample) writeFileSync(join(folder, `${id}.json`), sampleText(sample))
+  }
   const sound = ['-c:a', 'aac']
   makeMedia(join(folder, 'video.m4a'), [...AUDIO_INPUT, ...sound])
   for (const name of ['video.mkv', 'video.mp4']) {
