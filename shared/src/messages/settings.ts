@@ -33,6 +33,8 @@ export const settingsSchema = z.object({
   onlyFreeConnection: z.boolean(),
   /** Title, channel, date and link are written into each saved file. */
   fileDetails: z.boolean(),
+  /** Writes the chapters of a video into its file. */
+  chapters: z.boolean(),
   soundCover: soundCoverSchema,
   videoCover: z.boolean(),
 })

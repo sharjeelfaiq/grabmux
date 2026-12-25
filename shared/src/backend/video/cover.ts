@@ -6,7 +6,8 @@ import { toBase64 } from '../base64'
 import { errorText } from '../error-text'
 import type { Picture } from './fetch-picture'
 import type { MergedVideo } from './finish-video'
-import { COPY_ALL, remakeFile } from './remake-file'
+import { COPY_ALL, startFast } from './ffmpeg-args'
+import { remakeFile } from './remake-file'
 
 export interface Cover {
   isSquare: boolean
@@ -98,7 +99,7 @@ async function argsFor(
   return [
     ...['-i', jpeg, ...COPY_ALL, '-map', '1', `-disposition:v:${place}`, 'attached_pic'],
     ...[`-metadata:s:v:${place}`, 'comment=Cover (front)'],
-    ...(/^\.(mp4|m4a)$/.test(ending) ? ['-movflags', '+faststart'] : []),
+    ...startFast(ending),
   ]
 }
 

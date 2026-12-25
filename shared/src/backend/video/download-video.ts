@@ -4,6 +4,7 @@ import type { SubtitleResult } from '@shared/subtitles'
 import { errorText } from '../error-text'
 import type { FileProblem } from './check-file'
 import { classifyFailure } from './classify-failure'
+import type { Chapter } from './chapters'
 import { convertToMp3 } from './convert-sound'
 import { addCover, canHaveCover, type Cover } from './cover'
 import { writeDetails, type FileDetails } from './file-details'
@@ -31,6 +32,7 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   onConverting?: (done: number) => void
   /** Written into the file. Nothing is written without them. */
   fileDetails?: FileDetails
+  chapters?: Chapter[]
   /** The picture that players show. The file stays without one if this is missing. */
   cover?: Cover
   subtitles?: WantedSubtitles
@@ -169,7 +171,8 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
 
   /** Changes the good file as the user wants. A step that fails leaves it as it was. */
   const improve = async (video: MergedVideo) => {
-    const { settings, fileDetails, cover } = request
+    const { settings, fileDetails, chapters = [], cover } = request
+    const hasChapters = chapters.length > 0
     const notes: SavedNote[] = []
     let finished = video
     const { mp3Kbps } = settings
@@ -179,9 +182,12 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
       else notes.push('original-sound')
     }
     // Each copy needs room, and the separate streams have done their work.
-    if ((fileDetails || cover) && !stopped) await deleteParts(video.parts)
-    if (fileDetails && !stopped) {
-      if (!(await writeDetails(finished, fileDetails))) notes.push('no-details')
+    if ((fileDetails || hasChapters || cover) && !stopped) await deleteParts(video.parts)
+    if ((fileDetails || hasChapters) && !stopped) {
+      if (!(await writeDetails(finished, fileDetails, chapters))) {
+        if (fileDetails) notes.push('no-details')
+        if (hasChapters) notes.push('no-chapters')
+      }
     }
     return { finished, notes }
   }

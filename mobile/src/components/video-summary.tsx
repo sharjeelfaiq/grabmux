@@ -1,5 +1,5 @@
 import type { Video } from '@shared/api'
-import { formatDuration } from '@shared/format-duration'
+import { videoFacts } from '@shared/ui/video-facts'
 import { useState, type ReactNode } from 'react'
 import { Image, View } from 'react-native'
 import { useColours } from '../ui/colours'
@@ -16,8 +16,7 @@ interface VideoSummaryProps {
 }
 
 export function VideoSummary({ video, size, extra, children }: VideoSummaryProps) {
-  const { title, channel, durationSeconds, thumbnailUrl } = video
-  const facts = [channel, durationSeconds !== null && formatDuration(durationSeconds), extra]
+  const { title, thumbnailUrl } = video
   const isSmall = size === 'small'
   return (
     <View style={isSmall ? { flexDirection: 'row', alignItems: 'center', gap: 12 } : { gap: 12 }}>
@@ -31,7 +30,7 @@ export function VideoSummary({ video, size, extra, children }: VideoSummaryProps
         >
           {title}
         </Text>
-        <Text tone="muted">{facts.filter(Boolean).join(', ')}</Text>
+        <Text tone="muted">{videoFacts(video, extra)}</Text>
         {children}
       </View>
     </View>

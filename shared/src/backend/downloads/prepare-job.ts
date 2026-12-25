@@ -24,8 +24,9 @@ export async function prepareJob(
     listQualities(details).map((quality) => quality.resolution),
     soundOf(details),
   )
-  const { saveFolder, fileDetails: writesDetails, soundCover, videoCover } = store.get()
-  const fileDetails = writesDetails ? fileDetailsOf(details) : undefined
+  const saved = store.get()
+  const { saveFolder, soundCover, videoCover } = saved
+  const fileDetails = saved.fileDetails ? fileDetailsOf(details) : undefined
   const hasCover = settings.expects.video ? videoCover : soundCover !== 'none'
   const cover = hasCover
     ? {
@@ -52,6 +53,7 @@ export async function prepareJob(
       infoJson,
       settings,
       fileDetails,
+      chapters: saved.chapters ? details.chapters : undefined,
       cover,
       saveFolder,
       workFolder,

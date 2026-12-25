@@ -18,6 +18,7 @@ const settings: SettingsReply = {
   copiedLinks: 'fill',
   onlyFreeConnection: false,
   fileDetails: true,
+  chapters: true,
   soundCover: 'whole',
   videoCover: false,
 }
@@ -41,6 +42,7 @@ const video: Video = {
   ],
   isPartlyProtected: false,
   heldBack: null,
+  chapters: 12,
   compatible: quality(1080, '1080p', 2.9e8),
   audio: { estimatedBytes: 1.2e7 },
   audioM4a: { estimatedBytes: 1.2e7 },

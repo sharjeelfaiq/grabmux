@@ -23,6 +23,7 @@ it('starts with defaults and remembers changes', () => {
     copiedLinks: 'fill',
     onlyFreeConnection: false,
     fileDetails: true,
+    chapters: true,
     soundCover: 'whole',
     videoCover: false,
   })
@@ -40,6 +41,7 @@ it('starts with defaults and remembers changes', () => {
     copiedLinks: 'off',
     onlyFreeConnection: false,
     fileDetails: true,
+    chapters: true,
     soundCover: 'whole',
     videoCover: false,
   })
@@ -65,6 +67,7 @@ it('uses the default for a damaged value', () => {
     copiedLinks: 'fill',
     onlyFreeConnection: false,
     fileDetails: true,
+    chapters: true,
     soundCover: 'whole',
     videoCover: false,
   })

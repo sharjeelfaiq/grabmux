@@ -31,6 +31,7 @@ export class SettingsStore {
       copiedLinks: 'fill',
       onlyFreeConnection: false,
       fileDetails: true,
+      chapters: true,
       soundCover: 'whole',
       videoCover: false,
       ...this.defaults,

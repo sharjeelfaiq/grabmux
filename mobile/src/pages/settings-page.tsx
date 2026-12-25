@@ -6,6 +6,7 @@ import { SITES, type Site } from '@shared/sites'
 import { useAppStore } from '@shared/ui/app-store'
 import {
   AUDIO_CHOICES,
+  CHAPTERS_NOTE,
   CONTAINER_CHOICES,
   COVER_NOTE,
   FILE_DETAILS_NOTE,
@@ -56,6 +57,7 @@ export function SettingsPage() {
     setCopiedLinks,
     setOnlyFreeConnection,
     setFileDetails,
+    setChapters,
     setCover,
     openPage,
   } = useAppStore()
@@ -108,6 +110,17 @@ export function SettingsPage() {
             />
             <Text size="small" tone="muted">
               {FILE_DETAILS_NOTE}
+            </Text>
+          </Row>,
+          <Row key="chapters" name="Chapters in the file">
+            <RadioChoices
+              label="Chapters in the file"
+              choices={ON_OR_OFF}
+              chosen={settings.chapters}
+              onChange={(isOn) => void setChapters(isOn)}
+            />
+            <Text size="small" tone="muted">
+              {CHAPTERS_NOTE}
             </Text>
           </Row>,
           <Row key="sound-cover" name="Cover of sound files">

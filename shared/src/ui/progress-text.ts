@@ -17,6 +17,8 @@ export const SAVED_NOTES: Record<SavedNote, string> = {
     'The MP3 could not be made, so Grabmux saved the original sound. Nothing is missing from it.',
   'no-details':
     'The title, channel and date could not be written into the file. Its picture and sound are complete.',
+  'no-chapters':
+    'The chapters could not be written into the file. Its picture and sound are complete.',
   'no-cover':
     'The picture of the video could not be added as cover. Nothing else is missing from the file.',
 }

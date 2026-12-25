@@ -13,7 +13,11 @@ jest.setTimeout(20_000)
 let video: LocalVideo
 let count = 0
 beforeEach(async () => {
-  video = await serveVideo((base) => ({ ...videoInfo(base), upload_date: '20261225' }))
+  const chapters = [
+    { title: 'پہلا حصہ', start_time: 0, end_time: 1.5 },
+    { title: 'Two', start_time: 1.5, end_time: 3 },
+  ]
+  video = await serveVideo((base) => ({ ...videoInfo(base), upload_date: '20261225', chapters }))
 })
 afterEach(() => {
   video.server.closeAllConnections()
@@ -27,7 +31,7 @@ async function save(quality: QualityChoice, fileDetails = true) {
     databaseName: `details-${++count}.db`,
     changePrograms: (programs) => video.changePrograms(programs),
   })
-  await client.setSettings({ fileDetails, soundCover: 'none' })
+  await client.setSettings({ fileDetails, chapters: fileDetails, soundCover: 'none' })
   await client.readDetails(LINK)
   const end = ended(client)
   await client.startDownload({ videoId: 'localvid_01', quality })
@@ -40,11 +44,16 @@ async function save(quality: QualityChoice, fileDetails = true) {
 function tagsOf(file: string): Record<string, string> {
   const ffprobe = join(phone.root, 'files/engine/bin/ffprobe')
   const env = { ...process.env, LD_LIBRARY_PATH: join(__dirname, '../../engine/host') }
-  const args = ['-v', 'error', '-show_entries', 'format_tags', '-of', 'json', '-i', file]
-  const { format } = JSON.parse(execFileSync(ffprobe, args, { env, encoding: 'utf8' })) as {
+  const shown = ['-show_chapters', '-show_entries', 'format_tags']
+  const args = ['-v', 'error', ...shown, '-of', 'json', '-i', file]
+  const { format, chapters = [] } = JSON.parse(
+    execFileSync(ffprobe, args, { env, encoding: 'utf8' }),
+  ) as {
     format: { tags?: Record<string, string> }
+    chapters?: { tags: { title: string } }[]
   }
-  const all = Object.entries(format.tags ?? {})
+  const titles = chapters.map(({ tags }) => tags.title).join(', ')
+  const all = Object.entries({ ...format.tags, ...(titles && { chapters: titles }) })
   return Object.fromEntries(all.map(([name, text]) => [name.toLowerCase(), text]))
 }
 
@@ -61,10 +70,13 @@ withEngine('the details in a saved file', () => {
       artist: 'Grabmux tests',
       date: '2026-12-25',
       comment: 'https://www.youtube.com/watch?v=localvid_01',
+      chapters: 'پہلا حصہ, Two',
     })
   })
 
   it('are left out when the user turned that off', async () => {
-    expect(await save({ kind: 'compatible' }, false)).not.toHaveProperty('artist')
+    const tags = await save({ kind: 'compatible' }, false)
+    expect(tags).not.toHaveProperty('artist')
+    expect(tags).not.toHaveProperty('chapters')
   })
 })

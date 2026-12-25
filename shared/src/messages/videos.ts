@@ -36,6 +36,8 @@ export const videoSchema = z.object({
   audioM4a: availableSound,
   /** Real subtitles first, then automatic captions. */
   subtitles: z.array(subtitleTrackSchema),
+  /** How many it has. */
+  chapters: z.number(),
 })
 export type Video = z.infer<typeof videoSchema>
 

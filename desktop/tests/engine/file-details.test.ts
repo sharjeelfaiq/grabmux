@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -31,6 +31,14 @@ const TAGS = {
   date: fileDetails.publishedOn,
   comment: LINK,
 }
+const chapters = [
+  { title: 'پہلا حصہ = 1; #a\\b', startSeconds: 0, endSeconds: 1.25 },
+  { title: 'Zweites\nKapitel', startSeconds: 1.25, endSeconds: 3 },
+]
+const CHAPTERS = [
+  [chapters[0]!.title, 0, 1.25],
+  ['Zweites Kapitel', 1.25, 3],
+]
 let root: string
 let local: LocalVideo
 
@@ -39,7 +47,10 @@ beforeAll(async () => {
   local = await serveLocalVideo(join(root, 'server'), (info) => {
     info.http_headers = { Cookie: 'secret-cookie' }
     info.description = 'secret-description'
+    const base = new URL((info['formats'] as { url: string }[])[0]!.url).origin
+    info['subtitles'] = { en: [{ ext: 'srt', url: `${base}/en.srt`, name: 'English' }] }
   })
+  writeFileSync(join(root, 'server', 'en.srt'), '1\n00:00:00,500 --> 00:00:02,000\nHello\n')
 })
 afterAll(() => {
   local.server.close()
@@ -60,6 +71,18 @@ async function save(wanted: DownloadRequest) {
   return result
 }
 
+function chaptersIn(file: string) {
+  const args = ['-v', 'error', '-show_chapters', '-of', 'json', file]
+  const read = JSON.parse(execFileSync(ffprobe, args).toString()) as {
+    chapters: { start_time: string; end_time: string; tags: { title: string } }[]
+  }
+  return read.chapters.map(({ tags, start_time, end_time }) => {
+    // A sound can end some milliseconds later than the video.
+    const [start, end] = [start_time, end_time].map((time) => Math.round(Number(time) * 20) / 20)
+    return [tags.title, start, end]
+  })
+}
+
 /** Everything that is written in a file beside picture and sound, with names in small letters. */
 function tagsOf(file: string): Record<string, string> {
   const args = ['-v', 'error', '-show_entries', 'format_tags:stream_tags', '-of', 'json', file]
@@ -77,8 +100,7 @@ const streamsOf = (file: string) =>
     'error',
     '-i',
     file,
-    '-map',
-    '0',
+    ...['-map', '0:V?', '-map', '0:a'],
     '-c',
     'copy',
     '-f',
@@ -98,8 +120,8 @@ describe.concurrent('the details in a saved file', () => {
     [{ kind: 'audio', format: 'mp3', level: 'small' }, 'mp3'],
   ] as const)('can be read back for %j, and change nothing else', async (quality, ending) => {
     const name = JSON.stringify(quality).replace(/\W+/g, ' ')
-    const wanted = request(name, quality)
-    const plain = await save({ ...wanted, fileDetails: undefined })
+    const wanted = request(name, quality, { chapters })
+    const plain = await save({ ...wanted, fileDetails: undefined, chapters: undefined })
     const { file, notes } = await save(wanted)
     expect(notes).toEqual([])
     expect(file).toMatch(new RegExp(`\\.${ending}$`))
@@ -109,6 +131,8 @@ describe.concurrent('the details in a saved file', () => {
       expect(tags).toMatchObject({ publisher: TAGS.artist, date_released: TAGS.date })
     }
     expect(tagsOf(plain.file)).not.toHaveProperty('artist')
+    expect(chaptersIn(file)).toEqual(CHAPTERS)
+    expect(chaptersIn(plain.file)).toEqual([])
     expect(streamsOf(file)).toBe(streamsOf(plain.file))
     expect(JSON.stringify(tags)).not.toMatch(/secret|127\.0\.0\.1/)
     expect(readdirSync(wanted.saveFolder)).toHaveLength(2)
@@ -134,6 +158,44 @@ describe.concurrent('the details in a saved file', () => {
     expect(tagsOf(merged)).toMatchObject(TAGS)
     expect(streamsOf(merged)).toBe(before)
     expect(readdirSync(workFolder)).toEqual([`video.${ending}`])
+  })
+
+  it.each(['mp4', 'mkv'] as const)(
+    'has chapters beside subtitles and a cover in an %s',
+    async (container) => {
+      const picture = makeMedia(join(root, `${container}.jpg`), [
+        ...['-f', 'lavfi', '-i', 'testsrc=size=640x360', '-frames:v', '1'],
+      ])
+      const bytes = readFileSync(picture)
+      const wanted = request(
+        `all ${container}`,
+        { kind: 'best', container },
+        {
+          chapters,
+          cover: { isSquare: false, get: () => Promise.resolve({ type: 'jpeg', bytes }) },
+          subtitles: { tracks: [{ id: 'en', name: 'English', isAutomatic: false }], embed: true },
+        },
+      )
+      const { file, notes, subtitles } = await save(wanted)
+      expect(notes).toEqual([])
+      expect(subtitles).toMatchObject({ saved: ['English'], place: 'inside' })
+      expect(chaptersIn(file)).toEqual(CHAPTERS)
+      expect(tagsOf(file)).toMatchObject(TAGS)
+      const args = ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', file]
+      const kinds = execFileSync(ffprobe, args).toString().trim().split(/\s+/)
+      // An MP4 keeps its chapters as one more list, which is no video, sound or subtitle.
+      const media = kinds.filter((kind) => kind !== 'data').sort()
+      expect(media).toEqual(['audio', 'subtitle', 'video', 'video'])
+    },
+  )
+
+  it('can be the chapters alone', async () => {
+    const { file, notes } = await save(
+      request('only chapters', { kind: 'compatible' }, { fileDetails: undefined, chapters }),
+    )
+    expect(notes).toEqual([])
+    expect(chaptersIn(file)).toEqual(CHAPTERS)
+    expect(tagsOf(file)).not.toHaveProperty('artist')
   })
 
   it('does not write what the site did not tell', async () => {
@@ -167,9 +229,13 @@ describe.concurrent('the details in a saved file', () => {
   it('saves the video without them when they cannot be written', async () => {
     // No program accepts this character in an argument.
     const impossible = { ...fileDetails, title: 'a\0b' }
-    const wanted = request('impossible', { kind: 'compatible' }, { fileDetails: impossible })
+    const wanted = request(
+      'impossible',
+      { kind: 'compatible' },
+      { fileDetails: impossible, chapters },
+    )
     const { file, notes } = await save(wanted)
-    expect(notes).toEqual(['no-details'])
+    expect(notes).toEqual(['no-details', 'no-chapters'])
     expect(readdirSync(wanted.saveFolder)).toHaveLength(1)
     expect(streamsOf(file)).toContain('#media_type 0: video')
   })

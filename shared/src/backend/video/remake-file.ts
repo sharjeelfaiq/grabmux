@@ -6,9 +6,6 @@ import { errorText } from '../error-text'
 import { checkFile } from './check-file'
 import { expectedOf, type MergedVideo } from './finish-video'
 
-/** Copies everything but a cover that is already there, from before the download was stopped. */
-export const COPY_ALL = ['-map', '0:V?', '-map', '0:a?', '-map', '0:s?', '-c', 'copy']
-
 interface NewFile {
   /** Its name in the job's folder. */
   name: string

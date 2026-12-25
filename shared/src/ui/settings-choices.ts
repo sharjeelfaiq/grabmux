@@ -95,6 +95,9 @@ export const themeChoices = (system: string): { value: Theme; label: string }[] 
 export const FILE_DETAILS_NOTE =
   'Title, channel, date and link are written into each file, so that players can show them. Picture and sound stay as they are.'
 
+export const CHAPTERS_NOTE =
+  'If a video has chapters, they are written into its file, so that players can jump to them.'
+
 export const SOUND_COVERS: { value: SoundCover; label: string }[] = [
   { value: 'whole', label: 'Whole picture' },
   { value: 'square', label: 'Cut to a square' },

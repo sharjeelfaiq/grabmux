@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { chaptersOf, chaptersSchema, type Chapter } from './chapters'
 import type { FailureKind } from '@shared/failures'
 import { partFor, videoIdFor, type Site } from '@shared/sites'
 import type { SubtitleTrack } from '@shared/subtitles'
@@ -48,6 +49,7 @@ const detailsSchema = z.object({
   formats: z.array(formatSchema).default([]),
   /** yt-dlp has already left out streams that are certainly protected. */
   _has_drm: z.boolean().nullish().catch(null),
+  chapters: chaptersSchema,
   subtitles: subtitlesSchema,
   automatic_captions: subtitlesSchema,
 })
@@ -72,6 +74,7 @@ export interface VideoDetails {
   isHeldBack: boolean
   /** Real subtitles first, then automatic captions. */
   subtitles: SubtitleTrack[]
+  chapters: Chapter[]
 }
 
 type NotSupportedReason = Extract<
@@ -213,6 +216,7 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
       isPartlyProtected: isFiltered || video._has_drm === true,
       isHeldBack: false,
       subtitles: listSubtitles(video.subtitles, video.automatic_captions),
+      chapters: chaptersOf(video.chapters, video.duration),
     },
   }
 }

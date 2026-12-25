@@ -17,6 +17,7 @@ import { createSavedSessions } from '@shared/ui/sign-in'
 import { SITES } from '@shared/sites'
 import {
   AUDIO_CHOICES,
+  CHAPTERS_NOTE,
   CONTAINER_CHOICES,
   COVER_NOTE,
   FILE_DETAILS_NOTE,
@@ -56,6 +57,7 @@ export function SettingsPage() {
     setCopiedLinks,
     setOnlyFreeConnection,
     setFileDetails,
+    setChapters,
     setCover,
     openPage,
   } = useAppStore()
@@ -111,6 +113,15 @@ export function SettingsPage() {
             onChange={(isOn) => void setFileDetails(isOn)}
           />
           <p className="text-muted-foreground">{FILE_DETAILS_NOTE}</p>
+        </Row>
+        <Row name="Chapters in the file">
+          <RadioChoices
+            label="Chapters in the file"
+            choices={ON_OR_OFF}
+            chosen={settings.chapters}
+            onChange={(isOn) => void setChapters(isOn)}
+          />
+          <p className="text-muted-foreground">{CHAPTERS_NOTE}</p>
         </Row>
         <Row name="Cover of sound files">
           <RadioChoices

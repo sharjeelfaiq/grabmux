@@ -469,6 +469,7 @@ it('says that YouTube may hold back better versions, and can read without the si
     qualities: [low],
     isPartlyProtected: false,
     heldBack: 'signed-in',
+    chapters: 0,
     compatible: low,
     audio: null,
     audioM4a: null,

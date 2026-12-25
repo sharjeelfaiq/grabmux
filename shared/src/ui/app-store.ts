@@ -20,6 +20,7 @@ interface AppState {
   setCopiedLinks: (copiedLinks: CopiedLinks) => Promise<void>
   setOnlyFreeConnection: (onlyFreeConnection: boolean) => Promise<void>
   setFileDetails: (fileDetails: boolean) => Promise<void>
+  setChapters: (chapters: boolean) => Promise<void>
   setCover: (cover: Partial<Pick<Settings, 'soundCover' | 'videoCover'>>) => Promise<void>
   confirmNotice: () => Promise<void>
   confirmStoryNotice: () => Promise<void>
@@ -44,6 +45,7 @@ export const useAppStore = create<AppState>((set) => ({
     set({ settings: await grabmux.setSettings({ onlyFreeConnection }) }),
   setFileDetails: async (fileDetails) =>
     set({ settings: await grabmux.setSettings({ fileDetails }) }),
+  setChapters: async (chapters) => set({ settings: await grabmux.setSettings({ chapters }) }),
   setCover: async (cover) => set({ settings: await grabmux.setSettings(cover) }),
   confirmNotice: async () => set({ settings: await grabmux.setSettings({ noticeRead: true }) }),
   confirmStoryNotice: async () =>

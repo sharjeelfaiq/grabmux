@@ -98,6 +98,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       copiedLinks: 'fill',
       onlyFreeConnection: false,
       fileDetails: true,
+      chapters: true,
       soundCover: 'whole',
       videoCover: false,
       saveFolderFound: true,

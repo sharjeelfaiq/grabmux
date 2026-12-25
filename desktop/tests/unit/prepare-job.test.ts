@@ -14,13 +14,15 @@ afterEach(() => rmSync(saveFolder, { recursive: true, force: true }))
 const picture = { kind: 'compatible' } as const
 const sound = { kind: 'audio' } as const
 
+const chapters = [{ title: 'Start', startSeconds: 0, endSeconds: 9 }]
+
 async function prepare(changes: Partial<Settings>, quality: QualityChoice = sound) {
   const options = {
     settings: { get: () => ({ saveFolder, ...changes }) },
     unfinished: { find: () => undefined },
     ownFolders: [],
   } as unknown as Parameters<typeof prepareJob>[0]
-  const details = { ...sampleDetails('4k'), publishedOn: '2026-12-25' }
+  const details = { ...sampleDetails('4k'), publishedOn: '2026-12-25', chapters }
   const known = { details, infoJson: '{}', readAt: 0 }
   const prepared = await prepareJob(options, known, { quality })
   if (!prepared.ok) throw new Error(JSON.stringify(prepared.reply))
@@ -50,4 +52,9 @@ it('adds a cover to sound and to videos as the user wants', async () => {
   // Only sound files are cut.
   expect(await cover({ soundCover: 'square', videoCover: true }, picture)).toBe(false)
   expect(await cover({ soundCover: 'none', videoCover: false }, sound)).toBeUndefined()
+})
+
+it('writes chapters unless the user turned that off', async () => {
+  expect((await prepare({ chapters: true })).chapters).toEqual(chapters)
+  expect((await prepare({ chapters: false })).chapters).toBeUndefined()
 })

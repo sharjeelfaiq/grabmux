@@ -121,6 +121,9 @@ separately, and FFmpeg joins them. The yt-dlp options are in `shared/src/backend
 - Title, channel, date and the plain link of the video are written into the file, unless the user turns
   that off in Settings (GM-178). `file-details.ts` does it with FFmpeg, which only copies the picture
   and the sound. If it fails, the file is saved without them, and the app says so.
+- The chapters of a video are written into every file type, unless the user turns that off in Settings
+  (GM-180). The page shows how many there are. An MP4 keeps them as one more list of text beside the
+  picture and the sound.
 - The picture of the video becomes the cover of a sound file, whole or cut to a square, and of a video
   if the user wants that (GM-179). `cover.ts` turns it into a JPEG first. WebM has no place for one, so
   the original sound of YouTube stays without a cover when it is WebM.

@@ -1,10 +1,12 @@
-import { rename } from 'node:fs/promises'
-import { extname } from 'node:path'
+import { rename, writeFile } from 'node:fs/promises'
+import { extname, join } from 'node:path'
 import { linkTo } from '@shared/video-link'
 import { errorText } from '../error-text'
+import { chaptersFile, type Chapter } from './chapters'
+import { COPY_ALL, startFast } from './ffmpeg-args'
 import type { MergedVideo } from './finish-video'
 import type { VideoDetails } from './parse-details'
-import { COPY_ALL, remakeFile } from './remake-file'
+import { remakeFile } from './remake-file'
 
 /** What players show about a file. Nothing else that a site tells about a video is written. */
 export interface FileDetails {
@@ -24,34 +26,41 @@ export const fileDetailsOf = ({ id, title, channel, publishedOn }: VideoDetails)
 })
 
 /**
- * Writes them into the finished file, which keeps its name. The picture and the sound are only copied.
+ * Writes them and the chapters into the finished file, which keeps its name. The picture and the sound are only copied.
  * Answers with false if the file had to stay as it was.
  */
 export async function writeDetails(
   video: MergedVideo,
-  { title, channel, publishedOn, link }: FileDetails,
+  details: FileDetails | undefined,
+  chapters: readonly Chapter[] = [],
 ): Promise<boolean> {
   const ending = extname(video.merged)
+  try {
+    const list = join(video.workFolder, 'chapters.txt')
+    if (chapters.length > 0) await writeFile(list, chaptersFile(chapters))
+    const file = await remakeFile(video, {
+      name: `with-details${ending}`,
+      args: [
+        ...(chapters.length > 0 ? ['-f', 'ffmetadata', '-i', list, '-map_chapters', '1'] : []),
+        ...COPY_ALL,
+        ...(details ? tagArgs(details, ending) : []),
+        ...startFast(ending),
+      ],
+    })
+    if (file) await rename(file, video.merged)
+    return file !== undefined
+  } catch (error) {
+    video.request.log?.write(`Details: ${errorText(error)}`)
+    return false
+  }
+}
+
+function tagArgs({ title, channel, publishedOn, link }: FileDetails, ending: string): string[] {
   const tags = {
     ...{ title, artist: channel, date: publishedOn, comment: link },
     // Windows shows the channel and the date of these two only under other names.
     ...(/^\.(mkv|webm)$/.test(ending) && { publisher: channel, date_released: publishedOn }),
   }
-  const file = await remakeFile(video, {
-    name: `with-details${ending}`,
-    args: [
-      ...COPY_ALL,
-      // An empty one deletes what the site may have written there.
-      ...Object.entries(tags).flatMap(([name, text]) => ['-metadata', `${name}=${text ?? ''}`]),
-      ...(/^\.(mp4|m4a)$/.test(ending) ? ['-movflags', '+faststart'] : []),
-    ],
-  })
-  if (!file) return false
-  try {
-    await rename(file, video.merged)
-    return true
-  } catch (error) {
-    video.request.log?.write(`Details: ${errorText(error)}`)
-    return false
-  }
+  // An empty one deletes what the site may have written there.
+  return Object.entries(tags).flatMap(([name, text]) => ['-metadata', `${name}=${text ?? ''}`])
 }
