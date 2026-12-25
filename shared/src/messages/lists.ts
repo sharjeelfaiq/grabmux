@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { failureSchema } from '../failures'
 import { CHANNEL_TABS } from '../list-link'
+import { videoIdSchema } from './video-id'
 
 const listEntry = z.object({
   /** The name of the video in Grabmux, see sites.ts. */
@@ -8,6 +9,8 @@ const listEntry = z.object({
   /** Missing when the site does not show it any more. */
   title: z.string().nullable(),
   durationSeconds: z.number().nullable(),
+  /** The day like "2026-12-25". A list tells older ones only roughly. */
+  publishedOn: z.string().nullable(),
   thumbnailUrl: z.string().nullable(),
   /** Why it cannot be saved, as far as the list tells. */
   problem: failureSchema.shape.kind.nullable(),
@@ -43,6 +46,14 @@ const listReply = z.discriminatedUnion('status', [
 ])
 export type ListReply = z.infer<typeof listReply>
 
+const listVideoReply = z.object({
+  publishedOn: z.string().nullable(),
+  durationSeconds: z.number().nullable(),
+  /** Why no other video should be asked for now. */
+  stop: failureSchema.nullable(),
+})
+export type ListVideoReply = z.infer<typeof listVideoReply>
+
 export const listRequests = {
   /** Reads a list of videos, and answers with the first of them. Only one list is open at a time. */
   'list:open': { input: z.strictObject({ link: z.string().max(4000) }), output: listReply },
@@ -55,6 +66,11 @@ export const listRequests = {
   'list:more': {
     input: z.strictObject({ from: z.number().int().nonnegative() }),
     output: listPart,
+  },
+  /** Reads what the list did not tell about one of its videos. */
+  'list:read-video': {
+    input: z.strictObject({ id: videoIdSchema }),
+    output: listVideoReply,
   },
   /** Whether so much fits into the save folder. Answers with what is wrong. */
   'list:space': {

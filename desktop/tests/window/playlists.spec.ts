@@ -63,9 +63,14 @@ const save = (videos: string) =>
 const group = (name: string | RegExp = /kites$/i) => page.getByRole('listitem', { name })
 const videosOf = (name: string) =>
   page.getByRole('list', { name: `Videos of ${name}` }).getByRole('listitem')
+const showMore = async () => {
+  const more = button(page, 'Filter and order')
+  if ((await more.getAttribute('aria-expanded')) === 'false') await more.click()
+}
 const only = async (text: string) => {
+  await showMore()
   await page.getByLabel('Only these numbers').fill(text)
-  await button(page, 'Only these').click()
+  await button(page, 'Tick these').click()
 }
 
 test('shows a playlist, and adds the ticked videos to the queue', async () => {
@@ -113,6 +118,7 @@ test('saves a playlist into its own folder, with one quality and with numbers', 
   await expect(panel(page)).toContainText(/Roughly 1\d\d MB, or much more/)
   await page.getByLabel('Quality', { exact: true }).selectOption('480')
   await expect(panel(page)).toContainText(/Roughly \d\d MB\./)
+  await showMore()
   await page.getByLabel('Number the files in the order of the playlist').check()
   await only('2 to 3')
   await save('2 videos').click()

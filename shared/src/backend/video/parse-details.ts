@@ -221,7 +221,7 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
   }
 }
 
-function dayOf(date: string | null | undefined): string | null {
+export function dayOf(date: string | null | undefined): string | null {
   const [, year, month, day] = /^(\d{4})(\d\d)(\d\d)$/.exec(date ?? '') ?? []
   return year ? `${year}-${month}-${day}` : null
 }

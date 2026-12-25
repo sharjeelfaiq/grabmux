@@ -115,6 +115,18 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
   videos are marked and cannot be ticked.
 - The files go into a folder with the name of the channel. Everything else works as for a playlist.
 
+### Filter and order
+
+- "Filter and order" narrows a list by words in the title, the shortest and longest length, and the
+  date. The filters work together, their number of videos is shown at once, and one press clears them.
+  Only videos that are shown are saved.
+- The list is saved in its own order, in reverse or with the newest first. The numbers of the files
+  follow that order.
+- YouTube tells dates in lists only like "3 months ago", so older ones are rough, and the app says so.
+  Lists of Shorts tell neither dates nor lengths. Then the app names how many videos it has to read
+  first, and reads them one after the other when the user presses the button. It stops when YouTube
+  asks for a check.
+
 ## Quality rules
 
 Grabmux re-encodes only when the user chooses MP3 (GM-176). YouTube sends its best video and audio

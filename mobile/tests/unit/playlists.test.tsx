@@ -16,6 +16,7 @@ const entry = (place: number): ListEntry => ({
   thumbnailUrl: null,
   problem: place % 7 ? null : 'private',
   playlist: null,
+  publishedOn: null,
 })
 const entries = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, index) => entry(from + index))
@@ -61,7 +62,7 @@ const type = (label: string, text: string) =>
   act(async () => void (await fireEvent.changeText(screen.getByLabelText(label), text)))
 const only = async (text: string) => {
   await type('Only these numbers', text)
-  await press('Only these')
+  await press('Tick these')
 }
 const save = (videos: string) => screen.getByRole('button', { name: `Download ${videos}` })
 
@@ -76,8 +77,7 @@ it('shows a playlist, and adds the ticked videos to the queue', async () => {
   await openList(listOf(8, 8))
   expect(await screen.findByRole('header', { name: 'Kites' })).toBeOnTheScreen()
   expect(screen.getByText('Sample channel, 8 videos')).toBeOnTheScreen()
-  // The eighth is for the numbers of the files.
-  expect(screen.getAllByRole('checkbox')).toHaveLength(8)
+  expect(screen.getAllByRole('checkbox')).toHaveLength(7)
   expect(screen.getByText('7. Video without a name')).toBeOnTheScreen()
   expect(screen.getByText('Private')).toBeOnTheScreen()
   expect(save('7 videos')).toBeEnabled()
@@ -86,6 +86,7 @@ it('shows a playlist, and adds the ticked videos to the queue', async () => {
   expect(save('0 videos')).toBeDisabled()
   await press(/^2\. Kites 2/, 'checkbox')
   expect(save('1 video')).toBeEnabled()
+  await press('Filter and order')
   await only('first')
   expect(screen.getByRole('alert')).toHaveTextContent(/Write the numbers like 5 to 20/)
   await only('6 to 8')
@@ -128,6 +129,7 @@ it('starts a list with one quality, and says before that it does not fit', async
   await press('Quality: Plays anywhere', 'combobox')
   await press('480p', 'radio')
   await waitFor(() => expect(space.mock.lastCall![0].bytes).toBeLessThan(first.bytes))
+  await press('Filter and order')
   await only('1 to 2')
   await press('Download 2 videos')
   await waitFor(() => expect(sent).toHaveBeenCalled())
@@ -151,6 +153,7 @@ it('shows a long playlist in parts, and keeps what was chosen for the later ones
   await openList(listOf(100, 900))
   expect(await screen.findByText('100 videos so far...')).toBeOnTheScreen()
   expect(more).toHaveBeenCalledWith({ from: 100 })
+  await press('Filter and order')
   await only('90 to 110')
   // Without 91 and 98, which are private.
   expect(save('9 videos')).toBeEnabled()

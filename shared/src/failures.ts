@@ -168,6 +168,15 @@ export function rewordFailures(
 export const isAboutSite = (kind: FailureKind): boolean =>
   kind === 'bot-check' || kind === 'rate-limit'
 
+const ABOUT_DEVICE: ReadonlySet<FailureKind> = new Set<FailureKind>([
+  'network',
+  'disk-full',
+  'folder',
+  'engine',
+])
+/** It says something about the connection or this device, so every other video would fail too. */
+export const isAboutDevice = (kind: FailureKind): boolean => ABOUT_DEVICE.has(kind)
+
 /** The same texts name another site for its videos. */
 export function explain(kind: FailureKind, site: Site = 'youtube'): Explanation {
   const { title, message, next } = FAILURES[kind]

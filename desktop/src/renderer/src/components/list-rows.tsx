@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ListEntry } from '@shared/api'
 import { formatDuration } from '@shared/format-duration'
+import type { PlacedEntry } from '@shared/list-filter'
 import { listProblem } from '@shared/ui/list-store'
 import { Tick } from '@/components/ui/tick'
 
@@ -9,7 +10,7 @@ const ROW = 64
 const SPARE = 8
 
 interface ListRowsProps {
-  entries: readonly ListEntry[]
+  videos: readonly PlacedEntry[]
   ticked: ReadonlySet<string>
   onTick: (id: string, isWanted: boolean) => void
   /** For a playlist that stands in place of a video. */
@@ -17,7 +18,7 @@ interface ListRowsProps {
 }
 
 /** Draws only the rows near those in view, because a playlist can have thousands. */
-export function ListRows({ entries, ticked, onTick, onOpen }: ListRowsProps) {
+export function ListRows({ videos, ticked, onTick, onOpen }: ListRowsProps) {
   const [view, setView] = useState({ top: 0, height: 640 })
   const first = Math.max(0, Math.floor(view.top / ROW) - SPARE)
   const end = Math.ceil((view.top + view.height) / ROW) + SPARE
@@ -38,19 +39,19 @@ export function ListRows({ entries, ticked, onTick, onOpen }: ListRowsProps) {
       className="min-h-64 flex-1 overflow-auto border-y border-border pr-3"
     >
       <ul
-        aria-label={entries[0]?.playlist ? 'Playlists of the channel' : 'Videos of the list'}
+        aria-label={videos[0]?.entry.playlist ? 'Playlists of the channel' : 'Videos of the list'}
         className="relative"
-        style={{ height: entries.length * ROW }}
+        style={{ height: videos.length * ROW }}
       >
-        {entries.slice(first, end).map((entry, index) => {
-          const place = first + index + 1
+        {videos.slice(first, end).map(({ entry, place }, index) => {
+          const row = first + index
           return (
             <li
-              key={place}
-              aria-setsize={entries.length}
-              aria-posinset={place}
+              key={row}
+              aria-setsize={videos.length}
+              aria-posinset={row + 1}
               className="absolute inset-x-0 border-b border-border last:border-0"
-              style={{ top: (place - 1) * ROW, height: ROW }}
+              style={{ top: row * ROW, height: ROW }}
             >
               <Row
                 entry={entry}

@@ -1,6 +1,6 @@
 import type { z } from 'zod'
 import { videoRequests, type DetailsReply, type Video } from './messages/videos'
-import { listRequests, type ListPart, type ListReply } from './messages/lists'
+import { listRequests, type ListPart, type ListReply, type ListVideoReply } from './messages/lists'
 import {
   downloadRequests,
   type DownloadEvent,
@@ -64,6 +64,7 @@ export interface GrabmuxApi {
   openList(input: RequestInput<'list:open'>): Promise<ListReply>
   channelTabs(input: RequestInput<'list:tabs'>): Promise<ChannelTab[]>
   moreOfList(input: RequestInput<'list:more'>): Promise<ListPart>
+  readListVideo(input: RequestInput<'list:read-video'>): Promise<ListVideoReply>
   checkSpace(input: RequestInput<'list:space'>): Promise<string | null>
   closeList(): Promise<null>
   startDownload(input: RequestInput<'download:start'>): Promise<StartReply>

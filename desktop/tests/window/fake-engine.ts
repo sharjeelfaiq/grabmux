@@ -12,6 +12,8 @@ export interface Behaviour {
   readError?: string
   /** How long reading the details takes. */
   readDelayMs?: number
+  /** Like "20261225". */
+  publishedOn?: string
   /** Only these streams are offered, and yt-dlp warns that YouTube may hold back others. */
   heldBackAbove?: number
   /** One of tests/samples, for a video of another site than YouTube. */
@@ -27,6 +29,8 @@ export interface Behaviour {
   listOf?: number
   /** The behaviour is that of a part of a channel with this name, like "@kites/shorts". */
   channel?: string
+  /** The list tells neither lengths nor dates, like one of Shorts. */
+  isSilent?: boolean
   /** These playlists stand in the place of videos. */
   playlists?: string[]
   /** The first videos of the playlist. The others are works_00004 and so on. */
@@ -54,7 +58,7 @@ if (args.includes('--flat-playlist')) {
   appendFileSync(join(here, 'calls.txt'), 'list ' + id + '\\n')
   const tab = id.split('/')[1]
   if (tab && !videos[id]) fail('ERROR: [youtube:tab] x: This channel does not have a ' + tab + ' tab')
-  const { title, readError, listOf = 0, firstIds = [], listError, channel = 'Sample channel', playlists = [] } = videos[id] ?? {}
+  const { title, readError, listOf = 0, firstIds = [], listError, channel = 'Sample channel', playlists = [], isSilent } = videos[id] ?? {}
   if (readError) fail(readError)
   const list = { title, channel, playlist_count: listOf }
   const inEntry = { playlist_title: title, playlist_channel: channel, playlist_count: listOf }
@@ -64,7 +68,9 @@ if (args.includes('--flat-playlist')) {
     lines += 'video ' + JSON.stringify({ id: one, title: videos[one].title, ie_key: 'YoutubeTab', url, ...inEntry }) + '\\n'
   }
   for (let place = 1; place <= listOf; place++) {
-    const shown = place % 7 ? { title: title + ' ' + place, duration: 60 + place } : {}
+    const day = new Date(Date.now() - place * 24 * 60 * 60 * 1000).toISOString().slice(0, 10).replaceAll('-', '')
+    const facts = isSilent ? {} : { duration: 60 + place, upload_date: day }
+    const shown = place % 7 ? { title: title + ' ' + place, ...facts } : {}
     lines += 'video ' + JSON.stringify({ id: firstIds[place - 1] ?? 'works_' + String(place).padStart(5, '0'), ...shown, ...inEntry }) + '\\n'
   }
   process.stdout.write(lines)
@@ -81,6 +87,7 @@ if (args.includes('--flat-playlist')) {
   const list = (texts) =>
     Object.fromEntries(Object.keys(texts ?? {}).map((language) => [language, [{ name: names.of(language.split('-')[0]) }]]))
   const names = new Intl.DisplayNames('en', { type: 'language' })
+  if (videos[id]?.publishedOn) details.upload_date = videos[id].publishedOn
   const { title = details.title, subtitles, automaticCaptions, protectedFrom } = videos[id] ?? {}
   const { heldBackAbove } = videos[id] ?? {}
   if (heldBackAbove && args.includes('--cookies')) {

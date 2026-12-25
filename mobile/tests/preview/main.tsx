@@ -202,6 +202,7 @@ answers.openList = {
     thumbnailUrl: photo(`${(index % 5) + 1}`),
     problem: index % 8 === 3 ? 'unavailable' : null,
     playlist: null,
+    publishedOn: `${2026 - (index % 4)}-12-1${index % 10}`,
   })),
 }
 if (is('channel')) {
@@ -265,6 +266,16 @@ if (is('many')) {
     useListStore.getState().tickAll(true)
     void useListStore.getState().save(true)
   }, 300)
+}
+if (is('opened')) {
+  setTimeout(() => {
+    const buttons = document.querySelectorAll<HTMLElement>('[role="button"]')
+    ;[...buttons].find(({ innerText }) => innerText === 'Filter and order')?.click()
+  }, 500)
+}
+if (is('filter')) {
+  const { useListStore } = await import('@shared/ui/list-store')
+  setTimeout(() => useListStore.getState().changeFilter({ words: 'the', period: '2025' }), 300)
 }
 if (is('loading')) useVideoStore.setState({ link, state: { status: 'loading' } as never })
 if (is('rejected')) {

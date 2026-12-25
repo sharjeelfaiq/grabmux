@@ -1,5 +1,5 @@
 import type { QueueState } from '@shared/api'
-import { canTryAgain, failureMessage, type Failure, type FailureKind } from '@shared/failures'
+import { canTryAgain, failureMessage, isAboutDevice, type Failure } from '@shared/failures'
 import { BlockedSites } from './blocked-sites'
 import type { DownloadChoice } from '../downloads/job'
 import { ItemFacts } from './item-facts'
@@ -9,17 +9,6 @@ import type { QueueOutcome, QueueParts } from './queue-parts'
 import { siteOf } from '@shared/sites'
 import { RemovedItems } from './removed-items'
 import type { QueueStore, SavedQueueItem } from './queue-store'
-
-/**
- * These say something about the connection or this device, and nothing about the video. The next
- * one would fail in the same way.
- */
-const STOPS_THE_QUEUE: ReadonlySet<FailureKind> = new Set<FailureKind>([
-  'network',
-  'disk-full',
-  'folder',
-  'engine',
-])
 
 /** Runs the waiting downloads in order, one at a time, after the user starts it. */
 export class DownloadQueue {
@@ -337,7 +326,7 @@ export class DownloadQueue {
     if (outcome.result === 'held') return this.store.setState(id, 'waiting')
     const { failure, message = failureMessage(failure) } = outcome
     const isBlocked = this.sites.add(videoId, { failure, message })
-    if (!isBlocked && !STOPS_THE_QUEUE.has(failure.kind)) {
+    if (!isBlocked && !isAboutDevice(failure.kind)) {
       this.failed++
       this.facts.setLog(id, failure.log)
       this.store.setState(id, 'failed', failure.kind)

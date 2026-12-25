@@ -76,6 +76,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'openWebsite',
       'readClipboard',
       'readDetails',
+      'readListVideo',
       'removeFailed',
       'removeFromHistory',
       'removeFromQueue',

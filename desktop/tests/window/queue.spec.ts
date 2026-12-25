@@ -204,7 +204,8 @@ test('saves a video before its details are read, and leaves other videos waiting
   await expect(panel(page)).toHaveCount(0)
   await expect(now(page)).toContainText('Getting ready')
   await expect(page.getByText(/The videos you did not start wait/)).toBeVisible()
-  await expect(savedTiles(page)).toContainText(['Slow video'])
+  // Reading this one takes three seconds by itself.
+  await expect(savedTiles(page)).toContainText(['Slow video'], { timeout: 20_000 })
   await expect(rows()).toHaveCount(1)
   await expect(rows()).toContainText('next')
   expect(videos()).toHaveLength(1)

@@ -47,7 +47,14 @@ it('only reads, as a guest, and passes the shortest link on', async () => {
   speaking([video('a', { title: 'A' })])
   await lists.open({ link: `${link}&si=who-shared-it` })
   const args = JSON.parse(readFileSync(join(dir, 'args.json'), 'utf8')) as string[]
-  expect(args).toEqual(expect.arrayContaining(['--ignore-config', '--simulate', '--flat-playlist']))
+  expect(args).toEqual(
+    expect.arrayContaining([
+      '--ignore-config',
+      '--simulate',
+      '--flat-playlist',
+      'youtubetab:approximate_date',
+    ]),
+  )
   expect(args.lastIndexOf('--yes-playlist')).toBeGreaterThan(args.indexOf('--no-playlist'))
   expect(args.slice(-2)).toEqual(['--', link])
   expect(args.join(' ')).not.toContain('cookies')
@@ -60,7 +67,7 @@ it('says what each video is, and why some cannot be saved', async () => {
     { url: 'fitting', width: 336 },
   ]
   speaking([
-    video('a', { title: 'A', duration: 61.5, thumbnails }),
+    video('a', { title: 'A', duration: 61.5, thumbnails, upload_date: '20260131' }),
     video('b', { title: '[Private video]' }),
     video('c', { title: '[Deleted video]' }),
     video('d', {}),
@@ -81,6 +88,7 @@ it('says what each video is, and why some cannot be saved', async () => {
     thumbnailUrl: 'fitting',
     problem: null,
     playlist: null,
+    publishedOn: '2026-01-31',
   })
   expect(reply.entries.map(({ problem }) => problem)).toEqual([
     null,

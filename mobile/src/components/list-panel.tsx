@@ -4,8 +4,8 @@ import type { ListLink } from '@shared/list-link'
 import { useChannelStore } from '@shared/ui/channel-store'
 import { useSpaceProblem } from '@shared/ui/list-space'
 import { listProblem, useListStore, useListTexts } from '@shared/ui/list-store'
-import { useEffect, useState } from 'react'
-import { FlatList, Image, Pressable, TextInput, View } from 'react-native'
+import { useEffect } from 'react'
+import { FlatList, Image, Pressable, View } from 'react-native'
 import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
 import { Choice, RadioChoices } from '../ui/choice'
@@ -14,7 +14,7 @@ import { Stack, Wrap } from '../ui/layout'
 import { Sheet, SheetTitle } from '../ui/sheet'
 import { Alert, Status, Text } from '../ui/text'
 import { FailureMessage } from './failure-message'
-import { GeneralQuality } from './general-quality'
+import { ListChoices } from './list-choices'
 import { closePanel, CloseButton, Footer, Simple } from './panel-parts'
 
 const ROW = 72
@@ -59,8 +59,8 @@ function Refusal({ onTryAgain }: { onTryAgain: () => void }) {
 }
 
 function Videos({ title }: { title: string }) {
-  const { empty } = useListTexts()
-  const { entries, ticked, tick, isComplete, hasPlaylists } = useListStore()
+  const { empty, videos } = useListTexts()
+  const { ticked, tick, isComplete, hasPlaylists } = useListStore()
   const openPlaylist = useChannelStore((store) => store.openPlaylist)
   return (
     <Sheet
@@ -69,7 +69,7 @@ function Videos({ title }: { title: string }) {
       footer={hasPlaylists ? undefined : <SaveButtons />}
       list={
         <FlatList
-          data={entries}
+          data={videos}
           accessibilityLabel={hasPlaylists ? 'Playlists of the channel' : 'Videos of the list'}
           keyboardShouldPersistTaps="handled"
           style={{ flexGrow: 0, flexShrink: 1 }}
@@ -79,12 +79,12 @@ function Videos({ title }: { title: string }) {
           initialNumToRender={12}
           ListHeaderComponent={<Head title={title} />}
           ListEmptyComponent={isComplete ? <Text>{empty}</Text> : undefined}
-          renderItem={({ item, index }) => (
+          renderItem={({ item: { entry, place } }) => (
             <Row
-              entry={item}
-              place={index + 1}
-              isTicked={ticked.has(item.id)}
-              onTick={() => tick(item.id, !ticked.has(item.id))}
+              entry={entry}
+              place={place}
+              isTicked={ticked.has(entry.id)}
+              onTick={() => tick(entry.id, !ticked.has(entry.id))}
               onOpen={(link) => void openPlaylist(link)}
             />
           )}
@@ -96,9 +96,8 @@ function Videos({ title }: { title: string }) {
 
 /** Everything above the videos. */
 function Head({ title }: { title: string }) {
-  const { facts, progress, problem, order } = useListTexts()
-  const list = useListStore()
-  const { entries, isComplete, isNumbered, number, refusal, hasPlaylists } = list
+  const { facts, progress, problem } = useListTexts()
+  const { entries, isComplete, refusal, hasPlaylists } = useListStore()
   const { tab, choose } = useChannelStore()
   return (
     <Stack style={{ paddingBottom: 12 }}>
@@ -114,15 +113,7 @@ function Head({ title }: { title: string }) {
         </Status>
       )}
       {problem && <Alert>{problem}</Alert>}
-      {!refusal && !hasPlaylists && (!isComplete || entries.length > 0) && (
-        <>
-          <GeneralQuality {...list} />
-          <Choice isMany isChosen={isNumbered} onChoose={() => number(!isNumbered)}>
-            <Text style={{ flex: 1 }}>{order}</Text>
-          </Choice>
-          <Ticks />
-        </>
-      )}
+      {!refusal && !hasPlaylists && (!isComplete || entries.length > 0) && <ListChoices />}
     </Stack>
   )
 }
@@ -202,60 +193,6 @@ function FolderNote() {
       </Text>
       {problem && <Alert>{problem}</Alert>}
     </>
-  )
-}
-
-/** Ticks many videos with one press. */
-function Ticks() {
-  const colours = useColours()
-  const { of, tickAll, tickFirst, tickPlaces } = useListStore()
-  const [text, setText] = useState('')
-  const [isWrong, setIsWrong] = useState(false)
-  const submit = () => setIsWrong(!tickPlaces(text))
-  return (
-    <Stack gap={8}>
-      <Wrap>
-        {of === 'channel' &&
-          [10, 50].map((count) => (
-            <Button key={count} isSmall onPress={() => tickFirst(count)}>
-              Newest {count}
-            </Button>
-          ))}
-        <Button isSmall onPress={() => tickAll(true)}>
-          All
-        </Button>
-        <Button isSmall onPress={() => tickAll(false)}>
-          None
-        </Button>
-        <TextInput
-          accessibilityLabel="Only these numbers"
-          placeholder="5 to 20"
-          placeholderTextColor={colours['muted-foreground']}
-          value={text}
-          onChangeText={(typed) => {
-            setText(typed)
-            setIsWrong(false)
-          }}
-          onSubmitEditing={submit}
-          style={{
-            flex: 1,
-            minWidth: 90,
-            minHeight: 48,
-            paddingHorizontal: 12,
-            borderWidth: 1,
-            borderRadius: RADIUS.medium,
-            borderColor: colours.input,
-            color: colours.foreground,
-            fontFamily: 'Figtree-Regular',
-            fontSize: 16,
-          }}
-        />
-        <Button isSmall disabled={text.trim() === ''} onPress={submit}>
-          Only these
-        </Button>
-      </Wrap>
-      {isWrong && <Alert>Write the numbers like 5 to 20, or 1, 4, 9.</Alert>}
-    </Stack>
   )
 }
 

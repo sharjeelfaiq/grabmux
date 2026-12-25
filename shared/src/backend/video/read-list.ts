@@ -6,6 +6,7 @@ import type { FailureKind } from '@shared/failures'
 import { readListLink } from '@shared/list-link'
 import type { Programs } from '../engines/programs'
 import type { RunningProgram } from '../running'
+import { dayOf } from './parse-details'
 import { commonArgs, isMessage } from './yt-dlp'
 
 const text = z.string().nullish()
@@ -13,6 +14,7 @@ const entrySchema = z.object({
   id: z.string(),
   title: text,
   duration: z.number().nullish(),
+  upload_date: text,
   availability: text,
   live_status: text,
   ie_key: text,
@@ -56,6 +58,7 @@ function parseEntry(json: unknown): ListEntry | undefined {
     id,
     title: title ?? null,
     durationSeconds: duration ?? null,
+    publishedOn: dayOf(data.upload_date),
     thumbnailUrl: picture?.url ?? null,
     problem: problemOf(data),
     playlist: list?.url ?? null,
@@ -152,6 +155,9 @@ export function readList(
       '--flat-playlist',
       // Tells each video as soon as it is known, so that a long list appears in parts.
       '--lazy-playlist',
+      // YouTube says "3 months ago" in lists, and yt-dlp counts back from today.
+      '--extractor-args',
+      'youtubetab:approximate_date',
       '--print',
       `${ENTRY}%(.{${[...FIELDS, ...OF_LIST.map(nameInEntry)].join(',')}})j`,
       '--print',

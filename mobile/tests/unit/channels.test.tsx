@@ -14,6 +14,7 @@ const entry = (id: string, more: Partial<ListEntry> = {}): ListEntry => ({
   id,
   title: `Kites ${id}`,
   durationSeconds: 60,
+  publishedOn: null,
   thumbnailUrl: null,
   problem: null,
   playlist: null,
@@ -131,4 +132,41 @@ it('says that a channel is empty', async () => {
   await openChannel({ [CHANNEL]: reply([], 'Quiet') })
   expect(await screen.findByText('This channel has no videos.')).toBeOnTheScreen()
   expect(save('0 videos')).toBeDisabled()
+})
+
+it('narrows a list, and reads what it does not tell only when the user wants it', async () => {
+  const read = jest.spyOn(grabmux, 'readListVideo').mockImplementation(({ id }) =>
+    Promise.resolve({
+      publishedOn: id === 'short_00003' ? null : '2020-01-01',
+      durationSeconds: id === 'short_00001' ? 30 : 90,
+      stop: null,
+    }),
+  )
+  const long = entry('long_00001', { title: 'The long one', durationSeconds: 600 })
+  const shorts = videos(4, 'short').map((one) => ({ ...one, durationSeconds: null }))
+  await openChannel({
+    [`${CHANNEL}/videos`]: reply([...videos(5), long]),
+    [`${CHANNEL}/shorts`]: reply(shorts),
+  })
+  await screen.findByText('6 videos')
+  await press('Filter and order')
+  const type = (label: string, text: string) =>
+    act(async () => void (await fireEvent.changeText(screen.getByLabelText(label), text)))
+  await type('Words in the title', 'LONG')
+  expect(screen.getByText('1 video matches')).toBeOnTheScreen()
+  expect(save('1 video')).toBeEnabled()
+  await type('Shortest, in minutes', '11')
+  expect(screen.getByText('No video matches.')).toBeOnTheScreen()
+  await press('Clear filter')
+  expect(save('5 videos')).toBeEnabled()
+
+  await press('Shorts', 'radio')
+  await screen.findByText('4 videos')
+  await type('Longest, in minutes', '1')
+  expect(screen.getByText(/does not tell the length of 3 videos/)).toBeOnTheScreen()
+  expect(read).not.toHaveBeenCalled()
+  await press('Read 3 videos')
+  expect(await screen.findByText('1 video matches')).toBeOnTheScreen()
+  expect(read).toHaveBeenCalledTimes(3)
+  expect(save('1 video')).toBeEnabled()
 })

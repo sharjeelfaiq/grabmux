@@ -3,6 +3,7 @@ import { MAX_FROM_LIST, type ListEntry, type ListPart, type ListReply } from '@s
 import { countVideos } from '@shared/count-videos'
 import type { FailureKind } from '@shared/failures'
 import { formatBytes } from '@shared/format-bytes'
+import type { ListOrder } from '@shared/list-filter'
 import { readListLink, tabIn, type ListLink } from '@shared/list-link'
 import { roughSize } from '@shared/list-size'
 import type { QualityChoice } from '@shared/quality'
@@ -10,6 +11,7 @@ import { create } from 'zustand'
 import { useAppStore } from './app-store'
 import { chosenIn, createChoices, toChoices, type Choices } from './choices'
 import { useQueueStore } from './queue-store'
+import { createView, NEW_VIEW, shownOf, viewTexts, type ListView } from './list-view'
 import { readPlaces, type Places } from './ticked-range'
 
 /** More than this is asked once more, because it can take many hours. */
@@ -19,7 +21,7 @@ const NEWEST = 10
 
 type Facts = Pick<Extract<ListReply, { status: 'ok' }>, 'title' | 'owner' | 'count'>
 
-interface ListStore extends Choices {
+interface ListStore extends Choices, ListView {
   of: ListLink['kind']
   /** It has playlists in place of videos, and one of them can be opened. */
   hasPlaylists: boolean
@@ -40,7 +42,7 @@ interface ListStore extends Choices {
   close: () => void
   tick: (id: string, isWanted: boolean) => void
   tickAll: (isWanted: boolean) => void
-  /** The first ones that can be saved, which are the newest of a channel. */
+  /** The newest ones of a channel that can be saved. */
   tickFirst: (count: number) => void
   /** Only these places of the list. False when the words name none. */
   tickPlaces: (text: string) => boolean
@@ -65,51 +67,63 @@ const NOTHING = {
   isCutOff: false,
   ticked: new Set<string>(),
   isNumbered: false,
+  ...NEW_VIEW,
 }
 const all: Places = () => true
 const none: Places = () => false
 
-const wantedIn = (entries: readonly ListEntry[], places: Places, before = 0) =>
-  entries
-    .filter(({ problem, playlist }, index) => !problem && !playlist && places(before + index + 1))
-    .map(({ id }) => id)
+const canBeSaved = ({ problem, playlist }: ListEntry) => !problem && !playlist
 
 export const useListStore = create<ListStore>((set, get) => {
   // Only the list that was opened last may be shown.
   let newest = 0
   /** Which videos get a tick, also those that are read later. */
   let places = all
-  /** How many more of those get one. */
-  let room = Infinity
+  /** Only so many of them, the first ones of the list. */
+  let most = Infinity
+  /** The user has ticked or unticked single ones since then. */
+  let isByHand = false
 
   const add = ({ entries: more, isComplete, isCutOff }: ListPart) => {
     const { entries, ticked } = get()
-    const wanted = wantedIn(more, places, entries.length).slice(0, room)
-    room -= wanted.length
-    set({
-      entries: [...entries, ...more],
-      ticked: new Set([...ticked, ...wanted]),
-      isComplete,
-      isCutOff,
-    })
+    const wanted = more.filter(
+      (entry, index) => canBeSaved(entry) && places(entries.length + index + 1),
+    )
+    set({ entries: [...entries, ...more], isComplete, isCutOff })
+    if (most === Infinity) set({ ticked: new Set([...ticked, ...wanted.map(({ id }) => id)]) })
+    else tickFirstOnes()
   }
-  const tickOnly = (wanted: Places, most = Infinity) => {
+  /** The first ones in the list's own order, whatever order is shown. */
+  const tickFirstOnes = () => {
+    if (most === Infinity || isByHand) return
+    const { videos } = shownOf({ ...get(), order: 'list' })
+    const wanted = videos.filter(({ entry }) => canBeSaved(entry)).slice(0, most)
+    set({ ticked: new Set(wanted.map(({ entry }) => entry.id)) })
+  }
+  const tickOnly = (wanted: Places) => {
     places = wanted
-    const ticked = wantedIn(get().entries, wanted).slice(0, most)
-    room = most - ticked.length
-    set({ ticked: new Set(ticked), asked: null })
+    most = Infinity
+    const { videos, missing } = shownOf(get())
+    const ticked = videos.filter(({ entry, place }) => canBeSaved(entry) && wanted(place))
+    // All means also those that turn out to match when they are read.
+    const later = wanted === all ? missing : []
+    const ids = [...ticked.map(({ entry }) => entry), ...later].map(({ id }) => id)
+    set({ ticked: new Set(ids), asked: null })
   }
 
   return {
     ...createChoices(set, get),
     ...NOTHING,
+    ...createView(set, get, tickFirstOnes),
     number: (isNumbered) => set({ isNumbered }),
     open: async (link) => {
       const turn = ++newest
       const list = readListLink(link)
       const of = list?.kind ?? 'playlist'
       places = all
-      room = of === 'channel' ? NEWEST : Infinity
+      most = of === 'channel' ? NEWEST : Infinity
+      isByHand = false
+      get().stopReading()
       const usual = useAppStore.getState().settings?.defaultQuality
       const hasPlaylists = list !== undefined && tabIn(list) === 'playlists'
       set({ ...NOTHING, of, hasPlaylists, ...(usual && toChoices({ quality: usual })) })
@@ -136,17 +150,25 @@ export const useListStore = create<ListStore>((set, get) => {
     },
     close: () => {
       newest++
+      get().stopReading()
       set(NOTHING)
       void grabmux.closeList().catch(() => undefined)
     },
     tick: (id, isWanted) => {
+      isByHand = true
       const ticked = new Set(get().ticked)
       if (isWanted) ticked.add(id)
       else ticked.delete(id)
       set({ ticked })
     },
     tickAll: (isWanted) => tickOnly(isWanted ? all : none),
-    tickFirst: (count) => tickOnly(all, count),
+    tickFirst: (count) => {
+      places = all
+      most = count
+      isByHand = false
+      set({ asked: null })
+      tickFirstOnes()
+    },
     tickPlaces: (text) => {
       const wanted = readPlaces(text)
       if (wanted) tickOnly(wanted)
@@ -170,14 +192,12 @@ export const useListStore = create<ListStore>((set, get) => {
   }
 })
 
-/** Each video with a tick once, because a list can have the same one twice. */
-function wantedOf({ entries, ticked }: Pick<ListStore, 'entries' | 'ticked'>) {
+/** Each video with a tick once, because a list can have the same one twice. Hidden ones do not count. */
+function wantedOf(list: Pick<ListStore, 'entries' | 'ticked' | 'filter' | 'order' | 'wasRead'>) {
   const first = new Map<string, ListEntry & { place: number }>()
-  entries.forEach((entry, index) => {
-    if (ticked.has(entry.id) && !first.has(entry.id)) {
-      first.set(entry.id, { ...entry, place: index + 1 })
-    }
-  })
+  for (const { entry, place } of shownOf(list).videos) {
+    if (list.ticked.has(entry.id) && !first.has(entry.id)) first.set(entry.id, { ...entry, place })
+  }
   return [...first.values()]
 }
 
@@ -214,17 +234,22 @@ export function useListTexts() {
     count: countVideos(wanted.length),
     canAdd: wanted.length > 0 && !isTooMany,
     size,
-    empty: `This ${of} has no videos.`,
+    empty: entries.length > 0 ? 'No video matches.' : `This ${of} has no videos.`,
     folder: `The files get a folder with the name of the ${of}.`,
-    order:
-      of === 'channel'
-        ? 'Number the files, the newest first'
-        : 'Number the files in the order of the playlist',
+    order: NUMBERED[of === 'channel' && list.order === 'list' ? 'newest' : list.order](of),
+    videos: shownOf(list).videos,
+    view: viewTexts(list),
     /** Before very many videos are saved. */
     question: list.asked && `${countVideos(wanted.length)} can take many hours. ${size} Go on?`,
   }
 }
 
+const NUMBERED: Record<ListOrder, (of: ListLink['kind']) => string> = {
+  list: () => 'Number the files in the order of the playlist',
+  reverse: (of) =>
+    `Number the files, the ${of === 'channel' ? 'oldest' : 'last of the playlist'} first`,
+  newest: () => 'Number the files, the newest first',
+}
 const countPlaylists = (count: number) => `${count} ${count === 1 ? 'playlist' : 'playlists'}`
 
 /** What those with a tick take up together, as far as the list tells. */

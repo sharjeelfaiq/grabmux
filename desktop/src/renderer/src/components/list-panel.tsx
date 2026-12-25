@@ -1,16 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import type { ListLink } from '@shared/list-link'
 import { useChannelStore } from '@shared/ui/channel-store'
 import { useSpaceProblem } from '@shared/ui/list-space'
 import { useListStore, useListTexts } from '@shared/ui/list-store'
 import { FailureMessage } from '@/components/failure-message'
-import { GeneralQuality } from '@/components/general-quality'
+import { ListChoices } from '@/components/list-choices'
 import { ListRows } from '@/components/list-rows'
 import { closePanel, Footer, Simple } from '@/components/panel-parts'
 import { PanelTitle, Panel } from '@/components/ui/panel'
 import { Button } from '@/components/ui/button'
 import { RadioChoices } from '@/components/ui/radio-choices'
-import { Tick } from '@/components/ui/tick'
 
 /** The videos of a playlist or a channel, to choose which of them go to the queue. */
 export function ListPanel({ list }: { list: ListLink }) {
@@ -60,7 +59,7 @@ function Refusal({ onTryAgain }: { onTryAgain: () => void }) {
 }
 
 function Videos({ title }: { title: string }) {
-  const { facts, progress, problem, empty } = useListTexts()
+  const { facts, progress, problem, empty, videos } = useListTexts()
   const { entries, ticked, tick, isComplete, refusal, hasPlaylists } = useListStore()
   const { tab, choose, openPlaylist } = useChannelStore()
   return (
@@ -78,13 +77,17 @@ function Videos({ title }: { title: string }) {
         <p>{empty}</p>
       ) : (
         <>
-          {!hasPlaylists && <Wishes />}
-          <ListRows
-            entries={entries}
-            ticked={ticked}
-            onTick={tick}
-            onOpen={(link) => void openPlaylist(link)}
-          />
+          {!hasPlaylists && <ListChoices />}
+          {isComplete && videos.length === 0 ? (
+            <p>{empty}</p>
+          ) : (
+            <ListRows
+              videos={videos}
+              ticked={ticked}
+              onTick={tick}
+              onOpen={(link) => void openPlaylist(link)}
+            />
+          )}
         </>
       )}
       {progress && !refusal && (
@@ -119,24 +122,6 @@ function ChannelParts() {
       chosen={tab}
       onChange={(tab) => void (tab && choose(tab))}
     />
-  )
-}
-
-/** How the videos are saved, and which of them. */
-function Wishes() {
-  const { order } = useListTexts()
-  const list = useListStore()
-  return (
-    <>
-      <div className="flex flex-wrap items-center gap-2">
-        <GeneralQuality {...list} />
-      </div>
-      <label className="flex cursor-pointer items-center gap-3">
-        <Tick checked={list.isNumbered} onChange={list.number} />
-        {order}
-      </label>
-      <Ticks />
-    </>
   )
 }
 
@@ -193,50 +178,5 @@ function FolderNote() {
         </p>
       )}
     </>
-  )
-}
-
-/** Ticks many videos with one press. */
-function Ticks() {
-  const { of, tickAll, tickFirst, tickPlaces } = useListStore()
-  const [text, setText] = useState('')
-  const [isWrong, setIsWrong] = useState(false)
-  return (
-    <form
-      className="space-y-2"
-      onSubmit={(event) => {
-        event.preventDefault()
-        setIsWrong(!tickPlaces(text))
-      }}
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        {of === 'channel' &&
-          [10, 50].map((count) => (
-            <Button key={count} onClick={() => tickFirst(count)}>
-              Newest {count}
-            </Button>
-          ))}
-        <Button onClick={() => tickAll(true)}>All</Button>
-        <Button onClick={() => tickAll(false)}>None</Button>
-        <input
-          aria-label="Only these numbers"
-          placeholder="5 to 20"
-          value={text}
-          onChange={({ target }) => {
-            setText(target.value)
-            setIsWrong(false)
-          }}
-          className="ml-auto h-9 w-28 min-w-0 rounded-md border border-input bg-muted px-3 placeholder:text-muted-foreground"
-        />
-        <Button type="submit" disabled={text.trim() === ''}>
-          Only these
-        </Button>
-      </div>
-      {isWrong && (
-        <p role="alert" className="text-destructive">
-          Write the numbers like 5 to 20, or 1, 4, 9.
-        </p>
-      )}
-    </form>
   )
 }
