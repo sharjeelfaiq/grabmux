@@ -25,9 +25,11 @@ export function runJob(
   job: Job,
   { programs, log, retrySleep, onProgress, onWorkFolder }: JobRun,
 ): { run: DownloadRun; stopReports: () => void } {
-  const { details, part, fetchesPart, settings } = job
+  const { details, part, fetchesPart, settings, split } = job
   const isMadeAgain =
-    settings.mp3Kbps !== undefined || (part?.isExact === true && settings.expects.video)
+    split !== undefined ||
+    settings.mp3Kbps !== undefined ||
+    (part?.isExact === true && settings.expects.video)
   const tracker = new ProgressTracker(
     detailsOfPart(details, fetchesPart ? part : undefined),
     isMadeAgain,
@@ -62,6 +64,9 @@ export function runJob(
     },
     onCutting: (done) => {
       if (tracker.converting(done, 'cutting')) report()
+    },
+    onSplitting: (done) => {
+      if (tracker.converting(done, 'splitting')) report()
     },
     onSubtitles: () => {
       tracker.savingSubtitles()

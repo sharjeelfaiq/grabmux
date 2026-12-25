@@ -140,6 +140,9 @@ internal class Saving(private val context: Context) {
     return mapOf("uri" to uri.toString(), "name" to (ask(uri, OpenableColumns.DISPLAY_NAME) { getString(0) } ?: name))
   }
 
+  /** Takes back a file that was just saved. False if it is still there. */
+  fun takeBack(uri: String) = delete(Uri.parse(uri))
+
   private fun delete(uri: Uri) = try {
     if (DocumentsContract.isDocumentUri(context, uri)) DocumentsContract.deleteDocument(resolver, uri)
     else resolver.delete(uri, null, null) > 0

@@ -17,6 +17,9 @@ export interface FileDetails {
   /** Like 2026-12-25. */
   publishedOn: string | null
   link: string
+  /** The video that this is a chapter of, and its number there. */
+  album?: string
+  track?: number
 }
 
 export const fileDetailsOf = ({ id, title, channel, publishedOn }: VideoDetails): FileDetails => ({
@@ -71,9 +74,11 @@ function languageArgs(sounds: readonly SoundTrack[], ending: string): string[] {
   ])
 }
 
-function tagArgs({ title, channel, publishedOn, link }: FileDetails, ending: string): string[] {
+function tagArgs(details: FileDetails, ending: string): string[] {
+  const { title, channel, publishedOn, link, album, track } = details
   const tags = {
     ...{ title, artist: channel, date: publishedOn, comment: link },
+    ...(album !== undefined && { album, track }),
     // Windows shows the channel and the date of these two only under other names.
     ...(/^\.(mkv|webm)$/.test(ending) && { publisher: channel, date_released: publishedOn }),
   }

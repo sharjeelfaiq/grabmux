@@ -27,6 +27,9 @@ export declare function moveWithoutOverwriting(
   extension: string,
 ): Promise<string>
 
+/** Takes back a file that was just saved, because the files beside it could not be saved. */
+export declare function deleteSaved(file: string): Promise<void>
+
 /** Gives a saved file another date. Fails where the system does not allow it. */
 export declare function setFileDate(file: string, date: Date): Promise<void>
 

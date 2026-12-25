@@ -1,6 +1,6 @@
 import type { DownloadEvent } from '@shared/api'
 import { FAILURES } from '@shared/failures'
-import { withPart } from '@shared/quality'
+import { withOwnPieces, withSplit } from '@shared/quality'
 import type { JobLog } from '@platform/job-log'
 import { savedBytes } from '@platform/saving'
 import { errorText } from '../error-text'
@@ -64,21 +64,22 @@ async function saved(
   { history, pictures, unfinished }: EndOptions,
   { jobId, job, log, workFolder }: RunningJob,
   { savedFiles }: EndedJobs,
-  { file, subtitles, notes }: Result<'saved'>,
+  { file, files, subtitles, notes }: Result<'saved'>,
 ): Promise<DownloadEvent> {
   savedFiles.set(jobId, file)
   try {
     const isOriginal = notes.includes('original-sound')
-    const quality = isOriginal ? withPart({ kind: 'audio' }, job.part) : job.quality
-    history.add(job.details, quality, file)
+    const quality = isOriginal ? withOwnPieces({ kind: 'audio' }, job.quality) : job.quality
+    history.add(job.details, files ? quality : withSplit(quality, undefined), file, files)
     void pictures.save(job.details.id)
   } catch (error) {
     // The video is saved, and that matters more than the list.
     log.write(`History: ${errorText(error)}`)
   }
   if (workFolder) unfinished.forget(workFolder)
-  const bytes = (await savedBytes(file)) ?? 0
-  return { type: 'finished', jobId, file, bytes, subtitles, notes }
+  const sizes = await Promise.all((files ?? [{ file }]).map((one) => savedBytes(one.file)))
+  const bytes = sizes.reduce<number>((sum, size) => sum + (size ?? 0), 0)
+  return { type: 'finished', jobId, file, bytes, files: files?.length, subtitles, notes }
 }
 
 async function failed(

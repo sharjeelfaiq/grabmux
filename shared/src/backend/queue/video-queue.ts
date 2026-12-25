@@ -1,5 +1,5 @@
 import type { QueueChangeReply, QueueState, RequestInput, Video } from '@shared/api'
-import { withPart, type QualityChoice } from '@shared/quality'
+import { withOwnPieces, withPart, type QualityChoice } from '@shared/quality'
 import { isClip } from '@shared/sites'
 import { linkTo } from '@shared/video-link'
 import { earlierBotCheck } from '../bot-checks'
@@ -172,8 +172,8 @@ export class VideoQueue {
       const known = this.details.find(item.id)
       const usable = known ? usableQuality(quality, known.details, container) : quality
       if (id !== null) return { quality: usable, subtitles }
-      // The part and the subtitles belong to one video.
-      return { quality: withPart(usable, item.quality.part), subtitles: item.subtitles }
+      // The part, the chapters and the subtitles belong to one video.
+      return { quality: withOwnPieces(usable, item.quality), subtitles: item.subtitles }
     })
     return { queue: this.queue.state(), isChanged: changed > 0 }
   }

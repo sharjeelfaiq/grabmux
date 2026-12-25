@@ -6,11 +6,18 @@ import { letGoOfCopy } from './migrate'
 import { forgetRemembered, remember, remembered, type RememberedVideo } from './remembered'
 import { putBack, takeOut, type RemovedRow } from './removed-rows'
 
+const pieces = z.array(z.object({ title: z.string(), file: z.string() }))
+type Pieces = z.infer<typeof pieces>
+
 const rowSchema = z.object({
   ...videoColumns,
   file_path: z.string(),
   finished_at: z.string().transform((text) => Date.parse(text)),
   duration_seconds: z.number().nullable(),
+  files: z
+    .string()
+    .nullable()
+    .transform((text) => (text === null ? undefined : pieces.parse(JSON.parse(text)))),
 })
 
 interface SavedVideo {
@@ -23,6 +30,8 @@ interface SavedVideo {
   finishedAt: number
   /** Null for videos from before this was kept. */
   durationSeconds: number | null
+  /** Those of its chapters, if it was split. */
+  files?: Pieces
 }
 
 interface NewVideo {
@@ -55,11 +64,11 @@ export class HistoryStore {
     )
   }
 
-  add(video: NewVideo, quality: QualityChoice, file: string): void {
+  add(video: NewVideo, quality: QualityChoice, file: string, files?: Pieces): void {
     this.database
       .prepare(
-        `INSERT INTO downloads (video_id, title, quality, file_path, finished_at, duration_seconds)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO downloads (video_id, title, quality, file_path, finished_at, duration_seconds, files)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         video.id,
@@ -68,6 +77,7 @@ export class HistoryStore {
         file,
         new Date().toISOString(),
         video.durationSeconds,
+        files ? JSON.stringify(files) : null,
       )
   }
 

@@ -20,7 +20,8 @@ interface HistoryStore {
   show: (filter: HistoryFilter) => void
   problem: string | null
   load: () => Promise<void>
-  open: (saved: SavedFile, action: 'open' | 'show') => Promise<void>
+  /** The number is that of one file, for a video that was split. */
+  open: (saved: SavedFile, action: 'open' | 'show', index?: number) => Promise<void>
   remove: (id: number) => Promise<void>
   clear: () => Promise<void>
   removeFailed: (id: number) => Promise<void>
@@ -107,10 +108,10 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
         return { failed }
       })
     },
-    open: async (saved, action) => {
+    open: async (saved, action, index) => {
       const problem =
         'id' in saved
-          ? await grabmux.openFromHistory({ id: saved.id, action })
+          ? await grabmux.openFromHistory({ id: saved.id, action, index })
           : await grabmux.openRemembered({ videoId: saved.videoId, action })
       // A file that has just disappeared is marked in the list.
       await load()

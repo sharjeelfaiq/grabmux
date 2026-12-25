@@ -27,6 +27,8 @@ export interface FinishedDownload {
   choice: DownloadChoice
   file: string
   bytes: number
+  /** How many, if the video was split into its chapters. */
+  files?: number
   subtitles?: SubtitleResult
   notes?: SavedNote[]
 }
@@ -190,8 +192,8 @@ function afterEvent(download: RunningDownload, event: DownloadEvent): DownloadSt
     case 'progress':
       return { ...download, progress: event.progress }
     case 'finished': {
-      const { file, bytes, subtitles, notes } = event
-      return { status: 'finished', jobId, video, choice, file, bytes, subtitles, notes }
+      const { file, bytes, files, subtitles, notes } = event
+      return { status: 'finished', jobId, video, choice, file, bytes, files, subtitles, notes }
     }
     case 'cancelled':
       return {

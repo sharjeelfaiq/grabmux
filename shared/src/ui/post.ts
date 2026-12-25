@@ -25,7 +25,7 @@ export function asOne(videos: readonly Video[]): Video {
   const [first] = videos as [Video, ...Video[]]
   if (videos.length === 1) return first
   // These can be chosen only for one video.
-  const base = { ...first }
+  const base = { ...first, chapters: [] }
   delete base.versions
   delete base.sounds
   const all = videos.flatMap(({ qualities }) => qualities)

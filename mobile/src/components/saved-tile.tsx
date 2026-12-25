@@ -16,6 +16,7 @@ import { RADIUS } from '../ui/colours'
 import { MenuButton, MoreMenu } from '../ui/more-menu'
 import { Status, Text } from '../ui/text'
 import { LogButtons } from './failure-message'
+import { SavedFiles } from './saved-files'
 import { SavedPicture, Tag } from './picture'
 import { share } from './share'
 
@@ -55,10 +56,11 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
           <MoreMenu title={title}>
             {!isMissing && (
               <>
-                {entry(
-                  'Share',
-                  () => void share(file).then((problem) => useHistoryStore.setState({ problem })),
-                )}
+                {!item.files &&
+                  entry(
+                    'Share',
+                    () => void share(file).then((problem) => useHistoryStore.setState({ problem })),
+                  )}
                 {entry('Show in folder', () => void open(item, 'show'))}
               </>
             )}
@@ -82,6 +84,7 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
             {MISSING_FILE}
           </Text>
         )}
+        {item.files && <SavedFiles item={{ ...item, files: item.files }} />}
         {note && <Copied>{note}</Copied>}
       </About>
     </>

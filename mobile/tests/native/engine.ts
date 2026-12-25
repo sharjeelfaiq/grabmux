@@ -186,6 +186,10 @@ const engine = {
     fs.utimesSync(saved.get(uri)!, date / 1000, date / 1000)
     return true
   },
+  takeBack: async (uri: string) => {
+    fs.rmSync(saved.get(uri)!)
+    return saved.delete(uri)
+  },
   async savedBytes(uri: string) {
     const file = saved.get(uri)
     return file && fs.existsSync(file) ? fs.statSync(file).size : null

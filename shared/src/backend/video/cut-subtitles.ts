@@ -1,4 +1,4 @@
-import { readFile, rm, writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { runProgram } from '@platform/run-program'
 import type { SubtitleFormat } from '@shared/subtitles'
 import type { JobLog } from '@platform/job-log'
@@ -42,6 +42,8 @@ export function cutSrt(text: string, { from, to }: Cut): string {
 
 interface Options {
   ffmpeg: string
+  /** Where the SRT of this piece goes. */
+  output: string
   log?: JobLog
   onStart: (stop: () => Promise<void>) => void
 }
@@ -54,23 +56,20 @@ export async function cutSubtitles(
   file: string,
   cut: Cut,
   type: SubtitleFormat,
-  { ffmpeg, log, onStart }: Options,
+  { ffmpeg, output, log, onStart }: Options,
 ): Promise<string | undefined> {
   const text = cutSrt(await readFile(file, 'utf8'), cut)
-  if (text === '') {
-    await rm(file, { force: true })
-    return undefined
-  }
-  await writeFile(file, text)
-  if (type === 'srt') return file
-  const output = file.replace(/srt$/, type)
+  if (text === '') return undefined
+  await writeFile(output, text)
+  if (type === 'srt') return output
+  const converted = output.replace(/srt$/, type)
   const program = runProgram({
     file: ffmpeg,
-    args: ['-nostdin', '-hide_banner', '-v', 'warning', '-y', '-i', file, output],
+    args: ['-nostdin', '-hide_banner', '-v', 'warning', '-y', '-i', output, converted],
     log,
   })
   onStart(program.stop)
   const { code } = await program.finished
   if (code !== 0) throw new Error(`The subtitles could not be made into ${type}`)
-  return output
+  return converted
 }

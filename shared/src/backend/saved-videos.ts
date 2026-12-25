@@ -2,6 +2,7 @@ import type { HistoryList, RememberedList, RequestInput } from '@shared/api'
 import { savedBytes } from '@platform/saving'
 import { SYSTEM } from '@platform/system'
 import { toBase64 } from './base64'
+import type { HistoryStore } from './database/history'
 import type { RemovedRow } from './database/removed-rows'
 import type { FailedVideos } from './failed-videos'
 import type { BackendOptions } from './options'
@@ -10,6 +11,15 @@ type SavedOptions = Pick<BackendOptions, 'history' | 'pictures' | 'openFile' | '
 
 const withBytes = <T extends { file: string }>(items: T[]) =>
   Promise.all(items.map(async (item) => ({ ...item, bytes: await savedBytes(item.file) })))
+
+/** The same for a video that was split. It is there as long as one of its files is. */
+async function withFiles(item: ReturnType<HistoryStore['list']>[number]) {
+  if (!item.files) return { ...item, files: undefined, bytes: await savedBytes(item.file) }
+  const files = await withBytes(item.files)
+  const present = files.flatMap(({ bytes }) => bytes ?? [])
+  const bytes = present.length === 0 ? null : present.reduce((sum, one) => sum + one, 0)
+  return { ...item, files, bytes }
+}
 
 /** The list of saved videos with their pictures, and what can be done with the files. */
 export class SavedVideos {
@@ -21,7 +31,7 @@ export class SavedVideos {
   ) {}
 
   list(): Promise<HistoryList> {
-    return withBytes(this.options.history.list())
+    return Promise.all(this.options.history.list().map(withFiles))
   }
 
   remembered(): Promise<RememberedList> {
@@ -39,8 +49,13 @@ export class SavedVideos {
     return this.remembered()
   }
 
-  async openFromList({ id, action }: RequestInput<'history:open'>): Promise<string | null> {
-    return this.open(this.options.history.list().find((item) => item.id === id)?.file, action)
+  async openFromList(input: RequestInput<'history:open'>): Promise<string | null> {
+    const { id, action, index } = input
+    const item = this.options.history.list().find((item) => item.id === id)
+    if (!item?.files) return this.open(item?.file, action)
+    if (index !== undefined) return this.open(item.files[index]?.file, action)
+    const files = await withBytes(item.files)
+    return this.open(files.find(({ bytes }) => bytes !== null)?.file, action)
   }
 
   /** Answers with a problem or null. */

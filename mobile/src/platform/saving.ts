@@ -116,6 +116,10 @@ export function savedFile(file: string): { address: string; name: string; type: 
   return { address, name, type: TYPES[ending] ?? 'application/octet-stream' }
 }
 
+export async function deleteSaved(file: string): Promise<void> {
+  await engine.takeBack(splitFile(file).address)
+}
+
 export async function setFileDate(file: string, date: Date): Promise<void> {
   const isSet = await engine.setFileDate(splitFile(file).address, date.getTime())
   if (!isSet) throw new Error('Android keeps the day of the download')

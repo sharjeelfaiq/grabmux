@@ -9,15 +9,16 @@ import { errorText } from '../error-text'
 import type { FileProblem } from './check-file'
 import { classifyFailure } from './classify-failure'
 import type { Chapter } from './chapters'
-import { convertToMp3 } from './convert-sound'
-import { cutExactly, cutWhole, requestOfPart } from './cut-part'
+import { cutWhole, requestOfPart } from './cut-part'
 import type { Cut } from './cut-subtitles'
-import { addCover, canHaveCover, type Cover } from './cover'
-import { writeDetails, type FileDetails } from './file-details'
+import type { Cover } from './cover'
+import type { FileDetails } from './file-details'
 import { fetchStreams, createWorkFolder, findWorkFiles, type FetchOptions } from './fetch-streams'
-import { addSubtitles, checkMerged, deleteParts, saveVideo, type MergedVideo } from './finish-video'
+import { checkMerged, deleteParts, saveVideo, type MergedVideo } from './finish-video'
+import { addFacts, addRest, convert } from './improve-video'
 import { mergeStreams } from './merge-streams'
 import type { ListPlace } from './list-folder'
+import { saveSplit, splitVideo, type SavedPiece, type SplitPlan } from './split-video'
 import type { WantedSubtitles } from './subtitles'
 import { folderExists, isTooFull } from './folders'
 import { checkEarlierFiles, emptyWorkFolder, isInside, moveWorkFolder } from './work-folder'
@@ -55,6 +56,10 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   onConverting?: (done: number) => void
   /** The same while a part is cut out of the video. */
   onCutting?: (done: number) => void
+  /** Saved as one file for each of these chapters. */
+  split?: SplitPlan
+  /** The same while the files of the chapters are made. */
+  onSplitting?: (done: number) => void
   /** Written into the file. Nothing is written without them. */
   fileDetails?: FileDetails
   chapters?: Chapter[]
@@ -69,6 +74,8 @@ export type DownloadResult =
   | {
       status: 'saved'
       file: string
+      /** All of them, if the video was split. */
+      files?: SavedPiece[]
       subtitles?: SubtitleResult
       /** What did not work, although the file is good. */
       notes: SavedNote[]
@@ -190,64 +197,42 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
       video = cut
     }
 
-    const { finished, notes } = await improve(video)
-    if (stopped) return { status: 'stopped', workFolder }
-
-    const withSubtitles = await addSubtitles(finished)
-    if (stopped) return { status: 'stopped', workFolder }
-    // Last, because in an MKV each further copy would make a second video of the cover.
-    const { cover } = request
-    if (cover && canHaveCover(withSubtitles.file)) {
-      const isEmbedded = withSubtitles.file !== finished.merged
-      // Subtitles may end after the picture, so the length is not compared again.
-      const { request } = finished
-      const details = isEmbedded ? { ...request.video, durationSeconds: null } : request.video
-      const last = {
-        ...finished,
-        merged: withSubtitles.file,
-        request: { ...request, video: details },
-      }
-      if (!(await addCover(last, cover, stopping.signal))) notes.push('no-cover')
-      if (stopped) return { status: 'stopped', workFolder }
-    }
-    const { maxMb } = request.settings
-    // Sites are not always right about their sizes.
-    if (maxMb && isOverLimit((await stat(withSubtitles.file)).size, maxMb)) notes.push('over-limit')
-    return { status: 'saved', ...(await saveVideo(finished, withSubtitles)), notes }
+    return finish(video)
   }
 
-  /** Changes the good file as the user wants. A step that fails leaves it as it was. */
-  const improve = async (video: MergedVideo) => {
-    const { settings, fileDetails, part, cover } = request
-    const { mp3Kbps, sounds, lacksSound, lacksPicture } = settings
-    const notes: SavedNote[] = []
-    if (lacksPicture) notes.push('other-picture')
-    if (lacksSound) notes.push('other-language')
-    let finished = video
-    if (part?.isExact && settings.expects.video) {
-      const exact = await cutExactly(video, part, request)
-      if (exact) finished = exact
-      else notes.push('not-exact')
-    }
-    const { chapters = [] } = finished.request
-    const hasChapters = chapters.length > 0
-    const hasFacts = fileDetails !== undefined || hasChapters || sounds !== undefined
-    if (mp3Kbps) {
-      const mp3 = await convertToMp3(video, mp3Kbps)
-      if (mp3) finished = { ...video, merged: mp3, parts: [...video.parts, video.merged] }
-      else notes.push('original-sound')
-    }
-    // Each copy needs room, and the separate streams have done their work.
-    if ((hasFacts || cover) && !stopped) {
-      await deleteParts(finished.parts.filter((file) => file !== video.merged))
-    }
-    if (hasFacts && !stopped) {
-      if (!(await writeDetails(finished, fileDetails, chapters, sounds))) {
-        if (fileDetails) notes.push('no-details')
-        if (hasChapters) notes.push('no-chapters')
+  /** Changes the good video as the user wants, and saves it. */
+  const finish = async (video: MergedVideo): Promise<DownloadResult> => {
+    const { workFolder, merged } = video
+    const { split, settings } = request
+    const isStopped = { status: 'stopped', workFolder } as const
+    const { video: finished, notes } = await convert(video, request)
+    if (stopped) return isStopped
+    let pieces: Awaited<ReturnType<typeof splitVideo>>
+    if (split) {
+      request.onSplitting?.(0)
+      // The chapters need room, and the separate streams have done their work.
+      await deleteParts(finished.parts.filter((file) => file !== merged))
+      pieces = await splitVideo(finished, split, stopping.signal)
+      if (stopped) return isStopped
+      notes.push(...(pieces?.notes ?? (['not-split'] as const)))
+      if (pieces && !split.keepsWhole) {
+        const nothing = { file: finished.merged, found: [] }
+        const saved = await saveSplit(pieces, { video: finished, added: nothing }, false)
+        return { status: 'saved', ...saved, notes }
       }
     }
-    return { finished, notes }
+    notes.push(...(await addFacts(finished, merged)))
+    if (stopped) return isStopped
+    const { added, notes: others } = await addRest(finished, stopping.signal, pieces?.subtitles)
+    if (stopped) return isStopped
+    notes.push(...others)
+    const { maxMb } = settings
+    // Sites are not always right about their sizes.
+    if (maxMb && isOverLimit((await stat(added.file)).size, maxMb)) notes.push('over-limit')
+    const saved = pieces
+      ? await saveSplit(pieces, { video: finished, added }, true)
+      : await saveVideo(finished, added)
+    return { status: 'saved', ...saved, notes: [...new Set(notes)] }
   }
 
   return {

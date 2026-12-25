@@ -1,5 +1,5 @@
 import { rm, stat } from 'node:fs/promises'
-import { extname, join } from 'node:path'
+import { basename, extname, join } from 'node:path'
 import { threeLetterCode } from '@shared/language-codes'
 import {
   trackName,
@@ -35,7 +35,7 @@ interface Options {
   onStart: (stop: () => Promise<void>) => void
 }
 
-interface SubtitleFile {
+export interface SubtitleFile {
   track: SubtitleTrack
   file: string
 }
@@ -45,7 +45,7 @@ const TIME_LIMIT_MS = 120_000
 const PAUSE = ['--sleep-subtitles', '2']
 const TOO_MANY = /subtitles for '?([\w-]+)'?: .*HTTP Error 429/
 
-interface FetchedSubtitles {
+export interface FetchedSubtitles {
   files: SubtitleFile[]
   /** The site did not give these out, because it was asked too often. */
   refused: SubtitleTrack[]
@@ -55,9 +55,11 @@ interface FetchedSubtitles {
 
 /** Downloads subtitles into the work folder. Those that fail are left out. */
 export async function fetchSubtitles(
-  { programs, workFolder, cut, log, onStart }: Options,
-  { tracks, embed, format = 'srt' }: WantedSubtitles,
+  options: Options,
+  wanted: WantedSubtitles,
 ): Promise<FetchedSubtitles> {
+  const { programs, workFolder, cut, log, onStart } = options
+  const { tracks, embed, format = 'srt' } = wanted
   if (tracks.length === 0) return { files: [], refused: [], silent: [] }
   // Inside a video, they are written in the way of that file.
   const last = embed ? 'srt' : format
@@ -105,15 +107,30 @@ export async function fetchSubtitles(
       return size > 0 ? [{ track, file }] : []
     }),
   )
+  const all = {
+    files: files.flat(),
+    refused: tracks.filter(({ id }) => refused.has(id)),
+    silent: [],
+  }
+  return cut ? cutFetched(all, options, wanted) : all
+}
+
+/** The same for one piece of the video, in the work folder of that piece. They have to be SRT. */
+export async function cutFetched(
+  { files, refused }: FetchedSubtitles,
+  { programs, workFolder, cut = { from: 0, to: Infinity }, log, onStart }: Options,
+  { embed, format = 'srt' }: WantedSubtitles,
+): Promise<FetchedSubtitles> {
   const silent: SubtitleTrack[] = []
   const all: SubtitleFile[] = []
-  for (const { track, file } of files.flat()) {
-    const how = { ffmpeg: programs.ffmpeg.path, log, onStart }
-    const own = cut ? await cutSubtitles(file, cut, last, how) : file
+  for (const { track, file } of files) {
+    const output = join(workFolder, basename(file))
+    const how = { ffmpeg: programs.ffmpeg.path, output, log, onStart }
+    const own = await cutSubtitles(file, cut, embed ? 'srt' : format, how)
     if (own) all.push({ track, file: own })
     else silent.push(track)
   }
-  return { files: all, refused: tracks.filter(({ id }) => refused.has(id)), silent }
+  return { files: all, refused, silent }
 }
 
 /** Makes a copy of the video with the subtitles in it. Answers with nothing if that fails. */
@@ -172,13 +189,14 @@ export async function saveBeside(
   video: string,
   saveFolder: string,
   subtitles: readonly SubtitleFile[],
-): Promise<SubtitleTrack[]> {
-  const saved: SubtitleTrack[] = []
+): Promise<SubtitleFile[]> {
+  const saved: SubtitleFile[] = []
   const name = savedName(video)
   for (const { track, file } of subtitles) {
     try {
-      await moveWithoutOverwriting(file, saveFolder, `${name}${fileSuffix(track)}`, extname(file))
-      saved.push(track)
+      const place = `${name}${fileSuffix(track)}`
+      const moved = await moveWithoutOverwriting(file, saveFolder, place, extname(file))
+      saved.push({ track, file: moved })
     } catch {
       // It is reported as missing. The video is already safe.
     }

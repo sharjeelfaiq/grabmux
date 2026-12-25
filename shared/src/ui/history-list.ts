@@ -3,6 +3,7 @@ import { formatBytes } from '@shared/format-bytes'
 import { explain } from '@shared/failures'
 import { qualityName } from '@shared/quality'
 import { siteOf } from '@shared/sites'
+import { countFiles } from '@shared/split'
 import { isStatus, STATUS_NAME } from '@shared/status'
 import { useCopyStore } from './copy-store'
 import { useHistoryStore, type HistoryFilter } from './history-store'
@@ -45,9 +46,8 @@ function historyEntries(
 }
 
 const totalText = (saved: HistoryList): string => {
-  const sizes = saved.flatMap(({ bytes }) => bytes ?? [])
-  const files = sizes.length === 1 ? '1 file' : `${sizes.length} files`
-  return `${files}, ${formatBytes(sizes.reduce((all, bytes) => all + bytes, 0))}`
+  const sizes = saved.flatMap((item) => (item.files ?? [item]).flatMap(({ bytes }) => bytes ?? []))
+  return `${countFiles(sizes.length)}, ${formatBytes(sizes.reduce((all, bytes) => all + bytes, 0))}`
 }
 
 /** What both apps show under Saved. */
@@ -79,8 +79,12 @@ export function useHistoryList() {
 }
 
 /** The line below the title of a saved video. */
-export const savedFacts = ({ videoId, quality, bytes }: SavedVideo): string =>
-  [isStatus(videoId) ? STATUS_NAME : qualityName(quality), bytes !== null && formatBytes(bytes)]
+export const savedFacts = ({ videoId, quality, bytes, files }: SavedVideo): string =>
+  [
+    isStatus(videoId) ? STATUS_NAME : qualityName(quality),
+    files && countFiles(files.length),
+    bytes !== null && formatBytes(bytes),
+  ]
     .filter(Boolean)
     .join(', ')
 

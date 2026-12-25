@@ -90,6 +90,8 @@ export async function moveWithoutOverwriting(
   throw new Error(`Too many files are already named ${name}`)
 }
 
+export const deleteSaved = (file: string): Promise<void> => rm(file, { force: true })
+
 export const setFileDate = (file: string, date: Date): Promise<void> => utimes(file, date, date)
 
 export const savedName = (file: string): string => basename(file, extname(file))

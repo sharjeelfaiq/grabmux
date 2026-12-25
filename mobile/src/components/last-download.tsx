@@ -1,6 +1,7 @@
 import type { Video } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
 import { qualityName } from '@shared/quality'
+import { countFiles } from '@shared/split'
 import { missingSubtitlesMessage, type SubtitleResult } from '@shared/subtitles'
 import {
   useDownloadStore,
@@ -43,7 +44,7 @@ const CANNOT_OPEN = 'No app on this phone could open this file. Try Show in fold
 function Finished({ download }: { download: FinishedDownload }) {
   const close = useDownloadStore((state) => state.close)
   const [problem, setProblem] = useState<string | null>(null)
-  const { jobId, video, choice, file, bytes, subtitles, notes } = download
+  const { jobId, video, choice, file, bytes, files, subtitles, notes } = download
   const open = async (action: 'open' | 'show') =>
     setProblem(await grabmux.openDownload({ jobId, action }).catch(() => CANNOT_OPEN))
   return (
@@ -56,7 +57,9 @@ function Finished({ download }: { download: FinishedDownload }) {
           {video.title}
         </Text>
         <Text size="small" tone="muted">
-          {qualityName(choice.quality)}, {formatBytes(bytes)}
+          {[qualityName(choice.quality), files && countFiles(files), formatBytes(bytes)]
+            .filter(Boolean)
+            .join(', ')}
         </Text>
         <Text size="small" tone="muted">
           {savedFile(file).name}
@@ -70,7 +73,7 @@ function Finished({ download }: { download: FinishedDownload }) {
         <Button variant="default" onPress={() => void open('open')}>
           Open file
         </Button>
-        <Button onPress={() => void share(file).then(setProblem)}>Share</Button>
+        {!files && <Button onPress={() => void share(file).then(setProblem)}>Share</Button>}
         <Button onPress={() => void open('show')}>Show in folder</Button>
         <Button onPress={close}>Close</Button>
       </Wrap>

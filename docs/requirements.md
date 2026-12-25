@@ -187,6 +187,20 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 - Saving a part does not count as saving the video, so lists still offer it.
 - A piece that is read from the site cannot be continued after a stop. It starts again.
 
+### One file for each chapter
+
+- For a video with at least two chapters, More choices offers one file for each of them, for video and for sound.
+  The user can leave out chapters, and keep the whole video too.
+- The video is downloaded once and then split. Nothing is converted for this, so a video file can begin a few seconds
+  before its chapter, and the app says so. Sound begins at the right place.
+- The files go into a folder with the title of the video and are named `03 - Chapter.mp4`. The number is the place of
+  the chapter in the video, also when others are left out. Each file has the chapter as title, the video as album, its
+  number as track, and its own piece of the subtitles.
+- The free space is checked for the video and all files together, and each file is checked like a whole video.
+- If one chapter cannot be made, the whole video is saved as one file, and the app says so. If one file cannot be moved
+  to the save folder, the others are taken back, and the next try needs no new download.
+- The history has one entry for all files. It lists them, and each one can be opened.
+
 ### Clips and links with a start time
 
 - The link of a YouTube clip shows its video, with the clip as the chosen part. One button changes to the whole video and

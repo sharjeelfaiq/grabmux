@@ -4,6 +4,7 @@ import type { PictureCodec } from '@shared/picture'
 import type { Choices } from '@shared/ui/choices'
 import { CODEC_NOTE, moreChoices, VERSIONS_NOTE } from '@shared/ui/picture-choices'
 import { SizeLimit } from '@/components/size-limit'
+import { SplitPicker } from '@/components/split-picker'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { RadioChoices } from '@/components/ui/radio-choices'
@@ -15,7 +16,14 @@ interface MoreChoicesProps {
 }
 
 /** The step More choices. It shows only what this video has. */
-export function MoreChoices({ video, choices }: MoreChoicesProps) {
+export const MoreChoices = (props: MoreChoicesProps) => (
+  <>
+    {props.choices.quality.kind !== 'audio' && <PictureChoices {...props} />}
+    <SplitPicker {...props} />
+  </>
+)
+
+function PictureChoices({ video, choices }: MoreChoicesProps) {
   const [isOpen, setIsOpen] = useState(false)
   const { codecs, ticks, containers, containerNote, problem, saves, versions } = moreChoices(
     video,

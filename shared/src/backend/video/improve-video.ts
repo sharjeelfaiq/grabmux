@@ -1,0 +1,69 @@
+import type { SavedNote } from '@shared/api'
+import { addCover, canHaveCover } from './cover'
+import { convertToMp3 } from './convert-sound'
+import { cutExactly } from './cut-part'
+import type { DownloadRequest } from './download-video'
+import { writeDetails } from './file-details'
+import { addSubtitles, deleteParts, type AddedSubtitles, type MergedVideo } from './finish-video'
+import type { FetchedSubtitles } from './subtitles'
+
+/** What a step made of the video, and what did not work. The file is good in any case. */
+interface Improved {
+  video: MergedVideo
+  notes: SavedNote[]
+}
+
+/** Converts what the user wants to have converted. The request is the one for the whole video. */
+export async function convert(video: MergedVideo, request: DownloadRequest): Promise<Improved> {
+  const { settings, part } = request
+  const { mp3Kbps, lacksSound, lacksPicture } = settings
+  const notes: SavedNote[] = []
+  if (lacksPicture) notes.push('other-picture')
+  if (lacksSound) notes.push('other-language')
+  let finished = video
+  if (part?.isExact && settings.expects.video) {
+    const exact = await cutExactly(video, part, request)
+    if (exact) finished = exact
+    else notes.push('not-exact')
+  }
+  if (mp3Kbps) {
+    const mp3 = await convertToMp3(video, mp3Kbps)
+    if (mp3) finished = { ...video, merged: mp3, parts: [...video.parts, video.merged] }
+    else notes.push('original-sound')
+  }
+  return { video: finished, notes }
+}
+
+/** Writes into the file what it is about. The file with this name stays, to go on from it later. */
+export async function addFacts(video: MergedVideo, kept: string): Promise<SavedNote[]> {
+  const { fileDetails, chapters = [], cover, settings } = video.request
+  const { sounds } = settings
+  const hasFacts = fileDetails !== undefined || chapters.length > 0 || sounds !== undefined
+  if (video.isStopped() || !(hasFacts || cover)) return []
+  // Each copy needs room, and the separate streams have done their work.
+  await deleteParts(video.parts.filter((file) => file !== kept))
+  if (!hasFacts || (await writeDetails(video, fileDetails, chapters, sounds))) return []
+  return [
+    ...(fileDetails ? ['no-details' as const] : []),
+    ...(chapters.length > 0 ? ['no-chapters' as const] : []),
+  ]
+}
+
+/** Adds the subtitles and the cover. */
+export async function addRest(
+  video: MergedVideo,
+  stopping: AbortSignal,
+  /** Those of the whole video, if they were downloaded before. */
+  subtitles?: FetchedSubtitles,
+): Promise<{ added: AddedSubtitles; notes: SavedNote[] }> {
+  const added = await addSubtitles(video, subtitles)
+  const { request } = video
+  const { cover } = request
+  // Last, because in an MKV each further copy would make a second video of the cover.
+  if (!cover || video.isStopped() || !canHaveCover(added.file)) return { added, notes: [] }
+  const isEmbedded = added.file !== video.merged
+  // Subtitles may end after the picture, so the length is not compared again.
+  const details = isEmbedded ? { ...request.video, durationSeconds: null } : request.video
+  const last = { ...video, merged: added.file, request: { ...request, video: details } }
+  return { added, notes: (await addCover(last, cover, stopping)) ? [] : ['no-cover'] }
+}

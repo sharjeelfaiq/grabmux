@@ -3,6 +3,7 @@ import { isMusic, siteOf } from '@shared/sites'
 import { subtitlesText, type Choices } from '@shared/ui/choices'
 import { hasWishes, moreChoices, withWishes } from '@shared/ui/picture-choices'
 import { partChoices } from '@shared/ui/part-choices'
+import { hasMoreChoices, moreText } from '@shared/ui/split-choices'
 import { soundList } from '@shared/ui/sound-choices'
 import { useState, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
@@ -110,8 +111,13 @@ export function ChoicePanel(props: ChoicePanelProps) {
               onOpen={video.subtitles.length > 0 ? () => setStep('subtitles') : undefined}
             />
           ),
-          quality.kind !== 'audio' && (
-            <Wish key="more" name="More choices" value={more.text} onOpen={() => setStep('more')} />
+          hasMoreChoices(video, choices) && (
+            <Wish
+              key="more"
+              name="More choices"
+              value={moreText(video, choices, more.text)}
+              onOpen={() => setStep('more')}
+            />
           ),
         ]}
       </Lines>

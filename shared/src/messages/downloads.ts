@@ -38,13 +38,22 @@ export const downloadChoice = z.strictObject({
 export const savedNotes = z.array(
   z.enum([
     ...['original-sound', 'other-language', 'other-picture', 'over-limit', 'not-exact'],
-    ...['no-details', 'no-chapters', 'no-cover'],
+    ...['no-details', 'no-chapters', 'no-cover', 'not-split'],
   ] as const),
 )
 export type SavedNote = z.infer<typeof savedNotes>[number]
 
 export const progressSchema = z.object({
-  step: z.enum(['video', 'audio', 'merging', 'checking', 'converting', 'cutting', 'subtitles']),
+  step: z.enum([
+    'video',
+    'audio',
+    'merging',
+    'checking',
+    'converting',
+    'cutting',
+    'splitting',
+    'subtitles',
+  ]),
   /** For the whole job. Null while the size is unknown. */
   percent: z.number().min(0).max(100).nullable(),
   /** For the picture or the sound alone, while its size is known, and for converting. */
@@ -66,7 +75,10 @@ export const downloadEventSchema = z.discriminatedUnion('type', [
     type: z.literal('finished'),
     jobId,
     file: z.string(),
+    /** Of all files together, if there are several. */
     bytes: z.number(),
+    /** How many files the chapters became. The first one is named above. */
+    files: z.number().int().positive().optional(),
     /** Only if subtitles were chosen. */
     subtitles: subtitleResultSchema.optional(),
     notes: savedNotes.optional(),

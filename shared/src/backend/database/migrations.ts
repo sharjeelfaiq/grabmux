@@ -142,4 +142,9 @@ export const migrations: readonly Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    // The names and places of the files, for a video that was split into its chapters.
+    version: 12,
+    sql: 'ALTER TABLE downloads ADD COLUMN files TEXT;',
+  },
 ]

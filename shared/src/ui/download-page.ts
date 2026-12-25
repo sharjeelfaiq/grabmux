@@ -6,6 +6,8 @@ import { withWishes } from './picture-choices'
 import { asOne, photosText } from './post'
 import { useQueueStore } from './queue-store'
 import { estimatedBytes, extraSoundBytes, sizeText } from './size-text'
+import { countFiles } from '@shared/split'
+import { splitIn } from './split-choices'
 import { currentChoice, useVideoStore, videosOf } from './video-store'
 
 /** While something is being downloaded, another video can only wait for its turn. */
@@ -27,13 +29,15 @@ export function useDownloadButtons() {
     : hasParts
       ? ` ${countParts(chosen.length)}`
       : ''
+  const split = video && !isSeveral ? splitIn(video, choices) : null
   const usual = video && estimatedBytes(withWishes(asOne(videos), choices), quality)
   const each = usual && usual + extraSoundBytes(ofPart(video, choices), quality, sounds)
-  const bytes = each && (hasParts ? each * timesOfLongest(chosen, video.durationSeconds) : each)
+  const times = hasParts ? timesOfLongest(chosen, video?.durationSeconds ?? null) : 1
+  const bytes = each && each * (split?.times ?? times)
   return {
     canStart: download.status !== 'running' && !queue?.isRunning,
-    isOff: !video || problem !== null || download.status === 'starting',
-    startLabel: `Download${count}${bytes ? `, ${sizeText(bytes)}` : ''}`,
+    isOff: !video || problem !== null || !!split?.problem || download.status === 'starting',
+    startLabel: `Download${split ? ` ${countFiles(split.files)}` : count}${bytes ? `, ${sizeText(bytes)}` : ''}`,
     addLabel: `Add${count} to queue`,
     start: async () => {
       if (isSeveral) return addPost(videos, currentChoice(), true)

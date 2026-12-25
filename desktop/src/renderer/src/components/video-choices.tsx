@@ -3,6 +3,7 @@ import { isMusic, siteOf } from '@shared/sites'
 import { subtitlesText, type Choices } from '@shared/ui/choices'
 import { hasWishes, moreChoices, withWishes } from '@shared/ui/picture-choices'
 import { partChoices } from '@shared/ui/part-choices'
+import { hasMoreChoices, moreText } from '@shared/ui/split-choices'
 import { soundList } from '@shared/ui/sound-choices'
 import { QualityPicker } from '@/components/quality-picker'
 
@@ -48,8 +49,12 @@ export function VideoChoices({ video, choices, hasSubtitles, open }: VideoChoice
             onOpen={video.subtitles.length > 0 ? () => open('subtitles') : undefined}
           />
         )}
-        {quality.kind !== 'audio' && (
-          <Wish name="More choices" value={more.text} onOpen={() => open('more')} />
+        {hasMoreChoices(video, choices) && (
+          <Wish
+            name="More choices"
+            value={moreText(video, choices, more.text)}
+            onOpen={() => open('more')}
+          />
         )}
       </div>
     </>

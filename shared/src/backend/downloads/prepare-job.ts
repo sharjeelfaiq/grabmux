@@ -7,9 +7,11 @@ import type { KnownVideo } from '../reading/readings'
 import { detailsOfPart, fetchesPart } from '../video/cut-part'
 import { downloadSettings } from '../video/download-settings'
 import type { VideoDetails } from '../video/parse-details'
+import { planSplit, shareOf, type SplitPlan } from '../video/split-video'
 import { fileDetailsOf } from '../video/file-details'
 import { folderExists, sizeOf } from '../video/folders'
 import {
+  estimateDownload,
   estimateSpaceNeeded,
   listQualities,
   listVersions,
@@ -41,6 +43,7 @@ export async function prepareJob(
   }
   // The largest size counts for the part.
   const ofPart = detailsOfPart(details, part)
+  const split = !part && quality.split ? planSplit(details, quality.split) : undefined
   const canFetch = part !== undefined && fetchesPart(await programs(), details)
   const settings = downloadSettings(
     quality,
@@ -64,7 +67,7 @@ export async function prepareJob(
     : undefined
   const earlier = unfinished.find(details.id, quality)?.folder
   const workFolder = earlier && (await folderExists(earlier)) ? earlier : undefined
-  const needed = spaceFor(details, ofPart, quality, canFetch)
+  const needed = spaceFor(details, ofPart, quality, canFetch, split)
   const present = workFolder && isInside(workFolder, saveFolder) ? await sizeOf(workFolder) : 0
   const check = await checkSaveFolder(
     saveFolder,
@@ -82,6 +85,7 @@ export async function prepareJob(
       settings,
       part,
       fetchesPart: canFetch,
+      split,
       fileDetails,
       chapters: saved.chapters ? details.chapters : undefined,
       cover,
@@ -90,9 +94,13 @@ export async function prepareJob(
       place,
       workFolder,
     },
-    warnings: [settings.message, check.warning].filter((text) => text !== undefined),
+    warnings: [settings.message, check.warning, quality.split && !split && NO_CHAPTERS].filter(
+      (text) => typeof text === 'string',
+    ),
   }
 }
+
+const NO_CHAPTERS = 'This video has no chapters any more, so Grabmux saves it as one file.'
 
 /** A video that has to be downloaded whole needs room for itself and for the part. */
 function spaceFor(
@@ -100,8 +108,15 @@ function spaceFor(
   ofPart: VideoDetails,
   quality: QualityChoice,
   fetchesPart: boolean,
+  split: SplitPlan | undefined,
 ): number | null {
   const needed = estimateSpaceNeeded(ofPart, quality)
+  if (split) {
+    const bytes = estimateDownload(whole, quality)
+    // The files of the chapters are made while the whole video is still there.
+    if (bytes === null || needed === null) return null
+    return needed + bytes * shareOf(split, whole.durationSeconds)
+  }
   if (!quality.part || fetchesPart) return needed
   const all = estimateSpaceNeeded(whole, quality)
   return all === null || needed === null ? null : all + needed

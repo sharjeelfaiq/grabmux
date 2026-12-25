@@ -4,6 +4,7 @@ import { canTryAgain } from '@shared/failures'
 import { create } from 'zustand'
 import { chosenIn, createChoices, toChoices, toGeneralChoices, type Choices } from './choices'
 import { partsIn } from './part-choices'
+import { splitIn } from './split-choices'
 import { useQueueStore } from './queue-store'
 
 type Item = QueueState['items'][number]
@@ -54,7 +55,10 @@ export const useChangeStore = create<ChangeStore>((set, get) => ({
   save: async () => {
     const { target } = get()
     if (!target) return
-    const { problem } = partsIn(get(), target.video?.durationSeconds ?? null)
+    const { video } = target
+    const problem =
+      partsIn(get(), video?.durationSeconds ?? null).problem ??
+      (video && splitIn(video, get())?.problem)
     if (problem) return set({ problem })
     const { item, group } = target
     const input = {

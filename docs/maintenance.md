@@ -200,6 +200,8 @@ names above in yt-dlp's `extractor/youtube/`. When yt-dlp keeps the player by it
 sound then begin at different times. The file changes `FFmpegFD._call_downloader`, so that both begin with the last full
 picture before the chosen time. After an update of yt-dlp or FFmpeg, `desktop/tests/engine/parts.test.ts` must pass.
 
+Splitting a video into its chapters uses the same cut, see `split-video.ts` and `desktop/tests/engine/split.test.ts`.
+
 ### Clips of YouTube
 
 yt-dlp gives a clip its own name and length, although it reads the whole video. `shared/src/backend/engines/clips.ts`

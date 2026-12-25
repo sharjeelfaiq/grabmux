@@ -9,6 +9,7 @@ import { MISSING_FILE, savedFacts, useCopied, useFailedRow } from '@shared/ui/hi
 import { useHistoryStore } from '@shared/ui/history-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { LogButtons } from '@/components/failure-message'
+import { SavedFiles } from '@/components/saved-files'
 import { SavedPicture, Tag } from '@/components/picture'
 import { Button } from '@/components/ui/button'
 import { MenuButton, MoreMenu } from '@/components/ui/more-menu'
@@ -21,7 +22,7 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
   const { open, remove } = useHistoryStore()
   const copyLink = useCopyStore((state) => state.copyLink)
   const note = useCopied(item)
-  const { id, videoId, title, file, finishedAt, durationSeconds, bytes } = item
+  const { id, videoId, title, file, finishedAt, durationSeconds, bytes, files } = item
   const isMissing = bytes === null
   const picture = (
     <SavedPicture videoId={videoId} imageClassName={isMissing ? 'opacity-40 grayscale' : undefined}>
@@ -80,6 +81,7 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
         }
       >
         {isMissing && <p className="text-sm text-destructive">{MISSING_FILE}</p>}
+        {files && <SavedFiles item={{ ...item, files }} />}
         {note && <Copied>{note}</Copied>}
       </About>
     </li>

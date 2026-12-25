@@ -9,6 +9,7 @@ const STEP_NAMES: Record<DownloadStep, string> = {
   checking: 'Checking the file',
   converting: 'Converting the sound',
   cutting: 'Cutting the part',
+  splitting: 'Making a file for each chapter',
   subtitles: 'Adding the subtitles',
 }
 
@@ -27,6 +28,8 @@ export const SAVED_NOTES: Record<SavedNote, string> = {
     'The title, channel and date could not be written into the file. Its picture and sound are complete.',
   'no-chapters':
     'The chapters could not be written into the file. Its picture and sound are complete.',
+  'not-split':
+    'The video could not be split into its chapters, so Grabmux saved it as one file. Nothing is missing from it.',
   'no-cover':
     'The picture of the video could not be added as cover. Nothing else is missing from the file.',
 }

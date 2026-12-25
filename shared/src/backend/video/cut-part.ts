@@ -99,12 +99,26 @@ async function probe({ request, merged, onStart }: MergedVideo, args: string[]) 
   return probed.parse(JSON.parse(lines.join('\n')))
 }
 
-/**
- * Cuts the part out of the whole video and deletes the rest. Nothing is converted, so the picture
- * begins at the full picture before the start. Answers with nothing if that fails.
- */
+/** Cuts the part out of the whole video and deletes the rest. Answers with nothing if that fails. */
 export async function cutWhole(video: MergedVideo, part: Part): Promise<MergedVideo | undefined> {
-  const { request, workFolder, merged, parts, onStart, isStopped } = video
+  const { merged, workFolder } = video
+  const cut = await cutOut(video, part, join(workFolder, `part${extname(merged)}`))
+  if (!cut) return undefined
+  await deleteParts(video.parts)
+  await rename(cut.merged, merged)
+  return { ...cut, merged }
+}
+
+/**
+ * Copies the part of a video into this file. Nothing is converted, so the picture begins at the full
+ * picture before the start. Answers with nothing if that fails.
+ */
+export async function cutOut(
+  video: MergedVideo,
+  part: Part,
+  file: string,
+): Promise<MergedVideo | undefined> {
+  const { request, merged, onStart, isStopped } = video
   const { start, end } = part
   const hasPicture = request.settings.expects.video
   let startsAt = start
@@ -114,24 +128,20 @@ export async function cutWhole(video: MergedVideo, part: Part): Promise<MergedVi
     startsAt = Math.min(start, Math.max(0, packets[0]?.pts_time ?? start))
   }
   if (isStopped()) return undefined
-  const ending = extname(merged)
-  const file = join(workFolder, `part${ending}`)
   const program = runProgram({
     file: request.programs.ffmpeg.path,
     args: [
       ...['-nostdin', '-hide_banner', '-v', 'warning', '-y'],
       ...(startsAt > 0 ? ['-ss', `${startsAt + (hasPicture ? BEHIND : 0)}`] : []),
       ...(end === null ? [] : ['-t', `${end - startsAt}`]),
-      ...['-i', merged, ...copyPart(ending), file],
+      ...['-i', merged, ...copyPart(extname(merged)), file],
     ],
     log: request.log,
   })
   onStart(program.stop)
   const { code } = await program.finished
   if (code !== 0 || isStopped()) return undefined
-  await deleteParts(parts)
-  await rename(file, merged)
-  return { ...video, parts: [], request: requestOfPart(request, part, startsAt) }
+  return { ...video, merged: file, parts: [], request: requestOfPart(request, part, startsAt) }
 }
 
 /** A copied FLAC would still tell the length of the whole. The sound stays the same to the last bit. */

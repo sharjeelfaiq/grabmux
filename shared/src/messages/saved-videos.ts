@@ -17,6 +17,10 @@ const historyList = z.array(
     durationSeconds: z.number().nullable(),
     /** The size of the file. Null when it is not where it was saved. */
     bytes: z.number().nullable(),
+    /** One for each chapter, if the video was split. The size above is that of all together. */
+    files: z
+      .array(z.object({ title: z.string(), file: z.string(), bytes: z.number().nullable() }))
+      .optional(),
   }),
 )
 export type HistoryList = z.infer<typeof historyList>
@@ -54,7 +58,12 @@ export const savedVideoRequests = {
   'history:get': { input: z.undefined(), output: historyList },
   /** Answers with a problem or null. */
   'history:open': {
-    input: z.strictObject({ id: historyId, action: z.enum(['open', 'show']) }),
+    input: z.strictObject({
+      id: historyId,
+      action: z.enum(['open', 'show']),
+      /** Which of several files. Without it, the first one that is still there. */
+      index: z.number().int().min(0).optional(),
+    }),
     output: z.string().nullable(),
   },
   /** Saved videos that the user took out of the history. */

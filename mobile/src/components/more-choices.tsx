@@ -8,6 +8,7 @@ import { Lines } from '../ui/layout'
 import { Select } from '../ui/select'
 import { Status, Text } from '../ui/text'
 import { SizeLimit } from './size-limit'
+import { SplitPicker } from './split-picker'
 
 interface MoreChoicesProps {
   video: Video
@@ -15,7 +16,14 @@ interface MoreChoicesProps {
 }
 
 /** The step More choices. It shows only what this video has. */
-export function MoreChoices({ video, choices }: MoreChoicesProps) {
+export const MoreChoices = (props: MoreChoicesProps) => (
+  <>
+    {props.choices.quality.kind !== 'audio' && <PictureChoices {...props} />}
+    <SplitPicker {...props} />
+  </>
+)
+
+function PictureChoices({ video, choices }: MoreChoicesProps) {
   const [isOpen, setIsOpen] = useState(false)
   const more = moreChoices(video, choices)
   const { codecs, ticks, versions } = more

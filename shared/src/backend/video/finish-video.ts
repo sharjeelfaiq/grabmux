@@ -7,11 +7,14 @@ import { checkFile, isDamagedInside, type Expected, type FileProblem } from './c
 import type { DownloadRequest } from './download-video'
 import { dateOf, placeOf } from './list-folder'
 import {
+  cutFetched,
   embedSubtitles,
   fetchSubtitles,
   longestSuffix,
   saveBeside,
   subtitleResult,
+  type FetchedSubtitles,
+  type SubtitleFile,
 } from './subtitles'
 
 /** A video that is complete in the job's folder. Each step here gets it. */
@@ -26,7 +29,7 @@ export interface MergedVideo {
   onStart: (stop: () => Promise<void>) => void
 }
 
-interface AddedSubtitles {
+export interface AddedSubtitles {
   /** The video with the subtitles in it, or as it was. */
   file: string
   found: Awaited<ReturnType<typeof fetchSubtitles>>['files']
@@ -56,21 +59,22 @@ export async function checkMerged(
 }
 
 /** From here on nothing that goes wrong may cost the user the video. */
-export async function addSubtitles({
-  request,
-  workFolder,
-  merged,
-  parts,
-  isStopped,
-  onStart,
-}: MergedVideo): Promise<AddedSubtitles> {
+export async function addSubtitles(
+  { request, workFolder, merged, parts, isStopped, onStart }: MergedVideo,
+  /** Those of the whole video, if they are there already. */
+  all?: FetchedSubtitles,
+): Promise<AddedSubtitles> {
   const { subtitles: wanted } = request
   let added: AddedSubtitles = { file: merged, found: [] }
   if (!wanted) return added
   request.onSubtitles?.()
   const options = { ...request, workFolder, onStart }
   try {
-    const { files: found, refused, silent } = await fetchSubtitles(options, wanted)
+    const {
+      files: found,
+      refused,
+      silent,
+    } = all ? await cutFetched(all, options, wanted) : await fetchSubtitles(options, wanted)
     added = { file: merged, found, refused, silent }
     if (wanted.embed && found.length > 0 && !isStopped()) {
       // Embedding needs room for a copy, and the separate streams have done their work.
@@ -84,16 +88,12 @@ export async function addSubtitles({
   return added
 }
 
-/** Moves everything into the save folder under a good name, and deletes the job's folder. */
-export async function saveVideo(
-  { request, workFolder, merged, parts }: MergedVideo,
-  { file: finished, found, refused, silent }: AddedSubtitles,
-): Promise<{ file: string; subtitles?: SubtitleResult }> {
-  const { saveFolder, subtitles: wanted } = request
-  // Copying needs room, and the separate streams have done their work.
-  if (workBase(saveFolder) !== saveFolder) await deleteParts(parts)
-  const extraRoom = longestSuffix(wanted?.tracks ?? [])
-  const { folder, name } = await placeOf(request, extraRoom)
+/** Moves a finished file and its subtitles to this place. */
+export async function moveVideo(
+  { request, merged }: MergedVideo,
+  { file: finished, found }: AddedSubtitles,
+  { folder, name }: { folder: string; name: string },
+): Promise<{ file: string; tracks: SubtitleTrack[]; beside: SubtitleFile[] }> {
   const file = await moveWithoutOverwriting(finished, folder, name, extname(finished))
   const date = dateOf(request)
   if (date) {
@@ -101,10 +101,27 @@ export async function saveVideo(
       request.log?.write(`Date of the file: ${errorText(error)}`)
     })
   }
-  const isEmbedded = finished !== merged
-  const saved = isEmbedded ? found.map(({ track }) => track) : await saveBeside(file, folder, found)
-  // The video is safe now, so a leftover folder is not worth an error.
-  await rm(workFolder, { recursive: true, force: true, maxRetries: 3 }).catch(() => undefined)
-  const reasons = { refused, silent }
-  return { file, ...(wanted && { subtitles: subtitleResult(wanted, saved, isEmbedded, reasons) }) }
+  const beside = finished === merged ? await saveBeside(file, folder, found) : []
+  const saved = finished === merged ? beside : found
+  return { file, tracks: saved.map(({ track }) => track), beside }
 }
+
+/** Moves everything into the save folder under a good name, and deletes the job's folder. */
+export async function saveVideo(
+  video: MergedVideo,
+  added: AddedSubtitles,
+): Promise<{ file: string; subtitles?: SubtitleResult }> {
+  const { request, workFolder, merged, parts } = video
+  const { saveFolder, subtitles: wanted } = request
+  // Copying needs room, and the separate streams have done their work.
+  if (workBase(saveFolder) !== saveFolder) await deleteParts(parts)
+  const place = await placeOf(request, longestSuffix(wanted?.tracks ?? []))
+  const { file, tracks } = await moveVideo(video, added, place)
+  await deleteWorkFolder(workFolder)
+  const subtitles = wanted && subtitleResult(wanted, tracks, added.file !== merged, added)
+  return { file, ...(subtitles && { subtitles }) }
+}
+
+/** The video is safe by then, so a leftover folder is not worth an error. */
+export const deleteWorkFolder = (workFolder: string): Promise<void> =>
+  rm(workFolder, { recursive: true, force: true, maxRetries: 3 }).catch(() => undefined)

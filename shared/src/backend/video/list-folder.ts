@@ -38,6 +38,20 @@ export async function placeOf(
   return { folder, name: safeFileName(numbered, id, folder, extraRoom, ending) }
 }
 
+/** The folder for the files of a video that is split. It stands where its one file would be. */
+export async function folderOfChapters(request: DownloadRequest): Promise<string> {
+  const { folder, name } = await placeOf(request, 0)
+  return folderInside(folder, safeFolderName(name, folder))
+}
+
+/** The number keeps the order, and tells chapters with the same title apart. */
+export const nameOfChapter = (
+  { video }: DownloadRequest,
+  { title, number }: { title: string; number: string },
+  folder: string,
+  extraRoom: number,
+): string => safeFileName(`${number} - ${title}`, `${number} - ${video.id}`, folder, extraRoom, '')
+
 /** In the middle of the day, so that no time zone makes another day of it. Undefined for today. */
 export function dateOf({ naming, video }: Pick<DownloadRequest, 'naming' | 'video'>) {
   const [year, month, day] = video.publishedOn?.split('-').map(Number) ?? []

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
 import { qualityName } from '@shared/quality'
+import { countFiles } from '@shared/split'
 import { missingSubtitlesMessage, type SubtitleResult } from '@shared/subtitles'
 import { FailureMessage } from '@/components/failure-message'
 import { Frame, LargeImage, useLargePicture } from '@/components/picture'
@@ -53,7 +54,7 @@ function Note({ note, isStopped }: { note: string; isStopped: boolean }) {
 
 function Finished({ download }: { download: FinishedDownload }) {
   const [problem, setProblem] = useState<string | null>(null)
-  const { jobId, video, choice, file, bytes, subtitles, notes } = download
+  const { jobId, video, choice, file, bytes, files, subtitles, notes } = download
   const open = async (action: 'open' | 'show') =>
     setProblem(await grabmux.openDownload({ jobId, action }))
   return (
@@ -62,7 +63,9 @@ function Finished({ download }: { download: FinishedDownload }) {
         <h2 className="text-[22px] leading-tight font-bold text-success">Saved and checked</h2>
         <p className="mt-1.5 line-clamp-2 font-semibold wrap-anywhere">{video.title}</p>
         <p className="text-sm text-muted-foreground">
-          {qualityName(choice.quality)}, {formatBytes(bytes)}
+          {[qualityName(choice.quality), files && countFiles(files), formatBytes(bytes)]
+            .filter(Boolean)
+            .join(', ')}
         </p>
         <p className="text-sm wrap-anywhere text-muted-foreground">{file}</p>
         {notes?.map((note) => (

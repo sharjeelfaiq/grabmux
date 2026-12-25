@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { partSchema, partText, type Part } from './part'
 import { pictureWishSchema, wishNames, type PictureWish } from './picture'
+import { splitSchema, type Split } from './split'
 import { languagesText, soundLanguagesSchema } from './sound-languages'
 
 /** The file types that can hold every video. They keep its picture and sound as they are. */
@@ -30,9 +31,11 @@ export const maxMbSchema = z.int().positive().max(100_000)
 const maxMb = maxMbSchema.optional()
 /** Without one, the whole video. */
 const part = partSchema.optional()
+/** Without one, a single file. */
+const split = splitSchema.optional()
 
 export const qualityChoiceSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('best'), container, sounds, picture, maxMb, part }),
+  z.object({ kind: z.literal('best'), container, sounds, picture, maxMb, part, split }),
   z.object({
     kind: z.literal('resolution'),
     resolution: z.int().positive().max(20_000),
@@ -41,8 +44,9 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
     picture,
     maxMb,
     part,
+    split,
   }),
-  z.object({ kind: z.literal('compatible'), sounds, maxMb, part }),
+  z.object({ kind: z.literal('compatible'), sounds, maxMb, part, split }),
   /**
    * Without a format, the best sound in the format that YouTube uses for it. MP3 is the only one that
    * is converted, and the only one with a level.
@@ -53,6 +57,7 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
     level: mp3Level.optional(),
     sounds,
     part,
+    split,
   }),
 ])
 export type QualityChoice = z.infer<typeof qualityChoiceSchema>
@@ -103,12 +108,24 @@ export function withPart(choice: QualityChoice, part: Part | undefined): Quality
   return part ? { ...without, part } : without
 }
 
+/** The same as one file for each chapter, or as a single file. */
+export function withSplit(choice: QualityChoice, split: Split | undefined): QualityChoice {
+  const without = { ...choice }
+  delete without.split
+  return split ? { ...without, split } : without
+}
+
+/** What belongs to one video alone, taken over from the choice that it had. */
+export const withOwnPieces = (choice: QualityChoice, { part, split }: QualityChoice) =>
+  withSplit(withPart(choice, part), split)
+
 /** The name of a choice when no video is known. */
 export const qualityName = (choice: QualityChoice): string =>
   [
     nameOf(choice),
     ...(choice.sounds ? [`${languagesText(choice.sounds)} sound`] : []),
     ...(choice.part ? [partText(choice.part)] : []),
+    ...(choice.split ? ['one file for each chapter'] : []),
   ].join(', ')
 
 function nameOf(choice: QualityChoice): string {
@@ -163,7 +180,7 @@ interface AvailableSound {
 
 /** The choice itself, or what replaces it for a video that does not have this. */
 export const withAvailableSound = (choice: QualityChoice, sound: AvailableSound): QualityChoice =>
-  withPart(withSounds(available(choice, sound), choice.sounds), choice.part)
+  withOwnPieces(withSounds(available(choice, sound), choice.sounds), choice)
 
 function available(choice: QualityChoice, sound: AvailableSound): QualityChoice {
   if (!sound.hasPicture) {
