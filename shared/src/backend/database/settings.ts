@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { settingsSchema, type Settings } from '@shared/api'
 import { USUAL_NAMING } from '@shared/naming'
+import { FIRST_PRESETS } from '@shared/preset'
 import { DEFAULT_CONTAINER } from '@shared/quality'
 import { SITE_IDS } from '@shared/sites'
 import { USUAL_SPONSORS } from '@shared/sponsors'
@@ -40,6 +41,8 @@ export class SettingsStore {
       saveFolder: this.defaultSaveFolder,
       defaultQuality: { kind: 'best' },
       defaultContainer: DEFAULT_CONTAINER,
+      presets: [...FIRST_PRESETS],
+      defaultPreset: null,
       noticeRead: false,
       storyNoticeRead: false,
       theme: DEFAULT_THEME,

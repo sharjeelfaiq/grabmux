@@ -4,6 +4,7 @@ import { Sheet, SheetTitle } from '../ui/sheet'
 import { Alert, Text } from '../ui/text'
 import { ChoicePanel } from './choice-panel'
 import { GeneralQuality } from './general-quality'
+import { PresetBar } from './preset-bar'
 
 /** Another quality or format for videos in the queue. */
 export function ChangePanel() {
@@ -35,6 +36,7 @@ export function ChangePanel() {
   return (
     <Sheet {...panel}>
       {head}
+      <PresetBar choices={choices} isGeneral />
       <GeneralQuality {...choices} />
       <Text tone="muted">{CHANGE_NOTE}</Text>
     </Sheet>

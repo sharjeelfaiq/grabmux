@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { usualContainerSchema, qualityChoiceSchema } from '../quality'
 import { subtitleFormatSchema, usualLanguagesSchema } from '../subtitles'
 import { sponsorKindSchema, sponsorWishSchema } from '../sponsors'
+import { presetsSchema } from '../preset'
 import { speedLimitSchema } from '../speed-limit'
 import { themeSchema } from '../theme'
 
@@ -27,6 +28,9 @@ export const settingsSchema = z.object({
   saveFolder: z.string().min(1),
   defaultQuality: qualityChoiceSchema,
   defaultContainer: usualContainerSchema,
+  presets: presetsSchema,
+  /** The name of the one that is used in place of the default quality. */
+  defaultPreset: z.string().nullable(),
   /** True once the user has confirmed the notice about permission. */
   noticeRead: z.boolean(),
   /** The same for the notice about who sees that a story was opened. */

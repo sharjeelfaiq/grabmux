@@ -15,6 +15,7 @@ import { Sheet, SheetTitle } from '../ui/sheet'
 import { Status, Text } from '../ui/text'
 import { MoreChoices } from './more-choices'
 import { PartPicker } from './part-picker'
+import { PresetBar } from './preset-bar'
 import { QualityPicker } from './quality-picker'
 import { SoundPicker } from './sound-picker'
 import { SubtitlePicker } from './subtitle-picker'
@@ -32,6 +33,8 @@ interface ChoicePanelProps {
   choices: Choices
   /** Several videos have no subtitles and no part in common. */
   hasSubtitles: boolean
+  /** These are the choices for several videos. */
+  isGeneral?: boolean
   /** Several parts of the video can be saved in one go. */
   hasSeveralParts?: boolean
   onClose: () => void
@@ -45,7 +48,7 @@ interface ChoicePanelProps {
 /** The choices for one video. What is seldom needed opens in the same place, one step deeper. */
 export function ChoicePanel(props: ChoicePanelProps) {
   const { label, video, choices, hasSubtitles, hasSeveralParts = false } = props
-  const { onClose, head, children, footer } = props
+  const { isGeneral, onClose, head, children, footer } = props
   const { quality, chooseQuality } = choices
   const more = moreChoices(video, choices)
   const [step, setStep] = useState<keyof typeof STEPS | null>(null)
@@ -83,6 +86,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
   return (
     <Sheet key="all" label={label} onClose={onClose} footer={footer}>
       {head}
+      <PresetBar choices={choices} video={video} isGeneral={isGeneral} />
       <QualityPicker
         video={withWishes(video, choices)}
         choice={quality}

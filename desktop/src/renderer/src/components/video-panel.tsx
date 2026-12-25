@@ -1,7 +1,7 @@
 import type { Post, Video } from '@shared/api'
 import { listBeside } from '@shared/list-link'
 import { formatDuration } from '@shared/format-duration'
-import { qualityName, withContainer } from '@shared/quality'
+import { usualName } from '@shared/preset'
 import { ChoicePanel } from '@/components/choice-panel'
 import { FailureMessage } from '@/components/failure-message'
 import { Frame, LargeImage, Tag, useLargePicture } from '@/components/picture'
@@ -28,7 +28,7 @@ import { useVideoStore } from '@shared/ui/video-store'
 
 /** Everything about a pasted link, above the page that stays as it is. */
 export function VideoPanel() {
-  const { state, readAgain, readWithPassword, updateAndRead } = useVideoStore()
+  const { state, preset, readAgain, readWithPassword, updateAndRead } = useVideoStore()
   switch (state.status) {
     case 'empty':
     case 'rejected':
@@ -62,7 +62,7 @@ export function VideoPanel() {
           footer={
             state.found.links.length > 0 && (
               <Footer>
-                <AddLinksButton links={state.found.links} />
+                <AddLinksButton links={state.found.links} preset={preset} />
               </Footer>
             )
           }
@@ -92,8 +92,7 @@ function Reading() {
   const link = useVideoStore((state) => state.link)
   const saveLink = useQueueStore((state) => state.saveLink)
   const settings = useAppStore((state) => state.settings)
-  const usual =
-    settings && qualityName(withContainer(settings.defaultQuality, settings.defaultContainer))
+  const usual = settings && usualName(settings)
   return (
     <Simple
       title="Reading the video's details"
@@ -153,6 +152,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
       label={several ? postTitle(several) : 'Video'}
       video={chosen}
       choices={choices}
+      isGeneral={several !== null}
       hasSubtitles={isFinished}
       hasSeveralParts
       onClose={closePanel}

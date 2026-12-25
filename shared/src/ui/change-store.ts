@@ -2,7 +2,15 @@ import './grabmux'
 import type { QueueState, Video } from '@shared/api'
 import { canTryAgain } from '@shared/failures'
 import { create } from 'zustand'
-import { chosenIn, createChoices, toChoices, toGeneralChoices, type Choices } from './choices'
+import {
+  chosenIn,
+  createChoices,
+  choicesAgain,
+  toChoices,
+  toGeneralChoices,
+  usualSubtitlesIn,
+  type Choices,
+} from './choices'
 import { partsIn } from './part-choices'
 import { splitIn } from './split-choices'
 import { useQueueStore } from './queue-store'
@@ -40,7 +48,11 @@ export const useChangeStore = create<ChangeStore>((set, get) => ({
     const [first] = useQueueStore.getState().queue?.items.filter(isWaiting) ?? []
     const like = item ?? first
     if (!like) return
-    const choices = item ? toChoices(item, video) : toGeneralChoices(like)
+    const choices = item
+      ? video
+        ? choicesAgain(item, video)
+        : toChoices(item)
+      : toGeneralChoices(like)
     set({ ...choices, target: { item: item ?? null, video }, problem: null })
   },
 
@@ -61,12 +73,16 @@ export const useChangeStore = create<ChangeStore>((set, get) => ({
       (video && splitIn(video, get())?.problem)
     if (problem) return set({ problem })
     const { item, group } = target
+    const { isReplaced } = get()
+    const choice = chosenIn(get(), video)
     const input = {
       id: item?.id ?? null,
       ...(group && { groupId: group.id }),
-      ...chosenIn(get(), target.video),
-      // They can be changed only when it is known which ones the video has.
-      ...(item && !target.video && { subtitles: item.subtitles }),
+      ...choice,
+      // Without the details, only a preset can change them.
+      ...(item && !video && !isReplaced && { subtitles: item.subtitles }),
+      ...(!video && isReplaced && { subtitles: usualSubtitlesIn(choice) ?? undefined }),
+      ...(!item && isReplaced && { replacesAll: true as const }),
     }
     const reply = await grabmux.changeInQueue(input).catch(() => null)
     if (reply) useQueueStore.setState({ queue: reply.queue })

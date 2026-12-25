@@ -235,6 +235,20 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 - A stream that has just ended is saved like a video, if the site already has it. Members-only and other protected
   streams are refused like such videos.
 
+### Presets
+
+- All choices of a download can be saved under a name: the quality, the file type, the wishes for the picture, the
+  largest size, the languages of the sound and the subtitles, one file for each chapter, and leaving sponsor parts in. A
+  chosen part, the chapters that were left out and one exact version belong to one video, so they are not saved.
+- Three come with the app: Best video, Music (MP3) and Small file (480p). The user can rename, change and delete them like
+  all others, and bring them back. The cover of an MP3 follows Settings, where it is on at the start. There can be 20.
+- They stand above the quality of a video, a list, several links and the videos in the queue, and are used with one
+  press. Saving under a name that is there changes that preset. "Reset choices" goes back to the usual choices.
+- One of them can be the default quality in Settings. Then it is also used for videos that go to the queue unread.
+- A preset without subtitles of its own, like the first three, uses the languages from Settings.
+- If a video lacks something, the panel says what is used instead. For a video that is read later, the entry in the
+  history says it.
+
 ### Speed
 
 - Settings, Internet can limit the speed, from 0.1 to 1000 MB per second. There is no limit at the start. It counts for

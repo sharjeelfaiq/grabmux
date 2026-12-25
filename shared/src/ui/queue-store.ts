@@ -11,6 +11,7 @@ import type {
 import { create } from 'zustand'
 import { countVideos } from '@shared/count-videos'
 import type { Part } from '@shared/part'
+import { usualSubtitlesIn } from './choices'
 import { isDownloadRunning } from './download-store'
 import { useHistoryStore } from './history-store'
 import { countParts } from './part-choices'
@@ -33,7 +34,8 @@ interface QueueStore {
   /** Adds several videos of a post, or saves them at once. */
   addPost: (videos: Video[], choice: DownloadChoice, start: boolean) => Promise<void>
   /** Adds videos without reading them first. */
-  addLinks: (links: string[]) => Promise<void>
+  /** With this preset, or with the usual choices. */
+  addLinks: (links: string[], preset?: string | null) => Promise<void>
   /** Adds the chosen videos of a list as one group. */
   addList: (list: RequestInput<'queue:add-list'>) => Promise<void>
   /** Does something with a whole list. */
@@ -152,13 +154,20 @@ export const useQueueStore = create<QueueStore>((set) => {
       }
     },
 
-    addPost: async (videos, { quality }, start) => {
+    addPost: async (videos, choice, start) => {
       const videoIds = videos.map(({ id }) => id)
-      const ask = () => grabmux.addPostToQueue({ videoIds, quality, start })
+      const ask = () =>
+        grabmux.addPostToQueue({
+          videoIds,
+          quality: choice.quality,
+          subtitles: usualSubtitlesIn(choice),
+          start,
+        })
       if ((await addKnown(ask, countVideos(videos.length))) && !start) await goOn()
     },
 
-    addLinks: (links) => addNew(() => grabmux.addLinksToQueue({ links })),
+    addLinks: (links, preset) =>
+      addNew(() => grabmux.addLinksToQueue({ links, ...(preset && { preset }) })),
     addList: (list) => addNew(() => grabmux.addListToQueue(list)),
 
     changeGroup: async (input) => {

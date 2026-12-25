@@ -6,14 +6,18 @@ import {
   withOwnPieces,
   withPicture,
   withSounds,
+  withAvailableSound,
+  type AvailableSound,
   type Container,
   type QualityChoice,
 } from '@shared/quality'
 import type { Video } from '@shared/api'
 import type { RecordingLimit } from '@shared/recording-limit'
 import type { PictureWish } from '@shared/picture'
+import { choiceOf, findPreset, type Preset } from '@shared/preset'
 import { trackName, usualTracks, type SubtitleChoice, type SubtitleFormat } from '@shared/subtitles'
 import { canSplit, type Split } from '@shared/split'
+import { qualityValue } from './settings-choices'
 import { useAppStore } from './app-store'
 import { partsIn, toPieces, type Piece } from './part-choices'
 
@@ -61,6 +65,27 @@ export interface Choices {
   chooseLanguage: (id: string, isWanted: boolean) => void
   chooseEmbed: (embed: boolean) => void
   chooseFormat: (format: SubtitleFormat) => void
+  /** The preset that was chosen last. */
+  preset: string | null
+  /** They are neither those of the preset nor the usual ones any more. */
+  isChanged: boolean
+  /** All of them were replaced at once, also those that a panel does not show. */
+  isReplaced: boolean
+  /** Takes over a preset, or without one the usual choices from Settings. */
+  startWith: (preset: Preset | null, about?: StartFor) => void
+  /** While the user gives them a name, to save them as a preset. */
+  naming: { name: string; problem: string | null } | null
+  nameChoices: (naming: Choices['naming']) => void
+  /** They are saved as this preset now. */
+  savedAs: (preset: string) => void
+}
+
+/** The videos that get the choices of a preset. */
+export interface StartFor {
+  /** Null if there are several, or if nothing is known about it. */
+  video?: Video | null
+  /** What it is, if not everything can be chosen for it. */
+  sound?: AvailableSound
 }
 
 type Change = Partial<
@@ -79,52 +104,91 @@ type Change = Partial<
     | 'languages'
     | 'embedSubtitles'
     | 'subtitleFormat'
+    | 'preset'
+    | 'isChanged'
+    | 'isReplaced'
+    | 'naming'
   >
 >
 
 /** This part of a store. */
-export const createChoices = (set: (change: Change) => void, get: () => Choices): Choices => ({
-  quality: { kind: 'best' },
-  chooseQuality: (quality) => {
-    // One exact version belongs to the resolution before.
-    const picture = { ...get().picture }
-    delete picture.version
-    set({ quality, picture })
-  },
-  container: DEFAULT_CONTAINER,
-  chooseContainer: (container) => set({ container }),
-  picture: {},
-  choosePicture: (picture) => set({ picture }),
-  maxMb: null,
-  chooseMaxMb: (maxMb) => {
-    // One exact version has the size that it has.
-    const picture = { ...get().picture }
-    delete picture.version
-    set({ maxMb, picture })
-  },
-  pieces: [],
-  choosePieces: (pieces) => set({ pieces, split: null }),
-  isExact: false,
-  chooseExact: (isExact) => set({ isExact }),
-  split: null,
-  // It is about the whole video.
-  chooseSplit: (split) => set({ split, pieces: [], isExact: false }),
-  keepsSponsors: false,
-  chooseSponsors: (keepsSponsors) => set({ keepsSponsors }),
-  limit: null,
-  chooseLimit: (limit) => set({ limit }),
-  sounds: [],
-  chooseSounds: (sounds) => set({ sounds }),
-  languages: [],
-  embedSubtitles: false,
-  subtitleFormat: 'srt',
-  chooseLanguage: (id, isWanted) => {
-    const others = get().languages.filter((language) => language !== id)
-    set({ languages: isWanted ? [...others, id] : others })
-  },
-  chooseEmbed: (embedSubtitles) => set({ embedSubtitles }),
-  chooseFormat: (subtitleFormat) => set({ subtitleFormat }),
-})
+export function createChoices(put: (change: Change) => void, get: () => Choices): Choices {
+  const set = (change: Change) => put({ ...change, isChanged: true })
+  return {
+    quality: { kind: 'best' },
+    chooseQuality: (quality) => {
+      // One exact version belongs to the resolution before.
+      const picture = { ...get().picture }
+      delete picture.version
+      set({ quality, picture })
+    },
+    container: DEFAULT_CONTAINER,
+    chooseContainer: (container) => set({ container }),
+    picture: {},
+    choosePicture: (picture) => set({ picture }),
+    maxMb: null,
+    chooseMaxMb: (maxMb) => {
+      // One exact version has the size that it has.
+      const picture = { ...get().picture }
+      delete picture.version
+      set({ maxMb, picture })
+    },
+    pieces: [],
+    // They belong to this video and are in no preset.
+    choosePieces: (pieces) => (get().split ? set({ pieces, split: null }) : put({ pieces })),
+    isExact: false,
+    chooseExact: (isExact) => put({ isExact }),
+    split: null,
+    // It is about the whole video.
+    chooseSplit: (split) => set({ split, pieces: [], isExact: false }),
+    keepsSponsors: false,
+    chooseSponsors: (keepsSponsors) => set({ keepsSponsors }),
+    limit: null,
+    chooseLimit: (limit) => put({ limit }),
+    sounds: [],
+    chooseSounds: (sounds) => set({ sounds }),
+    languages: [],
+    embedSubtitles: false,
+    subtitleFormat: 'srt',
+    chooseLanguage: (id, isWanted) => {
+      const others = get().languages.filter((language) => language !== id)
+      set({ languages: isWanted ? [...others, id] : others })
+    },
+    chooseEmbed: (embedSubtitles) => set({ embedSubtitles }),
+    chooseFormat: (subtitleFormat) => set({ subtitleFormat }),
+    preset: null,
+    isChanged: false,
+    isReplaced: false,
+    startWith: (preset, about) => {
+      const { pieces, isExact, limit } = get()
+      const next = startingChoices(preset, about)
+      put({ ...next, ...(!next.split && { pieces, isExact }), limit, isReplaced: true })
+    },
+    naming: null,
+    nameChoices: (naming) => put({ naming }),
+    savedAs: (preset) => put({ preset, isChanged: false, naming: null }),
+  }
+}
+
+/** What a preset, or without one Settings, mean for these videos. */
+export function startingChoices(preset: Preset | null, { video, sound }: StartFor = {}) {
+  const { settings } = useAppStore.getState()
+  const usual = preset ?? (settings && findPreset(settings, settings.defaultPreset))
+  const { quality, subtitles } = settings
+    ? choiceOf(settings, usual ?? undefined)
+    : { quality: { kind: 'best' as const }, subtitles: undefined }
+  const about = video ?? sound
+  return {
+    ...toChoices(
+      {
+        quality: about ? withAvailableSound(quality, about) : quality,
+        ...(subtitles && { subtitles: { ...subtitles, isUsual: true } }),
+      },
+      video,
+    ),
+    ...{ preset: usual?.id ?? null, isChanged: false },
+  }
+}
 
 export function chosenIn(choices: Choices, video?: Video | null): DownloadChoice {
   const { quality: wanted, container, picture, maxMb, sounds, languages } = choices
@@ -162,7 +226,29 @@ export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video 
     embedSubtitles: subtitles.embed,
     subtitleFormat: subtitles.format ?? ('srt' as const),
   }),
+  ...{ preset: null, isChanged: true, isReplaced: false, naming: null },
 })
+
+/** What makes two choices the same, without what belongs to one video. */
+function gist(choices: ReturnType<typeof startingChoices>): string {
+  const { quality, container, picture, maxMb, sounds, split, keepsSponsors, languages } = choices
+  const { embedSubtitles, subtitleFormat } = choices
+  const place = languages.length > 0 && [embedSubtitles, subtitleFormat]
+  return JSON.stringify([
+    ...[qualityValue(quality), container, picture, maxMb, sounds],
+    ...[split, keepsSponsors, languages, place],
+  ])
+}
+
+/** What was chosen for this video before. It is known again if it was a preset. */
+export function choicesAgain(choice: DownloadChoice, video: Video) {
+  const choices = toChoices(choice, video)
+  const presets = [null, ...(useAppStore.getState().settings?.presets ?? [])]
+  const same = presets
+    .map((preset) => startingChoices(preset, { video }))
+    .find((start) => gist(start) === gist({ ...start, ...choices }))
+  return same ? { ...choices, preset: same.preset, isChanged: false } : choices
+}
 
 /** For several videos, only what every one of them can have. */
 export function toGeneralChoices(choice: DownloadChoice) {
@@ -180,16 +266,11 @@ function languagesOf(subtitles: SubtitleChoice | undefined, video?: Video | null
     : languages
 }
 
-/** What Settings say about subtitles, for a video that was just read. */
-export function usualSubtitles(video: Video | undefined) {
-  const { settings } = useAppStore.getState()
-  if (!settings || !video) return { languages: [] }
-  const { subtitleLanguages, embedSubtitles, subtitleFormat } = settings
-  const { found } = usualTracks(video.subtitles, subtitleLanguages)
-  return { languages: found.map(({ id }) => id), embedSubtitles, subtitleFormat }
-}
+/** For videos that were not read yet. Null for none. */
+export const usualSubtitlesIn = ({ subtitles }: DownloadChoice): SubtitleChoice | null =>
+  subtitles ? { ...subtitles, isUsual: true } : null
 
-export const defaultContainer = () =>
+const defaultContainer = () =>
   useAppStore.getState().settings?.defaultContainer ?? DEFAULT_CONTAINER
 
 /** The chosen subtitles in one line. */
@@ -198,7 +279,11 @@ export function subtitlesText({ subtitles, translations = [] }: Video, choices: 
   const chosen = [...subtitles, ...translations]
     .filter(({ id }) => choices.languages.includes(id))
     .map(trackName)
-  const wanted = useAppStore.getState().settings?.subtitleLanguages ?? []
+  const { settings } = useAppStore.getState()
+  const wanted = settings
+    ? choiceOf(settings, findPreset(settings, choices.preset ?? settings.defaultPreset)).subtitles
+        .languages
+    : []
   const missing = usualTracks(subtitles, wanted).missing.map((name) => `no ${name}`)
   return [...(chosen.length > 0 ? chosen : ['None']), ...missing].join(', ')
 }

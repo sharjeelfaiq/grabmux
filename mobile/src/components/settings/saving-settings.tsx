@@ -1,12 +1,7 @@
-import { qualityName, type QualityChoice } from '@shared/quality'
 import { useAppStore } from '@shared/ui/app-store'
+import { defaultChoices } from '@shared/ui/preset-choices'
 import { useMemory } from '@shared/ui/saved-before'
-import {
-  AUDIO_CHOICES,
-  CONTAINER_CHOICES,
-  qualityValue,
-  RESOLUTION_CHOICES,
-} from '@shared/ui/settings-choices'
+import { CONTAINER_CHOICES } from '@shared/ui/settings-choices'
 import { useEffect, useState } from 'react'
 import { AppState, Linking } from 'react-native'
 import { askForNotifications, canNotify } from '../../store/notification-permission'
@@ -18,17 +13,12 @@ import { Switch } from '../../ui/switch'
 import { Alert, Text } from '../../ui/text'
 import { Row } from '../rows'
 import { ChangeFolderButton, SaveFolderPath } from '../save-folder'
-
-const DEFAULT_QUALITIES: QualityChoice[] = [
-  { kind: 'best' },
-  ...RESOLUTION_CHOICES,
-  { kind: 'compatible' },
-  ...AUDIO_CHOICES,
-]
+import { PresetsRow } from './preset-settings'
 
 export function SavingSettings() {
-  const { settings, setDefaultQuality, setDefaultContainer, setCopiedLinks } = useAppStore()
+  const { settings, setDefaultContainer, setCopiedLinks } = useAppStore()
   if (!settings) return null
+  const usual = defaultChoices(settings)
   return (
     <Lines>
       {[
@@ -45,15 +35,9 @@ export function SavingSettings() {
         >
           <Select
             label="Default quality"
-            value={qualityValue(settings.defaultQuality)}
-            options={DEFAULT_QUALITIES.map((choice) => ({
-              value: qualityValue(choice),
-              label: qualityName(choice),
-            }))}
-            onChange={(value) => {
-              const picked = DEFAULT_QUALITIES.find((choice) => qualityValue(choice) === value)
-              if (picked) void setDefaultQuality(picked)
-            }}
+            value={usual.value}
+            options={usual.options}
+            onChange={usual.choose}
           />
         </Row>,
         <Row
@@ -68,6 +52,7 @@ export function SavingSettings() {
             onChange={(container) => void setDefaultContainer(container)}
           />
         </Row>,
+        <PresetsRow key="presets" />,
         <Row
           key="copied"
           name="Copied links"

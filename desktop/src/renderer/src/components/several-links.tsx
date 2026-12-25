@@ -1,22 +1,29 @@
 import type { ReactNode } from 'react'
 import { countVideos } from '@shared/count-videos'
-import { qualityName, withContainer } from '@shared/quality'
+import { findPreset, usualName } from '@shared/preset'
 import type { SeveralLinks as Links } from '@shared/video-link'
+import { PresetBar } from '@/components/preset-bar'
 import { Button } from '@/components/ui/button'
 import { Tick } from '@/components/ui/tick'
 import { useAppStore } from '@shared/ui/app-store'
 import { useQueueStore } from '@shared/ui/queue-store'
+import { useVideoStore } from '@shared/ui/video-store'
 import { useLinksToAdd } from '@shared/ui/saved-before'
 
 /** What was found in a pasted list, before anything is added to the queue. */
 export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Links }) {
   const { text, isLeftOut, leaveOut } = useLinksToAdd(links)
+  const choices = useVideoStore()
   return (
     <section aria-label="Pasted links" className="space-y-5">
       {links.length > 0 ? (
         <div className="space-y-2">
           <h2 className="text-[19px] font-semibold">{countVideos(links.length)} for the queue</h2>
-          <UsualQuality note="Each title appears when it is the video's turn." />
+          <PresetBar choices={choices} isGeneral />
+          <UsualQuality
+            preset={choices.preset}
+            note="Each title appears when it is the video's turn."
+          />
           <LinkList label="Videos to add">
             {links.map((link) => (
               <li key={link} className="py-2 wrap-anywhere">
@@ -58,14 +65,14 @@ export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Li
 }
 
 /** How videos are saved that go to the queue without being read first. */
-export function UsualQuality({ note }: { note?: string }) {
+export function UsualQuality({ note, preset }: { note?: string; preset?: string | null }) {
   const settings = useAppStore((state) => state.settings)
   if (!settings) return null
-  const { defaultQuality, defaultContainer } = settings
+  const chosen = findPreset(settings, preset)
   return (
     <p className="max-w-[62ch]">
-      Saved with your defaults from Settings:{' '}
-      {qualityName(withContainer(defaultQuality, defaultContainer))}. {note}
+      {chosen ? 'Saved with this preset: ' : 'Saved with your defaults from Settings: '}
+      {usualName(settings, chosen)}. {note}
     </p>
   )
 }
@@ -78,7 +85,13 @@ function LinkList({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-export function AddLinksButton({ links: found }: { links: string[] }) {
+export function AddLinksButton({
+  links: found,
+  preset,
+}: {
+  links: string[]
+  preset?: string | null
+}) {
   const { links } = useLinksToAdd(found)
   const addLinks = useQueueStore((state) => state.addLinks)
   return (
@@ -86,7 +99,7 @@ export function AddLinksButton({ links: found }: { links: string[] }) {
       variant="default"
       size="large"
       disabled={links.length === 0}
-      onClick={() => void addLinks(links)}
+      onClick={() => void addLinks(links, preset)}
     >
       Add {countVideos(links.length)} to queue
     </Button>

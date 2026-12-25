@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { GrabmuxApi } from '../../../shared/src/api'
+import { FIRST_PRESETS } from '../../../shared/src/preset'
 import { launchApp } from './launch'
 
 test('connects the page to the backend and refuses wrong messages', async () => {
@@ -117,6 +118,8 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       saveFolder: expect.stringMatching(/^[A-Z]:\\/),
       defaultQuality: { kind: 'compatible' },
       defaultContainer: 'mp4',
+      presets: FIRST_PRESETS,
+      defaultPreset: null,
       noticeRead: false,
       storyNoticeRead: false,
       sponsorParts: 'off',

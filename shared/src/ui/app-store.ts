@@ -1,6 +1,7 @@
 import './grabmux'
 import type { CopiedLinks, Settings, SettingsReply } from '@shared/api'
 import type { Naming } from '@shared/naming'
+import type { Preset } from '@shared/preset'
 import type { QualityChoice, UsualContainer } from '@shared/quality'
 import type { Theme } from '@shared/theme'
 import { create } from 'zustand'
@@ -31,6 +32,9 @@ interface AppState {
   chooseSaveFolder: () => Promise<void>
   setDefaultQuality: (quality: QualityChoice) => Promise<void>
   setDefaultContainer: (container: UsualContainer) => Promise<void>
+  /** Another default is set only if one is named. Null is the default quality. */
+  setPresets: (presets: Preset[], defaultPreset?: string | null) => Promise<void>
+  setDefaultPreset: (id: string) => Promise<void>
   setTheme: (theme: Theme) => Promise<void>
   setNotifications: (notifications: boolean) => Promise<void>
   setCopiedLinks: (copiedLinks: CopiedLinks) => Promise<void>
@@ -56,7 +60,16 @@ export const useAppStore = create<AppState>((set) => ({
   loadSettings: async () => set({ settings: await grabmux.getSettings() }),
   chooseSaveFolder: async () => set({ settings: await grabmux.chooseSaveFolder() }),
   setDefaultQuality: async (defaultQuality) =>
-    set({ settings: await grabmux.setSettings({ defaultQuality }) }),
+    set({ settings: await grabmux.setSettings({ defaultQuality, defaultPreset: null }) }),
+  setPresets: async (presets, defaultPreset) =>
+    set({
+      settings: await grabmux.setSettings({
+        presets,
+        ...(defaultPreset !== undefined && { defaultPreset }),
+      }),
+    }),
+  setDefaultPreset: async (defaultPreset) =>
+    set({ settings: await grabmux.setSettings({ defaultPreset }) }),
   setDefaultContainer: async (defaultContainer) =>
     set({ settings: await grabmux.setSettings({ defaultContainer }) }),
   setTheme: async (theme) => set({ settings: await grabmux.setSettings({ theme }) }),

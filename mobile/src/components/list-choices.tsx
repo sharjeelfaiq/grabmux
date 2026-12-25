@@ -14,6 +14,7 @@ import { TextField } from '../ui/text-field'
 import { FailureMessage } from './failure-message'
 import { GeneralQuality } from './general-quality'
 import { closePanel } from './panel-parts'
+import { PresetBar } from './preset-bar'
 
 /** How the videos of a list are saved, and which of them. What is seldom needed opens with a button. */
 export function ListChoices() {
@@ -23,6 +24,7 @@ export function ListChoices() {
   const { view, savedBefore } = useListTexts()
   return (
     <>
+      <PresetBar choices={list} isGeneral isOnlySound={list.isOnlySound} />
       <GeneralQuality {...list} />
       <Wrap>
         {isByDate(of) &&

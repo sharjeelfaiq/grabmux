@@ -7,6 +7,7 @@ import { USUAL_SPONSORS } from '@shared/sponsors'
 import { HistoryStore } from '@shared/backend/database/history'
 import { migrations } from '@shared/backend/database/migrations'
 import { openDatabase } from '../../src/main/database/open-database'
+import { FIRST_PRESETS } from '@shared/preset'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { QueueStore } from '@shared/backend/queue/queue-store'
@@ -92,6 +93,8 @@ describe('openDatabase', () => {
       copiedLinks: 'fill',
       onlyFreeConnection: false,
       severalPieces: true,
+      presets: [...FIRST_PRESETS],
+      defaultPreset: null,
       speedLimit: null,
       fileDetails: true,
       chapters: true,

@@ -2,6 +2,7 @@ import type { Database } from 'better-sqlite3'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { USUAL_SPONSORS } from '@shared/sponsors'
 import { openDatabase } from '../../src/main/database/open-database'
+import { FIRST_PRESETS } from '@shared/preset'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { USUAL_NAMING } from '@shared/naming'
 
@@ -26,6 +27,8 @@ it('starts with defaults and remembers changes', () => {
     copiedLinks: 'fill',
     onlyFreeConnection: false,
     severalPieces: true,
+    presets: [...FIRST_PRESETS],
+    defaultPreset: null,
     speedLimit: null,
     fileDetails: true,
     chapters: true,
@@ -51,6 +54,8 @@ it('starts with defaults and remembers changes', () => {
     copiedLinks: 'off',
     onlyFreeConnection: false,
     severalPieces: true,
+    presets: [...FIRST_PRESETS],
+    defaultPreset: null,
     speedLimit: null,
     fileDetails: true,
     chapters: true,
@@ -84,6 +89,8 @@ it('uses the default for a damaged value', () => {
     copiedLinks: 'fill',
     onlyFreeConnection: false,
     severalPieces: true,
+    presets: [...FIRST_PRESETS],
+    defaultPreset: null,
     speedLimit: null,
     fileDetails: true,
     chapters: true,

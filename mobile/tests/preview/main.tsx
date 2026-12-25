@@ -1,3 +1,4 @@
+import { FIRST_PRESETS } from '@shared/preset'
 import type {
   GrabmuxApi,
   HistoryList,
@@ -25,6 +26,8 @@ const settings: SettingsReply = {
   saveFolder: is('settings') ? 'content://tree/1' : 'Download/Grabmux',
   saveFolderFound: true,
   defaultQuality: { kind: 'compatible' },
+  presets: [...FIRST_PRESETS],
+  defaultPreset: null,
   defaultContainer: 'mp4',
   noticeRead: !is('first'),
   storyNoticeRead: true,

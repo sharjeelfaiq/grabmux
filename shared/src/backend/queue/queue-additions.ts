@@ -6,7 +6,8 @@ import type {
   StartReply,
 } from '@shared/api'
 import { isDeepStrictEqual } from 'node:util'
-import { withContainer, withPart, type QualityChoice } from '@shared/quality'
+import { choiceOf, findPreset } from '@shared/preset'
+import { withPart } from '@shared/quality'
 import { isMusic, siteOf } from '@shared/sites'
 import type { SubtitleChoice } from '@shared/subtitles'
 import { checkVideoLink } from '@shared/video-link'
@@ -47,7 +48,7 @@ export class QueueAdditions {
   }
 
   /** Adds several videos of one post. Each one gets the next best quality if it lacks this one. */
-  addPost({ videoIds, quality, start }: RequestInput<'queue:add-post'>): QueueAddReply {
+  addPost({ videoIds, quality, subtitles, start }: RequestInput<'queue:add-post'>): QueueAddReply {
     const videos = videoIds.flatMap((videoId) => this.readings.find(videoId) ?? [])
     if (videos.length < videoIds.length) return { ok: false, message: 'Paste the link again.' }
     const container = this.options.settings.get().defaultContainer
@@ -55,7 +56,7 @@ export class QueueAdditions {
       const id = this.queue.add(
         video.details,
         usableQuality(quality, video.details, container),
-        this.usualSubtitles(video.details.id),
+        this.subtitlesFor(video.details.id, subtitles),
       )
       this.details.keep(id, video)
       void this.options.pictures.save(video.details.id)
@@ -66,9 +67,10 @@ export class QueueAdditions {
   }
 
   /** Adds videos that were not read yet. */
-  addLinks({ links }: RequestInput<'queue:add-links'>): QueueAddLinksReply {
+  addLinks({ links, preset }: RequestInput<'queue:add-links'>): QueueAddLinksReply {
+    const { quality, subtitles } = this.usual(preset)
     const { videos, repeated } = newVideos(videosOfLinks(links), this.queue.state().items)
-    if (videos.length > 0) this.queue.addAll(this.withSubtitles(videos), this.usualQuality())
+    if (videos.length > 0) this.queue.addAll(this.withSubtitles(videos, subtitles), quality)
     return { queue: this.queue.state(), added: videos.length, repeated }
   }
 
@@ -84,7 +86,11 @@ export class QueueAdditions {
       const longest = Math.max(...input.videos.map(({ place }) => place))
       const digits = input.isNumbered ? `${longest}`.length : 0
       const group = this.options.queue.groups.add(input.name, digits)
-      const ids = this.queue.addAll(this.withSubtitles(videos), input.quality, group)
+      const ids = this.queue.addAll(
+        this.withSubtitles(videos, input.subtitles),
+        input.quality,
+        group,
+      )
       // The list in the window shows this one.
       void this.options.pictures.save(first.id)
       if (input.start) this.queue.startOnly(...ids)
@@ -111,8 +117,8 @@ export class QueueAdditions {
       // The link stands in for the title until the video is read.
       this.queue.add(
         { id: videoId, title: known?.details.title ?? url },
-        this.usualQuality(),
-        this.usualSubtitles(videoId),
+        this.usual().quality,
+        this.subtitlesFor(videoId),
       )
     const reading = this.readings.forPage(videoId)
     if (reading && !this.details.has(id)) {
@@ -146,20 +152,25 @@ export class QueueAdditions {
     this.queue.startOnly(id)
   }
 
-  /** The languages from Settings. Which ones the video has is known when it is read. */
-  private usualSubtitles(videoId: string): SubtitleChoice | undefined {
-    const { subtitleLanguages, embedSubtitles, subtitleFormat } = this.options.settings.get()
-    if (subtitleLanguages.length === 0 || isMusic(siteOf(videoId))) return undefined
-    const place = { embed: embedSubtitles, format: subtitleFormat }
-    return { languages: subtitleLanguages, ...place, isUsual: true }
+  /** Those from Settings if nothing else was chosen. Which ones the video has is known later. */
+  private subtitlesFor(
+    videoId: string,
+    chosen: SubtitleChoice | null = this.usual().subtitles,
+  ): SubtitleChoice | undefined {
+    if (!chosen || chosen.languages.length === 0 || isMusic(siteOf(videoId))) return undefined
+    return { ...chosen, isUsual: true }
   }
 
-  private withSubtitles<T extends { id: string }>(videos: readonly T[]) {
-    return videos.map((video) => ({ ...video, subtitles: this.usualSubtitles(video.id) }))
+  private withSubtitles<T extends { id: string }>(
+    videos: readonly T[],
+    chosen: SubtitleChoice | null | undefined,
+  ) {
+    return videos.map((video) => ({ ...video, subtitles: this.subtitlesFor(video.id, chosen) }))
   }
 
-  private usualQuality(): QualityChoice {
-    const { defaultQuality, defaultContainer } = this.options.settings.get()
-    return withContainer(defaultQuality, defaultContainer)
+  /** What a preset or Settings say. */
+  private usual(preset?: string) {
+    const settings = this.options.settings.get()
+    return choiceOf(settings, findPreset(settings, preset ?? settings.defaultPreset))
   }
 }

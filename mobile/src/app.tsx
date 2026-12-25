@@ -21,6 +21,7 @@ import {
 import engine from '../modules/grabmux-engine'
 import { ChangePanel } from './components/change-panel'
 import { KeptPanel } from './components/kept-panel'
+import { PresetPanel } from './components/settings/preset-settings'
 import { RunningNow } from './components/top-bar'
 import { VideoPanel } from './components/video-panel'
 import { AboutPage } from './pages/about-page'
@@ -164,6 +165,7 @@ function Frame() {
       {!shown && <VideoPanel />}
       {!shown && <ChangePanel />}
       {!shown && <KeptPanel />}
+      {!shown && <PresetPanel />}
     </KeyboardAvoidingView>
   )
 }

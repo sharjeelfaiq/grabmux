@@ -34,7 +34,7 @@ const KINDS = [
 
 /** Only what this video has. */
 export function QualityPicker({ video, choice, onChange, hasWishes }: QualityPickerProps) {
-  const usual = useAppStore((state) => state.settings?.defaultQuality)
+  const settings = useAppStore((state) => state.settings)
   const { hasPicture, audio, heldBack } = video
   const isSound = choice.kind === 'audio'
   const sound = soundChoices(video, choice)
@@ -46,7 +46,9 @@ export function QualityPicker({ video, choice, onChange, hasWishes }: QualityPic
           label="What to save"
           choices={KINDS}
           chosen={isSound}
-          onChange={(wantsSound) => onChange(wantsSound ? { kind: 'audio' } : pictureAgain(usual))}
+          onChange={(wantsSound) =>
+            onChange(wantsSound ? { kind: 'audio' } : pictureAgain(settings))
+          }
         />
       )}
       <Tiles

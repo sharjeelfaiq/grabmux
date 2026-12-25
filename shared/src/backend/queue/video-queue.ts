@@ -1,6 +1,6 @@
 import type { QueueChangeReply, QueueState, RequestInput, Video } from '@shared/api'
 import { withOwnPieces, withPart, type QualityChoice } from '@shared/quality'
-import { isClip } from '@shared/sites'
+import { isClip, isMusic, siteOf } from '@shared/sites'
 import { linkTo } from '@shared/video-link'
 import { earlierBotCheck } from '../bot-checks'
 import type { ConnectionGuard } from '../connection'
@@ -162,7 +162,8 @@ export class VideoQueue {
   }
 
   /** Changes one of them, those of one list, or all that wait. */
-  change({ id, groupId, quality, subtitles }: RequestInput<'queue:change'>): QueueChangeReply {
+  change(input: RequestInput<'queue:change'>): QueueChangeReply {
+    const { id, groupId, quality, subtitles, replacesAll } = input
     const waiting = this.queue
       .state()
       .items.filter((item) => item.state === 'waiting' && (!groupId || item.groupId === groupId))
@@ -172,6 +173,14 @@ export class VideoQueue {
       const known = this.details.find(item.id)
       const usable = known ? usableQuality(quality, known.details, container) : quality
       if (id !== null) return { quality: usable, subtitles }
+      const { part } = item.quality
+      if (replacesAll) {
+        const isWithout = isMusic(siteOf(item.videoId))
+        return {
+          quality: part ? withOwnPieces(usable, { part }) : usable,
+          subtitles: isWithout ? undefined : subtitles,
+        }
+      }
       // The part, the chapters and the subtitles belong to one video.
       return { quality: withOwnPieces(usable, item.quality), subtitles: item.subtitles }
     })

@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import type { CopiedLinks } from '@shared/api'
-import { qualityName, type QualityChoice } from '@shared/quality'
 import { Row, Rows } from '@/components/rows'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
@@ -9,20 +8,10 @@ import { RadioChoices } from '@/components/ui/radio-choices'
 import { Switch } from '@/components/ui/switch'
 import { useAppStore } from '@shared/ui/app-store'
 import { useMemory } from '@shared/ui/saved-before'
-import {
-  AUDIO_CHOICES,
-  CONTAINER_CHOICES,
-  qualityValue,
-  RESOLUTION_CHOICES,
-} from '@shared/ui/settings-choices'
+import { defaultChoices } from '@shared/ui/preset-choices'
+import { CONTAINER_CHOICES } from '@shared/ui/settings-choices'
 import { PickOne } from './pick-one'
-
-const DEFAULT_QUALITIES: QualityChoice[] = [
-  { kind: 'best' },
-  ...RESOLUTION_CHOICES,
-  { kind: 'compatible' },
-  ...AUDIO_CHOICES,
-]
+import { PresetsRow } from './preset-settings'
 
 const COPIED_LINKS: { value: CopiedLinks; label: string }[] = [
   { value: 'fill', label: 'Fill in when I open Grabmux' },
@@ -54,8 +43,9 @@ function MemoryRow() {
 
 export function SavingSettings() {
   const store = useAppStore()
-  const { settings, setDefaultQuality, setDefaultContainer, setNotifications } = store
+  const { settings, setDefaultContainer, setNotifications } = store
   if (!settings) return null
+  const usual = defaultChoices(settings)
   return (
     <Rows>
       <Row name="Save folder" control={<ChangeFolderButton />}>
@@ -67,17 +57,12 @@ export function SavingSettings() {
         control={
           <NativeSelect
             aria-label="Default quality"
-            value={qualityValue(settings.defaultQuality)}
-            onChange={({ target }) => {
-              const picked = DEFAULT_QUALITIES.find(
-                (choice) => qualityValue(choice) === target.value,
-              )
-              if (picked) void setDefaultQuality(picked)
-            }}
+            value={usual.value}
+            onChange={({ target }) => usual.choose(target.value)}
           >
-            {DEFAULT_QUALITIES.map((choice) => (
-              <option key={qualityValue(choice)} value={qualityValue(choice)}>
-                {qualityName(choice)}
+            {usual.options.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
               </option>
             ))}
           </NativeSelect>
@@ -95,6 +80,7 @@ export function SavingSettings() {
           />
         }
       />
+      <PresetsRow />
       <Row
         name="Copied links"
         note="When you go to Grabmux after copying a video link, the link is already filled in. Windows can also show a notification as soon as you copy one, while Grabmux is open. Anything else that you copied is ignored and never kept."

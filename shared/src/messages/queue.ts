@@ -12,6 +12,9 @@ import { videoSchema } from './videos'
 /** More would keep the app busy for days. */
 export const MAX_FROM_LIST = 1000
 
+/** For videos that were not read yet. Missing for those from Settings, and null for none. */
+const usualSubtitles = subtitleChoiceSchema.nullish()
+
 const queueId = z.number().int().positive()
 const queueState = z.object({
   /** In the order in which they are downloaded. */
@@ -109,16 +112,20 @@ export const queueRequests = {
     input: z.strictObject({
       videoIds: z.array(videoIdSchema).min(1).max(MAX_LINKS),
       quality: qualityChoiceSchema,
+      subtitles: usualSubtitles,
       start: z.boolean(),
     }),
     output: queueAddReply,
   },
   /**
-   * Adds videos that were not read yet, with the quality and format from Settings. A video
+   * Adds videos that were not read yet, with a preset or with the usual choices from Settings. A video
    * that already waits in the queue is not added again.
    */
   'queue:add-links': {
-    input: z.strictObject({ links: z.array(z.string().max(200)).min(1).max(MAX_LINKS) }),
+    input: z.strictObject({
+      links: z.array(z.string().max(200)).min(1).max(MAX_LINKS),
+      preset: z.string().max(40).optional(),
+    }),
     output: queueAddLinksReply,
   },
   /** Adds the chosen videos of a list as one group. Saves them at once if asked. */
@@ -128,6 +135,7 @@ export const queueRequests = {
       /** The list that the user keeps, whose new videos these are. */
       keptId: z.number().int().positive().optional(),
       quality: qualityChoiceSchema,
+      subtitles: usualSubtitles,
       /** Writes the place in the list before the name of each file. */
       isNumbered: z.boolean(),
       start: z.boolean(),
@@ -180,8 +188,10 @@ export const queueRequests = {
       id: queueId.nullable(),
       groupId: queueId.optional(),
       quality: qualityChoiceSchema,
-      /** Those of all videos stay as they are. */
+      /** Those of several videos stay as they are, unless a preset is used. */
       subtitles: subtitleChoiceSchema.optional(),
+      /** A preset was chosen for several videos, with its subtitles and chapters. */
+      replacesAll: z.literal(true).optional(),
     }),
     output: queueChangeReply,
   },

@@ -7,6 +7,7 @@ import { ORDERS, periodChoices } from '@shared/ui/list-view'
 import { FailureMessage } from '@/components/failure-message'
 import { GeneralQuality } from '@/components/general-quality'
 import { closePanel } from '@/components/panel-parts'
+import { PresetBar } from '@/components/preset-bar'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { TextField } from '@/components/ui/text-field'
@@ -21,6 +22,7 @@ export function ListChoices() {
   const { view, savedBefore } = useListTexts()
   return (
     <>
+      <PresetBar choices={list} isGeneral isOnlySound={list.isOnlySound} />
       <div className="flex flex-wrap items-center gap-2">
         <GeneralQuality {...list} />
       </div>

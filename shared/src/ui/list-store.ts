@@ -1,11 +1,17 @@
 import './grabmux'
 import type { KeptList, ListEntry, ListPart, ListReply } from '@shared/api'
 import { isByDate, readListLink, tabIn, type ListLink } from '@shared/list-link'
-import { withAvailableSound } from '@shared/quality'
+import { ONLY_SOUND } from '@shared/quality'
 import { isMusic, siteOf } from '@shared/sites'
 import { create } from 'zustand'
-import { useAppStore } from './app-store'
-import { chosenIn, createChoices, toChoices, type Choices } from './choices'
+import {
+  chosenIn,
+  createChoices,
+  startingChoices,
+  toChoices,
+  usualSubtitlesIn,
+  type Choices,
+} from './choices'
 import { useHistoryStore } from './history-store'
 import { useQueueStore } from './queue-store'
 import { wasSaved } from './saved-before'
@@ -14,8 +20,6 @@ import { readPlaces, type Places } from './ticked-range'
 
 /** More than this is asked once more, because it can take many hours. */
 const MANY = 100
-/** A track that lacks one of these gets the best that it has. */
-const ONLY_SOUND = { hasPicture: false, audio: true, audioM4a: true }
 /** So many of a channel have a tick at first. */
 const NEWEST = 10
 
@@ -143,12 +147,14 @@ export const useListStore = create<ListStore>((set, get) => {
       onlyNew = true
       isByHand = false
       get().stopReading()
-      const usual = kept?.quality ?? useAppStore.getState().settings?.defaultQuality
       const hasPlaylists = list !== undefined && tabIn(list) === 'playlists'
       const isOnlySound = isMusic(siteOf(list?.id ?? ''))
       const about = { of, hasPlaylists, isOnlySound, link: list?.url ?? link, kept: kept ?? null }
-      const quality = usual && (isOnlySound ? withAvailableSound(usual, ONLY_SOUND) : usual)
-      set({ ...NOTHING, ...about, ...(quality && toChoices({ quality })) })
+      const usual = startingChoices(null, isOnlySound ? { sound: ONLY_SOUND } : {})
+      const { languages, embedSubtitles, subtitleFormat } = usual
+      const subtitles = { languages, embed: embedSubtitles ?? false, format: subtitleFormat }
+      const start = kept ? toChoices({ quality: kept.quality, subtitles }) : usual
+      set({ ...NOTHING, ...about, ...start })
       const [reply] = await Promise.all([
         (kept ? grabmux.showNew({ id: kept.id }) : grabmux.openList({ link })).catch(
           (): ListReply => ({ status: 'failed', failure: { kind: 'unknown', log: null } }),
@@ -212,9 +218,11 @@ export const useListStore = create<ListStore>((set, get) => {
         title: (title ?? id).slice(0, 500),
         place,
       }))
-      const { quality } = chosenIn(get())
+      const choice = chosenIn(get())
+      const { quality } = choice
+      const subtitles = usualSubtitlesIn(choice)
       const name = (kept?.folder ?? facts?.title ?? '').slice(0, 500)
-      const list = { name, quality, isNumbered, start, videos }
+      const list = { name, quality, subtitles, isNumbered, start, videos }
       await useQueueStore.getState().addList({ ...list, ...(kept && { keptId: kept.id }) })
     },
   }

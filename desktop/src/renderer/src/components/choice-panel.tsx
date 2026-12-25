@@ -4,6 +4,7 @@ import type { Choices } from '@shared/ui/choices'
 import { partChoices } from '@shared/ui/part-choices'
 import { MoreChoices } from '@/components/more-choices'
 import { PartPicker } from '@/components/part-picker'
+import { PresetBar } from '@/components/preset-bar'
 import { SoundPicker } from '@/components/sound-picker'
 import { SubtitlePicker } from '@/components/subtitle-picker'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,8 @@ interface ChoicePanelProps {
   video: Video
   choices: Choices
   hasSubtitles: boolean
+  /** These are the choices for several videos. */
+  isGeneral?: boolean
   /** Several parts of the video can be saved in one go. */
   hasSeveralParts?: boolean
   onClose: () => void
@@ -35,12 +38,13 @@ const STEPS: Record<ChoiceStep, { title: string; done: string }> = {
 /** The choices for one video. What is seldom needed opens in the same place, one step deeper. */
 export function ChoicePanel(props: ChoicePanelProps) {
   const { label, video, choices, hasSubtitles, hasSeveralParts = false } = props
-  const { onClose, head, children, footer } = props
+  const { isGeneral, onClose, head, children, footer } = props
   const [step, setStep] = useState<ChoiceStep | null>(null)
   if (!step) {
     return (
       <Panel key="all" label={label} onClose={onClose} footer={footer}>
         {head}
+        <PresetBar choices={choices} video={video} isGeneral={isGeneral} />
         <VideoChoices video={video} choices={choices} hasSubtitles={hasSubtitles} open={setStep} />
         {children}
       </Panel>

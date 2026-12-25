@@ -6,7 +6,6 @@ import { isLivePage } from '@shared/live'
 import { checkVideoLink, linkTo, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
 import { wordsIn } from '@shared/search'
 import { isStory } from '@shared/sites'
-import { withAvailableSound, type QualityChoice } from '@shared/quality'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
 import { installFix } from './failure-step'
@@ -14,9 +13,9 @@ import { loadPicture } from './picture'
 import {
   chosenIn,
   createChoices,
-  defaultContainer,
-  toChoices,
-  usualSubtitles,
+  choicesAgain,
+  startingChoices,
+  usualSubtitlesIn,
   type Choices,
   type DownloadChoice,
 } from './choices'
@@ -105,18 +104,9 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     set({
       state,
       parts,
-      quality: startingQuality(state),
-      sounds: [],
-      picture: {},
-      maxMb: null,
+      ...startingChoices(null, videos.length > 1 ? { sound: videos[0] } : { video: videos[0] }),
       pieces: usualPieces(videos.length === 1 ? videos[0] : undefined),
-      isExact: false,
-      split: null,
-      keepsSponsors: false,
-      limit: null,
-      container: defaultContainer(),
     })
-    set(usualSubtitles(videos.length === 1 ? videos[0] : undefined))
     for (const video of videos) if (!video.thumbnailUrl) void addPicture(video)
   }
 
@@ -199,7 +189,11 @@ export const useVideoStore = create<VideoStore>((set, get) => {
         // Also stops the reading of an earlier link.
         get().changeLink('', true)
         useAppStore.getState().openPage('home')
-        set({ state: { status: 'several', found }, leavesOutSaved: false })
+        set({
+          state: { status: 'several', found },
+          leavesOutSaved: false,
+          ...startingChoices(null),
+        })
       }
       return true
     },
@@ -226,7 +220,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       const { link: current, state } = get()
       if (current !== link || state.status !== 'ready') return null
       const video = videosOf(state).find(({ id }) => id === videoId) ?? state.video
-      set(toChoices(choice, video))
+      set(choicesAgain(choice, video))
       return video
     },
 
@@ -247,7 +241,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       newest++
       useAppStore.getState().openPage('home')
       const state = { status: 'ready', video } as const
-      set({ link: linkTo(video.id), state, parts: [video.id], ...toChoices(choice, video) })
+      set({ link: linkTo(video.id), state, parts: [video.id], ...choicesAgain(choice, video) })
     },
 
     updateAndRead: async (failure) => {
@@ -268,13 +262,11 @@ export const videosOf = (state: VideoState): Video[] =>
 /** What the user has chosen for the video on the page. */
 export function currentChoice(): DownloadChoice {
   const store = useVideoStore.getState()
-  return chosenIn(store, store.state.status === 'ready' ? store.state.video : null)
-}
-
-/** The quality from Settings, or what replaces it if the video does not have this sound. */
-function startingQuality(state: VideoState): QualityChoice {
-  const saved = useAppStore.getState().settings?.defaultQuality ?? { kind: 'best' }
-  return state.status === 'ready' ? withAvailableSound(saved, state.video) : saved
+  const [video, ...others] = videosOf(store.state)
+  const choice = chosenIn(store, video)
+  // Several videos have no subtitles in common, only languages.
+  const subtitles = others.length > 0 ? usualSubtitlesIn(choice) : null
+  return subtitles ? { ...choice, subtitles } : choice
 }
 
 function describe(reply: Exclude<DetailsReply, { status: 'list' }>): VideoState {

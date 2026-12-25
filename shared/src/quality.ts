@@ -209,11 +209,14 @@ export interface AvailableQuality {
 }
 
 /** Which kinds of separate sound a video has. */
-interface AvailableSound {
+export interface AvailableSound {
   hasPicture: boolean
   audio: unknown
   audioM4a: unknown
 }
+
+/** Of a site without pictures. A track that lacks one of these gets the best that it has. */
+export const ONLY_SOUND: AvailableSound = { hasPicture: false, audio: true, audioM4a: true }
 
 /** The choice itself, or what replaces it for a video that does not have this. */
 export const withAvailableSound = (choice: QualityChoice, sound: AvailableSound): QualityChoice =>
