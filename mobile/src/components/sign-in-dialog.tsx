@@ -1,5 +1,5 @@
 import type { ExtensionBrowser } from '@shared/api'
-import type { Site } from '@shared/sites'
+import type { SignInSite } from '@shared/sites'
 import { addSignIn, signInTexts } from '@shared/ui/sign-in'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -8,7 +8,7 @@ import { Dialog } from '../ui/dialog'
 import { Alert, Text } from '../ui/text'
 
 interface SignInDialogProps {
-  site: Site
+  site: SignInSite
   onClose: () => void
   onAdded: () => void
 }

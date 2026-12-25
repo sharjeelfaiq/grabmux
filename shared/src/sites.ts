@@ -6,12 +6,28 @@ export const SITES = {
   instagram: 'Instagram',
   x: 'X',
   reddit: 'Reddit',
+  vimeo: 'Vimeo',
+  dailymotion: 'Dailymotion',
 } as const
 export type Site = keyof typeof SITES
 export const SITE_IDS = Object.keys(SITES) as [Site, ...Site[]]
+
+/** Those with an optional sign-in. The others show everything that Grabmux saves without one. */
+export const SIGN_IN_SITES = [
+  'youtube',
+  'tiktok',
+  'facebook',
+  'instagram',
+  'x',
+  'reddit',
+] as const satisfies Site[]
+export type SignInSite = (typeof SIGN_IN_SITES)[number]
+export const hasSignIn = (site: Site): site is SignInSite =>
+  (SIGN_IN_SITES as readonly Site[]).includes(site)
+
 export const SITE_NAMES = Object.values(SITES).join(', ')
 
-/** As in a sentence: "YouTube, TikTok, Facebook, Instagram, X or Reddit". */
+/** As in a sentence: "YouTube, TikTok or Vimeo". */
 export const ALL_SITES = Object.values(SITES)
   .join(', ')
   .replace(/, (?=\w+$)/, ' or ')

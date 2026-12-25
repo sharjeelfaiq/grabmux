@@ -125,6 +125,16 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 - yt-dlp marks its code for the lists of one sound, effect or tag on TikTok and for Instagram profiles
   as not working, and has none for Facebook pages. Links to them get a message that says so.
 
+### Vimeo and Dailymotion
+
+- Public videos of both sites with all resolutions and subtitles. No sign-in is offered, because both show them to
+  everyone.
+- Profiles, channels, groups and showcases of Vimeo, and profiles and playlists of Dailymotion, work like the
+  lists of YouTube.
+- If Vimeo asks for the password of a video, a field appears. The password is used once and kept nowhere. Videos
+  with a password inside a list have no tick.
+- What is sold, rented, copy-protected, private or blocked in the country is refused with the reason.
+
 ### Search
 
 - When the text in the field is no link, the button beside it says "Search YouTube". Nothing is sent

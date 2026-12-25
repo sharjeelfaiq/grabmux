@@ -5,6 +5,8 @@ import type { FailureKind } from '@shared/failures'
  * issue" to many errors, and "not available" is part of more precise messages.
  */
 const PATTERNS: [FailureKind, RegExp][] = [
+  ['wrong-password', /wrong (video )?password|incorrect password/i],
+  ['password', /(protected (by|with) a|requires? a|needs a) password|--video-password/i],
   ['engine', /Reinstall Grabmux|^(Error: )?spawn .+ E[A-Z]+/m],
   ['bot-check', /not a bot|captcha challenge/i],
   ['rate-limit', /rate-limited by YouTube|HTTP Error 429/i],
@@ -27,7 +29,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ],
   ['members-only', /members-only|this channel's members/i],
   ['purchase', /requires payment|Premium members/i],
-  ['region', /in your country|geo.?restriction|withheld in/i],
+  ['region', /in your country|geo.?restrict|withheld in/i],
   ['drm', /DRM protected/i],
   ['upcoming', /live event will begin|Premieres in|Premiere will begin/i],
   [
@@ -51,6 +53,8 @@ const PATTERNS: [FailureKind, RegExp][] = [
     'network',
     /getaddrinfo|Failed to (resolve|establish)|Unable to connect|Connection (aborted|reset|refused)|timed out|took too long|more expected|bytes missing|not get any data|EOF occurred|HTTP Error 5\d\d/i,
   ],
+  // Vimeo says no more about a video that may be shown only on some pages, or that is not there.
+  ['unavailable', /\[vimeo\S*\] .*(HTTP Error 40[34]|embed-only)/i],
   ['refused', /HTTP Error 403/],
   [
     'extraction',
@@ -58,7 +62,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ],
   [
     'unavailable',
-    /(video|tweet) (is )?(unavailable|not available)|Unsupported URL|blocked from accessing this post/i,
+    /(video|tweet) (is )?(unavailable|not available)|\[dailymotion\] \w+: Not found|Unsupported URL|blocked from accessing this post/i,
   ],
 ]
 

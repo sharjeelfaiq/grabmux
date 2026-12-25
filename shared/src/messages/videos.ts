@@ -82,6 +82,8 @@ export const videoRequests = {
       text: pastedText,
       /** Reads this video once as a guest. The saved sign-in stays. */
       withoutSignIn: z.boolean().optional(),
+      /** Of a video that has one. It is used for this reading and kept nowhere. */
+      password: z.string().min(1).max(200).optional(),
       /** For a download that goes on. What was read a short time ago is enough then. */
       goesOn: z.boolean().optional(),
     }),

@@ -72,6 +72,26 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Films, shows and some other videos have to be bought, rented or watched with a subscription. Grabmux does not save them, also not after you paid.',
     steps: ['Watch it on YouTube or where you bought it.'],
   },
+  password: {
+    group: 'video',
+    meaning:
+      'Some owners on Vimeo protect a video with a password. Grabmux does not look for it or try to get around it.',
+    steps: [
+      'Paste the link of the video on its own.',
+      'Type the password that its owner gave you, and choose “Read the video”.',
+      'If you have none, ask the owner for it.',
+    ],
+    more: 'Grabmux uses the password once and does not save it. If the download has to start again much later, it asks once more.',
+  },
+  'wrong-password': {
+    group: 'video',
+    meaning: 'The website checked the password and refused it. The owner may also have changed it.',
+    steps: [
+      'Type it again, and look at capital letters and spaces.',
+      'Open the link in your browser and try the password there.',
+      'If it is refused there too, ask the owner for the present one.',
+    ],
+  },
   region: {
     group: 'video',
     meaning:

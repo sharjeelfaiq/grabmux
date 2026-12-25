@@ -6,6 +6,7 @@ import type { ListOrder } from '@shared/list-filter'
 import { isByDate, type ListLink } from '@shared/list-link'
 import { roughSize } from '@shared/list-size'
 import type { QualityChoice } from '@shared/quality'
+import { siteOf } from '@shared/sites'
 import { useAppStore } from './app-store'
 import type { OpenedList } from './channel-store'
 import { canBeSaved, useListStore, wantedOf, type ListStore } from './list-store'
@@ -16,11 +17,15 @@ const PROBLEMS: Partial<Record<FailureKind, string>> = {
   private: 'Private',
   removed: 'Removed',
   'members-only': 'For members of the channel',
+  password: 'Has a password',
   live: 'Live now',
   upcoming: 'Not started yet',
 }
 /** Why a video of a list has no tick. */
 export const listProblem = (kind: FailureKind): string => PROBLEMS[kind] ?? 'Private or removed'
+
+/** Vimeo names no pictures in its lists, so their rows have no room for one. */
+export const hasPicture = (id: string): boolean => siteOf(id) !== 'vimeo'
 
 const WORD: Record<ListLink['kind'], string> = {
   playlist: 'Playlist',

@@ -1,14 +1,8 @@
-import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
 import { SAY_PUBLIC } from '@shared/backend/engines/say-public'
+import { hasYtDlp, withYtDlp } from '../yt-dlp-code'
 
 // The real yt-dlp with made-up answers of the sites. None of them is contacted.
-const assets = join(__dirname, '../../engine/assets/common')
-const name = existsSync(assets)
-  ? readdirSync(assets).find((file) => /^yt-dlp/.test(file))
-  : undefined
-const run = name ? it : it.skip
+const run = hasYtDlp ? it : it.skip
 
 const CHECK = `
 import json, sys
@@ -104,10 +98,7 @@ print(json.dumps(answers))
 `
 
 run('says for each site whether everyone can see a video, or nothing', () => {
-  const output = execFileSync('/usr/bin/python3', ['-c', CHECK, join(assets, name!), SAY_PUBLIC], {
-    encoding: 'utf8',
-  })
-  expect(JSON.parse(output.trim().split('\n').at(-1)!)).toEqual({
+  expect(withYtDlp(CHECK, SAY_PUBLIC)).toEqual({
     'instagram public': 'public',
     'instagram private': 'private',
     'instagram silent': null,

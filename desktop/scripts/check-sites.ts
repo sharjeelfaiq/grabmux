@@ -19,6 +19,7 @@ const RESULTS: Partial<Record<FailureKind, string>> = {
   unavailable: 'choose another link',
   region: 'choose another link',
   elsewhere: 'choose another link',
+  password: 'choose another link',
 }
 
 export function resultOf({ megabytes, seconds, kind }: Trial): string {

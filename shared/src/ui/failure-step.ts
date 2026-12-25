@@ -1,6 +1,6 @@
 import './grabmux'
 import type { RequestInput } from '@shared/api'
-import { FAILURES, type Failure } from '@shared/failures'
+import { asksForPassword, FAILURES, type Failure } from '@shared/failures'
 import type { Site } from '@shared/sites'
 import { create } from 'zustand'
 
@@ -63,6 +63,8 @@ export interface FailureMessageProps extends Omit<FailureActions, 'onUpdate'> {
   /** Something else that went wrong while dealing with the failure. */
   problem?: string
   onDeleteFiles?: () => void
+  /** Reads the video with a password that the user types. Only where a video is shown. */
+  onPassword?: (password: string) => void
   /** Without it, the update is installed here before the next try. */
   onUpdate?: () => void
 }
@@ -75,7 +77,7 @@ const useFixStore = create<{ failure: Failure | null; problem: string | null }>(
 
 /** What the message of a failure offers, and how that goes. */
 export function useNextStep(props: FailureMessageProps): { step?: NextStep; note?: string } {
-  const { failure, problem, onReadAgain } = props
+  const { failure, problem, onReadAgain, onPassword } = props
   const fix = useFixStore()
   const onUpdate = async () => {
     useFixStore.setState({ failure, problem: null })
@@ -83,6 +85,8 @@ export function useNextStep(props: FailureMessageProps): { step?: NextStep; note
     useFixStore.setState({ failure: problem === null ? null : failure, problem })
     if (problem === null) onReadAgain()
   }
+  // The field for it has a button of its own.
+  if (onPassword && asksForPassword(failure.kind)) return {}
   const isThis = fix.failure === failure
   if (isThis && !fix.problem) return { note: 'Grabmux tests the update, then goes on.' }
   const step = nextStep(failure, { onUpdate: () => void onUpdate(), ...props })

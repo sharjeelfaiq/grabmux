@@ -5,6 +5,7 @@ import type { Programs } from '../engines/programs'
 import type { JobLog } from '@platform/job-log'
 import { runProgram } from '@platform/run-program'
 import { parseDetails, type DetailsResult } from './parse-details'
+import { playerOf } from './vimeo'
 import { commonArgs, isMessage } from './yt-dlp'
 
 /**
@@ -52,25 +53,31 @@ const siteOfLink = (link: string): Site => {
   return check.ok ? siteOf(check.id) : 'youtube'
 }
 
+interface Asked {
+  log?: JobLog
+  /** Of a video that is protected with one. It is told only to yt-dlp. */
+  password?: string
+}
+
 /** Asks yt-dlp what a link points to. Nothing is downloaded. */
-export function readDetails(programs: Programs, link: string, log?: JobLog): ReadDetailsRun {
+export function readDetails(programs: Programs, link: string, asked: Asked = {}): ReadDetailsRun {
   // Only YouTube has a player that is worth keeping. For the others, the same folder has the file that
   // tells whether someone signed in was shown a public video.
   const isYouTube = siteOfLink(link) === 'youtube'
   const isSignedIn = programs.ytDlp.leadingArgs?.includes('--cookies')
   const keep = isYouTube || isSignedIn ? programs.ytDlp.keep : undefined
   let isStopped = false
-  let current = runOnce(programs, link, log, keep)
+  let current = runOnce(programs, link, asked, keep)
   const result = current.result.then(async ({ details, output, usedKept }) => {
     if (isStopped) return details
     // Something may have deleted the folder since Grabmux started.
     if (keep && output.includes(NO_FOLDER)) {
-      current = runOnce(programs, link, log)
+      current = runOnce(programs, link, asked)
       return (await current.result).details
     }
     if (!keep || !usedKept || !NOT_SOLVED.test(output)) return details
     // What was kept may be the reason, and a video must not lose a quality because of it.
-    current = runOnce(programs, link, log, keep, ['--rm-cache-dir'])
+    current = runOnce(programs, link, asked, keep, ['--rm-cache-dir'])
     const again = (await current.result).details
     return again.status === 'failed' ? details : again
   })
@@ -86,12 +93,13 @@ export function readDetails(programs: Programs, link: string, log?: JobLog): Rea
 function runOnce(
   programs: Programs,
   link: string,
-  log?: JobLog,
+  { log, password }: Asked,
   keep?: KeptPlayers,
   extraArgs: string[] = [],
 ) {
-  const asked = checkVideoLink(link)
+  const check = checkVideoLink(link)
   const site = siteOfLink(link)
+  const page = site === 'vimeo' ? playerOf(link) : { link, args: [] }
   let usedKept = false
   const start = Date.now()
   const json: string[] = []
@@ -104,11 +112,14 @@ function runOnce(
       // Otherwise one photo in a post would hide its videos.
       ...(site === 'youtube' ? [] : ['--ignore-no-formats-error']),
       ...onlyFrom(site, link),
+      ...page.args,
       '-f',
       UNPROTECTED_FIRST,
       '--dump-single-json',
     ],
-    links: [link],
+    // One argument, so that no password can be taken for an option.
+    secretArgs: password ? [`--video-password=${password}`] : [],
+    links: [page.link],
     timeLimitMs: 90_000,
     log,
     // stdout is the JSON result, which is large.
@@ -134,7 +145,7 @@ function runOnce(
     const details = parseDetails(json.join('\n'), site)
     // For a film that must be paid for, yt-dlp returns its trailer instead.
     const isOther =
-      site === 'youtube' && details.status === 'ok' && asked.ok && details.details.id !== asked.id
+      site === 'youtube' && details.status === 'ok' && check.ok && details.details.id !== check.id
     const trailer: DetailsResult = { status: 'not-supported', reason: 'purchase' }
     return finish(isOther ? trailer : noteHeldBack(details, output), output)
   })

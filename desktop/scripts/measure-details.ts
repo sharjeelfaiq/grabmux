@@ -54,7 +54,7 @@ class TimedLog extends JobLog {
 
 async function readOnce(programs: Programs, link: string, logFile: string): Promise<Read> {
   const log = new TimedLog(logFile)
-  const { details, ...read } = await readDetails(programs, link, log)
+  const { details, ...read } = await readDetails(programs, link, { log })
     .result.then((result) => ({
       ...result,
       details: result.status === 'ok' ? result.details : null,

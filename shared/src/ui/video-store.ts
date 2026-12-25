@@ -61,6 +61,8 @@ interface VideoStore extends Choices {
   openStory: () => Promise<void>
   /** Reads this video once more as a guest. The sign-in stays saved. */
   readWithoutSignIn: () => void
+  /** Reads this video with its password, which is not kept. */
+  readWithPassword: (password: string) => void
   /** Shows a video whose download goes on. Answers with nothing if it is not shown any more. */
   openVideo: (videoId: string, choice: DownloadChoice) => Promise<Video | null>
   /** Shows the new videos of a list that the user keeps. */
@@ -77,7 +79,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
   // Only the answer to the newest link may be shown.
   let newest = 0
 
-  const read = async (link: string, how?: { withoutSignIn?: boolean; goesOn?: boolean }) => {
+  const read = async (link: string, how?: Parameters<typeof grabmux.readDetails>[1]) => {
     useAppStore.getState().openPage('home')
     const turn = ++newest
     const check = checkVideoLink(link)
@@ -193,6 +195,8 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     },
 
     readWithoutSignIn: () => void read(get().link, { withoutSignIn: true }),
+
+    readWithPassword: (password) => void read(get().link, { password }),
 
     openVideo: async (videoId, choice) => {
       const link = linkTo(videoId)

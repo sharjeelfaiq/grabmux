@@ -85,7 +85,7 @@ test('treats one link as before, and offers nothing when no link is usable', asy
   await pasteText(linkOf('works_00001'), linkOf('works_00001'))
   await expect(panel(page)).toContainText('First video')
 
-  await pasteText('https://www.youtube.com/@blender', 'https://vimeo.com/1')
+  await pasteText('https://www.youtube.com/@blender', 'https://example.org/1')
   await expect(page.getByRole('heading', { name: 'None of these links can be used' })).toBeVisible()
   await expect(inList('Links that cannot be used')).toHaveCount(2)
   await expect(page.getByRole('button', { name: /^Add/ })).toHaveCount(0)

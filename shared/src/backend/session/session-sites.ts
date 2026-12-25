@@ -1,4 +1,4 @@
-import type { Site } from '@shared/sites'
+import type { SignInSite } from '@shared/sites'
 
 interface SessionSite {
   /** The address in the steps for the user, and the only one whose cookies are kept. */
@@ -7,7 +7,7 @@ interface SessionSite {
   proof: readonly string[]
 }
 
-export const SESSION_SITES: Record<Site, SessionSite> = {
+export const SESSION_SITES: Record<SignInSite, SessionSite> = {
   youtube: { host: 'youtube.com', proof: ['LOGIN_INFO'] },
   tiktok: { host: 'tiktok.com', proof: ['sessionid'] },
   facebook: { host: 'facebook.com', proof: ['c_user', 'xs'] },
@@ -17,7 +17,7 @@ export const SESSION_SITES: Record<Site, SessionSite> = {
 }
 
 /** Whether a cookie of this domain belongs to the site. */
-export const isOfSite = (site: Site, domain: string): boolean => {
+export const isOfSite = (site: SignInSite, domain: string): boolean => {
   const { host } = SESSION_SITES[site]
   const name = domain.toLowerCase().replace(/^\./, '')
   return /^[a-z0-9.-]+$/.test(name) && (name === host || name.endsWith(`.${host}`))

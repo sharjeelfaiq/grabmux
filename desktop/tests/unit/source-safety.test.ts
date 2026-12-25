@@ -31,7 +31,7 @@ it('names no web address except the known sites, our website, the form and this 
   const hosts = files.flatMap(({ text }) =>
     [...text.matchAll(/(?:https?|wss?):\/\/([\w.-]+)/g)].map((match) => match[1]),
   )
-  expect([...new Set(hosts)].sort()).toEqual([
+  const known = [
     '127.0.0.1',
     'addons.mozilla.org',
     'api.github.com',
@@ -41,13 +41,17 @@ it('names no web address except the known sites, our website, the form and this 
     'i.ytimg.com',
     'raw.githubusercontent.com',
     ...(REPORT_PAGE ? ['tally.so'] : []),
+    'player.vimeo.com',
+    'vimeo.com',
+    'www.dailymotion.com',
     'www.facebook.com',
     'www.instagram.com',
     'www.reddit.com',
     'www.tiktok.com',
     'www.youtube.com',
     'x.com',
-  ])
+  ]
+  expect([...new Set(hosts)].sort()).toEqual(known.sort())
 })
 
 it('opens web pages in one reviewed place', () => {

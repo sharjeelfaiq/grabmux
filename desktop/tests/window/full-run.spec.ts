@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { FAILURES, type FailureKind } from '../../../shared/src/failures'
+import { asksForPassword, FAILURES, type FailureKind } from '../../../shared/src/failures'
 import errors from '../samples/errors.json' with { type: 'json' }
 import { linkOf } from './fake-details'
 import { fakeEngine, sampleText, type Behaviour } from './fake-engine'
@@ -38,6 +38,8 @@ const CAUSES: Record<Exclude<FailureKind, 'engine' | 'not-public' | 'story'>, Be
   'members-only': reading('members-only'),
   purchase: reading('purchase'),
   region: reading('region'),
+  password: reading('password'),
+  'wrong-password': reading('wrong-password'),
   live: reading('live'),
   upcoming: reading('upcoming'),
   drm: reading('drm'),
@@ -137,7 +139,8 @@ for (const kind of kinds) {
     await expect(problem).toContainText(FAILURES[kind].title)
     await expect(problem).toContainText(FAILURES[kind].message)
     // More requests can make a bot check last longer.
-    const step = kind === 'bot-check' ? 'Try anyway' : NEXT_STEP[FAILURES[kind].next]
+    const usual = asksForPassword(kind) ? 'Read the video' : NEXT_STEP[FAILURES[kind].next]
+    const step = kind === 'bot-check' ? 'Try anyway' : usual
     if (step) await expect(problem.getByRole('button', { name: step })).toBeVisible()
     await expect(problem.getByRole('button', { name: 'Open log' })).toBeVisible()
     // Nothing that looks like a finished video may be left behind.

@@ -7,7 +7,7 @@ import { SettingsStore } from '@shared/backend/database/settings'
 import { SESSION_SITES } from '@shared/backend/session/session-sites'
 import { Sessions } from '@shared/backend/session/sessions'
 import { failureMessage } from '@shared/failures'
-import { SITE_IDS, type Site } from '@shared/sites'
+import { SIGN_IN_SITES, type SignInSite } from '@shared/sites'
 import { encryptedFiles } from '../../src/main/encrypted-files'
 import { openDatabase } from '../../src/main/database/open-database'
 import { testOptions } from '../engine/backend-options'
@@ -20,7 +20,7 @@ const secrets = encryptedFiles({
 })
 const row = (domain: string, name: string, value = 'secret') =>
   `${domain}\tTRUE\t/\tTRUE\t1900000000\t${name}\t${value}`
-const cookiesOf = (site: Site) =>
+const cookiesOf = (site: SignInSite) =>
   SESSION_SITES[site].proof.map((name) => row(`.${SESSION_SITES[site].host}`, name, `of-${site}`))
 
 let root: string
@@ -34,24 +34,28 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }))
 const write = (...rows: string[]) =>
   writeFileSync(file, ['# Netscape HTTP Cookie File', ...rows, ''].join('\n'))
-const plain = (site: Site) =>
+const plain = (site: SignInSite) =>
   sessions.of(site).use((copy) => Promise.resolve(copy && readFileSync(copy, 'utf8')))
 
 it('keeps one sign-in for each site, and never the cookies of another one', async () => {
   // One file can have them all.
-  write(...SITE_IDS.flatMap(cookiesOf), row('.bank.example', 'id'), row('.fakeinstagram.com', 'x'))
-  for (const site of SITE_IDS) expect(await sessions.of(site).add(file)).toBeNull()
-  for (const site of SITE_IDS) {
+  write(
+    ...SIGN_IN_SITES.flatMap(cookiesOf),
+    row('.bank.example', 'id'),
+    row('.fakeinstagram.com', 'x'),
+  )
+  for (const site of SIGN_IN_SITES) expect(await sessions.of(site).add(file)).toBeNull()
+  for (const site of SIGN_IN_SITES) {
     const text = await plain(site)
     expect(text).toContain(`of-${site}`)
-    for (const other of SITE_IDS) if (other !== site) expect(text).not.toContain(`of-${other}`)
+    for (const other of SIGN_IN_SITES) if (other !== site) expect(text).not.toContain(`of-${other}`)
     expect(text).not.toMatch(/bank|fake/)
   }
   await sessions.of('tiktok').delete()
-  expect(await sessions.saved()).toEqual(SITE_IDS.filter((site) => site !== 'tiktok'))
+  expect(await sessions.saved()).toEqual(SIGN_IN_SITES.filter((site) => site !== 'tiktok'))
 })
 
-it.each(SITE_IDS.filter((site) => site !== 'youtube'))(
+it.each(SIGN_IN_SITES.filter((site) => site !== 'youtube'))(
   'refuses a file from someone who was not signed in to %s',
   async (site) => {
     write(row(`.${site}.com`, 'csrftoken'))

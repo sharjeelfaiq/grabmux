@@ -225,7 +225,11 @@ it('adds links without reading them, and reads each one when its turn comes', as
 
 it('refuses everything that is not the link of one video', async () => {
   const { backend, states } = createBackend('wrong links')
-  const links = ['https://www.youtube.com/playlist?list=PL1', 'https://vimeo.com/1', '--exec=calc']
+  const links = [
+    'https://www.youtube.com/playlist?list=PL1',
+    'https://example.org/1',
+    '--exec=calc',
+  ]
   expect(await backend['queue:add-links']({ links })).toMatchObject({ added: 0, repeated: 0 })
   expect(await states()).toEqual([])
 })

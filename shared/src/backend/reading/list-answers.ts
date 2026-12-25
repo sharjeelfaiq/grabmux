@@ -1,12 +1,15 @@
 import type { ListReply } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import { namesOfCollection, type ListLink } from '@shared/list-link'
+import { siteOf, SITES } from '@shared/sites'
 import type { ListFacts } from '../video/read-list'
 
 /** For a wrong name YouTube has no words of its own. */
 const NOT_SHOWN =
-  /playlist does not exist|playlist type is unviewable|playlist is private|channel does not exist|account is (likely either )?private|HTTP Error 40[04]\b/i
+  /playlist does not exist|playlist type is unviewable|playlist is private|channel does not exist|account is (likely either )?private|HTTP Error 4(00|04|10)\b|^ERROR: Not found/im
 const NO_TAB = /This channel does not have a \w+ tab/
+
+const WITH_PASSWORD = /protected by a password/
 
 const NO_VIDEOS = /does not have any videos posted/
 /** TikTok does not say why it keeps something back. */
@@ -26,8 +29,11 @@ const NOT_SHOWN_TEXT: Record<ListLink['kind'], string> = {
 }
 
 /** In place of a list without any video, or nothing when something else went wrong. */
-export function whyNotShown({ kind }: ListLink, problem: string): string | undefined {
-  if (isNotShown(problem)) return NOT_SHOWN_TEXT[kind]
+export function whyNotShown({ kind, id }: ListLink, problem: string): string | undefined {
+  if (isNotShown(problem)) return NOT_SHOWN_TEXT[kind].replace('YouTube', SITES[siteOf(id)])
+  if (WITH_PASSWORD.test(problem)) {
+    return `This ${kind} has a password. Grabmux asks for one only for a single video: open it and paste its link.`
+  }
   if (NO_VIDEOS.test(problem)) return `This ${kind} has no videos.`
   if (!NOT_FOR_GUESTS.test(problem)) return undefined
   return `TikTok shows no videos of this ${kind} to Grabmux. It may want a sign-in for them, or the ${kind} is empty, private or gone. Grabmux reads lists only without a sign-in. Single videos work: open one and paste its link.`
@@ -35,7 +41,8 @@ export function whyNotShown({ kind }: ListLink, problem: string): string | undef
 
 /** yt-dlp adds the part to the name of a channel, like "NASA - Videos". */
 export function namesOf(asked: ListLink, facts: ListFacts): ListFacts {
-  if (asked.kind === 'collection') return { ...facts, ...namesOfCollection(asked) }
+  if (asked.kind === 'collection' && siteOf(asked.id) === 'tiktok')
+    return { ...facts, ...namesOfCollection(asked) }
   return asked.kind === 'channel'
     ? { ...facts, title: facts.owner ?? facts.title, owner: null }
     : facts

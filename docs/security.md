@@ -125,7 +125,7 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - When a video joins the queue or is saved, Grabmux fetches its small picture once and
   keeps it in the same database. It is deleted with the video's last entry in the queue
   and the history, or at the next start. Opening these lists contacts nobody.
-- The rows of a TikTok list get their pictures the same way when they are shown (GM-162). They stay in
+- The rows of a list of TikTok, Vimeo or Dailymotion get their pictures the same way when they are shown (GM-162). They stay in
   memory, and are gone when Grabmux is closed.
 - For a cover, Grabmux fetches the large picture from the same place when a download has ended (GM-179).
   Only JPEG, WebP and PNG are accepted, and FFmpeg is told which of them it gets, so a file that only
@@ -140,6 +140,8 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - The same holds for the optional sign-ins of the other sites (GM-149). Each one is a
   file of its own, so yt-dlp never gets the cookies of two sites together. A guest asks first, and the
   sign-in is sent only when the site wants one. What the site then does not call public is refused.
+- The password of a video (GM-168) goes from its field to yt-dlp for one reading. It is in no setting, database, file
+  or log. While yt-dlp runs, other programs of the same user can see it in the list of running programs.
 - A failed download stays in the history with the name of its log (GM-239). The log is deleted together
   with the entry, or when the video is saved after all.
 

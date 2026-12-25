@@ -30,7 +30,7 @@ import { StoryNotice } from './story-notice'
 
 /** Everything about a pasted link, above the page that stays as it is. */
 export function VideoPanel() {
-  const { state, readAgain, updateAndRead } = useVideoStore()
+  const { state, readAgain, readWithPassword, updateAndRead } = useVideoStore()
   switch (state.status) {
     case 'empty':
     case 'rejected':
@@ -80,6 +80,7 @@ export function VideoPanel() {
             onTryAgain={readAgain}
             onReadAgain={readAgain}
             onAnotherLink={closePanel}
+            onPassword={readWithPassword}
           />
         </Simple>
       )

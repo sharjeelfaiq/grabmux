@@ -61,7 +61,7 @@ async function tryLink(
       problem: [`${kind}: ${FAILURES[kind].title}`, errorsIn(output, link.id)].join(' ').trim(),
     })
   const start = performance.now()
-  const read = await readDetails(programs, link.url, log).result
+  const read = await readDetails(programs, link.url, { log }).result
   if (read.status === 'not-supported') return failed(read.reason)
   if (read.status !== 'ok') return failed(classifyFailure(read.output), read.output)
   trial.seconds = (performance.now() - start) / 1000

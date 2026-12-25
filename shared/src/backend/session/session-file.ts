@@ -1,11 +1,11 @@
-import { SITES, type Site } from '@shared/sites'
+import { SITES, type SignInSite } from '@shared/sites'
 import { isOfSite, SESSION_SITES } from './session-sites'
 
 const HEADER = /^# (Netscape )?HTTP Cookie File/
 const HTTP_ONLY = /^#HttpOnly_/
 
 /** Leaves out the cookies of every other site, so they are never saved or sent. */
-export function onlyOf(site: Site, text: string): string {
+export function onlyOf(site: SignInSite, text: string): string {
   return text
     .split(/\r?\n/)
     .filter((line) => {
@@ -16,7 +16,7 @@ export function onlyOf(site: Site, text: string): string {
 }
 
 /** Explains why a cookie file cannot be used. Never includes cookie values. */
-export function sessionProblem(text: string, site: Site = 'youtube'): string | undefined {
+export function sessionProblem(text: string, site: SignInSite = 'youtube'): string | undefined {
   const { host, proof } = SESSION_SITES[site]
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/)
   if (!HEADER.test(lines[0] ?? '')) return 'it is not a cookies.txt file in the Netscape format'

@@ -42,12 +42,14 @@ it('says for each site whether it works, is slow, has changed or wants a sign-in
     { videoId: 'instagram:CKiteReel01', trial: saved },
     { videoId: 'instagram:CKiteReel02', trial: { ...failed, kind: 'sign-in' } },
   ])
-  expect(text).toBe(`YouTube    works
-TikTok     not tried
-Facebook   not tried
-Instagram  works, sign-in needed (sign-in)
-X          not tried
-Reddit     not tried`)
+  expect(text).toBe(`YouTube      works
+TikTok       not tried
+Facebook     not tried
+Instagram    works, sign-in needed (sign-in)
+X            not tried
+Reddit       not tried
+Vimeo        not tried
+Dailymotion  not tried`)
 })
 
 it('has something to do for every result in the guide, and names every site', () => {

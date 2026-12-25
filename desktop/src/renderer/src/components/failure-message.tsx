@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { failureMessage, explain, type Failure } from '@shared/failures'
+import { asksForPassword, failureMessage, explain, type Failure } from '@shared/failures'
 import {
   showLog,
   useNextStep,
@@ -8,9 +8,11 @@ import {
   type NextStep,
 } from '@shared/ui/failure-step'
 import { reportWords } from '@shared/reports'
+import { hasSignIn } from '@shared/sites'
 import { signInOf } from '@shared/ui/sign-in'
 import { FeedbackButton } from '@/components/feedback-button'
 import { OutageNote } from '@/components/outage'
+import { PasswordForm } from '@/components/password-form'
 import { Problem } from '@/components/problem'
 import { SignInDialog } from '@/components/sign-in-dialog'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
@@ -18,7 +20,7 @@ import { Button } from '@/components/ui/button'
 
 /** Why one video failed, with the usual next step for it. */
 export function FailureMessage(props: FailureMessageProps) {
-  const { failure, onDeleteFiles, onReadAgain } = props
+  const { failure, onDeleteFiles, onReadAgain, onPassword } = props
   return (
     <FailureReport
       failure={failure}
@@ -26,6 +28,7 @@ export function FailureMessage(props: FailureMessageProps) {
       {...useNextStep(props)}
       onSignedIn={onReadAgain}
     >
+      {onPassword && asksForPassword(failure.kind) && <PasswordForm onSend={onPassword} />}
       {onDeleteFiles && <Button onClick={onDeleteFiles}>Delete the files</Button>}
     </FailureReport>
   )
@@ -72,12 +75,12 @@ export function FailureReport(props: FailureReportProps) {
       )}
       {next === 'continue' && <ChangeFolderButton />}
       {children}
-      {failure.signIn && (
+      {failure.signIn && hasSignIn(site) && (
         <Button onClick={() => setIsSigningIn(true)}>
           {failure.signIn === 'none' ? `Use ${signInOf(site)}` : 'Replace the sign-in'}
         </Button>
       )}
-      {isSigningIn && (
+      {isSigningIn && hasSignIn(site) && (
         <SignInDialog
           site={site}
           onClose={() => setIsSigningIn(false)}

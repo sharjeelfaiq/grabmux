@@ -1,6 +1,6 @@
 import type { DetailsReply, RequestInput } from '@shared/api'
 import type { Failure } from '@shared/failures'
-import { isStory, partOf, siteOf } from '@shared/sites'
+import { hasSignIn, isStory, partOf, siteOf } from '@shared/sites'
 import { checkVideoLink } from '@shared/video-link'
 import type { JobLog } from '@platform/job-log'
 import { earlierBotCheck, forgetBotCheck } from '../bot-checks'
@@ -72,7 +72,10 @@ export class Readings {
     private readonly closing: AbortSignal,
   ) {}
 
-  start({ id, url }: { id: string; url: string }, withoutSignIn?: boolean): Reading {
+  start(
+    { id, url }: { id: string; url: string },
+    how?: Pick<RequestInput<'video:details'>, 'withoutSignIn' | 'password'>,
+  ): Reading {
     const log = this.logs.open(id)
     const reading: Reading = {
       videoId: id,
@@ -82,7 +85,7 @@ export class Readings {
       read: readLink(this.options, {
         url,
         site: siteOf(id),
-        withoutSignIn,
+        ...how,
         log,
         isWanted: () => !reading.isStopped && !this.closing.aborted,
         onRun: (run) => (reading.run = run),
@@ -103,7 +106,7 @@ export class Readings {
 
   /** The page shows one video, so a newer link replaces the one before. */
   async readForPage(input: RequestInput<'video:details'>): Promise<DetailsReply> {
-    const { text, withoutSignIn, goesOn } = input
+    const { text, withoutSignIn, password, goesOn } = input
     const link = checkVideoLink(text)
     const turn = ++this.latestRead
     if (this.pageReading && !this.pageReading.isForQueue) void stopReading(this.pageReading)
@@ -116,7 +119,7 @@ export class Readings {
     const failure = this.warning(link.id)
     if (failure) return { status: 'failed', failure }
 
-    const reading = this.start(link, withoutSignIn)
+    const reading = this.start(link, { withoutSignIn, password })
     this.pageReading = reading
     const read = await reading.read
     if (!read || turn !== this.latestRead) return { status: 'replaced' }
@@ -152,8 +155,9 @@ export class Readings {
     // yt-dlp says the same about a story that has ended.
     const kind = reason === 'sign-in' && isStory(videoId) ? 'story' : reason
     const failure = await this.logs.failure(kind, log, videoId)
-    if (kind === 'story' || kind === (siteOf(videoId) === 'youtube' ? 'bot-check' : 'sign-in'))
-      failure.signIn = usedSession ? 'not-accepted' : 'none'
+    const site = siteOf(videoId)
+    const asks = kind === 'story' || kind === (site === 'youtube' ? 'bot-check' : 'sign-in')
+    if (asks && hasSignIn(site)) failure.signIn = usedSession ? 'not-accepted' : 'none'
     return failure
   }
 

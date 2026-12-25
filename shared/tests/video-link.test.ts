@@ -41,7 +41,7 @@ describe('checkVideoLink', () => {
     ['--exec=calc.exe', 'not-a-link'],
     ['javascript:alert(1)', 'not-a-link'],
     ['file:///C:/video.mp4', 'not-a-link'],
-    ['https://vimeo.com/1084537', 'other-site'],
+    ['https://www.twitch.tv/kites/clip/Red', 'other-site'],
     ['https://youtube.com.example.org/watch?v=aqz-KE-bpKQ', 'other-site'],
     ['https://example.org/?u=youtube.com/watch?v=aqz-KE-bpKQ', 'other-site'],
     ['https://www.youtube.com@example.org/watch?v=aqz-KE-bpKQ', 'other-site'],
@@ -75,6 +75,9 @@ describe('links of other sites', () => {
   const instagram = ['instagram:CKitePost01', 'https://www.instagram.com/p/CKitePost01/']
   const onX = ['x:1900000000000000001', 'https://x.com/i/status/1900000000000000001']
   const onReddit = ['reddit:1kite01', 'https://www.reddit.com/comments/1kite01/']
+  const vimeo = ['vimeo:900000001', 'https://vimeo.com/900000001']
+  const unlisted = ['vimeo:900000001-abc123def4', 'https://vimeo.com/900000001/abc123def4']
+  const dailymotion = ['dailymotion:x9kite1', 'https://www.dailymotion.com/video/x9kite1']
   const post = 'pfbid0abcdefghijklmnopqrstuvwxyz'
   it.each([
     ['https://www.tiktok.com/@maker/video/7300000000000000001?_r=1&u_code=x&user_id=1', ...tiktok],
@@ -158,6 +161,19 @@ describe('links of other sites', () => {
       'reddit:r/kites/s/AbCdEf1234',
       'https://www.reddit.com/r/kites/s/AbCdEf1234/',
     ],
+    ['https://vimeo.com/900000001?share=copy&fl=sv&fe=ci', ...vimeo],
+    ['https://player.vimeo.com/video/900000001?autoplay=1', ...vimeo],
+    ['https://vimeo.com/channels/staffpicks/900000001', ...vimeo],
+    ['https://vimeo.com/groups/kites/videos/900000001', ...vimeo],
+    ['https://vimeo.com/showcase/8000001/video/900000001', ...vimeo],
+    ['https://vimeo.com/900000001/abc123def4?share=copy', ...unlisted],
+    ['https://player.vimeo.com/video/900000001?h=abc123def4&badge=0', ...unlisted],
+    ['https://www.dailymotion.com/video/x9kite1?playlist=x7kite', ...dailymotion],
+    ['https://www.dailymotion.com/video/x9kite1_red-kites_sport', ...dailymotion],
+    ['https://www.dailymotion.com/embed/video/x9kite1?autoplay=1', ...dailymotion],
+    ['https://geo.dailymotion.com/player/x86gw.html?video=x9kite1', ...dailymotion],
+    ['https://geo.dailymotion.com/player.html?video=x9kite1&mute=true', ...dailymotion],
+    ['https://dai.ly/x9kite1', ...dailymotion],
   ])('understands %s', (link, id, url) => {
     expect(checkVideoLink(link)).toEqual({ ok: true, id, url })
     // The name alone is enough to find the video again, and its link leads to the same name.
@@ -197,6 +213,17 @@ describe('links of other sites', () => {
     ['https://www.reddit.com/', 'no-video', 'Reddit'],
     ['https://i.redd.it/kite.jpg', 'no-video', 'Reddit'],
     ['https://www.reddit.com/r/kites/comments/..%2F..', 'no-video', 'Reddit'],
+    ['https://vimeo.com/ondemand/kitefilm/900000001', 'sold', 'sells or rents'],
+    ['https://vimeo.com/event/900001', 'live', 'live'],
+    ['https://vimeo.com/channels/staffpicks', 'playlist', 'Vimeo at the moment'],
+    ['https://vimeo.com/kites/likes', 'channel', 'Vimeo at the moment'],
+    ['https://vimeo.com/search?q=kites', 'no-video', 'Vimeo'],
+    ['https://vimeo.com/channels/staffpicks/--exec', 'no-video', 'Vimeo'],
+    ['https://vimeo.com.example.org/900000001', 'other-site', 'another site'],
+    ['https://www.dailymotion.com/video/kABCdefGHIjklMNOpqr', 'private', 'only public videos'],
+    ['https://www.dailymotion.com/kites/playlists', 'channel', 'Dailymotion at the moment'],
+    ['https://www.dailymotion.com/search/kites/videos', 'no-video', 'Dailymotion'],
+    ['https://dai.ly/--exec', 'no-video', 'Dailymotion'],
     ['https://www.snapchat.com/spotlight/abc', 'other-site', 'Snapchat yet'],
     [
       'https://tiktok.com.example.org/@maker/video/7300000000000000001',
@@ -232,7 +259,7 @@ describe('readSeveralLinks', () => {
       'my notes',
       'https://www.youtube.com/playlist?list=PL123',
       'https://www.youtube.com/@BlenderOfficial',
-      'https://vimeo.com/1084537',
+      'https://example.org/1084537',
     ]
     const found = readSeveralLinks(lines.join('\n'))
     expect(found?.links).toEqual([watch(idOf(1))])

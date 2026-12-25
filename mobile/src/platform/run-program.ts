@@ -1,4 +1,9 @@
-import type { RunningProgram, RunOptions, RunResult } from '@shared/backend/running'
+import {
+  commandOf,
+  type RunningProgram,
+  type RunOptions,
+  type RunResult,
+} from '@shared/backend/running'
 import engine from '../../modules/grabmux-engine'
 
 let lastId = 0
@@ -6,8 +11,8 @@ let lastId = 0
 /** Starts a program directly, never through a shell. The desktop app has the same function. */
 export function runProgram(options: RunOptions): RunningProgram {
   const { file, log, onLine } = options
-  const args = [...options.args, ...(options.links ? ['--', ...options.links] : [])]
-  log?.write(`> ${JSON.stringify([file, ...args])}`)
+  const { args, shown } = commandOf(options)
+  log?.write(shown)
 
   const id = ++lastId
   let reason: RunResult['reason'] = 'exited'

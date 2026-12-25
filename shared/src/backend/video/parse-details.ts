@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { withCaptionsApart } from './dailymotion'
+import { languageName } from './language-names'
 import { chaptersOf, chaptersSchema, type Chapter } from './chapters'
 import type { FailureKind } from '@shared/failures'
 import { partFor, videoIdFor, type Site } from '@shared/sites'
@@ -6,6 +8,7 @@ import type { SubtitleTrack } from '@shared/subtitles'
 import { usableFormats } from './site-formats'
 import { problemOfPost, withPostNames } from './post-names'
 import { photosIn, withStoryNames } from './stories'
+import { withVimeoFacts } from './vimeo'
 
 const formatSchema = z.object({
   format_id: z.string(),
@@ -146,11 +149,18 @@ export function parseDetails(json: string, site: Site = 'youtube'): DetailsResul
   if (value === null && site === 'instagram') return { status: 'not-supported', reason: 'no-video' }
   const problem = problemOfPost(value, site)
   if (problem) return { status: 'not-supported', reason: problem }
-  const named = withPostNames(withStoryNames(value), site)
+  const named = withOwnNames(value, site)
   const post = postSchema.safeParse(named)
   return post.success
     ? parsePost(post.data, site, photosIn(named))
     : parseVideo(named, named === value ? json : undefined, site)
+}
+
+/** What yt-dlp says about a video, in the words that Grabmux has for every site. */
+function withOwnNames(value: unknown, site: Site): unknown {
+  if (site === 'vimeo') return withVimeoFacts(value)
+  if (site === 'dailymotion') return withCaptionsApart(value)
+  return withPostNames(withStoryNames(value), site)
 }
 
 /** A post can have several parts. Those with a video are videos, and the others are photos. */
@@ -266,7 +276,7 @@ function listSubtitles(manual: SubtitleLists, automatic: SubtitleLists): Subtitl
       .filter(([id, files]) => /^\w[\w-]{0,63}$/.test(id) && id !== 'live_chat' && files.length > 0)
       .filter(([, files]) => !files.some(({ url }) => /[?&]tlang=/.test(url ?? '')))
       .map(([id, files]) => {
-        const name = files.find(({ name }) => name)?.name ?? id
+        const name = files.find(({ name }) => name)?.name ?? languageName(id)
         return { id, name: name.replace(/ \(Original\)$/, ''), isAutomatic }
       })
       .sort((a, b) => a.name.localeCompare(b.name, 'en'))

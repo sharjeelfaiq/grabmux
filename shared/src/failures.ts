@@ -52,6 +52,17 @@ const TEXTS = {
     message: 'YouTube sells or rents it, or shows it only to subscribers. Grabmux cannot save it.',
     next: 'another-link',
   },
+  password: {
+    title: 'This video has a password',
+    message:
+      'Its owner gave it only to some people. If you have it, Grabmux uses it once to read the video, and keeps it nowhere.',
+    next: 'read-again',
+  },
+  'wrong-password': {
+    title: 'This password was not accepted',
+    message: 'Check it for capital letters and spaces, then type it again.',
+    next: 'read-again',
+  },
   region: {
     title: 'This video is blocked in your country',
     message: 'Its owner has not made it available where you are.',
@@ -171,6 +182,10 @@ export function rewordFailures(
     FAILURES[kind] = { ...FAILURES[kind], ...text }
   }
 }
+
+/** Then only the user can go on, with the password of the video. */
+export const asksForPassword = (kind: FailureKind): boolean =>
+  kind === 'password' || kind === 'wrong-password'
 
 /** Then the next video of the same site would fail too, or make a block worse. */
 export const isAboutSite = (kind: FailureKind): boolean =>

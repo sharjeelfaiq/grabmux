@@ -10,6 +10,8 @@ export interface Behaviour {
   title?: string
   /** An error while the details are read. Without it they are read normally. */
   readError?: string
+  /** Without it, the video is not read. */
+  password?: string
   /** How long reading the details takes. */
   readDelayMs?: number
   /** Like "20261225". */
@@ -74,10 +76,10 @@ if (args.at(-1).includes('/results?')) {
   if (tab && !videos[id]) fail('ERROR: [youtube:tab] x: This channel does not have a ' + tab + ' tab')
   const { title, readError, listOf = 0, firstIds = [], listError, channel = 'Sample channel', playlists = [], isSilent } = videos[id] ?? {}
   if (readError) fail(readError)
-  const isTikTok = args.at(-1).includes('tiktok.com')
-  const list = isTikTok ? { title } : { title, channel, playlist_count: listOf }
-  const inEntry = isTikTok
-    ? { playlist_title: title, ie_key: 'TikTok' }
+  const ie_key = ['TikTok', 'Vimeo', 'Dailymotion'].find((one) => args.at(-1).includes(one.toLowerCase() + '.com'))
+  const list = ie_key ? { title } : { title, channel, playlist_count: listOf }
+  const inEntry = ie_key
+    ? { playlist_title: title, ie_key }
     : { playlist_title: title, playlist_channel: channel, playlist_count: listOf }
   let lines = ''
   for (const one of playlists) {
@@ -98,6 +100,10 @@ if (args.at(-1).includes('/results?')) {
   const id = link.searchParams.get('v') ?? link.pathname.split('/').findLast(Boolean)
   appendFileSync(join(here, 'calls.txt'), 'read ' + id + '\\n')
   if (videos[id]?.readError) fail(videos[id].readError)
+  const { password } = videos[id] ?? {}
+  const given = args.find((one) => one.startsWith('--video-password='))
+  if (password && !given) fail('ERROR: [vimeo] ' + id + ': This video is protected by a password, use the --video-password option')
+  if (password && given !== '--video-password=' + password) fail('ERROR: [vimeo] ' + id + ': Wrong video password')
   const file = videos[id]?.sample ? id + '.json' : 'details.json'
   const details = JSON.parse(readFileSync(join(here, file), 'utf8'))
   await new Promise((done) => setTimeout(done, videos[id]?.readDelayMs ?? 0))
@@ -149,6 +155,9 @@ if (args.at(-1).includes('/results?')) {
 /** The files of this engine are three seconds long. */
 function shortened(text: string): string {
   const details = JSON.parse(text) as { entries?: object[] }
+  // Some samples have several made-up videos, by name.
+  const { one } = details as { one?: object }
+  if (one) return JSON.stringify({ ...one, duration: 3 })
   const entries = details.entries?.map((entry) => ({ ...entry, duration: 3 }))
   return JSON.stringify({ ...details, duration: 3, ...(entries && { entries }) })
 }

@@ -1,17 +1,20 @@
 # Sites
 
-Grabmux saves single videos from YouTube, TikTok, Facebook, Instagram, X and Reddit. `shared/src/sites.ts` names
-the sites and `shared/src/site-links.ts` knows the forms of their links. yt-dlp does the reading, as
+Grabmux saves videos from YouTube, TikTok, Facebook, Instagram, X, Reddit, Vimeo and Dailymotion.
+`shared/src/sites.ts` names the sites. `shared/src/site-links.ts` and `shared/src/video-site-links.ts` know the forms
+of their links. yt-dlp does the reading, as
 it does for YouTube.
 
-| Site      | Links                                                                    | What differs from YouTube                                                                               |
-| --------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| YouTube   | watch, youtu.be, shorts, live, embed                                     | -                                                                                                       |
-| TikTok    | video, photo, and the short links of the Share button                    | Picture and sound are one file. A post with photos has only sound.                                      |
-| Facebook  | watch, reel, videos, share, fb.watch and posts                           | Has HD and SD without numbers beside other qualities.                                                   |
-| Instagram | reel, p, tv, stories, highlights and the short links of the Share button | Often asks for a sign-in. A post can hold photos and several videos.                                    |
-| X         | posts on x.com and twitter.com, and t.co                                 | Each size exists twice, as a whole file and as picture and sound apart. A post can hold several videos. |
-| Reddit    | posts, redd.it, v.redd.it and the short links of the Share button        | Picture and sound are always apart. A post can link to a video of another site.                         |
+| Site        | Links                                                                    | What differs from YouTube                                                                               |
+| ----------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| YouTube     | watch, youtu.be, shorts, live, embed                                     | -                                                                                                       |
+| TikTok      | video, photo, and the short links of the Share button                    | Picture and sound are one file. A post with photos has only sound.                                      |
+| Facebook    | watch, reel, videos, share, fb.watch and posts                           | Has HD and SD without numbers beside other qualities.                                                   |
+| Instagram   | reel, p, tv, stories, highlights and the short links of the Share button | Often asks for a sign-in. A post can hold photos and several videos.                                    |
+| X           | posts on x.com and twitter.com, and t.co                                 | Each size exists twice, as a whole file and as picture and sound apart. A post can hold several videos. |
+| Reddit      | posts, redd.it, v.redd.it and the short links of the Share button        | Picture and sound are always apart. A post can link to a video of another site.                         |
+| Vimeo       | vimeo.com, its player, and videos in channels, groups and showcases      | Picture and sound are apart. A video can have a password or copy protection.                            |
+| Dailymotion | video, dai.ly and its players                                            | Picture and sound are one file. Captions of its speech recognition are marked as automatic.             |
 
 - The part of a link that follows a person around, like `igsh`, `_r` or `share_id`, is cut off before
   anything else happens. It is never sent, saved or written to a log.
@@ -20,11 +23,12 @@ it does for YouTube.
 - The sound of a video whose picture and sound are one file is taken out of it without converting it.
 - The YouTube sign-in is used only for YouTube.
 - No automatic test contacts any of these sites. The samples in `desktop/tests/samples` were made with
-  yt-dlp's own code from made-up pages.
+  yt-dlp's own code from made-up pages. Those of Vimeo and Dailymotion are real answers with every name and
+  address replaced.
 
 ## Sign-in
 
-The other sites may show even public videos only to people who are signed in. Then the
+Most other sites may show even public videos only to people who are signed in. Then the
 apps offer an optional sign-in, with the rules in [AGENTS.md](../AGENTS.md).
 
 1. The link is always read as a guest first.
@@ -50,6 +54,30 @@ often, but never too seldom.
 - With a sign-in, every account in the answer has to be open, also the one of a quoted post. If X leaves that out,
   the video is refused.
 - On 2026-12-25 Reddit refused every guest on the owner's connection. Its answers in the tests are made up.
+
+## Vimeo and Dailymotion
+
+Neither has a sign-in in Grabmux, because both show their public videos to everyone.
+
+- yt-dlp cannot read Vimeo's own pages without an account. Vimeo's public player works for guests, but wants to
+  know on which page it is. Grabmux names its own address, `https://grabmux.app/` (`video/vimeo.ts`). It never names
+  another page. Where an owner allows only some websites, Vimeo refuses, and Grabmux says that the video is not
+  available.
+- The names of the copy-protected streams of Vimeo have `/drm/` in their addresses. yt-dlp would notice that only while
+  downloading, so Grabmux leaves them out while reading, and refuses a video that has nothing else.
+- Vimeo gives one bitrate for picture and sound together. The sizes shown were compared with a real video on
+  2026-12-25: 126 MB shown, 121 MB saved.
+- A video that its owner has not listed has a key in its link, like `vimeo:900000001-abc123def4`. A private link of
+  Dailymotion, which begins with `k`, is refused.
+- **Password.** When Vimeo asks for one, both apps show a field. The password goes to yt-dlp for this one reading,
+  as an option that the log shows as `HIDDEN`. It is kept nowhere. The download uses what was read. If that is too old, the
+  password is asked again.
+- What is sold or rented (`/ondemand/`) is refused before anything is asked.
+- **Lists.** Profiles, channels, groups and showcases of Vimeo, and profiles and playlists of Dailymotion, open like
+  those of YouTube. yt-dlp does not ask for the titles of a showcase and of all lists of Dailymotion, so
+  `engines/name-lists.ts` adds them to the same request. Vimeo's other lists give titles, but no lengths or dates.
+- yt-dlp reads Dailymotion's video files with requests like those of a normal browser. Dailymotion accepts nothing
+  else, and the videos are public (GM-135).
 
 ## Stories and highlights of Instagram
 

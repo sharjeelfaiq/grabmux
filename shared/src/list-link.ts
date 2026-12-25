@@ -1,8 +1,9 @@
 import { parseUrl } from './parse-url'
+import { readSiteLink } from './site-links'
 
 /** A list of videos that a link opens. */
 export interface ListLink {
-  /** The word that its site uses. TikTok has profiles and collections. */
+  /** The word that its site uses, or one that fits. TikTok has profiles and collections. */
   kind: 'playlist' | 'channel' | 'profile' | 'collection'
   /** Such as "playlist:PL...". For other sites than YouTube it begins with the site, see sites.ts. */
   id: string
@@ -101,11 +102,59 @@ export function namesOfCollection({ url }: ListLink): { owner: string; title: st
   return { owner, title: name.replace(/-\d+$/, '') }
 }
 
+const VIMEO = /^(www\.)?vimeo\.com$/i
+const DAILYMOTION = /^((www|touch)\.)?dailymotion\.[a-z]{2,3}$/i
+const LIST_NAME = /^[\w.-]{1,100}$/
+
+/** What the people of Vimeo collect: channels, groups and showcases, which were albums before. */
+function vimeoListIn(url: URL): ListLink | undefined {
+  const [first = '', second = '', third, ...others] = namesIn(url.pathname)
+  if (others.length > 0 || !isListPage(url)) return undefined
+  if (/^(channels|groups|album|showcase)$/.test(first)) {
+    if (!LIST_NAME.test(second) || (third && third !== 'videos')) return undefined
+    const name = `${first === 'album' ? 'showcase' : first}/${second}`
+    return { kind: 'collection', id: `vimeo:${name}`, url: `https://vimeo.com/${name}` }
+  }
+  if (!LIST_NAME.test(first) || third || (second && second !== 'videos')) return undefined
+  return { kind: 'profile', id: `vimeo:${first}`, url: `https://vimeo.com/${first}/videos` }
+}
+
+function dailymotionListIn(url: URL): ListLink | undefined {
+  const names = namesIn(url.pathname)
+  const [first = '', second = ''] = names
+  if (first === 'playlist') {
+    const id = /^x[0-9a-z]{3,20}(?=_|$)/i.exec(second)?.[0]
+    return id === undefined
+      ? undefined
+      : {
+          kind: 'playlist',
+          id: `dailymotion:playlist/${id}`,
+          url: `https://www.dailymotion.com/playlist/${id}`,
+        }
+  }
+  const [name = '', part, ...others] = first === 'user' ? names.slice(1) : names
+  const isPage = !part || (part === 'videos' && others.length === 0)
+  if (!LIST_NAME.test(name) || !isPage || !isListPage(url)) return undefined
+  return {
+    kind: 'profile',
+    id: `dailymotion:${name}`,
+    url: `https://www.dailymotion.com/user/${name}`,
+  }
+}
+
+/** Only the site's own addresses are neither a video nor a list. */
+function isListPage(url: URL): boolean {
+  const target = readSiteLink(url)?.target
+  return target !== undefined && 'problem' in target && /^(playlist|channel)$/.test(target.problem)
+}
+
 /** The list that a link opens. */
 export function readListLink(text: string): ListLink | undefined {
   const url = parseUrl(text.trim())
   if (!url) return undefined
   if (TIKTOK.test(url.hostname)) return tikTokListIn(url)
+  if (VIMEO.test(url.hostname)) return vimeoListIn(url)
+  if (DAILYMOTION.test(url.hostname)) return dailymotionListIn(url)
   const opensPlaylist =
     url.pathname === '/playlist' || (url.pathname === '/watch' && !url.searchParams.get('v'))
   return opensPlaylist ? playlistIn(url) : channelIn(url)

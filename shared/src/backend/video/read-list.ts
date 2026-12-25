@@ -4,7 +4,8 @@ import { runProgram } from '@platform/run-program'
 import type { ListEntry } from '@shared/api'
 import type { FailureKind } from '@shared/failures'
 import { readListLink } from '@shared/list-link'
-import { siteOf, videoIdFor } from '@shared/sites'
+import { idOnSite, siteOf, SITES, videoIdFor, type Site } from '@shared/sites'
+import { checkVideoLink } from '@shared/video-link'
 import type { Programs } from '../engines/programs'
 import type { RunningProgram } from '../running'
 import { dayOf } from './parse-details'
@@ -52,6 +53,19 @@ interface ReadEntry {
   picture: string | null
 }
 
+/** The sites whose lists yt-dlp reads, by its own names. */
+const SITE_BY_KEY: Partial<Record<string, Site>> = {
+  TikTok: 'tiktok',
+  Vimeo: 'vimeo',
+  Dailymotion: 'dailymotion',
+}
+
+/** A video of Vimeo that is not listed has more than its number in its link. */
+function nameOn(site: Site, { id, url }: { id: string; url?: string | null }): string {
+  const check = checkVideoLink(url ?? '')
+  return check.ok && siteOf(check.id) === site ? check.id : videoIdFor(site, id)
+}
+
 function parseEntry(json: unknown): ReadEntry | undefined {
   const { data } = entrySchema.safeParse(json)
   if (!data) return undefined
@@ -62,22 +76,22 @@ function parseEntry(json: unknown): ReadEntry | undefined {
   if (isList && !list) return undefined
   const sizes = [...(thumbnails ?? [])].sort((a, b) => (a.width ?? 0) - (b.width ?? 0))
   const picture = sizes.find(({ width }) => (width ?? 0) >= PICTURE_WIDTH) ?? sizes.at(-1)
-  const isTikTok = data.ie_key === 'TikTok'
+  const site = SITE_BY_KEY[data.ie_key ?? '']
   // Many videos of TikTok have no text. A single one gets this name from yt-dlp.
-  const title = data.title || (isTikTok ? `TikTok video #${data.id}` : null)
+  const title = data.title || (site ? `${SITES[site]} video #${data.id}` : null)
   const address = picture?.url ?? null
   return {
     entry: {
-      id: isTikTok ? videoIdFor('tiktok', data.id) : data.id,
+      id: site ? nameOn(site, data) : data.id,
       title,
       durationSeconds: duration ?? null,
       publishedOn: dayOf(data.upload_date),
-      thumbnailUrl: isTikTok ? null : address,
+      thumbnailUrl: site ? null : address,
       problem: problemOf({ ...data, title }),
       list: list?.url ?? null,
       channel: data.channel ?? null,
     },
-    picture: isTikTok ? address : null,
+    picture: site ? address : null,
   }
 }
 
@@ -87,6 +101,7 @@ function problemOf(entry: z.infer<typeof entrySchema>): FailureKind | null {
   if (title === '[Deleted video]') return 'removed'
   // YouTube often names no reason, and then it does not give a title.
   if (!title) return 'unavailable'
+  if (availability === 'needs_auth') return 'password'
   if (availability === 'subscriber_only' || availability === 'premium_only') return 'members-only'
   if (live === 'is_live' || live === 'post_live') return 'live'
   return live === 'is_upcoming' ? 'upcoming' : null
@@ -157,9 +172,16 @@ export function readList(
   places?: string,
 ): { finished: Promise<ListEnd>; stop: RunningProgram['stop'] } {
   const messages: string[] = []
+  const { id = '' } = readListLink(link) ?? {}
+  const site = siteOf(id)
   let hasFacts = false
   let isEmpty = true
-  const tell = (facts: ListFacts | undefined) => {
+  /** Vimeo and Dailymotion do not always name a list, so its link does. */
+  const plain: ListFacts | undefined =
+    site === 'vimeo' || site === 'dailymotion'
+      ? { title: idOnSite(id).replace(/^\w+\//, ''), owner: null, count: null }
+      : undefined
+  const tell = (facts = plain) => {
     if (!facts || hasFacts) return
     hasFacts = true
     onFacts(facts)
@@ -167,7 +189,8 @@ export function readList(
   const program = runProgram({
     file: programs.ytDlp.path,
     args: [
-      ...commonArgs(programs),
+      // See name-lists.ts.
+      ...commonArgs(programs, plain && programs.ytDlp.keep),
       // Printing at the end of a list would otherwise allow downloads.
       '--simulate',
       '--yes-playlist',
@@ -204,7 +227,7 @@ export function readList(
   })
   const finished = program.finished.then(({ code, reason }) => {
     // TikTok answers like this when it does not want to show a collection to a guest.
-    const isKeptBack = isEmpty && siteOf(readListLink(link)?.id ?? '') === 'tiktok'
+    const isKeptBack = isEmpty && site === 'tiktok'
     if (code === 0 && hasFacts && !isKeptBack) return undefined
     if (reason === 'time-limit') messages.push('Reading the list took too long.')
     if (code === 0) {

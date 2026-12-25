@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ListEntry } from '@shared/api'
 import { formatDuration } from '@shared/format-duration'
 import type { PlacedEntry } from '@shared/list-filter'
-import { listProblem } from '@shared/ui/list-texts'
+import { hasPicture, listProblem } from '@shared/ui/list-texts'
 import { useSavedMark } from '@shared/ui/saved-before'
 import { useSavedPicture } from '@/components/picture'
 import { Tick } from '@/components/ui/tick'
@@ -93,7 +93,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
       </p>
     )
   }
-  const picture = (
+  const picture = hasPicture(entry.id) && (
     <span className="aspect-video w-20 shrink-0 overflow-hidden rounded-md bg-muted">
       {address && <img src={address} alt="" className="size-full object-cover" />}
     </span>

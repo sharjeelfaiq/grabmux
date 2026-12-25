@@ -1,6 +1,7 @@
 import { listBeside, readListLink } from './list-link'
 import { parseUrl } from './parse-url'
-import { laterSite, linkOnSite, readSiteLink, type NotAVideo } from './site-links'
+import type { NotAVideo } from './link-parts'
+import { laterSite, linkOnSite, readSiteLink } from './site-links'
 import { ALL_SITES, idOnSite, isStory, siteOf, SITES, videoIdFor, type Site } from './sites'
 
 type LinkProblem = 'empty' | 'not-a-link' | 'other-site' | NotAVideo
@@ -33,6 +34,10 @@ const NOT_A_VIDEO: Record<NotAVideo, (site: string) => string> = {
   story: (site) => `This link opens a story. Grabmux cannot save stories of ${site}.`,
   drama: (site) =>
     `This link opens the page of a short drama. Grabmux cannot save from those pages of ${site} yet.`,
+  sold: (site) =>
+    `This link opens something that ${site} sells or rents. Grabmux saves only videos that everyone can watch for free.`,
+  private: (site) =>
+    `This is the private link of a video on ${site}. Grabmux saves only public videos.`,
   'no-video': (site) =>
     `This ${site} link does not point to a video. Open the video and copy its own link.`,
 }

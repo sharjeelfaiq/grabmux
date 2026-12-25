@@ -1,19 +1,6 @@
+import { problem, video, type SiteLinks, type Target } from './link-parts'
 import type { Site } from './sites'
-
-export type NotAVideo = 'playlist' | 'channel' | 'list' | 'live' | 'story' | 'drama' | 'no-video'
-/** What a link of a site points to: a video, by the name that linkOnSite understands, or not. */
-type Target = { id: string } | { problem: NotAVideo }
-
-interface SiteLinks {
-  hosts: RegExp
-  read: (url: URL, parts: string[]) => Target
-  /** The address of a video. It never has the parts that tell the site who shared a link. */
-  link: (id: string) => string
-}
-
-const problem = (problem: NotAVideo): Target => ({ problem })
-const video = (id: string | null | undefined, form: RegExp, prefix = ''): Target =>
-  id && form.test(id) ? { id: prefix + id } : problem('no-video')
+import { VIDEO_SITE_LINKS } from './video-site-links'
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
 const NUMBER = /^\d{5,25}$/
@@ -221,6 +208,7 @@ const LINKS: Record<Site, SiteLinks> = {
       return `https://www.reddit.com/${id.includes('/') ? id : `comments/${id}`}/`
     },
   },
+  ...VIDEO_SITE_LINKS,
 }
 
 /** What a link points to, if it belongs to one of the sites. */
@@ -237,8 +225,6 @@ export const linkOnSite = (site: Site, id: string): string => LINKS[site].link(i
 
 /** Sites that many people ask for. Their links get an answer of their own. */
 const LATER: [name: string, hosts: RegExp][] = [
-  ['Vimeo', /(^|\.)vimeo\.com$/],
-  ['Dailymotion', /(^|\.)(dailymotion\.com|dai\.ly)$/],
   ['Pinterest', /(^|\.)(pinterest\.[a-z.]+|pin\.it)$/],
   ['Snapchat', /(^|\.)snapchat\.com$/],
   ['Twitch', /(^|\.)twitch\.tv$/],

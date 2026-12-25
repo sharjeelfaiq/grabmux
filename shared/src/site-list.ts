@@ -66,6 +66,23 @@ export const SITE_FACTS: Record<Site, SiteFacts> = {
     signIn: 'Sometimes needed. Reddit refuses many connections without one.',
     tried: { windows: null, android: null },
   },
+  vimeo: {
+    works: ['Videos', 'Videos with a password that you know', SOUND, 'Subtitles'],
+    not: [
+      'Profiles, channels and showcases',
+      'Videos that are sold, rented or copy-protected',
+      'Videos that may be shown only on some websites',
+      'Live events',
+    ],
+    signIn: 'Not offered. Grabmux saves what Vimeo shows to everyone.',
+    tried: { windows: null, android: null },
+  },
+  dailymotion: {
+    works: ['Videos', SOUND, 'Subtitles'],
+    not: ['Profiles and playlists', 'Live streams', 'Private videos'],
+    signIn: 'Not offered. Grabmux saves what Dailymotion shows to everyone.',
+    tried: { windows: null, android: null },
+  },
 }
 
 /** One sentence about the last try on one system. */

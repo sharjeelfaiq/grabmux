@@ -29,6 +29,8 @@ body:
         - Instagram
         - X
         - Reddit
+        - Vimeo
+        - Dailymotion
         - None of them, or another one
   - type: textarea
     id: story

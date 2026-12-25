@@ -3,7 +3,7 @@ import { formatDuration } from '@shared/format-duration'
 import { useChannelStore, type OpenedList } from '@shared/ui/channel-store'
 import { useSpaceProblem } from '@shared/ui/list-space'
 import { useListStore } from '@shared/ui/list-store'
-import { listProblem, useListTexts, waitingTexts } from '@shared/ui/list-texts'
+import { hasPicture, listProblem, useListTexts, waitingTexts } from '@shared/ui/list-texts'
 import { useSavedMark } from '@shared/ui/saved-before'
 import { useEffect } from 'react'
 import { FlatList, Image, Pressable, View } from 'react-native'
@@ -225,7 +225,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
       </View>
     )
   }
-  const picture = (
+  const picture = hasPicture(entry.id) && (
     <View
       style={{
         width: 80,

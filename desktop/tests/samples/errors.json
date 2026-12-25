@@ -283,5 +283,35 @@
     "kind": "private",
     "source": "yt-dlp code",
     "output": "ERROR: [Reddit] 1kite01: Private subreddit; an account that has been approved is required"
+  },
+  {
+    "kind": "password",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [vimeo] 900000001: This video is protected by a password, use the --video-password option"
+  },
+  {
+    "kind": "wrong-password",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [vimeo] 900000001: Wrong video password"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [vimeo] 900000001: Unable to download webpage: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [vimeo] 900000001: Cannot download embed-only video without embedding URL. Please call yt-dlp with the URL of the page that embeds this video."
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [dailymotion] x9kite1: Not found."
+  },
+  {
+    "kind": "region",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [dailymotion] x9kite1: Video geo-restricted by the owner.\nThis video is available in France.\nYou might want to use a VPN or a proxy server (with --proxy) to workaround."
   }
 ]

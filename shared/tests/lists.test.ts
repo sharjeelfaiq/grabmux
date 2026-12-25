@@ -133,6 +133,55 @@ describe('a list on TikTok', () => {
   ])('is not %s', (link) => expect(readListLink(link)).toBeUndefined())
 })
 
+describe('a list on Vimeo or Dailymotion', () => {
+  const showcase = ['collection', 'vimeo:showcase/8000001', 'https://vimeo.com/showcase/8000001']
+  const person = ['profile', 'dailymotion:kites', 'https://www.dailymotion.com/user/kites']
+  it.each([
+    ['https://vimeo.com/kites', 'profile', 'vimeo:kites', 'https://vimeo.com/kites/videos'],
+    [
+      'vimeo.com/kites/videos?sort=date',
+      'profile',
+      'vimeo:kites',
+      'https://vimeo.com/kites/videos',
+    ],
+    ['https://vimeo.com/album/8000001', ...showcase],
+    ['https://vimeo.com/showcase/8000001?share=copy', ...showcase],
+    [
+      'https://vimeo.com/channels/staffpicks/videos',
+      'collection',
+      'vimeo:channels/staffpicks',
+      'https://vimeo.com/channels/staffpicks',
+    ],
+    [
+      'https://www.dailymotion.com/playlist/x7kite_red-kites/1',
+      'playlist',
+      'dailymotion:playlist/x7kite',
+      'https://www.dailymotion.com/playlist/x7kite',
+    ],
+    ['https://www.dailymotion.com/kites', ...person],
+    ['https://www.dailymotion.com/user/kites/videos', ...person],
+  ])('is %s', (link, kind, id, url) => {
+    expect(readListLink(link)).toEqual({ kind, id, url })
+    expect(readListLink(url!)).toEqual({ kind, id, url })
+  })
+
+  it.each([
+    'https://vimeo.com/900000001',
+    'https://vimeo.com/channels/staffpicks/900000001',
+    'https://vimeo.com/kites/likes',
+    'https://vimeo.com/ondemand/kitefilm',
+    'https://vimeo.com/search',
+    'https://vimeo.com/--exec%20calc',
+    'https://player.vimeo.com/kites',
+    'https://vimeo.com.example.org/kites',
+    'https://www.dailymotion.com/video/x9kite1',
+    'https://www.dailymotion.com/playlist/red',
+    'https://www.dailymotion.com/kites/playlists',
+    'https://www.dailymotion.com/',
+    'https://dai.ly/x9kite1',
+  ])('is not %s', (link) => expect(readListLink(link)).toBeUndefined())
+})
+
 describe('the places to tick', () => {
   const placesIn = (text: string) => {
     const wanted = readPlaces(text)
