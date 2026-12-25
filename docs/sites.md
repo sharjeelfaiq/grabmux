@@ -1,8 +1,8 @@
 # Sites
 
-Grabmux saves videos from YouTube, TikTok, Facebook, Instagram, X, Reddit, Vimeo and Dailymotion.
-`shared/src/sites.ts` names the sites. `shared/src/site-links.ts` and `shared/src/video-site-links.ts` know the forms
-of their links. yt-dlp does the reading, as
+Grabmux saves videos from YouTube, TikTok, Facebook, Instagram, X, Reddit, Vimeo, Dailymotion, Twitch
+and Kick. `shared/src/sites.ts` names the sites. `shared/src/site-links.ts`, `video-site-links.ts` and
+`stream-site-links.ts` beside it know the forms of their links. yt-dlp does the reading, as
 it does for YouTube.
 
 | Site        | Links                                                                    | What differs from YouTube                                                                               |
@@ -15,6 +15,8 @@ it does for YouTube.
 | Reddit      | posts, redd.it, v.redd.it and the short links of the Share button        | Picture and sound are always apart. A post can link to a video of another site.                         |
 | Vimeo       | vimeo.com, its player, and videos in channels, groups and showcases      | Picture and sound are apart. A video can have a password or copy protection.                            |
 | Dailymotion | video, dai.ly and its players                                            | Picture and sound are one file. Captions of its speech recognition are marked as automatic.             |
+| Twitch      | clips, and recordings under videos, v or a channel                       | Recordings can have many hours. Picture and sound are one file, and the sound alone is there too.       |
+| Kick        | clips and videos of a channel                                            | No link works without the channel, so it is a part of the video's name.                                 |
 
 - The part of a link that follows a person around, like `igsh`, `_r` or `share_id`, is cut off before
   anything else happens. It is never sent, saved or written to a log.
@@ -23,7 +25,7 @@ it does for YouTube.
 - The sound of a video whose picture and sound are one file is taken out of it without converting it.
 - The YouTube sign-in is used only for YouTube.
 - No automatic test contacts any of these sites. The samples in `desktop/tests/samples` were made with
-  yt-dlp's own code from made-up pages. Those of Vimeo and Dailymotion are real answers with every name and
+  yt-dlp's own code from made-up pages. Those of Vimeo, Dailymotion, Twitch and Kick are real answers with every name and
   address replaced.
 
 ## Sign-in
@@ -78,6 +80,30 @@ Neither has a sign-in in Grabmux, because both show their public videos to every
   `engines/name-lists.ts` adds them to the same request. Vimeo's other lists give titles, but no lengths or dates.
 - yt-dlp reads Dailymotion's video files with requests like those of a normal browser. Dailymotion accepts nothing
   else, and the videos are public (GM-135).
+
+## Twitch and Kick
+
+Both work without a sign-in, and Grabmux offers none. Only clips and recordings of finished streams are saved.
+Running streams are for GM-196.
+
+- **The link of a channel** opens its recordings with the newest first. The clips have a link of their own, which ends
+  with `/clips`. The list says that a stream that is still running cannot be saved yet, and a recording that is still
+  being made has no tick. At most 1000 clips are listed: the newest of Kick, and the most watched of Twitch, which has no
+  other order.
+- **Recordings for subscribers only** have no tick in a list, and a single one is refused with the reason.
+- **Long recordings** arrive in thousands of pieces, which yt-dlp writes to the drive one after the other. After a break,
+  the download goes on with the next piece. `desktop/tests/engine/long-recording.test.ts` tries this with five hours.
+  Saving a recording of 5 GB in 600 pieces took at most 76 MB of memory for yt-dlp and 40 MB for FFmpeg on
+  2026-12-25.
+- A recording needs its size twice on the drive until it is checked, like every video. Grabmux says so before it starts.
+- Twitch deletes most recordings after some days or weeks, and mutes parts with music that somebody owns. Those parts are
+  silent in the saved file too.
+- Twitch offers some clips once more in a form for phones, cut at the sides. Grabmux leaves that out.
+- `engines/name-lists.ts` keeps the dates of Twitch's recordings, and what is running or only for subscribers. It also
+  asks Kick for its newer clips, which yt-dlp does not find: on 2026-12-25 four new clips of two channels were "not found"
+  without it. Kick states the length of its clips wrong by up to seven seconds, so it is
+  counted from the pieces of the clip.
+- Kick accepts only requests like those of a normal browser. yt-dlp makes them, and the videos are public (GM-135).
 
 ## Stories and highlights of Instagram
 

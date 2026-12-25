@@ -5,6 +5,7 @@ import type { ListEntry } from '@shared/api'
 import type { FailureKind } from '@shared/failures'
 import { readListLink } from '@shared/list-link'
 import { idOnSite, siteOf, SITES, videoIdFor, type Site } from '@shared/sites'
+import { isClips, MOST_CLIPS } from '@shared/stream-list-links'
 import { checkVideoLink } from '@shared/video-link'
 import type { Programs } from '../engines/programs'
 import type { RunningProgram } from '../running'
@@ -19,9 +20,12 @@ const entrySchema = z.object({
   upload_date: text,
   availability: text,
   live_status: text,
+  is_live: z.boolean().nullish(),
+  timestamp: z.number().nullish(),
   ie_key: text,
   url: text,
   channel: text,
+  thumbnail: text,
   thumbnails: z.array(z.object({ url: z.string(), width: z.number().nullish() })).nullish(),
 })
 const listSchema = z.object({
@@ -58,6 +62,10 @@ const SITE_BY_KEY: Partial<Record<string, Site>> = {
   TikTok: 'tiktok',
   Vimeo: 'vimeo',
   Dailymotion: 'dailymotion',
+  TwitchVod: 'twitch',
+  TwitchClips: 'twitch',
+  KickVOD: 'kick',
+  KickClip: 'kick',
 }
 
 /** A video of Vimeo that is not listed has more than its number in its link. */
@@ -79,13 +87,13 @@ function parseEntry(json: unknown): ReadEntry | undefined {
   const site = SITE_BY_KEY[data.ie_key ?? '']
   // Many videos of TikTok have no text. A single one gets this name from yt-dlp.
   const title = data.title || (site ? `${SITES[site]} video #${data.id}` : null)
-  const address = picture?.url ?? null
+  const address = picture?.url ?? data.thumbnail ?? null
   return {
     entry: {
       id: site ? nameOn(site, data) : data.id,
       title,
       durationSeconds: duration ?? null,
-      publishedOn: dayOf(data.upload_date),
+      publishedOn: dayOf(data.upload_date) ?? dayAt(data.timestamp),
       thumbnailUrl: site ? null : address,
       problem: problemOf({ ...data, title }),
       list: list?.url ?? null,
@@ -95,6 +103,10 @@ function parseEntry(json: unknown): ReadEntry | undefined {
   }
 }
 
+/** As yt-dlp counts it, whatever the time zone. */
+const dayAt = (seconds: number | null | undefined): string | null =>
+  seconds ? new Date(seconds * 1000).toISOString().slice(0, 10) : null
+
 function problemOf(entry: z.infer<typeof entrySchema>): FailureKind | null {
   const { title, availability, live_status: live } = entry
   if (title === '[Private video]' || availability === 'private') return 'private'
@@ -103,7 +115,7 @@ function problemOf(entry: z.infer<typeof entrySchema>): FailureKind | null {
   if (!title) return 'unavailable'
   if (availability === 'needs_auth') return 'password'
   if (availability === 'subscriber_only' || availability === 'premium_only') return 'members-only'
-  if (live === 'is_live' || live === 'post_live') return 'live'
+  if (live === 'is_live' || live === 'post_live' || entry.is_live) return 'live'
   return live === 'is_upcoming' ? 'upcoming' : null
 }
 
@@ -174,11 +186,12 @@ export function readList(
   const messages: string[] = []
   const { id = '' } = readListLink(link) ?? {}
   const site = siteOf(id)
+  const wanted = places ?? (isClips(id) ? `1:${MOST_CLIPS}` : undefined)
   let hasFacts = false
   let isEmpty = true
-  /** Vimeo and Dailymotion do not always name a list, so its link does. */
+  /** These do not always name a list, so its link does. */
   const plain: ListFacts | undefined =
-    site === 'vimeo' || site === 'dailymotion'
+    site === 'vimeo' || site === 'dailymotion' || site === 'twitch' || site === 'kick'
       ? { title: idOnSite(id).replace(/^\w+\//, ''), owner: null, count: null }
       : undefined
   const tell = (facts = plain) => {
@@ -197,7 +210,7 @@ export function readList(
       '--flat-playlist',
       // Tells each video as soon as it is known, so that a long list appears in parts.
       '--lazy-playlist',
-      ...(places ? ['--playlist-items', places] : []),
+      ...(wanted ? ['--playlist-items', wanted] : []),
       // YouTube says "3 months ago" in lists, and yt-dlp counts back from today.
       '--extractor-args',
       'youtubetab:approximate_date',

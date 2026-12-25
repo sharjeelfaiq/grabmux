@@ -39,10 +39,18 @@ export function whyNotShown({ kind, id }: ListLink, problem: string): string | u
   return `TikTok shows no videos of this ${kind} to Grabmux. It may want a sign-in for them, or the ${kind} is empty, private or gone. Grabmux reads lists only without a sign-in. Single videos work: open one and paste its link.`
 }
 
+/** From "gamesdonequick - Clips Top All" and "xQc - Videos sorted by Date". */
+function partOfChannel(title: string): string {
+  const [, name, part] = /^(.+) - ([\w ]+?)(?: sorted by .+| Top \w+)$/.exec(title) ?? []
+  if (!name || !part) return title
+  return /^(All )?Videos$/.test(part) ? name : `${name} - ${part}`
+}
+
 /** yt-dlp adds the part to the name of a channel, like "NASA - Videos". */
 export function namesOf(asked: ListLink, facts: ListFacts): ListFacts {
   if (asked.kind === 'collection' && siteOf(asked.id) === 'tiktok')
     return { ...facts, ...namesOfCollection(asked) }
+  if (/^(twitch|kick):/.test(asked.id)) return { ...facts, title: partOfChannel(facts.title) }
   return asked.kind === 'channel'
     ? { ...facts, title: facts.owner ?? facts.title, owner: null }
     : facts

@@ -1,5 +1,6 @@
 import { parseUrl } from './parse-url'
 import { readSiteLink } from './site-links'
+import { kickListIn, twitchListIn } from './stream-list-links'
 
 /** A list of videos that a link opens. */
 export interface ListLink {
@@ -103,6 +104,8 @@ export function namesOfCollection({ url }: ListLink): { owner: string; title: st
 }
 
 const VIMEO = /^(www\.)?vimeo\.com$/i
+const TWITCH = /^((www|go|m)\.)?twitch\.tv$/i
+const KICK = /^(www\.)?kick\.com$/i
 const DAILYMOTION = /^((www|touch)\.)?dailymotion\.[a-z]{2,3}$/i
 const LIST_NAME = /^[\w.-]{1,100}$/
 
@@ -155,6 +158,9 @@ export function readListLink(text: string): ListLink | undefined {
   if (TIKTOK.test(url.hostname)) return tikTokListIn(url)
   if (VIMEO.test(url.hostname)) return vimeoListIn(url)
   if (DAILYMOTION.test(url.hostname)) return dailymotionListIn(url)
+  const names = namesIn(url.pathname)
+  if (TWITCH.test(url.hostname)) return isListPage(url) ? twitchListIn(url, names) : undefined
+  if (KICK.test(url.hostname)) return isListPage(url) ? kickListIn(names) : undefined
   const opensPlaylist =
     url.pathname === '/playlist' || (url.pathname === '/watch' && !url.searchParams.get('v'))
   return opensPlaylist ? playlistIn(url) : channelIn(url)

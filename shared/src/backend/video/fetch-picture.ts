@@ -52,12 +52,18 @@ async function fetchFrom(url: string, fetch: Fetch, maxBytes: number): Promise<P
     redirect: 'error',
     signal: AbortSignal.timeout(15_000),
   })
-  const [, type] = /^image\/(jpeg|webp|png)$/.exec(response.headers.get('content-type') ?? '') ?? []
-  if (!response.ok || !type) return null
+  const said = response.headers.get('content-type') ?? ''
+  const [, type] = /^image\/(jpeg|webp|png)$/.exec(said) ?? []
+  // Kick does not say that its pictures are some.
+  if (!response.ok || (!type && said !== 'application/octet-stream')) return null
   const bytes = new Uint8Array(await response.arrayBuffer())
   if (bytes.length === 0 || bytes.length > maxBytes) return null
-  return { bytes, type: type as Picture['type'] }
+  if (type) return { bytes, type: type as Picture['type'] }
+  return isWebp(bytes) ? { bytes, type: 'webp' } : null
 }
+
+const isWebp = (bytes: Uint8Array): boolean =>
+  /^RIFF.{4}WEBP$/s.test(String.fromCharCode(...bytes.subarray(0, 12)))
 
 function isPublic(address: string): boolean {
   try {

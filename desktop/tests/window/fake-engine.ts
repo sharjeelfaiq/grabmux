@@ -36,6 +36,8 @@ export interface Behaviour {
   channel?: string
   /** The list tells neither lengths nor dates, like one of Shorts. */
   isSilent?: boolean
+  /** What the list says about its videos beside that, in their order. */
+  marks?: object[]
   /** These playlists stand in the place of videos. */
   playlists?: string[]
   /** The first videos of the playlist. The others are works_00004 and so on. */
@@ -65,7 +67,7 @@ if (args.at(-1).includes('/results?')) {
   process.stdout.write(found.join('') + 'list ' + JSON.stringify({ title: words }) + '\\n')
 } else if (args.includes('--flat-playlist')) {
   const nameOf = (link) => new URL(link).searchParams.get('list') ?? new URL(link).pathname.slice(1)
-  if (args.includes('--playlist-items')) {
+  if (args[args.indexOf('--playlist-items') + 1] === '0') {
     const links = args.slice(args.lastIndexOf('--') + 1)
     for (const link of links) if (videos[nameOf(link)]) console.log('tab ' + link)
     process.exit(0)
@@ -74,9 +76,10 @@ if (args.at(-1).includes('/results?')) {
   appendFileSync(join(here, 'calls.txt'), 'list ' + id + '\\n')
   const tab = id.split('/')[1]
   if (tab && !videos[id]) fail('ERROR: [youtube:tab] x: This channel does not have a ' + tab + ' tab')
-  const { title, readError, listOf = 0, firstIds = [], listError, channel = 'Sample channel', playlists = [], isSilent } = videos[id] ?? {}
+  const { title, readError, listOf = 0, firstIds = [], listError, channel = 'Sample channel', playlists = [], isSilent, marks = [] } = videos[id] ?? {}
   if (readError) fail(readError)
-  const ie_key = ['TikTok', 'Vimeo', 'Dailymotion'].find((one) => args.at(-1).includes(one.toLowerCase() + '.com'))
+  const keys = { TikTok: 'tiktok.', Vimeo: 'vimeo.', Dailymotion: 'dailymotion.', TwitchVod: 'twitch.', KickVOD: 'kick.' }
+  const ie_key = Object.keys(keys).find((one) => new URL(args.at(-1)).host.includes(keys[one]))
   const list = ie_key ? { title } : { title, channel, playlist_count: listOf }
   const inEntry = ie_key
     ? { playlist_title: title, ie_key }
@@ -88,7 +91,7 @@ if (args.at(-1).includes('/results?')) {
   }
   for (let place = 1; place <= listOf; place++) {
     const day = new Date(Date.now() - place * 24 * 60 * 60 * 1000).toISOString().slice(0, 10).replaceAll('-', '')
-    const facts = isSilent ? {} : { duration: 60 + place, upload_date: day }
+    const facts = { ...(!isSilent && { duration: 60 + place, upload_date: day }), ...marks[place - 1] }
     const shown = place % 7 ? { title: title + ' ' + place, ...facts } : {}
     lines += 'video ' + JSON.stringify({ id: firstIds[place - 1] ?? 'works_' + String(place).padStart(5, '0'), ...shown, ...inEntry }) + '\\n'
   }
@@ -156,8 +159,8 @@ if (args.at(-1).includes('/results?')) {
 function shortened(text: string): string {
   const details = JSON.parse(text) as { entries?: object[] }
   // Some samples have several made-up videos, by name.
-  const { one } = details as { one?: object }
-  if (one) return JSON.stringify({ ...one, duration: 3 })
+  const { one, recording = one } = details as { one?: object; recording?: object }
+  if (recording) return JSON.stringify({ ...recording, duration: 3 })
   const entries = details.entries?.map((entry) => ({ ...entry, duration: 3 }))
   return JSON.stringify({ ...details, duration: 3, ...(entries && { entries }) })
 }

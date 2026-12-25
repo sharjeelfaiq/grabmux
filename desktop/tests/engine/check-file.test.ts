@@ -34,6 +34,13 @@ describe('checkFile', () => {
     expect(await check(files.full, { ...both, durationSeconds: 4 })).toBeUndefined()
   })
 
+  it('accepts a length that the site rounded down, but nothing far from it', async () => {
+    expect(await check(files.full, { ...both, durationSeconds: 1.5 })).toBeUndefined()
+    const wrong = { kind: 'wrong-length' }
+    expect(await check(files.full, { ...both, durationSeconds: 0.5 })).toMatchObject(wrong)
+    expect(await check(files.full, { ...both, durationSeconds: 4.5 })).toMatchObject(wrong)
+  })
+
   it('finds a missing stream', async () => {
     expect(await check(files.silent)).toEqual({ kind: 'no-audio' })
     expect(await check(files.audio)).toEqual({ kind: 'no-video' })

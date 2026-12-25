@@ -85,6 +85,11 @@ it('accepts only a small picture from the picture server of YouTube', async () =
   expect(await fetchPicture('a', undefined, answer(jpeg, 'text/html'))).toBeNull()
   expect(await fetchPicture('a', undefined, answer(jpeg, 'image/jpeg', 404))).toBeNull()
   expect(await fetchPicture('a', undefined, answer(Buffer.alloc(800_001)))).toBeNull()
+  // Kick does not say what its pictures are.
+  const webp = Buffer.from('RIFF\n\n\n\nWEBPVP8 red kite')
+  const unnamed = 'application/octet-stream'
+  expect(await fetchPicture('a', undefined, answer(webp, unnamed))).toEqual(new Uint8Array(webp))
+  expect(await fetchPicture('a', undefined, answer(jpeg, unnamed))).toBeNull()
   expect(await fetchPicture('a', undefined, answer(Buffer.alloc(0)))).toBeNull()
 })
 

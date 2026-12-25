@@ -83,6 +83,18 @@ export const SITE_FACTS: Record<Site, SiteFacts> = {
     signIn: 'Not offered. Grabmux saves what Dailymotion shows to everyone.',
     tried: { windows: null, android: null },
   },
+  twitch: {
+    works: ['Clips', 'Recordings of finished streams', SOUND],
+    not: ['Running streams', 'Recordings for subscribers only', 'Channels and collections'],
+    signIn: 'Not offered. Grabmux saves what Twitch shows to everyone.',
+    tried: { windows: null, android: null },
+  },
+  kick: {
+    works: ['Clips', 'Recordings of finished streams', SOUND],
+    not: ['Running streams', 'Recordings for subscribers only', 'Channels'],
+    signIn: 'Not offered. Grabmux saves what Kick shows to everyone.',
+    tried: { windows: null, android: null },
+  },
 }
 
 /** One sentence about the last try on one system. */

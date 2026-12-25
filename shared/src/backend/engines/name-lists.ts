@@ -1,6 +1,8 @@
 /**
  * yt-dlp asks Dailymotion and the showcases of Vimeo only for the addresses of the videos in a list, so
  * nobody could tell them apart. This file asks for their titles, lengths and dates in the same request.
+ * From the lists of Twitch and Kick it keeps more of the answer: dates, pictures, and what is still running
+ * or only for subscribers. It also finds the newer clips of Kick, which yt-dlp looks for in the old place.
  * It changes nothing else. If a new yt-dlp works in another way, the lists have no titles, as without it.
  */
 export const NAME_LISTS = `
@@ -94,7 +96,66 @@ def vimeo():
     VimeoAlbumIE._fetch_page = _fetch_page
 
 
-for name_list in (dailymotion, vimeo):
+def twitch():
+    import time
+    from yt_dlp.extractor import twitch as site
+    from yt_dlp.utils import parse_iso8601
+
+    plain_video = site._make_video_result
+
+    def _make_video_result(node):
+        entry = plain_video(node)
+        with contextlib.suppress(Exception):
+            entry['timestamp'] = parse_iso8601(node.get('publishedAt'))
+            entry['channel'] = node['owner']['displayName']
+            if (node.get('self') or {}).get('isRestricted'):
+                entry['availability'] = 'subscriber_only'
+            # Twitch ends every stream after two days. Some highlights keep this picture for ever.
+            is_new = time.time() - entry['timestamp'] < 3 * 86400
+            entry['is_live'] = is_new and '404_processing' in entry['thumbnail']
+        return entry
+    site._make_video_result = _make_video_result
+
+
+def kick():
+    from yt_dlp.extractor.kick import KickBaseIE, KickClipIE, KickVideosIE
+
+    plain_facts = KickVideosIE._extract_vod_metadata
+
+    # Kick answers only here for its newer clips.
+    def _call_api(self, path, display_id, *args, **kwargs):
+        answer = KickBaseIE._call_api(self, path, display_id, *args, **kwargs)
+        if path.startswith('v2/clips/') and not answer.get('clip'):
+            with contextlib.suppress(Exception):
+                newer = KickBaseIE._call_api(self, 'v1' + path[2:], display_id, expected_status=404)
+                # For a clip that does not exist, this has only a message.
+                if newer['data'].get('id'):
+                    return {'clip': newer['data']}
+        return answer
+    KickClipIE._call_api = _call_api
+
+    plain_clip = KickClipIE._real_extract
+
+    # Kick is wrong about the length of a clip by some seconds. Its pieces have the right one.
+    def _real_extract(self, url):
+        clip = plain_clip(self, url)
+        with contextlib.suppress(Exception):
+            pieces = self._download_webpage(clip['formats'][0]['url'], clip['id'])
+            lengths = [line[8:].split(',')[0] for line in pieces.splitlines() if line.startswith('#EXTINF:')]
+            clip['duration'] = sum(map(float, lengths)) or clip['duration']
+        return clip
+    KickClipIE._real_extract = _real_extract
+
+    def _extract_vod_metadata(video):
+        facts = plain_facts(video)
+        with contextlib.suppress(Exception):
+            if not facts.get('thumbnails'):
+                facts['thumbnail'] = video['thumbnail']['src']
+        return facts
+    KickVideosIE._extract_vod_metadata = staticmethod(_extract_vod_metadata)
+
+
+for name_list in (dailymotion, vimeo, twitch, kick):
     with contextlib.suppress(Exception):
         name_list()
 `.trimStart()

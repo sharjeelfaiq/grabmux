@@ -1,0 +1,147 @@
+{
+  "recording": {
+    "_type": "video",
+    "availability": "public",
+    "channel": "Kite Club",
+    "duration": 37608,
+    "extractor": "kick:vod",
+    "extractor_key": "KickVOD",
+    "formats": [
+      {
+        "manifest_url": "https://web.kick.com/kite/all.m3u8",
+        "width": 284,
+        "resolution": "284x160",
+        "fps": 30.0,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 160,
+        "format_id": "160p",
+        "dynamic_range": "SDR",
+        "acodec": "mp4a.40.2",
+        "url": "https://d26yk4zpyhjeeq.cloudfront.net/kite/160p.m3u8",
+        "vcodec": "avc1.4D401F",
+        "protocol": "m3u8_native",
+        "tbr": 230.0
+      },
+      {
+        "manifest_url": "https://web.kick.com/kite/all.m3u8",
+        "width": 640,
+        "resolution": "640x360",
+        "fps": 30.0,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 360,
+        "format_id": "360p",
+        "dynamic_range": "SDR",
+        "acodec": "mp4a.40.2",
+        "url": "https://d26yk4zpyhjeeq.cloudfront.net/kite/360p.m3u8",
+        "vcodec": "avc1.4D401F",
+        "protocol": "m3u8_native",
+        "tbr": 630.0
+      },
+      {
+        "manifest_url": "https://web.kick.com/kite/all.m3u8",
+        "width": 852,
+        "resolution": "852x480",
+        "fps": 30.0,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 480,
+        "format_id": "480p",
+        "dynamic_range": "SDR",
+        "acodec": "mp4a.40.2",
+        "url": "https://d26yk4zpyhjeeq.cloudfront.net/kite/480p.m3u8",
+        "vcodec": "avc1.4D401F",
+        "protocol": "m3u8_native",
+        "tbr": 1488.983
+      },
+      {
+        "manifest_url": "https://web.kick.com/kite/all.m3u8",
+        "width": 1280,
+        "resolution": "1280x720",
+        "fps": 60.0,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 720,
+        "format_id": "720p60",
+        "dynamic_range": "SDR",
+        "acodec": "mp4a.40.2",
+        "url": "https://d26yk4zpyhjeeq.cloudfront.net/kite/720p60.m3u8",
+        "vcodec": "avc1.4D401F",
+        "protocol": "m3u8_native",
+        "tbr": 3483.983
+      },
+      {
+        "manifest_url": "https://web.kick.com/kite/all.m3u8",
+        "width": 1920,
+        "resolution": "1920x1080",
+        "fps": 60.0,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 1080,
+        "format_id": "1080p60",
+        "dynamic_range": "SDR",
+        "acodec": "mp4a.40.2",
+        "url": "https://d26yk4zpyhjeeq.cloudfront.net/kite/1080p60.m3u8",
+        "vcodec": "avc1.64002A",
+        "protocol": "m3u8_native",
+        "tbr": 9070.135
+      }
+    ],
+    "id": "01a2a9ae-0000-7bfe-9e4f-46316d8a0001",
+    "is_live": false,
+    "original_url": "https://kick.com/kiteclub/videos/01a2a9ae-0000-7bfe-9e4f-46316d8a0001",
+    "thumbnails": [],
+    "title": "Kites for ten hours",
+    "upload_date": "20261224",
+    "uploader": "Kite Club",
+    "webpage_url": "https://kick.com/kiteclub/videos/01a2a9ae-0000-7bfe-9e4f-46316d8a0001"
+  },
+  "clip": {
+    "_type": "video",
+    "channel": "Kite Club",
+    "duration": 43,
+    "extractor": "kick:clip",
+    "extractor_key": "KickClip",
+    "formats": [
+      {
+        "has_drm": false,
+        "ext": "mp4",
+        "format_id": "0",
+        "dynamic_range": "SDR",
+        "url": "https://clips.kick.com/kite/0.m3u8",
+        "protocol": "m3u8_native"
+      }
+    ],
+    "id": "clip_01KITE0000000000000000001",
+    "original_url": "https://kick.com/kiteclub/clips/clip_01KITE0000000000000000001",
+    "thumbnail": "https://clips.kick.com/kite/kite.jpg",
+    "thumbnails": [
+      {
+        "id": "0",
+        "url": "https://clips.kick.com/kite/kite-0.jpg"
+      }
+    ],
+    "title": "A short kite",
+    "upload_date": "20240927",
+    "uploader": "Kite Club",
+    "webpage_url": "https://kick.com/kiteclub/clips/clip_01KITE0000000000000000001"
+  },
+  "subscribers": {
+    "_type": "video",
+    "availability": "subscriber_only",
+    "channel": "Kite Club",
+    "duration": 37608,
+    "extractor": "kick:vod",
+    "extractor_key": "KickVOD",
+    "id": "01a2a9ae-0000-7bfe-9e4f-46316d8a0001",
+    "is_live": false,
+    "original_url": "https://kick.com/kiteclub/videos/01a2a9ae-0000-7bfe-9e4f-46316d8a0001",
+    "thumbnails": [],
+    "title": "Kites for ten hours",
+    "upload_date": "20261224",
+    "uploader": "Kite Club",
+    "webpage_url": "https://kick.com/kiteclub/videos/01a2a9ae-0000-7bfe-9e4f-46316d8a0001",
+    "formats": []
+  }
+}

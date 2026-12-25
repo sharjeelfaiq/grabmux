@@ -125,7 +125,7 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - When a video joins the queue or is saved, Grabmux fetches its small picture once and
   keeps it in the same database. It is deleted with the video's last entry in the queue
   and the history, or at the next start. Opening these lists contacts nobody.
-- The rows of a list of TikTok, Vimeo or Dailymotion get their pictures the same way when they are shown (GM-162). They stay in
+- The rows of a list of TikTok, Vimeo, Dailymotion, Twitch or Kick get their pictures the same way when they are shown (GM-162). They stay in
   memory, and are gone when Grabmux is closed.
 - For a cover, Grabmux fetches the large picture from the same place when a download has ended (GM-179).
   Only JPEG, WebP and PNG are accepted, and FFmpeg is told which of them it gets, so a file that only

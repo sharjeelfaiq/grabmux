@@ -57,6 +57,16 @@ it('gives a list its own folder unless the user turned that off', async () => {
   expect(await place({ ...all, listFolders: false }, more)).toBe(`YouTube/Blender films/${name}`)
 })
 
+it.each([
+  ['instagram:stories/kites/3570766765028588801', 'stories-kites-3570766765028588801'],
+  ['instagram:stories/highlights/180909#357076', 'stories-highlights-180909-357076'],
+  ['kick:kites/clip_01J8RGZRKH', 'kites-clip_01J8RGZRKH'],
+])('makes no folder out of the slash in %s', async (id, inName) => {
+  expect(await place({}, { video: { ...video, id } as DownloadRequest['video'] })).toBe(
+    `Big Buck Bunny [${inName}]`,
+  )
+})
+
 it('leaves out what the site does not tell', async () => {
   const more = { video: { ...video, id: 'tiktok:730#2', channel: null, publishedOn: null } }
   const naming = { siteFolders: true, channelFolders: true } as const

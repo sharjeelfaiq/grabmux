@@ -135,6 +135,16 @@ describe('a list on TikTok', () => {
 
 describe('a list on Vimeo or Dailymotion', () => {
   const showcase = ['collection', 'vimeo:showcase/8000001', 'https://vimeo.com/showcase/8000001']
+  const streamer = [
+    'profile',
+    'twitch:kiteclub',
+    'https://www.twitch.tv/kiteclub/videos?filter=all&sort=time',
+  ]
+  const clips = [
+    'collection',
+    'twitch:kiteclub/clips',
+    'https://www.twitch.tv/kiteclub/clips?range=all',
+  ]
   const person = ['profile', 'dailymotion:kites', 'https://www.dailymotion.com/user/kites']
   it.each([
     ['https://vimeo.com/kites', 'profile', 'vimeo:kites', 'https://vimeo.com/kites/videos'],
@@ -160,6 +170,30 @@ describe('a list on Vimeo or Dailymotion', () => {
     ],
     ['https://www.dailymotion.com/kites', ...person],
     ['https://www.dailymotion.com/user/kites/videos', ...person],
+    ['https://www.twitch.tv/KiteClub', ...streamer],
+    ['https://m.twitch.tv/kiteclub/videos', ...streamer],
+    ['https://www.twitch.tv/kiteclub/about', ...streamer],
+    [
+      'https://www.twitch.tv/kiteclub/videos?filter=highlights&sort=views',
+      'profile',
+      'twitch:kiteclub/highlights',
+      'https://www.twitch.tv/kiteclub/videos?filter=highlights&sort=time',
+    ],
+    ['https://www.twitch.tv/kiteclub/clips?range=7d', ...clips],
+    ['https://www.twitch.tv/kiteclub/videos?filter=clips&range=7d', ...clips],
+    [
+      'https://www.twitch.tv/collections/o9zKiteBhTJw',
+      'collection',
+      'twitch:collections/o9zKiteBhTJw',
+      'https://www.twitch.tv/collections/o9zKiteBhTJw',
+    ],
+    ['https://kick.com/KiteClub', 'profile', 'kick:kiteclub', 'https://kick.com/kiteclub/videos'],
+    [
+      'https://kick.com/kiteclub/clips?sort=view',
+      'profile',
+      'kick:kiteclub/clips',
+      'https://kick.com/kiteclub/clips?sort=date&range=all',
+    ],
   ])('is %s', (link, kind, id, url) => {
     expect(readListLink(link)).toEqual({ kind, id, url })
     expect(readListLink(url!)).toEqual({ kind, id, url })
@@ -178,6 +212,13 @@ describe('a list on Vimeo or Dailymotion', () => {
     'https://www.dailymotion.com/playlist/red',
     'https://www.dailymotion.com/kites/playlists',
     'https://www.dailymotion.com/',
+    'https://www.twitch.tv/directory',
+    'https://www.twitch.tv/collections/',
+    'https://www.twitch.tv/--exec%20calc',
+    'https://www.twitch.tv/videos/900000001',
+    'https://clips.twitch.tv/RedKite-a_1',
+    'https://kick.com/browse',
+    'https://kick.com/kiteclub/clips/clip_01KITE0001',
     'https://dai.ly/x9kite1',
   ])('is not %s', (link) => expect(readListLink(link)).toBeUndefined())
 })

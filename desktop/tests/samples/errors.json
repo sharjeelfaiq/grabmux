@@ -313,5 +313,35 @@
     "kind": "region",
     "source": "real PC, 2026-12-25",
     "output": "ERROR: [dailymotion] x9kite1: Video geo-restricted by the owner.\nThis video is available in France.\nYou might want to use a VPN or a proxy server (with --proxy) to workaround."
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [twitch:vod] 900000001: Video 900000001 does not exist"
+  },
+  {
+    "kind": "removed",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [twitch:clips] RedKite-a_1: This clip is no longer available"
+  },
+  {
+    "kind": "members-only",
+    "source": "yt-dlp's code",
+    "output": "ERROR: [twitch:vod] 900000001: You must be logged into an account that has access to this subscriber-only content. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies"
+  },
+  {
+    "kind": "members-only",
+    "source": "yt-dlp's code",
+    "output": "ERROR: [kick:vod] 01a2a9ae-0000-7bfe-9e4f-46316d8a0001: This video requires a channel subscription. Use --cookies-from-browser or --cookies for the authentication."
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [kick:vod] 01a2a9ae-0000-7bfe-9e4f-46316d8a0001: NOT_FOUND: Requested resource not found"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [kick:clip] clip_01KITE0001: Clip not found"
   }
 ]

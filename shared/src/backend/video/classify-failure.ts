@@ -7,6 +7,7 @@ import type { FailureKind } from '@shared/failures'
 const PATTERNS: [FailureKind, RegExp][] = [
   ['wrong-password', /wrong (video )?password|incorrect password/i],
   ['password', /(protected (by|with) a|requires? a|needs a) password|--video-password/i],
+  ['members-only', /members-only|this channel's members|subscriber-only|channel subscription/i],
   ['engine', /Reinstall Grabmux|^(Error: )?spawn .+ E[A-Z]+/m],
   ['bot-check', /not a bot|captcha challenge/i],
   ['rate-limit', /rate-limited by YouTube|HTTP Error 429/i],
@@ -27,7 +28,6 @@ const PATTERNS: [FailureKind, RegExp][] = [
     'sign-in',
     /login page|log in to (continue|access)|content is unreachable|Log ?in for access|logged.in|login required|registered users|empty media response|requiring login|requires authentication|authentication is required|need to log in|opted in is required|HTTP Error 403: Blocked/i,
   ],
-  ['members-only', /members-only|this channel's members/i],
   ['purchase', /requires payment|Premium members/i],
   ['region', /in your country|geo.?restrict|withheld in/i],
   ['drm', /DRM protected/i],
@@ -55,6 +55,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ],
   // Vimeo says no more about a video that may be shown only on some pages, or that is not there.
   ['unavailable', /\[vimeo\S*\] .*(HTTP Error 40[34]|embed-only)/i],
+  ['unavailable', /\[(twitch|kick)\S*\] .*(does not exist|not.found)/i],
   ['refused', /HTTP Error 403/],
   [
     'extraction',

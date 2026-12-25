@@ -30,7 +30,8 @@ const NOT_A_VIDEO: Record<NotAVideo, (site: string) => string> = {
       ? 'This link opens a channel. Open one video from it and paste that link.'
       : notRead('a profile or a page', site),
   list: (site) => notRead('a list of videos, such as those with one sound or tag', site),
-  live: () => 'This link opens a live stream. Grabmux cannot save live streams.',
+  live: () =>
+    'This link opens a live stream. Grabmux cannot save streams that are still running yet. When it has ended, paste the link of its recording.',
   story: (site) => `This link opens a story. Grabmux cannot save stories of ${site}.`,
   drama: (site) =>
     `This link opens the page of a short drama. Grabmux cannot save from those pages of ${site} yet.`,

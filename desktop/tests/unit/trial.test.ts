@@ -49,7 +49,9 @@ Instagram    works, sign-in needed (sign-in)
 X            not tried
 Reddit       not tried
 Vimeo        not tried
-Dailymotion  not tried`)
+Dailymotion  not tried
+Twitch       not tried
+Kick         not tried`)
 })
 
 it('has something to do for every result in the guide, and names every site', () => {

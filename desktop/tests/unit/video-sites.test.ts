@@ -81,6 +81,49 @@ it('reads a video of Dailymotion, and lists its captions once', () => {
   expect([sent.subtitles, Object.keys(sent.automatic_captions)]).toEqual([{}, ['en-auto']])
 })
 
+describe('Twitch and Kick', () => {
+  it('shows how large a recording of many hours is, and names it by its link', () => {
+    const { details } = read('twitch', 'recording')
+    expect(details).toMatchObject({ id: 'twitch:900000001', channel: 'Kite Club' })
+    expect(details.chapters.length).toBeGreaterThan(1)
+    const [best] = listQualities(details)
+    expect(best?.label).toBe('1080p')
+    expect(best?.estimatedBytes).toBeCloseTo((6_168_686 * details.durationSeconds!) / 8, -3)
+    expect(listQualities(details).every(({ estimatedBytes }) => estimatedBytes)).toBe(true)
+
+    const kick = read('kick', 'recording').details
+    expect(kick.id).toBe('kick:kiteclub/01a2a9ae-0000-7bfe-9e4f-46316d8a0001')
+    expect(listQualities(kick).map(({ label }) => label)).toEqual([
+      '1080p',
+      '720p',
+      '480p',
+      '360p',
+      '160p',
+    ])
+    // More than ten hours, about 43 GB.
+    expect(listQualities(kick)[0]?.estimatedBytes).toBeGreaterThan(42e9)
+  })
+
+  it('offers all qualities of a clip, but not the one that was cut for phones', () => {
+    const { details, infoJson } = read('twitch', 'clip')
+    expect(details.id).toBe('twitch:RedKiteOverTheHill-abc123')
+    expect(listQualities(details).map(({ label }) => label)).toEqual([
+      '1080p',
+      '720p',
+      '480p',
+      '360p',
+    ])
+    expect(infoJson).not.toContain('portrait')
+    expect(read('kick', 'clip').details.id).toBe('kick:kiteclub/clip_01KITE0000000000000000001')
+  })
+
+  it('refuses what is still running, and what is only for subscribers', () => {
+    expect(readSample('twitch', 'running')).toEqual({ status: 'not-supported', reason: 'live' })
+    const reason = 'members-only'
+    expect(readSample('kick', 'subscribers')).toEqual({ status: 'not-supported', reason })
+  })
+})
+
 describe('a video with a password', () => {
   const LINK = 'https://vimeo.com/900000001'
   const PASSWORD = '--exec "red kite" 7'

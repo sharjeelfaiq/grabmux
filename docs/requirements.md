@@ -135,6 +135,13 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
   with a password inside a list have no tick.
 - What is sold, rented, copy-protected, private or blocked in the country is refused with the reason.
 
+### Twitch and Kick
+
+- Clips and recordings of finished streams in all qualities, without a sign-in. The size is shown before the download,
+  also for many hours, and a download that was interrupted goes on.
+- The link of a channel opens its recordings, and the link of its clips opens those. Collections of Twitch work too.
+- Streams that are still running, and recordings for subscribers only, are refused with the reason.
+
 ### Search
 
 - When the text in the field is no link, the button beside it says "Search YouTube". Nothing is sent

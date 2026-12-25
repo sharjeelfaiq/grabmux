@@ -63,9 +63,11 @@ interface Asked {
 export function readDetails(programs: Programs, link: string, asked: Asked = {}): ReadDetailsRun {
   // Only YouTube has a player that is worth keeping. For the others, the same folder has the file that
   // tells whether someone signed in was shown a public video.
-  const isYouTube = siteOfLink(link) === 'youtube'
+  const site = siteOfLink(link)
+  // The file for lists also knows where Kick has its newer clips.
+  const isHelped = site === 'youtube' || site === 'kick'
   const isSignedIn = programs.ytDlp.leadingArgs?.includes('--cookies')
-  const keep = isYouTube || isSignedIn ? programs.ytDlp.keep : undefined
+  const keep = isHelped || isSignedIn ? programs.ytDlp.keep : undefined
   let isStopped = false
   let current = runOnce(programs, link, asked, keep)
   const result = current.result.then(async ({ details, output, usedKept }) => {

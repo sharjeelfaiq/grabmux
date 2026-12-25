@@ -8,6 +8,8 @@ export const SITES = {
   reddit: 'Reddit',
   vimeo: 'Vimeo',
   dailymotion: 'Dailymotion',
+  twitch: 'Twitch',
+  kick: 'Kick',
 } as const
 export type Site = keyof typeof SITES
 export const SITE_IDS = Object.keys(SITES) as [Site, ...Site[]]

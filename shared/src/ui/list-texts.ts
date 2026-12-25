@@ -3,10 +3,11 @@ import { countVideos } from '@shared/count-videos'
 import type { FailureKind } from '@shared/failures'
 import { formatBytes } from '@shared/format-bytes'
 import type { ListOrder } from '@shared/list-filter'
-import { isByDate, type ListLink } from '@shared/list-link'
+import { isByDate, readListLink, type ListLink } from '@shared/list-link'
 import { roughSize } from '@shared/list-size'
 import type { QualityChoice } from '@shared/quality'
 import { siteOf } from '@shared/sites'
+import { noteOfStreams } from '@shared/stream-list-links'
 import { useAppStore } from './app-store'
 import type { OpenedList } from './channel-store'
 import { canBeSaved, useListStore, wantedOf, type ListStore } from './list-store'
@@ -54,9 +55,14 @@ export function useListTexts() {
   const size = wanted.length > 0 ? sizeOf(bytesOf(list), list.quality) : null
   const countAll = hasPlaylists ? countPlaylists : countVideos
   return {
-    facts: [facts?.owner, isComplete || facts?.count ? countAll(count) : null]
+    facts: [
+      [facts?.owner, isComplete || facts?.count ? countAll(count) : null]
+        .filter(Boolean)
+        .join(', '),
+      facts && noteOfStreams(readListLink(list.link)?.id ?? '', entries.length),
+    ]
       .filter(Boolean)
-      .join(', '),
+      .join('. '),
     /** Null when everything is there. */
     progress: isComplete ? null : `${countAll(entries.length)} so far...`,
     problem: isCutOff

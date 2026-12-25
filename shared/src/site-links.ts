@@ -1,5 +1,6 @@
 import { problem, video, type SiteLinks, type Target } from './link-parts'
 import type { Site } from './sites'
+import { STREAM_SITE_LINKS } from './stream-site-links'
 import { VIDEO_SITE_LINKS } from './video-site-links'
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
@@ -209,6 +210,7 @@ const LINKS: Record<Site, SiteLinks> = {
     },
   },
   ...VIDEO_SITE_LINKS,
+  ...STREAM_SITE_LINKS,
 }
 
 /** What a link points to, if it belongs to one of the sites. */
@@ -227,7 +229,6 @@ export const linkOnSite = (site: Site, id: string): string => LINKS[site].link(i
 const LATER: [name: string, hosts: RegExp][] = [
   ['Pinterest', /(^|\.)(pinterest\.[a-z.]+|pin\.it)$/],
   ['Snapchat', /(^|\.)snapchat\.com$/],
-  ['Twitch', /(^|\.)twitch\.tv$/],
   ['Threads', /(^|\.)threads\.(net|com)$/],
   ['LinkedIn', /(^|\.)(linkedin\.com|lnkd\.in)$/],
 ]

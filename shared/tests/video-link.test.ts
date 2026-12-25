@@ -41,7 +41,7 @@ describe('checkVideoLink', () => {
     ['--exec=calc.exe', 'not-a-link'],
     ['javascript:alert(1)', 'not-a-link'],
     ['file:///C:/video.mp4', 'not-a-link'],
-    ['https://www.twitch.tv/kites/clip/Red', 'other-site'],
+    ['https://www.threads.com/@kites/post/Red', 'other-site'],
     ['https://youtube.com.example.org/watch?v=aqz-KE-bpKQ', 'other-site'],
     ['https://example.org/?u=youtube.com/watch?v=aqz-KE-bpKQ', 'other-site'],
     ['https://www.youtube.com@example.org/watch?v=aqz-KE-bpKQ', 'other-site'],
@@ -77,6 +77,14 @@ describe('links of other sites', () => {
   const onReddit = ['reddit:1kite01', 'https://www.reddit.com/comments/1kite01/']
   const vimeo = ['vimeo:900000001', 'https://vimeo.com/900000001']
   const unlisted = ['vimeo:900000001-abc123def4', 'https://vimeo.com/900000001/abc123def4']
+  const recording = ['twitch:900000001', 'https://www.twitch.tv/videos/900000001']
+  const clip = ['twitch:RedKite-a_1', 'https://clips.twitch.tv/RedKite-a_1']
+  const KICK = '01a2a9ae-0000-7bfe-9e4f-46316d8a0001'
+  const onKick = [`kick:kiteclub/${KICK}`, `https://kick.com/kiteclub/videos/${KICK}`]
+  const kickClip = [
+    'kick:kiteclub/clip_01KITE0001',
+    'https://kick.com/kiteclub/clips/clip_01KITE0001',
+  ]
   const dailymotion = ['dailymotion:x9kite1', 'https://www.dailymotion.com/video/x9kite1']
   const post = 'pfbid0abcdefghijklmnopqrstuvwxyz'
   it.each([
@@ -174,6 +182,17 @@ describe('links of other sites', () => {
     ['https://geo.dailymotion.com/player/x86gw.html?video=x9kite1', ...dailymotion],
     ['https://geo.dailymotion.com/player.html?video=x9kite1&mute=true', ...dailymotion],
     ['https://dai.ly/x9kite1', ...dailymotion],
+    ['https://www.twitch.tv/videos/900000001?t=1h2m3s', ...recording],
+    ['https://m.twitch.tv/kiteclub/v/900000001', ...recording],
+    ['https://www.twitch.tv/kiteclub/video/900000001', ...recording],
+    ['https://player.twitch.tv/?video=v900000001&parent=example.org', ...recording],
+    ['https://www.twitch.tv/kiteclub/schedule?vodID=900000001', ...recording],
+    ['https://www.twitch.tv/kiteclub/clip/RedKite-a_1?filter=clips&range=7d', ...clip],
+    ['https://clips.twitch.tv/RedKite-a_1', ...clip],
+    ['https://clips.twitch.tv/embed?clip=RedKite-a_1&parent=example.org', ...clip],
+    [`https://kick.com/KiteClub/videos/${KICK}?t=60`, ...onKick],
+    ['https://kick.com/kiteclub/clips/clip_01KITE0001', ...kickClip],
+    ['https://kick.com/kiteclub?clip=clip_01KITE0001', ...kickClip],
   ])('understands %s', (link, id, url) => {
     expect(checkVideoLink(link)).toEqual({ ok: true, id, url })
     // The name alone is enough to find the video again, and its link leads to the same name.
@@ -223,6 +242,14 @@ describe('links of other sites', () => {
     ['https://www.dailymotion.com/video/kABCdefGHIjklMNOpqr', 'private', 'only public videos'],
     ['https://www.dailymotion.com/kites/playlists', 'channel', 'Dailymotion at the moment'],
     ['https://www.dailymotion.com/search/kites/videos', 'no-video', 'Dailymotion'],
+    ['https://player.twitch.tv/?channel=kiteclub&parent=example.org', 'live', 'still running yet'],
+    ['https://www.twitch.tv/directory/game/Kites', 'no-video', 'Twitch'],
+    ['https://www.twitch.tv/videos/--exec', 'no-video', 'Twitch'],
+    ['https://clips.twitch.tv/', 'no-video', 'Twitch'],
+    ['https://twitch.tv.example.org/videos/900000001', 'other-site', 'another site'],
+    ['https://kick.com/browse/live', 'no-video', 'Kick'],
+    ['https://kick.com/kiteclub/videos/900000001', 'no-video', 'Kick'],
+    ['https://kick.com/kiteclub?clip=--exec', 'no-video', 'Kick'],
     ['https://dai.ly/--exec', 'no-video', 'Dailymotion'],
     ['https://www.snapchat.com/spotlight/abc', 'other-site', 'Snapchat yet'],
     [
