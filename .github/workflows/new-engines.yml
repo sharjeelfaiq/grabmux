@@ -1,0 +1,169 @@
+name: New engines
+
+# Once a week it looks for new versions of yt-dlp, Deno, QuickJS and FFmpeg, and runs the engine tests
+# of both apps with them. The tests use small videos of their own and never contact a video site. If
+# a version fails, it opens one issue. It updates and publishes nothing (docs/maintenance.md).
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+  # A change to this workflow is tried at once, and then opens no issue.
+  push:
+    branches: ['**']
+    paths: ['.github/workflows/new-engines.yml', '.github/scripts/new-engines.mjs']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: new-engines-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      desktop: ${{ steps.find.outputs.desktop }}
+      mobile: ${{ steps.find.outputs.mobile }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: find
+        run: node .github/scripts/new-engines.mjs find engines
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: engines
+          path: engines
+          if-no-files-found: ignore
+          retention-days: 7
+
+  desktop:
+    name: Windows, ${{ matrix.new.engine }} ${{ matrix.new.version }}
+    needs: find
+    # Also when one of the programs could not be looked up.
+    if: ${{ !cancelled() && startsWith(needs.find.outputs.desktop, '[{') }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        new: ${{ fromJSON(needs.find.outputs.desktop) }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: engines
+          path: new
+      - run: cp "../new/desktop-${{ matrix.new.engine }}.json" engines.json
+      # Fetches the programs and refuses a file with the wrong checksum. One more try after a minute,
+      # because a server can be busy.
+      - id: tests
+        run: |
+          npm run engines || (sleep 60 && npm run engines)
+          npm run test:engine -- --retry=2 --reporter=default --reporter=json --outputFile.json=report.json
+      - if: always() && steps.tests.outcome != 'skipped' && steps.tests.outcome != 'cancelled'
+        run: >
+          node ../.github/scripts/new-engines.mjs result desktop
+          "${{ matrix.new.engine }}" "${{ matrix.new.version }}" "${{ steps.tests.outcome }}" report.json ../result
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: result-desktop-${{ matrix.new.engine }}
+          path: result
+          if-no-files-found: ignore
+          retention-days: 7
+
+  mobile:
+    name: Android, ${{ matrix.new.engine }} ${{ matrix.new.version }}
+    needs: find
+    if: ${{ !cancelled() && startsWith(needs.find.outputs.mobile, '[{') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        new: ${{ fromJSON(needs.find.outputs.mobile) }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The tests read the databases of all published versions from their tags.
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            mobile/package-lock.json
+            shared/package-lock.json
+      - run: sudo apt-get install -y --no-install-recommends nasm pkg-config zlib1g-dev libssl-dev
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: engines
+          path: new
+      - run: cp "../new/mobile-${{ matrix.new.engine }}.json" engines.json
+      # Builds the same programs for this computer. A file with the wrong checksum stops it.
+      - id: tests
+        run: |
+          scripts/engine/build.sh host || (sleep 60 && scripts/engine/build.sh host)
+          npx jest --json --outputFile report.json || npx jest --json --outputFile report.json
+      - if: always() && steps.tests.outcome != 'skipped' && steps.tests.outcome != 'cancelled'
+        run: >
+          node ../.github/scripts/new-engines.mjs result mobile
+          "${{ matrix.new.engine }}" "${{ matrix.new.version }}" "${{ steps.tests.outcome }}" report.json ../result
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: result-mobile-${{ matrix.new.engine }}
+          path: result
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The only job that may write anything, and it runs no foreign program.
+  report:
+    needs: [find, desktop, mobile]
+    if: ${{ !cancelled() && (needs.desktop.result == 'failure' || needs.mobile.result == 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: result-*
+          merge-multiple: true
+          path: results
+      - run: mkdir -p results && node .github/scripts/new-engines.mjs report results
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ github.event_name == 'push' }}

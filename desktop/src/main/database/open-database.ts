@@ -7,7 +7,7 @@ import type { Migration } from '@shared/backend/database/migrations'
 /** Copies are named like "grabmux-before-update-5.db", with the version of the database. */
 const copiesOf = (file: string): Copies => ({
   fileFor: (version) => join(dirname(file), `${basename(file, '.db')}-before-update-${version}.db`),
-  remove: (copy) => rmSync(copy, { force: true }),
+  remove: (copy) => rmSync(copy, { force: true, maxRetries: 5, retryDelay: 100 }),
 })
 
 /** Opens the database file, creating or upgrading it first if needed. */

@@ -85,6 +85,9 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   request. Grabmux sends the word `none` instead. A test checks this.
 - Settings, the queue, the list of unfinished downloads, the history and logs stay in
   Grabmux's data folder. The user can clear the history, which deletes no video.
+- Before a new version changes the database, Grabmux makes a copy of it in the same folder. The copy
+  is deleted after 30 days. If the user clears the history or removes a video from it, the copy goes at
+  the next start.
 - When a video joins the queue or is saved, Grabmux fetches its small picture once and
   keeps it in the same database. It is deleted with the video's last entry in the queue
   and the history, or at the next start. Opening these lists contacts nobody.

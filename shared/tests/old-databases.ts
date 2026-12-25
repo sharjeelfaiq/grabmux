@@ -5,7 +5,7 @@ import type { Migration } from '../src/backend/database/migrations'
 import { SettingsStore } from '../src/backend/database/settings'
 import { UnfinishedStore } from '../src/backend/database/unfinished'
 import { QueueStore } from '../src/backend/queue/queue-store'
-import type { QualityChoice } from '../src/quality'
+import { fillRows, PICTURE, PLACES, qualities } from './made-up-content'
 
 // Databases as each published version made them, with made-up content. The versions come from the
 // tags in Git, so a new one is tested as soon as it has its tag. The tests of both apps use this.
@@ -37,85 +37,12 @@ export function publishedVersions(): PublishedVersion[] {
   })
 }
 
-type Row = Record<string, string | number | Uint8Array | null>
-const PICTURE = Uint8Array.from([0xff, 0xd8, 1, 2, 3])
-/** From database version 5 on, a quality for video names its format. */
-const qualities = (version: number): Record<'best' | 'small' | 'audio', QualityChoice> => {
-  const container = version >= 5 ? { container: 'mkv' as const } : {}
-  return {
-    best: { kind: 'best', ...container },
-    small: { kind: 'resolution', resolution: 720, ...container },
-    audio: { kind: 'audio' },
-  }
-}
-
-/** Where the videos are, and the files of the download that did not end. */
-export interface Places {
-  saveFolder: string
-  workFolder: string
-}
-const PLACES: Places = {
-  saveFolder: 'D:\\Süße Videos',
-  workFolder: 'D:\\Süße Videos\\.grabmux-1',
-}
-
 /** Makes the database of an earlier version and fills it. */
 export function fillOldDatabase(database: Database, migrations: readonly Migration[]): void {
   for (const { version, sql } of migrations) {
     database.exec(`${sql}; PRAGMA user_version = ${version}`)
   }
   fillRows(database)
-}
-
-/** Writes made-up content in the way of that version. What it does not have is left out. */
-export function fillRows(database: Database, { saveFolder, workFolder } = PLACES): void {
-  const version = database.prepare('PRAGMA user_version').pluck().get() as number
-  const { best, small, audio } = qualities(version)
-  const insert = (table: string, row: Row) => {
-    const columns = database.prepare(`SELECT name FROM pragma_table_info('${table}')`).pluck().all()
-    const names = Object.keys(row).filter((name) => columns.includes(name))
-    if (names.length === 0) return
-    const places = names.map(() => '?').join(', ')
-    database
-      .prepare(`INSERT OR REPLACE INTO ${table} (${names.join(', ')}) VALUES (${places})`)
-      .run(...names.map((name) => row[name]))
-  }
-  for (const [key, value] of Object.entries({
-    saveFolder,
-    defaultQuality: small,
-    noticeRead: true,
-    theme: 'dark',
-  })) {
-    insert('settings', { key, value: JSON.stringify(value) })
-  }
-  const video = (id: string) => ({ video_id: id, title: `Title of ${id} ✓` })
-  const at = '2026-12-22T10:00:00.000Z'
-  for (const [id, quality] of Object.entries({ aaa: best, bbb: small, ccc: audio })) {
-    const file = `${saveFolder}\\${id}.mkv`
-    insert('downloads', {
-      ...video(id),
-      quality: JSON.stringify(quality),
-      file_path: file,
-      finished_at: at,
-    })
-  }
-  const waiting = { quality: JSON.stringify(best), added_at: at, subtitles: null }
-  insert('queue_items', { ...video('ddd'), ...waiting, position: 1, state: 'waiting' })
-  insert('queue_items', {
-    ...video('eee'),
-    ...waiting,
-    position: 2,
-    state: 'failed',
-    failure: 'network',
-  })
-  insert('unfinished_downloads', {
-    ...video('fff'),
-    quality: JSON.stringify(best),
-    folder: workFolder,
-    started_at: at,
-    subtitles: null,
-  })
-  insert('pictures', { video_id: 'aaa', jpeg: PICTURE })
 }
 
 /** Everything that the user would miss, as the present version of the app reads it. */

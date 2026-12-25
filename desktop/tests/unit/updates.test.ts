@@ -49,12 +49,15 @@ function earlier(steps: readonly Migration[] = oldest) {
 }
 /** The tables as they are in the file, without changing it. */
 function rowsIn(name: string) {
-  const database = keep(new SqliteDatabase(name, { readonly: true }))
+  const database = new SqliteDatabase(name, { readonly: true })
   const tables = database
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
     .pluck()
     .all() as string[]
-  return tables.map((table) => [table, database.prepare(`SELECT * FROM ${table}`).all()])
+  const rows = tables.map((table) => [table, database.prepare(`SELECT * FROM ${table}`).all()])
+  // Windows does not delete a file that is open.
+  database.close()
+  return rows
 }
 function problem(run: () => unknown): DatabaseProblem {
   try {

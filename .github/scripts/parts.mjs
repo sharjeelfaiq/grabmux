@@ -40,7 +40,7 @@ export const PARTS = {
     'shared/src/backend/app-updates.ts',
     'shared/src/backend/database',
     'shared/src/backend/session',
-    'shared/tests/old-databases.ts',
+    'shared/tests',
   ],
   mobile: [
     'mobile',

@@ -7,7 +7,10 @@ signed in as the owner.
 | When                                    | Do this                                                                                                           |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Downloads stop working                  | [Fix broken downloads](#when-youtube-breaks-downloads)                                                            |
-| Every three months, or before a release | [Update the programs](#update-yt-dlp-deno-and-ffmpeg) and [the packages](#update-electron-and-the-other-packages) |
+| Before a release                        | [Update the programs](#update-yt-dlp-deno-and-ffmpeg) and [the packages](#update-electron-and-the-other-packages) |
+| An issue says that a version fails      | [When a new program fails its trial](#when-a-new-program-fails-its-trial)                                         |
+| Dependabot opened a pull request        | [Pull requests from Dependabot](#pull-requests-from-dependabot)                                                   |
+| The database changes                    | [Change the database](#change-the-database)                                                                       |
 | Something is ready for users            | [Make a release](#make-a-release)                                                                                 |
 | A published version has a serious fault | [Replace it](#when-a-published-version-is-faulty)                                                                 |
 
@@ -47,7 +50,46 @@ the app, without a new version of Grabmux.
 
 Never put a log with a cookie or a stream address in a public issue.
 
+## New programs are tried every week
+
+Each Monday the workflow "New engines" (`.github/workflows/new-engines.yml`) looks for new versions of
+yt-dlp, Deno, QuickJS and FFmpeg. It runs the engine tests of both apps with each new version, one at a
+time, so that a failure has one cause. This replaces looking for them every three months.
+
+- The tests use small videos of their own. Real sites are not tested there, because they refuse
+  GitHub's computers. [The 50-video test](#run-the-50-video-test) does that.
+- Every file is checked against the checksum that its makers published. QuickJS publishes none, so its
+  address names the exact commit.
+- For FFmpeg it takes the last build of a month, because only those are kept.
+- It changes, updates and publishes nothing, and it uses no secrets.
+- To run it at once, open "Actions" on GitHub, choose "New engines" and then "Run workflow".
+- GitHub switches weekly workflows off when nothing happened in the project for 60 days, and sends an
+  email. "Enable workflow" on the same page switches it on again.
+
+### When a new program fails its trial
+
+The workflow then opens one issue for that version, such as "yt-dlp 2027.01.09 does not pass the tests
+of Grabmux". It names the failed tests and the run.
+
+1. Open the run and choose "Re-run failed jobs". If it passes now, close the issue. The same version
+   never gets a second one.
+2. If "The program could not be fetched, checked or built" stands there, look at the log of the run. A
+   wrong checksum is serious: do not use the file, and look at the page of the program.
+3. yt-dlp and Deno reach users inside the app as soon as they are out, also when they fail here. So look
+   at yt-dlp first and soon:
+   - Try the new version in Grabmux with a real video.
+   - If downloads fail, go on with [step 3 above](#when-youtube-breaks-downloads). Users can go back with
+     "Use version ..." in Settings.
+   - If only the test is too strict, correct the test.
+4. QuickJS and FFmpeg reach users only with a new version of Grabmux. Leave `engines.json` as it is until
+   the reason is known.
+5. Close the issue when Grabmux works with that version, or when a newer one has replaced it.
+
 ## Update yt-dlp, Deno and FFmpeg
+
+The weekly trial says whether a new version works. The run of "New engines" also has the finished
+`engines.json` for each new version, with its checksums, in the download "engines" at the bottom of its
+page. You can copy the entry of the program from there and go on with step 4.
 
 `desktop/engines.json` names the versions that come with the installer. Updating them helps people
 who install Grabmux for the first time. yt-dlp and Deno also update inside the app, but
@@ -112,6 +154,25 @@ builds the engine, and its virtual phones test each part.
 - The build also stops when FFmpeg is not under the LGPL, when a file does not fit phones with memory
   pages of 16 KB, and when a library is missing.
 
+## Pull requests from Dependabot
+
+Dependabot is GitHub's own service. `.github/dependabot.yml` tells it to look at the packages of
+`desktop/`, `mobile/`, `shared/` and `website/` and at the programs of the workflows every Monday. It
+puts the small updates of each folder into one pull request, and never merges anything. New main
+versions, and new versions of Expo and React Native, are left out, because they need work by hand.
+
+The owner switches the reports about security problems on, once: open the project on GitHub, choose
+**Settings**, then **Advanced Security** in the left column. Choose **Enable** beside **Dependabot
+alerts** and beside **Dependabot security updates**. The alerts are then under "Security", and only
+people who may change the project see them.
+
+For each pull request:
+
+1. Wait for "All checks". A failed one is not merged. Write into it what failed, or close it.
+2. Look at the list of packages. For `electron` and `better-sqlite3`, read their notes too.
+3. If "All checks" passed and you agree, merge it. The next release brings it to the users.
+4. A security update comes first. If it fails, do the update by hand as described below.
+
 ## Update Electron and the other packages
 
 Electron contains Chromium, so its updates fix security faults. The Electron team supports
@@ -124,6 +185,36 @@ only the latest three main versions. Never release with an older one.
 3. `npm audit --omit=dev` must report nothing. [security.md](security.md) explains the
    warnings that `npm audit` shows for the build tools.
 4. Run every check in rule 16 of [AGENTS.md](../AGENTS.md), including the ones for packaging.
+
+## Change the database
+
+The settings, the queue and the history of every user are in one database, on Windows and on Android.
+`shared/src/backend/database/migrations.ts` has the steps from the first version to the present one.
+
+- Add a new step at the end. Never change or remove a published one: a test compares them with every
+  published version.
+- Before an update of the database, Grabmux copies it to a file such as `grabmux-before-update-5.db` in
+  the same folder, and checks the copy. All steps together happen completely or not at all. If they
+  fail, or if there is no space, the old database stays as it was and Grabmux says what to do.
+- To go back to such a copy by hand: close Grabmux, move `grabmux.db` and the files beside it with
+  `-wal` and `-shm` to another place, and rename the copy to `grabmux.db`. Then only a version of
+  Grabmux before the update may open it, or a repaired one.
+- The copy is deleted after 30 days, or at the next start after the user cleared the history.
+- An older Grabmux that finds the database of a newer one says so and changes nothing.
+
+GitHub practises the update from every published version, before each release and when something
+about the saved data changes:
+
+- **Windows** (`desktop/tests/installer/updates.spec.ts`): it installs each published version, fills it,
+  and lets it update itself. It also tries an installer that is cut off, an app that is ended while it
+  starts, a full drive, and a database from a newer version.
+- **Android** (`mobile/scripts/emulator/update-tests.mjs`): the same on virtual phones, from the oldest
+  and the three newest published versions. The published file has the owner's signature, so it builds
+  the same source as a test version.
+- **Both** (`updates.test.ts` in the tests of each app): the database of every version that has a tag.
+
+The lists come from the page of releases and from the tags, so there is nothing to add for a new
+version. When the app saves something new, add it to `shared/tests/made-up-content.ts`.
 
 ## Run the 50-video test
 

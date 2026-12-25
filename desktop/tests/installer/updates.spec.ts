@@ -17,12 +17,8 @@ import { expect, test } from '@playwright/test'
 import SqliteDatabase from 'better-sqlite3'
 import type { GrabmuxApi } from '@shared/api'
 import { migrations } from '@shared/backend/database/migrations'
-import {
-  contentOf,
-  expectedContent,
-  fillRows,
-  type Places,
-} from '../../../shared/tests/old-databases'
+import { fillRows, type Places } from '../../../shared/tests/made-up-content'
+import { contentOf, expectedContent } from '../../../shared/tests/old-databases'
 import { startUpdateServer } from '../update-server'
 import {
   answerPicker,

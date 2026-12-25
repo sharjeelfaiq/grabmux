@@ -22,6 +22,7 @@
     "src/main",
 
     "../shared/src",
+    "../shared/tests/made-up-content.ts",
     "../shared/tests/old-databases.ts"
   ]
 }
