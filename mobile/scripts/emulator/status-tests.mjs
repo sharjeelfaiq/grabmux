@@ -63,6 +63,8 @@ async function allow(button = 'Choose the folder') {
 }
 
 test('shows no button without WhatsApp', async () => {
+  // A stand-in of an earlier run is signed with another key, so it must go before the check.
+  shell('pm uninstall com.whatsapp; pm uninstall com.whatsapp.w4b; true')
   await restart()
   check(!find('WhatsApp Status'), 'There is a button for statuses')
   execFileSync('bash', [join(here, 'stand-in.sh'), 'com.whatsapp'], { stdio: 'inherit' })

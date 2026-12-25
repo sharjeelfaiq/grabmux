@@ -21,7 +21,9 @@ export function StatusPage() {
   const { apps, app, close, show, read } = useStatusStore()
   useEffect(() => {
     // The user may have watched more of them in the meantime.
-    const change = AppState.addEventListener('focus', () => void read())
+    const change = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void read()
+    })
     return () => change.remove()
   }, [read])
   return (

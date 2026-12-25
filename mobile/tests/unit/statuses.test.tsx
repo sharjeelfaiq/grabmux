@@ -9,7 +9,7 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 import type { ComponentType } from 'react'
-import { AppState, BackHandler } from 'react-native'
+import { AppState, BackHandler, type AppStateStatus } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import { phone } from '../native/engine'
 import { whatsapp } from '../native/statuses'
@@ -22,6 +22,7 @@ const TIME = new Date(2026, 11, 25, 18, 4)
 
 let App: ComponentType
 let goBack: () => unknown
+let onAppState: (state: AppStateStatus) => unknown
 
 /** The later ones are newer. */
 function put(folder: string, name: string, minutes = 0) {
@@ -57,7 +58,10 @@ beforeEach(async () => {
     goBack = listener as () => unknown
     return { remove: () => undefined }
   })
-  jest.spyOn(AppState, 'addEventListener').mockImplementation(() => ({ remove: () => undefined }))
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((name, listener) => {
+    if (name === 'change') onAppState = listener as (state: AppStateStatus) => unknown
+    return { remove: () => undefined }
+  })
 })
 afterEach(() => act(async () => void goBack()))
 
@@ -96,6 +100,11 @@ it('asks once for the folder, and explains what it does with it', async () => {
   await press('Choose the folder')
   expect(names()).toHaveLength(2)
   expect(whatsapp.asked).toEqual(['com.whatsapp', 'com.whatsapp', 'com.whatsapp'])
+  // Back in the app, the folder is read again.
+  whatsapp.folders.set('com.whatsapp', 'missing')
+  await act(async () => void (await onAppState('active')))
+  expect(screen.getByText(/No folder with statuses was found/)).toBeOnTheScreen()
+  whatsapp.folders.set('com.whatsapp', FOLDER)
   await act(async () => void goBack())
   await press('WhatsApp Status')
   await waitFor(() => expect(names()).toHaveLength(2))
