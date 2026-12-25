@@ -1,17 +1,15 @@
 import { z } from 'zod'
-import { qualityChoiceSchema, type QualityChoice } from '@shared/quality'
+import type { QualityChoice } from '@shared/quality'
 import type { Database } from './database'
+import { readVideoRows, videoColumns } from './video-rows'
 
 const rowSchema = z.object({
-  id: z.number(),
-  video_id: z.string(),
-  title: z.string(),
-  quality: z.string().transform((text) => qualityChoiceSchema.parse(JSON.parse(text))),
+  ...videoColumns,
   file_path: z.string(),
   finished_at: z.string().transform((text) => Date.parse(text)),
 })
 
-export interface SavedVideo {
+interface SavedVideo {
   id: number
   videoId: string
   title: string
@@ -28,12 +26,9 @@ export class HistoryStore {
   /** The newest one first. */
   list(): SavedVideo[] {
     const rows = this.database.prepare('SELECT * FROM downloads ORDER BY id DESC').all()
-    return rows.flatMap((row) => {
-      const parsed = rowSchema.safeParse(row)
-      if (!parsed.success) return []
-      const { video_id: videoId, file_path: file, finished_at: finishedAt, ...item } = parsed.data
-      return [{ ...item, videoId, file, finishedAt }]
-    })
+    return readVideoRows(rowSchema, rows).map(
+      ({ file_path: file, finished_at: finishedAt, ...item }) => ({ ...item, file, finishedAt }),
+    )
   }
 
   add(video: { id: string; title: string }, quality: QualityChoice, file: string): void {

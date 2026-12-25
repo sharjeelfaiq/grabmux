@@ -10,7 +10,7 @@ import { basename, dirname, join } from 'node:path'
 import { _electron } from '@playwright/test'
 import type { GrabmuxApi } from '../../shared/src/api.ts'
 import { ffmpeg, serveLocalVideo } from '../tests/engine/local-video.ts'
-import { answerPicker, startSlowProxy, watchForFreezes } from './app-driver.ts'
+import { answerPicker, showDetails, startSlowProxy, watchForFreezes } from './app-driver.ts'
 
 const project = join(import.meta.dirname, '..')
 const packaged = join(project, 'dist/win-unpacked/Grabmux.exe')
@@ -66,10 +66,7 @@ async function measureDetails(): Promise<void> {
     for (const id of VIDEOS) {
       const before = proxy.traffic.bytes
       const start = performance.now()
-      await page.getByLabel('YouTube link').fill(`https://www.youtube.com/watch?v=${id}`)
-      const ready = page.getByRole('radio', { name: /Best quality/ })
-      const failed = page.getByRole('alert')
-      await ready.or(failed).first().waitFor({ timeout: 60_000 })
+      const failed = await showDetails(page, id, 60_000)
       const megabytes = ((proxy.traffic.bytes - before) / 1e6).toFixed(1)
       const result = (await failed.count()) ? `FAILED: ${await failed.innerText()}` : 'shown'
       say(`Details of ${id}`, `${seconds(start)} s, ${megabytes} MB, ${result}`)

@@ -1,4 +1,5 @@
 import type { Updater } from '@shared/backend/app-updates'
+import { releaseFiles, verifiedFile, type Release } from '@shared/backend/engines/releases'
 import { compareVersions } from '@shared/backend/engines/version'
 import { androidVersion } from '@shared/release-tags'
 import { join } from 'node:path'
@@ -13,35 +14,19 @@ const releasesSchema = z.array(
     tag_name: z.string(),
     draft: z.boolean(),
     prerelease: z.boolean(),
-    assets: z.array(
-      z.object({
-        name: z.string(),
-        size: z.number().int().positive(),
-        digest: z.string().nullish(),
-        browser_download_url: z.string(),
-      }),
-    ),
+    assets: releaseFiles,
   }),
 )
 
-export interface AppRelease {
-  version: string
-  url: string
-  bytes: number
-  sha256: string
-}
-
 /** The newest Android version among the releases. Those for Windows have other names. */
-export function newestApp(answer: unknown): AppRelease | null {
+export function newestApp(answer: unknown): Release | null {
   const found = releasesSchema.parse(answer).flatMap((release) => {
     const version = androidVersion(release.tag_name)
     if (!version || release.draft || release.prerelease) return []
     const name = `Grabmux-${version}.apk`
     const url = `https://github.com/${REPO}/releases/download/${release.tag_name}/${name}`
-    const file = release.assets.find((asset) => asset.name === name)
-    const sha256 = /^sha256:([0-9a-f]{64})$/.exec(file?.digest ?? '')?.[1]
-    if (!file || !sha256 || file.browser_download_url !== url) return []
-    return [{ version, url, bytes: file.size, sha256 }]
+    const file = verifiedFile(release.assets, name, url)
+    return file ? [{ version, ...file }] : []
   })
   return found.sort((a, b) => compareVersions(b.version, a.version))[0] ?? null
 }
@@ -64,7 +49,7 @@ const WEB: Web = {
 export function createUpdater(installed: string, isRelease: boolean, web = WEB): Updater {
   const folder = join(engine.folders().cache, 'app-update')
   const file = join(folder, 'grabmux.apk')
-  let newest: AppRelease | null = null
+  let newest: Release | null = null
   let onPercent: (progress: { percent: number }) => void = () => undefined
   engine.addListener('onDownloadBytes', ({ target, bytes }) => {
     if (target === file && newest) onPercent({ percent: (bytes / newest.bytes) * 100 })

@@ -1,7 +1,5 @@
 import type { AppUpdateStatus } from '@shared/api'
-import { APP_NAME } from '@shared/app-info'
-import { useAppUpdateStore } from '@shared/ui/app-update-store'
-import { dateInSentence } from '@shared/ui/date-text'
+import { lastCheckText, updateText, useAppUpdateStore } from '@shared/ui/app-update-store'
 import { useSyncExternalStore } from 'react'
 import { installProblem } from '../store/install-problem'
 import { Button } from '../ui/button'
@@ -22,7 +20,7 @@ export function AppUpdateNotice() {
         </>
       }
     >
-      <Status>{status.problem ?? stateOf(status)}</Status>
+      <Status>{status.problem ?? updateText(status)}</Status>
       <InstallProblem />
     </Notice>
   )
@@ -32,10 +30,7 @@ export function AppUpdateNotice() {
 export function AppVersion() {
   const { status, isChecking, check } = useAppUpdateStore()
   if (!status) return null
-  const { installed, update, problem, checkedAt } = status
-  const checked = checkedAt
-    ? `${update ? '' : 'Up to date. '}Last checked ${dateInSentence(checkedAt)}.`
-    : 'Not checked for a new version yet.'
+  const { installed, update, problem } = status
   return (
     <WithAction
       action={
@@ -49,9 +44,9 @@ export function AppVersion() {
       }
     >
       <Text>Version {installed}</Text>
-      {update && <Text>{stateOf(status)}</Text>}
+      {update && <Text>{updateText(status)}</Text>}
       <Status tone="muted">
-        {isChecking ? 'Checking for a new version' : (problem ?? checked)}
+        {isChecking ? 'Checking for a new version' : (problem ?? lastCheckText(status))}
       </Status>
       <InstallProblem />
     </WithAction>
@@ -91,10 +86,4 @@ function NextStep({ status: { isReady, progress }, isQuiet }: NextStepProps) {
       Download new version
     </Button>
   )
-}
-
-function stateOf({ update, isReady, progress }: AppUpdateStatus): string {
-  if (isReady) return `${APP_NAME} ${update} is ready. Android asks you before it installs it.`
-  if (progress !== null) return `Downloading ${APP_NAME} ${update}: ${progress}%`
-  return `${APP_NAME} ${update} is available.`
 }

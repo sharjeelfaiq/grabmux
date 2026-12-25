@@ -1,0 +1,109 @@
+import { z } from 'zod'
+import { failureSchema } from '../failures'
+import { qualityChoiceSchema } from '../quality'
+import { subtitleChoiceSchema, subtitleResultSchema } from '../subtitles'
+
+export const jobId = z.string().min(1).max(64)
+
+const startReply = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), jobId, warnings: z.array(z.string()) }),
+  z.object({
+    ok: z.literal(false),
+    problem: z.enum([
+      'busy',
+      'details-missing',
+      'files-missing',
+      'folder-missing',
+      'folder-not-writable',
+      'folder-of-app',
+      'not-enough-space',
+    ]),
+    message: z.string(),
+  }),
+])
+export type StartReply = z.infer<typeof startReply>
+
+export const downloadChoice = z.strictObject({
+  videoId: z.string().min(1).max(64),
+  quality: qualityChoiceSchema,
+  subtitles: subtitleChoiceSchema.optional(),
+})
+
+export const progressSchema = z.object({
+  step: z.enum(['video', 'audio', 'merging', 'checking', 'subtitles']),
+  /** For the whole job. Null while the size is unknown. */
+  percent: z.number().min(0).max(100).nullable(),
+  /** For the picture or the sound alone, while its size is known. */
+  streamPercent: z.number().min(0).max(100).optional(),
+  bytesPerSecond: z.number().nullable(),
+  secondsLeft: z.number().nullable(),
+  /** Set while waiting to connect again after the connection was lost. */
+  retry: z.object({ attempt: z.number(), of: z.number() }).optional(),
+  /** Why the files of an earlier attempt could not be used. */
+  restarted: z.enum(['changed', 'damaged']).optional(),
+})
+export type Progress = z.infer<typeof progressSchema>
+export type RestartReason = NonNullable<Progress['restarted']>
+export type DownloadStep = Progress['step']
+
+export const downloadEventSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('progress'), jobId, progress: progressSchema }),
+  z.object({
+    type: z.literal('finished'),
+    jobId,
+    file: z.string(),
+    bytes: z.number(),
+    /** Only if subtitles were chosen. */
+    subtitles: subtitleResultSchema.optional(),
+  }),
+  z.object({ type: z.literal('cancelled'), jobId }),
+  z.object({
+    type: z.literal('failed'),
+    jobId,
+    failure: failureSchema,
+    /** True when starting the same download again goes on from where it stopped. */
+    canResume: z.boolean(),
+    /** True when both streams were kept, so joining them can be tried again. */
+    canMergeAgain: z.boolean(),
+  }),
+])
+export type DownloadEvent = z.infer<typeof downloadEventSchema>
+
+const unfinishedList = z.array(
+  z.object({
+    id: z.number().int().positive(),
+    videoId: z.string(),
+    title: z.string(),
+    quality: qualityChoiceSchema,
+    subtitles: subtitleChoiceSchema.optional(),
+    /** What its files take up on the drive. */
+    bytes: z.number(),
+  }),
+)
+export type UnfinishedList = z.infer<typeof unfinishedList>
+
+export const downloadRequests = {
+  'download:start': { input: downloadChoice, output: startReply },
+  'download:cancel': {
+    input: z.strictObject({ jobId, keepPartialFiles: z.boolean() }),
+    output: z.null(),
+  },
+  'download:merge-again': { input: z.strictObject({ jobId }), output: startReply },
+  /** Deletes the streams that were kept for merging again. */
+  'download:delete-files': { input: z.strictObject({ jobId }), output: z.null() },
+  /** Works only for files saved since the app was opened. Answers with a problem or null. */
+  'download:open': {
+    input: z.strictObject({ jobId, action: z.enum(['open', 'show']) }),
+    output: z.string().nullable(),
+  },
+  /**
+   * Downloads that stopped before the end and are neither running nor in the queue.
+   * Starting one again with the same quality goes on from its files.
+   */
+  'unfinished:get': { input: z.undefined(), output: unfinishedList },
+  /** Deletes the partial files of one of them. */
+  'unfinished:delete': {
+    input: z.strictObject({ id: z.number().int().positive() }),
+    output: unfinishedList,
+  },
+} as const

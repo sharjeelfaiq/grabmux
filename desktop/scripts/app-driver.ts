@@ -2,7 +2,7 @@
 import { createServer } from 'node:http'
 import { connect, type AddressInfo, type Socket } from 'node:net'
 import { setTimeout as sleep } from 'node:timers/promises'
-import type { ElectronApplication, Page } from '@playwright/test'
+import type { ElectronApplication, Locator, Page } from '@playwright/test'
 
 const BITS_PER_SECOND = 20_000_000
 
@@ -11,6 +11,15 @@ export const answerPicker = (app: ElectronApplication, path: string) =>
   app.evaluate(({ dialog }, path) => {
     dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [path] })
   }, path)
+
+/** Pastes a link and waits for its details or a failure. Answers with where a failure stands. */
+export async function showDetails(page: Page, id: string, timeout: number): Promise<Locator> {
+  await page.getByLabel('YouTube link').fill(`https://www.youtube.com/watch?v=${id}`)
+  const ready = page.getByRole('radio', { name: /Best quality/ })
+  const failed = page.getByRole('alert')
+  await ready.or(failed).first().waitFor({ timeout })
+  return failed
+}
 
 /** A proxy that passes everything on at 20 Mbps in total. It cannot read the traffic. */
 export async function startSlowProxy() {

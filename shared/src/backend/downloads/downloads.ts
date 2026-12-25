@@ -1,0 +1,167 @@
+import { randomUUID } from 'node:crypto'
+import { setTimeout as sleep } from 'node:timers/promises'
+import type { DownloadEvent, RequestInput } from '@shared/api'
+import { engineLine } from '../engines/version'
+import type { Logs } from '../logs'
+import type { BackendOptions } from '../options'
+import type { KnownVideo } from '../reading/readings'
+import type { DownloadRun } from '../video/download-video'
+import { endOfJob, type EndedJobs, type RunningJob } from './end-of-job'
+import { busy, refused, type DownloadChoice, type Job, type Launched } from './job'
+import { prepareJob, prepareMerge } from './prepare-job'
+import { runJob } from './run-job'
+import { discard } from './unfinished-files'
+
+type DownloadOptions = Pick<
+  BackendOptions,
+  | 'programs'
+  | 'settings'
+  | 'history'
+  | 'pictures'
+  | 'unfinished'
+  | 'ownFolders'
+  | 'retrySleep'
+  | 'send'
+>
+
+interface ActiveDownload extends RunningJob {
+  run: DownloadRun
+  /** Ends with the event that was sent to the window. */
+  done: Promise<DownloadEvent>
+}
+
+/** Runs one download at a time, with or without the queue. */
+export class Downloads {
+  private active: ActiveDownload | undefined
+  private starting = false
+  private readonly ended: EndedJobs = { savedFiles: new Map(), mergeable: new Map() }
+
+  constructor(
+    private readonly options: DownloadOptions,
+    private readonly logs: Logs,
+    private readonly closing: AbortSignal,
+    /** Called after each start and each end. */
+    private readonly onChange: () => void,
+    /** Called after the window has heard about the end. */
+    private readonly onEnd: (title: string, event: DownloadEvent) => void,
+  ) {}
+
+  get current(): { jobId: string; title: string; workFolder?: string } | undefined {
+    if (!this.active) return undefined
+    const { jobId, job, workFolder } = this.active
+    return { jobId, title: job.details.title, workFolder }
+  }
+
+  /** Also while a download is getting ready. */
+  get isBusy(): boolean {
+    return this.active !== undefined || this.starting
+  }
+
+  savedFile(jobId: string): string | undefined {
+    return this.ended.savedFiles.get(jobId)
+  }
+
+  start(video: KnownVideo, choice: DownloadChoice): Promise<Launched> {
+    return this.oneAtATime(async () => {
+      const prepared = await prepareJob(this.options, video, choice)
+      return prepared.ok ? this.launch(prepared.job, prepared.warnings) : refused(prepared.reply)
+    })
+  }
+
+  /** For the queue. A download that was started without it goes first. */
+  async startInTurn(
+    video: KnownVideo,
+    choice: DownloadChoice,
+    signal: AbortSignal,
+  ): Promise<Launched | undefined> {
+    const cancelled = new Promise<void>((done) => signal.addEventListener('abort', () => done()))
+    for (;;) {
+      await Promise.race([this.active?.done, cancelled])
+      if (signal.aborted) return undefined
+      const launched = await this.start(video, choice)
+      const { reply } = launched
+      if (reply.ok || reply.problem !== 'busy' || this.closing.aborted) return launched
+      await sleep(100)
+    }
+  }
+
+  mergeAgain(jobId: string): Promise<Launched> {
+    return this.oneAtATime(async () => {
+      const prepared = await prepareMerge(this.options, this.ended.mergeable.get(jobId))
+      if (!prepared.ok) return refused(prepared.reply)
+      this.ended.mergeable.delete(jobId)
+      return this.launch(prepared.job, prepared.warnings)
+    })
+  }
+
+  /** Deletes the streams that were kept for merging again. */
+  async deleteFiles(jobId: string): Promise<void> {
+    const folder = this.ended.mergeable.get(jobId)?.workFolder
+    this.ended.mergeable.delete(jobId)
+    if (folder) await discard(this.options.unfinished, folder)
+  }
+
+  async cancel({ jobId, keepPartialFiles }: RequestInput<'download:cancel'>): Promise<void> {
+    if (this.active?.jobId === jobId) await this.stop(keepPartialFiles)
+  }
+
+  async stop(keepPartialFiles: boolean): Promise<void> {
+    if (!this.active) return
+    this.active.keepPartialFiles = keepPartialFiles
+    const { run, done } = this.active
+    await run.stop()
+    await done
+  }
+
+  private async oneAtATime(start: () => Promise<Launched>): Promise<Launched> {
+    if (this.isBusy) return busy()
+    this.starting = true
+    try {
+      return await start()
+    } finally {
+      this.starting = false
+    }
+  }
+
+  private async launch(job: Job, warnings: string[]): Promise<Launched> {
+    const programs = await this.options.programs()
+    if (this.closing.aborted) return busy()
+
+    const jobId = randomUUID()
+    const log = this.logs.open(jobId)
+    log.write(engineLine(programs.ytDlp.version))
+    const { workFolder } = job
+    const running: RunningJob = { jobId, job, log, workFolder, keepPartialFiles: true }
+    const { run, stopReports } = runJob(job, {
+      programs,
+      log,
+      retrySleep: this.options.retrySleep,
+      onProgress: (progress) => this.options.send({ type: 'progress', jobId, progress }),
+      onWorkFolder: (folder) => {
+        running.workFolder = folder
+        const { quality, subtitles } = job
+        const { id: videoId, title } = job.details
+        this.options.unfinished.save({ videoId, title, quality, subtitles, folder })
+      },
+    })
+    const done = this.finish(running, run, stopReports)
+    this.active = Object.assign(running, { run, done })
+    this.onChange()
+    return { reply: { ok: true, jobId, warnings }, done }
+  }
+
+  private async finish(
+    running: RunningJob,
+    run: DownloadRun,
+    stopReports: () => void,
+  ): Promise<DownloadEvent> {
+    const event = await endOfJob(this.options, running, run.result, this.ended, this.logs)
+    stopReports()
+    await running.log.close()
+    this.active = undefined
+    this.onChange()
+    this.options.send(event)
+    this.onEnd(running.job.details.title, event)
+    return event
+  }
+}

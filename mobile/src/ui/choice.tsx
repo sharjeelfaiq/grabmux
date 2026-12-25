@@ -5,7 +5,7 @@ import { Wrap } from './layout'
 import { Text } from './text'
 
 /** Only a drawing. The row around it is the control. */
-export function Mark({ isChosen, isRound }: { isChosen: boolean; isRound: boolean }) {
+function Mark({ isChosen, isRound }: { isChosen: boolean; isRound: boolean }) {
   const colours = useColours()
   return (
     <View

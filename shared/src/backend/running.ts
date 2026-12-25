@@ -1,4 +1,4 @@
-export type OutputSource = 'stdout' | 'stderr'
+type OutputSource = 'stdout' | 'stderr'
 
 export interface RunOptions {
   /** Full path of a program that belongs to Grabmux. */

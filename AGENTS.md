@@ -18,7 +18,8 @@ Each folder has its own `package.json`. The top of the repository has none. `npm
 Expo, and a lint rule checks this. What Windows and Android do differently, like starting a program
 or saving a file, is behind `@platform/...`: `shared/platform/` describes these functions, and each
 app has its own in `desktop/src/main/platform/` and `mobile/src/platform/`. Its own checks run in `shared/` and are `npm run typecheck`,
-`npm run lint`, `npm run format:check` and `npm test`.
+`npm run lint`, `npm run check-code`, `npm run format:check` and `npm test`.
+[docs/code.md](docs/code.md) says which file does what, and where something new belongs.
 
 ## How to work
 
@@ -177,14 +178,31 @@ Before a website commit, run in `website/`: `npm run typecheck`, `npm run lint`,
     `graphify-out/GRAPH_REPORT.md`. The graph is a snapshot, so trust the code
     where they differ. Refresh it only when the owner asks, in its own commit.
 12. Run `git status` before editing, and leave changes you did not make alone.
-13. Change only what the ticket needs. No unrelated refactoring.
+13. Change only what the ticket needs. No unrelated refactoring. Instead, the last ticket of each
+    group cleans up what the group left behind, in a pull request of its own that changes nothing a
+    user can see. All tests pass before and after it without changing what they expect.
 14. Never put secrets, cookies or session data in code, documents, logs or output.
 15. Keep each fact in one place and import it from there: the app name in
     `shared/src/app-info.ts`, messages between the page and the backend in
-    `shared/src/api.ts`, and program versions in `desktop/engines.json`.
+    `shared/src/api.ts` and `shared/src/messages/`, and program versions in `desktop/engines.json`.
 16. Before each commit to the desktop app, run in `desktop/`: `npm run typecheck`, `npm run lint`,
     `npm run format:check`, `npm test`, `npm run test:engine` and
     `npm run test:window`. For packaging changes, also run `npm run pack` and
     `npm run test:packaged`. Before each commit to the Android app, run in `mobile/`:
     `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm test`. GitHub builds the
     Android app and tries it on an emulator. Report any check you could not run.
+    For both, also run `npm run check-code` in `shared/`.
+
+### Limits for the code
+
+`npm run check-code` in `shared/` checks all code of `desktop/`, `mobile/` and `shared/`. It reads
+the limits from this table, names each place that breaks one, and GitHub runs it too.
+
+| What                | Limit             | Where                                                                                                                                                                 |
+| ------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Length of a file    | 12,000 characters | Everywhere except `desktop/scripts/`. A longer file does more than one job, so split it                                                                               |
+| The same code twice | 75 words          | Everywhere, whatever the layout. What a screen draws is compared only inside one app, because React for Windows and for Android cannot share it. Imports do not count |
+| Code without a use  | none              | An export that no other file uses, tests included, and a method that nothing calls                                                                                    |
+
+Logic that both apps need goes into `shared/`, also when it is shorter than that. Raise a limit only
+with the owner's yes, never to get a change through.

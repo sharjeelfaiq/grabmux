@@ -14,7 +14,8 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check-code": "node scripts/check-code.ts"
   },
   "dependencies": {
     "zod": "^4.6.7",

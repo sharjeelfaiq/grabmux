@@ -1,0 +1,43 @@
+import { readFile } from 'node:fs/promises'
+import { basename, join } from 'node:path'
+import type { RequestInput } from '@shared/api'
+import type { Failure, FailureKind } from '@shared/failures'
+import { JobLog } from '@platform/job-log'
+import { SYSTEM } from '@platform/system'
+import type { BackendOptions } from './options'
+
+type LogOptions = Pick<BackendOptions, 'logFolder' | 'updates' | 'openFile' | 'writeClipboard'>
+
+/** Makes the logs, and names them in failures. */
+export class Logs {
+  /** Where each log is that a failure named. */
+  private readonly named = new Map<string, string>()
+
+  constructor(private readonly options: LogOptions) {}
+
+  open(name: string): JobLog {
+    return new JobLog(join(this.options.logFolder, `${Date.now()}-${name}.log`))
+  }
+
+  /** The window gets a name for the log. Where it is stays here. */
+  async failure(kind: FailureKind, log: JobLog): Promise<Failure> {
+    const name = basename(log.path)
+    this.named.set(name, log.path)
+    if (kind !== 'extraction' && kind !== 'bot-check') return { kind, log: name }
+    // A preview has repairs for changed sites. It does not help with the bot check.
+    const engineUpdate = await this.options.updates.lookForFix(kind === 'extraction')
+    return { kind, log: name, engineUpdate }
+  }
+
+  /** Answers with a problem or null. */
+  async show({ log, action }: RequestInput<'log:show'>): Promise<string | null> {
+    const file = this.named.get(log)
+    const text = file && (await readFile(file, 'utf8').catch(() => undefined))
+    if (!file || text === undefined) return 'The log was moved or deleted.'
+    if (action === 'copy') {
+      await this.options.writeClipboard(text)
+      return null
+    }
+    return (await this.options.openFile(file)) ? `${SYSTEM} could not open the log. Copy it.` : null
+  }
+}

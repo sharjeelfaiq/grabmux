@@ -1,5 +1,6 @@
-import type { About, LicenceName } from '@shared/api'
+import type { LicenceName } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
+import { createAbout } from '@shared/ui/about'
 import { useAppStore } from '@shared/ui/app-store'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
@@ -11,11 +12,9 @@ import { Alert, Text } from '../ui/text'
 
 export function AboutPage() {
   const openPage = useAppStore((state) => state.openPage)
-  const [about, setAbout] = useState<About | null>(null)
-  const [problem, setProblem] = useState<string | null>(null)
-  useEffect(() => void grabmux.getAbout().then(setAbout), [])
-  const read = async (name: LicenceName) =>
-    setProblem(await grabmux.openLicence({ name }).catch(() => 'This text could not be opened.'))
+  const [useAbout] = useState(createAbout)
+  const { about, problem, load, read } = useAbout()
+  useEffect(() => void load(), [load])
   const link = (name: LicenceName, text: string) => (
     <Button
       variant="link"

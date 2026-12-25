@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Progress, RestartReason } from '@shared/api'
+import type { Progress } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
 import { formatTimeLeft } from '@shared/format-time-left'
 import { JoiningLines } from '@/components/joining-lines'
@@ -7,22 +7,12 @@ import { StopDialog } from '@/components/stop-dialog'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useDownloadStore, type RunningDownload } from '@shared/ui/download-store'
-
-export const RESTARTED: Record<RestartReason, string> = {
-  changed:
-    'YouTube has changed the streams of this video since the last attempt, so the download started again.',
-  damaged: 'The unfinished files were damaged, so the download started again.',
-}
+import { percentOf, RESTARTED } from '@shared/ui/progress-text'
 
 export function DownloadProgress({ download }: { download: RunningDownload }) {
   const { progress, warnings, isStopping, choice } = download
   const { cancel, addAnother } = useDownloadStore()
   const [isAsking, setIsAsking] = useState(false)
-
-  const stop = (keepPartialFiles: boolean) => {
-    setIsAsking(false)
-    void cancel(keepPartialFiles)
-  }
 
   return (
     <section aria-label="Download progress">
@@ -71,14 +61,21 @@ export function DownloadProgress({ download }: { download: RunningDownload }) {
         </Button>
       </div>
 
-      {isAsking && <StopDialog onClose={() => setIsAsking(false)} onStop={stop} />}
+      {isAsking && (
+        <StopDialog
+          onClose={() => setIsAsking(false)}
+          onStop={(keepPartialFiles) => {
+            setIsAsking(false)
+            void cancel(keepPartialFiles)
+          }}
+        />
+      )}
     </section>
   )
 }
 
 function Percent({ progress }: { progress: Progress | null }) {
-  // Before the first report nothing is known. Later, null means an unknown size.
-  const percent = progress ? progress.percent : 0
+  const percent = percentOf(progress)
   const shown = percent === null ? null : Math.floor(percent)
   return (
     <p

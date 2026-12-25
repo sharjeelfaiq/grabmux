@@ -1,12 +1,9 @@
 import { useId, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
-import { missingResolutionMessage, nearestResolution, type QualityChoice } from '@shared/quality'
+import { missingResolutionMessage, type QualityChoice } from '@shared/quality'
 import { NativeSelect } from '@/components/ui/native-select'
-import { estimatedBytes, sizeText } from '@shared/ui/size-text'
+import { estimatedBytes, shownResolution, sizeText } from '@shared/ui/size-text'
 import { cn } from '@/lib/utils'
-
-/** Shown in the list before the user has picked a resolution. */
-const USUAL_RESOLUTION = 1080
 
 interface QualityPickerProps {
   video: Video
@@ -17,9 +14,7 @@ interface QualityPickerProps {
 export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
   const name = useId()
   const { qualities, compatible, audio } = video
-  const resolutions = qualities.map((quality) => quality.resolution)
-  const wanted = choice.kind === 'resolution' ? choice.resolution : USUAL_RESOLUTION
-  const used = nearestResolution(wanted, resolutions)
+  const { wanted, used } = shownResolution(video, choice)
   const best = qualities[0]
 
   const option = (kind: QualityChoice['kind'], next: QualityChoice) => ({

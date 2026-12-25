@@ -1,14 +1,12 @@
 import { z } from 'zod'
-import { qualityChoiceSchema, type QualityChoice } from '@shared/quality'
+import type { QualityChoice } from '@shared/quality'
 import type { SubtitleChoice } from '@shared/subtitles'
 import { savedSubtitles, toColumn } from './saved-subtitles'
 import type { Database } from './database'
+import { readVideoRows, videoColumns } from './video-rows'
 
 const rowSchema = z.object({
-  id: z.number(),
-  video_id: z.string(),
-  title: z.string(),
-  quality: z.string().transform((text) => qualityChoiceSchema.parse(JSON.parse(text))),
+  ...videoColumns,
   folder: z.string(),
   subtitles: savedSubtitles,
 })
@@ -33,12 +31,7 @@ export class UnfinishedStore {
   /** The newest one first. */
   list(): UnfinishedDownload[] {
     const rows = this.database.prepare('SELECT * FROM unfinished_downloads ORDER BY id DESC').all()
-    return rows.flatMap((row) => {
-      const parsed = rowSchema.safeParse(row)
-      if (!parsed.success) return []
-      const { video_id: videoId, ...item } = parsed.data
-      return [{ ...item, videoId }]
-    })
+    return readVideoRows(rowSchema, rows)
   }
 
   find(videoId: string, quality: QualityChoice): UnfinishedDownload | undefined {

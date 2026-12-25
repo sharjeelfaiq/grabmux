@@ -1,13 +1,9 @@
 import { useState, type MouseEvent } from 'react'
-import type { Progress, QueueState } from '@shared/api'
+import type { QueueState } from '@shared/api'
 import { canTryAgain, FAILURES } from '@shared/failures'
-import { formatBytes } from '@shared/format-bytes'
-import { formatTimeLeft } from '@shared/format-time-left'
 import { qualityName } from '@shared/quality'
 import { missingSubtitlesMessage } from '@shared/subtitles'
-import { RESTARTED } from '@/components/download-progress'
 import { FailureReport, LogButtons } from '@/components/failure-message'
-import { stepName } from '@/components/joining-lines'
 import { PageLayout } from '@/components/page-layout'
 import { SavedPicture } from '@/components/saved-picture'
 import { ProgressLine } from '@/components/sidebar'
@@ -15,6 +11,7 @@ import { StopDialog } from '@/components/stop-dialog'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@shared/ui/app-store'
+import { progressText, RESTARTED } from '@shared/ui/progress-text'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { waitingVideos } from '@shared/ui/queue-view'
 
@@ -218,20 +215,8 @@ function ItemProgress({ jobId }: { jobId: string }) {
       >
         <ProgressLine percent={percent} className="h-3" />
       </div>
-      <p className="mt-1 tabular-nums">{report ? describe(report) : 'Starting'}</p>
+      <p className="mt-1 tabular-nums">{report ? progressText(report) : 'Starting'}</p>
       {report?.restarted && <p>{RESTARTED[report.restarted]}</p>}
     </div>
   )
-}
-
-function describe({ step, percent, bytesPerSecond, secondsLeft, retry }: Progress): string {
-  if (retry) return `The connection was lost. Trying again (${retry.attempt} of ${retry.of}).`
-  return [
-    percent === null ? 'Size unknown' : `${Math.floor(percent)}%`,
-    stepName(step),
-    bytesPerSecond && `${formatBytes(bytesPerSecond)} per second`,
-    secondsLeft !== null && formatTimeLeft(secondsLeft),
-  ]
-    .filter(Boolean)
-    .join(', ')
 }

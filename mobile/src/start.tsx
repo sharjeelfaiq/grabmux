@@ -8,6 +8,7 @@ import { setUseDownloads } from './store/save-folder'
 /** What is different on a phone from what the desktop app says. */
 function chooseWords(): void {
   words.unfinishedPlace = 'on this phone'
+  words.updateReady = '. Android asks you before it installs it.'
   rewordFailures({
     'disk-full': {
       title: 'The phone is full',

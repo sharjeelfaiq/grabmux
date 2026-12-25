@@ -4,13 +4,17 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { runProgram } from '../platform/run-program'
 import { downloadSettings } from '@shared/backend/video/download-settings'
 import { downloadVideo } from '@shared/backend/video/download-video'
 import { SelfTestError, type Programs } from '@shared/backend/engines/programs'
+import {
+  asSelfTestError,
+  runForTest,
+  TEST_CLIP,
+  testClipInfo,
+} from '@shared/backend/engines/self-test'
 
 const TIME_LIMIT_MS = 60_000
-const SECONDS = 1
 
 /**
  * Proves that the programs work together: each one starts and reports the right
@@ -27,8 +31,7 @@ export async function selfTest(programs: Programs): Promise<void> {
     ])
     await saveClip(programs, folder)
   } catch (error) {
-    if (error instanceof SelfTestError) throw error
-    throw new SelfTestError(error instanceof Error ? error.message : String(error))
+    throw asSelfTestError(error)
   } finally {
     await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch(
       () => undefined,
@@ -36,23 +39,16 @@ export async function selfTest(programs: Programs): Promise<void> {
   }
 }
 
-async function run(file: string, args: string[]): Promise<string[]> {
-  const lines: string[] = []
-  const onLine = (line: string) => lines.push(line)
-  const { code } = await runProgram({ file, args, timeLimitMs: TIME_LIMIT_MS, onLine }).finished
-  if (code !== 0) throw new SelfTestError(`${file} ended with ${code}: ${lines.join('\n')}`)
-  return lines
-}
-
 async function expectOutput(file: string, args: string[], start: string): Promise<void> {
-  const [first = ''] = await run(file, args)
+  const [first = ''] = await runForTest(file, args, TIME_LIMIT_MS)
   if (!`${first} `.startsWith(start)) throw new SelfTestError(`${file} answered "${first}"`)
 }
 
 async function saveClip(programs: Programs, folder: string): Promise<void> {
   const clip = async (name: string, input: string, codec: string[]) => {
-    const source = ['-f', 'lavfi', '-i', `${input}:duration=${SECONDS}`]
-    await run(programs.ffmpeg.path, ['-v', 'error', ...source, ...codec, join(folder, name)])
+    const source = ['-f', 'lavfi', '-i', `${input}:duration=${TEST_CLIP.durationSeconds}`]
+    const args = ['-v', 'error', ...source, ...codec, join(folder, name)]
+    await runForTest(programs.ffmpeg.path, args, TIME_LIMIT_MS)
   }
   await Promise.all([
     clip('video.webm', 'testsrc=size=160x90:rate=10', ['-c:v', 'libvpx-vp9']),
@@ -74,22 +70,13 @@ async function saveClip(programs: Programs, folder: string): Promise<void> {
     const saveFolder = join(folder, 'saved')
     await mkdir(saveFolder)
     const format = { ext: 'webm', protocol: 'http' }
-    const video = { id: 'self_test', title: 'Self-test', durationSeconds: SECONDS }
-    const infoJson = JSON.stringify({
-      _type: 'video',
-      id: video.id,
-      title: video.title,
-      duration: SECONDS,
-      extractor: 'generic',
-      extractor_key: 'Generic',
-      webpage_url: `${address}/watch`,
-      formats: [
-        { ...format, format_id: 'a', url: `${address}/audio.webm`, vcodec: 'none', acodec: 'opus' },
-        { ...format, format_id: 'v', url: `${address}/video.webm`, vcodec: 'vp9', acodec: 'none' },
-      ],
-    })
+    const infoJson = testClipInfo(
+      `${address}/watch`,
+      { ...format, url: `${address}/video.webm` },
+      { ...format, url: `${address}/audio.webm` },
+    )
     const settings = downloadSettings({ kind: 'best' }, [])
-    const download = downloadVideo({ programs, infoJson, video, settings, saveFolder })
+    const download = downloadVideo({ programs, infoJson, video: TEST_CLIP, settings, saveFolder })
     const timer = setTimeout(() => void download.stop(), TIME_LIMIT_MS)
     const result = await download.result.finally(() => clearTimeout(timer))
     if (result.status !== 'saved') {

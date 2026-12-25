@@ -30,7 +30,7 @@ export type FileProblem =
 
 const MAX_DIFFERENCE_SECONDS = 1
 
-export function findProblem(probe: unknown, expected: Expected): FileProblem | undefined {
+function findProblem(probe: unknown, expected: Expected): FileProblem | undefined {
   const parsed = probeSchema.safeParse(probe)
   if (!parsed.success || parsed.data.streams.length === 0) return { kind: 'unreadable' }
   const { streams, format } = parsed.data

@@ -1,9 +1,15 @@
-import { requests, type RequestName } from '@shared/api'
-import type { Backend } from './backend'
+import { requests, type RequestInput, type RequestName, type RequestOutput } from '@shared/api'
+
+/** One function for each request from the window. */
+export type Handlers = {
+  [N in RequestName]: RequestInput<N> extends undefined
+    ? () => Promise<RequestOutput<N>>
+    : (input: RequestInput<N>) => Promise<RequestOutput<N>>
+}
 
 /** Checks a message from the window and answers it. Bad messages are refused. */
 export async function answerRequest(
-  backend: Backend,
+  backend: Handlers,
   name: RequestName,
   message: unknown,
 ): Promise<unknown> {

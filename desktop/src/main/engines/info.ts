@@ -1,4 +1,4 @@
-import type { EngineInfo } from '@shared/backend/backend'
+import type { EngineInfo } from '@shared/backend/options'
 import engines from '../../../engines.json'
 
 /** The programs that came with Grabmux, for the page About. */

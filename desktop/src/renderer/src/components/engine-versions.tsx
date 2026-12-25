@@ -1,42 +1,18 @@
 import { useEffect, useState } from 'react'
-import type { EngineChannel, EngineStatus } from '@shared/api'
 import { WithAction } from '@/components/rows'
 import { Button } from '@/components/ui/button'
 import { RadioChoices } from '@/components/ui/radio-choices'
-import { dateInSentence } from '@shared/ui/date-text'
-
-const CHANNELS = [
-  { value: 'stable', label: 'Stable' },
-  { value: 'preview', label: 'Preview' },
-] as const
+import {
+  CHANNELS,
+  createEngineVersions,
+  engineSummary,
+  hasEngineUpdate,
+} from '@shared/ui/engine-versions'
 
 export function EngineVersions() {
-  const [status, setStatus] = useState<EngineStatus | null>(null)
-  const [busy, setBusy] = useState<string | null>(null)
-  const hasUpdate = status?.engines.some(({ update }) => update !== null)
-  const run = async (text: string, action: () => Promise<EngineStatus>) => {
-    setBusy(text)
-    try {
-      setStatus(await action())
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const changeChannel = (channel: EngineChannel) => {
-    if (busy !== null || channel === status?.channel) return
-    const text =
-      channel === 'preview' ? 'Installing and testing the preview' : 'Changing the version'
-    void run(text, () => grabmux.useEngineChannel({ channel }))
-  }
-
-  useEffect(() => {
-    void grabmux.getEngines().then((status) => {
-      setStatus(status)
-      // The check at the start is still running, so wait for its answer.
-      if (status.isChecking) void run('Checking for updates', grabmux.checkEngines)
-    })
-  }, [])
+  const [useEngineVersions] = useState(createEngineVersions)
+  const { status, busy, load, check, installUpdate, goBack, changeChannel } = useEngineVersions()
+  useEffect(() => void load(), [load])
 
   return (
     <>
@@ -44,21 +20,16 @@ export function EngineVersions() {
         isTable
         action={
           <>
-            {hasUpdate && (
+            {hasEngineUpdate(status) && (
               <Button
                 variant="default"
                 disabled={busy !== null}
-                onClick={() =>
-                  void run('Installing and testing the update', grabmux.installEngines)
-                }
+                onClick={() => void installUpdate()}
               >
                 Install update
               </Button>
             )}
-            <Button
-              disabled={busy !== null}
-              onClick={() => void run('Checking for updates', grabmux.checkEngines)}
-            >
+            <Button disabled={busy !== null} onClick={() => void check()}>
               Check now
             </Button>
           </>
@@ -82,9 +53,7 @@ export function EngineVersions() {
                       type="button"
                       disabled={busy !== null}
                       className="underline hover:text-muted-foreground"
-                      onClick={() =>
-                        void run('Changing the version', () => grabmux.usePreviousEngine({ name }))
-                      }
+                      onClick={() => void goBack(name)}
                     >
                       Use version {previous}
                     </button>
@@ -98,13 +67,13 @@ export function EngineVersions() {
       {status && (
         <>
           <p role="status" className="text-muted-foreground">
-            {busy ?? summary(status)}
+            {busy ?? engineSummary(status)}
           </p>
           <RadioChoices
             label="yt-dlp versions"
             choices={CHANNELS}
             chosen={status.channel}
-            onChange={changeChannel}
+            onChange={(channel) => void changeChannel(channel)}
           />
           <p className="text-muted-foreground">
             Preview versions of yt-dlp have repairs earlier than stable ones, but they can also have
@@ -114,11 +83,4 @@ export function EngineVersions() {
       )}
     </>
   )
-}
-
-function summary({ engines, checkedAt, problem }: EngineStatus): string {
-  if (problem) return problem
-  if (checkedAt === null) return 'Not checked for updates yet.'
-  const isCurrent = engines.every(({ update }) => update === null)
-  return `${isCurrent ? 'Up to date. ' : ''}Last checked ${dateInSentence(checkedAt)}.`
 }

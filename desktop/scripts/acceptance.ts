@@ -25,7 +25,7 @@ import { selfTest } from '../src/main/engines/self-test'
 import { EngineStore } from '../src/main/engines/store'
 import type { GrabmuxApi } from '../../shared/src/api'
 import { FAILURES } from '../../shared/src/failures'
-import { answerPicker, startSlowProxy, watchForFreezes } from './app-driver'
+import { answerPicker, showDetails, startSlowProxy, watchForFreezes } from './app-driver'
 
 const VIDEOS = {
   fourK: 'o77I18xl4H0',
@@ -187,13 +187,7 @@ async function breakEngine(): Promise<string> {
 /** Pastes a link and returns the seconds until its details, or the title of the failure. */
 async function read({ page }: App, id: string): Promise<number | string> {
   const start = performance.now()
-  await page.getByLabel('YouTube link').fill(`https://www.youtube.com/watch?v=${id}`)
-  const ready = page.getByRole('radio', { name: /Best quality/ })
-  const failed = page.getByRole('alert')
-  await ready
-    .or(failed)
-    .first()
-    .waitFor({ timeout: 2 * MINUTE })
+  const failed = await showDetails(page, id, 2 * MINUTE)
   return (await failed.count()) ? await failed.innerText() : secondsSince(start)
 }
 

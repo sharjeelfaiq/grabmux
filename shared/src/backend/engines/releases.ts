@@ -21,18 +21,33 @@ export interface Release {
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>
 
+/** The files of a release on GitHub. */
+export const releaseFiles = z.array(
+  z.object({
+    name: z.string(),
+    size: z.number().int().positive(),
+    digest: z.string().nullish(),
+    browser_download_url: z.string(),
+  }),
+)
+
+/** One file of a release with its checksum, if GitHub names both and it is at this address. */
+export function verifiedFile(
+  files: z.infer<typeof releaseFiles>,
+  name: string,
+  url: string,
+): Omit<Release, 'version'> | undefined {
+  const file = files.find((candidate) => candidate.name === name)
+  const sha256 = /^sha256:([0-9a-f]{64})$/.exec(file?.digest ?? '')?.[1]
+  if (!file || !sha256 || file.browser_download_url !== url) return undefined
+  return { url, bytes: file.size, sha256 }
+}
+
 const releaseSchema = z.object({
   tag_name: z.string().regex(/^v?\d+(\.\d+)+$/),
   draft: z.literal(false),
   prerelease: z.literal(false),
-  assets: z.array(
-    z.object({
-      name: z.string(),
-      size: z.number().int().positive(),
-      digest: z.string().nullish(),
-      browser_download_url: z.string(),
-    }),
-  ),
+  assets: releaseFiles,
 })
 
 /** Asks GitHub for the newest release at this address. Throws if there is no usable answer. */
@@ -44,15 +59,12 @@ export async function latestRelease({ repo, asset }: Source, fetch: Fetch): Prom
   if (!response.ok) throw new Error(`GitHub answered ${response.status} for ${repo}`)
   const release = releaseSchema.parse(await response.json())
 
-  const file = release.assets.find((candidate) => candidate.name === asset)
-  const sha256 = /^sha256:([0-9a-f]{64})$/.exec(file?.digest ?? '')?.[1]
   const url = `https://github.com/${repo}/releases/download/${release.tag_name}/${asset}`
-  if (!file || !sha256 || file.browser_download_url !== url) {
-    throw new Error(`The newest release of ${repo} has no usable file`)
-  }
+  const file = verifiedFile(release.assets, asset, url)
+  if (!file) throw new Error(`The newest release of ${repo} has no usable file`)
   const version = release.tag_name.replace(/^v/, '')
   if (isPreview(version) !== (repo === PREVIEWS)) {
     throw new Error(`${version} is not the kind of version that ${repo} publishes`)
   }
-  return { version, url, bytes: file.size, sha256 }
+  return { version, ...file }
 }

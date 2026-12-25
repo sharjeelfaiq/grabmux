@@ -63,7 +63,7 @@ export interface VideoDetails {
   subtitles: SubtitleTrack[]
 }
 
-export type NotSupportedReason = Extract<
+type NotSupportedReason = Extract<
   FailureKind,
   'live' | 'upcoming' | 'drm' | 'private' | 'members-only' | 'purchase'
 >

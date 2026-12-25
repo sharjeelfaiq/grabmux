@@ -3,7 +3,7 @@ import { APP_NAME } from '../../shared/src/app-info.ts'
 import project from '../package.json' with { type: 'json' }
 
 /** The name under which people install it: winget install SharjeelFaiq.Grabmux */
-export const PACKAGE_ID = `SharjeelFaiq.${APP_NAME}`
+const PACKAGE_ID = `SharjeelFaiq.${APP_NAME}`
 /**
  * The installer's own entry in Windows' list of apps. winget finds an installed Grabmux by it, also
  * after Grabmux updated itself. electron-builder makes it from appId, so both never change.
