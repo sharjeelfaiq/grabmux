@@ -79,6 +79,7 @@ run(
       ['71', 'Red kites', 'Kite Club', 8, [[1426, 720]], ['en']],
       // The address says 720 for an upright video too, although it has 960.
       ['72', 'Red kites', 'Kite Club', 8, [[540, 960]], ['en']],
+      'This is shown only to people who are logged in',
       'There is no video in this post',
       'https://example.com/second',
       'No video could be found in this post',
