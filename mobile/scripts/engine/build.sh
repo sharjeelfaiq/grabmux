@@ -189,8 +189,10 @@ echo "--- Python"
 if [ ! -f "$assets/python-$abi.zip" ]; then
   "$CC" -O2 -fPIE -pie "$here/launcher.c" -I"$prefix/include/python3.14" -L"$prefix/lib" \
     -lpython3.14 -o "$libs/libgrabmux_python.so" "${link[@]}"
-  # Some libraries are there under two names. One is enough, and it is the one that is a real file.
-  find "$prefix/lib" -maxdepth 1 -name 'lib*.so' -type f -exec cp {} "$libs/" ';'
+  # Some libraries are there twice, as libssl.so and libssl_python.so. Python needs the second.
+  for file in "$prefix"/lib/lib*.so; do
+    [ -f "${file%.so}_python.so" ] || cp "$file" "$libs/"
+  done
   "$STRIP" "$libs/libgrabmux_python.so"
   build_packages "$prefix"
   python3.14 "$here/pack-python.py" "$prefix/lib/python3.14" "$site" "$assets/python-$abi.zip"
@@ -208,4 +210,10 @@ check_pages() { # files
 check_pages "$libs"/*.so
 unzip -qo "$assets/python-$abi.zip" 'lib/python3.14/*.so' -d "$build/check"
 find "$build/check" -name '*.so' -print0 | while IFS= read -rd '' file; do check_pages "$file"; done
+# Everything that a part needs has to come with the app or with Android.
+find "$libs" "$build/check" -name '*.so' -exec "$tools/llvm-readelf" -dW {} + |
+  sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort -u | while read -r name; do
+  [[ -f $libs/$name || $name =~ ^lib(c|m|dl|log|z|android|mediandk)\.so$ ]] ||
+    { echo "$name is needed, but it is missing"; exit 1; }
+done
 ls -l "$libs" "$assets"
