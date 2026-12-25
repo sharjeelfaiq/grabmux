@@ -40,6 +40,8 @@ pages offer both apps, without another change. The texts about Android are where
 The same goes for TikTok, Facebook and Instagram, for the field "Open in Grabmux", and for the pictures
 and button names of the new design: they appear with the version in `SITES_SINCE` in
 `website/src/lib/releases.ts`, because an older app has none of it.
+The Android app has all of it since its first version. While Windows does not, `isAndroidAhead` in
+`website/src/lib/site.ts` is true, and the pages say what only the phone can do.
 To see the pages as they will be, build them with `SAVED_RELEASES=tests/saved-next-releases.json`.
 
 The rest of the text is written only once, in the page that shows it: `website/src/app/<address>/page.tsx`,
