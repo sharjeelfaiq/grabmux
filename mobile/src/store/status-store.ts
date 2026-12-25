@@ -1,13 +1,9 @@
 import { useHistoryStore } from '@shared/ui/history-store'
 import { create } from 'zustand'
-import engine, { type StatusApp, type StatusFile } from '../../modules/grabmux-engine'
+import engine, { type StatusApp } from '../../modules/grabmux-engine'
+import { saveStatus } from './save-status'
 
 type Found = Awaited<ReturnType<typeof engine.listStatuses>>
-type Save = (status: StatusFile) => Promise<string | null>
-
-let save: Save = () => Promise.resolve(null)
-/** Told once by the start of the app, because only Android can do this. */
-export const setSaveStatus = (use: Save): void => void (save = use)
 
 interface StatusStore {
   isOpen: boolean
@@ -84,7 +80,7 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
     let count = 0
     let problem: string | null = null
     for (const status of found.items.filter(({ uri }) => ticked.includes(uri))) {
-      const reason = await save(status)
+      const reason = await saveStatus(status)
       problem ??= reason
       if (reason === null) {
         count++

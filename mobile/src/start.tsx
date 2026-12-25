@@ -4,7 +4,7 @@ import Constants from 'expo-constants'
 import { registerWorkTask } from './backend/work-notice'
 import { startBackend } from './backend/start-backend'
 import { setUseDownloads } from './store/save-folder'
-import { setSaveStatus } from './store/status-store'
+import { setSaveStatus } from './store/save-status'
 
 /** What is different on a phone from what the desktop app says. */
 function chooseWords(): void {
