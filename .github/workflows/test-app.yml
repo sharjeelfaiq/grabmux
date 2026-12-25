@@ -12,11 +12,11 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      RUN: '51748048289'
+      RUN: '51754065689'
     steps:
       - run: |
           gh run download "$RUN" --name apk-arm64-v8a --dir files
-          mv files/grabmux-test-phone.apk grabmux-test-sites.apk
-          sha256sum grabmux-test-sites.apk
+          mv files/grabmux-test-phone.apk grabmux-test-5.apk
+          sha256sum grabmux-test-5.apk
           test "$(gh release view android-0.0.0 --json isDraft --jq .isDraft)" = true
-          gh release upload android-0.0.0 grabmux-test-sites.apk --clobber
+          gh release upload android-0.0.0 grabmux-test-5.apk --clobber
