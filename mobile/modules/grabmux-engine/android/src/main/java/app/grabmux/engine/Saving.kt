@@ -151,8 +151,8 @@ internal class Saving(private val context: Context) {
   fun bytes(uri: String): Double? = ask(Uri.parse(uri), OpenableColumns.SIZE) { getLong(0).toDouble() }
 
   /**
-   * An app may change the date only of its own files in Downloads, by their path, which Android 10 does
-   * not allow. The list of files that Android keeps hears of it by a new look at the file.
+   * An app may change the date only of its own files in Downloads, by their path. The list of files that
+   * Android keeps hears of it by a new look at the file.
    */
   fun setDate(uri: String, date: Double): Boolean {
     val path = ask(Uri.parse(uri), MediaStore.MediaColumns.DATA) { getString(0) } ?: return false
