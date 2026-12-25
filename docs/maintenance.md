@@ -16,6 +16,8 @@ signed in as the owner.
 | The database changes                    | [Change the database](#change-the-database)                                                                       |
 | Something is ready for users            | [Make a release](#make-a-release)                                                                                 |
 | A published version has a serious fault | [Replace it](#when-a-published-version-is-faulty)                                                                 |
+| The website is wrong or out of date     | [Look after the website](#look-after-the-website)                                                                 |
+| Someone complains or warns about it     | [Warnings](#when-a-browser-or-search-engine-warns) and [complaints](#when-someone-complains-about-copyright)      |
 
 Changes reach `main` only through a pull request whose check "All checks" has passed.
 [protect-main.md](protect-main.md) explains this rule, how to switch it on, and what to do in an
@@ -328,8 +330,9 @@ videos, so it runs only on the owner's PC and never automatically.
 7. On the draft's page, choose "Publish release" with "Set as the latest release" on.
    Installed copies offer the new version the next time they start.
 8. Open Grabmux in the version before it, and check in Settings that it finds the new one.
+9. Check the website, as described [below](#after-each-release).
 
-9. Once Grabmux is in winget, [send the new version there](#winget) too.
+10. Once Grabmux is in winget, [send the new version there](#winget) too.
 
 Never change or delete the files of a published release. Installed copies need `latest.yml`
 and the installer, and the licences require the source files to stay there.
@@ -450,3 +453,94 @@ approved. It looks for:
 
 It did not say whether a YouTube downloader can qualify. Its
 [terms](https://signpath.org/terms) also ask for a code signing policy on the project's page.
+
+## Look after the website
+
+[website.md](website.md) explains how https://grabmux.app is made, how it goes online and how to go
+back to an earlier version.
+
+### Change a text
+
+1. Find the sentence in `website/src/app` or `website/src/content`. Titles and messages of the help
+   come from `src/shared/failures.ts`, and what is new comes from the release on GitHub.
+2. Change it on a branch of its own, in plain English and true for the newest published version.
+   After a change of the privacy, terms or licence page, also change `LEGAL_CHANGED` in
+   `website/src/lib/site.ts`. The owner approves these three pages.
+3. Run the checks for the website in [AGENTS.md](../AGENTS.md) and push the branch.
+4. When "Website checks" is green on GitHub, bring the change to `main`. Vercel then puts it online.
+5. Open the page on https://grabmux.app and read it once.
+
+### After each release
+
+"Show the new version on the website" under Actions on GitHub must be green. It is only green when
+the download page offers the new version. If it failed, open the project in Vercel, read why the
+last build stopped, and run the workflow again by hand.
+
+Then look at the website:
+
+- The download page shows the new version, its date and size. The button downloads the installer,
+  and its checksum is the one on the page.
+- The release notes page begins with the new version.
+- The texts are still true. Compare them with what is new: what Grabmux saves and leaves out, what
+  the installer changes on the PC, the names of buttons, and which servers the app contacts.
+- The pictures still look like the app. New ones go into `docs/design/pictures`.
+
+### Update its packages
+
+Every three months, together with those of the app. In `website/`:
+
+1. `npm outdated` lists what is new, and `npm update` installs the small updates.
+2. Read the notes of a new main version first, and update one package at a time. Next.js is the one
+   that changes how the pages are made.
+3. `npm audit` lists known faults. The finished website has no scripts and no server, so most of
+   them concern only the computer that builds it.
+4. Push a branch and wait for "Website checks", as for a text.
+
+### Renew the domain
+
+The registry's public record says that `grabmux.app` was registered on 2026-12-24 and ends on
+2027-12-24, if it is not renewed. In Vercel, open Domains and check before December each year that
+automatic renewal is on and that the way of paying still works. Without the domain the website, and
+the links to it in the app, stop working. Somebody else could then register the name and offer a
+false installer.
+
+### Search engines
+
+Once, the owner adds `grabmux.app` to [Google Search Console](https://search.google.com/search-console)
+and [Bing Webmaster Tools](https://www.bing.com/webmasters), and gives both the address
+https://grabmux.app/sitemap.xml. Not done yet on 2026-12-25.
+
+After that, look there once a month: at the pages that were left out, and in Google's
+[Security issues](https://support.google.com/webmasters/answer/9044101) report.
+
+## When a browser or search engine warns
+
+First find out whether the warning is right. Do not tell people to ignore it.
+
+1. Write down what it says, in which program, on what day, and for which file or page.
+2. Download the installer from the website and compare its checksum with `SHA256SUMS.txt` of the
+   release. Look at the last changes on `main`, and at the last deployments in Vercel.
+3. If something was changed that you did not change, it is serious. On GitHub, take the release
+   back. In Vercel, go back to an earlier website. Change the passwords of both accounts, look for
+   unknown sign-ins and keys, and say openly in the release notes what happened.
+4. If everything is as it should be, ask for a new check:
+   - **Google Search and Chrome:** Search Console, Security issues, then "Request review". Say what
+     Grabmux is, where its source code is, and what you checked.
+   - **Microsoft Defender and SmartScreen:** send the installer on
+     [Microsoft's page for files](https://www.microsoft.com/en-us/wdsi/filesubmission) as a software
+     developer, and say that it is detected wrongly.
+   - **Another antivirus program:** its maker has a similar page for wrong detections.
+5. "Windows protected your PC" alone is no such report. It appears because the installer is not
+   signed, and the download page explains it. See [Signing](#signing).
+
+## When someone complains about copyright
+
+A complaint can arrive as an issue, by mail, or through GitHub, Vercel or the registrar.
+
+1. Keep the whole message, with its date, sender and attachments. If it is an issue, also save a
+   copy of the page.
+2. Change nothing in a hurry. Do not delete the issue, the code, a release or a page, and do not
+   argue or admit anything. Your answer is only that you received it and will look into it.
+3. Send it to the lawyer the same day, with every date by which someone wants an answer. A host may
+   act by itself when its date passes, so say so to the lawyer.
+4. Do what the lawyer says, and write down what was changed and when.

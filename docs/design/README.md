@@ -62,6 +62,8 @@ Grabmux follows the light or dark setting of Windows. Settings can choose one of
 
 ## The website
 
+The owner approved this design on 2026-12-24 (GM-077), before the website went online.
+
 https://grabmux.app belongs to the app: the same logo, colours, 4 px corners and one yellow
 button for the main action. It follows the light or dark setting of the visitor.
 
@@ -74,6 +76,9 @@ button for the main action. It follows the light or dark setting of the visitor.
 - Lists look like the rows of the app's Settings: a name on the left, its meaning on the right.
 - The pictures are the real ones from `pictures/`. Phones get the part beside the menu.
 - No icon sets, no rows of equal cards, no badges and nothing that moves.
+- One picture is missing: the real Windows warning about the installer, for the download page. It
+  has to be taken on a PC with Windows 11, with nothing private in view. Until then the page
+  describes the warning in words. No drawn or copied picture may stand in for it.
 
 ## Rules
 

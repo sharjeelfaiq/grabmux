@@ -5,7 +5,7 @@ import { qualityName, type QualityChoice } from '@shared/quality'
 import { AppVersion } from '@/components/app-update'
 import { EngineVersions } from '@/components/engine-versions'
 import { reportWords } from '@shared/reports'
-import { FeedbackButton } from '@/components/feedback-button'
+import { FeedbackButton, HelpButton } from '@/components/feedback-button'
 import { PageLayout } from '@/components/page-layout'
 import { Row, Rows, WithAction } from '@/components/rows'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
@@ -128,6 +128,12 @@ export function SettingsPage() {
         </Row>
         <Row name={APP_NAME}>
           <AppVersion />
+        </Row>
+        <Row name="Help">
+          <WithAction action={<HelpButton />}>
+            <p>Guides, and what each message of Grabmux means.</p>
+            <p className="text-muted-foreground">The help opens in your browser.</p>
+          </WithAction>
         </Row>
         <Row name="Feedback">
           <WithAction action={<FeedbackButton />}>
