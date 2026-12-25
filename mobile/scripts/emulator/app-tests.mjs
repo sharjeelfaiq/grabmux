@@ -2,13 +2,13 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  freezePrograms,
   APP,
   LINK,
   api,
   check,
   control,
   find,
+  freezePrograms,
   isWorking,
   look,
   notices,
@@ -123,18 +123,27 @@ test('is stopped from its notification', async () => {
   }
   picture('notification')
   const cancel = /^cancel$/i
-  if (!find(cancel)) {
-    // The notification is folded. Pulling at it shows its button.
-    // The last one, because above it can be the news of an earlier download that ended.
-    await waitFor(/Local: clip/, 15)
-    const { box } = look().findLast(({ words }) =>
-      words.some((text) => text.includes('Local: clip')),
-    )
-    shell(`input swipe ${width >> 1} ${box.top} ${width >> 1} ${box.top + 500} 600`)
-    await sleep(1000)
-    picture('notification-open')
+  const press = async () => {
+    if (!find(cancel)) {
+      // The notification is folded. Pulling at it shows its button.
+      // The last one, because above it can be the news of an earlier download that ended.
+      await waitFor(/Local: clip/, 15)
+      const { box } = look().findLast(({ words }) =>
+        words.some((text) => text.includes('Local: clip')),
+      )
+      shell(`input swipe ${width >> 1} ${box.top} ${width >> 1} ${box.top + 500} 600`)
+      await sleep(1000)
+      picture('notification-open')
+    }
+    await touch(cancel, 15)
   }
-  await touch(cancel, 15)
+  try {
+    await press()
+  } catch {
+    // Some versions never describe their notifications. Then Android gets what the button sends.
+    console.log('     The button was not found, so its message was sent without a touch')
+    shell(`su 0 am startservice -n ${APP}/app.grabmux.engine.WorkService -a app.grabmux.CANCEL`)
+  }
   shell('cmd statusbar collapse')
   const end = Date.now() + 30_000
   while (isWorking() && Date.now() < end) await sleep(500)

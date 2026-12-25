@@ -10,7 +10,9 @@ export const results = join(import.meta.dirname, '../../test-results')
 export const pictures = join(results, 'pictures')
 mkdirSync(pictures, { recursive: true })
 
-export const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 64e6 })
+// Android has stopped answering when one command takes this long.
+export const adb = (...args) =>
+  execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 64e6, timeout: 120_000 })
 export const shell = (command) => adb('shell', command)
 export const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 export const api = Number(shell('getprop ro.build.version.sdk'))
@@ -114,11 +116,14 @@ export const isWorking = () => /isForeground=true/.test(shell(`dumpsys activity 
 const tests = []
 export const test = (name, run) => tests.push({ name, run })
 
-/**
- * Holds yt-dlp as it is. Notifications are described only while nothing on them changes. The
- * brackets keep the command from finding itself.
- */
-export const freezePrograms = () => shell("su 0 pkill -STOP -f '[g]rabmux_' || true")
+/** Holds yt-dlp as it is. Notifications are described only while nothing on them changes. */
+export function freezePrograms() {
+  const ids = shell('ps -A -o PID,NAME')
+    .split('\n')
+    .filter((line) => line.includes('libgrabmux_'))
+    .map((line) => line.trim().split(/\s+/)[0])
+  if (ids.length > 0) shell(`su 0 kill -STOP ${ids.join(' ')}`)
+}
 
 /** The menu has the same word, but only this one is a button. */
 export async function pressDownload() {

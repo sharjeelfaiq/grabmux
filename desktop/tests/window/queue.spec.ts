@@ -223,4 +223,10 @@ test('says that a video takes its turn after the running download', async () => 
   await expect(page.getByRole('status')).toContainText('after the download that is running')
   await expect(linkField(page)).toHaveValue('')
   expect(videos()).toHaveLength(0)
+
+  // Grabmux asks before it closes while something is being downloaded.
+  await button('Show download').click()
+  await button('Cancel download').click()
+  await button('Stop and delete files').click()
+  await expect.poll(videos).toHaveLength(1)
 })

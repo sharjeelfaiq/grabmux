@@ -65,8 +65,12 @@ internal class Saving(private val context: Context) {
 
   /** The app that manages the folder also changes the name if there is such a file already. */
   fun toFolder(source: File, tree: String, name: String, type: String): Map<String, String> {
-    val uri = DocumentsContract.createDocument(resolver, rootOf(Uri.parse(tree)), type, name)
-      ?: throw IOException("EACCES: the folder accepted no new file")
+    // Each app that manages folders has its own errors for one that is gone.
+    val uri = try {
+      DocumentsContract.createDocument(resolver, rootOf(Uri.parse(tree)), type, name)
+    } catch (_: Exception) {
+      null
+    } ?: throw IOException("EACCES: the folder accepted no new file")
     return fill(uri, source, name) {}
   }
 
@@ -109,6 +113,9 @@ internal class Saving(private val context: Context) {
     if (resolver.persistedUriPermissions.none { it.uri == uri && it.isWritePermission }) return null
     val root = rootOf(uri)
     val name = ask(root, DocumentsContract.Document.COLUMN_DISPLAY_NAME) { getString(0) } ?: return null
+    // Downloads of Android 10 still names a folder that was deleted, but no longer as a folder.
+    val type = ask(root, DocumentsContract.Document.COLUMN_MIME_TYPE) { getString(0) }
+    if (type != DocumentsContract.Document.MIME_TYPE_DIR) return null
     return mapOf("name" to name, "path" to pathOf(uri), "freeBytes" to volumeOf(uri)?.let { Files.freeBytes(it.path) })
   }
 
