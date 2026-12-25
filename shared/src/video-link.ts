@@ -2,6 +2,7 @@ import { inWordsOf } from './count-videos'
 import { listBeside, readListLink } from './list-link'
 import { parseUrl } from './parse-url'
 import type { NotAVideo } from './link-parts'
+import { startIn, withStart } from './link-time'
 import { laterSite, linkOnSite, readSiteLink } from './site-links'
 import { ALL_SITES, idOnSite, isStory, siteOf, SITES, videoIdFor, type Site } from './sites'
 
@@ -88,7 +89,8 @@ export function cleanLink(text: string): string | undefined {
   const check = checkVideoLink(text)
   if (!check.ok) return readListLink(text)?.url
   const list = listBeside(text)
-  return list ? `${check.url}&${new URL(list.url).searchParams}` : check.url
+  const link = list ? `${check.url}&${new URL(list.url).searchParams}` : check.url
+  return withStart(link, startIn(text))
 }
 
 /**
@@ -97,8 +99,6 @@ export function cleanLink(text: string): string | undefined {
  */
 export const linkTo = (videoId: string): string =>
   linkOnSite(siteOf(videoId), idOnSite(videoId).replace(/#\d+$/, ''))
-
-const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
 
 /** Longer than any link of a video that a Share button makes. */
 const LONGEST_ADDRESS = 2000
@@ -110,14 +110,14 @@ export const addressOf = (link: string): string => OPEN + encodeURIComponent(lin
 /**
  * Reads an address that opens Grabmux from other programs. Any website can open one, so it can only
  * name a video. build/installer.nsh registers it. There are two forms:
- * - grabmux://video/aqz-KE-bpKQ names a video of YouTube.
+ * - grabmux://video/aqz-KE-bpKQ names a video of YouTube. ?t=90 behind it is a start time.
  * - grabmux://open/https%3A%2F%2Fwww.tiktok.com%2F... holds the link of a video of any site. It has to
  *   pass the same check as a pasted link, and only the clean link that the check makes is used.
  */
 export function linkFromAddress(address: string): string | undefined {
   if (address.length > LONGEST_ADDRESS) return undefined
-  const id = /^grabmux:\/\/video\/(.+)$/.exec(address)?.[1]
-  if (id) return YOUTUBE_ID.test(id) ? linkTo(id) : undefined
+  const [, id, time] = /^grabmux:\/\/video\/([\w-]{11})(\?t=[\w.]{1,12})?$/.exec(address) ?? []
+  if (id) return cleanLink(linkTo(id) + (time ?? '').replace('?', '&'))
   const encoded = /^grabmux:\/\/open\/(https%3A%2F%2F[\w%.~!*'()-]+)$/i.exec(address)?.[1]
   if (!encoded) return undefined
   try {

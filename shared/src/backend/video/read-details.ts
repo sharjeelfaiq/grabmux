@@ -1,4 +1,4 @@
-import { isMusic, siteOf, type Site } from '@shared/sites'
+import { isClip, isMusic, siteOf, type Site } from '@shared/sites'
 import { checkVideoLink } from '@shared/video-link'
 import { KEPT_MESSAGE, type KeptPlayers } from '../engines/keep-player'
 import type { Programs } from '../engines/programs'
@@ -167,9 +167,13 @@ function runOnce(
     }
     if (code !== 0) return failed(output)
     const details = parseDetails(json.join('\n'), site)
+    if (site !== 'youtube' || details.status !== 'ok' || !check.ok) {
+      return finish(noteHeldBack(details, output), output)
+    }
+    const { id, clip } = details.details
+    if (isClip(check.id) && !clip) return failed(`${output}\nThe clip could not be read.`)
     // For a film that must be paid for, yt-dlp returns its trailer instead.
-    const isOther =
-      site === 'youtube' && details.status === 'ok' && check.ok && details.details.id !== check.id
+    const isOther = id !== (clip?.id ?? check.id)
     const trailer: DetailsResult = { status: 'not-supported', reason: 'purchase' }
     return finish(isOther ? trailer : noteHeldBack(details, output), output)
   })

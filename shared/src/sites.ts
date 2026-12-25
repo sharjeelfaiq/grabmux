@@ -66,6 +66,10 @@ export const idOnSite = (videoId: string): string =>
 
 /** One of several videos in a post is named by its place there, like "instagram:CKitePost01#2". */
 export const partFor = (videoId: string, place: number | string): string => `${videoId}#${place}`
+/** Only YouTube knows which video a clip belongs to, so until it is read it has a name of its own. */
+export const CLIP = 'clip/'
+export const isClip = (videoId: string): boolean => videoId.startsWith(CLIP)
+
 /** Stories and highlights of Instagram have the name of their page. */
 export const isStory = (videoId: string): boolean => videoId.startsWith('instagram:stories/')
 

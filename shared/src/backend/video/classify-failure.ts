@@ -61,6 +61,8 @@ const PATTERNS: [FailureKind, RegExp][] = [
     'unavailable',
     /\[(generic|pinterest|snapchat|linkedin|bluesky|soundcloud|bandcamp)\S*\] .*HTTP Error 40[04]/i,
   ],
+  // A clip that was deleted. YouTube then answers with a page about nothing.
+  ['unavailable', /\[youtube:clip\] .*(Unable to find video ID|NoneType)/],
   ['unavailable', /\[mixcloud\] .*(Track not found|is restricted|play limit)/i],
   ['unavailable', /\[(twitch|kick)\S*\] .*(does not exist|not.found)/i],
   ['refused', /HTTP Error 403/],

@@ -1,5 +1,6 @@
 import type { QueueChangeReply, QueueState, RequestInput, Video } from '@shared/api'
 import { withPart, type QualityChoice } from '@shared/quality'
+import { isClip } from '@shared/sites'
 import { linkTo } from '@shared/video-link'
 import { earlierBotCheck } from '../bot-checks'
 import type { ConnectionGuard } from '../connection'
@@ -253,7 +254,9 @@ export class VideoQueue {
     const { id, quality, videoId } = item
     // It was known only by a short link until now.
     if (videoId !== details.id) this.failed.solve(videoId)
-    const usable = usableQuality(quality, details, this.options.settings.get().defaultContainer)
+    const part = quality.part ?? (isClip(videoId) ? details.clip : undefined)
+    const container = this.options.settings.get().defaultContainer
+    const usable = usableQuality(withPart(quality, part), details, container)
     this.queue.describe(id, details, usable)
     void this.options.pictures.save(details.id)
     return usable

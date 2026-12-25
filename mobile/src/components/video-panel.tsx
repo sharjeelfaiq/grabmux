@@ -6,6 +6,7 @@ import { useAppStore } from '@shared/ui/app-store'
 import { useIsCopiedLink } from '@shared/ui/copied-link'
 import { useDownloadButtons, useReadVideo } from '@shared/ui/download-page'
 import { useDownloadStore } from '@shared/ui/download-store'
+import { linkOffer } from '@shared/ui/link-offer'
 import { postTitle } from '@shared/ui/post'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { STORY_NOTICE } from '@shared/ui/story-notice'
@@ -146,6 +147,21 @@ function PlaylistBeside() {
   )
 }
 
+/** The link says which part of the video it means. */
+function OfferPart({ video }: { video: Video }) {
+  const store = useVideoStore()
+  const offer = linkOffer(store.link, video, store)
+  if (!offer) return null
+  return (
+    <Wrap>
+      <Text style={{ flexGrow: 1 }}>{offer.text}</Text>
+      <Button isSmall onPress={offer.choose}>
+        {offer.action}
+      </Button>
+    </Wrap>
+  )
+}
+
 function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
   const { several, photos, chosen } = useReadVideo(video, post)
   const choices = useVideoStore()
@@ -172,6 +188,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
           )}
           <BackToResults />
           <PlaylistBeside />
+          {!several && <OfferPart video={video} />}
           <CopiedNote />
           {!several && <SavedBefore />}
           {photos && <Text tone="muted">{photos}</Text>}

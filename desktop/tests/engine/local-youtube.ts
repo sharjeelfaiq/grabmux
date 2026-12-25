@@ -43,6 +43,24 @@ ${unused.join('\n')}
 })(_yt_player);`
 }
 
+/** What the page of a clip says about it, as deep as YouTube puts it. */
+function clipOf(videoId: string) {
+  const inside = (names: string, value: object): object =>
+    names
+      .split(' ')
+      .reduceRight((inner, name) => ({ [name]: name === 'commands' ? [inner] : inner }), value)
+  const loop = inside(
+    'commandExecutorCommand commands openPopupAction popup notificationActionRenderer actionButton buttonRenderer command commandExecutorCommand commands loopCommand',
+    { startTimeMs: '1000', endTimeMs: '2500' },
+  )
+  const contents = [{ clipAttributionRenderer: { onScrubExit: loop } }]
+  const section = { content: { clipSectionRenderer: { contents } } }
+  return {
+    currentVideoEndpoint: { watchEndpoint: { videoId } },
+    engagementPanels: [{ engagementPanelSectionListRenderer: section }],
+  }
+}
+
 export interface LocalYouTube {
   /** The paths that were asked for. */
   requests: string[]
@@ -97,6 +115,7 @@ export async function serveLocalYouTube({
       return page({ ytInitialPlayerResponse, ytInitialData: { contents: { local: true } } })
     }
     if (path === '/tv') return page({})
+    if (path.startsWith('/clip/')) return page({ ytInitialData: clipOf(id) })
     if (path.startsWith('/s/player/')) return script
     if (path !== '/youtubei/v1/player') return undefined
     return JSON.stringify({

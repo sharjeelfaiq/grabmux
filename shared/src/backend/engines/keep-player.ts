@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { CLIPS } from './clips'
 import { CUT_PARTS } from './cut-parts'
 import { MUSIC_LISTS } from './music-lists'
 import { NAME_LISTS } from './name-lists'
@@ -121,6 +122,7 @@ export async function keepPlayers(folders: KeptPlayers): Promise<KeptPlayers | u
     await put('post_sites.py', POST_SITES)
     await put('music_lists.py', MUSIC_LISTS)
     await put('cut_parts.py', CUT_PARTS)
+    await put('clips.py', CLIPS)
     return folders
   } catch {
     return undefined

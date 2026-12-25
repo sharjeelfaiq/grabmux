@@ -200,6 +200,12 @@ names above in yt-dlp's `extractor/youtube/`. When yt-dlp keeps the player by it
 sound then begin at different times. The file changes `FFmpegFD._call_downloader`, so that both begin with the last full
 picture before the chosen time. After an update of yt-dlp or FFmpeg, `desktop/tests/engine/parts.test.ts` must pass.
 
+### Clips of YouTube
+
+yt-dlp gives a clip its own name and length, although it reads the whole video. `shared/src/backend/engines/clips.ts`
+changes `YoutubeClipIE._real_extract`, so that Grabmux gets the whole video and the times of the clip.
+`desktop/tests/engine/keep-player.test.ts` checks it. If it fails, look at yt-dlp's `extractor/youtube/_clip.py`.
+
 ### FFmpeg
 
 Take it only from [BtbN's builds](https://github.com/BtbN/FFmpeg-Builds/releases).

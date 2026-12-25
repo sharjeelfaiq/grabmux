@@ -53,6 +53,8 @@ export const videoSchema = z.object({
   translations: z.array(subtitleTrackSchema).optional(),
   chapters: z.array(chapterSchema),
   /** A part of it cannot be downloaded alone, so Grabmux downloads the whole video and cuts it. */
+  /** The link was that of a clip, which is this part of the video. */
+  clip: z.object({ start: z.number(), end: z.number() }).optional(),
   isOnlyWhole: z.literal(true).optional(),
 })
 export type Video = z.infer<typeof videoSchema>

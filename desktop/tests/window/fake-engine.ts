@@ -32,6 +32,7 @@ export interface Behaviour {
   sounds?: Record<string, string>
   /** As yt-dlp tells them. */
   chapters?: object[]
+  clip?: { id: string; start: number; end: number }
   download?: { error: string; keepsStreams?: boolean } | 'hang' | 'broken'
   /** The behaviour is that of a playlist with this many videos. Every seventh is private. */
   listOf?: number
@@ -130,7 +131,7 @@ if (args.at(-1).includes('/results?')) {
     details._has_drm = true
     details.formats = details.formats.filter(({ height }) => !(height >= protectedFrom))
   }
-  const { sounds, chapters = [] } = videos[id] ?? {}
+  const { sounds, clip, chapters = [] } = videos[id] ?? {}
   if (sounds) {
     const one = details.formats.find(({ vcodec, acodec }) => vcodec === 'none' && acodec !== 'none')
     const inLanguage = ([language, format_note], place) =>
@@ -138,7 +139,7 @@ if (args.at(-1).includes('/results?')) {
     details.formats = [...details.formats.filter((format) => format.vcodec !== 'none'), ...Object.entries(sounds).map(inLanguage)]
   }
   const isPost = details._type === 'playlist'
-  console.log(JSON.stringify(isPost ? details : { ...details, id, title, chapters, subtitles: list(subtitles), automatic_captions: { ...list(automaticCaptions), ...list(translations, 'https://example.com/?tlang=x') } }))
+  console.log(JSON.stringify(isPost ? details : { ...details, id: clip?.id ?? id, grabmux_clip: clip, title, chapters, subtitles: list(subtitles), automatic_captions: { ...list(automaticCaptions), ...list(translations, 'https://example.com/?tlang=x') } }))
 } else if (args.includes('--skip-download')) {
   const { id } = JSON.parse(readFileSync('info.json', 'utf8'))
   const type = args[args.indexOf('--convert-subs') + 1]

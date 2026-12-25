@@ -20,6 +20,7 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   link or video address, and refuses to keep anything for other sites, where it could be a token.
 - Another file of that plugin helps with parts of a video (GM-191). FFmpeg then reads the piece from the address
   that yt-dlp found, with the same headers. The address and the headers are kept out of the logs.
+- One more file says which part of its video a clip of YouTube is (GM-192).
 - `desktop/tests/unit/source-safety.test.ts` fails if any other file starts programs.
 
 ## Messages from the window are checked
@@ -57,7 +58,7 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - `shared/src/video-link.ts` accepts `grabmux://video/` with a valid video ID, and `grabmux://open/`
   with an encoded link that passes the check for pasted links (GM-151). So no address can lead to a
   file, the home network or a site that Grabmux does not support. Only the clean link that Grabmux
-  makes from it is used. Anything else only brings the window to the front.
+  makes from it is used, with nothing beside it but a start time (GM-192). Anything else only brings the window to the front.
 - Grabmux then reads the video's details, as after a paste, also with an optional sign-in.
   A download, the queue and the settings always need a click in the window.
 - Windows passes the address on after `--`, so nothing in it can act as an option of

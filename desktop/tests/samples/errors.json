@@ -418,5 +418,10 @@
     "kind": "purchase",
     "source": "yt-dlp's code",
     "output": "ERROR: [mixcloud] KiteClub_red-kites-1: This video is only available for registered users. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (mixcloud) to provide account credentials"
+  },
+  {
+    "kind": "unavailable",
+    "source": "a clip that does not exist, 2026-12-26",
+    "output": "ERROR: [youtube:clip] UgkxMadeUpClip0000000000000000000001: Unable to find video ID; please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template."
   }
 ]

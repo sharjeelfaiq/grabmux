@@ -27,6 +27,10 @@ test('opens the app on Windows with the clean link', () => {
 })
 
 test('leads Android to the download when the app is missing', () => {
+  // A start time stays in it.
+  const video = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'
+  const { opens } = openInApp({ text: `${video}&t=1m30s`, device: 'windows', systems: both })
+  expect(opens).toBe(`grabmux://open/${encodeURIComponent(`${video}#t=90`)}`)
   expect(openInApp({ text: REEL, device: 'android', systems: both }).opens).toBe(
     'intent://open/https%3A%2F%2Fwww.instagram.com%2Fp%2FCKiteReel01%2F#Intent;scheme=grabmux;' +
       'package=app.grabmux;S.browser_fallback_url=https%3A%2F%2Fgrabmux.app%2Fdownload%23android;end',

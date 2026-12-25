@@ -56,6 +56,8 @@ const detailsSchema = z.object({
   chapters: chaptersSchema,
   subtitles: subtitlesSchema,
   automatic_captions: subtitlesSchema,
+  /** From engines/clips.ts. */
+  grabmux_clip: z.object({ id: z.string(), start: z.number(), end: z.number() }).nullish(),
 })
 
 export interface VideoDetails {
@@ -81,6 +83,8 @@ export interface VideoDetails {
   /** YouTube makes these from its automatic captions when they are asked for. */
   translations: SubtitleTrack[]
   chapters: Chapter[]
+  /** The link was that of a clip, which is this part of this video. */
+  clip?: { id: string; start: number; end: number }
 }
 
 type NotSupportedReason = Extract<
@@ -253,6 +257,7 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
       subtitles: listSubtitles(video.subtitles, video.automatic_captions),
       translations: listTranslations(video.subtitles, video.automatic_captions),
       chapters: chaptersOf(video.chapters, video.duration),
+      ...(video.grabmux_clip && { clip: video.grabmux_clip }),
     },
   }
 }

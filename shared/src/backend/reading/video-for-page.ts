@@ -31,6 +31,7 @@ export const videoForPage = (details: VideoDetails, usedSession: boolean): Video
   subtitles: details.subtitles,
   ...(details.translations.length > 0 && { translations: details.translations }),
   chapters: details.chapters,
+  ...(details.clip && { clip: { start: details.clip.start, end: details.clip.end } }),
   ...(!canFetchParts(details.formats) && { isOnlyWhole: true as const }),
 })
 

@@ -19,6 +19,7 @@ import {
   type Choices,
   type DownloadChoice,
 } from './choices'
+import { usualPieces } from './link-offer'
 
 export type VideoState =
   | { status: 'empty' }
@@ -103,7 +104,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       sounds: [],
       picture: {},
       maxMb: null,
-      pieces: [],
+      pieces: usualPieces(videos.length === 1 ? videos[0] : undefined),
       isExact: false,
       container: defaultContainer(),
     })

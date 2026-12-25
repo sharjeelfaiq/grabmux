@@ -1,11 +1,12 @@
 import { problem, video, type SiteLinks, type Target } from './link-parts'
-import type { Site } from './sites'
+import { CLIP, isClip, type Site } from './sites'
 import { MUSIC_SITE_LINKS } from './music-site-links'
 import { POST_SITE_LINKS } from './post-site-links'
 import { STREAM_SITE_LINKS } from './stream-site-links'
 import { VIDEO_SITE_LINKS } from './video-site-links'
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
+const YOUTUBE_CLIP = /^Ug[\w-]{10,60}$/
 const NUMBER = /^\d{5,25}$/
 /** What a site makes for sharing. Only the site knows which video it means. */
 const SHORT = /^[\w-]{4,60}$/
@@ -20,6 +21,8 @@ function readYouTube(url: URL, [first = '', second = '']: string[]): Target {
     }
     case 'shorts':
       return video(second, YOUTUBE_ID)
+    case 'clip':
+      return video(second, YOUTUBE_CLIP, CLIP)
     case 'playlist':
       return problem('playlist')
     case 'live':
@@ -171,7 +174,7 @@ const LINKS: Record<Site, SiteLinks> = {
   youtube: {
     hosts: /^((www|m|music)\.)?youtube\.com$|^(www\.)?youtu\.be$/,
     read: readYouTube,
-    link: (id) => `https://www.youtube.com/watch?v=${id}`,
+    link: (id) => `https://www.youtube.com/${isClip(id) ? id : `watch?v=${id}`}`,
   },
   tiktok: {
     hosts: /^((www|m|vm|vt)\.)?tiktok\.com$/,
