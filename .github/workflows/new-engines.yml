@@ -75,12 +75,13 @@ jobs:
           name: engines
           path: new
       - run: cp "../new/desktop-${{ matrix.new.engine }}.json" engines.json
-      # Fetches the programs and refuses a file with the wrong checksum. One more try after a minute,
-      # because a server can be busy.
+      # Fetches the programs and refuses a file with the wrong checksum. A failure counts only when it
+      # comes twice, because a server or a computer of GitHub can be busy.
       - id: tests
         run: |
           npm run engines || (sleep 60 && npm run engines)
-          npm run test:engine -- --retry=2 --reporter=default --reporter=json --outputFile.json=report.json
+          try() { npm run test:engine -- --reporter=default --reporter=json --outputFile.json=report.json; }
+          try || try
       - if: always() && steps.tests.outcome != 'skipped' && steps.tests.outcome != 'cancelled'
         run: >
           node ../.github/scripts/new-engines.mjs result desktop

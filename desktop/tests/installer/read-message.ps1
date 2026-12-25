@@ -24,7 +24,7 @@ while ((Get-Date) -lt $end) {
       $pattern.Invoke()
       exit 0
     }
-    if ((Get-Date) -gt $end.AddSeconds(-75) -and
+    if ((Get-Date) -gt $end.AddSeconds(-85) -and
       $window.TryGetCurrentPattern([Windows.Automation.WindowPattern]::Pattern, [ref]$pattern)) {
       Write-Output "$last (closed without a button)"
       $pattern.Close()

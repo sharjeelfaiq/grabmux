@@ -231,6 +231,11 @@ test('explains a full drive, and goes on when there is space again', async () =>
     saved.close()
   } finally {
     await endApp()
-    diskpart(`select vdisk file="${disk}"`, 'detach vdisk')
+    // GitHub throws the machine away, so nothing depends on this.
+    try {
+      diskpart(`select vdisk file="${disk}"`, 'detach vdisk')
+    } catch {
+      // Windows has already let go of it.
+    }
   }
 })
