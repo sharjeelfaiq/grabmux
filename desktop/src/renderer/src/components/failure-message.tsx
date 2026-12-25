@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { failureMessage, FAILURES, type Failure } from '@shared/failures'
+import { failureMessage, explain, type Failure } from '@shared/failures'
 import {
   nextStep,
   showLog,
@@ -8,6 +8,7 @@ import {
   type NextStep,
 } from '@shared/ui/failure-step'
 import { reportWords } from '@shared/reports'
+import { signInOf } from '@shared/ui/sign-in'
 import { FeedbackButton } from '@/components/feedback-button'
 import { OutageNote } from '@/components/outage'
 import { Problem } from '@/components/problem'
@@ -51,7 +52,8 @@ interface FailureReportProps {
 /** One plain message, one next step, and the log. */
 export function FailureReport(props: FailureReportProps) {
   const { failure, message, note, step, onSignedIn, children } = props
-  const { title, next } = FAILURES[failure.kind]
+  const { title, next } = explain(failure.kind, failure.site)
+  const site = failure.site ?? 'youtube'
   const [isSigningIn, setIsSigningIn] = useState(false)
   return (
     <Problem
@@ -80,11 +82,12 @@ export function FailureReport(props: FailureReportProps) {
       {children}
       {failure.signIn && (
         <Button onClick={() => setIsSigningIn(true)}>
-          {failure.signIn === 'none' ? 'Use a YouTube sign-in' : 'Replace the sign-in'}
+          {failure.signIn === 'none' ? `Use ${signInOf(site)}` : 'Replace the sign-in'}
         </Button>
       )}
       {isSigningIn && (
         <SignInDialog
+          site={site}
           onClose={() => setIsSigningIn(false)}
           onAdded={() => {
             setIsSigningIn(false)

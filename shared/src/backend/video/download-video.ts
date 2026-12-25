@@ -1,11 +1,15 @@
-import type { RestartReason } from '@shared/api'
+import type { RestartReason, SavedNote } from '@shared/api'
 import type { FailureKind } from '@shared/failures'
 import type { SubtitleResult } from '@shared/subtitles'
 import { errorText } from '../error-text'
 import type { FileProblem } from './check-file'
 import { classifyFailure } from './classify-failure'
+import type { Chapter } from './chapters'
+import { convertToMp3 } from './convert-sound'
+import { addCover, canHaveCover, type Cover } from './cover'
+import { writeDetails, type FileDetails } from './file-details'
 import { fetchStreams, createWorkFolder, findWorkFiles, type FetchOptions } from './fetch-streams'
-import { addSubtitles, checkMerged, saveVideo, type MergedVideo } from './finish-video'
+import { addSubtitles, checkMerged, deleteParts, saveVideo, type MergedVideo } from './finish-video'
 import { mergeStreams } from './merge-streams'
 import type { WantedSubtitles } from './subtitles'
 import { folderExists, isTooFull } from './folders'
@@ -24,13 +28,26 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   onRestart?: (reason: RestartReason) => void
   /** Called when the merged file is about to be checked. */
   onChecking?: () => void
+  /** Called while the sound is converted, with how much of it is done, from 0 to 1. */
+  onConverting?: (done: number) => void
+  /** Written into the file. Nothing is written without them. */
+  fileDetails?: FileDetails
+  chapters?: Chapter[]
+  /** The picture that players show. The file stays without one if this is missing. */
+  cover?: Cover
   subtitles?: WantedSubtitles
   /** Called when the video is good and its subtitles come next. */
   onSubtitles?: () => void
 }
 
 export type DownloadResult =
-  | { status: 'saved'; file: string; subtitles?: SubtitleResult }
+  | {
+      status: 'saved'
+      file: string
+      subtitles?: SubtitleResult
+      /** What did not work, although the file is good. */
+      notes: SavedNote[]
+    }
   | { status: 'stopped'; workFolder: string }
   | { status: 'failed'; step: 'download' | 'merge'; output: string; workFolder: string }
   | { status: 'failed'; step: 'check'; problem: FileProblem; workFolder: string }
@@ -110,7 +127,7 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
     const { code, reason, output } = await fetching.result
     if (reason !== 'exited') return { status: 'stopped', workFolder }
 
-    const { merged, streams: parts } = await findWorkFiles(workFolder, request.settings.container)
+    const { merged, streams: parts } = await findWorkFiles(workFolder, request.settings)
     if (code !== 0 || !merged) {
       const isMerge = request.mergeOnly || /Postprocessing:/.test(output)
       const step = isMerge ? 'merge' : 'download'
@@ -130,9 +147,49 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
     if (stopped) return { status: 'stopped', workFolder }
     if (problem) return { status: 'failed', step: 'check', problem, workFolder }
 
-    const withSubtitles = await addSubtitles(video)
+    const { finished, notes } = await improve(video)
     if (stopped) return { status: 'stopped', workFolder }
-    return { status: 'saved', ...(await saveVideo(video, withSubtitles)) }
+
+    const withSubtitles = await addSubtitles(finished)
+    if (stopped) return { status: 'stopped', workFolder }
+    // Last, because in an MKV each further copy would make a second video of the cover.
+    const { cover } = request
+    if (cover && canHaveCover(withSubtitles.file)) {
+      const isEmbedded = withSubtitles.file !== finished.merged
+      // Subtitles may end after the picture, so the length is not compared again.
+      const details = isEmbedded ? { ...request.video, durationSeconds: null } : request.video
+      const last = {
+        ...finished,
+        merged: withSubtitles.file,
+        request: { ...request, video: details },
+      }
+      if (!(await addCover(last, cover, stopping.signal))) notes.push('no-cover')
+      if (stopped) return { status: 'stopped', workFolder }
+    }
+    return { status: 'saved', ...(await saveVideo(finished, withSubtitles)), notes }
+  }
+
+  /** Changes the good file as the user wants. A step that fails leaves it as it was. */
+  const improve = async (video: MergedVideo) => {
+    const { settings, fileDetails, chapters = [], cover } = request
+    const hasChapters = chapters.length > 0
+    const notes: SavedNote[] = []
+    let finished = video
+    const { mp3Kbps } = settings
+    if (mp3Kbps) {
+      const mp3 = await convertToMp3(video, mp3Kbps)
+      if (mp3) finished = { ...video, merged: mp3, parts: [...video.parts, video.merged] }
+      else notes.push('original-sound')
+    }
+    // Each copy needs room, and the separate streams have done their work.
+    if ((fileDetails || hasChapters || cover) && !stopped) await deleteParts(video.parts)
+    if ((fileDetails || hasChapters) && !stopped) {
+      if (!(await writeDetails(finished, fileDetails, chapters))) {
+        if (fileDetails) notes.push('no-details')
+        if (hasChapters) notes.push('no-chapters')
+      }
+    }
+    return { finished, notes }
   }
 
   return {

@@ -28,6 +28,7 @@ import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './backend/connect'
 import { askBeforeClosing } from './close-guard'
 import { openDatabase } from './database/open-database'
+import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
@@ -47,8 +48,10 @@ import { encryptedFiles } from './encrypted-files'
 import { createKeepAwake } from './keep-awake'
 import { licenceFiles } from './licences'
 import { createCopyWatch, newCopies } from './copied-links'
+import { watchFile, watchMetered } from './metered'
 import { createNotifier } from './notifications'
-import { SessionStore } from '@shared/backend/session/session-store'
+import { removeOldProgramFolders } from './platform/program-folder'
+import { Sessions } from '@shared/backend/session/sessions'
 import {
   applyContentSecurityPolicy,
   blockNavigation,
@@ -58,7 +61,7 @@ import {
   secureWebPreferences,
 } from './security'
 import { showOnTaskbar } from './taskbar'
-import { fetchPicture } from '@shared/backend/video/fetch-picture'
+import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
 import { windowColours } from './window-colours'
 import { MIN_SIZE, startSize } from './window-size'
 
@@ -179,14 +182,15 @@ function startBackend(): void {
   })
   // Runs once the window is visible, so it cannot slow the start down.
   if (!testPrograms) checkForUpdates = () => void updates.check().catch(() => undefined)
-  const signIn = new SessionStore(
-    join(data, 'youtube-session'),
+  const sessions = new Sessions(
+    data,
     encryptedFiles({
       encrypt: (text) => safeStorage.encryptStringAsync(text),
       decrypt: async (saved) => (await safeStorage.decryptStringAsync(saved)).result,
     }),
   )
-  void signIn.cleanUp().catch(() => undefined)
+  void sessions.cleanUp().catch(() => undefined)
+  void removeOldProgramFolders()
   const settings = new SettingsStore(database, app.getPath('downloads'))
   nativeTheme.themeSource = settings.get().theme
   const showNotification = createNotifier(
@@ -208,6 +212,8 @@ function startBackend(): void {
       ),
   )
   watchCopies(settings.get().copiedLinks)
+  // Window tests say themselves what the connection costs.
+  const testConnection = app.isPackaged ? undefined : process.env['GRABMUX_TEST_CONNECTION']
   backend = new Backend({
     version: app.getVersion(),
     appUpdates: new AppUpdates(app.getVersion(), () => {
@@ -219,7 +225,7 @@ function startBackend(): void {
     engines: engineInfo,
     licenceFiles: licenceFiles(),
     updates,
-    session: signIn,
+    sessions,
     outage: new OutageNotice({
       system: 'windows',
       fetch,
@@ -235,7 +241,11 @@ function startBackend(): void {
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
     history: new HistoryStore(database),
-    pictures: new PictureStore(database, (videoId) => fetchPicture(videoId, fetch)),
+    failed: new FailedStore(database),
+    pictures: new PictureStore(database, (videoId, address) =>
+      fetchPicture(videoId, address, fetch),
+    ),
+    fetchCover: (videoId, address) => fetchCover(videoId, address, fetch),
     openFile: (file) => shell.openPath(file),
     openPage: (address) => shell.openExternal(address),
     showInFolder: (file) => shell.showItemInFolder(file),
@@ -248,6 +258,8 @@ function startBackend(): void {
     readNewCopy,
     writeClipboard: (text) => clipboard.writeText(text),
     pickFolder,
+    ...(testPrograms && { queuePauseMs: 0 }),
+    watchConnection: testConnection ? watchFile(testConnection) : watchMetered(),
     logFolder: join(data, 'logs'),
     ownFolders: app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data],
     send: (event: DownloadEvent) => {

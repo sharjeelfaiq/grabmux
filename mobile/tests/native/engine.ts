@@ -22,6 +22,13 @@ export const phone = {
   folders: new Map<string, { path: string; name: string; freeBytes: number | null }>(),
   freeBytes: 50e9,
   notices: [] as { title: string; body: string; page: string }[],
+  /** Whether the connection costs data. Told only while the app watches it. */
+  connection: 'free' as 'free' | 'costs-data' | 'none',
+  isWatchingConnection: false,
+  connect(connection: 'free' | 'costs-data' | 'none') {
+    phone.connection = connection
+    if (phone.isWatchingConnection) events.emit('onConnection', { connection })
+  },
   work: [] as { title: string; text: string; percent: number | null }[],
   isWorking: false,
   opened: [] as string[],
@@ -129,6 +136,9 @@ const engine = {
   readText: async (path: string) => fs.readFileSync(path, 'utf8'),
   writeText: async (path: string, text: string, append: boolean) =>
     fs.writeFileSync(path, text, { flag: append ? 'a' : 'w' }),
+  readBytes: async (path: string) => fs.readFileSync(path, 'base64'),
+  writeBytes: async (path: string, base64: string) =>
+    fs.writeFileSync(path, Buffer.from(base64, 'base64')),
   makeFolder: async (path: string) => void fs.mkdirSync(path, { recursive: true }),
   move: async (from: string, to: string) => fs.renameSync(from, to),
   copy: async (from: string, to: string) => fs.copyFileSync(from, to),
@@ -185,6 +195,10 @@ const engine = {
   endWork: async () => void (phone.isWorking = false),
   notify: async (title: string, body: string, page: string) =>
     void phone.notices.push({ title, body, page }),
+  async watchConnection(isWanted: boolean) {
+    phone.isWatchingConnection = isWanted
+    if (isWanted) events.emit('onConnection', { connection: phone.connection })
+  },
   takeOpened: async () => phone.opener,
   readNewCopy: async () => {
     const { copied } = phone

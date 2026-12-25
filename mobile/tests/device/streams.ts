@@ -1,6 +1,6 @@
 import engine from '../../modules/grabmux-engine'
 import { runProgram } from '../../src/platform/run-program'
-import { check, same, test, until } from './harness'
+import { check, pause, same, test, until } from './harness'
 import { SERVER } from './local-video'
 
 const QUIET = ['-v', 'error', '-nostdin', '-y']
@@ -99,7 +99,17 @@ test('reads HTTP, encrypted HLS and DASH streams with FFmpeg', async () => {
 test('reads HTTPS only from a server whose certificate the phone trusts', async () => {
   const { python, ffprobe } = await engine.prepare(false)
   await engine.makeFolder(engine.folders().work)
-  same((await look(HTTPS, engine.folders().work)).codecs, ['aac'], 'The file on GitHub')
+  const readFromGitHub = async (triesLeft = 5): Promise<string[]> => {
+    try {
+      return (await look(HTTPS, engine.folders().work)).codecs
+    } catch (error) {
+      // GitHub itself has a fault for a moment. Everything else counts at once.
+      if (triesLeft <= 1 || !/Server returned 5XX/.test(String(error))) throw error
+      await pause(5000)
+      return readFromGitHub(triesLeft - 1)
+    }
+  }
+  same(await readFromGitHub(), ['aac'], 'The file on GitHub')
   // One authority that has nothing to do with GitHub.
   const other = `${engine.folders().work}/other.pem`
   const code = `import re, ssl, sys

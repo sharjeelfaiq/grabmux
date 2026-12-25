@@ -9,7 +9,7 @@ import { runProgram } from '../src/main/platform/run-program'
 import { downloadSettings } from '@shared/backend/video/download-settings'
 import { downloadVideo } from '@shared/backend/video/download-video'
 import { isProgressLine } from '@shared/backend/video/progress'
-import { listQualities } from '@shared/backend/video/qualities'
+import { listQualities, soundOf } from '@shared/backend/video/qualities'
 import { readDetails } from '@shared/backend/video/read-details'
 import { SESSION_FILE, sessionArgs } from './youtube-session'
 
@@ -56,7 +56,7 @@ export async function tryDownload(
   const saveFolder = resolve(folderText)
   mkdirSync(saveFolder, { recursive: true })
 
-  const log = new JobLog(join(logFolder, `${Date.now()}-${link.id}.log`))
+  const log = new JobLog(join(logFolder, `${Date.now()}.log`))
   try {
     const programs = await loadPrograms()
     print(`yt-dlp ${programs.ytDlp.version}, Deno ${programs.js.version}`)
@@ -75,6 +75,7 @@ export async function tryDownload(
     const settings = downloadSettings(
       choice,
       qualities.map((quality) => quality.resolution),
+      soundOf(details),
     )
     if (settings.message) print(settings.message)
     const download = downloadVideo({

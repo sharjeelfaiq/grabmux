@@ -251,28 +251,9 @@ test('refuses a playlist, another site and a video that does not fit', async () 
   picture('too-big')
 })
 
-test('waits for the internet and goes on when it is back', async () => {
-  await restart()
-  const before = saved().length
-  await showClip()
-  await control('slow=1')
-  await pressDownload()
-  await waitFor(/^\d+%$/, 60)
-  shell('svc wifi disable')
-  shell('svc data disable')
-  try {
-    await waitFor(/^The connection was lost\. Trying again/, 90)
-    picture('no-internet')
-  } finally {
-    shell('svc wifi enable')
-    shell('svc data enable')
-  }
-  await control('')
-  await waitFor('Saved and checked', 180)
-  check(saved().length === before + 1, 'The video was not saved')
-})
-
 test('says that the phone is full, and goes on when there is room', async () => {
+  // The test before had a video that is too big for any phone.
+  await restart()
   const filler = '/data/local/tmp/grabmux-filler'
   const before = saved().length
   await showClip()

@@ -22,6 +22,10 @@ export interface RunningJob {
   /** Where its partial files are, once that is known. */
   workFolder?: string
   keepPartialFiles: boolean
+  /** The queue decides for itself what has failed for good. */
+  isQueued: boolean
+  /** Stopped only until the connection costs no data. */
+  waits?: boolean
 }
 
 /** What stays known about jobs that have ended, by job. */
@@ -45,11 +49,11 @@ export async function endOfJob(
     if (result.status === 'saved') return await saved(options, running, ended, result)
     if (result.status === 'failed') return await failed(options, running, ended, logs, result)
     if (!running.keepPartialFiles) await discard(options.unfinished, result.workFolder)
-    return { type: 'cancelled', jobId }
+    return { type: 'cancelled', jobId, waits: running.waits }
   } catch (error) {
     const output = errorText(error)
     log.write(output)
-    const failure = await logs.failure(classifyFailure(output), log)
+    const failure = await logs.failure(classifyFailure(output), log, job.details.id)
     const canResume = options.unfinished.find(job.details.id, job.quality) !== undefined
     return { type: 'failed', jobId, failure, canResume, canMergeAgain: false }
   }
@@ -59,18 +63,20 @@ async function saved(
   { history, pictures, unfinished }: EndOptions,
   { jobId, job, log, workFolder }: RunningJob,
   { savedFiles }: EndedJobs,
-  { file, subtitles }: Result<'saved'>,
+  { file, subtitles, notes }: Result<'saved'>,
 ): Promise<DownloadEvent> {
   savedFiles.set(jobId, file)
   try {
-    history.add(job.details, job.quality, file)
+    const isOriginal = notes.includes('original-sound')
+    history.add(job.details, isOriginal ? { kind: 'audio' } : job.quality, file)
     void pictures.save(job.details.id)
   } catch (error) {
     // The video is saved, and that matters more than the list.
     log.write(`History: ${errorText(error)}`)
   }
   if (workFolder) unfinished.forget(workFolder)
-  return { type: 'finished', jobId, file, bytes: (await savedBytes(file)) ?? 0, subtitles }
+  const bytes = (await savedBytes(file)) ?? 0
+  return { type: 'finished', jobId, file, bytes, subtitles, notes }
 }
 
 async function failed(
@@ -91,12 +97,12 @@ async function failed(
     await discard(unfinished, workFolder).catch(() => undefined)
   }
   const canResume = !isDamaged && FAILURES[kind].next !== 'another-link'
-  const failure = await logs.failure(kind, log)
+  const failure = await logs.failure(kind, log, job.details.id)
   return { type: 'failed', jobId, failure, canResume, canMergeAgain }
 }
 
 const hasBothStreams = (workFolder: string): Promise<boolean> =>
-  findWorkFiles(workFolder, null).then(
+  findWorkFiles(workFolder, { container: null }).then(
     ({ streams }) => streams.length > 1,
     () => false,
   )

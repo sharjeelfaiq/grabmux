@@ -69,6 +69,14 @@ describe('downloadSettings', () => {
     })
   })
 
+  it('takes the best sound for MP3, and converts it afterwards', () => {
+    const settings = { args: ['-f', 'ba'], container: null, expects: { video: false, audio: true } }
+    const mp3 = { kind: 'audio', format: 'mp3' } as const
+    expect(downloadSettings(mp3, available)).toEqual({ ...settings, mp3Kbps: 320 })
+    const small = downloadSettings({ ...mp3, level: 'small' }, available)
+    expect(small).toEqual({ ...settings, mp3Kbps: 128 })
+  })
+
   it.each([
     { kind: 'best' },
     { kind: 'compatible' },
@@ -87,7 +95,8 @@ it('accepts only known choices', () => {
     { kind: 'x' },
     { kind: 'resolution' },
     { kind: 'best', container: 'avi' },
-    { kind: 'audio', format: 'mp3' },
+    { kind: 'audio', format: 'wav' },
+    { kind: 'audio', format: 'mp3', level: 'tiny' },
     { kind: 'resolution', resolution: '1' },
   ]) {
     expect(qualityChoiceSchema.safeParse(bad).success).toBe(false)

@@ -1,9 +1,10 @@
 import './grabmux'
-import type { DownloadEvent, Progress, StartReply, Video } from '@shared/api'
+import type { DownloadEvent, Progress, SavedNote, StartReply, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import type { SubtitleResult } from '@shared/subtitles'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
+import { useUndoStore } from './undo-store'
 import { words } from './words'
 import { useVideoStore, type DownloadChoice } from './video-store'
 
@@ -27,6 +28,7 @@ export interface FinishedDownload {
   file: string
   bytes: number
   subtitles?: SubtitleResult
+  notes?: SavedNote[]
 }
 export interface FailedDownload {
   status: 'failed'
@@ -64,8 +66,12 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
   grabmux.onDownloadEvent((event) => {
     const { download } = get()
     if (download.status === 'running' && download.jobId === event.jobId) {
+      if (event.type === 'cancelled' && event.waits) return showInQueue()
       set({ download: afterEvent(download, event) })
-      if (event.type === 'cancelled') showVideo(download)
+      if (event.type === 'cancelled') {
+        showVideo(download)
+        if (download.keepPartialFiles) offerUndo(download)
+      }
     }
   })
 
@@ -73,6 +79,23 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
   const showVideo = ({ video, choice }: { video: Video; choice: DownloadChoice }) => {
     if (get().isAdding) set({ isAdding: false })
     else useVideoStore.getState().showVideo(video, choice)
+  }
+
+  /** The download can go on from its files. */
+  const offerUndo = ({ video, choice }: RunningDownload) => {
+    const undo = async () => {
+      useAppStore.getState().openPage('download')
+      await get().start(video, choice)
+    }
+    useUndoStore.getState().offer({ from: 'download', titles: [video.title], undo })
+  }
+
+  /** The download waits there for a connection that costs no data. */
+  const showInQueue = () => {
+    set({ download: { status: 'idle' } })
+    if (get().isAdding) return set({ isAdding: false })
+    useVideoStore.getState().changeLink('', true)
+    if (useAppStore.getState().page === 'download') useAppStore.getState().openPage('queue')
   }
 
   const begin = async (
@@ -89,7 +112,8 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
         const { jobId, warnings } = reply
         const job = { jobId, video, choice, warnings }
         set({ download: { status: 'running', ...job, progress: null, isStopping: false } })
-      } else {
+      } else if (reply.problem === 'waits') showInQueue()
+      else {
         set({ download: { status: 'idle', refusal: reply.message } })
         showVideo({ video, choice })
         // A refusal can mean that the folder has just gone.
@@ -163,8 +187,8 @@ function afterEvent(download: RunningDownload, event: DownloadEvent): DownloadSt
     case 'progress':
       return { ...download, progress: event.progress }
     case 'finished': {
-      const { file, bytes, subtitles } = event
-      return { status: 'finished', jobId, video, choice, file, bytes, subtitles }
+      const { file, bytes, subtitles, notes } = event
+      return { status: 'finished', jobId, video, choice, file, bytes, subtitles, notes }
     }
     case 'cancelled':
       return {

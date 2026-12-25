@@ -10,6 +10,10 @@ export class QueuedDetails {
     return this.known.has(id)
   }
 
+  find(id: number): KnownVideo | undefined {
+    return this.known.get(id)
+  }
+
   keep(id: number, video: KnownVideo): void {
     this.known.set(id, video)
   }
@@ -31,6 +35,10 @@ export class QueuedDetails {
     const reading = this.readings.get(id)
     this.readings.delete(id)
     return reading
+  }
+
+  isBeingRead(id: number): boolean {
+    return this.readings.has(id)
   }
 
   isReading(id: number, reading: Reading): boolean {

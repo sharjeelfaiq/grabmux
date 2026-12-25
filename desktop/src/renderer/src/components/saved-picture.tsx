@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { loadPicture } from '@shared/ui/history-store'
+import { loadPicture } from '@shared/ui/picture'
 import { cn } from '@/lib/utils'
 
 /** The small picture that Grabmux keeps on this PC for a video in one of its lists. */

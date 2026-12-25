@@ -84,8 +84,8 @@ test('opens the finished file, and says when it is gone', async () => {
     { jobId: 'job', action: 'show' },
   ])
   await page.getByRole('button', { name: 'Save another video' }).click()
-  await expect(page.getByLabel('YouTube link')).toHaveValue('')
-  await expect(page.getByLabel('YouTube link')).toBeFocused()
+  await expect(page.getByLabel('Video link')).toHaveValue('')
+  await expect(page.getByLabel('Video link')).toBeFocused()
 })
 
 test('asks before it cancels', async () => {
@@ -102,6 +102,19 @@ test('asks before it cancels', async () => {
   await expect(page.getByRole('status')).toContainText('the unfinished files were deleted')
   expect(await asked()).toEqual([{ jobId: 'job', keepPartialFiles: false }])
   await expect(page.getByRole('group', { name: 'Quality' })).toBeVisible()
+})
+
+test('says when the original sound was saved instead of an MP3', async () => {
+  const file = 'D:\\Videos\\A sample video.webm'
+  await send({
+    type: 'finished',
+    jobId: 'job',
+    file,
+    bytes: 5e6,
+    notes: ['original-sound', 'no-details'],
+  })
+  await expect(page.getByRole('status')).toContainText('Grabmux saved the original sound')
+  await expect(page.getByRole('status')).toContainText('could not be written into the file')
 })
 
 test('can keep the unfinished files', async () => {

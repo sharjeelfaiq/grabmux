@@ -2,16 +2,21 @@ import type { CopiedLinks } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { qualityName, type QualityChoice } from '@shared/quality'
 import { reportWords } from '@shared/reports'
+import { SITES, type Site } from '@shared/sites'
 import { useAppStore } from '@shared/ui/app-store'
 import {
   AUDIO_CHOICES,
+  CHAPTERS_NOTE,
   CONTAINER_CHOICES,
-  createSavedSession,
+  COVER_NOTE,
+  FILE_DETAILS_NOTE,
   ON_OR_OFF,
   qualityValue,
   RESOLUTION_CHOICES,
+  SOUND_COVERS,
   themeChoices,
 } from '@shared/ui/settings-choices'
+import { createSavedSessions } from '@shared/ui/sign-in'
 import { useEffect, useState } from 'react'
 import { AppState, Linking } from 'react-native'
 import { AppVersion } from '../components/app-update'
@@ -41,8 +46,21 @@ const COPIED_LINKS: { value: CopiedLinks; label: string }[] = [
 ]
 
 export function SettingsPage() {
-  const { settings, setDefaultQuality, setDefaultContainer, setTheme, setCopiedLinks, openPage } =
-    useAppStore()
+  const [useSavedSessions] = useState(createSavedSessions)
+  const { saved, failed, load, remove } = useSavedSessions()
+  useEffect(() => void load(), [load])
+  const {
+    settings,
+    setDefaultQuality,
+    setDefaultContainer,
+    setTheme,
+    setCopiedLinks,
+    setOnlyFreeConnection,
+    setFileDetails,
+    setChapters,
+    setCover,
+    openPage,
+  } = useAppStore()
   if (!settings) return <PageLayout title="Settings">{null}</PageLayout>
   return (
     <PageLayout title="Settings">
@@ -81,6 +99,60 @@ export function SettingsPage() {
             />
             <Text size="small" tone="muted">
               Used for Best quality and for a chosen resolution.
+            </Text>
+          </Row>,
+          <Row key="details" name="Details in the file">
+            <RadioChoices
+              label="Details in the file"
+              choices={ON_OR_OFF}
+              chosen={settings.fileDetails}
+              onChange={(isOn) => void setFileDetails(isOn)}
+            />
+            <Text size="small" tone="muted">
+              {FILE_DETAILS_NOTE}
+            </Text>
+          </Row>,
+          <Row key="chapters" name="Chapters in the file">
+            <RadioChoices
+              label="Chapters in the file"
+              choices={ON_OR_OFF}
+              chosen={settings.chapters}
+              onChange={(isOn) => void setChapters(isOn)}
+            />
+            <Text size="small" tone="muted">
+              {CHAPTERS_NOTE}
+            </Text>
+          </Row>,
+          <Row key="sound-cover" name="Cover of sound files">
+            <RadioChoices
+              label="Cover of sound files"
+              choices={SOUND_COVERS}
+              chosen={settings.soundCover}
+              onChange={(soundCover) => void setCover({ soundCover })}
+            />
+            <Text size="small" tone="muted">
+              {COVER_NOTE}
+            </Text>
+          </Row>,
+          <Row key="video-cover" name="Cover of videos">
+            <RadioChoices
+              label="Cover of videos"
+              choices={ON_OR_OFF}
+              chosen={settings.videoCover}
+              onChange={(videoCover) => void setCover({ videoCover })}
+            />
+          </Row>,
+          <Row key="data" name="Download only on Wi-Fi">
+            <RadioChoices
+              label="Download only on Wi-Fi"
+              choices={ON_OR_OFF}
+              chosen={settings.onlyFreeConnection}
+              onChange={(only) => void setOnlyFreeConnection(only)}
+            />
+            <Text size="small" tone="muted">
+              Downloads then wait while you use mobile data, or a Wi-Fi that costs data, such as
+              another phone's hotspot. You can still allow a single video. Reading the details of a
+              video always works.
             </Text>
           </Row>,
           <Row key="theme" name="Theme">
@@ -127,9 +199,19 @@ export function SettingsPage() {
               </Text>
             </WithAction>
           </Row>,
-          <SignInRow key="sign-in" />,
+          ...saved.map((site) => (
+            <SignInRow
+              key={`sign-in-${site}`}
+              site={site}
+              hasFailed={failed === site}
+              onDelete={() => void remove(site)}
+            />
+          )),
         ]}
       </Lines>
+      <Button variant="link" style={{ alignSelf: 'flex-start' }} onPress={() => openPage('sites')}>
+        Which sites work
+      </Button>
       <Button variant="link" style={{ alignSelf: 'flex-start' }} onPress={() => openPage('about')}>
         About and licences
       </Button>
@@ -176,16 +258,24 @@ function NotificationsRow({ isOn }: { isOn: boolean }) {
   )
 }
 
-/** Shown only when there is a sign-in to delete. */
-function SignInRow() {
-  const [useSavedSession] = useState(createSavedSession)
-  const { session, hasFailed, load, remove } = useSavedSession()
-  useEffect(() => void load(), [load])
-  if (!session?.isSaved) return null
+interface SignInRowProps {
+  site: Site
+  hasFailed: boolean
+  onDelete: () => void
+}
+
+function SignInRow({ site, hasFailed, onDelete }: SignInRowProps) {
+  const name = SITES[site]
   return (
-    <Row name="YouTube sign-in">
-      <WithAction action={<Button onPress={() => void remove()}>Delete sign-in</Button>}>
-        <Text>A sign-in is saved on this phone. It is encrypted and sent only to YouTube.</Text>
+    <Row name={`${name} sign-in`}>
+      <WithAction
+        action={
+          <Button accessibilityLabel={`Delete sign-in: ${name}`} onPress={onDelete}>
+            Delete sign-in
+          </Button>
+        }
+      >
+        <Text>A sign-in is saved on this phone. It is encrypted and sent only to {name}.</Text>
       </WithAction>
       {hasFailed && (
         <Alert>The sign-in could not be deleted. Close Grabmux, open it and try again.</Alert>

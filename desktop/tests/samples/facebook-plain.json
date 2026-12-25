@@ -1,0 +1,60 @@
+{
+  "title": "A kite over the sea",
+  "duration": 20.48,
+  "thumbnail": "https://scontent.example-cdn.com/fb.jpg",
+  "id": "900000000000002",
+  "formats": [
+    {
+      "format_id": "sd",
+      "quality": -3,
+      "url": "https://video.example-cdn.com/900000000000002sd.mp4",
+      "downloader_options": {
+        "http_chunk_size": 262144000
+      },
+      "ext": "mp4",
+      "video_ext": "mp4",
+      "audio_ext": "none",
+      "dynamic_range": "SDR"
+    },
+    {
+      "format_id": "hd",
+      "quality": -2,
+      "url": "https://video.example-cdn.com/900000000000002hd.mp4",
+      "downloader_options": {
+        "http_chunk_size": 262144000
+      },
+      "ext": "mp4",
+      "video_ext": "mp4",
+      "audio_ext": "none",
+      "dynamic_range": "SDR"
+    }
+  ],
+  "uploader_id": "5",
+  "automatic_captions": {},
+  "subtitles": {},
+  "webpage_url": "https://www.facebook.com/watch/?v=900000000000002",
+  "original_url": "https://www.facebook.com/watch/?v=900000000000002",
+  "webpage_url_basename": "watch",
+  "webpage_url_domain": "facebook.com",
+  "extractor": "facebook",
+  "extractor_key": "Facebook",
+  "thumbnails": [
+    {
+      "url": "https://scontent.example-cdn.com/fb.jpg",
+      "id": "0"
+    }
+  ],
+  "display_id": "900000000000002",
+  "duration_string": "20",
+  "format_id": "hd",
+  "quality": -2,
+  "url": "https://video.example-cdn.com/900000000000002hd.mp4",
+  "downloader_options": {
+    "http_chunk_size": 262144000
+  },
+  "ext": "mp4",
+  "video_ext": "mp4",
+  "audio_ext": "none",
+  "dynamic_range": "SDR",
+  "_type": "video"
+}

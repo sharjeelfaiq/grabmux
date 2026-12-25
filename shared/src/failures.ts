@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SITE_IDS, SITES, type Site } from './sites'
 
 interface Explanation {
   title: string
@@ -26,6 +27,18 @@ const TEXTS = {
     title: 'YouTube says this video is not available',
     message:
       'It may have been removed, the link may be wrong, or it may not be shown where you are.',
+    next: 'another-link',
+  },
+  'not-public': {
+    title: 'YouTube does not say that everyone can see this video',
+    message:
+      'With your sign-in, Grabmux could see it. It saves public videos only, so it left this one out.',
+    next: 'another-link',
+  },
+  withheld: {
+    title: 'YouTube does not give out this video',
+    message:
+      'It did not say why. The video may have been removed, or it may be an episode of a short drama. Grabmux cannot save every one of those.',
     next: 'another-link',
   },
   'members-only': {
@@ -62,6 +75,23 @@ const TEXTS = {
   'age-check': {
     title: 'YouTube asks for your age',
     message: 'This video is shown only to signed-in adults, so Grabmux cannot save it.',
+    next: 'another-link',
+  },
+  'sign-in': {
+    title: 'YouTube asks for a sign-in',
+    message:
+      'It shows this video only to people who are signed in, or it has had too many requests from you. Wait a while, then try again.',
+    next: 'read-again',
+  },
+  story: {
+    title: 'YouTube did not show this story',
+    message:
+      'It shows stories only to people who are signed in, and most of them for one day. This one may have ended.',
+    next: 'read-again',
+  },
+  'no-video': {
+    title: 'There is no video in this post',
+    message: 'Grabmux saves videos and their sound, not photos or text.',
     next: 'another-link',
   },
   'bot-check': {
@@ -134,11 +164,24 @@ export function rewordFailures(
   }
 }
 
+/** Then the next video of the same site would fail too, or make a block worse. */
+export const isAboutSite = (kind: FailureKind): boolean =>
+  kind === 'bot-check' || kind === 'rate-limit'
+
+/** The same texts name another site for its videos. */
+export function explain(kind: FailureKind, site: Site = 'youtube'): Explanation {
+  const { title, message, next } = FAILURES[kind]
+  const name = (text: string) => text.replaceAll('YouTube', SITES[site])
+  return { title: name(title), message: name(message), next }
+}
+
 /** False when the video itself is the reason, so the next attempt would fail in the same way. */
 export const canTryAgain = (kind: FailureKind): boolean => FAILURES[kind].next !== 'another-link'
 
 export const failureSchema = z.object({
   kind: z.enum(Object.keys(FAILURES) as [FailureKind, ...FailureKind[]]),
+  /** Where the video is. Missing for failures that have nothing to do with a site. */
+  site: z.enum(SITE_IDS).optional(),
   /** Names the log for "Open log" and "Copy log". Null if there is none. */
   log: z.string().nullable(),
   /**
@@ -162,10 +205,13 @@ const ENGINE_UPDATE = {
 }
 
 /** The message for one failure, with what is known about engine updates. */
-export function failureMessage({ kind, engineUpdate, signIn }: Failure): string {
-  const { message } = FAILURES[kind]
-  if (kind === 'bot-check' && signIn === 'not-accepted') {
-    return `YouTube did not accept the saved sign-in, which may have expired. ${message}`
+export function failureMessage({ kind, site, engineUpdate, signIn }: Failure): string {
+  const { message } = explain(kind, site)
+  if (kind === 'story' && signIn === 'not-accepted') {
+    return 'Grabmux asked for it with your sign-in. The story may have ended, its account may be private, or the sign-in may have expired.'
+  }
+  if (signIn === 'not-accepted') {
+    return `${SITES[site ?? 'youtube']} did not accept the saved sign-in, which may have expired. ${message}`
   }
   // An update rarely changes the bot check, so it is mentioned without a promise.
   if (kind === 'bot-check' && engineUpdate === 'available') {

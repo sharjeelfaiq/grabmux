@@ -1,23 +1,28 @@
 import './grabmux'
-import type { DetailsReply, Video } from '@shared/api'
+import type { DetailsReply, Post, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import { checkVideoLink, linkTo, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
-import {
-  DEFAULT_CONTAINER,
-  withAvailableSound,
-  withContainer,
-  type Container,
-  type QualityChoice,
-} from '@shared/quality'
-import type { SubtitleChoice } from '@shared/subtitles'
+import { isStory } from '@shared/sites'
+import { withAvailableSound, type QualityChoice } from '@shared/quality'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
+import { loadPicture } from './picture'
+import {
+  chosenIn,
+  createChoices,
+  defaultContainer,
+  toChoices,
+  type Choices,
+  type DownloadChoice,
+} from './choices'
 
 export type VideoState =
   | { status: 'empty' }
   | { status: 'rejected'; message: string }
+  /** Opening a story can be seen by others, so the user is told before the first one. */
+  | { status: 'before-story' }
   | { status: 'loading'; isUpdating?: boolean }
-  | { status: 'ready'; video: Video }
+  | { status: 'ready'; video: Video; post?: Post }
   /** The user pasted a list, which can only go to the queue. */
   | { status: 'several'; found: SeveralLinks }
   | {
@@ -26,24 +31,11 @@ export type VideoState =
       /** Why the update was not installed. */ problem?: string
     }
 
-export interface DownloadChoice {
-  quality: QualityChoice
-  subtitles?: SubtitleChoice
-}
+export type { DownloadChoice } from './choices'
 
-interface VideoStore {
+interface VideoStore extends Choices {
   link: string
   state: VideoState
-  quality: QualityChoice
-  chooseQuality: (quality: QualityChoice) => void
-  /** The file type, for the qualities that do not have a fixed one. */
-  container: Container
-  chooseContainer: (container: Container) => void
-  /** The chosen subtitles. */
-  languages: string[]
-  embedSubtitles: boolean
-  chooseLanguage: (id: string, isWanted: boolean) => void
-  chooseEmbed: (embed: boolean) => void
   /** Half-typed links are not complained about until the user is done. */
   changeLink: (link: string, isDone: boolean) => void
   /** The user left the field, so an unfinished link is now a wrong one. */
@@ -51,7 +43,17 @@ interface VideoStore {
   pasteLink: () => Promise<void>
   /** Takes over pasted text with several links. False for everything else. */
   pasteSeveral: (text: string) => boolean
+  /** The videos of a post that the user wants, by their names. At first, all of them. */
+  parts: string[]
+  choosePart: (id: string, isWanted: boolean) => void
+  /** The user does not want the pasted links again that were saved before. */
+  leavesOutSaved: boolean
+  leaveOutSaved: (leavesOutSaved: boolean) => void
   readAgain: () => void
+  /** The user has read who may see that a story was opened. */
+  openStory: () => Promise<void>
+  /** Reads this video once more as a guest. The sign-in stays saved. */
+  readWithoutSignIn: () => void
   /** Reads a video that was chosen before. Answers with nothing if it is not shown any more. */
   openVideo: (videoId: string, choice: DownloadChoice) => Promise<Video | null>
   /** Goes back to a video whose details are already known. */
@@ -64,31 +66,51 @@ export const useVideoStore = create<VideoStore>((set, get) => {
   // Only the answer to the newest link may be shown.
   let newest = 0
 
-  const read = async (link: string) => {
+  const read = async (link: string, withoutSignIn?: boolean) => {
     const turn = ++newest
+    const check = checkVideoLink(link)
+    if (check.ok && isStory(check.id) && !useAppStore.getState().settings?.storyNoticeRead) {
+      return set({ state: { status: 'before-story' } })
+    }
     set({ state: { status: 'loading' } })
     const reply = await grabmux
-      .readDetails(link)
+      .readDetails(link, withoutSignIn)
       .catch((): DetailsReply => ({ status: 'failed', failure: { kind: 'unknown', log: null } }))
     if (turn !== newest) return
     const state = describe(reply)
-    set({ state, quality: startingQuality(state), container: defaultContainer(), languages: [] })
+    const videos = videosOf(state)
+    const parts = videos.map(({ id }) => id)
+    set({ state, parts, quality: startingQuality(state), container: defaultContainer() })
+    set({ languages: [] })
+    for (const video of videos) if (!video.thumbnailUrl) void addPicture(video)
+  }
+
+  /** Most sites give their pictures only to Grabmux itself, and the page can go on without one. */
+  const addPicture = async (video: Video) => {
+    const thumbnailUrl = await loadPicture(video.id)
+    const { state } = get()
+    if (!thumbnailUrl || state.status !== 'ready') return
+    const add = (one: Video) => (one.id === video.id ? { ...one, thumbnailUrl } : one)
+    const { post } = state
+    const withPictures = post && { post: { ...post, videos: post.videos.map(add) } }
+    set({ state: { ...state, video: add(state.video), ...withPictures } })
   }
 
   return {
     link: '',
     state: { status: 'empty' },
-    quality: { kind: 'best' },
-    chooseQuality: (quality) => set({ quality }),
-    container: DEFAULT_CONTAINER,
-    chooseContainer: (container) => set({ container }),
-    languages: [],
-    embedSubtitles: false,
-    chooseLanguage: (id, isWanted) => {
-      const others = get().languages.filter((language) => language !== id)
-      set({ languages: isWanted ? [...others, id] : others })
+    ...createChoices(set, get),
+    parts: [],
+    choosePart: (id, isWanted) => {
+      const { state, parts } = get()
+      const wanted = (one: string) => (one === id ? isWanted : parts.includes(one))
+      // In the order of the post.
+      set({
+        parts: videosOf(state)
+          .map(({ id }) => id)
+          .filter(wanted),
+      })
     },
-    chooseEmbed: (embedSubtitles) => set({ embedSubtitles }),
 
     changeLink: (link, isDone) => {
       const { link: before, state } = get()
@@ -131,12 +153,23 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       } else {
         // Also stops the reading of an earlier link.
         get().changeLink('', true)
-        set({ state: { status: 'several', found } })
+        set({ state: { status: 'several', found }, leavesOutSaved: false })
       }
       return true
     },
 
+    leavesOutSaved: false,
+    leaveOutSaved: (leavesOutSaved) => set({ leavesOutSaved }),
+
     readAgain: () => void read(get().link),
+
+    openStory: async () => {
+      const { link } = get()
+      await useAppStore.getState().confirmStoryNotice()
+      if (get().link === link) await read(link)
+    },
+
+    readWithoutSignIn: () => void read(get().link, true),
 
     openVideo: async (videoId, choice) => {
       const link = linkTo(videoId)
@@ -144,13 +177,14 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       await read(link)
       const { link: current, state } = get()
       if (current !== link || state.status !== 'ready') return null
-      set(toState(choice))
-      return state.video
+      set(toChoices(choice))
+      return videosOf(state).find(({ id }) => id === videoId) ?? state.video
     },
 
     showVideo: (video, choice) => {
       newest++
-      set({ link: linkTo(video.id), state: { status: 'ready', video }, ...toState(choice) })
+      const state = { status: 'ready', video } as const
+      set({ link: linkTo(video.id), state, parts: [video.id], ...toChoices(choice) })
     },
 
     updateAndRead: async (failure) => {
@@ -169,22 +203,12 @@ export const useVideoStore = create<VideoStore>((set, get) => {
   }
 })
 
+/** What the page offers to save. */
+export const videosOf = (state: VideoState): Video[] =>
+  state.status === 'ready' ? (state.post?.videos ?? [state.video]) : []
+
 /** What the user has chosen for the video on the page. */
-export function currentChoice(): DownloadChoice {
-  const { quality, container, languages, embedSubtitles: embed } = useVideoStore.getState()
-  const subtitles = languages.length > 0 && { subtitles: { languages, embed } }
-  return { quality: withContainer(quality, container), ...subtitles }
-}
-
-const toState = ({ quality, subtitles }: DownloadChoice) => ({
-  quality,
-  container: ('container' in quality && quality.container) || defaultContainer(),
-  languages: subtitles?.languages ?? [],
-  ...(subtitles && { embedSubtitles: subtitles.embed }),
-})
-
-const defaultContainer = () =>
-  useAppStore.getState().settings?.defaultContainer ?? DEFAULT_CONTAINER
+export const currentChoice = (): DownloadChoice => chosenIn(useVideoStore.getState())
 
 /** The quality from Settings, or what replaces it if the video does not have this sound. */
 function startingQuality(state: VideoState): QualityChoice {
@@ -195,7 +219,7 @@ function startingQuality(state: VideoState): QualityChoice {
 function describe(reply: DetailsReply): VideoState {
   switch (reply.status) {
     case 'ok':
-      return { status: 'ready', video: reply.video }
+      return { status: 'ready', video: reply.video, post: reply.post }
     case 'rejected':
       return { status: 'rejected', message: reply.message }
     case 'failed':

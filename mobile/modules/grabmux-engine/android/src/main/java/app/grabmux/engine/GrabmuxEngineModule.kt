@@ -37,6 +37,7 @@ class GrabmuxEngineModule : Module() {
       { id, code -> sendEvent("onExit", mapOf("id" to id, "code" to code)) },
     )
   }
+  private val connections by lazy { Connections(context) { sendEvent("onConnection", mapOf("connection" to it)) } }
   private var picking: Promise? = null
 
   private suspend fun <T> inBackground(work: () -> T): T = withContext(Dispatchers.IO) { work() }
@@ -45,6 +46,7 @@ class GrabmuxEngineModule : Module() {
     Name("GrabmuxEngine")
     Events(
       "onOutput", "onExit", "onCancelWork", "onWorkTimeOver", "onOpened", "onDownloadBytes", "onInstallProblem",
+      "onConnection",
     )
 
     OnCreate {
@@ -74,6 +76,10 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("readText") Coroutine { path: String -> inBackground { Files.readText(path) } }
     AsyncFunction("writeText") Coroutine { path: String, text: String, append: Boolean ->
       inBackground { Files.writeText(path, text, append) }
+    }
+    AsyncFunction("readBytes") Coroutine { path: String -> inBackground { Files.readBytes(path) } }
+    AsyncFunction("writeBytes") Coroutine { path: String, base64: String ->
+      inBackground { Files.writeBytes(path, base64) }
     }
     AsyncFunction("makeFolder") Coroutine { path: String -> inBackground { Files.makeFolder(path) } }
     AsyncFunction("move") Coroutine { from: String, to: String -> inBackground { Files.move(from, to) } }
@@ -151,6 +157,9 @@ class GrabmuxEngineModule : Module() {
       Notices.show(context, title, body, page)
     }
 
+    // Whether the connection costs data, only while the user wants downloads to wait
+    AsyncFunction("watchConnection") { isWanted: Boolean -> connections.watch(isWanted) }.runOnQueue(Queues.MAIN)
+
     // What opened the app: a tap on a notification, or a link from another app
     AsyncFunction("readNewCopy") { copied.readNew() }.runOnQueue(Queues.MAIN)
     AsyncFunction("takeOpened") { appContext.currentActivity?.intent?.let(::readOpened) }
@@ -181,6 +190,7 @@ class GrabmuxEngineModule : Module() {
 
     OnDestroy {
       programs.stopAll()
+      connections.watch(false)
       WorkService.stop(context)
     }
   }

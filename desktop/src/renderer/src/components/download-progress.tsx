@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Progress } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
 import { formatTimeLeft } from '@shared/format-time-left'
+import { mp3LevelOf } from '@shared/quality'
 import { JoiningLines } from '@/components/joining-lines'
 import { StopDialog } from '@/components/stop-dialog'
 import { Button } from '@/components/ui/button'
@@ -39,6 +40,7 @@ export function DownloadProgress({ download }: { download: RunningDownload }) {
         <JoiningLines
           progress={progress}
           isSoundOnly={choice.quality.kind === 'audio'}
+          isConverted={mp3LevelOf(choice.quality) !== undefined}
           hasSubtitles={choice.subtitles !== undefined}
         />
       </div>

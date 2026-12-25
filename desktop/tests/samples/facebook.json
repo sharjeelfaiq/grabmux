@@ -1,0 +1,135 @@
+{
+  "title": "A kite over the sea",
+  "duration": 20.48,
+  "thumbnail": "https://scontent.example-cdn.com/fb.jpg",
+  "id": "900000000000001",
+  "formats": [
+    {
+      "format_id": "9000000000000013a",
+      "ext": "m4a",
+      "tbr": 68.0,
+      "format_note": "DASH audio",
+      "container": "m4a_dash",
+      "vcodec": "none",
+      "acodec": "mp4a.40.5",
+      "url": "https://video.example-cdn.com/9000000000000013.mp4",
+      "manifest_stream_number": 0,
+      "is_dash_periods": true,
+      "downloader_options": {
+        "http_chunk_size": 262144000
+      },
+      "audio_ext": "m4a",
+      "video_ext": "none",
+      "vbr": 0,
+      "abr": 68.0,
+      "resolution": "audio only",
+      "filesize_approx": 174080
+    },
+    {
+      "format_id": "sd",
+      "quality": -3,
+      "url": "https://video.example-cdn.com/900000000000001sd.mp4",
+      "downloader_options": {
+        "http_chunk_size": 262144000
+      },
+      "ext": "mp4",
+      "video_ext": "mp4",
+      "audio_ext": "none",
+      "dynamic_range": "SDR"
+    },
+    {
+      "format_id": "hd",
+      "quality": -2,
+      "url": "https://video.example-cdn.com/900000000000001hd.mp4",
+      "downloader_options": {
+        "http_chunk_size": 262144000
+      },
+      "ext": "mp4",
+      "video_ext": "mp4",
+      "audio_ext": "none",
+      "dynamic_range": "SDR"
+    },
+    {
+      "format_id": "9000000000000012v",
+      "ext": "mp4",
+      "width": 720,
+      "height": 1280,
+      "tbr": 1300.0,
+      "format_note": "DASH video",
+      "container": "mp4_dash",
+      "vcodec": "avc1.64001f",
+      "acodec": "none",
+      "dynamic_range": "SDR",
+      "aspect_ratio": 0.56,
+      "url": "https://video.example-cdn.com/9000000000000012.mp4",
+      "manifest_stream_number": 0,
+      "is_dash_periods": true,
+      "downloader_options": {
+        "http_chunk_size": 262144000
+      },
+      "video_ext": "mp4",
+      "audio_ext": "none",
+      "abr": 0,
+      "vbr": 1300.0,
+      "resolution": "720x1280",
+      "filesize_approx": 3328000
+    },
+    {
+      "format_id": "9000000000000011v",
+      "ext": "mp4",
+      "width": 1080,
+      "height": 1920,
+      "tbr": 2500.0,
+      "format_note": "DASH video",
+      "container": "mp4_dash",
+      "vcodec": "vp09.00.31.08",
+      "acodec": "none",
+      "dynamic_range": "SDR",
+      "aspect_ratio": 0.56,
+      "url": "https://video.example-cdn.com/9000000000000011.mp4",
+      "manifest_stream_number": 0,
+      "is_dash_periods": true,
+      "downloader_options": {
+        "http_chunk_size": 262144000
+      },
+      "video_ext": "mp4",
+      "audio_ext": "none",
+      "abr": 0,
+      "vbr": 2500.0,
+      "resolution": "1080x1920",
+      "filesize_approx": 6400000
+    }
+  ],
+  "uploader_id": "5",
+  "automatic_captions": {},
+  "subtitles": {},
+  "webpage_url": "https://www.facebook.com/watch/?v=900000000000001",
+  "original_url": "https://www.facebook.com/watch/?v=900000000000001",
+  "webpage_url_basename": "watch",
+  "webpage_url_domain": "facebook.com",
+  "extractor": "facebook",
+  "extractor_key": "Facebook",
+  "thumbnails": [
+    {
+      "url": "https://scontent.example-cdn.com/fb.jpg",
+      "id": "0"
+    }
+  ],
+  "display_id": "900000000000001",
+  "duration_string": "20",
+  "format_id": "9000000000000011v+9000000000000013a",
+  "ext": "mp4",
+  "format_note": "DASH video+DASH audio",
+  "filesize_approx": 6574080,
+  "tbr": 2568.0,
+  "width": 1080,
+  "height": 1920,
+  "resolution": "1080x1920",
+  "dynamic_range": "SDR",
+  "vcodec": "vp09.00.31.08",
+  "vbr": 2500.0,
+  "aspect_ratio": 0.56,
+  "acodec": "mp4a.40.5",
+  "abr": 68.0,
+  "_type": "video"
+}

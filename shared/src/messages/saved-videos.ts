@@ -1,5 +1,7 @@
 import { z } from 'zod'
+import { failureSchema } from '../failures'
 import { qualityChoiceSchema } from '../quality'
+import { videoIdSchema } from './video-id'
 
 const historyId = z.number().int().positive()
 const historyList = z.array(
@@ -17,6 +19,21 @@ const historyList = z.array(
 )
 export type HistoryList = z.infer<typeof historyList>
 
+const failedList = z.array(
+  z.object({
+    id: historyId,
+    videoId: z.string(),
+    title: z.string(),
+    quality: qualityChoiceSchema,
+    failure: failureSchema.shape.kind,
+    /** Null if the log is not there any more. */
+    log: failureSchema.shape.log,
+    /** In milliseconds. */
+    failedAt: z.number(),
+  }),
+)
+export type FailedList = z.infer<typeof failedList>
+
 export const savedVideoRequests = {
   /** Saved videos, newest first. */
   'history:get': { input: z.undefined(), output: historyList },
@@ -25,12 +42,24 @@ export const savedVideoRequests = {
     input: z.strictObject({ id: historyId, action: z.enum(['open', 'show']) }),
     output: z.string().nullable(),
   },
-  /** These two change only the list. No video is deleted. */
+  /** Downloads that failed for good, newest first. A video that is saved later is not in it. */
+  'failed:get': { input: z.undefined(), output: failedList },
+  'failed:remove': { input: z.strictObject({ id: historyId }), output: failedList },
+  /** Saves it with the same choices through the queue. False if it is not in the list any more. */
+  'failed:retry': { input: z.strictObject({ id: historyId }), output: z.boolean() },
+  /** These two change only the list. No video is deleted. Clearing also takes out the failed ones. */
   'history:remove': { input: z.strictObject({ id: historyId }), output: historyList },
   'history:clear': { input: z.undefined(), output: historyList },
+  /** Brings back what these two took out, until 'removed:forget'. */
+  'history:restore': { input: z.undefined(), output: historyList },
+  /** The user does not want back what was taken out of this list. */
+  'removed:forget': {
+    input: z.strictObject({ from: z.enum(['history', 'queue']) }),
+    output: z.null(),
+  },
   /** The saved small picture of a video in the queue or the history, as an address. */
   'picture:get': {
-    input: z.strictObject({ videoId: z.string().min(1).max(64) }),
+    input: z.strictObject({ videoId: videoIdSchema }),
     output: z.string().nullable(),
   },
 } as const

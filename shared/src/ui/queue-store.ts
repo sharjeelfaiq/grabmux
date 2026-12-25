@@ -1,9 +1,17 @@
 import './grabmux'
-import type { Progress, QueueSaveReply, QueueState, RequestInput, Video } from '@shared/api'
+import type {
+  Progress,
+  QueueAddReply,
+  QueueSaveReply,
+  QueueState,
+  RequestInput,
+  Video,
+} from '@shared/api'
 import { create } from 'zustand'
 import { countVideos } from '@shared/count-videos'
 import { useAppStore } from './app-store'
 import { useDownloadStore } from './download-store'
+import { useUndoStore } from './undo-store'
 import { useVideoStore, type DownloadChoice } from './video-store'
 
 interface QueueStore {
@@ -17,11 +25,15 @@ interface QueueStore {
   problem: string | null
   load: () => Promise<void>
   add: (video: Video, choice: DownloadChoice) => Promise<void>
+  /** Adds several videos of a post, or saves them at once. */
+  addPost: (videos: Video[], choice: DownloadChoice, start: boolean) => Promise<void>
   /** Adds videos without reading them first. */
   addLinks: (links: string[]) => Promise<void>
   /** Saves a video with the usual choices, without waiting until it was read. */
   saveLink: (link: string) => Promise<void>
   start: () => Promise<void>
+  /** Downloads one that waits, although the connection can cost data. */
+  allowData: (id: number) => Promise<void>
   move: (input: RequestInput<'queue:move'>) => Promise<void>
   remove: (id: number) => Promise<void>
   retry: (id: number) => Promise<void>
@@ -44,11 +56,36 @@ export const useQueueStore = create<QueueStore>((set) => {
   }
   const start = () => change(() => grabmux.startQueue())
 
+  const titleOf = (id: number) =>
+    useQueueStore.getState().queue?.items.find((item) => item.id === id)?.title
+  /** The user can have it back for a moment. */
+  const offerUndo = (title: string | undefined) => {
+    if (title === undefined || useQueueStore.getState().problem) return
+    const undo = () => change(() => grabmux.restoreQueue())
+    useUndoStore.getState().offer({ from: 'queue', titles: [title], undo })
+  }
+
   /** The user is already downloading, so what was added simply takes its turn. */
   const goOn = async () => {
     const { queue } = useQueueStore.getState()
     const isDownloading = useDownloadStore.getState().download.status === 'running'
     if (isDownloading && !queue?.isRunning && !queue?.stop) await start()
+  }
+
+  /** Adds what was read before. Answers whether that worked. */
+  const addKnown = async (ask: () => Promise<QueueAddReply>, added: string) => {
+    let refusal: string | undefined
+    await change(async () => {
+      const reply = await ask()
+      if (reply.ok) return reply.queue
+      refusal = reply.message
+      return grabmux.getQueue()
+    })
+    if (refusal) set({ problem: refusal })
+    if (useQueueStore.getState().problem) return false
+    set({ added })
+    useVideoStore.getState().changeLink('', true)
+    return true
   }
 
   return {
@@ -60,18 +97,16 @@ export const useQueueStore = create<QueueStore>((set) => {
     start,
 
     add: async (video, choice) => {
-      let refusal: string | undefined
-      await change(async () => {
-        const reply = await grabmux.addToQueue({ videoId: video.id, ...choice })
-        if (reply.ok) return reply.queue
-        refusal = reply.message
-        return grabmux.getQueue()
-      })
-      if (refusal) set({ problem: refusal })
-      if (useQueueStore.getState().problem) return
-      set({ added: video.title })
-      useVideoStore.getState().changeLink('', true)
-      await goOn()
+      const ask = () => grabmux.addToQueue({ videoId: video.id, ...choice })
+      if (await addKnown(ask, video.title)) await goOn()
+    },
+
+    addPost: async (videos, { quality }, start) => {
+      const videoIds = videos.map(({ id }) => id)
+      const ask = () => grabmux.addPostToQueue({ videoIds, quality, start })
+      if (!(await addKnown(ask, countVideos(videos.length)))) return
+      if (start) useAppStore.getState().openPage('queue')
+      else await goOn()
     },
 
     addLinks: async (links) => {
@@ -105,9 +140,19 @@ export const useQueueStore = create<QueueStore>((set) => {
       else set({ added: 'your video. It is saved after the download that is running' })
     },
 
+    allowData: (id) => change(() => grabmux.allowData({ id })),
     move: (input) => change(() => grabmux.moveInQueue(input)),
-    remove: (id) => change(() => grabmux.removeFromQueue({ id })),
+    remove: async (id) => {
+      const title = titleOf(id)
+      await change(() => grabmux.removeFromQueue({ id }))
+      offerUndo(title)
+    },
     retry: (id) => change(() => grabmux.retryInQueue({ id })),
-    cancel: (input) => change(() => grabmux.cancelInQueue(input)),
+    cancel: async (input) => {
+      const title = titleOf(input.id)
+      await change(() => grabmux.cancelInQueue(input))
+      // The user decided about deleted files in a question.
+      if (input.keepPartialFiles) offerUndo(title)
+    },
   }
 })

@@ -1,8 +1,11 @@
 import type { About, CopiedLinks, DownloadEvent, LicenceName, QueueState } from '@shared/api'
 import type { Theme } from '@shared/theme'
 import type { AppUpdates } from './app-updates'
+import type { WatchConnection } from './connection'
+import type { FailedStore } from './database/failed'
 import type { HistoryStore } from './database/history'
 import type { PictureStore } from './database/pictures'
+import type { Picture } from './video/fetch-picture'
 import type { SettingsStore } from './database/settings'
 import type { UnfinishedStore } from './database/unfinished'
 import type { Programs } from './engines/programs'
@@ -10,7 +13,7 @@ import type { EngineUpdates } from './engines/updates'
 import type { Notice } from './notices'
 import type { OutageNotice } from './outage-notice'
 import type { QueueStore } from './queue/queue-store'
-import type { SessionStore } from './session/session-store'
+import type { Sessions } from './session/sessions'
 
 export interface EngineInfo {
   name: About['programs'][number]['name']
@@ -29,7 +32,10 @@ export interface BackendOptions {
   queue: QueueStore
   unfinished: UnfinishedStore
   history: HistoryStore
+  failed: FailedStore
   pictures: PictureStore
+  /** Gets the large picture of a video. Null when there is no usable one. */
+  fetchCover: (videoId: string, address: string | null) => Promise<Picture | null>
   /** Shows the window in light or dark colours. */
   applyTheme: (theme: Theme) => void
   /** Only where Grabmux can hear about a copied link at once. */
@@ -42,7 +48,7 @@ export interface BackendOptions {
   engines: readonly EngineInfo[]
   licenceFiles: Partial<Record<LicenceName, string>>
   updates: EngineUpdates
-  session: SessionStore
+  sessions: Sessions
   outage: OutageNotice
   /** Shows the file picker of the system for a cookie file. Null when the user closes it. */
   pickSessionFile: () => Promise<string | null>
@@ -62,8 +68,12 @@ export interface BackendOptions {
   logFolder: string
   /** Folders that are deleted together with Grabmux, so no video may go there. */
   ownFolders: readonly string[]
+  /** Used only while the user wants downloads to wait for a connection that costs no data. */
+  watchConnection: WatchConnection
   /** Replaces the waiting times after a lost connection in tests. */
   retrySleep?: string
+  /** Replaces the pause between two videos of one site in tests. */
+  queuePauseMs?: number
   send: (event: DownloadEvent) => void
   sendQueue: (queue: QueueState) => void
   /** Hears whether there is work that the system must not interrupt by going to sleep. */

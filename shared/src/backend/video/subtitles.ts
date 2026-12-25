@@ -5,6 +5,7 @@ import type { Programs } from '../engines/programs'
 import type { JobLog } from '@platform/job-log'
 import { runProgram } from '@platform/run-program'
 import { moveWithoutOverwriting, savedName } from '@platform/saving'
+import { COPY_ALL } from './ffmpeg-args'
 import { checkFile, type Expected } from './check-file'
 import { INFO_FILE } from './fetch-streams'
 import { threeLetterCode } from './language-codes'
@@ -87,9 +88,9 @@ export async function embedSubtitles(
     args: [
       ...['-nostdin', '-hide_banner', '-v', 'warning', '-y', '-i', video],
       ...subtitles.flatMap(({ file }) => ['-i', file]),
-      ...['-map', '0'],
+      ...COPY_ALL,
       ...subtitles.flatMap((_, i) => ['-map', `${i + 1}:s`]),
-      ...['-c', 'copy', '-c:s', isMp4 ? 'mov_text' : 'srt'],
+      ...['-c:s', isMp4 ? 'mov_text' : 'srt'],
       ...subtitles.flatMap(({ track }, i) => [
         ...[`-metadata:s:s:${i}`, `language=${threeLetterCode(track.id)}`],
         ...[`-metadata:s:s:${i}`, `${isMp4 ? 'handler_name' : 'title'}=${trackName(track)}`],

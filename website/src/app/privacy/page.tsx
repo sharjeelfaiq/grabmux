@@ -1,7 +1,7 @@
 import { REPORT_FACTS } from '@app/reports'
 import { LegalPage } from '@/components/legal-page'
 import { Bullets, Row, TextLink } from '@/components/parts'
-import { android, CONTACT, pageMetadata, REPORT_PAGE } from '@/lib/site'
+import { android, CONTACT, hasSites, pageMetadata, REPORT_PAGE } from '@/lib/site'
 
 export const metadata = pageMetadata({
   path: '/privacy',
@@ -38,9 +38,16 @@ export default function PrivacyPage() {
     >
       <Row name="This website">
         <p>
-          The website sets no cookies, has no forms and counts no visitors. Its pages load
-          everything from the website itself.
+          The website sets no cookies{hasSites ? '' : ', has no forms'} and counts no visitors. Its
+          pages load everything from the website itself.
         </p>
+        {hasSites && (
+          <p>
+            The home page has one field, “Open in Grabmux”. A small script in your browser checks
+            the link and hands it to the app on your device. The link is not sent to this website or
+            to anyone else, and it is not kept.
+          </p>
+        )}
         <p>
           It is delivered by the company Vercel. Like every web host, Vercel receives your IP
           address, the page you ask for and what your browser says about itself. It works out your

@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import { videoRequests, type DetailsReply } from './messages/videos'
+import { videoRequests, type DetailsReply, type Video } from './messages/videos'
 import {
   downloadRequests,
   type DownloadEvent,
@@ -10,10 +10,11 @@ import {
   queueRequests,
   type QueueAddLinksReply,
   type QueueAddReply,
+  type QueueChangeReply,
   type QueueSaveReply,
   type QueueState,
 } from './messages/queue'
-import { savedVideoRequests, type HistoryList } from './messages/saved-videos'
+import { savedVideoRequests, type FailedList, type HistoryList } from './messages/saved-videos'
 import { settingsRequests, type SettingsReply } from './messages/settings'
 import { updateRequests, type AppUpdateStatus, type EngineStatus } from './messages/updates'
 import { sessionRequests, type SessionReply } from './messages/session'
@@ -54,17 +55,23 @@ export type NoticePage = 'download' | 'queue'
 export interface GrabmuxApi {
   checkLink(text: string): Promise<RequestOutput<'link:check'>>
   takeLink(): Promise<string | null>
-  readDetails(text: string): Promise<DetailsReply>
+  copyLink(input: RequestInput<'link:copy'>): Promise<string | null>
+  readDetails(text: string, withoutSignIn?: boolean): Promise<DetailsReply>
   startDownload(input: RequestInput<'download:start'>): Promise<StartReply>
   cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
   mergeAgain(input: RequestInput<'download:merge-again'>): Promise<StartReply>
   deleteFiles(input: RequestInput<'download:delete-files'>): Promise<null>
   getQueue(): Promise<QueueState>
   addToQueue(input: RequestInput<'queue:add'>): Promise<QueueAddReply>
+  addPostToQueue(input: RequestInput<'queue:add-post'>): Promise<QueueAddReply>
   addLinksToQueue(input: RequestInput<'queue:add-links'>): Promise<QueueAddLinksReply>
   saveLink(input: RequestInput<'queue:save-link'>): Promise<QueueSaveReply>
   startQueue(): Promise<QueueState>
+  allowData(input: RequestInput<'queue:allow-data'>): Promise<QueueState>
   moveInQueue(input: RequestInput<'queue:move'>): Promise<QueueState>
+  getQueuedVideo(input: RequestInput<'queue:video'>): Promise<Video | null>
+  changeInQueue(input: RequestInput<'queue:change'>): Promise<QueueChangeReply>
+  restoreQueue(): Promise<QueueState>
   removeFromQueue(input: RequestInput<'queue:remove'>): Promise<QueueState>
   retryInQueue(input: RequestInput<'queue:retry'>): Promise<QueueState>
   cancelInQueue(input: RequestInput<'queue:cancel'>): Promise<QueueState>
@@ -74,6 +81,11 @@ export interface GrabmuxApi {
   openFromHistory(input: RequestInput<'history:open'>): Promise<string | null>
   removeFromHistory(input: RequestInput<'history:remove'>): Promise<HistoryList>
   clearHistory(): Promise<HistoryList>
+  getFailed(): Promise<FailedList>
+  removeFailed(input: RequestInput<'failed:remove'>): Promise<FailedList>
+  retryFailed(input: RequestInput<'failed:retry'>): Promise<boolean>
+  restoreHistory(): Promise<HistoryList>
+  forgetRemoved(input: RequestInput<'removed:forget'>): Promise<null>
   getPicture(input: RequestInput<'picture:get'>): Promise<string | null>
   openDownload(input: RequestInput<'download:open'>): Promise<string | null>
   showLog(input: RequestInput<'log:show'>): Promise<string | null>
@@ -93,8 +105,8 @@ export interface GrabmuxApi {
   usePreviousEngine(input: RequestInput<'engines:use-previous'>): Promise<EngineStatus>
   useEngineChannel(input: RequestInput<'engines:use-channel'>): Promise<EngineStatus>
   getSession(): Promise<SessionReply>
-  addSession(): Promise<SessionReply>
-  deleteSession(): Promise<SessionReply>
+  addSession(input: RequestInput<'session:add'>): Promise<SessionReply>
+  deleteSession(input: RequestInput<'session:delete'>): Promise<SessionReply>
   getOutage(): Promise<OutageNews | null>
   closeOutage(input: RequestInput<'outage:close'>): Promise<null>
   openFeedback(): Promise<string | null>

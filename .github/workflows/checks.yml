@@ -37,4 +37,8 @@ jobs:
       - run: npm run engines
       - run: npm run test:engine
       - run: npm run test:window
+      - name: Show what the window had when a test failed
+        if: failure()
+        shell: bash
+        run: cat test-results/*/error-context.md 2>/dev/null || true
       - run: npm run test:packaged

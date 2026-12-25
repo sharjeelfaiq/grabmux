@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
 import { Sidebar } from '@/components/sidebar'
+import { UndoBar } from '@/components/undo-bar'
 import { AboutPage } from '@/pages/about-page'
 import { DownloadPage } from '@/pages/download-page'
 import { HistoryPage } from '@/pages/history-page'
 import { QueuePage } from '@/pages/queue-page'
 import { SettingsPage } from '@/pages/settings-page'
+import { SitesPage } from '@/pages/sites-page'
 import { useAppStore } from '@shared/ui/app-store'
 import { offerCopiedLink } from '@shared/ui/copied-link'
 import { useAppUpdateStore } from '@shared/ui/app-update-store'
@@ -18,6 +20,7 @@ const PAGES = {
   queue: QueuePage,
   history: HistoryPage,
   settings: SettingsPage,
+  sites: SitesPage,
   about: AboutPage,
 }
 
@@ -77,6 +80,7 @@ export function App() {
       <Sidebar />
       <div className="flex min-h-0 flex-col">
         <CurrentPage />
+        <UndoBar />
       </div>
     </div>
   )

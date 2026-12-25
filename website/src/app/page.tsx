@@ -2,9 +2,10 @@ import { AppPicture } from '@/components/app-picture'
 import { JoiningLines } from '@/components/joining-lines'
 import { Page } from '@/components/page'
 import { DownloadButtons } from '@/components/download-buttons'
+import { OpenField } from '@/components/open-field'
 import { Bullets, PermissionRule, Row, Rows, TextLink } from '@/components/parts'
 import { formatBytes } from '@app/format-bytes'
-import { ADDRESS, android, APP_NAME, newest, pageMetadata, PROJECT } from '@/lib/site'
+import { ADDRESS, android, APP_NAME, hasSites, newest, pageMetadata, PROJECT } from '@/lib/site'
 
 const systems = android ? 'Windows 11 and Android' : 'Windows 11'
 const device = android ? 'PC or phone' : 'PC'
@@ -70,6 +71,11 @@ export default function HomePage() {
               </>
             )}
           </p>
+          {hasSites && (
+            <div className="mt-7">
+              <OpenField systems={systems} />
+            </div>
+          )}
           <div className="mt-7">
             <PermissionRule />
           </div>

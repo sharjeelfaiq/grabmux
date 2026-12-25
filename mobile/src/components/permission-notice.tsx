@@ -36,13 +36,13 @@ export function PermissionNotice({ isSmall }: { isSmall?: boolean }) {
         Download only videos you own or have permission to save.
       </Text>
       <Text tone="muted" size={isSmall ? 'small' : 'normal'}>
-        Copyright and YouTube's terms still apply to everything you save with Grabmux.
+        Copyright and the terms of the site still apply to everything you save with Grabmux.
       </Text>
       {!isSmall && (
         <Text tone="muted">
-          The quickest way to save a video: tap Share in YouTube and choose Grabmux. You can also
-          copy its link and open Grabmux, which fills it in. Android then tells you that Grabmux
-          read what you copied.
+          The quickest way to save a video: tap Share in the app where you watch it, and choose
+          Grabmux. You can also copy its link and open Grabmux, which fills it in. Android then
+          tells you that Grabmux read what you copied.
         </Text>
       )}
       <Button

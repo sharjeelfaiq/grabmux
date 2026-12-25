@@ -6,6 +6,7 @@ export const sampleVideo: Video = {
   title: 'A sample video',
   channel: 'Sample channel',
   durationSeconds: 635,
+  hasPicture: true,
   thumbnailUrl:
     'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="16" height="9"/%3E',
   qualities: [
@@ -14,6 +15,8 @@ export const sampleVideo: Video = {
     { resolution: 360, label: '360p', estimatedBytes: null },
   ],
   isPartlyProtected: false,
+  heldBack: null,
+  chapters: 0,
   compatible: { resolution: 1080, label: '1080p', estimatedBytes: 260 * 1024 ** 2 },
   audio: { estimatedBytes: 10 * 1024 ** 2 },
   audioM4a: { estimatedBytes: 12 * 1024 ** 2 },

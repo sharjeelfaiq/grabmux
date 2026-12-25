@@ -1,8 +1,11 @@
 import type { DownloadEvent, StartReply } from '@shared/api'
 import type { QualityChoice } from '@shared/quality'
 import type { SubtitleChoice } from '@shared/subtitles'
+import type { Chapter } from '../video/chapters'
+import type { Cover } from '../video/cover'
 import type { DownloadSettings } from '../video/download-settings'
-import type { VideoDetails } from '../video/read-details'
+import type { FileDetails } from '../video/file-details'
+import type { VideoDetails } from '../video/parse-details'
 
 /** What the user chose for one video. */
 export interface DownloadChoice {
@@ -15,6 +18,9 @@ export interface Job extends DownloadChoice {
   details: VideoDetails
   infoJson: string
   settings: DownloadSettings
+  fileDetails?: FileDetails
+  chapters?: Chapter[]
+  cover?: Cover
   saveFolder: string
   workFolder?: string
   mergeOnly?: boolean

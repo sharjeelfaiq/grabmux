@@ -18,6 +18,16 @@ body:
         - It worked, and I want to say how it went
     validations:
       required: true
+  - type: dropdown
+    id: site
+    attributes:
+      label: Which site is it about?
+      options:
+        - YouTube
+        - TikTok
+        - Facebook
+        - Instagram
+        - None of them, or another one
   - type: textarea
     id: story
     attributes:

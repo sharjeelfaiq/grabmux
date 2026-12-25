@@ -1,8 +1,12 @@
 import type { Video } from '@shared/api'
 import { missingResolutionMessage, type QualityChoice } from '@shared/quality'
+import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/held-back'
+import { soundNote } from '@shared/ui/settings-choices'
 import { estimatedBytes, shownResolution, sizeText } from '@shared/ui/size-text'
+import { useVideoStore } from '@shared/ui/video-store'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
+import { Button } from '../ui/button'
 import { Choice } from '../ui/choice'
 import { useColours } from '../ui/colours'
 import { Card, Lines, Stack } from '../ui/layout'
@@ -16,7 +20,7 @@ interface QualityPickerProps {
 }
 
 export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
-  const { qualities, compatible, audio } = video
+  const { qualities, compatible, audio, hasPicture } = video
   const { wanted, used } = shownResolution(video, choice)
   const best = qualities[0]
   const option = (kind: QualityChoice['kind'], next: QualityChoice) => ({
@@ -34,20 +38,24 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
       <Card accessibilityRole="radiogroup" accessibilityLabel="Quality">
         <Lines>
           {[
-            <Quality
-              key="compatible"
-              {...option('compatible', { kind: 'compatible' })}
-              name="Plays anywhere"
-              note={compatible?.label}
-              size={sizeText(compatible?.estimatedBytes)}
-            />,
-            <Quality
-              key="best"
-              {...option('best', { kind: 'best' })}
-              name="Best quality"
-              note={best?.label}
-              size={sizeText(best?.estimatedBytes)}
-            />,
+            hasPicture && (
+              <Quality
+                key="compatible"
+                {...option('compatible', { kind: 'compatible' })}
+                name="Plays anywhere"
+                note={compatible?.label}
+                size={sizeText(compatible?.estimatedBytes)}
+              />
+            ),
+            hasPicture && (
+              <Quality
+                key="best"
+                {...option('best', { kind: 'best' })}
+                name="Best quality"
+                note={best?.label}
+                size={sizeText(best?.estimatedBytes)}
+              />
+            ),
             used !== undefined && (
               <Quality
                 key="resolution"
@@ -72,7 +80,7 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
                 key="audio"
                 {...option('audio', { kind: 'audio' })}
                 name="Audio only"
-                note="YouTube's own sound, not converted"
+                note={soundNote(choice)}
                 size={sizeText(audioBytes)}
               />
             ),
@@ -82,10 +90,21 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
       {choice.kind === 'resolution' && used !== undefined && used !== wanted && (
         <Status>{missingResolutionMessage(wanted, used)}</Status>
       )}
+      {!hasPicture && <Status>This post has photos. Grabmux saves only its sound.</Status>}
+      {video.heldBack && (
+        <Stack gap={8}>
+          <Status>{heldBackText(video.heldBack)}</Status>
+          {video.heldBack === 'signed-in' && (
+            <Button variant="outline" onPress={useVideoStore.getState().readWithoutSignIn}>
+              {READ_WITHOUT_SIGN_IN}
+            </Button>
+          )}
+        </Stack>
+      )}
       {video.isPartlyProtected && (
         <Text tone="muted">
           Some versions of this video are copy-protected. Grabmux does not save those, so a quality
-          that YouTube shows may be missing here.
+          that you see on YouTube may be missing here.
         </Text>
       )}
     </Stack>

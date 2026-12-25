@@ -12,6 +12,9 @@ import { commonArgs, isMessage } from './yt-dlp'
 
 export const INFO_FILE = 'info.json'
 
+/** What yt-dlp makes when it takes the sound out of a video. */
+const SOUND_FILE = /\.(m4a|mp3|aac|opus|ogg|flac|wav|mka)$/
+
 const RETRIES = '3'
 /** Seconds to wait before each new attempt: 5, 15 and 45. */
 const RETRY_SLEEP = 'exp=5:45:3'
@@ -33,12 +36,14 @@ export function createWorkFolder(saveFolder: string): Promise<string> {
 
 export async function findWorkFiles(
   workFolder: string,
-  container: DownloadSettings['container'],
+  { container, takesSoundOut }: Pick<DownloadSettings, 'container' | 'takesSoundOut'>,
 ): Promise<WorkFiles> {
   const names = (await readdir(workFolder)).filter((name) => !/\.(part|ytdl|json)$/.test(name))
   const streams = names.filter((name) => /^video\.f[^.]+\.[^.]+$/.test(name))
   const single = names.filter((name) => /^video\.[^.]+$/.test(name))
-  const merged = container ? single.find((name) => extname(name) === `.${container}`) : single.at(0)
+  const isWanted = (name: string) =>
+    container ? extname(name) === `.${container}` : !takesSoundOut || SOUND_FILE.test(name)
+  const merged = single.find(isWanted)
   return {
     streams: streams.map((name) => join(workFolder, name)),
     ...(merged && { merged: join(workFolder, merged) }),

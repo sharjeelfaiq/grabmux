@@ -10,6 +10,7 @@ import {
 import { answerRequest } from '@shared/backend/answer-request'
 import { AppUpdates } from '@shared/backend/app-updates'
 import { Backend } from '@shared/backend/backend'
+import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
@@ -20,8 +21,8 @@ import { EngineUpdates } from '@shared/backend/engines/updates'
 import type { EngineInfo } from '@shared/backend/options'
 import { OutageNotice } from '@shared/backend/outage-notice'
 import { QueueStore } from '@shared/backend/queue/queue-store'
-import { SessionStore } from '@shared/backend/session/session-store'
-import { fetchPicture } from '@shared/backend/video/fetch-picture'
+import { Sessions } from '@shared/backend/session/sessions'
+import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
 import { createClient } from '@shared/client'
 import * as Clipboard from 'expo-clipboard'
 import { join } from 'node:path'
@@ -104,11 +105,11 @@ export function startBackend(options: StartOptions) {
     usePrevious: () => programs.lookAgainAfter(store.usePrevious()),
     useStable: () => programs.lookAgainAfter(store.useStable()),
   })
-  const session = new SessionStore(join(files, 'youtube-session'), {
+  const sessions = new Sessions(files, {
     write: (file, text) => engine.writeSecret(file, text),
     read: (file) => engine.readSecret(file),
   })
-  void session.cleanUp().catch(() => undefined)
+  void sessions.cleanUp().catch(() => undefined)
 
   let waitingLink: string | undefined
   /** A copy of the cookie file that the user chose. It must not stay. */
@@ -130,7 +131,7 @@ export function startBackend(options: StartOptions) {
     engines: engineInfo,
     licenceFiles: LICENCES,
     updates,
-    session,
+    sessions,
     outage: new OutageNotice({
       system: 'android',
       fetch: (url, init) => fetch(url, init),
@@ -145,7 +146,11 @@ export function startBackend(options: StartOptions) {
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
     history: new HistoryStore(database),
-    pictures: new PictureStore(database, (id) => fetchPicture(id, (url, init) => fetch(url, init))),
+    failed: new FailedStore(database),
+    pictures: new PictureStore(database, (id, address) =>
+      fetchPicture(id, address, (url, init) => fetch(url, init)),
+    ),
+    fetchCover: (id, address) => fetchCover(id, address, (url, init) => fetch(url, init)),
     openFile: async (file) => {
       if (file.startsWith('licence:')) {
         showText({ title: 'Licence', text: await engine.readAsset(`licences/${file.slice(8)}`) })
@@ -172,13 +177,26 @@ export function startBackend(options: StartOptions) {
     readClipboard: () => Clipboard.getStringAsync(),
     writeClipboard: async (text) => void (await Clipboard.setStringAsync(text)),
     pickFolder: () => engine.pickFolder(),
+    // Tests bring their own programs, and ask no site.
+    ...(options.changePrograms && { queuePauseMs: 0 }),
+    watchConnection: (tell) => {
+      const listener = engine.addListener('onConnection', ({ connection }) => tell(connection))
+      void engine.watchConnection(true).catch(() => tell('unknown'))
+      return () => {
+        listener.remove()
+        void engine.watchConnection(false).catch(() => undefined)
+      }
+    },
     logFolder: join(files, 'logs'),
     ownFolders: [],
     send: (event) => {
       work.show(event)
       events.send(DOWNLOAD_EVENT, event)
     },
-    sendQueue: (queue) => events.send(QUEUE_EVENT, queue),
+    sendQueue: (queue) => {
+      if (queue.hold) work.wait(queue.hold.message)
+      events.send(QUEUE_EVENT, queue)
+    },
     keepAwake: work.keepAwake,
     notify: ({ title, body, page }) => {
       // The page itself tells the user when Grabmux is in front.

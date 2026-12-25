@@ -7,8 +7,12 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 
 - `desktop/src/main/platform/run-program.ts` starts yt-dlp, FFmpeg and FFprobe directly, with
   `shell: false`. It accepts only a full path to an `.exe` file, and links are placed
-  after `--`, so a link can never be read as an option.
+  after `--`, so a link can never be read as an option. Each program gets a folder of its own for
+  temporary files, which is deleted when it ends or is stopped.
 - `desktop/src/main/engines/install.ts` runs Windows' own `tar.exe` on a checked zip file.
+- `desktop/src/main/metered.ts` runs the PowerShell of Windows with one fixed script, only while the
+  user wants downloads to wait for a connection without a data limit (GM-215). The script asks Windows
+  whether the connection is metered, and gets nothing from links or videos.
 - yt-dlp ignores its settings files, plugins and shared cache on the PC. It starts Deno
   itself, without access to files or the network.
 - The only plugin is Grabmux's own, from `shared/src/backend/engines/keep-player.ts` (GM-227). While a
@@ -48,9 +52,11 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 
 - The installer registers `grabmux://` for this Windows user (GM-072). Any website can open
   such an address, although browsers normally ask the user first.
-- `shared/src/video-link.ts` accepts only `grabmux://video/` with a valid video ID and makes a
-  normal YouTube link from it. Anything else only brings the window to the front.
-- Grabmux then reads the video's details, as after a paste, also with the optional sign-in.
+- `shared/src/video-link.ts` accepts `grabmux://video/` with a valid video ID, and `grabmux://open/`
+  with an encoded link that passes the check for pasted links (GM-151). So no address can lead to a
+  file, the home network or a site that Grabmux does not support. Only the clean link that Grabmux
+  makes from it is used. Anything else only brings the window to the front.
+- Grabmux then reads the video's details, as after a paste, also with an optional sign-in.
   A download, the queue and the settings always need a click in the window.
 - Windows passes the address on after `--`, so nothing in it can act as an option of
   `Grabmux.exe`.
@@ -109,6 +115,9 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - When a video joins the queue or is saved, Grabmux fetches its small picture once and
   keeps it in the same database. It is deleted with the video's last entry in the queue
   and the history, or at the next start. Opening these lists contacts nobody.
+- For a cover, Grabmux fetches the large picture from the same place when a download has ended (GM-179).
+  Only JPEG, WebP and PNG are accepted, and FFmpeg is told which of them it gets, so a file that only
+  pretends to be a picture cannot lead it to another address. It is not kept outside the saved file.
 - Logs leave out stream addresses,
   which contain the user's IP address, and the name of the home folder.
 - The optional YouTube sign-in is newer than this ticket's "no account or cookies".
@@ -116,6 +125,11 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   encrypted, never logged, and can be deleted. Cookies of other sites in the chosen file
   are left out before anything is saved. While yt-dlp reads a video there is a
   readable copy in Grabmux's data folder, which is deleted straight after.
+- The same holds for the optional sign-ins of TikTok, Facebook and Instagram (GM-149). Each one is a
+  file of its own, so yt-dlp never gets the cookies of two sites together. A guest asks first, and the
+  sign-in is sent only when the site wants one. What the site then does not call public is refused.
+- A failed download stays in the history with the name of its log (GM-239). The log is deleted together
+  with the entry, or when the video is saved after all.
 
 ## Network contacts
 
@@ -157,7 +171,7 @@ here too, because the same code in `shared/` does it. This is different:
   Android's picker, so it never sees other files. Work files, logs and the database are in the app's own
   folders. Android's backup is off, so they do not leave the phone.
 - **Other apps** can open Grabmux with a text, a `grabmux://` address or a page name. From a text it
-  takes only a link, which then has to be a YouTube video. A page name must be one of two. Nothing
+  takes only a link, which then has to be a video of a supported site. A page name must be one of two. Nothing
   starts by itself.
 - **The optional sign-in** is encrypted with a key that never leaves Android's Keystore. The copy of
   the chosen file is deleted straight after reading.

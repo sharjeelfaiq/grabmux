@@ -8,6 +8,7 @@ import { startBackend } from '../../src/backend/start-backend'
 import { savedName } from '../../src/platform/saving'
 import { useTextStore } from '../../src/store/text-store'
 import { startLater } from '../start-later'
+import { videoInfo } from '../video-info'
 import { ended, serveVideo, until, type LocalVideo } from './helpers'
 
 // The whole backend with the real yt-dlp, FFmpeg and QuickJS of scripts/engine/build.sh host.
@@ -139,6 +140,58 @@ withEngine('the backend', () => {
     expect((await save(true)).subtitles).toMatchObject({ place: 'inside' })
   })
 
+  it('waits for Wi-Fi with its files, says why, and goes on by itself', async () => {
+    const { client } = start()
+    phone.connect('free')
+    await client.setSettings({ onlyFreeConnection: true })
+    await client.readDetails(LINK)
+    video.stalls = true
+    const end = ended(client)
+    const choice = { videoId: 'localvid_01', quality: { kind: 'compatible' } } as const
+    jobOf(await client.startDownload(choice))
+    await until(() => video.requests.length > 0)
+    phone.connect('costs-data')
+    expect(await end).toMatchObject({ type: 'cancelled', waits: true })
+    await until(async () => (await client.getQueue()).hold !== null)
+    const { hold, items } = await client.getQueue()
+    expect(hold).toMatchObject({
+      message: 'Waiting for Wi-Fi. This connection can cost data.',
+      canAllow: true,
+    })
+    expect(hold?.bytes).toBeGreaterThan(0)
+    expect(items).toMatchObject([{ state: 'waiting', title: 'Local: clip' }])
+    expect(phone.work.at(-1)).toMatchObject({ title: 'Downloads wait', text: hold?.message })
+    expect(phone.isWorking).toBe(true)
+    expect(phone.notices).toMatchObject([{ title: 'Downloads wait for Wi-Fi', page: 'queue' }])
+    expect(readdirSync(join(phone.root, 'work'))).toHaveLength(1)
+
+    // Asking for the same one again adds nothing.
+    expect(await client.startDownload(choice)).toMatchObject({ ok: false, problem: 'waits' })
+    phone.connect('none')
+    await until(async () => (await client.getQueue()).hold?.canAllow === false)
+    video.stalls = false
+    phone.connect('free')
+    await until(async () => (await client.getQueue()).items[0]?.state === 'done')
+    expect((await client.getQueue()).items).toHaveLength(1)
+    expect(readdirSync(join(phone.root, 'work'))).toEqual([])
+    await until(() => !phone.isWorking)
+  })
+
+  it('uses mobile data for one video that the user allowed', async () => {
+    const { client } = start()
+    phone.connect('costs-data')
+    await client.setSettings({ onlyFreeConnection: true })
+    await client.saveLink({ link: LINK })
+    await until(async () => (await client.getQueue()).hold?.bytes != null)
+    const { hold } = await client.getQueue()
+    await client.allowData({ id: hold!.id })
+    await until(async () => (await client.getQueue()).items[0]?.state === 'done')
+    expect(await client.getHistory()).toHaveLength(1)
+    await client.setSettings({ onlyFreeConnection: false })
+    expect(phone.isWatchingConnection).toBe(false)
+    phone.connect('free')
+  })
+
   describe('updates of yt-dlp', () => {
     const PREVIEWS = 'yt-dlp/yt-dlp-nightly-builds'
     const answers = new Map<string, object>()
@@ -265,9 +318,9 @@ withEngine('the backend', () => {
     const { client } = start()
     await client.readDetails(LINK)
     phone.freeBytes = 10
-    const change = serveVideo((info) => ({
-      ...info,
-      formats: (info as { formats: object[] }).formats.map((one) => ({ ...one, filesize: 1e9 })),
+    const change = serveVideo((base) => ({
+      ...videoInfo(base),
+      formats: videoInfo(base).formats.map((one) => ({ ...one, filesize: 1e9 })),
     }))
     const big = await change
     const other = startBackend({
@@ -431,7 +484,11 @@ case "$*" in *--plugin-dirs*) echo 'ValueError: Invalid plugin directory: plugin
       ['# Netscape HTTP Cookie File', ...cookies, row('.example.com', 'OTHER')].join('\n'),
     )
     phone.picks.push(chosen)
-    expect(await client.addSession()).toEqual({ isSaved: true, isAdded: true, problem: null })
+    expect(await client.addSession({ site: 'youtube' })).toEqual({
+      saved: ['youtube'],
+      isAdded: true,
+      problem: null,
+    })
     expect(existsSync(chosen)).toBe(false)
     const folder = join(phone.root, 'files/youtube-session')
     const files = readdirSync(folder).map((name) => readFileSync(join(folder, name), 'utf8'))
@@ -439,10 +496,13 @@ case "$*" in *--plugin-dirs*) echo 'ValueError: Invalid plugin directory: plugin
     const plain = files.map((text) => Buffer.from(text, 'base64').toString()).join()
     expect(plain).toContain('LOGIN_INFO')
     expect(plain).not.toContain('example.com')
-    expect(await client.deleteSession()).toMatchObject({ isSaved: false })
+    expect(await client.deleteSession({ site: 'youtube' })).toMatchObject({ saved: [] })
 
     phone.picks.push(null)
-    expect(await client.addSession()).toMatchObject({ isAdded: false, problem: null })
+    expect(await client.addSession({ site: 'youtube' })).toMatchObject({
+      isAdded: false,
+      problem: null,
+    })
   })
 
   it('names every program, and finds the text of each licence', async () => {

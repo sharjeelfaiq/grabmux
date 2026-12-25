@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { Programs } from '@shared/backend/engines/programs'
 import { listQualities } from '@shared/backend/video/qualities'
-import { parseDetails, readDetails } from '@shared/backend/video/read-details'
+import { parseDetails } from '@shared/backend/video/parse-details'
+import { readDetails } from '@shared/backend/video/read-details'
 import { commonArgs } from '@shared/backend/video/yt-dlp'
 import { sample, sampleDetails } from './samples'
 
@@ -20,6 +21,16 @@ describe('parseDetails', () => {
     })
     expect(details.formats.map((f) => f.format_id)).toContain('401')
     expect(details.formats.map((f) => f.format_id)).not.toContain('sb0')
+  })
+
+  it.each([
+    ['20261225', '2026-12-25'],
+    ['soon', null],
+    [undefined, null],
+    [20261225, null],
+  ])('reads %j as the day %j', (upload_date, publishedOn) => {
+    const video = { ...(JSON.parse(sample('4k.json')) as object), upload_date }
+    expect(parseDetails(JSON.stringify(video))).toMatchObject({ details: { publishedOn } })
   })
 
   it.each(['live', 'upcoming', 'drm'])('reports a %s video as not supported', (reason) => {
@@ -167,5 +178,41 @@ describe('copy protection', () => {
     expect(details.isPartlyProtected).toBe(false)
     expect(listQualities(details)[0]?.label).toBe('2160p')
     expect(infoJson).toBe(sample('4k.json'))
+  })
+})
+
+describe('a video that YouTube offers only in a low quality', () => {
+  const WARNING =
+    'WARNING: [youtube] sample4k_01: Some tv client https formats have been skipped as they are missing a URL. YouTube may have enabled the SABR-only streaming experiment for your account.'
+  const isHeldBack = async (highest: number, warning: string) => {
+    const dir = mkdtempSync(join(tmpdir(), 'grabmux-held-back-'))
+    const info = JSON.parse(sample('4k.json')) as { formats: { height?: number }[] }
+    const formats = info.formats.filter(({ height }) => !height || height <= highest)
+    const json = JSON.stringify({ ...info, formats })
+    const script = join(dir, 'fake.mjs')
+    writeFileSync(
+      script,
+      `console.error(${JSON.stringify(warning)})\nconsole.log(${JSON.stringify(json)})`,
+    )
+    const program = { path: process.execPath, version: '1' }
+    const ytDlp = { ...program, leadingArgs: [script] }
+    const programs: Programs = { ytDlp, js: program, ffmpeg: program, ffprobe: program }
+    try {
+      const run = readDetails(programs, 'https://www.youtube.com/watch?v=sample4k_01')
+      const result = await run.result
+      return result.status === 'ok' && result.details.isHeldBack
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+
+  it('is recognised by the warning of yt-dlp', async () => {
+    expect(await isHeldBack(360, WARNING)).toBe(true)
+  })
+  it('is not blamed on YouTube without that warning', async () => {
+    expect(await isHeldBack(360, 'WARNING: something else')).toBe(false)
+  })
+  it('is not mentioned when better versions came in another way', async () => {
+    expect(await isHeldBack(2160, WARNING)).toBe(false)
   })
 })

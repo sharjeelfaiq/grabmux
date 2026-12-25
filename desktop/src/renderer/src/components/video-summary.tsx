@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
-import { formatDuration } from '@shared/format-duration'
+import { videoFacts } from '@shared/ui/video-facts'
 import { cn } from '@/lib/utils'
 
 const LAYOUTS = {
@@ -23,8 +23,7 @@ interface VideoSummaryProps {
 }
 
 export function VideoSummary({ video, size, extra, children }: VideoSummaryProps) {
-  const { title, channel, durationSeconds, thumbnailUrl } = video
-  const facts = [channel, durationSeconds !== null && formatDuration(durationSeconds), extra]
+  const { title, thumbnailUrl } = video
   return (
     <section aria-label="Video" className={LAYOUTS[size]}>
       <Thumbnail key={thumbnailUrl} url={thumbnailUrl} />
@@ -37,7 +36,7 @@ export function VideoSummary({ video, size, extra, children }: VideoSummaryProps
         >
           {title}
         </h2>
-        <p className="text-muted-foreground">{facts.filter(Boolean).join(', ')}</p>
+        <p className="text-muted-foreground">{videoFacts(video, extra)}</p>
         {children}
       </div>
     </section>

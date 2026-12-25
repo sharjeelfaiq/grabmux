@@ -3,6 +3,7 @@ package app.grabmux.engine
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
+import android.util.Base64
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -36,6 +37,12 @@ internal object Files {
 
   fun writeText(path: String, text: String, append: Boolean) =
     FileOutputStream(path, append).use { it.write(text.encodeToByteArray()) }
+
+  fun readBytes(path: String): String =
+    Base64.encodeToString(FileInputStream(path).use { it.readBytes() }, Base64.NO_WRAP)
+
+  fun writeBytes(path: String, base64: String) =
+    FileOutputStream(path).use { it.write(Base64.decode(base64, Base64.NO_WRAP)) }
 
   fun makeFolder(path: String) {
     if (!File(path).mkdirs() && !File(path).isDirectory) {

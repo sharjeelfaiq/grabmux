@@ -141,7 +141,7 @@ export async function restart(wants = '') {
   shell(
     `am start -W -n ${APP}/.MainActivity -a android.intent.action.VIEW -d 'grabmux://device-app${wants}'`,
   )
-  await waitFor('YouTube link', 60)
+  await waitFor(/^(YouTube|Video) link$/, 60)
 }
 /** Shows the clip on the page Download, ready to choose. */
 export async function showClip() {

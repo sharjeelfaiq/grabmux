@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { openDatabase } from '../../src/main/database/open-database'
-import { DownloadQueue, type QueueOutcome } from '@shared/backend/queue/download-queue'
+import { DownloadQueue } from '@shared/backend/queue/download-queue'
+import type { QueueOutcome } from '@shared/backend/queue/queue-parts'
 import { QueueStore, type SavedQueueItem } from '@shared/backend/queue/queue-store'
 import type { QueueState } from '../../../shared/src/api'
 import { FAILURES, type FailureKind } from '../../../shared/src/failures'
@@ -12,7 +13,11 @@ const failed = (kind: FailureKind): QueueOutcome => ({
 })
 
 /** A queue whose downloads end as planned, by video. Everything else is saved. */
-function createQueue(plan: Record<string, QueueOutcome> = {}, database = openDatabase(':memory:')) {
+function createQueue(
+  plan: Record<string, QueueOutcome> = {},
+  database = openDatabase(':memory:'),
+  pauseMs = 0,
+) {
   const started: string[] = []
   const reports: QueueState[] = []
   let current = 0
@@ -25,7 +30,11 @@ function createQueue(plan: Record<string, QueueOutcome> = {}, database = openDat
     current--
     return plan[item.videoId] ?? { result: 'saved' as const }
   }
-  const queue = new DownloadQueue(new QueueStore(database), run, (state) => reports.push(state))
+  const queue = new DownloadQueue(new QueueStore(database), {
+    run,
+    pauseMs,
+    onChange: (state) => reports.push(state),
+  })
   const add = (...ids: string[]) =>
     ids.forEach((id) => queue.add({ id, title: `Title ${id}` }, best))
   const finish = async () => {
@@ -92,7 +101,7 @@ describe('failure', () => {
       item.videoId === 'a'
         ? Promise.reject(new Error('x'))
         : Promise.resolve({ result: 'saved' as const })
-    const queue = new DownloadQueue(new QueueStore(database), run, () => undefined)
+    const queue = new DownloadQueue(new QueueStore(database), { run, onChange: () => undefined })
     queue.add({ id: 'a', title: 'A' }, best)
     queue.add({ id: 'b', title: 'B' }, best)
     queue.start()
@@ -130,6 +139,82 @@ describe('bot check', () => {
       expect(queue.state().stop).toBeNull()
     },
   )
+})
+
+describe('several sites', () => {
+  it.each<FailureKind>(['bot-check', 'rate-limit'])(
+    'keeps only the videos of the site waiting that answered with "%s"',
+    async (kind) => {
+      const plan: Record<string, QueueOutcome> = { 'tiktok:1': failed(kind) }
+      const { queue, add, started, reports, finish, states } = createQueue(plan)
+      add('tiktok:1', 'a', 'tiktok:2', 'instagram:1', 'b')
+      await finish()
+      expect(started).toEqual(['tiktok:1', 'a', 'instagram:1', 'b'])
+      expect(states()).toEqual([
+        'tiktok:1 waiting',
+        'a done',
+        'tiktok:2 waiting',
+        'instagram:1 done',
+        'b done',
+      ])
+      const blocked = [{ site: 'tiktok', failure: { kind } }]
+      expect(reports.find(({ blocked }) => blocked.length > 0)).toMatchObject({
+        isRunning: true,
+        stop: null,
+        blocked,
+      })
+      expect(queue.state()).toMatchObject({ stop: { failure: { kind } }, blocked })
+
+      // Only the user tries it again.
+      delete plan['tiktok:1']
+      await finish()
+      expect(started.slice(4)).toEqual(['tiktok:1', 'tiktok:2'])
+      expect(queue.state()).toMatchObject({ stop: null, blocked: [] })
+    },
+  )
+
+  it('goes on with none when the connection is lost, and forgets a block after a restart', async () => {
+    const first = createQueue({ 'tiktok:1': failed('rate-limit'), a: failed('network') })
+    first.add('tiktok:1', 'a', 'facebook:1')
+    await first.finish()
+    expect(first.started).toEqual(['tiktok:1', 'a'])
+    expect(first.queue.state().stop?.failure.kind).toBe('network')
+
+    const second = createQueue({}, first.database)
+    expect(second.queue.state()).toMatchObject({ isRunning: false, stop: null, blocked: [] })
+    await second.finish()
+    expect(second.started).toEqual(['tiktok:1', 'a', 'facebook:1'])
+  })
+
+  it('ends as usual when the user removed the videos of the blocked site', async () => {
+    const store = new QueueStore(openDatabase(':memory:'))
+    const queue: DownloadQueue = new DownloadQueue(store, {
+      run: (item) => {
+        if (item.videoId !== 'a') return Promise.resolve(failed('bot-check'))
+        queue.remove(blocked)
+        return Promise.resolve({ result: 'saved' })
+      },
+      onChange: () => undefined,
+    })
+    const blocked = queue.add({ id: 'tiktok:1', title: 'T' }, best)
+    queue.add({ id: 'a', title: 'A' }, best)
+    queue.start()
+    await expect.poll(() => queue.isRunning).toBe(false)
+    expect(queue.state()).toMatchObject({ stop: null, items: [{ state: 'done' }] })
+  })
+
+  it('waits between two videos of one site, but not for another site', async () => {
+    const { queue, add, started } = createQueue({}, undefined, 60_000)
+    add('a', 'tiktok:1', 'b')
+    queue.start()
+    await expect.poll(() => started).toEqual(['a', 'tiktok:1'])
+    await new Promise((done) => setTimeout(done, 30))
+    expect(started).toEqual(['a', 'tiktok:1'])
+    expect(queue.isRunning).toBe(true)
+    queue.close()
+    await expect.poll(() => queue.isRunning).toBe(false)
+    expect(started).toEqual(['a', 'tiktok:1'])
+  })
 })
 
 describe('restart', () => {
@@ -191,6 +276,85 @@ describe('changes', () => {
     expect(states()).toEqual(['a done', 'c done'])
     expect(queue.remove(a!.id)).toBe(true)
     expect(states()).toEqual(['c done'])
+  })
+})
+
+describe('having it back', () => {
+  const idOf = (queue: DownloadQueue, video: string) =>
+    queue.state().items.find(({ videoId }) => videoId === video)!.id
+
+  it('puts removed downloads back in their places', () => {
+    const { queue, add, states } = createQueue()
+    add('a', 'b', 'c')
+    queue.remove(idOf(queue, 'b'))
+    queue.remove(idOf(queue, 'c'))
+    add('d')
+    queue.restore()
+    expect(states()).toEqual(['a waiting', 'b waiting', 'c waiting', 'd waiting'])
+    // The places still differ, so that they can be changed.
+    queue.move(idOf(queue, 'd'), 'up')
+    expect(states()).toEqual(['a waiting', 'b waiting', 'd waiting', 'c waiting'])
+  })
+
+  it('does so once, not after it was forgotten, and not after a restart', () => {
+    const { queue, add, states, database } = createQueue()
+    add('a', 'b')
+    queue.remove(idOf(queue, 'a'))
+    queue.forgetRemoved()
+    queue.restore()
+    expect(states()).toEqual(['b waiting'])
+    queue.remove(idOf(queue, 'b'))
+    const next = createQueue({}, database)
+    next.queue.restore()
+    expect(next.states()).toEqual([])
+    queue.restore()
+    queue.restore()
+    expect(states()).toEqual(['b waiting'])
+  })
+
+  it('goes on with a cancelled download whose files were kept, and with no other', async () => {
+    const plan: Record<string, QueueOutcome> = {
+      a: { result: 'cancelled', keptFiles: true },
+      b: { result: 'cancelled' },
+    }
+    const { queue, add, states, finish, started } = createQueue(plan)
+    add('a', 'b')
+    await finish()
+    expect(states()).toEqual([])
+    delete plan['a']
+    queue.restore()
+    await expect.poll(states).toEqual(['a done'])
+    expect(started).toEqual(['a', 'b', 'a'])
+  })
+})
+
+describe('another choice', () => {
+  const audio = { quality: { kind: 'audio' } } as const
+
+  it('is saved for those that wait or failed, in the same place', async () => {
+    const { queue, add, finish, database } = createQueue({ a: failed('unknown') })
+    add('a')
+    await finish()
+    add('b', 'c')
+    const [a, , c] = queue.state().items
+    const subtitles = { languages: ['en'], embed: true }
+    expect(queue.change([a!.id, c!.id, 999], () => ({ ...audio, subtitles }))).toBe(2)
+    const expected = [
+      { videoId: 'a', state: 'failed', quality: audio.quality, subtitles },
+      { videoId: 'b', quality: best },
+      { videoId: 'c', state: 'waiting', quality: audio.quality, subtitles },
+    ]
+    expect(queue.state().items).toMatchObject(expected)
+    expect(createQueue({}, database).queue.state().items).toMatchObject(expected)
+  })
+
+  it('is refused while the video is being saved', async () => {
+    const { queue, add, states } = createQueue()
+    add('a')
+    queue.start()
+    await expect.poll(() => states()[0]).toBe('a running')
+    expect(queue.change([queue.state().items[0]!.id], () => audio)).toBe(0)
+    expect(queue.state().items[0]!.quality).toEqual(best)
   })
 })
 

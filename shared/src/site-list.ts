@@ -1,0 +1,69 @@
+import { longDay } from './outage'
+import type { Site } from './sites'
+
+type System = 'windows' | 'android'
+
+/** What Grabmux can do with a site. The apps and the website show the same list. */
+interface SiteFacts {
+  works: string[]
+  /** What people may expect and Grabmux does not do. */
+  not: string[]
+  signIn: string
+  /** The day of the last try with real videos of the site. Null where nobody has tried it yet. */
+  tried: Record<System, string | null>
+  /**
+   * Set when a site has changed and most videos fail. The website shows it as soon as this is on
+   * `main`. docs/maintenance.md says what else to do.
+   */
+  broken?: { since: string; what: string }
+}
+
+const SOUND = 'Only the sound of a video'
+
+export const SITE_FACTS: Record<Site, SiteFacts> = {
+  youtube: {
+    works: ['Videos and Shorts', 'Live streams that have ended', SOUND, 'Subtitles'],
+    not: [
+      'Playlists and channels',
+      'Running live streams',
+      'Private, paid and members-only videos',
+    ],
+    signIn: 'Not needed. It can help when YouTube asks for proof that you are not a bot.',
+    tried: { windows: '2026-12-23', android: '2026-12-25' },
+  },
+  tiktok: {
+    works: ['Videos', SOUND, 'The sound of a post with photos'],
+    not: ['Profiles', 'Live streams', 'Photos', 'Private videos', 'Many episodes of short dramas'],
+    signIn: 'Seldom needed. TikTok asks for it for some videos.',
+    tried: { windows: null, android: '2026-12-25' },
+  },
+  facebook: {
+    works: ['Videos and Reels', 'Videos in public posts', SOUND],
+    not: ['Pages and profiles', 'Stories', 'Live streams', 'Photos', 'Private videos and groups'],
+    signIn: 'Sometimes needed. Facebook shows many videos only to people who are signed in.',
+    tried: { windows: null, android: '2026-12-25' },
+  },
+  instagram: {
+    works: [
+      'Reels and videos in posts',
+      'All videos of one post',
+      'Stories and highlights of public accounts, with a sign-in',
+      SOUND,
+    ],
+    not: ['Profiles', 'Live streams', 'Photos', 'Private accounts'],
+    signIn: 'Often needed. Instagram asks for it after a few videos, and always for stories.',
+    tried: { windows: null, android: '2026-12-25' },
+  },
+}
+
+/** One sentence about the last try on one system. */
+export function triedText(site: Site, system: System): string {
+  const day = SITE_FACTS[site].tried[system]
+  return day ? `Last tried on ${longDay(day)}.` : 'Not tried with real videos yet.'
+}
+
+/** Null while the site works. */
+export function brokenText(site: Site): string | null {
+  const { broken } = SITE_FACTS[site]
+  return broken ? `Known problem since ${longDay(broken.since)}: ${broken.what}` : null
+}
