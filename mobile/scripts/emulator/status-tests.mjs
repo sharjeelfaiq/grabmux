@@ -153,9 +153,13 @@ test('explains a full phone, and leaves no broken file', async () => {
 test('leaves nothing of a copy during which the app was ended', async () => {
   const { box } = await waitFor('Save 1')
   shell(`input tap ${(box.left + box.right) >> 1} ${(box.top + box.bottom) >> 1}`)
+  // Only a copy that is still running proves that the cleanup is tested.
+  await until(
+    () => shell('ls -a /sdcard/Download/Grabmux').includes('.pending'),
+    'a copy in progress',
+    20,
+  )
   shell(`am force-stop ${APP}`)
-  const before = shell('ls -a /sdcard/Download/Grabmux')
-  console.log(before.includes('.pending') ? 'It was cut off' : 'It had not begun or was complete')
   await openStatuses()
   await sleep(3000)
   const files = shell('ls -a /sdcard/Download/Grabmux')
