@@ -5,18 +5,19 @@ import { isAlone } from '@shared/ui/extra-choices'
 import { hasWishes, moreChoices, withWishes } from '@shared/ui/picture-choices'
 import { partChoices } from '@shared/ui/part-choices'
 import { moreText } from '@shared/ui/split-choices'
+import { songChoices } from '@shared/ui/song-choices'
 import { soundList } from '@shared/ui/sound-choices'
 import { subtitlesText } from '@shared/ui/subtitle-choices'
 import { OnlyExtras } from '@/components/extra-picker'
 import { QualityPicker } from '@/components/quality-picker'
 
 /** What can be opened from the choices for a video. */
-export type ChoiceStep = 'part' | 'sound' | 'subtitles' | 'more'
+export type ChoiceStep = 'part' | 'song' | 'sound' | 'subtitles' | 'more'
 
 interface VideoChoicesProps {
   video: Video
   choices: Choices
-  /** Several videos have no subtitles and no part in common. */
+  /** Several videos have no subtitles, no title and no part in common. */
   hasSubtitles: boolean
   open: (step: ChoiceStep) => void
 }
@@ -26,6 +27,7 @@ export function VideoChoices({ video, choices, hasSubtitles, open }: VideoChoice
   const { quality, chooseQuality } = choices
   const more = moreChoices(video, choices)
   const isOnlyFiles = isAlone(choices, video)
+  const song = hasSubtitles ? songChoices(video, choices) : null
   return (
     <>
       {isOnlyFiles ? (
@@ -49,6 +51,7 @@ export function VideoChoices({ video, choices, hasSubtitles, open }: VideoChoice
             onOpen={() => open('part')}
           />
         )}
+        {song && <Wish name="Title and artist" value={song.text} onOpen={() => open('song')} />}
         {video.sounds && !isOnlyFiles && (
           <Wish name="Sound" value={soundList(video, choices).text} onOpen={() => open('sound')} />
         )}

@@ -23,7 +23,7 @@ const MANY = 100
 /** So many of a channel have a tick at first. */
 const NEWEST = 10
 
-type Facts = Pick<Extract<ListReply, { status: 'ok' }>, 'title' | 'owner' | 'count'>
+type Facts = Pick<Extract<ListReply, { status: 'ok' }>, 'title' | 'owner' | 'count' | 'isAlbum'>
 
 export interface ListStore extends Choices, ListView {
   of: ListLink['kind']
@@ -168,8 +168,8 @@ export const useListStore = create<ListStore>((set, get) => {
         set({ refusal: reply })
         return true
       }
-      const { title, owner, count } = reply
-      set({ facts: { title, owner, count } })
+      const { title, owner, count, isAlbum } = reply
+      set({ facts: { title, owner, count, isAlbum } })
       add(reply)
       while (!get().isComplete) {
         const part = await grabmux
@@ -222,7 +222,7 @@ export const useListStore = create<ListStore>((set, get) => {
       const { quality } = choice
       const subtitles = usualSubtitlesIn(choice)
       const name = (kept?.folder ?? facts?.title ?? '').slice(0, 500)
-      const list = { name, quality, subtitles, isNumbered, start, videos }
+      const list = { name, quality, subtitles, isNumbered, isAlbum: facts?.isAlbum, start, videos }
       await useQueueStore.getState().addList({ ...list, ...(kept && { keptId: kept.id }) })
     },
   }

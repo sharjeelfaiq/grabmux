@@ -5,6 +5,7 @@ import { partInName } from '@shared/part'
 import { idOnSite } from '@shared/sites'
 import type { DownloadRequest } from './download-video'
 import { safeFileName, safeFolderName, shortName } from './file-name'
+import { trackOf } from './song'
 
 /** Where the file of a video from a list goes. */
 export interface ListPlace {
@@ -12,6 +13,8 @@ export interface ListPlace {
   list: string
   /** Written before the title, so that the files stay in the order of the list. */
   number: string | null
+  /** Only for an album. The number is there even if the files have none in their names. */
+  album?: { name: string; track: number | null }
 }
 
 /** A long name of a channel must leave room for the title, most of all in a deep folder. */
@@ -27,13 +30,18 @@ export async function placeOf(
   for (const name of foldersFor(video, naming, place?.list)) {
     folder = await folderInside(folder, safeFolderName(name, folder))
   }
+  const chapter = shortName(part?.title ?? '', roomForChannel(folder))
+  const times = part && ` (${chapter ? `${chapter}, ` : ''}${partInName(part)})`
+  const track = place?.album && naming.shortAlbumNames ? trackOf(video.song, place) : null
+  if (track !== null) {
+    const song = `${`${track}`.padStart(2, '0')} ${video.song?.title ?? video.title}`
+    return { folder, name: safeFileName(song, video.id, folder, extraRoom, times ?? '') }
+  }
   const channel = shortName(video.channel ?? '', roomForChannel(folder))
   const title = nameOf({ ...video, channel }, naming.fileName)
   // Some IDs have a slash or a colon in them, like those of stories, Kick and Bluesky.
   const id = idOnSite(video.id).replace(/[#/:]/g, '-')
   const numbered = place?.number ? `${place.number} - ${title}` : title
-  const chapter = shortName(part?.title ?? '', roomForChannel(folder))
-  const times = part && ` (${chapter ? `${chapter}, ` : ''}${partInName(part)})`
   const ending = `${times ?? ''}${naming.idInName ? ` [${id}]` : ''}`
   return { folder, name: safeFileName(numbered, id, folder, extraRoom, ending) }
 }

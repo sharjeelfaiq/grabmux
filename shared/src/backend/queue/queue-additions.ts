@@ -85,7 +85,7 @@ export class QueueAdditions {
     if (first) {
       const longest = Math.max(...input.videos.map(({ place }) => place))
       const digits = input.isNumbered ? `${longest}`.length : 0
-      const group = this.options.queue.groups.add(input.name, digits)
+      const group = this.options.queue.groups.add(input.name, digits, input.isAlbum)
       const ids = this.queue.addAll(
         this.withSubtitles(videos, input.subtitles),
         input.quality,

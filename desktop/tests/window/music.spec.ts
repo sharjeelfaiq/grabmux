@@ -53,6 +53,20 @@ test('saves a track, with choices for sound only', async () => {
   expect(readdirSync(folder)).toEqual(['Red kites [kite-club-red-kites].m4a'])
 })
 
+test('corrects the title and the artist of a track before it is saved', async () => {
+  await pasteLink(page, 'https://soundcloud.com/kite-club/red-kites')
+  const row = panel(page).getByRole('button', { name: /^Title and artist/ })
+  await expect(row).toContainText('Kite Club, Red kites')
+  await row.click()
+  await panel(page).getByLabel('Title', { exact: true }).fill('Blue kites')
+  await panel(page).getByLabel('Artist', { exact: true }).fill('Ana')
+  await button(page, 'Use these details').click()
+  await expect(row).toContainText('Ana, Blue kites')
+  await downloadButton(page).click()
+  await expect(lastDownload(page)).toContainText('Saved and checked')
+  expect(readdirSync(folder)).toEqual(['Blue kites [kite-club-red-kites].m4a'])
+})
+
 test('opens the set of a short link and saves its tracks', async () => {
   await pasteLink(page, 'https://on.soundcloud.com/kItE12345')
   await expect(panel(page).getByRole('heading', { name: 'Hills', exact: true })).toBeVisible()

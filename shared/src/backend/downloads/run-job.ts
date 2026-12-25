@@ -3,7 +3,7 @@ import { usualTracks, type SubtitleChoice, type SubtitleTrack } from '@shared/su
 import type { JobLog } from '@platform/job-log'
 import type { Programs } from '../engines/programs'
 import { detailsOfPart } from '../video/cut-part'
-import { downloadVideo, type DownloadRun } from '../video/download-video'
+import { downloadVideo, type DownloadRequest, type DownloadRun } from '../video/download-video'
 import { saveFiles } from '../video/save-files'
 import type { SpeedLimit } from '../video/fetch-streams'
 import { ProgressTracker } from '../video/progress'
@@ -11,6 +11,13 @@ import type { VideoDetails } from '../video/parse-details'
 import type { Job } from './job'
 
 const REPORT_EVERY_MS = 500
+
+/** The file has the title that the user has written. What only the site says about a song is not a wish. */
+function withTitle({ details, quality: { song } }: Job): DownloadRequest['video'] {
+  const usual = details.song
+  if (!song || !usual || song.title === usual.title) return details
+  return { ...details, title: song.title, song: { ...usual, title: song.title } }
+}
 
 interface JobRun {
   programs: Programs
@@ -52,7 +59,7 @@ export function runJob(
     ...job,
     ...how,
     programs,
-    video: job.details,
+    video: withTitle(job),
     live: isLive
       ? {
           limit: job.quality.limit,

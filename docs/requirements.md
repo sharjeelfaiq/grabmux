@@ -197,6 +197,20 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 - Saving a part does not count as saving the video, so lists still offer it.
 - A piece that is read from the site cannot be continued after a stop. It starts again.
 
+### Artist, album and number of a song
+
+- A sound file gets the artist, the album, the number of the song and its year, if the site tells them (GM-182). Nothing
+  is asked anywhere else. `song.ts` decides what is written, and only for files without a picture.
+- YouTube also names the music that is only heard in a video. So its details count only if the title of the video names
+  that song. Of TikTok, artist and album are used, and the text of the post stays the title.
+- Without details, a title like "Artist - Song" is split only if the channel has the name of the artist, or if the site
+  says that it is music and it is at most 10 minutes long. "(Official Video)" and the like are left out then.
+- For a single video, the user can correct title, artist and album before saving. A corrected title is also used for the
+  name of the file.
+- An album is a list of YouTube Music, an album of Bandcamp, or a set that SoundCloud calls album, EP, single or
+  compilation. Its songs get the name of the album and their places in it, unless the site knows them better.
+- Settings, Files can save the songs of an album as `03 Song`. This is off at the start.
+
 ### One file for each chapter
 
 - For a video with at least two chapters, More choices offers one file for each of them, for video and for sound.

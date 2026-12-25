@@ -11,7 +11,7 @@ import { downloadSettings } from '../video/download-settings'
 import type { VideoDetails } from '../video/parse-details'
 import { planSplit, shareOf, type SplitPlan } from '../video/split-video'
 import type { SponsorPlan } from '../video/sponsor-parts'
-import { fileDetailsOf } from '../video/file-details'
+import { fileDetailsOf, songDetailsOf } from '../video/file-details'
 import { folderExists, sizeOf } from '../video/folders'
 import {
   estimateDownload,
@@ -67,7 +67,11 @@ export async function prepareJob(
     quality.keepsSponsors || isLive
       ? undefined
       : planSponsors(saved.sponsorParts, await sponsorBlock.find(saved, details))
-  const fileDetails = saved.fileDetails ? fileDetailsOf(details) : undefined
+  const fileDetails = !saved.fileDetails
+    ? undefined
+    : settings.expects.video
+      ? fileDetailsOf(details)
+      : songDetailsOf(details, quality.song, place)
   const earlier = unfinished.find(details.id, quality)?.folder
   const workFolder = earlier && (await folderExists(earlier)) ? earlier : undefined
   if (isLive && workFolder) return { ok: false, reply: RECORDING_LEFT }

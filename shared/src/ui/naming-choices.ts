@@ -41,4 +41,9 @@ export const NAMING_SWITCHES = [
     name: 'Folder for each list',
     note: 'For a playlist, channel or profile that you add as a whole. It takes the place of the folder for the channel.',
   },
+  {
+    setting: 'shortAlbumNames',
+    name: 'Short names in albums',
+    note: 'A song of an album that you add as a whole is saved like "03 Song", without the channel and the ID.',
+  },
 ] as const satisfies { setting: keyof Naming; name: string; note?: string }[]

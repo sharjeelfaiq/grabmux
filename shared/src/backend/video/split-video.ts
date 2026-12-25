@@ -140,7 +140,7 @@ async function cutChapter(
   { title, number, startSeconds, endSeconds }: NumberedChapter,
   folder: string,
 ): Promise<MergedVideo | undefined> {
-  const { durationSeconds, title: whole } = video.request.video
+  const { durationSeconds } = video.request.video
   // Sites round the length of a video.
   const isLast = durationSeconds !== null && endSeconds >= durationSeconds
   const part = { start: startSeconds, end: isLast ? null : endSeconds }
@@ -157,7 +157,10 @@ async function cutChapter(
       chapters: isMarked ? cut.request.chapters : undefined,
       // All of this is one step for the user.
       onSubtitles: undefined,
-      fileDetails: fileDetails && { ...fileDetails, title, album: whole, track: Number(number) },
+      fileDetails: fileDetails && {
+        ...fileDetails,
+        ...{ title, album: fileDetails.album ?? fileDetails.title, track: Number(number) },
+      },
     },
   }
   const problem = await checkMerged(own, false)

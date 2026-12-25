@@ -10,6 +10,7 @@ import { complete, recordable, withLiveNames } from './live-streams'
 import { listBehind, problemOfTrack, withTrackFacts } from './music'
 import { problemOfPost, withPostNames } from './post-names'
 import { photosIn, withStoryNames } from './stories'
+import { songIn, type SongFacts } from './song'
 import { withStreamNames } from './streams'
 import { isPostSite, withPostLink } from './social-posts'
 import { withVimeoFacts } from './vimeo'
@@ -84,6 +85,8 @@ export interface VideoDetails {
   /** YouTube makes these from its automatic captions when they are asked for. */
   translations: SubtitleTrack[]
   chapters: Chapter[]
+  /** For a sound file. A stream has none. */
+  song?: SongFacts
   /** It is a stream that is still running. */
   isLive?: true
   /** The link was that of a clip, which is this part of this video. */
@@ -240,6 +243,11 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
   const isFiltered = formats.length < media.length
   if (media.length > 0 && formats.length === 0) return { status: 'not-supported', reason: 'drm' }
 
+  const about = {
+    title: video.title,
+    channel: video.channel ?? video.uploader ?? null,
+    durationSeconds: isLive ? null : (video.duration ?? null),
+  }
   return {
     status: 'ok',
     ...(video.availability === 'public' && { isPublic: true }),
@@ -249,10 +257,8 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
         : json,
     details: {
       id: videoIdFor(site, video.id),
-      title: video.title,
-      channel: video.channel ?? video.uploader ?? null,
+      ...about,
       publishedOn: dayOf(video.upload_date),
-      durationSeconds: isLive ? null : (video.duration ?? null),
       thumbnailUrl: pictureOf(video),
       coverUrls: coversOf(video),
       formats,
@@ -264,6 +270,7 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
             subtitles: listSubtitles(video.subtitles, video.automatic_captions),
             translations: listTranslations(video.subtitles, video.automatic_captions),
             chapters: chaptersOf(video.chapters, video.duration),
+            song: songIn(value, site, about),
           }),
       ...(video.grabmux_clip && { clip: video.grabmux_clip }),
     },

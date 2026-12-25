@@ -175,6 +175,24 @@ describe.concurrent('the details in a saved file', () => {
   })
 
   it.each([
+    { kind: 'audio' },
+    { kind: 'audio', format: 'm4a' },
+    { kind: 'audio', format: 'mp3', level: 'small' },
+    { kind: 'audio', format: 'flac' },
+    { kind: 'audio', format: 'opus' },
+    { kind: 'audio', format: 'wav' },
+  ] as const)('name the album and the number of a song for %j', async (quality) => {
+    const name = `song ${JSON.stringify(quality).replace(/\W+/g, ' ')}`
+    const song = { ...fileDetails, publishedOn: '1987', album: 'Hills & "Seas"', track: 3 }
+    const { file, notes } = await save(request(name, quality, { fileDetails: song }))
+    expect(notes).toEqual([])
+    const tags = tagsOf(file)
+    const track = tags['track'] ?? tags['part_number'] ?? tags['tracknumber']
+    const expected = { artist: 'Kanal für Tests', album: 'Hills & "Seas"', date: '1987' }
+    expect({ ...tags, track }).toMatchObject({ ...expected, track: '3' })
+  })
+
+  it.each([
     ['flac', 'flac'],
     ['opus', 'libopus'],
   ])('can be written into %s', async (ending, codec) => {

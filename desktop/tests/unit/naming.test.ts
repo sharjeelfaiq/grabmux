@@ -57,6 +57,21 @@ it('gives a list its own folder unless the user turned that off', async () => {
   expect(await place({ ...all, listFolders: false }, more)).toBe(`YouTube/Blender films/${name}`)
 })
 
+it('can name the songs of an album in the short way', async () => {
+  const more = { place: { list: 'Hills', number: null, album: { name: 'Hills', track: 3 } } }
+  const long = 'Hills/Big Buck Bunny [aqz-KE-bpKQ]'
+  expect(await place({}, more)).toBe(long)
+  expect(await place({ shortAlbumNames: true }, more)).toBe('Hills/03 Big Buck Bunny')
+  // The site knows the number and the title of the song better.
+  const known = { ...video, song: { title: 'Bunny', track: 12 } }
+  const own = { shortAlbumNames: true, fileName: 'channel' } as const
+  expect(await place(own, { ...more, video: known })).toBe('Hills/12 Bunny')
+  // Only in an album.
+  expect(await place({ shortAlbumNames: true }, { place: kites })).toBe(
+    long.replace('Hills', 'Kites 2026'),
+  )
+})
+
 it.each([
   ['instagram:stories/kites/3570766765028588801', 'stories-kites-3570766765028588801'],
   ['instagram:stories/highlights/180909#357076', 'stories-highlights-180909-357076'],

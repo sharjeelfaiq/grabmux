@@ -33,6 +33,7 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
     durationSeconds: number | null
     channel?: string | null
     publishedOn?: string | null
+    song?: { title: string; track: number | null }
   }
   saveFolder: string
   /** As usual if it is missing. */

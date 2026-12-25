@@ -36,6 +36,8 @@ export const listReply = z.discriminatedUnion('status', [
     status: z.literal('ok'),
     title: z.string(),
     owner: z.string().nullable(),
+    /** Its songs are numbered in this order. */
+    isAlbum: z.literal(true).optional(),
     /** How many videos the site names. */
     count: z.number().nullable(),
   }),

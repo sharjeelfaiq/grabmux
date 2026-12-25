@@ -9,6 +9,7 @@ const groupSchema = z.object({
   /** How long the numbers in the names of the files are. 0 when they have none. */
   digits: z.number(),
   saved: z.number(),
+  is_album: z.number(),
 })
 type SavedGroup = z.infer<typeof groupSchema>
 
@@ -20,10 +21,10 @@ export class GroupStore {
     return groupSchema.array().parse(this.database.prepare('SELECT * FROM queue_groups').all())
   }
 
-  add(name: string, digits: number): number {
+  add(name: string, digits: number, isAlbum = false): number {
     const { lastInsertRowid } = this.database
-      .prepare('INSERT INTO queue_groups (name, digits) VALUES (?, ?)')
-      .run(name, digits)
+      .prepare('INSERT INTO queue_groups (name, digits, is_album) VALUES (?, ?, ?)')
+      .run(name, digits, Number(isAlbum))
     return Number(lastInsertRowid)
   }
 
@@ -38,6 +39,7 @@ export class GroupStore {
     if (!group) return undefined
     const hasNumber = group.digits > 0 && numberInList !== null
     const number = hasNumber ? `${numberInList}`.padStart(group.digits, '0') : null
-    return { list: group.name, number } satisfies ListPlace
+    const album = group.is_album ? { album: { name: group.name, track: numberInList } } : {}
+    return { list: group.name, number, ...album } satisfies ListPlace
   }
 }

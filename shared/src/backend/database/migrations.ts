@@ -152,4 +152,9 @@ export const migrations: readonly Migration[] = [
     version: 13,
     sql: 'ALTER TABLE downloads ADD COLUMN is_copied INTEGER NOT NULL DEFAULT 0;',
   },
+  {
+    // The songs of an album get their numbers.
+    version: 14,
+    sql: 'ALTER TABLE queue_groups ADD COLUMN is_album INTEGER NOT NULL DEFAULT 0;',
+  },
 ]

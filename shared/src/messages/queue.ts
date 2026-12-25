@@ -154,6 +154,7 @@ export const queueRequests = {
       subtitles: usualSubtitles,
       /** Writes the place in the list before the name of each file. */
       isNumbered: z.boolean(),
+      isAlbum: z.literal(true).optional(),
       start: z.boolean(),
       videos: z
         .array(

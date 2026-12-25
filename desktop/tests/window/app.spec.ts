@@ -149,6 +149,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       siteFolders: false,
       channelFolders: false,
       listFolders: true,
+      shortAlbumNames: false,
       saveFolderFound: true,
     })
     expect(result.refused).toContain('refused')

@@ -10,10 +10,10 @@ import { create } from 'zustand'
 import { useAppStore } from './app-store'
 import { installFix } from './failure-step'
 import { loadPicture } from './picture'
+import { choicesAgain } from './choices-again'
 import {
   chosenIn,
   createChoices,
-  choicesAgain,
   startingChoices,
   usualSubtitlesIn,
   type Choices,

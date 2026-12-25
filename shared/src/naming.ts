@@ -4,7 +4,13 @@ import { siteOf, SITES } from './sites'
 /** How saved files are named and sorted. */
 export type Naming = Pick<
   Settings,
-  'fileName' | 'idInName' | 'fileDate' | 'siteFolders' | 'channelFolders' | 'listFolders'
+  | 'fileName'
+  | 'idInName'
+  | 'fileDate'
+  | 'siteFolders'
+  | 'channelFolders'
+  | 'listFolders'
+  | 'shortAlbumNames'
 >
 
 /** Until the user wants something else. */
@@ -15,6 +21,7 @@ export const USUAL_NAMING: Naming = {
   siteFolders: false,
   channelFolders: false,
   listFolders: true,
+  shortAlbumNames: false,
 }
 
 interface NamedVideo {

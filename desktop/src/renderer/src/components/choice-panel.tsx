@@ -5,6 +5,7 @@ import { partChoices } from '@shared/ui/part-choices'
 import { MoreChoices } from '@/components/more-choices'
 import { PartPicker } from '@/components/part-picker'
 import { PresetBar } from '@/components/preset-bar'
+import { SongForm } from '@/components/song-form'
 import { SoundPicker } from '@/components/sound-picker'
 import { SubtitlePicker } from '@/components/subtitle-picker'
 import { Button } from '@/components/ui/button'
@@ -31,6 +32,7 @@ interface ChoicePanelProps {
 const STEPS: Record<ChoiceStep, { title: string; done: string }> = {
   part: { title: 'Save only a part', done: 'Use this part' },
   sound: { title: 'Language of the sound', done: 'Use this sound' },
+  song: { title: 'Title, artist and album', done: 'Use these details' },
   subtitles: { title: 'Subtitles', done: 'Use these subtitles' },
   more: { title: 'More choices', done: 'Use these choices' },
 }
@@ -80,6 +82,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
       {isPart && <PartPicker video={video} choices={choices} hasSeveral={hasSeveralParts} />}
       {step === 'more' && <MoreChoices video={video} choices={choices} />}
       {step === 'sound' && <SoundPicker video={video} choices={choices} />}
+      {step === 'song' && <SongForm video={video} choices={choices} />}
       {step === 'subtitles' && <SubtitlePicker video={video} choices={choices} />}
     </Panel>
   )

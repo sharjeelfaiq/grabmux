@@ -5,6 +5,7 @@ import { isAlone } from '@shared/ui/extra-choices'
 import { hasWishes, moreChoices, withWishes } from '@shared/ui/picture-choices'
 import { partChoices } from '@shared/ui/part-choices'
 import { moreText } from '@shared/ui/split-choices'
+import { songChoices } from '@shared/ui/song-choices'
 import { soundList } from '@shared/ui/sound-choices'
 import { subtitlesText } from '@shared/ui/subtitle-choices'
 import { useState, type ReactNode } from 'react'
@@ -20,12 +21,14 @@ import { OnlyExtras } from './extra-picker'
 import { PartPicker } from './part-picker'
 import { PresetBar } from './preset-bar'
 import { QualityPicker } from './quality-picker'
+import { SongForm } from './song-form'
 import { SoundPicker } from './sound-picker'
 import { SubtitlePicker } from './subtitle-picker'
 
 const STEPS = {
   part: { title: 'Save only a part', done: 'Use this part' },
   sound: { title: 'Language of the sound', done: 'Use this sound' },
+  song: { title: 'Title, artist and album', done: 'Use these details' },
   subtitles: { title: 'Subtitles', done: 'Use these subtitles' },
   more: { title: 'More choices', done: 'Use these choices' },
 }
@@ -34,7 +37,7 @@ interface ChoicePanelProps {
   label: string
   video: Video
   choices: Choices
-  /** Several videos have no subtitles and no part in common. */
+  /** Several videos have no subtitles, no title and no part in common. */
   hasSubtitles: boolean
   /** These are the choices for several videos. */
   isGeneral?: boolean
@@ -55,6 +58,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
   const { quality, chooseQuality } = choices
   const more = moreChoices(video, choices)
   const isOnlyFiles = isAlone(choices, video)
+  const song = hasSubtitles ? songChoices(video, choices) : null
   const [step, setStep] = useState<keyof typeof STEPS | null>(null)
   const part = partChoices(video, choices, hasSeveralParts)
   if (step) {
@@ -82,6 +86,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
         </SheetTitle>
         {isPart && <PartPicker video={video} choices={choices} hasSeveral={hasSeveralParts} />}
         {step === 'sound' && <SoundPicker video={video} choices={choices} />}
+        {step === 'song' && <SongForm video={video} choices={choices} />}
         {step === 'subtitles' && <SubtitlePicker video={video} choices={choices} />}
         {step === 'more' && <MoreChoices video={video} choices={choices} />}
       </Sheet>
@@ -106,6 +111,14 @@ export function ChoicePanel(props: ChoicePanelProps) {
         {[
           hasSubtitles && !isOnlyFiles && (
             <Wish key="part" name="Part" value={part.text} onOpen={() => setStep('part')} />
+          ),
+          song && (
+            <Wish
+              key="song"
+              name="Title and artist"
+              value={song.text}
+              onOpen={() => setStep('song')}
+            />
           ),
           video.sounds && !isOnlyFiles && (
             <Wish

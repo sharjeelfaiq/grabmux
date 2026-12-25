@@ -79,6 +79,7 @@ const video: Video = {
   audio: { estimatedBytes: 1.2e7 },
   audioM4a: { estimatedBytes: 1.2e7 },
   ownSounds: { opus: { estimatedBytes: 1.2e7 } },
+  song: { title: 'Building the Webb telescope', artist: 'NASA', album: '' },
   versions: (
     [
       ['337', 2160, 'vp9', 60, true, 1_400_000_000],

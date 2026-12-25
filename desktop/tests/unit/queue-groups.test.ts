@@ -185,6 +185,11 @@ it('writes the places of a long list with zeros, so that files stay in order', (
     list: 'Kites',
     number: '007',
   })
+  const album = store.groups.add('Hills', 0, true)
+  expect(store.groups.placeOf({ groupId: album, numberInList: 7 })).toEqual({
+    ...{ list: 'Hills', number: null },
+    album: { name: 'Hills', track: 7 },
+  })
   const plain = store.groups.add('Boats', 0)
   expect(store.groups.placeOf({ groupId: plain, numberInList: 7 })?.number).toBeNull()
   expect(store.groups.placeOf({ groupId: null, numberInList: null })).toBeUndefined()

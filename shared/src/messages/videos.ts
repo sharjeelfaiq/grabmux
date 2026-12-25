@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { failureSchema } from '../failures'
 import { versionSchema } from '../picture'
+import { songSchema } from '../song'
 import { soundTrackSchema } from '../sound-languages'
 import { subtitleTrackSchema } from '../subtitles'
 
@@ -50,6 +51,8 @@ export const videoSchema = z.object({
   ownSounds: z
     .object({ opus: soundSize.optional(), aac: soundSize.optional(), flac: soundSize.optional() })
     .optional(),
+  /** What is written into a sound file if the user does not correct it. Missing for a stream. */
+  song: songSchema.optional(),
   /** The languages of the sound. Missing unless there are several. */
   sounds: z.array(soundTrackSchema).optional(),
   /** Real subtitles first, then automatic captions. */

@@ -26,6 +26,8 @@ const entrySchema = z.object({
   url: text,
   channel: text,
   thumbnail: text,
+  /** SoundCloud says there whether its set is an album. */
+  album_type: text,
   thumbnails: z.array(z.object({ url: z.string(), width: z.number().nullish() })).nullish(),
 })
 const listSchema = z.object({
@@ -39,6 +41,7 @@ export interface ListFacts {
   title: string
   owner: string | null
   count: number | null
+  isAlbum?: true
 }
 
 const ENTRY = 'video '
@@ -136,13 +139,18 @@ function parseFacts(json: unknown, nameOf = (name: string) => name): ListFacts |
   )
   return data?.title
     ? {
-        // yt-dlp says which part of a person's page it is.
-        title: data.title.replace(/ \((Tracks|uploads)\)$/, ''),
+        // yt-dlp says which part of a person's page it is, and YouTube says that it is an album.
+        title: data.title.replace(/ \((Tracks|uploads)\)$|^Album - /, ''),
         owner: data.channel ?? data.uploader ?? null,
         count: data.playlist_count ?? null,
       }
     : undefined
 }
+
+/** YouTube Music and Bandcamp have a kind of link for them. */
+const isAlbumLink = (id: string): boolean => /^playlist:OLAK5uy_|^bandcamp:[^/]+\/album\//.test(id)
+const isAlbumKind = (json: unknown): boolean =>
+  /^(album|ep|single|compilation)$/.test(entrySchema.safeParse(json).data?.album_type ?? '')
 
 interface ListReader {
   /** Before the first video, or at the end of an empty list. */
@@ -204,10 +212,11 @@ export function readList(
   const plain: ListFacts | undefined = isCompleted(site)
     ? { title: idOnSite(id).replace(/^\w+\//, ''), owner: null, count: null }
     : undefined
+  let isAlbum = isAlbumLink(id)
   const tell = (facts = plain) => {
     if (!facts || hasFacts) return
     hasFacts = true
-    onFacts(facts)
+    onFacts({ ...facts, ...(isAlbum && { isAlbum }) })
   }
   const program = runProgram({
     file: programs.ytDlp.path,
@@ -241,6 +250,7 @@ export function readList(
       const json = parseLine(line)
       if (line.startsWith(LIST)) return tell(parseFacts(json))
       if (!line.startsWith(ENTRY)) return
+      isAlbum ||= isAlbumKind(json)
       tell(parseFacts(json, nameInEntry))
       const read = parseEntry(json)
       if (!read) return

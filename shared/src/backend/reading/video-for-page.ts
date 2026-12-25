@@ -10,6 +10,7 @@ import {
 } from '../video/qualities'
 import type { VideoDetails } from '../video/parse-details'
 import { hasVideo } from '../video/site-formats'
+import type { SongFacts } from '../video/song'
 
 /** What the page Download shows about a video. */
 export function videoForPage(details: VideoDetails, usedSession: boolean): Video {
@@ -36,12 +37,15 @@ const describe = (details: VideoDetails, usedSession: boolean): Video => ({
   audio: bestAudio(details),
   audioM4a: bestAudio(details, 'm4a'),
   ownSounds: ownSounds(details),
+  ...(details.song && { song: ofSong(details.song) }),
   subtitles: details.subtitles,
   ...(details.translations.length > 0 && { translations: details.translations }),
   chapters: details.chapters,
   ...(details.clip && { clip: { start: details.clip.start, end: details.clip.end } }),
   ...(!canFetchParts(details.formats) && { isOnlyWhole: true as const }),
 })
+
+const ofSong = ({ title, artist, album }: SongFacts): Video['song'] => ({ title, artist, album })
 
 function severalVersions(details: VideoDetails): Pick<Video, 'versions'> {
   const versions = listVersions(details)

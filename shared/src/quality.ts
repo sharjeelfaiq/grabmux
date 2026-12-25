@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { recordingLimitSchema, type RecordingLimit } from './recording-limit'
-import { extrasSchema, extrasText, type Extra } from './extras'
+import { recordingLimitSchema } from './recording-limit'
+import { extrasSchema, extrasText } from './extras'
 import { partSchema, partText, type Part } from './part'
 import { pictureWishSchema, wishNames, type PictureWish } from './picture'
 import { splitSchema, type Split } from './split'
@@ -13,6 +13,7 @@ import {
   type Mp3Level,
 } from './sound-format'
 import { languagesText, soundLanguagesSchema } from './sound-languages'
+import { songSchema } from './song'
 
 /** The file types that can hold every video. They keep its picture and sound as they are. */
 export const usualContainerSchema = z.enum(['mp4', 'mkv'])
@@ -43,7 +44,9 @@ const keepsSponsors = z.literal(true).optional()
 const limit = recordingLimitSchema.optional()
 /** Small files beside the video. */
 const extras = extrasSchema.optional()
-const common = { sounds, part, split, keepsSponsors, limit, extras }
+/** Written into a sound file in place of what the site says. */
+const song = songSchema.optional()
+const common = { sounds, part, split, keepsSponsors, limit, extras, song }
 
 export const qualityChoiceSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('best'), container, picture, maxMb, ...common }),
@@ -109,51 +112,24 @@ export function withSounds(
   return wanted?.length ? { ...without, sounds: [...wanted] } : without
 }
 
-/** The same for only this part of the video, or for all of it. */
-export function withPart(choice: QualityChoice, part: Part | undefined): QualityChoice {
-  const without = { ...choice }
-  delete without.part
-  return part ? { ...without, part } : without
-}
-
-/** The same as one file for each chapter, or as a single file. */
-export function withSplit(choice: QualityChoice, split: Split | undefined): QualityChoice {
-  const without = { ...choice }
-  delete without.split
-  return split ? { ...without, split } : without
-}
-
-/** The same with its sponsor parts, or as Settings say. */
-function withSponsors(choice: QualityChoice, keepsSponsors: true | undefined): QualityChoice {
-  const without = { ...choice }
-  delete without.keepsSponsors
-  return keepsSponsors ? { ...without, keepsSponsors } : without
-}
-
-function withLimit(choice: QualityChoice, limit: RecordingLimit | undefined): QualityChoice {
-  const without = { ...choice }
-  delete without.limit
-  return limit ? { ...without, limit } : without
-}
-
-/** The same with these small files beside it, or with none. */
-function withExtras(choice: QualityChoice, extras: Extra[] | undefined): QualityChoice {
-  const without = { ...choice }
-  delete without.extras
-  return extras?.length ? { ...without, extras } : without
-}
-
-type OwnPieces = Pick<QualityChoice, 'part' | 'split' | 'keepsSponsors' | 'limit' | 'extras'>
+const OWN_PIECES = ['part', 'split', 'keepsSponsors', 'limit', 'extras', 'song'] as const
+type OwnPieces = Pick<QualityChoice, (typeof OWN_PIECES)[number]>
 
 /** What does not depend on the quality, taken over from another choice. */
-export const withOwnPieces = (choice: QualityChoice, own: OwnPieces) =>
-  withExtras(
-    withLimit(
-      withSponsors(withSplit(withPart(choice, own.part), own.split), own.keepsSponsors),
-      own.limit,
-    ),
-    own.extras,
-  )
+export function withOwnPieces(choice: QualityChoice, own: OwnPieces): QualityChoice {
+  const without = { ...choice }
+  for (const piece of OWN_PIECES) delete without[piece]
+  const wanted = OWN_PIECES.filter((piece) => own[piece] !== undefined)
+  return { ...without, ...Object.fromEntries(wanted.map((piece) => [piece, own[piece]])) }
+}
+
+/** The same for only this part of the video, or for all of it. */
+export const withPart = (choice: QualityChoice, part: Part | undefined): QualityChoice =>
+  withOwnPieces(choice, { ...choice, part })
+
+/** The same as one file for each chapter, or as a single file. */
+export const withSplit = (choice: QualityChoice, split: Split | undefined): QualityChoice =>
+  withOwnPieces(choice, { ...choice, split })
 
 /** The name of a choice when no video is known. */
 export const qualityName = (choice: QualityChoice): string =>

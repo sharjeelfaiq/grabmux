@@ -70,6 +70,8 @@ export const settingsSchema = z.object({
   channelFolders: z.boolean(),
   /** For the videos of a playlist, channel or profile that was added as a whole. */
   listFolders: z.boolean(),
+  /** Songs of an album are saved like "03 Song". */
+  shortAlbumNames: z.boolean(),
 })
 export type Settings = z.infer<typeof settingsSchema>
 

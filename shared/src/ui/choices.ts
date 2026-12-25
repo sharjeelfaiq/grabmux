@@ -13,14 +13,15 @@ import {
   type QualityChoice,
 } from '@shared/quality'
 import type { Video } from '@shared/api'
+import type { Song } from '@shared/song'
 import { isAlone } from './extra-choices'
+import { songFor } from './song-choices'
 import type { Extra } from '@shared/extras'
 import type { RecordingLimit } from '@shared/recording-limit'
 import type { PictureWish } from '@shared/picture'
 import { choiceOf, findPreset, type Preset } from '@shared/preset'
 import { usualTracks, type SubtitleChoice, type SubtitleFormat } from '@shared/subtitles'
 import { canSplit, type Split } from '@shared/split'
-import { qualityValue } from './settings-choices'
 import { useAppStore } from './app-store'
 import { partsIn, toPieces, type Piece } from './part-choices'
 
@@ -63,6 +64,9 @@ export interface Choices {
   /** Only those files are saved, if there are some. */
   isWithoutVideo: boolean
   chooseWithoutVideo: (isWithoutVideo: boolean) => void
+  /** Corrected by the user, for a sound file. */
+  song: Song | null
+  chooseSong: (song: Song | null) => void
   /** The languages of the sound. Empty for the one that the site plays by itself. */
   sounds: string[]
   chooseSounds: (sounds: string[]) => void
@@ -111,6 +115,7 @@ type Change = Partial<
     | 'limit'
     | 'extras'
     | 'isWithoutVideo'
+    | 'song'
     | 'sounds'
     | 'languages'
     | 'embedSubtitles'
@@ -161,6 +166,8 @@ export function createChoices(put: (change: Change) => void, get: () => Choices)
       set(extras.length > 0 ? { extras } : { extras, isWithoutVideo: false }),
     isWithoutVideo: false,
     chooseWithoutVideo: (isWithoutVideo) => set({ isWithoutVideo }),
+    song: null,
+    chooseSong: (song) => put({ song }),
     sounds: [],
     chooseSounds: (sounds) => set({ sounds }),
     languages: [],
@@ -176,9 +183,9 @@ export function createChoices(put: (change: Change) => void, get: () => Choices)
     isChanged: false,
     isReplaced: false,
     startWith: (preset, about) => {
-      const { pieces, isExact, limit } = get()
+      const { pieces, isExact, limit, song } = get()
       const next = startingChoices(preset, about)
-      put({ ...next, ...(!next.split && { pieces, isExact }), limit, isReplaced: true })
+      put({ ...next, ...(!next.split && { pieces, isExact }), limit, song, isReplaced: true })
     },
     naming: null,
     nameChoices: (naming) => put({ naming }),
@@ -224,6 +231,7 @@ export function chosenIn(choices: Choices, video?: Video | null): DownloadChoice
     keepsSponsors: choices.keepsSponsors || undefined,
     limit: (video?.isLive && choices.limit) || undefined,
     extras,
+    song: wanted.kind === 'audio' ? songFor(choices, video) : undefined,
   })
   return { quality, ...subtitles }
 }
@@ -234,6 +242,7 @@ export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video 
   quality: quality.kind === 'files' ? ({ kind: 'best' } as const) : quality,
   extras: quality.extras ?? [],
   isWithoutVideo: quality.kind === 'files',
+  song: quality.song ?? null,
   sounds: quality.sounds ?? [],
   pieces: toPieces(quality.part),
   isExact: quality.part?.isExact === true,
@@ -251,33 +260,19 @@ export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video 
   ...{ preset: null, isChanged: true, isReplaced: false, naming: null },
 })
 
-/** What makes two choices the same, without what belongs to one video. */
-function gist(choices: ReturnType<typeof startingChoices>): string {
-  const { quality, container, picture, maxMb, sounds, split, keepsSponsors, languages } = choices
-  const { embedSubtitles, subtitleFormat, extras, isWithoutVideo } = choices
-  const place = languages.length > 0 && [embedSubtitles, subtitleFormat]
-  return JSON.stringify([
-    ...[qualityValue(quality), container, picture, maxMb, sounds],
-    ...[split, keepsSponsors, languages, place, extras, isWithoutVideo],
-  ])
-}
-
-/** What was chosen for this video before. It is known again if it was a preset. */
-export function choicesAgain(choice: DownloadChoice, video: Video) {
-  const choices = toChoices(choice, video)
-  const presets = [null, ...(useAppStore.getState().settings?.presets ?? [])]
-  const same = presets
-    .map((preset) => startingChoices(preset, { video }))
-    .find((start) => gist(start) === gist({ ...start, ...choices }))
-  return same ? { ...choices, preset: same.preset, isChanged: false } : choices
-}
-
 /** For several videos, only what every one of them can have. */
 export function toGeneralChoices(choice: DownloadChoice) {
   const choices = toChoices(choice)
   const { success } = usualContainerSchema.safeParse(choices.container)
-  const whole = { pieces: [], isExact: false, split: null, keepsSponsors: false, limit: null }
-  return { ...choices, ...whole, picture: {}, ...(!success && { container: defaultContainer() }) }
+  const whole = { pieces: [], isExact: false, split: null, keepsSponsors: false }
+  return {
+    ...choices,
+    ...whole,
+    limit: null,
+    song: null,
+    picture: {},
+    ...(!success && { container: defaultContainer() }),
+  }
 }
 
 function languagesOf(subtitles: SubtitleChoice | undefined, video?: Video | null): string[] {
