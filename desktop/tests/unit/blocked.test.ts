@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import type { QueueState } from '../src/api'
-import { blockedTexts, stopNote } from '../src/ui/blocked'
+import type { QueueState } from '@shared/api'
+import { blockedTexts, stopNote } from '@shared/ui/blocked'
 
 const failure = (site: 'tiktok' | 'instagram') => ({ kind: 'rate-limit', site, log: null }) as const
 const item = (id: number, videoId: string, state: 'waiting' | 'done') => ({ id, videoId, state })
