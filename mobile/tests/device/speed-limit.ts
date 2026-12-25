@@ -5,6 +5,7 @@ import { often, saveTimed, withOwnServer } from './own-server'
 const PORT = 8797
 const LOCAL = `http://127.0.0.1:${PORT}`
 const TIMES = 100
+const LENGTH = `${3 * TIMES}`
 
 // Changes while a download runs are tested in desktop/tests/engine/speed-limit.test.ts.
 test('downloads no faster than the user wants', async () => {
@@ -18,7 +19,9 @@ test('downloads no faster than the user wants', async () => {
     }))
   const make = [
     ...often(TIMES),
-    ...['-map', '0', '-c', 'copy', 'long.mp4', '-map', '1', '-c', 'copy', 'long.m4a'],
+    // The sound of the clip is a little longer than its picture, and a hundred times that is too much.
+    ...['-map', '0', '-c', 'copy', '-t', LENGTH, 'long.mp4'],
+    ...['-map', '1', '-c', 'copy', '-t', LENGTH, 'long.m4a'],
   ]
   const serve = ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1']
   const info = { ...usual, subtitles: {}, duration: 3 * TIMES, formats }
