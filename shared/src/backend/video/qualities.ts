@@ -1,4 +1,6 @@
 import {
+  mp3Bytes,
+  mp3LevelOf,
   nearestResolution,
   withAvailableSound,
   withContainer,
@@ -128,12 +130,21 @@ export const estimateAudioBytes = (details: VideoDetails) =>
  */
 export function estimateSpaceNeeded(details: VideoDetails, choice: QualityChoice): number | null {
   const bytes = estimateDownload(details, choice)
+  const level = mp3LevelOf(choice)
+  if (level) {
+    // The original stays until the MP3 has been checked.
+    const converted = mp3Bytes(level, details.durationSeconds)
+    return bytes === null || converted === null ? null : bytes + converted
+  }
   return bytes !== null && choice.kind !== 'audio' ? bytes * 2 : bytes
 }
 
 /** What has to be downloaded for it. */
 export function estimateDownload(details: VideoDetails, choice: QualityChoice): number | null {
-  if (choice.kind === 'audio') return bestAudio(details, choice.format)?.estimatedBytes ?? null
+  if (choice.kind === 'audio') {
+    const wanted = choice.format === 'm4a' ? choice.format : undefined
+    return bestAudio(details, wanted)?.estimatedBytes ?? null
+  }
   const qualities = choice.kind === 'compatible' ? listCompatible(details) : listQualities(details)
   const resolution =
     choice.kind === 'resolution'

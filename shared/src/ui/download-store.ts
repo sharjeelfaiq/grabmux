@@ -28,6 +28,7 @@ export interface FinishedDownload {
   file: string
   bytes: number
   subtitles?: SubtitleResult
+  isOriginal?: boolean
 }
 export interface FailedDownload {
   status: 'failed'
@@ -186,8 +187,8 @@ function afterEvent(download: RunningDownload, event: DownloadEvent): DownloadSt
     case 'progress':
       return { ...download, progress: event.progress }
     case 'finished': {
-      const { file, bytes, subtitles } = event
-      return { status: 'finished', jobId, video, choice, file, bytes, subtitles }
+      const { file, bytes, subtitles, isOriginal } = event
+      return { status: 'finished', jobId, video, choice, file, bytes, subtitles, isOriginal }
     }
     case 'cancelled':
       return {

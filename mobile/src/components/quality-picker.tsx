@@ -1,6 +1,7 @@
 import type { Video } from '@shared/api'
 import { missingResolutionMessage, type QualityChoice } from '@shared/quality'
 import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/held-back'
+import { soundNote } from '@shared/ui/settings-choices'
 import { estimatedBytes, shownResolution, sizeText } from '@shared/ui/size-text'
 import { useVideoStore } from '@shared/ui/video-store'
 import type { ReactNode } from 'react'
@@ -79,7 +80,7 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
                 key="audio"
                 {...option('audio', { kind: 'audio' })}
                 name="Audio only"
-                note="The original sound, not converted"
+                note={soundNote(choice)}
                 size={sizeText(audioBytes)}
               />
             ),

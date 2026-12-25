@@ -35,6 +35,8 @@ const stepSchema = z.object({ status: z.string(), postprocessor: z.string() })
 const DOWNLOADED = 96
 const MERGED = 98
 const CHECKED = 99
+/** Converting takes a while, so it gets its own part of the bar after this. */
+const DOWNLOADED_TO_CONVERT = 60
 
 interface Stream {
   step: 'video' | 'audio'
@@ -51,7 +53,15 @@ export class ProgressTracker {
   private state: Progress = START
   private restarted: RestartReason | undefined
 
-  constructor(private readonly details: Pick<VideoDetails, 'formats' | 'durationSeconds'>) {}
+  constructor(
+    private readonly details: Pick<VideoDetails, 'formats' | 'durationSeconds'>,
+    private readonly converts = false,
+  ) {}
+
+  /** Where the bar is when everything has arrived. */
+  private get downloaded(): number {
+    return this.converts ? DOWNLOADED_TO_CONVERT : DOWNLOADED
+  }
 
   get current(): Progress {
     return { ...this.state, ...(this.restarted && { restarted: this.restarted }) }
@@ -98,7 +108,15 @@ export class ProgressTracker {
   }
 
   checking(): void {
-    this.enter('checking', MERGED)
+    this.enter('checking', this.converts ? this.downloaded : MERGED)
+  }
+
+  /** Takes how much is done, from 0 to 1. Returns true when this step has just begun. */
+  converting(done: number): boolean {
+    const isNew = this.state.step !== 'converting'
+    this.enter('converting', this.downloaded + done * (MERGED - this.downloaded))
+    this.state = { ...this.state, streamPercent: done * 100 }
+    return isNew
   }
 
   savingSubtitles(): void {
@@ -143,7 +161,7 @@ export class ProgressTracker {
     const { downloaded: done, total: size } = stream
     this.state = {
       step: stream.step,
-      percent: total ? this.raise((downloaded / total) * DOWNLOADED) : null,
+      percent: total ? this.raise((downloaded / total) * this.downloaded) : null,
       ...(size && { streamPercent: Math.min(100, (done / size) * 100) }),
       bytesPerSecond: speed,
       secondsLeft: total !== null && speed ? Math.ceil((total - downloaded) / speed) : null,
@@ -154,7 +172,7 @@ export class ProgressTracker {
     const parsed = stepSchema.safeParse(parseJson(text))
     if (!parsed.success || parsed.data.status !== 'started') return
     if (/^(Merger|VideoRemuxer|Fixup)/.test(parsed.data.postprocessor)) {
-      this.enter('merging', DOWNLOADED)
+      this.enter('merging', this.downloaded)
     }
   }
 

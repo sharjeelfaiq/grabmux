@@ -104,6 +104,12 @@ test('asks before it cancels', async () => {
   await expect(page.getByRole('group', { name: 'Quality' })).toBeVisible()
 })
 
+test('says when the original sound was saved instead of an MP3', async () => {
+  const file = 'D:\\Videos\\A sample video.webm'
+  await send({ type: 'finished', jobId: 'job', file, bytes: 5e6, isOriginal: true })
+  await expect(page.getByRole('status')).toContainText('Grabmux saved the original sound')
+})
+
 test('can keep the unfinished files', async () => {
   await page.getByRole('button', { name: 'Cancel download' }).click()
   await page.getByRole('button', { name: 'Stop and keep files' }).click()

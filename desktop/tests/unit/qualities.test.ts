@@ -75,6 +75,23 @@ describe('usableQuality', () => {
   })
 })
 
+describe('MP3 sound', () => {
+  const mp3 = { kind: 'audio', format: 'mp3', level: 'normal' } as const
+
+  it('is possible for every video with sound', () => {
+    const details = sampleDetails('4k')
+    const formats = details.formats.filter(({ ext }) => ext !== 'm4a')
+    expect(usableQuality(mp3, { ...details, formats }, 'mp4')).toEqual(mp3)
+  })
+
+  it('needs room for the original and the MP3', () => {
+    const details = { ...sampleDetails('4k'), durationSeconds: 100 }
+    const original = estimateSpaceNeeded(details, { kind: 'audio' })!
+    expect(estimateSpaceNeeded(details, mp3)).toBe(original + 2_400_000)
+    expect(estimateSpaceNeeded({ ...details, durationSeconds: null }, mp3)).toBeNull()
+  })
+})
+
 describe('M4A sound', () => {
   const m4a = { kind: 'audio', format: 'm4a' } as const
   const details = sampleDetails('4k')

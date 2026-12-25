@@ -76,6 +76,7 @@ const queued = (id: number, title: string, state: QueueState['items'][number]['s
     missingSubtitles: [],
     isStarted: false,
     isHeldBack: false,
+    isOriginal: false,
   }) satisfies QueueState['items'][number]
 const queue: QueueState = {
   items:

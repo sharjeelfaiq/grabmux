@@ -4,6 +4,7 @@ import { missingResolutionMessage, type QualityChoice } from '@shared/quality'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/held-back'
+import { soundNote } from '@shared/ui/settings-choices'
 import { estimatedBytes, shownResolution, sizeText } from '@shared/ui/size-text'
 import { useVideoStore } from '@shared/ui/video-store'
 import { cn } from '@/lib/utils'
@@ -72,7 +73,7 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
               choice.kind === 'audio' ? estimatedBytes(video, choice) : audio.estimatedBytes,
             )}
           >
-            Audio only <Note>The original sound, not converted</Note>
+            Audio only <Note>{soundNote(choice)}</Note>
           </Choice>
         )}
       </div>

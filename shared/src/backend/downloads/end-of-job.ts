@@ -63,18 +63,19 @@ async function saved(
   { history, pictures, unfinished }: EndOptions,
   { jobId, job, log, workFolder }: RunningJob,
   { savedFiles }: EndedJobs,
-  { file, subtitles }: Result<'saved'>,
+  { file, subtitles, isOriginal }: Result<'saved'>,
 ): Promise<DownloadEvent> {
   savedFiles.set(jobId, file)
   try {
-    history.add(job.details, job.quality, file)
+    history.add(job.details, isOriginal ? { kind: 'audio' } : job.quality, file)
     void pictures.save(job.details.id)
   } catch (error) {
     // The video is saved, and that matters more than the list.
     log.write(`History: ${errorText(error)}`)
   }
   if (workFolder) unfinished.forget(workFolder)
-  return { type: 'finished', jobId, file, bytes: (await savedBytes(file)) ?? 0, subtitles }
+  const bytes = (await savedBytes(file)) ?? 0
+  return { type: 'finished', jobId, file, bytes, subtitles, isOriginal }
 }
 
 async function failed(

@@ -7,9 +7,13 @@ const STEP_NAMES: Record<DownloadStep, string> = {
   audio: 'Audio',
   merging: 'Merging',
   checking: 'Checking',
+  converting: 'Converting',
   subtitles: 'Subtitles',
 }
 export const stepName = (step: DownloadStep): string => STEP_NAMES[step]
+
+export const SAVED_ORIGINAL =
+  'The MP3 could not be made, so Grabmux saved the original sound. Nothing is missing from it.'
 
 export const RESTARTED: Record<RestartReason, string> = {
   changed:
@@ -48,21 +52,27 @@ export function shortProgressText(progress: Progress | null): string {
     .join(', ')
 }
 
-const STEPS: DownloadStep[] = ['video', 'audio', 'merging', 'checking', 'subtitles']
+const STEPS: DownloadStep[] = ['video', 'audio', 'merging', 'checking', 'converting', 'subtitles']
 
 export interface JoiningLinesProps {
   progress: Progress | null
   /** Sound on its own has nothing to join. */
   isSoundOnly: boolean
+  isConverted: boolean
   hasSubtitles: boolean
 }
 
+const partOf = (progress: Progress | null): number =>
+  progress?.step === 'converting' ? (progress.streamPercent ?? 0) / 100 : 0.5
+
 /** How far the lines of the drawing are filled, in percent. */
-export function joiningSteps({ progress, isSoundOnly, hasSubtitles }: JoiningLinesProps) {
+export function joiningSteps(props: JoiningLinesProps) {
+  const { progress, isSoundOnly, isConverted, hasSubtitles } = props
   /** What happens after the picture and the sound were joined. */
   const lastSteps: DownloadStep[] = [
     ...(isSoundOnly ? [] : (['merging'] as const)),
     'checking',
+    ...(isConverted ? (['converting'] as const) : []),
     ...(hasSubtitles ? (['subtitles'] as const) : []),
   ]
   const current = progress?.step
@@ -75,7 +85,7 @@ export function joiningSteps({ progress, isSoundOnly, hasSubtitles }: JoiningLin
       const place = STEPS.indexOf(step)
       return place === now ? (progress?.streamPercent ?? 0) : place < now ? 100 : 0
     },
-    // These steps are short and tell no percentage, so the line only reaches their name.
-    lastFilled: place < 0 ? 0 : ((place + 0.5) / lastSteps.length) * 100,
+    // The other steps are short and tell no percentage, so the line only reaches their name.
+    lastFilled: place < 0 ? 0 : ((place + partOf(progress)) / lastSteps.length) * 100,
   }
 }

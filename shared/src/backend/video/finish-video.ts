@@ -33,7 +33,7 @@ interface AddedSubtitles {
   found: Awaited<ReturnType<typeof fetchSubtitles>>
 }
 
-const expectedOf = ({ settings, video }: DownloadRequest): Expected => ({
+export const expectedOf = ({ settings, video }: DownloadRequest): Expected => ({
   ...settings.expects,
   durationSeconds: video.durationSeconds,
 })

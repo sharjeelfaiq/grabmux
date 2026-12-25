@@ -4,6 +4,7 @@ import type { SubtitleResult } from '@shared/subtitles'
 import { errorText } from '../error-text'
 import type { FileProblem } from './check-file'
 import { classifyFailure } from './classify-failure'
+import { convertToMp3 } from './convert-sound'
 import { fetchStreams, createWorkFolder, findWorkFiles, type FetchOptions } from './fetch-streams'
 import { addSubtitles, checkMerged, saveVideo, type MergedVideo } from './finish-video'
 import { mergeStreams } from './merge-streams'
@@ -24,13 +25,21 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   onRestart?: (reason: RestartReason) => void
   /** Called when the merged file is about to be checked. */
   onChecking?: () => void
+  /** Called while the sound is converted, with how much of it is done, from 0 to 1. */
+  onConverting?: (done: number) => void
   subtitles?: WantedSubtitles
   /** Called when the video is good and its subtitles come next. */
   onSubtitles?: () => void
 }
 
 export type DownloadResult =
-  | { status: 'saved'; file: string; subtitles?: SubtitleResult }
+  | {
+      status: 'saved'
+      file: string
+      subtitles?: SubtitleResult
+      /** The sound could not be converted, so it was saved as it is. */
+      isOriginal?: boolean
+    }
   | { status: 'stopped'; workFolder: string }
   | { status: 'failed'; step: 'download' | 'merge'; output: string; workFolder: string }
   | { status: 'failed'; step: 'check'; problem: FileProblem; workFolder: string }
@@ -130,9 +139,15 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
     if (stopped) return { status: 'stopped', workFolder }
     if (problem) return { status: 'failed', step: 'check', problem, workFolder }
 
-    const withSubtitles = await addSubtitles(video)
+    const { mp3Kbps } = request.settings
+    const converted = mp3Kbps && (await convertToMp3(video, mp3Kbps))
     if (stopped) return { status: 'stopped', workFolder }
-    return { status: 'saved', ...(await saveVideo(video, withSubtitles)) }
+    const finished = converted ? { ...video, merged: converted, parts: [...parts, merged] } : video
+
+    const withSubtitles = await addSubtitles(finished)
+    if (stopped) return { status: 'stopped', workFolder }
+    const saved = await saveVideo(finished, withSubtitles)
+    return { status: 'saved', ...saved, ...(mp3Kbps && !converted && { isOriginal: true }) }
   }
 
   return {

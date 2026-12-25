@@ -97,8 +97,8 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 
 ## Quality rules
 
-Grabmux never re-encodes. YouTube sends its best video and audio separately, and FFmpeg
-joins them. The yt-dlp options are in `shared/src/backend/video/download-settings.ts`.
+Grabmux re-encodes only when the user chooses MP3 (GM-176). YouTube sends its best video and audio
+separately, and FFmpeg joins them. The yt-dlp options are in `shared/src/backend/video/download-settings.ts`.
 
 | User picks          | Streams chosen                                                        | File            |
 | ------------------- | --------------------------------------------------------------------- | --------------- |
@@ -107,6 +107,7 @@ joins them. The yt-dlp options are in `shared/src/backend/video/download-setting
 | Plays anywhere      | H.264 video and AAC audio where YouTube offers them, usually to 1080p | MP4             |
 | Audio only          | Best audio stream                                                     | Original format |
 | Audio only (M4A)    | Best AAC audio stream                                                 | M4A             |
+| Audio only (MP3)    | Best audio stream, converted at 320, 192 or 128 kbit/s                | MP3             |
 
 - MP4 is the default format, and Settings can change that. Both formats hold the same
   streams, so some players cannot play the best quality in either.
@@ -114,6 +115,9 @@ joins them. The yt-dlp options are in `shared/src/backend/video/download-setting
   so before the download starts.
 - FFprobe checks every finished file for the expected streams and a length within 1 second
   of the original.
+- An MP3 is made from the finished and checked original, by `convert-sound.ts` beside that file. The
+  original is deleted only after the MP3 was checked too. If the MP3 cannot be made, the original is
+  saved instead, and the app says so.
 - Qualities that are copy-protected are not offered.
 
 ## How it is built

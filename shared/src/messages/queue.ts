@@ -30,6 +30,8 @@ const queueState = z.object({
       missingSubtitles: z.array(z.string()),
       /** It was saved in a low quality, and YouTube may have held back a better one. */
       isHeldBack: z.boolean(),
+      /** Its sound could not be converted, so it was saved as it is. */
+      isOriginal: z.boolean(),
     }),
   ),
   isRunning: z.boolean(),

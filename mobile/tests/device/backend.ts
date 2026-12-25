@@ -93,6 +93,7 @@ for (const quality of [
   { kind: 'compatible' },
   { kind: 'best', container: 'mkv' },
   { kind: 'audio', format: 'm4a' },
+  { kind: 'audio', format: 'mp3', level: 'normal' },
 ] satisfies QualityChoice[]) {
   test(`saves a video in Downloads: ${JSON.stringify(quality)}`, async () => {
     const started = await start()
@@ -104,7 +105,8 @@ for (const quality of [
     const event = await end()
     check(event.type === 'finished', JSON.stringify(event))
     const { address, name } = savedFile(event.file)
-    check(/^Local clip \[localvid_01\].*\.(mp4|mkv|m4a)$/.test(name), name)
+    check(/^Local clip \[localvid_01\].*\.(mp4|mkv|m4a|mp3)$/.test(name), name)
+    check(event.isOriginal !== true, 'The sound was not converted')
     same(await engine.savedBytes(address), event.bytes, 'The size of the saved file')
     same((await client.getHistory()).length, 1, 'The length of the history')
     const left = (await engine.list(engine.folders().work)).filter((it) => it.startsWith('.grab'))

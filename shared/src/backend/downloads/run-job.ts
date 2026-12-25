@@ -24,7 +24,7 @@ export function runJob(
   job: Job,
   { programs, log, retrySleep, onProgress, onWorkFolder }: JobRun,
 ): { run: DownloadRun; stopReports: () => void } {
-  const tracker = new ProgressTracker(job.details)
+  const tracker = new ProgressTracker(job.details, job.settings.mp3Kbps !== undefined)
   const report = () => onProgress(tracker.current)
   const run = downloadVideo({
     ...job,
@@ -48,6 +48,9 @@ export function runJob(
     onChecking: () => {
       tracker.checking()
       report()
+    },
+    onConverting: (done) => {
+      if (tracker.converting(done)) report()
     },
     onSubtitles: () => {
       tracker.savingSubtitles()

@@ -33,10 +33,10 @@ export const downloadChoice = z.strictObject({
 })
 
 export const progressSchema = z.object({
-  step: z.enum(['video', 'audio', 'merging', 'checking', 'subtitles']),
+  step: z.enum(['video', 'audio', 'merging', 'checking', 'converting', 'subtitles']),
   /** For the whole job. Null while the size is unknown. */
   percent: z.number().min(0).max(100).nullable(),
-  /** For the picture or the sound alone, while its size is known. */
+  /** For the picture or the sound alone, while its size is known, and for converting. */
   streamPercent: z.number().min(0).max(100).optional(),
   bytesPerSecond: z.number().nullable(),
   secondsLeft: z.number().nullable(),
@@ -58,6 +58,8 @@ export const downloadEventSchema = z.discriminatedUnion('type', [
     bytes: z.number(),
     /** Only if subtitles were chosen. */
     subtitles: subtitleResultSchema.optional(),
+    /** The sound could not be converted, so it was saved as it is. */
+    isOriginal: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('cancelled'),

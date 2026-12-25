@@ -57,6 +57,21 @@ describe('ProgressTracker', () => {
     for (const state of states) expect(progressSchema.safeParse(state).success).toBe(true)
   })
 
+  it('gives converting a part of its own', () => {
+    const tracker = new ProgressTracker({ formats: [audio], durationSeconds: 3 }, true)
+    tracker.read('@progress {"id":"251","progress":{"status":"finished","total_bytes":75}}')
+    const arrived = tracker.current.percent!
+    tracker.checking()
+    expect(tracker.current.percent).toBe(arrived)
+    expect([tracker.converting(0), tracker.converting(0.5)]).toEqual([true, false])
+    const half = tracker.current
+    expect(half).toMatchObject({ step: 'converting', streamPercent: 50 })
+    expect(half.percent).toBeGreaterThan(arrived)
+    tracker.converting(1)
+    expect(tracker.current.percent).toBe(98)
+    expect(progressSchema.safeParse(tracker.current).success).toBe(true)
+  })
+
   it('reports speed and time left while downloading only', () => {
     const states = replay([
       { ...video, filesize: 22_471 },

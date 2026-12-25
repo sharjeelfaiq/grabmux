@@ -1,5 +1,7 @@
 import {
   missingResolutionMessage,
+  mp3Kbps,
+  mp3LevelOf,
   nearestResolution,
   type Container,
   type QualityChoice,
@@ -13,6 +15,8 @@ export interface DownloadSettings {
   expects: { video: boolean; audio: boolean }
   /** The sound is taken out of a file that also has a picture. */
   takesSoundOut?: boolean
+  /** The finished sound is converted to an MP3 with this many kbit/s. */
+  mp3Kbps?: number
   /** Set when the file will differ from what the user asked for. */
   message?: string
 }
@@ -52,15 +56,17 @@ export function downloadSettings(
     case 'compatible':
       return { args: ['-t', 'mp4'], container: 'mp4', expects: video }
     case 'audio': {
+      const level = mp3LevelOf(choice)
       const expects = { video: false, audio: true }
+      const convert = level && { mp3Kbps: mp3Kbps(level) }
       if (sound.isInside) {
         // The smallest one, because the sound is the same in all of them.
         const args = ['-f', 'b', '-S', '+res,+size,+br', '--extract-audio']
-        return { args, container: null, expects, takesSoundOut: true }
+        return { args, container: null, expects, takesSoundOut: true, ...convert }
       }
       // Another stream is chosen for M4A, so nothing has to be converted.
-      const streams = choice.format ? 'ba[ext=m4a][acodec^=mp4a]' : 'ba'
-      return { args: ['-f', streams], container: null, expects }
+      const streams = choice.format === 'm4a' ? 'ba[ext=m4a][acodec^=mp4a]' : 'ba'
+      return { args: ['-f', streams], container: null, expects, ...convert }
     }
   }
 }
