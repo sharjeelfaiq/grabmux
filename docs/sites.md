@@ -1,0 +1,40 @@
+# Sites
+
+Grabmux saves single videos from YouTube, TikTok, Facebook and Instagram. `shared/src/sites.ts` names
+the sites and `shared/src/site-links.ts` knows the forms of their links. yt-dlp does the reading, as
+it does for YouTube.
+
+| Site      | Links                                                 | What differs from YouTube                                            |
+| --------- | ----------------------------------------------------- | -------------------------------------------------------------------- |
+| YouTube   | watch, youtu.be, shorts, live, embed                  | -                                                                    |
+| TikTok    | video, photo, and the short links of the Share button | Picture and sound are one file. A post with photos has only sound.   |
+| Facebook  | watch, reel, videos, share, fb.watch and posts        | Has HD and SD without numbers beside other qualities.                |
+| Instagram | reel, p, tv and the short links of the Share button   | Often asks for a sign-in. A post can hold photos and several videos. |
+
+- The part of a link that follows a person around, like `igsh`, `_r` or `share_id`, is cut off before
+  anything else happens. It is never sent, saved or written to a log.
+- A video is named by its site and its ID there, like `tiktok:7300000000000000001`. One of YouTube has
+  only its ID, as in the first versions, so old histories stay as they are.
+- The sound of a video whose picture and sound are one file is taken out of it without converting it.
+- The YouTube sign-in is used only for YouTube.
+- No automatic test contacts any of these sites. The samples in `desktop/tests/samples` were made with
+  yt-dlp's own code from made-up pages.
+
+## Try real links
+
+Only on a home connection, and only with public videos that you may save:
+
+```
+npm run trial
+```
+
+in `desktop/`. It asks for the links, and then reads and saves one after another with the code and the
+settings of the app, checks each file and deletes it again. It ends with a short text for each link:
+whether it was saved, the seconds for the details, the qualities, and the error. That text has no link
+and no title. The links and the logs stay in `desktop/.dev`, which never goes into the repository.
+
+On a phone, the same is done by hand with a test version of the app.
+
+## Results
+
+No real link has been tried yet.

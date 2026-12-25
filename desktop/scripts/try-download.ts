@@ -56,7 +56,7 @@ export async function tryDownload(
   const saveFolder = resolve(folderText)
   mkdirSync(saveFolder, { recursive: true })
 
-  const log = new JobLog(join(logFolder, `${Date.now()}-${link.id}.log`))
+  const log = new JobLog(join(logFolder, `${Date.now()}.log`))
   try {
     const programs = await loadPrograms()
     print(`yt-dlp ${programs.ytDlp.version}, Deno ${programs.js.version}`)
