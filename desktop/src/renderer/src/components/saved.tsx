@@ -7,6 +7,7 @@ import { HistorySearchBar } from '@/components/history-search'
 import { FailedTile, SavedTile } from '@/components/saved-tile'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
+import { Moving } from '@/components/ui/moving'
 
 /** How many are drawn at first, and with each press. */
 const STEP = 24
@@ -17,6 +18,7 @@ export function Saved() {
   const { entries, search, nothing, filter, filters, total, isEmpty } = useHistoryList()
   const [count, setCount] = useState(STEP)
   const [isAsking, setIsAsking] = useState(false)
+  const shown = entries.slice(0, count)
   if (isEmpty && !problem) return null
   return (
     <section aria-labelledby="saved" className="space-y-4">
@@ -45,20 +47,20 @@ export function Saved() {
         </p>
       )}
       {entries.length === 0 && !isEmpty && <p>{nothing}</p>}
-      <ul
+      <Moving
+        as="ul"
+        order={shown.map(({ key }) => key).join()}
         aria-label="Saved videos"
         className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-x-5 gap-y-6"
       >
-        {entries
-          .slice(0, count)
-          .map((entry) =>
-            entry.kind === 'saved' ? (
-              <SavedTile key={entry.key} item={entry.item} />
-            ) : (
-              <FailedTile key={entry.key} item={entry.item} />
-            ),
-          )}
-      </ul>
+        {shown.map((entry) =>
+          entry.kind === 'saved' ? (
+            <SavedTile key={entry.key} item={entry.item} />
+          ) : (
+            <FailedTile key={entry.key} item={entry.item} />
+          ),
+        )}
+      </Moving>
       {entries.length > count && <Button onClick={() => setCount(count + STEP)}>Show more</Button>}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4">
         <p className="min-w-0 flex-1 basis-60 text-sm text-muted-foreground">

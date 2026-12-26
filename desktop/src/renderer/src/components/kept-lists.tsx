@@ -4,6 +4,7 @@ import { useKeptStore } from '@shared/ui/kept-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { FailureMessage } from '@/components/failure-message'
 import { Button } from '@/components/ui/button'
+import { Moving } from '@/components/ui/moving'
 
 type Row = ReturnType<typeof useKeptLists>['rows'][number]
 
@@ -49,11 +50,15 @@ export function KeptLists() {
         </p>
       )}
       {shown.length > 0 && (
-        <ul aria-label="Lists you keep" className="divide-y divide-border border-y border-border">
+        <Moving
+          as="ul"
+          aria-label="Lists you keep"
+          className="divide-y divide-border border-y border-border"
+        >
           {shown.map((row) => (
             <KeptRow key={row.list.id} row={row} />
           ))}
-        </ul>
+        </Moving>
       )}
       {rows.length > news.length && (
         <Button aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>

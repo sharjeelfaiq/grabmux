@@ -1,5 +1,6 @@
 import { usePlannedList, type PlannedRow } from '@shared/ui/planned-list'
 import { Button } from '@/components/ui/button'
+import { Moving } from '@/components/ui/moving'
 
 /** Streams and premieres that have not started yet. */
 export function PlannedVideos() {
@@ -11,11 +12,11 @@ export function PlannedVideos() {
         Planned
       </h2>
       {note && <p className="max-w-[70ch] text-muted-foreground">{note}</p>}
-      <ul className="divide-y divide-border border-y border-border">
+      <Moving as="ul" className="divide-y divide-border border-y border-border">
         {rows.map((row) => (
           <Row key={row.videoId} {...row} />
         ))}
-      </ul>
+      </Moving>
     </section>
   )
 }

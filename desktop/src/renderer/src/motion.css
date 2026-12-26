@@ -82,6 +82,23 @@
   }
 }
 
+/* Makes room for itself, so that the rows below give way and do not jump. */
+@keyframes unfolds {
+  from {
+    height: 0;
+    padding-block: 0;
+    opacity: 0;
+    overflow: clip;
+  }
+  to {
+    overflow: clip;
+  }
+}
+.unfolds {
+  interpolate-size: allow-keywords;
+  animation: unfolds var(--motion-short) var(--ease-comes);
+}
+
 /* What lib/leaving.ts shows of a dialog that is closed already. */
 .leaving {
   position: fixed;

@@ -12,6 +12,7 @@ import { View } from 'react-native'
 import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
 import { Notice, Stack, Wrap } from '../ui/layout'
+import { moveNext } from '../ui/motion'
 import { Alert, Heading, Status, Text } from '../ui/text'
 import { ReminderNotices } from './bot-check'
 import { FailureReport } from './failure-message'
@@ -37,7 +38,13 @@ export function NextList({ queue }: { queue: QueueState }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Heading style={{ flex: 1 }}>Next</Heading>
         {canChange && (
-          <Button isSmall onPress={() => setIsChanging(!isChanging)}>
+          <Button
+            isSmall
+            onPress={() => {
+              moveNext()
+              setIsChanging(!isChanging)
+            }}
+          >
             {isChanging ? 'Done changing' : 'Change list'}
           </Button>
         )}

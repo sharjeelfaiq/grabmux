@@ -1,5 +1,5 @@
 import type { Way } from '@shared/ui/way'
-import { AccessibilityInfo, Easing } from 'react-native'
+import { AccessibilityInfo, Easing, LayoutAnimation } from 'react-native'
 import { create } from 'zustand'
 
 /** How long things move, in milliseconds, from docs/design. A test compares them with that page. */
@@ -35,6 +35,20 @@ interface MotionStore {
 }
 const useMotionStore = create<MotionStore>(() => ({ hasMotion: null }))
 export const hasMotion = () => useMotionStore.getState().hasMotion === true
+
+/**
+ * With the next change of the page, its parts glide to their new places, and what is new appears. Call
+ * it before the change. What goes is gone at once, so that nothing waits for it.
+ */
+export function moveNext(): void {
+  if (!hasMotion()) return
+  const { linear, easeInEaseOut } = LayoutAnimation.Types
+  LayoutAnimation.configureNext({
+    duration: TIMES.long,
+    create: { type: linear, property: LayoutAnimation.Properties.opacity, duration: TIMES.short },
+    update: { type: easeInEaseOut },
+  })
+}
 
 /** Follows "Remove animations" of Android. */
 export function watchMotion(): () => void {

@@ -4,7 +4,18 @@ import { linkOf } from './fake-details'
 import { fakeEngine, type Behaviour } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { linkField, pasteLink } from './paste'
-import { addToQueue, button, closePanel, panel, queueRows, saveTo, videoTitle } from './screen'
+import {
+  addToQueue,
+  button,
+  closePanel,
+  download,
+  lastDownload,
+  panel,
+  queueRows,
+  savedTiles,
+  saveTo,
+  videoTitle,
+} from './screen'
 
 // Everything here also works without motion, which the other tests show.
 const known: Record<string, Behaviour> = {
@@ -139,4 +150,59 @@ test('shows the steps inside a panel in the same way', async () => {
   await press('Use these choices')
   await expect(videoTitle(page)).toHaveText('First video')
   expect(await direction()).toEqual(['div -24px', 'footer -24px'])
+})
+
+/** What glides or appears in a list now, by its first words. */
+const inList = (name: string) =>
+  page.getByRole('list', { name }).evaluate((list) =>
+    [...list.children].flatMap((part) =>
+      part.getAnimations().map((one) => {
+        const [first] = (one.effect as KeyframeEffect).getKeyframes()
+        const title = part.querySelector('p.font-semibold')?.textContent
+        return `${title} ${first!['translate'] ? 'glides' : 'appears'}`
+      }),
+    ),
+  )
+
+test('lets the rows of the queue glide to their new places', async () => {
+  await open()
+  await addToQueue(page, 'works_00001', 'works_00002', 'works_00003')
+  const list = 'Videos in the queue'
+  await expect(queueRows(page)).toHaveCount(3)
+  await expect.poll(() => inList(list)).toEqual([])
+  await slowDown()
+  await button(page, 'Change list').click()
+  await press('Move up: Third video')
+  const titles = () => queueRows(page).locator('p.font-semibold')
+  await expect(titles()).toHaveText(['First video', 'Third video', 'Second video'])
+  expect(await inList(list)).toEqual(
+    expect.arrayContaining(['Second video glides', 'Third video glides']),
+  )
+  // The keyboard stays on its button, and it can be pressed again in the middle of the motion.
+  await expect(button(page, 'Move up: Third video')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(titles()).toHaveText(['Third video', 'First video', 'Second video'])
+
+  await press('Remove: Third video')
+  await expect(titles()).toHaveText(['First video', 'Second video'])
+  expect(await inList(list)).toContain('Second video glides')
+  // Its line still unfolds, and the keyboard reaches it already.
+  await button(page, 'Undo').press('Enter')
+  await expect(titles()).toHaveText(['Third video', 'First video', 'Second video'])
+  expect(await inList(list)).toEqual(
+    expect.arrayContaining(['Third video appears', 'First video glides']),
+  )
+})
+
+test('lets the parts of the page give way to each other', async () => {
+  await open()
+  await download(page, 'works_00001')
+  await expect(savedTiles(page)).toHaveCount(1)
+  await slowDown()
+  await lastDownload(page).getByRole('button', { name: 'Close' }).click()
+  await expect(lastDownload(page)).toHaveCount(0)
+  const glides = page
+    .getByRole('region', { name: 'Saved' })
+    .evaluate((part) => part.getAnimations().map(({ id }) => id))
+  expect(await glides).toContain('glides')
 })

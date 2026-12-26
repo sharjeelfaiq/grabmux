@@ -5,6 +5,7 @@ import { NextRow } from '@/components/next-row'
 import { SavedPicture } from '@/components/picture'
 import { Button } from '@/components/ui/button'
 import { MenuButton, MoreMenu } from '@/components/ui/more-menu'
+import { Moving } from '@/components/ui/moving'
 
 interface NextGroupProps {
   row: GroupRow
@@ -18,6 +19,7 @@ export function NextGroup({ row, queue, isChanging }: NextGroupProps) {
   const { name, change } = list
   const [shown, setShown] = useState(0)
   const isOpen = shown > 0
+  const videos = row.videos.slice(0, shown)
   const main = list.isStarted ? 'Pause' : 'Start'
   return (
     <li aria-label={name} className="space-y-3">
@@ -74,11 +76,16 @@ export function NextGroup({ row, queue, isChanging }: NextGroupProps) {
         </Button>
       </div>
       {isOpen && (
-        <ol aria-label={`Videos of ${name}`} className="space-y-3.5 border-l border-border pl-3.5">
-          {row.videos.slice(0, shown).map((video) => (
+        <Moving
+          as="ol"
+          order={`${videos.map(({ item }) => item.id).join()} ${isChanging}`}
+          aria-label={`Videos of ${name}`}
+          className="unfolds space-y-3.5 border-l border-border pl-3.5"
+        >
+          {videos.map((video) => (
             <NextRow key={video.item.id} isChanging={isChanging} {...video} />
           ))}
-        </ol>
+        </Moving>
       )}
       {isOpen && row.videos.length > shown && (
         <Button onClick={() => setShown(shown + SHOWN_VIDEOS)}>Show more</Button>

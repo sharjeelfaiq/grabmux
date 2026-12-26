@@ -1,7 +1,8 @@
 import { act, render, screen } from '@testing-library/react-native'
+import type { GrabmuxApi } from '@shared/api'
 import type { Page } from '@shared/ui/app-store'
 import { depthOf } from '@shared/ui/way'
-import { AccessibilityInfo, StyleSheet, type ViewStyle } from 'react-native'
+import { AccessibilityInfo, LayoutAnimation, StyleSheet, type ViewStyle } from 'react-native'
 import { Dialog } from '@/ui/dialog'
 import { watchMotion } from '@/ui/motion'
 import { MovingPage, useWay, WayContext } from '@/ui/moving-page'
@@ -15,7 +16,10 @@ async function start(hasMotion: boolean) {
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(!hasMotion)
   await act(async () => void (stop = watchMotion()))
 }
-afterEach(() => stop())
+afterEach(() => {
+  stop()
+  jest.restoreAllMocks()
+})
 
 /** The window that Android makes for what lies above the page. */
 const above = () => screen.root!
@@ -83,5 +87,33 @@ describe.each([
     await screen.rerender(<Page page="settings" />)
     expect(start()).toEqual(hasMotion ? [0, -24] : [1, 0])
     jest.useRealTimers()
+  })
+
+  it('tells Android before the parts of the first page change', async () => {
+    const tell = jest.spyOn(LayoutAnimation, 'configureNext').mockImplementation(() => undefined)
+    // The stores ask the backend as soon as they are loaded.
+    globalThis.grabmux = new Proxy({} as GrabmuxApi, {
+      get: (_target, name) =>
+        String(name).startsWith('on') ? () => () => undefined : () => Promise.resolve(null),
+    })
+    const { moveParts } =
+      jest.requireActual<typeof import('@/pages/moving-parts')>('@/pages/moving-parts')
+    const { useQueueStore } =
+      jest.requireActual<typeof import('@shared/ui/queue-store')>('@shared/ui/queue-store')
+    const end = moveParts()
+    const item = (id: number) => ({ id, state: 'waiting' })
+    const change = (...ids: number[]) =>
+      useQueueStore.setState({ queue: { items: ids.map(item) } as never })
+    change(1, 2)
+    expect(tell).toHaveBeenCalledTimes(hasMotion ? 1 : 0)
+    change(2, 1)
+    expect(tell).toHaveBeenCalledTimes(hasMotion ? 2 : 0)
+    // Progress moves nothing else on the page.
+    useQueueStore.setState({ progress: { jobId: 'job', report: {} } as never })
+    change(2, 1)
+    expect(tell).toHaveBeenCalledTimes(hasMotion ? 2 : 0)
+    end()
+    change()
+    expect(tell).toHaveBeenCalledTimes(hasMotion ? 2 : 0)
   })
 })

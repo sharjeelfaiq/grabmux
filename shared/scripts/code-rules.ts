@@ -161,6 +161,9 @@ export function findUnused(code: SourceFile[], all: SourceFile[]): string[] {
   })
 }
 
+/** The class above it calls it, like React the methods of a component. */
+const isOverride = (node: ts.ClassElement) =>
+  (ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Override) !== 0
 const isClassPart = (node: ts.Node) => node.parent !== undefined && ts.isClassLike(node.parent)
 
 /** Methods and properties of classes whose name is written nowhere else. */
@@ -175,7 +178,8 @@ export function findUnusedMembers(code: SourceFile[], all: SourceFile[]): string
       }
       if (isClassPart(node) && ts.isClassElement(node) && node.name && checked.has(file)) {
         const { name } = node
-        if (ts.isIdentifier(name) || ts.isStringLiteral(name)) members.push({ file, name })
+        if (!isOverride(node) && (ts.isIdentifier(name) || ts.isStringLiteral(name)))
+          members.push({ file, name })
       }
       ts.forEachChild(node, visit)
     }
