@@ -1,6 +1,8 @@
 import { Page } from '@/components/page'
 import { TextLink, TextPage } from '@/components/parts'
-import { pageMetadata } from '@/lib/site'
+import { android, pageMetadata } from '@/lib/site'
+
+const DOWNLOAD = android ? '/download#android' : '/download'
 
 export const metadata = {
   ...pageMetadata({
@@ -29,7 +31,7 @@ export default function ConnectPage() {
         </div>
         <div data-with-code hidden>
           <a
-            href="/download#android"
+            href={DOWNLOAD}
             data-connect
             className="inline-block rounded-md bg-primary px-6 py-4 text-[18px] leading-tight font-semibold text-primary-foreground hover:bg-primary-hover"
           >
@@ -38,7 +40,7 @@ export default function ConnectPage() {
         </div>
         <p className="mt-6">
           Nothing opens? Then Grabmux is missing on this phone, or it is an older version.{' '}
-          <TextLink href="/download#android">See Grabmux for Android</TextLink>.
+          <TextLink href={DOWNLOAD}>See Grabmux for Android</TextLink>.
         </p>
         <script type="module" src="/connect.js" async />
       </TextPage>
