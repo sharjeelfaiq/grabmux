@@ -110,6 +110,7 @@ describe('openDatabase', () => {
       storyNoticeRead: false,
       aiApps: false,
       hiddenNoticeRead: false,
+      whenClosed: 'ask',
       ...USUAL_SPONSORS,
     })
     expect(new HistoryStore(upgraded).list()).toEqual([])

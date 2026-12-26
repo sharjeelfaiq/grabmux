@@ -25,9 +25,8 @@ import { APP_URL, registerSchemes, serveApp } from './app-protocol'
 import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './backend/connect'
 import { Connection } from './connection/connection'
-import { askBeforeClosing } from './close-guard'
 import { deleteFile } from './delete-file'
-import { askToClose, createDialogs } from './dialogs'
+import { createDialogs } from './dialogs'
 import { openDatabase } from './database/open-database'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
@@ -50,7 +49,7 @@ import { createKeepAwake } from './keep-awake'
 import { licenceFiles } from './licences'
 import { createCopyWatch, newCopies } from './copied-links'
 import { watchConnection } from './metered'
-import { createNotifier, type Notify } from './notifications'
+import { createNotifier } from './notifications'
 import { removeOldProgramFolders } from './platform/program-folder'
 import { OwnConnection } from '@shared/backend/proxy/own-connection'
 import { Sessions } from '@shared/backend/session/sessions'
@@ -68,9 +67,8 @@ import { SponsorBlock } from '@shared/backend/sponsor-block'
 import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
 import { serveSavedFiles } from './watch/saved-files'
 import { bringBack } from './window/bring-back'
-import { HiddenIcon } from './window/hidden-icon'
-import { openWindow } from './window/open-window'
-import { hideWhenMinimised } from './window/stay-hidden'
+import type { HiddenIcon } from './window/hidden-icon'
+import { openMainWindow, type Running } from './window/main-window'
 
 const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
 
@@ -85,12 +83,6 @@ if (!isOnlyCopy) app.quit()
 
 let mainWindow: BrowserWindow | undefined
 let hiddenIcon: HiddenIcon | undefined
-/** What the window needs, once everything behind it runs. */
-interface Running {
-  work: Backend
-  settings: SettingsStore
-  notify: Notify
-}
 let running: Running | undefined
 let terminals: Terminals | undefined
 /** Nothing can be opened any more. */
@@ -103,31 +95,17 @@ const linkIn = (args: string[]) => args.map(linkFromAddress).find((link) => link
 /** Waits until the page asks for it, because the page may still be loading. */
 let waitingLink = linkIn(process.argv)
 
-function createWindow({ work, settings, notify }: Running): void {
-  const window = openWindow(devServerUrl ?? APP_URL)
+function showWindow(): void {
+  if (!running) return
+  const { window, icon } = openMainWindow(devServerUrl ?? APP_URL, running)
   mainWindow = window
-  const icon = new HiddenIcon({
-    title: () => work.currentTitle,
-    open: () => bringBack(window),
-    startQueue: () => void work['queue:start'](),
-    exit: () => {
-      // The question about a running download needs its window.
-      if (work.isDownloading) bringBack(window)
-      window.close()
-    },
-  })
   hiddenIcon = icon
-  hideWhenMinimised(window, settings, notify)
   window.once('closed', () => {
-    icon.remove()
     hiddenIcon = undefined
     mainWindow = undefined
   })
-  askBeforeClosing(window, work, () => askToClose(window, work.isRecording))
   window.once('ready-to-show', () => checkForUpdates())
 }
-
-const showWindow = () => running && createWindow(running)
 
 const dialogs = createDialogs(() => mainWindow)
 

@@ -26,10 +26,15 @@ export function App() {
   const openPart = useAppStore((state) => state.openPart)
   useEffect(() => {
     void loadSettings()
-    // The folder may have been moved or restored while another app was in front.
+    // The folder may have been moved while another app was in front, and the question of the close
+    // button may have changed a setting before the window was hidden.
     const reload = () => void loadSettings()
     window.addEventListener('focus', reload)
-    return () => window.removeEventListener('focus', reload)
+    document.addEventListener('visibilitychange', reload)
+    return () => {
+      window.removeEventListener('focus', reload)
+      document.removeEventListener('visibilitychange', reload)
+    }
   }, [loadSettings])
 
   useEffect(loadAtStart, [])

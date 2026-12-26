@@ -78,6 +78,7 @@ it('brings the history and the settings to another device, and deletes nothing t
     'sponsorNoticeRead',
     'aiApps',
     'hiddenNoticeRead',
+    'whenClosed',
   ]) {
     expect(reply.settings).not.toHaveProperty(own)
   }

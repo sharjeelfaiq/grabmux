@@ -5,7 +5,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import electronPath from 'electron'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile, projectRoot } from './launch'
-import { addToQueue, button, openPart, queueRows, savedTiles, saveTo } from './screen'
+import { addToQueue, button, openPart, openSettings, queueRows, savedTiles, saveTo } from './screen'
 
 // The real window and the real icon beside the clock. Only its menu is read instead of shown.
 
@@ -18,6 +18,7 @@ interface Seen {
   text: string
   menu?: Electron.Menu
   shownNotifications: Electron.Notification[]
+  questions: string[]
 }
 
 test.beforeEach(async () => {
@@ -73,6 +74,11 @@ const isBack = async () => {
   return isVisible && !isMinimized
 }
 
+const reopen = async () => {
+  app = await launchApp(profile, [], fakeEngine(join(profile, 'again'), {}))
+  page = await app.firstWindow()
+}
+
 test('a minimised window waits beside the clock, and a click brings it back as it was', async () => {
   const before = await state()
   await minimise()
@@ -119,9 +125,93 @@ test('Exit in its menu ends Grabmux, and what waits is still there next time', a
   const closed = app.waitForEvent('close')
   await choose('Exit Grabmux')
   await closed
-  app = await launchApp(profile, [], fakeEngine(join(profile, 'again'), {}))
-  page = await app.firstWindow()
+  await reopen()
   await openPart(page, 'Downloading')
   await expect(queueRows(page)).toHaveCount(2)
   await expect(button(page, 'Start all')).toBeVisible()
+})
+
+/** Answers the question of the close button, and notes what it said. */
+const answer = (response: number, checkboxChecked = false) =>
+  app.evaluate(
+    ({ dialog }, reply) => {
+      const seen = globalThis as unknown as Seen
+      seen.questions = []
+      dialog.showMessageBox = (...args: unknown[]) => {
+        seen.questions.push((args.at(-1) as Electron.MessageBoxOptions).message)
+        return Promise.resolve(reply)
+      }
+    },
+    { response, checkboxChecked },
+  )
+const questions = () => app.evaluate(() => (globalThis as unknown as Seen).questions)
+const close = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close())
+const [KEEP, EXIT, CANCEL] = [0, 1, 2]
+
+test('the close button asks, and Keep running hides the window', async () => {
+  await answer(CANCEL)
+  await close()
+  await expect.poll(questions).toEqual(['Keep Grabmux running?'])
+  expect((await state()).isVisible).toBe(true)
+  await answer(KEEP)
+  await close()
+  await expect.poll(async () => (await state()).isVisible).toBe(false)
+  await press('click')
+  await expect.poll(isBack).toBe(true)
+  await answer(EXIT)
+  const closed = app.waitForEvent('close')
+  await close()
+  await closed
+  await reopen()
+})
+
+test('the answer can be remembered, and Settings change it', async () => {
+  await answer(KEEP, true)
+  await close()
+  await expect.poll(async () => (await state()).isVisible).toBe(false)
+  await press('click')
+  await expect.poll(isBack).toBe(true)
+  await close()
+  await expect.poll(async () => (await state()).isVisible).toBe(false)
+  expect(await questions()).toHaveLength(1)
+  await press('click')
+
+  // Playwright says that its page is always visible and in front, so it hears nothing of this.
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await openSettings(page, 'App', 'Close button')
+  const choice = (name: string) => page.getByRole('radio', { name, exact: true })
+  await expect(choice('Keep running')).toBeChecked()
+  await choice('Exit').check({ force: true })
+  await expect(choice('Exit')).toBeChecked()
+  const closed = app.waitForEvent('close')
+  await close()
+  await closed
+  await reopen()
+})
+
+test('a chosen start time counts while the window is hidden, and keeps the PC awake meanwhile', async () => {
+  const awake = () =>
+    app.evaluate(() => (globalThis as unknown as { awake: string[] }).awake.join(' '))
+  await app.evaluate(({ powerSaveBlocker }) => {
+    const seen: string[] = []
+    Object.assign(globalThis, { awake: seen })
+    powerSaveBlocker.start = (kind) => seen.push(kind)
+    powerSaveBlocker.stop = () => Boolean(seen.push('may sleep'))
+  })
+  await minimise()
+  await page.evaluate(() =>
+    grabmux.scheduleQueue({ startAt: Date.now() + 1500, pauseAt: null, staysAwake: false }),
+  )
+  expect(await awake()).toBe('')
+  const notices = () =>
+    app.evaluate(() => (globalThis as unknown as Seen).shownNotifications.map(({ body }) => body))
+  await expect.poll(notices, { timeout: 25_000 }).toContain('2 videos saved')
+  expect((await state()).isVisible).toBe(false)
+  await expect.poll(awake).toMatch(/^prevent-app-suspension.* may sleep$/)
+  // A click on what Windows shows opens the page with the news.
+  await app.evaluate(
+    () => void (globalThis as unknown as Seen).shownNotifications.at(-1)!.emit('click'),
+  )
+  await expect.poll(isBack).toBe(true)
+  await expect(await savedTiles(page)).toHaveCount(2)
 })
