@@ -1,0 +1,112 @@
+import { resolve } from 'node:path'
+import { parseArgs } from 'node:util'
+import type { Preset } from '@shared/preset'
+import type { QualityChoice } from '@shared/quality'
+import { soundFormatSchema } from '@shared/sound-format'
+import type { Wish } from '../outside/outside-save'
+import type { Typed } from './connection'
+
+const OPTIONS = {
+  quality: { type: 'string', short: 'q' },
+  sound: { type: 'boolean', short: 's' },
+  'sound-format': { type: 'string' },
+  preset: { type: 'string', short: 'p' },
+  folder: { type: 'string', short: 'f' },
+  'untested-site': { type: 'boolean' },
+  json: { type: 'boolean' },
+  help: { type: 'boolean', short: 'h' },
+  version: { type: 'boolean', short: 'v' },
+} as const
+
+/** What somebody wants from the command. */
+type Command =
+  | { name: 'help' | 'version' }
+  | { name: 'save'; wish: Wish; isJson: boolean }
+  | { name: 'wrong'; message: string; isJson: boolean }
+
+/** These options are all there are. Nothing that is typed is passed on to another program. */
+export function readTyped({ args, folder }: Typed, presets: readonly Preset[]): Command {
+  const isJson = args.includes('--json')
+  const wrong = (message: string): Command => ({ name: 'wrong', message, isJson })
+  let parsed
+  try {
+    parsed = parseArgs({ args: [...args], options: OPTIONS, allowPositionals: true })
+  } catch (error) {
+    // Node.js explains more, which is about the code of a program.
+    const [first] = (error instanceof Error ? error.message : String(error)).split(/\. |\n/)
+    return wrong(`${first}.`)
+  }
+  const { values, positionals } = parsed
+  if (values.help) return { name: 'help' }
+  if (values.version) return { name: 'version' }
+  const [link, ...others] = positionals
+  if (link === undefined) return wrong('The link of a video is missing.')
+  if (others.length > 0) {
+    return wrong('Give one link. If it has a & in it, put it into quotation marks.')
+  }
+
+  const wish: Wish = { link, mayTryUntested: values['untested-site'] === true }
+  if (values.folder !== undefined) wish.folder = resolve(folder, values.folder)
+  const wantsSound = values.sound || values['sound-format'] !== undefined
+  const ways = [values.quality !== undefined, wantsSound, values.preset !== undefined]
+  if (ways.filter(Boolean).length > 1) {
+    return wrong('Use only one of --quality, --sound and --preset.')
+  }
+  if (values.quality !== undefined) {
+    const quality = qualityOf(values.quality)
+    if (!quality)
+      return wrong(
+        `Unknown quality "${values.quality}". Use best, plays-anywhere or a number like 1080.`,
+      )
+    wish.quality = quality
+  }
+  if (wantsSound) {
+    const format = soundFormatSchema.optional().safeParse(values['sound-format']?.toLowerCase())
+    if (!format.success) {
+      return wrong(`Unknown format of the sound. Use ${soundFormatSchema.options.join(', ')}.`)
+    }
+    wish.quality = { kind: 'audio', format: format.data }
+  }
+  if (values.preset !== undefined) {
+    const name = values.preset.trim().toLowerCase()
+    const preset = presets.find((preset) => preset.name.trim().toLowerCase() === name)
+    if (!preset) {
+      const names = presets.map(({ name }) => `"${name}"`).join(', ')
+      return wrong(`There is no preset "${values.preset}". Yours are: ${names || 'none'}.`)
+    }
+    wish.preset = preset.id
+  }
+  return { name: 'save', wish, isJson }
+}
+
+function qualityOf(text: string): QualityChoice | undefined {
+  const wanted = text.toLowerCase()
+  if (wanted === 'best') return { kind: 'best' }
+  if (wanted === 'plays-anywhere') return { kind: 'compatible' }
+  const resolution = Number(/^(\d{2,5})p?$/.exec(wanted)?.[1])
+  return resolution > 0 && resolution <= 20_000 ? { kind: 'resolution', resolution } : undefined
+}
+
+export const HELP = `Saves a video with Grabmux.
+
+  grabmux <link> [options]
+
+Without options it does what your settings in Grabmux say. It prints the path of the saved file.
+
+  -q, --quality <quality>  best, plays-anywhere, or the most lines, like 1080
+  -s, --sound              only the sound, as the site sends it
+      --sound-format <f>   only the sound, as ${soundFormatSchema.options.join(', ')}
+  -p, --preset <name>      one of your presets, like "Music"
+  -f, --folder <folder>    where the file goes
+      --untested-site      also try a website that nobody has tested with Grabmux
+      --json               print an answer for other programs
+  -h, --help               show this
+  -v, --version            show the version
+
+Put the link into quotation marks: grabmux "https://www.youtube.com/watch?v=..."
+Ctrl+C stops the download and deletes its unfinished files.
+
+It ends with 0 when everything was saved, 1 when something was not, 2 when the command was wrong,
+and 130 when you stopped it.
+
+Save only videos that you own or have permission to save.`

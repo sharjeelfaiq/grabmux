@@ -37,13 +37,13 @@ type Prepared =
 export async function prepareJob(
   options: JobOptions,
   { details, infoJson }: KnownVideo,
-  { quality, subtitles, place }: DownloadChoice,
+  { quality, subtitles, place, folder }: DownloadChoice,
 ): Promise<Prepared> {
   const { programs, settings: store, unfinished, ownFolders, sponsorBlock } = options
   const { part } = quality
   const { durationSeconds, isLive } = details
   if (quality.kind === 'files')
-    return prepareFiles(options, { details, infoJson }, { quality, subtitles, place })
+    return prepareFiles(options, { details, infoJson }, { quality, subtitles, place, folder })
   if (part && durationSeconds !== null && part.start >= durationSeconds) {
     const message = `This video ends at ${timeText(durationSeconds)}, before the part that you chose.`
     return { ok: false, reply: { ok: false, problem: 'wrong-part', message } }
@@ -63,7 +63,7 @@ export async function prepareJob(
     },
   )
   const saved = store.get()
-  const { saveFolder } = saved
+  const saveFolder = folder ?? saved.saveFolder
   const sponsors =
     quality.keepsSponsors || isLive
       ? undefined
@@ -74,7 +74,9 @@ export async function prepareJob(
       ? fileDetailsOf(details)
       : songDetailsOf(details, quality.song, place)
   const earlier = unfinished.find(details.id, quality)?.folder
-  const workFolder = earlier && (await folderExists(earlier)) ? earlier : undefined
+  // A finished file cannot move from there to a folder on another drive.
+  const isNear = earlier !== undefined && (!folder || isInside(earlier, folder))
+  const workFolder = isNear && (await folderExists(earlier)) ? earlier : undefined
   if (isLive && workFolder) return { ok: false, reply: RECORDING_LEFT }
   if (isLive && !(await programs()).ytDlp.keep) return { ok: false, reply: NO_RECORDER }
   // Nobody knows how long a stream runs. The recording ends before the drive is full.
@@ -163,15 +165,15 @@ const extrasOf = (
 async function prepareFiles(
   options: JobOptions,
   { details, infoJson }: Pick<KnownVideo, 'details' | 'infoJson'>,
-  { quality, subtitles, place }: DownloadChoice,
+  { quality, subtitles, place, folder }: DownloadChoice,
 ): Promise<Prepared> {
   const saved = options.settings.get()
-  const { saveFolder } = saved
+  const saveFolder = folder ?? saved.saveFolder
   const check = await checkSaveFolder(saveFolder, ROOM_FOR_FILES, options.ownFolders)
   if (!check.ok) return { ok: false, reply: check }
   const settings = downloadSettings(quality, [])
   const extras = extrasOf(quality, { details, infoJson }, pictureOf(options, details))
-  const workFolder = options.unfinished.find(details.id, quality)?.folder
+  const workFolder = folder ? undefined : options.unfinished.find(details.id, quality)?.folder
   const job = {
     quality,
     // A preset for the picture alone must not bring those from Settings.

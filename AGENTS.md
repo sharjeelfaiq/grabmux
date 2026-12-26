@@ -62,6 +62,7 @@ app has its own in `desktop/src/main/platform/` and `mobile/src/platform/`. Its 
    - electron-builder
    - electron-updater
    - GitHub Actions
+   - C# for one small file, `desktop/command/grabmux.cs`, with the compiler of Windows (GM-268)
 
    The Android app uses TypeScript, React Native with Expo, a small Expo module in
    Kotlin, Zustand, Zod, SQLite, yt-dlp, Python, QuickJS, FFmpeg and FFprobe (LGPL
@@ -136,6 +137,15 @@ the same check as a pasted one.
   setting, because any website can open such an address.
 - The owner dropped the planned Chrome extension and bookmark on 2026-12-24. Do not build
   one unless the owner asks.
+
+### The terminal
+
+The owner wanted this on 2026-12-26 (GM-268). [docs/terminal.md](docs/terminal.md) explains it.
+
+- The command `grabmux` is only for Windows. It saves one link with the code, the settings and the queue of the app,
+  and there is never a second Grabmux beside the open one.
+- It has a few options of its own. It is not a way to give yt-dlp free command lines.
+- Every rule of the window holds there too. What the user has to agree to is asked in the window.
 
 ## The Android app
 

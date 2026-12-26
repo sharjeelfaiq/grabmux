@@ -85,6 +85,7 @@ is left out.
 | F45 | Use the history again: download a video once more, copy its link, and say when it was saved before            | GM-235, GM-236                             |
 | F46 | Change the quality and format of waiting videos, and undo what was removed                                    | GM-237, GM-238                             |
 | F47 | Failed downloads stay in the history with their reason and log, until the video is saved or the entry removed | GM-239                                     |
+| F48 | Save a video from a terminal, on Windows                                                                      | GM-268                                     |
 
 These rules hold for all of them:
 
@@ -97,6 +98,11 @@ These rules hold for all of them:
 What stays out: copy-protected (DRM), private, members-only, rented and purchased videos, ways around
 a bot check or a country block, cookies read from browsers, passwords of accounts, telemetry and
 accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which yt-dlp does not save.
+
+### The terminal
+
+[terminal.md](terminal.md) explains the command `grabmux`. It is only for Windows, because phones have no terminal of
+that kind. It has a few options of its own, and passes nothing that is typed on to yt-dlp.
 
 ### Playlists
 

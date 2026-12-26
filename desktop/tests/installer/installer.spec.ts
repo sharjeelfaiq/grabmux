@@ -1,4 +1,5 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -56,6 +57,16 @@ async function uninstall(deleteData: 'Yes' | 'No') {
   await expectRemoved()
 }
 
+/** Installs the way a user does, and answers the question about the command for the terminal. */
+async function installAndAnswer(answer: 'Yes' | 'No') {
+  // A second installer ends without a word while the first one is still there.
+  const ended = once(spawn(setup('0.1.1'), { stdio: 'ignore' }), 'exit')
+  press(answer, 'use Grabmux in a terminal')
+  await expect.poll(isRunning, { timeout: 120_000 }).toBe(true)
+  await endApp()
+  await ended
+}
+
 /** What Windows starts for a grabmux:// address, or '' when nothing is registered. */
 function addressCommand(root: 'HKCU' | 'HKLM' = 'HKCU') {
   const key = `${root}\\Software\\Classes\\grabmux\\shell\\open\\command`
@@ -63,6 +74,15 @@ function addressCommand(root: 'HKCU' | 'HKLM' = 'HKCU') {
   return /REG_SZ\s+(.*)/.exec(stdout)?.[1]?.trim() ?? ''
 }
 const ownCommand = `"${exe}" -- "%1"`
+
+/** The folders in which this Windows user's terminals look for commands, as Windows keeps them. */
+function userPath() {
+  const { stdout } = spawnSync('reg', ['query', 'HKCU\\Environment', '/v', 'Path'], {
+    encoding: 'utf8',
+  })
+  return /REG_\w*SZ\s+(.*)/.exec(stdout)?.[1]?.trim() ?? ''
+}
+const commandFolder = join(program, 'resources', 'command')
 
 test('installs for this user only, without asking for administrator rights', async () => {
   expect(readFileSync(setup('0.1.0')).includes('level="asInvoker"')).toBe(true)
@@ -134,6 +154,36 @@ test('a silent uninstall asks nothing and keeps the data', async () => {
   await expectRemoved()
   expect(addressCommand()).toBe('')
   expect(existsSync(data)).toBe(true)
+})
+
+test('adds the command for the terminal only if the user agrees', async () => {
+  const before = userPath()
+  expect(before).not.toContain(commandFolder)
+  install('0.1.0')
+  expect(userPath()).toBe(before)
+
+  await installAndAnswer('No')
+  expect(userPath()).toBe(before)
+
+  await installAndAnswer('Yes')
+  expect(userPath().split(';').filter(Boolean)).toEqual([
+    ...before.split(';').filter(Boolean),
+    commandFolder,
+  ])
+  // An update keeps it.
+  execFileSync(setup('0.1.1'), ['/S', '--updated'])
+  expect(userPath()).toContain(commandFolder)
+  const answer = execFileSync(join(commandFolder, 'grabmux.exe'), ['--version'], {
+    encoding: 'utf8',
+    timeout: 60_000,
+  })
+  expect(answer.trim()).toBe('Grabmux 0.1.1')
+  // Without a window it ends by itself.
+  await expect.poll(isRunning, { timeout: 30_000 }).toBe(false)
+
+  execFileSync(uninstaller(), ['/S'])
+  await expectRemoved()
+  expect(userPath()).toBe(before)
 })
 
 test('updates itself to a newer version, opens again and keeps the settings', async () => {

@@ -28,7 +28,7 @@ export function newProfile(): string {
 }
 
 // The window and the backend find no server at all, on any PC.
-const NO_INTERNET = '--host-resolver-rules=MAP * ~NOTFOUND'
+export const NO_INTERNET = '--host-resolver-rules=MAP * ~NOTFOUND'
 
 /**
  * Starts the built app with its own empty profile, never the user's. Notifications are

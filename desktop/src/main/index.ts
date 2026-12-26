@@ -25,9 +25,9 @@ import { APP_URL, registerAppScheme, serveApp } from './app-protocol'
 import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './backend/connect'
 import { Connection } from './connection/connection'
-import { askBeforeClosing, closeQuestion } from './close-guard'
+import { askBeforeClosing } from './close-guard'
 import { deleteFile } from './delete-file'
-import { createDialogs } from './dialogs'
+import { askToClose, createDialogs } from './dialogs'
 import { openDatabase } from './database/open-database'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
@@ -37,12 +37,11 @@ import { SettingsStore } from '@shared/backend/database/settings'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import { engineFolders } from './engines/folders'
-import { selfTest } from './engines/self-test'
 import { keepPrograms, type Programs } from '@shared/backend/engines/programs'
-import { EngineStore, sourceOf, UPDATABLE_ENGINES } from './engines/store'
+import { EngineStore } from './engines/store'
 import { engineInfo } from './engines/info'
-import { latestRelease, type Fetch } from '@shared/backend/engines/releases'
-import { EngineUpdates } from '@shared/backend/engines/updates'
+import type { Fetch } from '@shared/backend/engines/releases'
+import { createEngineUpdates } from './engines/create-updates'
 import { AppUpdates } from '@shared/backend/app-updates'
 import { OutageNotice } from '@shared/backend/outage-notice'
 import { loadUpdater } from './app-updates'
@@ -64,6 +63,9 @@ import {
   secureWebPreferences,
 } from './security'
 import { showOnTaskbar } from './taskbar'
+import { Outside } from './outside/outside'
+import { terminalIn } from './terminal/connection'
+import { Terminals } from './terminal/terminals'
 import { SponsorBlock } from '@shared/backend/sponsor-block'
 import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
 import { windowColours } from './window-colours'
@@ -82,6 +84,10 @@ if (!isOnlyCopy) app.quit()
 
 let mainWindow: BrowserWindow | undefined
 let backend: Backend | undefined
+let terminals: Terminals | undefined
+/** Nothing can be opened any more. */
+let isEnding = false
+app.once('will-quit', () => (isEnding = true))
 let checkForUpdates = () => {}
 
 /** Windows puts the address that opened Grabmux among the arguments. */
@@ -118,16 +124,7 @@ function createWindow(): void {
   })
   const work = backend
   if (work) {
-    askBeforeClosing(window, work, async () => {
-      const { response } = await dialog.showMessageBox(window, {
-        type: 'question',
-        title: APP_NAME,
-        ...closeQuestion(work.isRecording),
-        defaultId: 0,
-        cancelId: 0,
-      })
-      return response === 1
-    })
+    askBeforeClosing(window, work, () => askToClose(window, work.isRecording))
   }
   blockNavigation(window.webContents)
   window.once('ready-to-show', () => {
@@ -162,16 +159,12 @@ function startBackend(): void {
     await isConnected
     return way.fetch(url, init)
   }
-  const updates = new EngineUpdates({
-    engines: UPDATABLE_ENGINES,
-    programs: loadPrograms,
-    newest: (name, channel) => latestRelease(sourceOf(name, channel), fetch),
-    install: (name, release) =>
-      programs.lookAgainAfter(engines.install(name, release, fetch, selfTest)),
-    previousVersions: () => (testPrograms ? Promise.resolve({}) : engines.previousVersions()),
-    usePrevious: (name) => programs.lookAgainAfter(engines.usePrevious(name)),
-    useStable: () => programs.lookAgainAfter(engines.useStable()),
-  })
+  const updates = createEngineUpdates(
+    engines,
+    programs,
+    fetch,
+    testPrograms ? loadPrograms : undefined,
+  )
   // Runs once the window is visible, so it cannot slow the start down.
   if (!testPrograms) checkForUpdates = () => void updates.check().catch(() => undefined)
   const sessions = new Sessions(data, secrets)
@@ -199,7 +192,8 @@ function startBackend(): void {
   watchCopies(settings.get().copiedLinks)
   // Window tests say themselves what the connection costs.
   const testConnection = app.isPackaged ? undefined : process.env['GRABMUX_TEST_CONNECTION']
-  backend = new Backend({
+  const ownFolders = app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data]
+  const work = new Backend({
     version: app.getVersion(),
     appUpdates: new AppUpdates(app.getVersion(), () => {
       // Only the installed app can replace itself. Window tests bring their own settings.
@@ -255,27 +249,46 @@ function startBackend(): void {
     ...(testPrograms && { queuePauseMs: 0 }),
     watchConnection: testConnection ? watchFile(testConnection) : watchMetered(),
     logFolder: join(data, 'logs'),
-    ownFolders: app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data],
+    ownFolders,
     send: (event: DownloadEvent) => {
+      terminals?.outside.hear(event)
       if (!mainWindow) return
       showOnTaskbar(mainWindow, event)
       mainWindow.webContents.send(DOWNLOAD_EVENT, event)
     },
-    sendQueue: (queue) => mainWindow?.webContents.send(QUEUE_EVENT, queue),
+    sendQueue: (queue) => {
+      terminals?.outside.hearQueue(queue)
+      mainWindow?.webContents.send(QUEUE_EVENT, queue)
+    },
+    // Without a window nobody would see it.
+    mayStartQueue: () => mainWindow !== undefined,
     keepAwake: createKeepAwake(powerSaveBlocker),
     notify: (notice) =>
       showNotification(notice, (window) => window.webContents.send(PAGE_EVENT, notice.page)),
+  })
+  backend = work
+  terminals = new Terminals(new Outside({ backend, settings, ownFolders }), {
+    version: app.getVersion(),
+    hasWindow: () => mainWindow !== undefined,
+    quit: () => {
+      isEnding = true
+      void work.stopEverything().finally(() => app.quit())
+    },
   })
   connectBackend(backend, devServerUrl ?? APP_URL)
 }
 
 app.on('second-instance', (_event, args) => {
-  if (mainWindow?.isMinimized()) mainWindow.restore()
-  mainWindow?.focus()
+  // This one is on its way out, so the next one answers.
+  if (isEnding) return app.relaunch({ args: args.slice(1) })
+  const terminal = terminalIn(args)
+  if (terminal) return void app.whenReady().then(() => terminals?.answer(terminal))
   const link = linkIn(args)
-  if (!link) return
-  waitingLink = link
-  mainWindow?.webContents.send(LINK_EVENT)
+  if (link) waitingLink = link
+  if (!mainWindow) return void app.whenReady().then(() => mainWindow ?? createWindow())
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.focus()
+  if (link) mainWindow.webContents.send(LINK_EVENT)
 })
 
 void app.whenReady().then(() => {
@@ -294,7 +307,9 @@ void app.whenReady().then(() => {
   disableSpellChecker(session.defaultSession)
   if (devServerUrl) applyContentSecurityPolicy(session.defaultSession, policy)
   else serveApp(join(import.meta.dirname, '../renderer'), policy)
-  createWindow()
+  const terminal = terminalIn(process.argv)
+  if (terminal) void terminals?.answer(terminal)
+  else createWindow()
 })
 
 app.on('window-all-closed', () => app.quit())

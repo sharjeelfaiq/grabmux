@@ -6,6 +6,15 @@
   WriteRegStr HKCU "Software\Classes\grabmux" "" "URL:${PRODUCT_NAME}"
   WriteRegStr HKCU "Software\Classes\grabmux" "URL Protocol" ""
   WriteRegStr HKCU "Software\Classes\grabmux\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" -- "%1"'
+
+  ; The command for the terminal is always installed, but a terminal finds it only if the user agrees.
+  ; An update and a silent installation ask nothing and change nothing.
+  ${ifNot} ${isUpdated}
+    MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Do you also want to use Grabmux in a terminal?$\r$\n$\r$\nThis adds the command grabmux for you on this PC. Most people do not need it, and Grabmux works the same without it." /SD IDNO IDNO withoutCommand
+      nsExec::Exec '"$INSTDIR\resources\command\grabmux.exe" --add-to-path'
+      Pop $R9
+    withoutCommand:
+  ${endIf}
 !macroend
 
 !macro customUnInstall
@@ -13,6 +22,8 @@
   ${ifNot} ${isUpdated}
     RMDir /r "$LOCALAPPDATA\${APP_PACKAGE_NAME}-updater"
     DeleteRegKey HKCU "Software\Classes\grabmux"
+    nsExec::Exec '"$INSTDIR\resources\command\grabmux.exe" --remove-from-path'
+    Pop $R9
   ${endIf}
 
   ; An update also runs the old uninstaller, and it must keep everything.

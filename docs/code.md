@@ -53,6 +53,12 @@ The parts get what they need when they are made. Only `Backend` knows all of the
 - `desktop/src/renderer/src/` and `mobile/src/` have the pages and components of each app. They draw,
   and leave the rest to the stores.
 
+## The terminal
+
+The command `grabmux` of the Windows app has no part in the screens. `desktop/command/grabmux.cs` is the small
+program that a terminal starts, `desktop/src/main/terminal/` answers it, and `desktop/src/main/outside/` saves
+a link for somebody who does not use the window. [terminal.md](terminal.md) explains it.
+
 ## Where something new belongs
 
 | New                                         | Where                                                                                                                                                                                                                                                                                                |

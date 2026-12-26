@@ -60,7 +60,7 @@ export class QueuedDownload {
       return { result: 'held' }
     }
 
-    const choice = { ...found.choice, place }
+    const choice = { ...found.choice, place, folder: this.details.folders.get(item.id) }
     const launched = await this.downloads.startInTurn(found.video, choice, signal)
     if (!launched) return { result: 'cancelled' }
     const { reply, done } = launched

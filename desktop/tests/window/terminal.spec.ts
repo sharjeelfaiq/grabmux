@@ -1,0 +1,212 @@
+import { existsSync, readdirSync } from 'node:fs'
+import { basename, join } from 'node:path'
+import { expect, test } from '@playwright/test'
+import { linkOf } from './fake-details'
+import { fakeEngine, sampleText } from './fake-engine'
+import { launchApp, newProfile } from './launch'
+import { download, now, savedTiles, saveTo, stop } from './screen'
+import { openAgain, type, type TypedCommand } from './typed'
+
+// The real window and backend, and what somebody types in a terminal. Only yt-dlp is replaced.
+
+let programs: string
+let profile: string
+let folder: string
+test.beforeAll(() => {
+  programs = fakeEngine(join(newProfile(), 'engine'), {
+    works_00001: { title: 'First video' },
+    works_00002: { title: 'Second\u001b]0;video\u0007 \u202eone' },
+    slow_000001: { title: 'Slow video', readDelayMs: 1500 },
+    hangs_00001: { title: 'Endless video', download: 'hang' },
+    broken_0001: { title: 'Broken video', download: { error: 'ERROR: nobody knows this one' } },
+    private_001: { readError: 'ERROR: [youtube] x: Private video. Sign in if you are invited' },
+    blocked_001: { readError: sampleText('bot-check.txt') },
+  })
+})
+
+/** Somebody who has used the window before. */
+test.beforeEach(async () => {
+  profile = newProfile()
+  folder = newProfile()
+  const app = await launchApp(profile, [], programs)
+  const page = await app.firstWindow()
+  await page.evaluate(() =>
+    (
+      window as unknown as { grabmux: { setSettings(input: object): Promise<unknown> } }
+    ).grabmux.setSettings({ noticeRead: true }),
+  )
+  await saveTo(app, page, folder)
+  await app.close()
+})
+
+const run = (...args: string[]): TypedCommand => type(args, { profile, programs })
+/** Without what is kept so that the same command can go on where it stopped. */
+const videos = () => readdirSync(folder).filter((name) => !name.startsWith('.grabmux-'))
+const files = () => readdirSync(folder)
+
+test('saves a video without a window, and the window knows it later', async () => {
+  const command = run(linkOf('works_00001'))
+  const said = await command.ended
+  expect(said).toMatchObject({ code: 0, errors: 'First video\n' })
+  const [file, ...others] = said.output.split('\n')
+  expect(others).toEqual([''])
+  expect(existsSync(file!)).toBe(true)
+  expect(files()).toEqual([basename(file!)])
+  expect(said.progress.some((line) => line.includes('%'))).toBe(true)
+  await command.gone
+
+  const app = await launchApp(profile, [], programs)
+  await expect(savedTiles(await app.firstWindow())).toHaveCount(1)
+  await app.close()
+})
+
+test('saves only the sound into another folder, and answers another program', async () => {
+  const other = newProfile()
+  const link = linkOf('works_00002')
+  const { code, output } = await run(link, '--sound', '--folder', other, '--json').ended
+  expect(code).toBe(0)
+  // Plain letters only, so that no terminal and no setting of Windows can change them.
+  expect(output).toMatch(/^[\x20-\x7e]+\n$/)
+  const { ok, videos } = JSON.parse(output) as { ok: boolean; videos: Record<string, unknown>[] }
+  expect(ok).toBe(true)
+  expect(videos).toEqual([
+    {
+      title: expect.any(String),
+      link,
+      file: expect.any(String),
+      bytes: expect.any(Number),
+      // There is no internet in this test.
+      notes: [expect.stringContaining('as cover')],
+    },
+  ])
+  expect(readdirSync(other)).toEqual([basename(videos[0]!['file'] as string)])
+  expect(readdirSync(other)[0]).toMatch(/\.m4a$/)
+  expect(files()).toEqual([])
+})
+
+test('says why a video was not saved', async () => {
+  const failures: [string[], number, RegExp][] = [
+    [[linkOf('private_001')], 1, /private/i],
+    [[linkOf('broken_0001')], 1, /not saved|could not|went wrong|unknown/i],
+    [['https://www.youtube.com/playlist?list=PLabcdefghijklmnop'], 1, /list of videos/],
+    [['https://films.example/watch/1'], 1, /another site/],
+    [[linkOf('works_00001'), '--folder', join(folder, 'missing')], 1, /was not found/],
+    [[linkOf('blocked_001')], 1, /not a bot/],
+    // From now on YouTube is not asked again.
+    [[linkOf('works_00001')], 1, /has not asked YouTube again/],
+  ]
+  for (const [args, code, reason] of failures) {
+    const command = run(...args)
+    const said = await command.ended
+    expect(said, args.join(' ')).toMatchObject({ code, output: '' })
+    expect(said.errors).toMatch(reason)
+    await command.gone
+  }
+  expect(videos()).toEqual([])
+  const { output } = await run(linkOf('works_00001'), '--json').ended
+  expect(JSON.parse(output)).toMatchObject({ ok: false, videos: [], problem: 'bot-check' })
+})
+
+test('refuses everything that is not one of its own options', async () => {
+  for (const args of [
+    [],
+    ['--exec', 'calc.exe', linkOf('works_00001')],
+    [linkOf('works_00001'), '--', '--exec=calc.exe'],
+    [linkOf('works_00001'), '--quality', '1080;calc'],
+    [linkOf('works_00001'), '--sound', '--quality', 'best'],
+    [linkOf('works_00001'), '--preset', 'Nobody'],
+    [linkOf('works_00001'), linkOf('works_00002')],
+  ]) {
+    const { code, output, errors } = await run(...args).ended
+    expect({ code, output }, args.join(' ')).toEqual({ code: 2, output: '' })
+    expect(errors).toContain('grabmux --help')
+  }
+  for (const link of [
+    '& calc.exe',
+    '--config=C:\\bad.txt',
+    'file:///C:/Windows/win.ini',
+    '"; calc',
+  ]) {
+    const { code } = await run('--json', '--', link).ended
+    expect(code, link).toBe(1)
+  }
+  expect(files()).toEqual([])
+})
+
+test('shows a title that tries to command the terminal as plain text', async () => {
+  const { code, errors } = await run(linkOf('works_00002')).ended
+  expect(code).toBe(0)
+  expect(errors).toBe('Second ]0;video one\n')
+})
+
+test('stops within two seconds and leaves nothing behind', async () => {
+  for (const how of ['stop', 'leave'] as const) {
+    const command = run(linkOf('hangs_00001'))
+    await expect.poll(() => command.said.progress.at(-1)).toContain('%')
+    expect(files()).toHaveLength(1)
+    const before = Date.now()
+    command[how]()
+    const { code } = await command.ended
+    if (how === 'stop') {
+      expect(code).toBe(130)
+      expect(Date.now() - before).toBeLessThan(2000)
+    }
+    await command.gone
+    expect(files()).toEqual([])
+  }
+})
+
+test('takes its turn beside the window, which shows what is being saved', async () => {
+  const app = await launchApp(profile, [], programs)
+  const page = await app.firstWindow()
+  await download(page, 'hangs_00001')
+  await expect(now(page)).toContainText('Endless video')
+  const command = run(linkOf('works_00001'))
+  await command.gone
+  await expect.poll(() => command.said.progress.at(-1)).toContain('Waiting for another download')
+  await stop(page, 'Endless video')
+  expect(await command.ended).toMatchObject({ code: 0 })
+  await expect(savedTiles(page)).toHaveCount(1)
+
+  const second = run(linkOf('hangs_00001'))
+  await expect(now(page)).toContainText('Endless video')
+  await stop(page, 'Endless video')
+  expect(await second.ended).toMatchObject({ code: 1, errors: expect.stringMatching(/stopped/) })
+  expect(app.windows()).toHaveLength(1)
+  await app.close()
+})
+
+test('two terminals share one Grabmux', async () => {
+  const command = run(linkOf('slow_000001'))
+  await expect.poll(() => command.said.progress.length).toBeGreaterThan(0)
+  const second = run(linkOf('works_00001'))
+  await second.gone
+  expect(await second.ended).toMatchObject({ code: 0 })
+  expect(await command.ended).toMatchObject({ code: 0 })
+  await command.gone
+  expect(videos()).toHaveLength(2)
+})
+
+test('a window that the user opens meanwhile stays open', async () => {
+  const command = run(linkOf('hangs_00001'))
+  await expect.poll(() => command.said.progress.at(-1)).toContain('%')
+  await openAgain({ profile, programs })
+  command.stop()
+  expect(await command.ended).toMatchObject({ code: 130 })
+  const isGone = command.gone.then(() => true)
+  await new Promise((done) => setTimeout(done, 1500))
+  expect(await Promise.race([isGone, Promise.resolve(false)])).toBe(false)
+  command.kill()
+  await isGone
+})
+
+test('asks for the notice in the window first, and explains itself', async () => {
+  profile = newProfile()
+  const { code, errors } = await run(linkOf('works_00001')).ended
+  expect(code).toBe(1)
+  expect(errors).toContain('Open Grabmux once')
+  const help = await run('--help').ended
+  expect(help.code).toBe(0)
+  expect(help.output).toContain('--sound-format')
+  expect((await run('--version').ended).output).toMatch(/^Grabmux \d+\.\d+\.\d+\n$/)
+})
