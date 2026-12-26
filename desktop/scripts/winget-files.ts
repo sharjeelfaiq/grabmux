@@ -16,10 +16,10 @@ const FORMAT = '1.12.0'
 const LOCALE = 'en-US'
 
 const DESCRIPTION = [
-  `${APP_NAME} is a free app for Windows 11 (64-bit). You paste the link of a public YouTube video or Short, choose a quality, and it saves the file to your PC at up to the best quality YouTube offers for that video.`,
-  'It runs on your computer. There is no Grabmux server and no account. Nothing is re-encoded.',
-  "Download only videos you own or have permission to save. YouTube's terms generally prohibit downloading without permission, and copyright still applies.",
-  `${APP_NAME} is an independent project. It is not made, approved or sponsored by YouTube or Google.`,
+  `${APP_NAME} is a free app for Windows 11 (64-bit). You paste the link of a public video from YouTube, TikTok, Facebook, Instagram or another supported site, choose a quality, and it saves the file to your PC at up to the best quality the site offers for that video.`,
+  'It runs on your computer. There is no Grabmux server and no account. Nothing is converted unless you choose something that needs it, such as MP3.',
+  "Download only videos you own or have permission to save. YouTube's terms generally prohibit downloading without permission, the other sites have rules of their own, and copyright still applies.",
+  `${APP_NAME} is an independent project. It is not made, approved or sponsored by YouTube, Google or any other site.`,
 ]
 
 /** What GitHub says about a published release. Everything else in its answer is ignored. */

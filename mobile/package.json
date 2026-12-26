@@ -2,7 +2,7 @@
   "name": "grabmux-mobile",
   "version": "1.0.0",
   "private": true,
-  "description": "Android app that saves single public YouTube videos and Shorts at the best quality offered",
+  "description": "Android app that saves public videos from YouTube and other sites at the best quality offered",
   "license": "GPL-3.0-or-later",
   "author": "Sharjeel Faiq",
   "main": "index.ts",

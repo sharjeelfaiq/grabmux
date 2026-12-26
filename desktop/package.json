@@ -2,7 +2,7 @@
   "name": "grabmux",
   "version": "1.6.0",
   "private": true,
-  "description": "Windows desktop app that saves single public YouTube videos and Shorts at the best quality offered",
+  "description": "Windows desktop app that saves public videos from YouTube and other sites at the best quality offered",
   "license": "GPL-3.0-or-later",
   "author": "Sharjeel Faiq",
   "type": "module",
