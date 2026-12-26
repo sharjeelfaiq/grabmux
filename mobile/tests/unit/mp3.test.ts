@@ -29,6 +29,17 @@ const converter = (command: string) => (programs: Programs) => {
   return { ...programs, ffmpeg: { ...programs.ffmpeg, path } }
 }
 
+/** Looks into the finished sound for a second before the conversion. */
+const slowly =
+  (change: (programs: Programs) => Programs) =>
+  (programs: Programs): Programs => {
+    const path = join(phone.root, `prober-${count}`)
+    const wait = 'case "$*" in *a:0*) /bin/sleep 1;; esac'
+    writeFileSync(path, `#!/bin/sh\n${wait}\nexec "${programs.ffprobe.path}" "$@"\n`)
+    chmodSync(path, 0o755)
+    return { ...change(programs), ffprobe: { ...programs.ffprobe, path } }
+  }
+
 async function start(change = (programs: Programs) => programs) {
   const { client } = startBackend({
     version: '1.0.0',
@@ -85,8 +96,11 @@ withEngine('saving the sound as MP3', () => {
     expect(soundOf(savedPath(event.file)!)).toMatch(sound)
   })
 
-  it('can be cancelled within two seconds', async () => {
-    const { client, steps, end } = await start(converter('exec /bin/sleep 60'))
+  it.each([
+    ['while it is converted', (change: ReturnType<typeof converter>) => change],
+    ['just before that', slowly],
+  ])('can be cancelled within two seconds %s', async (_, when) => {
+    const { client, steps, end } = await start(when(converter('exec /bin/sleep 60')))
     const quality = { kind: 'audio', format: 'mp3' } as const
     const reply = await client.startDownload({ videoId: 'localvid_01', quality })
     if (!reply.ok) throw new Error(reply.message)

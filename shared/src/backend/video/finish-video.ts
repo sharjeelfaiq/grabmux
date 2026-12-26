@@ -29,7 +29,10 @@ export interface MergedVideo {
   /** What is saved beside it. */
   extras?: MadeExtra[]
   isStopped: () => boolean
-  /** Hears how to stop the program that a step has started. */
+  /**
+   * Hears how to stop the program that a step has started. One that starts after the user has
+   * stopped the job ends at once.
+   */
   onStart: (stop: () => Promise<void>) => void
 }
 

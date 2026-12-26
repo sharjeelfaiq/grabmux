@@ -201,7 +201,10 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
       merged,
       parts,
       isStopped: () => stopped,
-      onStart: (stop) => (stopCurrent = stop),
+      onStart: (stop) => {
+        stopCurrent = stop
+        if (stopped) void stop()
+      },
     }
     request.onChecking?.()
     const problem = await checkMerged(video, streams !== undefined)

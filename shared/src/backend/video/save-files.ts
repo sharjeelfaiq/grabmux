@@ -18,7 +18,11 @@ export function saveFiles(request: DownloadRequest): DownloadRun {
     const video: MergedVideo = {
       ...{ request, workFolder, merged: '', parts: [] },
       isStopped: () => stopped,
-      onStart: (stop) => (stopCurrent = stop),
+      onStart: (stop) => {
+        stopCurrent = stop
+        // The user stopped it between two programs.
+        if (stopped) void stop()
+      },
     }
     let output = ''
     try {
