@@ -9,7 +9,7 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 import type { ComponentType } from 'react'
-import { AppState, BackHandler, type AppStateStatus } from 'react-native'
+import { AppState, BackHandler } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import { phone } from '../native/engine'
 import { whatsapp } from '../native/statuses'
@@ -22,7 +22,7 @@ const TIME = new Date(2026, 11, 25, 18, 4)
 
 let App: ComponentType
 let goBack: () => unknown
-let onAppState: (state: AppStateStatus) => unknown
+let comeBack: () => unknown
 
 /** The later ones are newer. */
 function put(folder: string, name: string, minutes = 0) {
@@ -59,7 +59,8 @@ beforeEach(async () => {
     return { remove: () => undefined }
   })
   jest.spyOn(AppState, 'addEventListener').mockImplementation((name, listener) => {
-    if (name === 'change') onAppState = listener as (state: AppStateStatus) => unknown
+    // The first page also listens. The page with the statuses is the last one that asks.
+    if (name === 'focus') comeBack = listener as () => unknown
     return { remove: () => undefined }
   })
 })
@@ -102,7 +103,7 @@ it('asks once for the folder, and explains what it does with it', async () => {
   expect(whatsapp.asked).toEqual(['com.whatsapp', 'com.whatsapp', 'com.whatsapp'])
   // Back in the app, the folder is read again.
   whatsapp.folders.set('com.whatsapp', 'missing')
-  await act(async () => void (await onAppState('active')))
+  await act(async () => void (await comeBack()))
   expect(screen.getByText(/No folder with statuses was found/)).toBeOnTheScreen()
   whatsapp.folders.set('com.whatsapp', FOLDER)
   await act(async () => void goBack())
@@ -187,12 +188,14 @@ it('saves those with a tick unchanged, marks them, and keeps no link and no pers
 it('never overwrites a file, also when the same status is saved again', async () => {
   whatsapp.folders.set('com.whatsapp', FOLDER)
   mkdirSync(SAVED, { recursive: true })
-  writeFileSync(join(SAVED, 'WhatsApp Status 2026-12-25 18.04.jpg'), 'saved before')
+  const first = join(SAVED, 'WhatsApp Status 2026-12-25 18.04.jpg')
+  writeFileSync(first, 'saved before')
   await open()
   await press(/^Photo/, 'checkbox')
   await press('Save 1')
   expect(await screen.findByText('Saved 1 file. It is under Saved.')).toBeOnTheScreen()
   expect(readdirSync(SAVED)).toContain('WhatsApp Status 2026-12-25 18.04 (1).jpg')
+  expect(readFileSync(first, 'utf8')).toBe('saved before')
 })
 
 it('explains a status that has disappeared, and saves the others', async () => {

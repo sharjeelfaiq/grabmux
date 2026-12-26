@@ -20,10 +20,9 @@ const NAMES: Record<StatusApp, string> = {
 export function StatusPage() {
   const { apps, app, close, show, read } = useStatusStore()
   useEffect(() => {
-    // The user may have watched more of them in the meantime.
-    const change = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void read()
-    })
+    // The user may have watched more of them in the meantime. Beside WhatsApp on a split screen, only
+    // the focus changes.
+    const change = AppState.addEventListener('focus', () => void read())
     return () => change.remove()
   }, [read])
   return (
