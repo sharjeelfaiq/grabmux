@@ -91,6 +91,11 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   move(from: string, to: string): Promise<void>
   copy(from: string, to: string): Promise<void>
   remove(path: string): Promise<void>
+  /** The same at once, for the database. It is opened before anything can wait. */
+  sizeNow(path: string): number | null
+  moveNow(from: string, to: string): void
+  copyNow(from: string, to: string): void
+  removeNow(path: string): void
   cut(path: string, bytes: number): Promise<void>
   freeBytes(path: string): Promise<number>
   sha256(path: string): Promise<string>

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { failureSchema, type FailureKind } from '@shared/failures'
 import type { DownloadChoice } from '../downloads/job'
 import type { Database } from './database'
+import { clearGoodCopies } from './good-copies'
 import { letGoOfCopy } from './migrate'
 import { putBack, takeOut, type RemovedRow } from './removed-rows'
 import { savedSubtitles, toColumn } from './saved-subtitles'
@@ -66,6 +67,7 @@ export class FailedStore {
   remove(id?: number): RemovedRow[] {
     const rows = takeOut(this.database, 'failed_downloads', id)
     letGoOfCopy(this.database)
+    if (id === undefined) clearGoodCopies(this.database)
     return rows
   }
 

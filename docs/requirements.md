@@ -615,6 +615,16 @@ Since GM-287, an error in Grabmux itself does not leave an empty window or close
   code, also those of Android's part of the app. Links, folders and everything in quotation marks are left out, and
   nothing is sent. "Errors of Grabmux" in Settings, under Help, copies them. It is only there once there is one.
 
+### When the history and settings are damaged
+
+Since GM-287, Grabmux checks the file with the history, the queue and the settings at each start:
+
+- Once a week it makes a good copy beside it and keeps the newest two. "Clear history" clears the copies too. A single
+  video that was taken off the list can stay in them for up to two weeks.
+- If the file is damaged, empty or of another program, Grabmux asks whether to use the last good copy, with its date and
+  its number of videos, or to start with empty lists. At most seven days are missing in a copy.
+- The damaged file stays beside the new one as `grabmux-damaged.db` until the history is cleared. Saved videos are never touched.
+
 ### After a bot check
 
 Nothing can prevent the check, so Grabmux makes it easier to deal with (GM-242), and keeps people calm

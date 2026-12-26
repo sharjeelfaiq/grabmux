@@ -30,7 +30,8 @@ import { watchCrashes } from './crash-watch'
 import { Connection } from './connection/connection'
 import { deleteFile } from './delete-file'
 import { createDialogs } from './dialogs'
-import { openDatabase } from './database/open-database'
+import type { Database } from 'better-sqlite3'
+import { openOrAsk } from './database/open-or-ask'
 import { DeviceStore } from '@shared/backend/database/devices'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
@@ -116,11 +117,8 @@ function showWindow(): void {
 const dialogs = createDialogs(() => mainWindow)
 const crashes = watchCrashes(() => mainWindow)
 
-function startBackend(): void {
+function startBackend(database: Database): void {
   const data = app.getPath('userData')
-  const database = openDatabase(join(data, 'grabmux.db'))
-  app.once('quit', () => database.close())
-
   const engines = new EngineStore(engineFolders())
   // Window tests bring their own engine. The packaged app ignores this.
   const testPrograms = app.isPackaged ? undefined : process.env['GRABMUX_TEST_PROGRAMS']
@@ -293,7 +291,9 @@ app.on('second-instance', (_event, args) => {
 void app.whenReady().then(() => {
   if (!isOnlyCopy) return
   try {
-    startBackend()
+    const database = openOrAsk()
+    if (database) startBackend(database)
+    else return app.exit()
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
     dialog.showErrorBox('Grabmux could not open its settings', reason)

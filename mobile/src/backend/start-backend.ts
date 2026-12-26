@@ -12,6 +12,7 @@ import { AppUpdates } from '@shared/backend/app-updates'
 import { Backend } from '@shared/backend/backend'
 import { FailedStore } from '@shared/backend/database/failed'
 import { Crashes } from '@shared/backend/crashes'
+import { GoodCopies } from '@shared/backend/database/good-copies'
 import { HistoryStore } from '@shared/backend/database/history'
 import { KeptListStore } from '@shared/backend/database/kept-lists'
 import { PictureStore } from '@shared/backend/database/pictures'
@@ -33,7 +34,7 @@ import * as Clipboard from 'expo-clipboard'
 import { join } from 'node:path'
 import { Appearance, AppState, Linking } from 'react-native'
 import engine, { type Opened } from '../../modules/grabmux-engine'
-import { openDatabase } from '../database/open-database'
+import { databaseFiles, openDatabase } from '../database/open-database'
 import { EngineStore, YT_DLP } from '../engines/engine-store'
 import { selfTest } from '../engines/self-test'
 import { DOWNLOADS, savedFile } from '../platform/saving'
@@ -68,7 +69,9 @@ interface StartOptions {
 export function startBackend(options: StartOptions) {
   const { files } = engine.folders()
   const events = new Events()
-  const database = openDatabase(options.databaseName ?? DATABASE_NAME, files)
+  const name = options.databaseName ?? DATABASE_NAME
+  const database = openDatabase(name, files)
+  new GoodCopies(database, databaseFiles, `${files}/${name}`).start()
   const store = new EngineStore()
   const settings = new SettingsStore(database, DOWNLOADS, {
     // Many phones cannot play the best formats of YouTube smoothly, or at all.

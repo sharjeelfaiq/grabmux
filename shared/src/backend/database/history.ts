@@ -4,6 +4,7 @@ import type { QualityChoice } from '@shared/quality'
 import { CollectionStore, collectionsColumn } from './collections'
 import type { Database } from './database'
 import { readVideoRows, videoColumns } from './video-rows'
+import { clearGoodCopies } from './good-copies'
 import { letGoOfCopy } from './migrate'
 import { forgetRemembered, remember, remembered, type RememberedVideo } from './remembered'
 import { putBack, takeOut, type RemovedRow } from './removed-rows'
@@ -182,6 +183,7 @@ export class HistoryStore {
       remember(this.database, rows)
     })()
     letGoOfCopy(this.database)
+    if (id === undefined) clearGoodCopies(this.database)
     return rows
   }
 
@@ -193,6 +195,7 @@ export class HistoryStore {
   forgetRemembered(): void {
     forgetRemembered(this.database)
     letGoOfCopy(this.database)
+    clearGoodCopies(this.database)
   }
 
   /** Each one comes back to its place, which is the time when it was saved. */
