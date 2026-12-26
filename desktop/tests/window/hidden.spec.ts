@@ -1,0 +1,127 @@
+import { execFile } from 'node:child_process'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import electronPath from 'electron'
+import { fakeEngine } from './fake-engine'
+import { launchApp, newProfile, projectRoot } from './launch'
+import { addToQueue, button, openPart, queueRows, savedTiles, saveTo } from './screen'
+
+// The real window and the real icon beside the clock. Only its menu is read instead of shown.
+
+let app: ElectronApplication
+let page: Page
+let profile: string
+
+interface Seen {
+  icon?: Electron.Tray
+  text: string
+  menu?: Electron.Menu
+  shownNotifications: Electron.Notification[]
+}
+
+test.beforeEach(async () => {
+  profile = newProfile()
+  const videos = { works_00001: { title: 'First video' }, works_00002: { title: 'Second video' } }
+  app = await launchApp(profile, [], fakeEngine(join(profile, 'fake'), videos))
+  page = await app.firstWindow()
+  await app.evaluate(({ Tray }) => {
+    const seen = globalThis as unknown as Seen
+    const { setToolTip } = Tray.prototype
+    Tray.prototype.setToolTip = function (this: Electron.Tray, text: string) {
+      seen.icon = this
+      seen.text = text
+      setToolTip.call(this, text)
+    }
+    Tray.prototype.popUpContextMenu = (menu) => void (seen.menu = menu)
+  })
+  await saveTo(app, page, newProfile())
+  await addToQueue(page, 'works_00001', 'works_00002')
+})
+test.afterEach(() => app.close())
+
+const state = () =>
+  app.evaluate(({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows()[0]!
+    return {
+      isVisible: window.isVisible(),
+      isMinimized: window.isMinimized(),
+      isMaximized: window.isMaximized(),
+      bounds: window.getNormalBounds(),
+    }
+  })
+const minimise = async () => {
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.minimize())
+  await expect.poll(async () => (await state()).isVisible).toBe(false)
+}
+const text = () => app.evaluate(() => (globalThis as unknown as Seen).text)
+const press = (kind: 'click' | 'right-click') =>
+  app.evaluate((_, kind) => void (globalThis as unknown as Seen).icon!.emit(kind), kind)
+const menu = async () => {
+  await press('right-click')
+  return app.evaluate(() =>
+    (globalThis as unknown as Seen).menu!.items.map(({ label }) => label).filter(Boolean),
+  )
+}
+const choose = (label: string) =>
+  app.evaluate((_, label) => {
+    const { items } = (globalThis as unknown as Seen).menu!
+    items.find((item) => item.label === label)!.click()
+  }, label)
+const isBack = async () => {
+  const { isVisible, isMinimized } = await state()
+  return isVisible && !isMinimized
+}
+
+test('a minimised window waits beside the clock, and a click brings it back as it was', async () => {
+  const before = await state()
+  await minimise()
+  const told = () =>
+    app.evaluate(() => (globalThis as unknown as Seen).shownNotifications.map(({ title }) => title))
+  expect(await told()).toEqual(['Grabmux is still open'])
+  await press('click')
+  await expect.poll(isBack).toBe(true)
+  expect(await state()).toEqual(before)
+
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.maximize())
+  await expect.poll(async () => (await state()).isMaximized).toBe(true)
+  await minimise()
+  // It is said only once.
+  expect(await told()).toHaveLength(1)
+  await press('click')
+  await expect.poll(isBack).toBe(true)
+  expect((await state()).isMaximized).toBe(true)
+})
+
+test('starting Grabmux again brings the hidden window back', async () => {
+  await minimise()
+  const args = [projectRoot, `--user-data-dir=${profile}`]
+  await promisify(execFile)(electronPath as unknown as string, args, { timeout: 15_000 })
+  await expect.poll(isBack).toBe(true)
+})
+
+test('the icon says what waits, starts it, and downloads go on while the window is hidden', async () => {
+  await minimise()
+  await expect.poll(text).toBe('Grabmux\nWaiting: 2 videos')
+  expect(await menu()).toEqual(['Open Grabmux', 'Start waiting downloads', 'Exit Grabmux'])
+  await choose('Start waiting downloads')
+  await expect.poll(text, { timeout: 20_000 }).toBe('Grabmux')
+  expect((await state()).isVisible).toBe(false)
+  expect(await menu()).toEqual(['Open Grabmux', 'Exit Grabmux'])
+  await choose('Open Grabmux')
+  await expect.poll(isBack).toBe(true)
+  await expect(await savedTiles(page)).toHaveCount(2)
+})
+
+test('Exit in its menu ends Grabmux, and what waits is still there next time', async () => {
+  await minimise()
+  await menu()
+  const closed = app.waitForEvent('close')
+  await choose('Exit Grabmux')
+  await closed
+  app = await launchApp(profile, [], fakeEngine(join(profile, 'again'), {}))
+  page = await app.firstWindow()
+  await openPart(page, 'Downloading')
+  await expect(queueRows(page)).toHaveCount(2)
+  await expect(button(page, 'Start all')).toBeVisible()
+})

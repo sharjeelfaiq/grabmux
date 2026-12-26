@@ -64,6 +64,7 @@ export class SettingsStore {
       severalPieces: true,
       untestedSites: true,
       aiApps: false,
+      hiddenNoticeRead: false,
       speedLimit: null,
       fileDetails: true,
       chapters: true,

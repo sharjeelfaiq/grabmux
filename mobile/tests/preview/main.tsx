@@ -33,6 +33,7 @@ const settings: SettingsReply = {
   noticeRead: !is('first'),
   storyNoticeRead: true,
   aiApps: false,
+  hiddenNoticeRead: false,
   theme: 'system',
   notifications: true,
   copiedLinks: 'fill',
