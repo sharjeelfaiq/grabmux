@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
 
 PackageIdentifier: SharjeelFaiq.Grabmux
-PackageVersion: 1.5.0
+PackageVersion: 1.6.0
 Platform:
   - Windows.Desktop
 MinimumOSVersion: 10.0.22000.0
@@ -15,10 +15,10 @@ UpgradeBehavior: install
 Protocols:
   - grabmux
 ProductCode: 757df3df-2f09-5b0e-bf13-c07b135d79b0
-ReleaseDate: 2026-12-24
+ReleaseDate: 2026-12-26
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/sharjeelfaiq/grabmux/releases/download/1.5.0/Grabmux-Setup-1.5.0.exe
-    InstallerSha256: 57F5AD016C1C84E7279206BE992B4DA74387CA787319B65EA653A93731497E40
+    InstallerUrl: https://github.com/sharjeelfaiq/grabmux/releases/download/1.6.0/Grabmux-Setup-1.6.0.exe
+    InstallerSha256: A0FBCC47EBDE202F6CDE7687760AA65C145B7E4EE45770F48B4B068A199500CA
 ManifestType: installer
 ManifestVersion: 1.12.0

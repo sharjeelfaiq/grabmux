@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
 
 PackageIdentifier: SharjeelFaiq.Grabmux
-PackageVersion: 1.5.0
+PackageVersion: 1.6.0
 PackageLocale: en-US
 Publisher: Sharjeel Faiq
 PublisherUrl: https://github.com/sharjeelfaiq
@@ -9,20 +9,20 @@ PublisherSupportUrl: https://github.com/sharjeelfaiq/grabmux/issues
 PackageName: Grabmux
 PackageUrl: https://grabmux.app
 License: GPL-3.0-or-later
-LicenseUrl: https://github.com/sharjeelfaiq/grabmux/blob/1.5.0/LICENSE
+LicenseUrl: https://github.com/sharjeelfaiq/grabmux/blob/1.6.0/LICENSE
 Copyright: Copyright (C) 2026 Sharjeel Faiq
-ShortDescription: Windows desktop app that saves single public YouTube videos and Shorts at the best quality offered.
+ShortDescription: Windows desktop app that saves public videos from YouTube and other sites at the best quality offered.
 Description: |-
-  Grabmux is a free app for Windows 11 (64-bit). You paste the link of a public YouTube video or Short, choose a quality, and it saves the file to your PC at up to the best quality YouTube offers for that video.
-  It runs on your computer. There is no Grabmux server and no account. Nothing is re-encoded.
-  Download only videos you own or have permission to save. YouTube's terms generally prohibit downloading without permission, and copyright still applies.
-  Grabmux is an independent project. It is not made, approved or sponsored by YouTube or Google.
+  Grabmux is a free app for Windows 11 (64-bit). You paste the link of a public video from YouTube, TikTok, Facebook, Instagram or another supported site, choose a quality, and it saves the file to your PC at up to the best quality the site offers for that video.
+  It runs on your computer. There is no Grabmux server and no account. Nothing is converted unless you choose something that needs it, such as MP3.
+  Download only videos you own or have permission to save. YouTube's terms generally prohibit downloading without permission, the other sites have rules of their own, and copyright still applies.
+  Grabmux is an independent project. It is not made, approved or sponsored by YouTube, Google or any other site.
 Tags:
   - ffmpeg
   - subtitles
   - video
   - video-downloader
   - yt-dlp
-ReleaseNotesUrl: https://github.com/sharjeelfaiq/grabmux/releases/tag/1.5.0
+ReleaseNotesUrl: https://github.com/sharjeelfaiq/grabmux/releases/tag/1.6.0
 ManifestType: defaultLocale
 ManifestVersion: 1.12.0
