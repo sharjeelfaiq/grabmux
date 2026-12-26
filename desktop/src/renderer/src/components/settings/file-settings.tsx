@@ -2,18 +2,67 @@ import { Row, Rows } from '@/components/rows'
 import { Switch } from '@/components/ui/switch'
 import { useAppStore } from '@shared/ui/app-store'
 import {
+  FILE_DATES,
+  FILE_NAMES,
+  nameExample,
+  NAMES_NOTE,
+  NAMING_SWITCHES,
+} from '@shared/ui/naming-choices'
+import {
   CHAPTERS_NOTE,
   COVER_NOTE,
   FILE_DETAILS_NOTE,
   SOUND_COVERS,
 } from '@shared/ui/settings-choices'
 import { PickOne } from './pick-one'
+import { SponsorSettings } from './sponsor-settings'
+import { SubtitleSettings } from './subtitle-settings'
 
 export function FileSettings() {
-  const { settings, setFileDetails, setChapters, setCover } = useAppStore()
+  const { settings, setNaming, setFileDetails, setChapters, setCover } = useAppStore()
   if (!settings) return null
   return (
     <Rows>
+      <Row
+        name="File names"
+        note={NAMES_NOTE}
+        control={
+          <PickOne
+            label="File names"
+            choices={FILE_NAMES}
+            chosen={settings.fileName}
+            onChange={(fileName) => void setNaming({ fileName })}
+          />
+        }
+      >
+        <p>{nameExample(settings)}</p>
+      </Row>
+      {NAMING_SWITCHES.map(({ setting, name, note }) => (
+        <Row
+          key={setting}
+          name={name}
+          note={note}
+          control={
+            <Switch
+              label={name}
+              isOn={settings[setting]}
+              onChange={(isOn) => void setNaming({ [setting]: isOn })}
+            />
+          }
+        />
+      ))}
+      <Row
+        name="Date of the file"
+        note={'Windows shows it as "Date modified", and can sort by it.'}
+        control={
+          <PickOne
+            label="Date of the file"
+            choices={FILE_DATES}
+            chosen={settings.fileDate}
+            onChange={(fileDate) => void setNaming({ fileDate })}
+          />
+        }
+      />
       <Row
         name="Details in the file"
         note={FILE_DETAILS_NOTE}
@@ -36,6 +85,8 @@ export function FileSettings() {
           />
         }
       />
+      <SponsorSettings />
+      <SubtitleSettings settings={settings} />
       <Row
         name="Cover of sound files"
         note={COVER_NOTE}

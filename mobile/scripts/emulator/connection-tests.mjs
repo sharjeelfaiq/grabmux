@@ -4,6 +4,7 @@ import {
   api,
   check,
   control,
+  find,
   isWorking,
   look,
   notices,
@@ -18,6 +19,7 @@ import {
   sleep,
   test,
   touch,
+  touchBelow,
   until,
   waitFor,
 } from './phone.mjs'
@@ -75,8 +77,9 @@ test('waits for Wi-Fi with its files, and goes on by itself when Wi-Fi is back',
   } finally {
     shell('svc wifi enable')
   }
-  await waitFor(/saved and checked/i, 120)
-  check(saved().length === before + 1, 'The video was not saved')
+  // It went on in the queue, which says nothing more about a video that was saved.
+  await until(() => saved().length === before + 1, 'the saved video', 120)
+  await until(() => !find(/^Waiting for Wi-Fi/), 'the end of the waiting')
   await until(() => !isWorking(), 'the end of the service')
 })
 
@@ -94,6 +97,25 @@ test('saves one video with mobile data when the person allows it', async () => {
     shell('svc wifi enable')
   }
   await switchOnlyWifi()
+})
+
+test('has a speed limit that can be taken away while a video is downloaded', async () => {
+  const before = saved().length
+  await openSettings('Internet')
+  await touchBelow('Speed limit, in MB per second')
+  shell('input text 0.1')
+  shell('input keyevent KEYCODE_BACK')
+  await sleep(1000)
+  picture('speed-limit')
+  await showClip()
+  await control('slow=1')
+  await pressDownload()
+  await waitFor(/^Limited to 0\.1 MB per second/, 60)
+  picture('limited')
+  await touch('No limit for this one')
+  await until(() => !find(/^Limited to/), 'the end of the limit')
+  await control('')
+  await until(() => saved().length === before + 1, 'the saved video', 120)
 })
 
 await runTests('connection')

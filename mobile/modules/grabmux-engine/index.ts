@@ -17,11 +17,29 @@ export interface EnginePaths {
   ytDlp: string
 }
 
+/** The name of a file, and the text in it. */
+interface PickedText {
+  name: string
+  text: string
+}
+
 /** What opened the app: a link from another app, or a tap on a notification. */
 export interface Opened {
   text?: string
   page?: string
+  /** The address of a file that another app shared. */
+  file?: string
 }
+
+/** A photo or video that WhatsApp keeps of a status. */
+export interface StatusFile {
+  uri: string
+  name: string
+  type: string
+  /** In milliseconds. */
+  changedAt: number
+}
+export type StatusApp = 'com.whatsapp' | 'com.whatsapp.w4b'
 
 type Events = {
   onOutput: (event: { id: number; source: 'stdout' | 'stderr'; lines: string[] }) => void
@@ -36,12 +54,23 @@ type Events = {
   /** What downloads would use now. Only after watchConnection. */
   onConnection: (event: { connection: 'free' | 'costs-data' | 'none' }) => void
   onInstallProblem: (event: { problem: string }) => void
+  /** It is time for the queue. Without an exact alarm, Android lets no work start behind other apps. */
+  onAlarm: (event: { mayStart: boolean }) => void
+  /** It is time for a reminder, and Grabmux decides what to show. */
+  onReminder: () => void
 }
 
 declare class GrabmuxEngine extends NativeModule<Events> {
   /** Repairing unpacks everything again. */
   prepare(repair: boolean): Promise<EnginePaths>
-  start(id: number, program: string, args: readonly string[], folder: string | null): Promise<void>
+  start(
+    id: number,
+    program: string,
+    args: readonly string[],
+    folder: string | null,
+    /** Added to the usual environment. */
+    env: Readonly<Record<string, string>>,
+  ): Promise<void>
   stop(id: number): Promise<void>
   /** Names of the app's programs that are running, for tests. */
   listPrograms(): Promise<string[]>
@@ -62,6 +91,7 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   cut(path: string, bytes: number): Promise<void>
   freeBytes(path: string): Promise<number>
   sha256(path: string): Promise<string>
+  sha256OfText(text: string): Promise<string>
   /** The length of a file without the zeros at its end. */
   endOfData(path: string): Promise<number>
   readAsset(name: string): Promise<string>
@@ -71,14 +101,25 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   writeSecret(path: string, text: string): Promise<void>
   readSecret(path: string): Promise<string>
 
-  /** Without a folder, the video goes to Downloads. */
+  /** Without a folder, the video goes to Downloads. "inside" is a folder in it, which is made if needed. */
   saveVideo(
     source: string,
     folder: string | null,
+    inside: string | null,
     name: string,
     type: string,
   ): Promise<{ uri: string; name: string }>
+  /** Deletes a file that was just saved. False if it is still there. */
+  takeBack(uri: string): Promise<boolean>
   savedBytes(uri: string): Promise<number | null>
+  /** The same for many files, in their order. */
+  /** The files in Downloads that this installation saved. */
+  ownDownloads(): Promise<{ uri: string; name: string }[]>
+  savedSizes(uris: string[]): Promise<(number | null)[]>
+  /** Deletes a file that was saved at this time in milliseconds, unless it is another one now. */
+  deleteSaved(uri: string, savedAt: number): Promise<'deleted' | 'missing' | 'another' | 'refused'>
+  /** In milliseconds. Only for files in Downloads. False elsewhere. */
+  setFileDate(uri: string, date: number): Promise<boolean>
   /** Null if the folder is gone, or may not be used any more. */
   describeFolder(
     folder: string,
@@ -87,8 +128,37 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   shareVideo(uri: string, type: string): Promise<void>
   showFolder(folder: string | null): Promise<void>
   pickFolder(): Promise<string | null>
+  /** Which of them are on this phone. */
+  statusApps(): Promise<StatusApp[]>
+  /**
+   * The state "taken-back" means that the user or Android ended the access to the folder, and "failed"
+   * that it could not be read this time.
+   */
+  listStatuses(
+    app: StatusApp,
+  ): Promise<
+    | { state: 'not-chosen' | 'taken-back' | 'missing' | 'failed' }
+    | { state: 'found'; items: StatusFile[] }
+  >
+  /** A small JPEG as Base64. */
+  statusPicture(uri: string): Promise<string | null>
+  /** Copies it unchanged. Without a folder, it goes to Downloads. */
+  saveStatus(
+    uri: string,
+    folder: string | null,
+    name: string,
+    type: string,
+  ): Promise<{ uri: string; name: string }>
+  /** False for a folder that is not of this app, and null when the user chose none. */
+  pickStatusFolder(app: StatusApp): Promise<boolean | null>
   /** Answers with the path of a copy. */
   pickFile(): Promise<string | null>
+  /** The text of a file that the user chooses. It fails with "too large" beyond this many bytes. */
+  pickText(most: number): Promise<PickedText | null>
+  /** The same for a file that another app shared. */
+  readShared(address: string, most: number): Promise<PickedText>
+  /** Writes a text to a new file where the user wants it. */
+  saveText(name: string, text: string): Promise<true | null>
 
   startWork(
     title: string,
@@ -103,9 +173,40 @@ declare class GrabmuxEngine extends NativeModule<Events> {
     cancel: string | null,
   ): Promise<void>
   endWork(): Promise<void>
+  /**
+   * Calls onAlarm at this time in milliseconds, and opens the app for it. Null takes it back. The title is
+   * shown while Grabmux works, and the reminder if Android does not let it.
+   */
+  setAlarm(at: number | null, title: string, reminder: string, body: string): Promise<void>
+  /**
+   * Shows this notification at that time if Grabmux is closed, and calls onReminder otherwise. Null takes
+   * it back.
+   */
+  setReminder(at: number | null, title: string, body: string): Promise<void>
+  /** A notification that stays while Grabmux waits for something. Null takes it away. */
+  showWaiting(text: string | null): Promise<void>
+  /** Whether an alarm has opened the app just now. */
+  isWoken(): boolean
+  /** Without the user's permission, Android is late and only reminds. */
+  canStartOnTime(): Promise<boolean>
+  /** Opens the page of Android that has this permission. */
+  askToStartOnTime(): Promise<void>
   notify(title: string, body: string, page: string): Promise<void>
   /** Tells the first state soon, and then each change, until it is called with false. */
   watchConnection(isWanted: boolean): Promise<void>
+  /** The mode is "system", "none" or the kind of an own proxy: "http", "https" or "socks5". */
+  setConnection(
+    mode: string,
+    host: string,
+    port: number,
+    user: string,
+    password: string,
+    onlyIPv4: boolean,
+  ): Promise<void>
+  /** The address of the proxy that Android uses for sites. */
+  systemProxy(): Promise<string | null>
+  /** Whether a site answers, and what is in the way if not. */
+  reach(address: string): Promise<'yes' | 'no' | 'no-proxy' | 'proxy-login'>
   takeOpened(): Promise<Opened | null>
   /** The text that another app copied since the last time, if it can hold a link. */
   readNewCopy(): Promise<string | null>

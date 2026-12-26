@@ -1,29 +1,49 @@
-/** The two lines of the logo and of the app's progress: picture and sound become one file. */
-export function JoiningLines() {
-  const lines = [
-    'M1 40H560C640 40 640 92 720 92',
-    'M1 144H560C640 144 640 92 720 92',
-    'M720 92H1079',
-  ]
-  const ends = ['M1 28v24', 'M1 132v24', 'M1079 80v24']
+/** The two lines of the logo at the top of a page. They run into the picture of the app below. */
+export function LinesFromAbove({ className }: { className?: string }) {
   return (
-    <div aria-hidden className="relative mx-auto max-w-[1080px]">
-      <svg viewBox="0 0 1080 160" fill="none" className="block w-full">
-        {[
-          ['stroke-foreground', 24],
-          ['stroke-signal', 20],
-        ].map(([stroke, width]) =>
-          lines.map((line) => (
-            <path key={`${stroke}${line}`} d={line} className={`${stroke}`} strokeWidth={width} />
-          )),
-        )}
-        {ends.map((end) => (
-          <path key={end} d={end} strokeWidth={2} className="stroke-foreground" />
-        ))}
+    <svg viewBox="0 0 234 300" aria-hidden className={className}>
+      <path
+        d="M26 0V96L117 174L208 96V0M117 160V300"
+        fill="none"
+        className="stroke-primary"
+        strokeWidth="52"
+      />
+    </svg>
+  )
+}
+
+/** The same lines with a stem that fills its place, down to the picture below it. */
+export function LinesInto({ className }: { className?: string }) {
+  return (
+    <div aria-hidden className={className}>
+      <svg width="234" height="100%" className="block">
+        <path
+          d="M26 0V96L117 174L208 96V0M117 160V2000"
+          fill="none"
+          className="stroke-primary"
+          strokeWidth="52"
+        />
       </svg>
-      <span className="absolute bottom-[86%] left-0 leading-none font-semibold">Video</span>
-      <span className="absolute bottom-[21%] left-0 leading-none font-semibold">Audio</span>
-      <span className="absolute right-0 bottom-[53%] leading-none font-semibold">One file</span>
+    </div>
+  )
+}
+
+/** Picture and sound become one file, with the lines of the logo. */
+export function JoiningLines() {
+  return (
+    <div aria-hidden className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 md:gap-x-6">
+      <div className="flex h-full flex-col justify-between py-[3%] leading-none font-bold md:text-[22px]">
+        <span>Video</span>
+        <span>Audio</span>
+      </div>
+      <svg viewBox="0 0 800 200" fill="none" className="block w-full">
+        <path
+          d="M0 26H420L520 100L420 174H0M500 100H800"
+          className="stroke-primary"
+          strokeWidth="52"
+        />
+      </svg>
+      <span className="leading-none font-bold md:text-[22px]">One file</span>
     </div>
   )
 }

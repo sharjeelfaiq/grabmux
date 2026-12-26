@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import type { Settings } from '@shared/api'
+import type { Settings, SponsorReply } from '@shared/api'
 import type { QualityChoice } from '@shared/quality'
 import { prepareJob } from '@shared/backend/downloads/prepare-job'
 import { sampleDetails } from './samples'
@@ -16,11 +16,16 @@ const sound = { kind: 'audio' } as const
 
 const chapters = [{ title: 'Start', startSeconds: 0, endSeconds: 9 }]
 
-async function prepare(changes: Partial<Settings>, quality: QualityChoice = sound) {
+async function prepare(
+  changes: Partial<Settings>,
+  quality: QualityChoice = sound,
+  found: SponsorReply = { status: 'off' },
+) {
   const options = {
     settings: { get: () => ({ saveFolder, ...changes }) },
     unfinished: { find: () => undefined },
     ownFolders: [],
+    sponsorBlock: { find: () => Promise.resolve(found) },
   } as unknown as Parameters<typeof prepareJob>[0]
   const details = { ...sampleDetails('4k'), publishedOn: '2026-12-25', chapters }
   const known = { details, infoJson: '{}', readAt: 0 }
@@ -57,4 +62,16 @@ it('adds a cover to sound and to videos as the user wants', async () => {
 it('writes chapters unless the user turned that off', async () => {
   expect((await prepare({ chapters: true })).chapters).toEqual(chapters)
   expect((await prepare({ chapters: false })).chapters).toBeUndefined()
+})
+
+it('takes the marked parts as the user wants, or the reason why there are none', async () => {
+  const parts = [{ kind: 'sponsor', start: 1, end: 5 } as const]
+  const sponsors = async (found: SponsorReply, quality: QualityChoice = sound) =>
+    (await prepare({ sponsorParts: 'remove' }, quality, found)).sponsors
+  const found = { status: 'found', parts } as const
+  expect(await sponsors(found)).toEqual({ how: 'remove', parts })
+  expect(await sponsors(found, { ...sound, keepsSponsors: true })).toBeUndefined()
+  expect(await sponsors({ status: 'off' })).toBeUndefined()
+  expect((await sponsors({ status: 'found', parts: [] }))?.note).toBe('no-sponsors')
+  expect((await sponsors({ status: 'unreachable' }))?.note).toBe('sponsors-unknown')
 })

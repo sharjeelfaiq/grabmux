@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { Modal, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { RADIUS, useColours } from './colours'
@@ -11,13 +11,16 @@ interface SheetProps {
   onClose: () => void
   /** What the back button of the phone does, when that is not closing. */
   onBack?: () => void
-  children: ReactNode
+  children?: ReactNode
+  /** Scrolls by itself, in place of the children. For a list that can be very long. */
+  list?: ReactElement
   /** Stays in view while the rest scrolls. */
   footer?: ReactNode
 }
 
 /** Comes from the bottom, above the page that stays as it is. */
-export function Sheet({ label, onClose, onBack = onClose, children, footer }: SheetProps) {
+export function Sheet(props: SheetProps) {
+  const { label, onClose, onBack = onClose, children, list, footer } = props
   const colours = useColours()
   const insets = useSafeAreaInsets()
   const width = { width: '100%', maxWidth: 640 } as const
@@ -46,17 +49,19 @@ export function Sheet({ label, onClose, onBack = onClose, children, footer }: Sh
             backgroundColor: colours.card,
           }}
         >
-          <ScrollView
-            style={{ flexGrow: 0, flexShrink: 1 }}
-            contentContainerStyle={{
-              padding: 16,
-              paddingBottom: footer ? 16 : insets.bottom + 20,
-              gap: 16,
-            }}
-            keyboardShouldPersistTaps="handled"
-          >
-            {children}
-          </ScrollView>
+          {list ?? (
+            <ScrollView
+              style={{ flexGrow: 0, flexShrink: 1 }}
+              contentContainerStyle={{
+                padding: 16,
+                paddingBottom: footer ? 16 : insets.bottom + 20,
+                gap: 16,
+              }}
+              keyboardShouldPersistTaps="handled"
+            >
+              {children}
+            </ScrollView>
+          )}
           {footer && (
             <View
               style={{

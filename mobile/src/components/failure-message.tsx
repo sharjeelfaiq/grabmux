@@ -1,12 +1,13 @@
-import { failureMessage, explain, type Failure } from '@shared/failures'
+import { asksForPassword, failureMessage, explain, type Failure } from '@shared/failures'
 import {
-  nextStep,
   showLog,
-  type FailureActions,
+  useNextStep,
+  type FailureMessageProps,
   type LogButtonsProps,
   type NextStep,
 } from '@shared/ui/failure-step'
 import { reportWords } from '@shared/reports'
+import { hasSignIn } from '@shared/sites'
 import { signInOf } from '@shared/ui/sign-in'
 import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
@@ -14,29 +15,24 @@ import { Button } from '../ui/button'
 import { useColours } from '../ui/colours'
 import { Stack, Wrap } from '../ui/layout'
 import { Heading, Status, Text } from '../ui/text'
+import { BotCheckHelp } from './bot-check'
 import { FeedbackButton } from './feedback-button'
 import { OutageNote } from './outage'
+import { PasswordForm } from './password-form'
 import { ChangeFolderButton, SaveFolderPath } from './save-folder'
 import { SignInDialog } from './sign-in-dialog'
 
-interface FailureMessageProps extends FailureActions {
-  failure: Failure
-  /** Something else that went wrong while dealing with the failure. */
-  problem?: string
-  onDeleteFiles?: () => void
-}
-
 /** Why one video failed, with the usual next step for it. */
 export function FailureMessage(props: FailureMessageProps) {
-  const { failure, problem, onDeleteFiles } = props
+  const { failure, onDeleteFiles, onReadAgain, onPassword } = props
   return (
     <FailureReport
       failure={failure}
       message={failureMessage(failure)}
-      note={problem}
-      step={nextStep(failure, props)}
-      onSignedIn={props.onReadAgain}
+      {...useNextStep(props)}
+      onSignedIn={onReadAgain}
     >
+      {onPassword && asksForPassword(failure.kind) && <PasswordForm onSend={onPassword} />}
       {onDeleteFiles && <Button onPress={onDeleteFiles}>Delete the files</Button>}
     </FailureReport>
   )
@@ -47,6 +43,8 @@ interface FailureReportProps {
   message: string
   note?: string
   step?: NextStep
+  /** Beside a main step that waits. */
+  again?: NextStep
   onSignedIn: () => void
   /** More buttons. */
   children?: ReactNode
@@ -54,15 +52,23 @@ interface FailureReportProps {
 
 /** One plain message, one next step, and the log. */
 export function FailureReport(props: FailureReportProps) {
-  const { failure, message, note, step, onSignedIn, children } = props
+  const { failure, message, note, step, again, onSignedIn, children } = props
   const colours = useColours()
   const { title, next } = explain(failure.kind, failure.site)
   const site = failure.site ?? 'youtube'
   const [isSigningIn, setIsSigningIn] = useState(false)
+  const isBotCheck = failure.kind === 'bot-check'
+  const signIn = failure.signIn && hasSignIn(site) && (
+    <Button onPress={() => setIsSigningIn(true)}>
+      {failure.signIn === 'none' ? `Use ${signInOf(site)}` : 'Replace the sign-in'}
+    </Button>
+  )
   return (
     <Stack>
       <Heading accessibilityLiveRegion="assertive">{title}</Heading>
-      <Text>{message}</Text>
+      {message.split('\n').map((line) => (
+        <Text key={line}>{line}</Text>
+      ))}
       <OutageNote kind={failure.kind} />
       {note && <Text>{note}</Text>}
       {next === 'continue' && (
@@ -81,12 +87,13 @@ export function FailureReport(props: FailureReportProps) {
         )}
         {next === 'continue' && <ChangeFolderButton />}
         {children}
-        {failure.signIn && (
-          <Button onPress={() => setIsSigningIn(true)}>
-            {failure.signIn === 'none' ? `Use ${signInOf(site)}` : 'Replace the sign-in'}
-          </Button>
-        )}
+        {!isBotCheck && signIn}
       </Wrap>
+      {isBotCheck && (
+        <BotCheckHelp failure={failure} again={again}>
+          {signIn}
+        </BotCheckHelp>
+      )}
       {failure.log && (
         <View
           style={{
@@ -99,7 +106,7 @@ export function FailureReport(props: FailureReportProps) {
           <LogButtons key={failure.log} log={failure.log} />
         </View>
       )}
-      {isSigningIn && (
+      {isSigningIn && hasSignIn(site) && (
         <SignInDialog
           site={site}
           onClose={() => setIsSigningIn(false)}

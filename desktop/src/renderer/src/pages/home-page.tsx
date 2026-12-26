@@ -1,13 +1,15 @@
 import { useEffect, useRef } from 'react'
-import { ALL_SITES } from '@shared/sites'
+import { MAIN_SITES } from '@shared/sites'
 import { AppUpdateNotice } from '@/components/app-update'
 import { LastDownload } from '@/components/last-download'
 import { LinkField } from '@/components/link-field'
+import { KeptLists } from '@/components/kept-lists'
 import { LargeLines, Logo } from '@/components/logo'
 import { NextList, QueueNotices } from '@/components/next-list'
 import { DownloadingNow } from '@/components/now'
 import { OutageTop } from '@/components/outage'
 import { PermissionNotice } from '@/components/permission-notice'
+import { PlannedVideos } from '@/components/planned'
 import { SaveFolderLine } from '@/components/save-folder'
 import { Saved } from '@/components/saved'
 import { SettingsButton, TopBar } from '@/components/top-bar'
@@ -40,8 +42,8 @@ function FirstStart() {
           Save a video to this PC
         </h1>
         <p className="max-w-[46ch] text-muted-foreground md:text-[17px]">
-          Public videos from {ALL_SITES}. You see what was found before anything is downloaded.
-          Several links work too, one on each line.
+          Public videos from {MAIN_SITES}. You see what was found before anything is downloaded.
+          Several links work too, one on each line. Or type words to search YouTube.
         </p>
         <LinkField />
         <SaveFolderLine />
@@ -79,7 +81,9 @@ function Library() {
             {queue && <NextList queue={queue} />}
           </div>
         )}
+        <PlannedVideos />
         <UnfinishedDownloads />
+        <KeptLists />
         <Saved />
       </main>
     </>

@@ -130,6 +130,77 @@ describe('Instagram', () => {
   })
 })
 
+const samplesOf = (site: Site) =>
+  JSON.parse(sample(`${site}.json`)) as Record<string, { formats: { url: string }[] }>
+const readPost = (site: Site, name: string) =>
+  parseDetails(JSON.stringify(samplesOf(site)[name]), site)
+const refused = (reason: string) => ({ status: 'not-supported', reason })
+
+describe('X', () => {
+  it('names a video by its post, with the text of the post', () => {
+    const result = readPost('x', 'one')
+    if (result.status !== 'ok') throw new Error(result.status)
+    const { details, infoJson } = result
+    expect(details).toMatchObject({
+      id: 'x:1900000000000000001',
+      title: 'A red kite over the hill',
+      channel: 'Kite Club',
+      publishedOn: '2026-12-24',
+      thumbnailUrl:
+        'https://pbs.twimg.com/amplify_video_thumb/1800000000000000001/img/kite.jpg?name=small',
+    })
+    expect(listQualities(details).map(({ label }) => label)).toEqual(['1080p', '720p', '360p'])
+    // Its sound can be saved as it is. X names no codec for it.
+    expect(bestAudio(details, 'm4a')).toEqual({ estimatedBytes: 256_000 })
+    const { formats } = JSON.parse(infoJson) as { formats: { format_id: string; ext: string }[] }
+    expect(formats.find(({ format_id }) => format_id.startsWith('hls-audio-128'))?.ext).toBe('m4a')
+    expect(readPost('x', 'no text')).toMatchObject({ details: { title: 'Video by Kite Club' } })
+  })
+
+  it('lists all videos of a post', () => {
+    const result = readPost('x', 'several')
+    const ids = result.status === 'ok' && result.post?.videos.map(({ details }) => details.id)
+    expect(ids).toEqual(['x:1900000000000000001#1', 'x:1900000000000000001#2'])
+    expect(result).toMatchObject({ details: { title: 'Three kites' } })
+  })
+
+  it('tells a post without a video from one that is gone', () => {
+    expect(readPost('x', 'text')).toEqual(refused('no-video'))
+    expect(readPost('x', 'deleted')).toEqual(refused('unavailable'))
+  })
+})
+
+describe('Reddit', () => {
+  it('names a video by its post, and has picture and sound to join', () => {
+    const result = readPost('reddit', 'one')
+    if (result.status !== 'ok') throw new Error(result.status)
+    const { details } = result
+    expect(details).toMatchObject({ id: 'reddit:1kite01', channel: 'kite_maker' })
+    // The whole title, which yt-dlp cuts.
+    expect(details.title).toMatch(/longer than any before$/)
+    expect(listQualities(details).map(({ label }) => label)).toEqual(['720p', '360p'])
+    expect(soundOf(details)).toEqual({ isInside: false, isCertain: true })
+    expect(bestAudio(details, 'm4a')).not.toBeNull()
+  })
+
+  it('knows a silent video, several of them, and photos', () => {
+    const silent = readPost('reddit', 'silent')
+    if (silent.status !== 'ok') throw new Error(silent.status)
+    expect(soundOf(silent.details).isCertain).toBe(false)
+    expect(bestAudio(silent.details)).toBeNull()
+    const ids = ['reddit:1kite01#1', 'reddit:1kite01#2']
+    const several = readPost('reddit', 'several')
+    expect(several).toMatchObject({ post: { videos: ids.map((id) => ({ details: { id } })) } })
+    expect(readPost('reddit', 'photo')).toEqual(refused('no-video'))
+  })
+
+  it('leaves a video that is on another site to that site', () => {
+    const linked = structuredClone(samplesOf('reddit').one!)
+    for (const format of linked.formats) format.url = 'https://redd.it.example.com/video.mp4'
+    expect(parseDetails(JSON.stringify(linked), 'reddit')).toEqual(refused('elsewhere'))
+  })
+})
+
 it('names the site of the video in every message', () => {
   for (const kind of Object.keys(FAILURES) as FailureKind[]) {
     const { title, message } = explain(kind, 'tiktok')
@@ -146,6 +217,8 @@ it('hides the stream addresses of every site in logs', () => {
     'v19.tiktokcdn-us.com',
     'video-fra3-1.xx.fbcdn.net',
     'scontent.cdninstagram.com',
+    'video.twimg.com',
+    'v.redd.it',
   ]) {
     expect(hidePrivateText(`GET https://${host}/a/b?ip=1.2.3.4 now`)).toBe(
       `GET https://${host}/... now`,

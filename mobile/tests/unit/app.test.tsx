@@ -12,7 +12,6 @@ import type { SettingsGroup } from '@shared/ui/settings-choices'
 import { useOutageStore } from '@shared/ui/outage-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { startBackend } from '@/backend/start-backend'
-import { setUseDownloads } from '@/store/save-folder'
 import { phone, savedPath } from '../native/engine'
 import { serveVideo, type LocalVideo } from './helpers'
 
@@ -57,7 +56,6 @@ beforeAll(async () => {
     changePrograms: video.changePrograms,
   })
   globalThis.grabmux = started.client
-  setUseDownloads(started.useDownloads)
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   App = (require('@/app') as typeof import('@/app')).App
   useQueueStore =
@@ -158,7 +156,7 @@ it('does not even look at what was copied when that is switched off', async () =
 })
 
 it('explains a wrong link beside the field', async () => {
-  await enter('https://example.com/video')
+  await enter('https://www.youtube.com/feed/library')
   expect(await screen.findByRole('alert')).toHaveTextContent(/YouTube/)
   await enter('')
 })
@@ -444,6 +442,10 @@ it('lists the sites with what works, and goes back to Settings', async () => {
     expect(screen.getByRole('header', { name: site })).toBeOnTheScreen()
   }
   expect(screen.getByText(/^Works: Videos and Shorts/)).toBeOnTheScreen()
+  const search = screen.getByLabelText('Search untested sites')
+  await act(async () => void (await fireEvent.changeText(search, '9gag')))
+  expect(screen.getByText('9gag')).toBeOnTheScreen()
+  expect(screen.getByText('Not tested with Grabmux.')).toBeOnTheScreen()
   await act(() => void goBack())
   expect(screen.getByRole('button', { name: 'Which sites work' })).toBeOnTheScreen()
 })
@@ -480,7 +482,7 @@ it('says that YouTube may hold back better versions, and can read without the si
     qualities: [low],
     isPartlyProtected: false,
     heldBack: 'signed-in',
-    chapters: 0,
+    chapters: [] as never[],
     compatible: low,
     audio: null,
     audioM4a: null,
@@ -491,7 +493,7 @@ it('says that YouTube may hold back better versions, and can read without the si
   await act(async () => useVideoStore.setState({ link, state: { status: 'ready', video } }))
   expect(screen.getByText(/only a low quality with your sign-in/)).toBeOnTheScreen()
   await press('Read without the sign-in')
-  expect(read).toHaveBeenCalledWith(link, true)
+  expect(read).toHaveBeenCalledWith(link, { withoutSignIn: true })
   read.mockRestore()
   await act(async () => useVideoStore.setState({ link: '', state: { status: 'empty' } }))
 })

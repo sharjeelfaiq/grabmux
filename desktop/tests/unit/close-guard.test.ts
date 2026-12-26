@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { expect, it, vi } from 'vitest'
-import { askBeforeClosing } from '../../src/main/close-guard'
+import { askBeforeClosing, closeQuestion } from '../../src/main/close-guard'
 
 function setUp(isDownloading: boolean, answer = true) {
   const events = new EventEmitter()
@@ -42,4 +42,10 @@ it('stays open when the user keeps the download, and asks again next time', asyn
   await vi.waitFor(() => expect(confirm).toHaveBeenCalledTimes(2))
   expect(isClosed()).toBe(false)
   expect(work.stopEverything).not.toHaveBeenCalled()
+})
+
+it('says what happens to a recording, which is another thing than with a download', () => {
+  expect(closeQuestion(false).buttons).toEqual(['Keep downloading', 'Stop and close'])
+  expect(closeQuestion(true).buttons).toEqual(['Keep recording', 'Save and close'])
+  expect(closeQuestion(true).detail).toContain('saves it')
 })

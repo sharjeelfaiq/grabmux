@@ -1,8 +1,10 @@
-import { SITE_IDS, SITES } from '@app/sites'
-import { brokenText, SITE_FACTS, triedText } from '@app/site-list'
+import { SITES, type KnownSite } from '@app/sites'
+import { brokenText, triedText } from '@app/site-list'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, TextLink, TextPage } from '@/components/parts'
-import { android, hasSites, pageMetadata } from '@/lib/site'
+import { SiteTiles } from '@/components/site-tiles'
+import { android, newest, pageMetadata, PUBLISHED_SITES, shownSites } from '@/lib/site'
+import { factsOf, missingOnPhone } from '@/lib/site-facts'
 
 export const metadata = pageMetadata({
   path: '/sites',
@@ -11,8 +13,10 @@ export const metadata = pageMetadata({
     'What Grabmux can save from each site and what it cannot, whether a sign-in is needed, and when it was last tried on a PC and on a phone.',
 })
 
-/** Only what the published version can do. */
-const shown = hasSites ? SITE_IDS : (['youtube'] as const)
+const stateOn = (system: 'windows' | 'android', site: KnownSite, version: string) => {
+  const sites: readonly KnownSite[] = PUBLISHED_SITES[system]
+  return sites.includes(site) ? triedText(site, system) : `Not in version ${version}.`
+}
 
 export default function SitesPage() {
   return (
@@ -26,29 +30,41 @@ export default function SitesPage() {
           </p>
         }
       >
+        {shownSites.length > 1 && (
+          <div className="mb-12">
+            <SiteTiles />
+          </div>
+        )}
         <Rows>
-          {shown.map((site) => {
-            const { works, not, signIn } = SITE_FACTS[site]
+          {shownSites.map((site) => {
+            const { works, not, signIn } = factsOf(site)
             const broken = brokenText(site)
             return (
-              <Row key={site} name={SITES[site]}>
-                {broken && <p className="border-l-4 border-destructive pl-4">{broken}</p>}
-                <p>Works:</p>
-                <Bullets>
-                  {works.map((one) => (
-                    <li key={one}>{one}</li>
-                  ))}
-                </Bullets>
-                <p>Does not work:</p>
-                <Bullets>
-                  {not.map((one) => (
-                    <li key={one}>{one}</li>
-                  ))}
-                </Bullets>
+              <Row key={site} id={site} name={SITES[site]}>
+                {broken && <p className="rounded-lg bg-muted px-5 py-4 font-semibold">{broken}</p>}
+                <div className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
+                  <div>
+                    <p className="mb-1.5 font-semibold">Works</p>
+                    <Bullets>
+                      {works.map((one) => (
+                        <li key={one}>{one}</li>
+                      ))}
+                    </Bullets>
+                  </div>
+                  <div>
+                    <p className="mb-1.5 font-semibold">Does not work</p>
+                    <Bullets>
+                      {not.map((one) => (
+                        <li key={one}>{one}</li>
+                      ))}
+                    </Bullets>
+                  </div>
+                </div>
                 <p>Sign-in: {signIn}</p>
                 <p className="text-muted-foreground">
-                  Windows: {triedText(site, 'windows')}
-                  {android && ` Android: ${triedText(site, 'android')}`}
+                  Windows: {stateOn('windows', site, newest.version)}
+                  {android &&
+                    ` Android: ${stateOn('android', site, android.version)}${missingOnPhone(site)}`}
                 </p>
               </Row>
             )
@@ -56,7 +72,7 @@ export default function SitesPage() {
           <Row name="Something does not work?">
             <p>
               <TextLink href="/help">The help</TextLink> explains every message of Grabmux.
-              {hasSites
+              {shownSites.length > 1
                 ? ' Grabmux does not belong to any of these sites, and none of them has approved it.'
                 : ''}
             </p>

@@ -99,4 +99,62 @@ export const migrations: readonly Migration[] = [
     version: 8,
     sql: 'ALTER TABLE downloads ADD COLUMN duration_seconds REAL;',
   },
+  {
+    version: 9,
+    sql: `
+      CREATE TABLE queue_groups (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        digits INTEGER NOT NULL,
+        saved INTEGER NOT NULL DEFAULT 0
+      ) STRICT;
+      ALTER TABLE queue_items ADD COLUMN group_id INTEGER;
+      ALTER TABLE queue_items ADD COLUMN place INTEGER;
+    `,
+  },
+  {
+    // Those that the user took out of the history, so that they can still be marked.
+    version: 10,
+    sql: `
+      CREATE TABLE remembered_videos (
+        video_id TEXT PRIMARY KEY,
+        quality TEXT NOT NULL,
+        file_path TEXT NOT NULL,
+        finished_at TEXT NOT NULL
+      ) STRICT;
+    `,
+  },
+  {
+    // Playlists and channels whose new videos the user wants to get later.
+    version: 11,
+    sql: `
+      CREATE TABLE kept_lists (
+        id INTEGER PRIMARY KEY,
+        link TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL,
+        quality TEXT NOT NULL,
+        folder TEXT NOT NULL,
+        looked_at TEXT,
+        is_gone INTEGER NOT NULL DEFAULT 0,
+        known TEXT NOT NULL,
+        taken TEXT NOT NULL DEFAULT '[]',
+        found TEXT NOT NULL DEFAULT '[]'
+      ) STRICT;
+    `,
+  },
+  {
+    // The names and places of the files, for a video that was split into its chapters.
+    version: 12,
+    sql: 'ALTER TABLE downloads ADD COLUMN files TEXT;',
+  },
+  {
+    // From the copy of another device, so its file is not known to be one of Grabmux.
+    version: 13,
+    sql: 'ALTER TABLE downloads ADD COLUMN is_copied INTEGER NOT NULL DEFAULT 0;',
+  },
+  {
+    // The songs of an album get their numbers.
+    version: 14,
+    sql: 'ALTER TABLE queue_groups ADD COLUMN is_album INTEGER NOT NULL DEFAULT 0;',
+  },
 ]

@@ -5,9 +5,13 @@ import type { Failure, FailureKind } from '@shared/failures'
 import { siteOf } from '@shared/sites'
 import { JobLog } from '@platform/job-log'
 import { SYSTEM } from '@platform/system'
+import { noteBotCheck } from './bot-checks'
 import type { BackendOptions } from './options'
 
-type LogOptions = Pick<BackendOptions, 'logFolder' | 'updates' | 'openFile' | 'writeClipboard'>
+type LogOptions = Pick<
+  BackendOptions,
+  'logFolder' | 'updates' | 'openFile' | 'writeClipboard' | 'settings' | 'sessions'
+>
 
 /** Makes the logs, and names them in failures. */
 export class Logs {
@@ -20,12 +24,14 @@ export class Logs {
     private readonly earlier: (log: string) => string | undefined = () => undefined,
   ) {}
 
-  open(name: string): JobLog {
+  /** The words of a search are left out of its log. */
+  open(name: string, words?: string): JobLog {
     return new JobLog(
       join(
         this.options.logFolder,
         `${Date.now()}-${name.replace(/[^\w-]+/g, '_').slice(0, 60)}.log`,
       ),
+      words,
     )
   }
 
@@ -37,7 +43,8 @@ export class Logs {
     if (kind !== 'extraction' && kind !== 'bot-check') return { kind, site, log: name }
     // A preview has repairs for changed sites. It does not help with the bot check.
     const engineUpdate = await this.options.updates.lookForFix(kind === 'extraction')
-    return { kind, site, log: name, engineUpdate }
+    const failure = { kind, site, log: name, engineUpdate }
+    return kind === 'bot-check' ? noteBotCheck(this.options, failure) : failure
   }
 
   /** Answers with a problem or null. */

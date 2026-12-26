@@ -12,18 +12,23 @@ import { AppUpdates } from '@shared/backend/app-updates'
 import { Backend } from '@shared/backend/backend'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
+import { KeptListStore } from '@shared/backend/database/kept-lists'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { keepPrograms, type Programs } from '@shared/backend/engines/programs'
-import { latestRelease, previewOf } from '@shared/backend/engines/releases'
+import { latestRelease, previewOf, type Fetch } from '@shared/backend/engines/releases'
 import { EngineUpdates } from '@shared/backend/engines/updates'
 import type { EngineInfo } from '@shared/backend/options'
 import { OutageNotice } from '@shared/backend/outage-notice'
+import { OwnConnection } from '@shared/backend/proxy/own-connection'
 import { QueueStore } from '@shared/backend/queue/queue-store'
+import type { SecretFiles } from '@shared/backend/session/session-store'
 import { Sessions } from '@shared/backend/session/sessions'
+import { SponsorBlock } from '@shared/backend/sponsor-block'
 import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
 import { createClient } from '@shared/client'
+import { isStatus } from '@shared/status'
 import * as Clipboard from 'expo-clipboard'
 import { join } from 'node:path'
 import { Appearance, AppState, Linking } from 'react-native'
@@ -35,8 +40,12 @@ import { selfTest } from '../engines/self-test'
 import { DOWNLOADS, savedFile } from '../platform/saving'
 import { showText } from '../store/text-store'
 import { createUpdater, type Web } from './app-updater'
+import { connectionPort } from './connection'
 import { Events } from './events'
 import { linkIn } from './opened-link'
+import { PlannedNotice } from './planned-notice'
+import { QueueAlarm } from './queue-alarm'
+import { createSaveStatus, statusPicture } from './save-status'
 import { WorkNotice } from './work-notice'
 
 const engineInfo: EngineInfo[] = [
@@ -85,6 +94,17 @@ export function startBackend(options: StartOptions) {
     defaultQuality: { kind: 'compatible' },
   })
 
+  const secrets: SecretFiles = {
+    write: (file, text) => engine.writeSecret(file, text),
+    read: (file) => engine.readSecret(file),
+  }
+  const connection = new OwnConnection(settings, connectionPort, secrets, join(files, 'proxy.bin'))
+  const isConnected = connection.apply()
+  const request: Fetch = async (url, init) => {
+    await isConnected
+    return fetch(url, init)
+  }
+
   const programs = keepPrograms(() => store.prepare())
   const loadPrograms = async () => {
     const found = await programs.load()
@@ -94,9 +114,7 @@ export function startBackend(options: StartOptions) {
     engines: ['yt-dlp'],
     programs: loadPrograms,
     newest: (_name, channel) =>
-      latestRelease(channel === 'preview' ? previewOf(YT_DLP) : YT_DLP, (url, init) =>
-        fetch(url, init),
-      ),
+      latestRelease(channel === 'preview' ? previewOf(YT_DLP) : YT_DLP, request),
     install: (_name, release) => programs.lookAgainAfter(store.install(release, selfTest)),
     previousVersions: async () => {
       const version = await store.previousVersion()
@@ -105,23 +123,43 @@ export function startBackend(options: StartOptions) {
     usePrevious: () => programs.lookAgainAfter(store.usePrevious()),
     useStable: () => programs.lookAgainAfter(store.useStable()),
   })
-  const sessions = new Sessions(files, {
-    write: (file, text) => engine.writeSecret(file, text),
-    read: (file) => engine.readSecret(file),
-  })
+  const sessions = new Sessions(files, secrets)
   void sessions.cleanUp().catch(() => undefined)
 
   let waitingLink: string | undefined
+  let waitingFile: string | undefined
   /** A copy of the cookie file that the user chose. It must not stay. */
   let pickedFile: string | null = null
   const work = new WorkNotice(
     () => backend.currentTitle,
     () => void backend.cancelCurrent(),
+    () => {
+      if (AppState.currentState !== 'active') return backend.setTimeOver(true)
+      work.goOn()
+      work.keepAwake(backend.isDownloading)
+    },
   )
+  AppState.addEventListener('change', (state) => {
+    if (state !== 'active') return
+    work.goOn()
+    alarm.setAgain()
+    backend.setTimeOver(false)
+  })
+  const alarm = new QueueAlarm(
+    () => backend.startPlanned(),
+    () => backend.nextLook,
+    () => settings.get().notifications,
+  )
+  const planned = new PlannedNotice()
+  const isWoken = engine.isWoken()
   const applyTheme = (theme: 'system' | 'light' | 'dark') =>
     Appearance.setColorScheme(theme === 'system' ? 'unspecified' : theme)
   applyTheme(settings.get().theme)
 
+  const history = new HistoryStore(database)
+  const pictures = new PictureStore(database, (id, address) =>
+    isStatus(id) ? statusPicture(address) : fetchPicture(id, address, request),
+  )
   const backend: Backend = new Backend({
     version: options.version,
     appUpdates: new AppUpdates(options.version, () =>
@@ -134,23 +172,31 @@ export function startBackend(options: StartOptions) {
     sessions,
     outage: new OutageNotice({
       system: 'android',
-      fetch: (url, init) => fetch(url, init),
+      fetch: request,
       database,
       version: options.version,
       engine: async () => (await loadPrograms()).ytDlp.version,
     }),
+    saveText: async (name, text) => (await engine.saveText(name, text)) !== null,
+    pickText: (_ending, most) => engine.pickText(most),
+    takeSharedText: async (most) => {
+      const file = waitingFile
+      waitingFile = undefined
+      return file ? engine.readShared(file, most) : null
+    },
     pickSessionFile: async () => (pickedFile = await engine.pickFile()),
-    programs: loadPrograms,
+    programs: () => connection.programs(loadPrograms),
     settings,
+    connection,
     applyTheme,
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
-    history: new HistoryStore(database),
+    history,
     failed: new FailedStore(database),
-    pictures: new PictureStore(database, (id, address) =>
-      fetchPicture(id, address, (url, init) => fetch(url, init)),
-    ),
-    fetchCover: (id, address) => fetchCover(id, address, (url, init) => fetch(url, init)),
+    kept: new KeptListStore(database),
+    pictures,
+    sponsorBlock: new SponsorBlock({ fetch: request }),
+    fetchCover: (id, addresses) => fetchCover(id, addresses, request),
     openFile: async (file) => {
       if (file.startsWith('licence:')) {
         showText({ title: 'Licence', text: await engine.readAsset(`licences/${file.slice(8)}`) })
@@ -162,6 +208,7 @@ export function startBackend(options: StartOptions) {
       }
       return ''
     },
+    deleteFile: (file, savedAt) => engine.deleteSaved(savedFile(file).address, savedAt),
     openPage: async (address) => void (await Linking.openURL(address)),
     showInFolder: (file) => {
       const [folder] = savedFile(file).address.split('/document/')
@@ -193,8 +240,14 @@ export function startBackend(options: StartOptions) {
       work.show(event)
       events.send(DOWNLOAD_EVENT, event)
     },
+    isWoken,
+    mayStartQueue: () => AppState.currentState === 'active',
     sendQueue: (queue) => {
-      if (queue.hold) work.wait(queue.hold.message)
+      alarm.update(queue)
+      planned.update(queue, work.isShown)
+      if (queue.hold) work.wait('Downloads wait', queue.hold.message)
+      else if (!backend.isDownloading)
+        work.wait('Grabmux waits', 'It looks whether a stream has started.')
       events.send(QUEUE_EVENT, queue)
     },
     keepAwake: work.keepAwake,
@@ -206,10 +259,17 @@ export function startBackend(options: StartOptions) {
     },
   })
 
-  const readOpened = ({ text, page }: Opened) => {
+  if (isWoken) alarm.ring()
+  void backend['queue:get']().then((queue) => {
+    alarm.update(queue)
+    planned.update(queue, work.isShown)
+  })
+
+  const readOpened = ({ text, page, file }: Opened) => {
     const link = text && linkIn(text)
-    if (link) {
+    if (link || file) {
       waitingLink = link
+      waitingFile = file
       events.send(LINK_EVENT, null)
     } else if (page && isNoticePage(page)) events.send(PAGE_EVENT, page)
   }
@@ -227,11 +287,11 @@ export function startBackend(options: StartOptions) {
   return {
     backend,
     client,
-    /** Goes back to the phone's Downloads, which Android's folder picker does not offer. */
-    useDownloads: () => {
-      settings.set({ saveFolder: DOWNLOADS })
-      return client.getSettings()
-    },
+    saveStatus: createSaveStatus({
+      history,
+      pictures,
+      saveFolder: () => settings.get().saveFolder,
+    }),
     lookForUpdates: () => void updates.check().catch(() => undefined),
   }
 }

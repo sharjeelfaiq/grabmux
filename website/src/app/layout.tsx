@@ -4,17 +4,10 @@ import type { ReactNode } from 'react'
 import { ADDRESS } from '@/lib/site'
 import './app.css'
 
-const selawik = localFont({
-  src: [
-    { path: '../../fonts/selawik-latin-400-normal.woff2', weight: '400' },
-    { path: '../../fonts/selawik-latin-600-normal.woff2', weight: '600' },
-  ],
-  variable: '--font-selawik',
-})
-const dinish = localFont({
-  src: '../../fonts/dinish-latin-600-normal.woff2',
-  weight: '600',
-  variable: '--font-dinish',
+const figtree = localFont({
+  src: '../../fonts/figtree-latin-wght-normal.woff2',
+  weight: '300 900',
+  variable: '--font-figtree',
 })
 
 export const metadata: Metadata = {
@@ -25,14 +18,14 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#eef0ea' },
-    { media: '(prefers-color-scheme: dark)', color: '#101312' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#0e100f' },
   ],
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${selawik.variable} ${dinish.variable}`}>
+    <html lang="en" className={figtree.variable}>
       <body>{children}</body>
     </html>
   )

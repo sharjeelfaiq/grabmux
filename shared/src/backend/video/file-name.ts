@@ -1,4 +1,5 @@
 import { nameLength, nameRoom } from '@platform/system'
+import { idOnSite, isUntested } from '@shared/sites'
 
 const RESERVED = /^(con|prn|aux|nul|com[0-9\u00b9\u00b2\u00b3]|lpt[0-9\u00b9\u00b2\u00b3])$/i
 
@@ -20,16 +21,9 @@ const JOINED = new RegExp(
 )
 /* eslint-enable no-misleading-character-class */
 
-/**
- * Builds "Title [id]" so that Windows and Android accept it in the given folder. Files with the
- * same name and a longer ending need extra room.
- */
-export function safeFileName(title: string, id: string, folder: string, extraRoom = 0): string {
-  const suffix = ` [${id}]`
-  // Leaves room for " (99)" and the file type.
-  const room = nameRoom(folder) - nameLength(suffix) - 10 - extraRoom
-
-  const clean = title
+/** So much of a text as fits into a name, without what Windows and Android refuse. */
+export function shortName(text: string, room: number): string {
+  const clean = text
     .normalize('NFC')
     // eslint-disable-next-line no-control-regex
     .replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g, ' ')
@@ -43,6 +37,43 @@ export function safeFileName(title: string, id: string, folder: string, extraRoo
     name += character
   }
   name = name.replace(/[. ]+$/, '')
-  if (RESERVED.test(name.split('.')[0]?.trim() ?? '')) name = `_${name}`
-  return name ? `${name}${suffix}` : id
+  return RESERVED.test(name.split('.')[0]?.trim() ?? '') ? `_${name}` : name
+}
+
+/**
+ * Builds "Title [id]" so that Windows and Android accept it in the given folder. Files with the
+ * same name and a longer ending need extra room. A title without any usable character needs the ID.
+ */
+export function safeFileName(
+  title: string,
+  id: string,
+  folder: string,
+  extraRoom = 0,
+  /** Stands after the title, however long that is. */
+  ending = ` [${id}]`,
+): string {
+  // Leaves room for " (99)" and the file type.
+  const name = shortName(title, nameRoom(folder) - nameLength(ending) - 10 - extraRoom)
+  return name ? `${name}${ending}` : id
+}
+
+/** What tells videos with the same title apart. A whole address is too long for that. */
+export function idForName(videoId: string): string {
+  const id = idOnSite(videoId)
+  // Some IDs have a slash or a colon in them, like those of stories, Kick and Bluesky.
+  if (!isUntested(videoId)) return id.replace(/[#/:]/g, '-')
+  const [page = '', place] = id.split('#')
+  const last = page.split('?')[0]!.split('/').findLast(Boolean) ?? 'video'
+  const plain = last.replace(/\.(mp4|m4v|webm|mov|mkv|m3u8|mpd|mp3|m4a|html?|php)$/i, '')
+  const short = plain.replace(/[^\w.-]+/g, '-').slice(0, 40)
+  return place ? `${short}-${place}` : short
+}
+
+const LONGEST_FOLDER = 80
+
+/** The name of a list as a folder. It leaves room for the names of the files in it. */
+export function safeFolderName(name: string, folder: string): string {
+  const room = Math.min(LONGEST_FOLDER, Math.floor(nameRoom(folder) / 2))
+  // A dot at the start would hide the folder on Android.
+  return shortName(name.replace(/^[. /\\]+/, ''), room) || 'Videos'
 }

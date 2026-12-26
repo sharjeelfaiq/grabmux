@@ -1,18 +1,23 @@
+import type { QueueState } from '@shared/api'
 import { checkVideoLink } from '@shared/video-link'
-import { isInQueue, type SavedQueueItem } from './queue-store'
+import { isInQueue } from './queue-store'
 
-/** Which videos of a pasted list are not in the queue yet, each one once. */
-export function newVideos(
-  links: readonly string[],
-  items: readonly Pick<SavedQueueItem, 'videoId' | 'state'>[],
-): { videos: { id: string; title: string }[]; repeated: number } {
+interface NewVideo {
+  id: string
+  title: string
+}
+
+/** The videos of these links, with the link as title until they are read. */
+export const videosOfLinks = (links: readonly string[]): NewVideo[] =>
+  links.flatMap((link) => {
+    const check = checkVideoLink(link)
+    return check.ok ? { id: check.id, title: check.url } : []
+  })
+
+/** Each video once, without those that wait in the queue already. */
+export function newVideos(asked: readonly NewVideo[], items: QueueState['items']) {
+  const wanted = new Map(asked.map((video) => [video.id, video]))
   const present = new Set(items.filter(isInQueue).map(({ videoId }) => videoId))
-  const wanted = new Map(
-    links.map(checkVideoLink).flatMap((link) => (link.ok ? [[link.id, link.url]] : [])),
-  )
-  // The link stands in for the title until the video is read.
-  const videos = [...wanted]
-    .filter(([id]) => !present.has(id))
-    .map(([id, title]) => ({ id, title }))
+  const videos = [...wanted.values()].filter(({ id }) => !present.has(id))
   return { videos, repeated: wanted.size - videos.length }
 }

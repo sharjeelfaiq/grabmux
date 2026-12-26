@@ -74,6 +74,23 @@ withEngine('the details in a saved file', () => {
     })
   })
 
+  it.each([
+    { kind: 'audio', format: 'm4a' },
+    { kind: 'audio', format: 'mp3', level: 'small' },
+    { kind: 'audio', format: 'flac' },
+  ] as const)('are those of a song for %j', async (quality) => {
+    const facts = { track: 'clip', artists: ['Kite Club'], album: 'Hills', track_number: 3 }
+    video.server.closeAllConnections()
+    video.server.close()
+    video = await serveVideo((base) => ({ ...videoInfo(base), ...facts, release_year: 1987 }))
+    const known = { artist: 'Kite Club', album: 'Hills', track: '3', date: '1987' }
+    expect(await save(quality)).toMatchObject({ ...known, title: 'clip' })
+    const song = { title: 'Red kites', artist: 'Ana', album: '' }
+    const corrected = await save({ ...quality, song })
+    expect(corrected).toMatchObject({ title: 'Red kites', artist: 'Ana', track: '3' })
+    expect(corrected).not.toHaveProperty('album')
+  })
+
   it('are left out when the user turned that off', async () => {
     const tags = await save({ kind: 'compatible' }, false)
     expect(tags).not.toHaveProperty('artist')

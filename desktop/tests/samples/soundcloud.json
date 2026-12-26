@@ -1,0 +1,223 @@
+{
+  "one": {
+    "_type": "video",
+    "artist": "Kite Club",
+    "artists": ["Kite Club"],
+    "duration": 397.175,
+    "extractor": "soundcloud",
+    "extractor_key": "Soundcloud",
+    "formats": [
+      {
+        "filesize_approx": 4766100,
+        "vbr": 0,
+        "resolution": "audio only",
+        "vcodec": "none",
+        "format_id": "hls_aac_96k",
+        "acodec": "mp4a.40.2",
+        "protocol": "m3u8_native",
+        "ext": "m4a",
+        "abr": 96,
+        "tbr": 96,
+        "url": "https://playback.media-streaming.soundcloud.cloud/kite/hls_aac_96k.m3u8",
+        "quality": -1
+      },
+      {
+        "filesize_approx": 7943500,
+        "vbr": 0,
+        "resolution": "audio only",
+        "vcodec": "none",
+        "format_id": "hls_aac_160k",
+        "acodec": "mp4a.40.2",
+        "protocol": "m3u8_native",
+        "ext": "m4a",
+        "abr": 160,
+        "tbr": 160,
+        "url": "https://playback.media-streaming.soundcloud.cloud/kite/hls_aac_160k.m3u8",
+        "quality": 0
+      }
+    ],
+    "id": "900000001",
+    "original_url": "https://soundcloud.com/kite-club/red-kites",
+    "thumbnail": "https://i1.sndcdn.com/artworks-kite-original.jpg",
+    "thumbnails": [
+      {
+        "id": "mini",
+        "width": 16,
+        "height": 16,
+        "url": "https://i1.sndcdn.com/kite/kite-0.jpg"
+      },
+      {
+        "id": "tiny",
+        "width": 20,
+        "height": 20,
+        "url": "https://i1.sndcdn.com/kite/kite-1.jpg"
+      },
+      {
+        "id": "small",
+        "width": 32,
+        "height": 32,
+        "url": "https://i1.sndcdn.com/kite/kite-2.jpg"
+      },
+      {
+        "id": "badge",
+        "width": 47,
+        "height": 47,
+        "url": "https://i1.sndcdn.com/kite/kite-3.jpg"
+      },
+      {
+        "id": "t67x67",
+        "width": 67,
+        "height": 67,
+        "url": "https://i1.sndcdn.com/kite/kite-4.jpg"
+      },
+      {
+        "id": "large",
+        "width": 100,
+        "height": 100,
+        "url": "https://i1.sndcdn.com/kite/kite-5.jpg"
+      },
+      {
+        "id": "t300x300",
+        "width": 300,
+        "height": 300,
+        "url": "https://i1.sndcdn.com/kite/kite-6.jpg"
+      },
+      {
+        "id": "crop",
+        "width": 400,
+        "height": 400,
+        "url": "https://i1.sndcdn.com/kite/kite-7.jpg"
+      },
+      {
+        "id": "t500x500",
+        "width": 500,
+        "height": 500,
+        "url": "https://i1.sndcdn.com/kite/kite-8.jpg"
+      },
+      {
+        "id": "original",
+        "url": "https://i1.sndcdn.com/kite/kite-9.jpg"
+      }
+    ],
+    "title": "Red kites",
+    "track": "Red kites",
+    "upload_date": "20170922",
+    "uploader": "Kite Label",
+    "webpage_url": "https://soundcloud.com/kite-club/red-kites"
+  },
+  "preview": {
+    "_type": "video",
+    "duration": 30.0,
+    "extractor": "soundcloud",
+    "extractor_key": "Soundcloud",
+    "formats": [
+      {
+        "filesize_approx": 480000,
+        "vbr": 0,
+        "resolution": "audio only",
+        "vcodec": "none",
+        "format_id": "hls_mp3_0_0_preview",
+        "acodec": "mp3",
+        "protocol": "m3u8_native",
+        "ext": "mp3",
+        "abr": 128,
+        "tbr": 128,
+        "url": "https://cf-hls-media.sndcdn.com/kite/hls_mp3_0_0_preview.m3u8",
+        "quality": -1,
+        "preference": -10
+      },
+      {
+        "filesize_approx": 480000,
+        "vbr": 0,
+        "resolution": "audio only",
+        "vcodec": "none",
+        "format_id": "http_mp3_0_0_preview",
+        "acodec": "mp3",
+        "protocol": "http",
+        "ext": "mp3",
+        "abr": 128,
+        "tbr": 128,
+        "url": "https://cf-preview-media.sndcdn.com/kite/http_mp3_0_0_preview",
+        "quality": -1,
+        "preference": -10
+      }
+    ],
+    "id": "900000002",
+    "original_url": "https://soundcloud.com/kite-club/blue-kites",
+    "thumbnail": "https://i1.sndcdn.com/artworks-kite-original.jpg",
+    "thumbnails": [
+      {
+        "id": "mini",
+        "width": 16,
+        "height": 16,
+        "url": "https://i1.sndcdn.com/kite/kite-0.jpg"
+      },
+      {
+        "id": "tiny",
+        "width": 20,
+        "height": 20,
+        "url": "https://i1.sndcdn.com/kite/kite-1.jpg"
+      },
+      {
+        "id": "small",
+        "width": 32,
+        "height": 32,
+        "url": "https://i1.sndcdn.com/kite/kite-2.jpg"
+      },
+      {
+        "id": "badge",
+        "width": 47,
+        "height": 47,
+        "url": "https://i1.sndcdn.com/kite/kite-3.jpg"
+      },
+      {
+        "id": "t67x67",
+        "width": 67,
+        "height": 67,
+        "url": "https://i1.sndcdn.com/kite/kite-4.jpg"
+      },
+      {
+        "id": "large",
+        "width": 100,
+        "height": 100,
+        "url": "https://i1.sndcdn.com/kite/kite-5.jpg"
+      },
+      {
+        "id": "t300x300",
+        "width": 300,
+        "height": 300,
+        "url": "https://i1.sndcdn.com/kite/kite-6.jpg"
+      },
+      {
+        "id": "crop",
+        "width": 400,
+        "height": 400,
+        "url": "https://i1.sndcdn.com/kite/kite-7.jpg"
+      },
+      {
+        "id": "t500x500",
+        "width": 500,
+        "height": 500,
+        "url": "https://i1.sndcdn.com/kite/kite-8.jpg"
+      },
+      {
+        "id": "original",
+        "url": "https://i1.sndcdn.com/kite/kite-9.jpg"
+      }
+    ],
+    "title": "Blue kites",
+    "track": "Blue kites",
+    "upload_date": "20130116",
+    "uploader": "Kite Label",
+    "webpage_url": "https://soundcloud.com/kite-club/blue-kites"
+  },
+  "set": {
+    "_type": "playlist",
+    "extractor": "soundcloud:set",
+    "extractor_key": "SoundcloudSet",
+    "id": "900000003",
+    "title": "Hills",
+    "webpage_url": "https://soundcloud.com/kite-club/sets/hills",
+    "entries": []
+  }
+}

@@ -9,6 +9,8 @@ import { AppVersion } from '../app-update'
 import { EngineVersions } from '../engine-versions'
 import { FeedbackButton, HelpButton } from '../feedback-button'
 import { Row } from '../rows'
+import { BackupRow } from './backup'
+import { LinkFileRow } from './link-file'
 
 const THEMES = themeChoices('Same as the phone')
 
@@ -28,6 +30,8 @@ export function AppSettings() {
         </Row>,
         <AppVersion key="version" />,
         <EngineVersions key="engine" />,
+        <BackupRow key="backup" />,
+        <LinkFileRow key="links" />,
         <Row
           key="help"
           name="Help"

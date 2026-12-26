@@ -1,7 +1,8 @@
 import { APP_NAME, FEEDBACK_PAGE, REPORT_PAGE, WEBSITE } from '@app/app-info'
 import type { Metadata } from 'next'
 import saved from '@/generated/releases.json'
-import { isSinceSites, type Releases } from '@/lib/releases'
+import { SITE_IDS, type KnownSite } from '@app/sites'
+import { isSinceMoreSites, isSinceSites, type Releases } from '@/lib/releases'
 
 export { APP_NAME, FEEDBACK_PAGE, REPORT_PAGE }
 
@@ -15,10 +16,37 @@ const releases = saved as unknown as Releases
 export const { newest, android, versions } = releases
 
 /** The day the privacy, terms and licence pages were last changed. */
-export const LEGAL_CHANGED = '2026-12-25'
+export const LEGAL_CHANGED = '2026-12-26'
 
 /** Whether the newest version is one of those that SITES_SINCE in releases.ts explains. */
 export const hasSites = isSinceSites(newest.version)
+
+/**
+ * While the Android app is published and Windows still has the version before that. Android has the
+ * other sites, MP3 and the new design since its first version.
+ */
+export const isAndroidAhead = android !== null && !hasSites
+
+/** The systems with a published app, as in a sentence. */
+export const systems = android ? 'Windows 11 and Android' : 'Windows 11'
+
+const FIRST_SITES: readonly KnownSite[] = ['youtube', 'tiktok', 'facebook', 'instagram']
+/** The sites of the newest published version for each system. */
+export const PUBLISHED_SITES = {
+  windows: hasSites ? SITE_IDS : (['youtube'] as const),
+  android: android === null ? [] : isSinceMoreSites(android.version) ? SITE_IDS : FIRST_SITES,
+}
+const isPublished = (site: KnownSite) =>
+  Object.values(PUBLISHED_SITES).some((sites: readonly KnownSite[]) => sites.includes(site))
+export const shownSites = SITE_IDS.filter(isPublished)
+/** Whether a published version has the sites after the first four, and the messages about them. */
+export const hasMoreSites = shownSites.length > FIRST_SITES.length
+
+/** From here on, both published apps have the same functions, except for what a phone or a PC lacks. */
+export const isBothNew = hasSites && android !== null && isSinceMoreSites(android.version)
+
+/** While Windows has the other sites, lists and live streams, and the published Android app does not. */
+export const isPcAhead = hasSites && android !== null && !isBothNew
 
 export const dayText = (date: string) =>
   new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date))

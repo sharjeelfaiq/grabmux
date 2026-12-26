@@ -2,21 +2,35 @@ import './grabmux'
 import type { QueueState, Video } from '@shared/api'
 import { canTryAgain } from '@shared/failures'
 import { create } from 'zustand'
-import { chosenIn, createChoices, toChoices, type Choices } from './choices'
+import { choicesAgain } from './choices-again'
+import {
+  chosenIn,
+  createChoices,
+  toChoices,
+  toGeneralChoices,
+  usualSubtitlesIn,
+  type Choices,
+} from './choices'
+import { hasNothing, isAlone } from './extra-choices'
+import { partsIn } from './part-choices'
+import { splitIn } from './split-choices'
 import { useQueueStore } from './queue-store'
 
 type Item = QueueState['items'][number]
+type Group = QueueState['groups'][number]
 
 interface ChangeStore extends Choices {
-  /** What is being changed: one video, or all that wait. Null while nothing is. */
-  target: { item: Item | null; video: Video | null } | null
+  /** What is being changed: one video, a list, or all that wait. Null while nothing is. */
+  target: { item: Item | null; group?: Group; video: Video | null } | null
   problem: string | null
   /** For one video of the queue, or without one for all that wait. */
   open: (item?: Item) => Promise<void>
+  openGroup: (group: Group) => void
   save: () => Promise<void>
   close: () => void
 }
 
+const NOTHING_CHOSEN = 'Choose at least one file, or save the video too.'
 const IS_BEING_SAVED =
   'This video is being saved now, so it cannot be changed. Cancel it first, or save it again later.'
 
@@ -36,13 +50,43 @@ export const useChangeStore = create<ChangeStore>((set, get) => ({
     const [first] = useQueueStore.getState().queue?.items.filter(isWaiting) ?? []
     const like = item ?? first
     if (!like) return
-    set({ ...toChoices(like), target: { item: item ?? null, video }, problem: null })
+    const choices = item
+      ? video
+        ? choicesAgain(item, video)
+        : toChoices(item)
+      : toGeneralChoices(like)
+    set({ ...choices, target: { item: item ?? null, video }, problem: null })
+  },
+
+  openGroup: (group) => {
+    const like = useQueueStore
+      .getState()
+      .queue?.items.find((item) => item.groupId === group.id && isWaiting(item))
+    if (like)
+      set({ ...toGeneralChoices(like), target: { item: null, group, video: null }, problem: null })
   },
 
   save: async () => {
     const { target } = get()
     if (!target) return
-    const input = { id: target.item?.id ?? null, ...chosenIn(get()) }
+    const { video } = target
+    const problem =
+      ((isAlone(get(), video) && hasNothing(get()) && NOTHING_CHOSEN) ||
+        partsIn(get(), video?.durationSeconds ?? null).problem) ??
+      (video && splitIn(video, get())?.problem)
+    if (problem) return set({ problem })
+    const { item, group } = target
+    const { isReplaced } = get()
+    const choice = chosenIn(get(), video)
+    const input = {
+      id: item?.id ?? null,
+      ...(group && { groupId: group.id }),
+      ...choice,
+      // Without the details, only a preset can change them.
+      ...(item && !video && !isReplaced && { subtitles: item.subtitles }),
+      ...(!video && isReplaced && { subtitles: usualSubtitlesIn(choice) ?? undefined }),
+      ...(!item && isReplaced && { replacesAll: true as const }),
+    }
     const reply = await grabmux.changeInQueue(input).catch(() => null)
     if (reply) useQueueStore.setState({ queue: reply.queue })
     if (reply?.isChanged) return get().close()
@@ -52,8 +96,10 @@ export const useChangeStore = create<ChangeStore>((set, get) => ({
   close: () => set({ target: null, problem: null }),
 }))
 
-export const changeTitle = ({ item }: NonNullable<ChangeStore['target']>): string =>
-  item ? `Change: ${item.title}` : 'Change all waiting videos'
+export const changeTitle = ({ item, group }: NonNullable<ChangeStore['target']>): string => {
+  const name = item?.title ?? group?.name
+  return name === undefined ? 'Change all waiting videos' : `Change: ${name}`
+}
 
 export const CHANGE_NOTE =
   'If a video does not have this resolution or sound, Grabmux uses the nearest one that it has.'

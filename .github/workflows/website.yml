@@ -12,10 +12,11 @@ jobs:
     timeout-minutes: 15
     strategy:
       matrix:
-        # Before and after the first Android version, and with the version that has more sites.
+        # Before and after the first Android version, and with more sites: first on Windows, then on both.
         releases:
           - tests/saved-releases.json
           - tests/saved-releases.json,tests/saved-android-release.json
+          - tests/saved-windows-release.json,tests/saved-android-release.json
           - tests/saved-next-releases.json
     defaults:
       run:

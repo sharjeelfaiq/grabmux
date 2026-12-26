@@ -17,7 +17,7 @@ const paste = (text: string) => pasteLink(page, text)
 
 test('shows the loading state and then the video', async () => {
   await fakeDetails(app, {
-    sample_0001: { reply: { status: 'ok', video: sampleVideo }, delay: 400 },
+    sample_0001: { reply: { status: 'ok', video: sampleVideo }, delay: 1500 },
   })
   await paste(linkOf('sample_0001'))
   await expect(page.getByRole('dialog', { name: "Reading the video's details" })).toBeVisible()
@@ -31,9 +31,9 @@ test('shows the loading state and then the video', async () => {
 })
 
 test('says at once why a link is rejected', async () => {
-  await paste('https://www.youtube.com/@blender')
+  await paste('https://www.facebook.com/blender')
   await expect(page.getByRole('alert')).toHaveText(
-    'This link opens a channel. Open one video from it and paste that link.',
+    'This link opens a profile or a page. Grabmux cannot read such lists of Facebook at the moment. Single videos work: open one and paste its link.',
   )
   await expect(field()).toHaveAttribute('aria-invalid', 'true')
   await paste('')
@@ -170,7 +170,8 @@ test('stops at the bot check and leaves the next try to the user', async () => {
   await fakeDetails(app, { sample_0001: { reply: { status: 'failed', failure } } })
   await paste(linkOf('sample_0001'))
   const problem = page.getByRole('alert')
-  await expect(problem).toContainText('proof that you are not a bot')
+  await expect(problem).toContainText('YouTube asked for proof that you are not a bot')
+  await problem.getByRole('button', { name: 'Other things to try' }).click()
   await expect(problem).toContainText('If you use a VPN, turn it off')
   await expect(problem).toContainText('may not help')
   await expect(page.getByRole('button', { name: /Install update/ })).toHaveCount(0)

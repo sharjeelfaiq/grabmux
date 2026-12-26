@@ -1,12 +1,14 @@
 import type { Video } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
 import { qualityName } from '@shared/quality'
-import { missingSubtitlesMessage, type SubtitleResult } from '@shared/subtitles'
+import { countFiles } from '@shared/split'
+import { subtitleTexts, type SubtitleResult } from '@shared/subtitles'
 import {
   useDownloadStore,
   type FailedDownload,
   type FinishedDownload,
 } from '@shared/ui/download-store'
+import { keepVideo } from '@shared/ui/bot-check'
 import { SAVED_NOTES } from '@shared/ui/progress-text'
 import { useVideoStore } from '@shared/ui/video-store'
 import { useState, type ReactNode } from 'react'
@@ -43,7 +45,7 @@ const CANNOT_OPEN = 'No app on this phone could open this file. Try Show in fold
 function Finished({ download }: { download: FinishedDownload }) {
   const close = useDownloadStore((state) => state.close)
   const [problem, setProblem] = useState<string | null>(null)
-  const { jobId, video, choice, file, bytes, subtitles, notes } = download
+  const { jobId, video, choice, file, bytes, files, subtitles, notes } = download
   const open = async (action: 'open' | 'show') =>
     setProblem(await grabmux.openDownload({ jobId, action }).catch(() => CANNOT_OPEN))
   return (
@@ -56,7 +58,9 @@ function Finished({ download }: { download: FinishedDownload }) {
           {video.title}
         </Text>
         <Text size="small" tone="muted">
-          {qualityName(choice.quality)}, {formatBytes(bytes)}
+          {[qualityName(choice.quality), files && countFiles(files), formatBytes(bytes)]
+            .filter(Boolean)
+            .join(', ')}
         </Text>
         <Text size="small" tone="muted">
           {savedFile(file).name}
@@ -70,7 +74,7 @@ function Finished({ download }: { download: FinishedDownload }) {
         <Button variant="default" onPress={() => void open('open')}>
           Open file
         </Button>
-        <Button onPress={() => void share(file).then(setProblem)}>Share</Button>
+        {!files && <Button onPress={() => void share(file).then(setProblem)}>Share</Button>}
         <Button onPress={() => void open('show')}>Show in folder</Button>
         <Button onPress={close}>Close</Button>
       </Wrap>
@@ -79,24 +83,20 @@ function Finished({ download }: { download: FinishedDownload }) {
   )
 }
 
-const Subtitles = ({ result: { saved, missing, place } }: { result: SubtitleResult }) => (
-  <>
-    {saved.length > 0 && (
-      <Text>
-        Subtitles {place === 'inside' ? 'inside' : 'beside'} the video: {saved.join(', ')}.
-        {place === 'beside-instead' && ' They could not be put inside the file.'}
-      </Text>
-    )}
-    {missing.length > 0 && (
-      <Text tone="error">{missingSubtitlesMessage(missing)} The video is complete.</Text>
-    )}
-  </>
-)
+function Subtitles({ result }: { result: SubtitleResult }) {
+  const { saved, missing } = subtitleTexts(result)
+  return (
+    <>
+      {saved && <Text>{saved}</Text>}
+      {missing && <Text tone="error">{missing}</Text>}
+    </>
+  )
+}
 
 function Failed({ download }: { download: FailedDownload }) {
-  const { start, goBack, close, mergeAgain, deleteFiles } = useDownloadStore()
+  const { tryAgain, goBack, close, mergeAgain, deleteFiles } = useDownloadStore()
   const { changeLink, readAgain, updateAndRead } = useVideoStore()
-  const { video, choice, failure, canMergeAgain, canResume } = download
+  const { video, failure, canMergeAgain, canResume } = download
   return (
     <Ended video={video}>
       <Text isBold numberOfLines={2}>
@@ -108,7 +108,7 @@ function Failed({ download }: { download: FailedDownload }) {
           goBack()
           void updateAndRead(failure)
         }}
-        onTryAgain={() => void start(video, choice)}
+        onTryAgain={() => void tryAgain()}
         onReadAgain={() => {
           goBack()
           readAgain()
@@ -117,6 +117,7 @@ function Failed({ download }: { download: FailedDownload }) {
           close()
           changeLink('', true)
         }}
+        keep={() => keepVideo(video.id, download.choice)}
         onMergeAgain={canMergeAgain ? () => void mergeAgain() : undefined}
         onDeleteFiles={canMergeAgain ? () => void deleteFiles() : undefined}
       />

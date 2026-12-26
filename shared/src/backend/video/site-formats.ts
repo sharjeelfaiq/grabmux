@@ -1,7 +1,7 @@
 import type { Site } from '@shared/sites'
 import type { VideoFormat } from './parse-details'
 
-const SOUND_ONLY = /^(m4a|mp3|aac|opus|ogg|weba|wav|flac)$/
+const SOUND_ONLY = /^(m4a|mp3|aac|opus|ogg|weba|wav|aiff|flac)$/
 
 /** yt-dlp names no codec when the site does not say it, and 'none' when there is none. */
 export const hasVideo = ({ vcodec, ext }: VideoFormat): boolean =>

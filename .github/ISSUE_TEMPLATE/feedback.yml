@@ -27,6 +27,19 @@ body:
         - TikTok
         - Facebook
         - Instagram
+        - X
+        - Reddit
+        - Vimeo
+        - Dailymotion
+        - Twitch
+        - Kick
+        - Pinterest
+        - Snapchat
+        - LinkedIn
+        - Bluesky
+        - SoundCloud
+        - Bandcamp
+        - Mixcloud
         - None of them, or another one
   - type: textarea
     id: story

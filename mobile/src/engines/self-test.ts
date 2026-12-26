@@ -56,6 +56,7 @@ async function saveClip(programs: Programs, folder: string): Promise<void> {
   const args = ['--enable-file-urls', ...settings.args]
   const run = await fetchStreams({
     programs,
+    video: { id: '' },
     infoJson,
     workFolder,
     settings: { ...settings, args },

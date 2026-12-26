@@ -11,7 +11,7 @@ export function OpenField({ systems }: { systems: string }) {
       <label htmlFor="video-link" className="font-semibold">
         Already have Grabmux? Paste a video link
       </label>
-      <div className="mt-2 flex flex-wrap gap-3">
+      <div className="mt-2 flex flex-wrap gap-2 rounded-lg border-2 border-input p-1.5 has-[input:focus-visible]:border-foreground">
         <input
           id="video-link"
           type="text"
@@ -19,13 +19,13 @@ export function OpenField({ systems }: { systems: string }) {
           autoComplete="off"
           spellCheck={false}
           aria-describedby="open-answer open-hint"
-          className="min-w-0 flex-[1_1_16rem] rounded-md border border-input bg-card px-4 py-3 aria-[invalid=true]:border-destructive"
+          className="min-w-0 flex-[999_1_12rem] rounded-md bg-transparent px-3.5 py-2.5 placeholder:text-muted-foreground aria-[invalid=true]:bg-muted"
         />
-        <button className="rounded-md border-2 border-foreground px-5 py-2.5 font-semibold hover:bg-muted">
+        <button className="flex-[1_0_auto] rounded-md bg-muted px-5 py-2.5 font-semibold hover:bg-muted-hover">
           Open in Grabmux
         </button>
       </div>
-      <p id="open-answer" role="status" className="mt-2 min-h-[3.1em] text-[15px]" />
+      <p id="open-answer" role="status" className="mt-2 text-[15px]" />
       <p id="open-hint" className="text-[15px] text-muted-foreground">
         It opens the app on this device with the video, and you choose there what to save. The link
         goes only to the app. No app yet?{' '}

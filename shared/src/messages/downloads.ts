@@ -18,6 +18,10 @@ const startReply = z.discriminatedUnion('ok', [
       'folder-not-writable',
       'folder-of-app',
       'not-enough-space',
+      /** The video is shorter than it was. */
+      'wrong-part',
+      /** The queue takes no running streams, and one recording has to be saved before the next. */
+      'cannot-record',
       /** It went to the queue and waits there for a connection that costs no data. */
       'waits',
     ]),
@@ -34,12 +38,29 @@ export const downloadChoice = z.strictObject({
 
 /** What did not work, although the file is good and was saved. */
 export const savedNotes = z.array(
-  z.enum(['original-sound', 'no-details', 'no-chapters', 'no-cover']),
+  z.enum([
+    ...['original-sound', 'other-language', 'other-picture', 'over-limit', 'not-exact'],
+    ...['no-details', 'no-chapters', 'no-cover', 'no-extras', 'not-split'],
+    ...['no-sponsors', 'sponsors-unknown', 'sponsors-left'],
+    ...['live-lost', 'live-gap', 'live-limit', 'live-full'],
+  ] as const),
 )
 export type SavedNote = z.infer<typeof savedNotes>[number]
 
 export const progressSchema = z.object({
-  step: z.enum(['video', 'audio', 'merging', 'checking', 'converting', 'subtitles']),
+  step: z.enum([
+    'video',
+    'audio',
+    'recording',
+    'merging',
+    'checking',
+    'converting',
+    'cutting',
+    'removing',
+    'splitting',
+    'subtitles',
+    'files',
+  ]),
   /** For the whole job. Null while the size is unknown. */
   percent: z.number().min(0).max(100).nullable(),
   /** For the picture or the sound alone, while its size is known, and for converting. */
@@ -48,6 +69,17 @@ export const progressSchema = z.object({
   secondsLeft: z.number().nullable(),
   /** Set while waiting to connect again after the connection was lost. */
   retry: z.object({ attempt: z.number(), of: z.number() }).optional(),
+  /** Of a stream that is still running. Nobody knows how much of it there will be. */
+  recorded: z
+    .object({
+      seconds: z.number(),
+      bytes: z.number(),
+      /** Nothing new has come for some time. */
+      waits: z.boolean(),
+    })
+    .optional(),
+  /** The speed limit of this download, in megabytes per second, while there is one. */
+  speedLimit: z.number().optional(),
   /** Why the files of an earlier attempt could not be used. */
   restarted: z.enum(['changed', 'damaged']).optional(),
 })
@@ -61,7 +93,10 @@ export const downloadEventSchema = z.discriminatedUnion('type', [
     type: z.literal('finished'),
     jobId,
     file: z.string(),
+    /** Of all files together, if there are several. */
     bytes: z.number(),
+    /** How many files the chapters became. The first one is named above. */
+    files: z.number().int().positive().optional(),
     /** Only if subtitles were chosen. */
     subtitles: subtitleResultSchema.optional(),
     notes: savedNotes.optional(),
@@ -91,6 +126,8 @@ const unfinishedList = z.array(
     title: z.string(),
     quality: qualityChoiceSchema,
     subtitles: subtitleChoiceSchema.optional(),
+    /** A stream was being recorded. What there is can be saved without the site. */
+    isRecording: z.literal(true).optional(),
     /** What its files take up on the drive. */
     bytes: z.number(),
   }),
@@ -103,6 +140,10 @@ export const downloadRequests = {
     input: z.strictObject({ jobId, keepPartialFiles: z.boolean() }),
     output: z.null(),
   },
+  /** Ends the recording of a stream and saves what there is. */
+  'download:finish': { input: z.strictObject({ jobId }), output: z.null() },
+  /** The running download goes on from its files, as fast as possible. */
+  'download:lift-limit': { input: z.strictObject({ jobId }), output: z.null() },
   'download:merge-again': { input: z.strictObject({ jobId }), output: startReply },
   /** Deletes the streams that were kept for merging again. */
   'download:delete-files': { input: z.strictObject({ jobId }), output: z.null() },
@@ -116,6 +157,11 @@ export const downloadRequests = {
    * Starting one again with the same quality goes on from its files.
    */
   'unfinished:get': { input: z.undefined(), output: unfinishedList },
+  /** Saves a recording that did not come to its end. */
+  'unfinished:save': {
+    input: z.strictObject({ id: z.number().int().positive() }),
+    output: startReply,
+  },
   /** Deletes the partial files of one of them. */
   'unfinished:delete': {
     input: z.strictObject({ id: z.number().int().positive() }),

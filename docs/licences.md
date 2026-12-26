@@ -17,14 +17,16 @@ are made during the build from the packages that are really in it
 It starts these programs as separate programs. Their versions, addresses and checksums are in
 `mobile/engines.json`, and `mobile/scripts/engine/build.sh` builds them.
 
-| Program | Licence                                                              | Text in the app        |
-| ------- | -------------------------------------------------------------------- | ---------------------- |
-| yt-dlp  | Unlicense, with parts under ISC and MIT                              | `licences/yt-dlp.txt`  |
-| Python  | PSF-2.0                                                              | `licences/python.txt`  |
-| QuickJS | MIT                                                                  | `licences/quickjs.txt` |
-| FFmpeg  | LGPL-2.1-or-later. The build stops if FFmpeg reports another licence | `licences/ffmpeg.txt`  |
-| LAME    | LGPL-2.0-or-later. It is a part of FFmpeg and writes MP3             | `licences/ffmpeg.txt`  |
-| Opus    | BSD-3-Clause. It is a part of FFmpeg and writes Opus                 | `licences/ffmpeg.txt`  |
+| Program | Licence                                                              | Text in the app                              |
+| ------- | -------------------------------------------------------------------- | -------------------------------------------- |
+| yt-dlp  | Unlicense, with parts under ISC and MIT                              | `licences/yt-dlp.txt`                        |
+| Python  | PSF-2.0                                                              | `licences/python.txt`                        |
+| QuickJS | MIT                                                                  | `licences/quickjs.txt`                       |
+| FFmpeg  | LGPL-2.1-or-later. The build stops if FFmpeg reports another licence | `licences/ffmpeg.txt`                        |
+| LAME    | LGPL-2.0-or-later. It is a part of FFmpeg and writes MP3             | `licences/ffmpeg.txt`                        |
+| Opus    | BSD-3-Clause. It is a part of FFmpeg and writes Opus                 | `licences/ffmpeg.txt`                        |
+| libxml2 | MIT. It is a part of FFmpeg and reads the lists of DASH streams      | `licences/ffmpeg.txt`                        |
+| OpenSSL | Apache-2.0. Python brings it, and FFmpeg uses the same one for https | `licences/ffmpeg.txt`, `licences/python.txt` |
 
 Python for Android also gets packages that yt-dlp uses. Their texts are in `licences/python.txt`:
 

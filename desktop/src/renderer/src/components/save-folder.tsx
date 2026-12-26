@@ -16,8 +16,15 @@ export function SaveFolderPath() {
 }
 
 export function ChangeFolderButton() {
-  const chooseSaveFolder = useAppStore((state) => state.chooseSaveFolder)
-  return <Button onClick={() => void chooseSaveFolder()}>Change folder</Button>
+  const { settings, chooseSaveFolder, resetSaveFolder } = useAppStore()
+  return (
+    <>
+      <Button onClick={() => void chooseSaveFolder()}>Change folder</Button>
+      {settings?.saveFolderIsUsual === false && (
+        <Button onClick={() => void resetSaveFolder()}>Use Downloads</Button>
+      )}
+    </>
+  )
 }
 
 /** The folder and the button to change it, on one line. */

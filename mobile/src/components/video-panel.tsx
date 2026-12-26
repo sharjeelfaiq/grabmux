@@ -1,41 +1,49 @@
 import type { Post, Video } from '@shared/api'
+import { listBeside } from '@shared/list-link'
 import { formatDuration } from '@shared/format-duration'
-import { qualityName, withContainer } from '@shared/quality'
+import { usualName } from '@shared/preset'
 import { useAppStore } from '@shared/ui/app-store'
+import { canKeep, keepLink } from '@shared/ui/bot-check'
 import { useIsCopiedLink } from '@shared/ui/copied-link'
 import { useDownloadButtons, useReadVideo } from '@shared/ui/download-page'
 import { useDownloadStore } from '@shared/ui/download-store'
 import { postTitle } from '@shared/ui/post'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { STORY_NOTICE } from '@shared/ui/story-notice'
+import { canSaveAtOnce, UNTESTED_NOTICE } from '@shared/ui/untested'
 import { videoFacts } from '@shared/ui/video-facts'
 import { useVideoStore } from '@shared/ui/video-store'
-import type { ReactNode } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
-import { Sheet, SheetTitle } from '../ui/sheet'
+import { Wrap } from '../ui/layout'
+import { SheetTitle } from '../ui/sheet'
 import { Alert, Heading, Status, Text } from '../ui/text'
 import { ChoicePanel } from './choice-panel'
 import { FailureMessage } from './failure-message'
-import { PermissionNotice } from './permission-notice'
+import { ListPanel } from './list-panel'
+import { LiveChoices } from './live-choices'
 import { Frame, LargeImage, Tag, useLargePicture } from './picture'
+import { BackToResults, closePanel, CloseButton, Footer, Simple } from './panel-parts'
 import { PostVideos } from './post-videos'
-import { SaveFolderLine } from './save-folder'
 import { SavedBefore } from './saved-before'
+import { SearchPanel } from './search-panel'
 import { AddLinksButton, SeveralLinks } from './several-links'
-import { StoryNotice } from './story-notice'
-
-const close = () => useVideoStore.getState().changeLink('', true)
-const CloseButton = () => (
-  <Button isSmall onPress={close}>
-    Close
-  </Button>
-)
+import { Notice } from './notice'
+import { VideoOffers } from './video-offers'
 
 /** Everything about a pasted link, above the page that stays as it is. */
 export function VideoPanel() {
-  const { state, readAgain, updateAndRead } = useVideoStore()
+  const {
+    link,
+    state,
+    preset,
+    readAgain,
+    readWithPassword,
+    updateAndRead,
+    openStory,
+    tryUntested,
+  } = useVideoStore()
   switch (state.status) {
     case 'empty':
     case 'rejected':
@@ -45,7 +53,13 @@ export function VideoPanel() {
     case 'before-story':
       return (
         <Simple title={STORY_NOTICE.title}>
-          <StoryNotice />
+          <Notice {...STORY_NOTICE} onAgree={() => void openStory()} />
+        </Simple>
+      )
+    case 'untested':
+      return (
+        <Simple title={UNTESTED_NOTICE.title(state.site)}>
+          <Notice {...UNTESTED_NOTICE} onAgree={tryUntested} />
         </Simple>
       )
     case 'loading':
@@ -55,14 +69,18 @@ export function VideoPanel() {
           <Status tone="muted">Grabmux tests the update, then reads the video again.</Status>
         </Simple>
       )
+    case 'list':
+      return <ListPanel opened={state} />
+    case 'search':
+      return <SearchPanel />
     case 'several':
       return (
         <Simple
-          title="Several links"
+          title={state.found.file?.name ?? 'Several links'}
           footer={
             state.found.links.length > 0 && (
               <Footer>
-                <AddLinksButton links={state.found.links} />
+                <AddLinksButton found={state.found} preset={preset} />
               </Footer>
             )
           }
@@ -80,58 +98,34 @@ export function VideoPanel() {
             onUpdate={() => void updateAndRead(state.failure)}
             onTryAgain={readAgain}
             onReadAgain={readAgain}
-            onAnotherLink={close}
+            onAnotherLink={closePanel}
+            onPassword={readWithPassword}
+            keep={canKeep(link) ? () => keepLink(link, preset) : undefined}
           />
         </Simple>
       )
   }
 }
 
-interface SimpleProps {
-  title: string
-  children: ReactNode
-  footer?: ReactNode
-}
-
-const Simple = ({ title, children, footer }: SimpleProps) => (
-  <Sheet label={title} onClose={close} footer={footer}>
-    <SheetTitle title={title}>
-      <CloseButton />
-    </SheetTitle>
-    {children}
-  </Sheet>
-)
-
-/** Where the file goes, and the step that saves it. */
-function Footer({ children }: { children: ReactNode }) {
-  const problem = useQueueStore((state) => state.problem)
-  return (
-    <>
-      <PermissionNotice isSmall />
-      {problem && <Alert>{problem}</Alert>}
-      <SaveFolderLine />
-      {children}
-    </>
-  )
-}
-
 function Reading() {
   const link = useVideoStore((state) => state.link)
   const saveLink = useQueueStore((state) => state.saveLink)
   const settings = useAppStore((state) => state.settings)
-  const usual =
-    settings && qualityName(withContainer(settings.defaultQuality, settings.defaultContainer))
+  const canSave = canSaveAtOnce(link)
+  const usual = canSave && settings && usualName(settings)
   const saveNow = () => void askForNotifications().then(() => saveLink(link))
   return (
     <Simple
       title="Reading the video's details"
       footer={
-        <Footer>
-          {/* The user does not have to wait for the details. */}
-          <Button variant="default" onPress={saveNow}>
-            Save now
-          </Button>
-        </Footer>
+        canSave && (
+          <Footer>
+            {/* The user does not have to wait for the details. */}
+            <Button variant="default" onPress={saveNow}>
+              Save now
+            </Button>
+          </Footer>
+        )
       }
     >
       <Status tone="muted">
@@ -159,17 +153,33 @@ function CopiedNote() {
   )
 }
 
+/** The video was opened inside a playlist. */
+function PlaylistBeside() {
+  const { link, changeLink } = useVideoStore()
+  const list = listBeside(link)
+  if (!list) return null
+  return (
+    <Wrap>
+      <Text style={{ flexGrow: 1 }}>This video is part of a playlist.</Text>
+      <Button isSmall onPress={() => changeLink(list.url, true)}>
+        Show the playlist
+      </Button>
+    </Wrap>
+  )
+}
+
 function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
-  const { several, photos, chosen } = useReadVideo(video, post)
+  const { several, isLive, isFinished, rest, chosen } = useReadVideo(video, post)
   const choices = useVideoStore()
-  const download = useDownloadStore((state) => state.download)
   return (
     <ChoicePanel
       label={several ? postTitle(several) : 'Video'}
       video={chosen}
       choices={choices}
-      hasSubtitles={!several}
-      onClose={close}
+      isGeneral={several !== null}
+      hasSubtitles={isFinished}
+      hasSeveralParts
+      onClose={closePanel}
       head={
         <>
           {several ? (
@@ -182,24 +192,33 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
           ) : (
             <VideoHead video={video} />
           )}
+          <BackToResults />
+          <PlaylistBeside />
+          {isFinished && <VideoOffers video={video} />}
           <CopiedNote />
-          {!several && <SavedBefore />}
-          {photos && <Text tone="muted">{photos}</Text>}
+          {isFinished && <SavedBefore />}
+          {rest && <Text tone="muted">{rest}</Text>}
         </>
       }
       footer={
-        <Footer>
+        <Footer note={<DownloadRefusal />}>
           <DownloadButtons />
         </Footer>
       }
     >
-      {download.status === 'idle' && download.refusal && <Alert>{download.refusal}</Alert>}
+      {isLive && <LiveChoices choices={choices} />}
     </ChoicePanel>
   )
 }
 
+/** Beside the button that was pressed, because the choices can be longer than the screen. */
+function DownloadRefusal() {
+  const { download } = useDownloadStore()
+  return download.status === 'idle' && download.refusal ? <Alert>{download.refusal}</Alert> : null
+}
+
 function VideoHead({ video }: { video: Video }) {
-  const { id, title, thumbnailUrl, durationSeconds } = video
+  const { id, title, thumbnailUrl, durationSeconds, isLive } = video
   const picture = useLargePicture(id, thumbnailUrl)
   const { height } = useWindowDimensions()
   // A phone on its side has room for the choices only beside a small picture.
@@ -214,6 +233,7 @@ function VideoHead({ video }: { video: Video }) {
         {durationSeconds !== null && (
           <Tag style={{ right: 8, bottom: 8 }}>{formatDuration(durationSeconds)}</Tag>
         )}
+        {isLive && <Tag style={{ right: 8, bottom: 8 }}>Live now</Tag>}
       </Frame>
       <View style={{ flexShrink: 1, flexGrow: 1 }}>
         <Heading style={{ fontSize: 20, lineHeight: 25 }} numberOfLines={3}>
@@ -233,7 +253,7 @@ function VideoHead({ video }: { video: Video }) {
 /** While something is being downloaded, another video can only wait for its turn. */
 function DownloadButtons() {
   const { canStart, isOff, start, add, startLabel, addLabel } = useDownloadButtons()
-  if (!canStart) {
+  if (!canStart && addLabel) {
     return (
       <Button variant="default" disabled={isOff} onPress={() => void add()}>
         {addLabel}
@@ -242,9 +262,11 @@ function DownloadButtons() {
   }
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      <Button disabled={isOff} onPress={() => void add()}>
-        {addLabel}
-      </Button>
+      {addLabel && (
+        <Button disabled={isOff} onPress={() => void add()}>
+          {addLabel}
+        </Button>
+      )}
       <Button
         variant="default"
         style={{ flexGrow: 1 }}

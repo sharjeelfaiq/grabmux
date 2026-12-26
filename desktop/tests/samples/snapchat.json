@@ -1,0 +1,33 @@
+{
+  "one": {
+    "_type": "video",
+    "duration": 8,
+    "extractor": "snapchat:spotlight",
+    "extractor_key": "GrabmuxSpotlight",
+    "formats": [
+      {
+        "protocol": "https",
+        "dynamic_range": "SDR",
+        "resolution": "540x960",
+        "width": 540,
+        "height": 960,
+        "format_id": "mp4",
+        "url": "https://cf-st.sc-cdn.net/kite/mp4",
+        "ext": "mp4"
+      }
+    ],
+    "id": "W7_RedKiteOverTheHill01",
+    "original_url": "https://www.snapchat.com/spotlight/W7_RedKiteOverTheHill01",
+    "thumbnail": "https://cf-st.sc-cdn.net/kite/kite.jpg",
+    "thumbnails": [
+      {
+        "id": "0",
+        "url": "https://cf-st.sc-cdn.net/kite/kite-0.jpg"
+      }
+    ],
+    "title": "A red kite",
+    "upload_date": "20261008",
+    "uploader": "Kite Club",
+    "webpage_url": "https://www.snapchat.com/spotlight/W7_RedKiteOverTheHill01"
+  }
+}

@@ -1,10 +1,11 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { fakeDetails, fakeStart, sampleVideo } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { downloadButton, lastDownload, panel, savedTiles, saveTo } from './screen'
+import { downloadButton, lastDownload, now, panel, savedTiles, saveTo } from './screen'
 
 // Made-up links, and no site is contacted.
 const TIKTOK = 'https://www.tiktok.com/@maker/video/7300000000000000001?_r=1&user_id=2'
@@ -49,6 +50,11 @@ test('lists the videos of a post, and saves the chosen ones together', async () 
     await expect(page.getByText('The post also has 1 photo.')).toBeVisible()
     const buttons = panel(page)
     await expect(buttons.getByRole('button', { name: 'Add 2 videos to queue' })).toBeEnabled()
+    // Both buttons fit into the panel, also with their numbers.
+    const edges = async (one: typeof buttons) => (await one.boundingBox())!
+    const { x, width } = await edges(downloadButton(page))
+    const around = await edges(buttons)
+    expect(x + width).toBeLessThanOrEqual(around.x + around.width)
     for (const box of await post.getByRole('checkbox').all()) await box.uncheck()
     await expect(downloadButton(page)).toBeDisabled()
     for (const box of await post.getByRole('checkbox').all()) await box.check()
@@ -63,12 +69,26 @@ test('lists the videos of a post, and saves the chosen ones together', async () 
   }
 })
 
-test('says which sites work when a link belongs to another one', async () => {
+test('shows a picture that arrives after the download has started', async () => {
   const app = await launchApp()
   try {
     const page = await app.firstWindow()
-    await pasteLink(page, 'https://example.com/video/1')
-    await expect(page.getByRole('alert')).toContainText('YouTube, TikTok, Facebook or Instagram')
+    const video = { ...sampleVideo, id: 'tiktok:7300000000000000001', thumbnailUrl: null }
+    await fakeDetails(app, { '7300000000000000001': { reply: { status: 'ok', video } } })
+    await fakeStart(app, { ok: true, jobId: 'job', warnings: [] })
+    // TikTok answers only when the test says so.
+    await app.evaluate(({ ipcMain }, picture) => {
+      const waiting = new Promise<void>((done) => Object.assign(globalThis, { sendPicture: done }))
+      ipcMain.removeHandler('picture:get')
+      ipcMain.handle('picture:get', () => waiting.then(() => picture))
+    }, sampleVideo.thumbnailUrl)
+
+    await pasteLink(page, TIKTOK)
+    await downloadButton(page).click()
+    await expect(now(page)).toContainText('No picture')
+    await app.evaluate(() => (globalThis as unknown as { sendPicture: () => void }).sendPicture())
+    await expect(now(page).getByRole('presentation').first()).toBeVisible()
+    await expect(now(page)).not.toContainText('No picture')
   } finally {
     await app.close()
   }

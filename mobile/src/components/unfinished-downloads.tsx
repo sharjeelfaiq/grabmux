@@ -9,7 +9,7 @@ import { Alert, Heading, Text } from '../ui/text'
 
 /** Downloads that a restart, a crash or a lost connection stopped before the end. */
 export function UnfinishedDownloads() {
-  const { items, problem, goOn, remove } = useUnfinishedStore()
+  const { items, problem, goOn, saveRecording, remove } = useUnfinishedStore()
   const isBusy = useIsDownloading()
   if (items.length === 0 && !problem) return null
   return (
@@ -33,11 +33,11 @@ export function UnfinishedDownloads() {
               </View>
               <Wrap>
                 <Button
-                  accessibilityLabel={`Continue: ${item.title}`}
+                  accessibilityLabel={`${item.isRecording ? 'Save recording' : 'Continue'}: ${item.title}`}
                   disabled={isBusy}
-                  onPress={() => void goOn(item)}
+                  onPress={() => void (item.isRecording ? saveRecording(item) : goOn(item))}
                 >
-                  Continue
+                  {item.isRecording ? 'Save recording' : 'Continue'}
                 </Button>
                 <Button
                   accessibilityLabel={`Delete files: ${item.title}`}

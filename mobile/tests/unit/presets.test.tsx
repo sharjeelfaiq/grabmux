@@ -1,0 +1,140 @@
+import type { SettingsReply, Video } from '@shared/api'
+import { FIRST_PRESETS } from '@shared/preset'
+import { fireEvent, render, screen } from '@testing-library/react-native'
+
+const setSettings = jest.fn((change: object) =>
+  Promise.resolve({ ...useAppStore.getState().settings, ...change } as SettingsReply),
+)
+const addLinksToQueue = jest.fn(() => new Promise(() => undefined))
+Object.assign(globalThis, {
+  grabmux: {
+    onDownloadEvent: () => () => undefined,
+    onQueueChange: () => () => undefined,
+    getPicture: () => Promise.resolve(null),
+    ...{ setSettings, addLinksToQueue },
+  },
+})
+// The stores listen to it as soon as they are loaded.
+const { useAppStore } =
+  jest.requireActual<typeof import('@shared/ui/app-store')>('@shared/ui/app-store')
+const { useVideoStore } =
+  jest.requireActual<typeof import('@shared/ui/video-store')>('@shared/ui/video-store')
+const { chosenIn } = jest.requireActual<typeof import('@shared/ui/choices')>('@shared/ui/choices')
+const { ChoicePanel } = jest.requireActual<typeof import('@/components/choice-panel')>(
+  '@/components/choice-panel',
+)
+const { AddLinksButton, SeveralLinks } = jest.requireActual<
+  typeof import('@/components/several-links')
+>('@/components/several-links')
+const { PresetPanel, PresetsRow } = jest.requireActual<
+  typeof import('@/components/settings/preset-settings')
+>('@/components/settings/preset-settings')
+
+// What a preset means for each kind of video is tested in desktop/tests/unit/presets.test.ts.
+const quality = { resolution: 1080, label: '1080p', estimatedBytes: null }
+const video: Video = {
+  id: 'kites_00001',
+  ...{ title: 'Red kites', channel: null, durationSeconds: 3, thumbnailUrl: null },
+  hasPicture: true,
+  qualities: [quality],
+  ...{ isPartlyProtected: false, heldBack: null, chapters: [] },
+  compatible: quality,
+  audio: { estimatedBytes: null },
+  audioM4a: { estimatedBytes: null },
+  subtitles: [],
+}
+const lessons = {
+  ...{ id: 'own', name: 'Lessons' },
+  quality: { kind: 'best' as const, split: {} },
+}
+const start = {
+  presets: [...FIRST_PRESETS, lessons],
+  ...{ defaultPreset: null, defaultQuality: { kind: 'compatible' }, defaultContainer: 'mp4' },
+  ...{ subtitleLanguages: [], embedSubtitles: false, subtitleFormat: 'srt' },
+} as unknown as SettingsReply
+const names = () => useAppStore.getState().settings!.presets.map(({ name }) => name)
+const button = (name: string) => screen.getByRole('button', { name })
+const press = (name: string) => fireEvent.press(button(name))
+
+beforeEach(() => {
+  useAppStore.setState({ settings: start })
+  useVideoStore.getState().startWith(null, { video })
+})
+
+const Choosing = () => (
+  <ChoicePanel
+    {...{ label: 'Video', video, hasSubtitles: true, head: null, footer: null }}
+    choices={useVideoStore()}
+    onClose={() => undefined}
+  />
+)
+const chosen = () => chosenIn(useVideoStore.getState(), video).quality
+
+it('uses a preset with one press, says what a video lacks, and goes back', async () => {
+  await render(<Choosing />)
+  expect(screen.queryByRole('button', { name: 'Reset choices' })).toBeNull()
+  await press('Music')
+  expect(button('Music')).toBeSelected()
+  expect(chosen()).toEqual({ kind: 'audio', format: 'mp3', level: 'high' })
+  await press('Lessons')
+  expect(button('Music')).not.toBeSelected()
+  expect(screen.getByText(/^This video has no chapters/)).toBeOnTheScreen()
+  await press('Reset choices')
+  expect(chosen()).toEqual({ kind: 'compatible' })
+  expect(screen.queryByText(/^This video has no chapters/)).toBeNull()
+})
+
+it('saves the choices under a name', async () => {
+  await render(<Choosing />)
+  await press('Music')
+  await fireEvent.press(screen.getByRole('radio', { name: /^Small/ }))
+  await press('Save as preset')
+  const field = screen.getByLabelText('Name of the preset')
+  expect(field).toHaveDisplayValue('Music')
+  expect(screen.getByText('These choices replace those of Music.')).toBeOnTheScreen()
+  await fireEvent.changeText(field, 'For the car')
+  await press('Save preset')
+  expect(await screen.findByRole('button', { name: 'For the car' })).toBeSelected()
+  expect(useAppStore.getState().settings!.presets.at(-1)).toMatchObject({
+    name: 'For the car',
+    quality: { kind: 'audio', format: 'mp3', level: 'small' },
+  })
+})
+
+it('uses a preset for several links', async () => {
+  const links = ['https://youtu.be/kites_00001', 'https://youtu.be/kites_00002']
+  const Several = () => (
+    <>
+      <SeveralLinks found={{ links, refused: [], leftOut: 0 }} />
+      <AddLinksButton found={{ links }} preset={useVideoStore(({ preset }) => preset)} />
+    </>
+  )
+  await render(<Several />)
+  expect(
+    screen.getByText(/^Saved with your defaults from Settings: Plays anywhere/),
+  ).toBeOnTheScreen()
+  await press('Small file')
+  expect(screen.getByText(/^Saved with this preset: Small file, 480p \(MP4\)/)).toBeOnTheScreen()
+  await press('Add 2 videos to queue')
+  expect(addLinksToQueue).toHaveBeenCalledWith({ links, preset: 'small' })
+})
+
+it('renames and deletes them in Settings', async () => {
+  await render(
+    <>
+      <PresetsRow />
+      <PresetPanel />
+    </>,
+  )
+  await press('Change: Lessons')
+  await fireEvent.changeText(screen.getByLabelText('Name of the preset'), 'Music')
+  await press('Save preset')
+  expect(await screen.findByText('Another preset has this name.')).toBeOnTheScreen()
+  await fireEvent.changeText(screen.getByLabelText('Name of the preset'), 'School')
+  await press('Save preset')
+  expect(await screen.findByRole('button', { name: 'Change: School' })).toBeOnTheScreen()
+  await press('Change: Best video')
+  await press('Delete preset')
+  expect(await screen.findByRole('button', { name: 'Bring back the first ones' })).toBeOnTheScreen()
+  expect(names()).toEqual(['Music', 'Small file', 'School'])
+})

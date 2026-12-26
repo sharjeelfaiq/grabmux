@@ -13,6 +13,7 @@ import {
   LINK_FIELD,
   adb,
   check,
+  clearLog,
   control,
   find,
   goHome,
@@ -133,7 +134,7 @@ for (const start of starts) {
     shell('rm -rf /sdcard/Download/Grabmux')
     install(start)
     const before = version()
-    adb('logcat', '-c')
+    await clearLog()
     await restart('?signin')
     check(adb('logcat', '-d').includes('MADE-UP SIGN-IN: saved'), 'There is no sign-in')
     await touch('I understand')
@@ -150,7 +151,7 @@ for (const start of starts) {
 
     install('grabmux-test-next.apk')
     check(version() === '99.0.0' && before !== '99.0.0', `${before} became ${version()}`)
-    adb('logcat', '-c')
+    await clearLog()
     await restart('?signin')
     check(adb('logcat', '-d').includes('MADE-UP SIGN-IN: still there'), 'The sign-in is lost')
     await seeBelow(/Title of ddd/)

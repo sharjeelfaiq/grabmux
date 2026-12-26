@@ -12,6 +12,7 @@ const saved = (profile: string) => join(profile, 'youtube-session', 'session.bin
 async function openDialog(app: ElectronApplication, page: Page) {
   await fakeDetails(app, { sample_0001: { reply: { status: 'failed', failure } } })
   await pasteLink(page, linkOf('sample_0001'))
+  await page.getByRole('button', { name: 'Other things to try' }).click()
   await page.getByRole('button', { name: 'Use a YouTube sign-in' }).click()
   return page.getByRole('dialog', { name: 'Use a YouTube sign-in?' })
 }
@@ -24,7 +25,7 @@ test('warns about the risk, and does nothing when the user declines', async () =
     const dialog = await openDialog(app, page)
     await expect(dialog).toContainText('may ban an account')
     await expect(dialog).toContainText('Use a spare account')
-    await expect(dialog).toContainText('does not always get past')
+    await expect(dialog).toContainText('does not always help')
     await expect(dialog.getByRole('button', { name: 'Stay signed out' })).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(dialog).toHaveCount(0)

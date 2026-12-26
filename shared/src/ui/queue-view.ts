@@ -1,5 +1,10 @@
-import type { QueueState } from '@shared/api'
+import type { QueueState, RequestInput } from '@shared/api'
+import { countVideos } from '@shared/count-videos'
+import { canTryAgain } from '@shared/failures'
+import { qualityName } from '@shared/quality'
+import { useChangeStore } from './change-store'
 import { useDownloadStore } from './download-store'
+import { useQueueStore } from './queue-store'
 
 type Item = QueueState['items'][number]
 
@@ -27,24 +32,116 @@ export function listedVideos({ items, isRunning }: QueueState, isPlaceTaken: boo
   }
 }
 
-/** What the list says and offers, besides the button that the user pressed to change it. */
-export function useNextList(queue: QueueState) {
-  const isPlaceTaken = useDownloadStore(({ download }) => download.status === 'running')
-  const { rows, waiting, next, needsStart } = listedVideos(queue, isPlaceTaken)
-  const { isRunning, stop } = queue
-  return {
-    rows: rows.map((item) => ({
+export interface VideoRow {
+  item: Item
+  /** Among those that wait beside it. */
+  isFirst: boolean
+  isLast: boolean
+  isNext: boolean
+}
+export interface GroupRow {
+  group: QueueState['groups'][number]
+  videos: VideoRow[]
+  isFirst: boolean
+  isLast: boolean
+}
+
+interface Block {
+  groupId: number | null
+  items: Item[]
+}
+
+/** Each list is one, and so is each video without a list. They stand where their next one waits. */
+function blocksOf(rows: Item[]): Block[] {
+  const blocks = new Map<string, Block>()
+  for (const item of rows) {
+    const { groupId } = item
+    const key = groupId === null ? `video ${item.id}` : `list ${groupId}`
+    const block = blocks.get(key) ?? { groupId, items: [] }
+    block.items.push(item)
+    blocks.set(key, block)
+  }
+  const placeOf = ({ items }: Block) => rows.indexOf(items.find(isWaiting) ?? items[0]!)
+  return [...blocks.values()]
+    .map((block) => ({ block, place: placeOf(block) }))
+    .sort((a, b) => a.place - b.place)
+    .map(({ block }) => block)
+}
+const isWaiting = ({ state }: Item) => state === 'waiting'
+
+function rowsOf({ groups, ...queue }: QueueState, isPlaceTaken: boolean) {
+  const { rows, next } = listedVideos({ groups, ...queue }, isPlaceTaken)
+  const blocks = blocksOf(rows)
+  const movable = blocks.filter(({ items }) => items.some(isWaiting))
+  return blocks.map((block): VideoRow | GroupRow => {
+    const { items, groupId } = block
+    const place = { isFirst: block === movable[0], isLast: block === movable.at(-1) }
+    const group = groups.find(({ id }) => id === groupId)
+    if (!group) return { item: items[0]!, isNext: items[0] === next, ...place }
+    const waiting = items.filter(isWaiting)
+    const videos = items.map((item) => ({
       item,
       isFirst: item === waiting[0],
       isLast: item === waiting.at(-1),
       isNext: item === next,
-    })),
+    }))
+    return { group, videos, ...place }
+  })
+}
+
+/** What the list says and offers, besides the button that the user pressed to change it. */
+export function useNextList(queue: QueueState) {
+  const isPlaceTaken = useDownloadStore(({ download }) => download.status === 'running')
+  const { waiting, needsStart } = listedVideos(queue, isPlaceTaken)
+  const { isRunning, stop, schedule } = queue
+  return {
+    rows: rowsOf(queue, isPlaceTaken),
     canChange: waiting.length > 0,
     canChangeAll: waiting.length > 1,
     // After a stop, the button is beside the explanation.
     hasStart: needsStart && !(stop && !isRunning),
+    /** The time is chosen already, and can be changed where it is shown. */
+    canPlan: schedule?.phase !== 'waiting',
     startNote: isRunning
       ? 'The videos you did not start wait until you start the queue.'
       : 'The queue is not running. Videos are saved one at a time, from top to bottom.',
   }
 }
+
+/** What is said about a whole list, and what can be done with it. */
+export function useGroupRow({ group, videos }: GroupRow, { items }: QueueState) {
+  const { id: groupId, name, saved } = group
+  const change = useQueueStore((state) => state.changeGroup)
+  const changeQuality = useChangeStore((store) => store.openGroup)
+  const own = items.filter((item) => item.groupId === groupId)
+  const count = (state: Item['state']) => own.filter((item) => item.state === state).length
+  const waiting = own.filter(isWaiting)
+  const again = own.filter(
+    ({ state, failure }) => state === 'failed' && canTryAgain(failure ?? 'unknown'),
+  ).length
+  const isStarted = count('running') > 0 || waiting.some(({ isStarted }) => isStarted)
+  const quality = (waiting[0] ?? own[0])?.quality
+  return {
+    name,
+    picture: videos[0]!.item.videoId,
+    about: quality && qualityName(quality),
+    counts: [
+      saved > 0 && `${saved} saved`,
+      count('running') > 0 && '1 being saved',
+      waiting.length > 0 && `${waiting.length} waiting`,
+      count('failed') > 0 && `${count('failed')} not saved`,
+    ]
+      .filter((text) => text !== false)
+      .join(', '),
+    hasWaiting: waiting.length > 0,
+    isStarted,
+    retry: again > 0 ? `Try ${countVideos(again)} again` : null,
+    show: `Show ${countVideos(videos.length)}`,
+    change: (action: GroupAction) => void change({ groupId, action }),
+    changeQuality: () => changeQuality(group),
+  }
+}
+type GroupAction = RequestInput<'queue:group'>['action']
+
+/** So many videos of a list are shown at first, and with each further press. */
+export const SHOWN_VIDEOS = 20

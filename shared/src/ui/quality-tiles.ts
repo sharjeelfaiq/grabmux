@@ -1,6 +1,12 @@
-import type { Video } from '@shared/api'
+import type { Settings, Video } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
-import { nearestResolution, type QualityChoice } from '@shared/quality'
+import { choiceOf } from '@shared/preset'
+import {
+  isVideoChoice,
+  missingResolutionMessage,
+  nearestResolution,
+  type QualityChoice,
+} from '@shared/quality'
 import { soundChoices, withSoundFormat } from './settings-choices'
 import { estimatedBytes } from './size-text'
 
@@ -13,12 +19,16 @@ export interface QualityTile {
   isChosen: boolean
 }
 
-const size = (bytes: number | null | undefined) => (bytes ? formatBytes(bytes) : 'Size unknown')
+const sizeIn =
+  ({ isLive }: Video) =>
+  (bytes: number | null | undefined) =>
+    bytes ? `${formatBytes(bytes)}${isLive ? ' an hour' : ''}` : 'Size unknown'
 
 /** The resolutions of a video, with the best one first. A quality that it lacks is not there. */
 export function pictureTiles(video: Video, chosen: QualityChoice): QualityTile[] {
   const { qualities, compatible, hasPicture } = video
   if (!hasPicture) return []
+  const size = sizeIn(video)
   const used = resolutionFor(video, chosen)
   const isBest = chosen.kind === 'best' || (used !== undefined && used === qualities[0]?.resolution)
   const tiles = qualities.map(({ resolution, label, estimatedBytes: bytes }, index): QualityTile =>
@@ -65,7 +75,7 @@ export function soundTiles(video: Video, chosen: QualityChoice): QualityTile[] {
     const isChosen = chosen.kind === 'audio' && value === format
     // The size of an MP3 depends on its level.
     const choice = isChosen ? chosen : withSoundFormat(value)
-    const note = size(estimatedBytes(video, choice))
+    const note = sizeIn(video)(estimatedBytes(video, choice))
     return { key: value, label, note, choice, isChosen }
   })
 }
@@ -79,13 +89,18 @@ const resolutionFor = ({ qualities }: Video, choice: QualityChoice): number | un
       )
     : undefined
 
-/** Set when the video does not have the resolution that was asked for. */
-export function missingResolution(video: Video, choice: QualityChoice) {
+/**
+ * Says so if the video does not have the resolution that was asked for. With wishes, some of its
+ * versions are left out.
+ */
+export function missingResolution(video: Video, choice: QualityChoice, hasWishes: boolean) {
   const used = resolutionFor(video, choice)
   if (choice.kind !== 'resolution' || used === undefined || used === choice.resolution) return null
-  return { wanted: choice.resolution, used }
+  return missingResolutionMessage(choice.resolution, used, hasWishes)
 }
 
 /** Back from the sound to the picture: the usual choice of the user, if it is one. */
-export const pictureAgain = (usual: QualityChoice | undefined): QualityChoice =>
-  usual && usual.kind !== 'audio' ? usual : { kind: 'best' }
+export function pictureAgain(settings: Settings | null): QualityChoice {
+  const usual = settings && choiceOf(settings).quality
+  return usual && isVideoChoice(usual) ? usual : { kind: 'best' }
+}

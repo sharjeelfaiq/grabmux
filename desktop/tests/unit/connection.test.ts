@@ -64,6 +64,25 @@ describe('the connection', () => {
   })
 })
 
+describe('work behind other apps that Android ended', () => {
+  it('waits whatever the connection is, until the user is back', () => {
+    const settings = new SettingsStore(openDatabase(':memory:'), 'D:\\Videos')
+    const onChange = vi.fn()
+    const guard = new ConnectionGuard(
+      { settings, watchConnection: () => () => undefined },
+      onChange,
+    )
+    guard.setTimeOver(true)
+    guard.setTimeOver(true)
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect([guard.mayDownload(), guard.hasToWait, guard.isMissing]).toEqual([false, true, true])
+    expect(guard.reason).toContain('Open Grabmux to go on')
+    guard.setTimeOver(false)
+    expect(onChange).toHaveBeenCalledTimes(2)
+    expect(guard.mayDownload()).toBe(true)
+  })
+})
+
 describe('a queue that waits for the connection', () => {
   function setUp(...ids: string[]) {
     const connection = { isFree: false }
@@ -134,7 +153,7 @@ describe('a queue that waits for the connection', () => {
     const { queue, ends, added, settle } = setUp('a')
     queue.start()
     await settle()
-    queue.remove(added[0]!)
+    queue.remove([added[0]!])
     await settle()
     expect(queue.state()).toMatchObject({ items: [], isRunning: false, hold: null })
     expect(ends).toEqual([0])

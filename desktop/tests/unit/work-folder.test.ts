@@ -28,6 +28,25 @@ it('trims unfinished streams only', async () => {
   })
 })
 
+it('drops what yt-dlp added without writing it down', async () => {
+  const [part, record] = [join(folder, 'video.mp4.part'), join(folder, 'video.mp4.ytdl')]
+  const after = async (bytes: object, size: number) => {
+    writeFileSync(
+      record,
+      JSON.stringify({ downloader: { current_fragment: { index: 2 }, ...bytes } }),
+    )
+    writeFileSync(part, Buffer.alloc(size, 1))
+    return [await trimUnfinished(folder), readFileSync(part).length]
+  }
+  expect(await after({ bytes: 2000 }, 3000)).toEqual([true, 2000])
+  expect(await after({ bytes: 2000 }, 2000)).toEqual([true, 2000])
+  expect(await after({ bytes: 0 }, 400)).toEqual([true, 0])
+  // Not everything reached the drive.
+  expect(await after({ bytes: 2000 }, 1999)).toEqual([false, 1999])
+  // From an earlier version of Grabmux.
+  expect(await after({}, 3000)).toEqual([true, 3000])
+})
+
 describe('checkEarlierFiles', () => {
   const info = (video: object = {}) =>
     JSON.stringify({

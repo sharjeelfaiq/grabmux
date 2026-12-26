@@ -4,13 +4,16 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.database.Cursor
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
 
 /**
  * Finished videos, in the phone's Downloads or in a folder that the user chose. Android asks for
@@ -20,8 +23,9 @@ internal class Saving(private val context: Context) {
   private val resolver get() = context.contentResolver
 
   /** Android itself changes the name if there is such a file already. */
-  fun toDownloads(source: File, name: String, type: String): Map<String, String> {
-    val uri = namesFrom(name).firstNotNullOfOrNull { placeInDownloads(it, type) }
+  fun toDownloads(source: () -> InputStream, inside: String?, name: String, type: String): Map<String, String> {
+    val folder = listOfNotNull(Environment.DIRECTORY_DOWNLOADS, FOLDER, inside).joinToString("/")
+    val uri = namesFrom(folder, name).firstNotNullOfOrNull { placeInDownloads(folder, it, type) }
       ?: throw IOException("EIO: Android gave no place in Downloads")
     return fill(uri, source, name) {
       resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
@@ -32,11 +36,11 @@ internal class Saving(private val context: Context) {
    * Null when Android refuses the name. Android 10 does so for a file that was deleted without its
    * media store, for example before Grabmux was installed again, and newer versions after 32 copies.
    */
-  private fun placeInDownloads(name: String, type: String): Uri? {
+  private fun placeInDownloads(folder: String, name: String, type: String): Uri? {
     val values = ContentValues().apply {
       put(MediaStore.Downloads.DISPLAY_NAME, name)
       put(MediaStore.Downloads.MIME_TYPE, type)
-      put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER")
+      put(MediaStore.Downloads.RELATIVE_PATH, folder)
       put(MediaStore.Downloads.IS_PENDING, 1)
     }
     return try {
@@ -46,50 +50,99 @@ internal class Saving(private val context: Context) {
     }
   }
 
-  private fun isInDownloads(name: String): Boolean =
+  private fun isInDownloads(folder: String, name: String): Boolean =
     resolver.query(
       MediaStore.Downloads.EXTERNAL_CONTENT_URI,
       arrayOf(MediaStore.Downloads._ID),
       "${MediaStore.Downloads.DISPLAY_NAME} = ? AND ${MediaStore.Downloads.RELATIVE_PATH} = ?",
-      arrayOf(name, "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER/"),
+      arrayOf(name, "$folder/"),
       null,
     )?.use { it.count > 0 } ?: false
 
   /** The name itself, then "name (1).mp4" and so on, without those that Grabmux used already. */
-  private fun namesFrom(name: String): Sequence<String> {
+  private fun namesFrom(folder: String, name: String): Sequence<String> {
     val stem = name.substringBeforeLast('.')
     val ending = name.removePrefix(stem)
     return sequenceOf(name) +
-      (1..MOST_COPIES).asSequence().map { "$stem ($it)$ending" }.filterNot(::isInDownloads)
+      (1..MOST_COPIES).asSequence().map { "$stem ($it)$ending" }.filterNot { isInDownloads(folder, it) }
   }
 
   /** The app that manages the folder also changes the name if there is such a file already. */
-  fun toFolder(source: File, tree: String, name: String, type: String): Map<String, String> {
+  fun toFolder(
+    source: () -> InputStream,
+    tree: String,
+    inside: String?,
+    name: String,
+    type: String,
+  ): Map<String, String> {
     // Each app that manages folders has its own errors for one that is gone.
     val uri = try {
-      DocumentsContract.createDocument(resolver, rootOf(Uri.parse(tree)), type, name)
+      val root = rootOf(Uri.parse(tree))
+      val folder = inside?.split("/")?.fold(root, ::folderIn) ?: root
+      DocumentsContract.createDocument(resolver, folder, type, name)
     } catch (_: Exception) {
       null
     } ?: throw IOException("EACCES: the folder accepted no new file")
     return fill(uri, source, name) {}
   }
 
-  private fun fill(uri: Uri, source: File, name: String, finish: () -> Unit): Map<String, String> {
+  /** Of copies during which Android ended the app. In Downloads, Android would keep them for a week. */
+  fun deleteUnfinished() = change { files -> files.filterTo(mutableSetOf(), ::isLeftBehind) }
+
+  /** A copy that cannot be deleted now is tried again the next time. */
+  private fun isLeftBehind(uri: String) = !delete(Uri.parse(uri)) && bytes(uri) != null
+
+  @Synchronized
+  private fun change(files: (Set<String>) -> Set<String>): Boolean {
+    val known = context.getSharedPreferences("saving", Context.MODE_PRIVATE)
+    return known.edit().putStringSet("unfinished", files(known.getStringSet("unfinished", null).orEmpty())).commit()
+  }
+
+  private fun fill(uri: Uri, source: () -> InputStream, name: String, finish: () -> Unit): Map<String, String> {
+    val unfinished = uri.toString()
+    change { it + unfinished }
+    var isLeft = false
     try {
       val target = resolver.openFileDescriptor(uri, "w") ?: throw IOException("EIO: the new file could not be opened")
       target.use {
-        java.io.FileOutputStream(it.fileDescriptor).use { output ->
-          source.inputStream().use { input -> input.copyTo(output, BUFFER) }
+        FileOutputStream(it.fileDescriptor).use { output ->
+          source().use { input -> input.copyTo(output, BUFFER) }
           output.fd.sync()
         }
       }
       finish()
     } catch (error: Exception) {
-      delete(uri)
+      isLeft = isLeftBehind(unfinished)
       throw error
+    } finally {
+      if (!isLeft) change { it - unfinished }
     }
     return mapOf("uri" to uri.toString(), "name" to (ask(uri, OpenableColumns.DISPLAY_NAME) { getString(0) } ?: name))
   }
+
+  /** The folder with this name in another one. It is made if it is not there. */
+  private fun folderIn(root: Uri, name: String): Uri {
+    val children =
+      DocumentsContract.buildChildDocumentsUriUsingTree(root, DocumentsContract.getDocumentId(root))
+    val columns = arrayOf(
+      DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+      DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+      DocumentsContract.Document.COLUMN_MIME_TYPE,
+    )
+    resolver.query(children, columns, null, null, null)?.use {
+      while (it.moveToNext()) {
+        val isFolder = it.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR
+        if (isFolder && it.getString(1) == name) {
+          return DocumentsContract.buildDocumentUriUsingTree(root, it.getString(0))
+        }
+      }
+    }
+    return DocumentsContract.createDocument(resolver, root, DocumentsContract.Document.MIME_TYPE_DIR, name)
+      ?: throw IOException("EACCES: the folder accepted no new folder")
+  }
+
+  /** Takes back a file that was just saved. False if it is still there. */
+  fun takeBack(uri: String) = delete(Uri.parse(uri))
 
   private fun delete(uri: Uri) = try {
     if (DocumentsContract.isDocumentUri(context, uri)) DocumentsContract.deleteDocument(resolver, uri)
@@ -100,6 +153,17 @@ internal class Saving(private val context: Context) {
 
   /** Null if the file is not there any more. */
   fun bytes(uri: String): Double? = ask(Uri.parse(uri), OpenableColumns.SIZE) { getLong(0).toDouble() }
+
+  /**
+   * An app may change the date only of its own files in Downloads, by their path. The list of files that
+   * Android keeps hears of it by a new look at the file.
+   */
+  fun setDate(uri: String, date: Double): Boolean {
+    val path = ask(Uri.parse(uri), MediaStore.MediaColumns.DATA) { getString(0) } ?: return false
+    if (!File(path).setLastModified(date.toLong())) return false
+    MediaScannerConnection.scanFile(context, arrayOf(path), null, null)
+    return true
+  }
 
   private fun <T> ask(uri: Uri, column: String, read: Cursor.() -> T): T? = try {
     resolver.query(uri, arrayOf(column), null, null, null)?.use { if (it.moveToFirst()) it.read() else null }

@@ -10,49 +10,65 @@ is no server and no Grabmux account.
 
 ## Functions
 
-| ID  | Function                   | On Android                                                                                                                                                           | Ticket         |
-| --- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| F1  | Accept a pasted link       | The same                                                                                                                                                             | GM-107         |
-| F2  | Show what it points to     | The same                                                                                                                                                             | GM-107         |
-| F3  | Offer quality choices      | The same                                                                                                                                                             | GM-108         |
-| F4  | Default to best quality    | "Plays anywhere" is the default, because it opens in almost every player on a phone. Best quality is one tap away                                                    | GM-108         |
-| F5  | Merge into one file        | The same                                                                                                                                                             | GM-098, GM-104 |
-| F6  | Show progress              | The same                                                                                                                                                             | GM-109         |
-| F7  | Cancel a download          | The same, also from the notification                                                                                                                                 | GM-102, GM-109 |
-| F8  | Choose the save folder     | The default is `Download/Grabmux`. Another folder is chosen with Android's own picker                                                                                | GM-101, GM-110 |
-| F9  | Update the download engine | yt-dlp is replaced inside the app. Android runs programs only from an installed app, so Python, QuickJS and FFmpeg come with a new version of Grabmux                | GM-100, GM-119 |
-| F10 | Queue several links        | The same                                                                                                                                                             | GM-113         |
-| F11 | Resume after interruption  | The same                                                                                                                                                             | GM-112         |
-| F12 | Save audio only            | The same                                                                                                                                                             | GM-108         |
-| F13 | Save subtitles             | The same                                                                                                                                                             | GM-115         |
-| F14 | Keep a local history       | The same. "Show in folder" opens Android's Files app, and a video can also be shared with another app                                                                | GM-116         |
-| F15 | Light and dark themes      | It follows the phone                                                                                                                                                 | GM-106         |
-| F16 | Keep the PC awake          | A foreground service keeps the work going with the screen off and in other apps. Android 15 and newer allow about 6 hours a day while the app is not on screen       | GM-102         |
-| F17 | Tell when it ends          | A notification shows the progress, because Android has no taskbar. Another one tells when a download or the queue ends                                               | GM-102, GM-117 |
-| F18 | Paste several links        | The same                                                                                                                                                             | GM-114         |
-| F19 | Try again in the queue     | The same                                                                                                                                                             | GM-113         |
-| F20 | Audio as M4A               | The same                                                                                                                                                             | GM-108         |
-| F21 | Feedback form              | The same                                                                                                                                                             | GM-121         |
-| F22 | Open a video from a link   | `grabmux://video/<video ID>` and `grabmux://open/<encoded link>` work, and Grabmux is in the share menu of other apps. Neither starts a download                     | GM-118         |
-| F23 | Save without waiting       | The same, also after a link was shared from another app                                                                                                              | GM-220         |
-| F24 | Use a copied link          | The same, when Grabmux comes to the screen. Android lets no app read the clipboard from behind other apps, so there is no notification. The share menu does that job | GM-223         |
-| -   | Optional YouTube sign-in   | The same rules. The cookie file is chosen with Android's file picker, and the key that protects it stays in Android's Keystore                                       | GM-120         |
-| -   | Updates of Grabmux itself  | It finds a newer Android version on GitHub, checks it and gives it to Android's installer, which asks the user                                                       | GM-123         |
-| -   | Installer                  | One signed APK file. Android installs, updates and removes it                                                                                                        | GM-128         |
+| ID  | Function                    | On Android                                                                                                                                                                                                                                                     | Ticket         |
+| --- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| F1  | Accept a pasted link        | The same                                                                                                                                                                                                                                                       | GM-107         |
+| F2  | Show what it points to      | The same                                                                                                                                                                                                                                                       | GM-107         |
+| F3  | Offer quality choices       | The same                                                                                                                                                                                                                                                       | GM-108         |
+| F4  | Default to best quality     | "Plays anywhere" is the default, because it opens in almost every player on a phone. Best quality is one tap away                                                                                                                                              | GM-108         |
+| F5  | Merge into one file         | The same                                                                                                                                                                                                                                                       | GM-098, GM-104 |
+| F6  | Show progress               | The same                                                                                                                                                                                                                                                       | GM-109         |
+| F7  | Cancel a download           | The same, also from the notification                                                                                                                                                                                                                           | GM-102, GM-109 |
+| F8  | Choose the save folder      | The default is `Download/Grabmux`. Another folder is chosen with Android's own picker                                                                                                                                                                          | GM-101, GM-110 |
+| F9  | Update the download engine  | yt-dlp is replaced inside the app. Android runs programs only from an installed app, so Python, QuickJS and FFmpeg come with a new version of Grabmux                                                                                                          | GM-100, GM-119 |
+| F10 | Queue several links         | The same                                                                                                                                                                                                                                                       | GM-113         |
+| F11 | Resume after interruption   | The same                                                                                                                                                                                                                                                       | GM-112         |
+| F12 | Save audio only             | The same                                                                                                                                                                                                                                                       | GM-108         |
+| F13 | Save subtitles              | The same                                                                                                                                                                                                                                                       | GM-115         |
+| F14 | Keep a local history        | The same. "Show in folder" opens Android's Files app, and a video can also be shared with another app                                                                                                                                                          | GM-116         |
+| F15 | Light and dark themes       | It follows the phone                                                                                                                                                                                                                                           | GM-106         |
+| F16 | Keep the PC awake           | A foreground service keeps the work going with the screen off and in other apps. Android 15 and newer allow about 6 hours a day while the app is not on screen. After that the queue waits with its files, a notification says so, and opening Grabmux goes on | GM-102         |
+| F17 | Tell when it ends           | A notification shows the progress, because Android has no taskbar. Another one tells when a download or the queue ends                                                                                                                                         | GM-102, GM-117 |
+| F18 | Paste several links         | The same                                                                                                                                                                                                                                                       | GM-114         |
+| F19 | Try again in the queue      | The same                                                                                                                                                                                                                                                       | GM-113         |
+| F20 | Audio as M4A                | The same                                                                                                                                                                                                                                                       | GM-108         |
+| F21 | Feedback form               | The same                                                                                                                                                                                                                                                       | GM-121         |
+| F22 | Open a video from a link    | `grabmux://video/<video ID>` and `grabmux://open/<encoded link>` work, and Grabmux is in the share menu of other apps. Neither starts a download                                                                                                               | GM-118         |
+| F23 | Save without waiting        | The same, also after a link was shared from another app                                                                                                                                                                                                        | GM-220         |
+| F24 | Use a copied link           | The same, when Grabmux comes to the screen. Android lets no app read the clipboard from behind other apps, so there is no notification. The share menu does that job                                                                                           | GM-223         |
+| -   | Move to another device      | The same file. Android's own picker chooses where it goes. An entry of the copy finds its file in Downloads only if this installation saved it, because Android hides the files of others                                                                      | GM-217         |
+| -   | Links in a text file        | Android's own picker chooses it, or another app shares it to Grabmux as a text file. There is no window to drop it on                                                                                                                                          | GM-204         |
+| -   | Websites that nobody tested | The same, with the same notice and the same checks of every connection. A link that another app shares counts as pasted                                                                                                                                        |
+| -   | Optional YouTube sign-in    | The same rules. The cookie file is chosen with Android's file picker, and the key that protects it stays in Android's Keystore                                                                                                                                 | GM-120         |
+| -   | Updates of Grabmux itself   | It finds a newer Android version on GitHub, checks it and gives it to Android's installer, which asks the user                                                                                                                                                 | GM-123         |
+| -   | Installer                   | One signed APK file. Android installs, updates and removes it                                                                                                                                                                                                  | GM-128         |
 
 ## More sites and functions
 
 [The desktop document](../requirements.md#more-sites-and-functions) lists what comes next, F25 to F44,
 with its rules (GM-135). The Android app gets the same. Differences known so far:
 
-| ID  | Difference on Android                                                                                                                   |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| F25 | Android says whether a connection costs data. Windows says whether a connection is metered                                              |
-| F26 | A preview that needs a newer Python than the one in the app is refused                                                                  |
-| F38 | An exact cut uses the video encoder of the phone. Some phones with Android 10 cannot read AV1 there, and then the normal cut is offered |
-| F39 | Android 15 and newer limit work in the background to about 6 hours a day                                                                |
-| F41 | A start at a chosen time needs a permission for exact alarms, which is asked for only when it is used                                   |
-| F43 | Android only. No open folder with WhatsApp statuses is known on Windows                                                                 |
+| ID  | Difference on Android                                                                                                                                                                  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F25 | Android says whether a connection costs data. Windows says whether a connection is metered                                                                                             |
+| F26 | A preview that needs a newer Python than the one in the app is refused                                                                                                                 |
+| F38 | An exact cut uses the video encoder of the phone. Some phones with Android 10 cannot read AV1 there. Then the normal cut is saved, and a note says so                                  |
+| F39 | Android 15 and newer limit work in the background to about 6 hours a day. The app says so before a recording, and saves it when the time is over. The notification has "Stop and save" |
+| F41 | A start at a chosen time needs a permission for exact alarms, which is asked for only when it is used                                                                                  |
+| F43 | Android only. No open folder with WhatsApp statuses is known on Windows                                                                                                                |
+
+### WhatsApp statuses (F43)
+
+WhatsApp keeps the photos and videos of statuses that the user has watched in a folder on the phone,
+for about 24 hours. Grabmux shows them on a page of its own and copies what the user ticks.
+
+- The button for it is there only when WhatsApp or WhatsApp Business is installed.
+- The user gives the folder once in Android's own picker. Grabmux gets the right to read it, not to
+  change it, and asks for no permission for all files. The folder is read only while the page is open.
+- A copy is the same file, byte for byte. It goes to the save folder and never replaces another file.
+- The history keeps the name of WhatsApp's file, to mark what was saved. It keeps no link and does not
+  say who posted the status.
+- Statuses with only text or a voice message are left out, because there is no photo or video of them.
 
 ## Things that Android does not have
 
@@ -64,6 +80,42 @@ with its rules (GM-135). The Android app gets the same. Differences known so far
 | Any folder on any drive                     | Android's own folder picker does not offer every folder, for example not the top of the storage    |
 | Replacing every program of the engine       | Only yt-dlp can be replaced by itself, see F9                                                      |
 
+## The queue at a chosen time (GM-218)
+
+- Android opens Grabmux at that time with an exact alarm, also when it was closed, and the queue starts behind other apps.
+- Android 12 and 13 allow exact alarms at once, and newer versions only after the user's yes. Grabmux asks for it only once a time is
+  set: "Allow in Android" opens the right page.
+- Without the permission, Android may not start such work behind other apps
+  ([source](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start)). A notification at
+  about that time then offers to start.
+- Android forgets alarms when the phone is restarted or Grabmux is ended in Android's settings. Grabmux then says when it is
+  opened that the queue did not start.
+- Android 15 and newer end the work after about 6 hours a day, and the app says so beside the time.
+
+## Planned streams (GM-198)
+
+- A notification shows what Grabmux waits for. The same exact alarm as for the queue wakes it, one hour before the start and at
+  the start. While it looks every few minutes, Android shows that it works.
+- Android may still end Grabmux, or stop its work after about 6 hours a day. The app says so beside the list.
+- Without the permission for exact alarms, a notification at about that time asks the user to open Grabmux.
+
+## A proxy (GM-202)
+
+- "Same as the phone" is the proxy that the user set for the Wi-Fi in Android's settings. Android passes it on to each app.
+- Where a network has a script that chooses the proxy (PAC), Android runs it itself and gives the apps a local address, which
+  works like any other proxy.
+- The app's own requests, also the pictures, go through `Internet.kt`. yt-dlp gets the address in its environment, as on
+  Windows.
+
+## The date of a file (GM-165)
+
+The day a video was published can be the date of its file only in Downloads. Android lets an app reach
+its own files there by their path
+([Android: access media files](https://developer.android.com/training/data-storage/shared/media#direct-file-paths)).
+Virtual Android 10 and 16 phones both kept the date. In a folder that the user chose, there is only the
+address of the file, and no way to change its date. The file then has the day of the download, and
+Settings says so.
+
 ## Rules that stay
 
 - Nothing is converted unless the user chooses something that needs it, and FFprobe checks every
@@ -74,7 +126,9 @@ with its rules (GM-135). The Android app gets the same. Differences known so far
 - No telemetry, no server, no account. The app contacts only YouTube and its media servers, and
   GitHub for updates.
 - YouTube's bot check can stop a download on a phone too. Grabmux cannot prevent this and never
-  claims to.
+  claims to. It keeps the video and reminds the user later, with an alarm of Android that shows a
+  notification also when Grabmux is closed. The alarm need not be exact, so it needs no permission. To
+  try now, it suggests a change between Wi-Fi and mobile data, and says that this can cost money.
 - Updates of yt-dlp come only from its official releases, or from its official preview versions if the
   user chooses them, and must match their checksum.
 

@@ -120,7 +120,7 @@ it('answers only the newest link', async () => {
   const { backend } = createBackend('newest')
   const [first, second, third] = await Promise.all([
     backend['video:details']({ text: link }),
-    backend['video:details']({ text: 'https://vimeo.com/1' }),
+    backend['video:details']({ text: 'https://example.org/1' }),
     backend['video:details']({ text: link }),
   ])
   expect(first).toEqual({ status: 'replaced' })

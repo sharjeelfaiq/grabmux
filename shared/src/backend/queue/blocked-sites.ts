@@ -1,5 +1,5 @@
 import type { QueueState } from '@shared/api'
-import { isAboutSite } from '@shared/failures'
+import { failureMessage, isAboutSite, type Failure } from '@shared/failures'
 import { siteOf, type Site } from '@shared/sites'
 
 type Block = QueueState['blocked'][number]
@@ -10,7 +10,11 @@ export class BlockedSites {
   private readonly askedAt = new Map<Site, number>()
 
   /** The pause lies between two videos of one site, so that long queues ask less often. */
-  constructor(private readonly pauseMs: number) {}
+  constructor(
+    private readonly pauseMs: number,
+    /** Why a site must not be asked without a word from the user, also since an earlier start. */
+    private readonly earlier: (site: Site) => Failure | undefined = () => undefined,
+  ) {}
 
   /** In the order in which they refused. */
   list(): Block[] {
@@ -18,7 +22,10 @@ export class BlockedSites {
   }
 
   has(videoId: string): boolean {
-    return this.blocks.has(siteOf(videoId))
+    const site = siteOf(videoId)
+    const failure = this.blocks.has(site) ? undefined : this.earlier(site)
+    if (failure) this.blocks.set(site, { site, failure, message: failureMessage(failure) })
+    return this.blocks.has(site)
   }
 
   /** Answers whether the failure says something about the site and not about the video. */

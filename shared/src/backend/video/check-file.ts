@@ -28,7 +28,9 @@ export type FileProblem =
   | { kind: 'no-audio' }
   | { kind: 'wrong-length'; actualSeconds: number | null; expectedSeconds: number }
 
-const MAX_DIFFERENCE_SECONDS = 1
+const MAX_MISSING_SECONDS = 1
+/** Many sites say 43 seconds when it is 43.9, and the last picture stays a moment longer. */
+const MAX_EXTRA_SECONDS = 2
 
 function findProblem(probe: unknown, expected: Expected): FileProblem | undefined {
   const parsed = probeSchema.safeParse(probe)
@@ -45,7 +47,8 @@ function findProblem(probe: unknown, expected: Expected): FileProblem | undefine
 
   if (expected.durationSeconds !== null) {
     const actual = format.duration ?? null
-    if (actual === null || Math.abs(actual - expected.durationSeconds) > MAX_DIFFERENCE_SECONDS) {
+    const extra = actual === null ? null : actual - expected.durationSeconds
+    if (extra === null || extra < -MAX_MISSING_SECONDS || extra > MAX_EXTRA_SECONDS) {
       return {
         kind: 'wrong-length',
         actualSeconds: actual,

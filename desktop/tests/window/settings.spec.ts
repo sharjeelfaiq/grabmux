@@ -40,6 +40,10 @@ test('changes the folder and the default quality, and keeps both after a restart
     await closePanel(page)
     await openSettings(page, 'Saving')
     await expect(defaultQuality(page)).toHaveValue('compatible')
+
+    await button(page, 'Use Downloads').click()
+    await expect(page.getByRole('main')).not.toContainText(folder)
+    await expect(button(page, 'Use Downloads')).toHaveCount(0)
   } finally {
     await app.close()
   }
@@ -69,6 +73,31 @@ test('writes details, chapters and covers into the files as the user wants', asy
     await expect(turn('Chapters in the file')).not.toBeChecked()
     await expect(cover).toHaveValue('square')
     await expect(turn('Cover of videos')).toBeChecked()
+  } finally {
+    await app.close()
+  }
+})
+
+test('names and sorts files as the user wants, and shows how', async () => {
+  const app = await launchApp()
+  try {
+    const page = await app.firstWindow()
+    await openSettings(page, 'Files')
+    const main = page.getByRole('main')
+    const turn = (name: string) => page.getByRole('switch', { name })
+    await expect(main).toContainText('Example: Big Buck Bunny [aqz-KE-bpKQ].mp4')
+    await expect(turn('Folder for each list')).toBeChecked()
+    await page.getByRole('combobox', { name: 'File names' }).selectOption('Date and title')
+    for (const name of ['ID in the file name', 'Folder for each site', 'Folder for each channel']) {
+      await turn(name).click()
+    }
+    await page.getByRole('combobox', { name: 'Date of the file' }).selectOption('published')
+    const example = 'Example: YouTube > Blender > 2014-11-10 Big Buck Bunny.mp4'
+    await expect(main).toContainText(example)
+    await page.reload()
+    await openSettings(page, 'Files')
+    await expect(main).toContainText(example)
+    await expect(page.getByRole('combobox', { name: 'Date of the file' })).toHaveValue('published')
   } finally {
     await app.close()
   }

@@ -1,6 +1,9 @@
 import { useState } from 'react'
-import { useHistoryList } from '@shared/ui/history-list'
+import type { HistoryList } from '@shared/api'
+import { deleteTexts, useHistoryList } from '@shared/ui/history-list'
+import { STILL_KNOWN } from '@shared/ui/saved-before'
 import { useHistoryStore } from '@shared/ui/history-store'
+import { HistorySearchBar } from '@/components/history-search'
 import { FailedTile, SavedTile } from '@/components/saved-tile'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
@@ -10,8 +13,8 @@ const STEP = 24
 
 /** Every saved video with its picture, and the downloads that failed for good. */
 export function Saved() {
-  const { problem, show } = useHistoryStore()
-  const { entries, filter, filters, total, isEmpty } = useHistoryList()
+  const { problem, show, deleting } = useHistoryStore()
+  const { entries, search, nothing, filter, filters, total, isEmpty } = useHistoryList()
   const [count, setCount] = useState(STEP)
   const [isAsking, setIsAsking] = useState(false)
   if (isEmpty && !problem) return null
@@ -35,12 +38,13 @@ export function Saved() {
         </div>
         {total && <p className="text-sm text-muted-foreground tabular-nums">{total}</p>}
       </div>
+      {search && <HistorySearchBar search={search} />}
       {problem && (
         <p role="alert" className="text-destructive">
           {problem}
         </p>
       )}
-      {entries.length === 0 && !isEmpty && <p>None of the saved files is of this kind.</p>}
+      {entries.length === 0 && !isEmpty && <p>{nothing}</p>}
       <ul
         aria-label="Saved videos"
         className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-x-5 gap-y-6"
@@ -62,6 +66,7 @@ export function Saved() {
         </p>
         <Button onClick={() => setIsAsking(true)}>Clear history</Button>
       </div>
+      {deleting && <DeleteDialog item={deleting} />}
       {isAsking && <ClearDialog onClose={() => setIsAsking(false)} />}
     </section>
   )
@@ -72,7 +77,7 @@ function ClearDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="Clear the history?" onClose={onClose}>
       <p className="mt-2">
-        The list becomes empty. Your videos stay in their folders and are not deleted.
+        The list becomes empty. Your videos stay in their folders and are not deleted. {STILL_KNOWN}
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
         <Button variant="default" onClick={onClose}>
@@ -86,6 +91,24 @@ function ClearDialog({ onClose }: { onClose: () => void }) {
         >
           Clear history
         </Button>
+      </div>
+    </Dialog>
+  )
+}
+
+function DeleteDialog({ item }: { item: HistoryList[number] }) {
+  const { askToDelete, deleteFiles } = useHistoryStore()
+  const texts = deleteTexts(item)
+  const close = () => askToDelete(null)
+  return (
+    <Dialog title={texts.title} onClose={close}>
+      <p className="mt-2 font-semibold wrap-anywhere">{texts.name}</p>
+      <p className="mt-1">{texts.note}</p>
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Button variant="default" onClick={close}>
+          {texts.keep}
+        </Button>
+        <Button onClick={() => void deleteFiles()}>{texts.delete}</Button>
       </div>
     </Dialog>
   )

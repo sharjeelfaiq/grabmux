@@ -26,27 +26,27 @@ export function Page({ path, children }: { path: string; children: ReactNode }) 
     <>
       <a
         href="#content"
-        className="absolute top-2 left-2 z-10 -translate-y-20 rounded-md bg-background px-4 py-2 focus:translate-y-0"
+        className="absolute top-2 left-2 z-10 -translate-y-20 rounded-md bg-foreground px-4 py-2 text-background focus:translate-y-0"
       >
         Skip to the content
       </a>
-      <header className="border-b border-border bg-sidebar">
-        <div className="mx-auto flex max-w-[1120px] flex-wrap items-stretch justify-between gap-x-8 px-5">
+      <header className="relative">
+        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-9 gap-y-1 px-5 py-4">
           <a
             href="/"
             aria-current={path === '/' ? 'page' : undefined}
-            className="flex items-center gap-3 py-3 font-display text-[21px] font-semibold"
+            className="flex items-center gap-3 rounded-md text-[22px] font-bold tracking-[-0.02em]"
           >
-            <Logo className="size-8" />
+            <Logo className="size-9" />
             {APP_NAME}
           </a>
-          <nav aria-label="Main" className="-mx-3 flex">
+          <nav aria-label="Main" className="-mx-3 flex gap-1">
             {PAGES.map(({ path: page, name }) => (
               <a
                 key={page}
                 href={page}
                 aria-current={current(page)}
-                className="flex items-center border-y-4 border-transparent px-3 py-2 text-muted-foreground hover:text-foreground hover:underline hover:underline-offset-3 aria-[current]:border-b-signal aria-[current]:font-semibold aria-[current]:text-foreground"
+                className="rounded-md px-3 py-2 text-[16px] font-semibold hover:bg-muted aria-[current]:bg-foreground aria-[current]:text-background"
               >
                 {name}
               </a>
@@ -58,8 +58,12 @@ export function Page({ path, children }: { path: string; children: ReactNode }) 
       <main id="content" tabIndex={-1} className="outline-none">
         {children}
       </main>
-      <footer className="border-t border-border bg-sidebar">
-        <div className="mx-auto max-w-[1120px] px-5 py-10 text-[15px]">
+      <footer className="bg-muted">
+        <div className="mx-auto max-w-[1180px] px-5 py-12 text-[15px]">
+          <p className="mb-6 flex items-center gap-3 text-[19px] font-bold tracking-[-0.02em]">
+            <Logo className="size-8" />
+            {APP_NAME}
+          </p>
           <ul className="flex flex-wrap gap-x-7 gap-y-1">
             {MORE.map(({ path: page, name }) => (
               <li key={page}>

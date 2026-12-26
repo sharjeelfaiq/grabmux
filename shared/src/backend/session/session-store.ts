@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Site } from '@shared/sites'
+import type { SignInSite } from '@shared/sites'
 import { onlyOf, sessionProblem } from './session-file'
 
 const SAVED = 'session.bin'
@@ -23,7 +23,7 @@ export class SessionStore {
   constructor(
     private readonly folder: string,
     private readonly secrets: SecretFiles,
-    private readonly site: Site = 'youtube',
+    private readonly site: SignInSite = 'youtube',
   ) {}
 
   /** Removes readable copies that a crash may have left behind. */

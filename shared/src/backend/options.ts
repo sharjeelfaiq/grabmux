@@ -4,6 +4,7 @@ import type { AppUpdates } from './app-updates'
 import type { WatchConnection } from './connection'
 import type { FailedStore } from './database/failed'
 import type { HistoryStore } from './database/history'
+import type { KeptListStore } from './database/kept-lists'
 import type { PictureStore } from './database/pictures'
 import type { Picture } from './video/fetch-picture'
 import type { SettingsStore } from './database/settings'
@@ -12,8 +13,10 @@ import type { Programs } from './engines/programs'
 import type { EngineUpdates } from './engines/updates'
 import type { Notice } from './notices'
 import type { OutageNotice } from './outage-notice'
+import type { OwnConnection } from './proxy/own-connection'
 import type { QueueStore } from './queue/queue-store'
 import type { Sessions } from './session/sessions'
+import type { SponsorBlock } from './sponsor-block'
 
 export interface EngineInfo {
   name: About['programs'][number]['name']
@@ -25,17 +28,30 @@ export interface EngineInfo {
   program?: keyof Programs
 }
 
+/** Another file means that this one is not the one that Grabmux saved there. */
+export type DeleteAnswer = 'deleted' | 'missing' | 'another' | 'refused'
+
 /** What each app gives to the backend. */
+export interface PickedText {
+  /** Of the file, with its ending. */
+  name: string
+  text: string
+}
+
 export interface BackendOptions {
   programs: () => Promise<Programs>
   settings: SettingsStore
+  /** The proxy and IPv4. */
+  connection: OwnConnection
   queue: QueueStore
   unfinished: UnfinishedStore
   history: HistoryStore
   failed: FailedStore
+  /** Playlists and channels that the user keeps. */
+  kept: KeptListStore
   pictures: PictureStore
   /** Gets the large picture of a video. Null when there is no usable one. */
-  fetchCover: (videoId: string, address: string | null) => Promise<Picture | null>
+  fetchCover: (videoId: string, addresses: readonly string[]) => Promise<Picture | null>
   /** Shows the window in light or dark colours. */
   applyTheme: (theme: Theme) => void
   /** Only where Grabmux can hear about a copied link at once. */
@@ -50,13 +66,31 @@ export interface BackendOptions {
   updates: EngineUpdates
   sessions: Sessions
   outage: OutageNotice
+  sponsorBlock: SponsorBlock
   /** Shows the file picker of the system for a cookie file. Null when the user closes it. */
   pickSessionFile: () => Promise<string | null>
+  /** Writes a text where the user chooses. False when the user closes the picker. */
+  saveText: (name: string, text: string) => Promise<boolean>
+  /** Reads the text file that the user chooses. It fails with "too large" beyond this many bytes. */
+  pickText: (ending: 'json' | 'txt', most: number) => Promise<PickedText | null>
+  /** The text file that another app shared, once. Only on Android. */
+  takeSharedText?: (most: number) => Promise<PickedText | null>
   /** Opens a file in its usual program. Answers with a problem, or ''. */
   openFile: (file: string) => Promise<string>
+  /**
+   * Whether the queue may start by itself now. On Android another app may be in front, and then only
+   * its alarm can start work. It calls startPlanned.
+   */
+  mayStartQueue?: () => boolean
+  /** Android has opened Grabmux only for this. */
+  isWoken?: boolean
+  /** Deletes a file that Grabmux saved at this time. On Windows it goes to the Recycle Bin. */
+  deleteFile: (file: string, savedAt: number) => Promise<DeleteAnswer>
   /** Opens a web page in the user's browser. Only for addresses in Grabmux's own code. */
   openPage: (address: string) => Promise<void>
   showInFolder: (file: string) => void
+  /** Hands the file to the program that the user drags it to. Android has its Share button. */
+  dragFile?: (file: string) => Promise<void>
   /** The video that another program asked for. Null when there is none, or it was taken. */
   takeLink: () => string | null
   readClipboard: () => Promise<string>

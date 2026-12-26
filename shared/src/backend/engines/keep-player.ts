@@ -1,12 +1,22 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { AGE_LIMIT } from './age-limit'
+import { CLIPS } from './clips'
+import { CUT_PARTS } from './cut-parts'
+import { KEEP_PIECES } from './keep-pieces'
+import { MUSIC_LISTS } from './music-lists'
+import { NAME_LISTS } from './name-lists'
+import { ONLY_PUBLIC } from './only-public'
+import { PLAIN_PROXY } from './plain-proxy'
+import { POST_SITES } from './post-sites'
+import { RECORD_LIVE } from './record-live'
 import { SAY_PUBLIC } from './say-public'
 
-/** What makes yt-dlp keep YouTube's player between two videos. Used only while a video is read. */
+/** What makes yt-dlp keep YouTube's player between two videos, and where Grabmux's own additions are. */
 export interface KeptPlayers {
   /** Grabmux's own cache of yt-dlp, one for each version of it. */
   cache: string
-  /** Has nothing but Grabmux's own two files, and is the only place where yt-dlp may look for plugins. */
+  /** Has nothing but Grabmux's own files, and is the only place where yt-dlp may look for plugins. */
   plugins: string
 }
 
@@ -104,8 +114,8 @@ with contextlib.suppress(Exception):
 
 /** Puts the files where yt-dlp looks for them. Without them, every video is read as if it were the first. */
 export async function keepPlayers(folders: KeptPlayers): Promise<KeptPlayers | undefined> {
-  const put = async (name: string, text: string) => {
-    const file = join(folders.plugins, 'grabmux', 'yt_dlp_plugins', 'extractor', name)
+  const put = async (name: string, text: string, kind = 'extractor') => {
+    const file = join(folders.plugins, 'grabmux', 'yt_dlp_plugins', kind, name)
     if ((await readFile(file, 'utf8').catch(() => '')) === text) return
     await mkdir(dirname(file), { recursive: true })
     await writeFile(file, text)
@@ -113,6 +123,17 @@ export async function keepPlayers(folders: KeptPlayers): Promise<KeptPlayers | u
   try {
     await put('keep_player.py', KEEP_PLAYER)
     await put('say_public.py', SAY_PUBLIC)
+    await put('name_lists.py', NAME_LISTS)
+    await put('post_sites.py', POST_SITES)
+    await put('music_lists.py', MUSIC_LISTS)
+    await put('cut_parts.py', CUT_PARTS)
+    await put('keep_pieces.py', KEEP_PIECES)
+    await put('clips.py', CLIPS)
+    await put('age_limit.py', AGE_LIMIT)
+    // yt-dlp loads them in the order of their names, and the recorder does not need FFmpeg.
+    await put('plain_proxy.py', PLAIN_PROXY)
+    await put('record_live.py', RECORD_LIVE)
+    await put('only_public.py', ONLY_PUBLIC, 'postprocessor')
     return folders
   } catch {
     return undefined

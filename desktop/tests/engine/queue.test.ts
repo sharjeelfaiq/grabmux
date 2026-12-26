@@ -225,7 +225,11 @@ it('adds links without reading them, and reads each one when its turn comes', as
 
 it('refuses everything that is not the link of one video', async () => {
   const { backend, states } = createBackend('wrong links')
-  const links = ['https://www.youtube.com/playlist?list=PL1', 'https://vimeo.com/1', '--exec=calc']
+  const links = [
+    'https://www.youtube.com/playlist?list=PL1',
+    'https://example.org/1',
+    '--exec=calc',
+  ]
   expect(await backend['queue:add-links']({ links })).toMatchObject({ added: 0, repeated: 0 })
   expect(await states()).toEqual([])
 })
@@ -313,3 +317,38 @@ it('stops reading when the video is cancelled or Grabmux closes', async () => {
   await save(backend, 'slow_000001')
   await backend.stopEverything()
 }, 15_000)
+
+it('saves a list into a folder of its own, with numbers', async () => {
+  const { backend, ended, saveFolder } = createBackend('a list')
+  const videos = ['works_00001', 'refused_001', 'works_00002'].map((id, index) => ({
+    id,
+    title: id,
+    place: index + 9,
+  }))
+  const list = { name: 'Kites: 1/2', quality: best, isNumbered: true, videos }
+  const reply = await backend['queue:add-list']({ ...list, start: true })
+  expect(reply).toMatchObject({ added: 3, repeated: 0, queue: { isRunning: true } })
+  // Those that wait are not added twice.
+  expect(await backend['queue:add-list']({ ...list, start: false })).toMatchObject({
+    added: 0,
+    repeated: 3,
+  })
+  await ended()
+  const { items, groups } = await backend['queue:get']()
+  expect(items.map(({ state }) => state)).toEqual(['done', 'failed', 'done'])
+  expect(groups).toEqual([{ id: items[0]!.groupId, name: 'Kites: 1/2', saved: 2 }])
+  const files = readdirSync(join(saveFolder, 'Kites 1 2'))
+  expect(files).toEqual([
+    expect.stringMatching(/^09 - .+ \[works_00001\]\.mkv$/),
+    expect.stringMatching(/^11 - .+ \[works_00002\]\.mkv$/),
+  ])
+  expect(readdirSync(saveFolder).filter((name) => name !== 'logs')).toEqual(['Kites 1 2'])
+})
+
+it('says before the start that a list does not fit', async () => {
+  const { backend, saveFolder } = createBackend('too large')
+  expect(await backend['list:space']({ bytes: 1000 })).toBeNull()
+  expect(await backend['list:space']({ bytes: 1e18 })).toContain('is free')
+  rmSync(saveFolder, { recursive: true, maxRetries: 5, retryDelay: 100 })
+  expect(await backend['list:space']({ bytes: 1000 })).toContain('was not found')
+})

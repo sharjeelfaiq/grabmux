@@ -28,11 +28,18 @@ class WorkService : Service() {
       return START_NOT_STICKY
     }
     synchronized(Companion) {
-      startForeground(
-        NOTICE,
-        createNotification(this, newest),
-        ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-      )
+      try {
+        startForeground(
+          NOTICE,
+          createNotification(this, newest),
+          ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+        )
+      } catch (_: IllegalStateException) {
+        // The hours of this day are used up already. It can happen when an alarm starts the work.
+        onTimeOver?.invoke()
+        stopSelf()
+        return START_NOT_STICKY
+      }
     }
     if (awake == null) {
       awake = getSystemService(PowerManager::class.java)

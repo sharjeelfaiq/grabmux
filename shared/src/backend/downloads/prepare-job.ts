@@ -1,42 +1,86 @@
-import type { StartReply } from '@shared/api'
+import type { SponsorReply, StartReply } from '@shared/api'
 import { checkSaveFolder } from '@platform/saving'
+import { timeText } from '@shared/time-text'
+import type { QualityChoice } from '@shared/quality'
+import type { SponsorWish } from '@shared/sponsors'
 import type { BackendOptions } from '../options'
 import type { KnownVideo } from '../reading/readings'
+import { detailsOfPart, fetchesPart } from '../video/cut-part'
+import type { Cover } from '../video/cover'
+import { factsOf } from '../video/about-files'
 import { downloadSettings } from '../video/download-settings'
-import { fileDetailsOf } from '../video/file-details'
+import type { VideoDetails } from '../video/parse-details'
+import { planSplit, shareOf, type SplitPlan } from '../video/split-video'
+import type { SponsorPlan } from '../video/sponsor-parts'
+import { fileDetailsOf, songDetailsOf } from '../video/file-details'
 import { folderExists, sizeOf } from '../video/folders'
-import { estimateSpaceNeeded, listQualities, soundOf } from '../video/qualities'
+import {
+  estimateDownload,
+  estimateSpaceNeeded,
+  listQualities,
+  listVersions,
+  smallestSound,
+  soundOf,
+  soundsOf,
+} from '../video/qualities'
 import { isInside } from '../video/work-folder'
 import type { DownloadChoice, Job } from './job'
 
-type JobOptions = Pick<BackendOptions, 'settings' | 'unfinished' | 'ownFolders' | 'fetchCover'>
+type JobOptions = Pick<
+  BackendOptions,
+  'programs' | 'settings' | 'unfinished' | 'ownFolders' | 'fetchCover' | 'sponsorBlock'
+>
 type Prepared =
   { ok: true; job: Job; warnings: string[] } | { ok: false; reply: StartReply & { ok: false } }
 
 /** Turns a choice into a job, if there is a folder with enough room for it. */
 export async function prepareJob(
-  { settings: store, unfinished, ownFolders, fetchCover }: JobOptions,
+  options: JobOptions,
   { details, infoJson }: KnownVideo,
-  { quality, subtitles }: DownloadChoice,
+  { quality, subtitles, place }: DownloadChoice,
 ): Promise<Prepared> {
+  const { programs, settings: store, unfinished, ownFolders, sponsorBlock } = options
+  const { part } = quality
+  const { durationSeconds, isLive } = details
+  if (quality.kind === 'files')
+    return prepareFiles(options, { details, infoJson }, { quality, subtitles, place })
+  if (part && durationSeconds !== null && part.start >= durationSeconds) {
+    const message = `This video ends at ${timeText(durationSeconds)}, before the part that you chose.`
+    return { ok: false, reply: { ok: false, problem: 'wrong-part', message } }
+  }
+  // The largest size counts for the part.
+  const ofPart = detailsOfPart(details, part)
+  const split = !part && quality.split ? planSplit(details, quality.split) : undefined
+  const canFetch = part !== undefined && fetchesPart(await programs(), details)
   const settings = downloadSettings(
     quality,
     listQualities(details).map((quality) => quality.resolution),
-    soundOf(details),
+    {
+      ...soundOf(details),
+      tracks: soundsOf(details),
+      versions: listVersions(ofPart),
+      smallSound: smallestSound(details)?.id,
+    },
   )
   const saved = store.get()
-  const { saveFolder, soundCover, videoCover } = saved
-  const fileDetails = saved.fileDetails ? fileDetailsOf(details) : undefined
-  const hasCover = settings.expects.video ? videoCover : soundCover !== 'none'
-  const cover = hasCover
-    ? {
-        isSquare: !settings.expects.video && soundCover === 'square',
-        get: () => fetchCover(details.id, details.coverUrl),
-      }
-    : undefined
+  const { saveFolder } = saved
+  const sponsors =
+    quality.keepsSponsors || isLive
+      ? undefined
+      : planSponsors(saved.sponsorParts, await sponsorBlock.find(saved, details))
+  const fileDetails = !saved.fileDetails
+    ? undefined
+    : settings.expects.video
+      ? fileDetailsOf(details)
+      : songDetailsOf(details, quality.song, place)
   const earlier = unfinished.find(details.id, quality)?.folder
   const workFolder = earlier && (await folderExists(earlier)) ? earlier : undefined
-  const needed = estimateSpaceNeeded(details, quality)
+  if (isLive && workFolder) return { ok: false, reply: RECORDING_LEFT }
+  if (isLive && !(await programs()).ytDlp.keep) return { ok: false, reply: NO_RECORDER }
+  // Nobody knows how long a stream runs. The recording ends before the drive is full.
+  const needed = isLive
+    ? ROOM_TO_RECORD
+    : spaceFor(details, ofPart, quality, canFetch, split, sponsors)
   const present = workFolder && isInside(workFolder, saveFolder) ? await sizeOf(workFolder) : 0
   const check = await checkSaveFolder(
     saveFolder,
@@ -44,6 +88,7 @@ export async function prepareJob(
     ownFolders,
   )
   if (!check.ok) return { ok: false, reply: check }
+  const getPicture = pictureOf(options, details)
   return {
     ok: true,
     job: {
@@ -52,14 +97,131 @@ export async function prepareJob(
       details,
       infoJson,
       settings,
+      part,
+      fetchesPart: canFetch,
+      split,
+      sponsors,
       fileDetails,
       chapters: saved.chapters ? details.chapters : undefined,
-      cover,
+      cover: coverOf(options, { details, settings }, getPicture),
+      extras: extrasOf(quality, { details, infoJson }, getPicture),
       saveFolder,
+      naming: saved,
+      place,
       workFolder,
     },
-    warnings: [settings.message, check.warning].filter((text) => text !== undefined),
+    warnings: [settings.message, check.warning, quality.split && !split && NO_CHAPTERS].filter(
+      (text) => typeof text === 'string',
+    ),
   }
+}
+
+const ROOM_TO_RECORD = 1_000_000_000
+const RECORDING_LEFT = {
+  ok: false,
+  problem: 'cannot-record',
+  message:
+    'An earlier recording of this stream is not saved yet. Save it or delete it under "Unfinished downloads" on the first page, then record again.',
+} as const
+const NO_RECORDER = {
+  ok: false,
+  problem: 'cannot-record',
+  message:
+    'Grabmux could not prepare its recorder. Close Grabmux, open it again and try once more.',
+} as const
+
+type GetPicture = Cover['get']
+
+/** Both the cover and the file of the picture need it, and the site is asked only once. */
+function pictureOf(
+  { fetchCover }: Pick<BackendOptions, 'fetchCover'>,
+  { id, coverUrls }: VideoDetails,
+): GetPicture {
+  let found: ReturnType<GetPicture> | undefined
+  return () => (found ??= fetchCover(id, coverUrls))
+}
+
+/** The picture for the file, as Settings say. */
+export function coverOf(
+  options: Pick<BackendOptions, 'settings' | 'fetchCover'>,
+  { details, settings }: Pick<Job, 'details' | 'settings'>,
+  get = pictureOf(options, details),
+): Job['cover'] {
+  const { soundCover, videoCover } = options.settings.get()
+  const hasPicture = settings.expects.video
+  if (hasPicture ? !videoCover : soundCover === 'none') return undefined
+  return { isSquare: !hasPicture && soundCover === 'square', get }
+}
+
+const extrasOf = (
+  { extras: kinds }: QualityChoice,
+  { details, infoJson }: Pick<KnownVideo, 'details' | 'infoJson'>,
+  getPicture: GetPicture,
+): Job['extras'] => kinds && { kinds, getPicture, getFacts: () => factsOf(details, infoJson) }
+
+/** Without the video, a job needs little of the rest. */
+async function prepareFiles(
+  options: JobOptions,
+  { details, infoJson }: Pick<KnownVideo, 'details' | 'infoJson'>,
+  { quality, subtitles, place }: DownloadChoice,
+): Promise<Prepared> {
+  const saved = options.settings.get()
+  const { saveFolder } = saved
+  const check = await checkSaveFolder(saveFolder, ROOM_FOR_FILES, options.ownFolders)
+  if (!check.ok) return { ok: false, reply: check }
+  const settings = downloadSettings(quality, [])
+  const extras = extrasOf(quality, { details, infoJson }, pictureOf(options, details))
+  const workFolder = options.unfinished.find(details.id, quality)?.folder
+  const job = {
+    quality,
+    // A preset for the picture alone must not bring those from Settings.
+    subtitles: 'hasSubtitles' in quality && quality.hasSubtitles ? subtitles : undefined,
+    details,
+    infoJson,
+    settings,
+    extras,
+    saveFolder,
+    naming: saved,
+    place,
+    workFolder,
+  }
+  return { ok: true, job, warnings: check.warning ? [check.warning] : [] }
+}
+const ROOM_FOR_FILES = 50_000_000
+
+const NO_CHAPTERS = 'This video has no chapters any more, so Grabmux saves it as one file.'
+
+/** Nothing while the user does not want this. Without an answer, the whole video is saved. */
+function planSponsors(how: SponsorWish, found: SponsorReply): SponsorPlan | undefined {
+  if (how === 'off' || found.status === 'off') return undefined
+  if (found.status === 'unreachable') return { how, parts: [], note: 'sponsors-unknown' }
+  const { parts } = found
+  return { how, parts, ...(parts.length === 0 && { note: 'no-sponsors' as const }) }
+}
+
+/** A video that has to be downloaded whole needs room for itself and for the part. */
+function spaceFor(
+  whole: VideoDetails,
+  ofPart: VideoDetails,
+  quality: QualityChoice,
+  fetchesPart: boolean,
+  split: SplitPlan | undefined,
+  sponsors: SponsorPlan | undefined,
+): number | null {
+  const isShortened = sponsors?.how === 'remove' && sponsors.parts.length > 0
+  // The shorter file is made while the longer one is still there.
+  const copy = isShortened ? estimateDownload(ofPart, quality) : 0
+  const saved = estimateSpaceNeeded(ofPart, quality)
+  const needed = saved === null || copy === null ? null : saved + copy
+  if (split) {
+    const bytes = estimateDownload(whole, quality)
+    // The files of the chapters are made while the whole video is still there.
+    if (bytes === null || needed === null) return null
+    return needed + bytes * shareOf(split, whole.durationSeconds)
+  }
+  if (!quality.part || fetchesPart) return needed
+  const all = estimateSpaceNeeded(whole, quality)
+  return all === null || needed === null ? null : all + needed
 }
 
 /** The same job again, only to join the streams that it kept. */

@@ -1,8 +1,10 @@
 import type { DetailsReply, RequestInput } from '@shared/api'
 import type { Failure } from '@shared/failures'
-import { isStory, partOf, siteOf } from '@shared/sites'
-import { checkVideoLink } from '@shared/video-link'
+import { hasSignIn, isStory, partOf, siteOf } from '@shared/sites'
+import { checkAnyLink } from '@shared/untested-link'
+import { checkVideoLink, linkTo } from '@shared/video-link'
 import type { JobLog } from '@platform/job-log'
+import { earlierBotCheck, forgetBotCheck } from '../bot-checks'
 import type { Logs } from '../logs'
 import type { BackendOptions } from '../options'
 import { classifyFailure } from '../video/classify-failure'
@@ -14,10 +16,20 @@ import { videoForPage } from './video-for-page'
 /** The answers for one 4K video can be a megabyte, so only the newest are kept. */
 const KNOWN_VIDEOS = 10
 
+/** The addresses of the streams stop working after some hours. */
+const DETAILS_LAST_MS = 60 * 60 * 1000
+
 /** What yt-dlp said about one video. */
 export interface KnownVideo extends ReadVideo {
   readAt: number
+  usedSession?: boolean
+  /** A download with it has failed, so it may be the reason. */
+  isDoubtful?: boolean
 }
+
+/** Whether a download can use it, so that the site is not asked once more. */
+export const isFresh = ({ readAt, isDoubtful }: KnownVideo): boolean =>
+  !isDoubtful && Date.now() - readAt <= DETAILS_LAST_MS
 
 /** The queue asks for one video of a post, but only the post has a link. */
 function onlyPart(videoId: string, result: DetailsResult): DetailsResult {
@@ -47,18 +59,28 @@ export async function stopReading(reading: Reading): Promise<void> {
 /** Reads the details of videos, and remembers those that were read last. */
 export class Readings {
   private pageReading: Reading | undefined
+  /** For a download that is running. */
+  private secondReading: Reading | undefined
   private latestRead = 0
   /** The video that the page asked for last. */
   latestVideo: string | undefined
   private readonly known = new Map<string, KnownVideo>()
 
   constructor(
-    private readonly options: Pick<BackendOptions, 'programs' | 'sessions' | 'pictures'>,
+    private readonly options: Pick<
+      BackendOptions,
+      'programs' | 'sessions' | 'settings' | 'pictures'
+    >,
     private readonly logs: Logs,
     private readonly closing: AbortSignal,
   ) {}
 
-  start({ id, url }: { id: string; url: string }, withoutSignIn?: boolean): Reading {
+  start(
+    { id, url }: { id: string; url: string },
+    how?: Pick<RequestInput<'video:details'>, 'withoutSignIn' | 'password'> & {
+      isPlanned?: boolean
+    },
+  ): Reading {
     const log = this.logs.open(id)
     const reading: Reading = {
       videoId: id,
@@ -68,7 +90,7 @@ export class Readings {
       read: readLink(this.options, {
         url,
         site: siteOf(id),
-        withoutSignIn,
+        ...how,
         log,
         isWanted: () => !reading.isStopped && !this.closing.aborted,
         onRun: (run) => (reading.run = run),
@@ -76,6 +98,7 @@ export class Readings {
         .then((read) => {
           const result = read && onlyPart(id, read.result)
           if (result?.status !== 'ok') return read && result && { ...read, result }
+          forgetBotCheck(this.options, siteOf(id))
           for (const { details } of result.post?.videos ?? [result]) {
             this.options.pictures.know(details)
           }
@@ -87,32 +110,69 @@ export class Readings {
   }
 
   /** The page shows one video, so a newer link replaces the one before. */
-  async readForPage({ text, withoutSignIn }: RequestInput<'video:details'>): Promise<DetailsReply> {
-    const link = checkVideoLink(text)
+  async readForPage(input: RequestInput<'video:details'>): Promise<DetailsReply> {
+    const { text, withoutSignIn, password, goesOn, isUntested } = input
+    const mayTry = isUntested && this.options.settings.get().untestedSites
+    const link = mayTry ? checkAnyLink(text) : checkVideoLink(text)
     const turn = ++this.latestRead
     if (this.pageReading && !this.pageReading.isForQueue) void stopReading(this.pageReading)
     this.pageReading = undefined
     if (!link.ok) return { status: 'rejected', message: link.message }
     this.latestVideo = link.id
+    const known = goesOn && this.fresh(link.id)
+    if (known)
+      return { status: 'ok', video: videoForPage(known.details, known.usedSession ?? false) }
+    const failure = this.warning(link.id)
+    if (failure) return { status: 'failed', failure }
 
-    const reading = this.start(link, withoutSignIn)
+    const reading = this.start(link, { withoutSignIn, password })
     this.pageReading = reading
     const read = await reading.read
     if (!read || turn !== this.latestRead) return { status: 'replaced' }
 
     if (read.result.status !== 'ok') {
+      const { result } = read
+      if (result.status === 'not-supported' && result.list) {
+        return { status: 'list', link: result.list }
+      }
       const failure = await this.failure(read, reading)
       return turn === this.latestRead ? { status: 'failed', failure } : { status: 'replaced' }
     }
     const { details, infoJson, post } = read.result
     const videos = post?.videos ?? [{ details, infoJson }]
-    for (const video of videos) this.remember({ ...video, readAt: Date.now() }, videos.length)
-    const forPage = videos.map(({ details }) => videoForPage(details, read.usedSession))
+    const { usedSession } = read
+    for (const video of videos) {
+      this.remember({ ...video, usedSession, readAt: Date.now() }, videos.length)
+    }
+    const forPage = videos.map(({ details }) => videoForPage(details, usedSession))
     return {
       status: 'ok',
       video: forPage[0]!,
-      ...(post && { post: { videos: forPage, photos: post.photos } }),
+      ...(post && { post: { ...post, videos: forPage } }),
     }
+  }
+
+  /** Reads a video once more, and answers with nothing if the site does not want that. */
+  async again(videoId: string): Promise<string | undefined> {
+    if (this.warning(videoId)) return undefined
+    const reading = this.start({ id: videoId, url: linkTo(videoId) })
+    this.secondReading = reading
+    const read = await reading.read
+    if (!read) return undefined
+    const { result, usedSession } = read
+    if (result.status !== 'ok') {
+      // Remembers a bot check, so that nobody asks once more.
+      await this.failure(read, reading)
+      return undefined
+    }
+    const { details, infoJson } = result
+    this.remember({ details, infoJson, usedSession, readAt: Date.now() })
+    return infoJson
+  }
+
+  /** What to show instead of reading this video, until the user wants to try it. */
+  warning(videoId: string): Failure | undefined {
+    return earlierBotCheck(this.options, siteOf(videoId))
   }
 
   /** Why a video could not be read. */
@@ -123,13 +183,24 @@ export class Readings {
     // yt-dlp says the same about a story that has ended.
     const kind = reason === 'sign-in' && isStory(videoId) ? 'story' : reason
     const failure = await this.logs.failure(kind, log, videoId)
-    if (kind === 'story' || kind === (siteOf(videoId) === 'youtube' ? 'bot-check' : 'sign-in'))
-      failure.signIn = usedSession ? 'not-accepted' : 'none'
+    if (result.status === 'not-supported') failure.planned = result.planned
+    const site = siteOf(videoId)
+    const asks =
+      kind === 'story' ||
+      kind === 'age-check' ||
+      kind === (site === 'youtube' ? 'bot-check' : 'sign-in')
+    if (asks && hasSignIn(site)) failure.signIn = usedSession ? 'not-accepted' : 'none'
     return failure
   }
 
   find(videoId: string): KnownVideo | undefined {
     return this.known.get(videoId)
+  }
+
+  /** The same, if a download can still use it. */
+  fresh(videoId: string): KnownVideo | undefined {
+    const known = this.known.get(videoId)
+    return known && isFresh(known) ? known : undefined
   }
 
   /** The reading for the page, if it is about this video and goes on. */
@@ -141,11 +212,13 @@ export class Readings {
   /** Stops the reading for the page, and its answer is not wanted any more. */
   async close(): Promise<void> {
     this.latestRead++
-    if (this.pageReading) await stopReading(this.pageReading)
+    for (const reading of [this.pageReading, this.secondReading]) {
+      if (reading) await stopReading(reading)
+    }
   }
 
   /** All videos of one post can be kept together. */
-  private remember(video: KnownVideo, together: number): void {
+  remember(video: KnownVideo, together = 1): void {
     // Deleted first, so that it becomes the newest one.
     this.known.delete(video.details.id)
     this.known.set(video.details.id, video)

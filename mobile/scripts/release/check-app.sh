@@ -19,6 +19,7 @@ android.permission.FOREGROUND_SERVICE_DATA_SYNC
 android.permission.INTERNET
 android.permission.POST_NOTIFICATIONS
 android.permission.REQUEST_INSTALL_PACKAGES
+android.permission.SCHEDULE_EXACT_ALARM
 android.permission.WAKE_LOCK
 $app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 found=$(sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" <<< "$facts" | sort -u)

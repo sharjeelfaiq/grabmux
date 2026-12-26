@@ -1,4 +1,6 @@
 import type { DownloadEvent, Progress } from '@shared/api'
+import { formatBytes } from '@shared/format-bytes'
+import { formatDuration } from '@shared/format-duration'
 import { formatTimeLeft } from '@shared/format-time-left'
 import { AppRegistry } from 'react-native'
 import engine from '../../modules/grabmux-engine'
@@ -7,6 +9,8 @@ const TASK = 'GrabmuxWork'
 /** Android itself drops notifications that change more often. */
 const EVERY_MS = 1000
 const CANCEL = 'Cancel'
+/** Of a recording, nothing is lost with it. */
+const FINISH = 'Stop and save'
 
 let endTask: (() => void) | undefined
 
@@ -25,7 +29,10 @@ export function registerWorkTask(): void {
   )
 }
 
-function textOf({ percent, step, secondsLeft, retry }: Progress): string {
+function textOf({ percent, step, secondsLeft, retry, recorded }: Progress): string {
+  if (recorded) {
+    return `Recording, ${formatDuration(recorded.seconds)}, ${formatBytes(recorded.bytes)}`
+  }
   if (retry) return `The connection was lost. Trying again (${retry.attempt} of ${retry.of}).`
   if (step === 'merging') return 'Joining picture and sound'
   if (step === 'checking') return 'Checking the finished file'
@@ -43,7 +50,7 @@ function textOf({ percent, step, secondsLeft, retry }: Progress): string {
  * taskbar, so this is also where the progress is.
  */
 export class WorkNotice {
-  private isShown = false
+  isShown = false
   private shownAt = 0
   private isOver = false
   /** What it says now. Android redraws all notifications for each change. */
@@ -53,14 +60,22 @@ export class WorkNotice {
     /** The title of the video that is being saved. */
     private readonly title: () => string | undefined,
     onCancel: () => void,
+    /** Called when Android ends the work behind other apps for this day. */
+    onTimeOver: () => void,
   ) {
     engine.addListener('onCancelWork', onCancel)
-    // Android ends the service itself. The download goes on for as long as Android lets it.
+    // Android ends the service itself.
     engine.addListener('onWorkTimeOver', () => {
       this.isShown = false
       this.isOver = true
       endTask?.()
+      onTimeOver()
     })
+  }
+
+  /** The user is back in the app, and with that Android starts to count again. */
+  goOn(): void {
+    this.isOver = false
   }
 
   /** Told after everything that can start or end a download. */
@@ -92,14 +107,14 @@ export class WorkNotice {
     if (now.join('\n') === this.said) return
     this.shownAt = Date.now()
     this.said = now.join('\n')
-    void engine.updateWork(...now, CANCEL).catch(() => undefined)
+    void engine.updateWork(...now, progress.recorded ? FINISH : CANCEL).catch(() => undefined)
   }
 
-  /** Downloads wait for the connection, so there is nothing to cancel. */
-  wait(message: string): void {
+  /** Nothing is being downloaded, so there is nothing to cancel. */
+  wait(title: string, message: string): void {
     if (!this.isShown || message === this.said) return
     this.said = message
-    void engine.updateWork('Downloads wait', message, null, null).catch(() => undefined)
+    void engine.updateWork(title, message, null, null).catch(() => undefined)
   }
 
   private name(): string {

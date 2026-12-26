@@ -1,37 +1,73 @@
-import type { ReactNode } from 'react'
 import type { Video } from '@shared/api'
-import { subtitlesText, type Choices } from '@shared/ui/choices'
-import { CONTAINER_CHOICES } from '@shared/ui/settings-choices'
+import { isMusic, siteOf } from '@shared/sites'
+import type { Choices } from '@shared/ui/choices'
+import { isAlone } from '@shared/ui/extra-choices'
+import { hasWishes, moreChoices, withWishes } from '@shared/ui/picture-choices'
+import { partChoices } from '@shared/ui/part-choices'
+import { moreText } from '@shared/ui/split-choices'
+import { songChoices } from '@shared/ui/song-choices'
+import { soundList } from '@shared/ui/sound-choices'
+import { subtitlesText } from '@shared/ui/subtitle-choices'
+import { OnlyExtras } from '@/components/extra-picker'
 import { QualityPicker } from '@/components/quality-picker'
-import { RadioChoices } from '@/components/ui/radio-choices'
 
 /** What can be opened from the choices for a video. */
-export type ChoiceStep = 'subtitles' | 'more'
+export type ChoiceStep = 'part' | 'song' | 'sound' | 'subtitles' | 'more'
 
 interface VideoChoicesProps {
   video: Video
   choices: Choices
-  /** Several videos have no subtitles in common. */
+  /** Several videos have no subtitles, no title and no part in common. */
   hasSubtitles: boolean
   open: (step: ChoiceStep) => void
 }
 
 /** The quality, and below it one line for each wish that has a step of its own. */
 export function VideoChoices({ video, choices, hasSubtitles, open }: VideoChoicesProps) {
-  const { quality, container, chooseQuality } = choices
+  const { quality, chooseQuality } = choices
+  const more = moreChoices(video, choices)
+  const isOnlyFiles = isAlone(choices, video)
+  const song = hasSubtitles ? songChoices(video, choices) : null
   return (
     <>
-      <QualityPicker video={video} choice={quality} onChange={chooseQuality} />
+      {isOnlyFiles ? (
+        <OnlyExtras video={video} choices={choices} />
+      ) : (
+        <QualityPicker
+          video={withWishes(video, choices)}
+          choice={quality}
+          onChange={chooseQuality}
+          hasWishes={hasWishes(choices)}
+        />
+      )}
+      {!isOnlyFiles && quality.kind !== 'audio' && more.problem && (
+        <p role="status">{more.problem}</p>
+      )}
       <div className="divide-y divide-border border-y border-border">
-        {hasSubtitles && (
+        {hasSubtitles && !isOnlyFiles && (
+          <Wish
+            name="Part"
+            value={partChoices(video, choices, true).text}
+            onOpen={() => open('part')}
+          />
+        )}
+        {song && <Wish name="Title and artist" value={song.text} onOpen={() => open('song')} />}
+        {video.sounds && !isOnlyFiles && (
+          <Wish name="Sound" value={soundList(video, choices).text} onOpen={() => open('sound')} />
+        )}
+        {hasSubtitles && !isMusic(siteOf(video.id)) && (
           <Wish
             name="Subtitles"
-            value={subtitlesText(video.subtitles, choices)}
+            value={subtitlesText(video, choices)}
             onOpen={video.subtitles.length > 0 ? () => open('subtitles') : undefined}
           />
         )}
-        {(quality.kind === 'best' || quality.kind === 'resolution') && (
-          <Wish name="More choices" value={container.toUpperCase()} onOpen={() => open('more')} />
+        {!video.isLive && (
+          <Wish
+            name="More choices"
+            value={moreText(video, choices, more.text)}
+            onOpen={() => open('more')}
+          />
         )}
       </div>
     </>
@@ -69,29 +105,3 @@ function Wish({ name, value, onOpen }: WishProps) {
     <div className={row}>{about}</div>
   )
 }
-
-/** The step More choices. */
-export function MoreChoices({ choices }: { choices: Choices }) {
-  return (
-    <Named name="File type">
-      <RadioChoices
-        label="File type"
-        choices={CONTAINER_CHOICES}
-        chosen={choices.container}
-        onChange={choices.chooseContainer}
-      />
-      <p className="text-sm text-muted-foreground">
-        If a player cannot open it, choose Plays anywhere.
-      </p>
-    </Named>
-  )
-}
-
-const Named = ({ name, children }: { name: string; children: ReactNode }) => (
-  <div className="space-y-2">
-    <p aria-hidden className="font-semibold">
-      {name}
-    </p>
-    {children}
-  </div>
-)

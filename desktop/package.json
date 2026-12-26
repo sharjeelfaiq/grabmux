@@ -1,6 +1,6 @@
 {
   "name": "grabmux",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Windows desktop app that saves single public YouTube videos and Shorts at the best quality offered",
   "license": "GPL-3.0-or-later",
@@ -31,6 +31,7 @@
     "reliability": "node scripts/run-script.mjs reliability.ts",
     "reliability-page": "node scripts/run-script.mjs reliability-page.ts",
     "notice": "node scripts/run-script.mjs notice.ts",
+    "site-names": "node scripts/run-script.mjs site-names.ts",
     "measure": "node scripts/measure-speed.ts",
     "pack": "electron-vite build && electron-builder --win dir --x64 --publish never",
     "installer": "electron-vite build && electron-builder --win nsis --x64 --publish never",
@@ -77,6 +78,9 @@
     },
     "electron-updater": {
       "semver": "^7.8.6"
-    }
+    },
+    "minimatch@^10": "^11.0.27",
+    "node-gyp": "^13.2.0",
+    "tar": "^8.2.1"
   }
 }

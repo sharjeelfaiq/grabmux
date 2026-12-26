@@ -3,12 +3,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Database } from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { USUAL_SPONSORS } from '@shared/sponsors'
 import { HistoryStore } from '@shared/backend/database/history'
 import { migrations } from '@shared/backend/database/migrations'
 import { openDatabase } from '../../src/main/database/open-database'
+import { FIRST_PRESETS } from '@shared/preset'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { QueueStore } from '@shared/backend/queue/queue-store'
+import { USUAL_NAMING } from '@shared/naming'
 
 let dir: string
 let file: string
@@ -42,8 +45,11 @@ describe('openDatabase', () => {
     expect(tables(database)).toEqual([
       'downloads',
       'failed_downloads',
+      'kept_lists',
       'pictures',
+      'queue_groups',
       'queue_items',
+      'remembered_videos',
       'settings',
       'unfinished_downloads',
     ])
@@ -86,11 +92,23 @@ describe('openDatabase', () => {
       notifications: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
+      proxy: 'system',
+      onlyIPv4: false,
+      severalPieces: true,
+      untestedSites: true,
+      presets: [...FIRST_PRESETS],
+      defaultPreset: null,
+      speedLimit: null,
       fileDetails: true,
       chapters: true,
       soundCover: 'whole',
       videoCover: false,
+      subtitleLanguages: [],
+      subtitleFormat: 'srt',
+      embedSubtitles: false,
+      ...USUAL_NAMING,
       storyNoticeRead: false,
+      ...USUAL_SPONSORS,
     })
     expect(new HistoryStore(upgraded).list()).toEqual([])
     expect(new QueueStore(upgraded).list()).toEqual([])
@@ -99,7 +117,6 @@ describe('openDatabase', () => {
 
   it('marks what was saved before there was a choice of format as MKV', () => {
     const old = start(file, migrations.slice(0, 4))
-    const video = { id: 'x', title: 'Title' }
     const best = { kind: 'best' } as const
     const resolution = { kind: 'resolution', resolution: 720 } as const
     const audio = { kind: 'audio' } as const
@@ -108,7 +125,12 @@ describe('openDatabase', () => {
        VALUES ('x', 'Title', ?, 'C:\\a', '2026-12-22T10:00:00.000Z')`,
     )
     for (const quality of [best, resolution, audio]) addSaved.run(JSON.stringify(quality))
-    new QueueStore(old).add(video, best)
+    old
+      .prepare(
+        `INSERT INTO queue_items (position, video_id, title, quality, added_at)
+         VALUES (1, 'x', 'Title', ?, '2026-12-22T10:00:00.000Z')`,
+      )
+      .run(JSON.stringify(best))
     const partial = { videoId: 'x', title: 'Title', folder: 'C:\\b' }
     new UnfinishedStore(old).save({ ...partial, quality: resolution })
     old.close()

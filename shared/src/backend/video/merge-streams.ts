@@ -1,6 +1,8 @@
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { runProgram } from '@platform/run-program'
+import { argsForEnding } from './ffmpeg-args'
 import { findWorkFiles, type FetchOptions, type FetchRun } from './fetch-streams'
+import { readPlan } from './stream-plan'
 
 /** Joins streams that were downloaded before. Copies them without re-encoding. */
 export async function mergeStreams(
@@ -8,6 +10,11 @@ export async function mergeStreams(
 ): Promise<FetchRun> {
   const { programs, settings, workFolder, log } = options
   const { streams } = await findWorkFiles(workFolder, settings)
+  // In the order in which they were chosen, so that each language gets its own name.
+  const order = ((await readPlan(workFolder)) ?? []).map(({ id }) => id)
+  const placeOf = (file: string) =>
+    order.indexOf(/^video\.f([^.]+)\./.exec(basename(file))?.[1] ?? '')
+  streams.sort((a, b) => placeOf(a) - placeOf(b))
   const container = settings.container ?? 'mkv'
   const messages: string[] = []
   const program = runProgram({
@@ -18,7 +25,7 @@ export async function mergeStreams(
       // The picture first, whichever file it is in.
       ...['v', 'a'].flatMap((type) => streams.flatMap((_, i) => ['-map', `${i}:${type}?`])),
       ...['-c', 'copy'],
-      ...(container === 'mp4' ? ['-movflags', '+faststart'] : []),
+      ...argsForEnding(`.${container}`),
       join(workFolder, `video.${container}`),
     ],
     log,

@@ -118,6 +118,29 @@ it('says so when YouTube no longer accepts the sign-in', async () => {
   expect(failureMessage(reply.failure)).toContain('may have expired')
 })
 
+it('needs a sign-in that may watch a video with an age limit', async () => {
+  const limit = `console.error('ERROR: [youtube] sample4k_01: Sign in to confirm your age. This video may be inappropriate for some users.'); process.exitCode = 1`
+  expect(await createBackend(limit, null).read()).toMatchObject({
+    failure: { kind: 'age-check', signIn: 'none' },
+  })
+  const refused = createBackend(limit)
+  await refused.backend['session:add']({ site: 'youtube' })
+  expect(await refused.read()).toMatchObject({
+    failure: { kind: 'age-check', signIn: 'not-accepted' },
+  })
+  // yt-dlp says "needs_auth" of such a video. What else needs an account stays out.
+  const saying = (availability: string) =>
+    `console.log(${JSON.stringify(JSON.stringify({ ...(JSON.parse(sample('4k.json')) as object), age_limit: 18, availability }))})`
+  expect(await createBackend(saying('needs_auth')).read()).toMatchObject({ status: 'ok' })
+  for (const [availability, kind] of [
+    ['private', 'private'],
+    ['subscriber_only', 'members-only'],
+    ['premium_only', 'purchase'],
+  ] as const) {
+    expect(await createBackend(saying(availability)).read()).toMatchObject({ failure: { kind } })
+  }
+})
+
 it('deletes the sign-in for good, even during a run', async () => {
   const { backend, read, seen } = createBackend(works)
   await backend['session:add']({ site: 'youtube' })

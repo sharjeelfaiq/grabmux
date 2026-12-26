@@ -137,14 +137,17 @@ export async function pressDownload() {
   await sleep(600)
 }
 
-/** Ends the app and starts it again with what the test needs, see tests/device/index.tsx. */
-export async function restart(wants = '') {
+/**
+ * Ends the app and starts it again with what the test needs, see tests/device/index.tsx. A panel that
+ * opens at once hides the first page, so such a test waits for something else.
+ */
+export async function restart(wants = '', first = LINK_FIELD) {
   shell(`am force-stop ${APP}`)
   await control('')
   shell(
     `am start -W -n ${APP}/.MainActivity -a android.intent.action.VIEW -d 'grabmux://device-app${wants}'`,
   )
-  await waitFor(LINK_FIELD, 60)
+  await waitFor(first, 60)
 }
 /** The first page, from its top, without a panel or the result of the last download. */
 export async function goHome() {
@@ -180,10 +183,21 @@ export async function until(is, text, seconds = 60) {
   throw new Error(`It did not happen: ${text}`)
 }
 
+/** Android sometimes answers "failed to clear the 'main' log" while other programs write into it. */
+export async function clearLog(triesLeft = 5) {
+  try {
+    adb('logcat', '-c')
+  } catch (error) {
+    if (triesLeft === 1) throw error
+    await sleep(1000)
+    await clearLog(triesLeft - 1)
+  }
+}
+
 /** Runs what was given to test(), one after the other. A test returns why it does not suit this phone. */
 export async function runTests(title) {
   const server = spawn('node', [join(import.meta.dirname, 'video-server.mjs')], { stdio: 'ignore' })
-  adb('logcat', '-c')
+  await clearLog()
   let failed = 0
   try {
     await sleep(1000)

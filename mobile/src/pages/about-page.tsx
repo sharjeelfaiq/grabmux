@@ -1,5 +1,6 @@
 import type { LicenceName } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
+import { SITE_NAMES } from '@shared/sites'
 import { createAbout } from '@shared/ui/about'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
@@ -54,8 +55,8 @@ export function AboutPage() {
           </Row>,
           <Row key="independence" name="Independence">
             <Text>
-              Grabmux is not made, approved or sponsored by YouTube, TikTok, Facebook, Instagram or
-              the companies behind them.
+              Grabmux is not made, approved or sponsored by the sites that it works with (
+              {SITE_NAMES}) or by the companies behind them.
             </Text>
           </Row>,
         ]}

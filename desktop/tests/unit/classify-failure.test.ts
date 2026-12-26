@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { classifyFailure } from '@shared/backend/video/classify-failure'
+import { botCheckHelp } from '@shared/ui/bot-check'
 import { failureMessage, FAILURES } from '../../../shared/src/failures'
 import { sample } from './samples'
 
@@ -39,10 +40,43 @@ it('falls back to a general message', () => {
 it('never promises to get past the bot check', () => {
   const { title } = FAILURES['bot-check']
   for (const engineUpdate of ['available', 'none', 'unknown'] as const) {
-    const message = failureMessage({ kind: 'bot-check', log: null, engineUpdate })
-    expect(message).toMatch(/Wait a while.*VPN/)
-    expect(`${title} ${message}`).not.toMatch(/avoid|bypass|fix|cookie|sign in/i)
+    const failure = { kind: 'bot-check', log: null, engineUpdate } as const
+    const { now, others } = botCheckHelp(failure)
+    const message = [failureMessage(failure), now, ...others].join('\n')
+    expect(message).toMatch(
+      /still works.*not a bot.*can pass after a while.*Other sites are not affected/s,
+    )
+    expect(message).toMatch(
+      /hotspot.*mobile data.*not sure to help.*VPN.*None of this is sure to help/s,
+    )
+    expect(`${title} ${message}`).not.toMatch(/avoid|bypass|fix|cookie|sign in|sign-in/i)
   }
   const readme = readFileSync(join(import.meta.dirname, '../../../README.md'), 'utf8')
   expect(readme).toMatch(/not a bot\. Grabmux cannot\s+prevent this/)
+})
+
+it('explains an age limit, offers a sign-in with its warning, and suggests no way around it', () => {
+  const failure = { kind: 'age-check', log: null } as const
+  const messages = [
+    failureMessage({ ...failure, signIn: 'none' }),
+    failureMessage({ ...failure, site: 'x', signIn: 'not-accepted' }),
+    failureMessage({ ...failure, site: 'vimeo' }),
+  ]
+  expect(messages[0]).toMatch(/only to adults who are signed in.*YouTube may ban.*a spare one/)
+  expect(messages[1]).toMatch(
+    /^X also refuses it with your sign-in.*expired.*not try anything else/,
+  )
+  expect(messages[2]).toMatch(/Grabmux cannot save it/)
+  expect(messages.join()).not.toMatch(/avoid|bypass|get past|get around|VPN|proxy/i)
+})
+
+it('offers a sign-in with its warning, and says when the check was', () => {
+  const failure = { kind: 'bot-check', log: null } as const
+  const offer = botCheckHelp({ ...failure, signIn: 'none' }).others.join('\n')
+  expect(offer).toMatch(/You can use a sign-in\. YouTube may ban an account.*a spare one/s)
+  expect(failureMessage({ ...failure, askedAt: Date.now() })).toMatch(
+    /^That was today, .*Grabmux has not asked YouTube again/m,
+  )
+  // Another site is named by its own name.
+  expect(failureMessage({ ...failure, site: 'tiktok', askedAt: 0 })).toMatch(/not asked TikTok/)
 })

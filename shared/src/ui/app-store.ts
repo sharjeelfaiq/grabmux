@@ -1,6 +1,8 @@
 import './grabmux'
-import type { CopiedLinks, Settings, SettingsReply } from '@shared/api'
-import type { Container, QualityChoice } from '@shared/quality'
+import type { CopiedLinks, MovedSettings, Settings, SettingsReply } from '@shared/api'
+import type { Naming } from '@shared/naming'
+import type { Preset } from '@shared/preset'
+import type { QualityChoice, UsualContainer } from '@shared/quality'
 import type { Theme } from '@shared/theme'
 import { create } from 'zustand'
 import type { SettingsGroup } from './settings-choices'
@@ -12,6 +14,12 @@ export type Page = 'home' | 'settings' | 'sites' | 'about'
 export const pageAbove = (page: Page): Page =>
   page === 'about' || page === 'sites' ? 'settings' : 'home'
 
+/** What Settings say about subtitles. */
+type SubtitleSettings = Pick<Settings, 'subtitleLanguages' | 'subtitleFormat' | 'embedSubtitles'>
+
+/** What they say about the parts that viewers have marked. */
+type SponsorSettings = Pick<Settings, 'sponsorParts' | 'sponsorKinds' | 'sponsorNoticeRead'>
+
 interface AppState {
   page: Page
   /** Which part of Settings is open, also after its other pages. */
@@ -22,15 +30,28 @@ interface AppState {
   openGroup: (settingsGroup: SettingsGroup) => void
   loadSettings: () => Promise<void>
   chooseSaveFolder: () => Promise<void>
+  resetSaveFolder: () => Promise<void>
   setDefaultQuality: (quality: QualityChoice) => Promise<void>
-  setDefaultContainer: (container: Container) => Promise<void>
+  setDefaultContainer: (container: UsualContainer) => Promise<void>
+  /** Another default is set only if one is named. Null is the default quality. */
+  setPresets: (presets: Preset[], defaultPreset?: string | null) => Promise<void>
+  setDefaultPreset: (id: string) => Promise<void>
+  /** The settings of another device. */
+  useCopy: (settings: MovedSettings) => Promise<void>
   setTheme: (theme: Theme) => Promise<void>
   setNotifications: (notifications: boolean) => Promise<void>
   setCopiedLinks: (copiedLinks: CopiedLinks) => Promise<void>
   setOnlyFreeConnection: (onlyFreeConnection: boolean) => Promise<void>
+  setConnection: (change: Partial<Pick<Settings, 'proxy' | 'onlyIPv4'>>) => Promise<void>
+  setSpeedLimit: (speedLimit: number | null) => Promise<void>
+  setSeveralPieces: (severalPieces: boolean) => Promise<void>
+  setUntestedSites: (untestedSites: boolean) => Promise<void>
   setFileDetails: (fileDetails: boolean) => Promise<void>
   setChapters: (chapters: boolean) => Promise<void>
   setCover: (cover: Partial<Pick<Settings, 'soundCover' | 'videoCover'>>) => Promise<void>
+  setSubtitles: (wish: Partial<SubtitleSettings>) => Promise<void>
+  setNaming: (naming: Partial<Naming>) => Promise<void>
+  setSponsors: (wish: Partial<SponsorSettings>) => Promise<void>
   confirmNotice: () => Promise<void>
   confirmStoryNotice: () => Promise<void>
 }
@@ -43,10 +64,21 @@ export const useAppStore = create<AppState>((set) => ({
   openGroup: (settingsGroup) => set({ settingsGroup }),
   loadSettings: async () => set({ settings: await grabmux.getSettings() }),
   chooseSaveFolder: async () => set({ settings: await grabmux.chooseSaveFolder() }),
+  resetSaveFolder: async () => set({ settings: await grabmux.resetSaveFolder() }),
   setDefaultQuality: async (defaultQuality) =>
-    set({ settings: await grabmux.setSettings({ defaultQuality }) }),
+    set({ settings: await grabmux.setSettings({ defaultQuality, defaultPreset: null }) }),
+  setPresets: async (presets, defaultPreset) =>
+    set({
+      settings: await grabmux.setSettings({
+        presets,
+        ...(defaultPreset !== undefined && { defaultPreset }),
+      }),
+    }),
+  setDefaultPreset: async (defaultPreset) =>
+    set({ settings: await grabmux.setSettings({ defaultPreset }) }),
   setDefaultContainer: async (defaultContainer) =>
     set({ settings: await grabmux.setSettings({ defaultContainer }) }),
+  useCopy: async (settings) => set({ settings: await grabmux.setSettings(settings) }),
   setTheme: async (theme) => set({ settings: await grabmux.setSettings({ theme }) }),
   setNotifications: async (notifications) =>
     set({ settings: await grabmux.setSettings({ notifications }) }),
@@ -54,10 +86,19 @@ export const useAppStore = create<AppState>((set) => ({
     set({ settings: await grabmux.setSettings({ copiedLinks }) }),
   setOnlyFreeConnection: async (onlyFreeConnection) =>
     set({ settings: await grabmux.setSettings({ onlyFreeConnection }) }),
+  setConnection: async (change) => set({ settings: await grabmux.setSettings(change) }),
+  setSpeedLimit: async (speedLimit) => set({ settings: await grabmux.setSettings({ speedLimit }) }),
+  setUntestedSites: async (untestedSites) =>
+    set({ settings: await grabmux.setSettings({ untestedSites }) }),
+  setSeveralPieces: async (severalPieces) =>
+    set({ settings: await grabmux.setSettings({ severalPieces }) }),
   setFileDetails: async (fileDetails) =>
     set({ settings: await grabmux.setSettings({ fileDetails }) }),
   setChapters: async (chapters) => set({ settings: await grabmux.setSettings({ chapters }) }),
   setCover: async (cover) => set({ settings: await grabmux.setSettings(cover) }),
+  setSubtitles: async (wish) => set({ settings: await grabmux.setSettings(wish) }),
+  setNaming: async (naming) => set({ settings: await grabmux.setSettings(naming) }),
+  setSponsors: async (wish) => set({ settings: await grabmux.setSettings(wish) }),
   confirmNotice: async () => set({ settings: await grabmux.setSettings({ noticeRead: true }) }),
   confirmStoryNotice: async () =>
     set({ settings: await grabmux.setSettings({ storyNoticeRead: true }) }),

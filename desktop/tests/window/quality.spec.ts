@@ -95,9 +95,14 @@ test('sends MKV when it is chosen, also after another quality', async () => {
 test('sends Plays anywhere', async () => {
   await pasteLink(page, linkOf('sample_0001'))
   await tile(/^Plays anywhere/).check()
-  // It has only one file type, so there is nothing more to choose.
-  await expect(panel(page).getByRole('button', { name: /^More choices/ })).toHaveCount(0)
   await expect(page.getByText('Plays anywhere is always saved as MP4.')).toBeVisible()
+  // It has only one file type, so only the size is left to choose.
+  await panel(page)
+    .getByRole('button', { name: /^More choices/ })
+    .click()
+  await expect(panel(page).getByRole('combobox', { name: 'Largest size' })).toBeVisible()
+  await expect(panel(page).getByRole('radio', { name: 'MKV' })).toHaveCount(0)
+  await button(page, 'Use these choices').click()
   await expectSent({ kind: 'compatible' })
 })
 
@@ -157,6 +162,29 @@ test('offers MP3 in three qualities, and says that it is converted', async () =>
   await expect(now(page)).toContainText('Converting the sound')
 })
 
+test('offers more formats, and says which are converted and which are only larger', async () => {
+  await fakeDetails(app, {
+    sample_0001: {
+      reply: {
+        status: 'ok',
+        video: { ...sampleVideo, ownSounds: { opus: { estimatedBytes: 7 * 1024 ** 2 } } },
+      },
+    },
+  })
+  await pasteLink(page, linkOf('sample_0001'))
+  await chooseSound()
+  await sound('Opus').check()
+  await expect(panel(page)).toContainText('The site sends Opus, so nothing is converted.')
+  await expectSize('about 7.0 MB')
+  for (const name of ['FLAC', 'WAV']) {
+    await sound(name).check()
+    await expect(panel(page)).toContainText(
+      `${name} files are much larger than the original, but do not sound better.`,
+    )
+  }
+  await expectSent({ kind: 'audio', format: 'wav' })
+})
+
 test('uses MP3 from Settings', async () => {
   await openSettings(page, 'Saving')
   await page
@@ -208,5 +236,8 @@ test('shows why a download was refused', async () => {
   await pasteLink(page, linkOf('sample_0001'))
   await downloadButton(page).click()
   await expect(page.getByRole('alert')).toHaveText(message)
+  // Also in the smallest window, where the choices are longer than the panel.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(560, 480))
+  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 })
   await expect(downloadButton(page)).toBeEnabled()
 })

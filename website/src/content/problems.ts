@@ -1,5 +1,6 @@
 import { REPORT_PAGE } from '@app/app-info'
-import type { FailureKind } from '@app/failures'
+import { FAILURES, type FailureKind } from '@app/failures'
+import { hasMoreSites } from '@/lib/site'
 
 export interface Answer {
   group: 'video' | 'youtube' | 'pc'
@@ -14,6 +15,15 @@ export const GROUPS = {
   youtube: 'YouTube or your connection',
   pc: 'Your PC or the finished file',
 } as const
+
+/** What the published versions say. */
+export const textOf = (kind: FailureKind) =>
+  kind === 'bot-check' && !hasMoreSites
+    ? {
+        title: 'YouTube asked for proof that you are not a bot',
+        message: 'Wait a while before you try again. If you use a VPN, turn it off first.',
+      }
+    : FAILURES[kind]
 
 /** One answer for each problem that the app can show. A missing one stops the type check. */
 export const ANSWERS: Record<FailureKind, Answer> = {
@@ -40,6 +50,21 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     steps: [
       'Open the link in your browser. If the video does not play there, Grabmux cannot save it either.',
       'Copy the address again from the browser and paste it into Grabmux.',
+    ],
+  },
+  'refused-site': {
+    group: 'video',
+    meaning:
+      'Grabmux uses yt-dlp to read videos. It refuses some websites, such as those that are known for copies without permission.',
+    steps: ['Look for the video on the page of the people who made it.'],
+  },
+  'home-address': {
+    group: 'video',
+    meaning:
+      'A page on the internet should have no reason to look at the devices in your home. Grabmux stops such a request before it is sent.',
+    steps: [
+      'Open the page in your browser, and paste the link of the video itself.',
+      'Some VPN and proxy programs give every website a made-up address. Turn them off and try again.',
     ],
   },
   'not-public': {
@@ -71,6 +96,32 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Films, shows and some other videos have to be bought, rented or watched with a subscription. Grabmux does not save them, also not after you paid.',
     steps: ['Watch it on YouTube or where you bought it.'],
   },
+  preview: {
+    group: 'video',
+    meaning:
+      'Without a subscription, the website plays only the first part of this one, often 30 seconds. Grabmux does not save it, because you would get a file that ends in the middle.',
+    steps: ['Look for the same track on the page of the artist, or buy it there.'],
+  },
+  password: {
+    group: 'video',
+    meaning:
+      'Some owners on Vimeo protect a video with a password. Grabmux does not look for it or try to get around it.',
+    steps: [
+      'Paste the link of the video on its own.',
+      'Type the password that its owner gave you, and choose “Read the video”.',
+      'If you have none, ask the owner for it.',
+    ],
+    more: 'Grabmux uses the password once and does not save it. If the download has to start again much later, it asks once more.',
+  },
+  'wrong-password': {
+    group: 'video',
+    meaning: 'The website checked the password and refused it. The owner may also have changed it.',
+    steps: [
+      'Type it again, and look at capital letters and spaces.',
+      'Open the link in your browser and try the password there.',
+      'If it is refused there too, ask the owner for the present one.',
+    ],
+  },
   region: {
     group: 'video',
     meaning:
@@ -80,10 +131,18 @@ export const ANSWERS: Record<FailureKind, Answer> = {
   live: {
     group: 'video',
     meaning:
-      'Grabmux saves finished videos. After a live stream ends, YouTube needs some time to turn it into one.',
+      'The link opens a live stream. Grabmux saves finished videos, and after a stream has ended, its site can need some hours to make one of it.',
     steps: [
-      'Wait until the stream has ended and can be watched from start to end on YouTube.',
+      'Wait until the stream has ended and can be watched from start to end on its site.',
       'Then paste the link again.',
+    ],
+  },
+  'not-live': {
+    group: 'video',
+    meaning: 'The link opens a page for live streams, and this channel is not live now.',
+    steps: [
+      'Open the channel on its site and look for a recording of the stream.',
+      'If there is one, paste the link of that recording.',
     ],
   },
   upcoming: {
@@ -128,16 +187,41 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     meaning: 'The post has only photos or text. Grabmux saves videos and their sound.',
     steps: ['Check that the link is the one of the post with the video.'],
   },
+  elsewhere: {
+    group: 'video',
+    meaning:
+      'The post has no video of its own, only a link to another page. Grabmux reads the post, and never the page behind such a link.',
+    steps: [
+      'Open the post in your browser and follow its link.',
+      'If the video is there, copy the address of that page and paste it into Grabmux.',
+    ],
+  },
   'bot-check': {
     group: 'youtube',
     meaning:
       'YouTube sometimes wants proof that a person is asking. It decides this on its own servers. Grabmux cannot prevent it, and on some connections it happens with every video.',
-    steps: [
-      'Wait a while before you try again.',
-      'If you use a VPN, turn it off.',
-      'Then choose “Read the video again”.',
-    ],
+    steps: hasMoreSites
+      ? [
+          'Choose “Keep it and remind me later”. The video waits in your queue, and some hours later Grabmux tells you that you can try again. It asks YouTube nothing before you want it.',
+          'To try now, use another connection first, like the hotspot of your phone. This uses mobile data.',
+          'If you use a VPN, turn it off.',
+          'Then choose “Try again”. None of these steps is sure to help.',
+        ]
+      : [
+          'Wait a while before you try again.',
+          'If you use a VPN, turn it off.',
+          'Then choose “Read the video again”.',
+        ],
     more: 'After this message, Grabmux also offers an optional YouTube sign-in. It does not always get past the check, and YouTube may ban an account that is used this way. If you try it, use a spare account and never your main one. Your answer can always be no.',
+  },
+  'no-files': {
+    group: 'video',
+    meaning:
+      'You chose to save only the files beside a video, like its preview picture or its subtitles, and the site did not give out any of them.',
+    steps: [
+      'Open the video on its site and check that it is still there.',
+      'Try again later, or save the video itself.',
+    ],
   },
   'rate-limit': {
     group: 'youtube',
@@ -152,6 +236,25 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Open youtube.com in your browser to check your connection.',
       'If you use a VPN, a proxy or a firewall, check that it lets Grabmux through.',
       'Choose “Try again”.',
+    ],
+  },
+  proxy: {
+    group: 'youtube',
+    meaning:
+      'Grabmux goes to the internet through a proxy, and the proxy did not answer or did not accept the name and password. Grabmux does not go around it.',
+    steps: [
+      'Open Settings, Internet and choose “Test the connection”.',
+      'Compare the address, name and password with those from the person who looks after your network.',
+      'If you need no proxy, choose “No proxy” there.',
+    ],
+  },
+  'proxy-kind': {
+    group: 'youtube',
+    meaning:
+      'FFmpeg, the program that fetches parts of a video and some streams, knows only plain HTTP proxies. Yours is of another kind, such as SOCKS5.',
+    steps: [
+      'Save the whole video instead of a part.',
+      'If your network also has an HTTP proxy, enter its address in Settings, Internet.',
     ],
   },
   refused: {
@@ -224,3 +327,21 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     ],
   },
 }
+
+/** Messages that came with the sites after the first four. */
+const WITH_MORE_SITES: readonly FailureKind[] = [
+  'elsewhere',
+  'home-address',
+  'no-files',
+  'not-live',
+  'password',
+  'preview',
+  'proxy',
+  'proxy-kind',
+  'refused-site',
+  'wrong-password',
+]
+/** The messages that a published version can show. Only they have a page. */
+export const PROBLEMS = (Object.keys(ANSWERS) as FailureKind[]).filter(
+  (kind) => hasMoreSites || !WITH_MORE_SITES.includes(kind),
+)

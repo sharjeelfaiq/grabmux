@@ -1,39 +1,35 @@
 import { useState, type ReactNode } from 'react'
-import { failureMessage, explain, type Failure } from '@shared/failures'
+import { asksForPassword, failureMessage, explain, type Failure } from '@shared/failures'
 import {
-  nextStep,
   showLog,
-  type FailureActions,
+  useNextStep,
+  type FailureMessageProps,
   type LogButtonsProps,
   type NextStep,
 } from '@shared/ui/failure-step'
 import { reportWords } from '@shared/reports'
+import { hasSignIn } from '@shared/sites'
 import { signInOf } from '@shared/ui/sign-in'
+import { BotCheckHelp } from '@/components/bot-check'
 import { FeedbackButton } from '@/components/feedback-button'
 import { OutageNote } from '@/components/outage'
+import { PasswordForm } from '@/components/password-form'
 import { Problem } from '@/components/problem'
 import { SignInDialog } from '@/components/sign-in-dialog'
 import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
 
-interface FailureMessageProps extends FailureActions {
-  failure: Failure
-  /** Something else that went wrong while dealing with the failure. */
-  problem?: string
-  onDeleteFiles?: () => void
-}
-
 /** Why one video failed, with the usual next step for it. */
 export function FailureMessage(props: FailureMessageProps) {
-  const { failure, problem, onDeleteFiles } = props
+  const { failure, onDeleteFiles, onReadAgain, onPassword } = props
   return (
     <FailureReport
       failure={failure}
       message={failureMessage(failure)}
-      note={problem}
-      step={nextStep(failure, props)}
-      onSignedIn={props.onReadAgain}
+      {...useNextStep(props)}
+      onSignedIn={onReadAgain}
     >
+      {onPassword && asksForPassword(failure.kind) && <PasswordForm onSend={onPassword} />}
       {onDeleteFiles && <Button onClick={onDeleteFiles}>Delete the files</Button>}
     </FailureReport>
   )
@@ -44,6 +40,8 @@ interface FailureReportProps {
   message: string
   note?: string
   step?: NextStep
+  /** Beside a main step that waits. */
+  again?: NextStep
   onSignedIn: () => void
   /** More buttons. */
   children?: ReactNode
@@ -51,10 +49,16 @@ interface FailureReportProps {
 
 /** One plain message, one next step, and the log. */
 export function FailureReport(props: FailureReportProps) {
-  const { failure, message, note, step, onSignedIn, children } = props
+  const { failure, message, note, step, again, onSignedIn, children } = props
   const { title, next } = explain(failure.kind, failure.site)
   const site = failure.site ?? 'youtube'
   const [isSigningIn, setIsSigningIn] = useState(false)
+  const isBotCheck = failure.kind === 'bot-check'
+  const signIn = failure.signIn && hasSignIn(site) && (
+    <Button onClick={() => setIsSigningIn(true)}>
+      {failure.signIn === 'none' ? `Use ${signInOf(site)}` : 'Replace the sign-in'}
+    </Button>
+  )
   return (
     <Problem
       title={title}
@@ -80,12 +84,14 @@ export function FailureReport(props: FailureReportProps) {
       )}
       {next === 'continue' && <ChangeFolderButton />}
       {children}
-      {failure.signIn && (
-        <Button onClick={() => setIsSigningIn(true)}>
-          {failure.signIn === 'none' ? `Use ${signInOf(site)}` : 'Replace the sign-in'}
-        </Button>
+      {isBotCheck ? (
+        <BotCheckHelp failure={failure} again={again}>
+          {signIn}
+        </BotCheckHelp>
+      ) : (
+        signIn
       )}
-      {isSigningIn && (
+      {isSigningIn && hasSignIn(site) && (
         <SignInDialog
           site={site}
           onClose={() => setIsSigningIn(false)}

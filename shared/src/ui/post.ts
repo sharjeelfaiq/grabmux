@@ -1,18 +1,24 @@
 import type { Post, Video } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
-import { isStory, partOf } from '@shared/sites'
+import { isStory, isUntested, partOf } from '@shared/sites'
 
 /** Above the list of the videos in a post. */
 export const postTitle = ({ videos }: Post): string =>
-  `${countVideos(videos.length)} in this ${nameOf(videos)}`
+  `${countVideos(videos.length)} ${isPage(videos) ? 'on' : 'in'} this ${nameOf(videos)}`
 
-const nameOf = ([first]: Video[]): string =>
-  !first || !isStory(first.id) ? 'post' : partOf(first.id) ? 'highlight' : 'story'
+const isPage = ([first]: Video[]): boolean => first !== undefined && isUntested(first.id)
+function nameOf(videos: Video[]): string {
+  if (isPage(videos)) return 'page'
+  const [first] = videos
+  return !first || !isStory(first.id) ? 'post' : partOf(first.id) ? 'highlight' : 'story'
+}
 
-/** Null when it has none. */
-export const photosText = ({ photos, videos }: Post): string | null =>
+/** What else there is. Null when that is nothing. */
+export const restText = ({ photos, videos, hasMore }: Post): string | null =>
   photos === 0
-    ? null
+    ? hasMore
+      ? `The page has more videos. Grabmux shows only the first ${videos.length}.`
+      : null
     : photos === 1
       ? `The ${nameOf(videos)} also has 1 photo. Grabmux saves only videos.`
       : `The ${nameOf(videos)} also has ${photos} photos. Grabmux saves only videos.`
@@ -24,6 +30,10 @@ const sum = (sizes: (number | null | undefined)[]): number | null =>
 export function asOne(videos: readonly Video[]): Video {
   const [first] = videos as [Video, ...Video[]]
   if (videos.length === 1) return first
+  // These can be chosen only for one video.
+  const base = { ...first, chapters: [] }
+  delete base.versions
+  delete base.sounds
   const all = videos.flatMap(({ qualities }) => qualities)
   const resolutions = [...new Set(all.map(({ resolution }) => resolution))].sort((a, b) => b - a)
   const sound = (of: (video: Video) => Video['audio']) => {
@@ -35,7 +45,7 @@ export function asOne(videos: readonly Video[]): Video {
   const compatible = videos.map((video) => video.compatible)
   const best = compatible.reduce((a, b) => ((b?.resolution ?? 0) > (a?.resolution ?? 0) ? b : a))
   return {
-    ...first,
+    ...base,
     hasPicture: videos.some(({ hasPicture }) => hasPicture),
     isPartlyProtected: videos.some(({ isPartlyProtected }) => isPartlyProtected),
     qualities: resolutions.map((resolution) => ({

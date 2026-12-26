@@ -18,6 +18,13 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - The only plugin is Grabmux's own, from `shared/src/backend/engines/keep-player.ts` (GM-227). While a
   video is read, it keeps YouTube's player script in a folder of Grabmux. It keeps no sign-in, cookie,
   link or video address, and refuses to keep anything for other sites, where it could be a token.
+- Another file of that plugin helps with parts of a video (GM-191). FFmpeg then reads the piece from the address
+  that yt-dlp found, with the same headers. The address and the headers are kept out of the logs.
+- One more file says which part of its video a clip of YouTube is (GM-192).
+- Another file of the plugin stops FFmpeg when it would leave out the proxy (GM-202). FFmpeg knows plain HTTP proxies only and
+  goes to the site directly with any other, without a word.
+- A last file lets yt-dlp open public addresses only, on sites that nobody tested. See
+  [below](#pages-of-untested-websites).
 - `desktop/tests/unit/source-safety.test.ts` fails if any other file starts programs.
 
 ## Messages from the window are checked
@@ -55,11 +62,31 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - `shared/src/video-link.ts` accepts `grabmux://video/` with a valid video ID, and `grabmux://open/`
   with an encoded link that passes the check for pasted links (GM-151). So no address can lead to a
   file, the home network or a site that Grabmux does not support. Only the clean link that Grabmux
-  makes from it is used. Anything else only brings the window to the front.
+  makes from it is used, with nothing beside it but a start time (GM-192). Anything else only brings the window to the front.
 - Grabmux then reads the video's details, as after a paste, also with an optional sign-in.
   A download, the queue and the settings always need a click in the window.
 - Windows passes the address on after `--`, so nothing in it can act as an option of
   `Grabmux.exe`.
+
+## Pages of untested websites
+
+Any page can be opened there (GM-172), also one that was made to do harm. It could send yt-dlp to a router, to another
+device at home or to a program on this device.
+
+- `shared/src/untested-link.ts` accepts only a name on the public internet, with `https`, without a port, a name
+  or a password. The page has to say that the user saw the notice, and the backend looks at the setting again.
+- `shared/src/backend/engines/only-public.ts` is a file of Grabmux's own plugin that runs inside yt-dlp for these
+  sites. It looks at every connection at the last moment, when the name has become a number, and stops those
+  that are not public. So a forward, an address in the page and a public name with the number of a home device
+  do not work either.
+- With a proxy, the proxy finds the number. Then the names are checked, and a number at home is refused.
+- Whatever would open connections in another way is switched off: FFmpeg, PhantomJS and requests in the form
+  of another browser. yt-dlp ends before its first request if this file is missing.
+- The small picture is fetched by Grabmux with `https` and without following a forward. A device at home has no
+  valid certificate for a name on the internet, so it gets no request.
+- There is no sign-in for these sites, and no cookie of another one is sent to them.
+- `desktop/tests/engine/untested-sites.test.ts` and `mobile/tests/unit/only-public.test.ts` try this with the real
+  yt-dlp and pages that lead home. `npm test` checks the links.
 
 ## Only a video link is taken from the clipboard
 
@@ -108,26 +135,57 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - electron-updater makes a random number for each PC and normally sends it with every
   request. Grabmux sends the word `none` instead. A test checks this.
 - Settings, the queue, the list of unfinished downloads, the history and logs stay in
-  Grabmux's data folder. The user can clear the history, which deletes no video.
+  Grabmux's data folder. The user can clear the history, which deletes no video. The page can ask to
+  delete the file of one entry (GM-216). It sends only the number of the entry, never a path, and the app deletes
+  no folder and no file that is newer than the download.
+- A copy for another device (GM-217) is written only after a press, to a place that the user chooses, and is sent nowhere. It has
+  no sign-in, no log and no path of this device, only the place inside the save folder. It is not encrypted, so
+  whoever has the file can read the history, and the text beside the button says so.
+- Such a file can come from anybody. It is at most 32 MB long, each value is checked, a place outside the save folder is refused,
+  and Grabmux deletes no file of an entry that came with it.
+- A text file with links (GM-204) can come from anybody too. It is at most 1 MB long, and each line passes the check for
+  pasted links. The app gives the page the name and the text of the file, never its path. A saved one has only links and titles.
+- After a bot check, Grabmux keeps the name of the site and the time, to warn before the next request
+  (GM-242). It is deleted when the site answers again.
+- For a video that the user takes out of the history, Grabmux keeps its ID, quality, file and time, to
+  mark it when it is seen again (GM-160). It keeps neither its title nor its picture. "Forget these
+  videos" in Settings deletes them.
+- The words of a search go to YouTube and to nobody else, and only after a press (GM-164). Grabmux keeps
+  them in memory while the results are shown. They are in no list, no setting and no log.
+- For a playlist or channel that the user keeps (GM-161), Grabmux stores its address and name, the
+  chosen quality and folder, the IDs of its known videos, and the title and the address of the picture
+  of new ones. "Remove list" deletes all of it.
 - Before a new version changes the database, Grabmux makes a copy of it in the same folder. The copy
   is deleted after 30 days. If the user clears the history or removes a video from it, the copy goes at
   the next start.
 - When a video joins the queue or is saved, Grabmux fetches its small picture once and
   keeps it in the same database. It is deleted with the video's last entry in the queue
   and the history, or at the next start. Opening these lists contacts nobody.
+- The rows of a list of TikTok, Vimeo, Dailymotion, Twitch, Kick, SoundCloud, Bandcamp or Mixcloud get their pictures the same way when they are shown (GM-162). They stay in
+  memory, and are gone when Grabmux is closed.
 - For a cover, Grabmux fetches the large picture from the same place when a download has ended (GM-179).
   Only JPEG, WebP and PNG are accepted, and FFmpeg is told which of them it gets, so a file that only
   pretends to be a picture cannot lead it to another address. It is not kept outside the saved file.
 - Logs leave out stream addresses,
   which contain the user's IP address, and the name of the home folder.
+- The files with the description, the link and the details of a video (GM-188) are written by Grabmux from a short list of
+  public facts. The link is the clean one. yt-dlp's own details file is never saved for the user, because it has stream
+  addresses and headers in it.
 - The optional YouTube sign-in is newer than this ticket's "no account or cookies".
   The owner approved it on 2026-12-22, and its rules are in `AGENTS.md`. It is stored
   encrypted, never logged, and can be deleted. Cookies of other sites in the chosen file
   are left out before anything is saved. While yt-dlp reads a video there is a
   readable copy in Grabmux's data folder, which is deleted straight after.
-- The same holds for the optional sign-ins of TikTok, Facebook and Instagram (GM-149). Each one is a
+- The same holds for the optional sign-ins of the other sites (GM-149). Each one is a
   file of its own, so yt-dlp never gets the cookies of two sites together. A guest asks first, and the
-  sign-in is sent only when the site wants one. What the site then does not call public is refused.
+  sign-in is sent only when the site wants one, also because of an age limit. What the site then does not call public is refused.
+- The password of a video (GM-168) goes from its field to yt-dlp for one reading. It is in no setting, database, file
+  or log. While yt-dlp runs, other programs of the same user can see it in the list of running programs.
+- The address, name and password of an own proxy (GM-202) are in one encrypted file, as a sign-in is. The page learns only
+  that there is a password, never the password itself. If the address changes to another host, the saved password is forgotten,
+  so that no other proxy gets it.
+- yt-dlp gets the proxy in its environment, which other users of the PC cannot see, and not in its arguments. The logs
+  replace the name and password in such an address with dots.
 - A failed download stays in the history with the name of its log (GM-239). The log is deleted together
   with the entry, or when the video is saved after all.
 
@@ -145,6 +203,12 @@ pictures that Grabmux itself fetches for GM-064:
 | `api.github.com`    | Grabmux, at startup | Newest yt-dlp and Deno  |
 | `github.com`        | Grabmux, at startup | Newest Grabmux          |
 
+Since GM-194, Grabmux asks `sponsor.ajay.app` (SponsorBlock) about videos of YouTube, but only after the user turned on
+"Sponsor parts" and read who is asked. It sends the first four characters of the SHA-256 of the video ID, without
+cookies, and always asks for all kinds of parts. The answer is about every video with the same four characters, so the
+service does not learn which one it is. It is checked with Zod, and only times and known kinds are used. This is read
+from the code and tested in `desktop/tests/unit/sponsors.test.ts`.
+
 Since GM-229, Grabmux also asks `raw.githubusercontent.com` for the notice, at startup and after a
 failed download. This is read from the code and was not measured again.
 
@@ -152,6 +216,10 @@ failed download. This is read from the code and was not measured again.
 - YouTube's picture server names `csp.withgoogle.com` as a place for error reports.
   Chromium notes the address. In the runs that were checked it sent nothing there.
 - Windows proxy detection may look up the name `wpad` on the local network.
+- With an own proxy or "Only IPv4", the app's own requests go through `desktop/src/main/connection/` and not through
+  Chromium, which knows no password for SOCKS5. It checks certificates against the same lists: those of Node.js and those of
+  Windows. A test refuses one that nobody signed.
+- "Test the connection" asks `www.youtube.com` and `github.com`, only after a press.
 - yt-dlp chooses its own YouTube addresses, so a new version can use others.
   `desktop/tests/unit/source-safety.test.ts` checks only the addresses in Grabmux's own code.
 
@@ -172,12 +240,15 @@ here too, because the same code in `shared/` does it. This is different:
   folders. Android's backup is off, so they do not leave the phone.
 - **Other apps** can open Grabmux with a text, a `grabmux://` address or a page name. From a text it
   takes only a link, which then has to be a video of a supported site. A page name must be one of two. Nothing
-  starts by itself.
+  starts by itself. A shared text file (GM-204) is read only from the other app, so nobody can make Grabmux open a file of
+  its own.
 - **The optional sign-in** is encrypted with a key that never leaves Android's Keystore. The copy of
   the chosen file is deleted straight after reading.
 - **New versions** of Grabmux are found on GitHub and must match the published checksum. Android asks
   the user and refuses an app that was not signed with the owner's key
   ([android/signing.md](android/signing.md)).
+- **A proxy** (GM-202): `Internet.kt` makes every request of the app, also those of React Native. The name and password are
+  sent to the proxy only, never to a site.
 - **Clear text:** the app refuses addresses without HTTPS. Only the build for the emulator allows them,
   for the video server of the tests.
 - **Network contacts:** the same as below, with one difference. It asks `api.github.com` for new
@@ -189,19 +260,18 @@ and opened a window through Grabmux. That answer now needs a permission that onl
 
 ## Dependency warnings
 
-`npm audit` reports nothing for the packages that are part of the app
-(`npm audit --omit=dev`). The rest are inside electron-builder, which only runs when
-Grabmux is built, on files from this repository and electron-builder's own tools:
+`npm audit --omit=dev` reports nothing for the Windows app. These warnings are left on purpose:
 
-| Package     | Why it stays                                                             |
-| ----------- | ------------------------------------------------------------------------ |
-| `tar`       | The fix is a new major version that electron-builder does not accept yet |
-| `plist`     | Same. It is used only for macOS builds, which Grabmux does not make      |
-| `minimatch` | Same. It only reads the file patterns in `desktop/electron-builder.yml`  |
+| Package                | Where                         | Why it stays                                                                                                                                                              |
+| ---------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `minimatch` 9          | Packing and testing the apps  | The packages that need it do not accept the repaired version. It only reads file patterns from this repository                                                            |
+| `parse5` 7             | Tests of the Android app      | `jsdom` needs it. It reads only the pages of our own tests                                                                                                                |
+| `css-what`, `domutils` | `react-native-svg` on Android | They belong to `react-native-svg/css`, which draws pictures from a text with CSS. Grabmux never imports it and draws only its own icons. The repaired versions do not fit |
 
-`semver` had a warning too, also inside electron-updater, and was fixed with overrides in
-`desktop/package.json`. Check
-again when electron-builder 27 is released.
+`overrides` in `desktop/package.json` and `mobile/package.json` bring repaired versions of `tar`,
+`node-gyp`, `semver`, `minimatch` and `glob` (GM-250). `tar` 8 needs `node-gyp` 13: with version 12,
+building a native package would stop with "extract needs input or file". Remove an override once the
+package that needs it asks for a repaired version itself.
 
 ## Found and fixed
 

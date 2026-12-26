@@ -1,6 +1,7 @@
 import './grabmux'
 import type {
   Progress,
+  QueueAddLinksReply,
   QueueAddReply,
   QueueSaveReply,
   QueueState,
@@ -9,10 +10,15 @@ import type {
 } from '@shared/api'
 import { create } from 'zustand'
 import { countVideos } from '@shared/count-videos'
-import { useDownloadStore } from './download-store'
-import { forgetFailed } from './history-store'
+import type { Part } from '@shared/part'
+import { usualSubtitlesIn } from './choices'
+import { isDownloadRunning, useDownloadStore } from './download-store'
+import { useHistoryStore } from './history-store'
+import { countParts } from './part-choices'
 import { useUndoStore } from './undo-store'
 import { useVideoStore, type DownloadChoice } from './video-store'
+
+type Recording = QueueState['recording']
 
 interface QueueStore {
   /** Null until the backend has answered. */
@@ -25,10 +31,16 @@ interface QueueStore {
   problem: string | null
   load: () => Promise<void>
   add: (video: Video, choice: DownloadChoice) => Promise<void>
+  /** Adds several parts of a video, each as a file of its own, or saves them at once. */
+  addParts: (video: Video, choice: DownloadChoice, parts: Part[], start: boolean) => Promise<void>
   /** Adds several videos of a post, or saves them at once. */
   addPost: (videos: Video[], choice: DownloadChoice, start: boolean) => Promise<void>
-  /** Adds videos without reading them first. */
-  addLinks: (links: string[]) => Promise<void>
+  /** Adds videos without reading them first, with this preset or with the usual choices. */
+  addLinks: (links: string[], preset?: string | null, group?: string) => Promise<void>
+  /** Adds the chosen videos of a list as one group. */
+  addList: (list: RequestInput<'queue:add-list'>) => Promise<void>
+  /** Does something with a whole list. */
+  changeGroup: (input: RequestInput<'queue:group'>) => Promise<void>
   /** Saves a video with the usual choices, without waiting until it was read. */
   saveLink: (link: string) => Promise<void>
   start: () => Promise<void>
@@ -41,7 +53,11 @@ interface QueueStore {
 }
 
 export const useQueueStore = create<QueueStore>((set) => {
-  grabmux.onQueueChange((queue) => set({ queue }))
+  let reports = 0
+  grabmux.onQueueChange((queue) => {
+    reports++
+    set({ queue })
+  })
   grabmux.onDownloadEvent((event) => {
     if (event.type !== 'progress') return
     set({ progress: { jobId: event.jobId, report: event.progress } })
@@ -59,8 +75,11 @@ export const useQueueStore = create<QueueStore>((set) => {
   }
 
   const change = async (ask: () => Promise<QueueState>): Promise<void> => {
+    const before = reports
     try {
-      set({ queue: await ask(), problem: null })
+      const queue = await ask()
+      // A report that came first is newer, like one of a queue that has stopped at once.
+      set({ problem: null, ...(reports === before && { queue }) })
     } catch {
       set({ problem: 'The queue could not be changed. Close Grabmux, open it and try again.' })
     }
@@ -78,8 +97,8 @@ export const useQueueStore = create<QueueStore>((set) => {
 
   /** The user is already downloading, so what was added simply takes its turn. */
   const goOn = async () => {
+    const isDownloading = await isDownloadRunning()
     const { queue } = useQueueStore.getState()
-    const isDownloading = useDownloadStore.getState().download.status === 'running'
     if (isDownloading && !queue?.isRunning && !queue?.stop) await start()
   }
 
@@ -99,6 +118,23 @@ export const useQueueStore = create<QueueStore>((set) => {
     return true
   }
 
+  /** Adds videos that were not read yet. */
+  const addNew = async (ask: () => Promise<QueueAddLinksReply>) => {
+    let added = 0
+    let repeated = 0
+    await change(async () => {
+      const reply = await ask()
+      ;({ added, repeated } = reply)
+      return reply.queue
+    })
+    if (useQueueStore.getState().problem) return
+    if (added === 0) return set({ problem: 'All of these videos are already in the queue.' })
+    const already = repeated > 0 ? `. Already there: ${repeated}` : ''
+    say(`${countVideos(added)}${already}`)
+    useVideoStore.getState().changeLink('', true)
+    await goOn()
+  }
+
   return {
     queue: null,
     progress: null,
@@ -112,26 +148,41 @@ export const useQueueStore = create<QueueStore>((set) => {
       if (await addKnown(ask, video.title)) await goOn()
     },
 
-    addPost: async (videos, { quality }, start) => {
+    addParts: async (video, choice, parts, start) => {
+      const ask = () => grabmux.addToQueue({ videoId: video.id, ...choice, parts, start })
+      if ((await addKnown(ask, `${countParts(parts.length)} of ${video.title}`)) && !start) {
+        await goOn()
+      }
+    },
+
+    addPost: async (videos, choice, start) => {
       const videoIds = videos.map(({ id }) => id)
-      const ask = () => grabmux.addPostToQueue({ videoIds, quality, start })
+      const ask = () =>
+        grabmux.addPostToQueue({
+          videoIds,
+          quality: choice.quality,
+          subtitles: usualSubtitlesIn(choice),
+          start,
+        })
       if ((await addKnown(ask, countVideos(videos.length))) && !start) await goOn()
     },
 
-    addLinks: async (links) => {
-      let added = 0
-      let repeated = 0
-      await change(async () => {
-        const reply = await grabmux.addLinksToQueue({ links })
-        ;({ added, repeated } = reply)
-        return reply.queue
-      })
-      if (useQueueStore.getState().problem) return
-      if (added === 0) return set({ problem: 'All of these videos are already in the queue.' })
-      const already = repeated > 0 ? `. Already there: ${repeated}` : ''
-      say(`${countVideos(added)}${already}`)
-      useVideoStore.getState().changeLink('', true)
-      await goOn()
+    addLinks: (links, preset, group) =>
+      addNew(() =>
+        grabmux.addLinksToQueue({ links, ...(preset && { preset }), ...(group && { group }) }),
+      ),
+    addList: (list) => addNew(() => grabmux.addListToQueue(list)),
+
+    changeGroup: async (input) => {
+      const { queue } = useQueueStore.getState()
+      const name = queue?.groups.find(({ id }) => id === input.groupId)?.name
+      const failed = queue?.items.filter(
+        ({ groupId, state }) => groupId === input.groupId && state === 'failed',
+      )
+      await change(() => grabmux.changeGroup(input))
+      if (input.action !== 'remove') return
+      for (const { videoId } of failed ?? []) await useHistoryStore.getState().forgetFailed(videoId)
+      offerUndo(name)
     },
 
     saveLink: async (link) => {
@@ -155,7 +206,7 @@ export const useQueueStore = create<QueueStore>((set) => {
     remove: async (id) => {
       const item = itemOf(id)
       await change(() => grabmux.removeFromQueue({ id }))
-      if (item?.state === 'failed') await forgetFailed(item.videoId)
+      if (item?.state === 'failed') await useHistoryStore.getState().forgetFailed(item.videoId)
       offerUndo(item?.title)
     },
     retry: (id) => change(() => grabmux.retryInQueue({ id })),
@@ -167,3 +218,13 @@ export const useQueueStore = create<QueueStore>((set) => {
     },
   }
 })
+
+let followed: string | undefined
+/** Grabmux waited for this stream and records it now. */
+const follow = (recording: Recording) => {
+  // The user may have closed what was said about its end.
+  if (!recording || recording.jobId === followed) return
+  followed = recording.jobId
+  useDownloadStore.getState().follow(recording)
+}
+useQueueStore.subscribe(({ queue }) => follow(queue?.recording))

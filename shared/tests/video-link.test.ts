@@ -26,6 +26,7 @@ describe('checkVideoLink', () => {
     'https://youtu.be/aqz-KE-bpKQ?si=abc&t=3',
     'https://www.youtube.com/shorts/aqz-KE-bpKQ',
     'https://youtube.com/shorts/aqz-KE-bpKQ?feature=share',
+    'https://www.youtube.com/live/aqz-KE-bpKQ?si=abc',
     'www.youtube.com/watch?v=aqz-KE-bpKQ',
     'youtu.be/aqz-KE-bpKQ',
     '  HTTPS://WWW.YOUTUBE.COM/watch?v=aqz-KE-bpKQ \n',
@@ -41,7 +42,7 @@ describe('checkVideoLink', () => {
     ['--exec=calc.exe', 'not-a-link'],
     ['javascript:alert(1)', 'not-a-link'],
     ['file:///C:/video.mp4', 'not-a-link'],
-    ['https://vimeo.com/1084537', 'other-site'],
+    ['https://www.threads.com/@kites/post/Red', 'other-site'],
     ['https://youtube.com.example.org/watch?v=aqz-KE-bpKQ', 'other-site'],
     ['https://example.org/?u=youtube.com/watch?v=aqz-KE-bpKQ', 'other-site'],
     ['https://www.youtube.com@example.org/watch?v=aqz-KE-bpKQ', 'other-site'],
@@ -52,7 +53,6 @@ describe('checkVideoLink', () => {
     ['https://www.youtube.com/channel/UC123', 'channel'],
     ['https://www.youtube.com/c/Blender', 'channel'],
     ['https://www.youtube.com/user/Blender', 'channel'],
-    ['https://www.youtube.com/live/aqz-KE-bpKQ', 'live'],
     ['https://www.youtube.com/', 'no-video'],
     ['https://www.youtube.com/watch', 'no-video'],
     ['https://www.youtube.com/watch?v=tooshort', 'no-video'],
@@ -66,6 +66,8 @@ describe('checkVideoLink', () => {
   })
 })
 
+const liveOn = (site: string, url: string) => [`${site}:kiteclub/live`, url] as const
+
 describe('links of other sites', () => {
   const tiktok = [
     'tiktok:7300000000000000001',
@@ -73,6 +75,19 @@ describe('links of other sites', () => {
   ]
   const facebook = ['facebook:900000000000001', 'https://www.facebook.com/watch/?v=900000000000001']
   const instagram = ['instagram:CKitePost01', 'https://www.instagram.com/p/CKitePost01/']
+  const onX = ['x:1900000000000000001', 'https://x.com/i/status/1900000000000000001']
+  const onReddit = ['reddit:1kite01', 'https://www.reddit.com/comments/1kite01/']
+  const vimeo = ['vimeo:900000001', 'https://vimeo.com/900000001']
+  const unlisted = ['vimeo:900000001-abc123def4', 'https://vimeo.com/900000001/abc123def4']
+  const recording = ['twitch:900000001', 'https://www.twitch.tv/videos/900000001']
+  const clip = ['twitch:RedKite-a_1', 'https://clips.twitch.tv/RedKite-a_1']
+  const KICK = '01a2a9ae-0000-7bfe-9e4f-46316d8a0001'
+  const onKick = [`kick:kiteclub/${KICK}`, `https://kick.com/kiteclub/videos/${KICK}`]
+  const kickClip = [
+    'kick:kiteclub/clip_01KITE0001',
+    'https://kick.com/kiteclub/clips/clip_01KITE0001',
+  ]
+  const dailymotion = ['dailymotion:x9kite1', 'https://www.dailymotion.com/video/x9kite1']
   const post = 'pfbid0abcdefghijklmnopqrstuvwxyz'
   it.each([
     ['https://www.tiktok.com/@maker/video/7300000000000000001?_r=1&u_code=x&user_id=1', ...tiktok],
@@ -136,6 +151,62 @@ describe('links of other sites', () => {
       'instagram:share/reel/AbCdEf123',
       'https://www.instagram.com/share/reel/AbCdEf123/',
     ],
+    ['https://x.com/kites/status/1900000000000000001?s=46&t=abc', ...onX],
+    ['https://twitter.com/kites/status/1900000000000000001/video/2', ...onX],
+    ['https://mobile.twitter.com/kites/status/1900000000000000001/photo/1', ...onX],
+    ['https://x.com/i/web/status/1900000000000000001', ...onX],
+    ['https://t.co/AbCdEf1234', 'x:t.co/AbCdEf1234', 'https://t.co/AbCdEf1234'],
+    ['https://www.reddit.com/r/kites/comments/1kite01/a_red_kite/?utm_source=share', ...onReddit],
+    ['https://old.reddit.com/r/kites/comments/1kite01/a_red_kite/abc1234/', ...onReddit],
+    ['https://www.reddit.com/user/kite_maker/comments/1kite01/', ...onReddit],
+    ['https://www.reddit.com/gallery/1kite01', ...onReddit],
+    ['https://redd.it/1kite01', ...onReddit],
+    [
+      'https://v.redd.it/abc123kite456',
+      'reddit:v.redd.it/abc123kite456',
+      'https://v.redd.it/abc123kite456',
+    ],
+    [
+      'https://www.reddit.com/r/kites/s/AbCdEf1234',
+      'reddit:r/kites/s/AbCdEf1234',
+      'https://www.reddit.com/r/kites/s/AbCdEf1234/',
+    ],
+    ['https://vimeo.com/900000001?share=copy&fl=sv&fe=ci', ...vimeo],
+    ['https://player.vimeo.com/video/900000001?autoplay=1', ...vimeo],
+    ['https://vimeo.com/channels/staffpicks/900000001', ...vimeo],
+    ['https://vimeo.com/groups/kites/videos/900000001', ...vimeo],
+    ['https://vimeo.com/showcase/8000001/video/900000001', ...vimeo],
+    ['https://vimeo.com/900000001/abc123def4?share=copy', ...unlisted],
+    ['https://player.vimeo.com/video/900000001?h=abc123def4&badge=0', ...unlisted],
+    ['https://www.dailymotion.com/video/x9kite1?playlist=x7kite', ...dailymotion],
+    ['https://www.dailymotion.com/video/x9kite1_red-kites_sport', ...dailymotion],
+    ['https://www.dailymotion.com/embed/video/x9kite1?autoplay=1', ...dailymotion],
+    ['https://geo.dailymotion.com/player/x86gw.html?video=x9kite1', ...dailymotion],
+    ['https://geo.dailymotion.com/player.html?video=x9kite1&mute=true', ...dailymotion],
+    ['https://dai.ly/x9kite1', ...dailymotion],
+    ['https://www.twitch.tv/videos/900000001?t=1h2m3s', ...recording],
+    ['https://m.twitch.tv/kiteclub/v/900000001', ...recording],
+    ['https://www.twitch.tv/kiteclub/video/900000001', ...recording],
+    ['https://player.twitch.tv/?video=v900000001&parent=example.org', ...recording],
+    ['https://www.twitch.tv/kiteclub/schedule?vodID=900000001', ...recording],
+    ['https://www.twitch.tv/kiteclub/clip/RedKite-a_1?filter=clips&range=7d', ...clip],
+    ['https://clips.twitch.tv/RedKite-a_1', ...clip],
+    ['https://clips.twitch.tv/embed?clip=RedKite-a_1&parent=example.org', ...clip],
+    [`https://kick.com/KiteClub/videos/${KICK}?t=60`, ...onKick],
+    ['https://kick.com/kiteclub/clips/clip_01KITE0001', ...kickClip],
+    ['https://kick.com/kiteclub?clip=clip_01KITE0001', ...kickClip],
+    // The page of a channel is that of its running stream too.
+    ['https://www.twitch.tv/KiteClub', ...liveOn('twitch', 'https://www.twitch.tv/kiteclub')],
+    [
+      'https://player.twitch.tv/?channel=kiteclub&parent=example.org',
+      ...liveOn('twitch', 'https://www.twitch.tv/kiteclub'),
+    ],
+    ['https://kick.com/KiteClub', ...liveOn('kick', 'https://kick.com/kiteclub')],
+    [
+      'https://www.tiktok.com/@maker/live?lang=en',
+      'tiktok:@maker/live',
+      'https://www.tiktok.com/@maker/live',
+    ],
   ])('understands %s', (link, id, url) => {
     expect(checkVideoLink(link)).toEqual({ ok: true, id, url })
     // The name alone is enough to find the video again, and its link leads to the same name.
@@ -145,22 +216,54 @@ describe('links of other sites', () => {
 
   it.each([
     ['https://www.tiktok.com/@maker', 'channel', 'profile'],
-    ['https://www.tiktok.com/@maker/live', 'live', 'live'],
     ['https://www.tiktok.com/@maker/playlist/Kites-123456', 'playlist', 'playlist'],
     ['https://www.tiktok.com/', 'no-video', 'TikTok'],
     ['https://www.tiktok.com/@maker/video/--exec', 'no-video', 'TikTok'],
-    ['https://www.facebook.com/kites', 'channel', 'profile'],
+    ['https://www.facebook.com/kites', 'channel', 'lists of Facebook at the moment'],
     ['https://www.facebook.com/stories/123456/abc', 'story', 'Facebook'],
     ['https://www.tiktok.com/shortdrama/episode/7300000000000000001/2', 'drama', 'TikTok'],
     ['https://www.facebook.com/photo/?fbid=123456', 'no-video', 'Facebook'],
     ['https://www.facebook.com/watch/', 'no-video', 'Facebook'],
     ['https://www.facebook.com/a%2F..%2Fb/posts/123456', 'no-video', 'Facebook'],
-    ['https://www.instagram.com/kites/', 'channel', 'profile'],
+    ['https://www.instagram.com/kites/', 'channel', 'lists of Instagram at the moment'],
     ['https://www.instagram.com/stories/', 'story', 'Instagram'],
-    ['https://www.instagram.com/explore/tags/kites/', 'no-video', 'Instagram'],
-    ['https://www.instagram.com/reels/audio/123456/', 'no-video', 'Instagram'],
-    ['https://x.com/kites/status/123456', 'other-site', 'cannot save from X yet'],
-    ['https://www.snapchat.com/spotlight/abc', 'other-site', 'Snapchat yet'],
+    ['https://www.instagram.com/explore/tags/kites/', 'list', 'Instagram at the moment'],
+    ['https://www.instagram.com/reels/audio/123456/', 'list', 'Single videos work'],
+    ['https://www.tiktok.com/music/Kite-song-7300000000000000001', 'list', 'TikTok at the moment'],
+    ['https://www.tiktok.com/sticker/Kite-hat-7300001', 'list', 'Single videos work'],
+    ['https://www.tiktok.com/tag/kites', 'list', 'Single videos work'],
+    ['https://x.com/kites', 'channel', 'lists of X at the moment'],
+    ['https://x.com/i/broadcasts/1abcKite', 'live', 'live'],
+    ['https://x.com/i/spaces/1abcKite', 'live', 'live'],
+    ['https://x.com/hashtag/kites', 'list', 'Single videos work'],
+    ['https://x.com/home', 'no-video', 'X'],
+    ['https://x.com/kites/status/--exec', 'no-video', 'X'],
+    ['https://x.com.example.org/kites/status/1900000000000000001', 'other-site', 'another site'],
+    ['https://notx.com/kites/status/1900000000000000001', 'other-site', 'another site'],
+    ['https://www.reddit.com/r/kites/', 'channel', 'lists of Reddit at the moment'],
+    ['https://www.reddit.com/user/kite_maker/', 'channel', 'lists of Reddit at the moment'],
+    ['https://www.reddit.com/', 'no-video', 'Reddit'],
+    ['https://i.redd.it/kite.jpg', 'no-video', 'Reddit'],
+    ['https://www.reddit.com/r/kites/comments/..%2F..', 'no-video', 'Reddit'],
+    ['https://vimeo.com/ondemand/kitefilm/900000001', 'sold', 'sells or rents'],
+    ['https://vimeo.com/event/900001', 'live', 'live'],
+    ['https://vimeo.com/channels/staffpicks', 'playlist', 'Vimeo at the moment'],
+    ['https://vimeo.com/kites/likes', 'channel', 'Vimeo at the moment'],
+    ['https://vimeo.com/search?q=kites', 'no-video', 'Vimeo'],
+    ['https://vimeo.com/channels/staffpicks/--exec', 'no-video', 'Vimeo'],
+    ['https://vimeo.com.example.org/900000001', 'other-site', 'another site'],
+    ['https://www.dailymotion.com/video/kABCdefGHIjklMNOpqr', 'private', 'only public videos'],
+    ['https://www.dailymotion.com/kites/playlists', 'channel', 'Dailymotion at the moment'],
+    ['https://www.dailymotion.com/search/kites/videos', 'no-video', 'Dailymotion'],
+    ['https://www.twitch.tv/directory/game/Kites', 'no-video', 'Twitch'],
+    ['https://www.twitch.tv/videos/--exec', 'no-video', 'Twitch'],
+    ['https://clips.twitch.tv/', 'no-video', 'Twitch'],
+    ['https://twitch.tv.example.org/videos/900000001', 'other-site', 'another site'],
+    ['https://kick.com/browse/live', 'no-video', 'Kick'],
+    ['https://kick.com/kiteclub/videos/900000001', 'no-video', 'Kick'],
+    ['https://kick.com/kiteclub?clip=--exec', 'no-video', 'Kick'],
+    ['https://dai.ly/--exec', 'no-video', 'Dailymotion'],
+    ['https://www.threads.com/@kites/post/Red', 'other-site', 'Threads yet'],
     [
       'https://tiktok.com.example.org/@maker/video/7300000000000000001',
       'other-site',
@@ -195,7 +298,7 @@ describe('readSeveralLinks', () => {
       'my notes',
       'https://www.youtube.com/playlist?list=PL123',
       'https://www.youtube.com/@BlenderOfficial',
-      'https://vimeo.com/1084537',
+      'https://example.org/1084537',
     ]
     const found = readSeveralLinks(lines.join('\n'))
     expect(found?.links).toEqual([watch(idOf(1))])
@@ -286,7 +389,8 @@ describe('linkFromAddress', () => {
     wrapped('https://www.tiktok.com.example.com/@someone/video/7300000000000000001'),
     wrapped('https://someone@example.com/https://www.tiktok.com/video/7300000000000000001'),
     wrapped('https://example.com/a'),
-    wrapped('https://www.youtube.com/@someone'),
+    wrapped('https://www.youtube.com/@a'),
+    wrapped('https://www.tiktok.com/@someone/liked'),
     wrapped('https://www.youtube.com/watch?v=aqz-KE-bpKQ --exec calc.exe'),
     wrapped(`https://www.youtube.com/watch?v=aqz-KE-bpKQ&x=${'a'.repeat(2000)}`),
   ])('ignores the link in %j', (address) => {

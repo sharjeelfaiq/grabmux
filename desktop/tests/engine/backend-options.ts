@@ -5,9 +5,13 @@ import { AppUpdates } from '@shared/backend/app-updates'
 import type { BackendOptions } from '@shared/backend/backend'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
+import { KeptListStore } from '@shared/backend/database/kept-lists'
+import { SettingsStore } from '@shared/backend/database/settings'
+import { OwnConnection } from '@shared/backend/proxy/own-connection'
 import { openDatabase } from '../../src/main/database/open-database'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { OutageNotice } from '@shared/backend/outage-notice'
+import { SponsorBlock } from '@shared/backend/sponsor-block'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import { engineInfo } from '../../src/main/engines/info'
@@ -29,9 +33,20 @@ export const testOptions = {
   notify: () => undefined,
   history: new HistoryStore(openDatabase(':memory:')),
   failed: new FailedStore(openDatabase(':memory:')),
+  kept: new KeptListStore(openDatabase(':memory:')),
   pictures: new PictureStore(openDatabase(':memory:'), () => Promise.resolve(null)),
+  connection: new OwnConnection(
+    new SettingsStore(openDatabase(':memory:'), 'C:\\Videos'),
+    { use: () => undefined, systemProxy: () => Promise.resolve(null), reach: unused },
+    { write: unused, read: unused },
+    'C:\\nowhere\\proxy.bin',
+  ),
+  sponsorBlock: new SponsorBlock({ fetch: unused }),
   fetchCover: () => Promise.resolve(null),
   applyTheme: () => undefined,
+  saveText: unused,
+  pickText: unused,
+  deleteFile: unused,
   // A new one each time, because many tests download the same video.
   get unfinished() {
     return new UnfinishedStore(openDatabase(':memory:'))

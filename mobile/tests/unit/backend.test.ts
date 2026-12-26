@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { StartReply } from '@shared/api'
 import { phone, savedPath } from '../native/engine'
@@ -86,8 +86,42 @@ withEngine('the backend', () => {
     ])
   })
 
+  it('sorts files into folders, and gives them the day they were published', async () => {
+    const { client } = start()
+    await client.setSettings({
+      fileName: 'channel',
+      idInName: false,
+      fileDate: 'published',
+      siteFolders: true,
+      channelFolders: true,
+    })
+    const save = async () => {
+      await client.readDetails(LINK)
+      const end = ended(client)
+      jobOf(await client.startDownload({ videoId: 'localvid_01', quality: { kind: 'audio' } }))
+      const event = await end
+      if (event.type !== 'finished') throw new Error(JSON.stringify(event))
+      return savedPath(event.file)!.replaceAll('\\', '/')
+    }
+    const inside = 'YouTube/Grabmux tests/Grabmux tests - Local clip.webm'
+    const file = await save()
+    expect(file).toContain(`/Grabmux/${inside}`)
+    expect(statSync(file).mtime).toEqual(new Date(2026, 11, 24, 12))
+
+    // In a chosen folder, Android keeps the day of the download.
+    const folder = 'content://com.android.externalstorage.documents/tree/primary%3ASorted'
+    const path = join(phone.root, 'Sorted')
+    mkdirSync(path, { recursive: true })
+    phone.folders.set(folder, { path, name: 'Sorted', freeBytes: 1e9 })
+    phone.picks.push(folder)
+    await client.chooseSaveFolder()
+    const other = await save()
+    expect(other).toContain(`/Sorted/${inside}`)
+    expect(Date.now() - statSync(other).mtimeMs).toBeLessThan(60_000)
+  })
+
   it('saves in a chosen folder, and says so when it is gone', async () => {
-    const { client, useDownloads } = start()
+    const { client } = start()
     const folder = 'content://com.android.externalstorage.documents/tree/primary%3AMovies'
     const path = join(phone.root, 'Movies')
     mkdirSync(path, { recursive: true })
@@ -96,6 +130,7 @@ withEngine('the backend', () => {
     expect(await client.chooseSaveFolder()).toMatchObject({
       saveFolder: folder,
       saveFolderFound: true,
+      saveFolderIsUsual: false,
     })
     await client.readDetails(LINK)
     const end = ended(client)
@@ -107,9 +142,10 @@ withEngine('the backend', () => {
     phone.folders.delete(folder)
     expect(await client.getSettings()).toMatchObject({ saveFolderFound: false })
     expect(await client.startDownload(choice)).toMatchObject({ problem: 'folder-missing' })
-    expect(await useDownloads()).toMatchObject({
+    expect(await client.resetSaveFolder()).toMatchObject({
       saveFolder: 'Download/Grabmux',
       saveFolderFound: true,
+      saveFolderIsUsual: true,
     })
   })
 

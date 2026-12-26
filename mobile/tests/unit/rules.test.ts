@@ -41,6 +41,8 @@ describe('the source code', () => {
       'github.com',
       // Only a name for the attributes of Android's own files.
       'schemas.android.com',
+      // Android is only asked which proxy it uses for such a site.
+      'www.youtube.com',
     ])
   })
 

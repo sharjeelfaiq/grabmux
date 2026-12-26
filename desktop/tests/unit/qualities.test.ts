@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { videoForPage } from '@shared/backend/reading/video-for-page'
 import {
   bestAudio,
   estimateAudioBytes,
@@ -89,6 +90,25 @@ describe('MP3 sound', () => {
     const original = estimateSpaceNeeded(details, { kind: 'audio' })!
     expect(estimateSpaceNeeded(details, mp3)).toBe(original + 2_400_000)
     expect(estimateSpaceNeeded({ ...details, durationSeconds: null }, mp3)).toBeNull()
+  })
+})
+
+describe('other formats of the sound', () => {
+  const details = sampleDetails('4k')
+
+  it('knows which of them the site sends', () => {
+    const { opus, aac, flac } = videoForPage(details, false).ownSounds!
+    expect(opus).toEqual(bestAudio(details))
+    expect(aac).toEqual(bestAudio(details, 'm4a'))
+    expect(flac).toBeUndefined()
+  })
+
+  it('needs room for the original and the new file', () => {
+    const minute = { ...details, durationSeconds: 60 }
+    const original = estimateSpaceNeeded(minute, { kind: 'audio' })!
+    expect(estimateSpaceNeeded(minute, { kind: 'audio', format: 'wav' })).toBe(
+      original + 11_520_000,
+    )
   })
 })
 

@@ -2,7 +2,12 @@ import { execFile, spawn } from 'node:child_process'
 import { extname, isAbsolute, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { Readable } from 'node:stream'
-import type { RunOptions, RunningProgram, RunResult } from '@shared/backend/running'
+import {
+  commandOf,
+  type RunOptions,
+  type RunningProgram,
+  type RunResult,
+} from '@shared/backend/running'
 import { makeProgramFolder } from './program-folder'
 
 /** Starts a program directly, never through a shell. */
@@ -12,13 +17,13 @@ export function runProgram(options: RunOptions): RunningProgram & { pid: number 
   if (!isAbsolute(file) || extname(file).toLowerCase() !== '.exe') {
     throw new Error(`Refusing to run ${file}: a full path to an .exe file is required`)
   }
-  const args = [...options.args, ...(options.links ? ['--', ...options.links] : [])]
-  log?.write(`> ${JSON.stringify([file, ...args])}`)
+  const { args, shown } = commandOf(options)
+  log?.write(shown)
 
   const temporary = makeProgramFolder()
   const child = spawn(file, args, {
     cwd: options.cwd,
-    env: temporary.env,
+    env: { ...temporary.env, ...options.env },
     shell: false,
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],

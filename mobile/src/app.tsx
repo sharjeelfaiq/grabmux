@@ -1,9 +1,7 @@
 import { pageAbove, useAppStore, type Page } from '@shared/ui/app-store'
 import { offerCopiedLink } from '@shared/ui/copied-link'
-import { useAppUpdateStore } from '@shared/ui/app-update-store'
-import { useOutageStore } from '@shared/ui/outage-store'
-import { useQueueStore } from '@shared/ui/queue-store'
-import { useUnfinishedStore } from '@shared/ui/unfinished-store'
+import { useLinkFileStore } from '@shared/ui/link-file-store'
+import { loadAtStart } from '@shared/ui/load-at-start'
 import { useVideoStore } from '@shared/ui/video-store'
 import { StatusBar } from 'expo-status-bar'
 import { setBackgroundColorAsync } from 'expo-system-ui'
@@ -23,13 +21,18 @@ import {
 } from 'react-native-safe-area-context'
 import engine from '../modules/grabmux-engine'
 import { ChangePanel } from './components/change-panel'
+import { KeptPanel } from './components/kept-panel'
+import { BackupDialog } from './components/settings/backup'
+import { PresetPanel } from './components/settings/preset-settings'
 import { RunningNow } from './components/top-bar'
 import { VideoPanel } from './components/video-panel'
 import { AboutPage } from './pages/about-page'
 import { HomePage } from './pages/home-page'
 import { SettingsPage } from './pages/settings-page'
 import { SitesPage } from './pages/sites-page'
+import { StatusPage } from './pages/status-page'
 import { TextPage } from './pages/text-page'
+import { useStatusStore } from './store/status-store'
 import { showText, useTextStore } from './store/text-store'
 import { useColours } from './ui/colours'
 
@@ -54,10 +57,21 @@ function goBack(): boolean {
     showText(null)
     return true
   }
+  const { isOpen, close } = useStatusStore.getState()
+  if (isOpen) {
+    close()
+    return true
+  }
   const { page, openPage } = useAppStore.getState()
   if (page === 'home') return false
   openPage(pageAbove(page))
   return true
+}
+
+/** Closes what is above the pages. */
+function showHome(): void {
+  showText(null)
+  useStatusStore.getState().close()
 }
 
 function useConnections(): void {
@@ -65,6 +79,7 @@ function useConnections(): void {
   const openPage = useAppStore((state) => state.openPage)
   useEffect(() => {
     void loadSettings()
+    void useStatusStore.getState().lookForApps()
     // The folder may have been moved or restored while another app was in front.
     const change = AppState.addEventListener('change', (state) => {
       if (state === 'active') void loadSettings()
@@ -72,14 +87,13 @@ function useConnections(): void {
     return () => change.remove()
   }, [loadSettings])
 
-  useEffect(() => void useQueueStore.getState().load(), [])
-  useEffect(() => void useUnfinishedStore.getState().load(), [])
+  useEffect(loadAtStart, [])
 
   // The user tapped a notification.
   useEffect(
     () =>
       grabmux.onOpenPage(() => {
-        showText(null)
+        showHome()
         openPage('home')
       }),
     [openPage],
@@ -89,12 +103,16 @@ function useConnections(): void {
   useEffect(() => {
     const showLink = async () => {
       const link = await grabmux.takeLink()
-      if (!link) return
-      showText(null)
+      if (!link) {
+        // Or a text file with links.
+        if (await useLinkFileStore.getState().take()) showHome()
+        return
+      }
+      showHome()
       useVideoStore.getState().changeLink(link, true)
     }
     const showCopied = async () => {
-      if (await offerCopiedLink()) showText(null)
+      if (await offerCopiedLink()) showHome()
     }
     // A video that another app sends comes before one that was only copied.
     void showLink().then(showCopied)
@@ -106,10 +124,6 @@ function useConnections(): void {
       front.remove()
     }
   }, [])
-
-  // A failed check is only mentioned in Settings.
-  useEffect(() => void useAppUpdateStore.getState().check(), [])
-  useEffect(() => void useOutageStore.getState().load(), [])
 
   useEffect(() => {
     // A function of its own each time. When Android makes the screen again, for example for larger
@@ -126,6 +140,7 @@ function Frame() {
   const isTyping = useIsTyping()
   const page = useAppStore((state) => state.page)
   const shown = useTextStore((state) => state.shown)
+  const isStatus = useStatusStore((state) => state.isOpen)
   const isDark = useColorScheme() === 'dark'
   useEffect(() => {
     void setBackgroundColorAsync(colours.background)
@@ -149,12 +164,15 @@ function Frame() {
         }}
       >
         <StatusBar style="auto" />
-        {shown ? <TextPage shown={shown} /> : <CurrentPage />}
-        {page !== 'home' && <RunningNow />}
+        {shown ? <TextPage shown={shown} /> : isStatus ? <StatusPage /> : <CurrentPage />}
+        {(page !== 'home' || isStatus) && <RunningNow />}
       </View>
       {/* A log or a licence that was opened from one of these is above it. */}
       {!shown && <VideoPanel />}
       {!shown && <ChangePanel />}
+      {!shown && <KeptPanel />}
+      {!shown && <PresetPanel />}
+      {!shown && <BackupDialog />}
     </KeyboardAvoidingView>
   )
 }

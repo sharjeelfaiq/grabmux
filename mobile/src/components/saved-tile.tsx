@@ -1,6 +1,7 @@
 import type { FailedList, HistoryList } from '@shared/api'
 import { formatDuration } from '@shared/format-duration'
 import { qualityName } from '@shared/quality'
+import { isStatus } from '@shared/status'
 import { linkTo } from '@shared/video-link'
 import { useCopyStore } from '@shared/ui/copy-store'
 import { dateText, dayText } from '@shared/ui/date-text'
@@ -15,12 +16,13 @@ import { RADIUS } from '../ui/colours'
 import { MenuButton, MoreMenu } from '../ui/more-menu'
 import { Status, Text } from '../ui/text'
 import { LogButtons } from './failure-message'
+import { SavedFiles } from './saved-files'
 import { SavedPicture, Tag } from './picture'
 import { share } from './share'
 
 /** A saved video. Its picture opens the file. */
 export function SavedTile({ item }: { item: HistoryList[number] }) {
-  const { open, remove } = useHistoryStore()
+  const { open, remove, askToDelete } = useHistoryStore()
   const copyLink = useCopyStore((state) => state.copyLink)
   const note = useCopied(item)
   const { id, videoId, title, file, finishedAt, durationSeconds, bytes } = item
@@ -37,7 +39,7 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
         accessibilityLabel={`Open file: ${title}`}
         accessibilityState={{ disabled: isMissing }}
         disabled={isMissing}
-        onPress={() => void open({ id, action: 'open' })}
+        onPress={() => void open(item, 'open')}
         style={{ minHeight: 48, borderRadius: RADIUS.large }}
       >
         <SavedPicture videoId={videoId} isPale={isMissing}>
@@ -54,18 +56,24 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
           <MoreMenu title={title}>
             {!isMissing && (
               <>
-                {entry(
-                  'Share',
-                  () => void share(file).then((problem) => useHistoryStore.setState({ problem })),
-                )}
-                {entry('Show in folder', () => void open({ id, action: 'show' }))}
+                {!item.files &&
+                  entry(
+                    'Share',
+                    () => void share(file).then((problem) => useHistoryStore.setState({ problem })),
+                  )}
+                {entry('Show in folder', () => void open(item, 'show'))}
               </>
             )}
-            {entry('Download again', () =>
-              useVideoStore.getState().changeLink(linkTo(videoId), true),
+            {!isStatus(videoId) && (
+              <>
+                {entry('Download again', () =>
+                  useVideoStore.getState().changeLink(linkTo(videoId), true),
+                )}
+                {entry('Copy link', () => void copyLink(item))}
+              </>
             )}
-            {entry('Copy link', () => void copyLink(item))}
             {entry('Remove from list', () => void remove(id))}
+            {!isMissing && entry('Delete file', () => askToDelete(item))}
             <Text size="small" tone="muted">
               {dateText(finishedAt)}. {savedFile(file).name}
             </Text>
@@ -77,6 +85,7 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
             {MISSING_FILE}
           </Text>
         )}
+        {item.files && <SavedFiles item={{ ...item, files: item.files }} />}
         {note && <Copied>{note}</Copied>}
       </About>
     </>

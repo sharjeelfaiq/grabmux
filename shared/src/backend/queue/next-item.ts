@@ -13,12 +13,12 @@ interface Turn {
  */
 export function whoseTurn(
   items: readonly SavedQueueItem[],
-  isStarted: (id: number) => boolean,
+  isStarted: (item: SavedQueueItem) => boolean,
   mayDownload: (id: number) => boolean,
   isBlocked: (videoId: string) => boolean,
 ): Turn {
   const started = items.filter(
-    ({ id, videoId, state }) => state === 'waiting' && isStarted(id) && !isBlocked(videoId),
+    (item) => item.state === 'waiting' && isStarted(item) && !isBlocked(item.videoId),
   )
   const next = started.find(({ id }) => mayDownload(id))
   return next ? { next } : { held: started[0] }

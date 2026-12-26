@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import type { Mp3Level } from '@shared/quality'
+import type { QualityChoice } from '@shared/quality'
+import type { Mp3Level } from '@shared/sound-format'
 import { downloadSettings } from '@shared/backend/video/download-settings'
 import { downloadVideo, type DownloadRequest } from '@shared/backend/video/download-video'
 import { ffprobe, makeMedia, serveLocalVideo, type LocalVideo } from './local-video'
@@ -31,7 +32,9 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
 })
 
-function request(name: string, level: Mp3Level, change?: Partial<DownloadRequest>) {
+const mp3 = (level: Mp3Level): QualityChoice => ({ kind: 'audio', format: 'mp3', level })
+
+function request(name: string, quality: QualityChoice, change?: Partial<DownloadRequest>) {
   const saveFolder = join(root, name)
   mkdirSync(saveFolder)
   return {
@@ -39,7 +42,7 @@ function request(name: string, level: Mp3Level, change?: Partial<DownloadRequest
     infoJson: local.infoJson,
     video,
     saveFolder,
-    settings: downloadSettings({ kind: 'audio', format: 'mp3', level }, [180]),
+    settings: downloadSettings(quality, [180]),
     ...change,
   }
 }
@@ -51,6 +54,21 @@ const soundOf = (file: string) => {
     .trim()
 }
 
+const tagsOf = (file: string) =>
+  execFileSync(ffprobe, [
+    ...['-v', 'error', '-show_entries', 'format_tags:stream_tags', '-of', 'csv=p=0', file],
+  ]).toString()
+
+/** The sound itself, whatever file it is in. */
+const packetsOf = (file: string) =>
+  execFileSync(ffprobe, [
+    ...['-v', 'error', '-show_packets', '-show_data_hash', 'md5'],
+    ...['-show_entries', 'packet=data_hash', '-of', 'csv=p=0', file],
+  ])
+    .toString()
+    // How much of the last packet is played is rounded in another way in each kind of file.
+    .replace(/,.*$/gm, '')
+
 describe('saving the sound as MP3', () => {
   it.each([
     ['high', 'mp3,320000'],
@@ -58,7 +76,7 @@ describe('saving the sound as MP3', () => {
     ['small', 'mp3,128000'],
   ] as const)('works for %s, and tells how far it is', async (level, sound) => {
     const reports: number[] = []
-    const wanted = request(level, level, { onConverting: (done) => reports.push(done) })
+    const wanted = request(level, mp3(level), { onConverting: (done) => reports.push(done) })
     const result = await downloadVideo(wanted).result
     const file = join(wanted.saveFolder, 'Local clip [localvid_01].mp3')
     expect(result).toEqual({ status: 'saved', file, notes: [] })
@@ -73,7 +91,7 @@ describe('saving the sound as MP3', () => {
   it('stops within two seconds and leaves no converted file', async () => {
     let begun = () => {}
     const converting = new Promise<void>((done) => (begun = done))
-    const wanted = request('stopped', 'high', {
+    const wanted = request('stopped', mp3('high'), {
       programs: long.programs,
       infoJson: long.infoJson,
       video: { ...video, durationSeconds: LONG_SECONDS },
@@ -91,13 +109,48 @@ describe('saving the sound as MP3', () => {
   })
 
   it('saves the original sound when it cannot be converted', async () => {
-    const wanted = request('failed', 'high')
+    const wanted = request('failed', mp3('high'))
     // FFmpeg refuses this, like it would refuse a sound that it cannot convert.
-    const settings = { ...wanted.settings, mp3Kbps: -1 }
+    const settings = { ...wanted.settings, makes: { format: 'mp3' as const, kbps: -1 } }
     const result = await downloadVideo({ ...wanted, settings }).result
     const file = join(wanted.saveFolder, 'Local clip [localvid_01].webm')
     expect(result).toEqual({ status: 'saved', file, notes: ['original-sound'] })
     expect(readdirSync(wanted.saveFolder)).toEqual(['Local clip [localvid_01].webm'])
     expect(soundOf(file)).toMatch(/^opus/)
+  })
+})
+
+describe('saving the sound in another format', () => {
+  it.each([
+    ['opus', 'opus', /^opus/],
+    ['aac', 'm4a', /^aac/],
+    ['flac', 'flac', /^flac/],
+    ['wav', 'wav', /^pcm_s16le/],
+  ] as const)('makes %s', async (format, ending, sound) => {
+    const fileDetails = { title: 'A song', channel: 'A band', publishedOn: null, link: 'x' }
+    const wanted = request(format, { kind: 'audio', format }, { fileDetails })
+    const result = await downloadVideo(wanted).result
+    const file = join(wanted.saveFolder, `Local clip [localvid_01].${ending}`)
+    expect(result).toEqual({ status: 'saved', file, notes: [] })
+    expect(soundOf(file)).toMatch(sound)
+    expect(tagsOf(file)).toContain('A song')
+    expect(readdirSync(wanted.saveFolder)).toEqual([`Local clip [localvid_01].${ending}`])
+  })
+
+  it.each([
+    ['opus', 'webm'],
+    ['aac', 'm4a'],
+  ] as const)('keeps %s as the site sends it', async (format, ending) => {
+    const wanted = request(`own-${format}`, { kind: 'audio', format })
+    const result = await downloadVideo(wanted).result
+    if (result.status !== 'saved') throw new Error(JSON.stringify(result))
+    const same = request(`source-${format}`, {
+      kind: 'audio',
+      ...(format === 'aac' && { format: 'm4a' }),
+    })
+    const source = await downloadVideo(same).result
+    if (source.status !== 'saved') throw new Error(JSON.stringify(source))
+    expect(source.file).toMatch(new RegExp(`${ending}$`))
+    expect(packetsOf(result.file)).toBe(packetsOf(source.file))
   })
 })

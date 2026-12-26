@@ -59,6 +59,12 @@ export const readPlan = async (workFolder: string): Promise<StreamPlan | undefin
     parseJson(await readFile(join(workFolder, PLAN_FILE), 'utf8').catch(() => '')),
   ).data
 
+/** True if both have these streams, and they are the same. */
+export function isSamePlan(one: string, other: string, ids: readonly string[]): boolean {
+  const plan = planOf(one, ids)
+  return plan !== undefined && isStillOffered(plan, other)
+}
+
 /** True if YouTube still offers exactly the same streams. */
 export const isStillOffered = (plan: StreamPlan, infoJson: string): boolean =>
   isDeepStrictEqual(

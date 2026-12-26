@@ -1,17 +1,20 @@
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { runProgram } from '@platform/run-program'
-import type { RunOptions } from '../running'
 import { errorText } from '../error-text'
 import { checkFile } from './check-file'
 import { expectedOf, type MergedVideo } from './finish-video'
+import { secondsDone } from './progress'
 
 interface NewFile {
   /** Its name in the job's folder. */
   name: string
   /** What FFmpeg does with the finished file. */
   args: string[]
-  onLine?: RunOptions['onLine']
+  /** How it reads the file, if not as usual. */
+  before?: string[]
+  /** Hears how much is done, from 0 to 1, when that takes a while. */
+  onDone?: (done: number) => void
 }
 
 /**
@@ -20,17 +23,26 @@ interface NewFile {
  */
 export async function remakeFile(
   { request, workFolder, merged, isStopped, onStart }: MergedVideo,
-  { name, args, onLine }: NewFile,
+  { name, args, before = [], onDone }: NewFile,
 ): Promise<string | undefined> {
   const { programs, log } = request
   const output = join(workFolder, name)
   try {
     const program = runProgram({
       file: programs.ffmpeg.path,
-      args: ['-nostdin', '-hide_banner', '-v', 'warning', '-y', '-i', merged, ...args, output],
+      args: [
+        ...['-nostdin', '-hide_banner', '-v', 'warning', '-y'],
+        ...(onDone ? ['-nostats', '-progress', 'pipe:1'] : []),
+        ...[...before, '-i', merged, ...args, output],
+      ],
       log,
       shouldLog: (_, source) => source === 'stderr',
-      onLine,
+      onLine: (line, source) => {
+        const { durationSeconds } = request.video
+        const seconds = source === 'stdout' ? secondsDone(line) : undefined
+        if (seconds !== undefined && durationSeconds)
+          onDone?.(Math.min(1, seconds / durationSeconds))
+      },
     })
     onStart(program.stop)
     const { code } = await program.finished

@@ -44,7 +44,7 @@ it('runs the full core and describes the saved file', async () => {
 
 it('explains wrong input without starting anything', async () => {
   const none = () => Promise.reject(new Error('Nothing should start'))
-  for (const args of [[], [link, 'huge', root], ['https://vimeo.com/1', 'best', root]]) {
+  for (const args of [[], [link, 'huge', root], ['https://example.org/1', 'best', root]]) {
     const lines: string[] = []
     expect(await tryDownload(args, none, root, (line) => lines.push(line))).toBe(false)
     expect(lines).toHaveLength(1)

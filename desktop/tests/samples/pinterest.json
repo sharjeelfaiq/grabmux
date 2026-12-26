@@ -1,0 +1,163 @@
+{
+  "one": {
+    "_type": "video",
+    "duration": 57.7,
+    "extractor": "Pinterest",
+    "extractor_key": "Pinterest",
+    "formats": [
+      {
+        "protocol": "m3u8_native",
+        "tbr": 501.261,
+        "dynamic_range": "SDR",
+        "vcodec": "avc1.4d4020",
+        "resolution": "240x424",
+        "manifest_url": "https://v1.pinimg.com/kite/all.m3u8",
+        "width": 240,
+        "height": 424,
+        "fps": 30.0,
+        "format_id": "V_HLSV4-501",
+        "url": "https://v1.pinimg.com/kite/V_HLSV4-501.m3u8",
+        "acodec": "mp4a.40.2",
+        "ext": "mp4",
+        "has_drm": false
+      },
+      {
+        "protocol": "m3u8_native",
+        "tbr": 781.059,
+        "dynamic_range": "SDR",
+        "vcodec": "avc1.4d4020",
+        "resolution": "360x640",
+        "manifest_url": "https://v1.pinimg.com/kite/all.m3u8",
+        "width": 360,
+        "height": 640,
+        "fps": 30.0,
+        "format_id": "V_HLSV4-781",
+        "url": "https://v1.pinimg.com/kite/V_HLSV4-781.m3u8",
+        "acodec": "mp4a.40.2",
+        "ext": "mp4",
+        "has_drm": false
+      },
+      {
+        "protocol": "m3u8_native",
+        "tbr": 1123.353,
+        "dynamic_range": "SDR",
+        "vcodec": "avc1.4d4020",
+        "resolution": "480x852",
+        "manifest_url": "https://v1.pinimg.com/kite/all.m3u8",
+        "width": 480,
+        "height": 852,
+        "fps": 30.0,
+        "format_id": "V_HLSV4-1123",
+        "url": "https://v1.pinimg.com/kite/V_HLSV4-1123.m3u8",
+        "acodec": "mp4a.40.2",
+        "ext": "mp4",
+        "has_drm": false
+      },
+      {
+        "protocol": "m3u8_native",
+        "tbr": 1613.093,
+        "dynamic_range": "SDR",
+        "vcodec": "avc1.4d4020",
+        "resolution": "640x1136",
+        "manifest_url": "https://v1.pinimg.com/kite/all.m3u8",
+        "width": 640,
+        "height": 1136,
+        "fps": 30.0,
+        "format_id": "V_HLSV4-1613",
+        "url": "https://v1.pinimg.com/kite/V_HLSV4-1613.m3u8",
+        "acodec": "mp4a.40.2",
+        "ext": "mp4",
+        "has_drm": false
+      },
+      {
+        "protocol": "m3u8_native",
+        "tbr": 2460.275,
+        "dynamic_range": "SDR",
+        "vcodec": "avc1.64001f",
+        "resolution": "720x1280",
+        "manifest_url": "https://v1.pinimg.com/kite/all.m3u8",
+        "width": 720,
+        "height": 1280,
+        "fps": 30.0,
+        "format_id": "V_HLSV4-2460",
+        "url": "https://v1.pinimg.com/kite/V_HLSV4-2460.m3u8",
+        "acodec": "mp4a.40.2",
+        "ext": "mp4",
+        "has_drm": false
+      },
+      {
+        "protocol": "https",
+        "dynamic_range": "SDR",
+        "resolution": "1080x1920",
+        "width": 1080,
+        "height": 1920,
+        "format_id": "V_720P",
+        "url": "https://v1.pinimg.com/kite/V_720P",
+        "ext": "mp4"
+      }
+    ],
+    "id": "900000001",
+    "original_url": "https://www.pinterest.com/pin/900000001/",
+    "thumbnail": "https://i.pinimg.com/kite/kite.jpg",
+    "thumbnails": [
+      {
+        "id": "0",
+        "width": 60,
+        "height": 60,
+        "url": "https://i.pinimg.com/kite/kite-0.jpg"
+      },
+      {
+        "id": "1",
+        "width": 136,
+        "height": 136,
+        "url": "https://i.pinimg.com/kite/kite-1.jpg"
+      },
+      {
+        "id": "2",
+        "width": 236,
+        "height": 419,
+        "url": "https://i.pinimg.com/kite/kite-2.jpg"
+      },
+      {
+        "id": "3",
+        "width": 236,
+        "height": 419,
+        "url": "https://i.pinimg.com/kite/kite-3.jpg"
+      },
+      {
+        "id": "4",
+        "width": 474,
+        "height": 842,
+        "url": "https://i.pinimg.com/kite/kite-4.jpg"
+      },
+      {
+        "id": "5",
+        "width": 564,
+        "height": 1002,
+        "url": "https://i.pinimg.com/kite/kite-5.jpg"
+      },
+      {
+        "id": "6",
+        "width": 600,
+        "height": 315,
+        "url": "https://i.pinimg.com/kite/kite-6.jpg"
+      },
+      {
+        "id": "7",
+        "width": 736,
+        "height": 1308,
+        "url": "https://i.pinimg.com/kite/kite-7.jpg"
+      },
+      {
+        "id": "8",
+        "width": 1080,
+        "height": 1920,
+        "url": "https://i.pinimg.com/kite/kite-8.jpg"
+      }
+    ],
+    "title": "Red kites made of paper",
+    "upload_date": "20200625",
+    "uploader": null,
+    "webpage_url": "https://www.pinterest.com/pin/900000001/"
+  }
+}

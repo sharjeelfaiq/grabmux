@@ -16,6 +16,18 @@ export const PROGRESS_ARGS = [
   `postprocess:${STEP}%(progress.{status,postprocessor})j`,
 ]
 
+/** FFmpeg downloads a part by itself, and tells in its own way how far it is. */
+export const PART_PROGRESS_ARGS = ['-nostats', '-loglevel', 'warning', '-progress', 'pipe:2']
+export const isPartProgress = (line: string) =>
+  /^(frame|fps|stream_\w+|bitrate|total_size|out_time(_[um]s)?|dup_frames|drop_frames|speed|progress)=/.test(
+    line,
+  )
+/** How many seconds of its new file FFmpeg has written, if this line says so. */
+export function secondsDone(line: string): number | undefined {
+  const [, microseconds] = /^out_time_us=(\d+)$/.exec(line) ?? []
+  return microseconds === undefined ? undefined : Number(microseconds) / 1_000_000
+}
+
 export const isProgressLine = (line: string) => line.startsWith(PROGRESS) || line.startsWith(STEP)
 
 const amount = z.number().nonnegative().nullish().catch(null)
@@ -29,6 +41,13 @@ const progressSchema = z.object({
     speed: amount,
   }),
 })
+/** How much of a stream has arrived, if this line says so. */
+export function bytesSoFar(line: string): { id: string; bytes: number } | undefined {
+  if (!line.startsWith(PROGRESS)) return undefined
+  const { data } = progressSchema.safeParse(parseJson(line.slice(PROGRESS.length)))
+  const bytes = data?.progress.downloaded_bytes
+  return data && bytes ? { id: data.id, bytes } : undefined
+}
 const stepSchema = z.object({ status: z.string(), postprocessor: z.string() })
 
 // Merging and checking are short, so downloading gets most of the bar.
@@ -52,6 +71,7 @@ export class ProgressTracker {
   private highest = 0
   private state: Progress = START
   private restarted: RestartReason | undefined
+  private partBegan: number | undefined
 
   constructor(
     private readonly details: Pick<VideoDetails, 'formats' | 'durationSeconds'>,
@@ -82,6 +102,7 @@ export class ProgressTracker {
     if (chosen) this.plan(chosen)
     else if (line.startsWith(PROGRESS)) this.readProgress(line.slice(PROGRESS.length))
     else if (line.startsWith(STEP)) this.readStep(line.slice(STEP.length))
+    else if (isPartProgress(line)) this.readPart(line)
     else return this.readRetry(line)
     return this.state.step !== before
   }
@@ -103,6 +124,14 @@ export class ProgressTracker {
     return true
   }
 
+  recording({ seconds, bytes, waits }: NonNullable<Progress['recorded']>): void {
+    const recorded = { seconds, bytes, waits }
+    this.state = {
+      ...{ step: 'recording', percent: null, bytesPerSecond: null, secondsLeft: null },
+      recorded,
+    }
+  }
+
   merging(): void {
     this.enter('merging', DOWNLOADED)
   }
@@ -112,15 +141,22 @@ export class ProgressTracker {
   }
 
   /** Takes how much is done, from 0 to 1. Returns true when this step has just begun. */
-  converting(done: number): boolean {
-    const isNew = this.state.step !== 'converting'
-    this.enter('converting', this.downloaded + done * (MERGED - this.downloaded))
+  converting(
+    done: number,
+    step: 'converting' | 'cutting' | 'removing' | 'splitting' = 'converting',
+  ): boolean {
+    const isNew = this.state.step !== step
+    this.enter(step, this.downloaded + done * (MERGED - this.downloaded))
     this.state = { ...this.state, streamPercent: done * 100 }
     return isNew
   }
 
   savingSubtitles(): void {
     this.enter('subtitles', CHECKED)
+  }
+
+  savingFiles(): void {
+    this.enter('files', 0)
   }
 
   private plan(ids: string[]): void {
@@ -165,6 +201,23 @@ export class ProgressTracker {
       ...(size && { streamPercent: Math.min(100, (done / size) * 100) }),
       bytesPerSecond: speed,
       secondsLeft: total !== null && speed ? Math.ceil((total - downloaded) / speed) : null,
+    }
+  }
+
+  /** Nobody knows how many bytes a part has, but its length is known. */
+  private readPart(line: string): void {
+    const { durationSeconds } = this.details
+    const seconds = secondsDone(line)
+    if (seconds === undefined || !durationSeconds) return
+    this.partBegan ??= Date.now()
+    const share = Math.min(1, seconds / durationSeconds)
+    const passed = (Date.now() - this.partBegan) / 1000
+    this.state = {
+      step: this.state.step,
+      percent: this.raise(share * this.downloaded),
+      bytesPerSecond: null,
+      // The first moments say nothing about the rest.
+      secondsLeft: share > 0.02 && passed > 2 ? Math.ceil((passed / share) * (1 - share)) : null,
     }
   }
 

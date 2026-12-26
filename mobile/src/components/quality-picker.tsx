@@ -1,5 +1,6 @@
 import type { Video } from '@shared/api'
-import { missingResolutionMessage, type QualityChoice } from '@shared/quality'
+import type { QualityChoice } from '@shared/quality'
+import { isMusic, siteOf } from '@shared/sites'
 import { useAppStore } from '@shared/ui/app-store'
 import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/held-back'
 import {
@@ -22,6 +23,8 @@ interface QualityPickerProps {
   video: Video
   choice: QualityChoice
   onChange: (choice: QualityChoice) => void
+  /** Some versions are left out, because of what the user chose besides the resolution. */
+  hasWishes?: boolean
 }
 
 const KINDS = [
@@ -30,12 +33,12 @@ const KINDS = [
 ]
 
 /** Only what this video has. */
-export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
-  const usual = useAppStore((state) => state.settings?.defaultQuality)
+export function QualityPicker({ video, choice, onChange, hasWishes }: QualityPickerProps) {
+  const settings = useAppStore((state) => state.settings)
   const { hasPicture, audio, heldBack } = video
   const isSound = choice.kind === 'audio'
   const sound = soundChoices(video, choice)
-  const missing = missingResolution(video, choice)
+  const missing = missingResolution(video, choice, hasWishes === true)
   return (
     <Stack>
       {hasPicture && audio && (
@@ -43,7 +46,9 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
           label="What to save"
           choices={KINDS}
           chosen={isSound}
-          onChange={(wantsSound) => onChange(wantsSound ? { kind: 'audio' } : pictureAgain(usual))}
+          onChange={(wantsSound) =>
+            onChange(wantsSound ? { kind: 'audio' } : pictureAgain(settings))
+          }
         />
       )}
       <Tiles
@@ -61,8 +66,10 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
       )}
       {isSound && <Note>{sound.note}</Note>}
       {choice.kind === 'compatible' && <Note>Plays anywhere is always saved as MP4.</Note>}
-      {missing && <Status>{missingResolutionMessage(missing.wanted, missing.used)}</Status>}
-      {!hasPicture && <Status>This post has photos. Grabmux saves only its sound.</Status>}
+      {missing && <Status>{missing}</Status>}
+      {!hasPicture && !isMusic(siteOf(video.id)) && (
+        <Status>This post has photos. Grabmux saves only its sound.</Status>
+      )}
       {heldBack && <Status>{heldBackText(heldBack)}</Status>}
       {heldBack === 'signed-in' && (
         <Button onPress={useVideoStore.getState().readWithoutSignIn}>{READ_WITHOUT_SIGN_IN}</Button>

@@ -1,7 +1,4 @@
 import type { AppUpdateStatus, DownloadEvent, QueueState, StartReply } from '@shared/api'
-import { MAX_CLIPBOARD } from '@shared/api'
-import { checkVideoLink } from '@shared/video-link'
-import { describeApp, openLicence } from './about'
 import type { Handlers } from './answer-request'
 import { ConnectionGuard } from './connection'
 import { Downloads } from './downloads/downloads'
@@ -9,21 +6,15 @@ import { deleteUnfinished, listUnfinished } from './downloads/unfinished-files'
 import { Logs } from './logs'
 import { FailedVideos } from './failed-videos'
 import { downloadNotice, holdNotice, queueNotice, type Notice } from './notices'
-import { openPage } from './open-page'
 import type { BackendOptions } from './options'
 import type { QueueRun } from './queue/queue-parts'
 import { VideoQueue } from './queue/video-queue'
+import { ListRequests } from './reading/list-requests'
 import { Readings } from './reading/readings'
+import { VideoLists } from './reading/video-lists'
 import { SavedVideos } from './saved-videos'
-import { addSession, deleteSession, sessionState } from './session/session-requests'
 import { StayAwake } from './stay-awake'
-import {
-  changeSettings,
-  chooseSaveFolder,
-  copyLink,
-  takeCopiedLink,
-  withFolderState,
-} from './user-settings'
+import { changeSettings, takeCopiedLink } from './user-settings'
 
 export type { BackendOptions } from './options'
 
@@ -33,11 +24,12 @@ type Answer<N extends keyof Handlers> = Handlers[N]
  * Joins the parts that do the work, and answers every request with one of them. A new request needs
  * one line here. What it does belongs into a part.
  */
-export class Backend implements Handlers {
+export class Backend extends ListRequests implements Handlers {
   /** Aborted when Grabmux closes. Nothing starts after that. */
   private readonly closing = new AbortController()
   private readonly logs: Logs
   private readonly readings: Readings
+  protected readonly lists: VideoLists
   private readonly downloads: Downloads
   private readonly guard: ConnectionGuard
   private readonly awake: StayAwake
@@ -45,18 +37,21 @@ export class Backend implements Handlers {
   private readonly saved: SavedVideos
   private readonly failed: FailedVideos
 
-  constructor(private readonly options: BackendOptions) {
+  constructor(options: BackendOptions) {
+    super(options)
     const { signal } = this.closing
     this.failed = new FailedVideos(options)
     this.logs = new Logs(options, (log) => this.failed.logFile(log))
     this.awake = new StayAwake(options.keepAwake)
     this.guard = new ConnectionGuard(options, () => void this.connectionChanged())
     this.readings = new Readings(options, this.logs, signal)
+    this.lists = new VideoLists(options, this.logs, this.readings, signal)
     this.downloads = new Downloads(
       options,
       this.logs,
       this.failed,
       signal,
+      (videoId) => this.readings.again(videoId),
       () => this.updateAwake(),
       (title, event) => this.downloadEnded(title, event),
     )
@@ -69,15 +64,13 @@ export class Backend implements Handlers {
       signal,
       (state) => this.queueChanged(state),
       (run) => this.queueEnded(run),
-      () => this.notify(holdNotice()),
+      () => this.notify(holdNotice(this.guard.isTimeOver)),
+      (notice) => this.notify(notice),
     )
     this.saved = new SavedVideos(options, this.failed)
     options.pictures.prune()
   }
 
-  'link:check': Answer<'link:check'> = async ({ text }) => checkVideoLink(text)
-  'link:take': Answer<'link:take'> = async () => this.options.takeLink()
-  'link:copy': Answer<'link:copy'> = ({ videoId }) => copyLink(this.options, videoId)
   'video:details': Answer<'video:details'> = (input) => this.readings.readForPage(input)
 
   'download:start': Answer<'download:start'> = async (input): Promise<StartReply> => {
@@ -86,13 +79,20 @@ export class Backend implements Handlers {
       return { ok: false, problem: 'details-missing', message: 'Paste the link again.' }
     }
     if (!(await this.guard.mayDownload())) {
-      this.queue.wait(known, input)
-      return { ok: false, problem: 'waits', message: this.guard.reason }
+      return this.queue.additions.waitFor(this.guard.reason, known, input)
     }
     return (await this.downloads.start(known, input)).reply
   }
   'download:merge-again': Answer<'download:merge-again'> = async ({ jobId }) =>
     (await this.downloads.mergeAgain(jobId)).reply
+  'download:lift-limit': Answer<'download:lift-limit'> = async ({ jobId }) => {
+    this.downloads.liftLimit(jobId)
+    return null
+  }
+  'download:finish': Answer<'download:finish'> = async ({ jobId }) => {
+    await this.downloads.finishRecording(jobId)
+    return null
+  }
   'download:delete-files': Answer<'download:delete-files'> = async ({ jobId }) => {
     await this.downloads.deleteFiles(jobId)
     return null
@@ -106,19 +106,30 @@ export class Backend implements Handlers {
 
   'unfinished:get': Answer<'unfinished:get'> = () =>
     listUnfinished(this.options.unfinished, this.queue.state(), this.downloads.current?.workFolder)
+  'unfinished:save': Answer<'unfinished:save'> = async ({ id }) =>
+    (await this.downloads.saveRecording(id)).reply
   'unfinished:delete': Answer<'unfinished:delete'> = async ({ id }) => {
     await deleteUnfinished(this.options.unfinished, id, this.downloads.current?.workFolder)
     return this['unfinished:get']()
   }
 
   'queue:get': Answer<'queue:get'> = async () => this.queue.state()
-  'queue:add': Answer<'queue:add'> = async (input) => this.queue.add(input)
-  'queue:add-links': Answer<'queue:add-links'> = async (input) => this.queue.addLinks(input)
-  'queue:add-post': Answer<'queue:add-post'> = async (input) => this.queue.addPost(input)
-  'queue:save-link': Answer<'queue:save-link'> = async (input) => this.queue.saveLink(input)
+  'queue:add': Answer<'queue:add'> = async (input) => this.queue.additions.add(input)
+  'queue:add-links': Answer<'queue:add-links'> = async (input) =>
+    this.queue.additions.addLinks(input)
+  'queue:add-list': Answer<'queue:add-list'> = async (input) => this.queue.additions.addList(input)
+  'queue:add-post': Answer<'queue:add-post'> = async (input) => this.queue.additions.addPost(input)
+  'queue:save-link': Answer<'queue:save-link'> = async (input) =>
+    this.queue.additions.saveLink(input)
   'queue:start': Answer<'queue:start'> = async () => this.queue.start()
+  'queue:schedule': Answer<'queue:schedule'> = async (input) => this.queue.plan(input)
+  'queue:remind': Answer<'queue:remind'> = async (input) => this.queue.remind(input)
+  'planned:add': Answer<'planned:add'> = async (input) => this.queue.planned.wait(input)
+  'planned:remove': Answer<'planned:remove'> = async ({ videoId }) =>
+    this.queue.planned.remove(videoId)
   'queue:allow-data': Answer<'queue:allow-data'> = async (input) => this.queue.allowData(input)
   'queue:move': Answer<'queue:move'> = async (input) => this.queue.move(input)
+  'queue:group': Answer<'queue:group'> = (input) => this.queue.changeGroup(input)
   'queue:video': Answer<'queue:video'> = async ({ id }) => this.queue.video(id)
   'queue:change': Answer<'queue:change'> = async (input) => this.queue.change(input)
   'queue:restore': Answer<'queue:restore'> = async () => this.queue.restore()
@@ -129,7 +140,11 @@ export class Backend implements Handlers {
   'history:get': Answer<'history:get'> = () => this.saved.list()
   'history:open': Answer<'history:open'> = (input) => this.saved.openFromList(input)
   'history:remove': Answer<'history:remove'> = ({ id }) => this.saved.remove(id)
+  'history:delete-files': Answer<'history:delete-files'> = ({ id }) => this.saved.deleteFiles(id)
   'history:clear': Answer<'history:clear'> = () => this.saved.remove()
+  'remembered:get': Answer<'remembered:get'> = () => this.saved.remembered()
+  'remembered:open': Answer<'remembered:open'> = (input) => this.saved.openRemembered(input)
+  'remembered:clear': Answer<'remembered:clear'> = () => this.saved.forgetRemembered()
   'history:restore': Answer<'history:restore'> = () => this.saved.restore()
   'failed:get': Answer<'failed:get'> = () => this.failed.list()
   'failed:remove': Answer<'failed:remove'> = ({ id }) => this.failed.remove(id)
@@ -143,21 +158,14 @@ export class Backend implements Handlers {
   }
   'picture:get': Answer<'picture:get'> = ({ videoId }) => this.saved.picture(videoId)
 
-  'settings:get': Answer<'settings:get'> = async () => withFolderState(this.options.settings.get())
   'settings:set': Answer<'settings:set'> = async (input) => {
     const settings = await changeSettings(this.options, input)
     this.guard.applySetting()
     return settings
   }
-  'folder:choose': Answer<'folder:choose'> = () => chooseSaveFolder(this.options)
-  'clipboard:read': Answer<'clipboard:read'> = async () =>
-    (await this.options.readClipboard()).slice(0, MAX_CLIPBOARD)
   'clipboard:take-link': Answer<'clipboard:take-link'> = () =>
     takeCopiedLink(this.options, this.readings.latestVideo)
 
-  'app-update:get': Answer<'app-update:get'> = async () => this.options.appUpdates.status()
-  'app-update:check': Answer<'app-update:check'> = () => this.options.appUpdates.check()
-  'app-update:download': Answer<'app-update:download'> = () => this.options.appUpdates.download()
   'app-update:install': Answer<'app-update:install'> = async (): Promise<AppUpdateStatus> => {
     const { appUpdates } = this.options
     if (this.isDownloading || this.downloads.isBusy) {
@@ -172,34 +180,14 @@ export class Backend implements Handlers {
     return appUpdates.status()
   }
 
-  'engines:get': Answer<'engines:get'> = () => this.options.updates.status()
-  'engines:check': Answer<'engines:check'> = () => this.options.updates.check()
-  'engines:install': Answer<'engines:install'> = () => this.options.updates.install()
-  'engines:use-previous': Answer<'engines:use-previous'> = ({ name }) =>
-    this.options.updates.usePrevious(name)
-  'engines:use-channel': Answer<'engines:use-channel'> = ({ channel }) =>
-    this.options.updates.useChannel(channel)
-
-  'session:get': Answer<'session:get'> = () => sessionState(this.options)
-  'session:add': Answer<'session:add'> = ({ site }) => addSession(this.options, site)
-  'session:delete': Answer<'session:delete'> = ({ site }) => deleteSession(this.options, site)
-  'session:open-extension': Answer<'session:open-extension'> = ({ browser }) =>
-    openPage(this.options, browser)
-
-  'about:get': Answer<'about:get'> = () => describeApp(this.options)
-  'licence:open': Answer<'licence:open'> = ({ name }) => openLicence(this.options, name)
   'log:show': Answer<'log:show'> = (input) => this.logs.show(input)
-  'feedback:open': Answer<'feedback:open'> = () => openPage(this.options, 'feedback')
-  'website:open': Answer<'website:open'> = ({ page }) => openPage(this.options, page)
-  'report:open': Answer<'report:open'> = () => openPage(this.options, 'report')
-  'outage:get': Answer<'outage:get'> = () => this.options.outage.get()
-  'outage:close': Answer<'outage:close'> = async ({ id }) => {
-    this.options.outage.close(id)
-    return null
-  }
 
   get isDownloading(): boolean {
     return this.downloads.current !== undefined || this.queue.isRunning
+  }
+
+  get isRecording(): boolean {
+    return this.downloads.isRecording
   }
 
   /** Of the video that is being saved now. */
@@ -213,7 +201,26 @@ export class Backend implements Handlers {
     // A download that was started without the queue goes first.
     const isQueued = this.queue.isRunning && (!current || current.jobId === this.queue.jobId)
     if (isQueued) await this.queue.cancelRunning()
-    else await this.downloads.stop(true)
+    else await this.downloads.stopForLater()
+  }
+
+  /**
+   * On a phone, the system can end work behind other apps after some hours. Then everything waits
+   * until the user is back.
+   */
+  setTimeOver(isOver: boolean): void {
+    this.guard.setTimeOver(isOver)
+  }
+
+  /** When Grabmux looks again for a stream that has not started yet. */
+  get nextLook(): number | undefined {
+    return this.queue.planned.nextLook
+  }
+
+  /** Android has called Grabmux because it is time. Answers whether there is work. */
+  startPlanned(): boolean {
+    this.queue.look()
+    return this.isDownloading || this.queue.planned.needsDevice
   }
 
   /** Stops every outside program for good. Partial files stay for later. */
@@ -221,7 +228,13 @@ export class Backend implements Handlers {
     this.closing.abort()
     this.guard.close()
     this.queue.close()
-    await Promise.all([this.readings.close(), this.queue.stopReading(), this.downloads.stop(true)])
+    await Promise.all([
+      this.readings.close(),
+      this.lists.close(),
+      this.lists.kept.stop(),
+      this.queue.stopReading(),
+      this.downloads.stopForLater(),
+    ])
     this.updateAwake()
     await this.options.sessions.cleanUp().catch(() => undefined)
   }
@@ -230,10 +243,10 @@ export class Backend implements Handlers {
   private async connectionChanged(): Promise<void> {
     if (this.closing.signal.aborted) return
     if (this.guard.hasToWait) {
-      await this.queue.hold()
+      await this.queue.hold(this.guard.isTimeOver)
       const { current } = this.downloads
       const job = current && current.jobId !== this.queue.jobId && (await this.downloads.pause())
-      if (job) this.queue.wait({ ...job, readAt: Date.now() }, job)
+      if (job) this.queue.additions.wait({ ...job, readAt: Date.now() }, job)
     }
     this.queue.goOn()
   }
@@ -260,7 +273,7 @@ export class Backend implements Handlers {
   private updateAwake(): void {
     const isOpen = !this.closing.signal.aborted
     this.awake.update({
-      isWorking: isOpen && this.isDownloading,
+      isWorking: isOpen && (this.isDownloading || this.queue.needsDevice),
       isWaiting: isOpen && this.queue.isWaiting,
     })
   }

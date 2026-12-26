@@ -1,34 +1,67 @@
 import type { Post, Video } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
 import { useDownloadStore } from './download-store'
-import { asOne, photosText } from './post'
+import { hasNothing, isAlone } from './extra-choices'
+import { countParts, ofPart, partsIn, timesOfLongest } from './part-choices'
+import { withWishes } from './picture-choices'
+import { asOne, restText } from './post'
 import { useQueueStore } from './queue-store'
-import { estimatedBytes, sizeText } from './size-text'
+import { estimatedBytes, extraSoundBytes, sizeText } from './size-text'
+import { countFiles } from '@shared/split'
+import { splitIn } from './split-choices'
 import { currentChoice, useVideoStore, videosOf } from './video-store'
 
 /** While something is being downloaded, another video can only wait for its turn. */
 export function useDownloadButtons() {
   const state = useVideoStore((video) => video.state)
   const { download, start } = useDownloadStore()
-  const { queue, add, addPost } = useQueueStore()
-  const quality = useVideoStore((video) => video.quality)
+  const { queue, add, addParts, addPost } = useQueueStore()
+  const choices = useVideoStore()
+  const { quality } = choices
+  const sounds = useVideoStore((video) => video.sounds)
   const parts = useVideoStore((video) => video.parts)
   const videos = videosOf(state).filter(({ id }) => parts.includes(id))
   const [video, ...others] = videos
   const isSeveral = others.length > 0
-  const count = isSeveral ? ` ${countVideos(videos.length)}` : ''
-  const bytes = video && estimatedBytes(asOne(videos), quality)
+  const isOnlyFiles = isAlone(choices, isSeveral ? null : video)
+  const { parts: chosen, problem } = partsIn(choices, video?.durationSeconds ?? null)
+  const hasParts = !isSeveral && !isOnlyFiles && chosen.length > 1
+  const count = isSeveral
+    ? ` ${countVideos(videos.length)}`
+    : hasParts
+      ? ` ${countParts(chosen.length)}`
+      : ''
+  const split = video && !isSeveral && !isOnlyFiles ? splitIn(video, choices) : null
+  const usual = video && !isOnlyFiles && estimatedBytes(withWishes(asOne(videos), choices), quality)
+  const each = usual && usual + extraSoundBytes(ofPart(video, choices), quality, sounds)
+  const times = hasParts ? timesOfLongest(chosen, video?.durationSeconds ?? null) : 1
+  const isLive = video?.isLive === true && !isSeveral
+  const canStart = download.status !== 'running' && !queue?.isRunning
+  const bytes = each && each * (split?.times ?? times)
   return {
-    canStart: download.status !== 'running' && !queue?.isRunning,
-    isOff: !video || download.status === 'starting',
-    startLabel: `Download${count}${bytes ? `, ${sizeText(bytes)}` : ''}`,
-    addLabel: `Add${count} to queue`,
+    canStart,
+    isOff:
+      !video ||
+      (isLive && !canStart) ||
+      (problem !== null && !isOnlyFiles) ||
+      !!split?.problem ||
+      (isOnlyFiles && hasNothing(choices)) ||
+      download.status === 'starting',
+    startLabel: isLive
+      ? 'Record from now'
+      : isOnlyFiles && !isSeveral
+        ? `Download ${countFiles(choices.extras.length + choices.languages.length)}`
+        : `Download${split ? ` ${countFiles(split.files)}` : count}${bytes ? `, ${sizeText(bytes)}` : ''}`,
+    /** Later the stream would be another one, so it cannot wait. */
+    addLabel: isLive ? null : `Add${count} to queue`,
     start: async () => {
       if (isSeveral) return addPost(videos, currentChoice(), true)
+      if (video && hasParts) return addParts(video, currentChoice(), chosen, true)
       if (video) await start(video, currentChoice())
     },
     add: async () => {
       if (isSeveral) return addPost(videos, currentChoice(), false)
+      if (video && hasParts) return addParts(video, currentChoice(), chosen, false)
       if (video) await add(video, currentChoice())
     },
   }
@@ -38,9 +71,13 @@ export function useDownloadButtons() {
 export function useReadVideo(video: Video, post: Post | undefined) {
   const parts = useVideoStore((state) => state.parts)
   const chosen = post?.videos.filter(({ id }) => parts.includes(id)) ?? []
+  const several = post && post.videos.length > 1 ? post : null
   return {
-    several: post && post.videos.length > 1 ? post : null,
-    photos: post ? photosText(post) : null,
+    several,
+    /** A single stream that is still running, or a single video. */
+    isLive: !several && video.isLive === true,
+    isFinished: !several && !video.isLive,
+    rest: post ? restText(post) : null,
     /** Its qualities are the choices for all of them. */
     chosen: chosen.length > 0 ? asOne(chosen) : video,
   }

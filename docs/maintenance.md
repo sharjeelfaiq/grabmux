@@ -34,14 +34,14 @@ the app, without a new version of Grabmux.
    Try the video again.
 2. If it still fails, look at the title of the message:
 
-   | Message                                        | Meaning and next step                                                                       |
-   | ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
-   | Grabmux could not read this video              | YouTube probably changed something. Continue with step 3                                    |
-   | YouTube asked for proof that you are not a bot | This depends on the connection. Grabmux cannot prevent it, and no release may promise a fix |
-   | YouTube is limiting your connection            | Wait an hour                                                                                |
-   | YouTube refused to send the video              | Read the video again. If every video does this, continue with step 3                        |
-   | Part of Grabmux is missing or damaged          | Antivirus software may have removed a file. Install Grabmux again                           |
-   | Something went wrong                           | Grabmux does not know this error. Choose "Open log" and continue with step 3                |
+   | Message                               | Meaning and next step                                                                       |
+   | ------------------------------------- | ------------------------------------------------------------------------------------------- |
+   | Grabmux could not read this video     | YouTube probably changed something. Continue with step 3                                    |
+   | YouTube has paused this for now       | This depends on the connection. Grabmux cannot prevent it, and no release may promise a fix |
+   | YouTube is limiting your connection   | Wait an hour                                                                                |
+   | YouTube refused to send the video     | Read the video again. If every video does this, continue with step 3                        |
+   | Part of Grabmux is missing or damaged | Antivirus software may have removed a file. Install Grabmux again                           |
+   | Something went wrong                  | Grabmux does not know this error. Choose "Open log" and continue with step 3                |
 
 3. Search [yt-dlp's issues](https://github.com/yt-dlp/yt-dlp/issues) for the error in the log.
    - If others have it too, the repair often reaches yt-dlp's daily builds first. Try it: in
@@ -194,6 +194,47 @@ only slower, and nobody sees an error.
 So after an update of yt-dlp, `desktop/tests/engine/keep-player.test.ts` must pass. If it fails, look for the
 names above in yt-dlp's `extractor/youtube/`. When yt-dlp keeps the player by itself one day, delete the plugin.
 
+### Parts of a video
+
+`shared/src/backend/engines/cut-parts.ts` is another file of that plugin. yt-dlp lets FFmpeg read a part, but picture and
+sound then begin at different times. The file changes `FFmpegFD._call_downloader`, so that both begin with the last full
+picture before the chosen time. After an update of yt-dlp or FFmpeg, `desktop/tests/engine/parts.test.ts` must pass.
+
+With a speed limit, the same file lets FFmpeg read slower with `-readrate`, see `speed-limit.test.ts`.
+
+For a video in pieces, yt-dlp adds each piece to the file and writes its number into the `.ytdl` file beside it. With
+several pieces at once this number can be too high, and after a break pieces would be missing. So
+`shared/src/backend/engines/keep-pieces.ts`, also a file of that plugin, writes the right number and the length of the
+file, and `work-folder.ts` cuts the file to this length before yt-dlp goes on. It changes
+`FragmentFD._write_ytdl_file`. After an update of yt-dlp, `keep-pieces.test.ts` and `long-recording.test.ts` must pass.
+
+Splitting a video into its chapters uses the same cut, see `split-video.ts` and `desktop/tests/engine/split.test.ts`.
+
+Leaving out sponsor parts joins pieces of the same file with FFmpeg's `concat`, see `sponsor-parts.ts`. If SponsorBlock
+changes its address or its answer, the app says that it cannot be reached and saves whole videos. Then compare
+`shared/src/backend/sponsor-block.ts` with https://wiki.sponsor.ajay.app/w/API_Docs and with `sponsorblock.py` of yt-dlp.
+
+### Live streams
+
+`shared/src/backend/engines/record-live.ts` is another file of that plugin. yt-dlp lets FFmpeg record a stream, and that
+ends at the first break of the connection. The file fetches the pieces of the stream itself, writes each one at once,
+asks the site again when an address is used up, and prints lines that begin with `@live`. It also reads from the page of
+Facebook whether a stream still runs, which yt-dlp does not say. After an update of yt-dlp,
+`desktop/tests/engine/live-streams.test.ts` must pass. It records from a server on the same PC. Real sites have to be
+tried by hand: record a minute of a public stream on each one.
+
+### Clips of YouTube
+
+yt-dlp gives a clip its own name and length, although it reads the whole video. `shared/src/backend/engines/clips.ts`
+changes `YoutubeClipIE._real_extract`, so that Grabmux gets the whole video and the times of the clip.
+`desktop/tests/engine/keep-player.test.ts` checks it. If it fails, look at yt-dlp's `extractor/youtube/_clip.py`.
+
+### Videos with an age limit
+
+`shared/src/backend/engines/age-limit.ts` stops yt-dlp from asking YouTube again as players that do not check the
+age. `mobile/tests/unit/age-limit.test.ts` runs the real yt-dlp with made-up answers. If it fails after an update, look
+for `_is_agegated` in yt-dlp's `extractor/youtube/_video.py`. The function must have no other use there.
+
 ### FFmpeg
 
 Take it only from [BtbN's builds](https://github.com/BtbN/FFmpeg-Builds/releases).
@@ -325,7 +366,7 @@ for each site, without links:
 | sign-in needed      | Usual for Instagram now and then. If a site that worked without one asks for it every time, change `signIn` in `shared/src/site-list.ts`                                                                             |
 | too many requests   | Wait an hour, then try again                                                                                                                                                                                         |
 | no connection       | Check your connection and whether the site itself is down                                                                                                                                                            |
-| choose another link | That video is gone or not for everyone. Put another one into the file                                                                                                                                                |
+| choose another link | That video is gone, protected or not for everyone. Put another one into the file                                                                                                                                     |
 | changed             | Go through [the steps for YouTube](#when-youtube-breaks-downloads), which are the same for every site: an update of the engine, then its preview. If yt-dlp has no repair yet, mark the site as described below here |
 
 To mark a site as broken, add this to it in `shared/src/site-list.ts` and bring it to `main`. The website
@@ -344,12 +385,21 @@ the PC, and otherwise with every second release. [The engine of the Android
 app](#the-engine-of-the-android-app) says how. FFmpeg does not depend on sites, so the
 [weekly trial](#new-programs-are-tried-every-week) is enough for it.
 
+On the same day, read the [release notes of yt-dlp](https://github.com/yt-dlp/yt-dlp/releases) since the version
+that is named at the top of [yt-dlp-options.md](yt-dlp-options.md). Add each new option there with what Grabmux does
+or why it is left out, make a ticket for one that is useful, and change the version and the day.
+
+Then run `npm run site-names` in `desktop/`, after `npm run engines`. It writes the names of the sites that yt-dlp
+knows and nobody tested into `shared/src/untested-sites.json`, which both apps search under "Which sites work". It leaves
+out what is broken, tested or for adults. Read what changed before you commit it.
+
 **Trial run:** on 2026-12-25 the command was tried with a stand-in for yt-dlp, because the sites refuse the
 computer it was written on. The first run with real links is still to be done by the owner.
 
 ## Add a site
 
-Only after the owner agreed, and never one whose videos are sold or protected.
+Only after the owner agreed, and never one whose videos are sold or protected. Until then its links
+can be tried like those of every other site ([requirements](requirements.md#websites-that-nobody-tested)).
 
 1. Name it in `shared/src/sites.ts` and teach `shared/src/site-links.ts` the forms of its links. Take it
    out of the list `LATER` there.
@@ -365,6 +415,14 @@ Only after the owner agreed, and never one whose videos are sold or protected.
    may ask the site.
 7. Run `npm run trial` with five real links on a home connection, and try the app on a phone.
 8. Add the addresses that it uses to [security.md](security.md) and to the privacy page.
+
+## When yt-dlp changes how it connects
+
+`shared/src/backend/engines/only-public.ts` changes some functions inside yt-dlp, so that pages of untested sites
+cannot reach a device at home. If a new yt-dlp renames one of them, links of untested sites fail with "Part of
+Grabmux is missing or damaged", and the other sites work as before. Look at the log and correct the file. Never leave
+out a check to make it work. A new way to connect, such as another request handler, stays off until its name is
+added to `CHECKED`, and only add one that uses Python's own sockets.
 
 ## Make a release
 
@@ -483,8 +541,6 @@ The first time, make the signing key as [android/signing.md](android/signing.md)
 5. Install the draft's `.apk` file on a phone over the version before it. Save one video.
 6. Publish the draft. **"Set as the latest release" stays off.**
 7. The website shows the new version a few minutes later. Look at https://grabmux.app/download.
-8. After the first version, change the sentences in `README.md` and `AGENTS.md` that say that the Android
-   app is not published yet.
 
 To try the app without a release, use the draft "Test build for Android" on the page of all releases.
 Each push to the branch `android` renews it. Its app is called Grabmux Test and is separate from the

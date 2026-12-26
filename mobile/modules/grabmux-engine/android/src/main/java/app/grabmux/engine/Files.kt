@@ -79,8 +79,13 @@ internal object Files {
         sum.update(buffer, 0, read)
       }
     }
-    return sum.digest().joinToString("") { "%02x".format(it) }
+    return hex(sum.digest())
   }
+
+  fun sha256OfText(text: String): String =
+    hex(MessageDigest.getInstance("SHA-256").digest(text.toByteArray()))
+
+  private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it) }
 
   /** The length without the zeros at the end, which a sudden end can leave there. */
   fun endOfData(path: String): Double = RandomAccessFile(path, "r").use { file ->

@@ -16,7 +16,7 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | `/reliability`    | The results of our own tests with real videos, also bad and older ones                                                         |
 | `/privacy`        | What the website and the app do with data                                                                                      |
 | `/terms`          | What Grabmux may be used for, no warranty, and its independence                                                                |
-| `/licences`       | Grabmux, the programs it comes with, and the typefaces                                                                         |
+| `/licences`       | Grabmux, the programs it comes with, and the typeface                                                                          |
 | any other         | "This page does not exist", with status 404                                                                                    |
 
 ## Where the facts come from
@@ -40,6 +40,8 @@ pages offer both apps, without another change. The texts about Android are where
 The same goes for TikTok, Facebook and Instagram, for the field "Open in Grabmux", and for the pictures
 and button names of the new design: they appear with the version in `SITES_SINCE` in
 `website/src/lib/releases.ts`, because an older app has none of it.
+The Android app has all of it since its first version. While Windows does not, `isAndroidAhead` in
+`website/src/lib/site.ts` is true, and the pages say what only the phone can do.
 To see the pages as they will be, build them with `SAVED_RELEASES=tests/saved-next-releases.json`.
 
 The rest of the text is written only once, in the page that shows it: `website/src/app/<address>/page.tsx`,

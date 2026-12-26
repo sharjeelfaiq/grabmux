@@ -92,6 +92,33 @@ test('shows saved videos after a restart, and opens them', async () => {
   await expect.poll(opened).toEqual([`show ${first()}`, `open ${first()}`])
 })
 
+test('drags a saved video into another program', async () => {
+  await save('works_00001')
+  // Notes what Windows would get, and starts no real drag.
+  await app.evaluate(({ BrowserWindow }) => {
+    const { webContents } = BrowserWindow.getAllWindows()[0]!
+    webContents.startDrag = ({ file, icon }) =>
+      void (globalThis as { opened?: string[] }).opened!.push(
+        `drag ${file} ${typeof icon === 'string' || icon.isEmpty()}`,
+      )
+  })
+  await button(page, 'Open file: First video').dispatchEvent('dragstart')
+  await expect.poll(opened).toEqual([`drag ${first()} false`])
+
+  // The file came from Grabmux, so its own window does not take it for a list of links.
+  const files = await page.evaluateHandle(() => {
+    const data = new DataTransfer()
+    data.items.add(new File(['x'], 'First video.mp4'))
+    return data
+  })
+  const offer = page.getByText('Drop a text file with links')
+  await page.locator('body').dispatchEvent('dragover', { dataTransfer: files })
+  await expect(offer).toHaveCount(0)
+  await page.waitForTimeout(600)
+  await page.locator('body').dispatchEvent('dragover', { dataTransfer: files })
+  await expect(offer).toBeVisible()
+})
+
 test('keeps a small picture of each video on this PC', async () => {
   const picture = () => tiles().locator('img')
   await app.evaluate(({ net }) => {

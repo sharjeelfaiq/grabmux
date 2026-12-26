@@ -84,7 +84,8 @@ What yt-dlp 2026.12.12 does for one video, from its source:
 | Deno, once for each player that has streams   | 1                   | 2                  |
 
 - Both apps do the same. Since GM-220 the Android app kept the prepared player, but still fetched the script for every video. It now uses the same plugin.
-- Comments, translated subtitles and other extras are not fetched.
+- Comments and other extras are not fetched. YouTube's list of machine translations is part of the page of the
+  video. A translation itself is fetched only if the user chose it, with a pause of two seconds between subtitles.
 - With a sign-in, the TV app and the web page each need their own version of the script. The only
   official option that avoids the second one leaves out the streams of the web page. Some accounts
   get streams there that the TV app does not have, so Grabmux does not use it.
@@ -132,6 +133,25 @@ before you blame the kept player: YouTube does not always offer the same streams
 On a phone, record the screen and paste two links one after the other, right after installing. The
 second reading should take half the time of the first or less. The log of a reading, which can be
 copied after a failure, ends with its time, for example "Reading took 5.1 s with the kept player".
+
+## Several pieces at once
+
+Since GM-201 up to 4 pieces are downloaded at once if a site sends a video in pieces. Measured on 2026-12-26 on the
+desktop PC with the yt-dlp of the app (2026.12.12) and public videos. Each run was stopped after 12 to 20 seconds.
+
+| Video                        | One piece        | Two pieces        | Four pieces        |
+| ---------------------------- | ---------------- | ----------------- | ------------------ |
+| Twitch, recording of 57 min  | 5.2 and 9.1 MB/s | 9.6 and 10.8 MB/s | 10.2 and 11.0 MB/s |
+| Dailymotion, best resolution | 2.3 to 3.2 MB/s  | 6.6 MB/s          | 8.7 and 9.6 MB/s   |
+
+- Dailymotion was about three times as fast. For Twitch the gain is less certain, because its two runs with one piece
+  differ a lot.
+- These are few and short runs on one connection. More than 4 pieces were not tried.
+- Kick was not measured, because the clip could not be read that day.
+- Streams that come as one file, as YouTube usually sends them, are not changed by this.
+- The Android app was measured on GitHub's emulators, with a test server that lets every piece wait like a far
+  site. 20 pieces took 4.5 seconds instead of 12.0 on Android 10, and 4.0 instead of 11.5 on Android 16. No real
+  phone was measured yet.
 
 ## 4K download
 
