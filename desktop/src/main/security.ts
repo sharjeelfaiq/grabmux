@@ -1,4 +1,5 @@
 import type { Session, WebContents, WebPreferences } from 'electron'
+import { WATCH_SCHEME } from '@shared/watch-address'
 
 /** Safety settings shared by every window. Do not loosen these. */
 export const secureWebPreferences = {
@@ -23,6 +24,8 @@ export function contentSecurityPolicy(devServerUrl?: string): string {
     // YouTube's picture server, for the thumbnail of the pasted video.
     "img-src 'self' data: https://i.ytimg.com",
     "font-src 'self'",
+    // The videos of the history, see watch/saved-files.ts.
+    `media-src ${WATCH_SCHEME}:`,
     devOrigin ? `connect-src 'self' ${devSocket}` : "connect-src 'none'",
     "base-uri 'none'",
     "form-action 'none'",

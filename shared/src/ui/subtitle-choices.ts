@@ -11,6 +11,7 @@ import {
 import { choiceOf, findPreset } from '@shared/preset'
 import { useAppStore } from './app-store'
 import type { Choices } from './choices'
+import { changeInTurn } from './settings-in-turn'
 
 export const SUBTITLE_PLACES = [
   { value: false, label: 'Files beside it' },
@@ -54,8 +55,14 @@ export const areFiles = ({ quality, isWithoutVideo, embedSubtitles }: Choices): 
 
 /** The remembered languages, and what can be done with them. */
 export function usualLanguages({ subtitleLanguages: chosen }: Settings) {
-  const { setSubtitles } = useAppStore.getState()
-  const change = (subtitleLanguages: string[]) => void setSubtitles({ subtitleLanguages })
+  /** The code goes to the end, or is only taken out. */
+  const change = (code: string, isWanted: boolean) =>
+    void changeInTurn(({ subtitleLanguages }) => {
+      const others = subtitleLanguages.filter((one) => one !== code)
+      return useAppStore.getState().setSubtitles({
+        subtitleLanguages: (isWanted ? [...others, code] : others).slice(0, MAX_USUAL_LANGUAGES),
+      })
+    })
   return {
     chosen: chosen.map((code) => ({ code, name: languageName(code) })),
     /** Nothing when there is no room for another one. */
@@ -66,8 +73,8 @@ export function usualLanguages({ subtitleLanguages: chosen }: Settings) {
             ...LANGUAGES.filter(({ value }) => !chosen.includes(value)),
           ]
         : [],
-    add: (code: string) => code && change([...chosen, code]),
-    remove: (code: string) => change(chosen.filter((one) => one !== code)),
+    add: (code: string) => code && change(code, true),
+    remove: (code: string) => change(code, false),
   }
 }
 

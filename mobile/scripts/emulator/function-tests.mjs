@@ -375,7 +375,7 @@ test('installs a new version over this one and keeps the history', async () => {
   await sleep(6000)
   open()
   await until(async () => {
-    if (find(/^Open file: Local: clip/)) return true
+    if (find(/^Watch: Local: clip/)) return true
     scroll()
   }, 'the saved video in the list')
 })

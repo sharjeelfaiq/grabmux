@@ -22,7 +22,7 @@ import {
 import { APP_ID, APP_NAME } from '@shared/app-info'
 import { linkFromAddress } from '@shared/video-link'
 import { aiSetup } from './ai/ai-setup'
-import { APP_URL, registerAppScheme, serveApp } from './app-protocol'
+import { APP_URL, registerSchemes, serveApp } from './app-protocol'
 import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './backend/connect'
 import { Connection } from './connection/connection'
@@ -69,6 +69,7 @@ import { terminalIn } from './terminal/connection'
 import { Terminals } from './terminal/terminals'
 import { SponsorBlock } from '@shared/backend/sponsor-block'
 import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
+import { serveSavedFiles } from './watch/saved-files'
 import { windowColours } from './window-colours'
 import { MIN_SIZE, startSize } from './window-size'
 
@@ -77,7 +78,7 @@ const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER
 // Without it Windows does not show notifications. A development copy has no Start menu entry.
 app.setAppUserModelId(app.isPackaged ? APP_ID : process.execPath)
 
-registerAppScheme()
+registerSchemes()
 
 // A second copy would share the database and the save folder with the first one.
 const isOnlyCopy = app.requestSingleInstanceLock()
@@ -192,6 +193,8 @@ function startBackend(): void {
   )
   watchCopies(settings.get().copiedLinks)
   const ownFolders = app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data]
+  const history = new HistoryStore(database)
+  serveSavedFiles(history)
   const work = new Backend({
     version: app.getVersion(),
     appUpdates: new AppUpdates(app.getVersion(), () => {
@@ -221,7 +224,7 @@ function startBackend(): void {
     applyCopiedLinks: watchCopies,
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
-    history: new HistoryStore(database),
+    history,
     failed: new FailedStore(database),
     kept: new KeptListStore(database),
     pictures: new PictureStore(database, (videoId, address) =>

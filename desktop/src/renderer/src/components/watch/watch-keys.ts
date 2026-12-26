@@ -1,0 +1,43 @@
+import { useEffect, type RefObject } from 'react'
+import { useWatchStore } from '@shared/ui/watch-store'
+
+/** How far an arrow to the side goes, in seconds. */
+const STEP = 5
+
+/** The keys of the page Watch. Open menus, questions and fields keep theirs. */
+export function useWatchKeys(video: RefObject<HTMLVideoElement | null>): void {
+  useEffect(() => {
+    const seek = (by: number) => {
+      if (video.current) video.current.currentTime += by
+    }
+    const press = (event: KeyboardEvent) => {
+      const { key, target, ctrlKey, altKey, metaKey } = event
+      const isElsewhere =
+        ctrlKey ||
+        altKey ||
+        metaKey ||
+        document.querySelector('dialog[open], :popover-open') !== null ||
+        (target instanceof HTMLInputElement && target.type !== 'range')
+      if (isElsewhere) return
+      const isOnControl = target instanceof HTMLButtonElement || target instanceof HTMLInputElement
+      const { at, show, close, change, isPaused, isMuted, isBare } = useWatchStore.getState()
+      const run = {
+        ArrowDown: () => show(at + 1),
+        PageDown: () => show(at + 1),
+        ArrowUp: () => show(at - 1),
+        PageUp: () => show(at - 1),
+        ArrowRight: () => seek(STEP),
+        ArrowLeft: () => seek(-STEP),
+        // A button in use answers to the space bar itself.
+        ' ': isOnControl ? undefined : () => change({ isPaused: !isPaused }),
+        m: () => change({ isMuted: !isMuted }),
+        Escape: () => (isBare ? change({ isBare: false, note: null }) : close()),
+      }[key]
+      if (!run) return
+      event.preventDefault()
+      run()
+    }
+    window.addEventListener('keydown', press)
+    return () => window.removeEventListener('keydown', press)
+  }, [video])
+}

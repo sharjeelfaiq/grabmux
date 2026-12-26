@@ -26,12 +26,14 @@ export async function useLocalVideo({
   isUnhurried = false,
   isTikTok = false,
   hasChapters = false,
+  hasOtherTitle = false,
 } = {}): Promise<(programs: Programs) => Programs> {
   const file = `${engine.folders().files}/test-info.json`
   const usual = videoInfo(SERVER)
   const info = {
     ...(isHuge ? makeHuge(usual) : usual),
     ...(hasChapters && { chapters: CHAPTERS }),
+    ...(hasOtherTitle && { title: 'Local: second clip' }),
   }
   await engine.writeText(file, JSON.stringify(isTikTok ? tikTokInfo(SERVER) : info), false)
   return (programs) => {

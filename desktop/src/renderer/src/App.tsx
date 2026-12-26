@@ -12,6 +12,7 @@ import { AboutPage } from '@/pages/about-page'
 import { HomePage } from '@/pages/home-page'
 import { SettingsPage } from '@/pages/settings-page'
 import { SitesPage } from '@/pages/sites-page'
+import { WatchPage } from '@/pages/watch-page'
 import { useAppStore } from '@shared/ui/app-store'
 import { offerCopiedLink } from '@shared/ui/copied-link'
 import { onStarted, partWithNews } from '@shared/ui/home'
@@ -78,6 +79,7 @@ export function App() {
     >
       <TopBar />
       {page === 'home' && <HomePage />}
+      {page === 'watch' && <WatchPage />}
       {page === 'settings' && <SettingsPage />}
       {page === 'sites' && <SitesPage />}
       {page === 'about' && <AboutPage />}

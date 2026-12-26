@@ -77,7 +77,7 @@ test('tells that a video was saved, and a click shows it', async () => {
   await clickNotification()
   // It is the first one of what was saved.
   await expect(partButton(page, 'Saved')).toHaveAttribute('aria-current', 'page')
-  await expect(button(page, 'Open file: First video')).toBeVisible()
+  await expect(button(page, 'Watch: First video')).toBeVisible()
   const bar = await taskbar()
   expect(bar).toContain('normal')
   expect(bar.at(-1)).toBe(-1)

@@ -58,6 +58,8 @@ type Events = {
   onAlarm: (event: { mayStart: boolean }) => void
   /** It is time for a reminder, and Grabmux decides what to show. */
   onReminder: () => void
+  /** Only after watchHeadphones. */
+  onHeadphonesOut: () => void
 }
 
 declare class GrabmuxEngine extends NativeModule<Events> {
@@ -194,6 +196,8 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   notify(title: string, body: string, page: string): Promise<void>
   /** Tells the first state soon, and then each change, until it is called with false. */
   watchConnection(isWanted: boolean): Promise<void>
+  /** Tells when headphones are pulled out, until it is called with false. */
+  watchHeadphones(isWanted: boolean): Promise<void>
   /** The mode is "system", "none" or the kind of an own proxy: "http", "https" or "socks5". */
   setConnection(
     mode: string,

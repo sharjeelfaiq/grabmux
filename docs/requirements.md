@@ -87,6 +87,7 @@ is left out.
 | F47 | Failed downloads stay in the history with their reason and log, until the video is saved or the entry removed | GM-239                                     |
 | F48 | Save a video from a terminal, on Windows                                                                      | GM-268                                     |
 | F49 | Let an AI app read, save and stop videos through MCP, on Windows and only if the user allows it               | GM-269                                     |
+| F50 | Watch the saved videos one after the other inside Grabmux                                                     | GM-267                                     |
 
 These rules hold for all of them:
 

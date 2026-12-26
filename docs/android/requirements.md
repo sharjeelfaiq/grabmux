@@ -70,6 +70,28 @@ for about 24 hours. Grabmux shows them on a page of its own and copies what the 
   say who posted the status.
 - Statuses with only text or a voice message are left out, because there is no photo or video of them.
 
+### Watching saved videos (F50)
+
+A press on the picture of a saved video plays it. One video fills the screen at a time, and an upright
+one fills all of it when at most a quarter of its picture is lost.
+
+| What to do                     | On Windows                            | On Android                                    |
+| ------------------------------ | ------------------------------------- | --------------------------------------------- |
+| Go to the next one or the last | Wheel, arrow keys, two buttons        | Swipe, arrow keys, buttons of a screen reader |
+| Pause and play                 | Click, space bar, button              | Tap, button of a headset or keyboard          |
+| Play at 2x                     | Hold the mouse at an edge, or Options | Hold an edge, or Options                      |
+| Options                        | Right click, or the three dots        | Hold the middle, or the three dots            |
+| Move in the video              | The line, or arrows to the side       | The same                                      |
+| Bring the buttons back         | Right click, Escape                   | Hold the middle, Back                         |
+
+- The list is the one of the page Saved, with its order and filter. It ends after the last video, and
+  nothing is suggested or noted.
+- Sound files are left out. A file that is gone or that the device cannot play is passed with a line
+  that says so. If the user has pressed exactly this one, it opens in another app.
+- Playing stops when the app is left. On Android it also stops for a call, for another app that plays
+  something and when headphones are pulled out. It goes on only when the user wants it.
+- Only the video in view and the next one have a player, however long the list is.
+
 ## Things that Android does not have
 
 | On Windows                                  | On Android                                                                                         |

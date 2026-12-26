@@ -12,6 +12,7 @@ import {
 } from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { useVideoStore } from '@shared/ui/video-store'
+import { canWatch, useOpenSaved } from '@shared/ui/watch-store'
 import { isStatus } from '@shared/status'
 import { linkTo } from '@shared/video-link'
 import type { ReactNode } from 'react'
@@ -35,9 +36,9 @@ interface SavedTileProps {
   isRow?: boolean
 }
 
-/** A saved video. Its picture opens the file. */
+/** A saved video. Its picture plays it, or opens a file of another kind. */
 export function SavedTile({ item, isLarge, isRow }: SavedTileProps) {
-  const open = useHistoryStore((state) => state.open)
+  const press = useOpenSaved(item)
   const note = useCopied(item)
   const { videoId, title, durationSeconds, bytes } = item
   const isMissing = bytes === null
@@ -51,13 +52,14 @@ export function SavedTile({ item, isLarge, isRow }: SavedTileProps) {
       picture={
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Open file: ${title}`}
+          accessibilityLabel={`${press.name}: ${title}`}
           accessibilityState={{ disabled: isMissing }}
           disabled={isMissing}
-          onPress={() => void open(item, 'open')}
+          onPress={press.run}
           style={{ minHeight: 48 }}
         >
           <SavedPicture videoId={videoId} isPale={isMissing} style={CORNERS[shape]}>
+            {isLarge && press.isWatch && <Tag style={{ left: 16, bottom: 12 }}>Watch</Tag>}
             {durationSeconds !== null && (
               <Tag style={isLarge ? { right: 16, bottom: 12 } : { right: 6, bottom: 6 }}>
                 {formatDuration(durationSeconds)}
@@ -98,6 +100,7 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
               'Share',
               () => void share(file).then((problem) => useHistoryStore.setState({ problem })),
             )}
+          {canWatch(item) && entry('Open in another app', () => void open(item, 'open'))}
           {entry('Show in folder', () => void open(item, 'show'))}
         </>
       )}

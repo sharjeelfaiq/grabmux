@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import type { HistoryList } from '@shared/api'
-import { deleteTexts, useHistoryList } from '@shared/ui/history-list'
+import { useHistoryList } from '@shared/ui/history-list'
 import { STILL_KNOWN } from '@shared/ui/saved-before'
 import { useHistoryStore } from '@shared/ui/history-store'
+import { DeleteDialog } from '@/components/delete-dialog'
 import { OrderMenu } from '@/components/history-order'
 import { FailedTile, SavedTile } from '@/components/saved-tile'
 import { Button } from '@/components/ui/button'
@@ -15,7 +15,7 @@ const STEP = 24
 
 /** Every saved video with its picture, and the downloads that failed for good. */
 export function Saved() {
-  const { problem, show, deleting } = useHistoryStore()
+  const { problem, show } = useHistoryStore()
   const { entries, search, nothing, filter, filters, total, isEmpty } = useHistoryList()
   const [count, setCount] = useState(STEP)
   const [isAsking, setIsAsking] = useState(false)
@@ -73,7 +73,7 @@ export function Saved() {
           Clear history
         </Button>
       )}
-      {deleting && <DeleteDialog item={deleting} />}
+      <DeleteDialog />
       {isAsking && <ClearDialog onClose={() => setIsAsking(false)} />}
     </section>
   )
@@ -99,24 +99,6 @@ function ClearDialog({ onClose }: { onClose: () => void }) {
         >
           Clear history
         </Button>
-      </div>
-    </Dialog>
-  )
-}
-
-function DeleteDialog({ item }: { item: HistoryList[number] }) {
-  const { askToDelete, deleteFiles } = useHistoryStore()
-  const texts = deleteTexts(item)
-  const close = () => askToDelete(null)
-  return (
-    <Dialog title={texts.title} onClose={close}>
-      <p className="mt-2 font-semibold wrap-anywhere">{texts.name}</p>
-      <p className="mt-1">{texts.note}</p>
-      <div className="mt-5 flex flex-wrap gap-2">
-        <Button variant="default" onClick={close}>
-          {texts.keep}
-        </Button>
-        <Button onClick={() => void deleteFiles()}>{texts.delete}</Button>
       </div>
     </Dialog>
   )

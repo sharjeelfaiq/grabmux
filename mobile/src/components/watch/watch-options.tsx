@@ -1,0 +1,67 @@
+import { useHistoryStore } from '@shared/ui/history-store'
+import { AFTER, SPEEDS, useWatchStore, type Watched } from '@shared/ui/watch-store'
+import { View } from 'react-native'
+import { Button } from '../../ui/button'
+import { Sheet, SHEET_PADDING, SheetTitle } from '../../ui/sheet'
+import { Text } from '../../ui/text'
+import { WordTabs } from '../../ui/word-tabs'
+import { share } from '../share'
+
+/** Everything that is seldom needed while watching. Holding the middle of the picture opens it too. */
+export function WatchOptions({ now }: { now: Watched }) {
+  const { speed, after, change, openElsewhere } = useWatchStore()
+  const askToDelete = useHistoryStore((state) => state.askToDelete)
+  const close = () => change({ areOptionsOpen: false })
+  const entry = (name: string, run: () => void) => (
+    <Button
+      variant="row"
+      onPress={() => {
+        close()
+        run()
+      }}
+    >
+      {name}
+    </Button>
+  )
+  return (
+    <Sheet label="Options" onClose={close}>
+      <SheetTitle title="Options" onClose={close} />
+      <View style={{ marginHorizontal: -SHEET_PADDING }}>
+        <Text size="small" tone="muted" style={{ paddingHorizontal: SHEET_PADDING }}>
+          Speed
+        </Text>
+        <WordTabs
+          label="Speed"
+          role="radio"
+          choices={SPEEDS}
+          chosen={speed}
+          onChange={(speed) => change({ speed })}
+        />
+        <Text size="small" tone="muted" style={{ paddingHorizontal: SHEET_PADDING, paddingTop: 8 }}>
+          After the video
+        </Text>
+        <WordTabs
+          label="After the video"
+          role="radio"
+          choices={AFTER}
+          chosen={after}
+          onChange={(after) => change({ after })}
+        />
+      </View>
+      <View style={{ marginHorizontal: -8 }}>
+        {entry('Share', () => {
+          change({ isPaused: true })
+          void share(now.file).then((problem) => problem && change({ note: problem }))
+        })}
+        {entry('Only the video', () =>
+          change({
+            isBare: true,
+            note: 'Hold the middle of the picture to bring the buttons back.',
+          }),
+        )}
+        {entry('Open in another app', () => void openElsewhere('open'))}
+        {entry('Delete file', () => askToDelete(now.item))}
+      </View>
+    </Sheet>
+  )
+}
