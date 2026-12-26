@@ -45,6 +45,7 @@ export const phone = {
   way: null as object | null,
   reached: 'yes' as 'yes' | 'proxy-login',
   isWoken: false,
+  lastEnd: null as { at: number; by: 'system' | 'crash' | 'unknown' } | null,
   canStartOnTime: true,
   opened: [] as string[],
   shared: [] as string[],
@@ -281,6 +282,7 @@ const engine = {
   systemProxy: async () => null,
   reach: async () => phone.reached,
   isWoken: () => phone.isWoken,
+  lastEnd: async () => phone.lastEnd,
   canStartOnTime: async () => phone.canStartOnTime,
   askToStartOnTime: async () => void (phone.canStartOnTime = true),
   notify: async (title: string, body: string, page: string, sound: string | null) =>

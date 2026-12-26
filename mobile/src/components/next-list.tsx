@@ -14,6 +14,7 @@ import { Notice, Stack, Wrap } from '../ui/layout'
 import { MenuButton, MoreMenu } from '../ui/more-menu'
 import { Alert, Heading, Status, Text } from '../ui/text'
 import { ReminderNotices } from './bot-check'
+import { CutOffNotice } from './cut-off'
 import { FailureReport } from './failure-message'
 import { NextGroup } from './next-group'
 import { NextRow } from './next-row'
@@ -82,6 +83,7 @@ export function QueueNotices({ queue }: { queue: QueueState }) {
           onSignedIn={start}
         />
       )}
+      <CutOffNotice />
       <ReminderNotices queue={queue} start={start} />
       {schedule && <ScheduleNotice schedule={schedule} />}
       <ScheduleDialog />

@@ -121,7 +121,7 @@ export class OwnConnection {
   async isThere(): Promise<boolean> {
     await (this.used ?? this.apply())
     // YouTube is asked last, because it counts requests.
-    for (const { address } of TESTS.toReversed()) {
+    for (const { address } of [...TESTS].reverse()) {
       if ((await this.port.reach(address)) === 'yes') return true
     }
     return false

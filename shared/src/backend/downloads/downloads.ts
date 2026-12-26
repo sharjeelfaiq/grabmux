@@ -11,6 +11,7 @@ import type { KnownVideo } from '../reading/readings'
 import type { DownloadRun } from '../video/download-video'
 import { afterLoss, endOfJob, type EndedJobs, type RunningJob } from './end-of-job'
 import { busy, refused, type DownloadChoice, type Job, type Launched } from './job'
+import { listPlaced, notePlaced } from './placed'
 import { coverOf, prepareJob, prepareMerge } from './prepare-job'
 import { noteRecording, readRecording } from './recordings'
 import { runJob } from './run-job'
@@ -21,6 +22,7 @@ type DownloadOptions = Pick<
   | 'programs'
   | 'settings'
   | 'history'
+  | 'queue'
   | 'pictures'
   | 'fetchCover'
   | 'sponsorBlock'
@@ -71,12 +73,19 @@ export class Downloads {
     private readonly onEnd: (title: string, event: DownloadEvent) => void,
     /** The internet was lost. Answers whether this one waits until it is back. */
     private readonly mayWait: (job: Job, isQueued: boolean) => boolean,
-  ) {}
+  ) {
+    listPlaced(options)
+  }
 
   get current(): { jobId: string; title: string; workFolder?: string } | undefined {
     if (!this.active) return undefined
     const { jobId, job, workFolder } = this.active
     return { jobId, title: job.details.title, workFolder }
+  }
+
+  /** What is being saved without the queue. */
+  get runningAlone(): Pick<RunningJob, 'jobId' | 'job'> | undefined {
+    return this.active?.isQueued ? undefined : this.active
   }
 
   /** Also while a download is getting ready. */
@@ -263,6 +272,7 @@ export class Downloads {
       onRefused: () => this.inSinglePieces.add(id),
       readAgain: () => this.readAgain(id),
       onProgress: (progress) => this.options.send({ type: 'progress', jobId, progress }),
+      onPlaced: (file) => notePlaced(this.options, job, running.workFolder ?? '', file),
       onWorkFolder: (folder) => {
         running.workFolder = folder
         const { quality, subtitles } = job

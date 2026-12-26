@@ -156,6 +156,12 @@ export const FAILURE_TEXTS = {
       'Check your internet connection, then try again. If it goes through a proxy, choose that in Settings under Internet.',
     next: 'try-again',
   },
+  stuck: {
+    title: 'Grabmux had to give up on this video',
+    message:
+      'A program that Grabmux works with stopped working, also at the second try. Close other apps or restart your device, and try again.',
+    next: 'try-again',
+  },
   server: {
     title: 'YouTube does not send this video now',
     message:

@@ -36,7 +36,7 @@ export class Backend extends QueueRequests implements Handlers {
   readonly texts: VideoTexts
   protected readonly lists: VideoLists
   protected readonly followed: FollowedLists
-  private readonly downloads: Downloads
+  protected readonly downloads: Downloads
   private readonly guard: ConnectionGuard
   private readonly awake: StayAwake
   readonly queue: VideoQueue
@@ -196,7 +196,7 @@ export class Backend extends QueueRequests implements Handlers {
     return this.downloads.isRecording
   }
 
-  /** Of the video that is being saved now. */
+  /** Of what is being saved. */
   get currentTitle(): string | undefined {
     return this.downloads.current?.title ?? this.queue.runningTitle
   }
@@ -292,9 +292,10 @@ export class Backend extends QueueRequests implements Handlers {
     if (event.jobId !== this.queue.jobId) this.teller.tell(downloadNotice(title, event))
   }
 
-  /** After everything that can start or end a download. */
+  /** After each start and end. */
   private updateAwake(): void {
     const isOpen = !this.closing.signal.aborted
+    if (isOpen) this.queue.cutOff.note()
     this.awake.update({
       isWorking:
         isOpen && (this.isDownloading || this.queue.needsDevice || this.followed.isLooking),

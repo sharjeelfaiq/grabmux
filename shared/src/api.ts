@@ -115,6 +115,7 @@ export interface GrabmuxApi {
   saveText(input: RequestInput<'text:save'>): Promise<TextOutcome>
   forgetBotCheck(input: RequestInput<'bot-check:forget'>): Promise<null>
   remindOfQueue(input: RequestInput<'queue:remind'>): Promise<QueueState>
+  endCutOff(input: RequestInput<'queue:cut-off'>): Promise<QueueState>
   openList(input: RequestInput<'list:open'>): Promise<ListReply>
   channelTabs(input: RequestInput<'list:tabs'>): Promise<ChannelTab[]>
   moreOfList(input: RequestInput<'list:more'>): Promise<ListPart>
@@ -211,6 +212,9 @@ export interface GrabmuxApi {
   openFeedback(): Promise<string | null>
   openWebsite(input: RequestInput<'website:open'>): Promise<string | null>
   openReport(): Promise<string | null>
+  noteCrash(input: RequestInput<'crash:note'>): Promise<null>
+  countCrashes(): Promise<number>
+  copyCrashes(): Promise<null>
   openExtension(input: RequestInput<'session:open-extension'>): Promise<string | null>
   saveBackup(): Promise<BackupSaveReply>
   openBackup(): Promise<BackupOpenReply>

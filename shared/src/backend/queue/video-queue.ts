@@ -14,6 +14,7 @@ import type { Tell } from '../teller'
 import { usableQuality } from '../video/qualities'
 import type { VideoDetails } from '../video/parse-details'
 import { changedChoice, idsToChange } from './change-queued'
+import { CutOffWork } from './cut-off'
 import { describeHold } from './describe-hold'
 import { DownloadQueue } from './download-queue'
 import { QueueAdditions } from './queue-additions'
@@ -28,6 +29,8 @@ import { Schedule } from './schedule'
 type QueueOptions = Pick<
   BackendOptions,
   | 'queue'
+  | 'unfinished'
+  | 'howEnded'
   | 'settings'
   | 'pictures'
   | 'kept'
@@ -50,6 +53,7 @@ export class VideoQueue {
   readonly additions: QueueAdditions
   readonly schedule: Schedule
   readonly planned: PlannedDownloads
+  readonly cutOff: CutOffWork
   private readonly reminders: Reminders
 
   constructor(
@@ -91,6 +95,7 @@ export class VideoQueue {
         planned: this.planned.items,
         recording: this.planned.recording,
         reminders: this.reminders.list(),
+        cutOff: this.cutOff.shown,
       }),
       mayDownload: () => guard.mayDownload(),
       isMissing: () => guard.isMissing,
@@ -108,6 +113,7 @@ export class VideoQueue {
         if (isNew) onHold()
       },
     })
+    this.cutOff = new CutOffWork(options, this.queue, downloads, () => this.queue.report())
     this.schedule = new Schedule({
       settings: options.settings,
       start: () => this.queue.start(),
@@ -286,6 +292,7 @@ export class VideoQueue {
 
   /** Nothing starts any more. */
   close(): void {
+    this.cutOff.close()
     this.schedule.close()
     this.planned.close()
     this.reminders.close()

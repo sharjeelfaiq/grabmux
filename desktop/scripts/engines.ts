@@ -5,6 +5,7 @@ import { basename, join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream } from 'node:stream/web'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { sha256, type EngineRecord } from '../src/main/engines/record.ts'
 
@@ -27,7 +28,7 @@ interface InstalledEngine extends EngineRecord {
 /** Saves a URL to a file and deletes it again unless the checksum matches. */
 async function downloadVerified(url: string, expected: string, file: string): Promise<void> {
   try {
-    const response = await fetch(url)
+    const response = await fetchPatiently(url)
     if (!response.ok || !response.body) throw new Error(`${url} answered ${response.status}`)
     await pipeline(Readable.fromWeb(response.body as ReadableStream), createWriteStream(file))
     const actual = await sha256(file)
@@ -38,6 +39,15 @@ async function downloadVerified(url: string, expected: string, file: string): Pr
     await rm(file, { force: true })
     throw error
   }
+}
+
+/** GitHub sometimes answers that it is busy for some seconds. */
+async function fetchPatiently(url: string, waits = [2000, 10_000]): Promise<Response> {
+  const response = await fetch(url)
+  const [wait, ...later] = waits
+  if (response.status < 500 || wait === undefined) return response
+  await sleep(wait)
+  return fetchPatiently(url, later)
 }
 
 /** FFmpeg may be bundled only as an LGPL build. */

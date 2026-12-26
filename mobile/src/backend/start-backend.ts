@@ -11,6 +11,7 @@ import { answerRequest } from '@shared/backend/answer-request'
 import { AppUpdates } from '@shared/backend/app-updates'
 import { Backend } from '@shared/backend/backend'
 import { FailedStore } from '@shared/backend/database/failed'
+import { Crashes } from '@shared/backend/crashes'
 import { HistoryStore } from '@shared/backend/database/history'
 import { KeptListStore } from '@shared/backend/database/kept-lists'
 import { PictureStore } from '@shared/backend/database/pictures'
@@ -218,12 +219,14 @@ export function startBackend(options: StartOptions) {
       }
     },
     logFolder: join(files, 'logs'),
+    crashes: new Crashes(join(files, 'crashes.jsonl'), options.version),
     ownFolders: [],
     send: (event) => {
       work.show(event)
       events.send(DOWNLOAD_EVENT, event)
     },
     isWoken,
+    howEnded: () => engine.lastEnd(),
     remindsWhenClosed: true,
     mayStartQueue: () => AppState.currentState === 'active',
     sendQueue: (queue) => {

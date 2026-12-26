@@ -107,7 +107,7 @@ A new action, setting, option or tool needs a place here.
 | The queue: start, stop, order, try again        | `getQueue`, `onQueueChange`, `addToQueue`, `addPostToQueue`, `startQueue`, `moveInQueue`, `changeGroup`, `removeFromQueue`, `retryInQueue`, `cancelInQueue`        |
 | Change what waits, and undo                     | `getQueuedVideo`, `changeInQueue`, `restoreQueue`, `restoreHistory`, `forgetRemoved`                                                                               |
 | Start the queue at a chosen time                | `scheduleQueue`                                                                                                                                                    |
-| Go on after an interruption                     | `getUnfinished`, `deleteUnfinished`, `mergeAgain`                                                                                                                  |
+| Go on after an interruption                     | `getUnfinished`, `deleteUnfinished`, `mergeAgain`, `endCutOff`                                                                                                     |
 | Subtitles, also without the video               | `subtitleLanguages`, `subtitleFormat`, `embedSubtitles`                                                                                                            |
 | Playlists, channels, posts and profiles         | `openList`, `channelTabs`, `moreOfList`, `readListVideo`, `closeList`, `addListToQueue`                                                                            |
 | Keep a list and look for new videos             | `getKeptLists`, `keepList`, `changeKeptList`, `removeKeptList`, `lookForNew`, `stopLooking`, `showNew`, `skipNew`                                                  |
@@ -134,7 +134,7 @@ A new action, setting, option or tool needs a place here.
 | Notifications and sounds                        | `notifications`, `sounds`, `onSound`                                                                                                                               |
 | Keep working in the background                  | `hiddenNoticeRead`, `whenClosed`                                                                                                                                   |
 | Which sites work, and a fault for everyone      | `getOutage`, `closeOutage`                                                                                                                                         |
-| Report a problem                                | `openFeedback`, `openReport`                                                                                                                                       |
+| Report a problem                                | `openFeedback`, `openReport`, `noteCrash`, `countCrashes`, `copyCrashes`                                                                                           |
 | Help, About and licences                        | `getAbout`, `openLicence`, `openWebsite`, `copyLink`, `getSettings`, `setSettings`, `--help`, `--version`                                                          |
 | AI apps                                         | `aiApps`, `getAiSetup`, `copyAiSetup`                                                                                                                              |
 

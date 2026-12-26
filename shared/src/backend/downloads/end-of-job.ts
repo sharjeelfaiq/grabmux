@@ -8,12 +8,13 @@ import { errorText } from '../error-text'
 import type { Logs } from '../logs'
 import type { BackendOptions } from '../options'
 import { classifyFailure } from '../video/classify-failure'
-import { failureKind, type DownloadResult } from '../video/download-video'
+import type { DownloadResult } from '../video/download-video'
+import { failureKind } from '../video/failure-kind'
 import { findWorkFiles } from '../video/fetch-streams'
 import type { Job } from './job'
 import { discard } from './unfinished-files'
 
-type EndOptions = Pick<BackendOptions, 'history' | 'pictures' | 'unfinished'>
+type EndOptions = Pick<BackendOptions, 'settings' | 'history' | 'pictures' | 'unfinished'>
 type Result<S extends DownloadResult['status']> = Extract<DownloadResult, { status: S }>
 
 /** A download that is running. */
@@ -76,7 +77,7 @@ export function afterLoss(
 }
 
 async function saved(
-  { history, pictures, unfinished }: EndOptions,
+  { settings, history, pictures, unfinished }: EndOptions,
   { jobId, job, log, workFolder }: RunningJob,
   { savedFiles }: EndedJobs,
   { file, files, subtitles, notes, recordedSeconds }: Result<'saved'>,
@@ -100,6 +101,7 @@ async function saved(
     log.write(`History: ${errorText(error)}`)
   }
   if (workFolder) unfinished.forget(workFolder)
+  settings.placed = null
   const missing = (job.quality.extras ?? []).filter(
     (one) => !files?.some(({ title }) => title === EXTRA_NAMES[one]),
   )

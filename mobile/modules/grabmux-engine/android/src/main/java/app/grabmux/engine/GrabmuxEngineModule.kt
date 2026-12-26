@@ -53,6 +53,7 @@ class GrabmuxEngineModule : Module() {
     )
 
     OnCreate {
+      Crashes.watch(context)
       WorkService.onCancel = { sendEvent("onCancelWork") }
       WorkService.onTimeOver = { sendEvent("onWorkTimeOver") }
       QueueAlarm.onAlarm = { mayStart -> sendEvent("onAlarm", mapOf("mayStart" to mayStart)) }
@@ -188,6 +189,7 @@ class GrabmuxEngineModule : Module() {
     }
     AsyncFunction("showWaiting") { text: String? -> Notices.showWaiting(context, text) }
     Function("isWoken") { QueueAlarm.isOpening }
+    AsyncFunction("lastEnd") Coroutine { -> inBackground { LastEnd.read(context) } }
     AsyncFunction("canStartOnTime") { QueueAlarm.canBeExact(context) }
     AsyncFunction("askToStartOnTime") { QueueAlarm.askForExact(context) }.runOnQueue(Queues.MAIN)
     AsyncFunction("notify") { title: String, body: String, page: String, sound: String? ->

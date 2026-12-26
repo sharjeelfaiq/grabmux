@@ -44,6 +44,8 @@ interface QueueStore {
   /** Saves a video with the usual choices, without waiting until it was read. */
   saveLink: (link: string) => Promise<void>
   start: () => Promise<void>
+  /** Goes on with what was cut off, or only closes the message. */
+  endCutOff: (goesOn: boolean) => Promise<void>
   /** Downloads one that waits, although the connection can cost data. */
   allowData: (id: number) => Promise<void>
   move: (input: RequestInput<'queue:move'>) => Promise<void>
@@ -142,6 +144,7 @@ export const useQueueStore = create<QueueStore>((set) => {
     problem: null,
     load: () => change(() => grabmux.getQueue()),
     start,
+    endCutOff: (goesOn) => change(() => grabmux.endCutOff({ goesOn })),
 
     add: async (video, choice) => {
       const ask = () => grabmux.addToQueue({ videoId: video.id, ...choice })

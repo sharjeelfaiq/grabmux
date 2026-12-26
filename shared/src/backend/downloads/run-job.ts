@@ -30,6 +30,7 @@ interface JobRun {
   onProgress: (progress: Progress) => void
   /** Called with the folder for the partial files, as soon as it is known. */
   onWorkFolder: (folder: string) => void
+  onPlaced: (file: string) => void
 }
 
 /** Starts a job and reports how far it is, until stopReports is called. */

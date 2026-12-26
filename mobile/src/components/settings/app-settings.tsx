@@ -13,6 +13,7 @@ import { LineButton } from '../../ui/line-button'
 import { Alert, Text } from '../../ui/text'
 import { AppVersion } from '../app-update'
 import { EngineVersions } from '../engine-versions'
+import { CrashReport } from './crash-report'
 import { FeedbackButton } from '../feedback-button'
 import { BackupLine } from './backup'
 import { DevicesLine } from './devices'
@@ -147,6 +148,7 @@ export function HelpSettings() {
           <FeedbackButton variant="quiet" />
         </Wrap>
       </SettingLine>
+      <CrashReport />
       <LineButton name="About and licences" onPress={() => openPage('about')} />
     </Group>
   )

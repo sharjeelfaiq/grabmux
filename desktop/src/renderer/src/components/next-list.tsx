@@ -8,6 +8,7 @@ import { useQueueStore } from '@shared/ui/queue-store'
 import { useScheduleStore } from '@shared/ui/schedule-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { ReminderNotices } from '@/components/bot-check'
+import { CutOffNotice } from '@/components/cut-off'
 import { FailureReport } from '@/components/failure-message'
 import { NextGroup } from '@/components/next-group'
 import { NextRow } from '@/components/next-row'
@@ -86,6 +87,7 @@ export function QueueNotices({ queue }: { queue: QueueState }) {
           onSignedIn={() => void start()}
         />
       )}
+      <CutOffNotice />
       <ReminderNotices queue={queue} start={() => void start()} />
       {schedule && <ScheduleNotice schedule={schedule} />}
       <ScheduleDialog />

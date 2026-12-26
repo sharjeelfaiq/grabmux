@@ -7,6 +7,7 @@ import {
   MAIN_PAGE,
   api,
   check,
+  clearLog,
   control,
   find,
   freezePrograms,
@@ -171,6 +172,23 @@ test('is stopped from its notification', async () => {
   while (isWorking() && Date.now() < end) await sleep(500)
   check(!isWorking(), 'The download goes on')
   await control('')
+})
+
+test('keeps a crash on the phone for a report', async () => {
+  await restart()
+  // An error in Android's own code in the app, as Android can make it for tests.
+  shell(`am crash ${APP}`)
+  await until(() => shell(`pidof ${APP} || true`).trim() === '', 'the end of the app', 15)
+  await sleep(1000)
+  // It was wanted, so it is no fault of this run.
+  await clearLog()
+  await restart()
+  await openSettings('Errors of Grabmux')
+  await touch('Copy report')
+  await waitFor(/^The report was copied/)
+  picture('crash-report')
+  const kept = shell(`su 0 cat /data/data/${APP}/files/crashes.jsonl`)
+  check(/"where":"system"/.test(kept) && /android\.app\./.test(kept), `It has only: ${kept}`)
 })
 
 test('starts quickly', async () => {

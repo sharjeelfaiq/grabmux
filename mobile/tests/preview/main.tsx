@@ -205,6 +205,10 @@ const queue: QueueState = {
       },
     ],
   }),
+  ...(is('cut-off') && {
+    ...{ isRunning: false },
+    cutOff: { at: new Date().setHours(4, 5), by: 'system' as const },
+  }),
   ...(is('planned') && {
     ...{ isRunning: false },
     schedule: {

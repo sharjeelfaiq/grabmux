@@ -7,6 +7,8 @@ import type { FailureKind } from '@shared/failures'
 const PATTERNS: [FailureKind, RegExp][] = [
   // From engines/only-public.ts, which stops the connection.
   ['home-address', /Grabmux opens only public addresses/],
+  // First, because earlier lines may tell of other problems that were over.
+  ['stuck', /^ERROR: This program stopped working twice/m],
   // Before the network, because yt-dlp says of a proxy too that it could not connect.
   ['proxy-kind', /FFmpeg cannot use this kind of proxy/],
   [

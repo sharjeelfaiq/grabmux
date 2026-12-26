@@ -1,7 +1,7 @@
 import { rename } from 'node:fs/promises'
-import { extname, join } from 'node:path'
+import { dirname, extname, join } from 'node:path'
 import { exactPicture } from '@platform/convert-picture'
-import { runProgram } from '@platform/run-program'
+import { runWatched } from '../run-watched'
 import { lengthOf, type Part } from '@shared/part'
 import { isAnywhere } from '@shared/sites'
 import { openFile } from '../engines/file-formats'
@@ -92,7 +92,8 @@ export async function cutOut(
     startsAt = Math.min(start, Math.max(0, packets[0]?.pts_time ?? start))
   }
   if (isStopped()) return undefined
-  const program = runProgram({
+  const program = runWatched({
+    folder: dirname(file),
     file: request.programs.ffmpeg.path,
     args: [
       ...['-nostdin', '-hide_banner', '-v', 'warning', '-y'],

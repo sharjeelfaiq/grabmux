@@ -44,8 +44,35 @@ test('waits for the internet and goes on when it is back', async () => {
     shell('svc data enable')
   }
   await control('')
-  await waitFor('Saved and checked', 180)
-  check(saved().length === before + 1, 'The video was not saved')
+  // If it was away for long enough, the video goes on in the queue.
+  await until(() => saved().length === before + 1, 'the saved video', 180)
+})
+
+test('goes on with one press after the phone has stopped Grabmux', async () => {
+  await restart()
+  const before = saved().length
+  await showClip()
+  await control('slow=1')
+  await pressDownload()
+  await waitFor(/^\d+%$/, 60)
+  await control('')
+  const id = shell(`pidof ${APP}`).trim()
+  // As Android does it when it needs the memory.
+  shell(`su 0 kill -9 ${id}`)
+  await until(() => shell(`pidof ${APP} || true`).trim() !== id, 'the end of the app', 15)
+  await sleep(2000)
+  await restart()
+  // Before version 11, Android does not say who it was.
+  await waitFor(api >= 30 ? /^Your phone stopped Grabmux / : /^Grabmux was stopped /, 30)
+  if (api >= 30) {
+    await touch('How to prevent it')
+    await waitFor('Open settings for Grabmux')
+  }
+  picture('cut-off')
+  check(saved().length === before, 'It went on by itself')
+  await touch('Continue all')
+  await until(() => saved().length === before + 1, 'the saved video', 180)
+  await until(() => !isWorking(), 'the end of the work', 30)
 })
 
 async function switchOnlyWifi() {

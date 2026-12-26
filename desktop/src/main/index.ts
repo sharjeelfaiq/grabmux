@@ -26,6 +26,7 @@ import { aiSetup } from './ai/ai-setup'
 import { APP_URL, registerSchemes, serveApp } from './app-protocol'
 import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './backend/connect'
+import { watchCrashes } from './crash-watch'
 import { Connection } from './connection/connection'
 import { deleteFile } from './delete-file'
 import { createDialogs } from './dialogs'
@@ -113,6 +114,7 @@ function showWindow(): void {
 }
 
 const dialogs = createDialogs(() => mainWindow)
+const crashes = watchCrashes(() => mainWindow)
 
 function startBackend(): void {
   const data = app.getPath('userData')
@@ -243,6 +245,7 @@ function startBackend(): void {
     watchConnection: watchConnection(app.isPackaged),
     aiSetup: aiSetup(app.isPackaged),
     logFolder: join(data, 'logs'),
+    crashes,
     ownFolders,
     send: (event: DownloadEvent) => {
       terminals?.outside.hear(event)
@@ -262,7 +265,7 @@ function startBackend(): void {
     notify: (notice, how) =>
       showNotification(notice, (window) => window.webContents.send(PAGE_EVENT, notice.page), how),
   })
-  running = { work, settings, notify: showNotification }
+  running = { work, crashes, settings, notify: showNotification }
   powerMonitor.on('resume', () => work.lookForInternet())
   terminals = new Terminals(new Outside({ backend: work, settings, ownFolders }), {
     version: app.getVersion(),

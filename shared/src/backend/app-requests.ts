@@ -110,6 +110,15 @@ export class AppRequests {
   'feedback:open': Answer<'feedback:open'> = () => openPage(this.options, 'feedback')
   'website:open': Answer<'website:open'> = ({ page }) => openPage(this.options, page)
   'report:open': Answer<'report:open'> = () => openPage(this.options, 'report')
+  'crash:note': Answer<'crash:note'> = async ({ text }) => {
+    await this.options.crashes.note('page', text)
+    return null
+  }
+  'crash:count': Answer<'crash:count'> = () => this.options.crashes.count()
+  'crash:copy': Answer<'crash:copy'> = async () => {
+    await this.options.writeClipboard(await this.options.crashes.report())
+    return null
+  }
   'outage:get': Answer<'outage:get'> = () => this.options.outage.get()
   'outage:close': Answer<'outage:close'> = async ({ id }) => {
     this.options.outage.close(id)

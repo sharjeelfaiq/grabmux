@@ -1,5 +1,6 @@
 import { DatabaseProblem } from '@shared/backend/database/migrate'
 import type { ComponentType } from 'react'
+import { CrashGate } from './components/crash-page'
 import { StartProblem } from './components/start-problem'
 import { start } from './start'
 
@@ -8,7 +9,12 @@ export function loadApp(changes?: Parameters<typeof start>[0]): ComponentType {
   try {
     start(changes)
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return (require('./app') as typeof import('./app')).App
+    const { App } = require('./app') as typeof import('./app')
+    return () => (
+      <CrashGate>
+        <App />
+      </CrashGate>
+    )
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
     const isExplained = error instanceof DatabaseProblem

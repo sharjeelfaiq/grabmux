@@ -249,6 +249,16 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Choose “Try again”.',
     ],
   },
+  stuck: {
+    group: 'pc',
+    meaning:
+      'Grabmux works with yt-dlp and FFmpeg. If one of them does nothing for ten minutes, or the system ends it, Grabmux tries once more. Here that did not help either. The other videos of the queue go on.',
+    steps: [
+      'Choose “Try again”.',
+      'If it returns, restart your device and try once more.',
+      'If the save folder is on a stick, a card or a network drive, choose a folder on the device itself.',
+    ],
+  },
   proxy: {
     group: 'youtube',
     meaning:
@@ -353,7 +363,7 @@ const WITH_MORE_SITES: readonly FailureKind[] = [
   'wrong-password',
 ]
 /** Messages that no published version has yet. Take out what a new version brings. */
-const NOT_YET: readonly FailureKind[] = ['server']
+const NOT_YET: readonly FailureKind[] = ['server', 'stuck']
 /** The messages that a published version can show. Only they have a page. */
 export const PROBLEMS = (Object.keys(ANSWERS) as FailureKind[]).filter(
   (kind) => (hasMoreSites || !WITH_MORE_SITES.includes(kind)) && !NOT_YET.includes(kind),

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { queueScheduleSchema, settingsSchema, type QueueSchedule, type Settings } from '@shared/api'
+import { cutOffSchema, type CutOff } from '@shared/messages/cut-off'
 import { USUAL_NAMING } from '@shared/naming'
 import { plannedSchema, type Planned } from '@shared/planned'
 import { FIRST_PRESETS } from '@shared/preset'
@@ -7,6 +8,7 @@ import { DEFAULT_CONTAINER } from '@shared/quality'
 import { siteSchema } from '@shared/site-schema'
 import { USUAL_SPONSORS } from '@shared/sponsors'
 import { DEFAULT_THEME } from '@shared/theme'
+import { placedSchema } from '../downloads/placed'
 import type { Database } from './database'
 
 /** Beside the settings of the user, who never sees them. */
@@ -15,6 +17,9 @@ const BOT_CHECKS = 'botChecks'
 const SCHEDULE = 'schedule'
 const PLANNED = 'planned'
 const AI_REQUESTS = 'aiRequests'
+const WORK = 'work'
+const CUT_OFF = 'cutOff'
+const PLACED = 'placed'
 
 const botChecksSchema = z.partialRecord(
   siteSchema,
@@ -137,6 +142,33 @@ export class SettingsStore {
 
   set aiRequests(times: number[]) {
     this.save({ [AI_REQUESTS]: times })
+  }
+
+  /** What is being saved now, see queue/cut-off.ts. */
+  get work(): CutOff | null {
+    return cutOffSchema.safeParse(parseJson(this.read(WORK) ?? 'null')).data ?? null
+  }
+
+  set work(work: CutOff | null) {
+    this.save({ [WORK]: work })
+  }
+
+  /** The same from before Grabmux was cut off. */
+  get cutOff(): CutOff | null {
+    return cutOffSchema.safeParse(parseJson(this.read(CUT_OFF) ?? 'null')).data ?? null
+  }
+
+  set cutOff(work: CutOff | null) {
+    this.save({ [CUT_OFF]: work })
+  }
+
+  /** A file that is not in the history yet, see downloads/placed.ts. */
+  get placed(): z.infer<typeof placedSchema> | null {
+    return placedSchema.safeParse(parseJson(this.read(PLACED) ?? 'null')).data ?? null
+  }
+
+  set placed(placed: z.infer<typeof placedSchema> | null) {
+    this.save({ [PLACED]: placed })
   }
 
   set(changes: Partial<Settings>): Settings {
