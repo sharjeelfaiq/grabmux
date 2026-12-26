@@ -13,6 +13,7 @@ import android.util.Base64
 import android.util.Size
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 
@@ -48,28 +49,30 @@ internal class Statuses(private val context: Context) {
   /** False, and nothing is kept, if this is not a folder of the app. */
   fun keep(app: String, tree: Uri): Boolean {
     if (!isOf(app, tree)) return false
-    letGo(app)
+    val old = treeOf(app)
+    // The old access is given back only when Android has given the new one.
     resolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    if (old != null && old != tree) {
+      resolver.releasePersistableUriPermission(old, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
     given.edit().putString(app, tree.toString()).apply()
     return true
-  }
-
-  fun letGo(app: String) {
-    treeOf(app)?.let { resolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-    given.edit().remove(app).apply()
   }
 
   /** The newest first. Without a list, the state says why there is none. */
   fun list(app: String): Map<String, Any> {
     val tree = treeOf(app)
       ?: return mapOf("state" to if (given.contains(app)) "taken-back" else "not-chosen")
-    val folders = try {
-      statusFolders(tree, DocumentsContract.getTreeDocumentId(tree), nameOf(tree), 0)
-    } catch (_: Exception) {
-      emptyList()
+    val files = try {
+      val folders = statusFolders(tree, DocumentsContract.getTreeDocumentId(tree), nameOf(tree), 0)
+      if (folders.isEmpty()) return mapOf("state" to "missing")
+      folders.flatMap { children(tree, it) }
+    } catch (error: Exception) {
+      // Some versions of Android call a folder that is gone a wrong argument.
+      val isGone = error is FileNotFoundException || error is IllegalArgumentException
+      return mapOf("state" to if (isGone) "missing" else "failed")
     }
-    if (folders.isEmpty()) return mapOf("state" to "missing")
-    val items = folders.flatMap { children(tree, it) }
+    val items = files
       .filter { it.type.startsWith("image/") || it.type.startsWith("video/") }
       .sortedByDescending { it.changedAt }
       .map {
