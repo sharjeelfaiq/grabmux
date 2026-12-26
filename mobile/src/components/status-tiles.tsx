@@ -2,13 +2,14 @@ import { statusId } from '@shared/status'
 import { dateInSentence } from '@shared/ui/date-text'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { useEffect, useState } from 'react'
-import { Image, Pressable, useWindowDimensions, View } from 'react-native'
+import { Pressable, useWindowDimensions, View } from 'react-native'
 import engine, { type StatusFile } from '../../modules/grabmux-engine'
 import { useStatusStore } from '../store/status-store'
 import { Button } from '../ui/button'
 import { Mark } from '../ui/choice'
 import { RADIUS, useColours } from '../ui/colours'
 import { Stack } from '../ui/layout'
+import { SoftPicture } from '../ui/soft-picture'
 import { Frame, Tag } from './picture'
 
 const STEP = 30
@@ -77,13 +78,7 @@ function StatusTile({ status, isTicked, isSaved, onPress }: StatusTileProps) {
       }}
     >
       <Frame hasPicture={picture !== null} style={{ aspectRatio: 3 / 4 }}>
-        {picture && (
-          <Image
-            source={{ uri: picture }}
-            resizeMode="cover"
-            style={{ width: '100%', height: '100%' }}
-          />
-        )}
+        {picture && <SoftPicture source={{ uri: picture }} resizeMode="cover" />}
         <View
           style={{
             position: 'absolute',

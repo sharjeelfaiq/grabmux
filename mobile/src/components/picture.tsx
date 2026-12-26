@@ -1,8 +1,9 @@
 import { showPicture } from '@shared/ui/picture'
 import { largePicture } from '@shared/ui/video-facts'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Image, View, type ViewStyle } from 'react-native'
+import { View, type ViewStyle } from 'react-native'
 import { RADIUS, TAG, useColours } from '../ui/colours'
+import { SoftPicture } from '../ui/soft-picture'
 import { Text } from '../ui/text'
 
 /** What YouTube sends in place of a picture that it does not have is this wide. */
@@ -28,7 +29,7 @@ export function LargeImage({ picture }: { picture: LargePicture }) {
   const { url, isHigh, setIsHigh, skip } = picture
   if (!url) return null
   return (
-    <Image
+    <SoftPicture
       source={{ uri: url }}
       resizeMode={isHigh ? 'contain' : 'cover'}
       onError={skip}
@@ -38,7 +39,6 @@ export function LargeImage({ picture }: { picture: LargePicture }) {
         if (source.width <= NONE_WIDTH && url.startsWith('https:')) skip()
         setIsHigh(source.height > source.width)
       }}
-      style={{ width: '100%', height: '100%' }}
     />
   )
 }
@@ -130,10 +130,10 @@ export function SavedPicture({ videoId, isPale, style, children }: SavedPictureP
   return (
     <Frame hasPicture={address !== null} style={style}>
       {address && (
-        <Image
+        <SoftPicture
           source={{ uri: address }}
           resizeMode="cover"
-          style={{ width: '100%', height: '100%', opacity: isPale ? 0.4 : 1 }}
+          style={{ opacity: isPale ? 0.4 : 1 }}
         />
       )}
       {children}

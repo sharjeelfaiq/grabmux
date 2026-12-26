@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Pressable, View, type PressableProps, type ViewStyle } from 'react-native'
 import { RADIUS, useColours } from './colours'
+import { Released } from './released'
 import { Text } from './text'
 
 interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
@@ -48,6 +49,7 @@ export function Button(props: ButtonProps) {
             backgroundColor: ground(pressed),
           }}
         >
+          <Released isPressed={pressed} colour={ground(true)} radius={RADIUS.medium} />
           <Text
             isBold
             tone={disabled ? 'muted' : isOn ? 'onChosen' : isMain ? 'onSignal' : 'normal'}

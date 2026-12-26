@@ -96,6 +96,7 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 - When the device asks for less motion, nothing moves. On Windows that is "Animation effects", and on
   Android "Remove animations".
 - A motion never holds anything up. The app does its work first, and a press counts while something moves.
+- On Android a pressed button answers at once, and only its release is soft.
 - These stay still: what is pointed at, problems, words and numbers, and the page while it scrolls.
 - Only the place and the transparency move, and colours change, because the graphics chip can do that
   without slowing a download.

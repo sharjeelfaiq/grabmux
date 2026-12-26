@@ -6,13 +6,15 @@ import { useListStore } from '@shared/ui/list-store'
 import { hasPicture, listProblem, useListTexts, waitingTexts } from '@shared/ui/list-texts'
 import { useSavedMark } from '@shared/ui/saved-before'
 import { useEffect } from 'react'
-import { FlatList, Image, Pressable, View } from 'react-native'
+import { FlatList, Pressable, View } from 'react-native'
 import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
 import { Choice, RadioChoices } from '../ui/choice'
 import { RADIUS, useColours } from '../ui/colours'
 import { Stack, Wrap } from '../ui/layout'
+import { Released } from '../ui/released'
 import { Sheet, SheetTitle } from '../ui/sheet'
+import { SoftPicture } from '../ui/soft-picture'
 import { Alert, Status, Text } from '../ui/text'
 import { FailureMessage } from './failure-message'
 import { KeepList } from './kept-lists'
@@ -235,7 +237,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
         backgroundColor: colours.muted,
       }}
     >
-      {address && <Image source={{ uri: address }} style={{ width: '100%', height: '100%' }} />}
+      {address && <SoftPicture source={{ uri: address }} />}
     </View>
   )
   if (list) {
@@ -249,10 +251,15 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
           pressed && { backgroundColor: colours.muted },
         ]}
       >
-        {picture}
-        <Text style={{ flex: 1 }} numberOfLines={2}>
-          {title}
-        </Text>
+        {({ pressed }) => (
+          <>
+            <Released isPressed={pressed} colour={colours.muted} />
+            {picture}
+            <Text style={{ flex: 1 }} numberOfLines={2}>
+              {title}
+            </Text>
+          </>
+        )}
       </Pressable>
     )
   }

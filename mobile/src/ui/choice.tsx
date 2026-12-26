@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Pressable, View, type ViewStyle } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { RADIUS, useColours } from './colours'
+import { Released } from './released'
 import { Text } from './text'
 
 /** Only a drawing. The row around it is the control. */
@@ -109,9 +110,20 @@ export function RadioChoices<T>({ label, choices, chosen, onChange }: RadioChoic
                   : undefined,
             })}
           >
-            <Text isBold tone={isChosen ? 'onChosen' : 'normal'}>
-              {choice.label}
-            </Text>
+            {({ pressed }) => (
+              <>
+                {!isChosen && (
+                  <Released
+                    isPressed={pressed}
+                    colour={colours['muted-hover']}
+                    radius={RADIUS.medium}
+                  />
+                )}
+                <Text isBold tone={isChosen ? 'onChosen' : 'normal'}>
+                  {choice.label}
+                </Text>
+              </>
+            )}
           </Pressable>
         )
       })}

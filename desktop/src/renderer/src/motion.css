@@ -10,6 +10,26 @@
   --motion-long: 250ms;
 }
 
+/* What can be pressed changes its colours, and never its place or size. The outline for the keyboard is
+   there at once. */
+@layer base {
+  button,
+  label,
+  label span,
+  select {
+    transition: var(--motion-fade) linear;
+    transition-property: color, background-color, border-color;
+  }
+}
+
+/* A picture appears once it is loaded, which components/soft-picture.tsx says. */
+.soft-picture {
+  transition: opacity var(--motion-short) linear;
+  &:not([data-loaded]) {
+    opacity: 0;
+  }
+}
+
 @keyframes appears {
   from {
     opacity: 0;

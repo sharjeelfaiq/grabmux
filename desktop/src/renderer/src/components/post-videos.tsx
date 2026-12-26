@@ -1,6 +1,7 @@
 import type { Post } from '@shared/api'
 import { formatDuration } from '@shared/format-duration'
 import { useVideoStore } from '@shared/ui/video-store'
+import { SoftPicture } from '@/components/soft-picture'
 import { Tick } from '@/components/ui/tick'
 
 /** Every video of a post, to leave some of them out. */
@@ -16,9 +17,7 @@ export function PostVideos({ post }: { post: Post }) {
           <label className="flex cursor-pointer items-center gap-3 py-2.5">
             <Tick checked={parts.includes(id)} onChange={(isWanted) => choosePart(id, isWanted)} />
             <span className="grid aspect-video w-24 shrink-0 place-items-center overflow-hidden rounded-md bg-muted">
-              {thumbnailUrl && (
-                <img src={thumbnailUrl} alt="" className="size-full object-contain" />
-              )}
+              {thumbnailUrl && <SoftPicture src={thumbnailUrl} className="object-contain" />}
             </span>
             <span className="line-clamp-2 min-w-0 flex-1 font-semibold wrap-anywhere">
               {index + 1}. {title}

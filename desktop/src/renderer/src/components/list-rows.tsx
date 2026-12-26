@@ -5,6 +5,7 @@ import type { PlacedEntry } from '@shared/list-filter'
 import { hasPicture, listProblem } from '@shared/ui/list-texts'
 import { useSavedMark } from '@shared/ui/saved-before'
 import { useSavedPicture } from '@/components/picture'
+import { SoftPicture } from '@/components/soft-picture'
 import { Tick } from '@/components/ui/tick'
 
 const ROW = 64
@@ -95,7 +96,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
   }
   const picture = hasPicture(entry.id) && (
     <span className="aspect-video w-20 shrink-0 overflow-hidden rounded-md bg-muted">
-      {address && <img src={address} alt="" className="size-full object-cover" />}
+      {address && <SoftPicture src={address} className="object-cover" />}
     </span>
   )
   if (list) {

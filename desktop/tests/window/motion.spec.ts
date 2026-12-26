@@ -255,3 +255,58 @@ test('glides from one report of a download to the next', async () => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   expect(await report(50)).toBe(0)
 })
+
+/** What changes softly inside a part of the page. */
+const changing = (part: ReturnType<typeof button>) =>
+  part.evaluate((one) => {
+    const all = one.getAnimations({ subtree: true })
+    return all.flatMap((change) =>
+      change instanceof CSSTransition ? change.transitionProperty : [],
+    )
+  })
+
+test('lets a switch slide and a choice change its colours', async () => {
+  await open()
+  await button(page, 'Settings').click()
+  await slowDown()
+  const choice = page.locator('label', { has: page.getByRole('radio', { name: 'MKV' }) })
+  await choice.click({ force: true })
+  await expect(choice.getByRole('radio')).toBeChecked()
+  expect(await changing(choice)).toEqual(expect.arrayContaining(['background-color', 'color']))
+  await press('Internet')
+  const control = page.getByRole('switch').first()
+  const track = page.locator('span:has(> [role=switch])').first()
+  const wasOn = await control.isChecked()
+  await control.click({ force: true })
+  await expect(control).toBeChecked({ checked: !wasOn })
+  expect(await changing(track)).toContain('translate')
+  // What is pointed at changes its colour and nothing else.
+  await button(page, 'Done').hover()
+  expect(await changing(button(page, 'Done'))).toEqual(['background-color'])
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await control.click({ force: true })
+  await expect(control).toBeChecked({ checked: wasOn })
+  expect(await changing(track)).toEqual([])
+})
+
+test('lets a picture appear when it is loaded', async () => {
+  await open()
+  let send = () => {}
+  const isAsked = new Promise<void>((asked) => {
+    void page.route('https://i.ytimg.com/**', async (route) => {
+      asked()
+      await new Promise<void>((resolve) => (send = resolve))
+      const body = '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"/>'
+      await route.fulfill({ body, contentType: 'image/svg+xml' })
+    })
+  })
+  await pasteLink(page, linkOf('works_00001'))
+  await isAsked
+  await slowDown()
+  const picture = panel(page).locator('img').first()
+  await expect(picture).toHaveCSS('opacity', '0')
+  send()
+  await expect.poll(() => changing(picture)).toEqual(['opacity'])
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(picture).toHaveCSS('opacity', '1')
+})

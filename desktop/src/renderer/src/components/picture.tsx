@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { showPicture } from '@shared/ui/picture'
 import { largePicture } from '@shared/ui/video-facts'
 import { cn } from '@/lib/utils'
+import { SoftPicture } from './soft-picture'
 
 /** What YouTube sends in place of a picture that it does not have is this wide. */
 const NONE_WIDTH = 120
@@ -21,20 +22,15 @@ export function LargeImage({ picture, className }: { picture: LargePicture; clas
   const [isHigh, setIsHigh] = useState(false)
   if (!url) return null
   return (
-    <img
+    <SoftPicture
       src={url}
-      alt=""
       referrerPolicy="no-referrer"
       onError={skip}
       onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
         if (naturalWidth <= NONE_WIDTH && url.startsWith('https:')) skip()
         setIsHigh(naturalHeight > naturalWidth)
       }}
-      className={cn(
-        'absolute inset-0 size-full',
-        isHigh ? 'object-contain' : 'object-cover',
-        className,
-      )}
+      className={cn('absolute inset-0', isHigh ? 'object-contain' : 'object-cover', className)}
     />
   )
 }
@@ -92,10 +88,9 @@ export function SavedPicture({ videoId, className, imageClassName, children }: S
   return (
     <Frame hasPicture={address !== null} className={className}>
       {address && (
-        <img
+        <SoftPicture
           src={address}
-          alt=""
-          className={cn('absolute inset-0 size-full object-cover', imageClassName)}
+          className={cn('absolute inset-0 object-cover', imageClassName)}
         />
       )}
       {children}

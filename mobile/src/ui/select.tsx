@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg'
 import { Choice } from './choice'
 import { RADIUS, useColours } from './colours'
 import { Dialog } from './dialog'
+import { Released } from './released'
 import { Text } from './text'
 
 interface SelectProps<T> {
@@ -38,12 +39,17 @@ export function Select<T extends string | number>(props: SelectProps<T>) {
           backgroundColor: pressed ? colours['muted-hover'] : colours.muted,
         })}
       >
-        <Text isBold style={{ flexShrink: 1, flexGrow: 1 }}>
-          {chosen}
-        </Text>
-        <Svg width={12} height={8} viewBox="0 0 12 8">
-          <Path d="M1 1.5l5 5 5-5" fill="none" stroke={colours.foreground} strokeWidth={1.5} />
-        </Svg>
+        {({ pressed }) => (
+          <>
+            <Released isPressed={pressed} colour={colours['muted-hover']} radius={RADIUS.medium} />
+            <Text isBold style={{ flexShrink: 1, flexGrow: 1 }}>
+              {chosen}
+            </Text>
+            <Svg width={12} height={8} viewBox="0 0 12 8">
+              <Path d="M1 1.5l5 5 5-5" fill="none" stroke={colours.foreground} strokeWidth={1.5} />
+            </Svg>
+          </>
+        )}
       </Pressable>
       {isOpen && (
         <Dialog title={label} onClose={() => setIsOpen(false)}>
