@@ -59,11 +59,27 @@ export const matches = (wanted) => (words) =>
   wanted instanceof RegExp ? wanted.test(words) : wanted === words
 export const find = (wanted) => look().find(({ words }) => words.some(matches(wanted)))
 
+const press = ({ left, top, right, bottom }) =>
+  shell(`input tap ${(left + right) >> 1} ${(top + bottom) >> 1}`)
+/**
+ * Another app of the phone can crash, for example Messages when the phone is full, and Android then
+ * asks about it above everything. A crash of Grabmux itself stays and fails the test.
+ */
+function closeOtherCrash(screen) {
+  const isAsked = screen.some(({ words }) =>
+    words.some((text) => /^(?!Grabmux\b).+ (keeps stopping|has stopped)$/.test(text)),
+  )
+  const close = isAsked && screen.find(({ words }) => words.includes('Close app'))
+  if (close) press(close.box)
+}
+
 export async function waitFor(wanted, seconds = 30) {
   const end = Date.now() + seconds * 1000
   while (Date.now() < end) {
-    const found = find(wanted)
+    const screen = look()
+    const found = screen.find(({ words }) => words.some(matches(wanted)))
     if (found) return found
+    closeOtherCrash(screen)
     await sleep(500)
   }
   picture('not-found')
@@ -72,7 +88,7 @@ export async function waitFor(wanted, seconds = 30) {
 }
 export async function touch(wanted, seconds) {
   const { box } = await waitFor(wanted, seconds)
-  shell(`input tap ${(box.left + box.right) >> 1} ${(box.top + box.bottom) >> 1}`)
+  press(box)
   await sleep(600)
 }
 /** Scrolls down until it is there. A touch while the page still moves would only stop it. */
@@ -133,7 +149,7 @@ export async function pressDownload() {
     type === 'android.widget.Button' && words.some((text) => /^Download(,|$)/.test(text))
   await until(() => look().some(isIt), 'a Download button', 15)
   const { box } = look().find(isIt)
-  shell(`input tap ${(box.left + box.right) >> 1} ${(box.top + box.bottom) >> 1}`)
+  press(box)
   await sleep(600)
 }
 
