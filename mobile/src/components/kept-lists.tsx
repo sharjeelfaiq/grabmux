@@ -4,8 +4,7 @@ import { useVideoStore } from '@shared/ui/video-store'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { Lines, Stack, Wrap } from '../ui/layout'
-import { Alert, Heading, Status, Text } from '../ui/text'
-import { useUnfolded } from '../ui/unfolded'
+import { Alert, Status, Text } from '../ui/text'
 import { FailureMessage } from './failure-message'
 import { closePanel } from './panel-parts'
 
@@ -13,20 +12,20 @@ type Row = ReturnType<typeof useKeptLists>['rows'][number]
 
 /** Playlists and channels that the user keeps, with what is new in them. */
 export function KeptLists() {
-  const { rows, news, progress } = useKeptLists()
+  const { rows, progress } = useKeptLists()
   const { looking, failure, problem, look, lookOn, stop } = useKeptStore()
-  const [isOpen, setIsOpen] = useUnfolded()
-  if (rows.length === 0) return null
+  if (rows.length === 0) return <Text tone="muted">You keep no list any more.</Text>
   const goOn = () => void lookOn()
   return (
     <Stack gap={8}>
-      <Heading>Lists you keep</Heading>
       {(looking || rows.length > 1) && (
         <Wrap>
           {looking ? (
             <Button onPress={stop}>Stop looking</Button>
           ) : (
-            <Button onPress={() => void look()}>Look for new videos in all</Button>
+            <Button variant="default" onPress={() => void look()}>
+              Look for new videos in all
+            </Button>
           )}
           {progress && <Status tone="muted">{progress}</Status>}
         </Wrap>
@@ -41,17 +40,10 @@ export function KeptLists() {
       )}
       {problem && <Alert>{problem}</Alert>}
       <Lines>
-        {(isOpen ? rows : news).map((row) => (
+        {rows.map((row) => (
           <KeptRow key={row.list.id} row={row} />
         ))}
       </Lines>
-      {rows.length > news.length && (
-        <Wrap>
-          <Button accessibilityState={{ expanded: isOpen }} onPress={() => setIsOpen(!isOpen)}>
-            {isOpen ? 'Show only lists with news' : `Show all ${rows.length} lists`}
-          </Button>
-        </Wrap>
-      )}
     </Stack>
   )
 }
@@ -61,7 +53,7 @@ function KeptRow({ row }: { row: Row }) {
   const { looking, look, change } = useKeptStore()
   const showNew = useVideoStore((state) => state.showNew)
   return (
-    <View style={{ paddingVertical: 12, gap: 10 }}>
+    <View style={{ paddingVertical: 12, gap: 4 }}>
       <View>
         <Text isBold numberOfLines={2}>
           {name}
@@ -69,11 +61,10 @@ function KeptRow({ row }: { row: Row }) {
         <Text tone="muted">{facts}</Text>
         {isProblem ? <Alert>{status}</Alert> : <Text tone="muted">{status}</Text>}
       </View>
-      <Wrap>
+      <Wrap style={{ marginLeft: -8 }}>
         {list.found > 0 && (
           <Button
-            isSmall
-            variant="default"
+            variant="plain"
             accessibilityLabel={`Show ${countNew(list.found)}: ${name}`}
             disabled={looking !== null}
             onPress={() => showNew(list)}
@@ -82,14 +73,14 @@ function KeptRow({ row }: { row: Row }) {
           </Button>
         )}
         <Button
-          isSmall
+          variant="plain"
           accessibilityLabel={`Look for new videos: ${name}`}
           disabled={looking !== null}
           onPress={() => void look([list.id])}
         >
           {list.found > 0 ? 'Look again' : 'Look for new videos'}
         </Button>
-        <Button isSmall accessibilityLabel={`Change: ${name}`} onPress={() => change(list)}>
+        <Button variant="plain" accessibilityLabel={`Change: ${name}`} onPress={() => change(list)}>
           Change
         </Button>
       </Wrap>

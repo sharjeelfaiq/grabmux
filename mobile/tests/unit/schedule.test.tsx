@@ -3,6 +3,7 @@ import { AppState } from 'react-native'
 import type { ComponentType } from 'react'
 import { startBackend } from '@/backend/start-backend'
 import { phone } from '../native/engine'
+import { openTab } from './screens'
 
 // The real screen, queue and storage. Only Android and the site are played. What happens at the time
 // is tested in desktop/tests/unit/schedule.test.ts, which both apps share.
@@ -24,7 +25,8 @@ const queue = () => grabmux.getQueue()
 it('asks for the times, gives them to Android, and says what Android has to allow', async () => {
   phone.canStartOnTime = false
   await render(<App />)
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Start later' })).toBeOnTheScreen())
+  await openTab(/^Downloading/)
+  await press('More: All waiting videos')
   await press('Start later')
   await press(/^Start at, minute/, 'combobox')
   await press('25', 'radio')
@@ -52,5 +54,6 @@ it('asks for the times, gives them to Android, and says what Android has to allo
   await press('Do not start by itself')
   await waitFor(() => expect(phone.alarmAt).toBeNull())
   expect((await queue()).schedule).toBeUndefined()
+  await press('More: All waiting videos')
   expect(within(screen.root!).getByRole('button', { name: 'Start later' })).toBeOnTheScreen()
 })

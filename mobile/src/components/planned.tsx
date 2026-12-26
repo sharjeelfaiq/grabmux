@@ -2,16 +2,15 @@ import { usePlannedList, type PlannedRow } from '@shared/ui/planned-list'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { Lines, Stack, Wrap } from '../ui/layout'
-import { Heading, Status, Text } from '../ui/text'
+import { Status, Text } from '../ui/text'
 import { AllowExactStart } from './exact-start'
 
 /** Streams and premieres that have not started yet. */
 export function PlannedVideos() {
   const { rows, note } = usePlannedList()
-  if (rows.length === 0) return null
+  if (rows.length === 0) return <Text tone="muted">Nothing is planned any more.</Text>
   return (
     <Stack gap={8}>
-      <Heading>Planned</Heading>
       {note && (
         <>
           <Text tone="muted">{note}</Text>
@@ -28,7 +27,7 @@ export function PlannedVideos() {
 }
 
 const Row = ({ title, state, next, open, remove, removeLabel }: PlannedRow) => (
-  <View style={{ paddingVertical: 12, gap: 10 }}>
+  <View style={{ paddingVertical: 12, gap: 4 }}>
     <View>
       <Text isBold numberOfLines={2}>
         {title}
@@ -36,13 +35,13 @@ const Row = ({ title, state, next, open, remove, removeLabel }: PlannedRow) => (
       <Status>{state}</Status>
       <Text tone="muted">{next}</Text>
     </View>
-    <Wrap>
+    <Wrap style={{ marginLeft: -8 }}>
       {open && (
-        <Button isSmall accessibilityLabel={`Open: ${title}`} onPress={open}>
+        <Button variant="plain" accessibilityLabel={`Open: ${title}`} onPress={open}>
           Open
         </Button>
       )}
-      <Button isSmall accessibilityLabel={`${removeLabel}: ${title}`} onPress={remove}>
+      <Button variant="plain" accessibilityLabel={`${removeLabel}: ${title}`} onPress={remove}>
         {removeLabel}
       </Button>
     </Wrap>

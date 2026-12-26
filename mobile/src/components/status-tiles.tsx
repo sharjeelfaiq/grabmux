@@ -6,16 +6,16 @@ import { Pressable, useWindowDimensions, View } from 'react-native'
 import engine, { type StatusFile } from '../../modules/grabmux-engine'
 import { useStatusStore } from '../store/status-store'
 import { Button } from '../ui/button'
-import { Mark } from '../ui/choice'
-import { RADIUS, useColours } from '../ui/colours'
+import { PictureMark } from '../ui/choice'
+import { useColours } from '../ui/colours'
 import { Stack } from '../ui/layout'
 import { moveNext } from '../ui/motion'
 import { SoftPicture } from '../ui/soft-picture'
-import { Frame, Tag } from './picture'
+import { FILL, Frame, Tag } from './picture'
 
 const STEP = 30
-const GAP = 10
-const EDGE = 3
+/** Only a thin line stands between the pictures. */
+const GAP = 3
 
 /** One tick for each photo and video, with the newest first. */
 export function StatusTiles() {
@@ -26,7 +26,7 @@ export function StatusTiles() {
     moveNext()
     setCount(count + STEP)
   }
-  const columns = Math.max(2, Math.floor(useWindowDimensions().width / 130))
+  const columns = Math.max(3, Math.floor(useWindowDimensions().width / 150))
   if (found?.state !== 'found') return null
   const isSaved = (name: string) =>
     saved?.some(({ videoId }) => videoId === statusId(name)) ?? false
@@ -37,7 +37,7 @@ export function StatusTiles() {
         style={{
           flexDirection: 'row',
           flexWrap: 'wrap',
-          marginHorizontal: -GAP / 2 - EDGE,
+          marginHorizontal: -GAP / 2,
           rowGap: GAP,
         }}
       >
@@ -52,7 +52,11 @@ export function StatusTiles() {
           </View>
         ))}
       </View>
-      {found.items.length > count && <Button onPress={more}>Show more</Button>}
+      {found.items.length > count && (
+        <Button variant="plain" onPress={more}>
+          Show more
+        </Button>
+      )}
     </Stack>
   )
 }
@@ -74,27 +78,16 @@ function StatusTile({ status, isTicked, isSaved, onPress }: StatusTileProps) {
       accessibilityState={{ checked: isTicked }}
       accessibilityLabel={`${kind}, ${dateInSentence(status.changedAt)}${isSaved ? ', saved' : ''}`}
       onPress={onPress}
-      style={{
-        borderRadius: RADIUS.large,
-        borderWidth: EDGE,
-        borderColor: isTicked ? colours.primary : 'transparent',
-      }}
+      style={{ minHeight: 48 }}
     >
-      <Frame hasPicture={picture !== null} style={{ aspectRatio: 3 / 4 }}>
+      <Frame hasPicture={picture !== null} style={{ aspectRatio: 3 / 4, borderRadius: 0 }}>
         {picture && <SoftPicture source={{ uri: picture }} resizeMode="cover" />}
-        <View
-          style={{
-            position: 'absolute',
-            top: 6,
-            left: 6,
-            borderRadius: RADIUS.small,
-            backgroundColor: colours.background,
-          }}
-        >
-          <Mark isChosen={isTicked} isRound={false} />
+        {isTicked && <View style={{ ...FILL, borderWidth: 4, borderColor: colours.primary }} />}
+        <View style={{ position: 'absolute', top: 8, left: 8 }}>
+          <PictureMark isChosen={isTicked} />
         </View>
         {isSaved && <Tag style={{ top: 6, right: 6 }}>Saved</Tag>}
-        <Tag style={{ right: 6, bottom: 6 }}>{kind}</Tag>
+        {kind === 'Video' && <Tag style={{ right: 6, bottom: 6 }}>{kind}</Tag>}
       </Frame>
     </Pressable>
   )

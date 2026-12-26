@@ -4,6 +4,7 @@ import type { ComponentType } from 'react'
 import { AppState, BackHandler } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import '../native/engine'
+import { linkField } from './screens'
 
 // The real screen and the real queue. Only the reading of the playlist is played, see
 // desktop/tests/window/playlists.spec.ts for that part, which both apps share.
@@ -70,6 +71,7 @@ const save = (videos: string) => screen.getByRole('button', { name: `Download ${
 async function openList(reply: ListReply) {
   const asked = jest.spyOn(grabmux, 'openList').mockResolvedValue(reply)
   await render(<App />)
+  await linkField()
   await type('Video link', `${LINK}&si=who-shared-it`)
   await waitFor(() => expect(asked).toHaveBeenCalledWith({ link: LINK }))
 }

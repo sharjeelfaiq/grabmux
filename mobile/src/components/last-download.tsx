@@ -11,11 +11,14 @@ import {
 import { keepVideo } from '@shared/ui/bot-check'
 import { SAVED_NOTES } from '@shared/ui/progress-text'
 import { useVideoStore } from '@shared/ui/video-store'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
+import { View } from 'react-native'
 import { savedFile } from '../platform/saving'
 import { Button } from '../ui/button'
+import { RADIUS } from '../ui/colours'
 import { Notice, Stack, Wrap } from '../ui/layout'
-import { Alert, Heading, Status, Text } from '../ui/text'
+import { MenuButton, MenuNote, MoreMenu } from '../ui/more-menu'
+import { Alert, Status, Text } from '../ui/text'
 import { FailureMessage } from './failure-message'
 import { Frame, LargeImage, useLargePicture } from './picture'
 import { share } from './share'
@@ -48,38 +51,54 @@ function Finished({ download }: { download: FinishedDownload }) {
   const { jobId, video, choice, file, bytes, files, subtitles, notes } = download
   const open = async (action: 'open' | 'show') =>
     setProblem(await grabmux.openDownload({ jobId, action }).catch(() => CANNOT_OPEN))
+  const { title } = video
   return (
-    <Ended video={video}>
-      <Stack gap={4}>
-        <Heading tone="success" accessibilityLiveRegion="polite">
-          Saved and checked
-        </Heading>
-        <Text isBold numberOfLines={2}>
-          {video.title}
+    <Stack gap={4} accessibilityLabel="Last download">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginRight: -12 }}>
+        <SmallPicture video={video} />
+        <View style={{ flex: 1 }}>
+          <Text isBold numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>
+            {title}
+          </Text>
+          <Status size="small" tone="success">
+            Saved and checked
+          </Status>
+        </View>
+        <MoreMenu title={title}>
+          <MenuButton onPress={() => void open('show')}>Show in folder</MenuButton>
+          <MenuNote>
+            <Text size="small" tone="muted">
+              {[qualityName(choice.quality), files && countFiles(files), formatBytes(bytes)]
+                .filter(Boolean)
+                .join(', ')}
+            </Text>
+            <Text size="small" tone="muted">
+              {savedFile(file).name}
+            </Text>
+          </MenuNote>
+        </MoreMenu>
+      </View>
+      {notes?.map((note) => (
+        <Text key={note} size="small">
+          {SAVED_NOTES[note]}
         </Text>
-        <Text size="small" tone="muted">
-          {[qualityName(choice.quality), files && countFiles(files), formatBytes(bytes)]
-            .filter(Boolean)
-            .join(', ')}
-        </Text>
-        <Text size="small" tone="muted">
-          {savedFile(file).name}
-        </Text>
-        {notes?.map((note) => (
-          <Text key={note}>{SAVED_NOTES[note]}</Text>
-        ))}
-        {subtitles && <Subtitles result={subtitles} />}
-      </Stack>
-      <Wrap>
-        <Button variant="default" onPress={() => void open('open')}>
+      ))}
+      {subtitles && <Subtitles result={subtitles} />}
+      <Wrap style={{ marginLeft: -8 }}>
+        <Button variant="plain" onPress={() => void open('open')}>
           Open file
         </Button>
-        {!files && <Button onPress={() => void share(file).then(setProblem)}>Share</Button>}
-        <Button onPress={() => void open('show')}>Show in folder</Button>
-        <Button onPress={close}>Close</Button>
+        {!files && (
+          <Button variant="plain" onPress={() => void share(file).then(setProblem)}>
+            Share
+          </Button>
+        )}
+        <Button variant="plain" accessibilityLabel="Close" onPress={close}>
+          Hide
+        </Button>
       </Wrap>
       {problem && <Alert>{problem}</Alert>}
-    </Ended>
+    </Stack>
   )
 }
 
@@ -87,8 +106,12 @@ function Subtitles({ result }: { result: SubtitleResult }) {
   const { saved, missing } = subtitleTexts(result)
   return (
     <>
-      {saved && <Text>{saved}</Text>}
-      {missing && <Text tone="error">{missing}</Text>}
+      {saved && <Text size="small">{saved}</Text>}
+      {missing && (
+        <Text size="small" tone="error">
+          {missing}
+        </Text>
+      )}
     </>
   )
 }
@@ -98,10 +121,13 @@ function Failed({ download }: { download: FailedDownload }) {
   const { changeLink, readAgain, updateAndRead } = useVideoStore()
   const { video, failure, canMergeAgain, canResume } = download
   return (
-    <Ended video={video}>
-      <Text isBold numberOfLines={2}>
-        {video.title}
-      </Text>
+    <Stack accessibilityLabel="Last download">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <SmallPicture video={video} />
+        <Text isBold numberOfLines={2} style={{ flex: 1, fontSize: 15, lineHeight: 20 }}>
+          {video.title}
+        </Text>
+      </View>
       <FailureMessage
         failure={failure}
         onUpdate={() => {
@@ -124,22 +150,23 @@ function Failed({ download }: { download: FailedDownload }) {
       {canResume && (
         <Text>The unfinished files are kept, so the download can go on from where it stopped.</Text>
       )}
-      <Wrap>
-        <Button onPress={goBack}>Choose another quality</Button>
-        <Button onPress={close}>Close</Button>
+      <Wrap style={{ marginLeft: -8 }}>
+        <Button variant="plain" onPress={goBack}>
+          Choose another quality
+        </Button>
+        <Button variant="plain" onPress={close}>
+          Close
+        </Button>
       </Wrap>
-    </Ended>
+    </Stack>
   )
 }
 
-function Ended({ video, children }: { video: Video; children: ReactNode }) {
+function SmallPicture({ video }: { video: Video }) {
   const picture = useLargePicture(video.id, video.thumbnailUrl)
   return (
-    <Stack accessibilityLabel="Last download">
-      <Frame hasPicture={picture.url !== null}>
-        <LargeImage picture={picture} />
-      </Frame>
-      {children}
-    </Stack>
+    <Frame hasPicture={picture.url !== null} style={{ width: 112, borderRadius: RADIUS.medium }}>
+      <LargeImage picture={picture} />
+    </Frame>
   )
 }

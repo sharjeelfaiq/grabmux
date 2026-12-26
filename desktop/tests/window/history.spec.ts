@@ -208,7 +208,7 @@ test('shows only the videos or only the sound', async () => {
   await show('All').click()
   await expect(tiles()).toHaveCount(2)
   // There is no such button before something has failed.
-  await expect(show('Failed')).toHaveCount(0)
+  await expect(show('Not saved')).toHaveCount(0)
 })
 
 test('downloads a video again in another quality, beside the first file', async () => {
@@ -256,7 +256,7 @@ test('keeps a failed video with its reason, until it is saved after all', async 
   await page.keyboard.press('Escape')
   await show('Videos').click()
   await expect(tiles()).toHaveCount(1)
-  await show('Failed').click()
+  await show('Not saved').click()
   await expect(tiles()).toContainText(['Refused video'])
 
   await press('Try again: Refused video')
@@ -275,7 +275,7 @@ test('keeps a failed video with its reason, until it is saved after all', async 
     // The one entry is a saved video now, and nothing is left to filter.
     await expect(button(page, 'Open file: Refused video')).toBeVisible()
     await expect(tiles()).toHaveCount(2)
-    await expect(show('Failed')).toHaveCount(0)
+    await expect(show('Not saved')).toHaveCount(0)
   } finally {
     writeFileSync(join(engine, 'videos.json'), known)
   }

@@ -383,11 +383,19 @@ const { useQueueStore } = await import('@shared/ui/queue-store')
 const { SETTINGS_GROUPS } = await import('@shared/ui/settings-choices')
 const { useStatusStore } = await import('../../src/store/status-store')
 const { showText } = await import('../../src/store/text-store')
+const { openExtra, showPart } = await import('../../src/store/place-store')
 
 const link = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 for (const page of ['settings', 'sites', 'about'] as const) {
   if (is(page)) useAppStore.setState({ page })
 }
+if (['queue', 'group', 'streams', 'planned', 'unfinished', 'kept', 'downloading'].some(is)) {
+  showPart('downloading')
+}
+for (const extra of ['planned', 'unfinished', 'lists'] as const) {
+  if (is(`only-${extra}`)) openExtra(extra)
+}
+if (is('find') || is('words')) openExtra('search')
 if (is('later')) {
   const { useScheduleStore } = await import('@shared/ui/schedule-store')
   useScheduleStore.setState({ isOpen: true, pause: '07:00' })

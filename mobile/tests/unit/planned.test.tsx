@@ -4,6 +4,7 @@ import { AppState } from 'react-native'
 import type { ComponentType } from 'react'
 import { startBackend } from '@/backend/start-backend'
 import { phone } from '../native/engine'
+import { linkField } from './screens'
 
 // The real screen and backend. Only Android and the site are played. When Grabmux looks is tested in
 // desktop/tests/unit/planned-streams.test.ts, and the recording in tests/device/live.ts.
@@ -31,7 +32,7 @@ it('waits for a stream with a notification and an alarm, and says what Android m
   }
   jest.spyOn(grabmux, 'readDetails').mockResolvedValue(reply)
   await render(<App />)
-  const field = screen.getByLabelText('Video link')
+  const field = await linkField()
   await act(async () => void (await fireEvent.changeText(field, 'https://youtu.be/works_00001')))
   expect(await screen.findByText('This video has not started yet')).toBeOnTheScreen()
   expect(screen.getByText(/^It starts (today|tomorrow) at /)).toBeOnTheScreen()
@@ -54,7 +55,7 @@ it('waits for a stream with a notification and an alarm, and says what Android m
   Object.assign(AppState, { currentState: before })
 
   await press(`Stop waiting: ${TITLE}`)
-  await waitFor(() => expect(screen.queryByText('Planned')).toBeNull())
+  await waitFor(() => expect(screen.getByText('Nothing is planned any more.')).toBeOnTheScreen())
   expect(phone.alarmAt).toBeNull()
   expect(phone.waiting).toBeNull()
 })

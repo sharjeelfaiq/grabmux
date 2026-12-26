@@ -56,7 +56,7 @@ export function Footer({ note, children }: { note?: ReactNode; children: ReactNo
   const problem = useQueueStore((state) => state.problem)
   return (
     <>
-      <PermissionNotice isSmall />
+      <PermissionNotice />
       {problem && <Alert>{problem}</Alert>}
       <SaveFolderLine />
       {note}

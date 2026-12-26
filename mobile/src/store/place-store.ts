@@ -1,0 +1,95 @@
+import { pageAbove, useAppStore, type HomePart, type Page } from '@shared/ui/app-store'
+import { useVideoStore } from '@shared/ui/video-store'
+import { depthOf } from '@shared/ui/way'
+import { create } from 'zustand'
+import { useStatusStore } from './status-store'
+import { showText, useTextStore } from './text-store'
+
+/** What opens from the parts of Home, and leads back to them. */
+type Extra = 'search' | 'planned' | 'unfinished' | 'lists'
+/** Where the user is. The first three are beside each other in the bar. */
+export type Place = HomePart | 'statuses' | Extra | Exclude<Page, 'home'>
+
+const usePlaceStore = create<{ extra: Extra | null }>(() => ({ extra: null }))
+
+export const openExtra = (extra: Extra | null): void => usePlaceStore.setState({ extra })
+
+const placeIn = (page: Page, part: HomePart, isStatuses: boolean, extra: Extra | null): Place =>
+  page !== 'home' ? page : isStatuses ? 'statuses' : (extra ?? part)
+
+export function usePlace(): Place {
+  const { page, part } = useAppStore()
+  const isStatuses = useStatusStore((state) => state.isOpen)
+  const extra = usePlaceStore((state) => state.extra)
+  // What is wrong with a link is said beside the field.
+  const isRejected = useVideoStore(({ state }) => state.status === 'rejected')
+  return placeIn(page, part, isStatuses, isRejected ? 'search' : extra)
+}
+
+export const isInBar = (place: Place): place is HomePart | 'statuses' =>
+  place === 'saved' || place === 'statuses' || place === 'downloading'
+
+/** For the direction from which a place comes in. */
+export function depthOfPlace(place: Place): number {
+  if (isInBar(place)) return 0
+  return place === 'settings' || place === 'sites' || place === 'about' ? depthOf(place) : 1
+}
+
+/** Closes what is above the parts of Home. */
+export function showHome(): void {
+  showText(null)
+  useStatusStore.getState().close()
+  openExtra(null)
+}
+
+export function showPart(part: HomePart): void {
+  showHome()
+  useAppStore.getState().openPart(part)
+}
+
+export function showStatuses(): void {
+  showPart('saved')
+  void useStatusStore.getState().open()
+}
+
+export function closeSearch(): void {
+  openExtra(null)
+  useVideoStore.getState().changeLink('', true)
+}
+
+/** Reads what was copied. Without a link in it, the page for typing and searching opens. */
+export async function paste(): Promise<void> {
+  await useVideoStore.getState().pasteLink()
+  if (useVideoStore.getState().state.status === 'empty') openExtra('search')
+}
+
+/** From Settings and the pages below it. The list of sites can also be opened from the search. */
+export function leavePage(): void {
+  const { page, openPage } = useAppStore.getState()
+  openPage(usePlaceStore.getState().extra ? 'home' : pageAbove(page))
+}
+
+/** Goes one step back inside the app. False when there is no such step. */
+export function goBack(): boolean {
+  if (useTextStore.getState().shown) {
+    showText(null)
+    return true
+  }
+  const { page, part } = useAppStore.getState()
+  if (page !== 'home') {
+    leavePage()
+    return true
+  }
+  const { extra } = usePlaceStore.getState()
+  if (extra === 'search' || useVideoStore.getState().state.status === 'rejected') {
+    closeSearch()
+    return true
+  }
+  if (extra) {
+    openExtra(null)
+    return true
+  }
+  if (part === 'saved' && !useStatusStore.getState().isOpen) return false
+  showPart('saved')
+  return true
+}

@@ -1,0 +1,42 @@
+import { countNew, useKeptLists } from '@shared/ui/kept-lists'
+import { usePlannedList } from '@shared/ui/planned-list'
+import { useUnfinishedStore } from '@shared/ui/unfinished-store'
+import { View } from 'react-native'
+import { openExtra } from '../store/place-store'
+import { LineButton } from '../ui/line-button'
+
+/** Lists that are seldom looked at. Each has one line here and a page of its own. */
+export function OtherLists() {
+  const planned = usePlannedList().rows.length
+  const { items, problem } = useUnfinishedStore()
+  const { rows, looking } = useKeptLists()
+  const found = rows.reduce((all, { list }) => all + list.found, 0)
+  const lines = [
+    planned > 0 && (
+      <LineButton
+        key="planned"
+        name="Planned"
+        value={`${planned}`}
+        onPress={() => openExtra('planned')}
+      />
+    ),
+    (items.length > 0 || problem) && (
+      <LineButton
+        key="unfinished"
+        name="Unfinished downloads"
+        value={`${items.length}`}
+        onPress={() => openExtra('unfinished')}
+      />
+    ),
+    rows.length > 0 && (
+      <LineButton
+        key="lists"
+        name="Lists you keep"
+        value={looking ? 'Looking' : found > 0 ? countNew(found) : `${rows.length}`}
+        onPress={() => openExtra('lists')}
+      />
+    ),
+  ].filter(Boolean)
+  if (lines.length === 0) return null
+  return <View>{lines}</View>
+}

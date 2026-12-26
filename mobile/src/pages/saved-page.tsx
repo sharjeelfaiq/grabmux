@@ -1,0 +1,29 @@
+import { useEffect, useRef, type ComponentRef } from 'react'
+import { ScrollView, View } from 'react-native'
+import { BAR_SPACE } from '../components/bottom-bar'
+import { Notices } from '../components/notices'
+import { Saved } from '../components/saved'
+import { PartTitle } from '../components/top-bar'
+
+/** How far down the user was before they opened another part. */
+let lastPlace = 0
+
+/** Everything that was saved, with its pictures. */
+export function SavedPage() {
+  const page = useRef<ComponentRef<typeof ScrollView>>(null)
+  useEffect(() => page.current?.scrollTo({ y: lastPlace, animated: false }), [])
+  return (
+    <ScrollView
+      ref={page}
+      contentContainerStyle={{ paddingBottom: BAR_SPACE }}
+      scrollEventThrottle={100}
+      onScroll={({ nativeEvent }) => void (lastPlace = nativeEvent.contentOffset.y)}
+    >
+      <PartTitle title="Saved" />
+      <View style={{ width: '100%', maxWidth: 640, paddingHorizontal: 20, gap: 12 }}>
+        <Notices />
+      </View>
+      <Saved />
+    </ScrollView>
+  )
+}

@@ -7,12 +7,11 @@ import { useQueueStore } from '@shared/ui/queue-store'
 import { useNextList } from '@shared/ui/queue-view'
 import { useScheduleStore } from '@shared/ui/schedule-store'
 import { useVideoStore } from '@shared/ui/video-store'
-import { useState } from 'react'
 import { View } from 'react-native'
 import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
 import { Notice, Stack, Wrap } from '../ui/layout'
-import { moveNext } from '../ui/motion'
+import { MenuButton, MoreMenu } from '../ui/more-menu'
 import { Alert, Heading, Status, Text } from '../ui/text'
 import { ReminderNotices } from './bot-check'
 import { FailureReport } from './failure-message'
@@ -30,55 +29,36 @@ export function NextList({ queue }: { queue: QueueState }) {
   const start = useStart()
   const changeAll = useChangeStore((store) => store.open)
   const plan = useScheduleStore((store) => store.open)
-  const [isChanging, setIsChanging] = useState(false)
-  const { rows, canChange, canChangeAll, hasStart, canPlan, startNote } = useNextList(queue)
+  const { rows, canChangeAll, hasStart, canPlan } = useNextList(queue)
   if (rows.length === 0) return null
+  const hasPlan = hasStart && canPlan
   return (
     <Stack>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -12 }}>
         <Heading style={{ flex: 1 }}>Next</Heading>
-        {canChange && (
-          <Button
-            isSmall
-            onPress={() => {
-              moveNext()
-              setIsChanging(!isChanging)
-            }}
-          >
-            {isChanging ? 'Done changing' : 'Change list'}
+        {hasStart && (
+          <Button variant="plain" onPress={start}>
+            Start all
           </Button>
         )}
+        {(hasPlan || canChangeAll) && (
+          <MoreMenu title="All waiting videos">
+            {hasPlan && <MenuButton onPress={plan}>Start later</MenuButton>}
+            {canChangeAll && (
+              <MenuButton onPress={() => void changeAll()}>Change all waiting videos</MenuButton>
+            )}
+          </MoreMenu>
+        )}
       </View>
-      {isChanging && canChangeAll && (
-        <Button style={{ alignSelf: 'flex-start' }} isSmall onPress={() => void changeAll()}>
-          Change all waiting videos
-        </Button>
-      )}
-      <Stack accessibilityLabel="Videos in the queue">
+      <Stack gap={16} accessibilityLabel="Videos in the queue">
         {rows.map((row) =>
           'group' in row ? (
-            <NextGroup
-              key={`list ${row.group.id}`}
-              row={row}
-              queue={queue}
-              isChanging={isChanging}
-            />
+            <NextGroup key={`list ${row.group.id}`} row={row} queue={queue} />
           ) : (
-            <NextRow key={row.item.id} isChanging={isChanging} {...row} />
+            <NextRow key={row.item.id} {...row} />
           ),
         )}
       </Stack>
-      {hasStart && (
-        <>
-          <Text size="small" tone="muted">
-            {startNote}
-          </Text>
-          <Button variant="default" onPress={start}>
-            Start queue
-          </Button>
-          {canPlan && <Button onPress={plan}>Start later</Button>}
-        </>
-      )}
     </Stack>
   )
 }
