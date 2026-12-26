@@ -20,15 +20,3 @@ export function FeedbackButton({ variant }: Pick<ComponentProps<typeof Button>, 
     </>
   )
 }
-
-/** Opens the help of the website in the user's browser. */
-export function HelpButton() {
-  const [problem, setProblem] = useState<string | null>(null)
-  const open = async () => setProblem(await grabmux.openWebsite({ page: 'help' }))
-  return (
-    <>
-      <Button onPress={() => void open()}>Open the help</Button>
-      {problem && <Alert>{problem}</Alert>}
-    </>
-  )
-}

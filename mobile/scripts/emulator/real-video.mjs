@@ -33,10 +33,11 @@ test('reads and saves one real video in the smallest size', async () => {
   await touch('I understand')
   const start = Date.now()
   share(LINK)
-  await waitFor(/^(Audio only|For a problem report:)$/, 120)
+  await waitFor(/^(Audio only|Log and report)$/, 120)
   console.log(`     Answer after ${Math.round((Date.now() - start) / 1000)} s`)
   picture('real-video')
-  if (find('For a problem report:')) {
+  if (find('Log and report')) {
+    await touch('Log and report')
     await touch('Open log')
     await sleep(1500)
     throw new Error(`YouTube did not give the details.\n${words()}`)
@@ -45,7 +46,7 @@ test('reads and saves one real video in the smallest size', async () => {
   const before = saved().length
   await pressDownload()
   if (find('Allow')) await touch('Allow')
-  await waitFor(/^(Saved and checked|For a problem report:)$/, 300)
+  await waitFor(/^(Saved and checked|Log and report)$/, 300)
   picture('real-video-end')
   if (saved().length === before) throw new Error(`It was not saved.\n${words()}`)
   console.log(`     ${words()}`)

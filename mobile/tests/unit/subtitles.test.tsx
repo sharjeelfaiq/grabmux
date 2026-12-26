@@ -5,7 +5,7 @@ import type { ComponentType } from 'react'
 // Which track is taken is tested in shared/tests/subtitles.test.ts, and the files in desktop/tests.
 let App: ComponentType
 let show: (video: Video) => void
-let openFiles: () => void
+let openSettings: () => void
 beforeAll(async () => {
   globalThis.fetch = () => Promise.reject(new Error('No internet in tests'))
   /* eslint-disable @typescript-eslint/no-require-imports */
@@ -23,7 +23,7 @@ beforeAll(async () => {
     jest.spyOn(grabmux, 'readDetails').mockResolvedValue({ status: 'ok', video })
     useVideoStore.getState().changeLink(`https://youtu.be/${video.id}`, true)
   }
-  openFiles = () => {
+  openSettings = () => {
     useAppStore.getState().openPage('settings')
     useAppStore.getState().openGroup('Files')
   }
@@ -77,7 +77,8 @@ it('finds a machine translation and the type of its file', async () => {
 
 it('chooses the languages from Settings, and names one that is missing', async () => {
   await render(<App />)
-  await act(async () => openFiles())
+  await act(async () => openSettings())
+  await press('Subtitles: Choose each time')
   for (const name of ['English', 'Tamil']) {
     const list = screen.getByRole('combobox', { name: /^Add a subtitle language/ })
     await act(async () => void (await fireEvent.press(list)))

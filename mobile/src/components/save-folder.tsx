@@ -15,6 +15,9 @@ function useFolderName(folder: string | undefined): string {
   return name
 }
 
+export const useSaveFolder = (): string =>
+  useFolderName(useAppStore((state) => state.settings?.saveFolder))
+
 /** The folder in use, with a warning when it is gone. */
 export function SaveFolderPath() {
   const settings = useAppStore((state) => state.settings)

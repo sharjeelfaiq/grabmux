@@ -15,7 +15,7 @@ export function Notice({ text, rule, button, onAgree }: NoticeProps) {
     <Stack>
       <Text tone="muted">{text}</Text>
       <Text isBold>{rule}</Text>
-      <Button style={{ alignSelf: 'flex-start' }} onPress={onAgree}>
+      <Button variant="default" isLarge onPress={onAgree}>
         {button}
       </Button>
     </Stack>

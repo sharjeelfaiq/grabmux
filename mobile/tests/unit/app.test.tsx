@@ -7,7 +7,6 @@ import { AppState, BackHandler, StyleSheet } from 'react-native'
 import { REPORT_PAGE } from '@shared/app-info'
 import { reportWords } from '@shared/reports'
 import { SITES } from '@shared/sites'
-import type { SettingsGroup } from '@shared/ui/settings-choices'
 import { useOutageStore } from '@shared/ui/outage-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { startBackend } from '@/backend/start-backend'
@@ -90,10 +89,11 @@ const press = async (name: string | RegExp, role = 'button') =>
   act(async () => void (await fireEvent.press(screen.getByRole(role as 'button', { name }))))
 const openHome = () => act(async () => showPart('saved'))
 const openDownloads = () => act(async () => showPart('downloading'))
-const openSettings = async (group: SettingsGroup) => {
+/** Opens Settings, and one of its lines. */
+const openSettings = async (line?: RegExp) => {
   await openHome()
   await press('Settings')
-  await press(group)
+  if (line) await press(line)
 }
 /** Puts a link into the field, as if it was pasted. */
 const enter = async (link: string) => {
@@ -132,7 +132,7 @@ const linkNow = () => useVideoStore.getState().link
 it('fills in a video link that was copied, once, and does not download it', async () => {
   await copy('some other words')
   expect(linkNow()).toBe('')
-  await openSettings('App')
+  await openSettings()
   await copy('https://youtu.be/localvid_01?si=abc')
   expect(linkNow()).toBe('https://www.youtube.com/watch?v=localvid_01')
   expect(screen.getByText(/the link that you copied/)).toBeOnTheScreen()
@@ -148,8 +148,8 @@ it('fills in a video link that was copied, once, and does not download it', asyn
 })
 
 it('does not even look at what was copied when that is switched off', async () => {
-  await openSettings('Saving')
-  await press('Copied links', 'switch')
+  await openSettings()
+  await press('Use copied links', 'switch')
   await waitFor(async () =>
     expect(await grabmux.getSettings()).toMatchObject({ copiedLinks: 'off' }),
   )
@@ -197,7 +197,7 @@ it('pastes from every part, and opens the field when no link was copied', async 
 })
 
 it('goes back one step at a time, and leaves the app only from the first page', async () => {
-  await openSettings('App')
+  await openSettings()
   await press('About and licences')
   if (phone.hasEngine) {
     expect(await screen.findByText(/^yt-dlp \d/)).toBeOnTheScreen()
@@ -220,13 +220,21 @@ it('goes back one step at a time, and leaves the app only from the first page', 
 })
 
 it('gives every control a name for screen readers and enough room for a finger', async () => {
-  const groups = ['Saving', 'Files', 'Internet', 'Sign-ins', 'App'] as const
-  for (const page of ['home', 'downloading', 'search', ...groups] as const) {
+  const lines = [
+    /^Save to/,
+    /^Names/,
+    /^Inside/,
+    /^Connection/,
+    /^Sign-ins/,
+    /^Versions/,
+    undefined,
+  ]
+  for (const page of ['home', 'downloading', 'search', ...lines] as const) {
     if (page === 'home') await openHome()
     else if (page === 'downloading') await openDownloads()
     else if (page === 'search') await press('Search')
     else await openSettings(page)
-    if (page === 'App') await screen.findByText(/^yt-dlp /)
+    if (`${page}` === '/^Versions/') await screen.findByText(/^yt-dlp /)
     const controls = (['button', 'tab', 'radio', 'switch', 'combobox'] as const).flatMap((role) =>
       screen.queryAllByRole(role),
     )
@@ -246,12 +254,12 @@ it('gives every control a name for screen readers and enough room for a finger',
 })
 
 it('keeps what is chosen in Settings', async () => {
-  await openSettings('Saving')
+  await openSettings(/^Quality: Plays anywhere/)
   expect(screen.getByLabelText('Default quality: Plays anywhere')).toBeOnTheScreen()
   await press('MKV', 'radio')
-  await openSettings('Files')
+  await openSettings(/^Inside the file: Details, chapters, cover/)
   await press('Chapters in the file', 'switch')
-  await openSettings('App')
+  await openSettings(/^Theme/)
   await press('Dark', 'radio')
   await waitFor(async () =>
     expect(await grabmux.getSettings()).toMatchObject({
@@ -294,7 +302,7 @@ describe('previews of yt-dlp', () => {
   afterEach(() => jest.restoreAllMocks())
 
   it('are chosen in Settings, which shows the kind in use', async () => {
-    await openSettings('App')
+    await openSettings(/^Versions/)
     expect(await screen.findByText('yt-dlp 2026.12.12')).toBeOnTheScreen()
     await press('Preview', 'radio')
     expect(await screen.findByText(`yt-dlp ${PREVIEW} (preview)`)).toBeOnTheScreen()
@@ -324,11 +332,11 @@ describe('previews of yt-dlp', () => {
 it('uses a folder that the user chose, and goes back to Downloads', async () => {
   phone.folders.set('content://tree/card', { path: '/tmp', name: 'Card/Videos', freeBytes: 9e9 })
   phone.picks.push('content://tree/card')
-  await openSettings('Saving')
+  await openSettings(/^Save to/)
   await press('Change folder')
-  expect(await screen.findByText('Card/Videos')).toBeOnTheScreen()
+  expect((await screen.findAllByText('Card/Videos')).length).toBeGreaterThan(0)
   await press('Use Downloads')
-  expect(await screen.findByText('Downloads/Grabmux')).toBeOnTheScreen()
+  expect((await screen.findAllByText('Downloads/Grabmux')).length).toBeGreaterThan(0)
 })
 
 withEngine('with a video', () => {
@@ -492,7 +500,7 @@ withEngine('with a video', () => {
 })
 
 it('lists the sites with what works, and goes back to Settings', async () => {
-  await openSettings('Sign-ins')
+  await openSettings()
   await press('Which sites work')
   for (const site of Object.values(SITES)) {
     expect(screen.getByRole('header', { name: site })).toBeOnTheScreen()
@@ -555,7 +563,7 @@ it('says that YouTube may hold back better versions, and can read without the si
 })
 
 it('offers in Settings the forms that exist', async () => {
-  await openSettings('App')
+  await openSettings(/^Feedback/)
   expect(
     screen.getByText(new RegExp(reportWords.inSettings.replaceAll('.', '\\.'))),
   ).toBeOnTheScreen()
