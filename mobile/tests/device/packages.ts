@@ -78,6 +78,7 @@ test('starts yt-dlp hardly slower with the packages', async () => {
     }
   }
   console.log(`DEVICE-INFO ms to start yt-dlp: ${JSON.stringify(times)}`)
-  const best = (kind: string) => Math.min(...(times[kind] ?? []))
-  check(best('with') < best('without') * 2, JSON.stringify(times))
+  // All of them together, because a single start can be quick by chance.
+  const all = (kind: string) => (times[kind] ?? []).reduce((sum, time) => sum + time, 0)
+  check(all('with') < all('without') * 2, JSON.stringify(times))
 })
