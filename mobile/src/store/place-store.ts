@@ -1,6 +1,7 @@
 import { pageAbove, useAppStore, type HomePart, type Page } from '@shared/ui/app-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { depthOf } from '@shared/ui/way'
+import { useWatchStore } from '@shared/ui/watch-store'
 import { create } from 'zustand'
 import { useStatusStore } from './status-store'
 import { showText, useTextStore } from './text-store'
@@ -76,6 +77,11 @@ export function goBack(): boolean {
     return true
   }
   const { page, part } = useAppStore.getState()
+  const { isBare, change } = useWatchStore.getState()
+  if (page === 'watch' && isBare) {
+    change({ isBare: false, note: null })
+    return true
+  }
   if (page !== 'home') {
     leavePage()
     return true

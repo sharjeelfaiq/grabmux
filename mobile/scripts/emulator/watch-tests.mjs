@@ -1,0 +1,161 @@
+// The page Watch on a real Android: its player, its touches, and what stops it.
+import {
+  APP,
+  adb,
+  api,
+  check,
+  find,
+  goHome,
+  open,
+  picture,
+  pressDownload,
+  restart,
+  runTests,
+  shell,
+  showClip,
+  size,
+  sleep,
+  test,
+  touch,
+  until,
+  waitFor,
+} from './phone.mjs'
+
+/** Android's own list of what can be heard now. The screen itself changes all the time meanwhile. */
+function isPlaying() {
+  const process = shell(`pidof ${APP} || true`).trim()
+  return shell('dumpsys audio')
+    .split('\n')
+    .some((line) => line.includes(`/${process} state:started`))
+}
+const plays = () => until(isPlaying, 'the video plays', 20)
+const isSilent = () => until(() => !isPlaying(), 'the video is silent', 20)
+
+/** Touches the picture at a part of its width, or holds it there. */
+function touchPicture(share = 0.5, ms = 60) {
+  const { width, height } = size()
+  const place = `${Math.round(width * share)} ${Math.round(height * 0.4)}`
+  shell(`input swipe ${place} ${place} ${ms}`)
+}
+function swipe(way) {
+  const { width, height } = size()
+  const [low, high] = [Math.round(height * 0.7), Math.round(height * 0.3)]
+  const [from, to] = way === 'up' ? [low, high] : [high, low]
+  shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} 250`)
+}
+/** Pauses, because the words of the screen can only be read while nothing moves on it. */
+async function pausedOn(title) {
+  await plays()
+  touchPicture()
+  await isSilent()
+  await waitFor(title)
+}
+
+test('saves two videos to go through', async () => {
+  for (const wants of ['', '/second']) {
+    await restart(wants)
+    await showClip()
+    await pressDownload()
+    await waitFor('Saved and checked', 90)
+  }
+})
+
+test('plays a saved video, and goes on with a swipe', async () => {
+  await goHome()
+  await touch('Watch: Local: second clip')
+  await plays()
+  picture('watch-playing')
+  await pausedOn('Local: second clip')
+  check(find(/^0:0\d \/ 0:0\d$/), 'The position is not in view')
+  picture('watch-paused')
+  // Nothing comes before the first one.
+  swipe('down')
+  await waitFor('Local: second clip')
+  swipe('up')
+  await pausedOn('Local: clip')
+  swipe('down')
+  await pausedOn('Local: second clip')
+})
+
+test('opens the options with a hold, and plays fast at an edge', async () => {
+  touchPicture(0.5, 900)
+  await waitFor('Only the video')
+  picture('watch-options')
+  await touch('2x')
+  await touch('Only the video')
+  await waitFor(/^Hold the middle/)
+  check(!find('Options'), 'The buttons are still in view')
+  shell('input keyevent KEYCODE_BACK')
+  await waitFor('Options')
+  // It plays from the moment on in which an edge is held.
+  touchPicture(0.12, 1500)
+  await plays()
+  await pausedOn('Local: second clip')
+})
+
+test('goes on with the keys of a keyboard', async () => {
+  shell('input keyevent KEYCODE_DPAD_DOWN')
+  await pausedOn('Local: clip')
+  shell('input keyevent KEYCODE_DPAD_UP')
+  await pausedOn('Local: second clip')
+})
+
+test('stops behind other apps, for a call and without headphones', async () => {
+  touchPicture()
+  await plays()
+  shell('input keyevent KEYCODE_HOME')
+  await isSilent()
+  open()
+  await sleep(3000)
+  check(!isPlaying(), 'It went on without being asked')
+  await waitFor('Local: second clip')
+
+  touchPicture()
+  await plays()
+  // As Android tells it when headphones are pulled out.
+  shell('su 0 am broadcast -a android.media.AUDIO_BECOMING_NOISY')
+  await isSilent()
+
+  touchPicture()
+  await plays()
+  adb('emu', 'gsm', 'call', '5551234')
+  try {
+    await isSilent()
+  } finally {
+    adb('emu', 'gsm', 'cancel', '5551234')
+  }
+  await waitFor('Local: second clip')
+})
+
+test('fits a phone held sideways and large letters', async () => {
+  const turn = (way) => {
+    shell('settings put system accelerometer_rotation 0')
+    shell(`settings put system user_rotation ${way}`)
+    if (api < 31) shell(`wm set-user-rotation lock ${way}`)
+  }
+  try {
+    turn(1)
+    await sleep(3000)
+    await waitFor('Local: second clip')
+    picture('watch-sideways')
+    swipe('up')
+    await pausedOn('Local: clip')
+  } finally {
+    turn(0)
+  }
+  await sleep(3000)
+  await waitFor('Local: clip')
+  try {
+    shell('settings put system font_scale 1.3')
+    await sleep(3000)
+    await waitFor('Options')
+    picture('watch-large-letters')
+  } finally {
+    shell('settings put system font_scale 1.0')
+  }
+  await sleep(2000)
+  shell('input keyevent KEYCODE_BACK')
+  await waitFor('Watch: Local: clip')
+})
+
+await runTests('watch')

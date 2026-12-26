@@ -142,6 +142,14 @@ device at home or to a program on this device.
   the clipboard every second, as long as it is open. The last text stays in its memory, so
   that it can tell when there is another one.
 
+## Saved videos that are played
+
+The window may play videos only from addresses that start with `saved://` (GM-267). Such an address has
+two numbers, an entry of the history and one of its files, and never a path. `watch/saved-files.ts`
+looks them up and answers only with a video file of the history. The page still cannot read files or
+connect to anything. No other program can open such an address, and playing needs no internet.
+`desktop/tests/unit/saved-files.test.ts` tries addresses for other files.
+
 ## Electron settings
 
 - The settings from GM-003 still hold: context isolation, sandbox, no Node.js in the
@@ -278,6 +286,8 @@ here too, because the same code in `shared/` does it. This is different:
 - **Files:** it writes to Downloads through Android's media store and to a chosen folder through
   Android's picker, so it never sees other files. Work files, logs and the database are in the app's own
   folders. Android's backup is off, so they do not leave the phone.
+- **Playing saved videos** (GM-267): the player of Expo reads the file at its own address in Android's
+  storage. It asks for no more permissions, and nothing about what was watched is kept.
 - **Other apps** can open Grabmux with a text, a `grabmux://` address or a page name. From a text it
   takes only a link, which then has to be a video of a supported site. A page name must be one of two. Nothing
   starts by itself. A shared text file (GM-204) is read only from the other app, so nobody can make Grabmux open a file of

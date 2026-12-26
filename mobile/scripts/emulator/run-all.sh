@@ -3,7 +3,7 @@
 # Each part has an emulator of its own on GitHub, so that they run side by side:
 #   run-all.sh app         the tests inside the app, then the app as a whole
 #   run-all.sh functions   its functions, one by one
-#   run-all.sh others      lists, motion, the connection and the statuses of WhatsApp
+#   run-all.sh others      lists, motion, watching, the connection and the statuses of WhatsApp
 #   run-all.sh updates     updates from earlier versions
 #   run-all.sh             all of them except the updates, one after the other
 failed=0
@@ -32,6 +32,7 @@ fi
 if has others; then
   node scripts/emulator/list-tests.mjs || failed=1
   node scripts/emulator/motion-tests.mjs || failed=1
+  node scripts/emulator/watch-tests.mjs || failed=1
   node scripts/emulator/connection-tests.mjs || failed=1
   node scripts/emulator/status-tests.mjs || failed=1
   # Only when somebody asks for it in the message of a commit. It does not count as a failure, because

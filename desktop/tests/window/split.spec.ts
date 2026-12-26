@@ -14,6 +14,7 @@ import {
   panel,
   savedTiles,
   saveTo,
+  useMenu,
 } from './screen'
 
 // The real window, backend and FFmpeg, with a video of three seconds. More is in tests/engine/split.test.ts.
@@ -77,7 +78,7 @@ test('saves one file for each chosen chapter, as one entry in the history', asyn
     }
   })
   // The first one that is still there.
-  await button(page, 'Open file: Kites').click()
+  await useMenu(page, 'Kites', 'Open in another app')
   await button(page, 'Show files: Kites').click()
   await expect(tile.first()).toContainText('Take-off (missing)')
   await button(page, 'Open file: Landing').click()

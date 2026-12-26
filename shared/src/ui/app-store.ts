@@ -8,7 +8,7 @@ import { create } from 'zustand'
 import type { SettingsGroup } from './settings-choices'
 
 /** The downloads, what waits and what was saved are all on the page Home. */
-export type Page = 'home' | 'settings' | 'sites' | 'about'
+export type Page = 'home' | 'watch' | 'settings' | 'sites' | 'about'
 
 /** The parts of Home: what was saved, and what is being saved or waits. */
 export type HomePart = 'saved' | 'downloading'

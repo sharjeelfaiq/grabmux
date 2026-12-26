@@ -268,7 +268,7 @@ test('opens Android’s own folder picker and keeps Downloads when nothing is ch
 test('keeps the history after Android has ended the app', async () => {
   await restart()
   await until(async () => {
-    if (find(/^Open file: Local: clip/)) return true
+    if (find(/^Watch: Local: clip/)) return true
     scroll()
   }, 'the saved video in the list')
   picture('history-after-restart')

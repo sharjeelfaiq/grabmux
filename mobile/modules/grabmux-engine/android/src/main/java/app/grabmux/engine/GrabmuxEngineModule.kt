@@ -40,6 +40,7 @@ class GrabmuxEngineModule : Module() {
     )
   }
   private val connections by lazy { Connections(context) { sendEvent("onConnection", mapOf("connection" to it)) } }
+  private val headphones by lazy { Headphones(context) { sendEvent("onHeadphonesOut") } }
   private val picking by lazy { Picking(context) }
 
   private suspend fun <T> inBackground(work: () -> T): T = withContext(Dispatchers.IO) { work() }
@@ -48,7 +49,7 @@ class GrabmuxEngineModule : Module() {
     Name("GrabmuxEngine")
     Events(
       "onOutput", "onExit", "onCancelWork", "onWorkTimeOver", "onOpened", "onDownloadBytes", "onInstallProblem",
-      "onConnection", "onAlarm", "onReminder",
+      "onConnection", "onAlarm", "onReminder", "onHeadphonesOut",
     )
 
     OnCreate {
@@ -196,6 +197,9 @@ class GrabmuxEngineModule : Module() {
     // Whether the connection costs data, only while the user wants downloads to wait
     AsyncFunction("watchConnection") { isWanted: Boolean -> connections.watch(isWanted) }.runOnQueue(Queues.MAIN)
 
+    // Only while a saved video is watched
+    AsyncFunction("watchHeadphones") { isWanted: Boolean -> headphones.watch(isWanted) }.runOnQueue(Queues.MAIN)
+
     // The proxy and IPv4 that the user chose
     AsyncFunction("setConnection") Coroutine {
         mode: String, host: String, port: Int, user: String, password: String, onlyIPv4: Boolean ->
@@ -235,6 +239,7 @@ class GrabmuxEngineModule : Module() {
     OnDestroy {
       programs.stopAll()
       connections.watch(false)
+      headphones.watch(false)
       WorkService.stop(context)
       QueueAlarm.onAlarm = null
       QueueAlarm.onReminder = null

@@ -30,6 +30,8 @@
   /* Words on a picture. */
   --color-tag: rgb(10 12 11 / 86%);
   --color-tag-foreground: #ffffff;
+  /* Around a video that plays, in both designs. */
+  --color-stage: #000000;
   --color-backdrop: light-dark(rgb(12 15 13 / 46%), rgb(0 0 0 / 62%));
 
   --font-sans: 'Figtree Variable', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;

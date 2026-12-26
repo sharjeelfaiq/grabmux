@@ -360,10 +360,10 @@ withEngine('with a video', () => {
     expect(screen.getByText(/^Nothing is being saved/)).toBeOnTheScreen()
 
     await openHome()
-    expect(await screen.findByLabelText('Open file: Local: clip')).toBeOnTheScreen()
+    expect(await screen.findByLabelText('Watch: Local: clip')).toBeOnTheScreen()
     await press('Clear history')
     await press('Keep history')
-    expect(screen.getByLabelText('Open file: Local: clip')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Watch: Local: clip')).toBeOnTheScreen()
   }, 60_000)
 
   it('saves a video with the usual quality before its details are there', async () => {
@@ -373,11 +373,11 @@ withEngine('with a video', () => {
     expect(linkNow()).toBe('')
     await waitFor(async () => expect(await grabmux.getHistory()).toHaveLength(2), SLOW)
     await openHome()
-    expect(await screen.findAllByLabelText('Open file: Local: clip')).toHaveLength(2)
+    expect(await screen.findAllByLabelText('Watch: Local: clip')).toHaveLength(2)
   }, 60_000)
 
   it('offers a video from the history again, with its link and what was saved before', async () => {
-    await screen.findAllByLabelText('Open file: Local: clip', {}, SLOW)
+    await screen.findAllByLabelText('Watch: Local: clip', {}, SLOW)
     await more('Local: clip')
     // On a real phone, Grabmux could now read it like the link of another app.
     const copy = jest.spyOn(Clipboard, 'setStringAsync').mockImplementation((text) => {
@@ -433,7 +433,7 @@ withEngine('with a video', () => {
     await press('Clear history')
     const clear = screen.getAllByRole('button', { name: 'Clear history' }).at(-1)!
     await act(async () => void (await fireEvent.press(clear)))
-    await waitFor(() => expect(screen.queryByLabelText('Open file: Local: clip')).toBeNull())
+    await waitFor(() => expect(screen.queryByLabelText('Watch: Local: clip')).toBeNull())
     expect(await screen.findByText(/^Removed from the history: /)).toBeOnTheScreen()
     await press('Undo')
     await waitFor(async () => expect(await grabmux.getHistory()).toHaveLength(count))
@@ -485,7 +485,7 @@ withEngine('with a video', () => {
     const reason = /^Not saved: /
     expect(await screen.findByText(reason)).toBeOnTheScreen()
     await press('Not saved')
-    expect(screen.queryByLabelText('Open file: Local: clip')).toBeNull()
+    expect(screen.queryByLabelText('Watch: Local: clip')).toBeNull()
 
     await more(title)
     await press(`Copy log: ${title}`)
@@ -495,7 +495,7 @@ withEngine('with a video', () => {
     await press('Undo')
     expect(await screen.findByText(reason)).toBeOnTheScreen()
     await press('All')
-    expect(screen.getAllByLabelText('Open file: Local: clip').length).toBeGreaterThan(0)
+    expect(screen.getAllByLabelText('Watch: Local: clip').length).toBeGreaterThan(0)
   }, 60_000)
 })
 

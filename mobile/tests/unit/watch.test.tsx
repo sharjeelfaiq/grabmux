@@ -1,0 +1,230 @@
+import type { HistoryList } from '@shared/api'
+import { useAppStore } from '@shared/ui/app-store'
+import { WHOLE_HISTORY } from '@shared/ui/history-view'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { AccessibilityInfo, AppState, DeviceEventEmitter } from 'react-native'
+import { fillsScreen } from '@/components/watch/size'
+import { phone } from '../native/engine'
+import { players } from '../native/video'
+
+let items: HistoryList = []
+const openFromHistory = jest.fn(() => Promise.resolve<string | null>(null))
+const deleteSavedFiles = jest.fn(() => Promise.resolve<string | null>(null))
+Object.assign(globalThis, {
+  grabmux: {
+    onDownloadEvent: () => () => undefined,
+    onQueueChange: () => () => undefined,
+    getPicture: () => Promise.resolve(null),
+    getHistory: () => Promise.resolve(items),
+    getFailed: () => Promise.resolve([]),
+    getRemembered: () => Promise.resolve([]),
+    openFromHistory,
+    deleteSavedFiles,
+  },
+})
+// The stores listen to it as soon as they are loaded.
+const { useHistoryStore } = jest.requireActual<typeof import('@shared/ui/history-store')>(
+  '@shared/ui/history-store',
+)
+const { useWatchStore } =
+  jest.requireActual<typeof import('@shared/ui/watch-store')>('@shared/ui/watch-store')
+const { goBack } = jest.requireActual<typeof import('@/store/place-store')>('@/store/place-store')
+const { WatchPage } = jest.requireActual<typeof import('@/pages/watch-page')>('@/pages/watch-page')
+
+const SCREEN = { width: 400, height: 800 }
+const saved = (id: number): HistoryList[number] => ({
+  ...{ id, videoId: `kites_${id}`, title: `Kites ${id}`, quality: { kind: 'best' } },
+  ...{ file: `content://${id}#${id}.mp4`, finishedAt: 10 - id, durationSeconds: 60, bytes: 5 },
+})
+const watch = () => useWatchStore.getState()
+const button = (name: string) => screen.getByRole('button', { name })
+const press = (name: string) => fireEvent.press(button(name))
+/** The one in view, and the next one. */
+const player = () => players.find(({ playing }) => playing)!
+const sources = () => players.map(({ source }) => source).sort()
+
+const pages = () => screen.container.queryAll((node) => 'pagingEnabled' in node.props).at(-1)!
+/** What Android does when a finger moves the pages and lets go. */
+async function swipeTo(at: number) {
+  const nativeEvent = {
+    contentOffset: { x: 0, y: at * SCREEN.height },
+    contentSize: { width: SCREEN.width, height: items.length * SCREEN.height },
+    layoutMeasurement: SCREEN,
+  }
+  await fireEvent.scroll(pages(), { nativeEvent })
+  await fireEvent(pages(), 'momentumScrollEnd', { nativeEvent })
+}
+const hold = async (x: number) => {
+  await fireEvent(button('Pause'), 'longPress', { nativeEvent: { locationX: x } })
+}
+
+async function open(at = 1) {
+  items = [1, 2, 3, 4].map(saved)
+  useHistoryStore.setState({ items, view: WHOLE_HISTORY, problem: null, deleting: null })
+  await act(() => watch().open(items[at]!))
+  await render(<WatchPage />)
+  await fireEvent(screen.root!, 'layout', { nativeEvent: { layout: SCREEN } })
+  // The list draws the next one as soon as it knows its own size.
+  await fireEvent(pages(), 'layout', { nativeEvent: { layout: SCREEN } })
+  await fireEvent(pages(), 'contentSizeChange', 400, 3200)
+  await swipeTo(at)
+  await waitFor(() => expect(players).toHaveLength(2))
+  await act(() => players.forEach((one) => one.load()))
+}
+beforeEach(() => jest.clearAllMocks())
+afterEach(() => act(() => useAppStore.getState().openPage('home')))
+
+it('plays only the video in view, and makes the next one ready', async () => {
+  await open()
+  expect(screen.getByText('Kites 2')).toBeOnTheScreen()
+  expect(sources()).toEqual(['content://2', 'content://3'])
+  expect(player().source).toBe('content://2')
+  await swipeTo(2)
+  expect(screen.getByText('Kites 3')).toBeOnTheScreen()
+  await waitFor(() => expect(sources()).toEqual(['content://3', 'content://4']))
+  expect(player().source).toBe('content://3')
+  // Nothing comes after the last one.
+  await swipeTo(3)
+  expect(sources()).toEqual(['content://4'])
+  expect(pages().props['pagingEnabled']).toBe(true)
+})
+
+/** A screen reader does not know the next one yet. */
+const HIDDEN_TOO = { includeHiddenElements: true }
+
+it('fills an upright screen with an upright video, and shows any other whole', async () => {
+  await open()
+  expect(screen.getAllByTestId('picture-cover', HIDDEN_TOO)).toHaveLength(2)
+  await act(() => player().load({ isSupported: true, size: { width: 1920, height: 1080 } }))
+  expect(screen.getAllByTestId('picture-contain')).toHaveLength(1)
+})
+
+it('pauses with a touch, and plays fast while an edge is held', async () => {
+  await open()
+  const now = player()
+  await press('Pause')
+  expect(now.playing).toBe(false)
+  await press('Play')
+  expect(now.playing).toBe(true)
+  await hold(20)
+  expect(now.playbackRate).toBe(2)
+  expect(screen.getByText('2x')).toBeOnTheScreen()
+  await fireEvent(button('Pause'), 'pressOut')
+  expect(now.playbackRate).toBe(1)
+})
+
+it('opens the options with a hold in the middle and with their button', async () => {
+  await open()
+  await hold(200)
+  await fireEvent.press(screen.getByRole('radio', { name: '1.5x' }))
+  expect(player().playbackRate).toBe(1.5)
+  await fireEvent.press(screen.getByRole('radio', { name: 'Next video' }))
+  await press('Close')
+  expect(player().loop).toBe(false)
+  await act(() => player().send('playToEnd'))
+  expect(screen.getByText('Kites 3')).toBeOnTheScreen()
+
+  await press('Options')
+  await press('Only the video')
+  expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+  expect(screen.getByText(/^Hold the middle/)).toBeOnTheScreen()
+  // The back button of the phone brings the buttons back first.
+  await act(() => void goBack())
+  expect(button('Back')).toBeOnTheScreen()
+  await press('Back')
+  expect(watch().list).toBeNull()
+  expect(players).toEqual([])
+})
+
+it('shares, opens elsewhere and deletes only after a question', async () => {
+  await open()
+  await press('Options')
+  await press('Share')
+  expect(phone.shared).toHaveLength(1)
+  await press('Options')
+  await press('Open in another app')
+  expect(openFromHistory).toHaveBeenCalledWith({ id: 2, action: 'open', index: undefined })
+  expect(watch().isPaused).toBe(true)
+  await press('Play')
+  await press('Options')
+  await press('Delete file')
+  expect(player()).toBeUndefined()
+  expect(deleteSavedFiles).not.toHaveBeenCalled()
+  items = items.filter(({ id }) => id !== 2)
+  await press('Delete the file')
+  expect(deleteSavedFiles).toHaveBeenCalledWith({ id: 2 })
+  expect(screen.getByText('Kites 3')).toBeOnTheScreen()
+})
+
+it('leaves out what it cannot play, with a short message', async () => {
+  await open(0)
+  const next = players.find(({ source }) => source === 'content://2')!
+  await act(() => next.load({ isSupported: false, size: { width: 1, height: 1 } }))
+  // Nothing is said before the user comes to it.
+  expect(screen.getByText('Kites 1')).toBeOnTheScreen()
+  await swipeTo(1)
+  expect(await screen.findByText(/cannot be played here: Kites 2$/)).toBeOnTheScreen()
+  expect(screen.getByText('Kites 3')).toBeOnTheScreen()
+})
+
+it('stops for a call, without headphones and behind another app', async () => {
+  const listen = jest.spyOn(AppState, 'addEventListener')
+  await open()
+  const change = listen.mock.calls.find(([name]) => name === 'change')![1]
+  const now = player()
+  await act(() => now.turn(false))
+  expect(button('Play')).toBeOnTheScreen()
+  await press('Play')
+  await act(() => phone.send('onHeadphonesOut'))
+  expect(now.playing).toBe(false)
+  await press('Play')
+  await act(() => change('background'))
+  expect(now.playing).toBe(false)
+  // Expo starts it again by itself, and the user did not ask for that.
+  await act(() => now.turn(true))
+  expect(now.playing).toBe(false)
+  await act(() => useAppStore.getState().openPage('home'))
+  await screen.unmount()
+  expect(phone.isWatchingHeadphones).toBe(false)
+})
+
+it('has keys and buttons for those who do not swipe', async () => {
+  jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true)
+  await open()
+  await press('Next video')
+  expect(screen.getByText('Kites 3')).toBeOnTheScreen()
+  await press('Video before this one')
+  await press('Video before this one')
+  expect(button('Video before this one')).toBeDisabled()
+  const key = (eventType: string) =>
+    act(() => DeviceEventEmitter.emit('onHWKeyEvent', { eventType, eventKeyAction: 0 }))
+  await key('down')
+  expect(screen.getByText('Kites 2')).toBeOnTheScreen()
+  await key('right')
+  expect(player().currentTime).toBe(5)
+  await key('playPause')
+  expect(button('Play')).toBeOnTheScreen()
+})
+
+it('shows the position and moves it', async () => {
+  await open()
+  await act(() => player().send('timeUpdate', { currentTime: 15 }))
+  expect(screen.getByText('0:15 / 1:00')).toBeOnTheScreen()
+  const line = screen.getByLabelText('Position')
+  await fireEvent(line, 'layout', { nativeEvent: { layout: { width: 200 } } })
+  await fireEvent(line, 'responderGrant', { nativeEvent: { locationX: 50, pageX: 70 } })
+  await fireEvent(line, 'responderMove', { nativeEvent: { pageX: 120 } })
+  expect(screen.getByText('0:30 / 1:00')).toBeOnTheScreen()
+  await fireEvent(line, 'responderRelease', { nativeEvent: { pageX: 170 } })
+  expect(player().currentTime).toBe(45)
+  await fireEvent(line, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+  expect(player().currentTime).toBe(50)
+})
+
+it('cuts off at most a quarter of an upright video, and nothing of any other', () => {
+  const upright = { width: 1080, height: 2400 }
+  expect(fillsScreen({ width: 1080, height: 1920 }, upright)).toBe(true)
+  expect(fillsScreen({ width: 1080, height: 1350 }, upright)).toBe(false)
+  expect(fillsScreen({ width: 1920, height: 1080 }, upright)).toBe(false)
+  expect(fillsScreen({ width: 1080, height: 1920 }, { width: 2400, height: 1080 })).toBe(false)
+})

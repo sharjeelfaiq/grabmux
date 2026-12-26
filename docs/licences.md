@@ -38,6 +38,10 @@ Python for Android also gets packages that yt-dlp uses. Their texts are in `lice
 | pycryptodomex    | BSD-2-Clause and public domain. Without its elliptic curves       | Fast reading of encrypted streams                  |
 | mutagen          | GPL-2.0-or-later                                                  | Covers in sound files                              |
 
+The player for saved videos is `expo-video` (MIT, in `licences/packages.txt`). It uses Media3 of AndroidX
+(Apache-2.0), which `mobile/scripts/licences/android.txt` names together with the other parts of AndroidX. On Windows the
+player is the one of Chromium.
+
 pycparser only helps to build cffi and is not in the app. `mobile/scripts/engine/certifi.py` takes the
 place of the package certifi, so that all of them trust the authorities of the phone.
 
