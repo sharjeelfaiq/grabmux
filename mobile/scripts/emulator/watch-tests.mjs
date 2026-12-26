@@ -24,9 +24,8 @@ import {
 /** Android's own list of what can be heard now. The screen itself changes all the time meanwhile. */
 function isPlaying() {
   const process = shell(`pidof ${APP} || true`).trim()
-  return shell('dumpsys audio')
-    .split('\n')
-    .some((line) => line.includes(`/${process} state:started`))
+  // Android 10 writes "--" between the two.
+  return new RegExp(`/${process} (-- )?state:started`).test(shell('dumpsys audio'))
 }
 const plays = () => until(isPlaying, 'the video plays', 20)
 const isSilent = () => until(() => !isPlaying(), 'the video is silent', 20)
@@ -93,11 +92,23 @@ test('opens the options with a hold, and plays fast at an edge', async () => {
   await pausedOn('Local: second clip')
 })
 
-test('goes on with the keys of a keyboard', async () => {
-  shell('input keyevent KEYCODE_DPAD_DOWN')
+test('goes on with the keys of a keyboard and the button on headphones', async () => {
+  // After a touch, the first key only tells Android that there is a keyboard.
+  const key = async (name) => {
+    shell('input keyevent KEYCODE_TAB')
+    await sleep(500)
+    shell(`input keyevent ${name}`)
+  }
+  await key('KEYCODE_DPAD_DOWN')
   await pausedOn('Local: clip')
-  shell('input keyevent KEYCODE_DPAD_UP')
+  await key('KEYCODE_DPAD_UP')
   await pausedOn('Local: second clip')
+  await sleep(1500)
+  shell('input keyevent KEYCODE_MEDIA_PLAY_PAUSE')
+  await plays()
+  await sleep(1500)
+  shell('input keyevent KEYCODE_MEDIA_PLAY_PAUSE')
+  await isSilent()
 })
 
 test('stops behind other apps, for a call and without headphones', async () => {
