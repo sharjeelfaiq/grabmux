@@ -1,4 +1,4 @@
-import { AccessibilityInfo } from 'react-native'
+import { AccessibilityInfo, Easing } from 'react-native'
 import { create } from 'zustand'
 
 /** How long things move, in milliseconds, from docs/design. A test compares them with that page. */
@@ -17,11 +17,19 @@ export const CURVES: Record<'comes' | 'moves', Curve> = {
   moves: [0.2, 0, 0, 1],
 }
 
+/** For Animated. Only what the native driver can move, so that a busy app does not slow it down. */
+export const timing = (time: keyof typeof TIMES, curve?: keyof typeof CURVES) => ({
+  duration: TIMES[time],
+  easing: curve ? Easing.bezier(...CURVES[curve]) : Easing.linear,
+  useNativeDriver: true,
+})
+
 interface MotionStore {
   /** Null until Android has answered, and false when it shall not show animations. */
   hasMotion: boolean | null
 }
 const useMotionStore = create<MotionStore>(() => ({ hasMotion: null }))
+export const hasMotion = () => useMotionStore.getState().hasMotion === true
 
 /** Follows "Remove animations" of Android. */
 export function watchMotion(): () => void {

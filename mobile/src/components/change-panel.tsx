@@ -1,7 +1,7 @@
 import { isAlone } from '@shared/ui/extra-choices'
 import { CHANGE_NOTE, changeTitle, useChangeStore } from '@shared/ui/change-store'
 import { Button } from '../ui/button'
-import { Sheet, SheetTitle } from '../ui/sheet'
+import { Sheet, SheetRoom, SheetTitle } from '../ui/sheet'
 import { Alert, Text } from '../ui/text'
 import { ChoicePanel } from './choice-panel'
 import { OnlyExtras } from './extra-picker'
@@ -10,9 +10,21 @@ import { PresetBar } from './preset-bar'
 
 /** Another quality or format for videos in the queue. */
 export function ChangePanel() {
+  const target = useChangeStore((state) => state.target)
+  return (
+    target && (
+      <SheetRoom>
+        <ChangeSheet target={target} />
+      </SheetRoom>
+    )
+  )
+}
+
+type Target = NonNullable<Parameters<typeof changeTitle>[0]>
+
+function ChangeSheet({ target }: { target: Target }) {
   const choices = useChangeStore()
-  const { target, problem, save, close } = choices
-  if (!target) return null
+  const { problem, save, close } = choices
   const title = changeTitle(target)
   const head = (
     <SheetTitle title={title}>

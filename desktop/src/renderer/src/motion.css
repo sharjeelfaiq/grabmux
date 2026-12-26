@@ -10,6 +10,103 @@
   --motion-long: 250ms;
 }
 
+@keyframes appears {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes disappears {
+  to {
+    opacity: 0;
+  }
+}
+
+/* A panel comes from the right edge, where it lies. */
+@keyframes panel-comes {
+  from {
+    translate: calc(100% + 16px);
+  }
+}
+@keyframes panel-leaves {
+  to {
+    translate: calc(100% + 16px);
+    opacity: 0;
+  }
+}
+.panel {
+  &[data-appears='opens'] {
+    animation: panel-comes var(--motion-long) var(--ease-comes);
+    &::backdrop {
+      animation: appears var(--motion-short) linear;
+    }
+  }
+  /* The panel is there already, and only what is in it changes. */
+  &:is([data-appears='changes'], [data-appears='deeper'], [data-appears='back']) > * {
+    animation: appears var(--motion-short) linear;
+  }
+}
+
+/* A question stands in the middle and belongs to no edge. */
+@keyframes question-comes {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+.question {
+  animation: question-comes var(--motion-short) var(--ease-comes);
+  &::backdrop {
+    animation: appears var(--motion-short) linear;
+  }
+}
+
+/* What lib/leaving.ts shows of a dialog that is closed already. */
+.leaving {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--color-backdrop);
+  animation: disappears var(--motion-short) linear forwards;
+  & > dialog {
+    position: absolute;
+    inset: 0;
+    animation: panel-leaves var(--motion-short) var(--ease-comes) forwards;
+  }
+  &[data-kind='question'] > dialog {
+    animation: disappears var(--motion-fade) linear forwards;
+  }
+}
+
+/* A menu opens from its button. The browser keeps it on the page, so CSS alone can close it. */
+.menu {
+  opacity: 0;
+  translate: 0 -4px;
+  transition:
+    opacity var(--motion-fade) linear,
+    translate var(--motion-fade) linear,
+    overlay var(--motion-fade) allow-discrete,
+    display var(--motion-fade) allow-discrete;
+  &:popover-open {
+    opacity: 1;
+    translate: none;
+    transition-duration: var(--motion-fade), var(--motion-short);
+    transition-timing-function: linear, var(--ease-comes);
+    @starting-style {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+  /* It can no longer be used while it goes. */
+  &:not(:popover-open) {
+    pointer-events: none;
+  }
+}
+
 /* "Animation effects" is off in Windows. Every part of the app keeps to it through this one rule, and
    what code moves asks hasMotion() first. */
 @media (prefers-reduced-motion: reduce) {
