@@ -1,5 +1,6 @@
-import { Row, Rows } from '@/components/rows'
-import { Switch } from '@/components/ui/switch'
+import type { Settings } from '@shared/api'
+import { Note, Row, SettingLine, SwitchRow } from '@/components/settings/line'
+import { PickOne } from '@/components/settings/pick-one'
 import { useAppStore } from '@shared/ui/app-store'
 import {
   FILE_DATES,
@@ -12,20 +13,20 @@ import {
   CHAPTERS_NOTE,
   COVER_NOTE,
   FILE_DETAILS_NOTE,
+  insideText,
   SOUND_COVERS,
 } from '@shared/ui/settings-choices'
-import { PickOne } from './pick-one'
-import { SponsorSettings } from './sponsor-settings'
-import { SubtitleSettings } from './subtitle-settings'
 
-export function FileSettings() {
-  const { settings, setNaming, setFileDetails, setChapters, setCover } = useAppStore()
-  if (!settings) return null
+/** How the files are called, and into which folders they go. */
+export function FileNames({ settings }: { settings: Settings }) {
+  const setNaming = useAppStore((state) => state.setNaming)
   return (
-    <Rows>
+    <SettingLine
+      name="Names and folders"
+      value={FILE_NAMES.find(({ value }) => value === settings.fileName)?.label}
+    >
       <Row
         name="File names"
-        note={NAMES_NOTE}
         control={
           <PickOne
             label="File names"
@@ -36,19 +37,15 @@ export function FileSettings() {
         }
       >
         <p>{nameExample(settings)}</p>
+        <Note>{NAMES_NOTE}</Note>
       </Row>
       {NAMING_SWITCHES.map(({ setting, name, note }) => (
-        <Row
+        <SwitchRow
           key={setting}
           name={name}
           note={note}
-          control={
-            <Switch
-              label={name}
-              isOn={settings[setting]}
-              onChange={(isOn) => void setNaming({ [setting]: isOn })}
-            />
-          }
+          isOn={settings[setting]}
+          onChange={(isOn) => setNaming({ [setting]: isOn })}
         />
       ))}
       <Row
@@ -63,30 +60,32 @@ export function FileSettings() {
           />
         }
       />
-      <Row
+    </SettingLine>
+  )
+}
+
+/** What is written into the files, so that players can show it. */
+export function InTheFile({ settings }: { settings: Settings }) {
+  const { setFileDetails, setChapters, setCover } = useAppStore()
+  return (
+    <SettingLine name="Inside the file" value={insideText(settings)}>
+      <SwitchRow
         name="Details in the file"
         note={FILE_DETAILS_NOTE}
-        control={
-          <Switch
-            label="Details in the file"
-            isOn={settings.fileDetails}
-            onChange={(isOn) => void setFileDetails(isOn)}
-          />
-        }
+        isOn={settings.fileDetails}
+        onChange={setFileDetails}
       />
-      <Row
+      <SwitchRow
         name="Chapters in the file"
         note={CHAPTERS_NOTE}
-        control={
-          <Switch
-            label="Chapters in the file"
-            isOn={settings.chapters}
-            onChange={(isOn) => void setChapters(isOn)}
-          />
-        }
+        isOn={settings.chapters}
+        onChange={setChapters}
       />
-      <SponsorSettings />
-      <SubtitleSettings settings={settings} />
+      <SwitchRow
+        name="Cover of videos"
+        isOn={settings.videoCover}
+        onChange={(videoCover) => setCover({ videoCover })}
+      />
       <Row
         name="Cover of sound files"
         note={COVER_NOTE}
@@ -99,16 +98,6 @@ export function FileSettings() {
           />
         }
       />
-      <Row
-        name="Cover of videos"
-        control={
-          <Switch
-            label="Cover of videos"
-            isOn={settings.videoCover}
-            onChange={(videoCover) => void setCover({ videoCover })}
-          />
-        }
-      />
-    </Rows>
+    </SettingLine>
   )
 }

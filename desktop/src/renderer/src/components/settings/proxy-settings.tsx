@@ -1,8 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
-import { Row } from '@/components/rows'
+import { Row, SwitchRow } from '@/components/settings/line'
 import { PickOne } from '@/components/settings/pick-one'
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
 import { TextField } from '@/components/ui/text-field'
 import { useAppStore } from '@shared/ui/app-store'
 import { IPV4, PROXY, proxyModes, TEST, useProxyForm, useProxyMode } from '@shared/ui/proxy-form'
@@ -14,7 +13,8 @@ const Labelled = ({ name, children }: { name: string; children: ReactNode }) => 
   </label>
 )
 
-function ProxyRow() {
+/** Which way Grabmux goes to the internet. */
+export function ProxyRow() {
   const form = useProxyForm()
   const { type, problem, load } = form
   const mode = useProxyMode()
@@ -61,7 +61,11 @@ function ProxyRow() {
               onChange={({ target }) => type({ password: target.value })}
             />
           </Labelled>
-          {problem && <p role="alert">{problem}</p>}
+          {problem && (
+            <p role="alert" className="text-destructive">
+              {problem}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button type="submit">{PROXY.save}</Button>
             {form.saved && (
@@ -77,7 +81,7 @@ function ProxyRow() {
   )
 }
 
-function ConnectionTest() {
+export function ConnectionTestRow() {
   const { isTesting, result, test } = useProxyForm()
   return (
     <Row
@@ -94,25 +98,14 @@ function ConnectionTest() {
   )
 }
 
-/** Which way Grabmux goes to the internet. */
-export function ProxySettings() {
+export function OnlyIPv4Row() {
   const { settings, setConnection } = useAppStore()
-  if (!settings) return null
   return (
-    <>
-      <ProxyRow />
-      <Row
-        name={IPV4.name}
-        note={IPV4.note}
-        control={
-          <Switch
-            label={IPV4.name}
-            isOn={settings.onlyIPv4}
-            onChange={(onlyIPv4) => void setConnection({ onlyIPv4 })}
-          />
-        }
-      />
-      <ConnectionTest />
-    </>
+    <SwitchRow
+      name={IPV4.name}
+      note={IPV4.note}
+      isOn={settings?.onlyIPv4 === true}
+      onChange={(onlyIPv4) => setConnection({ onlyIPv4 })}
+    />
   )
 }

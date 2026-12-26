@@ -6,7 +6,7 @@ import {
   usualLanguages,
   usualPlace,
 } from '@shared/ui/subtitle-choices'
-import { Row } from '@/components/rows'
+import { Row, SettingLine } from '@/components/settings/line'
 import { Button } from '@/components/ui/button'
 import { PickOne } from './pick-one'
 
@@ -14,7 +14,10 @@ import { PickOne } from './pick-one'
 export function SubtitleSettings({ settings }: { settings: Settings }) {
   const { chosen, others, add, remove } = usualLanguages(settings)
   return (
-    <>
+    <SettingLine
+      name="Subtitles"
+      value={chosen.map(({ name }) => name).join(', ') || 'Choose each time'}
+    >
       <Row
         name="Subtitle languages"
         note={USUAL_NOTE}
@@ -27,9 +30,9 @@ export function SubtitleSettings({ settings }: { settings: Settings }) {
         {chosen.length > 0 && (
           <ul aria-label="Chosen subtitle languages">
             {chosen.map(({ code, name }) => (
-              <li key={code} className="flex items-center justify-between gap-3 py-1">
+              <li key={code} className="flex items-center justify-between gap-3">
                 {name}
-                <Button aria-label={`Remove ${name}`} onClick={() => remove(code)}>
+                <Button variant="plain" aria-label={`Remove ${name}`} onClick={() => remove(code)}>
                   Remove
                 </Button>
               </li>
@@ -49,6 +52,6 @@ export function SubtitleSettings({ settings }: { settings: Settings }) {
           />
         }
       />
-    </>
+    </SettingLine>
   )
 }

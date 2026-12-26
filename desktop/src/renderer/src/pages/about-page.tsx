@@ -2,25 +2,15 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { APP_NAME } from '@shared/app-info'
 import { SITE_NAMES } from '@shared/sites'
 import { Row, Rows, TextPage } from '@/components/rows'
-import { Button } from '@/components/ui/button'
 import { createAbout } from '@shared/ui/about'
-import { useAppStore } from '@shared/ui/app-store'
 
 export function AboutPage() {
-  const openPage = useAppStore((state) => state.openPage)
   const [useAbout] = useState(createAbout)
   const { about, problem, load, read, openWebsite } = useAbout()
   useEffect(() => void load(), [load])
 
   return (
-    <TextPage
-      title="About and licences"
-      before={
-        <Button autoFocus className="mb-3" onClick={() => openPage('settings')}>
-          Back to Settings
-        </Button>
-      }
-    >
+    <TextPage title="About and licences">
       {problem && (
         <p role="alert" className="pb-4 text-destructive">
           {problem}

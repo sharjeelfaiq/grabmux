@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Row } from '@/components/rows'
+import { Row } from '@/components/settings/line'
 import { Button } from '@/components/ui/button'
 import { RadioChoices } from '@/components/ui/radio-choices'
 import {
@@ -17,7 +17,7 @@ export function EngineVersions() {
     <Row
       name="Download engine"
       control={
-        <>
+        <div className="flex flex-wrap gap-2">
           {hasEngineUpdate(status) && (
             <Button variant="default" disabled={busy !== null} onClick={() => void installUpdate()}>
               Install update
@@ -26,7 +26,7 @@ export function EngineVersions() {
           <Button disabled={busy !== null} onClick={() => void check()}>
             Check now
           </Button>
-        </>
+        </div>
       }
     >
       <table>

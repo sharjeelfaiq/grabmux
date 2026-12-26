@@ -1,9 +1,9 @@
-import { Row, Rows } from '@/components/rows'
-import { ProxySettings } from '@/components/settings/proxy-settings'
-import { Switch } from '@/components/ui/switch'
+import { Note, Problem, SettingLine, SwitchLine, SwitchRow } from '@/components/settings/line'
+import { ConnectionTestRow, OnlyIPv4Row, ProxyRow } from '@/components/settings/proxy-settings'
 import { TextField } from '@/components/ui/text-field'
 import { readSpeedLimit } from '@shared/speed-limit'
 import { useAppStore } from '@shared/ui/app-store'
+import { proxyModes, useProxyMode } from '@shared/ui/proxy-form'
 import { PIECES, SPEED, startOf, typeSpeed } from '@shared/ui/speed-choice'
 import { UNTESTED_SETTING } from '@shared/ui/untested'
 import { useState } from 'react'
@@ -12,72 +12,67 @@ function SpeedLimit({ usual }: { usual: string }) {
   const [text, setText] = useState(usual)
   const isWrong = readSpeedLimit(text) === undefined
   return (
-    <Row
-      name={SPEED.name}
-      note={SPEED.note}
-      control={
-        <span className="flex items-center gap-2">
-          <TextField
-            aria-label={SPEED.label}
-            aria-invalid={isWrong}
-            inputMode="decimal"
-            className="w-24"
-            placeholder={SPEED.none}
-            value={text}
-            onChange={({ target }) => {
-              setText(target.value)
-              typeSpeed(target.value)
-            }}
-          />
-          {SPEED.unit}
-        </span>
-      }
-    >
-      {isWrong && <p role="alert">{SPEED.problem}</p>}
-    </Row>
+    <>
+      <span className="flex items-center gap-2">
+        <TextField
+          aria-label={SPEED.label}
+          aria-invalid={isWrong}
+          inputMode="decimal"
+          className="w-28"
+          placeholder={SPEED.none}
+          value={text}
+          onChange={({ target }) => {
+            setText(target.value)
+            typeSpeed(target.value)
+          }}
+        />
+        {SPEED.unit}
+      </span>
+      {isWrong && <Problem>{SPEED.problem}</Problem>}
+      <Note>{SPEED.note}</Note>
+    </>
   )
 }
 
 export function InternetSettings() {
   const { settings, setOnlyFreeConnection, setSeveralPieces, setUntestedSites } = useAppStore()
+  const mode = useProxyMode()
   if (!settings) return null
+  const { speedLimit } = settings
   return (
-    <Rows>
-      <Row
+    <>
+      <SwitchLine
         name="Only without a data limit"
         note="Downloads wait while Windows calls the connection metered, as it does with many phone hotspots. You can still allow a single video. Reading the details of a video always works."
-        control={
-          <Switch
-            label="Only without a data limit"
-            isOn={settings.onlyFreeConnection}
-            onChange={(only) => void setOnlyFreeConnection(only)}
-          />
-        }
+        isOn={settings.onlyFreeConnection}
+        onChange={(only) => void setOnlyFreeConnection(only)}
       />
-      <SpeedLimit usual={startOf(settings)} />
-      <Row
-        name={PIECES.name}
-        note={PIECES.note}
-        control={
-          <Switch
-            label={PIECES.name}
-            isOn={settings.severalPieces}
-            onChange={(several) => void setSeveralPieces(several)}
-          />
-        }
-      />
-      <Row
+      <SettingLine
+        name={SPEED.name}
+        value={speedLimit ? `${speedLimit} ${SPEED.unit}` : SPEED.none}
+      >
+        <SpeedLimit usual={startOf(settings)} />
+      </SettingLine>
+      <SettingLine
+        name="Connection"
+        value={proxyModes().find(({ value }) => value === mode)?.label}
+      >
+        <ProxyRow />
+        <OnlyIPv4Row />
+        <SwitchRow
+          name={PIECES.name}
+          note={PIECES.note}
+          isOn={settings.severalPieces}
+          onChange={setSeveralPieces}
+        />
+        <ConnectionTestRow />
+      </SettingLine>
+      <SwitchLine
         name={UNTESTED_SETTING.name}
         note={UNTESTED_SETTING.note}
-        control={
-          <Switch
-            label={UNTESTED_SETTING.name}
-            isOn={settings.untestedSites}
-            onChange={(may) => void setUntestedSites(may)}
-          />
-        }
+        isOn={settings.untestedSites}
+        onChange={(may) => void setUntestedSites(may)}
       />
-      <ProxySettings />
-    </Rows>
+    </>
   )
 }
