@@ -91,6 +91,16 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 | Comes | `0, 0, 0, 1`       | `0.05, 0.7, 0.1, 1` | The curve of what comes or leaves: fast at first |
 | Moves | `0.55, 0.55, 0, 1` | `0.2, 0, 0, 1`      | The curve of what goes from one place to another |
 
+| What happens                    | Windows                                  | Android                                      |
+| ------------------------------- | ---------------------------------------- | -------------------------------------------- |
+| A panel opens and closes        | From the right edge, where it lies       | From the bottom edge, and it fades away      |
+| A step inside a panel, a page   | From the right, and from the left back   | The same                                     |
+| A question                      | Appears in the middle                    | The same                                     |
+| A row is added, moved, removed  | Appears, and the others glide            | The same                                     |
+| A download or a reading goes on | The line glides, or runs without an end  | The same                                     |
+| A switch, a loaded picture      | The knob slides, and the picture appears | The same                                     |
+| A press                         | The colour changes softly                | The colour is there at once, and goes softly |
+
 - The values are in `desktop/src/renderer/src/motion.css` and `mobile/src/ui/motion.ts`. Tests compare
   them with this table.
 - When the device asks for less motion, nothing moves. On Windows that is "Animation effects", and on
