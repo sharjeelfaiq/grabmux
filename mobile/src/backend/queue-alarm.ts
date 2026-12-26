@@ -1,6 +1,7 @@
 import type { QueueState } from '@shared/api'
 import { reminderNotice } from '@shared/backend/queue/reminders'
 import { AWAKE_BEFORE_MS } from '@platform/system'
+import { MOMENTS } from '@shared/sounds'
 import { AppState } from 'react-native'
 import engine from '../../modules/grabmux-engine'
 
@@ -14,6 +15,10 @@ const STREAM = {
   reminder: 'It is time for a stream or premiere',
   body: 'Open Grabmux to go on.',
 }
+
+/** What Android shows by itself, when Grabmux is closed or may not begin. */
+const LATER = MOMENTS['Android lets nothing begin or go on until Grabmux is opened']
+const REMINDER = MOMENTS['A reminder is due']
 
 /** Lets Android call Grabmux at the time of the queue, or of a stream that has not started yet. */
 export class QueueAlarm {
@@ -33,7 +38,7 @@ export class QueueAlarm {
     engine.addListener('onAlarm', ({ mayStart }) => {
       if (mayStart || AppState.currentState === 'active') return this.ring()
       const { reminder, body } = this.alarm ?? QUEUE
-      void engine.notify(reminder, body, 'queue').catch(() => undefined)
+      void engine.notify(reminder, body, 'queue', LATER).catch(() => undefined)
     })
   }
 
@@ -68,11 +73,12 @@ export class QueueAlarm {
     if ((next?.at ?? null) === this.remindsAt) return
     this.remindsAt = next?.at ?? null
     const { title, body } = reminderNotice(next?.site ?? 'youtube')
-    void engine.setReminder(this.remindsAt, title, body).catch(() => undefined)
+    void engine.setReminder(this.remindsAt, title, body, REMINDER).catch(() => undefined)
   }
 
   private set(): void {
     const { title, reminder, body } = this.alarm ?? QUEUE
-    void engine.setAlarm(this.alarm?.at ?? null, title, reminder, body).catch(() => undefined)
+    const at = this.alarm?.at ?? null
+    void engine.setAlarm(at, title, reminder, body, LATER).catch(() => undefined)
   }
 }

@@ -50,7 +50,13 @@ it('says why the queue stopped, and nothing about an empty one', () => {
   expect(queueNotice({ saved: 0, failed: 0, stop: null })).toBeUndefined()
 })
 
-function setUp(state: { focused?: boolean; minimized?: boolean; closed?: boolean } = {}) {
+interface State {
+  focused?: boolean
+  minimized?: boolean
+  closed?: boolean
+  mayShow?: boolean
+}
+function setUp(state: State = {}) {
   const did: string[] = []
   const window = {
     isFocused: () => state.focused ?? false,
@@ -58,27 +64,42 @@ function setUp(state: { focused?: boolean; minimized?: boolean; closed?: boolean
     restore: () => did.push('restore'),
     show: () => did.push('show'),
     focus: () => did.push('focus'),
+    webContents: { send: (event: string, sound: string) => did.push(`${event} ${sound}`) },
   }
   const events = new EventEmitter()
   const show = vi.fn()
-  const notify = createNotifier(
-    () => (state.closed ? undefined : (window as never)),
-    () => ({ on: events.on.bind(events), show }) as never,
-  )
-  notify({ title: 'Title', body: 'Body', moment: 'The queue stopped' }, () =>
-    did.push('open queue'),
-  )
-  return { state, did, show, click: () => events.emit('click') }
+  const create = vi.fn(() => ({ on: events.on.bind(events), show }) as never)
+  const notify = createNotifier(() => (state.closed ? undefined : (window as never)), create)
+  const notice = { title: 'Title', body: 'Body', moment: 'The queue stopped' } as const
+  const how = { sound: 'needs-you', mayShow: state.mayShow ?? true } as const
+  notify(notice, () => did.push('open queue'), how)
+  const heard = did.splice(0)
+  return { state, did, heard, create, show, click: () => events.emit('click') }
 }
+const SOUND = ['sound:play needs-you']
 
-it('shows nothing while Grabmux is in front, or when its window is gone', () => {
-  expect(setUp({ focused: true }).show).not.toHaveBeenCalled()
-  expect(setUp({ closed: true }).show).not.toHaveBeenCalled()
+it('only plays the sound while Grabmux is in front, and nothing when its window is gone', () => {
+  const inFront = setUp({ focused: true })
+  expect(inFront.show).not.toHaveBeenCalled()
+  expect(inFront.heard).toEqual(SOUND)
+  const closed = setUp({ closed: true })
+  expect(closed.show).not.toHaveBeenCalled()
+  expect(closed.heard).toEqual([])
+})
+
+it('plays nothing behind other windows for someone who wants no notifications', () => {
+  const behind = setUp({ mayShow: false })
+  expect(behind.show).not.toHaveBeenCalled()
+  expect(behind.heard).toEqual([])
+  expect(setUp({ mayShow: false, focused: true }).heard).toEqual(SOUND)
 })
 
 it('brings Grabmux to the front and opens the page after a click', () => {
   const behind = setUp()
   expect(behind.show).toHaveBeenCalledOnce()
+  // Otherwise Windows would play its own sound too.
+  expect(behind.create).toHaveBeenCalledWith({ title: 'Title', body: 'Body', silent: true })
+  expect(behind.heard).toEqual(SOUND)
   expect(behind.did).toEqual([])
   behind.click()
   expect(behind.did).toEqual(['show', 'focus', 'open queue'])

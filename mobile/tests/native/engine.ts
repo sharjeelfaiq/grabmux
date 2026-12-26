@@ -22,7 +22,9 @@ export const phone = {
   /** Chosen folders by address. */
   folders: new Map<string, { path: string; name: string; freeBytes: number | null }>(),
   freeBytes: 50e9,
-  notices: [] as { title: string; body: string; page: string }[],
+  notices: [] as { title: string; body: string; page: string; sound: string | null }[],
+  /** Those without a notification, because the app was in front. */
+  sounds: [] as string[],
   /** Whether the connection costs data. Told only while the app watches it. */
   connection: 'free' as 'free' | 'costs-data' | 'none',
   isWatchingConnection: false,
@@ -272,8 +274,9 @@ const engine = {
   isWoken: () => phone.isWoken,
   canStartOnTime: async () => phone.canStartOnTime,
   askToStartOnTime: async () => void (phone.canStartOnTime = true),
-  notify: async (title: string, body: string, page: string) =>
-    void phone.notices.push({ title, body, page }),
+  notify: async (title: string, body: string, page: string, sound: string | null) =>
+    void phone.notices.push({ title, body, page, sound }),
+  playSound: async (sound: string) => void phone.sounds.push(sound),
   async watchHeadphones(isWanted: boolean) {
     phone.isWatchingHeadphones = isWanted
   },

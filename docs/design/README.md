@@ -165,6 +165,10 @@ Both apps have the same two, about as loud as the usual sound of the system.
 - A sound never says something that is not also written on the screen.
 - The table is also in `shared/src/sounds.ts`, and a new message has to name its line there. A test compares
   both.
+- On Android the sound belongs to a category of notifications, and the user can choose another one there.
+  Windows plays a sound of the app only for apps from its Store
+  ([source](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/custom-audio-on-toasts)).
+  So its notification is silent, and Grabmux plays the sound itself.
 - The sounds are drawn by `shared/scripts/make-sounds.ts` into `shared/sounds/raw/`.
 
 ## The website

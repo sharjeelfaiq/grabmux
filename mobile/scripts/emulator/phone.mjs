@@ -132,6 +132,21 @@ export const share = (text) =>
 export const saved = () =>
   shell('ls /sdcard/Download/Grabmux 2>/dev/null || true').split(/\r?\n/).filter(Boolean)
 export const notices = () => shell('dumpsys notification --noredact')
+/**
+ * How often the app itself has played a sound as a notification since Android started. Android keeps
+ * a list of the last players and of what became of them.
+ */
+export function soundsPlayed() {
+  const audio = shell('dumpsys audio')
+  const pid = shell(`pidof ${APP} || true`).trim()
+  const made = new RegExp(
+    `new player piid:(\\d+) uid/pid:\\d+/${pid} .*usage=USAGE_NOTIFICATION\\b`,
+    'g',
+  )
+  const players = [...audio.matchAll(made)].map(([, player]) => player)
+  return players.filter((player) => new RegExp(`player piid:${player} \\w+:started`).test(audio))
+    .length
+}
 export const isWorking = () => /isForeground=true/.test(shell(`dumpsys activity services ${APP}`))
 
 const tests = []
