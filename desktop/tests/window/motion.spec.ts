@@ -39,6 +39,8 @@ const moving = () =>
       .getAnimations()
       .flatMap((one) => (one instanceof CSSAnimation ? [one.animationName] : [])),
   )
+/** Presses at once. Playwright would wait until nothing moves any more. */
+const press = (name: string) => button(page, name).click({ force: true })
 const leaving = () => page.locator('.leaving')
 
 test('opens a panel from its edge, and changes only its content after that', async () => {
@@ -89,4 +91,52 @@ test('moves nothing when Windows shall not show animations', async () => {
   await addToQueue(page, 'works_00001')
   await expect(queueRows(page)).toHaveCount(1)
   expect(await moving()).toEqual([])
+})
+
+const direction = () =>
+  page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((one) => one instanceof CSSAnimation && one.animationName === 'steps')
+      .map((one) => {
+        const { target } = one.effect as KeyframeEffect
+        return `${target!.localName} ${getComputedStyle(target!).getPropertyValue('--from')}`
+      }),
+  )
+
+test('shows whether a page or a step lies deeper', async () => {
+  await open()
+  await slowDown()
+  const title = (name: string) => page.getByRole('heading', { name, level: 1 })
+  // The first page is just there.
+  expect(await direction()).toEqual([])
+  await button(page, 'Settings').click()
+  await expect(title('Settings')).toBeVisible()
+  expect(await direction()).toEqual(['main 24px'])
+  // It can be used while it still comes in.
+  await press('App')
+  await press('About and licences')
+  await expect(title('About and licences')).toBeVisible()
+  expect(await direction()).toEqual(['main 24px'])
+  await press('Back to Settings')
+  await expect(title('Settings')).toBeVisible()
+  expect(await direction()).toEqual(['main -24px'])
+  await press('Done')
+  await expect(linkField(page)).toBeVisible()
+  expect(await direction()).toEqual(['main -24px'])
+})
+
+test('shows the steps inside a panel in the same way', async () => {
+  await open()
+  await pasteLink(page, linkOf('works_00001'))
+  await expect(videoTitle(page)).toHaveText('First video')
+  await slowDown()
+  await panel(page)
+    .getByRole('button', { name: /^More choices/ })
+    .click()
+  await expect(panel(page)).toHaveAccessibleName('More choices')
+  expect(await direction()).toEqual(['div 24px', 'footer 24px'])
+  await press('Use these choices')
+  await expect(videoTitle(page)).toHaveText('First video')
+  expect(await direction()).toEqual(['div -24px', 'footer -24px'])
 })

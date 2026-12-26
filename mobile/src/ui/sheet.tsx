@@ -1,3 +1,4 @@
+import { wayFrom } from '@shared/ui/way'
 import {
   createContext,
   use,
@@ -13,7 +14,7 @@ import { Animated, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { RADIUS, useColours } from './colours'
 import { AboveWindow, Backdrop } from './dialog'
-import { hasMotion, timing } from './motion'
+import { hasMotion, sideOf, timing } from './motion'
 import { Heading } from './text'
 
 interface SheetProps {
@@ -34,13 +35,16 @@ type Leave = Pick<SheetProps, 'onClose' | 'onBack'>
 /** The window of a sheet. It knows the sheet that is in it now, and how high the last one was. */
 class Room {
   private now: Leave | null = null
-  private last: number | null = null
+  private height = 0
   readonly enter = (now: Leave) => void (this.now = now)
-  readonly keepHeight = (height: number) => void (this.last = height)
-  readonly height = () => this.last
+  readonly keepHeight = (height: number) => void (this.height = height)
+  /** Null before the first sheet. */
+  readonly last = () => this.now && { height: this.height, depth: depthOf(this.now) }
   readonly close = () => this.now?.onClose()
   readonly back = () => (this.now?.onBack ?? this.close)()
 }
+/** A sheet that goes back to another one is a step. */
+const depthOf = ({ onBack }: Leave) => (onBack ? 1 : 0)
 const RoomContext = createContext<Room | null>(null)
 
 /** Keeps one window open while the sheets in it take each other's place. */
@@ -75,44 +79,62 @@ export function Sheet(props: SheetProps) {
 
 interface SheetMotion {
   translateY: Animated.Value
-  /** Of the content. */
-  opacity: Animated.Value
+  /** Of the content, from 0 to 1. */
+  progress: Animated.Value
+  /** From how far sideways the content comes. */
+  from: number
 }
 
 /**
  * The first sheet comes up from the edge. The next ones start as high as the one before, so that only
  * the height and the content seem to change.
  */
-function useSheetMotion(room: Room) {
+function useSheetMotion(room: Room, { onClose, onBack }: Leave) {
   const sheet = useRef<ComponentRef<typeof View>>(null)
   const [motion, setMotion] = useState<SheetMotion | null>(null)
+  const depth = depthOf({ onClose, onBack })
   // Before anything is drawn, so that it is never seen at its end first.
   useLayoutEffect(() => {
-    const before = room.height()
+    const last = room.last()
     sheet.current?.measure((_x, _y, _width, height) => {
       room.keepHeight(height)
       if (!height || !hasMotion()) return
       setMotion({
-        translateY: new Animated.Value(before === null ? height : height - before),
-        opacity: new Animated.Value(before === null ? 1 : 0),
+        translateY: new Animated.Value(last ? height - last.height : height),
+        progress: new Animated.Value(last ? 0 : 1),
+        from: last ? sideOf(wayFrom(last.depth, depth)) : 0,
       })
     })
-  }, [room])
+  }, [room, depth])
+  useLayoutEffect(() => room.enter({ onClose, onBack }), [room, onClose, onBack])
   useEffect(() => {
     if (!motion) return
     Animated.timing(motion.translateY, { toValue: 0, ...timing('long', 'comes') }).start()
-    Animated.timing(motion.opacity, { toValue: 1, ...timing('short') }).start()
+    Animated.timing(motion.progress, { toValue: 1, ...timing('long', 'comes') }).start()
   }, [motion])
-  return { sheet, ...(motion ?? { translateY: 0, opacity: 1 }) }
+  return {
+    sheet,
+    translateY: motion?.translateY ?? 0,
+    content: motion && {
+      opacity: motion.progress,
+      transform: [
+        {
+          translateX: motion.progress.interpolate({
+            inputRange: [0, 1],
+            outputRange: [motion.from, 0],
+          }),
+        },
+      ],
+    },
+  }
 }
 
 function SheetInRoom(props: SheetProps) {
-  const { label, onClose, onBack, children, list, footer } = props
+  const { label, children, list, footer } = props
   const colours = useColours()
   const insets = useSafeAreaInsets()
   const room = use(RoomContext)!
-  useLayoutEffect(() => room.enter({ onClose, onBack }), [room, onClose, onBack])
-  const { sheet, translateY, opacity } = useSheetMotion(room)
+  const { sheet, translateY, content } = useSheetMotion(room, props)
   return (
     <Animated.View
       ref={sheet}
@@ -142,7 +164,7 @@ function SheetInRoom(props: SheetProps) {
           backgroundColor: colours.card,
         }}
       >
-        <Animated.View style={{ flexShrink: 1, opacity }}>
+        <Animated.View style={[{ flexShrink: 1 }, content]}>
           {/* A menu or a question that opens from this sheet has a window of its own. */}
           <RoomContext value={null}>
             {list ?? (

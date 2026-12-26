@@ -15,19 +15,19 @@ interface PanelProps {
 /** Lies above the right side of the page, so that nobody loses their place. */
 export function Panel({ label, onBack, onClose, children, footer }: PanelProps) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const isDeeper = onBack !== undefined
+  const depth = onBack ? 1 : 0
   useLayoutEffect(() => {
     const panel = dialog.current!
-    panel.dataset['appears'] = takeOver(isDeeper)
+    panel.dataset['appears'] = takeOver(depth)
     // The panel itself gets the focus, so that no key presses a button by mistake.
     panel.showModal()
     panel.focus()
     return () => {
-      leave(panel, 'panel', isDeeper)
+      leave(panel, 'panel', depth)
       // Where the user goes on. The element that opened the panel may be gone by then.
       requestAnimationFrame(() => document.getElementById('link')?.focus())
     }
-  }, [isDeeper])
+  }, [depth])
   return (
     <dialog
       ref={dialog}

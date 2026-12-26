@@ -3,6 +3,7 @@ import { offerCopiedLink } from '@shared/ui/copied-link'
 import { useLinkFileStore } from '@shared/ui/link-file-store'
 import { loadAtStart } from '@shared/ui/load-at-start'
 import { useVideoStore } from '@shared/ui/video-store'
+import { depthOf } from '@shared/ui/way'
 import { StatusBar } from 'expo-status-bar'
 import { setBackgroundColorAsync } from 'expo-system-ui'
 import { useEffect, useState, type ComponentType } from 'react'
@@ -36,13 +37,17 @@ import { useStatusStore } from './store/status-store'
 import { showText, useTextStore } from './store/text-store'
 import { useColours } from './ui/colours'
 import { watchMotion } from './ui/motion'
+import { MovingPage, useWay, WayContext } from './ui/moving-page'
 
-const PAGES: Record<Page, ComponentType> = {
-  home: HomePage,
+const PAGES: Record<Exclude<Page, 'home'> | 'status', ComponentType> = {
+  status: StatusPage,
   settings: SettingsPage,
   sites: SitesPage,
   about: AboutPage,
 }
+
+/** A log or a licence can be opened from every page. */
+const TEXT_DEPTH = 3
 
 export function App() {
   return (
@@ -148,7 +153,11 @@ function Frame() {
     void setBackgroundColorAsync(colours.background)
     void engine.setButtonsForDark(isDark)
   }, [colours.background, isDark])
-  const CurrentPage = PAGES[page]
+  const name = isStatus ? 'status' : page
+  const way = useWay(
+    shown ? 'text' : name,
+    shown ? TEXT_DEPTH : name === 'status' ? 1 : depthOf(name),
+  )
 
   return (
     <KeyboardAvoidingView
@@ -166,7 +175,17 @@ function Frame() {
         }}
       >
         <StatusBar style="auto" />
-        {shown ? <TextPage shown={shown} /> : isStatus ? <StatusPage /> : <CurrentPage />}
+        <WayContext value={way}>
+          {shown ? (
+            <MovingPage key="text">
+              <TextPage shown={shown} />
+            </MovingPage>
+          ) : name === 'home' ? (
+            <HomePage />
+          ) : (
+            <OtherPage key={name} name={name} />
+          )}
+        </WayContext>
         {(page !== 'home' || isStatus) && <RunningNow />}
       </View>
       {/* A log or a licence that was opened from one of these is above it. */}
@@ -176,6 +195,15 @@ function Frame() {
       {!shown && <PresetPanel />}
       {!shown && <BackupDialog />}
     </KeyboardAvoidingView>
+  )
+}
+
+function OtherPage({ name }: { name: keyof typeof PAGES }) {
+  const Page = PAGES[name]
+  return (
+    <MovingPage>
+      <Page />
+    </MovingPage>
   )
 }
 

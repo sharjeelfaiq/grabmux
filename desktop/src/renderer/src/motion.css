@@ -21,6 +21,28 @@
   }
 }
 
+/* A short way sideways: from the right what lies deeper, and from the left on the way back. */
+@keyframes steps {
+  from {
+    opacity: 0;
+    translate: var(--from);
+  }
+}
+[data-way='deeper'] main,
+.panel[data-appears='deeper'] > * {
+  --from: 24px;
+  animation: steps var(--motion-long) var(--ease-comes);
+}
+[data-way='back'] main,
+.panel[data-appears='back'] > * {
+  --from: -24px;
+  animation: steps var(--motion-long) var(--ease-comes);
+}
+/* The groups of Settings lie beside each other. */
+.beside {
+  animation: appears var(--motion-short) linear;
+}
+
 /* A panel comes from the right edge, where it lies. */
 @keyframes panel-comes {
   from {
@@ -41,7 +63,7 @@
     }
   }
   /* The panel is there already, and only what is in it changes. */
-  &:is([data-appears='changes'], [data-appears='deeper'], [data-appears='back']) > * {
+  &[data-appears='changes'] > * {
     animation: appears var(--motion-short) linear;
   }
 }

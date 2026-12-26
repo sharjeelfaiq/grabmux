@@ -1,3 +1,4 @@
+import type { Way } from '@shared/ui/way'
 import { AccessibilityInfo, Easing } from 'react-native'
 import { create } from 'zustand'
 
@@ -23,6 +24,10 @@ export const timing = (time: keyof typeof TIMES, curve?: keyof typeof CURVES) =>
   easing: curve ? Easing.bezier(...CURVES[curve]) : Easing.linear,
   useNativeDriver: true,
 })
+
+/** So far sideways a page or a step comes from, in dp. */
+export const sideOf = (way: Way | undefined): number =>
+  way === undefined ? 0 : way === 'deeper' ? 24 : -24
 
 interface MotionStore {
   /** Null until Android has answered, and false when it shall not show animations. */

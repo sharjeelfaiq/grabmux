@@ -19,6 +19,7 @@ import { Brand, SettingsButton, StatusButton } from '../components/top-bar'
 import { UndoBar } from '../components/undo-bar'
 import { UnfinishedDownloads } from '../components/unfinished-downloads'
 import { LargeLines } from '../ui/logo'
+import { MovingPage } from '../ui/moving-page'
 import { Heading, Text } from '../ui/text'
 
 /** What is being saved, what waits, and what was saved. */
@@ -35,7 +36,7 @@ export function HomePage() {
   }, [load])
   return (
     <>
-      {isLoaded ? isFirst ? <FirstStart /> : <Library /> : <View style={{ flex: 1 }} />}
+      <MovingPage>{isLoaded && (isFirst ? <FirstStart /> : <Library />)}</MovingPage>
       <UndoBar />
       <LinkBar />
     </>

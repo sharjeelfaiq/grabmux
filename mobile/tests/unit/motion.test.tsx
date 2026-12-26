@@ -1,7 +1,10 @@
 import { act, render, screen } from '@testing-library/react-native'
-import { AccessibilityInfo } from 'react-native'
+import type { Page } from '@shared/ui/app-store'
+import { depthOf } from '@shared/ui/way'
+import { AccessibilityInfo, StyleSheet, type ViewStyle } from 'react-native'
 import { Dialog } from '@/ui/dialog'
 import { watchMotion } from '@/ui/motion'
+import { MovingPage, useWay, WayContext } from '@/ui/moving-page'
 import { Sheet, SheetRoom } from '@/ui/sheet'
 import { Text } from '@/ui/text'
 
@@ -53,5 +56,32 @@ describe.each([
     // The back button of the phone closes what is there now.
     await act(async () => (above().props['onRequestClose'] as () => void)())
     expect(asked).toEqual(['Video'])
+  })
+
+  it('brings a page in from the side where it lies', async () => {
+    const Page = ({ page }: { page: Page }) => (
+      <WayContext value={useWay(page, depthOf(page))}>
+        <MovingPage key={page}>
+          <Text>{page}</Text>
+        </MovingPage>
+      </WayContext>
+    )
+    const start = () => {
+      const { opacity, transform } = StyleSheet.flatten<ViewStyle>(
+        screen.root!.props['style'] as ViewStyle,
+      )!
+      return [opacity, (transform as { translateX: number }[])[0]!.translateX]
+    }
+    await render(<Page page="home" />)
+    // The first page is just there.
+    expect(start()).toEqual([1, 0])
+    jest.useFakeTimers()
+    await screen.rerender(<Page page="settings" />)
+    expect(start()).toEqual(hasMotion ? [0, 24] : [1, 0])
+    await screen.rerender(<Page page="about" />)
+    expect(start()).toEqual(hasMotion ? [0, 24] : [1, 0])
+    await screen.rerender(<Page page="settings" />)
+    expect(start()).toEqual(hasMotion ? [0, -24] : [1, 0])
+    jest.useRealTimers()
   })
 })
