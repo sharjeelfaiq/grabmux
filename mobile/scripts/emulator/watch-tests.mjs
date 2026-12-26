@@ -36,11 +36,19 @@ function touchPicture(share = 0.5, ms = 60) {
   const place = `${Math.round(width * share)} ${Math.round(height * 0.4)}`
   shell(`input swipe ${place} ${place} ${ms}`)
 }
-function swipe(way) {
+/** Over more than half the screen, because a slow virtual phone may see no speed in it. */
+function swipe(way, share = 0.56, ms = 250) {
   const { width, height } = size()
-  const [low, high] = [Math.round(height * 0.7), Math.round(height * 0.3)]
+  const [low, high] = [Math.round(height * 0.78), Math.round(height * (0.78 - share))]
   const [from, to] = way === 'up' ? [low, high] : [high, low]
-  shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} 250`)
+  shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} ${ms}`)
+}
+/** A short, quick one. When the virtual phone sees no speed in it, it is made again. */
+async function flick(way) {
+  for (let i = 0; i < 4 && !isPlaying(); i++) {
+    swipe(way, 0.12, 120)
+    await sleep(2000)
+  }
 }
 /** Pauses, because the words of the screen can only be read while nothing moves on it. */
 async function pausedOn(title) {
@@ -73,6 +81,10 @@ test('plays a saved video, and goes on with a swipe', async () => {
   swipe('up')
   await pausedOn('Local: clip')
   swipe('down')
+  await pausedOn('Local: second clip')
+  await flick('up')
+  await pausedOn('Local: clip')
+  await flick('down')
   await pausedOn('Local: second clip')
 })
 
