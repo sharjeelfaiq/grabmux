@@ -12,6 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const top = join(import.meta.dirname, '../../..')
 const { ModuleKind, ScriptTarget, transpile } = createRequire(join(top, 'shared/'))('typescript')
+const SHARED = pathToFileURL(join(top, 'shared/package.json')).href
 const AS_JS = { module: ModuleKind.ESNext, target: ScriptTarget.ESNext }
 const PLACES = { '@shared/': 'shared/src', '@platform/': 'desktop/src/main/platform' }
 registerHooks({
@@ -22,7 +23,10 @@ registerHooks({
     const file = start
       ? join(top, PLACES[start], name.slice(start.length))
       : name.startsWith('.') && from && join(fileURLToPath(from), '..', name)
-    if (!file || extname(file) || !existsSync(`${file}.ts`)) return next(name, context)
+    // Only the packages of shared/ are there when GitHub tries the phone app.
+    if (!file)
+      return next(name, /^[\w@]+(\/|$)/.test(name) ? { ...context, parentURL: SHARED } : context)
+    if (extname(file) || !existsSync(`${file}.ts`)) return next(name, context)
     return next(pathToFileURL(`${file}.ts`).href, context)
   },
   load(url, context, next) {
