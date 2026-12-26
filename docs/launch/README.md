@@ -2,7 +2,7 @@
 
 > **HOLD. Nothing here is posted yet.** Wait until all of this is true:
 >
-> - The Android version is published, and https://grabmux.app offers it (GM-134).
+> - Android 1.1.0 is published, and https://grabmux.app offers it (GM-210). The texts name what it brings.
 > - Five people tried Grabmux, and what stopped two or more of them is repaired
 >   ([watch-people.md](../watch-people.md)).
 > - The owner has read and approved the text.
@@ -81,7 +81,6 @@ than what Grabmux works with. Ask the lawyer first if you want it.
 
 - **First picture:** the README begins with two. For links that people share, open Settings, "Social preview",
   and choose the picture from https://grabmux.app/share.jpg.
-- When Android is out, the README needs a link to that download too. That belongs to GM-134.
 
 ## After four weeks
 
