@@ -3,7 +3,6 @@ import { words } from '@shared/ui/words'
 import Constants from 'expo-constants'
 import { registerWorkTask } from './backend/work-notice'
 import { startBackend } from './backend/start-backend'
-import { setUseDownloads } from './store/save-folder'
 import { setSaveStatus } from './store/save-status'
 
 /** What is different on a phone from what the desktop app says. */
@@ -42,13 +41,12 @@ function chooseWords(): void {
 export function start(changes: Partial<Parameters<typeof startBackend>[0]> = {}): void {
   chooseWords()
   registerWorkTask()
-  const { client, useDownloads, saveStatus, lookForUpdates } = startBackend({
+  const { client, saveStatus, lookForUpdates } = startBackend({
     version: Constants.expoConfig?.version ?? '0.0.0',
     isRelease: Constants.expoConfig?.extra?.['isRelease'] === true,
     ...changes,
   })
   globalThis.grabmux = client
-  setUseDownloads(useDownloads)
   setSaveStatus(saveStatus)
   // Later, so that it cannot slow the start down.
   setTimeout(lookForUpdates, 5000)

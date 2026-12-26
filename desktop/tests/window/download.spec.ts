@@ -129,6 +129,7 @@ test('pauses for a full drive and continues in another folder', async () => {
       saveFolder: 'E:\\Videos',
       defaultQuality: { kind: 'best' },
       saveFolderFound: true,
+      saveFolderIsUsual: false,
     }))
   })
   const failure = { kind: 'disk-full', log: null } as const

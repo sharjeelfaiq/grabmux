@@ -30,7 +30,7 @@ type BotChecks = z.infer<typeof botChecksSchema>
 export class SettingsStore {
   constructor(
     private readonly database: Database,
-    private readonly defaultSaveFolder: string,
+    readonly usualSaveFolder: string,
     /** What suits this kind of device better than the usual defaults. */
     private readonly defaults: Partial<Settings> = {},
   ) {}
@@ -41,7 +41,7 @@ export class SettingsStore {
       value: string
     }[]
     const settings: Settings = {
-      saveFolder: this.defaultSaveFolder,
+      saveFolder: this.usualSaveFolder,
       defaultQuality: { kind: 'best' },
       defaultContainer: DEFAULT_CONTAINER,
       presets: [...FIRST_PRESETS],

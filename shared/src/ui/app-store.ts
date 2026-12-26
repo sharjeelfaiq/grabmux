@@ -30,6 +30,7 @@ interface AppState {
   openGroup: (settingsGroup: SettingsGroup) => void
   loadSettings: () => Promise<void>
   chooseSaveFolder: () => Promise<void>
+  resetSaveFolder: () => Promise<void>
   setDefaultQuality: (quality: QualityChoice) => Promise<void>
   setDefaultContainer: (container: UsualContainer) => Promise<void>
   /** Another default is set only if one is named. Null is the default quality. */
@@ -63,6 +64,7 @@ export const useAppStore = create<AppState>((set) => ({
   openGroup: (settingsGroup) => set({ settingsGroup }),
   loadSettings: async () => set({ settings: await grabmux.getSettings() }),
   chooseSaveFolder: async () => set({ settings: await grabmux.chooseSaveFolder() }),
+  resetSaveFolder: async () => set({ settings: await grabmux.resetSaveFolder() }),
   setDefaultQuality: async (defaultQuality) =>
     set({ settings: await grabmux.setSettings({ defaultQuality, defaultPreset: null }) }),
   setPresets: async (presets, defaultPreset) =>

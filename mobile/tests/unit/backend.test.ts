@@ -121,7 +121,7 @@ withEngine('the backend', () => {
   })
 
   it('saves in a chosen folder, and says so when it is gone', async () => {
-    const { client, useDownloads } = start()
+    const { client } = start()
     const folder = 'content://com.android.externalstorage.documents/tree/primary%3AMovies'
     const path = join(phone.root, 'Movies')
     mkdirSync(path, { recursive: true })
@@ -130,6 +130,7 @@ withEngine('the backend', () => {
     expect(await client.chooseSaveFolder()).toMatchObject({
       saveFolder: folder,
       saveFolderFound: true,
+      saveFolderIsUsual: false,
     })
     await client.readDetails(LINK)
     const end = ended(client)
@@ -141,9 +142,10 @@ withEngine('the backend', () => {
     phone.folders.delete(folder)
     expect(await client.getSettings()).toMatchObject({ saveFolderFound: false })
     expect(await client.startDownload(choice)).toMatchObject({ problem: 'folder-missing' })
-    expect(await useDownloads()).toMatchObject({
+    expect(await client.resetSaveFolder()).toMatchObject({
       saveFolder: 'Download/Grabmux',
       saveFolderFound: true,
+      saveFolderIsUsual: true,
     })
   })
 

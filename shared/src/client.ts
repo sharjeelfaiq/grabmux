@@ -118,6 +118,7 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     openBackup: () => ask('backup:open', undefined),
     addBackupVideos: () => ask('backup:add-videos', undefined),
     chooseSaveFolder: () => ask('folder:choose', undefined),
+    resetSaveFolder: () => ask('folder:reset', undefined),
     setSettings: (input) => ask('settings:set', input),
     onDownloadEvent: (listener) =>
       listen(DOWNLOAD_EVENT, (message) => listener(message as DownloadEvent)),

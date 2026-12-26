@@ -191,6 +191,7 @@ export interface GrabmuxApi {
   openBackup(): Promise<BackupOpenReply>
   addBackupVideos(): Promise<BackupAddReply>
   chooseSaveFolder(): Promise<SettingsReply>
+  resetSaveFolder(): Promise<SettingsReply>
   /** Returns a function that stops listening. */
   onDownloadEvent(listener: (event: DownloadEvent) => void): () => void
   /** Reports the whole queue after every change. Returns a function that stops listening. */

@@ -13,6 +13,7 @@ import { SavedFiles } from '@/components/saved-files'
 import { SavedPicture, Tag } from '@/components/picture'
 import { Button } from '@/components/ui/button'
 import { MenuButton, MoreMenu } from '@/components/ui/more-menu'
+import { dragOut } from '@/lib/drag-out'
 
 /** Keeps the backslash of a drive, such as D:\. */
 const folderOf = (file: string) => file.replace(/[^\\]+$/, '').replace(/(?<!:)\\$/, '')
@@ -40,6 +41,8 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
           type="button"
           aria-label={`Open file: ${title}`}
           onClick={() => void open(item, 'open')}
+          draggable
+          onDragStart={(event) => void dragOut(event, item)}
           className="block w-full rounded-lg hover:outline-2 hover:outline-offset-2 hover:outline-input"
         >
           {picture}
@@ -75,6 +78,11 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
               <MenuButton aria-label={`Delete file: ${title}`} onClick={() => askToDelete(item)}>
                 Delete file
               </MenuButton>
+            )}
+            {!isMissing && !files && (
+              <p className="px-2 pt-1.5 text-[13px] text-muted-foreground">
+                To share the file, drag its picture into another program.
+              </p>
             )}
             <p
               title={file}

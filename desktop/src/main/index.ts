@@ -240,6 +240,10 @@ function startBackend(): void {
     deleteFile: (file, savedAt) => deleteFile(file, savedAt, (file) => shell.trashItem(file)),
     openPage: (address) => shell.openExternal(address),
     showInFolder: (file) => shell.showItemInFolder(file),
+    dragFile: async (file) => {
+      const icon = await app.getFileIcon(file)
+      mainWindow?.webContents.startDrag({ file, icon })
+    },
     takeLink: () => {
       const link = waitingLink ?? null
       waitingLink = undefined

@@ -100,6 +100,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'removeFromQueue',
       'removeKeptList',
       'removePlanned',
+      'resetSaveFolder',
       'restoreHistory',
       'restoreQueue',
       'retryFailed',
@@ -163,6 +164,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       listFolders: true,
       shortAlbumNames: false,
       saveFolderFound: true,
+      saveFolderIsUsual: true,
     })
     expect(result.refused).toContain('refused')
     expect(result.read).toEqual(result.saved)

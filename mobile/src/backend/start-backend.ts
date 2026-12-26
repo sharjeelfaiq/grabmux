@@ -286,11 +286,6 @@ export function startBackend(options: StartOptions) {
   return {
     backend,
     client,
-    /** Goes back to the phone's Downloads, which Android's folder picker does not offer. */
-    useDownloads: () => {
-      settings.set({ saveFolder: DOWNLOADS })
-      return client.getSettings()
-    },
     saveStatus: createSaveStatus({
       history,
       pictures,

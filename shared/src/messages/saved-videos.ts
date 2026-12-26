@@ -53,6 +53,10 @@ const failedList = z.array(
 )
 export type FailedList = z.infer<typeof failedList>
 
+/** "drag" is only for Windows, while the user drags a file out of the window. */
+const openActionSchema = z.enum(['open', 'show', 'drag'])
+export type OpenAction = z.infer<typeof openActionSchema>
+
 export const savedVideoRequests = {
   /** Saved videos, newest first. */
   'history:get': { input: z.undefined(), output: historyList },
@@ -60,7 +64,7 @@ export const savedVideoRequests = {
   'history:open': {
     input: z.strictObject({
       id: historyId,
-      action: z.enum(['open', 'show']),
+      action: openActionSchema,
       /** Which of several files. Without it, the first one that is still there. */
       index: z.number().int().min(0).optional(),
     }),
@@ -70,7 +74,7 @@ export const savedVideoRequests = {
   'remembered:get': { input: z.undefined(), output: rememberedList },
   /** Answers with a problem or null. */
   'remembered:open': {
-    input: z.strictObject({ videoId: videoIdSchema, action: z.enum(['open', 'show']) }),
+    input: z.strictObject({ videoId: videoIdSchema, action: openActionSchema }),
     output: z.string().nullable(),
   },
   /** Forgets them. The history and the videos stay. */

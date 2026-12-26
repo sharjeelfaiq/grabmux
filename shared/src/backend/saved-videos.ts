@@ -1,4 +1,4 @@
-import type { HistoryList, RememberedList, RequestInput } from '@shared/api'
+import type { HistoryList, OpenAction, RememberedList, RequestInput } from '@shared/api'
 import { savedBytes, savedSizes } from '@platform/saving'
 import { SYSTEM } from '@platform/system'
 import { toBase64 } from './base64'
@@ -9,7 +9,7 @@ import type { BackendOptions, DeleteAnswer } from './options'
 
 type SavedOptions = Pick<
   BackendOptions,
-  'history' | 'pictures' | 'openFile' | 'showInFolder' | 'deleteFile'
+  'history' | 'pictures' | 'openFile' | 'showInFolder' | 'dragFile' | 'deleteFile'
 >
 
 const NOT_THERE = 'The file was moved, renamed or deleted.'
@@ -82,10 +82,14 @@ export class SavedVideos {
   }
 
   /** Answers with a problem or null. */
-  async open(file: string | undefined, action: 'open' | 'show'): Promise<string | null> {
+  async open(file: string | undefined, action: OpenAction): Promise<string | null> {
     if (!file || (await savedBytes(file)) === null) return NOT_THERE
     if (action === 'show') {
       this.options.showInFolder(file)
+      return null
+    }
+    if (action === 'drag') {
+      await this.options.dragFile?.(file)
       return null
     }
     const problem = await this.options.openFile(file)

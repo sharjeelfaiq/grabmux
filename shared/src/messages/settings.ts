@@ -82,7 +82,11 @@ export const settingsSchema = z.object({
 })
 export type Settings = z.infer<typeof settingsSchema>
 
-const settingsReply = settingsSchema.extend({ saveFolderFound: z.boolean() })
+const settingsReply = settingsSchema.extend({
+  saveFolderFound: z.boolean(),
+  /** It is the one from before the user chose another. */
+  saveFolderIsUsual: z.boolean(),
+})
 export type SettingsReply = z.infer<typeof settingsReply>
 
 export const settingsRequests = {
@@ -93,6 +97,8 @@ export const settingsRequests = {
   },
   /** Opens the Windows folder picker. The page never names a folder itself. */
   'folder:choose': { input: z.undefined(), output: settingsReply },
+  /** Goes back to Downloads, which Android's picker does not offer. */
+  'folder:reset': { input: z.undefined(), output: settingsReply },
   /** Text only, and only when the user presses Paste. */
   'clipboard:read': { input: z.undefined(), output: z.string().max(MAX_CLIPBOARD) },
   /**

@@ -25,6 +25,7 @@ const is = (name: string) => scene.includes(name)
 const settings: SettingsReply = {
   saveFolder: is('settings') ? 'content://tree/1' : 'Download/Grabmux',
   saveFolderFound: true,
+  saveFolderIsUsual: !is('settings'),
   defaultQuality: { kind: 'compatible' },
   presets: [...FIRST_PRESETS],
   defaultPreset: null,

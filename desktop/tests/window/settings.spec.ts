@@ -40,6 +40,10 @@ test('changes the folder and the default quality, and keeps both after a restart
     await closePanel(page)
     await openSettings(page, 'Saving')
     await expect(defaultQuality(page)).toHaveValue('compatible')
+
+    await button(page, 'Use Downloads').click()
+    await expect(page.getByRole('main')).not.toContainText(folder)
+    await expect(button(page, 'Use Downloads')).toHaveCount(0)
   } finally {
     await app.close()
   }
