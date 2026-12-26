@@ -15,6 +15,13 @@ const TYPES: Record<string, string> = {
   '.mov': 'video/mp4',
   '.mkv': 'video/webm',
   '.webm': 'video/webm',
+  '.m4a': 'audio/mp4',
+  '.mp3': 'audio/mpeg',
+  '.opus': 'audio/ogg',
+  '.ogg': 'audio/ogg',
+  '.aac': 'audio/aac',
+  '.flac': 'audio/flac',
+  '.wav': 'audio/wav',
 }
 
 const none = () => new Response(null, { status: 404 })
@@ -30,7 +37,7 @@ export function partOf(range: string | null, size: number): { start: number; end
 }
 
 /**
- * Gives the page the videos of the history to play, and nothing else on this PC. The address names an
+ * Gives the page the videos and the sound of the history to play, and nothing else on this PC. The address names an
  * entry and one of its files by number, never a path.
  */
 export function savedFileAnswer(saved: SavedFiles) {

@@ -8,7 +8,7 @@ import { useHistoryStore } from '@shared/ui/history-store'
 import { WHOLE_HISTORY, type SavedVideo } from '@shared/ui/history-view'
 import { SEARCH_NOTE, useSearchOffer } from '@shared/ui/search-store'
 import { useVideoStore } from '@shared/ui/video-store'
-import { useOpenSaved } from '@shared/ui/watch-store'
+import { useOpenSaved } from '@shared/ui/listen-view'
 
 /** So many saved videos are shown here. The others are one press away. */
 const SHOWN = 4

@@ -56,5 +56,9 @@ export function disableSpellChecker(session: Session): void {
 
 export function denyPermissions(session: Session): void {
   session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
-  session.setPermissionCheckHandler(() => false)
+  // Which loudspeakers there are, to notice that headphones were pulled out. A microphone is a request.
+  session.setPermissionCheckHandler(
+    (_contents, permission, _origin, { mediaType }) =>
+      permission === 'media' && mediaType === 'audio',
+  )
 }

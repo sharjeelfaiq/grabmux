@@ -1,8 +1,10 @@
 import { COLLECTIONS, useCollectionStore } from '@shared/ui/collection-store'
 import { useHistoryStore } from '@shared/ui/history-store'
+import { LISTEN_ONLY, useListenStore } from '@shared/ui/listen-store'
 import { READ_TEXT, showTextOf } from '@shared/ui/video-text-store'
 import { isStatus } from '@shared/status'
 import { AFTER, SPEEDS, useWatchStore, type Watched } from '@shared/ui/watch-store'
+import type { VideoPlayer } from 'expo-video'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Sheet, SHEET_PADDING, SheetTitle } from '../../ui/sheet'
@@ -11,9 +13,10 @@ import { WordTabs } from '../../ui/word-tabs'
 import { share } from '../share'
 
 /** Everything that is seldom needed while watching. Holding the middle of the picture opens it too. */
-export function WatchOptions({ now }: { now: Watched }) {
+export function WatchOptions({ now, player }: { now: Watched; player: VideoPlayer | null }) {
   const { speed, after, change, openElsewhere } = useWatchStore()
   const askToDelete = useHistoryStore((state) => state.askToDelete)
+  const listen = useListenStore((state) => state.open)
   const close = () => change({ areOptionsOpen: false })
   const entry = (name: string, run: () => void) => (
     <Button
@@ -52,6 +55,7 @@ export function WatchOptions({ now }: { now: Watched }) {
         />
       </View>
       <View style={{ marginHorizontal: -8 }}>
+        {entry(LISTEN_ONLY, () => listen(now.item, player?.currentTime ?? 0, now.index))}
         {entry(COLLECTIONS, () => useCollectionStore.getState().showFor(now.item))}
         {!isStatus(now.item.videoId) && entry(READ_TEXT, () => showTextOf(now.item))}
         {entry('Share', () => {

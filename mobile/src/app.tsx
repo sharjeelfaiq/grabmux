@@ -3,6 +3,7 @@ import { useAppStore, type HomePart } from '@shared/ui/app-store'
 import { offerCopiedLink } from '@shared/ui/copied-link'
 import { onStarted, partWithNews } from '@shared/ui/home'
 import { useLinkFileStore } from '@shared/ui/link-file-store'
+import { plugSound } from '@shared/ui/listen-store'
 import { loadAtStart } from '@shared/ui/load-at-start'
 import { useSendStore } from '@shared/ui/send-store'
 import { useVideoStore } from '@shared/ui/video-store'
@@ -27,6 +28,7 @@ import { BottomBar } from './components/bottom-bar'
 import { ChangePanel } from './components/change-panel'
 import { CollectionPanel } from './components/collections'
 import { KeptPanel } from './components/kept-panel'
+import { ListenLine, ListenPanel } from './components/listening'
 import { BackupDialog } from './components/settings/backup'
 import { PresetPanel } from './components/settings/preset-settings'
 import { RunningNow } from './components/top-bar'
@@ -53,6 +55,7 @@ import {
   type Place,
 } from './store/place-store'
 import { tellBySound } from './store/play-sound'
+import { followPlayer, soundOutput } from './store/sound-output'
 import { useStatusStore } from './store/status-store'
 import { useTextStore } from './store/text-store'
 import { useColours } from './ui/colours'
@@ -96,6 +99,10 @@ function useConnections(): void {
 
   useEffect(loadAtStart, [])
   useEffect(watchMotion, [])
+  useEffect(() => {
+    plugSound(soundOutput)
+    return followPlayer()
+  }, [])
 
   useEffect(() => grabmux.onSound(tellBySound), [])
   // The user tapped a notification.
@@ -194,7 +201,13 @@ function Frame() {
           {hasBar ? (
             <BottomBar place={place} />
           ) : (
-            place !== 'search' && !isWatching && <RunningNow />
+            place !== 'search' &&
+            !isWatching && (
+              <>
+                <RunningNow />
+                <ListenLine />
+              </>
+            )
           )}
         </View>
       </View>
@@ -205,6 +218,7 @@ function Frame() {
       {!shown && <SendPanel />}
       {!shown && <SavedText />}
       {!shown && <CollectionPanel />}
+      {!shown && <ListenPanel />}
       {!shown && <PresetPanel />}
       {!shown && <BackupDialog />}
     </KeyboardAvoidingView>

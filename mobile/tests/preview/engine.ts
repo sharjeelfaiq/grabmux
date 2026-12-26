@@ -5,6 +5,10 @@ export default {
   describeFolder: () => Promise.resolve({ name: 'Holiday videos' }),
   setButtonsForDark: () => Promise.resolve(),
   shareVideo: () => Promise.resolve(),
+  // The player of saved sound.
+  open: () => Promise.resolve(),
+  setSpeed: () => Promise.resolve(),
+  setPicture: () => Promise.resolve(),
   statusApps: () => Promise.resolve(['com.whatsapp', 'com.whatsapp.w4b']),
   statusPicture: async (uri: string) => {
     const photos = new URLSearchParams(location.search).get('photos')

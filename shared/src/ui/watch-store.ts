@@ -81,15 +81,24 @@ const START = {
   note: null,
 } as const
 
-/** Files that are gone, and everything without a picture that moves, are left out. */
-const filesOf = (item: SavedVideo): Watched[] =>
-  kindOf(item) !== 'video'
+/** The files of a saved video of these kinds. Those that are gone are left out. */
+export const filesOf = (item: SavedVideo, ...kinds: ('video' | 'sound')[]): Watched[] =>
+  !kinds.some((kind) => kind === kindOf(item))
     ? []
     : (item.files ?? [item]).flatMap(({ title, file, bytes }, index) =>
         bytes === null ? [] : { key: `${item.id}-${index}`, item, index, title, file },
       )
 
-export const canWatch = (item: SavedVideo): boolean => filesOf(item).length > 0
+export const canWatch = (item: SavedVideo): boolean => filesOf(item, 'video').length > 0
+
+/** Says why a file is not played. Looking for it also marks it in the list. */
+export async function whyLeftOut(one: Watched): Promise<string> {
+  await useHistoryStore.getState().load()
+  const item = useHistoryStore.getState().items?.find(({ id }) => id === one.item.id)
+  const isThere = item && filesOf(item, 'video', 'sound').some(({ key }) => key === one.key)
+  const why = isThere ? 'cannot be played here' : 'was moved or deleted'
+  return `Left out, because it ${why}: ${one.title}`
+}
 
 export const useWatchStore = create<WatchStore>((set, get) => {
   /** The one that the user has pressed, until they go on to another. */
@@ -117,7 +126,7 @@ export const useWatchStore = create<WatchStore>((set, get) => {
   // The user may delete one while watching.
   useHistoryStore.subscribe(({ items }, before) => {
     if (!get().list || items === before.items) return
-    const there = new Set(items?.flatMap(filesOf).map(({ key }) => key))
+    const there = new Set(items?.flatMap((item) => filesOf(item, 'video')).map(({ key }) => key))
     leaveOut(({ key }) => !there.has(key))
   })
 
@@ -126,11 +135,11 @@ export const useWatchStore = create<WatchStore>((set, get) => {
     open: (item, seconds) => {
       const { items, view } = useHistoryStore.getState()
       const list = historyEntries(items ?? [], [], 'video', view).flatMap((entry) =>
-        entry.kind === 'saved' ? filesOf(entry.item) : [],
+        entry.kind === 'saved' ? filesOf(entry.item, 'video') : [],
       )
       // It may be shown somewhere else than in this list.
       const isListed = list.some((one) => one.item.id === item.id)
-      const all = isListed ? list : [...filesOf(item), ...list]
+      const all = isListed ? list : [...filesOf(item, 'video'), ...list]
       const at = all.findIndex((one) => one.item.id === item.id)
       if (at === -1) return
       asked = all[at]!.key
@@ -164,33 +173,18 @@ export const useWatchStore = create<WatchStore>((set, get) => {
     fail: async () => {
       const one = get().list?.[get().at]
       if (!one) return
-      const { open, load } = useHistoryStore.getState()
+      const { open } = useHistoryStore.getState()
       if (one.key === asked) {
         // Another app may know how to play what the user has pressed. It also says what is missing.
         get().close()
         return open(one.item, 'open', one.item.files && one.index)
       }
       leaveOut(({ key }) => key === one.key)
-      await load()
-      const item = useHistoryStore.getState().items?.find(({ id }) => id === one.item.id)
-      const isThere = item && filesOf(item).some(({ key }) => key === one.key)
-      const why = isThere ? 'cannot be played here' : 'was moved or deleted'
-      if (get().list) set({ note: `Left out, because it ${why}: ${one.title}` })
+      const note = await whyLeftOut(one)
+      if (get().list) set({ note })
     },
   }
 })
-
-/** What a press on the picture of a saved video does. Other files open in the app that Windows or Android has. */
-export function useOpenSaved(item: SavedVideo) {
-  const watch = useWatchStore((state) => state.open)
-  const openFile = useHistoryStore((state) => state.open)
-  const isWatch = canWatch(item)
-  return {
-    isWatch,
-    name: isWatch ? 'Watch' : 'Open file',
-    run: () => (isWatch ? watch(item) : void openFile(item, 'open')),
-  }
-}
 
 /** What is being watched now. */
 export function useWatched() {
@@ -202,7 +196,7 @@ export function useWatched() {
   }
 }
 
-/** Something plays that a sound of Grabmux would disturb. */
+/** A video plays in Grabmux now. */
 export function isWatching(): boolean {
   const { list, isPaused } = useWatchStore.getState()
   return list !== null && !isPaused

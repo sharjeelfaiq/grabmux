@@ -225,9 +225,9 @@ device at home or to a program on this device.
 
 ## Saved videos that are played
 
-The window may play videos only from addresses that start with `saved://` (GM-267). Such an address has
+The window may play videos and sound only from addresses that start with `saved://` (GM-267). Such an address has
 two numbers, an entry of the history and one of its files, and never a path. `watch/saved-files.ts`
-looks them up and answers only with a video file of the history. The page still cannot read files or
+looks them up and answers only with a video or sound file of the history. The page still cannot read files or
 connect to anything. No other program can open such an address, and playing needs no internet.
 `desktop/tests/unit/saved-files.test.ts` tries addresses for other files.
 
@@ -235,6 +235,8 @@ connect to anything. No other program can open such an address, and playing need
 
 - The settings from GM-003 still hold: context isolation, sandbox, no Node.js in the
   page, no navigation, no new windows, no permissions and a strict content policy.
+  One question of the page is answered since GM-286: which loudspeakers there are, to pause when headphones
+  are pulled out. A microphone, a camera and everything else stay refused.
   Tests cover them.
 - `Grabmux.exe` cannot be used as plain Node.js, ignores `NODE_OPTIONS` and refuses
   changed app code (`electronFuses` in `desktop/electron-builder.yml`).
@@ -280,6 +282,8 @@ connect to anything. No other program can open such an address, and playing need
   pasted links. The app gives the page the name and the text of the file, never its path. A saved one has only links and titles.
 - After a bot check, Grabmux keeps the name of the site and the time, to warn before the next request
   (GM-242). It is deleted when the site answers again.
+- For a recording of 10 minutes or more, the history keeps where the user stopped listening (GM-286). It goes with the entry and is
+  not in the copy for another device. What was played, and when, is written nowhere.
 - For a video that the user takes out of the history, Grabmux keeps its ID, quality, file and time, to
   mark it when it is seen again (GM-160). It keeps neither its title nor its picture. "Forget these
   videos" in Settings deletes them.
@@ -365,7 +369,8 @@ here too, because the same code in `shared/` does it. This is different:
 - **Programs:** `Programs.kt` is the only place that starts programs, never through a shell. It runs
   only files that Android itself unpacked from the installed app and that no app can change. yt-dlp is
   a script that this Python runs. The programs get an environment of their own, not the app's.
-- **Permissions:** the internet, a notification and a service while a video is being saved, and asking
+- **Permissions:** the internet, a notification, a service while a video is being saved and one while saved
+  sound is played, and asking
   Android to install a new version. No access to photos, videos, contacts, the place or other files.
   `mobile/scripts/release/check-app.sh` stops a release that asks for anything else.
 - **Files:** it writes to Downloads through Android's media store and to a chosen folder through
@@ -373,6 +378,8 @@ here too, because the same code in `shared/` does it. This is different:
   folders. Android's backup is off, so they do not leave the phone.
 - **Playing saved videos** (GM-267): the player of Expo reads the file at its own address in Android's
   storage. It asks for no more permissions, and nothing about what was watched is kept.
+- **Playing saved sound** (GM-286): the player reads the same files. Its notification and the lock screen show the title and the
+  picture, as every music player does. Android lets other apps with access to notifications and Bluetooth devices see them too.
 - **Other apps** can open Grabmux with a text, a `grabmux://` address or a page name. From a text it
   takes only a link, which then has to be a video of a supported site. A page name must be one of two. Nothing
   starts by itself. A shared text file (GM-204) is read only from the other app, so nobody can make Grabmux open a file of

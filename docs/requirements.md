@@ -93,6 +93,7 @@ is left out.
 | F54 | Send saved videos between the phone and the PC, in both directions                                            | GM-283                                     |
 | F55 | Read what is said in a video, search it, copy it and save it as a text                                        | GM-284                                     |
 | F56 | Sort saved videos into collections of one's own, and see, search and watch only one of them                   | GM-285                                     |
+| F57 | Play saved sound inside Grabmux, also with the screen off                                                     | GM-286                                     |
 
 These rules hold for all of them:
 
@@ -733,6 +734,27 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
   Grabmux is opened. It does not keep the PC awake for this.
 - One notification says how many new videos were saved. Pausing keeps the place in the list, so what came meanwhile
   is saved later. Nothing is deleted because it is gone from the list.
+
+### Listening to saved sound
+
+- A press on a saved sound file plays it in Grabmux. A line at the bottom has its title, pause and close. A press on it opens
+  the large view with the cover, the position, back and forward by 15 seconds, the speed and the ones before and after.
+- "Listen only" in the menu of a saved video and in the options while watching plays it without its picture. While watching, it
+  goes on from the same moment.
+- All saved sound plays one after the other in the order of the page Saved, or mixed. While a collection is open, only what is
+  in it plays, with the sound of its videos. A video outside a collection is heard alone.
+- It goes on in other apps, with the window hidden and with the screen of the phone off. The lock screen, headphones and the
+  media keys of a keyboard control it.
+- Grabmux remembers the place in a recording of 10 minutes or more, every 15 seconds and when it is paused. In the first and
+  last 30 seconds there is nothing to remember. The place stays on this device and is not in the copy for another one. Grabmux
+  does not record what was heard, when or how often.
+- It pauses by itself after 15, 30 or 60 minutes, or when the one that plays ends.
+- It pauses when headphones are pulled out, and when a saved video is watched. On Android it also pauses for a call and for
+  another app that plays something, and goes on after the call. Windows tells no app about calls or other players. It makes
+  other programs quieter during a call itself, as its sound settings say.
+- Downloads go on meanwhile. The sounds of Grabmux are left out while something is heard, and its messages come without one.
+- A file that is gone or cannot be played is left out, and the large view says so. If the user has pressed exactly this one, it
+  opens in another app.
 
 ### Sending between the phone and the PC
 

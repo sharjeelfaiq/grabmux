@@ -167,6 +167,7 @@ export interface GrabmuxApi {
   /** Answers with a problem or null. */
   deleteSavedFiles(input: RequestInput<'history:delete-files'>): Promise<string | null>
   clearHistory(): Promise<HistoryList>
+  keepPlace(input: RequestInput<'history:place'>): Promise<null>
   getCollections(): Promise<Collection[]>
   changeCollections(input: RequestInput<'collections:change'>): Promise<Collection[]>
   getRemembered(): Promise<RememberedList>

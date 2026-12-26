@@ -92,6 +92,17 @@ one fills all of it when at most a quarter of its picture is lost.
   something and when headphones are pulled out. It goes on only when the user wants it.
 - Only the video in view and the next one have a player, however long the list is.
 
+### Listening to saved sound (F57)
+
+The functions are the same as [on Windows](../requirements.md#listening-to-saved-sound).
+
+- `ListenService.kt` keeps the sound going behind other apps. It is a service for playing media, which has no limit of six
+  hours a day as the one for downloads has. Android shows its notification with the buttons, also on the lock screen.
+- It uses Media3, which is in the app already because expo-video plays the videos with it. The background mode of expo-video
+  itself is not used: it takes away the other notifications of the app, has no button for the next one, and a press on its
+  notification opens nothing.
+- After a pause of some minutes, Android ends the player. Its place is remembered before that.
+
 ## Things that Android does not have
 
 | On Windows                                     | On Android                                                                                                        |

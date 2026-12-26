@@ -4,6 +4,7 @@ import { KeptPanel } from '@/components/kept-panel'
 import { BackupDialog } from '@/components/settings/backup'
 import { PresetPanel } from '@/components/settings/preset-settings'
 import { ChangePanel } from '@/components/change-panel'
+import { ListenLine, ListenPanel } from '@/components/listening'
 import { DropFile } from '@/components/drop-file'
 import { openList } from '@/components/other-lists'
 import { SendPanel } from '@/components/send-panel'
@@ -17,9 +18,11 @@ import { SettingsPage } from '@/pages/settings-page'
 import { SitesPage } from '@/pages/sites-page'
 import { WatchPage } from '@/pages/watch-page'
 import { tellBySound } from '@/lib/play-sound'
+import { createSoundOutput } from '@/lib/sound-output'
 import { useAppStore } from '@shared/ui/app-store'
 import { offerCopiedLink } from '@shared/ui/copied-link'
 import { onStarted, partWithNews } from '@shared/ui/home'
+import { plugSound } from '@shared/ui/listen-store'
 import { loadAtStart } from '@shared/ui/load-at-start'
 import { useVideoStore } from '@shared/ui/video-store'
 import { depthOf, wayFrom, type Way } from '@shared/ui/way'
@@ -43,6 +46,7 @@ export function App() {
   }, [loadSettings])
 
   useEffect(loadAtStart, [])
+  useEffect(() => plugSound(createSoundOutput()), [])
 
   // The user clicked a notification.
   useEffect(() => grabmux.onOpenPage(() => openPart(partWithNews())), [openPart])
@@ -95,6 +99,7 @@ export function App() {
       {page === 'sites' && <SitesPage />}
       {page === 'about' && <AboutPage />}
       <UndoBar />
+      <ListenLine />
       <DropFile />
       <VideoPanel />
       <ChangePanel />
@@ -102,6 +107,7 @@ export function App() {
       <SendPanel />
       <SavedText />
       <CollectionPanel />
+      <ListenPanel />
       <PresetPanel />
       <BackupDialog />
     </div>

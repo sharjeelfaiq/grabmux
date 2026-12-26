@@ -10,6 +10,7 @@ import { useHistoryStore } from './history-store'
 import type { SavedVideo } from './history-view'
 import { AUTOMATIC_NOTE } from './subtitle-choices'
 import { useVideoStore } from './video-store'
+import { canListen, useListenStore } from './listen-store'
 import { canWatch, useWatchStore } from './watch-store'
 
 /** What the user presses to see it. */
@@ -138,6 +139,7 @@ export function useVideoText() {
   const store = useVideoTextStore()
   const { shown, tracks, track, paragraphs, problem, words, note, close } = store
   const { list, jump, open } = useWatchStore()
+  const listen = useListenStore((state) => state.open)
   if (!shown) return null
   const { item, title } = shown
   const found = paragraphs ? paragraphsWith(paragraphs, words) : []
@@ -170,11 +172,12 @@ export function useVideoText() {
     saveLabel: isSearch ? `Save ${places}` : 'Save as text file',
     /** Plays the video from there. Nothing if no saved file has the same times. */
     jump:
-      item && canWatch(item) && hasSameTimes(item)
+      item && canListen(item) && hasSameTimes(item)
         ? (seconds: number) => {
             close()
             if (list) jump(seconds)
-            else open(item, seconds)
+            else if (canWatch(item)) open(item, seconds)
+            else listen(item, seconds)
           }
         : null,
   }

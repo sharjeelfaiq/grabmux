@@ -45,11 +45,13 @@ export function LargeImage({ picture }: { picture: LargePicture }) {
 
 interface FrameProps {
   hasPicture: boolean
+  /** Too small for words. */
+  isSmall?: boolean
   style?: ViewStyle
   children: ReactNode
 }
 
-export function Frame({ hasPicture, style, children }: FrameProps) {
+export function Frame({ hasPicture, isSmall, style, children }: FrameProps) {
   const colours = useColours()
   return (
     <View
@@ -66,7 +68,7 @@ export function Frame({ hasPicture, style, children }: FrameProps) {
         style,
       ]}
     >
-      {!hasPicture && (
+      {!hasPicture && !isSmall && (
         <Text size="small" tone="muted" maxFontSizeMultiplier={1.1}>
           No picture
         </Text>
@@ -121,14 +123,16 @@ interface SavedPictureProps {
   videoId: string
   /** For a file that is not there. */
   isPale?: boolean
+  isSmall?: boolean
   style?: ViewStyle
   children?: ReactNode
 }
 
-export function SavedPicture({ videoId, isPale, style, children }: SavedPictureProps) {
+export function SavedPicture(props: SavedPictureProps) {
+  const { videoId, isPale, isSmall, style, children } = props
   const address = useSavedPicture(videoId)
   return (
-    <Frame hasPicture={address !== null} style={style}>
+    <Frame hasPicture={address !== null} isSmall={isSmall} style={style}>
       {address && (
         <SoftPicture
           source={{ uri: address }}

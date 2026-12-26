@@ -16,6 +16,7 @@ has "native-code: 'arm64-v8a'"
 expected="android.permission.ACCESS_NETWORK_STATE
 android.permission.FOREGROUND_SERVICE
 android.permission.FOREGROUND_SERVICE_DATA_SYNC
+android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
 android.permission.INTERNET
 android.permission.POST_NOTIFICATIONS
 android.permission.REQUEST_INSTALL_PACKAGES
