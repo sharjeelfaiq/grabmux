@@ -2,7 +2,7 @@ import { useAppStore } from '@shared/ui/app-store'
 import { extraChoices, generalSubtitles, type ExtrasFor } from '@shared/ui/extra-choices'
 import { Button } from '../ui/button'
 import { Choice } from '../ui/choice'
-import { Stack } from '../ui/layout'
+import { Named, Stack } from '../ui/layout'
 import { Select } from '../ui/select'
 import { Status, Text } from '../ui/text'
 import { useUnfolded } from '../ui/unfolded'
@@ -49,19 +49,23 @@ export function ListExtras(props: ExtrasFor) {
       {isOpen && <ExtraPicker {...props} />}
       {isOpen && subtitles && (
         <>
-          <Select
-            label="Language of the subtitles"
-            value={subtitles.language.value}
-            options={subtitles.language.options}
-            onChange={subtitles.language.choose}
-          />
-          {subtitles.isAsked && (
+          <Named name="Language of the subtitles">
             <Select
-              label="Type of the subtitles"
-              value={subtitles.format.value}
-              options={subtitles.format.options}
-              onChange={subtitles.format.choose}
+              label="Language of the subtitles"
+              value={subtitles.language.value}
+              options={subtitles.language.options}
+              onChange={subtitles.language.choose}
             />
+          </Named>
+          {subtitles.isAsked && (
+            <Named name="Type of the subtitles">
+              <Select
+                label="Type of the subtitles"
+                value={subtitles.format.value}
+                options={subtitles.format.options}
+                onChange={subtitles.format.choose}
+              />
+            </Named>
           )}
         </>
       )}

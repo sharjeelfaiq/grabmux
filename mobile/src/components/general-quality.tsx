@@ -2,6 +2,7 @@ import { qualityName } from '@shared/quality'
 import { generalQuality, type GeneralQualityProps } from '@shared/ui/general-quality'
 import { CONTAINER_CHOICES, qualityValue } from '@shared/ui/settings-choices'
 import { RadioChoices } from '../ui/choice'
+import { Named } from '../ui/layout'
 import { Select } from '../ui/select'
 import { Text } from '../ui/text'
 import { SizeLimit } from './size-limit'
@@ -12,30 +13,36 @@ export function GeneralQuality(choices: GeneralQualityProps) {
   const { general, sound, note, hasContainer, hasLimit } = generalQuality(choices)
   return (
     <>
-      <Select
-        label="Quality"
-        value={qualityValue(quality)}
-        options={general.map((one) => ({ value: qualityValue(one), label: qualityName(one) }))}
-        onChange={(value) => {
-          const picked = general.find((one) => qualityValue(one) === value)
-          if (picked) chooseQuality(picked)
-        }}
-      />
-      {!isOnlySound && (
+      <Named name="Quality">
         <Select
-          label="Language of the sound"
-          value={sound.value}
-          options={sound.options}
-          onChange={sound.choose}
+          label="Quality"
+          value={qualityValue(quality)}
+          options={general.map((one) => ({ value: qualityValue(one), label: qualityName(one) }))}
+          onChange={(value) => {
+            const picked = general.find((one) => qualityValue(one) === value)
+            if (picked) chooseQuality(picked)
+          }}
         />
+      </Named>
+      {!isOnlySound && (
+        <Named name="Language of the sound">
+          <Select
+            label="Language of the sound"
+            value={sound.value}
+            options={sound.options}
+            onChange={sound.choose}
+          />
+        </Named>
       )}
       {hasContainer && (
-        <RadioChoices
-          label="File type"
-          choices={CONTAINER_CHOICES}
-          chosen={container}
-          onChange={chooseContainer}
-        />
+        <Named name="File type">
+          <RadioChoices
+            label="File type"
+            choices={CONTAINER_CHOICES}
+            chosen={container}
+            onChange={chooseContainer}
+          />
+        </Named>
       )}
       {hasLimit && <SizeLimit {...choices} />}
       {note && (

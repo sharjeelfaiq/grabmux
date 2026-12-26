@@ -13,6 +13,7 @@ import {
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Choice } from '../ui/choice'
+import { Named } from '../ui/layout'
 import { Select } from '../ui/select'
 import { Alert, Status, Text } from '../ui/text'
 import { TextField } from '../ui/text-field'
@@ -22,12 +23,14 @@ export function SizeLimit(choices: SizeLimitChoices) {
   const limit = useSizeLimit(choices)
   return (
     <>
-      <Select
-        label="Largest size"
-        value={limit.value}
-        options={LIMIT_OPTIONS}
-        onChange={limit.choose}
-      />
+      <Named name="Largest size">
+        <Select
+          label="Largest size"
+          value={limit.value}
+          options={LIMIT_OPTIONS}
+          onChange={limit.choose}
+        />
+      </Named>
       <OwnLimit limit={limit} />
     </>
   )

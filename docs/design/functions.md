@@ -60,3 +60,21 @@ again, see `mobile/scripts/emulator/`.
 | F43              | WhatsApp statuses                                                      | Not on Windows, where WhatsApp keeps them locked                         | Statuses, in the bar                                 | -                                                          | statuses                        |
 | F48              | Save from a terminal                                                   | The command `grabmux`                                                    | Not on a phone                                       | command, terminal                                          | -                               |
 | F49              | Let AI apps save videos                                                | Settings, App, AI apps                                                   | Not on a phone                                       | ai                                                         | -                               |
+
+## What is in view
+
+Counted on 2026-12-26 in a window of 1180 by 800 with seven saved videos and three that wait. A panel
+is counted without the page behind it. "Before" is the version of `main` without the new look.
+
+| Screen of the Windows app              | Things to press, before | Now | Words, before | Now |
+| -------------------------------------- | ----------------------- | --- | ------------- | --- |
+| Panel of a video that was saved before | 35                      | 25  | 174           | 87  |
+| Panel of a playlist                    | 40                      | 26  | 226           | 157 |
+| Settings, Saving                       | 18                      | 18  | 122           | 39  |
+| Settings, Internet                     | 15                      | 17  | 213           | 28  |
+| Settings, App                          | 21                      | 18  | 197           | 31  |
+| While something is saved               | 16                      | 13  | 105           | 42  |
+| Saved videos                           | 18                      | 24  | 107           | 76  |
+
+Saved has more to press, because more videos fit into the window and each has its three dots. Pasting a
+link and starting it takes two presses, as before.
