@@ -23,6 +23,7 @@ it('names the video that was saved or not, and is silent after a cancel', () => 
     body: 'Not saved: Clip',
     page: 'download',
     moment: 'A download was not saved',
+    problem: 'private',
   })
   expect(downloadNotice('Clip', { type: 'cancelled', jobId })).toBeUndefined()
 })
@@ -45,6 +46,7 @@ it('says why the queue stopped, and nothing about an empty one', () => {
   expect(queueNotice({ saved: 0, failed: 0, stop })).toMatchObject({
     title: 'The queue stopped',
     body: reason,
+    problem: 'bot-check',
   })
   expect(queueNotice({ saved: 2, failed: 0, stop })?.body).toBe(`${reason}. 2 videos saved`)
   expect(queueNotice({ saved: 0, failed: 0, stop: null })).toBeUndefined()

@@ -1,7 +1,7 @@
 import { TIME_OVER } from '@shared/backend/connection'
 import type { DownloadEvent, NoticePage } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
-import { explain } from '@shared/failures'
+import { explain, type FailureKind } from '@shared/failures'
 import type { QueueRun } from '@shared/backend/queue/queue-parts'
 import type { Moment } from '@shared/sounds'
 import { CONNECTION } from '@platform/system'
@@ -13,6 +13,8 @@ export interface Notice {
   page: NoticePage
   /** Decides about the sound. */
   moment: Moment
+  /** The same one several times in a row is heard once. */
+  problem?: FailureKind
 }
 
 /** What to say about a download without the queue. The user stopped a cancelled one. */
@@ -30,6 +32,7 @@ export function downloadNotice(title: string, event: DownloadEvent): Notice | un
     body: `Not saved: ${title}`,
     page: 'download',
     moment: 'A download was not saved',
+    problem: event.failure.kind,
   }
 }
 
@@ -58,7 +61,8 @@ export function queueNotice({ saved, failed, stop, isPaused }: QueueRun): Notice
   if (stop) {
     const reason = explain(stop.failure.kind, stop.failure.site).title
     const body = [reason, ...counts].join('. ')
-    return { title: 'The queue stopped', body, page: 'queue', moment: 'The queue stopped' }
+    const problem = stop.failure.kind
+    return { title: 'The queue stopped', body, page: 'queue', moment: 'The queue stopped', problem }
   }
   if (isPaused) {
     const body = [...counts, 'What is unfinished was kept'].join('. ')

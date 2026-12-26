@@ -26,6 +26,29 @@ it('has the sound of the moment, and never two at once', () => {
   expect(tell('The queue stopped')).toBe('needs-you')
 })
 
+it('is heard once for the same problem several times in a row', () => {
+  now += 60 * 60_000
+  const { tell } = setUp()
+  const fail = (problem: Notice['problem']) => tell('A download was not saved', { problem })
+  expect(fail('network')).toBe('needs-you')
+  now += 5000
+  expect(fail('network')).toBeNull()
+  expect(tell('The queue stopped', { problem: 'network' })).toBeNull()
+  expect(fail('private')).toBe('needs-you')
+  now += 5000
+  expect(tell('A download or a recording was saved')).toBe('saved')
+  now += 5000
+  expect(fail('private')).toBe('needs-you')
+  // Later it is news again.
+  now += 10 * 60_000
+  expect(fail('private')).toBe('needs-you')
+  // Each stream that was not recorded is another one.
+  for (let i = 0; i < 2; i++) {
+    now += 5000
+    expect(tell('A planned stream was not recorded')).toBe('needs-you')
+  }
+})
+
 it('says whether the user wants notifications, and nothing about nothing', () => {
   const { told, tell, teller } = setUp(false)
   teller.tell(undefined)
