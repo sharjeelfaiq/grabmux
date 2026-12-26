@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from
 import { join } from 'node:path'
 import { afterEach, expect, test } from 'vitest'
 import type { Sending } from '@shared/backend/send/sending'
-import { device, pair, pcOf, phoneOf, until } from './two-devices'
+import { device, pair, pcOf, phoneOf, readCode, until } from './two-devices'
 
 const open: Sending[] = []
 const keep = <T extends Sending>(side: T) => {
@@ -22,7 +22,7 @@ test('sends a video from the PC to a new phone, with its picture and its entry',
   const [there, here] = [keep(pcOf(pc)), keep(phoneOf(phone))]
   const { step, address } = await there.open({ ids: [id] })
   expect(step).toBe('code')
-  await here.open({ ids: [], address: address! })
+  await readCode(here, address!)
   await until(() => here.state.step === 'compare' && there.state.step === 'compare')
   expect(here.state.digits).toMatch(/^\d{6}$/)
   expect(there.state).toMatchObject({ digits: here.state.digits, device: 'Phone' })
@@ -57,7 +57,7 @@ test('sends both ways at once, and goes on after a broken connection', async () 
   const hooks: { cutAfter?: number } = { cutAfter: 1_500_000 }
   const [there, here] = [keep(pcOf(pc)), keep(phoneOf(phone, hooks))]
   const { address } = await there.open({ ids })
-  await here.open({ ids: phoneIds, address: address! })
+  await readCode(here, address!, phoneIds)
   await pair(there, here)
   await until(() => here.state.step === 'ask' && there.state.step === 'ask')
   there.answer(true)
@@ -79,7 +79,7 @@ test('finds a paired PC again without the code, and never replaces a file', asyn
   const port = 47_000 + Math.floor(Math.random() * 500)
   const [there, here] = [keep(pcOf(pc, port)), keep(phoneOf(phone))]
   const { address } = await there.open({ ids: [] })
-  await here.open({ ids: [], address: address! })
+  await readCode(here, address!)
   await pair(there, here)
   await until(() => here.state.step === 'done')
   await there.close()
@@ -99,12 +99,12 @@ test('finds a paired PC again without the code, and never replaces a file', asyn
 test('asks for the digits again after one side has removed the other', async () => {
   const [pc, phone] = [device('PC'), device('Phone')]
   const [there, here] = [keep(pcOf(pc)), keep(phoneOf(phone))]
-  await here.open({ ids: [], address: (await there.open({ ids: [] })).address! })
+  await readCode(here, (await there.open({ ids: [] })).address!)
   await pair(there, here)
   await until(() => here.state.step === 'done')
   for (const one of [pc, phone]) {
     one.options.devices.forget(one.options.devices.list()[0]!.id)
-    await here.open({ ids: [], address: (await there.open({ ids: [] })).address! })
+    await readCode(here, (await there.open({ ids: [] })).address!)
     await pair(there, here)
     await until(() => here.state.step === 'done')
   }
@@ -114,7 +114,7 @@ test.each(['PC', 'phone'])('pairs nothing when the user of the %s says no', asyn
   const [pc, phone] = [device('PC'), device('Phone')]
   const id = pc.save('youtube:aaaaaaaaaaa', 'a.mp4', 'secret')
   const [there, here] = [keep(pcOf(pc)), keep(phoneOf(phone))]
-  await here.open({ ids: [], address: (await there.open({ ids: [id] })).address! })
+  await readCode(here, (await there.open({ ids: [id] })).address!)
   await until(() => there.state.step === 'compare' && here.state.step === 'compare')
   there.answer(who !== 'PC')
   here.answer(who !== 'phone')
@@ -129,7 +129,7 @@ test('saves nothing when the user does not want it, and tells the other side', a
   const [pc, phone] = [device('PC'), device('Phone')]
   const id = phone.save('youtube:bbbbbbbbbbb', 'b.mp4', 'from the phone')
   const [there, here] = [keep(pcOf(pc)), keep(phoneOf(phone))]
-  await here.open({ ids: [id], address: (await there.open({ ids: [] })).address! })
+  await readCode(here, (await there.open({ ids: [] })).address!, [id])
   await pair(there, here)
   await until(() => there.state.step === 'ask')
   there.answer(false)
@@ -162,7 +162,7 @@ test('says when a code is none of Grabmux, and when nobody answers', async () =>
   ]) {
     expect(await here.open({ ids: [], address }), address).toMatchObject({ step: 'failed' })
   }
-  await here.open({ ids: [], address: `grabmux://connect/192.168.0.1/1024/${pin}` })
+  await readCode(here, `grabmux://connect/192.168.0.1/1024/${pin}`)
   await until(() => here.state.step === 'failed')
   expect(here.state.problem).toContain('home network')
 })
@@ -173,6 +173,6 @@ test('listens only while sending is open', async () => {
   const { address } = await there.open({ ids: [] })
   await there.close()
   expect(there.state.step).toBe('closed')
-  await here.open({ ids: [], address: address! })
+  await readCode(here, address!)
   await until(() => here.state.step === 'failed')
 })

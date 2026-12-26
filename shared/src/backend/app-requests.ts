@@ -86,8 +86,8 @@ export class AppRequests {
   }
 
   'send:open': Answer<'send:open'> = (input) => this.options.sending.open(input)
-  'send:answer': Answer<'send:answer'> = async ({ yes }) => {
-    this.options.sending.answer(yes)
+  'send:answer': Answer<'send:answer'> = async ({ yes, question }) => {
+    this.options.sending.answer(yes, question)
     return null
   }
   'send:close': Answer<'send:close'> = async () => {

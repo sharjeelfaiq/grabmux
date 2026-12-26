@@ -18,6 +18,8 @@ const MOST_CONNECTIONS = 24
 const MOST_OF_ONE = 6
 const QUIET_MS = 30_000
 const HANDSHAKE_MS = 5000
+/** For a whole message of a paired phone, which has some megabytes at most. */
+const MESSAGE_MS = 60_000
 const FULL = 507
 
 /** Networks of programs on this PC, where no phone is. */
@@ -37,21 +39,22 @@ function homeAddresses(): string[] {
 
 interface DoorOptions {
   identity: () => Promise<Identity>
-  /** Tests listen only on this computer. */
-  test?: { host: string; port?: number }
+  /** Tests listen only on this computer. They can replace the time limits. */
+  test?: { host: string; port?: number; patienceMs?: number }
 }
 
 /** Lets phones in while the user has sending open. Everything they ask is answered by the given side. */
 export async function openDoor(side: PcSide, options: DoorOptions): Promise<Door> {
   const { key, cert } = await options.identity()
   const { test } = options
+  const quietMs = test?.patienceMs ?? QUIET_MS
   const isAllowed = (address = '') => isAtHome(address) || (test && address === test.host)
   const server = createServer(
     {
       ...{ key, cert, minVersion: 'TLSv1.3', handshakeTimeout: HANDSHAKE_MS },
       // Any certificate is let in here, because the side knows its phones by their fingerprints.
       ...{ requestCert: true, rejectUnauthorized: false },
-      ...{ headersTimeout: HANDSHAKE_MS, requestTimeout: 0, keepAliveTimeout: QUIET_MS },
+      ...{ headersTimeout: HANDSHAKE_MS, requestTimeout: 0, keepAliveTimeout: quietMs },
       ...{ maxHeaderSize: 4096, connectionsCheckingInterval: 1000 },
     },
     (request, response) => void answer(request, response),
@@ -64,7 +67,16 @@ export async function openDoor(side: PcSide, options: DoorOptions): Promise<Door
     if (!isAllowed(address) || others.length >= MOST_OF_ONE) return socket.destroy()
     sockets.set(socket, address)
     socket.once('close', () => sockets.delete(socket))
-    socket.setTimeout(QUIET_MS, () => socket.destroy())
+    socket.setTimeout(quietMs, () => socket.destroy())
+  })
+  // From then on, only the timer of the encrypted connection counts. The one below hears nothing of it.
+  server.timeout = quietMs
+  server.on('secureConnection', ({ remoteAddress, remotePort }) => {
+    for (const socket of sockets.keys()) {
+      if (socket.remotePort === remotePort && socket.remoteAddress === remoteAddress) {
+        socket.setTimeout(0)
+      }
+    }
   })
   server.on('tlsClientError', (_error, socket) => socket.destroy())
   const files = new OneFile()
@@ -76,14 +88,16 @@ export async function openDoor(side: PcSide, options: DoorOptions): Promise<Door
       const raw = socket.getPeerCertificate().raw as Buffer | undefined
       if (!raw) throw new Refused(403)
       const device = fingerprintOf(raw)
-      const { pathname, searchParams } = new URL(request.url ?? '', 'https://pc')
+      const { pathname, searchParams } = new URL(request.url ?? '', 'https://127.0.0.1')
       const [, call] = /^\/call\/([a-z-]{1,20})$/.exec(pathname) ?? []
       if (call && request.method === 'POST') {
         // The answer to a large file takes longer than any network is quiet.
-        const input = parse(await textOf(request, side.mostOf(device)))
+        const limit = side.isPaired(device) ? MESSAGE_MS : HANDSHAKE_MS
+        const text = await textOf(request, side.mostOf(device), test?.patienceMs ?? limit)
+        const input = parse(text)
         socket.setTimeout(0)
         const reply = JSON.stringify(await side.call(device, call, input))
-        socket.setTimeout(QUIET_MS)
+        socket.setTimeout(quietMs)
         response.writeHead(200, { 'Content-Type': 'application/json' }).end(reply)
         return
       }
@@ -158,30 +172,39 @@ const counting = (from: number, most: number, moved: (bytes: number) => void) =>
 
 /** After a lost connection, the phone asks again before Windows has noticed that the old one is over. */
 class OneFile {
-  private running: { end: () => void; over: Promise<unknown> } | undefined
+  private running: { socket: Socket; over: Promise<unknown> } | undefined
 
   async run(socket: Socket, work: () => Promise<void>): Promise<void> {
     const before = this.running
     let finish = () => {}
     const over = new Promise<void>((done) => (finish = done))
-    this.running = { end: () => socket.destroy(), over }
-    before?.end()
+    const now = { socket, over }
+    this.running = now
+    // The next file may come over the same connection.
+    if (before?.socket !== socket) before?.socket.destroy()
     await before?.over
     try {
       await work()
     } finally {
       finish()
+      if (this.running === now) this.running = undefined
     }
   }
 }
 
-async function textOf(request: IncomingMessage, most: number): Promise<string> {
+async function textOf(request: IncomingMessage, most: number, patienceMs: number) {
   const pieces: Buffer[] = []
   let length = 0
-  for await (const piece of request as AsyncIterable<Buffer>) {
-    length += piece.length
-    if (length > most) throw new Refused(413)
-    pieces.push(piece)
+  // Also someone who sends a letter each second has to come to an end.
+  const timer = setTimeout(() => request.destroy(), patienceMs)
+  try {
+    for await (const piece of request as AsyncIterable<Buffer>) {
+      length += piece.length
+      if (length > most) throw new Refused(413)
+      pieces.push(piece)
+    }
+  } finally {
+    clearTimeout(timer)
   }
   return Buffer.concat(pieces).toString()
 }

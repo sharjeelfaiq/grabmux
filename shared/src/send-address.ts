@@ -2,9 +2,11 @@ import { WEBSITE } from './app-info'
 
 /** An address of a home network. Grabmux sends to no other one, and answers no other one. */
 export function isAtHome(host: string): boolean {
-  const [, ...parts] = /^(?:::ffff:)?(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/i.exec(host) ?? []
+  const [, ...parts] = /^(?:::ffff:)?(\d+)\.(\d+)\.(\d+)\.(\d+)$/i.exec(host) ?? []
   const [a, b, c, d] = parts.map(Number)
   if (a === undefined || b === undefined || [a, b, c, d].some((part) => part! > 255)) return false
+  // Some programs read a number that begins with 0 in another way.
+  if (parts.some((part) => /^0./.test(part))) return false
   return (
     a === 10 ||
     (a === 172 && b >= 16 && b <= 31) ||

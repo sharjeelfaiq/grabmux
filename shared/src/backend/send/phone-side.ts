@@ -1,12 +1,12 @@
 import { SEND_LOST } from '@shared/send-texts'
-import { randomUUID } from 'node:crypto'
-import { sha256 } from '@platform/system'
 import { addressFor, targetIn, type Target } from '@shared/send-address'
 import { LineError, type Line, type Place } from './line'
+import { ON_PHONE } from './problems'
 import { itemsOf, Sending, type SendOptions } from './sending'
 import {
   calls,
   digitsOf,
+  newNumber,
   promiseOf,
   VERSION,
   type CallInput,
@@ -25,23 +25,13 @@ const CHECKING = { step: 'moving', moving: null, problem: null } as const
 const LOOK_AGAIN_MS = 3000
 const LOOKS_FOR_CODE = 4
 const ASK_AGAIN_MS = 1000
+/** So often the PC hears something from a phone that is busy with a large file. */
+const SIGN_MS = 10_000
 /** For so long, the phone tries to go on after the connection was lost. */
 const PATIENCE_MS = 60_000
 /** The PC is still busy with what was lost, so this can work a moment later. */
 const NOT_YET = 409
 const FULL = 507
-
-const NOT_A_CODE = 'This is no code of Grabmux. Open sending on the PC and read its code again.'
-const NOT_FOUND =
-  'The PC does not answer. Both devices need the same home network, and Windows must allow Grabmux in private networks. Guest networks often keep devices apart.'
-const BUSY = 'The PC is connected with another device. Close sending there and open it again.'
-const OTHER_VERSION = 'Update Grabmux on both devices, then they understand each other again.'
-const NOT_PAIRED = 'The devices were not paired.'
-const REFUSED = 'The PC does not answer this phone any more. Open sending on both devices again.'
-const GONE = 'The connection was lost. Open sending on both devices again.'
-const NOT_WANTED = 'The PC did not take it.'
-const PC_FULL = 'The drive of the PC is full. Make room there and send the rest again.'
-const NO_ROOM = 'The phone has no room for this. Make room and try again.'
 
 /** The side of the phone. It looks for the PC and does all the asking. */
 export class PhoneSide extends Sending {
@@ -61,8 +51,7 @@ export class PhoneSide extends Sending {
   protected async begin(address: string | undefined): Promise<void> {
     const turn = ++this.turn
     const read = address === undefined ? undefined : targetIn(address)
-    if (address !== undefined && !read) return this.fail(NOT_A_CODE)
-    this.change({ step: read ? 'looking' : 'code' })
+    if (address !== undefined && !read) return this.fail(ON_PHONE.notACode)
     void this.run(turn, read).catch((error: unknown) => {
       if (turn !== this.turn || error instanceof Closed) return
       this.leave()
@@ -85,25 +74,37 @@ export class PhoneSide extends Sending {
 
   private reasonFor(error: unknown): string {
     if (error instanceof Problem) return error.message
-    if (!(error instanceof LineError) || error.status === null) return GONE
-    if (error.status === 'full') return NO_ROOM
-    return error.status === FULL ? PC_FULL : REFUSED
+    if (!(error instanceof LineError) || error.status === null) return ON_PHONE.gone
+    if (error.status === 'full') return ON_PHONE.noRoom
+    return error.status === FULL ? ON_PHONE.pcFull : ON_PHONE.refused
   }
 
   private async run(turn: number, read: Target | undefined): Promise<void> {
     const { devices, name } = this.options
-    const { target, place, hello } = await this.find(turn, read)
+    const isMeant = read && (devices.has(read.pin) || (await this.isMeant(turn, read)))
+    this.change({ step: isMeant ? 'looking' : 'code', device: null })
+    const { target, place, hello } = await this.find(turn, isMeant ? read : undefined)
     this.place = place
     this.heardAt = Date.now()
-    if (hello.version !== VERSION) throw new Problem(OTHER_VERSION)
+    if (hello.version !== VERSION) throw new Problem(ON_PHONE.otherVersion)
     this.change({ device: hello.name })
-    if (!hello.isPaired) await this.pair(turn, place)
+    // The PC cannot decide that alone: a false one would say that they know each other.
+    if (!hello.isPaired || !devices.has(place.pin)) await this.pair(turn, place)
     // Tomorrow the PC is probably still there.
     devices.use({ id: place.pin, name: hello.name || name, address: addressFor(target) })
     await this.exchange(turn)
-    await this.ask('end', {}, turn)
+    // Everything is done, so nothing is lost if the PC does not hear it.
+    await this.askAt(place, 'end', {}).catch(() => undefined)
+    this.check(turn)
     this.place = undefined
     this.change({ step: 'done', moving: null })
+  }
+
+  /** Any website can open such an address, so no unknown PC hears of this phone before a yes. */
+  private async isMeant(turn: number, { hosts }: Target): Promise<boolean> {
+    const isMeant = await this.question({ step: 'connect', device: hosts[0]! })
+    this.check(turn)
+    return isMeant
   }
 
   private check(turn: number): void {
@@ -139,7 +140,8 @@ export class PhoneSide extends Sending {
       ).catch(() => undefined)
       this.check(turn)
       if (found) return found
-      if (read && looks === LOOKS_FOR_CODE) throw new Problem(isBusy ? BUSY : NOT_FOUND)
+      if (read && looks === LOOKS_FOR_CODE)
+        throw new Problem(isBusy ? ON_PHONE.busy : ON_PHONE.notFound)
       await this.rest(LOOK_AGAIN_MS, turn)
     }
     // Reading the code opens it again.
@@ -147,21 +149,22 @@ export class PhoneSide extends Sending {
   }
 
   private async pair(turn: number, { pin }: Place): Promise<void> {
-    const number = await sha256(`${randomUUID()}${randomUUID()}${randomUUID()}`)
+    const number = await newNumber()
     const promise = await promiseOf(number)
     const { number: pcNumber } = await this.ask('pair-begin', { promise }, turn)
     await this.ask('pair-open', { number }, turn)
     const pair = { phone: await this.line.me(), pc: pin, phoneNumber: number, pcNumber }
     const digits = await digitsOf(pair)
-    let mine: boolean | null = null
+    const user: { says: boolean | null } = { says: null }
     void this.question({ step: 'compare', digits }).then((yes) => {
-      mine = yes
+      user.says = yes
       if (yes && turn === this.turn) this.change({ step: 'wait', digits: null })
     })
     for (;;) {
-      const { state } = await this.ask('pair-answer', { yes: mine }, turn)
-      if (state === 'no') throw new Problem(NOT_PAIRED)
-      if (state === 'yes') return
+      const { says } = user
+      const { state } = await this.ask('pair-answer', { yes: says }, turn)
+      if (state === 'no' || says === false) throw new Problem(ON_PHONE.notPaired)
+      if (state === 'yes' && says) return
       await this.rest(ASK_AGAIN_MS, turn)
     }
   }
@@ -187,7 +190,7 @@ export class PhoneSide extends Sending {
     }
     if (theirs) for (const item of going.keys()) await this.push(item, turn)
     if (mine) for (const item of items.keys()) await this.pull(item, turn)
-    if (going.length > 0 && !theirs && !mine) throw new Problem(NOT_WANTED)
+    if (going.length > 0 && !theirs && !mine) throw new Problem(ON_PHONE.notWanted)
   }
 
   private async push(item: number, turn: number): Promise<void> {
@@ -201,7 +204,7 @@ export class PhoneSide extends Sending {
         await this.line.put(place, `${item}/${file}`, { file: path, from, total, moved })
       })
       this.change(CHECKING)
-      sums.push(await this.options.sumOf(path))
+      sums.push(await this.withSigns(this.options.sumOf(path)))
       this.heardAt = Date.now()
       this.check(turn)
     }
@@ -224,11 +227,20 @@ export class PhoneSide extends Sending {
       const { sha256 } = await this.ask('sum', { item, file }, turn)
       sums.push(sha256)
     }
-    const problem = await this.inbox.finish(item, sums)
+    const problem = await this.withSigns(this.inbox.finish(item, sums))
     this.check(turn)
     if (problem) throw new Problem(problem)
     this.change({ received: this.state.received + 1 })
     await this.ask('saved', { item }, turn)
+  }
+
+  /** The PC would think that this phone is gone while it works on a large file. */
+  private async withSigns<T>(work: Promise<T>): Promise<T> {
+    const sign = () => {
+      if (this.place) void this.askAt(this.place, 'wanted', {}).catch(() => undefined)
+    }
+    const timer = setInterval(sign, SIGN_MS)
+    return work.finally(() => clearInterval(timer))
   }
 
   private hear(turn: number, title: string, total: number, isComing: boolean) {

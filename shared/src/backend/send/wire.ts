@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { sha256 } from '@platform/system'
 import { qualityChoiceSchema } from '@shared/quality'
 import { savedIdSchema } from '@shared/saved-id'
@@ -41,7 +42,7 @@ const offered = z.object({
   picture: z
     .string()
     .max(400_000)
-    .regex(/^[\w+/=]*$/)
+    .regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/)
     .nullable(),
 })
 export type Offered = z.infer<typeof offered>
@@ -92,6 +93,9 @@ export const FOR_STRANGERS: readonly string[] = [
   'end',
 ] satisfies CallName[]
 
+/** For pairing, and never used twice. */
+export const newNumber = (): Promise<string> =>
+  sha256(`${randomUUID()}${randomUUID()}${randomUUID()}`)
 export const promiseOf = (number: string): Promise<string> => sha256(`grabmux promise ${number}`)
 
 interface Pair {

@@ -1,6 +1,6 @@
 import { createHash, X509Certificate } from 'node:crypto'
 import { appendFileSync, createReadStream, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { request, type RequestOptions } from 'node:https'
+import { Agent, request, type RequestOptions } from 'node:https'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { TLSSocket } from 'node:tls'
@@ -54,12 +54,14 @@ type Device = ReturnType<typeof device>
 /** What Sending.kt does on a phone. The address of the PC is always this computer. */
 export function nodeLine(identity: Identity, hooks: { cutAfter?: number } = {}): Line {
   const running = new Set<{ destroy: () => void }>()
+  // Like OkHttp, which uses a connection for more than one call.
+  const agent = new Agent({ keepAlive: true })
   const send = (to: Place, options: RequestOptions, body?: string | NodeJS.ReadableStream) =>
     new Promise<import('node:http').IncomingMessage>((done, fail) => {
       const lost = () => fail(new LineError(null))
       const asking = request(
         {
-          ...{ host: HERE, port: to.port, agent: false, rejectUnauthorized: false },
+          ...{ host: HERE, port: to.port, agent, rejectUnauthorized: false },
           ...{ key: identity.key, cert: identity.cert, ...options },
         },
         (response) => {
@@ -70,12 +72,15 @@ export function nodeLine(identity: Identity, hooks: { cutAfter?: number } = {}):
       )
       running.add(asking)
       asking.on('error', lost).on('close', () => running.delete(asking))
-      asking.on('socket', (socket) =>
-        socket.once('secureConnect', () => {
-          const { raw } = (socket as TLSSocket).getPeerCertificate()
-          if (fingerprintOf(raw) !== to.pin) asking.destroy()
-        }),
-      )
+      asking.on('socket', (socket) => {
+        const secure = socket as TLSSocket
+        const check = () => {
+          // A session that goes on was checked when it began.
+          if (secure.isSessionReused()) return
+          if (fingerprintOf(secure.getPeerCertificate().raw) !== to.pin) asking.destroy()
+        }
+        if (!asking.reusedSocket) secure.once('secureConnect', check)
+      })
       if (typeof body === 'string' || !body) asking.end(body)
       else body.on('error', lost).pipe(asking)
     })
@@ -114,15 +119,18 @@ export function nodeLine(identity: Identity, hooks: { cutAfter?: number } = {}):
       const headers = { 'Content-Length': total - from }
       await send(to, { method: 'PUT', path: `/file/${path}?from=${from}`, headers }, source)
     },
-    stop: () => running.forEach((one) => one.destroy()),
+    stop: () => {
+      running.forEach((one) => one.destroy())
+      agent.destroy()
+    },
   }
 }
 
-export const pcOf = (pc: Device, port?: number) =>
+export const pcOf = (pc: Device, port?: number, patienceMs?: number) =>
   new PcSide(pc.options, (side) =>
     openDoor(side, {
       identity: () => Promise.resolve(pc.identity),
-      test: { host: HERE, ...(port !== undefined && { port }) },
+      test: { host: HERE, ...(port !== undefined && { port }), ...(patienceMs && { patienceMs }) },
     }),
   )
 
@@ -138,6 +146,12 @@ export async function until(isTrue: () => unknown): Promise<void> {
     if (tries > 1000) throw new Error('It did not happen')
     await new Promise((done) => setTimeout(done, 10))
   }
+}
+
+/** The camera reads the code. The user says yes if the phone does not know the PC yet. */
+export async function readCode(phone: PhoneSide, address: string, ids: number[] = []) {
+  const { step } = await phone.open({ ids, address })
+  if (step === 'connect') phone.answer(true)
 }
 
 /** Both users compare the digits and say yes. */

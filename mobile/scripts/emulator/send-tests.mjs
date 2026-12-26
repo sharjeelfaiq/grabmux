@@ -61,12 +61,14 @@ async function startPc(name, bytes) {
 }
 
 /** What the camera of the phone does with the code. */
-const readCode = ({ state }) => {
+const readCode = async ({ state }) => {
   const [, code] = state.address.split('#')
   const [, port, pin] = code.split('/')
   shell(
     `am start -W -n ${APP}/.MainActivity -a android.intent.action.VIEW -d 'grabmux://connect/10.0.2.2/${port}/${pin}'`,
   )
+  await waitFor('Connect to this PC?', 30)
+  await touch('Connect')
 }
 
 test('sends a video to a PC that it met just now, and gets one from it', async () => {
@@ -78,7 +80,7 @@ test('sends a video to a PC that it met just now, and gets one from it', async (
     await touchBelow('Send 1 video')
     await waitFor(/^2\. Point the camera/)
     picture('send-code')
-    readCode(pc)
+    await readCode(pc)
     await waitFor('Does Test PC show the same number?', 60)
     await pc.reaches('compare')
     check(find(pc.state.digits), `The phone does not show ${pc.state.digits}`)
@@ -111,7 +113,7 @@ test('goes on where it was when the connection comes back', async () => {
   try {
     await touchBelow('Send to PC')
     await touchBelow('Only receive')
-    readCode(pc)
+    await readCode(pc)
     await waitFor('Does Test PC show the same number?', 60)
     pc.say('yes')
     await touch('Yes, the same')
@@ -135,7 +137,7 @@ test('says when no PC answers', async () => {
   await restart()
   const pc = await startPc('Never sent')
   pc.end()
-  readCode(pc)
+  await readCode(pc)
   await waitFor(/^The PC does not answer\./, 90)
   picture('send-nobody')
 })

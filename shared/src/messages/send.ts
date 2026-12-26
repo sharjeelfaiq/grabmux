@@ -7,6 +7,7 @@ const state = z.object({
   /**
    * - closed: nothing listens and nothing is sent
    * - code: the phone has to read the code on the screen of the PC
+   * - connect: the phone asks whether it shall look for the PC whose code was read
    * - looking: the phone looks for the PC
    * - compare: both screens show the same digits, and the user compares them
    * - ask: the other device wants to send something
@@ -14,11 +15,24 @@ const state = z.object({
    * - moving, done
    * - failed: with a problem
    */
-  step: z.enum(['closed', 'code', 'looking', 'compare', 'ask', 'wait', 'moving', 'done', 'failed']),
+  step: z.enum([
+    ...[
+      'closed',
+      'code',
+      'connect',
+      'looking',
+      'compare',
+      'ask',
+      'wait',
+      'moving',
+      'done',
+      'failed',
+    ],
+  ] as const),
   /** What the phone reads with its camera. Only on the PC. */
   address: z.string().nullable(),
   digits: z.string().nullable(),
-  /** How the other device is called. */
+  /** How the other device is called, or its address before that is known. */
   device: z.string().nullable(),
   /** What this device sends, and what it is offered. */
   going: z.array(item),
@@ -29,6 +43,8 @@ const state = z.object({
   sent: z.number(),
   received: z.number(),
   problem: z.string().nullable(),
+  /** The number of the latest question. */
+  question: z.number(),
 })
 export type SendState = z.infer<typeof state>
 
@@ -45,8 +61,11 @@ export const sendRequests = {
     }),
     output: state,
   },
-  /** Whether the digits are the same, or whether the user wants what is offered. */
-  'send:answer': { input: z.object({ yes: z.boolean() }), output: z.null() },
+  /** To the question that the user has seen. */
+  'send:answer': {
+    input: z.object({ yes: z.boolean(), question: z.number().int() }),
+    output: z.null(),
+  },
   'send:close': { input: z.undefined(), output: z.null() },
   'send:devices': { input: z.undefined(), output: devices },
   'send:forget': { input: z.object({ id: z.string().max(100) }), output: devices },

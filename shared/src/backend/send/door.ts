@@ -18,21 +18,34 @@ export interface Guest {
   name: string
   isPaired: boolean
   seenAt: number
+  /** So many of its calls are being answered. */
+  waits: number
   promise?: string
   number?: string
   /** What the two users said about the digits. */
   here?: boolean
   there?: boolean
-  /** Whether the user here wants what the phone offers. */
+  /** What the phone offers. It cannot be changed without beginning again. */
+  offer?: string
+  /** Whether the user here wants it. */
   isWanted?: boolean
   /** Items that each of them has saved. The phone can say it twice after a lost answer. */
   finished: Set<number>
   taken: Set<number>
+  /** Checksums of files that the phone got. */
+  sums: Map<string, Promise<string>>
   /** Items that are being checked and saved. */
   finishing: Map<number, Promise<{ problem: string | null }>>
 }
 
 export const newGuest = (id: string): Guest => ({
-  ...{ id, name: '', isPaired: false, seenAt: Date.now() },
-  ...{ finished: new Set(), taken: new Set(), finishing: new Map() },
+  ...{ id, name: '', isPaired: false, seenAt: Date.now(), waits: 0 },
+  ...{ finished: new Set(), taken: new Set(), finishing: new Map(), sums: new Map() },
 })
+
+/** A device that says nothing for so long has gone. Another one may take its place. */
+export const QUIET_MS = 15_000
+/** A paired phone has more time to get back. */
+export const GONE_MS = 90_000
+/** For how long nothing was heard of it. */
+export const quietOf = ({ seenAt, waits }: Guest): number => (waits > 0 ? 0 : Date.now() - seenAt)

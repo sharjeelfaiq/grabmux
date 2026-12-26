@@ -477,7 +477,15 @@ if (is('send')) {
   const { words } = await import('@shared/ui/words')
   Object.assign(words, { otherDevice: 'PC', thisDevice: 'phone' })
   const state = {
-    ...{ step: 'code', address: null, digits: '482 913', device: 'Desk', sent: 1, received: 2 },
+    ...{
+      step: 'code',
+      address: null,
+      digits: '482 913',
+      device: 'Desk',
+      sent: 1,
+      received: 2,
+      question: 1,
+    },
     going: [{ title: 'Birds of prey', bytes: 48e6 }],
     coming: [
       { title: 'Spacewalk outside the station', bytes: 734e6 },
@@ -488,7 +496,7 @@ if (is('send')) {
       ? 'The PC does not answer. Both devices have to be in one network.'
       : null,
   }
-  const step = ['code', 'compare', 'ask', 'wait', 'moving', 'done', 'failed'].find(is)
+  const step = ['code', 'connect', 'compare', 'ask', 'wait', 'moving', 'done', 'failed'].find(is)
   setTimeout(() => {
     useSendStore.getState().show(1)
     if (step) useSendStore.setState({ state: { ...state, step } as never })

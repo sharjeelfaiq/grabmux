@@ -68,7 +68,10 @@ export const useSendStore = create<SendStore>((set, get) => {
         .openSending({ ids, ...(address !== undefined && { address }) })
         .catch(() => set({ state: { ...NOTHING, step: 'failed', problem: NOT_STARTED } }))
     },
-    answer: (yes) => void grabmux.answerSending({ yes }).catch(() => undefined),
+    answer: (yes) => {
+      const { question } = get().state ?? NOTHING
+      void grabmux.answerSending({ yes, question }).catch(() => undefined)
+    },
     again: () => {
       set({ state: null })
       end()
@@ -87,5 +90,5 @@ export const useSendStore = create<SendStore>((set, get) => {
 
 const NOTHING: Omit<SendState, 'step' | 'problem'> = {
   ...{ address: null, digits: null, device: null, going: [], coming: [] },
-  ...{ moving: null, sent: 0, received: 0 },
+  ...{ moving: null, sent: 0, received: 0, question: 0 },
 }

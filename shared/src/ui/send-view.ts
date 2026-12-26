@@ -67,6 +67,14 @@ export function sendView(state: SendState): SendView {
     ...{ isWaiting: false, isProblem: false },
   }
   switch (step) {
+    case 'connect':
+      return {
+        ...view,
+        title: 'Connect to this PC?',
+        text: `Its address in your network is ${device}. Say yes only if you have just read the code on the screen of your own PC.`,
+        yes: 'Connect',
+        no: 'No',
+      }
     case 'looking':
       return { ...view, title: 'Looking for the PC', isWaiting: true }
     case 'compare':

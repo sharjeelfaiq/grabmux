@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { device, phoneOf, until } from '../unit/send/two-devices'
+import { device, phoneOf, readCode, until } from '../unit/send/two-devices'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { button, download, openSettings, savedTiles, saveTo } from './screen'
@@ -33,7 +33,7 @@ test('sends a saved video to a phone and gets one from there', async () => {
   const here = phoneOf(phone)
   // What the camera would read.
   const address = (await code.getAttribute('data-code'))!
-  await here.open({ ids: [id], address })
+  await readCode(here, address, [id])
   await expect(
     page.getByRole('dialog', { name: 'Does Pixel 8 show the same number?' }),
   ).toBeVisible()

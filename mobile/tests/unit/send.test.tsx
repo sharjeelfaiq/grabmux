@@ -77,6 +77,10 @@ it('reads the code of the PC, compares the number and exchanges videos', async (
   expect(await screen.findByText(/Point the camera of this phone at the code/)).toBeOnTheScreen()
   // The camera opens the address, and Android gives it to the app.
   await act(async () => void phone.send('onOpened', { text: address }))
+  expect(await screen.findByText('Connect to this PC?')).toBeOnTheScreen()
+  expect(screen.getByText(/^Its address in your network is 192\.168\.0\.1\./)).toBeOnTheScreen()
+  expect(pc.state.step).toBe('code')
+  await press('Connect')
   await screen.findByText('Does Desk show the same number?', {}, { timeout: 5000 })
   expect(screen.getByText(pc.state.digits!)).toBeOnTheScreen()
   pc.answer(true)
@@ -123,6 +127,7 @@ it('says what is wrong when the PC is in another network', async () => {
   await act(
     async () => void phone.send('onOpened', { text: `grabmux://connect/192.168.0.1/47653/${PIN}` }),
   )
+  await press('Connect')
   expect(
     await screen.findByText(/The PC does not answer\. Both devices/, {}, { timeout: 15_000 }),
   ).toBeOnTheScreen()

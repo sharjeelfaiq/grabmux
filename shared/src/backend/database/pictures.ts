@@ -49,8 +49,9 @@ export class PictureStore {
     return work
   }
 
-  /** One that came together with a video from another device. */
-  put(videoId: string, jpeg: Uint8Array): void {
+  /** One that came together with a video from another device. It never replaces an own one. */
+  put(videoId: string, picture: Uint8Array): void {
+    const jpeg = this.read(videoId) ?? this.latest.get(videoId) ?? picture
     remember(this.latest, MOST_PICTURES, videoId, jpeg)
     this.keep(videoId, jpeg)
   }

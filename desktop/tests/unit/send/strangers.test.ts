@@ -4,13 +4,12 @@ import { join } from 'node:path'
 import { connect as connectPlain, type Socket } from 'node:net'
 import { connect } from 'node:tls'
 import { afterEach, expect, test, vi } from 'vitest'
-import { LineError, type Place } from '@shared/backend/send/line'
-import { promiseOf, type Offered } from '@shared/backend/send/wire'
-import { isAtHome, targetIn } from '@shared/send-address'
-import type { PcSide } from '@shared/backend/send/pc-side'
+import { promiseOf } from '@shared/backend/send/wire'
+import { isAtHome } from '@shared/send-address'
 import * as saving from '@platform/saving'
 import { newIdentity } from '../../../src/main/send/certificate'
-import { device, HERE, nodeLine, pair, pcOf, phoneOf, sha, until } from './two-devices'
+import { hello, paired, startPc, status, video } from './stranger'
+import { device, HERE, nodeLine, pair, pcOf, phoneOf, readCode, sha, until } from './two-devices'
 
 // A third device in the same network, which says whatever it likes.
 
@@ -19,44 +18,10 @@ afterEach(async () => {
   vi.restoreAllMocks()
   for (const side of open.splice(0)) await side.close()
 })
-
-async function start(name = 'PC') {
-  const pc = device(name)
-  const id = pc.save('youtube:aaaaaaaaaaa', 'a.mp4', 'a video of the user')
-  const there = pcOf(pc)
-  open.push(there)
-  const { address } = await there.open({ ids: [id] })
-  const { port, pin } = targetIn(address!)!
-  return { pc, there, to: { host: HERE, port, pin } satisfies Place }
-}
-
-const status = (work: Promise<unknown>) =>
-  work.then(
-    () => 200,
-    (error: unknown) => (error instanceof LineError ? error.status : error),
-  )
-
-const video = (name: string, bytes: number): Offered => ({
-  ...{ videoId: 'youtube:bbbbbbbbbbb', title: 'Clip', quality: { kind: 'compatible' } },
-  ...{ durationSeconds: 1, files: [{ title: 'Clip', name, bytes }], picture: null },
-})
-const hello = (isKnown = false) =>
-  JSON.stringify({ version: 1, name: 'Someone\u202e\n<b>', isKnown })
-
-/** A device that the user has paired, and that then does what it wants. */
-async function paired(side: PcSide, to: Place) {
-  const identity = newIdentity()
-  const line = nodeLine(identity)
-  const call = async (name: string, input: unknown) =>
-    JSON.parse(await line.call(to, name, JSON.stringify(input))) as Record<string, unknown>
-  await line.call(to, 'hello', hello())
-  const number = 'b'.repeat(64)
-  await call('pair-begin', { promise: await promiseOf(number) })
-  await call('pair-open', { number })
-  side.answer(true)
-  await until(() => side.state.step === 'wait')
-  expect(await call('pair-answer', { yes: true })).toEqual({ state: 'yes' })
-  return { line, call }
+const start = async () => {
+  const started = await startPc()
+  open.push(started.there)
+  return started
 }
 
 test('answers a device that is not paired with nothing but the question', async () => {
@@ -257,12 +222,12 @@ test('says so when the drive is full, before and during it', async () => {
   vi.spyOn(saving, 'checkSaveFolder').mockResolvedValue({
     ...{ ok: false, problem: 'not-enough-space', message: 'There is not enough space.' },
   })
-  await here.open({ ids: [id], address: (await there.open({ ids: [] })).address! })
+  await readCode(here, (await there.open({ ids: [] })).address!, [id])
   await pair(there, here)
   await until(() => there.state.step === 'failed' && here.state.step === 'failed')
   expect(there.state.problem).toBe('There is not enough space.')
   vi.restoreAllMocks()
-  await here.open({ ids: [id], address: (await there.open({ ids: [] })).address! })
+  await readCode(here, (await there.open({ ids: [] })).address!, [id])
   await until(() => there.state.step === 'ask')
   const full = Object.assign(new Error('full'), { code: 'ENOSPC' })
   vi.spyOn(there, 'incoming').mockRejectedValue(full)
@@ -284,6 +249,7 @@ test.each([
   ['192.168.1.256', false],
   ['192.168.1.5.example.com', false],
   ['fe80::1', false],
+  ['010.0.0.1', false],
 ])('knows whether %s is at home', (address, isHome) => {
   expect(isAtHome(address)).toBe(isHome)
 })

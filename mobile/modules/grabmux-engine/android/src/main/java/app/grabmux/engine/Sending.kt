@@ -61,7 +61,13 @@ internal class Sending(private val context: Context) {
     // The PC works out the checksum of a large file before it answers.
     val patience = if (name == "sum" || name == "finish") LONG_SECONDS else QUIET_SECONDS
     val client = clientFor(pc).newBuilder().readTimeout(patience, TimeUnit.SECONDS).build()
-    return ask(client, request.build()) { it.body!!.string() }
+    // Only what the PC offers can be long, and it is asked for after pairing.
+    val most = if (name == "offer") LONG_ANSWER else SHORT_ANSWER
+    return ask(client, request.build()) {
+      val answer = it.body!!.source()
+      if (answer.request(most + 1)) throw IOException("The answer is too long")
+      answer.readUtf8()
+    }
   }
 
   /** Adds the rest of a file of the PC to the one that is here. */
@@ -203,6 +209,8 @@ internal class Sending(private val context: Context) {
     const val CONNECT_SECONDS = 4L
     const val QUIET_SECONDS = 20L
     const val LONG_SECONDS = 300L
+    const val SHORT_ANSWER = 10_000L
+    const val LONG_ANSWER = 12_000_000L
 
     /** The key never leaves the key store of the phone. */
     fun identity(): Pair<PrivateKey, X509Certificate> = synchronized(this) {

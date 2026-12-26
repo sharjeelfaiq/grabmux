@@ -712,6 +712,7 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 - The videos go straight from one device to the other in the home network. No server and no account is involved, and no
   other video of the user is offered.
 - The PC shows a code, and the camera app of the phone opens it in Grabmux. So Grabmux needs no permission for the camera.
+- The phone asks before it connects to a PC that it does not know, because any website can open such an address.
 - The first time, both devices show the same six digits, and both users have to say that they are the same. After that the two
   know each other, and the phone finds the PC without the code while sending is open on both.
 - Whoever gets videos sees their names and sizes first, and nothing is saved without a yes.
