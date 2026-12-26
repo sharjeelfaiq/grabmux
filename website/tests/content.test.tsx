@@ -172,3 +172,14 @@ test('marks the last result once it is older than 60 days', () => {
   expect(shown('2027-02-22')).toContain('older than 60 days')
   expect(shown('2027-02-22', false)).not.toContain('data-old-result')
 })
+
+test('changes as calmly as docs/design says', () => {
+  const read = (file: string) => readFileSync(path.join(import.meta.dirname, file), 'utf8')
+  const styles = read('../src/app/app.css')
+  const [fade, short, touchFade, touchShort] = [...styles.matchAll(/--motion-\w+: (\d+)ms/g)].map(
+    (match) => match[1],
+  )
+  const design = read('../../docs/design/README.md')
+  expect(design).toContain(`Colours take ${fade} or ${touchFade} ms.`)
+  expect(design).toContain(`What appears takes ${short} or ${touchShort} ms`)
+})

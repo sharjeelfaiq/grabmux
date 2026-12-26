@@ -51,6 +51,10 @@ for (const address of pages) {
 
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
+      // The colours change softly, and it is about those that stay.
+      await page.evaluate(() =>
+        Promise.allSettled(document.getAnimations().map((one) => one.finished)),
+      )
       const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
         .analyze()
@@ -209,6 +213,27 @@ test('the start page shows the screen of the chosen step', async ({ page }) => {
   }
   await steps.first().click()
   await expect(screens.first()).toBeVisible()
+})
+
+test('a chosen step appears softly, but only where motion is wanted', async ({ page }) => {
+  const appearing = () =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .some((one) => one instanceof CSSAnimation && one.animationName === 'appears'),
+    )
+  await page.goto('/')
+  // Long enough to look at it.
+  await page.evaluate(() => document.documentElement.style.setProperty('--motion-short', '20s'))
+  const steps = page.getByRole('radio')
+  await steps.first().focus()
+  expect(await appearing(), 'nothing plays by itself').toBe(false)
+  await steps.nth(1).click()
+  expect(await appearing()).toBe(true)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await steps.nth(2).click()
+  await expect(page.locator('.tour-screen').nth(2)).toHaveCSS('opacity', '1')
+  expect(await appearing()).toBe(false)
 })
 
 test('the Android app is offered only when it is published', async ({ page }) => {

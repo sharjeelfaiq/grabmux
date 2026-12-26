@@ -60,6 +60,36 @@
   }
 }
 
+/* How things change, see docs/design/README.md: as in the app for the device, and only when the visitor
+   wants motion. Nothing here needs a script. */
+:root {
+  --motion-fade: 83ms;
+  --motion-short: 167ms;
+}
+@media (pointer: coarse) {
+  :root {
+    --motion-fade: 100ms;
+    --motion-short: 200ms;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  a,
+  button,
+  .tour :is(input, label) {
+    transition: var(--motion-fade) linear;
+    transition-property: color, background-color;
+  }
+  /* Only after a choice, and not when the page opens. */
+  .tour:has(:user-valid) .tour-screen {
+    animation: appears var(--motion-short) linear;
+  }
+}
+@keyframes appears {
+  from {
+    opacity: 0;
+  }
+}
+
 /* The tour on the start page: the picture of the chosen step. Without a choice it is the first. */
 .tour-screen {
   display: none;
