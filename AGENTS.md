@@ -184,7 +184,8 @@ it.
 - It has no accounts, cookies or visitor statistics. The only field and the only script are "Open in
   Grabmux" on the home page (GM-152, owner's yes on 2026-12-25). The script checks a link with the
   app's own rules and hands it to the installed app. The link is sent to nobody else, and the app
-  only shows the video.
+  only shows the video. The page `/connect` has a small script of its own (GM-283). It hands the
+  code that a phone read from the PC to the app, and sends nothing.
 - It is made of static pages with Next.js, TypeScript and Tailwind CSS.
 - Everything on it must be true for the newest published version. "Never claim" below applies
   to it too.

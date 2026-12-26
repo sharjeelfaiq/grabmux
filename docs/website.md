@@ -63,6 +63,20 @@ The field on the home page hands a link to the app on the same device.
 A website cannot know whether an app is installed, so the way to the download always stands below. The
 form itself is never sent, which `form-action 'none'` in `vercel.json` makes sure of.
 
+## Connect with a PC
+
+`/connect` is for sending videos between a phone and a PC (GM-283). No page leads to it, and search
+engines leave it out. Grabmux on a PC shows a code with the address `https://grabmux.app/connect#...`,
+and the camera of the phone opens it.
+
+- With Grabmux on the phone, Android opens the app and not the page. For that,
+  `/.well-known/assetlinks.json` names the app and the fingerprint of its release certificate,
+  the one in `mobile/scripts/release/certificate-sha256.txt`.
+- Otherwise the page opens. `src/script/connect.ts` looks at the code and puts `grabmux://connect/...`
+  behind the button. Such an address only makes the app ask the user.
+- The code says where the PC is in the home network, and holds the fingerprint of its certificate.
+  None of it is a secret. It stands behind `#`, and a browser never sends that part.
+
 ## Work on it
 
 It needs Node.js 22.18 or newer. In `website/`:
@@ -73,8 +87,9 @@ npm run dev
 ```
 
 - `npm run build` writes the finished pages to `out/`. `scripts/static-only.ts` takes out the
-  scripts that Next.js adds, so that `vercel.json` can forbid every script. Only the home page may
-  run one, `open-in-app.js`, which the same program makes from `src/script/`.
+  scripts that Next.js adds, so that `vercel.json` can forbid every script. Only two pages may
+  run one: the home page `open-in-app.js`, and `/connect` its
+  `connect.js`. The same program makes both from `src/script/`.
 - `npm run test:pages` opens the pages from `out/` with the headers of `vercel.json`. It checks
   each page at a width of 320 px, in light and dark, for accessibility, dead links and requests
   to other servers. It also uses each page with the keyboard alone, measures how fast it appears on
@@ -135,7 +150,7 @@ Before the website went online on 2026-12-24, and again on 2026-12-25 (GM-086):
 | WCAG 2.2 AA as far as a program can tell, in light and dark, at 320 px                                            | `npm run test:pages`, every page, in the engines of Chrome, Firefox and Safari |
 | Every link reached with Tab, in order and with a visible outline                                                  | The same, without Safari's engine                                              |
 | Largest Contentful Paint within 2.5 seconds and layout shift at most 0.1, on a slow phone                         | The same, only in Chrome's engine                                              |
-| No scripts but the one of the field, nothing from other servers, strict headers                                   | The same                                                                       |
+| No scripts but those of the field and of `/connect`, nothing from other servers, strict headers                   | The same                                                                       |
 | Lighthouse for phones: 100 in all four parts                                                                      | By hand, only the home page                                                    |
 | All pages open on https://grabmux.app, with the version, size, checksum and installer that GitHub has             | By hand                                                                        |
 | The installer from the download button has the checksum on the page                                               | By hand                                                                        |
