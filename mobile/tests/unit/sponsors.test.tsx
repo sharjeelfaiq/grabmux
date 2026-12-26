@@ -41,6 +41,7 @@ const Settings = () => {
 it('says who is asked before the first time, and lets the user choose what counts', async () => {
   begin()
   await render(<Settings />)
+  await press('Sponsor parts: Leave them in')
   await fireEvent.press(screen.getByRole('combobox', { name: 'Sponsor parts: Leave them in' }))
   await fireEvent.press(screen.getByRole('radio', { name: 'Remove' }))
   expect(screen.getByText(/the first four characters/)).toBeOnTheScreen()

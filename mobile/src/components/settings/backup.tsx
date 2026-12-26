@@ -5,13 +5,14 @@ import { Choice } from '../../ui/choice'
 import { Dialog } from '../../ui/dialog'
 import { Wrap } from '../../ui/layout'
 import { Alert, Status, Text } from '../../ui/text'
-import { Row } from '../rows'
+import { SettingLine } from './line'
 
 /** One file with the history and the settings, for another phone or PC. */
-export function BackupRow() {
+export function BackupLine() {
   const { isBusy, message, problem, save, open } = useBackupStore()
   return (
-    <Row name="Move to another device" note={BACKUP_NOTE}>
+    <SettingLine name="Move to another device">
+      <Text>{BACKUP_NOTE}</Text>
       <Wrap>
         <Button disabled={isBusy} onPress={() => void save()}>
           Save a copy
@@ -22,7 +23,7 @@ export function BackupRow() {
       </Wrap>
       {message && <Status>{message}</Status>}
       {problem && <Alert>{problem}</Alert>}
-    </Row>
+    </SettingLine>
   )
 }
 

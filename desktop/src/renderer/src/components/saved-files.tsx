@@ -15,7 +15,8 @@ export function SavedFiles({ item }: { item: SplitVideo }) {
   return (
     <>
       <Button
-        className="mt-2"
+        variant="plain"
+        className="-ml-2"
         aria-expanded={isOpen}
         aria-label={`${isOpen ? 'Hide' : 'Show'} files: ${title}`}
         onClick={() => setIsOpen(!isOpen)}

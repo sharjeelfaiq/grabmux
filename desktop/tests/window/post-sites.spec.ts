@@ -36,11 +36,11 @@ test('saves a video of LinkedIn and one of Bluesky under names that Windows acce
   )
   await expect(panel(page)).toContainText('Kite Club on LinkedIn')
   await downloadButton(page).click()
-  await expect(savedTiles(page)).toHaveCount(1)
+  await expect(await savedTiles(page)).toHaveCount(1)
   await pasteLink(page, 'https://bsky.app/profile/kites.example/post/3kitered00002')
   await expect(panel(page)).toContainText('Kite Club on Bluesky')
   await downloadButton(page).click()
-  await expect(savedTiles(page)).toHaveCount(2)
+  await expect(await savedTiles(page)).toHaveCount(2)
   expect(readdirSync(folder).sort()).toEqual([
     'A red kite over the hill [kites.example-3kitered00002].mp4',
     'How a kite is made [activity-7000000000000000001].mp4',

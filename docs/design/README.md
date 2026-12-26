@@ -18,19 +18,41 @@ website and docs/launch/texts.md still use them.
 
 ## The idea
 
-There is one page. From top to bottom it has what is being saved now, what comes next, and what was
-saved, each with the real picture of the video. A link opens a panel above the page, so the page never
-changes while the user chooses.
+The owner found the first version of this design crowded, above all its layout, and approved a calmer
+one on 2026-12-26 (GM-261 to GM-272). Both apps have the same parts, words and order, and each has the
+arrangement of its device.
 
-- The field for a link is always there: at the top on a PC, and at the bottom on a phone, where a
-  thumb reaches it.
+- Saved, Statuses and Downloading are parts beside each other. On a phone they are in a bar at the
+  bottom, and Statuses is there only with WhatsApp. The app opens with Saved. What the user starts
+  opens Downloading.
+- The yellow Paste button stands beside the bar, where a thumb reaches it. It reads the copied link at
+  once. Without one it opens the field for links and words, as Search does.
+- The newest video is large, from edge to edge. The others are two beside each other, or more where
+  there is room. Below a picture stand the title and one line with the day and the size.
+- Three dots open everything else that can be done with a video.
+- Lists that are seldom looked at, like Planned, are one line with a number and open a page.
+- A link opens a panel above the page, so the page never changes while the user chooses.
+- On Windows the parts, the field for links and words, and Settings are in the title bar, on every
+  page. Statuses is not there, because WhatsApp for Windows keeps them locked. While something is being
+  saved, "Downloading" says how far it is.
+- What the wide window has room for stands beside each other there. Saved has its newest video twice as
+  large within the others. Downloading has what is saved now on the left, and what comes next with the
+  lists on the right. In a narrow window they are below each other.
+- One field takes a link, several links and words. Words look through the saved videos at once. YouTube
+  is asked only after a press.
 - The best quality is chosen already. Pasting a link and pressing Download is enough.
-- Qualities are tiles with their size, so the choice and its price are seen together.
-- Subtitles and "More choices" are one line each, which says what is chosen now. They open in the same
-  panel, one step deeper. New choices for one video belong there.
+- The panel of a video shows its picture, its title, the qualities as a list with their sizes, and the
+  button. Everything else is behind the line "Options", which says what is chosen there: one line for
+  each choice, and a page behind each line. New choices for one video belong there.
 - A choice that a video or a site does not offer is not shown.
-- Settings has five groups: Saving, Files, Internet, Sign-ins and App. A new setting goes into one of
-  them.
+- Settings has five groups: Saving, Internet, App, Lists and Help. Each setting is one line with its name
+  and what is chosen. A press opens the choices with their explanation, and a switch works in the line
+  itself. What belongs together is behind one line. A new setting goes into one of the groups.
+- The phone has all groups on one page, and a line opens a page. Windows has the groups on the left and
+  shows one, and its lines unfold in place, as in the settings of Windows 11. The lists on Downloading,
+  like Planned, unfold there in the same way.
+- A message says what happened and what to do next. The log and the report are one press deeper.
+- [functions.md](functions.md) says where each function is, and which tests use it there.
 
 ## Logo
 
@@ -145,14 +167,21 @@ without a border. It follows the light or dark setting of the visitor.
 
 - The window starts at 1180 by 800 and can shrink to 640 by 440, which fits a small laptop
   screen at 150% scaling. The phone screens fit from 320 dp to a tablet, upright and sideways.
-- Corners: 6 px for words on a picture, 8 px for what can be pressed, 12 px for pictures and groups,
-  20 px for panels.
-- No icons where a word works. Nothing moves, grows or glows when pointed at. Only colours change. What
+- The title bar of Windows is 64 px high, and the window moves with everything in it that cannot be
+  pressed. Its right end stays free for the three buttons of Windows. Below 860 px the parts are icons
+  with a name for screen readers, and everything is in one column.
+- Corners: 6 px for words on a picture, 8 px for what can be pressed, 12 px for pictures, groups and the
+  main button of a panel, 20 px for panels.
+- Icons only for what everybody knows: search, settings, back, close, more and the parts in the bar. They
+  are Grabmux's own, in `shared/src/ui/icons.ts`, and each has a name for screen readers. Everywhere
+  else a word is better. Nothing moves, grows or glows when pointed at. Only colours change. What
   moves otherwise is under [Motion](#motion).
+- Grey boxes are for a few choices beside each other and for a second button. A button beside a video or
+  a sentence is a plain word.
 - One yellow button for the main action of a place, and none where there is no main action.
 - In the panel of a video, the save folder and the Download button stay in view at every size.
-- The progress is a yellow line that crosses the picture of the video, with the percentage as text.
-- What is seldom needed is behind "More" beside a video, or in "Change list" for those that wait.
+- The progress is a yellow line that crosses the picture of the video, with the percentage as text. The
+  bar of the phone shows both on every part.
+- What is seldom needed is behind the three dots.
 - A video is shown in one place only: now, next or saved.
-- When something starts that the user asked for, the page shows it at its top.
-- Each error shows one plain message, one next step, and the log.
+- Each error shows one plain message, one next step, and "Log and report".

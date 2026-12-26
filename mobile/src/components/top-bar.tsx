@@ -1,81 +1,64 @@
-import { APP_NAME } from '@shared/app-info'
-import { STATUS_NAME } from '@shared/status'
-import { pageAbove, useAppStore } from '@shared/ui/app-store'
+import { useAppStore } from '@shared/ui/app-store'
 import { percentOf, shortProgressText } from '@shared/ui/progress-text'
 import { useRunningNow } from '@shared/ui/running-now'
 import { Pressable, View } from 'react-native'
-import { useStatusStore } from '../store/status-store'
-import { Button } from '../ui/button'
+import { leavePage, openExtra, showPart } from '../store/place-store'
 import { useColours } from '../ui/colours'
-import { Logo } from '../ui/logo'
+import { IconButton } from '../ui/icon'
 import { ProgressBar } from '../ui/progress'
 import { Heading, Text } from '../ui/text'
 
 const LINE = {
   flexDirection: 'row',
   alignItems: 'center',
-  gap: 10,
-  paddingHorizontal: 16,
+  gap: 4,
+  paddingLeft: 4,
+  paddingRight: 16,
   paddingVertical: 6,
 } as const
 
-/** Above the videos. */
-export function Brand() {
-  const openPage = useAppStore((state) => state.openPage)
+/** The name of a part of Home, with what is there on each of them. */
+export function PartTitle({ title }: { title: string }) {
   return (
-    <View style={LINE}>
-      <Logo size={32} />
-      <Heading style={{ flex: 1, fontSize: 19, lineHeight: 24 }} maxFontSizeMultiplier={1.4}>
-        {APP_NAME}
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        minHeight: 64,
+        paddingLeft: 20,
+        paddingRight: 8,
+      }}
+    >
+      <Heading
+        style={{ flex: 1, fontSize: 32, lineHeight: 40, letterSpacing: -0.5 }}
+        maxFontSizeMultiplier={1.5}
+      >
+        {title}
       </Heading>
-      <StatusButton />
-      <SettingsButton open={() => openPage('settings')} />
+      <PartButtons />
     </View>
   )
 }
 
-/** Only on a phone with WhatsApp. */
-export function StatusButton() {
-  const { apps, open } = useStatusStore()
-  if (apps.length === 0) return null
+export function PartButtons() {
+  const openPage = useAppStore((state) => state.openPage)
   return (
-    <Button isSmall accessibilityLabel={STATUS_NAME} onPress={() => void open()}>
-      Statuses
-    </Button>
+    <>
+      <IconButton name="search" label="Search" onPress={() => openExtra('search')} />
+      <IconButton name="settings" label="Settings" onPress={() => openPage('settings')} />
+    </>
   )
 }
-
-export const SettingsButton = ({ open }: { open: () => void }) => (
-  <Button isSmall onPress={open}>
-    Settings
-  </Button>
-)
 
 /** Above the other pages, with the way back. */
-export function PageTitle({ title }: { title: string }) {
-  const { page, openPage } = useAppStore()
-  const above = pageAbove(page)
-  return (
-    <TitleLine
-      title={title}
-      back={above === 'home' ? 'Done' : 'Back'}
-      onBack={() => openPage(above)}
-    />
-  )
-}
+export const PageTitle = ({ title }: { title: string }) => (
+  <TitleLine title={title} onBack={leavePage} />
+)
 
-interface TitleLineProps {
-  title: string
-  back: string
-  onBack: () => void
-}
-
-export const TitleLine = ({ title, back, onBack }: TitleLineProps) => (
+export const TitleLine = ({ title, onBack }: { title: string; onBack: () => void }) => (
   <View style={LINE}>
-    <Heading style={{ flex: 1, fontSize: 26, lineHeight: 32 }}>{title}</Heading>
-    <Button isSmall onPress={onBack}>
-      {back}
-    </Button>
+    <IconButton name="back" label="Back" onPress={onBack} />
+    <Heading style={{ flex: 1, fontSize: 24, lineHeight: 32 }}>{title}</Heading>
   </View>
 )
 
@@ -83,7 +66,6 @@ export const TitleLine = ({ title, back, onBack }: TitleLineProps) => (
 export function RunningNow() {
   const colours = useColours()
   const running = useRunningNow()
-  const openPage = useAppStore((state) => state.openPage)
   if (!running) return null
   const { title, progress } = running
   const text = shortProgressText(progress)
@@ -91,7 +73,7 @@ export function RunningNow() {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Now downloading: ${title}, ${text}`}
-      onPress={() => openPage('home')}
+      onPress={() => showPart('downloading')}
       style={{
         minHeight: 48,
         justifyContent: 'center',

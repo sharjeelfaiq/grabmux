@@ -4,7 +4,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { linkField, pasteLink } from './paste'
-import { button, panel, queueRows, savedTiles, saveTo } from './screen'
+import { button, panel, queueRows, savedTiles, saveTo, queueButton } from './screen'
 
 // The real window and backend. Only yt-dlp is replaced, so YouTube is never contacted.
 const LIST = 'PLkites_0000001'
@@ -52,14 +52,14 @@ test('shows the parts of a large channel, and asks before it saves very many', a
   await expect(save('50 videos')).toBeEnabled()
 
   await button(page, 'All').click()
-  await button(page, 'Add to queue').click()
+  await queueButton(page).click()
   await expect(page.getByRole('alert')).toContainText(
     /^772 videos can take many hours\. Roughly .* Go on\?$/,
   )
   await expect(queueRows(page)).toHaveCount(0)
   await button(page, 'Choose fewer').click()
   await expect(save('772 videos')).toBeEnabled()
-  await button(page, 'Add to queue').click()
+  await queueButton(page).click()
   await button(page, 'Yes, add 772 videos').click()
   await expect(panel(page)).toHaveCount(0)
   await expect(page.getByRole('listitem', { name: 'Kites' })).toContainText('772 waiting')
@@ -74,7 +74,7 @@ test('saves Shorts into a folder with the name of the channel', async () => {
   await expect(heading('Kites')).toBeVisible()
   await expect(panel(page)).toContainText('a folder with the name of the channel')
   await save('3 videos').click()
-  await expect(savedTiles(page)).toHaveCount(3)
+  await expect(await savedTiles(page)).toHaveCount(3)
   expect(readdirSync(folder)).toEqual(['Kites'])
   expect(readdirSync(join(folder, 'Kites'))).toHaveLength(3)
 })

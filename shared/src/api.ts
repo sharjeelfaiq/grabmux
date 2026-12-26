@@ -36,6 +36,7 @@ import { updateRequests, type AppUpdateStatus, type EngineStatus } from './messa
 import { sessionRequests, type SessionReply } from './messages/session'
 import { sponsorRequests, type SponsorReply } from './messages/sponsors'
 import { aboutRequests, type About } from './messages/about'
+import { aiRequests, type AiSetup } from './messages/ai-apps'
 import type { ChannelTab } from './list-link'
 import type { OutageNews } from './outage'
 
@@ -57,6 +58,7 @@ export * from './messages/updates'
 export * from './messages/session'
 export * from './messages/sponsors'
 export * from './messages/about'
+export * from './messages/ai-apps'
 
 /** Each request with the message it accepts and the answer it gives. */
 export const requests = {
@@ -75,6 +77,7 @@ export const requests = {
   ...sessionRequests,
   ...sponsorRequests,
   ...aboutRequests,
+  ...aiRequests,
 } as const
 
 export type RequestName = keyof typeof requests
@@ -163,6 +166,8 @@ export interface GrabmuxApi {
   takeCopiedLink(): Promise<string | null>
   getSettings(): Promise<SettingsReply>
   setSettings(input: RequestInput<'settings:set'>): Promise<SettingsReply>
+  getAiSetup(): Promise<AiSetup | null>
+  copyAiSetup(input: RequestInput<'ai:copy-setup'>): Promise<null>
   getAbout(): Promise<About>
   openLicence(input: RequestInput<'licence:open'>): Promise<string | null>
   getAppUpdate(): Promise<AppUpdateStatus>

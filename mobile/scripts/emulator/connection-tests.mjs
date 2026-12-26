@@ -14,12 +14,12 @@ import {
   restart,
   runTests,
   saved,
+  scrollTo,
   shell,
   showClip,
   sleep,
   test,
   touch,
-  touchBelow,
   until,
   waitFor,
 } from './phone.mjs'
@@ -49,9 +49,9 @@ test('waits for the internet and goes on when it is back', async () => {
 })
 
 async function switchOnlyWifi() {
-  await openSettings('Internet')
+  await openSettings()
   // Its words are beside it. The switch has the same name, and is the last one with it.
-  await waitFor('Download only on Wi-Fi')
+  await scrollTo('Download only on Wi-Fi')
   const { box } = look().findLast(({ words }) => words.includes('Download only on Wi-Fi'))
   shell(`input tap ${(box.left + box.right) >> 1} ${(box.top + box.bottom) >> 1}`)
   await sleep(1000)
@@ -101,8 +101,8 @@ test('saves one video with mobile data when the person allows it', async () => {
 
 test('has a speed limit that can be taken away while a video is downloaded', async () => {
   const before = saved().length
-  await openSettings('Internet')
-  await touchBelow('Speed limit, in MB per second')
+  await openSettings(/^Speed limit/)
+  await touch('Speed limit, in MB per second')
   shell('input text 0.1')
   shell('input keyevent KEYCODE_BACK')
   await sleep(1000)

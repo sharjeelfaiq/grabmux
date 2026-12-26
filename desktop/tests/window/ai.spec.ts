@@ -4,7 +4,8 @@ import { expect, test } from '@playwright/test'
 import { aiApp } from './ai-app'
 import { linkOf } from './fake-details'
 import { fakeEngine, sampleText } from './fake-engine'
-import { newProfile } from './launch'
+import { launchApp, newProfile } from './launch'
+import { openSettings } from './screen'
 import { type, usedBefore, type TypedCommand } from './typed'
 
 // The real backend and the real MCP server. Only yt-dlp and the AI app are replaced.
@@ -192,4 +193,40 @@ test('has a limit, also when Grabmux is closed in between', async () => {
   await command!.gone
   const again = connect()
   expect(await again.refusal('save_video', { link: linkOf('works_00001') })).toContain('in an hour')
+})
+
+test('is allowed in Settings, which also has the lines for the AI app', async () => {
+  const app = await launchApp(profile, [], programs)
+  try {
+    const page = await app.firstWindow()
+    await openSettings(page, 'App', 'AI apps')
+    const line = page.getByRole('region', { name: 'AI apps', exact: true })
+    await expect(line.getByRole('button').first()).toHaveText('AI apps Off')
+    await expect(line).toContainText('It cannot delete saved videos')
+    await expect(line.getByRole('button', { name: /^Copy/ })).toHaveCount(0)
+    await line.getByRole('switch', { name: 'Let AI apps save videos' }).click()
+    await expect(line.getByRole('button').first()).toHaveText('AI apps Allowed')
+
+    // Never touches the real clipboard.
+    await app.evaluate(({ clipboard }) => {
+      clipboard.writeText = async (text) => void Object.assign(globalThis, { copied: text })
+    })
+    const copied = () => app.evaluate(() => (globalThis as { copied?: string }).copied)
+    await line.getByRole('button', { name: 'Copy for Claude Desktop' }).click()
+    await expect(line).toContainText('Copied')
+    const { mcpServers } = JSON.parse((await copied())!) as {
+      mcpServers: { grabmux: { command: string; args: string[] } }
+    }
+    expect(mcpServers.grabmux.command).toMatch(/^[A-Z]:\\.*\\command\\grabmux\.exe$/)
+    expect(mcpServers.grabmux.args).toEqual(['mcp'])
+    await line.getByRole('button', { name: 'Copy for Claude Code' }).click()
+    await expect
+      .poll(copied)
+      .toBe(`claude mcp add --scope user grabmux -- "${mcpServers.grabmux.command}" mcp`)
+
+    await line.getByRole('switch', { name: 'Let AI apps save videos' }).click()
+    await expect(line.getByRole('button', { name: /^Copy/ })).toHaveCount(0)
+  } finally {
+    await app.close()
+  }
 })

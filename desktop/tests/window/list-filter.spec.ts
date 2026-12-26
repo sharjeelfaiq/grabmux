@@ -93,7 +93,7 @@ test('saves a list in reverse, with the numbers of that order', async () => {
   await page.getByLabel('Only these numbers').fill('1-2')
   await button(page, 'Tick these').click()
   await save('2 videos').click()
-  await expect(savedTiles(page)).toHaveCount(2)
+  await expect(await savedTiles(page)).toHaveCount(2)
   const [kites] = readdirSync(folder)
   const files = readdirSync(join(folder, kites!))
   expect(files.map((name) => name.slice(0, 4))).toEqual(['1 - ', '2 - '])

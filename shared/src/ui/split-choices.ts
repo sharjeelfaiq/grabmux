@@ -1,9 +1,7 @@
-import { extrasText } from '@shared/extras'
 import type { Video } from '@shared/api'
 import { timeText } from '@shared/time-text'
 import { canSplit, countFiles, wantedChapters, type Split } from '@shared/split'
 import type { Choices } from './choices'
-import { extraChoices, isAlone } from './extra-choices'
 
 export const SPLIT_LABEL = 'One file for each chapter'
 export const WHOLE_LABEL = 'Keep the whole video too'
@@ -61,15 +59,4 @@ export function splitChoices(video: Video, choices: Choices) {
     problem: found?.problem ?? null,
     summary: found && !found.problem ? `Saves ${countFiles(found.files)}.` : null,
   }
-}
-
-/** The row More choices in one line. Sound has only these two choices there. */
-export function moreText(video: Video, choices: Choices, ofPicture: string): string {
-  const found = splitIn(video, choices)
-  const split = found && (found.problem ?? `${countFiles(found.files)}, one for each chapter`)
-  if (isAlone(choices, video)) return extraChoices({ choices, video }).text ?? 'Nothing yet'
-  // The subtitles have a row of their own.
-  const { extras } = choices
-  const isSound = choices.quality.kind === 'audio'
-  return [!isSound && ofPicture, split, extrasText(extras)].filter(Boolean).join(', ') || 'One file'
 }

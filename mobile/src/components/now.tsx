@@ -2,14 +2,15 @@ import { formatDuration } from '@shared/format-duration'
 import { nameWithSubtitles, qualityName } from '@shared/quality'
 import { speedText } from '@shared/speed-limit'
 import { useDownloadStore, type RunningDownload } from '@shared/ui/download-store'
-import { amountText, percentOf, progressText, RESTARTED } from '@shared/ui/progress-text'
+import { amountText, percentOf, progressText, RESTARTED, timeText } from '@shared/ui/progress-text'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { canFinish, liftSpeedLimit, useRunningNow, type RunningCard } from '@shared/ui/running-now'
 import { useState } from 'react'
 import { Animated, useWindowDimensions, View } from 'react-native'
 import { Button } from '../ui/button'
-import { useColours } from '../ui/colours'
-import { Stack } from '../ui/layout'
+import { RADIUS, useColours } from '../ui/colours'
+import { Wrap } from '../ui/layout'
+import { moveNext } from '../ui/motion'
 import { useGlide } from '../ui/progress'
 import { Heading, Status, Text } from '../ui/text'
 import { FILL, Frame, LargeImage, Tag, useLargePicture, useSavedPicture } from './picture'
@@ -19,15 +20,10 @@ import { DiscardDialog, StopDialog } from './stop-dialog'
 export function DownloadingNow() {
   const running = useRunningNow()
   if (!running) return null
-  return (
-    <Stack>
-      <Heading>{running.isLive ? 'Recording now' : 'Downloading now'}</Heading>
-      {running.from === 'download' ? (
-        <OwnDownload download={running.download} />
-      ) : (
-        <QueuedDownload key={running.item.id} {...running} />
-      )}
-    </Stack>
+  return running.from === 'download' ? (
+    <OwnDownload download={running.download} />
+  ) : (
+    <QueuedDownload key={running.item.id} {...running} />
   )
 }
 
@@ -77,55 +73,84 @@ function Running(props: RunningCard) {
   const { jobId } = props
   const Asking = onFinish ? DiscardDialog : StopDialog
   const [isAsking, setIsAsking] = useState(false)
+  const [isOpen, setIsOpen] = useState(false)
   return (
-    <Stack>
+    <View>
       <SavingPicture {...props} />
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <Text isBold style={{ fontSize: 17 }} numberOfLines={2}>
-            {title}
-          </Text>
-          <Text size="small" tone="muted" style={{ fontVariant: ['tabular-nums'] }}>
-            {step ?? progressText(progress)}
-          </Text>
-          <Text size="small" tone="muted">
-            {about}
-          </Text>
+      <View style={{ paddingHorizontal: 20, paddingTop: 14, gap: 4 }}>
+        <View style={{ flexDirection: 'row', gap: 16 }}>
+          <View style={{ flex: 1 }}>
+            <Text isBold style={{ fontSize: 19, lineHeight: 25 }} numberOfLines={2}>
+              {title}
+            </Text>
+            <Text tone="muted" style={{ fontVariant: ['tabular-nums'] }}>
+              {isStopping ? 'Stopping' : (step ?? timeText(progress))}
+            </Text>
+          </View>
+          <Heading
+            accessibilityRole="none"
+            maxFontSizeMultiplier={1.3}
+            style={{ fontSize: 32, lineHeight: 38, fontVariant: ['tabular-nums'] }}
+          >
+            {percentOf(progress) === null ? '' : amountText(progress)}
+          </Heading>
         </View>
-        <Button
-          isSmall
-          accessibilityLabel={isStopping ? undefined : `Cancel: ${title}`}
-          disabled={isStopping}
-          onPress={() => (hasFiles ? setIsAsking(true) : onStop(false))}
-        >
-          {isStopping ? 'Stopping' : 'Cancel'}
-        </Button>
-      </View>
-      {canFinish(props) && (
-        <Button variant="default" onPress={onFinish}>
-          Stop and save
-        </Button>
-      )}
-      {progress?.speedLimit && jobId && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Text size="small" style={{ flex: 1 }}>
-            Limited to {speedText(progress.speedLimit)}.
-          </Text>
-          <Button isSmall onPress={() => liftSpeedLimit(jobId)}>
-            No limit for this one
+        <Wrap style={{ marginLeft: -8 }}>
+          {canFinish(props) && (
+            <Button variant="default" onPress={onFinish} style={{ marginLeft: 8 }}>
+              Stop and save
+            </Button>
+          )}
+          <Button
+            variant="plain"
+            accessibilityLabel={isStopping ? undefined : `Cancel: ${title}`}
+            disabled={isStopping}
+            onPress={() => (hasFiles ? setIsAsking(true) : onStop(false))}
+          >
+            Cancel
           </Button>
-        </View>
-      )}
-      {progress?.restarted && <Status size="small">{RESTARTED[progress.restarted]}</Status>}
-      {warnings?.map((warning) => (
-        <Text key={warning} size="small">
-          {warning}
-        </Text>
-      ))}
-      <Text size="small" tone="muted">
-        {onFinish ? 'The recording' : 'The download'} goes on when you use other apps or turn the
-        screen off.
-      </Text>
+          <Button
+            variant="plain"
+            accessibilityState={{ expanded: isOpen }}
+            onPress={() => {
+              moveNext()
+              setIsOpen(!isOpen)
+            }}
+          >
+            {isOpen ? 'Less' : 'Details'}
+          </Button>
+        </Wrap>
+        {isOpen && (
+          <View style={{ gap: 2, paddingBottom: 4 }}>
+            <Text size="small" tone="muted" style={{ fontVariant: ['tabular-nums'] }}>
+              {step ?? progressText(progress)}
+            </Text>
+            <Text size="small" tone="muted">
+              {about}
+            </Text>
+            <Text size="small" tone="muted">
+              {onFinish ? 'The recording' : 'The download'} goes on when you use other apps or turn
+              the screen off.
+            </Text>
+          </View>
+        )}
+        {progress?.speedLimit && jobId && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Text size="small" style={{ flex: 1 }}>
+              Limited to {speedText(progress.speedLimit)}.
+            </Text>
+            <Button variant="plain" onPress={() => liftSpeedLimit(jobId)}>
+              No limit for this one
+            </Button>
+          </View>
+        )}
+        {progress?.restarted && <Status size="small">{RESTARTED[progress.restarted]}</Status>}
+        {warnings?.map((warning) => (
+          <Text key={warning} size="small">
+            {warning}
+          </Text>
+        ))}
+      </View>
       {isAsking && (
         <Asking
           onClose={() => setIsAsking(false)}
@@ -135,7 +160,7 @@ function Running(props: RunningCard) {
           }}
         />
       )}
-    </Stack>
+    </View>
   )
 }
 
@@ -145,13 +170,19 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
   const picture = useLargePicture(videoId, small)
   const [width, setWidth] = useState(0)
   // A phone on its side would show nothing but the picture.
-  const maxWidth = Math.max(260, useWindowDimensions().height * 0.8)
+  const window = useWindowDimensions()
+  const maxWidth = Math.max(260, window.height * 0.8)
+  // From one edge of a usual phone to the other.
+  const isWide = window.width > maxWidth || window.width > 640
   const percent = percentOf(progress)
   // Of a stream, everything so far is there.
   const { cover, content } = useGlide(progress?.recorded ? 100 : (percent ?? 0), width)
   return (
-    <View style={{ maxWidth }} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
-      <Frame hasPicture={picture.url !== null}>
+    <View
+      style={{ maxWidth, marginLeft: isWide ? 20 : 0 }}
+      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+    >
+      <Frame hasPicture={picture.url !== null} style={{ borderRadius: isWide ? RADIUS.large : 0 }}>
         {/* Android before version 12 has no grey pictures, so the shade alone has to do there. */}
         <View style={[FILL, { filter: [{ grayscale: 1 }] }]}>
           <LargeImage picture={picture} />
@@ -165,10 +196,14 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
         {percent !== null && (
           <Animated.View style={[FILL, cover]}>
             <View
-              style={[
-                FILL,
-                { left: undefined, right: -2, width: 4, backgroundColor: colours.primary },
-              ]}
+              style={{
+                position: 'absolute',
+                top: 0,
+                bottom: 0,
+                right: -2,
+                width: 4,
+                backgroundColor: colours.primary,
+              }}
             />
           </Animated.View>
         )}
@@ -183,11 +218,13 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
           }
           style={FILL}
         >
-          <Tag isLarge style={{ top: 10, left: 10 }}>
-            {amountText(progress)}
-          </Tag>
+          {percent === null && (
+            <Tag isLarge style={{ top: 12, left: 12 }}>
+              {amountText(progress)}
+            </Tag>
+          )}
         </View>
-        {seconds !== null && <Tag style={{ right: 10, bottom: 10 }}>{formatDuration(seconds)}</Tag>}
+        {seconds !== null && <Tag style={{ right: 12, bottom: 12 }}>{formatDuration(seconds)}</Tag>}
       </Frame>
     </View>
   )

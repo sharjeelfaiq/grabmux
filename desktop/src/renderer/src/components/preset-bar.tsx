@@ -3,6 +3,7 @@ import { PRESET_NAME_LENGTH } from '@shared/preset'
 import type { Choices } from '@shared/ui/choices'
 import { usePresets, type ChoicesFor, type NameForm } from '@shared/ui/preset-choices'
 import { Button } from '@/components/ui/button'
+import { Radio } from '@/components/ui/radio'
 import { TextField } from '@/components/ui/text-field'
 
 /** The choices that the user has saved under a name, each one press away. */
@@ -48,6 +49,42 @@ export function PresetBar({ choices, ...about }: ChoicesFor & { choices: Choices
         </p>
       ))}
     </section>
+  )
+}
+
+/** The same behind Options, one line each. */
+export function PresetPicker({ choices, ...about }: ChoicesFor & { choices: Choices }) {
+  const group = useId()
+  const { rows, none, notes, canSave, beginNaming, form } = usePresets(choices, about)
+  return (
+    <>
+      <div role="radiogroup" aria-label="Preset" className="-mx-3">
+        {[...(none ? [{ ...none, id: '', name: 'None' }] : []), ...rows].map(
+          ({ id, name, isChosen, choose }) => (
+            <Radio
+              key={id}
+              name={group}
+              isChosen={isChosen}
+              onChoose={choose}
+              className="rounded-md px-3 hover:bg-muted"
+            >
+              <span className="min-w-0 wrap-anywhere">{name}</span>
+            </Radio>
+          ),
+        )}
+      </div>
+      {canSave && (
+        <Button className="self-start" onClick={beginNaming}>
+          Save as preset
+        </Button>
+      )}
+      {form && <Naming form={form} />}
+      {notes.map((note) => (
+        <p key={note} role="status">
+          {note}
+        </p>
+      ))}
+    </>
   )
 }
 

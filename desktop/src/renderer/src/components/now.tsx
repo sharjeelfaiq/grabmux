@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react'
+import type { Progress } from '@shared/api'
+import { formatBytes } from '@shared/format-bytes'
 import { formatDuration } from '@shared/format-duration'
 import { nameWithSubtitles, qualityName } from '@shared/quality'
 import { speedText } from '@shared/speed-limit'
@@ -7,7 +9,7 @@ import { DiscardDialog, StopDialog } from '@/components/stop-dialog'
 import { Button } from '@/components/ui/button'
 import { useGlide } from '@/components/ui/progress'
 import { useDownloadStore, type RunningDownload } from '@shared/ui/download-store'
-import { amountText, percentOf, progressText, RESTARTED } from '@shared/ui/progress-text'
+import { amountText, percentOf, progressText, RESTARTED, timeText } from '@shared/ui/progress-text'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { canFinish, liftSpeedLimit, useRunningNow, type RunningCard } from '@shared/ui/running-now'
 
@@ -16,10 +18,7 @@ export function DownloadingNow() {
   const running = useRunningNow()
   if (!running) return null
   return (
-    <section aria-labelledby="now" className="min-w-0 space-y-3.5">
-      <h2 id="now" className="text-[22px] leading-tight font-bold">
-        {running.isLive ? 'Recording now' : 'Downloading now'}
-      </h2>
+    <section aria-label={running.isLive ? 'Recording now' : 'Downloading now'} className="min-w-0">
       {running.from === 'download' ? (
         <OwnDownload download={running.download} />
       ) : (
@@ -79,48 +78,63 @@ function Running(props: RunningCard) {
   const { jobId } = props
   const Asking = onFinish ? DiscardDialog : StopDialog
   const [isAsking, setIsAsking] = useState(false)
+  const [isOpen, setIsOpen] = useState(false)
   return (
     <article aria-label={title}>
       <SavingPicture {...props} />
-      <div className="mt-3 flex items-start justify-between gap-4">
+      <div className="mt-4 flex items-start justify-between gap-6">
         <div className="min-w-0">
-          <h3 className="line-clamp-2 text-[17px] leading-snug font-bold wrap-anywhere">{title}</h3>
-          <p className="text-sm text-muted-foreground tabular-nums">
-            {step ?? progressText(progress)}
+          <h3 className="line-clamp-2 text-lg leading-snug font-bold wrap-anywhere">{title}</h3>
+          <p className="text-muted-foreground tabular-nums">
+            {isStopping ? 'Stopping' : (step ?? leftText(progress))}
           </p>
-          <p className="text-sm text-muted-foreground">{about}</p>
-          {progress?.speedLimit && jobId && (
-            <Extra>
-              Limited to {speedText(progress.speedLimit)}.{' '}
-              <Button variant="link" className="min-h-0 py-0" onClick={() => liftSpeedLimit(jobId)}>
-                No limit for this one
-              </Button>
-            </Extra>
-          )}
-          {progress?.restarted && (
-            <Extra>
-              <span role="status">{RESTARTED[progress.restarted]}</span>
-            </Extra>
-          )}
-          {warnings?.map((warning) => (
-            <Extra key={warning}>{warning}</Extra>
-          ))}
         </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
-          {canFinish(props) && (
-            <Button variant="default" onClick={onFinish}>
-              Stop and save
-            </Button>
-          )}
-          <Button
-            aria-label={isStopping ? undefined : `Cancel: ${title}`}
-            disabled={isStopping}
-            onClick={() => (hasFiles ? setIsAsking(true) : onStop(false))}
-          >
-            {isStopping ? 'Stopping' : 'Cancel'}
-          </Button>
-        </div>
+        {percentOf(progress) !== null && (
+          <p aria-hidden className="shrink-0 text-[40px] leading-11 font-bold tabular-nums">
+            {amountText(progress)}
+          </p>
+        )}
       </div>
+      <div className="mt-2 -ml-2 flex flex-wrap items-center">
+        {canFinish(props) && (
+          <Button variant="default" className="mr-2 ml-2" onClick={onFinish}>
+            Stop and save
+          </Button>
+        )}
+        <Button
+          variant="plain"
+          aria-label={isStopping ? undefined : `Cancel: ${title}`}
+          disabled={isStopping}
+          onClick={() => (hasFiles ? setIsAsking(true) : onStop(false))}
+        >
+          {isStopping ? 'Stopping' : 'Cancel'}
+        </Button>
+        <Button variant="plain" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+          {isOpen ? 'Less' : 'Details'}
+        </Button>
+      </div>
+      {isOpen && (
+        <div className="unfolds text-sm text-muted-foreground tabular-nums">
+          <p>{step ?? progressText(progress)}</p>
+          <p>{about}</p>
+        </div>
+      )}
+      {progress?.speedLimit && jobId && (
+        <Extra>
+          Limited to {speedText(progress.speedLimit)}.{' '}
+          <Button variant="link" className="min-h-0 py-0" onClick={() => liftSpeedLimit(jobId)}>
+            No limit for this one
+          </Button>
+        </Extra>
+      )}
+      {progress?.restarted && (
+        <Extra>
+          <span role="status">{RESTARTED[progress.restarted]}</span>
+        </Extra>
+      )}
+      {warnings?.map((warning) => (
+        <Extra key={warning}>{warning}</Extra>
+      ))}
       {isAsking && (
         <Asking
           onClose={() => setIsAsking(false)}
@@ -134,6 +148,13 @@ function Running(props: RunningCard) {
   )
 }
 
+/** How long it takes, and how fast it is. */
+function leftText(progress: Progress | null): string {
+  const text = timeText(progress)
+  const hasTime = progress && !progress.retry && !progress.recorded && progress.bytesPerSecond
+  return hasTime ? `${text}, ${formatBytes(progress.bytesPerSecond!)} per second` : text
+}
+
 const Extra = ({ children }: { children: ReactNode }) => <p className="mt-1 text-sm">{children}</p>
 
 /** The picture gets its colours back from left to right while the video is saved. */
@@ -143,7 +164,7 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
   // Of a stream, everything so far is there.
   const { cover, content } = useGlide(progress?.recorded ? 100 : (percent ?? 0))
   return (
-    <Frame hasPicture={picture.url !== null} className="max-h-[46vh] w-full bg-muted">
+    <Frame hasPicture={picture.url !== null} className="max-h-[52vh] w-full bg-muted">
       <LargeImage picture={picture} className="brightness-[.42] grayscale" />
       <div className="absolute inset-0 overflow-hidden" style={cover}>
         <div className="absolute inset-0" style={content}>
@@ -164,9 +185,11 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
         aria-valuenow={percent === null ? undefined : Math.floor(percent)}
         aria-valuetext={percent === null ? amountText(progress) : undefined}
       >
-        <Tag className="top-3 left-3 rounded-md px-3 py-0.5 text-2xl leading-8.5">
-          {amountText(progress)}
-        </Tag>
+        {percent === null && (
+          <Tag className="top-3 left-3 rounded-md px-3 py-0.5 text-2xl leading-8.5">
+            {amountText(progress)}
+          </Tag>
+        )}
       </span>
       {seconds !== null && <Tag className="right-3 bottom-3">{formatDuration(seconds)}</Tag>}
     </Frame>

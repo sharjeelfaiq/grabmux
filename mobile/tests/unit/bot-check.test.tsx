@@ -5,6 +5,7 @@ import { AppState } from 'react-native'
 import type { ComponentType } from 'react'
 import { openDatabase } from '@/database/open-database'
 import engine, { phone } from '../native/engine'
+import { linkField } from './screens'
 
 // The rules are the same in both apps, see desktop/tests/engine/bot-check.test.ts. This is about
 // what the phone keeps, says and offers.
@@ -29,7 +30,7 @@ beforeAll(async () => {
 
 it('warns after a restart before it asks YouTube again, and leaves that to the user', async () => {
   await render(<App />)
-  const field = screen.getByLabelText('Video link')
+  const field = await linkField()
   await act(async () => void (await fireEvent.changeText(field, 'https://youtu.be/works_00001')))
   await screen.findByText(/^That was today, .*has not asked YouTube again/)
   expect(
@@ -58,7 +59,7 @@ it('keeps the video, sets the alarm of the phone, and tells when it is time', as
   settings().botChecks = { youtube: { at: Date.now(), signIn: 'none' } }
   jest.spyOn(grabmux, 'readDetails').mockRestore()
   await render(<App />)
-  const field = screen.getByLabelText('Video link')
+  const field = await linkField()
   await act(async () => void (await fireEvent.changeText(field, 'https://youtu.be/works_00002')))
   const keep = await screen.findByRole('button', { name: 'Keep it and remind me later' })
   await act(async () => void (await fireEvent.press(keep)))

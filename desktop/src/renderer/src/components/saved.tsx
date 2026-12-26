@@ -3,11 +3,12 @@ import type { HistoryList } from '@shared/api'
 import { deleteTexts, useHistoryList } from '@shared/ui/history-list'
 import { STILL_KNOWN } from '@shared/ui/saved-before'
 import { useHistoryStore } from '@shared/ui/history-store'
-import { HistorySearchBar } from '@/components/history-search'
+import { OrderMenu } from '@/components/history-order'
 import { FailedTile, SavedTile } from '@/components/saved-tile'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Moving } from '@/components/ui/moving'
+import { WordTabs } from '@/components/ui/word-tabs'
 
 /** How many are drawn at first, and with each press. */
 const STEP = 24
@@ -19,55 +20,59 @@ export function Saved() {
   const [count, setCount] = useState(STEP)
   const [isAsking, setIsAsking] = useState(false)
   const shown = entries.slice(0, count)
-  if (isEmpty && !problem) return null
+  const [first] = shown
+  // The newest one is large, where the window has room for it.
+  const lead = first?.kind === 'saved' && first.item.bytes !== null ? first.key : null
+  const words = search?.view.words.trim()
   return (
-    <section aria-labelledby="saved" className="space-y-4">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <h2 id="saved" className="text-[22px] leading-tight font-bold">
-          Saved
-        </h2>
-        <div role="group" aria-label="Show" className="mr-auto flex flex-wrap gap-1.5">
-          {filters.map(({ value, label }) => (
-            <Button
-              key={value}
-              aria-pressed={value === filter}
-              onClick={() => show(value)}
-              className="min-h-8.5 aria-pressed:bg-foreground aria-pressed:text-background"
-            >
-              {label}
-            </Button>
-          ))}
+    <section aria-label="Saved videos" className="space-y-4">
+      {!isEmpty && (
+        <div className="flex flex-wrap items-center gap-x-5">
+          <div className="mr-auto">
+            <WordTabs label="Show" choices={filters} chosen={filter} onChange={show} />
+          </div>
+          {total && <p className="text-sm text-muted-foreground tabular-nums">{total}</p>}
+          {search && <OrderMenu search={search} />}
         </div>
-        {total && <p className="text-sm text-muted-foreground tabular-nums">{total}</p>}
-      </div>
-      {search && <HistorySearchBar search={search} />}
+      )}
+      {search && words && (
+        <p className="flex flex-wrap items-center gap-x-2">
+          Titles with “{words}”
+          <Button variant="plain" onClick={() => search.change({ words: '' })}>
+            Show all
+          </Button>
+        </p>
+      )}
       {problem && (
         <p role="alert" className="text-destructive">
           {problem}
         </p>
       )}
-      {entries.length === 0 && !isEmpty && <p>{nothing}</p>}
+      {entries.length === 0 && (
+        <p className="text-muted-foreground">
+          {isEmpty ? 'Your videos will be here once they are saved.' : nothing}
+        </p>
+      )}
       <Moving
         as="ul"
         order={shown.map(({ key }) => key).join()}
         aria-label="Saved videos"
-        className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-x-5 gap-y-6"
+        className="grid grid-cols-[repeat(auto-fill,minmax(205px,1fr))] gap-x-5 gap-y-6"
       >
         {shown.map((entry) =>
           entry.kind === 'saved' ? (
-            <SavedTile key={entry.key} item={entry.item} />
+            <SavedTile key={entry.key} item={entry.item} isLead={entry.key === lead} />
           ) : (
             <FailedTile key={entry.key} item={entry.item} />
           ),
         )}
       </Moving>
       {entries.length > count && <Button onClick={() => setCount(count + STEP)}>Show more</Button>}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4">
-        <p className="min-w-0 flex-1 basis-60 text-sm text-muted-foreground">
-          This list stays on this PC. Clearing it does not delete any video.
-        </p>
-        <Button onClick={() => setIsAsking(true)}>Clear history</Button>
-      </div>
+      {!isEmpty && (
+        <Button variant="plain" className="-ml-2" onClick={() => setIsAsking(true)}>
+          Clear history
+        </Button>
+      )}
       {deleting && <DeleteDialog item={deleting} />}
       {isAsking && <ClearDialog onClose={() => setIsAsking(false)} />}
     </section>
@@ -79,7 +84,8 @@ function ClearDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="Clear the history?" onClose={onClose}>
       <p className="mt-2">
-        The list becomes empty. Your videos stay in their folders and are not deleted. {STILL_KNOWN}
+        The list is only on this PC, and it becomes empty. Your videos stay in their folders and are
+        not deleted. {STILL_KNOWN}
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
         <Button variant="default" onClick={onClose}>

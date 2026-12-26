@@ -4,7 +4,7 @@ import { chosenIn } from '@shared/ui/choices'
 import { useVideoStore } from '@shared/ui/video-store'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { GeneralQuality } from '@/components/general-quality'
-import { MoreChoices } from '@/components/more-choices'
+import { LimitPicker } from '@/components/size-limit'
 
 // Which version is saved for which size is tested in shared/tests and desktop/tests.
 const version = (id: string, resolution: number, mb: number | null): Version => ({
@@ -31,7 +31,7 @@ const video: Video = {
 const known = [version('137', 1080, 60), version('136', 720, 30)]
 
 const More = ({ versions }: { versions: Version[] }) => (
-  <MoreChoices video={{ ...video, versions }} choices={useVideoStore()} />
+  <LimitPicker video={{ ...video, versions }} choices={useVideoStore()} />
 )
 const chosen = () => chosenIn(useVideoStore.getState()).quality
 beforeEach(() =>
@@ -40,10 +40,7 @@ beforeEach(() =>
     ...{ picture: {}, maxMb: null },
   }),
 )
-async function choose(name: string) {
-  await fireEvent.press(screen.getByRole('combobox', { name: /^Largest size/ }))
-  await fireEvent.press(screen.getByText(name))
-}
+const choose = (name: string) => fireEvent.press(screen.getByRole('radio', { name }))
 
 it('shows the version that fits', async () => {
   await render(<More versions={known} />)
@@ -72,7 +69,8 @@ it('promises nothing without sizes', async () => {
 it('can be chosen for lists and the queue, but not for sound', async () => {
   const General = () => <GeneralQuality {...useVideoStore()} />
   const { rerender } = await render(<General />)
-  await choose('Up to 25 MB')
+  await fireEvent.press(screen.getByRole('combobox', { name: /^Largest size/ }))
+  await fireEvent.press(screen.getByText('Up to 25 MB'))
   expect(chosen()).toMatchObject({ maxMb: 25 })
   useVideoStore.setState({ quality: { kind: 'audio' } })
   await rerender(<General />)

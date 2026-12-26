@@ -8,6 +8,8 @@ const at = (path) => resolve(root, path)
 export default {
   root: here,
   define: {
+    // React Native's own name for it.
+    global: 'globalThis',
     __DEV__: 'true',
     'process.env.NODE_ENV': '"development"',
     'process.env.EXPO_OS': '"web"',

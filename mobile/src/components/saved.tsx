@@ -1,27 +1,25 @@
-import { STILL_KNOWN } from '@shared/ui/saved-before'
 import type { HistoryList } from '@shared/api'
 import { deleteTexts, useHistoryList } from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
+import { STILL_KNOWN } from '@shared/ui/saved-before'
 import { useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../ui/button'
-import { useColours } from '../ui/colours'
 import { Dialog } from '../ui/dialog'
-import { Stack, Wrap } from '../ui/layout'
 import { moveNext } from '../ui/motion'
-import { Alert, Heading, Text } from '../ui/text'
-import { HistorySearchBar } from './history-search'
+import { Alert, Text } from '../ui/text'
+import { WordTabs } from '../ui/word-tabs'
+import { OrderButton } from './history-order'
 import { FailedTile, SavedTile } from './saved-tile'
 
 /** How many are drawn at first, and with each press. */
-const STEP = 24
-const GAP = 12
-/** Two beside each other on a phone, and more where there is room. */
-const columnsFor = (width: number) => Math.max(2, Math.floor(width / 220))
+const STEP = 25
+const GAP = 16
+/** With more room, all pictures have the same size, because one alone would fill the screen. */
+const WIDE = 600
 
 /** Every saved video with its picture, and the downloads that failed for good. */
 export function Saved() {
-  const colours = useColours()
   const { problem, show, deleting } = useHistoryStore()
   const { entries, search, nothing, filter, filters, total, isEmpty } = useHistoryList()
   const [count, setCount] = useState(STEP)
@@ -30,63 +28,81 @@ export function Saved() {
     setCount(count + STEP)
   }
   const [isAsking, setIsAsking] = useState(false)
-  const columns = columnsFor(useWindowDimensions().width)
-  if (isEmpty && !problem) return null
+  const { width } = useWindowDimensions()
+  const isWide = width >= WIDE
+  const columns = isWide ? Math.floor(width / 220) : 2
+  const shown = entries.slice(0, count)
+  const [first] = shown
+  const lead = !isWide && first?.kind === 'saved' ? first : undefined
+  const tiles = lead ? shown.slice(1) : shown
+
   return (
-    <Stack>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
-        <Heading style={{ flex: 1 }}>Saved</Heading>
-        {total && (
-          <Text size="small" tone="muted">
+    <View style={{ gap: 12 }}>
+      {!isEmpty && (
+        <WordTabs
+          label="Show"
+          choices={filters}
+          chosen={filter}
+          onChange={show}
+          end={search && <OrderButton search={search} />}
+        />
+      )}
+      {problem && <Alert style={{ paddingHorizontal: 20 }}>{problem}</Alert>}
+      {entries.length === 0 && (
+        <Text tone="muted" style={{ paddingHorizontal: 20 }}>
+          {isEmpty ? 'Your videos will be here once they are saved.' : nothing}
+        </Text>
+      )}
+      <View accessibilityLabel="Saved videos" style={{ gap: 22 }}>
+        {lead && <SavedTile key={lead.key} item={lead.item} isLarge />}
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            paddingHorizontal: 20 - GAP / 2,
+            rowGap: 22,
+          }}
+        >
+          {tiles.map((entry) => (
+            <View
+              key={entry.key}
+              style={{ width: `${100 / columns}%`, paddingHorizontal: GAP / 2 }}
+            >
+              {entry.kind === 'saved' ? (
+                <SavedTile item={entry.item} />
+              ) : (
+                <FailedTile item={entry.item} />
+              )}
+            </View>
+          ))}
+        </View>
+      </View>
+      {entries.length > count && (
+        <Button variant="plain" onPress={more}>
+          Show more
+        </Button>
+      )}
+      {!isEmpty && (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            paddingLeft: 20,
+            paddingRight: 12,
+          }}
+        >
+          <Text size="small" tone="muted" style={{ flex: 1 }}>
             {total}
           </Text>
-        )}
-      </View>
-      <Wrap gap={6} accessibilityLabel="Show">
-        {filters.map(({ value, label }) => (
-          <Button key={value} isSmall isOn={value === filter} onPress={() => show(value)}>
-            {label}
+          <Button variant="plain" onPress={() => setIsAsking(true)}>
+            Clear history
           </Button>
-        ))}
-      </Wrap>
-      {search && <HistorySearchBar search={search} />}
-      {problem && <Alert>{problem}</Alert>}
-      {entries.length === 0 && !isEmpty && <Text>{nothing}</Text>}
-      <View
-        accessibilityLabel="Saved videos"
-        style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -GAP / 2, rowGap: 20 }}
-      >
-        {entries.slice(0, count).map((entry) => (
-          <View key={entry.key} style={{ width: `${100 / columns}%`, paddingHorizontal: GAP / 2 }}>
-            {entry.kind === 'saved' ? (
-              <SavedTile item={entry.item} />
-            ) : (
-              <FailedTile item={entry.item} />
-            )}
-          </View>
-        ))}
-      </View>
-      {entries.length > count && <Button onPress={more}>Show more</Button>}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          paddingTop: 12,
-          borderTopWidth: 1,
-          borderTopColor: colours.border,
-        }}
-      >
-        <Text size="small" tone="muted" style={{ flex: 1 }}>
-          This list stays on this phone. Clearing it does not delete any video.
-        </Text>
-        <Button isSmall onPress={() => setIsAsking(true)}>
-          Clear history
-        </Button>
-      </View>
+        </View>
+      )}
       {deleting && <DeleteDialog item={deleting} />}
       {isAsking && <ClearDialog onClose={() => setIsAsking(false)} />}
-    </Stack>
+    </View>
   )
 }
 
@@ -95,7 +111,8 @@ function ClearDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="Clear the history?" onClose={onClose}>
       <Text>
-        The list becomes empty. Your videos stay in their folders and are not deleted. {STILL_KNOWN}
+        The list is only on this phone, and it becomes empty. Your videos stay in their folders and
+        are not deleted. {STILL_KNOWN}
       </Text>
       <Button variant="default" onPress={onClose}>
         Keep history

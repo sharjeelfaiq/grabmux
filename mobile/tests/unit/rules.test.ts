@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { newestApp } from '@/backend/app-updater'
 import { linkIn } from '@/backend/opened-link'
 import { COLOURS } from '@/ui/colours'
@@ -39,7 +39,7 @@ describe('the source code', () => {
       .map((name) => ({ name, text: readFileSync(join(folder, name), 'utf8') })),
   )
   const filesWith = (pattern: RegExp) =>
-    files.filter(({ text }) => pattern.test(text)).map(({ name }) => name.split('/').at(-1))
+    files.filter(({ text }) => pattern.test(text)).map(({ name }) => basename(name))
 
   it('starts programs in one reviewed place, and never through a shell', () => {
     expect(filesWith(/ProcessBuilder|Runtime\.getRuntime/)).toEqual(['Programs.kt'])

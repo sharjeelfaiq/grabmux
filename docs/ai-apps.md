@@ -4,11 +4,12 @@ An AI app like Claude can save videos with the Windows app (GM-269). It speaks M
 a small server that runs on the user's PC only. The user asks "Save this video for me" and pastes a link, and the AI app
 does the rest.
 
-It is off at first. The setting is `aiApps`. Until Settings has a switch for it, every request is refused.
+It is off at first. The switch is in Settings, under App, in the line "AI apps". That line also shows the texts below
+with the right path, and copies them.
 
 ## Setting it up for Claude
 
-1. Open Grabmux once, read the notice about permission, and allow AI apps in Settings.
+1. Open Grabmux once, read the notice about permission, and switch on "Let AI apps save videos" in Settings.
 2. **Claude Desktop:** open its settings, choose **Developer** and then **Edit Config**. Add this to the file, with your own
    name in the path, and start Claude Desktop again:
 

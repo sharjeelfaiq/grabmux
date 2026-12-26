@@ -1,4 +1,11 @@
-import type { About, CopiedLinks, DownloadEvent, LicenceName, QueueState } from '@shared/api'
+import type {
+  About,
+  AiSetup,
+  CopiedLinks,
+  DownloadEvent,
+  LicenceName,
+  QueueState,
+} from '@shared/api'
 import type { Theme } from '@shared/theme'
 import type { AppUpdates } from './app-updates'
 import type { WatchConnection } from './connection'
@@ -99,6 +106,8 @@ export interface BackendOptions {
   writeClipboard: (text: string) => Promise<void>
   /** Shows the folder picker of the system. Null when the user closes it. */
   pickFolder: (current: string) => Promise<string | null>
+  /** What an AI app needs to start Grabmux. Only on Windows. */
+  aiSetup?: AiSetup
   logFolder: string
   /** Folders that are deleted together with Grabmux, so no video may go there. */
   ownFolders: readonly string[]

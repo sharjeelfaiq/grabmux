@@ -4,7 +4,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { button, downloadButton, lastDownload, panel, savedTiles, saveTo } from './screen'
+import { button, lastDownload, panel, savedTiles, saveTo } from './screen'
 
 // The real window and backend. Only yt-dlp is replaced, so Twitch and Kick are never contacted.
 let engine: string
@@ -50,14 +50,16 @@ test('saves a recording from the page of a channel, and marks what cannot be sav
   await expect(rows.nth(2)).toContainText('10:26:48')
   await expect(rows.getByRole('checkbox')).toHaveCount(1)
   await button(page, 'Download 1 video').click()
-  await expect(savedTiles(page)).toHaveCount(1)
+  await expect(await savedTiles(page)).toHaveCount(1)
   expect(readdirSync(folder)).toEqual(['kiteclub'])
   expect(readdirSync(join(folder, 'kiteclub'))).toHaveLength(1)
 
   await pasteLink(page, 'https://www.twitch.tv/videos/900000001?t=1h2m')
   await expect(panel(page)).toContainText('Kite Club on Twitch')
   // Calculated from how fast it plays, because Twitch names no size.
-  await expect(downloadButton(page)).toHaveText(/about 2\.\d MB/)
+  await expect(panel(page).getByRole('radio', { name: /^Best/ })).toHaveAccessibleName(
+    /, 2\.\d MB$/,
+  )
 })
 
 test('lists the newest clips of a channel', async () => {

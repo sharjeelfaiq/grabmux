@@ -1,0 +1,38 @@
+import { View } from 'react-native'
+import { useStatusStore } from '../store/status-store'
+import { DarkButton, DarkLine } from '../ui/dark-line'
+import { Alert, Text } from '../ui/text'
+
+/** Appears with the first tick, and says afterwards what was saved. */
+export function StatusSaveBar() {
+  const { ticked, isSaving, note, problem, saveTicked } = useStatusStore()
+  const count = ticked.length
+  if (count === 0 && !note && !problem) return null
+  return (
+    <DarkLine>
+      <View style={{ flex: 1, paddingVertical: 6 }}>
+        {problem && <Alert tone="onChosen">{problem}</Alert>}
+        {note && <Text tone="onChosen">{note}</Text>}
+        {count > 0 && (
+          <>
+            <Text isBold tone="onChosen">
+              {count} chosen
+            </Text>
+            <Text size="small" tone="onChosen">
+              Ask the person who posted it before you share it.
+            </Text>
+          </>
+        )}
+      </View>
+      {count > 0 && (
+        <DarkButton
+          accessibilityLabel={`Save ${count}`}
+          disabled={isSaving}
+          onPress={() => void saveTicked()}
+        >
+          {isSaving ? 'Saving...' : 'Save'}
+        </DarkButton>
+      )}
+    </DarkLine>
+  )
+}
