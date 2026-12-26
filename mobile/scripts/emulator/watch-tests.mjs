@@ -36,8 +36,11 @@ function touchPicture(share = 0.5, ms = 60) {
   const place = `${Math.round(width * share)} ${Math.round(height * 0.4)}`
   shell(`input swipe ${place} ${place} ${ms}`)
 }
-/** Over more than half the screen, because a slow virtual phone may see no speed in it. */
-function swipe(way, share = 0.56, ms = 250) {
+/**
+ * A slow virtual phone may see no speed in it, and hears of the last part of it only when the finger is
+ * gone. So it is much longer than the half of the screen that Android then wants.
+ */
+function swipe(way, share = 0.68, ms = 400) {
   const { width, height } = size()
   const [low, high] = [Math.round(height * 0.78), Math.round(height * (0.78 - share))]
   const [from, to] = way === 'up' ? [low, high] : [high, low]
