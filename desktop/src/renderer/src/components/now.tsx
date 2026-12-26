@@ -31,11 +31,13 @@ export function DownloadingNow() {
 function OwnDownload({ download }: { download: RunningDownload }) {
   const { cancel, finishRecording } = useDownloadStore()
   const { video, choice, progress, warnings, isStopping } = download
+  // The download can be quicker than the picture, which most sites give only to Grabmux itself.
+  const saved = useSavedPicture(video.thumbnailUrl ? null : video.id)
   return (
     <Running
       jobId={download.jobId}
       videoId={video.id}
-      small={video.thumbnailUrl}
+      small={video.thumbnailUrl ?? saved}
       title={video.title}
       about={qualityName(choice.quality)}
       seconds={video.durationSeconds}
