@@ -14,6 +14,7 @@ interface NewFile {
   args: string[]
   /** How it reads the file, if not as usual. */
   before?: string[]
+  open?: (file: string) => string[]
   /** Hears how much is done, from 0 to 1, when that takes a while. */
   onDone?: (done: number) => void
 }
@@ -24,7 +25,7 @@ interface NewFile {
  */
 export async function remakeFile(
   { request, workFolder, merged, isStopped, onStart }: MergedVideo,
-  { name, args, before = [], onDone }: NewFile,
+  { name, args, before = [], open = openFile, onDone }: NewFile,
 ): Promise<string | undefined> {
   const { programs, log } = request
   const output = join(workFolder, name)
@@ -34,7 +35,7 @@ export async function remakeFile(
       args: [
         ...['-nostdin', '-hide_banner', '-v', 'warning', '-y'],
         ...(onDone ? ['-nostats', '-progress', 'pipe:1'] : []),
-        ...[...before, ...openFile(merged), ...args, output],
+        ...[...before, ...open(merged), ...args, output],
       ],
       log,
       shouldLog: (_, source) => source === 'stderr',

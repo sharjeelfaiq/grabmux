@@ -6,10 +6,16 @@ const FORMATS = [
   ...['jpeg_pipe', 'png_pipe', 'webp_pipe'],
 ].join(',')
 
-const ONLY_FORMATS = ['-protocol_whitelist', 'file', '-format_whitelist', FORMATS]
+const allow = (formats: string) => ['-protocol_whitelist', 'file', '-format_whitelist', formats]
+const ONLY_FORMATS = allow(FORMATS)
 
 /** How FFmpeg and FFprobe open a file: only this one, and only as one of the formats above. */
 export const openFile = (file: string): string[] => [...ONLY_FORMATS, '-i', file]
+
+/** The same for a list that Grabmux wrote itself, and for each file in it. */
+export const openOwnList = (list: string): string[] => [
+  ...['-f', 'concat', '-safe', '0', ...allow(`concat,${FORMATS}`), '-i', list],
+]
 
 /** The same for each file that yt-dlp gives to FFmpeg. The plugin below adds it for FFprobe. */
 export const FORMAT_ARGS = ['--postprocessor-args', `ffmpeg_i:${ONLY_FORMATS.join(' ')}`]
