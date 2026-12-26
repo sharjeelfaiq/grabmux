@@ -132,6 +132,10 @@ export function usePresets(choices: Choices, { video, isGeneral, isOnlySound }: 
       isChosen: !isChanged && one.id === preset,
       choose: () => startWith(one, about),
     })),
+    /** The usual choices from Settings. Nothing when those are a preset themselves. */
+    none: settings?.defaultPreset
+      ? null
+      : { isChosen: !isChanged && !preset, choose: () => startWith(null, about) },
     notes: video && !isGeneral ? presetNotes(video, choices) : [],
     canSave: isChanged && !naming,
     /** Nothing when these are the usual choices. */

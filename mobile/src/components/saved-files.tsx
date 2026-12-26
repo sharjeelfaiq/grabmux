@@ -28,11 +28,7 @@ export function SavedFiles({ item }: { item: SplitVideo }) {
       </Button>
       {isOpen && (
         <Sheet label={`Files: ${title}`} onClose={close}>
-          <SheetTitle title={title}>
-            <Button isSmall onPress={close}>
-              Close
-            </Button>
-          </SheetTitle>
+          <SheetTitle title={title} onClose={close} />
           {files.map(({ title: name, file, bytes }, index) => (
             <View key={index} style={{ gap: 6 }}>
               <Text isBold>{name}</Text>

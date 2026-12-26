@@ -27,9 +27,7 @@ export function MoreMenu({ title, children }: MoreMenuProps) {
       />
       {isOpen && (
         <Sheet label={`More: ${title}`} onClose={close}>
-          <SheetTitle title={title}>
-            <CloseIcon onPress={close} />
-          </SheetTitle>
+          <SheetTitle title={title} onClose={close} />
           <CloseMenu value={close}>
             <View style={{ marginHorizontal: -8 }}>{children}</View>
           </CloseMenu>
@@ -38,10 +36,6 @@ export function MoreMenu({ title, children }: MoreMenuProps) {
     </>
   )
 }
-
-export const CloseIcon = ({ onPress }: { onPress: () => void }) => (
-  <IconButton name="close" label="Close" onPress={onPress} style={{ marginRight: -12 }} />
-)
 
 /** Something to read in the menu, between or below its entries. */
 export const MenuNote = ({ children }: { children: ReactNode }) => (

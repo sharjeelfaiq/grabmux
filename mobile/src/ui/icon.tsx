@@ -1,7 +1,7 @@
 import { ICONS, type IconName } from '@shared/ui/icons'
 import { Pressable, type PressableProps, type ViewStyle } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
-import { useColours, type ColourName } from './colours'
+import { TAG, useColours, type ColourName } from './colours'
 
 interface IconProps {
   name: IconName
@@ -57,3 +57,34 @@ export function IconButton(props: IconButtonProps) {
     </Pressable>
   )
 }
+
+/** Seen on every picture. */
+export const CloseOnPicture = ({ onPress }: { onPress: () => void }) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel="Close"
+    onPress={onPress}
+    hitSlop={8}
+    style={{
+      position: 'absolute',
+      top: 12,
+      right: 12,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: TAG,
+    }}
+  >
+    <Svg width={22} height={22} viewBox="0 0 24 24">
+      <Path
+        d={ICONS.close.line}
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+    </Svg>
+  </Pressable>
+)

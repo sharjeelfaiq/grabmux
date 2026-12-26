@@ -60,11 +60,7 @@ export function PresetPanel() {
         </>
       }
     >
-      <SheetTitle title={changing.name}>
-        <Button isSmall onPress={close}>
-          Close
-        </Button>
-      </SheetTitle>
+      <SheetTitle title={changing.name} onClose={close} />
       <PresetName name={name} onChange={rename} />
       <GeneralQuality {...store} />
       <Wrap>

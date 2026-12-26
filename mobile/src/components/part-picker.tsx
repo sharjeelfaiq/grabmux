@@ -4,7 +4,6 @@ import { EXACT_NOTE, ONLY_WHOLE_NOTE, partChoices } from '@shared/ui/part-choice
 import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { Choice } from '../ui/choice'
-import { Lines } from '../ui/layout'
 import { Switch } from '../ui/switch'
 import { Alert, Status, Text } from '../ui/text'
 import { TextField } from '../ui/text-field'
@@ -59,7 +58,7 @@ export function PartPicker({ video, choices, hasSeveral }: PartPickerProps) {
       )}
       {add && <Button onPress={add}>Add another part</Button>}
       {chapters.length > 0 && (
-        <Lines accessibilityLabel="Chapters">
+        <View accessibilityLabel="Chapters">
           {chapters.map(({ key, title, times, isChosen, toggle }) => (
             <Choice key={key} isMany isChosen={isChosen} onChoose={toggle}>
               <Text style={{ flex: 1 }}>{title}</Text>
@@ -68,7 +67,7 @@ export function PartPicker({ video, choices, hasSeveral }: PartPickerProps) {
               </Text>
             </Choice>
           ))}
-        </Lines>
+        </View>
       )}
       {exact && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>

@@ -12,6 +12,8 @@ interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   variant?: 'default' | 'quiet' | 'raised' | 'plain' | 'row' | 'link'
   /** Lower, for a button beside a heading or in a row. A finger still has the usual room. */
   isSmall?: boolean
+  /** Higher, for the main button of a panel. */
+  isLarge?: boolean
   /** One of several of which some are on. */
   isOn?: boolean
   children: ReactNode
@@ -19,9 +21,11 @@ interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
 }
 
 export function Button(props: ButtonProps) {
-  const { variant = 'quiet', isSmall, isOn, disabled, children, style, ...others } = props
+  const { variant = 'quiet', isSmall, isLarge, isOn, ...rest } = props
+  const { disabled, children, style, ...others } = rest
   const colours = useColours()
   const isBare = variant === 'link' || variant === 'plain' || variant === 'row'
+  const radius = isLarge ? RADIUS.large : RADIUS.medium
   const isMain = variant === 'default' && !disabled
   const ground = (isPressed: boolean): string => {
     if (isBare) return isPressed ? colours.muted : 'transparent'
@@ -41,16 +45,16 @@ export function Button(props: ButtonProps) {
       {({ pressed }) => (
         <View
           style={{
-            minHeight: isSmall ? 38 : 48,
+            minHeight: isLarge ? 56 : isSmall ? 38 : 48,
             justifyContent: 'center',
             alignItems: variant === 'row' ? 'flex-start' : 'center',
-            borderRadius: RADIUS.medium,
+            borderRadius: radius,
             paddingHorizontal: isBare ? 8 : isSmall ? 13 : 16,
             paddingVertical: isSmall ? 6 : 10,
             backgroundColor: ground(pressed),
           }}
         >
-          <Released isPressed={pressed} colour={ground(true)} radius={RADIUS.medium} />
+          <Released isPressed={pressed} colour={ground(true)} radius={radius} />
           <Text
             isBold
             tone={disabled ? 'muted' : isOn ? 'onChosen' : isMain ? 'onSignal' : 'normal'}

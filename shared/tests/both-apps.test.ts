@@ -14,7 +14,16 @@ const ONLY_ONE: Record<string, string> = {
   ...Object.fromEntries(
     [
       ...['openPart', 'shortFacts', 'useMatches', 'isWhole', 'partWithNews', 'useIsQuiet'],
-      ...['useWaitingCount', 'ICONS', 'timeText'],
+      ...[
+        'useWaitingCount',
+        'ICONS',
+        'shortList',
+        'moreText',
+        'subtitlesText',
+        'OPTION_TITLES',
+        'videoOptions',
+        'timeText',
+      ],
     ].map((name) => [name, 'Both: the new look comes to Windows with GM-265']),
   ),
 }
