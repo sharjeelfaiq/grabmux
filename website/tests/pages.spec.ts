@@ -269,6 +269,13 @@ test.describe('the field "Open in Grabmux"', () => {
       await expect(field).toBeFocused()
       expect(await page.title()).toBe(title)
 
+      // Pictures further down load only when they come near. They must not come while this counts.
+      await page.evaluate(() => {
+        for (const picture of document.images) picture.loading = 'eager'
+      })
+      await page.waitForFunction(() =>
+        [...document.images].every(({ complete, naturalWidth }) => complete && naturalWidth > 0),
+      )
       const before = sent.length
       await field.fill('https://www.tiktok.com/@someone/video/7300000000000000001?_r=1')
       await field.press('Enter')
