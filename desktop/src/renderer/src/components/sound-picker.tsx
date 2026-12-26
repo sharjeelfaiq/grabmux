@@ -16,10 +16,7 @@ export function SoundPicker({ video, choices }: SoundPickerProps) {
   return (
     <>
       <p className="text-sm text-muted-foreground">{note}</p>
-      <ul
-        aria-label="Languages of the sound"
-        className="divide-y divide-border border-y border-border"
-      >
+      <ul aria-label="Languages of the sound" className="divide-y divide-border">
         {rows.map((row) => (
           <li key={row.id}>
             <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">

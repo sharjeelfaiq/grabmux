@@ -1,14 +1,17 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
 import type { QualityChoice } from '@shared/quality'
 import { isMusic, siteOf } from '@shared/sites'
 import { Button } from '@/components/ui/button'
+import { Radio } from '@/components/ui/radio'
 import { RadioChoices } from '@/components/ui/radio-choices'
+import { WordChoices } from '@/components/ui/word-tabs'
 import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/held-back'
 import {
   missingResolution,
   pictureAgain,
   pictureTiles,
+  shortList,
   soundTiles,
   type QualityTile,
 } from '@shared/ui/quality-tiles'
@@ -34,7 +37,7 @@ export function QualityPicker({ video, choice, onChange, hasWishes }: QualityPic
   return (
     <section aria-label="Quality" className="space-y-3">
       {hasPicture && audio && (
-        <RadioChoices
+        <WordChoices
           label="What to save"
           choices={[
             { value: false, label: 'Video' },
@@ -46,7 +49,7 @@ export function QualityPicker({ video, choice, onChange, hasWishes }: QualityPic
           }
         />
       )}
-      <Tiles
+      <Qualities
         label={isSound ? 'Sound format' : 'Resolution'}
         tiles={isSound ? soundTiles(video, choice) : pictureTiles(video, choice)}
         onChange={onChange}
@@ -89,34 +92,42 @@ const Note = ({ children }: { children: ReactNode }) => (
   <p className="text-sm text-muted-foreground">{children}</p>
 )
 
-interface TilesProps {
+interface QualitiesProps {
   label: string
   tiles: QualityTile[]
   onChange: (choice: QualityChoice) => void
 }
 
-function Tiles({ label, tiles, onChange }: TilesProps) {
-  const name = useId()
+/** One line each: its name, what else is known, and how large the file gets. */
+function Qualities({ label, tiles, onChange }: QualitiesProps) {
+  const group = useId()
+  const [isOpen, setIsOpen] = useState(false)
+  const { shown, hidden } = shortList(tiles)
   return (
-    <div role="radiogroup" aria-label={label} className="grid grid-cols-3 gap-2">
-      {tiles.map((tile) => (
-        <label
-          key={tile.key}
-          className="group relative rounded-md bg-muted px-3.5 py-2.5 leading-tight hover:bg-muted-hover has-checked:bg-foreground has-checked:text-background has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
-        >
-          <input
-            type="radio"
-            name={name}
-            checked={tile.isChosen}
-            onChange={() => onChange(tile.choice)}
-            className="absolute inset-0 size-full cursor-pointer opacity-0"
-          />
-          <span className="block font-bold">{tile.label}</span>{' '}
-          <span className="text-[13px] text-muted-foreground tabular-nums group-has-checked:text-background">
-            {tile.note}
-          </span>
-        </label>
-      ))}
+    <div>
+      <div role="radiogroup" aria-label={label} className="-mx-3">
+        {(isOpen ? tiles : shown).map(({ key, name, facts, size, choice, isChosen }) => (
+          <Radio
+            key={key}
+            name={group}
+            label={[name, facts, size].filter(Boolean).join(', ')}
+            isChosen={isChosen}
+            onChoose={() => onChange(choice)}
+            className="min-h-10.5 rounded-md px-3 hover:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-ring"
+          >
+            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5">
+              <span className="font-semibold">{name}</span>
+              {facts && <span className="text-sm text-muted-foreground">{facts}</span>}
+            </span>
+            <span className="text-muted-foreground tabular-nums">{size}</span>
+          </Radio>
+        ))}
+      </div>
+      {hidden > 0 && !isOpen && (
+        <Button variant="plain" className="-ml-2" onClick={() => setIsOpen(true)}>
+          Show smaller ones
+        </Button>
+      )}
     </div>
   )
 }

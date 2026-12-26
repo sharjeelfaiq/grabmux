@@ -13,10 +13,8 @@ import { estimatedBytes } from './size-text'
 /** One quality to press. */
 export interface QualityTile {
   key: string
-  label: string
-  note: string
-  /** The same for a list: a short name, what else is known, and the size. */
   name: string
+  /** What else is known. */
   facts: string
   size: string
   choice: QualityChoice
@@ -39,16 +37,12 @@ export function pictureTiles(video: Video, chosen: QualityChoice): QualityTile[]
     index === 0
       ? {
           key: 'best',
-          label,
-          note: `Best, ${size(bytes)}`,
           ...{ name: 'Best', facts: labelFacts(label).join(', '), size: size(bytes) },
           choice: { kind: 'best' },
           isChosen: isBest,
         }
       : {
           key: `${resolution}`,
-          label,
-          note: size(bytes),
           ...listed(label, size(bytes)),
           choice: { kind: 'resolution', resolution },
           isChosen: resolution === used,
@@ -58,8 +52,6 @@ export function pictureTiles(video: Video, chosen: QualityChoice): QualityTile[]
     ...(tiles.length > 0 ? tiles : [bestWithoutFacts(isBest)]),
     {
       key: 'compatible',
-      label: 'Plays anywhere',
-      note: compatible ? `${compatible.label}, ${size(compatible.estimatedBytes)}` : 'Size unknown',
       name: 'Plays anywhere',
       facts: compatible ? `${labelFacts(compatible.label)[0]} MP4` : 'MP4',
       size: size(compatible?.estimatedBytes),
@@ -71,8 +63,6 @@ export function pictureTiles(video: Video, chosen: QualityChoice): QualityTile[]
 
 const bestWithoutFacts = (isChosen: boolean): QualityTile => ({
   key: 'best',
-  label: 'Best',
-  note: 'Size unknown',
   ...{ name: 'Best', facts: '', size: 'Size unknown' },
   choice: { kind: 'best' },
   isChosen,
@@ -106,8 +96,8 @@ export function soundTiles(video: Video, chosen: QualityChoice): QualityTile[] {
     const isChosen = chosen.kind === 'audio' && value === format
     // The size of an MP3 depends on its level.
     const choice = isChosen ? chosen : withSoundFormat(value)
-    const note = sizeIn(video)(estimatedBytes(video, choice))
-    return { key: value, label, note, name: label, facts: '', size: note, choice, isChosen }
+    const size = sizeIn(video)(estimatedBytes(video, choice))
+    return { key: value, name: label, facts: '', size, choice, isChosen }
   })
 }
 
