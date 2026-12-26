@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication } from '@playwright/test'
 import { fakeEngine } from './fake-engine'
+import { listen } from './heard'
 import { launchApp, newProfile } from './launch'
 import {
   addToQueue,
@@ -60,6 +61,7 @@ test('waits while the connection costs data, saves one that was allowed, and goe
   const { app, fake, setConnection } = await openWith(fakes, 'free')
   try {
     const { page, hold } = await saveOnlyWithoutLimit(app)
+    const heard = await listen(page)
 
     // A running download moves to the queue and keeps its files.
     await download(page, 'hangs_00001')
@@ -86,8 +88,11 @@ test('waits while the connection costs data, saves one that was allowed, and goe
       join(fake, 'videos.json'),
       JSON.stringify({ ...videos, hangs_00001: { title: 'Long video' } }),
     )
+    // It goes on by itself, so nobody is called.
+    expect(await heard()).toEqual([])
     setConnection('free')
     await expect(await savedTiles(page)).toHaveCount(2)
+    await expect.poll(heard).toEqual(['saved'])
     await openPart(page, 'Downloading')
     await expect(hold).toHaveCount(0)
   } finally {

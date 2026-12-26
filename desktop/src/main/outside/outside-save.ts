@@ -134,7 +134,8 @@ export class OutsideSave {
     const { queue } = backend
     const { subtitles } = usual
     const isBusy = backend.isDownloading
-    const ids = queue.additions.addRead(videos, { quality, subtitles, folder, start: true })
+    const wish = { quality, subtitles, folder, start: true, isFromOutside: true }
+    const ids = queue.additions.addRead(videos, wish)
     ids.forEach((id, place) => this.open.set(id, videos[place]!))
     this.title = videos[0]!.details.title
     if (isBusy) this.waitsFor = 'Waiting for another download.'

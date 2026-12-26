@@ -13,6 +13,7 @@ import { HomePage } from '@/pages/home-page'
 import { SettingsPage } from '@/pages/settings-page'
 import { SitesPage } from '@/pages/sites-page'
 import { WatchPage } from '@/pages/watch-page'
+import { tellBySound } from '@/lib/play-sound'
 import { useAppStore } from '@shared/ui/app-store'
 import { offerCopiedLink } from '@shared/ui/copied-link'
 import { onStarted, partWithNews } from '@shared/ui/home'
@@ -42,6 +43,7 @@ export function App() {
 
   // The user clicked a notification.
   useEffect(() => grabmux.onOpenPage(() => openPart(partWithNews())), [openPart])
+  useEffect(() => grabmux.onSound(tellBySound), [])
   // What the user starts is shown, wherever they are.
   useEffect(
     () =>

@@ -40,6 +40,7 @@ const jobOf = (reply: StartReply) => {
 beforeEach(async () => {
   video = await serveVideo()
   phone.notices = []
+  phone.sounds = []
   phone.work = []
 })
 afterEach(() => {
@@ -198,7 +199,9 @@ withEngine('the backend', () => {
     expect(items).toMatchObject([{ state: 'waiting', title: 'Local: clip' }])
     expect(phone.work.at(-1)).toMatchObject({ title: 'Downloads wait', text: hold?.message })
     expect(phone.isWorking).toBe(true)
-    expect(phone.notices).toMatchObject([{ title: 'Downloads wait for Wi-Fi', page: 'queue' }])
+    expect(phone.notices).toMatchObject([
+      { title: 'Downloads wait for Wi-Fi', page: 'queue', sound: null },
+    ])
     expect(readdirSync(join(phone.root, 'work'))).toHaveLength(1)
 
     // Asking for the same one again adds nothing.

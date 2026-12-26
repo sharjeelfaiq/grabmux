@@ -2,13 +2,15 @@ import type { CopiedLinks, WhenClosed } from '@shared/api'
 import { AppVersion } from '@/components/app-update'
 import { EngineVersions } from '@/components/engine-versions'
 import { AiSettings } from '@/components/settings/ai-settings'
-import { Note, SettingLine, SwitchLine } from '@/components/settings/line'
+import { Buttons, Note, SettingLine, SwitchLine } from '@/components/settings/line'
 import { PickOne } from '@/components/settings/pick-one'
 import { SignInSettings } from '@/components/settings/sign-in-settings'
+import { Button } from '@/components/ui/button'
 import { RadioChoices } from '@/components/ui/radio-choices'
+import { playSound } from '@/lib/play-sound'
 import { useAppStore } from '@shared/ui/app-store'
 import { useAppUpdateStore } from '@shared/ui/app-update-store'
-import { themeChoices } from '@shared/ui/settings-choices'
+import { SOUND_CHOICES, SOUNDS_NOTE, themeChoices } from '@shared/ui/settings-choices'
 
 const THEMES = themeChoices('Same as Windows')
 const COPIED_LINKS: { value: CopiedLinks; label: string; short: string }[] = [
@@ -27,7 +29,8 @@ const chosenOf = <T extends { value: string }>(choices: T[], chosen: string) =>
 
 /** How Grabmux itself behaves on this PC. */
 export function AppSettings() {
-  const { settings, setTheme, setCopiedLinks, setNotifications, setWhenClosed } = useAppStore()
+  const { settings, setTheme, setCopiedLinks, setNotifications, setSounds, setWhenClosed } =
+    useAppStore()
   const { status } = useAppUpdateStore()
   if (!settings) return null
   const { theme, copiedLinks, whenClosed } = settings
@@ -62,6 +65,20 @@ export function AppSettings() {
         isOn={settings.notifications}
         onChange={(isOn) => void setNotifications(isOn)}
       />
+      <SwitchLine
+        name="Sounds"
+        note={SOUNDS_NOTE}
+        isOn={settings.sounds}
+        onChange={(isOn) => void setSounds(isOn)}
+      >
+        <Buttons>
+          {SOUND_CHOICES.map(({ sound, label }) => (
+            <Button key={sound} onClick={() => playSound(sound)}>
+              {label}
+            </Button>
+          ))}
+        </Buttons>
+      </SwitchLine>
       <SettingLine name="Close button" value={chosenOf(WHEN_CLOSED, whenClosed)?.label}>
         <div className="flex">
           <RadioChoices

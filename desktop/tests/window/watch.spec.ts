@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
+import { listen } from './heard'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
 import { button, download, panel, savedTiles, saveTo, useMenu } from './screen'
@@ -168,4 +169,20 @@ test('hands a file that it cannot play to another app, and ends when the user go
   await pasteLink(page, linkOf('works_00001'))
   await expect(panel(page)).toBeVisible()
   await expect(page.locator('video')).toHaveCount(0)
+})
+
+test('is not disturbed by a sound of Grabmux while it plays', async () => {
+  const heard = await listen(page)
+  const tell = () =>
+    app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0]!.webContents.send('sound:play', 'saved'),
+    )
+  await opened('Third video')
+  await tell()
+  // Longer than the sound.
+  await page.waitForTimeout(1500)
+  expect(await heard()).toEqual([])
+  await button(page, 'Pause').click()
+  await tell()
+  await expect.poll(heard).toEqual(['saved'])
 })

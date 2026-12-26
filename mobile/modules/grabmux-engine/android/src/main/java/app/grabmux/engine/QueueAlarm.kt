@@ -42,11 +42,12 @@ internal object QueueAlarm {
    * There is only one. Without a time, it is taken back. The title is shown while Grabmux works, and the
    * reminder if Android does not let it.
    */
-  fun set(context: Context, at: Double?, title: String, reminder: String, body: String) {
+  fun set(context: Context, at: Double?, title: String, reminder: String, body: String, sound: String?) {
     val intent = Intent(context, AlarmReceiver::class.java)
       .putExtra(TITLE, title)
       .putExtra(REMINDER, reminder)
       .putExtra(BODY, body)
+      .putExtra(SOUND, sound)
     val call = PendingIntent.getBroadcast(
       context,
       0,
@@ -61,11 +62,12 @@ internal object QueueAlarm {
   }
 
   /** Only shows a notification, so it may be late, and it needs no permission. Without a time, it is taken back. */
-  fun setReminder(context: Context, at: Double?, title: String, body: String) {
+  fun setReminder(context: Context, at: Double?, title: String, body: String, sound: String?) {
     val intent = Intent(context, AlarmReceiver::class.java)
       .putExtra(ONLY_REMINDS, true)
       .putExtra(REMINDER, title)
       .putExtra(BODY, body)
+      .putExtra(SOUND, sound)
     // The number keeps it apart from the alarm for the queue.
     val call = PendingIntent.getBroadcast(
       context,
@@ -80,15 +82,16 @@ internal object QueueAlarm {
 
   fun ring(context: Context, intent: Intent) {
     fun text(name: String) = intent.getStringExtra(name) ?: ""
+    fun remind() = Notices.show(context, text(REMINDER), text(BODY), "queue", intent.getStringExtra(SOUND))
     if (intent.getBooleanExtra(ONLY_REMINDS, false)) {
       onReminder?.let { return it() }
-      return Notices.show(context, text(REMINDER), text(BODY), "queue")
+      return remind()
     }
     // Only an exact alarm may start work while another app is in front.
     val isExact = canBeExact(context)
     if (isExact) WorkService.start(context, text(TITLE), "Getting ready", null, null)
     onAlarm?.let { return it(isExact) }
-    if (!isExact) return Notices.show(context, text(REMINDER), text(BODY), "queue")
+    if (!isExact) return remind()
     isOpening = true
     (context.applicationContext as ReactApplication).reactHost?.start()
     // It takes a few seconds. If the app did not come, nothing may stay behind.
@@ -107,6 +110,7 @@ internal object QueueAlarm {
   private const val TITLE = "title"
   private const val REMINDER = "reminder"
   private const val BODY = "body"
+  private const val SOUND = "sound"
   private const val ONLY_REMINDS = "onlyReminds"
 }
 

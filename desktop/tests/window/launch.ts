@@ -42,7 +42,12 @@ export async function launchApp(
 ): Promise<ElectronApplication> {
   const app = await _electron.launch({
     args: [root, `--user-data-dir=${profile}`, NO_INTERNET, ...extraArgs],
-    env: { ...(process.env as Record<string, string>), GRABMUX_TEST_PROGRAMS: testPrograms },
+    env: {
+      // A test may say something else, but never the PC on which it runs.
+      GRABMUX_TEST_QUIET: 'free',
+      ...(process.env as Record<string, string>),
+      GRABMUX_TEST_PROGRAMS: testPrograms,
+    },
   })
   // As with "Animation effects" off in Windows. The tests of the animations switch them on.
   const calm = (page: Page) =>

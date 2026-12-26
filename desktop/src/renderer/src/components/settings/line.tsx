@@ -44,10 +44,12 @@ interface SwitchLineProps {
   note: string
   isOn: boolean
   onChange: (isOn: boolean) => void
+  /** Stands below what it means. */
+  children?: ReactNode
 }
 
 /** A setting that is on or off, with its switch in the line itself. */
-export function SwitchLine({ name, note, isOn, onChange }: SwitchLineProps) {
+export function SwitchLine({ name, note, isOn, onChange, children }: SwitchLineProps) {
   const [isOpen, setIsOpen] = useState(false)
   const id = useId()
   return (
@@ -74,6 +76,7 @@ export function SwitchLine({ name, note, isOn, onChange }: SwitchLineProps) {
       {isOpen && (
         <Unfolded id={id}>
           <Note>{note}</Note>
+          {children}
         </Unfolded>
       )}
     </section>

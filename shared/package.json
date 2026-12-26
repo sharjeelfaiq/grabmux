@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "check-code": "node scripts/check-code.ts"
+    "check-code": "node scripts/check-code.ts",
+    "sounds": "node scripts/make-sounds.ts"
   },
   "dependencies": {
     "zod": "^4.6.7",

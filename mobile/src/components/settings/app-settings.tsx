@@ -18,6 +18,7 @@ import { BackupLine } from './backup'
 import { Group, SettingLine, SwitchLine } from './line'
 import { LinkFileLine } from './link-file'
 import { SignInSettings } from './sign-in-settings'
+import { SoundSettings } from './sound-settings'
 
 const THEMES = themeChoices('Same as the phone')
 
@@ -47,6 +48,7 @@ export function AppSettings() {
         onChange={(isOn) => void setCopiedLinks(isOn ? 'fill' : 'off')}
       />
       <Notifications isOn={settings.notifications} />
+      <SoundSettings isOn={settings.sounds} />
       <SignInSettings />
       <SettingLine
         name="Versions"

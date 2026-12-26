@@ -39,10 +39,11 @@ import { aboutRequests, type About } from './messages/about'
 import { aiRequests, type AiSetup } from './messages/ai-apps'
 import type { ChannelTab } from './list-link'
 import type { OutageNews } from './outage'
+import type { Sound } from './sounds'
 
 // Everything the window and the backend say to each other. Each subject has a file in messages/.
 
-export { DOWNLOAD_EVENT, QUEUE_EVENT, LINK_EVENT, PAGE_EVENT } from './events'
+export { DOWNLOAD_EVENT, QUEUE_EVENT, LINK_EVENT, PAGE_EVENT, SOUND_EVENT } from './events'
 export * from './messages/videos'
 export * from './messages/lists'
 export * from './messages/kept-lists'
@@ -206,4 +207,6 @@ export interface GrabmuxApi {
   onLinkWaiting(listener: () => void): () => void
   /** Names the page to show. Returns a function that stops listening. */
   onOpenPage(listener: (page: NoticePage) => void): () => void
+  /** On Windows the page plays the sounds. */
+  onSound(listener: (sound: Sound) => void): () => void
 }

@@ -63,8 +63,11 @@ export class QueueAdditions {
       subtitles,
       start,
       folder,
+      isFromOutside = false,
     }: Omit<RequestInput<'queue:add-post'>, 'videoIds'> & {
       folder?: string | undefined
+      /** For a terminal or an AI app. */
+      isFromOutside?: boolean
     },
   ): number[] {
     const container = this.options.settings.get().defaultContainer
@@ -76,6 +79,7 @@ export class QueueAdditions {
       )
       this.details.keep(id, video)
       if (folder !== undefined) this.details.folders.set(id, folder)
+      if (isFromOutside) this.details.fromOutside.add(id)
       void this.options.pictures.save(video.details.id)
       return id
     })

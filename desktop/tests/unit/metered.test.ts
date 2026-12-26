@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { expect, it } from 'vitest'
 import type { Connection } from '@shared/backend/connection'
-import { connectionOf, startPowerShell, watchMetered } from '../../src/main/metered'
+import { connectionOf, startWatching, watchMetered } from '../../src/main/metered'
 
 it.each([
   ['0', 'unknown'],
@@ -43,8 +43,8 @@ it.runIf(process.platform === 'win32')(
   'gets an answer from Windows itself',
   async () => {
     const said: Connection[] = []
-    let child: ReturnType<typeof startPowerShell> | undefined
-    const stop = watchMetered(() => (child = startPowerShell()))((connection) =>
+    let child: ReturnType<typeof startWatching> | undefined
+    const stop = watchMetered(() => (child = startWatching()))((connection) =>
       said.push(connection),
     )
     await expect.poll(() => said.length, { timeout: 20_000 }).toBeGreaterThan(0)

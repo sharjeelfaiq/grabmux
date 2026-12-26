@@ -19,6 +19,7 @@ interface ReminderParts {
   items: () => Pick<SavedQueueItem, 'state' | 'videoId'>[]
   onChange: () => void
   notify: (notice: Notice) => void
+  remindsWhenClosed?: boolean
   /** Replaced in tests. */
   now?: () => number
 }
@@ -39,8 +40,10 @@ export class Reminders {
 
   constructor(private readonly parts: ReminderParts) {
     this.now = parts.now ?? Date.now
-    // The page shows what became due while Grabmux was closed.
-    for (const { site, isDue } of this.list()) if (isDue) this.change(site, { isReminded: true })
+    // The system has told the user already. Otherwise it is told soon, and once.
+    if (parts.remindsWhenClosed) {
+      for (const { site, isDue } of this.list()) if (isDue) this.change(site, { isReminded: true })
+    }
     parts.settings.whenBotChecksChange = () => {
       this.watch()
       parts.onChange()
@@ -71,7 +74,7 @@ export class Reminders {
       if (!isDue || settings.botChecks[site]?.isReminded) continue
       // First, so that nobody is told twice.
       this.change(site, { isReminded: true })
-      notify({ ...reminderNotice(site), page: 'queue' })
+      notify({ ...reminderNotice(site), page: 'queue', moment: 'A reminder is due' })
     }
   }
 

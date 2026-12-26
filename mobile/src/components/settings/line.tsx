@@ -56,10 +56,12 @@ interface SwitchLineProps {
   note: string
   isOn: boolean
   onChange: (isOn: boolean) => void
+  /** Stands below what it means. */
+  children?: ReactNode
 }
 
 /** A setting that is on or off, with its switch in the line itself. */
-export function SwitchLine({ name, note, isOn, onChange }: SwitchLineProps) {
+export function SwitchLine({ name, note, isOn, onChange, children }: SwitchLineProps) {
   const [isOpen, setIsOpen] = useState(false)
   const close = () => setIsOpen(false)
   const control = <Switch label={name} isOn={isOn} onChange={onChange} />
@@ -83,6 +85,7 @@ export function SwitchLine({ name, note, isOn, onChange }: SwitchLineProps) {
             <Text style={{ flex: 1 }}>{note}</Text>
             {control}
           </View>
+          {children}
         </Sheet>
       )}
     </>

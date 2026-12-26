@@ -7,7 +7,8 @@ import type {
   RequestName,
   RequestOutput,
 } from '@shared/api'
-import { DOWNLOAD_EVENT, LINK_EVENT, PAGE_EVENT, QUEUE_EVENT } from '@shared/events'
+import { DOWNLOAD_EVENT, LINK_EVENT, PAGE_EVENT, QUEUE_EVENT, SOUND_EVENT } from '@shared/events'
+import type { Sound } from '@shared/sounds'
 
 type Ask = (name: RequestName, input: unknown) => Promise<unknown>
 /** Answers with a function that stops listening. */
@@ -128,5 +129,6 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     onQueueChange: (listener) => listen(QUEUE_EVENT, (message) => listener(message as QueueState)),
     onLinkWaiting: (listener) => listen(LINK_EVENT, () => listener()),
     onOpenPage: (listener) => listen(PAGE_EVENT, (message) => listener(message as NoticePage)),
+    onSound: (listener) => listen(SOUND_EVENT, (message) => listener(message as Sound)),
   }
 }

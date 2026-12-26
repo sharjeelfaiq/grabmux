@@ -45,6 +45,7 @@ interface AppState {
   useCopy: (settings: MovedSettings) => Promise<void>
   setTheme: (theme: Theme) => Promise<void>
   setNotifications: (notifications: boolean) => Promise<void>
+  setSounds: (sounds: boolean) => Promise<void>
   setCopiedLinks: (copiedLinks: CopiedLinks) => Promise<void>
   setOnlyFreeConnection: (onlyFreeConnection: boolean) => Promise<void>
   setConnection: (change: Partial<Pick<Settings, 'proxy' | 'onlyIPv4'>>) => Promise<void>
@@ -91,6 +92,7 @@ export const useAppStore = create<AppState>((set) => ({
   setTheme: async (theme) => set({ settings: await grabmux.setSettings({ theme }) }),
   setNotifications: async (notifications) =>
     set({ settings: await grabmux.setSettings({ notifications }) }),
+  setSounds: async (sounds) => set({ settings: await grabmux.setSettings({ sounds }) }),
   setCopiedLinks: async (copiedLinks) =>
     set({ settings: await grabmux.setSettings({ copiedLinks }) }),
   setOnlyFreeConnection: async (onlyFreeConnection) =>
