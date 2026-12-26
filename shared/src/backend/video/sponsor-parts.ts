@@ -2,6 +2,7 @@ import { writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import type { SavedNote } from '@shared/api'
 import { joinParts, SPONSOR_NAMES, type SponsorPart } from '@shared/sponsors'
+import { openOwnList } from '../engines/file-formats'
 import { errorText } from '../error-text'
 import type { Chapter } from './chapters'
 import { cutOut } from './cut-part'
@@ -180,7 +181,7 @@ export async function removeSponsors(
       { ...video, merged: list, request: shorter },
       {
         name: `without-parts${ending}`,
-        before: ['-f', 'concat', '-safe', '0'],
+        open: openOwnList,
         args: [...COPY_ALL, '-map_chapters', '-1', ...argsForEnding(ending)],
         onDone: onRemoving,
       },

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { runProgram } from '@platform/run-program'
+import { openFile } from '../engines/file-formats'
 import type { MergedVideo } from './finish-video'
 
 const time = z.coerce.number().optional().catch(undefined)
@@ -25,7 +26,7 @@ export async function probe({ request, merged, onStart }: MergedVideo, args: str
   const lines: string[] = []
   const program = runProgram({
     file: request.programs.ffprobe.path,
-    args: ['-v', 'error', ...args, '-of', 'json', '-i', merged],
+    args: ['-v', 'error', ...args, '-of', 'json', ...openFile(merged)],
     timeLimitMs: 60_000,
     log: request.log,
     onLine: (line, source) => {
