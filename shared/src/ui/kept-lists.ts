@@ -1,6 +1,6 @@
 import type { KeptList } from '@shared/api'
 import { inWordsOf } from '@shared/count-videos'
-import { MOST_AT_ONCE, type Follow } from '@shared/follow'
+import { MOST_A_DAY, MOST_AT_ONCE, MOST_GB_A_DAY, type Follow } from '@shared/follow'
 import { isByDate, readListLink, tabIn } from '@shared/list-link'
 import { qualityName } from '@shared/quality'
 import { isMusic, siteOf, nameOfSite } from '@shared/sites'
@@ -64,7 +64,7 @@ export const FOLLOW_TIMES = [
   { value: 'day', label: 'Once a day' },
   { value: 'week', label: 'Once a week' },
 ] as const
-export const FOLLOW_NOTE = `Only videos that come after you switch this on. With more than ${MOST_AT_ONCE} at once, Grabmux asks you first. Nothing is deleted when a video disappears from the list.`
+export const FOLLOW_NOTE = `Only videos that come after you switch this on. With more than ${MOST_AT_ONCE} at once, Grabmux asks you first. Your sign-ins are not used for this. Nothing is deleted when a video disappears from the list.`
 
 function followText({ isPaused, waits, hasBegun, nextAt }: Follow, site: string): string {
   if (isPaused) return 'Saving by itself is paused.'
@@ -72,6 +72,8 @@ function followText({ isPaused, waits, hasBegun, nextAt }: Follow, site: string)
   switch (waits) {
     case 'bot-check':
       return `${site} asked for proof that you are not a bot, so Grabmux does not look there by itself any more. Check now when you want to go on.`
+    case 'day-limit':
+      return `Grabmux saves up to ${MOST_A_DAY} videos or ${MOST_GB_A_DAY} GB a day by itself, and the limit for today is reached. It goes on ${next}. What waits in the queue starts when you want it.`
     case 'too-many':
       return `More than ${MOST_AT_ONCE} new videos came at once. Choose which ones to save, and Grabmux goes on by itself.`
     case 'connection':

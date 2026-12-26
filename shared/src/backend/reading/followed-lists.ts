@@ -1,7 +1,6 @@
 import type { KeptList, LookReply, QueueState, RequestInput } from '@shared/api'
-import { countVideos } from '@shared/count-videos'
 import type { Failure } from '@shared/failures'
-import { nameOfSite, siteOf, type Site } from '@shared/sites'
+import { siteOf, type Site } from '@shared/sites'
 import { MOST_AT_ONCE, type FollowTimes } from '@shared/follow'
 import { readListLink } from '@shared/list-link'
 import { nextTime } from '@shared/next-time'
@@ -13,6 +12,8 @@ import type { BackendOptions } from '../options'
 import type { QueueRun } from '../queue/queue-parts'
 import type { VideoQueue } from '../queue/video-queue'
 import type { Tell } from '../teller'
+import { FollowLimits } from './follow-limits'
+import { fullNotice, savedNotice, stoppedNotice, tooManyNotice } from './follow-notices'
 import type { KeptLists } from './kept-lists'
 
 const HOUR = 60 * 60 * 1000
@@ -41,6 +42,7 @@ export class FollowedLists {
   private changes = 0
   /** What the queue saves for them: the number in the queue, and the title of the list. */
   private readonly saving = new Map<number, string>()
+  private readonly limits: FollowLimits
 
   constructor(
     private readonly options: Options,
@@ -52,6 +54,7 @@ export class FollowedLists {
     /** Replaced in tests. */
     private readonly now: () => number = () => Date.now(),
   ) {
+    this.limits = new FollowLimits(options.kept, now)
     this.watch()
   }
 
@@ -120,26 +123,24 @@ export class FollowedLists {
   notice({ saved, failed, stop, isPaused }: QueueRun): Notice | undefined {
     const items = this.queue().state().items
     const titles = new Set<string>()
+    const isFull = this.followed().some(({ follow }) => follow.waits === 'day-limit')
     let own = 0
+    let waiting = 0
     for (const [id, title] of this.saving) {
       const state = items.find((item) => item.id === id)?.state
-      if (state === 'waiting') continue
+      if (state === 'waiting' && !isFull) continue
       this.saving.delete(id)
+      if (state === 'waiting') waiting++
       if (state !== 'done') continue
       titles.add(title)
       own++
     }
-    if (own === 0 || stop || isPaused) return undefined
-    const names = [...titles]
-    const from = names.length > 3 ? `${names.length} lists` : names.join(', ')
-    const others = saved > own && `${countVideos(saved)} saved in all`
-    const left = failed > 0 && `${failed} not saved`
-    return {
-      title: `${own} new ${own === 1 ? 'video was' : 'videos were'} saved`,
-      body: [`From ${from}`, others, left].filter(Boolean).join('. '),
-      page: 'queue',
-      moment: failed > 0 ? 'The queue ended, and some were not saved' : 'The whole queue was saved',
+    if (waiting > 0) {
+      this.changed()
+      return fullNotice(own, waiting)
     }
+    if (own === 0 || stop || isPaused) return undefined
+    return savedNotice(own, [...titles], { saved, failed })
   }
 
   close(): void {
@@ -192,17 +193,19 @@ export class FollowedLists {
     if (fresh.length > MOST_AT_ONCE) {
       this.goOn(id, follow, 'too-many')
       if (follow.waits === 'too-many') return
-      return this.tell({
-        title: `${title} has ${fresh.length} new videos`,
-        body: 'Choose which ones to save. Until then, Grabmux waits with this list.',
-        page: 'queue',
-        moment: 'A followed list needs the user',
-      })
+      return this.tell(tooManyNotice(title, fresh.length))
     }
+    // What is left out stays new, and the next look finds it again.
+    if (!this.limits.hasRoomFor(fresh.length))
+      return this.options.kept.setFollow(id, {
+        ...follow,
+        waits: 'day-limit',
+        nextAt: regular({ every: 'day', at: follow.at }, this.now()),
+      })
     this.goOn(id, follow, null)
     if (fresh.length === 0) return
     const { additions, schedule } = this.queue()
-    const ids = additions.addNew({
+    const wanted = {
       ...{ name: folder, keptId: id, quality, isNumbered: false },
       // The user wants the queue to start at another time.
       start: schedule.state?.phase !== 'waiting',
@@ -211,7 +214,9 @@ export class FollowedLists {
         title: (video.title ?? video.id).slice(0, 500),
         place: index + 1,
       })),
-    })
+    }
+    const ids = additions.addNew(wanted, true)
+    this.limits.countVideos(ids.length)
     for (const one of ids) this.saving.set(one, title)
   }
 
@@ -230,13 +235,7 @@ export class FollowedLists {
     const lists = this.ofSite(site).filter(({ follow }) => follow.waits !== 'bot-check')
     for (const { id, follow } of lists)
       this.options.kept.setFollow(id, { ...follow, waits: 'bot-check' })
-    if (lists.length === 0) return
-    this.tell({
-      title: `Grabmux stopped looking on ${nameOfSite(site)}`,
-      body: 'It asked for proof that you are not a bot. Your lists wait until you check them again.',
-      page: 'queue',
-      moment: 'A followed list needs the user',
-    })
+    if (lists.length > 0) this.tell(stoppedNotice(site))
   }
 
   /** It has answered the user, so the others are looked at again at their usual time. */

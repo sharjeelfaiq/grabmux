@@ -25,7 +25,7 @@ export class DownloadQueue {
   private readonly allowed = new Set<number>()
   private saved = 0
   private failed = 0
-  /** While it runs only for some videos. Undefined when it takes every one that waits. */
+  /** While it runs only for some videos. */
   private onlyThese: Set<number> | undefined
   /** The videos of these lists wait until the user goes on with them. */
   private readonly paused = new Set<number>()
@@ -113,7 +113,7 @@ export class DownloadQueue {
     this.goOn()
   }
 
-  /** Takes out these downloads without the one that is running. Answers with their numbers. */
+  /** Takes out these without the one that is running. Answers with their numbers. */
   remove(ids: readonly number[]): number[] {
     const items = this.store
       .list()
@@ -274,13 +274,13 @@ export class DownloadQueue {
       })
   }
 
-  /** Nothing is saved after this, so an interrupted item waits again after a restart. */
+  /** Nothing is saved after this. An interrupted item waits again later. */
   close(): void {
     this.closed = true
     this.pause.end()
   }
 
-  /** Answers with the first download that has to wait for the connection, if any. */
+  /** Answers with the first that has to wait for the connection. */
   private async runAll(): Promise<SavedQueueItem | undefined> {
     while (!this.closed && !this.stop && !this.isEnding) {
       const answer = this.parts.mayDownload?.() ?? true
@@ -337,7 +337,10 @@ export class DownloadQueue {
       else this.store.remove([id])
       return
     }
-    if (outcome.result === 'held') return this.store.setState(id, 'waiting')
+    if (outcome.result === 'held') {
+      if (outcome.pausesList && groupId !== null) this.paused.add(groupId)
+      return this.store.setState(id, 'waiting')
+    }
     const { failure, message = failureMessage(failure) } = outcome
     const isBlocked = this.sites.add(videoId, { failure, message })
     if (!isBlocked && !isAboutDevice(failure.kind)) {

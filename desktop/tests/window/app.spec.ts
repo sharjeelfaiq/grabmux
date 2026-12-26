@@ -95,6 +95,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'openRemembered',
       'openReport',
       'openWebsite',
+      'pauseKeptList',
       'readClipboard',
       'readDetails',
       'readListVideo',

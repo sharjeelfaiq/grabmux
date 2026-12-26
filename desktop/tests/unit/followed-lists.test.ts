@@ -303,3 +303,34 @@ it('says once how many new videos were saved', async () => {
   })
   expect(followed.notice(run)).toBeUndefined()
 })
+
+it('waits until the next day when 30 videos were saved', async () => {
+  const id = await follow('old')
+  let last: string[] = ['old']
+  for (const round of [1, 2, 3]) {
+    last = [...Array.from({ length: 10 }, (_, place) => `r${round}-${place}`), ...last]
+    site[id] = last
+    vi.setSystemTime((now += 1000))
+    await followed.lookNow({ id })
+  }
+  expect(added).toHaveLength(3)
+  site[id] = ['one-more', ...last]
+  await goTo(time(30, 18))
+  expect(added).toHaveLength(3)
+  expect(of(id)).toMatchObject({ waits: 'day-limit', nextAt: time(31, 18) })
+  await goTo(time(31, 18))
+  expect(added.at(-1)?.ids).toEqual(['one-more'])
+  expect(of(id)?.waits).toBeNull()
+})
+
+it('says so when a day has no room for the size of the new videos', async () => {
+  const id = await follow('old')
+  site[id] = ['a', 'b', 'c', 'old']
+  await goTo(time(30, 18))
+  items[0]!.state = 'done'
+  kept.setFollow(id, { ...kept.follow(id)!, waits: 'day-limit' })
+  const run = { saved: 1, failed: 0, stop: null }
+  expect(followed.notice(run)?.title).toBe('1 new video was saved, 2 left')
+  // From now on they belong to the user.
+  expect(followed.notice(run)).toBeUndefined()
+})

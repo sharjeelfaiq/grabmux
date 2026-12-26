@@ -33,6 +33,8 @@ const rowSchema = z.object({
 })
 type Row = z.infer<typeof rowSchema>
 
+const used = z.object({ videos: z.number(), bytes: z.number() })
+
 /** What was found in a list, and which of its videos are not new. */
 interface Findings {
   /** Looking for new videos can end at these. */
@@ -100,6 +102,25 @@ export class KeptListStore {
     this.database
       .prepare('UPDATE kept_lists SET follow = ? WHERE id = ?')
       .run(follow && JSON.stringify(follow), id)
+  }
+
+  /** What was saved on this day for the followed lists, without the user. */
+  usedOn(day: string): z.infer<typeof used> {
+    const row = this.database
+      .prepare('SELECT videos, bytes FROM followed_days WHERE day = ?')
+      .get(day)
+    return row === undefined ? { videos: 0, bytes: 0 } : used.parse(row)
+  }
+
+  /** Only the newest day is needed. */
+  use(day: string, { videos, bytes }: z.infer<typeof used>): void {
+    this.database.prepare('DELETE FROM followed_days WHERE day <> ?').run(day)
+    this.database
+      .prepare(
+        `INSERT INTO followed_days (day, videos, bytes) VALUES (?, ?, ?)
+         ON CONFLICT (day) DO UPDATE SET videos = videos + excluded.videos, bytes = bytes + excluded.bytes`,
+      )
+      .run(day, videos, bytes)
   }
 
   remove(id: number): void {

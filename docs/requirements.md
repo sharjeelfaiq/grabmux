@@ -690,6 +690,9 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 - Switching it on makes one look, which finds out what is old. Only what comes after that is saved by itself.
 - With more than 10 new videos at once, nothing is saved. Grabmux tells the user, and does not look into this list again until they
   were saved or left out.
+- All followed lists together save at most 30 videos and 20 GB a day. What does not fit any more waits in the queue
+  for the user, or is found again the next day.
+- An optional sign-in is never used for this, so only videos that everyone can see are saved.
 - The new videos go through the queue, so its rules for the connection, the free space, the speed and the time of its
   start count.
 - After a bot check, Grabmux stops looking on that site, says so, and never tries again by itself. It goes on after
