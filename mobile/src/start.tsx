@@ -15,6 +15,8 @@ function chooseWords(): void {
     ' You can use other apps meanwhile, but newer versions of Android allow that for only about six hours a day. Keep Grabmux on the screen for a longer recording.'
   words.untilStart =
     'You can close Grabmux until then. Android lets apps work in the background for about 6 hours a day, so a long queue can stop before its end.'
+  words.untilPlanned =
+    'You can close Grabmux until then, and a notification shows that it waits. Android may still end it, or stop work in the background after about 6 hours a day.'
   words.whyMissed =
     'Android did not let Grabmux start by itself, or the phone was switched off or restarted.'
   words.updateReady = '. Android asks you before it installs it.'

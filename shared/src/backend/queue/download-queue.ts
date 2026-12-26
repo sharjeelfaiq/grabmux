@@ -74,7 +74,7 @@ export class DownloadQueue {
       stop,
       hold,
       blocked: this.sites.list(),
-      schedule: this.parts.schedule?.(),
+      ...this.parts.plans?.(),
     }
   }
 

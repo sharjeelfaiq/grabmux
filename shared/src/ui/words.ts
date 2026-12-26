@@ -9,6 +9,9 @@ export const words = {
   deletedFiles: 'They go to the Recycle Bin, and you can bring them back from there.',
   /** Beside the time at which the queue starts. */
   untilStart: 'Keep Grabmux open and the PC switched on until then.',
+  /** Beside the streams that have not started yet. */
+  untilPlanned:
+    'Keep Grabmux open and the PC switched on until then. For the last 12 hours, Grabmux keeps the PC awake.',
   /** Why the queue did not start at its time. */
   whyMissed: 'The PC was asleep or switched off, or Grabmux was closed.',
   /** What someone has to know who records a stream. */

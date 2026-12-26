@@ -40,6 +40,7 @@ import { showText } from '../store/text-store'
 import { createUpdater, type Web } from './app-updater'
 import { Events } from './events'
 import { linkIn } from './opened-link'
+import { PlannedNotice } from './planned-notice'
 import { QueueAlarm } from './queue-alarm'
 import { createSaveStatus, statusPicture } from './save-status'
 import { WorkNotice } from './work-notice'
@@ -134,7 +135,11 @@ export function startBackend(options: StartOptions) {
     alarm.setAgain()
     backend.setTimeOver(false)
   })
-  const alarm = new QueueAlarm(() => backend.startPlanned())
+  const alarm = new QueueAlarm(
+    () => backend.startPlanned(),
+    () => backend.nextLook,
+  )
+  const planned = new PlannedNotice()
   const isWoken = engine.isWoken()
   const applyTheme = (theme: 'system' | 'light' | 'dark') =>
     Appearance.setColorScheme(theme === 'system' ? 'unspecified' : theme)
@@ -223,8 +228,11 @@ export function startBackend(options: StartOptions) {
     isWoken,
     mayStartQueue: () => AppState.currentState === 'active',
     sendQueue: (queue) => {
-      alarm.update(queue.schedule)
-      if (queue.hold) work.wait(queue.hold.message)
+      alarm.update(queue)
+      planned.update(queue, work.isShown)
+      if (queue.hold) work.wait('Downloads wait', queue.hold.message)
+      else if (!backend.isDownloading)
+        work.wait('Grabmux waits', 'It looks whether a stream has started.')
       events.send(QUEUE_EVENT, queue)
     },
     keepAwake: work.keepAwake,
@@ -237,7 +245,10 @@ export function startBackend(options: StartOptions) {
   })
 
   if (isWoken) alarm.ring()
-  void backend['queue:get']().then(({ schedule }) => alarm.update(schedule))
+  void backend['queue:get']().then((queue) => {
+    alarm.update(queue)
+    planned.update(queue, work.isShown)
+  })
 
   const readOpened = ({ text, page }: Opened) => {
     const link = text && linkIn(text)

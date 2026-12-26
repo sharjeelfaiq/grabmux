@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { queueScheduleSchema, settingsSchema, type QueueSchedule, type Settings } from '@shared/api'
 import { USUAL_NAMING } from '@shared/naming'
+import { plannedSchema, type Planned } from '@shared/planned'
 import { FIRST_PRESETS } from '@shared/preset'
 import { DEFAULT_CONTAINER } from '@shared/quality'
 import { SITE_IDS } from '@shared/sites'
@@ -12,6 +13,7 @@ import type { Database } from './database'
 const OWN_COPY = 'ownCopy'
 const BOT_CHECKS = 'botChecks'
 const SCHEDULE = 'schedule'
+const PLANNED = 'planned'
 
 const botChecksSchema = z.partialRecord(
   z.enum(SITE_IDS),
@@ -100,6 +102,16 @@ export class SettingsStore {
 
   set schedule(schedule: QueueSchedule | null) {
     this.save({ [SCHEDULE]: schedule })
+  }
+
+  /** Streams that have not started yet, see planned-streams.ts. */
+  get planned(): Planned[] {
+    const parsed = z.array(plannedSchema).safeParse(parseJson(this.read(PLANNED) ?? '[]'))
+    return parsed.success ? parsed.data : []
+  }
+
+  set planned(planned: Planned[]) {
+    this.save({ [PLANNED]: planned })
   }
 
   set(changes: Partial<Settings>): Settings {

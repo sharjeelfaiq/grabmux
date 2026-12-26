@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { withCaptionsApart } from './dailymotion'
 import { listSubtitles, listTranslations, subtitlesSchema } from './list-subtitles'
 import { chaptersOf, chaptersSchema, type Chapter } from './chapters'
-import type { FailureKind } from '@shared/failures'
+import type { Failure, FailureKind } from '@shared/failures'
 import { isMusic, partFor, videoIdFor, type Site } from '@shared/sites'
 import type { SubtitleTrack } from '@shared/subtitles'
 import { usableFormats } from './site-formats'
@@ -131,6 +131,7 @@ export type DetailsResult =
   | {
       status: 'not-supported'
       reason: NotSupportedReason
+      planned?: Failure['planned']
       /** A short link led to this list. */
       list?: string
     }

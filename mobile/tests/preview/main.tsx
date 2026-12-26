@@ -180,6 +180,22 @@ const queue: QueueState = {
   hold: null,
   blocked: [],
   stop: null,
+  ...(is('streams') && {
+    planned: [
+      {
+        ...{ videoId: 'a', title: 'Falcon Heavy launch, live from the pad', isPremiere: false },
+        ...{ startsAt: new Date().setHours(44, 30), phase: 'waiting' as const },
+      },
+      {
+        ...{ videoId: 'b', title: 'A year on Mars, the film', isPremiere: true },
+        ...{ startsAt: Date.now() - 15e5, phase: 'late' as const },
+      },
+      {
+        ...{ videoId: 'c', title: 'Spacewalk with two astronauts', isPremiere: false },
+        ...{ startsAt: Date.now() - 9e7, phase: 'over' as const, end: 'missed' as const },
+      },
+    ],
+  }),
   ...(is('planned') && {
     ...{ isRunning: false },
     schedule: {

@@ -2,8 +2,10 @@ import { isClip, isMusic, siteOf, type Site } from '@shared/sites'
 import { checkVideoLink } from '@shared/video-link'
 import { KEPT_MESSAGE, type KeptPlayers } from '../engines/keep-player'
 import type { Programs } from '../engines/programs'
+import { plannedFacts } from '../planned/planned-facts'
 import type { JobLog } from '@platform/job-log'
 import { runProgram } from '@platform/run-program'
+import { classifyFailure } from './classify-failure'
 import { parseDetails, type DetailsResult } from './parse-details'
 import { playerOf } from './vimeo'
 import { commonArgs, isMessage } from './yt-dlp'
@@ -70,6 +72,11 @@ function onlyFrom(site: Site, link: string): string[] {
   return ['--use-extractors', isShort ? `${own},generic` : own]
 }
 
+/** With this, yt-dlp also tells what it knows about a video without streams. */
+const NO_ERROR = '--ignore-no-formats-error'
+const isUpcoming = (result: DetailsResult): boolean =>
+  result.status === 'failed' && classifyFailure(result.output) === 'upcoming'
+
 const siteOfLink = (link: string): Site => {
   const check = checkVideoLink(link)
   return check.ok ? siteOf(check.id) : 'youtube'
@@ -79,6 +86,8 @@ interface Asked {
   log?: JobLog
   /** Of a video that is protected with one. It is told only to yt-dlp. */
   password?: string
+  /** It had not started yet, so YouTube is asked in the way that tells when it will. */
+  isPlanned?: boolean
 }
 
 /** Asks yt-dlp what a link points to. Nothing is downloaded. */
@@ -100,6 +109,11 @@ export function readDetails(programs: Programs, link: string, asked: Asked = {})
       current = runOnce(programs, link, asked)
       return (await current.result).details
     }
+    if (site === 'youtube' && !asked.isPlanned && isUpcoming(details)) {
+      current = runOnce(programs, link, { ...asked, isPlanned: true }, keep)
+      const again = (await current.result).details
+      return again.status === 'failed' ? details : again
+    }
     if (!keep || !usedKept || !NOT_SOLVED.test(output)) return details
     // What was kept may be the reason, and a video must not lose a quality because of it.
     current = runOnce(programs, link, asked, keep, ['--rm-cache-dir'])
@@ -118,7 +132,7 @@ export function readDetails(programs: Programs, link: string, asked: Asked = {})
 function runOnce(
   programs: Programs,
   link: string,
-  { log, password }: Asked,
+  { log, password, isPlanned }: Asked,
   keep?: KeptPlayers,
   extraArgs: string[] = [],
 ) {
@@ -135,7 +149,7 @@ function runOnce(
       ...commonArgs(programs, keep),
       ...extraArgs,
       // Otherwise one photo in a post would hide its videos. Of a track, the error says why there is none.
-      ...(site === 'youtube' || isMusic(site) ? [] : ['--ignore-no-formats-error']),
+      ...((site === 'youtube' && !isPlanned) || isMusic(site) ? [] : [NO_ERROR]),
       ...onlyFrom(site, link),
       ...page.args,
       '-f',
@@ -168,6 +182,13 @@ function runOnce(
     }
     if (code !== 0) return failed(output)
     const details = parseDetails(json.join('\n'), site)
+    if (site === 'youtube' && details.status === 'not-supported' && isPlanned) {
+      // Without the error, yt-dlp only warns about what is wrong with the video.
+      if (details.reason !== 'upcoming') {
+        return classifyFailure(output) === 'unknown' ? finish(details, output) : failed(output)
+      }
+      return finish({ ...details, planned: plannedFacts(json.join('\n'), output) }, output)
+    }
     if (site !== 'youtube' || details.status !== 'ok' || !check.ok) {
       return finish(noteHeldBack(details, output), output)
     }

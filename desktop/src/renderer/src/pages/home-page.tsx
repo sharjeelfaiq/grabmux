@@ -9,6 +9,7 @@ import { NextList, QueueNotices } from '@/components/next-list'
 import { DownloadingNow } from '@/components/now'
 import { OutageTop } from '@/components/outage'
 import { PermissionNotice } from '@/components/permission-notice'
+import { PlannedVideos } from '@/components/planned'
 import { SaveFolderLine } from '@/components/save-folder'
 import { Saved } from '@/components/saved'
 import { SettingsButton, TopBar } from '@/components/top-bar'
@@ -80,6 +81,7 @@ function Library() {
             {queue && <NextList queue={queue} />}
           </div>
         )}
+        <PlannedVideos />
         <UnfinishedDownloads />
         <KeptLists />
         <Saved />

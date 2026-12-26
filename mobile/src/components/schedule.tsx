@@ -2,9 +2,7 @@ import type { QueueSchedule } from '@shared/api'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { scheduleTexts, useScheduleStore } from '@shared/ui/schedule-store'
 import { words } from '@shared/ui/words'
-import { useEffect, useState } from 'react'
-import { AppState, View } from 'react-native'
-import engine from '../../modules/grabmux-engine'
+import { View } from 'react-native'
 import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
 import { Dialog } from '../ui/dialog'
@@ -12,18 +10,7 @@ import { Notice, Wrap } from '../ui/layout'
 import { Select } from '../ui/select'
 import { Switch } from '../ui/switch'
 import { Alert, Text } from '../ui/text'
-
-/** Whether Android lets Grabmux start at a time. The user may change it in another app. */
-function useExactStart(): boolean {
-  const [isAllowed, setIsAllowed] = useState(true)
-  useEffect(() => {
-    const look = () => void engine.canStartOnTime().then(setIsAllowed, () => undefined)
-    look()
-    const change = AppState.addEventListener('change', (state) => state === 'active' && look())
-    return () => change.remove()
-  }, [])
-  return isAllowed
-}
+import { AllowButton, NOT_EXACT, useExactStart } from './exact-start'
 
 /** When the queue starts or pauses by itself, or why it did not. */
 export function ScheduleNotice({ schedule }: { schedule: QueueSchedule }) {
@@ -37,17 +24,9 @@ export function ScheduleNotice({ schedule }: { schedule: QueueSchedule }) {
       <Text isBold accessibilityLiveRegion="polite">
         {message}
       </Text>
-      <Text>
-        {isRefused
-          ? 'Android has not allowed Grabmux to start by itself. Without that, a notification reminds you at about this time.'
-          : note}
-      </Text>
+      <Text>{isRefused ? NOT_EXACT : note}</Text>
       <Wrap>
-        {isRefused && (
-          <Button variant="default" onPress={() => void engine.askToStartOnTime()}>
-            Allow in Android
-          </Button>
-        )}
+        {isRefused && <AllowButton />}
         {start && (
           <Button variant="default" onPress={() => void askForNotifications().then(goOn)}>
             {start}

@@ -150,15 +150,19 @@ declare class GrabmuxEngine extends NativeModule<Events> {
     cancel: string | null,
   ): Promise<void>
   endWork(): Promise<void>
-  /** Calls onAlarm at this time in milliseconds, and opens the app for it. Null takes it back. */
-  setQueueAlarm(at: number | null): Promise<void>
+  /**
+   * Calls onAlarm at this time in milliseconds, and opens the app for it. Null takes it back. The title is
+   * shown while Grabmux works, and the reminder if Android does not let it.
+   */
+  setAlarm(at: number | null, title: string, reminder: string, body: string): Promise<void>
+  /** A notification that stays while Grabmux waits for something. Null takes it away. */
+  showWaiting(text: string | null): Promise<void>
   /** Whether an alarm has opened the app just now. */
   isWoken(): boolean
   /** Without the user's permission, Android is late and only reminds. */
   canStartOnTime(): Promise<boolean>
   /** Opens the page of Android that has this permission. */
   askToStartOnTime(): Promise<void>
-  remindOfQueue(): Promise<void>
   notify(title: string, body: string, page: string): Promise<void>
   /** Tells the first state soon, and then each change, until it is called with false. */
   watchConnection(isWanted: boolean): Promise<void>

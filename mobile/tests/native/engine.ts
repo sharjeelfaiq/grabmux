@@ -33,6 +33,8 @@ export const phone = {
   work: [] as { title: string; text: string; percent: number | null }[],
   isWorking: false,
   alarmAt: null as number | null,
+  /** The notification about what Grabmux waits for. */
+  waiting: null as string | null,
   isWoken: false,
   canStartOnTime: true,
   opened: [] as string[],
@@ -233,12 +235,11 @@ const engine = {
   updateWork: async (title: string, text: string, percent: number | null) =>
     void phone.work.push({ title, text, percent }),
   endWork: async () => void (phone.isWorking = false),
-  setQueueAlarm: async (at: number | null) => void (phone.alarmAt = at),
+  setAlarm: async (at: number | null) => void (phone.alarmAt = at),
+  showWaiting: async (text: string | null) => void (phone.waiting = text),
   isWoken: () => phone.isWoken,
   canStartOnTime: async () => phone.canStartOnTime,
   askToStartOnTime: async () => void (phone.canStartOnTime = true),
-  remindOfQueue: async () =>
-    void phone.notices.push({ title: 'Your queue can start now', body: '', page: 'queue' }),
   notify: async (title: string, body: string, page: string) =>
     void phone.notices.push({ title, body, page }),
   async watchConnection(isWanted: boolean) {

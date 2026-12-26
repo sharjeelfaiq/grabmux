@@ -90,6 +90,13 @@ for about 24 hours. Grabmux shows them on a page of its own and copies what the 
   opened that the queue did not start.
 - Android 15 and newer end the work after about 6 hours a day, and the app says so beside the time.
 
+## Planned streams (GM-198)
+
+- A notification shows what Grabmux waits for. The same exact alarm as for the queue wakes it, one hour before the start and at
+  the start. While it looks every few minutes, Android shows that it works.
+- Android may still end Grabmux, or stop its work after about 6 hours a day. The app says so beside the list.
+- Without the permission for exact alarms, a notification at about that time asks the user to open Grabmux.
+
 ## The date of a file (GM-165)
 
 The day a video was published can be the date of its file only in Downloads. Android lets an app reach

@@ -10,6 +10,8 @@ export interface Behaviour {
   title?: string
   /** An error while the details are read. Without it they are read normally. */
   readError?: string
+  /** When it starts. */
+  planned?: { at: number; text: string }
   /** Without it, the video is not read. */
   password?: string
   /** How long reading the details takes. */
@@ -110,7 +112,8 @@ if (args.at(-1).includes('/results?')) {
   const id = link.searchParams.get('v') ?? link.pathname.split(/[/:]/).findLast(Boolean)
   appendFileSync(join(here, 'calls.txt'), 'read ' + id + '\\n')
   if (videos[id]?.readError) fail(videos[id].readError)
-  const { password } = videos[id] ?? {}
+  const { password, planned } = videos[id] ?? {}
+  if (planned && !args.includes('--ignore-no-formats-error')) fail('ERROR: ' + planned.text)
   const given = args.find((one) => one.startsWith('--video-password='))
   if (password && !given) fail('ERROR: [vimeo] ' + id + ': This video is protected by a password, use the --video-password option')
   if (password && given !== '--video-password=' + password) fail('ERROR: [vimeo] ' + id + ': Wrong video password')
@@ -120,6 +123,10 @@ if (args.at(-1).includes('/results?')) {
   const list = (texts, url) =>
     Object.fromEntries(Object.keys(texts ?? {}).map((language) => [language, [{ name: names.of(language.split('-')[0]), url }]]))
   const names = new Intl.DisplayNames('en', { type: 'language' })
+  if (planned) {
+    console.error('WARNING: ' + planned.text)
+    Object.assign(details, { live_status: 'is_upcoming', release_timestamp: planned.at / 1000 })
+  }
   if (videos[id]?.publishedOn) details.upload_date = videos[id].publishedOn
   const { title = details.title, subtitles, automaticCaptions, protectedFrom, translations } = videos[id] ?? {}
   const { heldBackAbove } = videos[id] ?? {}

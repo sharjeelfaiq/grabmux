@@ -50,6 +50,8 @@ const NOT_IN_QUEUE = {
 export class Downloads {
   private active: ActiveDownload | undefined
   private starting = false
+  /** A stream takes the place of what is running. */
+  private isTaken = false
   /** The folders of downloads whose speed limit the user took away. */
   private readonly withoutLimit = new Set<string>()
   /** The videos whose site did not like several pieces at once. */
@@ -91,6 +93,7 @@ export class Downloads {
 
   start(video: KnownVideo, choice: DownloadChoice, isQueued = false): Promise<Launched> {
     if (isQueued && video.details.isLive) return Promise.resolve(refused(NOT_IN_QUEUE))
+    if (isQueued && this.isTaken) return Promise.resolve(busy())
     return this.oneAtATime(async () => {
       const prepared = await prepareJob(this.options, video, choice)
       if (!prepared.ok) return refused(prepared.reply)
@@ -117,6 +120,27 @@ export class Downloads {
       const { reply } = launched
       if (reply.ok || reply.problem !== 'busy' || this.closing.aborted) return launched
       await sleep(100)
+    }
+  }
+
+  /** For a stream, which does not wait. What is running goes on after it. */
+  async startFirst(
+    video: KnownVideo,
+    choice: DownloadChoice,
+    makeRoom: () => Promise<void>,
+  ): Promise<Launched> {
+    this.isTaken = true
+    try {
+      for (;;) {
+        await makeRoom()
+        await this.active?.done
+        const launched = await this.start(video, choice)
+        const { reply } = launched
+        if (reply.ok || reply.problem !== 'busy' || this.closing.aborted) return launched
+        await sleep(100)
+      }
+    } finally {
+      this.isTaken = false
     }
   }
 

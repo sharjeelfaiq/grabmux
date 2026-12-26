@@ -51,6 +51,8 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     addListToQueue: (input) => ask('queue:add-list', input),
     addLinksToQueue: (input) => ask('queue:add-links', input),
     saveLink: (input) => ask('queue:save-link', input),
+    waitForPlanned: (input) => ask('planned:add', input),
+    removePlanned: (input) => ask('planned:remove', input),
     allowData: (input) => ask('queue:allow-data', input),
     startQueue: () => ask('queue:start', undefined),
     scheduleQueue: (input) => ask('queue:schedule', input),

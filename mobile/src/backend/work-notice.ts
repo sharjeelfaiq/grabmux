@@ -50,7 +50,7 @@ function textOf({ percent, step, secondsLeft, retry, recorded }: Progress): stri
  * taskbar, so this is also where the progress is.
  */
 export class WorkNotice {
-  private isShown = false
+  isShown = false
   private shownAt = 0
   private isOver = false
   /** What it says now. Android redraws all notifications for each change. */
@@ -110,11 +110,11 @@ export class WorkNotice {
     void engine.updateWork(...now, progress.recorded ? FINISH : CANCEL).catch(() => undefined)
   }
 
-  /** Downloads wait for the connection, so there is nothing to cancel. */
-  wait(message: string): void {
+  /** Nothing is being downloaded, so there is nothing to cancel. */
+  wait(title: string, message: string): void {
     if (!this.isShown || message === this.said) return
     this.said = message
-    void engine.updateWork('Downloads wait', message, null, null).catch(() => undefined)
+    void engine.updateWork(title, message, null, null).catch(() => undefined)
   }
 
   private name(): string {

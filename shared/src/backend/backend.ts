@@ -65,6 +65,7 @@ export class Backend extends ListRequests implements Handlers {
       (state) => this.queueChanged(state),
       (run) => this.queueEnded(run),
       () => this.notify(holdNotice(this.guard.isTimeOver)),
+      (notice) => this.notify(notice),
     )
     this.saved = new SavedVideos(options, this.failed)
     options.pictures.prune()
@@ -122,6 +123,9 @@ export class Backend extends ListRequests implements Handlers {
     this.queue.additions.saveLink(input)
   'queue:start': Answer<'queue:start'> = async () => this.queue.start()
   'queue:schedule': Answer<'queue:schedule'> = async (input) => this.queue.plan(input)
+  'planned:add': Answer<'planned:add'> = async (input) => this.queue.planned.wait(input)
+  'planned:remove': Answer<'planned:remove'> = async ({ videoId }) =>
+    this.queue.planned.remove(videoId)
   'queue:allow-data': Answer<'queue:allow-data'> = async (input) => this.queue.allowData(input)
   'queue:move': Answer<'queue:move'> = async (input) => this.queue.move(input)
   'queue:group': Answer<'queue:group'> = (input) => this.queue.changeGroup(input)
@@ -207,10 +211,16 @@ export class Backend extends ListRequests implements Handlers {
     this.guard.setTimeOver(isOver)
   }
 
-  /** Android has called Grabmux because it is time. Answers whether something is being saved. */
+  /** When Grabmux looks again for a stream that has not started yet. */
+  get nextLook(): number | undefined {
+    return this.queue.planned.nextLook
+  }
+
+  /** Android has called Grabmux because it is time. Answers whether there is work. */
   startPlanned(): boolean {
     this.queue.schedule.look(true)
-    return this.isDownloading
+    this.queue.planned.look()
+    return this.isDownloading || this.queue.planned.needsDevice
   }
 
   /** Stops every outside program for good. Partial files stay for later. */
@@ -263,7 +273,7 @@ export class Backend extends ListRequests implements Handlers {
   private updateAwake(): void {
     const isOpen = !this.closing.signal.aborted
     this.awake.update({
-      isWorking: isOpen && (this.isDownloading || this.queue.schedule.needsDevice),
+      isWorking: isOpen && (this.isDownloading || this.queue.needsDevice),
       isWaiting: isOpen && this.queue.isWaiting,
     })
   }

@@ -12,6 +12,7 @@ import { NextList, QueueNotices } from '../components/next-list'
 import { DownloadingNow } from '../components/now'
 import { OutageTop } from '../components/outage'
 import { PermissionNotice } from '../components/permission-notice'
+import { PlannedVideos } from '../components/planned'
 import { SaveFolderLine } from '../components/save-folder'
 import { Saved } from '../components/saved'
 import { Brand, SettingsButton, StatusButton } from '../components/top-bar'
@@ -107,6 +108,7 @@ function Library() {
         <Narrow>
           <DownloadingNow />
           {queue && <NextList queue={queue} />}
+          <PlannedVideos />
           <UnfinishedDownloads />
           <KeptLists />
         </Narrow>

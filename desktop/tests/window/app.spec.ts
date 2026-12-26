@@ -96,6 +96,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'removeFromHistory',
       'removeFromQueue',
       'removeKeptList',
+      'removePlanned',
       'restoreHistory',
       'restoreQueue',
       'retryFailed',
@@ -117,6 +118,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'takeLink',
       'useEngineChannel',
       'usePreviousEngine',
+      'waitForPlanned',
     ])
     expect(result.link).toMatchObject({ ok: true, id: 'aqz-KE-bpKQ' })
     expect(result.saved).toEqual({

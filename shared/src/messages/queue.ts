@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { failureSchema } from '../failures'
 import { MAX_PARTS, partSchema } from '../part'
+import { plannedFactsSchema, plannedSchema } from '../planned'
 import { qualityChoiceSchema } from '../quality'
 import { SITE_IDS } from '../sites'
 import { videoIdSchema } from './video-id'
@@ -80,6 +81,10 @@ const queueState = z.object({
   /** Why the queue stopped before its end. Null while it runs and after a normal end. */
   stop: z.object({ failure: failureSchema, message: z.string() }).nullable(),
   schedule: queueScheduleSchema.optional(),
+  /** Streams and premieres that have not started yet. They wait beside the queue. */
+  planned: z.array(plannedSchema).optional(),
+  /** One of them that Grabmux began to record by itself, and that is still running. */
+  recording: z.object({ jobId, video: videoSchema, quality: qualityChoiceSchema }).optional(),
 })
 export type QueueState = z.infer<typeof queueState>
 
@@ -183,6 +188,12 @@ export const queueRequests = {
   'queue:start': { input: z.undefined(), output: queueState },
   /** Starts the waiting downloads at this time. Null takes it back, or closes what is said about it. */
   'queue:schedule': { input: z.strictObject(queueTimes).nullable(), output: queueState },
+  /**
+   * Records a stream when it starts, or saves a premiere when it is published. Answers with a problem
+   * or null.
+   */
+  'planned:add': { input: plannedFactsSchema, output: z.string().nullable() },
+  'planned:remove': { input: z.strictObject({ videoId: videoIdSchema }), output: z.null() },
   /** Changes places with the waiting download before or after it. */
   'queue:move': {
     input: z.strictObject({ id: queueId, to: z.enum(['up', 'down']) }),

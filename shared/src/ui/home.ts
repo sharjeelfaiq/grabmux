@@ -14,6 +14,7 @@ export function useHome() {
   const download = useDownloadStore((state) => state.download)
   const hasKept = useKeptStore(({ lists }) => lists.length > 0)
   const hasNow = useRunningNow() !== null
+  const hasPlanned = (queue?.planned?.length ?? 0) > 0
   const hasNext =
     queue !== null && listedVideos(queue, download.status === 'running').rows.length > 0
   const isEmpty =
@@ -23,6 +24,7 @@ export function useHome() {
     !hasKept &&
     !hasNow &&
     !hasNext &&
+    !hasPlanned &&
     !queueProblem &&
     // While a download starts, the panel for it is still open.
     (download.status === 'starting' || (download.status === 'idle' && !download.note))

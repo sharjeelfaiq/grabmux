@@ -36,7 +36,7 @@ const INFO = {
   ],
 }
 
-test('records a stream that is still running, until the user ends it', async () => {
+test('records a stream that Grabmux waited for, until the user ends it', async () => {
   await withOwnServer(
     { name: 'live-test', make: pieces(20), serve: ['-c', STREAM], info: INFO },
     async (client) => {
@@ -44,16 +44,20 @@ test('records a stream that is still running, until the user ends it', async () 
       client.onDownloadEvent((event) => void events.push(event))
       const read = await client.readDetails('https://www.youtube.com/live/localvid_01')
       check(read.status === 'ok' && read.video.isLive, JSON.stringify(read))
-      const quality = { kind: 'compatible' } as const
-      const reply = await client.startDownload({ videoId: 'localvid_01', quality })
-      check(reply.ok, JSON.stringify(reply))
+      // Grabmux begins by itself, as if it had waited for this stream.
+      await client.setSettings({ defaultQuality: { kind: 'compatible' } })
+      const facts = { videoId: 'localvid_01', title: 'A stream', startsAt: Date.now() }
+      same(await client.waitForPlanned({ ...facts, isPremiere: false }), null, 'A problem')
+      const jobId = async () => (await client.getQueue()).recording?.jobId
+      let job: string | undefined
+      await until(async () => (job = await jobId()) !== undefined, 'The start', 60_000)
       const seconds = () => {
         const last = events.at(-1)
         if (last && last.type !== 'progress') throw new Error(JSON.stringify(last))
         return last?.progress.recorded?.seconds ?? 0
       }
       await until(() => seconds() >= 9, 'Nine recorded seconds', 60_000)
-      await client.finishRecording({ jobId: reply.jobId })
+      await client.finishRecording({ jobId: job! })
       const event = events.at(-1)
       check(event?.type === 'finished', JSON.stringify(event))
       same(event.notes, [], 'What did not work')

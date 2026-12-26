@@ -19,6 +19,7 @@ interface ReadLinkRequest {
   /** Leaves out the sign-in this time. */
   withoutSignIn?: boolean
   password?: string
+  isPlanned?: boolean
   log: JobLog
   isWanted: () => boolean
   onRun: (run: ReadDetailsRun) => void
@@ -27,7 +28,7 @@ interface ReadLinkRequest {
 /** Reads one video, with the sign-in if there is one. Answers with nothing if it is not wanted. */
 export async function readLink(
   { programs: loadPrograms, sessions }: Pick<BackendOptions, 'programs' | 'sessions'>,
-  { url, site, withoutSignIn, password, log, isWanted, onRun }: ReadLinkRequest,
+  { url, site, withoutSignIn, password, isPlanned, log, isWanted, onRun }: ReadLinkRequest,
 ): Promise<ReadLink | undefined> {
   let usedSession = false
   try {
@@ -41,6 +42,7 @@ export async function readLink(
       const run = readDetails(cookieFile ? signedIn(programs, cookieFile) : programs, url, {
         log,
         password,
+        isPlanned,
       })
       onRun(run)
       const result = await run.result

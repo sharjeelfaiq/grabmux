@@ -12,11 +12,13 @@ import { create } from 'zustand'
 import { countVideos } from '@shared/count-videos'
 import type { Part } from '@shared/part'
 import { usualSubtitlesIn } from './choices'
-import { isDownloadRunning } from './download-store'
+import { isDownloadRunning, useDownloadStore } from './download-store'
 import { useHistoryStore } from './history-store'
 import { countParts } from './part-choices'
 import { useUndoStore } from './undo-store'
 import { useVideoStore, type DownloadChoice } from './video-store'
+
+type Recording = QueueState['recording']
 
 interface QueueStore {
   /** Null until the backend has answered. */
@@ -214,3 +216,13 @@ export const useQueueStore = create<QueueStore>((set) => {
     },
   }
 })
+
+let followed: string | undefined
+/** Grabmux waited for this stream and records it now. */
+const follow = (recording: Recording) => {
+  // The user may have closed what was said about its end.
+  if (!recording || recording.jobId === followed) return
+  followed = recording.jobId
+  useDownloadStore.getState().follow(recording)
+}
+useQueueStore.subscribe(({ queue }) => follow(queue?.recording))

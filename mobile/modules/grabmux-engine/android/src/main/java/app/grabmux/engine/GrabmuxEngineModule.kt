@@ -174,11 +174,13 @@ class GrabmuxEngineModule : Module() {
       QueueAlarm.isOpening = false
       WorkService.stop(context)
     }
-    AsyncFunction("setQueueAlarm") { at: Double? -> QueueAlarm.set(context, at) }
+    AsyncFunction("setAlarm") { at: Double?, title: String, reminder: String, body: String ->
+      QueueAlarm.set(context, at, title, reminder, body)
+    }
+    AsyncFunction("showWaiting") { text: String? -> Notices.showWaiting(context, text) }
     Function("isWoken") { QueueAlarm.isOpening }
     AsyncFunction("canStartOnTime") { QueueAlarm.canBeExact(context) }
     AsyncFunction("askToStartOnTime") { QueueAlarm.askForExact(context) }.runOnQueue(Queues.MAIN)
-    AsyncFunction("remindOfQueue") { QueueAlarm.remind(context) }
     AsyncFunction("notify") { title: String, body: String, page: String ->
       Notices.show(context, title, body, page)
     }

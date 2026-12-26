@@ -3,6 +3,7 @@ import type { RequestInput } from '@shared/api'
 import { asksForPassword, FAILURES, type Failure } from '@shared/failures'
 import type { Site } from '@shared/sites'
 import { create } from 'zustand'
+import { startText, usePlannedStore, waitLabel } from './planned-store'
 
 /** What the button of a failure can do. */
 interface FailureActions {
@@ -79,6 +80,7 @@ const useFixStore = create<{ failure: Failure | null; problem: string | null }>(
 export function useNextStep(props: FailureMessageProps): { step?: NextStep; note?: string } {
   const { failure, problem, onReadAgain, onPassword } = props
   const fix = useFixStore()
+  const planned = usePlannedStore()
   const onUpdate = async () => {
     useFixStore.setState({ failure, problem: null })
     const problem = await installFix(failure)
@@ -87,6 +89,15 @@ export function useNextStep(props: FailureMessageProps): { step?: NextStep; note
   }
   // The field for it has a button of its own.
   if (onPassword && asksForPassword(failure.kind)) return {}
+  if (failure.planned) {
+    const facts = failure.planned
+    // After that it is in the list of those that have not started, so its panel can go.
+    const wait = async () => void ((await planned.wait(facts)) && props.onAnotherLink())
+    return {
+      step: { label: waitLabel(facts), run: () => void wait() },
+      note: planned.problem ?? startText(facts),
+    }
+  }
   const isThis = fix.failure === failure
   if (isThis && !fix.problem) return { note: 'Grabmux tests the update, then goes on.' }
   const step = nextStep(failure, { onUpdate: () => void onUpdate(), ...props })

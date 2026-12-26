@@ -272,6 +272,21 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 - A stream that has just ended is saved like a video, if the site already has it. Members-only and other protected
   streams are refused like such videos.
 
+### Planned streams and premieres
+
+- For a stream or premiere of YouTube that has not started, the app shows the start in the time of the user. "Wait and
+  record" records a stream from its start, and "Save when it is published" saves a premiere after its end. Both use the
+  usual choices from Settings. Up to 10 can wait.
+- YouTube is asked one hour before the start and at the start. If nothing is there, Grabmux looks again after 1, 3, 5 and
+  later 10 minutes, for 3 hours. For a premiere it looks every 10 minutes, for 12 hours. A bot check or a removed video
+  ends the waiting at once.
+- If the start was moved, the new time is shown and used.
+- Grabmux has to stay open on the PC, and says so. It keeps the PC awake for the last 12 hours.
+- They wait beside the queue and do not hold it up. When a stream starts during another download, that download stops,
+  keeps its files and goes on after the recording. While another stream is being recorded, the new one waits.
+- Waiting can be ended. If the start was missed, by more than 10 minutes, the app says why and opens the video, to record
+  the rest or to save the finished video.
+
 ### Presets
 
 - All choices of a download can be saved under a name: the quality, the file type, the wishes for the picture, the

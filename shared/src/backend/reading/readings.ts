@@ -76,7 +76,9 @@ export class Readings {
 
   start(
     { id, url }: { id: string; url: string },
-    how?: Pick<RequestInput<'video:details'>, 'withoutSignIn' | 'password'>,
+    how?: Pick<RequestInput<'video:details'>, 'withoutSignIn' | 'password'> & {
+      isPlanned?: boolean
+    },
   ): Reading {
     const log = this.logs.open(id)
     const reading: Reading = {
@@ -179,6 +181,7 @@ export class Readings {
     // yt-dlp says the same about a story that has ended.
     const kind = reason === 'sign-in' && isStory(videoId) ? 'story' : reason
     const failure = await this.logs.failure(kind, log, videoId)
+    if (result.status === 'not-supported') failure.planned = result.planned
     const site = siteOf(videoId)
     const asks = kind === 'story' || kind === (site === 'youtube' ? 'bot-check' : 'sign-in')
     if (asks && hasSignIn(site)) failure.signIn = usedSession ? 'not-accepted' : 'none'

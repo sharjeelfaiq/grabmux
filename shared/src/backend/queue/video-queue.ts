@@ -8,6 +8,7 @@ import type { Downloads } from '../downloads/downloads'
 import type { FailedVideo } from '../database/failed'
 import type { FailedVideos } from '../failed-videos'
 import type { BackendOptions } from '../options'
+import { PlannedDownloads } from '../planned/look-for-planned'
 import { videoForPage } from '../reading/video-for-page'
 import type { Reading, Readings } from '../reading/readings'
 import { canFetchParts, detailsOfPart } from '../video/cut-part'
@@ -39,6 +40,7 @@ export class VideoQueue {
   /** Everything that puts videos into the queue. */
   readonly additions: QueueAdditions
   readonly schedule: Schedule
+  readonly planned: PlannedDownloads
 
   constructor(
     private readonly options: QueueOptions,
@@ -51,6 +53,8 @@ export class VideoQueue {
     onEnd: (run: QueueRun) => void,
     /** Called when the downloads begin to wait for the connection. */
     onHold: () => void,
+    /** Tells what became of a stream that Grabmux waited for. */
+    notify: BackendOptions['notify'],
   ) {
     this.download = new QueuedDownload(
       readings,
@@ -70,7 +74,11 @@ export class VideoQueue {
         this.schedule.queueEnded()
         onEnd(run)
       },
-      schedule: () => this.schedule.state ?? undefined,
+      plans: () => ({
+        schedule: this.schedule.state ?? undefined,
+        planned: this.planned.items,
+        recording: this.planned.recording,
+      }),
       mayDownload: () => guard.mayDownload(),
       describeHold: (id) => this.describeHold(id),
       onHold: (item, isNew) => {
@@ -102,10 +110,21 @@ export class VideoQueue {
       () => downloads.current !== undefined,
       (id, reading) => void this.describeWhenRead(id, reading),
     )
+    this.planned = new PlannedDownloads(options, readings, downloads, guard, {
+      additions: this.additions,
+      hold: () => this.download.hold(),
+      onChange: () => this.queue.report(),
+      notify,
+    })
   }
 
   get isRunning(): boolean {
     return this.queue.isRunning
+  }
+
+  /** The device has to stay awake for what is planned. */
+  get needsDevice(): boolean {
+    return this.schedule.needsDevice || this.planned.needsDevice
   }
 
   /** Started downloads wait for a connection that costs no data. */
@@ -240,6 +259,7 @@ export class VideoQueue {
   /** Nothing starts any more. */
   close(): void {
     this.schedule.close()
+    this.planned.close()
     this.queue.close()
   }
 

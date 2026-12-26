@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { inWordsOf } from './count-videos'
+import { plannedFactsSchema } from './planned'
 import { SITE_IDS, SITES, type Site } from './sites'
 import { dateInSentence } from './ui/date-text'
 
@@ -89,7 +90,7 @@ const TEXTS = {
   },
   upcoming: {
     title: 'This video has not started yet',
-    message: 'Try again after it has been published.',
+    message: 'There is nothing to save before that.',
     next: 'read-again',
   },
   drm: {
@@ -245,6 +246,8 @@ export const failureSchema = z.object({
   signIn: z.enum(['none', 'not-accepted']).optional(),
   /** The site was not asked now, because it asked for proof at this time, in milliseconds. */
   askedAt: z.number().optional(),
+  /** When it starts. */
+  planned: plannedFactsSchema.optional(),
 })
 export type Failure = z.infer<typeof failureSchema>
 

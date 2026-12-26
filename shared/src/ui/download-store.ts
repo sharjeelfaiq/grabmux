@@ -2,6 +2,7 @@ import './grabmux'
 import type {
   DownloadEvent,
   Progress,
+  QueueState,
   SavedNote,
   StartReply,
   UnfinishedList,
@@ -75,6 +76,8 @@ interface DownloadStore {
   finishRecording: () => Promise<void>
   /** Saves a recording that did not come to its end. Answers with a problem or null. */
   saveRecording: (item: UnfinishedList[number]) => Promise<string | null>
+  /** Shows a recording that Grabmux began by itself. */
+  follow: (recording: NonNullable<QueueState['recording']>) => void
   /** After a failure. What was recorded of a stream is only saved again. */
   tryAgain: () => Promise<void>
   /** Goes back to choosing, with the video that was not saved or was stopped. */
@@ -127,7 +130,7 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
         // It is in the queue, until there is a connection that costs no data.
         set({ download: { status: 'idle' } })
         closeVideo()
-      } else {
+      } else if (get().download.status === 'starting') {
         set({ download: { status: 'idle', refusal: reply.message } })
         showVideo({ video, choice })
         // A refusal can mean that the folder has just gone.
@@ -193,6 +196,13 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
       const job = { jobId, video: videoOfRecording(item), choice: { quality }, warnings }
       set({ download: { status: 'running', ...job, progress: null, isStopping: false } })
       return null
+    },
+
+    follow: ({ jobId, video, quality }) => {
+      const { download } = get()
+      if ('jobId' in download && download.jobId === jobId) return
+      const job = { jobId, video, choice: { quality }, warnings: [] }
+      set({ download: { status: 'running', ...job, progress: null, isStopping: false } })
     },
 
     tryAgain: async () => {

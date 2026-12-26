@@ -5,6 +5,8 @@ export const SYSTEM = 'Windows'
 /** What downloads wait for when they must not cost data. */
 export const CONNECTION = 'a connection without a data limit'
 export const JS_RUNTIME = 'deno'
+/** How long before the start of a stream the PC does not go to sleep. */
+export const AWAKE_BEFORE_MS = 12 * 60 * 60 * 1000
 
 const MAX_NAME = 200
 // Many Windows programs cannot open paths of 260 characters or more.
