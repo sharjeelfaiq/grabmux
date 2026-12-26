@@ -4,6 +4,7 @@ import { useVideoStore } from '@shared/ui/video-store'
 import type { ReactNode } from 'react'
 import { Button } from '../ui/button'
 import { Wrap } from '../ui/layout'
+import { WaitingLine } from '../ui/progress'
 import { Sheet, SheetTitle } from '../ui/sheet'
 import { Alert } from '../ui/text'
 import { PermissionNotice } from './permission-notice'
@@ -33,15 +34,18 @@ export function BackToResults() {
 
 interface SimpleProps {
   title: string
+  /** Grabmux is still reading what belongs here. */
+  isWaiting?: boolean
   children: ReactNode
   footer?: ReactNode
 }
 
-export const Simple = ({ title, children, footer }: SimpleProps) => (
+export const Simple = ({ title, isWaiting, children, footer }: SimpleProps) => (
   <Sheet label={title} onClose={closePanel} footer={footer}>
     <SheetTitle title={title}>
       <CloseButton />
     </SheetTitle>
+    {isWaiting && <WaitingLine />}
     <BackToResults />
     {children}
   </Sheet>

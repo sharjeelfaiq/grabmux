@@ -1,11 +1,19 @@
-import { act, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import type { GrabmuxApi } from '@shared/api'
+import { REPORT_EVERY_MS } from '@shared/pace'
 import type { Page } from '@shared/ui/app-store'
 import { depthOf } from '@shared/ui/way'
-import { AccessibilityInfo, LayoutAnimation, StyleSheet, type ViewStyle } from 'react-native'
+import {
+  AccessibilityInfo,
+  Animated,
+  LayoutAnimation,
+  StyleSheet,
+  type ViewStyle,
+} from 'react-native'
 import { Dialog } from '@/ui/dialog'
 import { watchMotion } from '@/ui/motion'
 import { MovingPage, useWay, WayContext } from '@/ui/moving-page'
+import { ProgressBar, WaitingLine } from '@/ui/progress'
 import { Sheet, SheetRoom } from '@/ui/sheet'
 import { Text } from '@/ui/text'
 
@@ -115,5 +123,34 @@ describe.each([
     end()
     change()
     expect(tell).toHaveBeenCalledTimes(hasMotion ? 2 : 0)
+  })
+
+  it('lets the bar of a download glide to each report', async () => {
+    const glide = jest.spyOn(Animated, 'timing')
+    const place = () => {
+      const bar = screen.root!.children[0] as typeof screen.root
+      const { transform } = StyleSheet.flatten<ViewStyle>(bar!.props['style'] as ViewStyle)!
+      return Math.round((transform as { translateX: number }[])[0]!.translateX)
+    }
+    await render(<ProgressBar percent={10} />)
+    await fireEvent(screen.root!, 'layout', { nativeEvent: { layout: { width: 200 } } })
+    expect(place()).toBe(-180)
+    await screen.rerender(<ProgressBar percent={50} />)
+    // With motion it only sets out now, and Android moves it from here.
+    expect(place()).toBe(hasMotion ? -180 : -100)
+    const wanted = expect.objectContaining({ toValue: 50, duration: REPORT_EVERY_MS }) as object
+    if (hasMotion) expect(glide).toHaveBeenLastCalledWith(expect.anything(), wanted)
+    else expect(glide).not.toHaveBeenCalled()
+    glide.mockClear()
+    // The download has started again: the bar is there at once.
+    const put = jest.spyOn(Animated.Value.prototype, 'setValue')
+    await screen.rerender(<ProgressBar percent={0} />)
+    expect(put).toHaveBeenCalledWith(0)
+    expect(glide).not.toHaveBeenCalled()
+  })
+
+  it('runs a line while it waits only with motion', async () => {
+    await render(<WaitingLine />)
+    expect(screen.toJSON() !== null).toBe(hasMotion)
   })
 })

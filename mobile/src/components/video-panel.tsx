@@ -78,7 +78,7 @@ function LinkSheet() {
     case 'loading':
       if (!state.isUpdating) return <Reading />
       return (
-        <Simple title="Updating the download engine">
+        <Simple title="Updating the download engine" isWaiting>
           <Status tone="muted">Grabmux tests the update, then reads the video again.</Status>
         </Simple>
       )
@@ -130,6 +130,7 @@ function Reading() {
   return (
     <Simple
       title="Reading the video's details"
+      isWaiting
       footer={
         canSave && (
           <Footer>

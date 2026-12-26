@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { linkOf } from './fake-details'
+import { fakeStart, linkOf } from './fake-details'
 import { fakeEngine, type Behaviour } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { linkField, pasteLink } from './paste'
@@ -10,6 +10,7 @@ import {
   closePanel,
   download,
   lastDownload,
+  now,
   panel,
   queueRows,
   savedTiles,
@@ -23,6 +24,7 @@ const known: Record<string, Behaviour> = {
   works_00002: { title: 'Second video' },
   works_00003: { title: 'Third video' },
   later_00001: { title: 'Slow video', readDelayMs: 1500 },
+  later_00002: { title: 'Slower video', readDelayMs: 3000 },
 }
 let engine: string
 let app: ElectronApplication
@@ -205,4 +207,51 @@ test('lets the parts of the page give way to each other', async () => {
     .getByRole('region', { name: 'Saved' })
     .evaluate((part) => part.getAnimations().map(({ id }) => id))
   expect(await glides).toContain('glides')
+})
+
+test('runs a line while Grabmux reads, but not without motion', async () => {
+  await open()
+  await pasteLink(page, linkOf('later_00001'))
+  await expect(panel(page)).toContainText('Reading the video')
+  expect(await moving()).toContain('runs')
+  await expect(videoTitle(page)).toHaveText('Slow video')
+  expect(await moving()).not.toContain('runs')
+  await closePanel(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await pasteLink(page, linkOf('later_00002'))
+  await expect(panel(page)).toContainText('Reading the video')
+  await expect(page.locator('.runs')).toBeHidden()
+})
+
+test('glides from one report of a download to the next', async () => {
+  await open()
+  await fakeStart(app, { ok: true, jobId: 'job', warnings: [] })
+  await download(page, 'works_00001')
+  const bar = page.getByRole('progressbar')
+  const report = async (percent: number | null) => {
+    const facts = { step: 'video', percent, bytesPerSecond: null, secondsLeft: null } as const
+    await app.evaluate(({ BrowserWindow }, progress) => {
+      const event = { type: 'progress', jobId: 'job', progress }
+      BrowserWindow.getAllWindows()[0]!.webContents.send('download:event', event)
+    }, facts)
+    // The number is exact at once.
+    if (percent !== null)
+      await expect(bar).toHaveAttribute('aria-valuenow', `${Math.floor(percent)}`)
+    else await expect(bar).not.toHaveAttribute('aria-valuenow')
+    return gliding()
+  }
+  const gliding = () =>
+    now(page).evaluate((card) => {
+      const all = card.getAnimations({ subtree: true })
+      return all.filter((one) => one instanceof CSSTransition).length
+    })
+  // The coloured part, the picture in it and the line.
+  expect(await report(40)).toBe(3)
+  await expect.poll(gliding).toBe(0)
+  expect(await report(40.1)).toBe(0)
+  // It starts again.
+  expect(await report(3)).toBe(0)
+  expect(await report(null)).toBe(0)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await report(50)).toBe(0)
 })

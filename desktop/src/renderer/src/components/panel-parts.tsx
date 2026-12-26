@@ -3,6 +3,7 @@ import { PermissionNotice } from '@/components/permission-notice'
 import { SaveFolderLine } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
 import { Panel, PanelTitle } from '@/components/ui/panel'
+import { WaitingLine } from '@/components/ui/progress'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { useBackToResults } from '@shared/ui/search-store'
 import { useVideoStore } from '@shared/ui/video-store'
@@ -23,16 +24,19 @@ export function BackToResults() {
 
 interface SimpleProps {
   title: string
+  /** Grabmux is still reading what belongs here. */
+  isWaiting?: boolean
   children: ReactNode
   footer?: ReactNode
 }
 
-export function Simple({ title, children, footer }: SimpleProps) {
+export function Simple({ title, isWaiting, children, footer }: SimpleProps) {
   return (
     <Panel label={title} onClose={closePanel} footer={footer}>
       <PanelTitle title={title}>
         <Button onClick={closePanel}>Close</Button>
       </PanelTitle>
+      {isWaiting && <WaitingLine />}
       <BackToResults />
       {children}
     </Panel>

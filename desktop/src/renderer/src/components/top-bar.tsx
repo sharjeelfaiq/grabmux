@@ -2,6 +2,7 @@ import { APP_NAME } from '@shared/app-info'
 import { LinkField } from '@/components/link-field'
 import { Logo } from '@/components/logo'
 import { Button } from '@/components/ui/button'
+import { ProgressBar } from '@/components/ui/progress'
 import { useAppStore } from '@shared/ui/app-store'
 import { percentOf, shortProgressText } from '@shared/ui/progress-text'
 import { useRunningNow } from '@shared/ui/running-now'
@@ -63,11 +64,8 @@ function RunningNow() {
           {shortProgressText(progress)}
         </span>
       </span>
-      <span aria-hidden className="mt-1.5 block h-1 overflow-hidden rounded-sm bg-muted">
-        <span
-          className="block h-full bg-primary"
-          style={{ width: `${percentOf(progress) ?? 0}%` }}
-        />
+      <span className="mt-1.5 block">
+        <ProgressBar percent={percentOf(progress) ?? 0} />
       </span>
     </button>
   )

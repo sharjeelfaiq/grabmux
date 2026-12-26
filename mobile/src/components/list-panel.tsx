@@ -34,7 +34,7 @@ export function ListPanel({ opened }: { opened: OpenedList }) {
   if (known) return <Videos title={known} />
   const { title, reading } = waitingTexts(opened, list)
   return (
-    <Simple title={title}>
+    <Simple title={title} isWaiting={!list.refusal}>
       {list.refusal ? (
         <Refusal onTryAgain={() => void open(opened)} />
       ) : (

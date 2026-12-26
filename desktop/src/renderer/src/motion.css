@@ -99,6 +99,19 @@
   animation: unfolds var(--motion-short) var(--ease-comes);
 }
 
+/* A piece of a line runs from left to right, again and again. */
+@keyframes runs {
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 300%;
+  }
+}
+.runs {
+  animation: runs 1.4s var(--ease-moves) infinite;
+}
+
 /* What lib/leaving.ts shows of a dialog that is closed already. */
 .leaving {
   position: fixed;

@@ -19,6 +19,7 @@ export function SearchPanel() {
   return (
     <Simple
       title={`Results for ${words}`}
+      isWaiting={status !== null}
       footer={
         links.length > 0 && (
           <Footer note={<UsualQuality />}>

@@ -33,7 +33,7 @@ interface MotionStore {
   /** Null until Android has answered, and false when it shall not show animations. */
   hasMotion: boolean | null
 }
-const useMotionStore = create<MotionStore>(() => ({ hasMotion: null }))
+export const useMotionStore = create<MotionStore>(() => ({ hasMotion: null }))
 export const hasMotion = () => useMotionStore.getState().hasMotion === true
 
 /**
