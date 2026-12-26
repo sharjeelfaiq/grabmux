@@ -16,6 +16,7 @@ export const ONLY_PUBLIC_ARGS = [
  * classify-failure.ts knows the message.
  */
 export const ONLY_PUBLIC = `
+import contextlib
 import http.client
 import ipaddress
 import re
@@ -65,7 +66,18 @@ def places_of(proxies):
             yield found[4][0], port
 
 
-def only_public(ydl):
+@contextlib.contextmanager
+def only_public_connections(ydl):
+    """The same for a short time, for something that uses only sockets of Python."""
+    before = socket.socket.connect, socket.socket.connect_ex
+    watch_sockets(ydl)
+    try:
+        yield
+    finally:
+        socket.socket.connect, socket.socket.connect_ex = before
+
+
+def watch_sockets(ydl):
     proxies = {proxy for proxy in ydl.proxies.values() if proxy and proxy != '__noproxy__'}
     places = set(places_of(proxies))
 
@@ -78,6 +90,10 @@ def only_public(ydl):
         return wrapped
     socket.socket.connect = checked(socket.socket.connect)
     socket.socket.connect_ex = checked(socket.socket.connect_ex)
+
+
+def only_public(ydl):
+    watch_sockets(ydl)
 
     put = http.client.HTTPConnection.putrequest
     tunnel = http.client.HTTPConnection.set_tunnel

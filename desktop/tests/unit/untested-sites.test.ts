@@ -3,6 +3,7 @@ import { idForName } from '@shared/backend/video/file-name'
 import { canFetchParts } from '@shared/backend/video/cut-part'
 import { parseDetails } from '@shared/backend/video/parse-details'
 import { knownInError } from '@shared/backend/video/untested-page'
+import { commonArgs } from '@shared/backend/video/yt-dlp'
 import { FAILURES, explain, type FailureKind } from '@shared/failures'
 
 const SITE = 'films.example'
@@ -88,4 +89,17 @@ it('names the site in every problem, and never YouTube', () => {
   expect(explain('unavailable', SITE).title).toBe('Grabmux found no video on this page')
   expect(explain('refused-site', SITE).title).toBe('Grabmux does not save from films.example')
   expect(explain('age-check', SITE).message).not.toMatch(/sign in to|spare/)
+})
+
+it('reads and fetches what can be anywhere under the same eyes', () => {
+  const none = { path: 'none.exe', version: '1' }
+  const programs = { ytDlp: none, js: none, ffmpeg: none, ffprobe: none }
+  const isWatched = (id: string) => commonArgs(programs, id).includes('GrabmuxOnlyPublic')
+  // On Bluesky, each account can have a server of its own.
+  expect([NAME, 'bluesky:kites.example/3abc', 'x:123', 'aqz-KE-bpKQ'].map(isWatched)).toEqual([
+    ...[true, true, false, false],
+  ])
+  const formats = [{ protocol: 'https' }] as never
+  expect(canFetchParts({ id: 'bluesky:kites.example/3abc', formats })).toBe(false)
+  expect(canFetchParts({ id: 'x:123', formats })).toBe(true)
 })

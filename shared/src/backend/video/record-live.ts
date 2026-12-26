@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { runProgram } from '@platform/run-program'
 import type { SavedNote } from '@shared/api'
 import type { RecordingLimit } from '@shared/recording-limit'
+import { openFile } from '../engines/file-formats'
 import { INFO_FILE, type FetchOptions, type FetchRun } from './fetch-streams'
 import { argsForEnding } from './ffmpeg-args'
 import { freeBytesIn } from './folders'
@@ -160,7 +161,7 @@ function joinTracks({ programs, settings, workFolder, log }: FetchOptions, track
       ...['-nostdin', '-hide_banner', '-v', 'warning', '-y'],
       // Picture and sound of a stream have the same clock, and the first pieces do not begin together.
       ...(tracks.length > 1 ? ['-copyts'] : []),
-      ...tracks.flatMap((track) => ['-i', join(workFolder, track)]),
+      ...tracks.flatMap((track) => openFile(join(workFolder, track))),
       ...(expects.video ? ['v', 'a'] : ['a']).flatMap((type) =>
         tracks.flatMap((_, index) => ['-map', `${index}:${type}?`]),
       ),

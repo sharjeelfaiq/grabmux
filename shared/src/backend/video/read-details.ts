@@ -1,12 +1,14 @@
-import { isClip, isMusic, isUntested, siteOf, type Site } from '@shared/sites'
+import { isClip, isMusic, isUntested, siteOf } from '@shared/sites'
 import { checkAnyLink } from '@shared/untested-link'
 import { KEPT_MESSAGE, type KeptPlayers } from '../engines/keep-player'
 import type { Programs } from '../engines/programs'
+import { isShortLink } from '../engines/short-links'
 import { plannedFacts } from '../planned/planned-facts'
 import type { JobLog } from '@platform/job-log'
 import { runProgram } from '@platform/run-program'
 import { classifyFailure } from './classify-failure'
 import { parseDetails, type DetailsResult } from './parse-details'
+import { readersFor } from './readers'
 import { knownInError, MOST_ON_PAGE } from './untested-page'
 import { playerOf } from './vimeo'
 import { commonArgs, isMessage, ytDlp } from './yt-dlp'
@@ -41,38 +43,6 @@ function noteHeldBack(result: DetailsResult, output: string): DetailsResult {
 const NOT_SOLVED = /challenge solving failed|Signature solving failed/
 const NO_FOLDER = 'Invalid plugin directory'
 
-/** The parts of yt-dlp for the sites whose posts can hold something of another site. */
-const READERS: Partial<Record<Site, string>> = {
-  x: 'twitter,twitter:shortener',
-  reddit: 'reddit',
-  pinterest: 'pinterest',
-  // The first ones are Grabmux's own, see engines/post-sites.ts.
-  snapchat: 'snapchat:spotlight,snapchatspotlight',
-  linkedin: 'linkedin:post,linkedin',
-  bluesky: 'bluesky',
-  soundcloud: 'soundcloud',
-  bandcamp: 'bandcamp',
-  mixcloud: 'mixcloud',
-}
-const SHORT_LINK =
-  /^https:\/\/(v\.redd\.it|www\.reddit\.com\/(?!comments\/)|pin\.it|on\.soundcloud\.com|t\.snapchat\.com|www\.snapchat\.com\/t\/|lnkd\.in)/
-
-/**
- * A post of these sites can link to any page, which yt-dlp would then read too. Only the site itself
- * knows where its short links lead, so yt-dlp has to follow those. problemOfPost looks at the end.
- */
-function onlyFrom(site: Site, link: string): string[] {
-  const own = READERS[site]
-  if (!own) return []
-  const isShort = site !== 'x' && SHORT_LINK.test(link)
-  if (isShort && site === 'soundcloud') {
-    // It can also open a set or a person. Then only the name of the list matters.
-    const readers = `${own},soundcloud:set,soundcloud:user,generic`
-    return ['--use-extractors', readers, '--flat-playlist', '--playlist-items', '1']
-  }
-  return ['--use-extractors', isShort ? `${own},generic` : own]
-}
-
 /** With this, yt-dlp also tells what it knows about a video without streams. */
 const NO_ERROR = '--ignore-no-formats-error'
 const isUpcoming = (result: DetailsResult): boolean =>
@@ -97,8 +67,9 @@ export function readDetails(programs: Programs, link: string, asked: Asked = {})
   // tells whether someone signed in was shown a public video.
   const site = siteOf(nameOfLink(link))
   // The other files know where Kick has its newer clips, how to read some sites with posts, and
-  // whether a video of Facebook is a stream that still runs.
-  const isHelped = /^(youtube|kick|facebook|snapchat|linkedin|bluesky)$/.test(site)
+  // whether a video of Facebook is a stream that still runs. One of them follows short links.
+  const isHelped =
+    /^(youtube|kick|facebook|snapchat|linkedin|bluesky)$/.test(site) || isShortLink(link)
   const isSignedIn = programs.ytDlp.leadingArgs?.includes('--cookies')
   const keep = isHelped || isSignedIn ? programs.ytDlp.keep : undefined
   let isStopped = false
@@ -153,7 +124,7 @@ function runOnce(
       // Otherwise one photo in a post would hide its videos. Of a track, the error says why there is none.
       ...((site === 'youtube' && !isPlanned) || isMusic(site) || isOther ? [] : [NO_ERROR]),
       ...(isOther ? ['--playlist-items', `1:${MOST_ON_PAGE}`] : []),
-      ...onlyFrom(site, link),
+      ...readersFor(name, link),
       ...page.args,
       '-f',
       UNPROTECTED_FIRST,

@@ -7,6 +7,7 @@ import {
   type SubtitleResult,
   type SubtitleTrack,
 } from '@shared/subtitles'
+import { openFile } from '../engines/file-formats'
 import type { Programs } from '../engines/programs'
 import type { JobLog } from '@platform/job-log'
 import { runProgram } from '@platform/run-program'
@@ -84,7 +85,7 @@ export async function fetchSubtitles(
   const program = runProgram({
     ...ytDlp(programs),
     args: [
-      ...commonArgs(programs, video.id),
+      ...commonArgs(programs, video.id, programs.ytDlp.keep),
       '--skip-download',
       // One language that fails must not stop the others.
       '--ignore-errors',
@@ -165,8 +166,8 @@ export async function embedSubtitles(
   const program = runProgram({
     file: programs.ffmpeg.path,
     args: [
-      ...['-nostdin', '-hide_banner', '-v', 'warning', '-y', '-i', video],
-      ...subtitles.flatMap(({ file }) => ['-i', file]),
+      ...['-nostdin', '-hide_banner', '-v', 'warning', '-y', ...openFile(video)],
+      ...subtitles.flatMap(({ file }) => openFile(file)),
       ...COPY_ALL,
       ...subtitles.flatMap((_, i) => ['-map', `${i + 1}:s`]),
       ...['-c:s', isMp4 ? 'mov_text' : extname(video) === '.webm' ? 'webvtt' : 'srt'],
