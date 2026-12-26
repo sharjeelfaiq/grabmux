@@ -8,6 +8,7 @@ import type {
   QueueState,
   SettingsReply,
   SponsorReply,
+  VideoTextReply,
   Video,
 } from '@shared/api'
 import { rewordFailures } from '@shared/failures'
@@ -384,6 +385,23 @@ globalThis.grabmux = new Proxy({} as GrabmuxApi, {
     return () => Promise.resolve(answers[name] ?? null)
   },
 })
+const said = [
+  'The mirror of this telescope was too large for any rocket, so it had to be folded. It has eighteen parts, and each of them moves by itself.',
+  'Behind it is a shield against the light of the sun. It is as large as a tennis court, and each of its five layers is thinner than a hair.',
+  'After the launch it took two weeks until everything had unfolded. Nobody could have repaired it out there.',
+  'Then the first pictures came. They show galaxies that are more than thirteen billion years old.',
+]
+answers.getText = is('none')
+  ? { status: 'none' }
+  : ({
+      status: 'ok',
+      text: {
+        title: video.title,
+        tracks: video.subtitles,
+        track: video.subtitles[is('automatic') ? 1 : 0]!,
+        paragraphs: said.map((text, index) => ({ seconds: index * 47.3, text })),
+      },
+    } satisfies VideoTextReply)
 answers.findSponsors = {
   status: 'found',
   parts: [
@@ -500,6 +518,14 @@ if (is('send')) {
   setTimeout(() => {
     useSendStore.getState().show(1)
     if (step) useSendStore.setState({ state: { ...state, step } as never })
+  }, 300)
+}
+if (is('says')) {
+  const { showTextOf, useVideoTextStore } = await import('@shared/ui/video-text-store')
+  setTimeout(() => {
+    if (is('video')) useVideoTextStore.getState().show({ videoId: video.id, title: video.title })
+    else showTextOf({ ...saved(9, video.title, 0), quality: { kind: 'best' } })
+    if (is('kite')) useVideoTextStore.getState().search('telescope')
   }, 300)
 }
 if (is('new') || is('change')) {

@@ -17,6 +17,7 @@ import { useHistoryStore } from '@shared/ui/history-store'
 import { useSendStore } from '@shared/ui/send-store'
 import { sendName } from '@shared/ui/send-view'
 import { useVideoStore } from '@shared/ui/video-store'
+import { READ_TEXT, showTextOf } from '@shared/ui/video-text-store'
 import { canWatch, useOpenSaved } from '@shared/ui/watch-store'
 import { LogButtons } from '@/components/failure-message'
 import { SavedFiles } from '@/components/saved-files'
@@ -101,6 +102,7 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
       {canWatch(item) && entry('Open in another app', () => open(item, 'open'))}
       {!isMissing && entry('Show in folder', () => open(item, 'show'))}
       {!isMissing && entry(sendName(), () => useSendStore.getState().show(id))}
+      {!isStatus(videoId) && entry(READ_TEXT, () => showTextOf(item))}
       {/* A status that a phone has sent has no address. */}
       {!isStatus(videoId) &&
         entry('Download again', () => useVideoStore.getState().changeLink(linkTo(videoId), true))}

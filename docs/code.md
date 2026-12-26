@@ -55,6 +55,12 @@ The parts get what they need when they are made. Only `Backend` knows all of the
 - `desktop/src/renderer/src/` and `mobile/src/` have the pages and components of each app. They draw,
   and leave the rest to the stores.
 
+## The text of a video
+
+`shared/src/backend/reading/video-texts.ts` gets the subtitles of one language with yt-dlp, and `video/paragraphs.ts` makes them
+readable. `shared/src/ui/video-text-store.ts` has what both apps show. `desktop/src/main/outside/text-outside.ts` is the way
+of the terminal and of AI apps to it.
+
 ## The sounds
 
 `shared/src/sounds.ts` says which moment has which sound, and `shared/sounds/raw/` has the two files.

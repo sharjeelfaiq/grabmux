@@ -38,6 +38,7 @@ import { sponsorRequests, type SponsorReply } from './messages/sponsors'
 import { aboutRequests, type About } from './messages/about'
 import { aiRequests, type AiSetup } from './messages/ai-apps'
 import { sendRequests, type SendDevices, type SendState } from './messages/send'
+import { videoTextRequests, type TextOutcome, type VideoTextReply } from './messages/video-text'
 import type { ChannelTab } from './list-link'
 import type { OutageNews } from './outage'
 import type { Sound } from './sounds'
@@ -62,6 +63,7 @@ export * from './messages/sponsors'
 export * from './messages/about'
 export * from './messages/ai-apps'
 export * from './messages/send'
+export * from './messages/video-text'
 
 /** Each request with the message it accepts and the answer it gives. */
 export const requests = {
@@ -76,6 +78,7 @@ export const requests = {
   ...backupRequests,
   ...linkFileRequests,
   ...sendRequests,
+  ...videoTextRequests,
   ...connectionRequests,
   ...updateRequests,
   ...sessionRequests,
@@ -102,6 +105,11 @@ export interface GrabmuxApi {
     text: string,
     how?: Omit<RequestInput<'video:details'>, 'text'>,
   ): Promise<DetailsReply>
+  /** What is said in a video. */
+  getText(input: RequestInput<'text:get'>): Promise<VideoTextReply>
+  stopText(): Promise<null>
+  copyText(input: RequestInput<'text:copy'>): Promise<TextOutcome>
+  saveText(input: RequestInput<'text:save'>): Promise<TextOutcome>
   forgetBotCheck(input: RequestInput<'bot-check:forget'>): Promise<null>
   remindOfQueue(input: RequestInput<'queue:remind'>): Promise<QueueState>
   openList(input: RequestInput<'list:open'>): Promise<ListReply>

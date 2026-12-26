@@ -158,21 +158,42 @@ export class Readings {
 
   /** Reads a video once more, and answers with nothing if the site does not want that. */
   async again(videoId: string): Promise<string | undefined> {
-    if (this.warning(videoId)) return undefined
+    const found = await this.readAgain(videoId, (reading) => (this.secondReading = reading))
+    return found && 'infoJson' in found ? found.infoJson : undefined
+  }
+
+  /** What is known about a video, or why it cannot be read. Nothing if that is not wanted any more. */
+  async lookUp(
+    videoId: string,
+    wanted: AbortSignal,
+  ): Promise<KnownVideo | { failure: Failure } | undefined> {
+    let stop = () => {}
+    const found =
+      this.fresh(videoId) ??
+      (await this.readAgain(videoId, (reading) => {
+        stop = () => void stopReading(reading)
+        if (wanted.aborted) stop()
+        wanted.addEventListener('abort', stop, { once: true })
+      }))
+    wanted.removeEventListener('abort', stop)
+    return wanted.aborted ? undefined : found
+  }
+
+  private async readAgain(videoId: string, onStart: (reading: Reading) => void) {
+    const known = this.warning(videoId)
+    if (known) return { failure: known }
     const withoutSignIn = this.asGuest.has(videoId)
     const reading = this.start({ id: videoId, url: linkTo(videoId) }, { withoutSignIn })
-    this.secondReading = reading
+    onStart(reading)
     const read = await reading.read
     if (!read) return undefined
     const { result, usedSession } = read
-    if (result.status !== 'ok') {
-      // Remembers a bot check, so that nobody asks once more.
-      await this.failure(read, reading)
-      return undefined
-    }
+    // Remembers a bot check, so that nobody asks once more.
+    if (result.status !== 'ok') return { failure: await this.failure(read, reading) }
     const { details, infoJson } = result
-    this.remember({ details, infoJson, usedSession, readAt: Date.now() })
-    return infoJson
+    const video: KnownVideo = { details, infoJson, usedSession, readAt: Date.now() }
+    this.remember(video)
+    return video
   }
 
   /** What to show instead of reading this video, until the user wants to try it. */

@@ -31,6 +31,7 @@ import { PresetPanel } from './components/settings/preset-settings'
 import { RunningNow } from './components/top-bar'
 import { SendPanel } from './components/send-panel'
 import { VideoPanel } from './components/video-panel'
+import { SavedText } from './components/video-text'
 import { AboutPage } from './pages/about-page'
 import { ListsPage, PlannedPage, UnfinishedPage } from './pages/extra-pages'
 import { HomePage } from './pages/home-page'
@@ -201,6 +202,7 @@ function Frame() {
       {!shown && <ChangePanel />}
       {!shown && <KeptPanel />}
       {!shown && <SendPanel />}
+      {!shown && <SavedText />}
       {!shown && <PresetPanel />}
       {!shown && <BackupDialog />}
     </KeyboardAvoidingView>

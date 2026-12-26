@@ -14,6 +14,7 @@ import { SearchPanel } from '@/components/search-panel'
 import { AddLinksButton, SeveralLinks } from '@/components/several-links'
 import { Notice } from '@/components/notice'
 import { VideoOffers } from '@/components/video-offers'
+import { TextStep } from '@/components/video-text'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon'
 import { PanelTitle } from '@/components/ui/panel'
@@ -28,6 +29,7 @@ import { STORY_NOTICE } from '@shared/ui/story-notice'
 import { canSaveAtOnce, UNTESTED_NOTICE } from '@shared/ui/untested'
 import { videoFacts } from '@shared/ui/video-facts'
 import { useVideoStore } from '@shared/ui/video-store'
+import { useIsTextStep } from '@shared/ui/video-text-store'
 
 /** Everything about a pasted link, above the page that stays as it is. */
 export function VideoPanel() {
@@ -41,6 +43,7 @@ export function VideoPanel() {
     openStory,
     tryUntested,
   } = useVideoStore()
+  if (useIsTextStep()) return <TextStep />
   switch (state.status) {
     case 'empty':
     case 'rejected':

@@ -1,4 +1,6 @@
 import { useHistoryStore } from '@shared/ui/history-store'
+import { READ_TEXT, showTextOf } from '@shared/ui/video-text-store'
+import { isStatus } from '@shared/status'
 import { AFTER, SPEEDS, useWatchStore, type Watched } from '@shared/ui/watch-store'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
@@ -49,6 +51,7 @@ export function WatchOptions({ now }: { now: Watched }) {
         />
       </View>
       <View style={{ marginHorizontal: -8 }}>
+        {!isStatus(now.item.videoId) && entry(READ_TEXT, () => showTextOf(now.item))}
         {entry('Share', () => {
           change({ isPaused: true })
           void share(now.file).then((problem) => problem && change({ note: problem }))

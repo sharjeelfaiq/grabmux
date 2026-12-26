@@ -14,6 +14,8 @@ const OPTIONS = {
   preset: { type: 'string', short: 'p' },
   folder: { type: 'string', short: 'f' },
   info: { type: 'boolean', short: 'i' },
+  text: { type: 'boolean', short: 't' },
+  language: { type: 'string', short: 'l' },
   'untested-site': { type: 'boolean' },
   json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
@@ -24,6 +26,13 @@ const OPTIONS = {
 type Command =
   | { name: 'help' | 'version' | 'mcp' }
   | { name: 'info'; link: string; mayTryUntested: boolean; isJson: boolean }
+  | {
+      name: 'text'
+      link: string
+      language?: string | undefined
+      mayTryUntested: boolean
+      isJson: boolean
+    }
   | { name: 'save'; wish: Wish; isJson: boolean }
   | { name: 'wrong'; message: string; isJson: boolean }
 
@@ -50,10 +59,17 @@ export function readTyped({ args, folder }: Typed, presets: readonly Preset[]): 
   }
 
   const mayTryUntested = values['untested-site'] === true
-  if (values.info) {
+  const { language } = values
+  if (language !== undefined && !values.text) return wrong('--language belongs to --text.')
+  if (values.info && values.text) return wrong('Use only one of --info and --text.')
+  if (values.info || values.text) {
     const { quality, sound, preset, folder } = values
     const isAlone = !(quality ?? sound ?? values['sound-format'] ?? preset ?? folder)
-    if (!isAlone) return wrong('--info saves nothing, so leave out what is about the file.')
+    if (!isAlone) {
+      const name = values.info ? '--info' : '--text'
+      return wrong(`${name} saves nothing, so leave out what is about the file.`)
+    }
+    if (values.text) return { name: 'text', link, language, mayTryUntested, isJson }
     return { name: 'info', link, mayTryUntested, isJson }
   }
 
@@ -110,6 +126,8 @@ Without options it does what your settings in Grabmux say. It prints the path of
   -p, --preset <name>      one of your presets, like "Music"
   -f, --folder <folder>    where the file goes
   -i, --info               say what the video is and which qualities it has, and save nothing
+  -t, --text               print what is said in the video, from its subtitles, and save nothing
+  -l, --language <l>       the language of that text, like en or German
       --untested-site      also try a website that nobody has tested with Grabmux
       --json               print an answer for other programs
   -h, --help               show this

@@ -43,6 +43,9 @@ it('reads the options', () => {
   expect(read('--help', '--json')).toEqual({ name: 'help' })
   expect(read('-v')).toEqual({ name: 'version' })
   expect(read(link, '-i')).toEqual({ name: 'info', link, mayTryUntested: false, isJson: false })
+  expect(read(link, '-t', '-l', 'de', '--json')).toEqual({
+    ...{ name: 'text', link, language: 'de', mayTryUntested: false, isJson: true },
+  })
 })
 
 it('explains what is wrong', () => {
@@ -58,6 +61,9 @@ it('explains what is wrong', () => {
   expect(wrong(link, '-p', 'x')).toContain('"Best video", "Music", "Small file"')
   expect(wrong(link, '-s', '-p', 'Music')).toContain('Use only one of')
   expect(wrong(link, '--info', '-q', 'best')).toContain('saves nothing')
+  expect(wrong(link, '--text', '-f', 'here')).toContain('--text saves nothing')
+  expect(wrong(link, '--text', '--info')).toContain('Use only one of')
+  expect(wrong(link, '--language', 'de')).toContain('belongs to --text')
   expect(read('--json', '--nothing')).toMatchObject({ name: 'wrong', isJson: true })
 })
 
@@ -69,6 +75,8 @@ it('names every option in the help', () => {
     'preset',
     'folder',
     'info',
+    'text',
+    'language',
     'untested-site',
     'json',
   ]

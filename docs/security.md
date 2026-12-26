@@ -18,7 +18,8 @@ gone through for everything that changed. `npm test` in `shared/` checks that th
 | Videos that are not for everyone | The user's own session, which may see more                      | What a site does not call public is refused                                                          | `mobile/tests/unit/say-public.test.ts`, `desktop/tests/unit/site-sessions.test.ts`                                             |
 | Other devices at home            | A page of a website that nobody tested                          | Every connection is checked at the last moment and has to be public                                  | `desktop/tests/engine/untested-sites.test.ts`, `mobile/tests/unit/only-public.test.ts`                                         |
 | The decisions of the user        | A website that opens a `grabmux://` address                     | It can only show one video. Saving always needs a press                                              | `desktop/tests/window/open-link.spec.ts`, `shared/tests/video-link.test.ts`                                                    |
-| The decisions of the user        | A title that gives orders to an AI app                          | Off at first, four small tools, limits for each hour, titles marked as words of strangers            | `desktop/tests/unit/ai-saves.test.ts`, `desktop/tests/window/ai.spec.ts`                                                       |
+| The decisions of the user        | A title that gives orders to an AI app                          | Off at first, five small tools, limits for each hour, titles marked as words of strangers            | `desktop/tests/unit/ai-saves.test.ts`, `desktop/tests/window/ai.spec.ts`                                                       |
+| The decisions of the user        | A video whose words give orders to an AI app                    | The words are marked as those of strangers, come in small parts, and the tools stay the same few     | `desktop/tests/unit/ai-texts.test.ts`, `desktop/tests/window/ai.spec.ts`                                                       |
 | The terminal                     | A title with characters that command it                         | They are taken out before a title is shown                                                           | `desktop/tests/unit/terminal.test.ts`, `desktop/tests/window/terminal.spec.ts`                                                 |
 | The window                       | A page or text that wants more than it may                      | Sandbox, strict content policy, every message is checked, no raw HTML                                | `desktop/tests/unit/security.test.ts`, `desktop/tests/unit/answer-request.test.ts`                                             |
 | The disk and the connection      | A channel that is followed and publishes far too much           | 30 videos and 20 GB a day, no sign-in, only the lists that the user added                            | `desktop/tests/engine/followed.test.ts`, `desktop/tests/unit/followed-lists.test.ts`                                           |
@@ -128,12 +129,14 @@ An AI app does what it reads, and a title on YouTube can be an order to it. So i
   another device leaves it out, so a file from somebody else cannot switch it on.
 - The server speaks only through the input and output of `grabmux.exe`, and through the same pipe as the terminal. It opens
   no port, so no website and no other device can reach it.
-- There are four tools, for reading, saving, the progress and stopping. Their input is checked with Zod, and an extra field, like
+- There are five tools, for reading what a video is, reading its text, saving, the progress and stopping. Their input is checked with Zod, and an extra field, like
   a folder, is refused. None deletes a saved file, changes a setting, chooses a folder or says anything about sign-ins.
   An AI app can stop only what an AI app has started.
 - Titles and channel names are cut to 200 characters, without characters that hide or turn text. Each answer says that strangers
   wrote them. Descriptions of videos are not passed on at all. This makes an order in a title less likely to work, but nobody can
   promise that an AI app ignores it. What it could reach here is another public video in the save folder, within the limits.
+- The text of a video is passed on in parts of 12,000 characters, only when the AI app asks for it (GM-284). It has the same note
+  and no hidden characters. A long text gives more room for an order, so the tools allow nothing more because of it.
 - All AI apps together may read or save 40 videos in an hour, and save 5 at once. Only the times of the last hour are kept.
 - A bot check stops the site as in the window. An AI app cannot try again, and cannot open a website that nobody tested.
 - Grabmux sends nothing to the AI app that it did not ask for. What it asks for, like a title and the path of a file, goes to the

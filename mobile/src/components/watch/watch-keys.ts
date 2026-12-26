@@ -1,4 +1,4 @@
-import { useHistoryStore } from '@shared/ui/history-store'
+import { isHeld } from '@shared/ui/video-text-store'
 import { useWatchStore } from '@shared/ui/watch-store'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect } from 'react'
@@ -20,7 +20,7 @@ export function useWatchKeys(player: VideoPlayer | null): void {
       eventKeyAction: number
     }) => {
       const { at, show, areOptionsOpen } = useWatchStore.getState()
-      const isElsewhere = areOptionsOpen || useHistoryStore.getState().deleting !== null
+      const isElsewhere = areOptionsOpen || isHeld()
       if (eventKeyAction !== KEY_DOWN || isElsewhere) return
       const run: Partial<Record<string, () => void>> = {
         up: () => show(at - 1),

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type WheelEvent } from 'react'
 import { formatDuration } from '@shared/format-duration'
-import { useHistoryStore } from '@shared/ui/history-store'
+import { useIsHeld } from '@shared/ui/video-text-store'
 import { isEdge, useWatched, useWatchStore } from '@shared/ui/watch-store'
 import { DeleteDialog } from '@/components/delete-dialog'
 import { Tag } from '@/components/picture'
@@ -18,7 +18,7 @@ const WHEEL_REST_MS = 150
 export function WatchPage() {
   const { list, at, show, close, change, isPaused, isMuted, isFast, isBare, note } = useWatchStore()
   const { now, hasBefore, hasNext } = useWatched()
-  const deleting = useHistoryStore((state) => state.deleting)
+  const isHeld = useIsHeld()
   const page = useRef<HTMLElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const [time, setTime] = useState({ now: 0, all: 0 })
@@ -107,7 +107,7 @@ export function WatchPage() {
               one={one}
               ref={one === now ? video : undefined}
               isShown={one === now}
-              isHeld={deleting !== null}
+              isHeld={isHeld}
               onTime={(now, all) => setTime({ now, all })}
             />
           ))}
