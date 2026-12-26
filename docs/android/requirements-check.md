@@ -63,6 +63,7 @@ video on YouTube.** That is GM-131, and only the owner can do it.
 | Grabmux in the share menu of other apps          | Android | On Windows, `grabmux://` addresses do this. Its share window needs an app package                  |
 | Cancel in the notification                       | Android | Android asks for this notification. On Windows the window is there                                 |
 | A newer Deno without a new version of Grabmux    | Windows | Android runs only programs that came with the app. There it is QuickJS                             |
+| The command for the terminal, and AI apps        | Windows | A phone has no terminal of that kind, and AI apps on it cannot start a program (GM-268, GM-269)    |
 
 A text file with links is dropped on the window of Windows, and shared to Grabmux on Android. WhatsApp
 statuses are only on Android, because they are files of the phone.

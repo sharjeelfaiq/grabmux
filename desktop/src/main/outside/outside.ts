@@ -14,6 +14,10 @@ export class Outside {
     return save
   }
 
+  get isSaving(): boolean {
+    return this.running.size > 0
+  }
+
   hear(event: DownloadEvent): void {
     for (const save of this.running) save.hear(event)
   }

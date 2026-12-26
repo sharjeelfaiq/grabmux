@@ -20,12 +20,13 @@ const OPTIONS = {
 
 /** What somebody wants from the command. */
 type Command =
-  | { name: 'help' | 'version' }
+  | { name: 'help' | 'version' | 'mcp' }
   | { name: 'save'; wish: Wish; isJson: boolean }
   | { name: 'wrong'; message: string; isJson: boolean }
 
 /** These options are all there are. Nothing that is typed is passed on to another program. */
 export function readTyped({ args, folder }: Typed, presets: readonly Preset[]): Command {
+  if (args.length === 1 && args[0] === 'mcp') return { name: 'mcp' }
   const isJson = args.includes('--json')
   const wrong = (message: string): Command => ({ name: 'wrong', message, isJson })
   let parsed
@@ -108,5 +109,7 @@ Ctrl+C stops the download and deletes its unfinished files.
 
 It ends with 0 when everything was saved, 1 when something was not, 2 when the command was wrong,
 and 130 when you stopped it.
+
+AI apps start "grabmux mcp" to save videos for you, if you allow that in Grabmux.
 
 Save only videos that you own or have permission to save.`

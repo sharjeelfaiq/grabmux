@@ -32,6 +32,7 @@ const settings: SettingsReply = {
   defaultContainer: 'mp4',
   noticeRead: !is('first'),
   storyNoticeRead: true,
+  aiApps: false,
   theme: 'system',
   notifications: true,
   copiedLinks: 'fill',

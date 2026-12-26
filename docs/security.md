@@ -88,6 +88,26 @@ strangers (GM-268). [terminal.md](terminal.md) explains the command.
   because an installer script would cut off a long list.
 - A program that already runs as this Windows user can use the command too. It could do the same without Grabmux.
 
+## AI apps
+
+An AI app does what it reads, and a title on YouTube can be an order to it. So it gets very little (GM-269).
+[ai-apps.md](ai-apps.md) explains the tools.
+
+- It is off until the user allows it in Settings, and every single request looks at that setting. A copy of the settings for
+  another device leaves it out, so a file from somebody else cannot switch it on.
+- The server speaks only through the input and output of `grabmux.exe`, and through the same pipe as the terminal. It opens
+  no port, so no website and no other device can reach it.
+- There are four tools, for reading, saving, the progress and stopping. Their input is checked with Zod, and an extra field, like
+  a folder, is refused. None deletes a saved file, changes a setting, chooses a folder or says anything about sign-ins.
+  An AI app can stop only what an AI app has started.
+- Titles and channel names are cut to 200 characters, without characters that hide or turn text. Each answer says that strangers
+  wrote them. Descriptions of videos are not passed on at all. This makes an order in a title less likely to work, but nobody can
+  promise that an AI app ignores it. What it could reach here is another public video in the save folder, within the limits.
+- All AI apps together may read or save 40 videos in an hour, and save 5 at once. Only the times of the last hour are kept.
+- A bot check stops the site as in the window. An AI app cannot try again, and cannot open a website that nobody tested.
+- Grabmux sends nothing to the AI app that it did not ask for. What it asks for, like a title and the path of a file, goes to the
+  company behind the AI app, as everything in that chat does.
+
 ## Pages of untested websites
 
 Any page can be opened there (GM-172), also one that was made to do harm. It could send yt-dlp to a router, to another

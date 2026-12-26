@@ -50,6 +50,8 @@ export const settingsSchema = z.object({
   severalPieces: z.boolean(),
   /** Links of sites that nobody tested may be tried, after a notice. */
   untestedSites: z.boolean(),
+  /** AI apps on this PC may save videos through Grabmux. Only the Windows app can do that. */
+  aiApps: z.boolean(),
   /** For everything that is downloaded, except the recording of a stream. */
   speedLimit: speedLimitSchema,
   /** Title, channel, date and link are written into each saved file. */

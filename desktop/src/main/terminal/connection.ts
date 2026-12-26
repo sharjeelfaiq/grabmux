@@ -1,5 +1,6 @@
 import { connect, type Socket } from 'node:net'
 import { createInterface } from 'node:readline'
+import { PassThrough, type Readable } from 'node:stream'
 
 // How Grabmux and the small program grabmux.exe talk to each other. command/grabmux.cs is the other
 // side. Each message is one line: a letter, and behind it the text in base64.
@@ -34,12 +35,11 @@ const decode = (text: string) => Buffer.from(text, 'base64').toString('utf8')
 export class Terminal {
   /** Aborted by Ctrl+C, and when the terminal is closed. */
   readonly closed: AbortSignal
-  /** Hears each line that another program writes to grabmux.exe. */
-  onLine: (line: string) => void = () => undefined
-
   private constructor(
     private readonly socket: Socket,
     readonly typed: Typed,
+    /** What another program writes to grabmux.exe, line by line. */
+    readonly input: Readable,
     stopping: AbortController,
   ) {
     this.closed = stopping.signal
@@ -49,7 +49,8 @@ export class Terminal {
     const socket = connect(`\\\\.\\pipe\\grabmux-${id}`)
     const stopping = new AbortController()
     const typed: Typed = { args: [], folder: '', isWatched: false }
-    let terminal: Terminal | undefined
+    // Lines can come before anybody reads them.
+    const input = new PassThrough()
     let length = 0
     socket.on('data', (data) => {
       length = data.includes(10) ? 0 : length + data.length
@@ -57,7 +58,10 @@ export class Terminal {
     })
     // The end follows, and says the same.
     socket.on('error', () => undefined)
-    socket.once('close', () => stopping.abort())
+    socket.once('close', () => {
+      input.end()
+      stopping.abort()
+    })
     const isReady = new Promise<void>((done, fail) => {
       const limit = setTimeout(() => socket.destroy(), PATIENCE_MS)
       socket.once('close', () => fail(new Error('The terminal is gone')))
@@ -76,12 +80,12 @@ export class Terminal {
           case 's':
             return stopping.abort()
           case 'i':
-            return terminal?.onLine(text)
+            return void input.write(`${text}\n`)
         }
       })
     })
     await isReady
-    return (terminal = new Terminal(socket, typed, stopping))
+    return new Terminal(socket, typed, input, stopping)
   }
 
   /** The answer, which another program may read. */

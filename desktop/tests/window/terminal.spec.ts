@@ -4,8 +4,8 @@ import { expect, test } from '@playwright/test'
 import { linkOf } from './fake-details'
 import { fakeEngine, sampleText } from './fake-engine'
 import { launchApp, newProfile } from './launch'
-import { download, now, savedTiles, saveTo, stop } from './screen'
-import { openAgain, type, type TypedCommand } from './typed'
+import { download, now, savedTiles, stop } from './screen'
+import { openAgain, type, usedBefore, type TypedCommand } from './typed'
 
 // The real window and backend, and what somebody types in a terminal. Only yt-dlp is replaced.
 
@@ -28,15 +28,7 @@ test.beforeAll(() => {
 test.beforeEach(async () => {
   profile = newProfile()
   folder = newProfile()
-  const app = await launchApp(profile, [], programs)
-  const page = await app.firstWindow()
-  await page.evaluate(() =>
-    (
-      window as unknown as { grabmux: { setSettings(input: object): Promise<unknown> } }
-    ).grabmux.setSettings({ noticeRead: true }),
-  )
-  await saveTo(app, page, folder)
-  await app.close()
+  await usedBefore({ profile, programs }, folder)
 })
 
 const run = (...args: string[]): TypedCommand => type(args, { profile, programs })

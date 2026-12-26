@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { APP_NAME } from '@shared/app-info'
+import { AiSaves } from '../ai/ai-saves'
 import type { Outside } from '../outside/outside'
 import { Terminal } from './connection'
 import { toJson } from './plain'
@@ -16,12 +17,16 @@ interface Host {
 /** Answers every terminal in which somebody types grabmux. */
 export class Terminals {
   private open = 0
+  /** One for all AI apps, so that the limits count for them together. */
+  private readonly ai: AiSaves
 
   constructor(
     /** What is being saved for them. */
     readonly outside: Outside,
     private readonly host: Host,
-  ) {}
+  ) {
+    this.ai = new AiSaves(outside)
+  }
 
   /** Without a window, Grabmux ends when the last one is answered. */
   async answer(id: string): Promise<void> {
@@ -34,8 +39,9 @@ export class Terminals {
     } finally {
       this.open--
     }
-    // Something else may be running, like the recording of a stream that the user has planned.
-    while (this.outside.around.backend.isDownloading) await sleep(500)
+    // An AI app may have gone before its videos were saved, and the user may have planned a recording.
+    const { outside } = this
+    while (outside.isSaving || outside.around.backend.isDownloading) await sleep(500)
     if (this.open === 0 && !this.host.hasWindow()) this.host.quit()
   }
 
@@ -49,6 +55,12 @@ export class Terminals {
       case 'version':
         terminal.print(`${APP_NAME} ${host.version}`)
         return SAVED
+      case 'mcp': {
+        // Loaded only here, because most people never need it.
+        const { serveAi } = await import('../ai/serve-ai')
+        await serveAi(terminal, this.ai, host.version)
+        return SAVED
+      }
       case 'wrong': {
         const { message, isJson } = command
         if (isJson) terminal.print(toJson({ ok: false, videos: [], problem: 'wrong-use', message }))

@@ -86,6 +86,7 @@ is left out.
 | F46 | Change the quality and format of waiting videos, and undo what was removed                                    | GM-237, GM-238                             |
 | F47 | Failed downloads stay in the history with their reason and log, until the video is saved or the entry removed | GM-239                                     |
 | F48 | Save a video from a terminal, on Windows                                                                      | GM-268                                     |
+| F49 | Let an AI app read, save and stop videos through MCP, on Windows and only if the user allows it               | GM-269                                     |
 
 These rules hold for all of them:
 
@@ -103,6 +104,11 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 
 [terminal.md](terminal.md) explains the command `grabmux`. It is only for Windows, because phones have no terminal of
 that kind. It has a few options of its own, and passes nothing that is typed on to yt-dlp.
+
+### AI apps
+
+[ai-apps.md](ai-apps.md) explains the four tools for AI apps. They are only for Windows, because AI apps on a phone cannot
+start a program there. They are off at first, and the user allows them in Settings.
 
 ### Playlists
 

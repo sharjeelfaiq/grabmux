@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import SqliteDatabase from 'better-sqlite3'
 import { startUpdateServer } from '../update-server'
+import { aiApp } from '../window/ai-app'
 import {
   chooseFolder,
   data,
@@ -178,6 +179,17 @@ test('adds the command for the terminal only if the user agrees', async () => {
     timeout: 60_000,
   })
   expect(answer.trim()).toBe('Grabmux 0.1.1')
+  const server = spawn(join(commandFolder, 'grabmux.exe'), ['mcp'], { windowsHide: true })
+  let said = ''
+  server.stdout.on('data', (text: Buffer) => (said += text.toString()))
+  const ai = aiApp(
+    (line) => void server.stdin.write(`${line}\n`),
+    () => said,
+  )
+  expect(await ai.greet()).toMatchObject({ serverInfo: { version: '0.1.1' } })
+  // Off, until the user allows it.
+  expect(await ai.refusal('stop_saving', { id: '01234567' })).toContain('has not allowed')
+  server.stdin.end()
   // Without a window it ends by itself.
   await expect.poll(isRunning, { timeout: 30_000 }).toBe(false)
 
