@@ -1,6 +1,7 @@
 import { dirname } from 'node:path'
 import { JS_RUNTIME } from '@platform/system'
-import { isUntested } from '@shared/sites'
+import { isAnywhere } from '@shared/sites'
+import { FORMAT_ARGS } from '../engines/file-formats'
 import type { KeptPlayers } from '../engines/keep-player'
 import { ONLY_PUBLIC_ARGS } from '../engines/only-public'
 import type { Programs } from '../engines/programs'
@@ -12,11 +13,11 @@ export const ytDlp = ({ ytDlp: { path, connection } }: Programs) => ({
 })
 
 /**
- * Options for every yt-dlp run, so nothing on the PC changes how it behaves. A video of a site that
- * nobody tested is only read and fetched under the eyes of engines/only-public.ts.
+ * Options for every yt-dlp run, so nothing on the PC changes how it behaves. A video that can be anywhere
+ * is only read and fetched under the eyes of engines/only-public.ts.
  */
 export function commonArgs(programs: Programs, videoId: string, kept?: KeptPlayers): string[] {
-  const isGuarded = isUntested(videoId)
+  const isGuarded = isAnywhere(videoId)
   const keep = isGuarded ? programs.ytDlp.keep : kept
   return [
     ...(programs.ytDlp.leadingArgs ?? []),
@@ -36,6 +37,7 @@ export function commonArgs(programs: Programs, videoId: string, kept?: KeptPlaye
     `${JS_RUNTIME}:${programs.js.path}`,
     '--ffmpeg-location',
     dirname(programs.ffmpeg.path),
+    ...FORMAT_ARGS,
     '--encoding',
     'utf-8',
     '--color',

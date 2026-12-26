@@ -6,6 +6,7 @@ import type { FailureKind } from '@shared/failures'
 import { readListLink } from '@shared/list-link'
 import {
   idOnSite,
+  isKnown,
   isMusic,
   siteOf,
   SITES,
@@ -18,6 +19,7 @@ import { checkVideoLink } from '@shared/video-link'
 import type { Programs } from '../engines/programs'
 import type { RunningProgram } from '../running'
 import { dayOf } from './parse-details'
+import { listReadersFor } from './readers'
 import { commonArgs, isMessage, ytDlp } from './yt-dlp'
 
 const text = z.string().nullish()
@@ -182,6 +184,7 @@ export function readWhichExist(
     ...ytDlp(programs),
     args: [
       ...commonArgs(programs, ''),
+      ...listReadersFor('youtube'),
       '--simulate',
       '--yes-playlist',
       '--flat-playlist',
@@ -231,6 +234,7 @@ export function readList(
     args: [
       // See isCompleted.
       ...commonArgs(programs, id, plain && programs.ytDlp.keep),
+      ...(isKnown(site) ? listReadersFor(site) : []),
       // Printing at the end of a list would otherwise allow downloads.
       '--simulate',
       '--yes-playlist',

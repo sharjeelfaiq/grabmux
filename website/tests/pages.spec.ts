@@ -17,7 +17,11 @@ const { newest, android } = JSON.parse(
 /** From the version that understands the address on, see hasSites in src/lib/site.ts. */
 const hasField = files.includes('open-in-app.js')
 
+/** What the camera of a phone reads. Without it, the button of that page is hidden. */
+const CODE = `192.168.0.5,10.0.0.5/47653/${'0a'.repeat(32)}`
+
 for (const address of pages) {
+  const opened = address === '/connect' ? `${address}#${CODE}` : address
   test(`${address} is complete, accessible and loads only its own files`, async ({
     page,
     browserName,
@@ -34,7 +38,7 @@ for (const address of pages) {
       if (!response.ok()) problems.push(`${response.status()} ${response.url()}`)
     })
     await page.setViewportSize({ width: 320, height: 640 })
-    await page.goto(address)
+    await page.goto(opened)
 
     await expect(page.locator('h1')).toHaveCount(1)
     await expect(page).toHaveTitle(/Grabmux/)
@@ -45,7 +49,9 @@ for (const address of pages) {
     )
     await expect(page.locator('footer')).toContainText('not made, approved or sponsored by YouTube')
     const scripts = page.locator('script:not([type="application/ld+json"])')
-    await expect(scripts).toHaveCount(address === '/' && hasField ? 1 : 0)
+    await expect(scripts).toHaveCount(
+      (address === '/' && hasField) || address === '/connect' ? 1 : 0,
+    )
     const width = await page.evaluate(() => document.documentElement.scrollWidth)
     expect(width, 'fits the smallest phone').toBeLessThanOrEqual(320)
 
@@ -65,7 +71,7 @@ for (const address of pages) {
 
   test(`${address} can be used with the keyboard alone`, async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'Safari reaches links with Tab only when the user says so')
-    await page.goto(address)
+    await page.goto(opened)
     // Tab reaches the chosen one of several choices, and the arrow keys reach the others.
     const stops = page.locator('a, input:not([type=radio]), input:checked, button, [tabindex="0"]')
     for (let place = 0; place < (await stops.count()); place++) {
@@ -95,7 +101,7 @@ for (const address of pages) {
       uploadThroughput: (750 * 1024) / 8,
     })
     await tools.send('Emulation.setCPUThrottlingRate', { rate: 4 })
-    await page.goto(address)
+    await page.goto(opened)
     const { largest, shift } = await page.evaluate(async () => {
       await document.fonts.ready
       const entries = (type: string) =>
@@ -132,16 +138,17 @@ test('every answer forbids scripts, frames and other servers', async ({ request 
   const transport = headers[0]!.headers.find(({ key }) => key === 'Strict-Transport-Security')
   expect(transport?.value).toBe('max-age=63072000')
 
-  for (const address of ['/', '/download', '/help/bot-check', '/share.jpg', '/not-a-page']) {
+  const addresses = ['/', '/connect', '/download', '/help/bot-check', '/share.jpg', '/not-a-page']
+  for (const address of addresses) {
     const sent = (await request.get(address)).headers()
     const policy = sent['content-security-policy']!.split('; ')
     expect(policy).toContain("default-src 'none'")
     expect(policy).toContain("frame-ancestors 'none'")
     expect(policy).toContain("form-action 'none'")
     expect(policy).toContain("base-uri 'none'")
-    // Only the home page allows a script of its own. No part names another server or an exception.
+    // Only two pages allow a script of their own. No part names another server or an exception.
     expect(policy.filter((part) => part.startsWith('script'))).toEqual(
-      address === '/' ? ["script-src 'self'"] : [],
+      ['/', '/connect'].includes(address) ? ["script-src 'self'"] : [],
     )
     expect(policy.join(' ')).not.toMatch(/unsafe|https?:|\*/)
     expect(sent).toMatchObject({
@@ -182,7 +189,23 @@ test('no link inside the website is dead, and the sitemap has every page', async
   const listed = [...sitemap.matchAll(/<loc>https:\/\/grabmux\.app(.*?)<\/loc>/g)].map(
     ([, address]) => address || '/',
   )
-  expect(listed.sort()).toEqual([...pages].sort())
+  // This one means nothing without a code.
+  expect(listed.sort()).toEqual(pages.filter((address) => address !== '/connect').sort())
+})
+
+test('the page that a camera opens hands a code to the app, and nothing else', async ({ page }) => {
+  const button = page.getByRole('link', { name: 'Open in Grabmux' })
+  await page.goto(`/connect#${CODE}`)
+  await expect(button).toHaveAttribute('href', `grabmux://connect/${CODE}`)
+  await expect(page.getByText('There is no code in this address')).toBeHidden()
+  for (const other of ['', '#', '#javascript:alert(1)', `#${CODE}/../../open/x`, '#1.2.3.4/1/a']) {
+    await page.goto('/')
+    await page.goto(`/connect${other}`)
+    await expect(page.getByText('There is no code in this address')).toBeVisible()
+    await expect(button).toBeHidden()
+  }
+  const links = await page.request.get('/.well-known/assetlinks.json')
+  expect(await links.json()).toMatchObject([{ target: { package_name: 'app.grabmux' } }])
 })
 
 test('the download button leads to the installer of the newest version', async ({ page }) => {
