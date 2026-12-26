@@ -16,7 +16,7 @@ export function useSendChoice() {
   const there = items.filter(({ bytes }) => bytes !== null)
   const bytes = there.reduce((sum, item) => sum + (chosen.has(item.id) ? item.bytes! : 0), 0)
   return {
-    items: there.toSorted((a, b) => Number(b.id === first) - Number(a.id === first)),
+    items: [...there].sort((a, b) => Number(b.id === first) - Number(a.id === first)),
     chosen,
     choose,
     note: `The videos go straight from this ${words.thisDevice} to your ${words.otherDevice}, encrypted and in your home network.`,
