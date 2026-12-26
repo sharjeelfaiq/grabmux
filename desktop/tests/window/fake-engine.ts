@@ -8,8 +8,10 @@ export const sampleText = (name: string) => readFileSync(join(samples, name), 'u
 /** What the stand-in for yt-dlp does with one video. */
 export interface Behaviour {
   title?: string
-  /** An error while the details are read. Without it they are read normally. */
+  /** Reading ends with this error. */
   readError?: string
+  /** Not with a sign-in. */
+  needsSignIn?: boolean
   /** When it starts. */
   planned?: { at: number; text: string }
   /** Without it, the video is not read. */
@@ -18,13 +20,12 @@ export interface Behaviour {
   readDelayMs?: number
   /** Like "20261225". */
   publishedOn?: string
-  /** Only these streams are offered, and yt-dlp warns that YouTube may hold back others. */
+  /** Better streams are left out, and yt-dlp warns that YouTube may hold them back. */
   heldBackAbove?: number
-  /** One of tests/samples, for a video of another site than YouTube, like 'vimeo.json' or 'bluesky.json#quote'. */
+  /** One of tests/samples, for a video of another site, like 'vimeo.json' or 'bluesky.json#quote'. */
   sample?: string
-  /** Streams with at least this many lines are copy-protected, and yt-dlp leaves them out. */
+  /** Streams with at least this many lines are copy-protected and left out. */
   protectedFrom?: number
-  /** An error while downloading, "hang" to never finish, or "broken" for a damaged file. */
   /** By language, or null for one that cannot be downloaded. */
   subtitles?: Record<string, string | null>
   automaticCaptions?: Record<string, string | null>
@@ -35,6 +36,7 @@ export interface Behaviour {
   /** As yt-dlp tells them. */
   chapters?: object[]
   clip?: { id: string; start: number; end: number }
+  /** "broken" damages the file. */
   download?: { error: string; keepsStreams?: boolean } | 'hang' | 'broken'
   /** The behaviour is that of a playlist with this many videos. Every seventh is private. */
   listOf?: number
@@ -111,7 +113,8 @@ if (args.at(-1).includes('/results?')) {
   const link = new URL(args.at(-1))
   const id = link.searchParams.get('v') ?? link.pathname.split(/[/:]/).findLast(Boolean)
   appendFileSync(join(here, 'calls.txt'), 'read ' + id + '\\n')
-  if (videos[id]?.readError) fail(videos[id].readError)
+  const { readError, needsSignIn } = videos[id] ?? {}
+  if (readError && !(needsSignIn && args.includes('--cookies'))) fail(readError)
   const { password, planned } = videos[id] ?? {}
   if (planned && !args.includes('--ignore-no-formats-error')) fail('ERROR: ' + planned.text)
   const given = args.find((one) => one.startsWith('--video-password='))

@@ -15,7 +15,11 @@ test('says that YouTube may hold back better versions, and reads once without th
     '# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1900000000\tLOGIN_INFO\tsecret\n',
   )
   const programs = fakeEngine(join(profile, 'fake'), {
-    blocked_001: { readError: sampleText('bot-check.txt') },
+    blocked_001: {
+      title: 'First video',
+      readError: sampleText('bot-check.txt'),
+      needsSignIn: true,
+    },
     lowonly_001: { title: 'Low video', heldBackAbove: 360 },
   })
   const app = await launchApp(profile, [], programs)
@@ -29,6 +33,8 @@ test('says that YouTube may hold back better versions, and reads once without th
     await button(page, 'Use a YouTube sign-in').click()
     await button(page, 'Choose the file').click()
     await expect(page.getByRole('dialog', { name: /sign-in/ })).toHaveCount(0)
+    // It is read once more, now with the sign-in.
+    await expect(panel(page).getByText('First video')).toBeVisible()
 
     await pasteLink(page, linkOf('lowonly_001'))
     const best = panel(page).getByRole('radio', { name: / Best,/ })
