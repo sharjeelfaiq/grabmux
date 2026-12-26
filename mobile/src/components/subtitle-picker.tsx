@@ -16,6 +16,7 @@ import { Choice, RadioChoices } from '../ui/choice'
 import { Lines } from '../ui/layout'
 import { Text } from '../ui/text'
 import { TextField } from '../ui/text-field'
+import { useUnfolded } from '../ui/unfolded'
 
 interface SubtitlePickerProps {
   video: Video
@@ -24,7 +25,7 @@ interface SubtitlePickerProps {
 
 /** The languages this video has, and where to put the chosen ones. */
 export function SubtitlePicker({ video, choices }: SubtitlePickerProps) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useUnfolded()
   const [words, setWords] = useState('')
   const { languages } = choices
   const translations = translationsFor(video, { languages, isOpen, words })

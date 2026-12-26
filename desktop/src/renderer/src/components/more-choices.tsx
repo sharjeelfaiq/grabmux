@@ -93,7 +93,10 @@ function Versions({ versions }: Pick<ReturnType<typeof moreChoices>, 'versions'>
   return (
     <>
       <Note>{VERSIONS_NOTE}</Note>
-      <ul aria-label="All versions" className="divide-y divide-border border-y border-border">
+      <ul
+        aria-label="All versions"
+        className="unfolds divide-y divide-border border-y border-border"
+      >
         {versions.map((version) => (
           <li key={version.id}>
             <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">

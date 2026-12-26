@@ -7,10 +7,11 @@ import {
   useReminderProblem,
   type NextStep,
 } from '@shared/ui/bot-check'
-import { useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Button } from '../ui/button'
 import { Notice, Stack, Wrap } from '../ui/layout'
 import { Alert, Status, Text } from '../ui/text'
+import { useUnfolded } from '../ui/unfolded'
 
 interface BotCheckHelpProps {
   failure: Failure
@@ -22,7 +23,7 @@ interface BotCheckHelpProps {
 
 /** What can be tried now, and less likely things for someone who opens them. */
 export function BotCheckHelp({ failure, again, children }: BotCheckHelpProps) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useUnfolded()
   const problem = useReminderProblem()
   const { now, others } = botCheckHelp(failure)
   return (

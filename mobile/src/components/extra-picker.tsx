@@ -1,11 +1,11 @@
 import { useAppStore } from '@shared/ui/app-store'
 import { extraChoices, generalSubtitles, type ExtrasFor } from '@shared/ui/extra-choices'
-import { useState } from 'react'
 import { Button } from '../ui/button'
 import { Choice } from '../ui/choice'
 import { Stack } from '../ui/layout'
 import { Select } from '../ui/select'
 import { Status, Text } from '../ui/text'
+import { useUnfolded } from '../ui/unfolded'
 
 const choicesFor = (props: ExtrasFor) => extraChoices({ ...props, isPhone: true })
 
@@ -32,7 +32,7 @@ export function OnlyExtras(props: ExtrasFor) {
 
 /** The same for every video of a list. */
 export function ListExtras(props: ExtrasFor) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useUnfolded()
   const settings = useAppStore((state) => state.settings)
   const { text } = choicesFor(props)
   const subtitles = generalSubtitles(props.choices, settings)

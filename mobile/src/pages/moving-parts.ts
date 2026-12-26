@@ -1,6 +1,7 @@
 import { useDownloadStore } from '@shared/ui/download-store'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { useKeptStore } from '@shared/ui/kept-store'
+import { newsNow, onNews } from '@shared/ui/news'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { useUndoStore } from '@shared/ui/undo-store'
 import { useUnfinishedStore } from '@shared/ui/unfinished-store'
@@ -30,6 +31,7 @@ function order(): string {
     ids(failed),
     [filter, view],
     useUndoStore.getState().removal !== null,
+    newsNow(),
   ])
 }
 
@@ -44,6 +46,6 @@ export function moveParts(): () => void {
     if (now !== last) moveNext()
     last = now
   }
-  const ends = STORES.map((store) => store.subscribe(look))
+  const ends = [...STORES.map((store) => store.subscribe(look)), onNews(look)]
   return () => ends.forEach((end) => end())
 }

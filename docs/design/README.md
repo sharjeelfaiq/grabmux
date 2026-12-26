@@ -97,6 +97,7 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 | A step inside a panel, a page   | From the right, and from the left back   | The same                                     |
 | A question                      | Appears in the middle                    | The same                                     |
 | A row is added, moved, removed  | Appears, and the others glide            | The same                                     |
+| News, more rows, more choices   | Unfold or appear, and the rest gives way | The same                                     |
 | A download or a reading goes on | The line glides, or runs without an end  | The same                                     |
 | A switch, a loaded picture      | The knob slides, and the picture appears | The same                                     |
 | A press                         | The colour changes softly                | The colour is there at once, and goes softly |

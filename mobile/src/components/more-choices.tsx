@@ -2,12 +2,12 @@ import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/choices'
 import { isAlone } from '@shared/ui/extra-choices'
 import { CODEC_NOTE, moreChoices, VERSIONS_NOTE } from '@shared/ui/picture-choices'
-import { useState } from 'react'
 import { Button } from '../ui/button'
 import { Choice, RadioChoices } from '../ui/choice'
 import { Lines } from '../ui/layout'
 import { Select } from '../ui/select'
 import { Status, Text } from '../ui/text'
+import { useUnfolded } from '../ui/unfolded'
 import { ExtraPicker } from './extra-picker'
 import { SizeLimit } from './size-limit'
 import { SplitPicker } from './split-picker'
@@ -32,7 +32,7 @@ export const MoreChoices = (props: MoreChoicesProps) => (
 )
 
 function PictureChoices({ video, choices }: MoreChoicesProps) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useUnfolded()
   const more = moreChoices(video, choices)
   const { codecs, ticks, versions } = more
   return (

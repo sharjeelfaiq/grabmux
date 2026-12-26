@@ -8,6 +8,8 @@ interface MovingProps extends Omit<ComponentProps<'ul'>, 'ref'> {
    * looking for their places takes time. Without it, each update is looked at.
    */
   order?: string
+  /** Its parts have no ground while they move, because something lies behind them. */
+  isClear?: boolean
 }
 
 type Places = Map<Element, { left: number; top: number }>
@@ -27,7 +29,7 @@ function placesOf(list: HTMLElement): Places {
 const GLIDES = 'glides'
 
 /** Lets each part glide from where it was to its new place, and what is new appear. */
-function glide(list: HTMLElement, before: Places): void {
+function glide(list: HTMLElement, before: Places, isClear?: boolean): void {
   for (const part of list.children) {
     for (const one of part.getAnimations()) if (one.id === GLIDES) one.cancel()
   }
@@ -47,7 +49,7 @@ function glide(list: HTMLElement, before: Places): void {
     const [x, y] = [last.left - now.left, last.top - now.top]
     if (Math.abs(x) < 1 && Math.abs(y) < 1) continue
     // With a ground, so that the words of two rows never mix while one passes the other.
-    const ground = { backgroundColor: 'var(--color-background)' }
+    const ground = isClear ? {} : { backgroundColor: 'var(--color-background)' }
     const from = { translate: `${x}px ${y}px`, ...ground }
     part.animate([from, ground], { ...moves, id: GLIDES })
   }
@@ -64,13 +66,14 @@ export class Moving extends Component<MovingProps> {
   }
 
   override componentDidUpdate(_props: unknown, _state: unknown, before: Places | null): void {
-    if (before) glide(this.element.current!, before)
+    if (before) glide(this.element.current!, before, this.props.isClear)
   }
 
   override render() {
     const { as, ...props } = this.props
     // Only for this class, and not for the page.
     delete props.order
+    delete props.isClear
     // All of them take the same here.
     const List = as as 'ul'
     return <List ref={this.element as RefObject<HTMLUListElement | null>} {...props} />

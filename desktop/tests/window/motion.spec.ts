@@ -310,3 +310,24 @@ test('lets a picture appear when it is loaded', async () => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(picture).toHaveCSS('opacity', '1')
 })
+
+test('lets the page give way to news that go, and to choices that open', async () => {
+  await open()
+  await slowDown()
+  const gliding = () =>
+    page
+      .locator('main')
+      .evaluate((main) => main.getAnimations({ subtree: true }).some((one) => one.id === 'glides'))
+  expect(await gliding()).toBe(false)
+  await press('I understand')
+  await expect(button(page, 'I understand')).toHaveCount(0)
+  expect(await gliding()).toBe(true)
+  // The field for a link works while the page still moves.
+  await pasteLink(page, linkOf('works_00001'))
+  await panel(page)
+    .getByRole('button', { name: /^More choices/ })
+    .click({ force: true })
+  await press('Show all versions')
+  await expect(page.getByRole('list', { name: 'All versions' })).toBeVisible()
+  expect(await moving()).toContain('unfolds')
+})

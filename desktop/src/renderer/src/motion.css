@@ -63,6 +63,11 @@
   animation: appears var(--motion-short) linear;
 }
 
+/* What lies above the whole window for a moment. */
+.appears {
+  animation: appears var(--motion-fade) linear;
+}
+
 /* A panel comes from the right edge, where it lies. */
 @keyframes panel-comes {
   from {

@@ -40,12 +40,12 @@ export function ListExtras(props: ExtrasFor) {
       <Button aria-expanded={isOpen} aria-controls={fields} onClick={() => setIsOpen(!isOpen)}>
         {text ? `Also save: ${text}` : 'Also save'}
       </Button>
-      <div id={fields} className="space-y-3">
+      <div id={fields}>
         {isOpen && (
-          <>
+          <div className="unfolds space-y-3">
             <ExtraPicker {...props} />
             <Subtitles {...props} />
-          </>
+          </div>
         )}
       </div>
     </div>

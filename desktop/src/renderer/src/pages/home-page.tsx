@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { MAIN_SITES } from '@shared/sites'
 import { AppUpdateNotice } from '@/components/app-update'
 import { LastDownload } from '@/components/last-download'
@@ -17,11 +17,14 @@ import { Moving } from '@/components/ui/moving'
 import { UnfinishedDownloads } from '@/components/unfinished-downloads'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { onStarted, useHome } from '@shared/ui/home'
+import { newsNow, onNews } from '@shared/ui/news'
 
 /** What is being saved, what waits, and what was saved. */
 export function HomePage() {
   const load = useHistoryStore((state) => state.load)
   const { isLoaded, isFirst } = useHome()
+  // The page is drawn again when news come or go, so that what is below them can give way.
+  useSyncExternalStore(onNews, newsNow)
   useEffect(() => {
     const reload = () => void load()
     reload()
@@ -36,7 +39,7 @@ export function HomePage() {
 /** Nothing was saved yet, so there is only one thing to do. */
 function FirstStart() {
   return (
-    <main className="relative flex min-h-0 flex-1 overflow-auto">
+    <Moving as="main" isClear className="relative flex min-h-0 flex-1 overflow-auto">
       <div className="z-10 my-auto w-full max-w-160 space-y-4 px-6 py-5 md:px-16">
         <Logo className="size-12" />
         <h1 className="max-w-[10ch] text-[34px] leading-[1.08] font-bold tracking-[-.02em] md:text-[52px]">
@@ -54,7 +57,7 @@ function FirstStart() {
       <div className="absolute top-0 right-4 z-10 md:right-7">
         <SettingsButton />
       </div>
-    </main>
+    </Moving>
   )
 }
 

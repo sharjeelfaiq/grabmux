@@ -9,6 +9,7 @@ import { Button } from '../ui/button'
 import { Mark } from '../ui/choice'
 import { RADIUS, useColours } from '../ui/colours'
 import { Stack } from '../ui/layout'
+import { moveNext } from '../ui/motion'
 import { SoftPicture } from '../ui/soft-picture'
 import { Frame, Tag } from './picture'
 
@@ -21,6 +22,10 @@ export function StatusTiles() {
   const { found, ticked, tick } = useStatusStore()
   const saved = useHistoryStore((state) => state.items)
   const [count, setCount] = useState(STEP)
+  const more = () => {
+    moveNext()
+    setCount(count + STEP)
+  }
   const columns = Math.max(2, Math.floor(useWindowDimensions().width / 130))
   if (found?.state !== 'found') return null
   const isSaved = (name: string) =>
@@ -47,9 +52,7 @@ export function StatusTiles() {
           </View>
         ))}
       </View>
-      {found.items.length > count && (
-        <Button onPress={() => setCount(count + STEP)}>Show more</Button>
-      )}
+      {found.items.length > count && <Button onPress={more}>Show more</Button>}
     </Stack>
   )
 }

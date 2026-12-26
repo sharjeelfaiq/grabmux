@@ -8,6 +8,7 @@ import { Button } from '../ui/button'
 import { useColours } from '../ui/colours'
 import { Dialog } from '../ui/dialog'
 import { Stack, Wrap } from '../ui/layout'
+import { moveNext } from '../ui/motion'
 import { Alert, Heading, Text } from '../ui/text'
 import { HistorySearchBar } from './history-search'
 import { FailedTile, SavedTile } from './saved-tile'
@@ -24,6 +25,10 @@ export function Saved() {
   const { problem, show, deleting } = useHistoryStore()
   const { entries, search, nothing, filter, filters, total, isEmpty } = useHistoryList()
   const [count, setCount] = useState(STEP)
+  const more = () => {
+    moveNext()
+    setCount(count + STEP)
+  }
   const [isAsking, setIsAsking] = useState(false)
   const columns = columnsFor(useWindowDimensions().width)
   if (isEmpty && !problem) return null
@@ -61,7 +66,7 @@ export function Saved() {
           </View>
         ))}
       </View>
-      {entries.length > count && <Button onPress={() => setCount(count + STEP)}>Show more</Button>}
+      {entries.length > count && <Button onPress={more}>Show more</Button>}
       <View
         style={{
           flexDirection: 'row',

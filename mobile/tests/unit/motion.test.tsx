@@ -20,6 +20,7 @@ import { Sheet, SheetRoom } from '@/ui/sheet'
 import { SoftPicture } from '@/ui/soft-picture'
 import { Switch } from '@/ui/switch'
 import { Text } from '@/ui/text'
+import { useUnfolded } from '@/ui/unfolded'
 
 const close = () => undefined
 let stop: () => void
@@ -124,9 +125,28 @@ describe.each([
     useQueueStore.setState({ progress: { jobId: 'job', report: {} } as never })
     change(2, 1)
     expect(tell).toHaveBeenCalledTimes(hasMotion ? 2 : 0)
+    // News above the videos come or go.
+    const { useOutageStore } =
+      jest.requireActual<typeof import('@shared/ui/outage-store')>('@shared/ui/outage-store')
+    useOutageStore.setState({ news: { isClosed: false } as never })
+    expect(tell).toHaveBeenCalledTimes(hasMotion ? 3 : 0)
+    useOutageStore.setState({ news: { isClosed: true } as never })
+    expect(tell).toHaveBeenCalledTimes(hasMotion ? 4 : 0)
     end()
     change()
-    expect(tell).toHaveBeenCalledTimes(hasMotion ? 2 : 0)
+    expect(tell).toHaveBeenCalledTimes(hasMotion ? 4 : 0)
+  })
+
+  it('lets the rest give way when choices are opened', async () => {
+    const tell = jest.spyOn(LayoutAnimation, 'configureNext').mockImplementation(() => undefined)
+    const Choices = () => {
+      const [isOpen, setIsOpen] = useUnfolded()
+      return <Text onPress={() => setIsOpen(!isOpen)}>{isOpen ? 'Open' : 'Closed'}</Text>
+    }
+    await render(<Choices />)
+    await fireEvent.press(screen.getByText('Closed'))
+    expect(screen.getByText('Open')).toBeTruthy()
+    expect(tell).toHaveBeenCalledTimes(hasMotion ? 1 : 0)
   })
 
   it('lets the bar of a download glide to each report', async () => {
