@@ -275,6 +275,17 @@ export async function clearLog(triesLeft = 5) {
   }
 }
 
+/** Android sometimes ends the answer early with an error, too. */
+async function readLog(triesLeft = 5) {
+  try {
+    return adb('logcat', '-d')
+  } catch (error) {
+    if (triesLeft === 1) throw error
+    await sleep(1000)
+    return readLog(triesLeft - 1)
+  }
+}
+
 /** Runs what was given to test(), one after the other. A test returns why it does not suit this phone. */
 export async function runTests(title) {
   const server = spawn('node', [join(import.meta.dirname, 'video-server.mjs')], { stdio: 'ignore' })
@@ -301,7 +312,7 @@ export async function runTests(title) {
     }
   } finally {
     server.kill()
-    const log = adb('logcat', '-d')
+    const log = await readLog()
     writeFileSync(join(results, `${title}-logcat.txt`), log)
     const crashes = log
       .split('\n')
