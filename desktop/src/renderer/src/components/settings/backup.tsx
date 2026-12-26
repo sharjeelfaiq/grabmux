@@ -1,34 +1,26 @@
 import { BACKUP_NOTE, backupTexts, useBackupStore } from '@shared/ui/backup-store'
-import { Row } from '@/components/rows'
+import { Buttons, Note, Problem, SettingLine } from '@/components/settings/line'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Tick } from '@/components/ui/tick'
 
 /** One file with the history and the settings, for another PC or phone. */
-export function BackupRow() {
+export function BackupLine() {
   const { isBusy, message, problem, save, open } = useBackupStore()
   return (
-    <Row
-      name="Move to another device"
-      note={BACKUP_NOTE}
-      control={
-        <>
-          <Button disabled={isBusy} onClick={() => void save()}>
-            Save a copy
-          </Button>
-          <Button disabled={isBusy} onClick={() => void open()}>
-            Open a copy
-          </Button>
-        </>
-      }
-    >
+    <SettingLine name="Move to another device">
+      <Note>{BACKUP_NOTE}</Note>
+      <Buttons>
+        <Button disabled={isBusy} onClick={() => void save()}>
+          Save a copy
+        </Button>
+        <Button disabled={isBusy} onClick={() => void open()}>
+          Open a copy
+        </Button>
+      </Buttons>
       {message && <p role="status">{message}</p>}
-      {problem && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
-      )}
-    </Row>
+      {problem && <Problem>{problem}</Problem>}
+    </SettingLine>
   )
 }
 

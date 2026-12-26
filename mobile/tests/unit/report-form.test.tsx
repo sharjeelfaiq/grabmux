@@ -22,26 +22,27 @@ it('offers the form without an account first, and opens it with nothing added', 
     '@/components/failure-message',
   )
   await render(<LogButtons log="a.log" />)
+  await press('Log and report')
   expect(screen.getByText(reportWords.besideLog)).toBeOnTheScreen()
   const names = screen.getAllByRole('button').map((button) => button.props.accessibilityLabel)
   await press('Report a problem')
   expect(open).toHaveBeenLastCalledWith(REPORT_PAGE)
   await press('Use GitHub instead')
   expect(open).toHaveBeenLastCalledWith(FEEDBACK_PAGE)
-  expect(names).toHaveLength(4)
+  expect(names).toHaveLength(5)
 })
 
 it('opens the help and the website with nothing added', async () => {
   const open = jest.spyOn(Linking, 'openURL').mockResolvedValue()
   const { client } = startBackend({ version: '1.0.0', isRelease: false, databaseName: 'help.db' })
   globalThis.grabmux = client
-  const { HelpButton } = jest.requireActual<typeof import('@/components/feedback-button')>(
-    '@/components/feedback-button',
+  const { HelpSettings } = jest.requireActual<typeof import('@/components/settings/app-settings')>(
+    '@/components/settings/app-settings',
   )
   const { AboutPage } =
     jest.requireActual<typeof import('@/pages/about-page')>('@/pages/about-page')
-  await render(<HelpButton />)
-  await press('Open the help')
+  await render(<HelpSettings />)
+  await press('Help, opens in your browser')
   expect(open).toHaveBeenLastCalledWith(HELP_PAGE)
   await render(<AboutPage />)
   await press('Open the website')

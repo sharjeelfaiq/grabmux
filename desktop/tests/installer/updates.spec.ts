@@ -20,6 +20,7 @@ import { migrations } from '@shared/backend/database/migrations'
 import { fillRows, type Places } from '../../../shared/tests/made-up-content'
 import { contentOf, expectedContent } from '../../../shared/tests/old-databases'
 import { startUpdateServer } from '../update-server'
+import { unfold } from '../window/screen'
 import {
   answerPicker,
   chooseFolder,
@@ -77,7 +78,7 @@ async function startAgain() {
 async function expectEverything() {
   const { app, page, version } = await openApp()
   expect(version).toBe(NEXT)
-  const unfinished = page.getByRole('region', { name: 'Unfinished downloads' })
+  const unfinished = await unfold(page, 'Unfinished downloads')
   await expect(unfinished).toContainText('Title of fff')
   await expect(unfinished.getByRole('button', { name: /^Continue/ })).toBeEnabled()
   const { history, session } = await page.evaluate(async () => {

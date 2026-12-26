@@ -4,7 +4,17 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { button, downloadButton, lastDownload, panel, savedTiles, saveTo } from './screen'
+import {
+  button,
+  downloadButton,
+  lastDownload,
+  leaveOptions,
+  openQuality,
+  option,
+  panel,
+  savedTiles,
+  saveTo,
+} from './screen'
 
 // The real window and backend. Only yt-dlp is replaced, so none of the sites is contacted.
 const onSoundCloud = (name: string) => ({
@@ -55,13 +65,14 @@ test('saves a track, with choices for sound only', async () => {
 
 test('corrects the title and the artist of a track before it is saved', async () => {
   await pasteLink(page, 'https://soundcloud.com/kite-club/red-kites')
-  const row = panel(page).getByRole('button', { name: /^Title and artist/ })
+  const row = await option(page, 'Title and artist')
   await expect(row).toContainText('Kite Club, Red kites')
   await row.click()
   await panel(page).getByLabel('Title', { exact: true }).fill('Blue kites')
   await panel(page).getByLabel('Artist', { exact: true }).fill('Ana')
-  await button(page, 'Use these details').click()
+  await button(page, 'Done').click()
   await expect(row).toContainText('Ana, Blue kites')
+  await leaveOptions(page)
   await downloadButton(page).click()
   await expect(lastDownload(page)).toContainText('Saved and checked')
   expect(readdirSync(folder)).toEqual(['Blue kites [kite-club-red-kites].m4a'])
@@ -74,7 +85,11 @@ test('opens the set of a short link and saves its tracks', async () => {
   await expect(panel(page)).toContainText('Keep this list to get its new tracks later')
   const rows = page.getByRole('list', { name: 'Videos of the list' }).getByRole('listitem')
   await expect(rows.nth(1)).toContainText('Only a short part can be heard')
-  const names = await panel(page).getByLabel('Quality').locator('option').allTextContents()
+  await openQuality(page)
+  const names = await panel(page)
+    .getByRole('combobox', { name: 'Quality' })
+    .locator('option')
+    .allTextContents()
   expect(names).toEqual([
     'Audio only',
     'Audio only (M4A)',
@@ -87,7 +102,7 @@ test('opens the set of a short link and saves its tracks', async () => {
     'Audio only (WAV)',
   ])
   await button(page, 'Download 2 tracks').click()
-  await expect(savedTiles(page)).toHaveCount(2)
+  await expect(await savedTiles(page)).toHaveCount(2)
   expect(readdirSync(join(folder, 'Hills'))).toHaveLength(2)
 })
 

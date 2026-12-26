@@ -124,7 +124,7 @@ test('saves two of them unchanged and marks them', async () => {
     check(before.includes(sum), `${name} is not the same`)
   }
   shell('input keyevent KEYCODE_BACK')
-  await waitFor(/^WhatsApp Status, /, 20)
+  await waitFor(/^WhatsApp Status 2/, 20)
   picture('statuses-in-history')
 })
 

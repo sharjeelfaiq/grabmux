@@ -2,7 +2,7 @@ import type { Video } from '@shared/api'
 import { CODEC_NAMES, differences, MAX_FPS, versionName, wishNames } from '@shared/picture'
 import type { PictureCodec, PictureWish, Version } from '@shared/picture'
 import { sizeProblem, versionFor, versionsLeft } from '@shared/choose-version'
-import { CONTAINER_NAMES, upTo, type Container } from '@shared/quality'
+import { CONTAINER_NAMES, type Container } from '@shared/quality'
 import { chosenIn, type Choices } from './choices'
 import { ofPart } from './part-choices'
 import { CONTAINER_CHOICES } from './settings-choices'
@@ -67,18 +67,15 @@ export function moreChoices(whole: Video, choices: Choices) {
     choosePicture(next)
   }
   const fits: Container[] = version?.fits ?? []
+  const wishes = isCompatible ? [] : wishNames(picture)
+  const typeText = [
+    CONTAINER_NAMES[container],
+    ...(picture.version && version ? [versionName(version)] : wishes),
+  ].join(', ')
   const isUsual = CONTAINER_CHOICES.some(({ value }) => value === container)
   return {
-    /** In one line, for the panel of the video. */
-    text: [
-      CONTAINER_NAMES[container],
-      ...(picture.version && version
-        ? [versionName(version)]
-        : isCompatible
-          ? []
-          : wishNames(picture)),
-      ...(maxMb === null ? [] : [upTo(maxMb)]),
-    ].join(', '),
+    /** In one line. */
+    typeText,
     /** Nothing when it cannot be chosen. */
     containers: isCompatible
       ? null

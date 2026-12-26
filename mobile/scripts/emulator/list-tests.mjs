@@ -1,6 +1,7 @@
 // Playlists, and the folders of files. The list of tests/video-info.ts has one video, the clip.
 import {
   APP,
+  addToQueue,
   api,
   check,
   control,
@@ -44,7 +45,7 @@ test('puts a playlist into the queue as one row, and takes it out again', async 
   picture('playlist')
   await touch('None')
   await touchBelow(/^1\. Local: clip/)
-  await touch('Add to queue')
+  await addToQueue()
   await waitFor(/^Added to the queue: 1 video/)
   // This message goes away by itself after some seconds, and then everything below it moves up.
   await until(() => find('Next') && !find(/^Added to the queue: /), 'the end of the message', 20)
@@ -62,6 +63,7 @@ test('saves a playlist into its own folder, with a number', async () => {
   await touch('All')
   await touch('Filter and order')
   await touchBelow('Number the files in the order of the playlist')
+  await touch('Done')
   await touch('Download 1 video')
   await until(() => inFolder().length === 1, 'the file in the folder of the playlist', 120)
   const [file] = inFolder()
@@ -103,7 +105,7 @@ test('sorts files into folders, and gives them the day they were published', asy
   }
   const folders = ['Folder for each site', 'Folder for each channel']
   await restart()
-  await openSettings('Files')
+  await openSettings(/^Names and folders/)
   for (const name of folders) await turn(name)
   picture('names-and-folders')
   await touchBelow('Day of the download')
@@ -115,7 +117,7 @@ test('sorts files into folders, and gives them the day they were published', asy
   const [day] = shell(`stat -c %y ${folder}/*`).split(' ')
   check(day === '2026-12-24', `The file is from ${day}`)
 
-  await openSettings('Files')
+  await openSettings(/^Names and folders/)
   for (const name of folders) await turn(name)
   await touchBelow('Day it was published')
   await touch('Day of the download')

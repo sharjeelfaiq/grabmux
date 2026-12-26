@@ -4,6 +4,7 @@ import type { ComponentType } from 'react'
 import { AppState, BackHandler } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import '../native/engine'
+import { linkField } from './screens'
 
 // The real screen and the real queue. Only the reading of the playlist is played, see
 // desktop/tests/window/playlists.spec.ts for that part, which both apps share.
@@ -70,6 +71,7 @@ const save = (videos: string) => screen.getByRole('button', { name: `Download ${
 async function openList(reply: ListReply) {
   const asked = jest.spyOn(grabmux, 'openList').mockResolvedValue(reply)
   await render(<App />)
+  await linkField()
   await type('Video link', `${LINK}&si=who-shared-it`)
   await waitFor(() => expect(asked).toHaveBeenCalledWith({ link: LINK }))
 }
@@ -91,10 +93,11 @@ it('shows a playlist, and adds the ticked videos to the queue', async () => {
   await only('first')
   expect(screen.getByRole('alert')).toHaveTextContent(/Write the numbers like 5 to 20/)
   await only('6 to 8')
+  await press('Number the files in the order of the playlist', 'checkbox')
+  await press('Done')
   expect(save('2 videos')).toBeEnabled()
 
-  await press('Number the files in the order of the playlist', 'checkbox')
-  await press('Add to queue')
+  await press('Later: Add to queue')
   await waitFor(async () =>
     expect(await grabmux.getQueue()).toMatchObject({
       isRunning: false,
@@ -127,11 +130,14 @@ it('starts a list with one quality, and says before that it does not fit', async
   expect(await screen.findByText(/^The files get a folder .* Roughly \d+ MB/)).toBeOnTheScreen()
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Only 2 GB is free.'))
   const [first] = space.mock.calls[0]!
+  await press('Quality: Plays anywhere')
   await press('Quality: Plays anywhere', 'combobox')
   await press('480p', 'radio')
+  await press('Done')
   await waitFor(() => expect(space.mock.lastCall![0].bytes).toBeLessThan(first.bytes))
   await press('Filter and order')
   await only('1 to 2')
+  await press('Done')
   await press('Download 2 videos')
   await waitFor(() => expect(sent).toHaveBeenCalled())
   expect(sent.mock.calls[0]![0]).toMatchObject({
@@ -156,6 +162,7 @@ it('shows a long playlist in parts, and keeps what was chosen for the later ones
   expect(more).toHaveBeenCalledWith({ from: 100 })
   await press('Filter and order')
   await only('90 to 110')
+  await press('Done')
   // Without 91 and 98, which are private.
   expect(save('9 videos')).toBeEnabled()
   await act(async () => answer({ entries: entries(101, 900), isComplete: true, isCutOff: false }))

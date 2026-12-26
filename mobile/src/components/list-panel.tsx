@@ -5,24 +5,25 @@ import { useSpaceProblem } from '@shared/ui/list-space'
 import { useListStore } from '@shared/ui/list-store'
 import { hasPicture, listProblem, useListTexts, waitingTexts } from '@shared/ui/list-texts'
 import { useSavedMark } from '@shared/ui/saved-before'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { FlatList, Pressable, View } from 'react-native'
 import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
-import { Choice, RadioChoices } from '../ui/choice'
+import { Choice } from '../ui/choice'
 import { RADIUS, useColours } from '../ui/colours'
 import { Stack, Wrap } from '../ui/layout'
 import { Released } from '../ui/released'
-import { Sheet, SheetTitle } from '../ui/sheet'
+import { Sheet, SHEET_PADDING, SheetTitle } from '../ui/sheet'
 import { SoftPicture } from '../ui/soft-picture'
 import { Alert, Status, Text } from '../ui/text'
+import { WordTabs } from '../ui/word-tabs'
 import { FailureMessage } from './failure-message'
 import { KeepList } from './kept-lists'
-import { ListChoices } from './list-choices'
-import { BackToResults, closePanel, CloseButton, Footer, Simple } from './panel-parts'
+import { ListChoices, ListStepPage, type ListStep } from './list-choices'
+import { BackToResults, closePanel, Footer, Simple } from './panel-parts'
 import { useSavedPicture } from './picture'
 
-const ROW = 72
+const ROW = 76
 
 /** The videos of a playlist or a channel, to choose which of them go to the queue. */
 export function ListPanel({ opened }: { opened: OpenedList }) {
@@ -64,6 +65,8 @@ function Videos({ title }: { title: string }) {
   const { empty, videos } = useListTexts()
   const { ticked, tick, isComplete, hasPlaylists } = useListStore()
   const openPlaylist = useChannelStore((store) => store.openPlaylist)
+  const [step, setStep] = useState<ListStep | null>(null)
+  if (step) return <ListStepPage step={step} onBack={() => setStep(null)} />
   return (
     <Sheet
       label={title}
@@ -75,11 +78,11 @@ function Videos({ title }: { title: string }) {
           accessibilityLabel={hasPlaylists ? 'Playlists of the channel' : 'Videos of the list'}
           keyboardShouldPersistTaps="handled"
           style={{ flexGrow: 0, flexShrink: 1 }}
-          contentContainerStyle={{ padding: 16 }}
+          contentContainerStyle={{ padding: SHEET_PADDING, paddingTop: 12 }}
           keyExtractor={(_entry, index) => `${index}`}
           extraData={ticked}
           initialNumToRender={12}
-          ListHeaderComponent={<Head title={title} />}
+          ListHeaderComponent={<Head title={title} open={setStep} />}
           ListEmptyComponent={isComplete ? <Text>{empty}</Text> : undefined}
           renderItem={({ item: { entry, place } }) => (
             <Row
@@ -97,15 +100,13 @@ function Videos({ title }: { title: string }) {
 }
 
 /** Everything above the videos. */
-function Head({ title }: { title: string }) {
+function Head({ title, open }: { title: string; open: (step: ListStep) => void }) {
   const { facts, progress, problem } = useListTexts()
   const { entries, isComplete, refusal, hasPlaylists } = useListStore()
   const { tab, choose } = useChannelStore()
   return (
     <Stack style={{ paddingBottom: 12 }}>
-      <SheetTitle title={title}>
-        <CloseButton />
-      </SheetTitle>
+      <SheetTitle title={title} onClose={closePanel} />
       {facts !== '' && <Text tone="muted">{facts}</Text>}
       <BackToResults />
       <ChannelParts />
@@ -117,7 +118,9 @@ function Head({ title }: { title: string }) {
         </Status>
       )}
       {problem && <Alert>{problem}</Alert>}
-      {!refusal && !hasPlaylists && (!isComplete || entries.length > 0) && <ListChoices />}
+      {!refusal && !hasPlaylists && (!isComplete || entries.length > 0) && (
+        <ListChoices open={open} />
+      )}
     </Stack>
   )
 }
@@ -128,20 +131,21 @@ function ChannelParts() {
   if (isInPlaylist && tab) {
     return (
       <Wrap>
-        <Button isSmall onPress={() => void choose(tab)}>
-          Back to the playlists
-        </Button>
+        <Button onPress={() => void choose(tab)}>Back to the playlists</Button>
       </Wrap>
     )
   }
   if (tabs.length < 2) return null
   return (
-    <RadioChoices
-      label="Parts of the channel"
-      choices={tabs}
-      chosen={tab}
-      onChange={(tab) => void (tab && choose(tab))}
-    />
+    <View style={{ marginHorizontal: -SHEET_PADDING }}>
+      <WordTabs
+        role="radio"
+        label="Parts of the channel"
+        choices={tabs}
+        chosen={tab}
+        onChange={(tab) => void (tab && choose(tab))}
+      />
+    </View>
   )
 }
 
@@ -153,35 +157,36 @@ function SaveButtons() {
   if (asked && question) {
     return (
       <Footer note={<Alert>{question}</Alert>}>
-        <Wrap>
-          <Button onPress={forgetAsked}>Choose fewer</Button>
-          <Button
-            variant="default"
-            style={{ flexGrow: 1 }}
-            disabled={!canAdd}
-            onPress={() => press(asked.start)}
-          >
-            {asked.start ? 'Yes, download' : 'Yes, add'} {count}
-          </Button>
-        </Wrap>
+        <Button variant="default" isLarge disabled={!canAdd} onPress={() => press(asked.start)}>
+          {asked.start ? 'Yes, download' : 'Yes, add'} {count}
+        </Button>
+        <Button variant="plain" onPress={forgetAsked}>
+          Choose fewer
+        </Button>
       </Footer>
     )
   }
   return (
     <Footer note={<FolderNote />}>
-      <Wrap>
-        <Button disabled={!canAdd} onPress={() => press(false)}>
-          Add to queue
-        </Button>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Button
           variant="default"
-          style={{ flexGrow: 1 }}
+          isLarge
+          style={{ flex: 1 }}
           disabled={!canAdd}
           onPress={() => press(true)}
         >
           Download {count}
         </Button>
-      </Wrap>
+        <Button
+          variant="plain"
+          accessibilityLabel="Later: Add to queue"
+          disabled={!canAdd}
+          onPress={() => press(false)}
+        >
+          Later
+        </Button>
+      </View>
     </Footer>
   )
 }
@@ -214,7 +219,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
   const mark = useSavedMark(entry.id)
   const kept = useSavedPicture(thumbnailUrl || problem ? null : entry.id)
   const address = thumbnailUrl ?? kept
-  const line = { minHeight: ROW, borderTopWidth: 1, borderTopColor: colours.border } as const
+  const line = { minHeight: ROW } as const
   if (problem) {
     return (
       <View style={[line, { justifyContent: 'center', paddingLeft: 36, paddingVertical: 8 }]}>
@@ -230,7 +235,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
   const picture = hasPicture(entry.id) && (
     <View
       style={{
-        width: 80,
+        width: 104,
         aspectRatio: 16 / 9,
         borderRadius: RADIUS.small,
         overflow: 'hidden',

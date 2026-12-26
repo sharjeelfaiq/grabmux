@@ -49,7 +49,7 @@ async function save(name: string, choose: (page: Page) => Promise<void>) {
 
 test('saves a video from the window to a finished file', async () => {
   const { file, codecs } = await save('video', async (page) => {
-    await expect(panel(page).getByRole('radio', { name: / Best,/ })).toBeChecked({
+    await expect(panel(page).getByRole('radio', { name: /^Best,/ })).toBeChecked({
       timeout: STARTUP,
     })
   })

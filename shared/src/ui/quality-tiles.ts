@@ -13,8 +13,10 @@ import { estimatedBytes } from './size-text'
 /** One quality to press. */
 export interface QualityTile {
   key: string
-  label: string
-  note: string
+  name: string
+  /** What else is known. */
+  facts: string
+  size: string
   choice: QualityChoice
   isChosen: boolean
 }
@@ -35,15 +37,13 @@ export function pictureTiles(video: Video, chosen: QualityChoice): QualityTile[]
     index === 0
       ? {
           key: 'best',
-          label,
-          note: `Best, ${size(bytes)}`,
+          ...{ name: 'Best', facts: labelFacts(label).join(', '), size: size(bytes) },
           choice: { kind: 'best' },
           isChosen: isBest,
         }
       : {
           key: `${resolution}`,
-          label,
-          note: size(bytes),
+          ...listed(label, size(bytes)),
           choice: { kind: 'resolution', resolution },
           isChosen: resolution === used,
         },
@@ -52,8 +52,9 @@ export function pictureTiles(video: Video, chosen: QualityChoice): QualityTile[]
     ...(tiles.length > 0 ? tiles : [bestWithoutFacts(isBest)]),
     {
       key: 'compatible',
-      label: 'Plays anywhere',
-      note: compatible ? `${compatible.label}, ${size(compatible.estimatedBytes)}` : 'Size unknown',
+      name: 'Plays anywhere',
+      facts: compatible ? `${labelFacts(compatible.label)[0]} MP4` : 'MP4',
+      size: size(compatible?.estimatedBytes),
       choice: { kind: 'compatible' },
       isChosen: chosen.kind === 'compatible',
     },
@@ -62,11 +63,31 @@ export function pictureTiles(video: Video, chosen: QualityChoice): QualityTile[]
 
 const bestWithoutFacts = (isChosen: boolean): QualityTile => ({
   key: 'best',
-  label: 'Best',
-  note: 'Size unknown',
+  ...{ name: 'Best', facts: '', size: 'Size unknown' },
   choice: { kind: 'best' },
   isChosen,
 })
+
+/** A label of a site, like 1080p60, as "1080p" and "60 fps". */
+function labelFacts(label: string): string[] {
+  const [, picture, speed] = /^(\d+p)(\d+)$/.exec(label) ?? []
+  return picture && speed ? [picture, `${speed} fps`] : [label]
+}
+function listed(label: string, size: string) {
+  const [name = label, facts = ''] = labelFacts(label)
+  return { name, facts, size }
+}
+
+const SMALLEST_SHOWN = 360
+const FEW = 5
+
+/** A long list ends with 360p. The smaller ones are one press away, unless one of them is chosen. */
+export function shortList(tiles: QualityTile[]) {
+  const isSmall = ({ choice, isChosen }: QualityTile) =>
+    !isChosen && choice.kind === 'resolution' && choice.resolution < SMALLEST_SHOWN
+  const shown = tiles.length > FEW ? tiles.filter((tile) => !isSmall(tile)) : tiles
+  return { shown, hidden: tiles.length - shown.length }
+}
 
 /** The kinds of sound that can be saved on their own. */
 export function soundTiles(video: Video, chosen: QualityChoice): QualityTile[] {
@@ -75,8 +96,8 @@ export function soundTiles(video: Video, chosen: QualityChoice): QualityTile[] {
     const isChosen = chosen.kind === 'audio' && value === format
     // The size of an MP3 depends on its level.
     const choice = isChosen ? chosen : withSoundFormat(value)
-    const note = sizeIn(video)(estimatedBytes(video, choice))
-    return { key: value, label, note, choice, isChosen }
+    const size = sizeIn(video)(estimatedBytes(video, choice))
+    return { key: value, name: label, facts: '', size, choice, isChosen }
   })
 }
 

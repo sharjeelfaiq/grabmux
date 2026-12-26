@@ -1,20 +1,20 @@
-import { asksForPassword, failureMessage, explain, type Failure } from '@shared/failures'
+import { asksForPassword, failureMessage } from '@shared/failures'
 import {
+  LOG_AND_REPORT,
+  reportParts,
   showLog,
   useNextStep,
   type FailureMessageProps,
+  type FailureReportProps,
   type LogButtonsProps,
-  type NextStep,
 } from '@shared/ui/failure-step'
 import { reportWords } from '@shared/reports'
-import { hasSignIn } from '@shared/sites'
-import { signInOf } from '@shared/ui/sign-in'
 import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
-import { useColours } from '../ui/colours'
 import { Stack, Wrap } from '../ui/layout'
 import { Heading, Status, Text } from '../ui/text'
+import { useUnfolded } from '../ui/unfolded'
 import { BotCheckHelp } from './bot-check'
 import { FeedbackButton } from './feedback-button'
 import { OutageNote } from './outage'
@@ -38,31 +38,12 @@ export function FailureMessage(props: FailureMessageProps) {
   )
 }
 
-interface FailureReportProps {
-  failure: Failure
-  message: string
-  note?: string
-  step?: NextStep
-  /** Beside a main step that waits. */
-  again?: NextStep
-  onSignedIn: () => void
-  /** More buttons. */
-  children?: ReactNode
-}
-
 /** One plain message, one next step, and the log. */
-export function FailureReport(props: FailureReportProps) {
+export function FailureReport(props: FailureReportProps & { children?: ReactNode }) {
   const { failure, message, note, step, again, onSignedIn, children } = props
-  const colours = useColours()
-  const { title, next } = explain(failure.kind, failure.site)
-  const site = failure.site ?? 'youtube'
+  const { title, asksForFolder, isBotCheck, signIn: offer } = reportParts(failure)
   const [isSigningIn, setIsSigningIn] = useState(false)
-  const isBotCheck = failure.kind === 'bot-check'
-  const signIn = failure.signIn && hasSignIn(site) && (
-    <Button onPress={() => setIsSigningIn(true)}>
-      {failure.signIn === 'none' ? `Use ${signInOf(site)}` : 'Replace the sign-in'}
-    </Button>
-  )
+  const signIn = offer && <Button onPress={() => setIsSigningIn(true)}>{offer.label}</Button>
   return (
     <Stack>
       <Heading accessibilityLiveRegion="assertive">{title}</Heading>
@@ -71,7 +52,7 @@ export function FailureReport(props: FailureReportProps) {
       ))}
       <OutageNote kind={failure.kind} />
       {note && <Text>{note}</Text>}
-      {next === 'continue' && (
+      {asksForFolder && (
         <View>
           <Text size="small" tone="muted">
             Goes to
@@ -85,7 +66,7 @@ export function FailureReport(props: FailureReportProps) {
             {step.label}
           </Button>
         )}
-        {next === 'continue' && <ChangeFolderButton />}
+        {asksForFolder && <ChangeFolderButton />}
         {children}
         {!isBotCheck && signIn}
       </Wrap>
@@ -94,21 +75,10 @@ export function FailureReport(props: FailureReportProps) {
           {signIn}
         </BotCheckHelp>
       )}
-      {failure.log && (
-        <View
-          style={{
-            marginTop: 8,
-            paddingTop: 8,
-            borderTopWidth: 1,
-            borderTopColor: colours.border,
-          }}
-        >
-          <LogButtons key={failure.log} log={failure.log} />
-        </View>
-      )}
-      {isSigningIn && hasSignIn(site) && (
+      {failure.log && <LogButtons key={failure.log} log={failure.log} />}
+      {isSigningIn && offer && (
         <SignInDialog
-          site={site}
+          site={offer.site}
           onClose={() => setIsSigningIn(false)}
           onAdded={() => {
             setIsSigningIn(false)
@@ -122,36 +92,44 @@ export function FailureReport(props: FailureReportProps) {
 
 export function LogButtons({ log, title }: LogButtonsProps) {
   const [note, setNote] = useState<string | null>(null)
+  const [isOpen, setIsOpen] = useUnfolded()
   const use = async (action: 'open' | 'copy') => setNote(await showLog({ log, action }))
+  const button = (name: string, action: 'open' | 'copy') => (
+    <Button
+      variant="row"
+      accessibilityLabel={title ? `${name}: ${title}` : undefined}
+      onPress={() => void use(action)}
+    >
+      {name}
+    </Button>
+  )
   return (
     <>
-      {!title && <Text tone="muted">For a problem report:</Text>}
-      {title ? (
+      {!title && (
+        <Button
+          variant="plain"
+          style={{ alignSelf: 'flex-start', marginLeft: -8 }}
+          accessibilityState={{ expanded: isOpen }}
+          onPress={() => setIsOpen(!isOpen)}
+        >
+          {LOG_AND_REPORT}
+        </Button>
+      )}
+      {(title || isOpen) && (
         <>
-          <Button accessibilityLabel={`Open log: ${title}`} onPress={() => void use('open')}>
-            Open log
-          </Button>
-          <Button accessibilityLabel={`Copy log: ${title}`} onPress={() => void use('copy')}>
-            Copy log
-          </Button>
+          <View style={title ? undefined : { marginLeft: -8 }}>
+            {button('Open log', 'open')}
+            {button('Copy log', 'copy')}
+            {!title && <FeedbackButton variant="row" />}
+          </View>
+          {!title && (
+            <Text size="small" tone="muted">
+              {reportWords.besideLog}
+            </Text>
+          )}
         </>
-      ) : (
-        <Wrap gap={0} style={{ marginLeft: -8 }}>
-          <Button variant="link" onPress={() => void use('open')}>
-            Open log
-          </Button>
-          <Button variant="link" onPress={() => void use('copy')}>
-            Copy log
-          </Button>
-          <FeedbackButton variant="link" />
-        </Wrap>
       )}
       {note && <Status tone="muted">{note}</Status>}
-      {!title && (
-        <Text size="small" tone="muted">
-          {reportWords.besideLog}
-        </Text>
-      )}
     </>
   )
 }

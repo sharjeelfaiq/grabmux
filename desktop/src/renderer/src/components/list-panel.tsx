@@ -10,7 +10,7 @@ import { ListRows } from '@/components/list-rows'
 import { BackToResults, closePanel, Footer, Simple } from '@/components/panel-parts'
 import { PanelTitle, Panel } from '@/components/ui/panel'
 import { Button } from '@/components/ui/button'
-import { RadioChoices } from '@/components/ui/radio-choices'
+import { WordChoices } from '@/components/ui/word-tabs'
 
 /** The videos of a playlist or a channel, to choose which of them go to the queue. */
 export function ListPanel({ opened }: { opened: OpenedList }) {
@@ -63,9 +63,7 @@ function Videos({ title }: { title: string }) {
   return (
     <Panel label={title} onClose={closePanel} footer={hasPlaylists ? undefined : <SaveButtons />}>
       <div>
-        <PanelTitle title={title}>
-          <Button onClick={closePanel}>Close</Button>
-        </PanelTitle>
+        <PanelTitle title={title} onClose={closePanel} />
         <p className="mt-1 text-sm text-muted-foreground">{facts}</p>
       </div>
       <BackToResults />
@@ -116,7 +114,7 @@ function ChannelParts() {
   }
   if (tabs.length < 2) return null
   return (
-    <RadioChoices
+    <WordChoices
       label="Parts of the channel"
       choices={tabs}
       chosen={tab}
@@ -156,8 +154,14 @@ function SaveButtons() {
       <Button variant="default" size="large" disabled={!canAdd} onClick={() => void save(true)}>
         Download {count}
       </Button>
-      <Button size="large" disabled={!canAdd} onClick={() => void save(false)}>
-        Add to queue
+      <Button
+        variant="plain"
+        className="min-h-11 px-3"
+        aria-label="Later: Add to queue"
+        disabled={!canAdd}
+        onClick={() => void save(false)}
+      >
+        Later
       </Button>
     </Footer>
   )

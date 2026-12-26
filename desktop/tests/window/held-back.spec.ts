@@ -5,7 +5,7 @@ import { linkOf } from './fake-details'
 import { fakeEngine, sampleText } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { button, closePanel, openSettings, panel } from './screen'
+import { button, closePanel, openSettings, panel, queueButton } from './screen'
 
 test('says that YouTube may hold back better versions, and reads once without the sign-in', async () => {
   const profile = newProfile()
@@ -37,13 +37,13 @@ test('says that YouTube may hold back better versions, and reads once without th
     await expect(panel(page).getByText('First video')).toBeVisible()
 
     await pasteLink(page, linkOf('lowonly_001'))
-    const best = panel(page).getByRole('radio', { name: / Best,/ })
+    const best = panel(page).getByRole('radio', { name: /^Best,/ })
     await expect(page.getByText(/only a low quality with your sign-in/)).toBeVisible()
     await expect(best).toHaveAccessibleName(/360p/)
 
     // The queue saves it as chosen, and says so.
-    await button(page, 'Add to queue').click()
-    await button(page, 'Start queue').click()
+    await queueButton(page).click()
+    await button(page, 'Start all').click()
     await expect(page.getByText(/^YouTube offered only a low quality/)).toBeVisible()
 
     await pasteLink(page, linkOf('lowonly_001'))
@@ -52,7 +52,7 @@ test('says that YouTube may hold back better versions, and reads once without th
     await expect(panel(page).getByText(/only a low quality/)).toHaveCount(0)
 
     await closePanel(page)
-    await openSettings(page, 'Sign-ins')
+    await openSettings(page, 'App', 'Sign-ins')
     await expect(button(page, 'Delete sign-in: YouTube')).toBeVisible()
   } finally {
     await app.close()

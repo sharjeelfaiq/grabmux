@@ -61,7 +61,7 @@ export const watchMetered =
   }
 
 /** For window tests: the connection is what this file says. */
-export const watchFile =
+const watchFile =
   (file: string): WatchConnection =>
   (tell) => {
     let last = ''
@@ -73,3 +73,9 @@ export const watchFile =
     const timer = setInterval(look, 50)
     return () => clearInterval(timer)
   }
+
+/** Window tests say themselves what the connection costs. */
+export function watchConnection(isPackaged: boolean): WatchConnection {
+  const file = isPackaged ? undefined : process.env['GRABMUX_TEST_CONNECTION']
+  return file ? watchFile(file) : watchMetered()
+}

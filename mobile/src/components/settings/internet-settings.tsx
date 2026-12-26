@@ -1,14 +1,15 @@
 import { readSpeedLimit } from '@shared/speed-limit'
 import { useAppStore } from '@shared/ui/app-store'
+import { proxyModes, useProxyMode } from '@shared/ui/proxy-form'
 import { PIECES, SPEED, startOf, typeSpeed } from '@shared/ui/speed-choice'
 import { UNTESTED_SETTING } from '@shared/ui/untested'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { Lines } from '../../ui/layout'
 import { Switch } from '../../ui/switch'
 import { Alert, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { Row } from '../rows'
+import { Group, Note, SettingLine, SwitchLine } from './line'
 import { ConnectionTestRow, OnlyIPv4Row, ProxyRow } from './proxy-settings'
 
 const NOTE =
@@ -17,7 +18,7 @@ const NOTE =
 function SpeedLimit({ usual }: { usual: string }) {
   const [text, setText] = useState(usual)
   return (
-    <Row name={SPEED.name} note={SPEED.note}>
+    <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <TextField
           accessibilityLabel={SPEED.label}
@@ -33,31 +34,35 @@ function SpeedLimit({ usual }: { usual: string }) {
         <Text>{SPEED.unit}</Text>
       </View>
       {readSpeedLimit(text) === undefined && <Alert>{SPEED.problem}</Alert>}
-    </Row>
+      <Note>{SPEED.note}</Note>
+    </>
   )
 }
 
 export function InternetSettings() {
   const { settings, setOnlyFreeConnection, setSeveralPieces, setUntestedSites } = useAppStore()
+  const mode = useProxyMode()
   if (!settings) return null
+  const { speedLimit } = settings
+  const connection = proxyModes().find(({ value }) => value === mode)?.label
   return (
-    <Lines>
-      {[
+    <Group title="Internet">
+      <SwitchLine
+        name="Download only on Wi-Fi"
+        note={NOTE}
+        isOn={settings.onlyFreeConnection}
+        onChange={(only) => void setOnlyFreeConnection(only)}
+      />
+      <SettingLine
+        name={SPEED.name}
+        value={speedLimit ? `${speedLimit} ${SPEED.unit}` : SPEED.none}
+      >
+        <SpeedLimit usual={startOf(settings)} />
+      </SettingLine>
+      <SettingLine name="Connection" value={connection}>
+        <ProxyRow />
+        <OnlyIPv4Row />
         <Row
-          key="wifi"
-          name="Download only on Wi-Fi"
-          note={NOTE}
-          control={
-            <Switch
-              label="Download only on Wi-Fi"
-              isOn={settings.onlyFreeConnection}
-              onChange={(only) => void setOnlyFreeConnection(only)}
-            />
-          }
-        />,
-        <SpeedLimit key="speed" usual={startOf(settings)} />,
-        <Row
-          key="pieces"
           name={PIECES.name}
           note={PIECES.note}
           control={
@@ -67,23 +72,15 @@ export function InternetSettings() {
               onChange={(several) => void setSeveralPieces(several)}
             />
           }
-        />,
-        <Row
-          key="untested"
-          name={UNTESTED_SETTING.name}
-          note={UNTESTED_SETTING.note}
-          control={
-            <Switch
-              label={UNTESTED_SETTING.name}
-              isOn={settings.untestedSites}
-              onChange={(may) => void setUntestedSites(may)}
-            />
-          }
-        />,
-        <ProxyRow key="proxy" />,
-        <OnlyIPv4Row key="ipv4" />,
-        <ConnectionTestRow key="test" />,
-      ]}
-    </Lines>
+        />
+        <ConnectionTestRow />
+      </SettingLine>
+      <SwitchLine
+        name={UNTESTED_SETTING.name}
+        note={UNTESTED_SETTING.note}
+        isOn={settings.untestedSites}
+        onChange={(may) => void setUntestedSites(may)}
+      />
+    </Group>
   )
 }

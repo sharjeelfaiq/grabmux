@@ -8,7 +8,7 @@ import { linkOf } from './fake-details'
 import { fakeEngine, type Behaviour } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { button, lastDownload, now, panel, queueRows, savedTiles, saveTo } from './screen'
+import { button, lastDownload, now, panel, queueRows, savedTiles, saveTo, unfold } from './screen'
 
 // When Grabmux looks is in tests/unit/planned-streams.test.ts. Here are the window and the programs.
 const HOUR = 60 * 60 * 1000
@@ -50,6 +50,7 @@ test('shows when a stream starts, waits for it and can be told not to', async ()
   await expect(panel(page)).toContainText(/It starts (today|tomorrow) at \d/)
   await button(page, 'Wait and record').click()
   await expect(panel(page)).toHaveCount(0)
+  await unfold(page, 'Planned')
   await expect(list()).toContainText('Kites over the hill')
   await expect(list()).toContainText('Grabmux records it from its start')
   await expect(list()).toContainText('Keep Grabmux open and the PC switched on')
@@ -74,6 +75,7 @@ test('says after a restart that it missed the start, and opens the video', async
   await app.close()
   change({ works_00001: { title: 'Kites over the hill' } })
   await open(programs)
+  await unfold(page, 'Planned')
   await expect(list()).toContainText('Grabmux missed it')
   await expect(list()).toContainText('or Grabmux was closed')
   await list().getByRole('button', { name: 'Open: Kites over the hill' }).click()
@@ -88,6 +90,7 @@ test('saves a premiere when it is published', async () => {
   await pasteLink(page, linkOf('works_00001'))
   await expect(panel(page)).toContainText(/Its premiere is (today|tomorrow) at/)
   await button(page, 'Save when it is published').click()
+  await unfold(page, 'Planned')
   await expect(list()).toContainText('Grabmux saves it when it is published')
 
   // The premiere is over in the meantime.
@@ -100,7 +103,7 @@ test('saves a premiere when it is published', async () => {
       }),
     Date.now() - HOUR,
   )
-  await expect(savedTiles(page)).toHaveCount(1, { timeout: 30_000 })
+  await expect(await savedTiles(page)).toHaveCount(1, { timeout: 30_000 })
   await expect(list()).toHaveCount(0)
   expect(readdirSync(folder)).toEqual(['Kites over the hill [works_00001].mp4'])
 })
@@ -140,6 +143,7 @@ test('records a stream by itself when it starts, also after its start was moved'
       timeout: 30_000,
     })
     .toBe(at * 1000)
+  await unfold(page, 'Planned')
   await expect(list()).toContainText('It starts')
   writeFileSync(infoFile, JSON.stringify(live))
 

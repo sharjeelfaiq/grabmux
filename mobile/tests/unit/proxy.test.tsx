@@ -20,6 +20,7 @@ const type = async (label: string, text: string) =>
 it('uses a proxy with a password for everything, and forgets it', async () => {
   await useAppStore.getState().loadSettings()
   await render(<InternetSettings />)
+  await press(/^Connection: Same as/)
   await waitFor(() => expect(phone.way).toMatchObject({ mode: 'system' }))
   await fireEvent.press(screen.getByRole('combobox', { name: /^Proxy: Same as/ }))
   await act(

@@ -1,4 +1,4 @@
-import type { SoundCover, Video } from '@shared/api'
+import type { Settings, SoundCover, Video } from '@shared/api'
 import { inWordsOf } from '@shared/count-videos'
 import {
   CONTAINER_NAMES,
@@ -144,6 +144,17 @@ export const SOUND_COVERS: { value: SoundCover; label: string }[] = [
 export const COVER_NOTE =
   'Players show the picture of the video as the cover of the file. WebM files have no place for one, and YouTube often sends the original sound as WebM.'
 
+/** What is written into each file, in one line. */
+export function insideText({ fileDetails, chapters, soundCover, videoCover }: Settings): string {
+  const names = [
+    fileDetails && 'details',
+    chapters && 'chapters',
+    (videoCover || soundCover !== 'none') && 'cover',
+  ].filter((name) => name !== false)
+  const text = names.join(', ') || 'nothing'
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 /** The parts of the page Settings, in their order. */
-export const SETTINGS_GROUPS = ['Saving', 'Files', 'Internet', 'Sign-ins', 'App'] as const
+export const SETTINGS_GROUPS = ['Saving', 'Internet', 'App', 'Lists', 'Help'] as const
 export type SettingsGroup = (typeof SETTINGS_GROUPS)[number]

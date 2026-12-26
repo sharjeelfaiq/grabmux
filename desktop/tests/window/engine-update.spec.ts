@@ -96,7 +96,7 @@ test('installs a tested engine update, goes back, and refuses a damaged one', as
   const app = await launchApp(profile, [], '', root)
   try {
     const page = await app.firstWindow()
-    await openSettings(page, 'App')
+    await openSettings(page, 'App', 'Versions')
     const engine = page.getByRole('row', { name: 'yt-dlp' })
     const status = page.getByRole('region', { name: 'Download engine' }).getByRole('status')
     const install = page.getByRole('button', { name: 'Install update' })

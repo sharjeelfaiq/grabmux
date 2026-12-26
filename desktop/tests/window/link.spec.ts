@@ -3,6 +3,7 @@ import type { FailureKind } from '../../../shared/src/failures'
 import { fakeDetails, linkOf, readCount, sampleVideo } from './fake-details'
 import { launchApp } from './launch'
 import { linkField, pasteLink } from './paste'
+import { openReport } from './screen'
 
 let app: ElectronApplication
 let page: Page
@@ -77,6 +78,7 @@ test('explains a failure and offers one next step and the log', async () => {
   await paste(linkOf('sample_0001'))
   const problem = page.getByRole('alert')
   await expect(problem).toContainText('YouTube could not be reached')
+  await openReport(page)
   await problem.getByRole('button', { name: 'Open log' }).click()
   await problem.getByRole('button', { name: 'Copy log' }).click()
   await expect(problem.getByRole('status')).toHaveText('The log was copied.')

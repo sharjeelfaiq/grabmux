@@ -46,6 +46,10 @@
   /* Follows Windows, or the choice in Settings, which the backend applies. */
   :root {
     color-scheme: light dark;
+    /* So much room Windows takes for its three buttons, at the right end of the title bar. */
+    --window-buttons: calc(
+      100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px))
+    );
     scrollbar-color: var(--color-input) transparent;
   }
   * {

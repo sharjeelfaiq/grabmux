@@ -83,7 +83,7 @@ interface LanguagesProps {
 }
 
 const Languages = ({ label, tracks, choices }: LanguagesProps) => (
-  <ul aria-label={label} className="divide-y divide-border border-y border-border">
+  <ul aria-label={label} className="divide-y divide-border">
     {tracks.map((track) => (
       <li key={track.id}>
         <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">

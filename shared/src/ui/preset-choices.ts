@@ -132,6 +132,10 @@ export function usePresets(choices: Choices, { video, isGeneral, isOnlySound }: 
       isChosen: !isChanged && one.id === preset,
       choose: () => startWith(one, about),
     })),
+    /** The usual choices from Settings. Nothing when those are a preset themselves. */
+    none: settings?.defaultPreset
+      ? null
+      : { isChosen: !isChanged && !preset, choose: () => startWith(null, about) },
     notes: video && !isGeneral ? presetNotes(video, choices) : [],
     canSave: isChanged && !naming,
     /** Nothing when these are the usual choices. */
@@ -151,7 +155,7 @@ const soundFor = (video: Video | null | undefined, isOnlySound = false) =>
   video ?? (isOnlySound ? ONLY_SOUND : undefined)
 
 export const PRESETS_NOTE =
-  'They stand beside the quality of a video and of a list. To make a new one, change the choices of a video there and press Save as preset. One of them can also be your default quality.'
+  'Choices under a name, for a video or a list. To make a new one, change the choices of a video and press Save as preset. One of them can also be your default quality.'
 
 /** Those of a new installation that the user has deleted. */
 export const firstPresetsMissing = (presets: readonly Preset[]): Preset[] =>

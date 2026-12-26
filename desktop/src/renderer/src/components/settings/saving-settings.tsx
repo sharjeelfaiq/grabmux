@@ -1,110 +1,62 @@
-import { useEffect } from 'react'
-import type { CopiedLinks } from '@shared/api'
-import { Row, Rows } from '@/components/rows'
-import { ChangeFolderButton, SaveFolderPath } from '@/components/save-folder'
-import { Button } from '@/components/ui/button'
-import { NativeSelect } from '@/components/ui/native-select'
+import { ChangeFolderButton, FolderWarning } from '@/components/save-folder'
+import { FileNames, InTheFile } from '@/components/settings/file-settings'
+import { Row, SettingLine } from '@/components/settings/line'
+import { PickOne } from '@/components/settings/pick-one'
+import { PresetsLine } from '@/components/settings/preset-settings'
+import { SponsorSettings } from '@/components/settings/sponsor-settings'
+import { SubtitleSettings } from '@/components/settings/subtitle-settings'
 import { RadioChoices } from '@/components/ui/radio-choices'
-import { Switch } from '@/components/ui/switch'
 import { useAppStore } from '@shared/ui/app-store'
-import { useMemory } from '@shared/ui/saved-before'
 import { defaultChoices } from '@shared/ui/preset-choices'
 import { CONTAINER_CHOICES } from '@shared/ui/settings-choices'
-import { PickOne } from './pick-one'
-import { PresetsRow } from './preset-settings'
 
-const COPIED_LINKS: { value: CopiedLinks; label: string }[] = [
-  { value: 'fill', label: 'Fill in when I open Grabmux' },
-  { value: 'notify', label: 'Also tell me at once' },
-  { value: 'off', label: 'Off' },
-]
-
-function MemoryRow() {
-  const { note, isEmpty, forget, load, problem } = useMemory()
-  useEffect(() => void load(), [load])
-  return (
-    <Row
-      name="Videos you saved before"
-      note={note}
-      control={
-        <Button disabled={isEmpty} onClick={() => void forget()}>
-          Forget these videos
-        </Button>
-      }
-    >
-      {problem && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
-      )}
-    </Row>
-  )
-}
-
+/** Where videos go, how good they are and what is in their files. */
 export function SavingSettings() {
-  const store = useAppStore()
-  const { settings, setDefaultContainer, setNotifications } = store
+  const { settings, setDefaultContainer } = useAppStore()
   if (!settings) return null
   const usual = defaultChoices(settings)
+  const quality = usual.options.find(({ value }) => value === usual.value)?.label
   return (
-    <Rows>
-      <Row name="Save folder" control={<ChangeFolderButton />}>
-        <SaveFolderPath />
-      </Row>
-      <Row
-        name="Default quality"
-        note="If a video does not have the chosen resolution, Grabmux uses the next lower one and tells you before the download starts. If it has no M4A sound, the original format is used."
-        control={
-          <NativeSelect
-            aria-label="Default quality"
-            value={usual.value}
-            onChange={({ target }) => usual.choose(target.value)}
-          >
-            {usual.options.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </NativeSelect>
-        }
-      />
-      <Row
-        name="Default format"
-        note="Used for Best quality and for a chosen resolution."
-        control={
-          <RadioChoices
-            label="Default format"
-            choices={CONTAINER_CHOICES}
-            chosen={settings.defaultContainer}
-            onChange={(container) => void setDefaultContainer(container)}
-          />
-        }
-      />
-      <PresetsRow />
-      <Row
-        name="Copied links"
-        note="When you go to Grabmux after copying a video link, the link is already filled in. Windows can also show a notification as soon as you copy one, while Grabmux is open. Anything else that you copied is ignored and never kept."
-        control={
-          <PickOne
-            label="Copied links"
-            choices={COPIED_LINKS}
-            chosen={settings.copiedLinks}
-            onChange={(copiedLinks) => void store.setCopiedLinks(copiedLinks)}
-          />
-        }
-      />
-      <Row
-        name="Notifications"
-        note="Windows tells you when a download or the queue ends while another window is in front."
-        control={
-          <Switch
-            label="Notifications"
-            isOn={settings.notifications}
-            onChange={(notifications) => void setNotifications(notifications)}
-          />
-        }
-      />
-      <MemoryRow />
-    </Rows>
+    <>
+      <SettingLine
+        name="Save to"
+        value={settings.saveFolderFound ? settings.saveFolder : 'Not found'}
+      >
+        <p>{settings.saveFolder}</p>
+        <FolderWarning />
+        <ChangeFolderButton />
+      </SettingLine>
+      <SettingLine name="Quality" value={quality}>
+        <Row
+          name="Default quality"
+          note="If a video does not have the chosen resolution, Grabmux uses the next lower one and tells you before the download starts. If it has no M4A sound, the original format is used."
+          control={
+            <PickOne
+              label="Default quality"
+              choices={usual.options}
+              chosen={usual.value}
+              onChange={usual.choose}
+            />
+          }
+        />
+        <Row
+          name="File type"
+          note="Used for Best quality and for a chosen resolution."
+          control={
+            <RadioChoices
+              label="File type"
+              choices={CONTAINER_CHOICES}
+              chosen={settings.defaultContainer}
+              onChange={(container) => void setDefaultContainer(container)}
+            />
+          }
+        />
+      </SettingLine>
+      <PresetsLine />
+      <FileNames settings={settings} />
+      <InTheFile settings={settings} />
+      <SubtitleSettings settings={settings} />
+      <SponsorSettings settings={settings} />
+    </>
   )
 }

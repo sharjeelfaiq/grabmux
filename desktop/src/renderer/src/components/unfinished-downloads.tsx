@@ -9,14 +9,10 @@ import { useUnfinishedStore } from '@shared/ui/unfinished-store'
 export function UnfinishedDownloads() {
   const { items, problem, goOn, saveRecording, remove } = useUnfinishedStore()
   const isBusy = useIsDownloading()
-  if (items.length === 0 && !problem) return null
   return (
-    <section aria-labelledby="unfinished" className="space-y-2">
-      <h2 id="unfinished" className="text-[22px] leading-tight font-bold">
-        Unfinished downloads
-      </h2>
+    <>
       {isBusy && (
-        <p className="text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           You can continue these when the current download has ended.
         </p>
       )}
@@ -26,17 +22,18 @@ export function UnfinishedDownloads() {
         </p>
       )}
       {items.length > 0 && (
-        <Moving as="ul" className="divide-y divide-border border-y border-border">
+        <Moving as="ul" className="divide-y divide-border">
           {items.map((item) => (
             <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-              <div className="min-w-0 flex-1 basis-72">
+              <div className="min-w-0 flex-1 basis-60">
                 <p className="line-clamp-2 font-semibold wrap-anywhere">{item.title}</p>
                 <p className="text-muted-foreground">
                   {qualityName(item.quality)}, {formatBytes(item.bytes)} on this PC
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="-ml-2 flex flex-wrap">
                 <Button
+                  variant="plain"
                   aria-label={`${item.isRecording ? 'Save recording' : 'Continue'}: ${item.title}`}
                   disabled={isBusy}
                   onClick={() => void (item.isRecording ? saveRecording(item) : goOn(item))}
@@ -44,6 +41,7 @@ export function UnfinishedDownloads() {
                   {item.isRecording ? 'Save recording' : 'Continue'}
                 </Button>
                 <Button
+                  variant="plain"
                   aria-label={`Delete files: ${item.title}`}
                   onClick={() => void remove(item.id)}
                 >
@@ -54,6 +52,6 @@ export function UnfinishedDownloads() {
           ))}
         </Moving>
       )}
-    </section>
+    </>
   )
 }

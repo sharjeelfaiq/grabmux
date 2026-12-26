@@ -15,16 +15,13 @@ export const Wrap = ({ gap = 8, style, ...props }: ViewProps & { gap?: number })
   />
 )
 
-/** Rows with a line between them, and above and below all of them. */
+/** Rows with a line between them. */
 export function Lines({ children, style, ...props }: ViewProps & { children: ReactNode[] }) {
   const colours = useColours()
   const rows = children.flat().filter(Boolean)
   if (rows.length === 0) return null
   return (
-    <View
-      style={[{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colours.border }, style]}
-      {...props}
-    >
+    <View style={style} {...props}>
       {rows.map((row, index) => (
         <View
           key={index}

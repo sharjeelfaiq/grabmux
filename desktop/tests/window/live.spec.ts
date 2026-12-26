@@ -7,7 +7,17 @@ import { serveStreams, type LocalStreams } from '../engine/local-stream'
 import { ffmpeg, ffprobe } from '../engine/local-video'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { button, lastDownload, panel, savedTiles, saveTo } from './screen'
+import {
+  button,
+  lastDownload,
+  leaveOptions,
+  option,
+  panel,
+  queueButton,
+  savedTiles,
+  saveTo,
+  unfold,
+} from './screen'
 
 // The real window, backend and programs, with a stream that runs on this PC.
 // More about the recording itself is in tests/engine/live-streams.test.ts.
@@ -76,11 +86,12 @@ const end = async () => process.kill(await app.evaluate(() => process.pid), 'SIG
 test('records a running stream until the user ends it', async () => {
   await pasteLink(page, 'https://www.youtube.com/live/localvid_01')
   await expect(panel(page)).toContainText('Live now', { timeout: 40_000 })
-  await expect(panel(page).getByRole('radio', { name: /^180p/ })).toBeVisible()
+  await expect(panel(page).getByRole('radio', { name: /^Best, 180p/ })).toBeVisible()
   await expect(panel(page)).toContainText('429 MB an hour')
-  for (const name of [/^Part/, /^Subtitles/, /^More choices/, /^Add to queue/]) {
-    await expect(panel(page).getByRole('button', { name })).toHaveCount(0)
-  }
+  await expect(queueButton(page)).toHaveCount(0)
+  for (const name of ['Part', 'Subtitles', 'File type', 'Also save'])
+    await expect(await option(page, name)).toHaveCount(0)
+  await leaveOptions(page)
   const stops = panel(page).getByRole('combobox', { name: 'Stop by itself' })
   await expect(stops).toHaveValue('')
   await stops.selectOption('After 1 hour')
@@ -88,7 +99,7 @@ test('records a running stream until the user ends it', async () => {
   await expect(recording().getByRole('progressbar')).not.toHaveAttribute('aria-valuenow')
   await recording().getByRole('button', { name: 'Stop and save' }).click()
   await expect(lastDownload(page)).toContainText('Saved and checked', { timeout: 40_000 })
-  await expect(savedTiles(page)).toHaveCount(1)
+  await expect(await savedTiles(page)).toHaveCount(1)
   const files = readdirSync(folder)
   expect(files).toEqual([FILE])
   const { codecs, seconds } = look(join(folder, files[0]!))
@@ -118,7 +129,7 @@ test('saves what was recorded before a crash', async () => {
   await end()
   // Windows needs a moment to end the old copy. Until then a new one closes itself.
   await expect(open).toPass({ timeout: 20_000 })
-  const unfinished = page.getByRole('region', { name: 'Unfinished downloads' })
+  const unfinished = await unfold(page, 'Unfinished downloads')
   await expect(unfinished).toContainText('A stream')
   await unfinished.getByRole('button', { name: /^Save recording: A stream/ }).click()
   await expect(lastDownload(page)).toContainText('Saved and checked', { timeout: 60_000 })
@@ -138,5 +149,5 @@ test('saves the recording before Grabmux closes', async () => {
   await closed
   expect(readdirSync(folder)).toEqual([FILE])
   await open()
-  await expect(savedTiles(page)).toHaveCount(1)
+  await expect(await savedTiles(page)).toHaveCount(1)
 })

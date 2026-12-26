@@ -1,72 +1,102 @@
+import type { ReactNode } from 'react'
 import { APP_NAME } from '@shared/app-info'
 import { LinkField } from '@/components/link-field'
 import { Logo } from '@/components/logo'
-import { Button } from '@/components/ui/button'
-import { ProgressBar } from '@/components/ui/progress'
-import { useAppStore } from '@shared/ui/app-store'
-import { percentOf, shortProgressText } from '@shared/ui/progress-text'
+import { Icon, IconButton } from '@/components/ui/icon'
+import { useAppStore, type HomePart } from '@shared/ui/app-store'
+import { useHome, useWaitingCount } from '@shared/ui/home'
+import type { IconName } from '@shared/ui/icons'
+import { amountText, percentOf, shortProgressText } from '@shared/ui/progress-text'
 import { useRunningNow } from '@shared/ui/running-now'
+import { cn } from '@/lib/utils'
 
-/** The link field and the way to the other pages. */
+/**
+ * The title bar: the parts of the app, the field for a link and Settings. The window moves with
+ * everything between them, and Windows draws its three buttons on the right end.
+ */
 export function TopBar() {
-  const { page, openPage } = useAppStore()
-  const isHome = page === 'home'
+  const { page, openPart, openPage } = useAppStore()
+  const { isLoaded, isFirst } = useHome()
+  // The first page has a larger field of its own, and there is nothing to look at yet.
+  const isBare = page === 'home' && (!isLoaded || isFirst)
   return (
-    <header className="shrink-0">
-      <div className="flex items-start gap-4 px-4 pt-1 pb-4 md:px-7">
-        <button
-          type="button"
-          aria-label={`${APP_NAME}, home`}
-          aria-current={isHome ? 'page' : undefined}
-          onClick={() => openPage('home')}
-          className="mt-2 shrink-0 rounded-md"
-        >
-          <Logo className="size-10" />
-        </button>
-        <LinkField />
-        <SettingsButton />
-      </div>
-      {!isHome && <RunningNow />}
+    <header className="relative z-10 flex h-16 shrink-0 items-center gap-2 pr-(--window-buttons) pl-4 [app-region:drag] md:pl-7 [&_a]:[app-region:no-drag] [&_button]:[app-region:no-drag]">
+      <button
+        type="button"
+        aria-label={`${APP_NAME}, home`}
+        onClick={() => openPart('saved')}
+        className="mr-1 shrink-0 rounded-md"
+      >
+        <Logo className="size-9" />
+      </button>
+      {!isBare && (
+        <>
+          <nav aria-label="Your videos" className="flex">
+            <Part icon="saved" name="Saved" part="saved" />
+            <DownloadingPart />
+          </nav>
+          <div className="flex min-w-0 flex-1 justify-center px-1 lg:px-6">
+            <LinkField />
+          </div>
+        </>
+      )}
+      <IconButton
+        name="settings"
+        label="Settings"
+        aria-current={page === 'home' ? undefined : 'page'}
+        onClick={() => openPage('settings')}
+        className={cn('size-10', isBare && 'ml-auto')}
+      />
     </header>
   )
 }
 
-export function SettingsButton() {
-  const { page, openPage } = useAppStore()
-  const isHome = page === 'home'
-  return (
-    <Button
-      autoFocus={!isHome}
-      className="mt-2 min-h-10"
-      onClick={() => openPage(isHome ? 'settings' : 'home')}
-    >
-      {isHome ? 'Settings' : 'Done'}
-    </Button>
-  )
+interface PartProps {
+  icon: IconName
+  name: string
+  part: HomePart
+  /** What a screen reader says in place of the name. */
+  label?: string
+  children?: ReactNode
 }
 
-/** Follows a download from the pages that do not show it themselves. */
-function RunningNow() {
-  const running = useRunningNow()
-  const openPage = useAppStore((state) => state.openPage)
-  if (!running) return null
-  const { title, progress } = running
+/** In a narrow window its icon stands in place of the name, so that the field keeps its room. */
+function Part({ icon, name, part, label = name, children }: PartProps) {
+  const isOpen = useAppStore((state) => state.page === 'home' && state.part === part)
+  const openPart = useAppStore((state) => state.openPart)
   return (
     <button
       type="button"
-      onClick={() => openPage('home')}
-      className="block w-full px-4 pb-3 text-left text-sm hover:underline md:px-7"
+      aria-label={label}
+      aria-current={isOpen ? 'page' : undefined}
+      onClick={() => openPart(part)}
+      className="relative flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-md px-2 font-semibold whitespace-nowrap text-muted-foreground after:absolute after:inset-x-2 after:-bottom-1 after:h-0.75 after:rounded-sm hover:text-foreground aria-[current]:text-foreground aria-[current]:after:bg-primary"
     >
-      <span className="flex gap-3">
-        <span className="sr-only">Now downloading: </span>
-        <span className="min-w-0 truncate font-semibold">{title}</span>
-        <span className="shrink-0 text-muted-foreground tabular-nums">
-          {shortProgressText(progress)}
-        </span>
-      </span>
-      <span className="mt-1.5 block">
-        <ProgressBar percent={percentOf(progress) ?? 0} />
-      </span>
+      <Icon name={icon} className="min-[860px]:hidden" />
+      <span className="hidden min-[860px]:inline">{name}</span>
+      {children}
     </button>
+  )
+}
+
+/** Says on every page how far the download is, or how many videos wait. */
+function DownloadingPart() {
+  const running = useRunningNow()
+  const waiting = useWaitingCount()
+  const part = { icon: 'downloading', name: 'Downloading', part: 'downloading' } as const
+  if (running) {
+    const { progress } = running
+    return (
+      <Part {...part} label={`Downloading, ${shortProgressText(progress)}`}>
+        <span className="min-w-[4ch] text-left tabular-nums">
+          {percentOf(progress) === null && !progress?.recorded ? '…' : amountText(progress)}
+        </span>
+      </Part>
+    )
+  }
+  return (
+    <Part {...part} label={waiting > 0 ? `Downloading, ${waiting} in the list` : 'Downloading'}>
+      {waiting > 0 && <span className="tabular-nums">{waiting}</span>}
+    </Part>
   )
 }

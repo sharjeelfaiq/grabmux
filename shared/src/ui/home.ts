@@ -1,4 +1,5 @@
-import { useDownloadStore } from './download-store'
+import type { HomePart } from './app-store'
+import { useDownloadStore, type DownloadState } from './download-store'
 import { useHistoryStore } from './history-store'
 import { useKeptStore } from './kept-store'
 import { listedVideos } from './queue-view'
@@ -39,20 +40,54 @@ export function useHome() {
   }
 }
 
+/** Where the news is that a notification told: with the downloads, or with what they became. */
+export function partWithNews(): HomePart {
+  const { queue } = useQueueStore.getState()
+  const { status } = useDownloadStore.getState().download
+  const isListed = queue !== null && listedVideos(queue, false).rows.length > 0
+  return isListed || status === 'running' || status === 'failed' ? 'downloading' : 'saved'
+}
+
+/** Nothing is being saved, nothing waits, and there is no news about it. */
+export function useIsQuiet(): boolean {
+  const { hasNow, hasNext } = useHome()
+  const { status } = useDownloadStore((state) => state.download)
+  return !hasNow && !hasNext && (status === 'idle' || status === 'starting')
+}
+
+/** How many videos the page of the downloads has to show, besides the one that is being saved. */
+export function useWaitingCount(): number {
+  const queue = useQueueStore((state) => state.queue)
+  const isPlaceTaken = useDownloadStore(({ download }) => download.status === 'running')
+  const unfinished = useUnfinishedStore((state) => state.items.length)
+  if (!queue) return unfinished
+  return listedVideos(queue, isPlaceTaken).rows.length + unfinished
+}
+
+/** Nothing is being saved, and nothing went wrong. */
+const isResting = (download: DownloadState) => download.status === 'idle' && !download.refusal
+
 /**
- * Calls back when the user has started a download or added videos. The page shows both at its top,
- * and the user may be far down in the list. Answers how to end it.
+ * Calls back when the user has started a download, added videos or lets Grabmux wait for one, so that
+ * the page can show it. The user may be somewhere else. Answers how to end it.
  */
-export function onStarted(show: () => void): () => void {
+export function onStarted(show: (where: 'downloads' | 'planned') => void): () => void {
   const isRunning = () => useDownloadStore.getState().download.status === 'running'
   let wasRunning = isRunning()
   const ends = [
-    useDownloadStore.subscribe(() => {
-      if (isRunning() && !wasRunning) show()
+    useDownloadStore.subscribe(({ download }, before) => {
+      // One that has to wait for another connection is in the queue at once, and never runs.
+      const waits = before.download.status === 'starting' && isResting(download)
+      if ((isRunning() && !wasRunning) || waits) show('downloads')
       wasRunning = isRunning()
     }),
-    useQueueStore.subscribe(({ added }, before) => {
-      if (added && added !== before.added) show()
+    useQueueStore.subscribe(({ added, queue }, before) => {
+      if (added && added !== before.added) show('downloads')
+      if (!queue || !before.queue) return
+      const hasMore = (list: 'planned' | 'reminders') =>
+        (queue[list]?.length ?? 0) > (before.queue?.[list]?.length ?? 0)
+      if (hasMore('planned')) show('planned')
+      else if (hasMore('reminders')) show('downloads')
     }),
   ]
   return () => ends.forEach((end) => end())

@@ -1,31 +1,88 @@
 import type { FailedList, HistoryList } from '@shared/api'
 import { formatDuration } from '@shared/format-duration'
 import { qualityName } from '@shared/quality'
-import { isStatus } from '@shared/status'
-import { linkTo } from '@shared/video-link'
 import { useCopyStore } from '@shared/ui/copy-store'
-import { dateText, dayText } from '@shared/ui/date-text'
-import { MISSING_FILE, savedFacts, useCopied, useFailedRow } from '@shared/ui/history-list'
+import { dateText } from '@shared/ui/date-text'
+import {
+  MISSING_FILE,
+  savedFacts,
+  shortFacts,
+  useCopied,
+  useFailedRow,
+} from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { useVideoStore } from '@shared/ui/video-store'
+import { isStatus } from '@shared/status'
+import { linkTo } from '@shared/video-link'
 import type { ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { savedFile } from '../platform/saving'
 import { Button } from '../ui/button'
 import { RADIUS } from '../ui/colours'
-import { MenuButton, MoreMenu } from '../ui/more-menu'
+import { MenuButton, MenuNote, MoreMenu } from '../ui/more-menu'
 import { Status, Text } from '../ui/text'
 import { LogButtons } from './failure-message'
 import { SavedFiles } from './saved-files'
 import { SavedPicture, Tag } from './picture'
 import { share } from './share'
 
+/** Where a video stands: large and alone, in the grid, or in a list beside its picture. */
+type Shape = 'large' | 'tile' | 'row'
+
+interface SavedTileProps {
+  item: HistoryList[number]
+  isLarge?: boolean
+  isRow?: boolean
+}
+
 /** A saved video. Its picture opens the file. */
-export function SavedTile({ item }: { item: HistoryList[number] }) {
+export function SavedTile({ item, isLarge, isRow }: SavedTileProps) {
+  const open = useHistoryStore((state) => state.open)
+  const note = useCopied(item)
+  const { videoId, title, durationSeconds, bytes } = item
+  const isMissing = bytes === null
+  const shape = isLarge ? 'large' : isRow ? 'row' : 'tile'
+  return (
+    <Around
+      shape={shape}
+      title={title}
+      facts={shortFacts(item)}
+      menu={<SavedMenu item={item} />}
+      picture={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Open file: ${title}`}
+          accessibilityState={{ disabled: isMissing }}
+          disabled={isMissing}
+          onPress={() => void open(item, 'open')}
+          style={{ minHeight: 48 }}
+        >
+          <SavedPicture videoId={videoId} isPale={isMissing} style={CORNERS[shape]}>
+            {durationSeconds !== null && (
+              <Tag style={isLarge ? { right: 16, bottom: 12 } : { right: 6, bottom: 6 }}>
+                {formatDuration(durationSeconds)}
+              </Tag>
+            )}
+          </SavedPicture>
+        </Pressable>
+      }
+    >
+      {isMissing && (
+        <Text size="small" tone="error">
+          Missing file
+        </Text>
+      )}
+      {item.files && <SavedFiles item={{ ...item, files: item.files }} />}
+      {note && <Copied>{note}</Copied>}
+    </Around>
+  )
+}
+
+/** Everything that can be done with it besides opening it. */
+function SavedMenu({ item }: { item: HistoryList[number] }) {
   const { open, remove, askToDelete } = useHistoryStore()
   const copyLink = useCopyStore((state) => state.copyLink)
-  const note = useCopied(item)
-  const { id, videoId, title, file, finishedAt, durationSeconds, bytes } = item
+  const { id, videoId, title, file, finishedAt, bytes } = item
   const isMissing = bytes === null
   const entry = (name: string, onPress: () => void) => (
     <MenuButton accessibilityLabel={`${name}: ${title}`} onPress={onPress}>
@@ -33,135 +90,141 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
     </MenuButton>
   )
   return (
-    <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Open file: ${title}`}
-        accessibilityState={{ disabled: isMissing }}
-        disabled={isMissing}
-        onPress={() => void open(item, 'open')}
-        style={{ minHeight: 48, borderRadius: RADIUS.large }}
-      >
-        <SavedPicture videoId={videoId} isPale={isMissing}>
-          {durationSeconds !== null && (
-            <Tag style={{ right: 6, bottom: 6 }}>{formatDuration(durationSeconds)}</Tag>
+    <MoreMenu title={title}>
+      {!isMissing && (
+        <>
+          {!item.files &&
+            entry(
+              'Share',
+              () => void share(file).then((problem) => useHistoryStore.setState({ problem })),
+            )}
+          {entry('Show in folder', () => void open(item, 'show'))}
+        </>
+      )}
+      {!isStatus(videoId) && (
+        <>
+          {entry('Download again', () =>
+            useVideoStore.getState().changeLink(linkTo(videoId), true),
           )}
-        </SavedPicture>
-      </Pressable>
-      <About
-        title={title}
-        facts={savedFacts(item)}
-        time={finishedAt}
-        menu={
-          <MoreMenu title={title}>
-            {!isMissing && (
-              <>
-                {!item.files &&
-                  entry(
-                    'Share',
-                    () => void share(file).then((problem) => useHistoryStore.setState({ problem })),
-                  )}
-                {entry('Show in folder', () => void open(item, 'show'))}
-              </>
-            )}
-            {!isStatus(videoId) && (
-              <>
-                {entry('Download again', () =>
-                  useVideoStore.getState().changeLink(linkTo(videoId), true),
-                )}
-                {entry('Copy link', () => void copyLink(item))}
-              </>
-            )}
-            {entry('Remove from list', () => void remove(id))}
-            {!isMissing && entry('Delete file', () => askToDelete(item))}
-            <Text size="small" tone="muted">
-              {dateText(finishedAt)}. {savedFile(file).name}
-            </Text>
-          </MoreMenu>
-        }
-      >
-        {isMissing && (
-          <Text size="small" tone="error">
-            {MISSING_FILE}
-          </Text>
-        )}
-        {item.files && <SavedFiles item={{ ...item, files: item.files }} />}
-        {note && <Copied>{note}</Copied>}
-      </About>
-    </>
+          {entry('Copy link', () => void copyLink(item))}
+        </>
+      )}
+      {entry('Remove from list', () => void remove(id))}
+      {!isMissing && entry('Delete file', () => askToDelete(item))}
+      <MenuNote>
+        {isMissing && <Text tone="error">{MISSING_FILE}</Text>}
+        <Text size="small" tone="muted">
+          {savedFacts(item)}
+        </Text>
+        <Text size="small" tone="muted">
+          {dateText(finishedAt)}
+        </Text>
+        <Text size="small" tone="muted">
+          {savedFile(file).name}
+        </Text>
+      </MenuNote>
+    </MoreMenu>
   )
 }
 
 /** A download that failed for good, with its reason. */
-export function FailedTile({ item }: { item: FailedList[number] }) {
+export function FailedTile({ item, isRow }: { item: FailedList[number]; isRow?: boolean }) {
   const { reason, message, retry, copyLink, remove } = useFailedRow(item)
   const note = useCopied(item)
   const { title, log } = item
+  const shape = isRow ? 'row' : 'tile'
   return (
-    <>
-      <SavedPicture videoId={item.videoId} isPale />
-      <About
-        title={title}
-        facts={qualityName(item.quality)}
-        time={item.failedAt}
-        menu={
-          <MoreMenu title={title}>
+    <Around
+      shape={shape}
+      title={title}
+      menu={
+        <MoreMenu title={title}>
+          <MenuNote>
             <Text>{message}</Text>
             <Text size="small" tone="muted">
-              {dateText(item.failedAt)}
+              {qualityName(item.quality)}, {dateText(item.failedAt)}
             </Text>
-            <MenuButton accessibilityLabel={`Copy link: ${title}`} onPress={copyLink}>
-              Copy link
-            </MenuButton>
-            <MenuButton accessibilityLabel={`Remove from list: ${title}`} onPress={remove}>
-              Remove from list
-            </MenuButton>
-            {log && <LogButtons log={log} title={title} />}
-          </MoreMenu>
-        }
+          </MenuNote>
+          <MenuButton accessibilityLabel={`Copy link: ${title}`} onPress={copyLink}>
+            Copy link
+          </MenuButton>
+          <MenuButton accessibilityLabel={`Remove from list: ${title}`} onPress={remove}>
+            Remove from list
+          </MenuButton>
+          {log && <LogButtons log={log} title={title} />}
+        </MoreMenu>
+      }
+      picture={<SavedPicture videoId={item.videoId} isPale style={CORNERS[shape]} />}
+    >
+      <Text size="small" tone="error">
+        {reason}
+      </Text>
+      <Button
+        variant="plain"
+        style={{ alignSelf: 'flex-start', marginLeft: -8 }}
+        accessibilityLabel={`Try again: ${title}`}
+        onPress={retry}
       >
-        <Text size="small" tone="error">
-          {reason}
-        </Text>
-        <Button
-          isSmall
-          style={{ alignSelf: 'flex-start' }}
-          accessibilityLabel={`Try again: ${title}`}
-          onPress={retry}
-        >
-          Try again
-        </Button>
-        {note && <Copied>{note}</Copied>}
-      </About>
-    </>
+        Try again
+      </Button>
+      {note && <Copied>{note}</Copied>}
+    </Around>
   )
 }
 
-interface AboutProps {
+const CORNERS = {
+  large: { borderRadius: 0 },
+  tile: { borderRadius: RADIUS.large },
+  row: { borderRadius: RADIUS.medium },
+} as const satisfies Record<Shape, object>
+
+interface AroundProps {
+  shape: Shape
   title: string
-  facts: string
-  time: number
+  facts?: string
+  picture: ReactNode
   menu: ReactNode
   children: ReactNode
 }
 
-const About = ({ title, facts, time, menu, children }: AboutProps) => (
-  <View style={{ paddingTop: 8 }}>
-    <Text isBold numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>
-      {title}
-    </Text>
-    <Text size="small" tone="muted">
-      {facts}
-    </Text>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Text size="small" tone="muted" style={{ flex: 1 }}>
-        {dayText(time)}
-      </Text>
-      {menu}
+/** The picture with its title, one line of facts and the menu. */
+function Around({ shape, title, facts, picture, menu, children }: AroundProps) {
+  const isRow = shape === 'row'
+  const isLarge = shape === 'large'
+  return (
+    <View style={isRow && { flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
+      <View style={isRow && { width: 112 }}>{picture}</View>
+      <View
+        style={{
+          flex: isRow ? 1 : undefined,
+          flexDirection: 'row',
+          paddingTop: isRow ? 0 : 8,
+          paddingLeft: isLarge ? 20 : 0,
+          paddingRight: isLarge ? 8 : 0,
+          // The room around the three dots goes over the edge of the picture.
+          marginRight: isLarge ? 0 : -12,
+        }}
+      >
+        <View style={{ flex: 1 }}>
+          <Text
+            isBold
+            numberOfLines={2}
+            style={isLarge ? { fontSize: 19, lineHeight: 25 } : { fontSize: 15, lineHeight: 20 }}
+          >
+            {title}
+          </Text>
+          {facts && (
+            <Text size="small" tone="muted">
+              {facts}
+            </Text>
+          )}
+          {children}
+        </View>
+        <View style={{ marginTop: isLarge ? -8 : -14 }}>{menu}</View>
+      </View>
     </View>
-    {children}
-  </View>
-)
+  )
+}
 
 const Copied = ({ children }: { children: ReactNode }) => (
   <Status size="small" tone="muted">

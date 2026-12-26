@@ -6,7 +6,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { describeVersion, startUpdateServer, type Files } from '../update-server'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
-import { download, goHome, lastDownload, now, openSettings, saveTo, stop } from './screen'
+import { download, goHome, lastDownload, now, openPart, openSettings, saveTo, stop } from './screen'
 
 // electron-updater runs for real against a server on this PC. Installing is tested in
 // tests/installer, because it changes the PC.
@@ -69,10 +69,11 @@ test('offers a new version, and never restarts during a download', async () => {
   await saveTo(app, page, newProfile())
   await download(page, 'hangs_00001')
   await expect(now(page)).toContainText('%')
-  await openSettings(page, 'App')
+  await openSettings(page, 'App', 'Versions')
   await inSettings('Restart and install').click()
   await expect(page.getByRole('main')).toContainText('A video is downloading.')
   await goHome(page)
+  await openPart(page, 'Downloading')
   await stop(page, 'Endless video')
   await expect(lastDownload(page)).toContainText('stopped')
 })
@@ -83,7 +84,7 @@ test('closes itself and starts the installer', async () => {
   files.set(NAME, { data })
   files.set('latest.yml', { data: describeVersion('9.9.9', NAME, data) })
   await open()
-  await openSettings(page, 'App')
+  await openSettings(page, 'App', 'Versions')
   await inSettings('Download new version').click()
   const closed = once(app.process(), 'exit', { signal: AbortSignal.timeout(10_000) })
   await inSettings('Restart and install').click()
@@ -93,7 +94,7 @@ test('closes itself and starts the installer', async () => {
 test('refuses a damaged file', async () => {
   files.set(NAME, { data: randomBytes(200_000) })
   await open()
-  await openSettings(page, 'App')
+  await openSettings(page, 'App', 'Versions')
   await inSettings('Download new version').click()
   await expect(page.getByRole('main')).toContainText('Version 9.9.9 could not be downloaded.')
   await expect(inSettings('Restart and install')).toHaveCount(0)
@@ -103,12 +104,12 @@ test('mentions a failed check only in Settings, and can check again', async () =
   const saved = files.get('latest.yml')!
   files.delete('latest.yml')
   await open()
-  await openSettings(page, 'App')
+  await openSettings(page, 'App', 'Versions')
   await expect(page.getByRole('main')).toContainText('could not check for a new version')
   await goHome(page)
   await expect(page.getByRole('region', { name: 'New version' })).toHaveCount(0)
   await expect(page.getByRole('main')).not.toContainText('could not check')
-  await openSettings(page, 'App')
+  await openSettings(page, 'App', 'Versions')
   files.set('latest.yml', saved)
   await inSettings('Check for a new version').click()
   await expect(page.getByRole('main')).toContainText('Grabmux 9.9.9 is available.')

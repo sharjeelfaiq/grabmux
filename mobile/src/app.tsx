@@ -1,9 +1,9 @@
-import { pageAbove, useAppStore, type Page } from '@shared/ui/app-store'
+import { useAppStore, type HomePart } from '@shared/ui/app-store'
 import { offerCopiedLink } from '@shared/ui/copied-link'
+import { onStarted, partWithNews } from '@shared/ui/home'
 import { useLinkFileStore } from '@shared/ui/link-file-store'
 import { loadAtStart } from '@shared/ui/load-at-start'
 import { useVideoStore } from '@shared/ui/video-store'
-import { depthOf } from '@shared/ui/way'
 import { StatusBar } from 'expo-status-bar'
 import { setBackgroundColorAsync } from 'expo-system-ui'
 import { useEffect, useState, type ComponentType } from 'react'
@@ -21,6 +21,7 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context'
 import engine from '../modules/grabmux-engine'
+import { BottomBar } from './components/bottom-bar'
 import { ChangePanel } from './components/change-panel'
 import { KeptPanel } from './components/kept-panel'
 import { BackupDialog } from './components/settings/backup'
@@ -28,19 +29,35 @@ import { PresetPanel } from './components/settings/preset-settings'
 import { RunningNow } from './components/top-bar'
 import { VideoPanel } from './components/video-panel'
 import { AboutPage } from './pages/about-page'
+import { ListsPage, PlannedPage, UnfinishedPage } from './pages/extra-pages'
 import { HomePage } from './pages/home-page'
+import { SearchPage } from './pages/search-page'
 import { SettingsPage } from './pages/settings-page'
 import { SitesPage } from './pages/sites-page'
 import { StatusPage } from './pages/status-page'
 import { TextPage } from './pages/text-page'
+import {
+  depthOfPlace,
+  goBack,
+  isInBar,
+  openExtra,
+  showHome,
+  showPart,
+  usePlace,
+  type Place,
+} from './store/place-store'
 import { useStatusStore } from './store/status-store'
-import { showText, useTextStore } from './store/text-store'
+import { useTextStore } from './store/text-store'
 import { useColours } from './ui/colours'
 import { watchMotion } from './ui/motion'
 import { MovingPage, useWay, WayContext } from './ui/moving-page'
 
-const PAGES: Record<Exclude<Page, 'home'> | 'status', ComponentType> = {
-  status: StatusPage,
+const PAGES: Record<Exclude<Place, HomePart>, ComponentType> = {
+  statuses: StatusPage,
+  search: SearchPage,
+  planned: PlannedPage,
+  unfinished: UnfinishedPage,
+  lists: ListsPage,
   settings: SettingsPage,
   sites: SitesPage,
   about: AboutPage,
@@ -57,32 +74,8 @@ export function App() {
   )
 }
 
-/** Goes one step back inside the app. False when there is no such step. */
-function goBack(): boolean {
-  if (useTextStore.getState().shown) {
-    showText(null)
-    return true
-  }
-  const { isOpen, close } = useStatusStore.getState()
-  if (isOpen) {
-    close()
-    return true
-  }
-  const { page, openPage } = useAppStore.getState()
-  if (page === 'home') return false
-  openPage(pageAbove(page))
-  return true
-}
-
-/** Closes what is above the pages. */
-function showHome(): void {
-  showText(null)
-  useStatusStore.getState().close()
-}
-
 function useConnections(): void {
   const loadSettings = useAppStore((state) => state.loadSettings)
-  const openPage = useAppStore((state) => state.openPage)
   useEffect(() => {
     void loadSettings()
     void useStatusStore.getState().lookForApps()
@@ -97,13 +90,14 @@ function useConnections(): void {
   useEffect(watchMotion, [])
 
   // The user tapped a notification.
+  useEffect(() => grabmux.onOpenPage(() => showPart(partWithNews())), [])
   useEffect(
     () =>
-      grabmux.onOpenPage(() => {
-        showHome()
-        openPage('home')
+      onStarted((where) => {
+        showPart('downloading')
+        if (where === 'planned') openExtra('planned')
       }),
-    [openPage],
+    [],
   )
 
   // Another app asked for a video, before or after this page was there.
@@ -145,19 +139,15 @@ function Frame() {
   const colours = useColours()
   const insets = useSafeAreaInsets()
   const isTyping = useIsTyping()
-  const page = useAppStore((state) => state.page)
+  const place = usePlace()
   const shown = useTextStore((state) => state.shown)
-  const isStatus = useStatusStore((state) => state.isOpen)
   const isDark = useColorScheme() === 'dark'
   useEffect(() => {
     void setBackgroundColorAsync(colours.background)
     void engine.setButtonsForDark(isDark)
   }, [colours.background, isDark])
-  const name = isStatus ? 'status' : page
-  const way = useWay(
-    shown ? 'text' : name,
-    shown ? TEXT_DEPTH : name === 'status' ? 1 : depthOf(name),
-  )
+  const hasBar = !shown && isInBar(place)
+  const way = useWay(shown ? 'text' : place, shown ? TEXT_DEPTH : depthOfPlace(place))
 
   return (
     <KeyboardAvoidingView
@@ -175,18 +165,21 @@ function Frame() {
         }}
       >
         <StatusBar style="auto" />
-        <WayContext value={way}>
-          {shown ? (
-            <MovingPage key="text">
-              <TextPage shown={shown} />
-            </MovingPage>
-          ) : name === 'home' ? (
-            <HomePage />
-          ) : (
-            <OtherPage key={name} name={name} />
-          )}
-        </WayContext>
-        {(page !== 'home' || isStatus) && <RunningNow />}
+        {/* The bar has its place in here, so it stays above the buttons of Android. */}
+        <View style={{ flex: 1 }}>
+          <WayContext value={way}>
+            {shown ? (
+              <MovingPage key="text">
+                <TextPage shown={shown} />
+              </MovingPage>
+            ) : place === 'saved' || place === 'downloading' ? (
+              <HomePage key={place} part={place} />
+            ) : (
+              <OtherPage key={place} place={place} />
+            )}
+          </WayContext>
+          {hasBar ? <BottomBar place={place} /> : place !== 'search' && <RunningNow />}
+        </View>
       </View>
       {/* A log or a licence that was opened from one of these is above it. */}
       {!shown && <VideoPanel />}
@@ -198,8 +191,8 @@ function Frame() {
   )
 }
 
-function OtherPage({ name }: { name: keyof typeof PAGES }) {
-  const Page = PAGES[name]
+function OtherPage({ place }: { place: keyof typeof PAGES }) {
+  const Page = PAGES[place]
   return (
     <MovingPage>
       <Page />

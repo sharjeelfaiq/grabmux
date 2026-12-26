@@ -2,6 +2,7 @@ import { useQueueStore } from '@shared/ui/queue-store'
 import { useBackToResults } from '@shared/ui/search-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import type { ReactNode } from 'react'
+import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../ui/button'
 import { Wrap } from '../ui/layout'
 import { WaitingLine } from '../ui/progress'
@@ -13,21 +14,13 @@ import { SaveFolderLine } from './save-folder'
 /** Also forgets the link that opened it. */
 export const closePanel = () => useVideoStore.getState().changeLink('', true)
 
-export const CloseButton = () => (
-  <Button isSmall onPress={closePanel}>
-    Close
-  </Button>
-)
-
 /** For a result of a search that the user has opened. */
 export function BackToResults() {
   const back = useBackToResults()
   if (!back) return null
   return (
     <Wrap>
-      <Button isSmall onPress={back}>
-        Back to the results
-      </Button>
+      <Button onPress={back}>Back to the results</Button>
     </Wrap>
   )
 }
@@ -42,9 +35,7 @@ interface SimpleProps {
 
 export const Simple = ({ title, isWaiting, children, footer }: SimpleProps) => (
   <Sheet label={title} onClose={closePanel} footer={footer}>
-    <SheetTitle title={title}>
-      <CloseButton />
-    </SheetTitle>
+    <SheetTitle title={title} onClose={closePanel} />
     {isWaiting && <WaitingLine />}
     <BackToResults />
     {children}
@@ -54,13 +45,24 @@ export const Simple = ({ title, isWaiting, children, footer }: SimpleProps) => (
 /** Where the file goes, and the step that saves it. */
 export function Footer({ note, children }: { note?: ReactNode; children: ReactNode }) {
   const problem = useQueueStore((state) => state.problem)
+  // A phone on its side has little room for the choices above it.
+  const isLow = useWindowDimensions().height < 500
   return (
     <>
-      <PermissionNotice isSmall />
+      <PermissionNotice />
       {problem && <Alert>{problem}</Alert>}
-      <SaveFolderLine />
       {note}
-      {children}
+      {isLow ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <View style={{ flex: 1 }}>{children}</View>
+          <SaveFolderLine />
+        </View>
+      ) : (
+        <>
+          {children}
+          <SaveFolderLine />
+        </>
+      )}
     </>
   )
 }

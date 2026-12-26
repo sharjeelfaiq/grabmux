@@ -21,12 +21,52 @@ export function Mark({ isChosen, isRound }: { isChosen: boolean; isRound: boolea
         justifyContent: 'center',
       }}
     >
-      {isChosen && (
+      {isChosen && isRound && (
+        <View
+          style={{
+            width: 9,
+            height: 9,
+            borderRadius: 5,
+            backgroundColor: colours['mark-foreground'],
+          }}
+        />
+      )}
+      {isChosen && !isRound && (
         <Svg width={14} height={11} viewBox="0 0 14 11">
           <Path
             d="M1.5 5.5 5 9l7.5-7.5"
             fill="none"
             stroke={colours['mark-foreground']}
+            strokeWidth={2.5}
+          />
+        </Svg>
+      )}
+    </View>
+  )
+}
+
+/** The same on a picture, where it has to be seen on every ground. */
+export function PictureMark({ isChosen }: { isChosen: boolean }) {
+  const colours = useColours()
+  return (
+    <View
+      style={{
+        width: 26,
+        height: 26,
+        borderWidth: isChosen ? 0 : 2,
+        borderRadius: 13,
+        borderColor: '#ffffff',
+        backgroundColor: isChosen ? colours.primary : 'rgba(10, 12, 11, 0.45)',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {isChosen && (
+        <Svg width={14} height={11} viewBox="0 0 14 11">
+          <Path
+            d="M1.5 5.5 5 9l7.5-7.5"
+            fill="none"
+            stroke={colours['primary-foreground']}
             strokeWidth={2.5}
           />
         </Svg>

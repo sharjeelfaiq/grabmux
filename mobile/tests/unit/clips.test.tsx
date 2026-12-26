@@ -2,6 +2,7 @@ import type { Video } from '@shared/api'
 import { linkIn } from '@/backend/opened-link'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import type { ComponentType } from 'react'
+import { linkField } from './screens'
 
 // How a clip is read and what becomes of it is tested in desktop/tests.
 let App: ComponentType
@@ -28,28 +29,28 @@ async function open(link: string, change: Partial<Video> = {}) {
   const reply = { status: 'ok', video: { ...video, ...change } } as const
   jest.spyOn(grabmux, 'readDetails').mockResolvedValue(reply)
   await render(<App />)
-  const field = screen.getByLabelText('Video link')
+  const field = await linkField()
   await act(async () => void (await fireEvent.changeText(field, link)))
   await screen.findByText('Red kites')
 }
-const part = () => screen.getByRole('button', { name: /^Part/ })
+const options = () => screen.getByRole('button', { name: /^Options/ })
 
 it('opens a clip as this part of its video, and offers all of it', async () => {
   const link = linkIn('A clip: https://youtube.com/clip/UgkxMadeUpClip01?si=x')!
   await open(link, { clip: { start: 29, end: 39.7 } })
   expect(screen.getByText('This link is a clip, 0:29 to 0:39.7.')).toBeOnTheScreen()
-  expect(part()).toHaveTextContent(/0:29 to 0:39.7/)
+  expect(options()).toHaveTextContent(/0:29 to 0:39.7/)
   await press('Save the whole video')
-  expect(part()).toHaveTextContent(/Whole video/)
+  expect(options()).toHaveTextContent(/whole video/)
   await press('Save only the clip')
-  expect(part()).toHaveTextContent(/0:29 to 0:39.7/)
+  expect(options()).toHaveTextContent(/0:29 to 0:39.7/)
 })
 
 it('offers the start time of a shared link, and changes nothing by itself', async () => {
   await open(linkIn('Look at this https://youtu.be/whole_00001?t=1m5s.')!)
-  expect(part()).toHaveTextContent(/Whole video/)
+  expect(options()).toHaveTextContent(/whole video/)
   await press('Save from 1:05')
-  expect(part()).toHaveTextContent(/1:05 to the end/)
+  expect(options()).toHaveTextContent(/1:05 to the end/)
 })
 
 it('says nothing about a time after the end', async () => {

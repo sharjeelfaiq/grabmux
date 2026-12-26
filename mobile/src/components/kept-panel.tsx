@@ -32,11 +32,7 @@ function Change({ list }: { list: KeptList }) {
         </>
       }
     >
-      <SheetTitle title={title}>
-        <Button isSmall onPress={close}>
-          Close
-        </Button>
-      </SheetTitle>
+      <SheetTitle title={title} onClose={close} />
       <GeneralQuality {...kept} />
       {kept.hasFolder && (
         <>

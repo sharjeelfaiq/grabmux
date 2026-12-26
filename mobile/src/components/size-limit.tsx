@@ -1,3 +1,6 @@
+import type { Video } from '@shared/api'
+import type { Choices } from '@shared/ui/choices'
+import { moreChoices } from '@shared/ui/picture-choices'
 import {
   LIMIT_NOTE,
   LIMIT_OPTIONS,
@@ -8,51 +11,96 @@ import {
   type SizeLimitChoices,
 } from '@shared/ui/size-limit'
 import { useState } from 'react'
+import { View } from 'react-native'
+import { Choice } from '../ui/choice'
 import { Select } from '../ui/select'
-import { Alert, Text } from '../ui/text'
+import { Alert, Status, Text } from '../ui/text'
 import { TextField } from '../ui/text-field'
 
-/** The largest size of the file. */
+/** The largest size of the file, among other choices. */
 export function SizeLimit(choices: SizeLimitChoices) {
+  const limit = useSizeLimit(choices)
+  return (
+    <>
+      <Select
+        label="Largest size"
+        value={limit.value}
+        options={LIMIT_OPTIONS}
+        onChange={limit.choose}
+      />
+      <OwnLimit limit={limit} />
+    </>
+  )
+}
+
+/** The same behind Options, with what it means for this video. */
+export function LimitPicker({ video, choices }: { video: Video; choices: Choices }) {
+  const limit = useSizeLimit(choices)
+  const { problem, saves } = moreChoices(video, choices)
+  return (
+    <>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Largest size">
+        {LIMIT_OPTIONS.map(({ value, label }) => (
+          <Choice key={value} isChosen={value === limit.value} onChoose={() => limit.choose(value)}>
+            <Text>{label}</Text>
+          </Choice>
+        ))}
+      </View>
+      <OwnLimit limit={limit} />
+      {problem && <Status>{problem}</Status>}
+      {saves && <Status>{saves}</Status>}
+    </>
+  )
+}
+
+const OwnLimit = ({ limit }: { limit: ReturnType<typeof useSizeLimit> }) => (
+  <>
+    {limit.own && (
+      <TextField
+        accessibilityLabel="Largest size in MB"
+        placeholder="Megabytes, like 200"
+        inputMode="numeric"
+        value={limit.own.text}
+        onChangeText={limit.own.type}
+      />
+    )}
+    {limit.own?.isWrong && <Alert>{LIMIT_PROBLEM}</Alert>}
+    {limit.isSet && (
+      <Text size="small" tone="muted">
+        {LIMIT_NOTE}
+      </Text>
+    )}
+  </>
+)
+
+/** The largest size as the user chooses or types it. */
+function useSizeLimit(choices: SizeLimitChoices) {
   const { maxMb, chooseMaxMb } = choices
   const value = limitValue(choices)
   const [isOwn, setIsOwn] = useState(value === OWN)
   const [text, setText] = useState(value === OWN ? `${maxMb}` : '')
   const [isWrong, setIsWrong] = useState(false)
-  const type = (typed: string) => {
-    setText(typed)
-    const isFine = typeLimit(typed, choices)
-    setIsWrong(!isFine && typed !== '')
-    if (!isFine) chooseMaxMb(null)
+  return {
+    value: isOwn ? OWN : value,
+    choose: (picked: string) => {
+      setIsOwn(picked === OWN)
+      setText('')
+      setIsWrong(false)
+      chooseMaxMb(Number(picked) || null)
+    },
+    isSet: maxMb !== null,
+    /** The field for another size, while it is wanted. */
+    own: isOwn
+      ? {
+          text,
+          isWrong,
+          type: (typed: string) => {
+            setText(typed)
+            const isFine = typeLimit(typed, choices)
+            setIsWrong(!isFine && typed !== '')
+            if (!isFine) chooseMaxMb(null)
+          },
+        }
+      : null,
   }
-  return (
-    <>
-      <Select
-        label="Largest size"
-        value={isOwn ? OWN : value}
-        options={LIMIT_OPTIONS}
-        onChange={(picked) => {
-          setIsOwn(picked === OWN)
-          setText('')
-          setIsWrong(false)
-          chooseMaxMb(Number(picked) || null)
-        }}
-      />
-      {isOwn && (
-        <TextField
-          accessibilityLabel="Largest size in MB"
-          placeholder="Megabytes, like 200"
-          inputMode="numeric"
-          value={text}
-          onChangeText={type}
-        />
-      )}
-      {isWrong && <Alert>{LIMIT_PROBLEM}</Alert>}
-      {maxMb !== null && (
-        <Text size="small" tone="muted">
-          {LIMIT_NOTE}
-        </Text>
-      )}
-    </>
-  )
 }

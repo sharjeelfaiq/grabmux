@@ -14,8 +14,8 @@ function OfferPart({ video }: { video: Video }) {
   if (!offer) return null
   return (
     <Wrap>
-      <Text style={{ flexGrow: 1 }}>{offer.text}</Text>
-      <Button isSmall onPress={offer.choose}>
+      <Text style={{ flex: 1 }}>{offer.text}</Text>
+      <Button variant="plain" onPress={offer.choose}>
         {offer.action}
       </Button>
     </Wrap>
@@ -29,9 +29,9 @@ function OfferSponsors({ video }: { video: Video }) {
   if (!line) return null
   return (
     <Wrap>
-      <Status style={{ flexGrow: 1 }}>{line.text}</Status>
+      <Status style={{ flex: 1 }}>{line.text}</Status>
       {line.action && (
-        <Button isSmall onPress={line.choose}>
+        <Button variant="plain" onPress={line.choose}>
           {line.action}
         </Button>
       )}

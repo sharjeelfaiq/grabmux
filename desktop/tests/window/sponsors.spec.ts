@@ -40,7 +40,7 @@ const setDown = (isDown: boolean) =>
 const wish = () => page.getByLabel('Sponsor parts', { exact: true }).getByRole('combobox')
 
 async function wantRemoved() {
-  await openSettings(page, 'Files')
+  await openSettings(page, 'Saving', 'Sponsor parts')
   await wish().selectOption('Remove')
   await button(page, 'Ask SponsorBlock').click()
   await expect(page.getByText('Uses SponsorBlock data')).toBeVisible()
@@ -52,11 +52,11 @@ test('asks nobody before the user has read who is asked', async () => {
   await expect(panel(page)).not.toContainText('SponsorBlock')
   await button(page, 'Close').click()
 
-  await openSettings(page, 'Files')
+  await openSettings(page, 'Saving', 'Sponsor parts')
   await wish().selectOption('Mark as chapters')
   await expect(page.getByText('the first four characters')).toBeVisible()
   await button(page, 'Leave it off').click()
-  await expect(wish()).toHaveValue('off')
+  await expect(await wish()).toHaveValue('off')
   await expect(page.getByRole('checkbox', { name: 'Own advertising' })).toHaveCount(0)
   expect(await asked()).toEqual([])
 
@@ -65,7 +65,7 @@ test('asks nobody before the user has read who is asked', async () => {
   await expect(page.getByRole('checkbox', { name: 'Beginning' })).not.toBeChecked()
   // Once is enough.
   await wish().selectOption('Mark as chapters')
-  await expect(wish()).toHaveValue('mark')
+  await expect(await wish()).toHaveValue('mark')
   await expect(button(page, 'Ask SponsorBlock')).toHaveCount(0)
 })
 
