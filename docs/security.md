@@ -272,7 +272,7 @@ connect to anything. No other program can open such an address, and playing need
   delete the file of one entry (GM-216). It sends only the number of the entry, never a path, and the app deletes
   no folder and no file that is newer than the download.
 - A copy for another device (GM-217) is written only after a press, to a place that the user chooses, and is sent nowhere. It has
-  no sign-in, no log and no path of this device, only the place inside the save folder. It is not encrypted, so
+  no sign-in, no log and no path of this device, only the place inside the save folder and the names of the collections. It is not encrypted, so
   whoever has the file can read the history, and the text beside the button says so.
 - Such a file can come from anybody. It is at most 32 MB long, each value is checked, a place outside the save folder is refused,
   and Grabmux deletes no file of an entry that came with it.

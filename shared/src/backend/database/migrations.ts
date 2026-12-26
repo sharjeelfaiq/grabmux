@@ -184,4 +184,19 @@ export const migrations: readonly Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    // Lists in which the user puts saved videos. AUTOINCREMENT, because a video that comes back to the
+    // history must not find another collection under the number of one that is gone.
+    version: 17,
+    sql: `
+      CREATE TABLE collections (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        place INTEGER NOT NULL
+      ) STRICT;
+      ALTER TABLE downloads ADD COLUMN collections TEXT NOT NULL DEFAULT '[]';
+      ALTER TABLE kept_lists ADD COLUMN collection INTEGER;
+      ALTER TABLE queue_groups ADD COLUMN collection INTEGER;
+    `,
+  },
 ]

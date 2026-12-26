@@ -22,6 +22,7 @@ const openReply = z.discriminatedUnion('status', [
     videos: z.number(),
     /** Those that the history of this device has already. */
     known: z.number(),
+    collections: z.number(),
     settings: movedSettingsSchema,
   }),
 ])

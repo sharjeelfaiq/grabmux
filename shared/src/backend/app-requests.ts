@@ -74,6 +74,10 @@ export class AppRequests {
   'sponsors:find': Answer<'sponsors:find'> = (video) =>
     this.options.sponsorBlock.find(this.options.settings.get(), video)
 
+  'collections:get': Answer<'collections:get'> = async () => this.options.history.collections.list()
+  'collections:change': Answer<'collections:change'> = async (wish) =>
+    this.options.history.collections.change(wish)
+
   'backup:save': Answer<'backup:save'> = () => this.backups.save()
   'backup:open': Answer<'backup:open'> = () => this.backups.open()
   'backup:add-videos': Answer<'backup:add-videos'> = () => this.backups.addVideos()

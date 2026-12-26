@@ -48,6 +48,19 @@ it('shows one site, and offers only those that are there', () => {
   expect(placesIn(items.slice(1, 3))).toEqual([])
 })
 
+it('shows one collection, in which nothing is that was not saved', () => {
+  const sorted = items.map((item) => ({ ...item, collections: item.id > 2 ? [7, 9] : [9] }))
+  const inIt = (view: Partial<HistoryView>, filter: 'all' | 'failed' = 'all') =>
+    historyEntries(sorted, failed, filter, { ...WHOLE_HISTORY, collection: 7, ...view }).map(
+      ({ item }) => item.title,
+    )
+  expect(inIt({})).toEqual(['Red kites at dawn', 'Kites, the song'])
+  expect(inIt({ words: 'song' })).toEqual(['Kites, the song'])
+  expect(inIt({ words: 'brulee' })).toEqual([])
+  expect(inIt({}, 'failed')).toEqual([])
+  expect(inIt({ collection: 8 })).toEqual([])
+})
+
 it('sorts by size, with what has none at the end', () => {
   expect(titles({ order: 'largest' })).toEqual([
     'Red kites at dawn',

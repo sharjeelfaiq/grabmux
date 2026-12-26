@@ -13,10 +13,16 @@ const fromWindows = async () => {
   const settings = { ...(await start().getSettings()), saveFolder: 'D:\\Videos', idInName: false }
   const entry = { quality: best, finishedAt: 1e12, durationSeconds: 60 }
   return writeBackup({
-    ...{ madeAt: 1e12, system: 'Windows', settings, remembered: [] },
+    ...{ madeAt: 1e12, system: 'Windows', settings, remembered: [], collections: ['Study'] },
     history: [
       { ...entry, videoId: 'kites_00001', title: 'Kites', place: 'YouTube/Kites.mp4' },
-      { ...entry, videoId: 'boats_00001', title: 'Boats', place: 'Boats.mp4' },
+      {
+        ...entry,
+        videoId: 'boats_00001',
+        title: 'Boats',
+        place: 'Boats.mp4',
+        collections: ['Study'],
+      },
     ],
   })
 }

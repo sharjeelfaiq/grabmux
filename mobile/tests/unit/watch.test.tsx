@@ -15,6 +15,7 @@ Object.assign(globalThis, {
     onDownloadEvent: () => () => undefined,
     onQueueChange: () => () => undefined,
     getPicture: () => Promise.resolve(null),
+    getCollections: () => Promise.resolve([]),
     getHistory: () => Promise.resolve(items),
     getFailed: () => Promise.resolve([]),
     getRemembered: () => Promise.resolve([]),

@@ -5,6 +5,7 @@ import { trackName, type SubtitleTrack } from '@shared/subtitles'
 import { paragraphsWith, splitAtWords, timeOf, type Paragraph } from '@shared/video-text'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
+import { useCollectionStore } from './collection-store'
 import { useHistoryStore } from './history-store'
 import type { SavedVideo } from './history-view'
 import { AUTOMATIC_NOTE } from './subtitle-choices'
@@ -112,13 +113,16 @@ export const showTextOf = (item: SavedVideo): void =>
 export const useIsTextStep = (): boolean =>
   useVideoTextStore(({ shown }) => shown !== null && !shown.item)
 
-/** A question or a text lies above the video that is being watched, so it waits. */
+/** A question or a panel lies above the video that is being watched, so it waits. */
 export const isHeld = (): boolean =>
-  useHistoryStore.getState().deleting !== null || useVideoTextStore.getState().shown !== null
+  useHistoryStore.getState().deleting !== null ||
+  useVideoTextStore.getState().shown !== null ||
+  useCollectionStore.getState().shown !== null
 export function useIsHeld(): boolean {
   const isAsked = useHistoryStore((state) => state.deleting !== null)
   const isRead = useVideoTextStore((state) => state.shown !== null)
-  return isAsked || isRead
+  const isSorted = useCollectionStore((state) => state.shown !== null)
+  return isAsked || isRead || isSorted
 }
 
 /** The file has the whole video in one piece, so the times of the text are right in it. */

@@ -1,3 +1,4 @@
+import { useCollectionStore } from '@shared/ui/collection-store'
 import { useHistoryList } from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { STILL_KNOWN } from '@shared/ui/saved-before'
@@ -10,6 +11,7 @@ import { Dialog } from '../ui/dialog'
 import { moveNext } from '../ui/motion'
 import { Alert, Text } from '../ui/text'
 import { WordTabs } from '../ui/word-tabs'
+import { CollectionLine } from './collections'
 import { DeleteDialog } from './delete-dialog'
 import { OrderButton } from './history-order'
 import { FailedTile, SavedTile } from './saved-tile'
@@ -23,7 +25,8 @@ const WIDE = 600
 /** Every saved video with its picture, and the downloads that failed for good. */
 export function Saved() {
   const { problem, show } = useHistoryStore()
-  const { entries, search, nothing, filter, filters, total, isEmpty } = useHistoryList()
+  const { entries, search, nothing, filter, filters, total, isEmpty, emptyCollection } =
+    useHistoryList()
   const [count, setCount] = useState(STEP)
   const more = () => {
     moveNext()
@@ -40,6 +43,7 @@ export function Saved() {
 
   return (
     <View style={{ gap: 12 }}>
+      <CollectionLine />
       {!isEmpty && (
         <WordTabs
           label="Show"
@@ -54,6 +58,14 @@ export function Saved() {
         <Text tone="muted" style={{ paddingHorizontal: 20 }}>
           {isEmpty ? 'Your videos will be here once they are saved.' : nothing}
         </Text>
+      )}
+      {emptyCollection !== null && (
+        <Button
+          style={{ alignSelf: 'flex-start', marginLeft: 20 }}
+          onPress={() => useCollectionStore.getState().showOne(emptyCollection)}
+        >
+          Add videos
+        </Button>
       )}
       <View accessibilityLabel="Saved videos" style={{ gap: 22 }}>
         {lead && <SavedTile key={lead.key} item={lead.item} isLarge />}

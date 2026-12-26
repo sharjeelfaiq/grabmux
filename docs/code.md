@@ -61,6 +61,11 @@ The parts get what they need when they are made. Only `Backend` knows all of the
 readable. `shared/src/ui/video-text-store.ts` has what both apps show. `desktop/src/main/outside/text-outside.ts` is the way
 of the terminal and of AI apps to it.
 
+## Collections
+
+`shared/src/backend/database/collections.ts` keeps their names and order. Which video is in which one stands in the row of the
+video, so it goes and comes back with it. `shared/src/ui/collection-store.ts` has what both apps show.
+
 ## The sounds
 
 `shared/src/sounds.ts` says which moment has which sound, and `shared/sounds/raw/` has the two files.

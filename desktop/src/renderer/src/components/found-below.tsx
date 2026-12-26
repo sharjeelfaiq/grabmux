@@ -3,7 +3,7 @@ import { SavedPicture } from '@/components/picture'
 import { Icon } from '@/components/ui/icon'
 import { wordsIn } from '@shared/search'
 import { useAppStore } from '@shared/ui/app-store'
-import { shortFacts, useMatches } from '@shared/ui/history-list'
+import { shortFacts, useCollectionMatches, useMatches } from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { WHOLE_HISTORY, type SavedVideo } from '@shared/ui/history-view'
 import { SEARCH_NOTE, useSearchOffer } from '@shared/ui/search-store'
@@ -19,14 +19,15 @@ export function FoundBelow({ onDone }: { onDone: () => void }) {
   const words = wordsIn(link) ?? ''
   const search = useSearchOffer()
   const found = useMatches(words)
+  const inCollection = useCollectionMatches(words)
   const { show, changeView } = useHistoryStore()
   const openPart = useAppStore((state) => state.openPart)
   const videos = found.flatMap((entry) =>
     entry.kind === 'saved' && entry.item.bytes !== null ? entry.item : [],
   )
-  const showAll = () => {
+  const showSaved = (collection = WHOLE_HISTORY.collection) => {
     show('all')
-    changeView({ ...WHOLE_HISTORY, words })
+    changeView({ ...WHOLE_HISTORY, collection, words })
     openPart('saved')
     changeLink('', true)
   }
@@ -54,8 +55,18 @@ export function FoundBelow({ onDone }: { onDone: () => void }) {
           ))}
         </ul>
       )}
+      {inCollection && (
+        <Line onClick={() => showSaved(inCollection.id)}>
+          <Sign>
+            <Icon name="saved" />
+          </Sign>
+          <span className="font-semibold wrap-anywhere">
+            Show {inCollection.found.length} in {inCollection.name}
+          </span>
+        </Line>
+      )}
       {found.length > 0 && (
-        <Line onClick={showAll}>
+        <Line onClick={() => showSaved()}>
           <Sign>
             <Icon name="saved" />
           </Sign>

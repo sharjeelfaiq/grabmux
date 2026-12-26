@@ -1,6 +1,7 @@
 import type { FailedList, HistoryList } from '@shared/api'
 import { formatDuration } from '@shared/format-duration'
 import { qualityName } from '@shared/quality'
+import { COLLECTIONS, useCollectionStore } from '@shared/ui/collection-store'
 import { useCopyStore } from '@shared/ui/copy-store'
 import { dateText } from '@shared/ui/date-text'
 import {
@@ -108,6 +109,7 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
           {entry(sendName(), () => useSendStore.getState().show(id))}
         </>
       )}
+      {entry(COLLECTIONS, () => useCollectionStore.getState().showFor(item))}
       {!isStatus(videoId) && (
         <>
           {entry(READ_TEXT, () => showTextOf(item))}

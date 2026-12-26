@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import { COLLECTIONS, useCollectionStore } from '@shared/ui/collection-store'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { READ_TEXT, showTextOf } from '@shared/ui/video-text-store'
 import { isStatus } from '@shared/status'
@@ -64,6 +65,7 @@ export function WatchOptions({ now }: { now: Watched }) {
           />
         </div>
         <div className="-mx-1.5">
+          {entry(COLLECTIONS, () => useCollectionStore.getState().showFor(now.item))}
           {!isStatus(now.item.videoId) && entry(READ_TEXT, () => showTextOf(now.item))}
           {entry('Show in folder', () => void openElsewhere('show'))}
           {entry('Only the video', () =>

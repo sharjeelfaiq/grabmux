@@ -1,5 +1,6 @@
 import { FOLDER_LENGTH, type KeptList } from '@shared/api'
 import {
+  COLLECTION_FOR_NEW,
   FOLDER_NOTE,
   FOLLOW_NOTE,
   FOLLOW_TIMES,
@@ -13,6 +14,7 @@ import { View } from 'react-native'
 import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
 import { Stack, Wrap } from '../ui/layout'
+import { Select } from '../ui/select'
 import { Sheet, SheetTitle } from '../ui/sheet'
 import { Switch } from '../ui/switch'
 import { Alert, Text } from '../ui/text'
@@ -67,6 +69,19 @@ function Change({ list }: { list: KeptList }) {
             {FOLDER_NOTE}
           </Text>
         </>
+      )}
+      {kept.collections.length > 0 && (
+        <Stack gap={4}>
+          <Text size="small" tone="muted">
+            {COLLECTION_FOR_NEW}
+          </Text>
+          <Select
+            label={COLLECTION_FOR_NEW}
+            options={kept.collections}
+            value={kept.inCollection}
+            onChange={kept.putInCollection}
+          />
+        </Stack>
       )}
       <FollowChoice />
       {isAsked ? (

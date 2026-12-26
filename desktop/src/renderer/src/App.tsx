@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { CollectionPanel } from '@/components/collections'
 import { KeptPanel } from '@/components/kept-panel'
 import { BackupDialog } from '@/components/settings/backup'
 import { PresetPanel } from '@/components/settings/preset-settings'
@@ -100,6 +101,7 @@ export function App() {
       <KeptPanel />
       <SendPanel />
       <SavedText />
+      <CollectionPanel />
       <PresetPanel />
       <BackupDialog />
     </div>

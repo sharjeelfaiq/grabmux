@@ -23,6 +23,8 @@ const keptList = z.object({
   found: z.number(),
   /** Null while only the user looks for new videos. */
   follow: followSchema.nullable(),
+  /** In which collection its new videos are put when they are saved, or null. */
+  collection: z.number().nullable(),
 })
 export type KeptList = z.infer<typeof keptList>
 
@@ -50,6 +52,7 @@ export const keptListRequests = {
       folder: z.string().trim().min(1).max(FOLDER_LENGTH),
       /** When its new videos are saved by themselves, or null. */
       follow: followTimesSchema.nullable(),
+      collection: id.nullable(),
     }),
     output: answer,
   },
