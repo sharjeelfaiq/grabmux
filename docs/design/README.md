@@ -92,7 +92,13 @@ without a border. It follows the light or dark setting of the visitor.
   between "Video" and "Audio only" in the apps. It needs no script.
 - Lists have a name on the left and its meaning on the right.
 - The pictures are the real ones of the published versions. Phones get a part of those of the PC.
-- No icon sets, no rows of equal cards, no badges and nothing that moves.
+- No icon sets, no rows of equal cards, no badges and nothing that moves by itself.
+- Things change as calmly as in the apps (GM-259, GM-260), with the times of Windows on a computer and
+  those of Android on a touch screen. Colours take 83 or 100 ms. What appears takes 167 or 200 ms: the
+  chosen step on the start page, and the next page when a link is followed. What two pages share, like the
+  header, stays still.
+- Nothing flies in while scrolling. When the device asks for less motion, everything changes at once. All
+  of it is in `website/src/app/app.css` and needs no script.
 - One picture is missing: the real Windows warning about the installer, for the download page. It
   has to be taken on a PC with Windows 11, with nothing private in view. Until then the page
   describes the warning in words. No drawn or copied picture may stand in for it.
