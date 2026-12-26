@@ -249,18 +249,21 @@ test('one page leads softly to the next, but only where motion is wanted', async
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click()
     await expect(page).toHaveURL(address)
     await expect(page.locator('h1')).toBeVisible()
-    return page.locator('html').getAttribute('data-change')
   }
+  const html = page.locator('html')
   await page.goto('/')
-  const change = await follow('Help', '/help')
-  // Some versions of the other engines cannot do it, and change at once.
-  if (browserName === 'chromium') expect(change).toBe('soft')
+  await follow('Help', '/help')
+  // The page says it when it is first drawn, a moment after its text is there. Some versions of the
+  // other engines cannot do it, and change at once.
+  if (browserName === 'chromium') await expect(html).toHaveAttribute('data-change', 'soft')
   // The page can be used as soon as it is there.
   await follow('Download', '/download')
   await page.goBack()
   await expect(page).toHaveURL('/help')
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  expect(await follow('Release notes', '/releases')).not.toBe('soft')
+  await follow('Release notes', '/releases')
+  if (browserName === 'chromium') await expect(html).toHaveAttribute('data-change', 'at once')
+  else await expect(html).not.toHaveAttribute('data-change', 'soft')
 })
 
 test('the Android app is offered only when it is published', async ({ page }) => {
