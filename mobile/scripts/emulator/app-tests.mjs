@@ -243,7 +243,7 @@ test('shows About and a licence, and goes back with the Back button', async () =
   await touchBelow('About and licences')
   await waitFor(/^Python 3/)
   picture('about')
-  await touchBelow('Read the Python licence')
+  await touchBelow(/^Read the Python licence/)
   await waitFor('Copy all')
   picture('licence')
   for (const wanted of ['Included programs', /^Save to/, MAIN_PAGE]) {

@@ -31,7 +31,15 @@ interface OptionPageProps {
 }
 
 /** A page behind Options. What is chosen there counts at once, so its button only goes back. */
-const OptionPage = ({ title, depth, onBack, onClose, isOff, note, children }: OptionPageProps) => (
+export const OptionPage = ({
+  title,
+  depth,
+  onBack,
+  onClose,
+  isOff,
+  note,
+  children,
+}: OptionPageProps) => (
   <Sheet
     key={title}
     label={title}

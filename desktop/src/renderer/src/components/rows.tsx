@@ -4,7 +4,7 @@ import { useAppStore } from '@shared/ui/app-store'
 
 /** A list of facts, one below the other. */
 export const Rows = ({ children }: { children: ReactNode }) => (
-  <div className="divide-y divide-border">{children}</div>
+  <div className="space-y-4">{children}</div>
 )
 
 export const Row = ({ name, children }: { name: string; children: ReactNode }) => (

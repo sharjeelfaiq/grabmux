@@ -154,8 +154,14 @@ function SaveButtons() {
       <Button variant="default" size="large" disabled={!canAdd} onClick={() => void save(true)}>
         Download {count}
       </Button>
-      <Button size="large" disabled={!canAdd} onClick={() => void save(false)}>
-        Add to queue
+      <Button
+        variant="plain"
+        className="min-h-11 px-3"
+        aria-label="Later: Add to queue"
+        disabled={!canAdd}
+        onClick={() => void save(false)}
+      >
+        Later
       </Button>
     </Footer>
   )

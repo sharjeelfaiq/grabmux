@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { APP_NAME } from '@shared/app-info'
 import { SITE_NAMES } from '@shared/sites'
 import { Row, Rows, TextPage } from '@/components/rows'
+import { LineButton } from '@/components/ui/line-button'
 import { createAbout } from '@shared/ui/about'
 
 export function AboutPage() {
@@ -25,21 +26,17 @@ export function AboutPage() {
           </div>
         </Row>
         <Row name="Included programs">
-          <ul className="space-y-3">
+          <div className="-mx-3">
             {about?.programs.map(({ name, title, version, licence }) => (
-              <li key={name}>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <div className="min-w-0 flex-1 basis-56">
-                    <p>
-                      {title} <span className="tabular-nums">{version}</span>
-                    </p>
-                    <p className="text-muted-foreground">{licence}</p>
-                  </div>
-                  <ReadLink onClick={() => void read(name)}>Read the {title} licence</ReadLink>
-                </div>
-              </li>
+              <LineButton
+                key={name}
+                name={`${title} ${version}`}
+                value={licence}
+                aria-label={`Read the ${title} licence: ${version}, ${licence}`}
+                onClick={() => void read(name)}
+              />
             ))}
-          </ul>
+          </div>
           <p className="pt-2">
             The source code of yt-dlp and FFmpeg is published with each Grabmux release.
           </p>
