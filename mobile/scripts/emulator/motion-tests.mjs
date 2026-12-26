@@ -14,7 +14,6 @@ import {
   pressDownload,
   restart,
   runTests,
-  share,
   shell,
   showClip,
   sleep,
@@ -66,9 +65,12 @@ function lineStart() {
 /** What the line does while the details of the clip are read. */
 async function linesWhileReading() {
   await goHome()
-  share(LINK)
+  // Its own command waits until the panel is there, and a slow virtual phone has read the details by then.
+  shell(
+    `am start -n ${APP}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '${LINK}' > /dev/null 2>&1 &`,
+  )
   const starts = []
-  for (let i = 0; i < 6; i++) starts.push(lineStart())
+  for (let i = 0; i < 10; i++) starts.push(lineStart())
   picture(`reading-${starts.some((start) => start !== null) ? 'with' : 'without'}-motion`)
   await waitFor('Audio only', 60)
   return new Set(starts.filter((start) => start !== null)).size
@@ -79,9 +81,8 @@ test('moves only when Android allows it, also when that changes', async () => {
   setMotion(false)
   check((await linesWhileReading()) === 0, 'A line runs although animations are off')
   setMotion(true)
-  // A slow virtual phone may take only one picture before the details are there.
   let places = 0
-  for (let i = 0; i < 4 && places < 2; i++) places = await linesWhileReading()
+  for (let i = 0; i < 3 && places < 2; i++) places = await linesWhileReading()
   check(places > 1, `The line was seen in ${places} places`)
 })
 
