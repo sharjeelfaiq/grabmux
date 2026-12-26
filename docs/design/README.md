@@ -18,12 +18,21 @@ website and docs/launch/texts.md still use them.
 
 ## The idea
 
-There is one page. From top to bottom it has what is being saved now, what comes next, and what was
-saved, each with the real picture of the video. A link opens a panel above the page, so the page never
-changes while the user chooses.
+The owner found the first version of this design crowded, above all its layout, and approved a calmer
+one on 2026-12-26 (GM-261 to GM-272). The phone app has it already, and Windows gets it with GM-265.
 
-- The field for a link is always there: at the top on a PC, and at the bottom on a phone, where a
-  thumb reaches it.
+- Saved, Statuses and Downloading are parts beside each other. On a phone they are in a bar at the
+  bottom, and Statuses is there only with WhatsApp. The app opens with Saved. What the user starts
+  opens Downloading.
+- The yellow Paste button stands beside the bar, where a thumb reaches it. It reads the copied link at
+  once. Without one it opens the field for links and words, as Search does.
+- The newest video is large, from edge to edge. The others are two beside each other, or more where
+  there is room. Below a picture stand the title and one line with the day and the size.
+- Three dots open everything else that can be done with a video.
+- Lists that are seldom looked at, like Planned, are one line with a number and open a page.
+- A link opens a panel above the page, so the page never changes while the user chooses.
+- On Windows, until GM-265, there is one page: what is being saved now, what comes next, and what was
+  saved. The field for a link is at its top.
 - The best quality is chosen already. Pasting a link and pressing Download is enough.
 - Qualities are tiles with their size, so the choice and its price are seen together.
 - Subtitles and "More choices" are one line each, which says what is chosen now. They open in the same
@@ -147,12 +156,16 @@ without a border. It follows the light or dark setting of the visitor.
   screen at 150% scaling. The phone screens fit from 320 dp to a tablet, upright and sideways.
 - Corners: 6 px for words on a picture, 8 px for what can be pressed, 12 px for pictures and groups,
   20 px for panels.
-- No icons where a word works. Nothing moves, grows or glows when pointed at. Only colours change. What
+- Icons only for what everybody knows: search, settings, back, close, more and the parts in the bar. They
+  are Grabmux's own, in `shared/src/ui/icons.ts`, and each has a name for screen readers. Everywhere
+  else a word is better. Nothing moves, grows or glows when pointed at. Only colours change. What
   moves otherwise is under [Motion](#motion).
+- Grey boxes are for choices. A button beside a video is a plain word.
 - One yellow button for the main action of a place, and none where there is no main action.
 - In the panel of a video, the save folder and the Download button stay in view at every size.
-- The progress is a yellow line that crosses the picture of the video, with the percentage as text.
-- What is seldom needed is behind "More" beside a video, or in "Change list" for those that wait.
+- The progress is a yellow line that crosses the picture of the video, with the percentage as text. The
+  bar of the phone shows both on every part.
+- What is seldom needed is behind the three dots. Until GM-265, Windows has "Change list" for the videos
+  that wait.
 - A video is shown in one place only: now, next or saved.
-- When something starts that the user asked for, the page shows it at its top.
 - Each error shows one plain message, one next step, and the log.

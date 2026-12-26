@@ -51,6 +51,7 @@ export function useKeptLists() {
     rows,
     /** Those that are shown before the user asks for all. */
     news: rows.length > FEW ? rows.filter((row) => row.list.found > 0 || row.isProblem) : rows,
+    looking,
     progress: looking && looking.all > 1 ? `List ${looking.place} of ${looking.all}` : null,
   }
 }

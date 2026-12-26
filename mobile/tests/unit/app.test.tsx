@@ -7,13 +7,13 @@ import { AppState, BackHandler, StyleSheet } from 'react-native'
 import { REPORT_PAGE } from '@shared/app-info'
 import { reportWords } from '@shared/reports'
 import { SITES } from '@shared/sites'
-import { useAppStore } from '@shared/ui/app-store'
 import type { SettingsGroup } from '@shared/ui/settings-choices'
 import { useOutageStore } from '@shared/ui/outage-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { startBackend } from '@/backend/start-backend'
 import { phone, savedPath } from '../native/engine'
 import { serveVideo, type LocalVideo } from './helpers'
+import { linkField } from './screens'
 
 // The real screens with the real backend. Only Android and YouTube are played by this computer.
 const LINK = 'https://youtu.be/localvid_01'
@@ -23,6 +23,7 @@ const SLOW = { timeout: 20_000 }
 let video: LocalVideo
 let started: ReturnType<typeof startBackend>
 let App: ComponentType
+let showPart: (typeof import('@/store/place-store'))['showPart']
 let useQueueStore: (typeof import('@shared/ui/queue-store'))['useQueueStore']
 let useHistoryStore: (typeof import('@shared/ui/history-store'))['useHistoryStore']
 let goBack: () => unknown
@@ -58,6 +59,8 @@ beforeAll(async () => {
   globalThis.grabmux = started.client
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   App = (require('@/app') as typeof import('@/app')).App
+  showPart =
+    jest.requireActual<typeof import('@/store/place-store')>('@/store/place-store').showPart
   useQueueStore =
     jest.requireActual<typeof import('@shared/ui/queue-store')>(
       '@shared/ui/queue-store',
@@ -85,15 +88,18 @@ beforeEach(async () => {
 
 const press = async (name: string | RegExp, role = 'button') =>
   act(async () => void (await fireEvent.press(screen.getByRole(role as 'button', { name }))))
-const openHome = () => act(async () => useAppStore.getState().openPage('home'))
+const openHome = () => act(async () => showPart('saved'))
+const openDownloads = () => act(async () => showPart('downloading'))
 const openSettings = async (group: SettingsGroup) => {
   await openHome()
   await press('Settings')
   await press(group)
 }
 /** Puts a link into the field, as if it was pasted. */
-const enter = (link: string) =>
-  act(async () => void (await fireEvent.changeText(screen.getByLabelText('Video link'), link)))
+const enter = async (link: string) => {
+  const field = await linkField()
+  await act(async () => void (await fireEvent.changeText(field, link)))
+}
 const more = (title: string) =>
   act(
     async () =>
@@ -102,10 +108,10 @@ const more = (title: string) =>
       )),
   )
 
-it('starts with the link field, the folder and the notice, until it is confirmed', async () => {
+it('starts with one thing to do and the notice, until it is confirmed', async () => {
   expect(screen.getByRole('header', { name: 'Save a video to this phone' })).toBeOnTheScreen()
-  expect(screen.getByLabelText('Video link')).toBeOnTheScreen()
-  expect(await screen.findByText('Downloads/Grabmux')).toBeOnTheScreen()
+  expect(screen.getByRole('button', { name: 'Paste' })).toBeOnTheScreen()
+  expect(screen.getByText(/^Download only videos you own/)).toBeOnTheScreen()
   // Before that, what was copied is left alone.
   phone.copied = 'some words'
   await act(async () => comeToFront())
@@ -121,21 +127,21 @@ const copy = async (text: string) => {
   await act(async () => comeToFront())
   await act(async () => void (await new Promise((done) => setTimeout(done, 50))))
 }
-const field = () => screen.getByLabelText('Video link')
+const linkNow = () => useVideoStore.getState().link
 
 it('fills in a video link that was copied, once, and does not download it', async () => {
   await copy('some other words')
-  expect(field()).toHaveDisplayValue('')
+  expect(linkNow()).toBe('')
   await openSettings('App')
   await copy('https://youtu.be/localvid_01?si=abc')
-  expect(field()).toHaveDisplayValue('https://www.youtube.com/watch?v=localvid_01')
+  expect(linkNow()).toBe('https://www.youtube.com/watch?v=localvid_01')
   expect(screen.getByText(/the link that you copied/)).toBeOnTheScreen()
   expect(await grabmux.getQueue()).toMatchObject({ items: [], isRunning: false })
   expect(phone.isWorking).toBe(false)
 
   // It never replaces what is in the field.
   await copy('https://youtu.be/othervid_01')
-  expect(field()).toHaveDisplayValue('https://www.youtube.com/watch?v=localvid_01')
+  expect(linkNow()).toBe('https://www.youtube.com/watch?v=localvid_01')
   await enter('')
   expect(screen.queryByText(/the link that you copied/)).toBeNull()
   phone.copied = null
@@ -149,7 +155,7 @@ it('does not even look at what was copied when that is switched off', async () =
   )
   await openHome()
   await copy('https://youtu.be/othervid_01')
-  expect(field()).toHaveDisplayValue('')
+  expect(linkNow()).toBe('')
   expect(phone.copied).toBe('https://youtu.be/othervid_01')
   phone.copied = null
   await act(async () => void (await grabmux.setSettings({ copiedLinks: 'fill' })))
@@ -159,6 +165,35 @@ it('explains a wrong link beside the field', async () => {
   await enter('https://www.youtube.com/feed/library')
   expect(await screen.findByRole('alert')).toHaveTextContent(/YouTube/)
   await enter('')
+})
+
+it('pastes from every part, and opens the field when no link was copied', async () => {
+  const read = jest
+    .spyOn(grabmux, 'readDetails')
+    .mockResolvedValue({ status: 'failed', failure: { kind: 'removed', log: null } })
+  const copied = jest.spyOn(grabmux, 'readClipboard').mockResolvedValue(LINK)
+  await openDownloads()
+  await press('Paste')
+  expect(await screen.findByText('This video was removed')).toBeOnTheScreen()
+  expect(screen.queryByLabelText('Video link')).toBeNull()
+  await press('Close')
+
+  copied.mockResolvedValue('red kites')
+  await press('Paste')
+  expect(await screen.findByLabelText('Video link')).toHaveDisplayValue('red kites')
+  expect(screen.getByRole('button', { name: 'Search YouTube' })).toBeOnTheScreen()
+  await act(async () => void goBack())
+  expect(screen.getByRole('header', { name: 'Downloading' })).toBeOnTheScreen()
+  expect(linkNow()).toBe('')
+
+  // What is wrong with a link is said beside the field.
+  copied.mockResolvedValue('https://www.youtube.com/feed/library')
+  await press('Paste')
+  expect(await screen.findByRole('alert')).toHaveTextContent(/YouTube/)
+  await act(async () => void goBack())
+  expect(screen.queryByRole('alert')).toBeNull()
+  read.mockRestore()
+  copied.mockRestore()
 })
 
 it('goes back one step at a time, and leaves the app only from the first page', async () => {
@@ -171,17 +206,28 @@ it('goes back one step at a time, and leaves the app only from the first page', 
   await act(async () => void goBack())
   expect(screen.getByRole('header', { name: 'Settings' })).toBeOnTheScreen()
   await act(async () => void goBack())
+  expect(screen.getByRole('tab', { name: 'Saved' })).toBeSelected()
+  await openDownloads()
+  await press('Search')
+  await press('Which sites work: 17')
+  await act(async () => void goBack())
   expect(screen.getByLabelText('Video link')).toBeOnTheScreen()
+  await act(async () => void goBack())
+  expect(screen.getByRole('tab', { name: 'Downloading' })).toBeSelected()
+  await act(async () => void goBack())
+  expect(screen.getByRole('tab', { name: 'Saved' })).toBeSelected()
   expect(goBack()).toBe(false)
 })
 
 it('gives every control a name for screen readers and enough room for a finger', async () => {
   const groups = ['Saving', 'Files', 'Internet', 'Sign-ins', 'App'] as const
-  for (const page of ['home', ...groups] as const) {
+  for (const page of ['home', 'downloading', 'search', ...groups] as const) {
     if (page === 'home') await openHome()
+    else if (page === 'downloading') await openDownloads()
+    else if (page === 'search') await press('Search')
     else await openSettings(page)
     if (page === 'App') await screen.findByText(/^yt-dlp /)
-    const controls = (['button', 'radio', 'switch', 'combobox'] as const).flatMap((role) =>
+    const controls = (['button', 'tab', 'radio', 'switch', 'combobox'] as const).flatMap((role) =>
       screen.queryAllByRole(role),
     )
     expect(controls.length).toBeGreaterThan(1)
@@ -293,8 +339,6 @@ withEngine('with a video', () => {
 
     await press(/^Download/)
     expect(await screen.findByText('Saved and checked', {}, SLOW)).toBeOnTheScreen()
-    // Below it, the list of saved videos has it too.
-    expect(await screen.findByLabelText('Open file: Local: clip')).toBeOnTheScreen()
     await press('Share')
     expect(phone.shared.at(-1)).toMatch(/video\/mp4$/)
     await press('Open file')
@@ -302,21 +346,25 @@ withEngine('with a video', () => {
 
     const [saved] = await grabmux.getHistory()
     expect(savedPath(saved!.file)).toMatch(/\.mp4$/)
+    const close = screen.getByRole('button', { name: 'Close' })
+    await act(async () => void (await fireEvent.press(close)))
+    expect(screen.queryByText('Saved and checked')).toBeNull()
+    expect(screen.getByText(/^Nothing is being saved/)).toBeOnTheScreen()
+
+    await openHome()
+    expect(await screen.findByLabelText('Open file: Local: clip')).toBeOnTheScreen()
     await press('Clear history')
     await press('Keep history')
     expect(screen.getByLabelText('Open file: Local: clip')).toBeOnTheScreen()
-    // The last one belongs to this download. The first one closes the known problem.
-    const close = screen.getAllByRole('button', { name: 'Close' }).at(-1)!
-    await act(async () => void (await fireEvent.press(close)))
-    expect(screen.queryByText('Saved and checked')).toBeNull()
   }, 60_000)
 
   it('saves a video with the usual quality before its details are there', async () => {
     await enter(LINK)
     expect(await screen.findByText(/usual quality from Settings: Plays anywhere/)).toBeOnTheScreen()
     await press('Save now')
-    expect(field()).toHaveDisplayValue('')
+    expect(linkNow()).toBe('')
     await waitFor(async () => expect(await grabmux.getHistory()).toHaveLength(2), SLOW)
+    await openHome()
     expect(await screen.findAllByLabelText('Open file: Local: clip')).toHaveLength(2)
   }, 60_000)
 
@@ -333,7 +381,7 @@ withEngine('with a video', () => {
     expect(copy).toHaveBeenCalledWith('https://www.youtube.com/watch?v=localvid_01')
     // Grabmux itself copied it, so it is not offered as a new one.
     await act(async () => comeToFront())
-    expect(field()).toHaveDisplayValue('')
+    expect(linkNow()).toBe('')
 
     await more('Local: clip')
     await press('Download again: Local: clip')
@@ -356,19 +404,23 @@ withEngine('with a video', () => {
       (await grabmux.getQueue()).items
         .filter(({ state }) => state === 'waiting')
         .map(({ quality }) => quality.kind)
+    await openDownloads()
     expect(await screen.findByRole('header', { name: 'Next' })).toBeOnTheScreen()
     expect(await waiting()).toEqual(['compatible'])
-    await press('Change list')
-    await press('Change: Local: clip')
+    await more('Local: clip')
+    await press('Change quality: Local: clip')
     await press('Audio only', 'radio')
     await press('Save choice')
     await waitFor(async () => expect(await waiting()).toEqual(['audio']))
+    await more('Local: clip')
     await press('Remove: Local: clip')
     await waitFor(() => expect(screen.queryByRole('header', { name: 'Next' })).toBeNull())
     await press('Undo')
     expect(await screen.findByRole('header', { name: 'Next' })).toBeOnTheScreen()
+    await more('Local: clip')
     await press('Remove: Local: clip')
 
+    await openHome()
     const count = (await grabmux.getHistory()).length
     await press('Clear history')
     const clear = screen.getAllByRole('button', { name: 'Clear history' }).at(-1)!
@@ -384,9 +436,9 @@ withEngine('with a video', () => {
     await enter(`${LINK} https://youtu.be/localvid_02`)
     await press('Add 2 videos to queue')
     expect(await screen.findByText(/^Added to the queue: /)).toBeOnTheScreen()
-    await press('Change list')
+    await more('https://www.youtube.com/watch?v=localvid_02')
     await press(/^Remove: .*localvid_02$/)
-    await press('Start queue')
+    await press('Start all')
     await waitFor(async () => expect(await grabmux.getHistory()).toHaveLength(count + 1), SLOW)
   }, 60_000)
 
@@ -396,10 +448,13 @@ withEngine('with a video', () => {
     writeFileSync(video.infoFile, 'nothing that yt-dlp understands')
     await act(async () => void (await grabmux.addLinksToQueue({ links: [title] })))
     await act(async () => void (await grabmux.startQueue()))
-    const inQueue = /not saved: /
+    await openDownloads()
+    const inQueue = 'Something went wrong'
     expect(await screen.findByText(inQueue, {}, SLOW)).toBeOnTheScreen()
     // While it is in the queue, it is shown only there.
+    await openHome()
     expect(screen.queryByText(/^Not saved: /)).toBeNull()
+    await openDownloads()
     const failedLog = async () =>
       (await grabmux.getQueue()).items.find(({ state }) => state === 'failed')?.log
     const first = await failedLog()
@@ -418,9 +473,10 @@ withEngine('with a video', () => {
       useQueueStore.setState({ queue: await grabmux.getQueue() })
       await useHistoryStore.getState().load()
     })
+    await openHome()
     const reason = /^Not saved: /
     expect(await screen.findByText(reason)).toBeOnTheScreen()
-    await press('Failed')
+    await press('Not saved')
     expect(screen.queryByLabelText('Open file: Local: clip')).toBeNull()
 
     await more(title)

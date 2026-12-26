@@ -128,10 +128,18 @@ export function LogButtons({ log, title }: LogButtonsProps) {
       {!title && <Text tone="muted">For a problem report:</Text>}
       {title ? (
         <>
-          <Button accessibilityLabel={`Open log: ${title}`} onPress={() => void use('open')}>
+          <Button
+            variant="row"
+            accessibilityLabel={`Open log: ${title}`}
+            onPress={() => void use('open')}
+          >
             Open log
           </Button>
-          <Button accessibilityLabel={`Copy log: ${title}`} onPress={() => void use('copy')}>
+          <Button
+            variant="row"
+            accessibilityLabel={`Copy log: ${title}`}
+            onPress={() => void use('copy')}
+          >
             Copy log
           </Button>
         </>

@@ -1,5 +1,7 @@
 import { createContext, use, useState, type ComponentProps, type ReactNode } from 'react'
+import { View } from 'react-native'
 import { Button } from './button'
+import { IconButton } from './icon'
 import { Sheet, SheetTitle } from './sheet'
 
 const CloseMenu = createContext<() => void>(() => undefined)
@@ -16,35 +18,49 @@ export function MoreMenu({ title, children }: MoreMenuProps) {
   const close = () => setIsOpen(false)
   return (
     <>
-      <Button
-        isSmall
-        accessibilityLabel={`More: ${title}`}
+      <IconButton
+        name="more"
+        size={22}
+        label={`More: ${title}`}
         accessibilityState={{ expanded: isOpen }}
         onPress={() => setIsOpen(true)}
-      >
-        More
-      </Button>
+      />
       {isOpen && (
         <Sheet label={`More: ${title}`} onClose={close}>
           <SheetTitle title={title}>
-            <Button isSmall onPress={close}>
-              Close
-            </Button>
+            <CloseIcon onPress={close} />
           </SheetTitle>
-          <CloseMenu value={close}>{children}</CloseMenu>
+          <CloseMenu value={close}>
+            <View style={{ marginHorizontal: -8 }}>{children}</View>
+          </CloseMenu>
         </Sheet>
       )}
     </>
   )
 }
 
+export const CloseIcon = ({ onPress }: { onPress: () => void }) => (
+  <IconButton name="close" label="Close" onPress={onPress} style={{ marginRight: -12 }} />
+)
+
+/** Something to read in the menu, between or below its entries. */
+export const MenuNote = ({ children }: { children: ReactNode }) => (
+  <View style={{ paddingHorizontal: 8, paddingVertical: 8, gap: 4 }}>{children}</View>
+)
+
+interface MenuButtonProps extends Omit<ComponentProps<typeof Button>, 'variant'> {
+  /** The menu stays open, for what is often pressed several times. */
+  staysOpen?: boolean
+}
+
 /** Does something and closes the menu. */
-export function MenuButton({ onPress, ...props }: ComponentProps<typeof Button>) {
+export function MenuButton({ onPress, staysOpen, ...props }: MenuButtonProps) {
   const close = use(CloseMenu)
   return (
     <Button
+      variant="row"
       onPress={(event) => {
-        close()
+        if (!staysOpen) close()
         onPress?.(event)
       }}
       {...props}

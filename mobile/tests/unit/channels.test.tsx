@@ -4,6 +4,7 @@ import type { ComponentType } from 'react'
 import { AppState, BackHandler } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import '../native/engine'
+import { linkField } from './screens'
 
 // The real screen and the real queue. Only the reading of the channel is played, see
 // desktop/tests/window/channels.spec.ts for that part, which both apps share.
@@ -70,9 +71,8 @@ const save = (count: string) => screen.getByRole('button', { name: `Download ${c
 async function paste(link: string) {
   await render(<App />)
   for (const text of ['', link]) {
-    await act(
-      async () => void (await fireEvent.changeText(screen.getByLabelText('Video link'), text)),
-    )
+    const field = await linkField()
+    await act(async () => void (await fireEvent.changeText(field, text)))
   }
 }
 
