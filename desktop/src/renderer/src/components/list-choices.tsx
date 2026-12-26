@@ -1,6 +1,9 @@
 import { useId, useState, type ReactNode } from 'react'
+import { extrasText } from '@shared/extras'
 import { NO_FILTER, type ListOrder, type Period } from '@shared/list-filter'
 import { isByDate } from '@shared/list-link'
+import { CONTAINER_NAMES, qualityName, upTo } from '@shared/quality'
+import { generalQuality } from '@shared/ui/general-quality'
 import { isAlone } from '@shared/ui/extra-choices'
 import { useListStore } from '@shared/ui/list-store'
 import { useListTexts } from '@shared/ui/list-texts'
@@ -11,11 +14,13 @@ import { GeneralQuality } from '@/components/general-quality'
 import { closePanel } from '@/components/panel-parts'
 import { PresetBar } from '@/components/preset-bar'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon'
+import { LineButton } from '@/components/ui/line-button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { TextField } from '@/components/ui/text-field'
 import { Tick } from '@/components/ui/tick'
 
-/** How the videos of a list are saved, and which of them. What is seldom needed opens with a button. */
+/** How the videos of a list are saved, and which of them. What is seldom needed unfolds. */
 export function ListChoices() {
   const [isOpen, setIsOpen] = useState(false)
   const fields = useId()
@@ -24,46 +29,97 @@ export function ListChoices() {
   const { view, savedBefore } = useListTexts()
   return (
     <>
-      <PresetBar choices={list} isGeneral isOnlySound={list.isOnlySound} />
-      {isAlone(list) ? (
-        <OnlyExtras choices={list} isOnlySound={list.isOnlySound} />
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <GeneralQuality {...list} />
-        </div>
-      )}
-      <ListExtras choices={list} isOnlySound={list.isOnlySound} />
-      <div className="flex flex-wrap items-center gap-2">
+      <Quality />
+      <div className="-mx-2 flex flex-wrap items-center">
+        <Button variant="plain" onClick={() => tickAll(true)}>
+          All
+        </Button>
+        <Button variant="plain" onClick={() => tickAll(false)}>
+          None
+        </Button>
+        {savedBefore && (
+          <Button variant="plain" onClick={tickNew}>
+            New ones
+          </Button>
+        )}
         {isByDate(of) &&
           !kept &&
           [10, 50].map((count) => (
-            <Button key={count} onClick={() => tickFirst(count)}>
+            <Button key={count} variant="plain" onClick={() => tickFirst(count)}>
               Newest {count}
             </Button>
           ))}
-        {savedBefore && <Button onClick={tickNew}>New ones</Button>}
-        <Button onClick={() => tickAll(true)}>All</Button>
-        <Button onClick={() => tickAll(false)}>None</Button>
-        <Button aria-expanded={isOpen} aria-controls={fields} onClick={() => setIsOpen(!isOpen)}>
-          Filter and order
-        </Button>
+        <IconButton
+          name="order"
+          label="Filter and order"
+          aria-expanded={isOpen}
+          aria-controls={fields}
+          onClick={() => setIsOpen(!isOpen)}
+          className="ml-auto"
+        />
       </div>
       <div id={fields} className="contents">
         {isOpen && <Fields />}
       </div>
       {view.canClear && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-1">
           {view.matching && (
             <p role="status" className="font-semibold">
               {view.matching}
             </p>
           )}
-          <Button onClick={() => changeFilter(NO_FILTER)}>Clear filter</Button>
+          <Button variant="plain" onClick={() => changeFilter(NO_FILTER)}>
+            Clear filter
+          </Button>
         </div>
       )}
       <Missing />
       {savedBefore && <p className="text-sm text-muted-foreground">{savedBefore}</p>}
     </>
+  )
+}
+
+/** The same quality for all of them. One line says what is chosen. */
+function Quality() {
+  const [isOpen, setIsOpen] = useState(false)
+  const id = useId()
+  const list = useListStore()
+  const { isOnlySound, quality, container, maxMb, extras } = list
+  const { hasContainer, hasLimit } = generalQuality(list)
+  const text = [
+    !isAlone(list) && [
+      qualityName(quality),
+      hasContainer && !isOnlySound && CONTAINER_NAMES[container],
+      hasLimit && maxMb !== null && upTo(maxMb),
+    ],
+    extrasText(extras),
+  ]
+    .flat()
+    .filter(Boolean)
+    .join(', ')
+  return (
+    <div className="-mx-3 shrink-0">
+      <LineButton
+        name="Quality"
+        value={text}
+        aria-expanded={isOpen}
+        aria-controls={id}
+        onClick={() => setIsOpen(!isOpen)}
+      />
+      {isOpen && (
+        <div id={id} className="unfolds space-y-4 px-3 pt-1 pb-3">
+          <PresetBar choices={list} isGeneral isOnlySound={isOnlySound} />
+          {isAlone(list) ? (
+            <OnlyExtras choices={list} isOnlySound={isOnlySound} />
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <GeneralQuality {...list} />
+            </div>
+          )}
+          <ListExtras choices={list} isOnlySound={isOnlySound} />
+        </div>
+      )}
+    </div>
   )
 }
 
