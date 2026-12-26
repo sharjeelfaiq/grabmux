@@ -48,7 +48,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
     'live',
     /live event has ended|live stream recording is not available|extractor \(Twitter(Broadcast|Spaces)\)/i,
   ],
-  ['elsewhere', /No suitable extractor/i],
+  ['elsewhere', /No suitable extractor|This short link leads to no video/i],
   [
     'removed',
     /has been removed|has been terminated|no longer available|deleted by the|suspended account|\[twitter\] \d+: Suspended|no longer exists|violated the/i,

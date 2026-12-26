@@ -11,6 +11,7 @@ import { PLAIN_PROXY } from './plain-proxy'
 import { POST_SITES } from './post-sites'
 import { RECORD_LIVE } from './record-live'
 import { SAY_PUBLIC } from './say-public'
+import { SHORT_LINKS } from './short-links'
 
 /** What makes yt-dlp keep YouTube's player between two videos, and where Grabmux's own additions are. */
 export interface KeptPlayers {
@@ -125,6 +126,7 @@ export async function keepPlayers(folders: KeptPlayers): Promise<KeptPlayers | u
     await put('say_public.py', SAY_PUBLIC)
     await put('name_lists.py', NAME_LISTS)
     await put('post_sites.py', POST_SITES)
+    await put('short_links.py', SHORT_LINKS)
     await put('music_lists.py', MUSIC_LISTS)
     await put('cut_parts.py', CUT_PARTS)
     await put('keep_pieces.py', KEEP_PIECES)

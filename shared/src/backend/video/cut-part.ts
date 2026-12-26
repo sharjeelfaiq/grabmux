@@ -3,7 +3,7 @@ import { extname, join } from 'node:path'
 import { exactPicture } from '@platform/convert-picture'
 import { runProgram } from '@platform/run-program'
 import { lengthOf, type Part } from '@shared/part'
-import { isUntested } from '@shared/sites'
+import { isAnywhere } from '@shared/sites'
 import type { Programs } from '../engines/programs'
 import { withCuts } from './cuts'
 import type { DownloadRequest } from './download-video'
@@ -22,8 +22,8 @@ const VISIBLE_SECONDS = 0.05
 
 /** Whether only the needed piece can be downloaded. Otherwise the whole video is, and then cut. */
 export const canFetchParts = ({ id, formats }: Pick<VideoDetails, 'id' | 'formats'>): boolean =>
-  // FFmpeg fetches a part, and it opens its connections without the guard for untested sites.
-  !isUntested(id) && formats.every(({ protocol }) => PROTOCOLS.test(protocol ?? 'https'))
+  // FFmpeg fetches a part, and it opens its connections without the guard of only-public.ts.
+  !isAnywhere(id) && formats.every(({ protocol }) => PROTOCOLS.test(protocol ?? 'https'))
 
 /** The same for one download. It needs Grabmux's own files for yt-dlp. */
 export const fetchesPart = (programs: Programs, details: VideoDetails): boolean =>
