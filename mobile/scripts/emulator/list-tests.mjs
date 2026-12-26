@@ -104,7 +104,7 @@ test('sorts files into folders, and gives them the day they were published', asy
   }
   const folders = ['Folder for each site', 'Folder for each channel']
   await restart()
-  await openSettings('Files')
+  await openSettings(/^Names and folders/)
   for (const name of folders) await turn(name)
   picture('names-and-folders')
   await touchBelow('Day of the download')
@@ -116,7 +116,7 @@ test('sorts files into folders, and gives them the day they were published', asy
   const [day] = shell(`stat -c %y ${folder}/*`).split(' ')
   check(day === '2026-12-24', `The file is from ${day}`)
 
-  await openSettings('Files')
+  await openSettings(/^Names and folders/)
   for (const name of folders) await turn(name)
   await touchBelow('Day it was published')
   await touch('Day of the download')

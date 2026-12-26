@@ -39,8 +39,11 @@ one on 2026-12-26 (GM-261 to GM-272). The phone app has it already, and Windows 
   each choice, and a page behind each line. New choices for one video belong there. Windows has tiles
   and more lines until GM-265.
 - A choice that a video or a site does not offer is not shown.
-- Settings has five groups: Saving, Files, Internet, Sign-ins and App. A new setting goes into one of
-  them.
+- On the phone, all of Settings is one page: Saving, Internet, App, Lists and Help. Each setting is one
+  line with its name and what is chosen. A press opens the choices with their explanation, and a switch
+  works in the line itself. What belongs together is behind one line. Until GM-265, Windows has five
+  groups: Saving, Files, Internet, Sign-ins and App. A new setting goes into one of the groups.
+- A message says what happened and what to do next. The log and the report are one press deeper.
 
 ## Logo
 
@@ -170,4 +173,4 @@ without a border. It follows the light or dark setting of the visitor.
 - What is seldom needed is behind the three dots. Until GM-265, Windows has "Change list" for the videos
   that wait.
 - A video is shown in one place only: now, next or saved.
-- Each error shows one plain message, one next step, and the log.
+- Each error shows one plain message, one next step, and "Log and report".

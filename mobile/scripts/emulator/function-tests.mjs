@@ -85,7 +85,7 @@ test('opens and shares the saved video, and opens its folder and the feedback fo
     'Show in folder',
     /act=android\.intent\.action\.VIEW .*typ=vnd\.android\.document\/directory/,
   )
-  await openSettings('App')
+  await openSettings(/^Feedback/)
   await press(GITHUB_FORM, /act=android\.intent\.action\.VIEW dat=https:\/\/github\.com/)
 })
 
@@ -133,7 +133,7 @@ test('saves in a folder that the person chose, and says when it is gone', async 
   shell(`rm -rf ${folder}; mkdir -p ${folder}`)
   const files = () => shell(`ls ${folder} 2>/dev/null || true`).split(/\r?\n/).filter(Boolean)
   await restart()
-  await openSettings('Saving')
+  await openSettings(/^Save to/)
   await touch('Change folder')
   // Newer versions begin above it.
   await sleep(2500)
@@ -169,7 +169,7 @@ test('saves in a folder that the person chose, and says when it is gone', async 
 
   shell(`rm -rf ${folder}`)
   await restart()
-  await openSettings('Saving')
+  await openSettings(/^Save to/)
   await waitFor('This folder was not found. Choose another one.', 20)
   picture('folder-gone')
   await touch('Use Downloads')
@@ -349,7 +349,7 @@ test('downloads also when the person refuses notifications, and says so in Setti
   await touch(/^Don.t allow$/, 20)
   await waitFor('Saved and checked', 90)
   check(saved().length === before + 1, 'The video was not saved')
-  await openSettings('Saving')
+  await openSettings()
   await touchBelow("Open Android's settings")
   await sleep(1500)
   shell('input keyevent KEYCODE_BACK')

@@ -11,16 +11,25 @@ import { Button } from '../../ui/button'
 import { Select } from '../../ui/select'
 import { Text } from '../../ui/text'
 import { Row } from '../rows'
+import { Note, SettingLine } from './line'
 
-/** The languages that the user always wants. */
-export function SubtitleLanguages({ settings }: { settings: Settings }) {
+/** The languages that the user always wants, and where the subtitles go. */
+export function SubtitleSettings({ settings }: { settings: Settings }) {
   const { chosen, others, add, remove } = usualLanguages(settings)
   return (
-    <Row name="Subtitle languages" note={USUAL_NOTE}>
+    <SettingLine
+      name="Subtitles"
+      value={chosen.map(({ name }) => name).join(', ') || 'Choose each time'}
+    >
+      <Note>{USUAL_NOTE}</Note>
       {chosen.map(({ code, name }) => (
         <View key={code} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <Text style={{ flex: 1 }}>{name}</Text>
-          <Button isSmall accessibilityLabel={`Remove ${name}`} onPress={() => remove(code)}>
+          <Button
+            variant="plain"
+            accessibilityLabel={`Remove ${name}`}
+            onPress={() => remove(code)}
+          >
             Remove
           </Button>
         </View>
@@ -28,20 +37,17 @@ export function SubtitleLanguages({ settings }: { settings: Settings }) {
       {others.length > 0 && (
         <Select label="Add a subtitle language" options={others} value="" onChange={add} />
       )}
-    </Row>
+      <Row
+        name="Place of subtitles"
+        note="You can change it for each video. A file with only sound always gets them beside it."
+      >
+        <Select
+          label="Place of subtitles"
+          options={USUAL_PLACES}
+          value={usualPlace(settings)}
+          onChange={(place) => void setUsualPlace(place)}
+        />
+      </Row>
+    </SettingLine>
   )
 }
-
-export const SubtitlePlace = ({ settings }: { settings: Settings }) => (
-  <Row
-    name="Place of subtitles"
-    note="You can change it for each video. A file with only sound always gets them beside it."
-  >
-    <Select
-      label="Place of subtitles"
-      options={USUAL_PLACES}
-      value={usualPlace(settings)}
-      onChange={(place) => void setUsualPlace(place)}
-    />
-  </Row>
-)

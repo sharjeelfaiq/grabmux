@@ -11,6 +11,8 @@ const ONLY_ONE: Record<string, string> = {
   showUndoFor: 'Android: the user can ask the phone for more time to read',
   dateInSentence: 'Both: Windows uses it only through other texts',
   clockText: 'Both: Windows uses it only through other texts',
+  openGroup: 'Windows: Settings shows one group at a time',
+  SETTINGS_GROUPS: 'Windows: Settings shows one group at a time',
   ...Object.fromEntries(
     [
       ...['openPart', 'shortFacts', 'useMatches', 'isWhole', 'partWithNews', 'useIsQuiet'],
@@ -22,6 +24,8 @@ const ONLY_ONE: Record<string, string> = {
         'subtitlesText',
         'OPTION_TITLES',
         'videoOptions',
+        'insideText',
+        'LOG_AND_REPORT',
         'timeText',
       ],
     ].map((name) => [name, 'Both: the new look comes to Windows with GM-265']),
