@@ -15,6 +15,7 @@ import { AppVersion } from '../app-update'
 import { EngineVersions } from '../engine-versions'
 import { FeedbackButton } from '../feedback-button'
 import { BackupLine } from './backup'
+import { DevicesLine } from './devices'
 import { Group, SettingLine, SwitchLine } from './line'
 import { LinkFileLine } from './link-file'
 import { SignInSettings } from './sign-in-settings'
@@ -106,6 +107,7 @@ export function ListSettings() {
     <Group title="Lists">
       <Memory />
       <LinkFileLine />
+      <DevicesLine />
       <BackupLine />
     </Group>
   )

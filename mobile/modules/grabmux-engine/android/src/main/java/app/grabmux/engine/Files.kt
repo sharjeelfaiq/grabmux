@@ -6,6 +6,7 @@ import android.system.OsConstants
 import android.util.Base64
 import java.io.File
 import java.io.FileInputStream
+import java.io.InputStream
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
 import java.security.MessageDigest
@@ -69,15 +70,15 @@ internal object Files {
     }
   }
 
-  fun sha256(path: String): String {
+  fun sha256(path: String): String = FileInputStream(path).use { sha256(it) }
+
+  fun sha256(source: InputStream): String {
     val sum = MessageDigest.getInstance("SHA-256")
     val buffer = ByteArray(BUFFER)
-    FileInputStream(path).use { source ->
-      while (true) {
-        val read = source.read(buffer)
-        if (read < 0) break
-        sum.update(buffer, 0, read)
-      }
+    while (true) {
+      val read = source.read(buffer)
+      if (read < 0) break
+      sum.update(buffer, 0, read)
     }
     return hex(sum.digest())
   }

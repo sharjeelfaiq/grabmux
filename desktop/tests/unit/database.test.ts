@@ -47,6 +47,7 @@ describe('openDatabase', () => {
       'failed_downloads',
       'followed_days',
       'kept_lists',
+      'paired_devices',
       'pictures',
       'queue_groups',
       'queue_items',

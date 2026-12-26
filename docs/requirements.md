@@ -90,6 +90,7 @@ is left out.
 | F50 | Watch the saved videos one after the other inside Grabmux                                                     | GM-267                                     |
 | F51 | Keep working in the background, on Windows with an icon beside the clock and a question when closing          | GM-273 to GM-275                           |
 | F53 | Save the new videos of a kept playlist or channel by itself, once a day or once a week                        | GM-282                                     |
+| F54 | Send saved videos between the phone and the PC, in both directions                                            | GM-283                                     |
 
 These rules hold for all of them:
 
@@ -703,6 +704,26 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
   Grabmux is opened. It does not keep the PC awake for this.
 - One notification says how many new videos were saved. Pausing keeps the place in the list, so what came meanwhile
   is saved later. Nothing is deleted because it is gone from the list.
+
+### Sending between the phone and the PC
+
+- "Send to phone" on Windows and "Send to PC" on the phone stand under Saved and in the menu of each saved video. Up to
+  100 videos go together, and both devices can send at the same time. "Only receive" sends nothing.
+- The videos go straight from one device to the other in the home network. No server and no account is involved, and no
+  other video of the user is offered.
+- The PC shows a code, and the camera app of the phone opens it in Grabmux. So Grabmux needs no permission for the camera.
+- The phone asks before it connects to a PC that it does not know, because any website can open such an address.
+- The first time, both devices show the same six digits, and both users have to say that they are the same. After that the two
+  know each other, and the phone finds the PC without the code while sending is open on both.
+- Whoever gets videos sees their names and sizes first, and nothing is saved without a yes.
+- It shows the progress and can be stopped. After a lost connection it goes on where it was. At the end the checksum of each
+  file has to be the same on both sides. If not, nothing is saved.
+- With a video come its picture and its entry in the history, and every video, sound or picture that this entry has.
+  Separate files with subtitles or a description stay where they are.
+- What arrives goes into the save folder and never replaces a file.
+- Settings, Lists (on the phone: App) shows the paired devices and can remove each one.
+- If the other device does not answer, one sentence names what may be the reason: another network, a guest network, or the
+  firewall of Windows.
 
 ## Acceptance tests
 

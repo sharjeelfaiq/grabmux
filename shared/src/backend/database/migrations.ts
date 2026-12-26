@@ -171,4 +171,17 @@ export const migrations: readonly Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    // The phones or PCs that may send videos to this device. The ID is the fingerprint of a certificate.
+    version: 16,
+    sql: `
+      CREATE TABLE paired_devices (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        address TEXT,
+        added_at INTEGER NOT NULL,
+        used_at INTEGER NOT NULL
+      ) STRICT;
+    `,
+  },
 ]

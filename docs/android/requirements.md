@@ -130,6 +130,17 @@ one fills all of it when at most a quarter of its picture is lost.
   for when Grabmux is opened.
 - Without the permission for exact alarms, a notification at about that time asks the user to open Grabmux.
 
+## Sending between the phone and the PC (GM-283)
+
+- The phone always calls the PC and never listens itself. So Android needs no further permission, and nothing on the phone can be
+  reached from the network.
+- The camera app of the phone reads the code. It opens `https://grabmux.app/connect`, and Android gives that address to Grabmux,
+  because the website names the app ([Android App Links](https://developer.android.com/training/app-links/about)). A test
+  version of Grabmux has another signature. There the page opens, and its button leads to the app.
+- The key that the PC knows the phone by is in Android's Keystore and cannot be read, not even by Grabmux.
+- The screen stays on while videos are moving, because Android soon stops the network of an app behind a dark screen. When the
+  user leaves Grabmux, it can end, and goes on when it is opened again in time.
+
 ## A proxy (GM-202)
 
 - "Same as the phone" is the proxy that the user set for the Wi-Fi in Android's settings. Android passes it on to each app.

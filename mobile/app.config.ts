@@ -32,8 +32,17 @@ const config: ExpoConfig = {
       monochromeImage: './assets/icon-front.png',
       backgroundColor: '#ffc629',
     },
-    // The share menu of other apps. It accepts text, which is then checked for a video link.
-    intentFilters: [{ action: 'SEND', category: ['DEFAULT'], data: [{ mimeType: 'text/plain' }] }],
+    intentFilters: [
+      // The share menu of other apps. It accepts text, which is then checked for a video link.
+      { action: 'SEND', category: ['DEFAULT'], data: [{ mimeType: 'text/plain' }] },
+      // The code on a PC, which the camera reads. The website names this app, so Android opens it at once.
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        category: ['DEFAULT', 'BROWSABLE'],
+        data: [{ scheme: 'https', host: 'grabmux.app', path: '/connect' }],
+      },
+    ],
     // Everything that Expo or a package would add without a need for it.
     blockedPermissions: [
       'android.permission.READ_EXTERNAL_STORAGE',
