@@ -442,6 +442,10 @@ it('lists the sites with what works, and goes back to Settings', async () => {
     expect(screen.getByRole('header', { name: site })).toBeOnTheScreen()
   }
   expect(screen.getByText(/^Works: Videos and Shorts/)).toBeOnTheScreen()
+  const search = screen.getByLabelText('Search untested sites')
+  await act(async () => void (await fireEvent.changeText(search, '9gag')))
+  expect(screen.getByText('9gag')).toBeOnTheScreen()
+  expect(screen.getByText('Not tested with Grabmux.')).toBeOnTheScreen()
   await act(() => void goBack())
   expect(screen.getByRole('button', { name: 'Which sites work' })).toBeOnTheScreen()
 })

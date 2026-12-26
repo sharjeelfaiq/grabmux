@@ -3,6 +3,7 @@ import { brokenText, SITE_FACTS, triedText } from '@shared/site-list'
 import { useAppStore } from '@shared/ui/app-store'
 import { Row, Rows, TextPage } from '@/components/rows'
 import { Button } from '@/components/ui/button'
+import { UntestedSearch } from '@/components/untested-search'
 
 export function SitesPage() {
   const openPage = useAppStore((state) => state.openPage)
@@ -29,6 +30,7 @@ export function SitesPage() {
             </Row>
           )
         })}
+        <UntestedSearch />
       </Rows>
     </TextPage>
   )

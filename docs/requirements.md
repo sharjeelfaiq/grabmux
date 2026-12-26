@@ -536,6 +536,8 @@ those are tried too (GM-172):
 - Only a link that the user pastes, types or shares counts. Copied links, several links, text files and
   `grabmux://` addresses keep to the sites that Grabmux knows, because they need no press.
 - "Try untested websites" in Settings, under "Internet", turns this off. It is on at first.
+- Under "Which sites work" the names of these sites can be searched (GM-173). The website only has the tested ones,
+  because its one field and one script are "Open in Grabmux".
 - A page with several videos shows them like those of a post, at most the first 10, and says when there are more.
   If the page only shows a video of a site that Grabmux knows, that video is opened there.
 - Copy-protected, private, members-only and paid videos stay refused. So do videos with an age limit, because

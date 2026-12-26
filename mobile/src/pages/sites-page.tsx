@@ -2,6 +2,7 @@ import { SITE_IDS, SITES } from '@shared/sites'
 import { brokenText, SITE_FACTS, triedText } from '@shared/site-list'
 import { PageLayout } from '../components/page-layout'
 import { Row } from '../components/rows'
+import { UntestedSearch } from '../components/untested-search'
 import { Lines } from '../ui/layout'
 import { Text } from '../ui/text'
 
@@ -22,6 +23,7 @@ export function SitesPage() {
             </Row>
           )
         })}
+        <UntestedSearch />
       </Lines>
     </PageLayout>
   )

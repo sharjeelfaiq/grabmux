@@ -389,6 +389,10 @@ On the same day, read the [release notes of yt-dlp](https://github.com/yt-dlp/yt
 that is named at the top of [yt-dlp-options.md](yt-dlp-options.md). Add each new option there with what Grabmux does
 or why it is left out, make a ticket for one that is useful, and change the version and the day.
 
+Then run `npm run site-names` in `desktop/`, after `npm run engines`. It writes the names of the sites that yt-dlp
+knows and nobody tested into `shared/src/untested-sites.json`, which both apps search under "Which sites work". It leaves
+out what is broken, tested or for adults. Read what changed before you commit it.
+
 **Trial run:** on 2026-12-25 the command was tried with a stand-in for yt-dlp, because the sites refuse the
 computer it was written on. The first run with real links is still to be done by the owner.
 
