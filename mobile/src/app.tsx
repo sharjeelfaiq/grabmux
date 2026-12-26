@@ -36,6 +36,7 @@ import { SettingsPage } from './pages/settings-page'
 import { SitesPage } from './pages/sites-page'
 import { StatusPage } from './pages/status-page'
 import { TextPage } from './pages/text-page'
+import { WatchPage } from './pages/watch-page'
 import {
   depthOfPlace,
   goBack,
@@ -61,6 +62,7 @@ const PAGES: Record<Exclude<Place, HomePart>, ComponentType> = {
   settings: SettingsPage,
   sites: SitesPage,
   about: AboutPage,
+  watch: WatchPage,
 }
 
 /** A log or a licence can be opened from every page. */
@@ -141,7 +143,9 @@ function Frame() {
   const isTyping = useIsTyping()
   const place = usePlace()
   const shown = useTextStore((state) => state.shown)
-  const isDark = useColorScheme() === 'dark'
+  // A video fills the whole screen, on black.
+  const isWatching = place === 'watch' && !shown
+  const isDark = useColorScheme() === 'dark' || isWatching
   useEffect(() => {
     void setBackgroundColorAsync(colours.background)
     void engine.setButtonsForDark(isDark)
@@ -162,9 +166,10 @@ function Frame() {
           paddingRight: insets.right,
           // The keyboard covers the buttons of Android.
           paddingBottom: isTyping ? 0 : insets.bottom,
+          ...(isWatching && { paddingTop: 0, paddingLeft: 0, paddingRight: 0, paddingBottom: 0 }),
         }}
       >
-        <StatusBar style="auto" />
+        <StatusBar style={isWatching ? 'light' : 'auto'} />
         {/* The bar has its place in here, so it stays above the buttons of Android. */}
         <View style={{ flex: 1 }}>
           <WayContext value={way}>
@@ -178,7 +183,11 @@ function Frame() {
               <OtherPage key={place} place={place} />
             )}
           </WayContext>
-          {hasBar ? <BottomBar place={place} /> : place !== 'search' && <RunningNow />}
+          {hasBar ? (
+            <BottomBar place={place} />
+          ) : (
+            place !== 'search' && !isWatching && <RunningNow />
+          )}
         </View>
       </View>
       {/* A log or a licence that was opened from one of these is above it. */}

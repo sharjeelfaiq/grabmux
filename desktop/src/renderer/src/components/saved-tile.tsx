@@ -14,6 +14,7 @@ import {
 } from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { useVideoStore } from '@shared/ui/video-store'
+import { canWatch, useOpenSaved } from '@shared/ui/watch-store'
 import { LogButtons } from '@/components/failure-message'
 import { SavedFiles } from '@/components/saved-files'
 import { SavedPicture, Tag } from '@/components/picture'
@@ -34,9 +35,9 @@ interface SavedTileProps {
   isLead: boolean
 }
 
-/** A saved video. Its picture opens the file. */
+/** A saved video. Its picture plays it, or opens a file of another kind. */
 export function SavedTile({ item, isLead }: SavedTileProps) {
-  const open = useHistoryStore((state) => state.open)
+  const press = useOpenSaved(item)
   const note = useCopied(item)
   const { videoId, title, durationSeconds, bytes, files } = item
   const isMissing = bytes === null
@@ -46,6 +47,7 @@ export function SavedTile({ item, isLead }: SavedTileProps) {
       className={isLead ? 'size-full' : undefined}
       imageClassName={isMissing ? PALE : undefined}
     >
+      {isLead && press.isWatch && <Tag className="bottom-2 left-2">Watch</Tag>}
       {durationSeconds !== null && (
         <Tag className="right-2 bottom-2">{formatDuration(durationSeconds)}</Tag>
       )}
@@ -58,8 +60,8 @@ export function SavedTile({ item, isLead }: SavedTileProps) {
       ) : (
         <button
           type="button"
-          aria-label={`Open file: ${title}`}
-          onClick={() => void open(item, 'open')}
+          aria-label={`${press.name}: ${title}`}
+          onClick={press.run}
           draggable
           onDragStart={(event) => void dragOut(event, item)}
           className={cn(
@@ -93,6 +95,7 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
   )
   return (
     <MoreMenu title={title}>
+      {canWatch(item) && entry('Open in another app', () => open(item, 'open'))}
       {!isMissing && entry('Show in folder', () => open(item, 'show'))}
       {entry('Download again', () => useVideoStore.getState().changeLink(linkTo(videoId), true))}
       {entry('Copy link', () => copyLink(item))}

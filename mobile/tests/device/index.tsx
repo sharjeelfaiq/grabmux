@@ -67,6 +67,7 @@ export function AppOrTests() {
           changePrograms: await useLocalVideo({
             isHuge: wants('huge'),
             isUnhurried: wants('unhurried'),
+            hasOtherTitle: wants('second'),
           }),
           ...(wants('next') && { isRelease: true, web: OWN_GITHUB }),
         })

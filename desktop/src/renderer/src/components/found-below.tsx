@@ -5,9 +5,10 @@ import { wordsIn } from '@shared/search'
 import { useAppStore } from '@shared/ui/app-store'
 import { shortFacts, useMatches } from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
-import { WHOLE_HISTORY } from '@shared/ui/history-view'
+import { WHOLE_HISTORY, type SavedVideo } from '@shared/ui/history-view'
 import { SEARCH_NOTE, useSearchOffer } from '@shared/ui/search-store'
 import { useVideoStore } from '@shared/ui/video-store'
+import { useOpenSaved } from '@shared/ui/watch-store'
 
 /** So many saved videos are shown here. The others are one press away. */
 const SHOWN = 4
@@ -18,7 +19,7 @@ export function FoundBelow({ onDone }: { onDone: () => void }) {
   const words = wordsIn(link) ?? ''
   const search = useSearchOffer()
   const found = useMatches(words)
-  const { open, show, changeView } = useHistoryStore()
+  const { show, changeView } = useHistoryStore()
   const openPart = useAppStore((state) => state.openPart)
   const videos = found.flatMap((entry) =>
     entry.kind === 'saved' && entry.item.bytes !== null ? entry.item : [],
@@ -40,13 +41,7 @@ export function FoundBelow({ onDone }: { onDone: () => void }) {
         <ul aria-label="Saved videos with these words">
           {videos.slice(0, SHOWN).map((item) => (
             <li key={item.id}>
-              <Line
-                aria-label={`Open file: ${item.title}`}
-                onClick={() => {
-                  onDone()
-                  void open(item, 'open')
-                }}
-              >
+              <FoundLine item={item} onDone={onDone}>
                 <SavedPicture videoId={item.videoId} className="w-18 shrink-0 rounded-md" />
                 <span className="min-w-0 flex-1 leading-snug">
                   <span className="block truncate font-semibold">{item.title}</span>
@@ -54,7 +49,7 @@ export function FoundBelow({ onDone }: { onDone: () => void }) {
                     {shortFacts(item)}
                   </span>
                 </span>
-              </Line>
+              </FoundLine>
             </li>
           ))}
         </ul>
@@ -79,6 +74,27 @@ export function FoundBelow({ onDone }: { onDone: () => void }) {
         {SEARCH_NOTE}
       </p>
     </div>
+  )
+}
+
+interface FoundLineProps {
+  item: SavedVideo
+  onDone: () => void
+  children: ReactNode
+}
+
+function FoundLine({ item, onDone, children }: FoundLineProps) {
+  const { name, run } = useOpenSaved(item)
+  return (
+    <Line
+      aria-label={`${name}: ${item.title}`}
+      onClick={() => {
+        onDone()
+        run()
+      }}
+    >
+      {children}
+    </Line>
   )
 }
 

@@ -43,7 +43,7 @@ export function TopBar() {
       <IconButton
         name="settings"
         label="Settings"
-        aria-current={page === 'home' ? undefined : 'page'}
+        aria-current={page === 'home' || page === 'watch' ? undefined : 'page'}
         onClick={() => openPage('settings')}
         className={cn('size-10', isBare && 'ml-auto')}
       />

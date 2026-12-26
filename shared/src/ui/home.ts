@@ -1,4 +1,4 @@
-import type { HomePart } from './app-store'
+import { useAppStore, type HomePart } from './app-store'
 import { useDownloadStore, type DownloadState } from './download-store'
 import { useHistoryStore } from './history-store'
 import { useKeptStore } from './kept-store'
@@ -69,9 +69,13 @@ const isResting = (download: DownloadState) => download.status === 'idle' && !do
 
 /**
  * Calls back when the user has started a download, added videos or lets Grabmux wait for one, so that
- * the page can show it. The user may be somewhere else. Answers how to end it.
+ * the page can show it. The user may be somewhere else. While they watch something, the queue goes on
+ * without taking it away. Answers how to end it.
  */
-export function onStarted(show: (where: 'downloads' | 'planned') => void): () => void {
+export function onStarted(open: (where: 'downloads' | 'planned') => void): () => void {
+  const show: typeof open = (where) => {
+    if (useAppStore.getState().page !== 'watch') open(where)
+  }
   const isRunning = () => useDownloadStore.getState().download.status === 'running'
   let wasRunning = isRunning()
   const ends = [
