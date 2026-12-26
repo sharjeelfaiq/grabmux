@@ -7,11 +7,12 @@ import { KnownProblem } from '@/components/known-problem'
 import { Notes } from '@/components/notes'
 import { TestResultFacts } from '@/components/test-result'
 import { ANSWERS, PROBLEMS } from '@/content/problems'
-import { ADDRESS, android, FEEDBACK_PAGE, hasSites, newest, PROJECT } from '@/lib/site'
+import { ADDRESS, android, FEEDBACK_PAGE, hasSites, isPcAhead, newest, PROJECT } from '@/lib/site'
 import { isSinceMoreSites } from '@/lib/releases'
 import { HELP_PAGE } from '@app/app-info'
 import { factsOf } from '@/lib/site-facts'
 import { SITE_IDS, SITES } from '@app/sites'
+import HomePage from '@/app/page'
 import SitesPage from '@/app/sites/page'
 
 test('has an answer for each message of the app, and for nothing else', () => {
@@ -45,6 +46,19 @@ test('lists the sites as the apps do, but only those of the published versions',
   const shown = hasMoreSites ? SITE_IDS.length : first.length
   expect(page.split(notYet).length - 1).toBe(android && !hasSites ? shown - 1 : 0)
   expect(page).not.toContain('<img')
+})
+
+test('says what only the newer one of the two apps can do', () => {
+  const home = renderToStaticMarkup(<HomePage />)
+  const sites = renderToStaticMarkup(<SitesPage />)
+  const count = (page: string, text: string) => page.split(text).length - 1
+  expect(count(home, 'For now, only on Windows.')).toBe(isPcAhead ? 3 : 0)
+  expect(home.includes('On a phone, it knows the first four for now.')).toBe(isPcAhead)
+  expect(home.includes('<li>Whole playlists, channels and live streams</li>')).toBe(!hasSites)
+  expect(home.includes('Playlists and channels</h3>')).toBe(hasSites)
+  expect(count(sites, 'It cannot open lists or record live streams yet.')).toBe(isPcAhead ? 3 : 0)
+  const missing = isPcAhead ? SITE_IDS.length - 4 : 0
+  expect(count(sites, `Android: Not in version ${android?.version}.`)).toBe(missing)
 })
 
 test('never promises to avoid the bot check', () => {

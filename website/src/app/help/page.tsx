@@ -237,10 +237,7 @@ export default function HelpPage() {
           ))}
         </Rows>
 
-        <h2
-          id="messages"
-          className="mt-16 mb-6 font-display text-[32px] leading-[1.1] font-semibold md:text-[42px]"
-        >
+        <h2 id="messages" className="mt-16 mb-6 title-part">
           What the messages mean
         </h2>
         <Rows>

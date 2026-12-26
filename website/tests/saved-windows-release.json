@@ -1,0 +1,36 @@
+{
+  "latest": {
+    "tag_name": "1.6.0",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2027-02-01T10:00:00Z",
+    "html_url": "https://github.com/sharjeelfaiq/grabmux/releases/tag/1.6.0",
+    "body": "## New in 1.6.0\n\n- Also saves videos from TikTok, Facebook and Instagram.",
+    "assets": [
+      {
+        "name": "Grabmux-Setup-1.6.0.exe",
+        "size": 238460764,
+        "digest": "sha256:57f5ad016c1c84e7279206be992b4da74387ca787319b65ea653a93731497e40",
+        "browser_download_url": "https://github.com/sharjeelfaiq/grabmux/releases/download/1.6.0/Grabmux-Setup-1.6.0.exe"
+      }
+    ]
+  },
+  "all": [
+    {
+      "tag_name": "1.6.0",
+      "draft": false,
+      "prerelease": false,
+      "published_at": "2027-02-01T10:00:00Z",
+      "html_url": "https://github.com/sharjeelfaiq/grabmux/releases/tag/1.6.0",
+      "body": "## New in 1.6.0\n\n- Also saves videos from TikTok, Facebook and Instagram.",
+      "assets": [
+        {
+          "name": "Grabmux-Setup-1.6.0.exe",
+          "size": 238460764,
+          "digest": "sha256:57f5ad016c1c84e7279206be992b4da74387ca787319b65ea653a93731497e40",
+          "browser_download_url": "https://github.com/sharjeelfaiq/grabmux/releases/download/1.6.0/Grabmux-Setup-1.6.0.exe"
+        }
+      ]
+    }
+  ]
+}

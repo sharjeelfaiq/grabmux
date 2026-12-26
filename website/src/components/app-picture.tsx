@@ -1,4 +1,4 @@
-import { picturesOf, type Screen } from '@/lib/pictures'
+import { PHONE_SIZE, picturesOf, type Screen } from '@/lib/pictures'
 import { newest } from '@/lib/site'
 
 interface AppPictureProps {
@@ -30,7 +30,23 @@ export function AppPicture({ screen, alt, isFirst }: AppPictureProps) {
         alt={alt}
         loading={isFirst ? undefined : 'lazy'}
         fetchPriority={isFirst ? 'high' : undefined}
-        className="block h-auto w-full rounded-md border border-input"
+        className="block h-auto w-full rounded-lg border border-border"
+      />
+    </picture>
+  )
+}
+
+/** The same screen of the Android app. */
+export function PhonePicture({ screen, alt, isFirst }: AppPictureProps) {
+  return (
+    <picture>
+      <source media={DARK} srcSet={`/pictures/dark-${screen}-phone.webp`} />
+      <img
+        src={`/pictures/light-${screen}-phone.webp`}
+        {...PHONE_SIZE}
+        alt={alt}
+        loading={isFirst ? undefined : 'lazy'}
+        className="block h-auto w-full rounded-xl border border-border"
       />
     </picture>
   )

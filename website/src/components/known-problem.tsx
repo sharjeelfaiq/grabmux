@@ -10,12 +10,8 @@ export function KnownProblem({ outage }: { outage: Outage }) {
     android && `${APP_NAME} ${android} for Android`,
   ].filter((fix) => fix !== null)
   return (
-    <aside
-      aria-label="Known problem"
-      data-notice={outage.id}
-      className="border-b border-border bg-muted"
-    >
-      <div className="mx-auto max-w-[1120px] px-5 py-3">
+    <aside aria-label="Known problem" data-notice={outage.id} className="bg-muted">
+      <div className="mx-auto max-w-[1180px] px-5 py-3">
         <p className="font-semibold">{outageTitle(outage)}</p>
         <p className="max-w-[80ch]">
           {outageText(outage)}{' '}

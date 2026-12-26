@@ -31,17 +31,15 @@ export default async function ProblemPage({ params }: Props) {
   const { meaning, steps, more } = ANSWERS[problem]
   return (
     <Page path={`/help/${problem}`}>
-      <article className="mx-auto max-w-[1120px] px-5 pt-10 pb-20 md:pt-14">
+      <article className="mx-auto max-w-[1180px] px-5 pt-10 pb-24 md:pt-14">
         <p>
           <a href="/help#messages" className="inline-block py-1 text-link">
             All messages
           </a>
         </p>
-        <h1 className="mt-4 max-w-[24ch] font-display text-[36px] leading-[1.08] font-semibold md:text-[48px]">
-          {title}
-        </h1>
+        <h1 className="mt-4 max-w-[22ch] title-part">{title}</h1>
         <div className="max-w-[66ch]">
-          <p className="mt-5 text-[19px]">{message}</p>
+          <p className="mt-5 text-[20px] leading-normal">{message}</p>
           <h2 className={HEADING}>What it means</h2>
           <p>{meaning}</p>
           <h2 className={HEADING}>What you can do</h2>

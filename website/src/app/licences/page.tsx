@@ -79,11 +79,10 @@ export default function LicencesPage() {
           . The app shows the texts under “About and licences”.
         </p>
       </Row>
-      <Row name="Typefaces of this website">
+      <Row name="Typeface of this website">
         <p>
-          Selawik by Microsoft and DINish by the DINish Project Authors, both under the SIL Open
-          Font License 1.1: <TextLink href="/Selawik-licence.txt">licence of Selawik</TextLink>,{' '}
-          <TextLink href="/DINish-licence.txt">licence of DINish</TextLink>.
+          Figtree by the Figtree Project Authors, under the SIL Open Font License 1.1:{' '}
+          <TextLink href="/Figtree-licence.txt">licence of Figtree</TextLink>.
         </p>
       </Row>
       <Row name="Pictures">

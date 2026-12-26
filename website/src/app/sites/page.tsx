@@ -2,8 +2,9 @@ import { SITES, type KnownSite } from '@app/sites'
 import { brokenText, triedText } from '@app/site-list'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, TextLink, TextPage } from '@/components/parts'
+import { SiteTiles } from '@/components/site-tiles'
 import { android, newest, pageMetadata, PUBLISHED_SITES, shownSites } from '@/lib/site'
-import { factsOf } from '@/lib/site-facts'
+import { factsOf, missingOnPhone } from '@/lib/site-facts'
 
 export const metadata = pageMetadata({
   path: '/sites',
@@ -29,29 +30,41 @@ export default function SitesPage() {
           </p>
         }
       >
+        {shownSites.length > 1 && (
+          <div className="mb-12">
+            <SiteTiles />
+          </div>
+        )}
         <Rows>
           {shownSites.map((site) => {
             const { works, not, signIn } = factsOf(site)
             const broken = brokenText(site)
             return (
-              <Row key={site} name={SITES[site]}>
-                {broken && <p className="border-l-4 border-destructive pl-4">{broken}</p>}
-                <p>Works:</p>
-                <Bullets>
-                  {works.map((one) => (
-                    <li key={one}>{one}</li>
-                  ))}
-                </Bullets>
-                <p>Does not work:</p>
-                <Bullets>
-                  {not.map((one) => (
-                    <li key={one}>{one}</li>
-                  ))}
-                </Bullets>
+              <Row key={site} id={site} name={SITES[site]}>
+                {broken && <p className="rounded-lg bg-muted px-5 py-4 font-semibold">{broken}</p>}
+                <div className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
+                  <div>
+                    <p className="mb-1.5 font-semibold">Works</p>
+                    <Bullets>
+                      {works.map((one) => (
+                        <li key={one}>{one}</li>
+                      ))}
+                    </Bullets>
+                  </div>
+                  <div>
+                    <p className="mb-1.5 font-semibold">Does not work</p>
+                    <Bullets>
+                      {not.map((one) => (
+                        <li key={one}>{one}</li>
+                      ))}
+                    </Bullets>
+                  </div>
+                </div>
                 <p>Sign-in: {signIn}</p>
                 <p className="text-muted-foreground">
                   Windows: {stateOn('windows', site, newest.version)}
-                  {android && ` Android: ${stateOn('android', site, android.version)}`}
+                  {android &&
+                    ` Android: ${stateOn('android', site, android.version)}${missingOnPhone(site)}`}
                 </p>
               </Row>
             )

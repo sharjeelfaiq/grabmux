@@ -1,6 +1,6 @@
 import { SITE_FACTS } from '@app/site-list'
 import type { KnownSite } from '@app/sites'
-import { hasMoreSites } from '@/lib/site'
+import { hasMoreSites, isPcAhead } from '@/lib/site'
 
 const SOUND = 'Only the sound of a video'
 
@@ -26,6 +26,10 @@ const BEFORE: Partial<Record<KnownSite, { works: string[]; not: string[] }>> = {
     not: ['Pages and profiles', 'Stories', 'Live streams', 'Photos', 'Private videos and groups'],
   },
 }
+
+/** What the published Android app lacks on this site, while Windows is ahead. */
+export const missingOnPhone = (site: KnownSite): string =>
+  isPcAhead && BEFORE[site] ? ' It cannot open lists or record live streams yet.' : ''
 
 export const factsOf = (site: KnownSite) => ({
   ...SITE_FACTS[site],

@@ -16,7 +16,7 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | `/reliability`    | The results of our own tests with real videos, also bad and older ones                                                         |
 | `/privacy`        | What the website and the app do with data                                                                                      |
 | `/terms`          | What Grabmux may be used for, no warranty, and its independence                                                                |
-| `/licences`       | Grabmux, the programs it comes with, and the typefaces                                                                         |
+| `/licences`       | Grabmux, the programs it comes with, and the typeface                                                                          |
 | any other         | "This page does not exist", with status 404                                                                                    |
 
 ## Where the facts come from
