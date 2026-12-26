@@ -17,7 +17,7 @@ export function signInTexts(site: SignInSite) {
     title: `Use ${signInOf(site)}?`,
     warning: `${name} may ban an account that is used this way. Use a spare account, never your main one.`,
     limits: isYouTube
-      ? 'Signing in does not always get past this check. Google does not allow signing in inside apps like Grabmux, so you bring the sign-in from'
+      ? 'Signing in does not always help. Google does not allow signing in inside apps like Grabmux, so you bring the sign-in from'
       : `Signing in does not always help, and private videos stay out also with a sign-in. Grabmux never asks for a password, so you bring the sign-in from`,
     signIn: `Open one private window and sign in to ${host} with the spare account.`,
     /** Google ends a sign-in sooner when such a window shows its other pages. */

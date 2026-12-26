@@ -229,6 +229,12 @@ yt-dlp gives a clip its own name and length, although it reads the whole video. 
 changes `YoutubeClipIE._real_extract`, so that Grabmux gets the whole video and the times of the clip.
 `desktop/tests/engine/keep-player.test.ts` checks it. If it fails, look at yt-dlp's `extractor/youtube/_clip.py`.
 
+### Videos with an age limit
+
+`shared/src/backend/engines/age-limit.ts` stops yt-dlp from asking YouTube again as players that do not check the
+age. `mobile/tests/unit/age-limit.test.ts` runs the real yt-dlp with made-up answers. If it fails after an update, look
+for `_is_agegated` in yt-dlp's `extractor/youtube/_video.py`. The function must have no other use there.
+
 ### FFmpeg
 
 Take it only from [BtbN's builds](https://github.com/BtbN/FFmpeg-Builds/releases).

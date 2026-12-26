@@ -183,7 +183,10 @@ export class Readings {
     const failure = await this.logs.failure(kind, log, videoId)
     if (result.status === 'not-supported') failure.planned = result.planned
     const site = siteOf(videoId)
-    const asks = kind === 'story' || kind === (site === 'youtube' ? 'bot-check' : 'sign-in')
+    const asks =
+      kind === 'story' ||
+      kind === 'age-check' ||
+      kind === (site === 'youtube' ? 'bot-check' : 'sign-in')
     if (asks && hasSignIn(site)) failure.signIn = usedSession ? 'not-accepted' : 'none'
     return failure
   }

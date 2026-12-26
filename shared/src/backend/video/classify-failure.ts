@@ -21,7 +21,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ['rate-limit', /rate-limited by YouTube|HTTP Error 429/i],
   [
     'age-check',
-    /confirm your age|inappropriate for some users|age-restricted and requires|Restricted Video|not be comfortable for some audiences/i,
+    /confirm your age|inappropriate for some users|age-restricted and requires|Age-restricted adult content|NSFW tweet requires|Restricted Video|not be comfortable for some audiences/i,
   ],
   [
     'private',

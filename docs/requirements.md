@@ -521,6 +521,16 @@ Nothing can prevent the check, so Grabmux makes it easier to deal with (GM-242):
   lost connection. If a download failed for another reason, its video is read again.
 - No proxies, no disguise as another program and no automatic retries.
 
+### Videos with an age limit
+
+Some public videos are shown only to adults who are signed in (GM-206):
+
+- Without a sign-in, the message explains the age limit and offers the optional sign-in with its
+  warnings. With the sign-in of an account that may watch the video, Grabmux saves it.
+- If the site still refuses, Grabmux says so and tries nothing else. yt-dlp would ask YouTube again as
+  other players that do not check the age. Grabmux switches that off (`engines/age-limit.ts`).
+- Videos that are private, for members only or paid stay refused, also with a sign-in.
+
 ## Legal limits and risks
 
 YouTube's terms generally prohibit downloading without permission. A lawyer reviewed the
@@ -530,7 +540,7 @@ plan before the first public release (GM-053).
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | YouTube's terms and copyright   | Tell users to download only videos they own or have permission to save. Do not use YouTube's name or logo in the branding |
 | Copy-protected video            | Never attempt it                                                                                                          |
-| YouTube bans a signed-in user   | Offer the sign-in only after a bot check, warn first and suggest a spare account                                          |
+| YouTube bans a signed-in user   | Offer the sign-in only after a bot check or an age limit, warn first and suggest a spare account                          |
 | yt-dlp's licence                | The Windows program is GPLv3+. Run it as a separate program, include its licence and publish its source with each release |
 | FFmpeg's licence                | Ship an LGPL build with its notice and the matching source                                                                |
 | YouTube changes break downloads | Engine updates are separate from app releases (F9)                                                                        |

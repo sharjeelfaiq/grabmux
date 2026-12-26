@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { AGE_LIMIT } from './age-limit'
 import { CLIPS } from './clips'
 import { CUT_PARTS } from './cut-parts'
 import { KEEP_PIECES } from './keep-pieces'
@@ -127,6 +128,7 @@ export async function keepPlayers(folders: KeptPlayers): Promise<KeptPlayers | u
     await put('cut_parts.py', CUT_PARTS)
     await put('keep_pieces.py', KEEP_PIECES)
     await put('clips.py', CLIPS)
+    await put('age_limit.py', AGE_LIMIT)
     // yt-dlp loads them in the order of their names, and the recorder does not need FFmpeg.
     await put('plain_proxy.py', PLAIN_PROXY)
     await put('record_live.py', RECORD_LIVE)

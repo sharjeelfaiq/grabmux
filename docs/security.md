@@ -156,7 +156,7 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   readable copy in Grabmux's data folder, which is deleted straight after.
 - The same holds for the optional sign-ins of the other sites (GM-149). Each one is a
   file of its own, so yt-dlp never gets the cookies of two sites together. A guest asks first, and the
-  sign-in is sent only when the site wants one. What the site then does not call public is refused.
+  sign-in is sent only when the site wants one, also because of an age limit. What the site then does not call public is refused.
 - The password of a video (GM-168) goes from its field to yt-dlp for one reading. It is in no setting, database, file
   or log. While yt-dlp runs, other programs of the same user can see it in the list of running programs.
 - The address, name and password of an own proxy (GM-202) are in one encrypted file, as a sign-in is. The page learns only

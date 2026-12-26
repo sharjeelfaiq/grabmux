@@ -42,8 +42,12 @@ export function explain(kind: FailureKind, site: Site = 'youtube'): Explanation 
   return { title: name(title), message: name(message), next }
 }
 
-/** False when the video itself is the reason, so the next attempt would fail in the same way. */
-export const canTryAgain = (kind: FailureKind): boolean => FAILURES[kind].next !== 'another-link'
+/**
+ * False when the video itself is the reason, so the next attempt would fail in the same way. A
+ * sign-in that the user adds later can open a video with an age limit.
+ */
+export const canTryAgain = (kind: FailureKind): boolean =>
+  FAILURES[kind].next !== 'another-link' || kind === 'age-check'
 
 export const failureSchema = z.object({
   kind: z.enum(Object.keys(FAILURES) as [FailureKind, ...FailureKind[]]),
@@ -56,7 +60,7 @@ export const failureSchema = z.object({
    * preview version, and 'preview-known' only mentions it, because it was offered before.
    */
   engineUpdate: z.enum(['available', 'none', 'unknown', 'preview', 'preview-known']).optional(),
-  /** Set after the bot check: whether a YouTube sign-in was in use. */
+  /** Set when a sign-in may help: whether one was in use. */
   signIn: z.enum(['none', 'not-accepted']).optional(),
   /** The site was not asked now, because it asked for proof at this time, in milliseconds. */
   askedAt: z.number().optional(),
@@ -75,6 +79,20 @@ const ENGINE_UPDATE = {
   'preview-known': PREVIEW,
 }
 
+const spareAccount = (name: string) =>
+  `${name} may ban an account that is used this way, so take a spare one and never your main one.`
+
+/** Whoever may not watch the video on the site cannot save it either. */
+function ageMessage({ site = 'youtube', signIn }: Failure) {
+  const name = SITES[site]
+  if (signIn === 'not-accepted') {
+    return `${name} also refuses it with your sign-in. That account may not be allowed to watch videos with an age limit, or the sign-in has expired. Grabmux does not try anything else.`
+  }
+  return signIn === 'none'
+    ? `${name} shows this video only to adults who are signed in. If you have an account that may watch it, you can use its sign-in. ${spareAccount(name)}`
+    : explain('age-check', site).message
+}
+
 /** One line for each thing to know. Nothing is sure to help, so nothing is promised. */
 function botCheckMessage({ kind, site = 'youtube', engineUpdate, signIn, askedAt }: Failure) {
   const name = SITES[site]
@@ -84,8 +102,7 @@ function botCheckMessage({ kind, site = 'youtube', engineUpdate, signIn, askedAt
     signIn === 'not-accepted' &&
       `${name} did not accept the saved sign-in, which may have expired.`,
     explain(kind, site).message,
-    signIn === 'none' &&
-      `You can also use a sign-in. ${name} may ban an account that is used this way, so take a spare one and never your main one.`,
+    signIn === 'none' && `You can also use a sign-in. ${spareAccount(name)}`,
     // An update rarely changes the bot check.
     engineUpdate === 'available' &&
       'Settings also has a download engine update, which may not help here.',
@@ -99,6 +116,7 @@ function botCheckMessage({ kind, site = 'youtube', engineUpdate, signIn, askedAt
 export function failureMessage(failure: Failure): string {
   const { kind, site, engineUpdate, signIn } = failure
   if (kind === 'bot-check') return botCheckMessage(failure)
+  if (kind === 'age-check') return ageMessage(failure)
   const { message } = explain(kind, site)
   if (kind === 'story' && signIn === 'not-accepted') {
     return 'Grabmux asked for it with your sign-in. The story may have ended, its account may be private, or the sign-in may have expired.'

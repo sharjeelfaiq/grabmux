@@ -142,6 +142,27 @@ describe('a video of Instagram', () => {
     expect(logs.join()).not.toContain('of-instagram')
   })
 
+  it('with an age limit is saved with the sign-in of an account that may watch it', async () => {
+    const limit =
+      'ERROR: [Instagram] CKiteReel01: Restricted Video: You must be 18 years old or over'
+    const { add, read } = open(limit, video('public'))
+    expect(await read()).toMatchObject({
+      asked: ['guest'],
+      failure: { kind: 'age-check', signIn: 'none' },
+    })
+    await add()
+    expect(await read()).toMatchObject({
+      asked: ['guest', 'member of-instagram'],
+      reply: { status: 'ok' },
+    })
+    // The sign-in has expired, or the account may not watch it. Then nothing else is tried.
+    expect(await open(limit, limit).read()).toMatchObject({
+      asked: ['guest', 'member of-instagram'],
+      failure: { kind: 'age-check', signIn: 'not-accepted' },
+    })
+    expect((await open(limit, video('private')).read()).failure).toMatchObject({ kind: 'private' })
+  })
+
   it('stays out when it is private, or when the site does not say that it is public', async () => {
     const hidden = open(ASKS, video('private'))
     await hidden.add()

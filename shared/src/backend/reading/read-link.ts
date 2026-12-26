@@ -70,7 +70,7 @@ export async function readLink(
 }
 
 const asksForSignIn = (result: DetailsResult): boolean =>
-  result.status === 'failed' && classifyFailure(result.output) === 'sign-in'
+  result.status === 'failed' && /^(sign-in|age-check)$/.test(classifyFailure(result.output))
 
 /** say-public.ts makes yt-dlp add what the site says about this. */
 function onlyPublic(answer: ReadLink): ReadLink {
