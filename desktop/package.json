@@ -78,6 +78,9 @@
     },
     "electron-updater": {
       "semver": "^7.8.6"
-    }
+    },
+    "minimatch@^10": "^11.0.27",
+    "node-gyp": "^13.2.0",
+    "tar": "^8.2.1"
   }
 }

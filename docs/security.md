@@ -260,19 +260,18 @@ and opened a window through Grabmux. That answer now needs a permission that onl
 
 ## Dependency warnings
 
-`npm audit` reports nothing for the packages that are part of the app
-(`npm audit --omit=dev`). The rest are inside electron-builder, which only runs when
-Grabmux is built, on files from this repository and electron-builder's own tools:
+`npm audit --omit=dev` reports nothing for the Windows app. These warnings are left on purpose:
 
-| Package     | Why it stays                                                             |
-| ----------- | ------------------------------------------------------------------------ |
-| `tar`       | The fix is a new major version that electron-builder does not accept yet |
-| `plist`     | Same. It is used only for macOS builds, which Grabmux does not make      |
-| `minimatch` | Same. It only reads the file patterns in `desktop/electron-builder.yml`  |
+| Package                | Where                         | Why it stays                                                                                                                                                              |
+| ---------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `minimatch` 9          | Packing and testing the apps  | The packages that need it do not accept the repaired version. It only reads file patterns from this repository                                                            |
+| `parse5` 7             | Tests of the Android app      | `jsdom` needs it. It reads only the pages of our own tests                                                                                                                |
+| `css-what`, `domutils` | `react-native-svg` on Android | They belong to `react-native-svg/css`, which draws pictures from a text with CSS. Grabmux never imports it and draws only its own icons. The repaired versions do not fit |
 
-`semver` had a warning too, also inside electron-updater, and was fixed with overrides in
-`desktop/package.json`. Check
-again when electron-builder 27 is released.
+`overrides` in `desktop/package.json` and `mobile/package.json` bring repaired versions of `tar`,
+`node-gyp`, `semver`, `minimatch` and `glob` (GM-250). `tar` 8 needs `node-gyp` 13: with version 12,
+building a native package would stop with "extract needs input or file". Remove an override once the
+package that needs it asks for a repaired version itself.
 
 ## Found and fixed
 
