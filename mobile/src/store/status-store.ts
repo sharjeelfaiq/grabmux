@@ -32,6 +32,8 @@ interface StatusStore {
 }
 
 const NOTHING = { ticked: [], note: null, problem: null, isWrongFolder: false }
+/** Counts the reads, so that an older listing that ends later cannot overwrite a newer one. */
+let readsSent = 0
 
 export const useStatusStore = create<StatusStore>((set, get) => ({
   isOpen: false,
@@ -56,8 +58,9 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
   },
   read: async () => {
     const { app } = get()
+    const sent = ++readsSent
     const found = await engine.listStatuses(app).catch(() => ({ state: 'failed' }) as const)
-    if (get().app !== app || !get().isOpen) return
+    if (sent !== readsSent || get().app !== app || !get().isOpen) return
     const uris = found.state === 'found' ? found.items.map(({ uri }) => uri) : []
     set({ found, ticked: get().ticked.filter((uri) => uris.includes(uri)) })
   },

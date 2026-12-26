@@ -77,6 +77,8 @@ test('shows no button without WhatsApp', async () => {
 })
 
 test('asks once for the folder, and shows photos and videos with the newest first', async () => {
+  // Saves of an earlier run on this emulator would be counted too.
+  shell(`cd ${DOWNLOADS} 2>/dev/null && rm -f 'WhatsApp Status'*; true`)
   put(PHOTO, STATUSES, 'photo.jpg', '202612251000')
   put(VIDEO, STATUSES, 'video.mp4', '202612251100')
   put(PHOTO, `${WHATSAPP}/accounts/1001/Media/.Statuses`, 'second.jpg', '202612251200')
