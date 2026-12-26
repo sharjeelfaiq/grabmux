@@ -4,10 +4,12 @@ import { createRequire } from 'node:module'
 import { basename, join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { buildProgram } from '../../scripts/csharp'
+import { aiApp } from './ai-app'
 import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile, NO_INTERNET, projectRoot } from './launch'
-import { savedTiles, saveTo } from './screen'
+import { savedTiles } from './screen'
+import { usedBefore } from './typed'
 
 // The real grabmux.exe with the real window and backend. Only yt-dlp is replaced.
 test.skip(process.platform !== 'win32', 'grabmux.exe is a program for Windows')
@@ -42,15 +44,7 @@ test.beforeEach(async () => {
       .map((option) => `"${option}"`)
       .join(' '),
   }
-  const app = await launchApp(profile, [], programs)
-  const page = await app.firstWindow()
-  await page.evaluate(() =>
-    (
-      window as unknown as { grabmux: { setSettings(input: object): Promise<unknown> } }
-    ).grabmux.setSettings({ noticeRead: true }),
-  )
-  await saveTo(app, page, folder)
-  await app.close()
+  await usedBefore({ profile, programs }, folder)
 })
 
 function start(...args: string[]) {
@@ -61,7 +55,7 @@ function start(...args: string[]) {
   child.stderr.setEncoding('utf8').on('data', (text: string) => (said.errors += text))
   // Only when nobody holds its output open any more, also not the Grabmux that it started.
   const ended = new Promise<number | null>((done) => child.once('close', done))
-  return { pid: child.pid!, said, ended }
+  return { pid: child.pid!, said, ended, input: child.stdin }
 }
 
 test('saves a video and prints the path of its file', async () => {
@@ -101,6 +95,28 @@ test('Ctrl+C stops the download within two seconds and cleans up', async () => {
   expect(await ended).toBe(130)
   expect(Date.now() - before).toBeLessThan(2500)
   await expect.poll(() => readdirSync(folder)).toEqual([])
+})
+
+test('answers an AI app, also after Grabmux was closed', async () => {
+  await usedBefore({ profile, programs }, folder, { aiApps: true })
+  const app = await launchApp(profile, [], programs)
+  await app.firstWindow()
+  const { said, ended, input } = start('mcp')
+  const ai = aiApp(
+    (line) => void input.write(`${line}\n`),
+    () => said.output,
+  )
+  expect(await ai.greet()).toMatchObject({ serverInfo: { name: 'grabmux' } })
+  const read = () => ai.call('read_video', { link: linkOf('works_00001') })
+  expect(await read()).toMatchObject({ structuredContent: { videos: [{ seconds: 3 }] } })
+  await app.close()
+  // The AI app does not notice it, and Grabmux starts again without a window.
+  const { structuredContent } = await read()
+  expect(structuredContent).toMatchObject({
+    videos: [{ title: 'Vid\u00e9o \u0627\u0631\u062f\u0648 \u65e5\u672c' }],
+  })
+  input.end()
+  expect(await ended, said.errors).toBe(0)
 })
 
 test('says so when Grabmux is not there', async () => {

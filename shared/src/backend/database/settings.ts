@@ -14,6 +14,7 @@ const OWN_COPY = 'ownCopy'
 const BOT_CHECKS = 'botChecks'
 const SCHEDULE = 'schedule'
 const PLANNED = 'planned'
+const AI_REQUESTS = 'aiRequests'
 
 const botChecksSchema = z.partialRecord(
   siteSchema,
@@ -62,6 +63,7 @@ export class SettingsStore {
       onlyIPv4: false,
       severalPieces: true,
       untestedSites: true,
+      aiApps: false,
       speedLimit: null,
       fileDetails: true,
       chapters: true,
@@ -122,6 +124,16 @@ export class SettingsStore {
 
   set planned(planned: Planned[]) {
     this.save({ [PLANNED]: planned })
+  }
+
+  /** When AI apps asked a site for something, in milliseconds. */
+  get aiRequests(): number[] {
+    const parsed = z.array(z.number()).safeParse(parseJson(this.read(AI_REQUESTS) ?? '[]'))
+    return parsed.success ? parsed.data : []
+  }
+
+  set aiRequests(times: number[]) {
+    this.save({ [AI_REQUESTS]: times })
   }
 
   set(changes: Partial<Settings>): Settings {

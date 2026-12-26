@@ -63,6 +63,7 @@ app has its own in `desktop/src/main/platform/` and `mobile/src/platform/`. Its 
    - electron-updater
    - GitHub Actions
    - C# for one small file, `desktop/command/grabmux.cs`, with the compiler of Windows (GM-268)
+   - `@modelcontextprotocol/server`, the official package for MCP servers (GM-269)
 
    The Android app uses TypeScript, React Native with Expo, a small Expo module in
    Kotlin, Zustand, Zod, SQLite, yt-dlp, Python, QuickJS, FFmpeg and FFprobe (LGPL
@@ -146,6 +147,16 @@ The owner wanted this on 2026-12-26 (GM-268). [docs/terminal.md](docs/terminal.m
   and there is never a second Grabmux beside the open one.
 - It has a few options of its own. It is not a way to give yt-dlp free command lines.
 - Every rule of the window holds there too. What the user has to agree to is asked in the window.
+
+### AI apps
+
+The owner wanted this on 2026-12-26 (GM-269). [docs/ai-apps.md](docs/ai-apps.md) explains it.
+
+- It is off at first, runs on the PC only and opens no port.
+- It has four tools: read, save, progress and stop. Never add one that deletes files, changes settings, reads sign-ins
+  or chooses a folder.
+- What strangers wrote, like a title, is returned as data and marked as such.
+- The limits in `ai-saves.ts` hold for all AI apps together.
 
 ## The Android app
 

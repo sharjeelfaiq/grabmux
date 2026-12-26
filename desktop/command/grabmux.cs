@@ -32,6 +32,8 @@ static class Program {
   const int StartMs = 40000;
   /** Another Grabmux may be closing just now, so it is started again after this. */
   const int AgainMs = 8000;
+  /** So long an AI app may ask nothing before this lets Grabmux go. */
+  const int QuietMs = 5 * 60 * 1000;
 
   static readonly object Writing = new object();
   static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
@@ -39,6 +41,9 @@ static class Program {
   static Encoding usualEncoding;
   static bool isStopping;
   static int progressLength;
+  /** Of an AI app. */
+  static readonly object Asking = new object();
+  static DateTime lastAsked;
 
   static int Main(string[] args) {
     if (args.Length == 1 && args[0] == "--add-to-path") return UserPath.Change(Folder, true);
@@ -49,7 +54,7 @@ static class Program {
       Stop();
     };
     try {
-      return Ask(args);
+      return args.Length == 1 && args[0] == "mcp" ? PassOn(args) : Ask(args);
     } catch (Exception error) {
       if (!(error is IOException || error is UnauthorizedAccessException || error is TimeoutException)) throw;
       return Fail(error.Message);
@@ -64,23 +69,93 @@ static class Program {
 
   static int Ask(string[] args) {
     using (var connection = Connect()) {
-      pipe = connection;
       if (isStopping) return Stopped;
-      foreach (var arg in args) Send('a', arg);
-      Send('f', Directory.GetCurrentDirectory());
-      if (!Console.IsErrorRedirected) Send('w', "");
-      Send('g', "");
-      using (var lines = new StreamReader(connection, Utf8)) {
-        string line;
-        while ((line = lines.ReadLine()) != null) {
-          if (line.Length == 0) continue;
-          var text = Convert.FromBase64String(line.Substring(1));
-          if (line[0] == 'x') return Int32.Parse(Utf8.GetString(text));
-          Show(line[0], text);
+      SayWhatWasTyped(connection, args);
+      var code = Listen(connection);
+      if (code >= 0) return code;
+    }
+    return isStopping ? Stopped : Fail("Grabmux was closed before it was ready.");
+  }
+
+  static void SayWhatWasTyped(Stream connection, string[] args) {
+    pipe = connection;
+    foreach (var arg in args) Send('a', arg);
+    Send('f', Directory.GetCurrentDirectory());
+    if (!Console.IsErrorRedirected) Send('w', "");
+    Send('g', "");
+  }
+
+  /** Shows what Grabmux says. Answers with the number for the end, or -1 if there is none. */
+  static int Listen(Stream connection) {
+    using (var lines = new StreamReader(connection, Utf8)) {
+      string line;
+      while ((line = lines.ReadLine()) != null) {
+        if (line.Length == 0) continue;
+        var text = Convert.FromBase64String(line.Substring(1));
+        if (line[0] == 'x') return Int32.Parse(Utf8.GetString(text));
+        Show(line[0], text);
+      }
+    }
+    return -1;
+  }
+
+  /**
+   * An AI app leaves this program running for days and writes one line for each question. Grabmux is
+   * started for a question, and may be closed between two of them.
+   */
+  static int PassOn(string[] args) {
+    if (!Console.IsInputRedirected) return Fail("AI apps start this by themselves. The help of Grabmux says how.");
+    new Thread(LetGoWhenQuiet) { IsBackground = true }.Start();
+    using (var questions = new StreamReader(Console.OpenStandardInput(), Utf8)) {
+      string line;
+      while ((line = questions.ReadLine()) != null) {
+        if (line.Trim().Length == 0) continue;
+        lock (Asking) {
+          lastAsked = DateTime.UtcNow;
+          if (IsSent(line)) continue;
+          StartListening(args);
+          Send('i', line);
         }
       }
     }
-    return isStopping ? Stopped : Fail("Grabmux was closed before it was ready.");
+    return 0;
+  }
+
+  static bool IsSent(string line) {
+    if (pipe == null) return false;
+    try {
+      Send('i', line);
+      return true;
+    } catch (IOException) {
+      // Grabmux was closed just now.
+    } catch (ObjectDisposedException) {
+      // The same, and the other thread has noticed it already.
+    }
+    return false;
+  }
+
+  static void StartListening(string[] args) {
+    var connection = Connect();
+    SayWhatWasTyped(connection, args);
+    new Thread(delegate() {
+      try {
+        Listen(connection);
+      } catch (Exception) {
+        // Grabmux was closed, or it was let go here. The next question starts it again.
+      }
+      lock (Asking) if (pipe == connection) pipe = null;
+    }) { IsBackground = true }.Start();
+  }
+
+  static void LetGoWhenQuiet() {
+    while (true) {
+      Thread.Sleep(10000);
+      lock (Asking) {
+        if (pipe == null || (DateTime.UtcNow - lastAsked).TotalMilliseconds < QuietMs) continue;
+        pipe.Dispose();
+        pipe = null;
+      }
+    }
   }
 
   /** Starts Grabmux, or finds the one that is open, and waits until it has opened the pipe. */

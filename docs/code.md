@@ -59,6 +59,8 @@ The command `grabmux` of the Windows app has no part in the screens. `desktop/co
 program that a terminal starts, `desktop/src/main/terminal/` answers it, and `desktop/src/main/outside/` saves
 a link for somebody who does not use the window. [terminal.md](terminal.md) explains it.
 
+AI apps come the same way. `desktop/src/main/ai/` has their tools and limits, and [ai-apps.md](ai-apps.md) explains it.
+
 ## Where something new belongs
 
 | New                                         | Where                                                                                                                                                                                                                                                                                                |

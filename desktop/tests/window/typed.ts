@@ -4,7 +4,8 @@ import { once } from 'node:events'
 import { createRequire } from 'node:module'
 import { createServer, type Socket } from 'node:net'
 import { createInterface } from 'node:readline'
-import { NO_INTERNET, projectRoot } from './launch'
+import { launchApp, NO_INTERNET, projectRoot } from './launch'
+import { saveTo } from './screen'
 
 const electronPath = createRequire(import.meta.url)('electron') as string
 
@@ -57,6 +58,7 @@ export function type(
   const send = (kind: string, text = '') =>
     socket?.write(`${kind}${Buffer.from(text).toString('base64')}\n`)
   const server = createServer()
+  const connection = once(server, 'connection')
   const ended = new Promise<Said>((done) => {
     server.once('connection', (connected) => {
       socket = connected
@@ -84,9 +86,28 @@ export function type(
     said,
     stop: () => send('s'),
     leave: () => socket?.destroy(),
-    write: (line) => send('i', line),
+    // The command waits for Grabmux too.
+    write: (line) => void connection.then(() => send('i', line)),
     ended,
     gone: once(app, 'exit'),
     kill: () => void app.kill(),
   }
+}
+
+/** Somebody who has used the window before, with this folder. */
+export async function usedBefore(
+  { profile, programs }: Place,
+  folder: string,
+  settings: object = {},
+): Promise<void> {
+  const app = await launchApp(profile, [], programs)
+  const page = await app.firstWindow()
+  await page.evaluate((settings) => {
+    const { grabmux } = window as unknown as {
+      grabmux: { setSettings(input: object): Promise<unknown> }
+    }
+    return grabmux.setSettings({ noticeRead: true, ...settings })
+  }, settings)
+  await saveTo(app, page, folder)
+  await app.close()
 }

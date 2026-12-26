@@ -71,7 +71,13 @@ it('brings the history and the settings to another device, and deletes nothing t
   expect(requests['backup:open'].output.parse(reply)).toEqual(reply)
   if (reply.status !== 'ok') throw new Error()
   expect(reply.settings).toMatchObject({ theme: 'dark', idInName: false })
-  for (const own of ['saveFolder', 'noticeRead', 'storyNoticeRead', 'sponsorNoticeRead']) {
+  for (const own of [
+    'saveFolder',
+    'noticeRead',
+    'storyNoticeRead',
+    'sponsorNoticeRead',
+    'aiApps',
+  ]) {
     expect(reply.settings).not.toHaveProperty(own)
   }
   // The window hands them to the same request as every other setting.
