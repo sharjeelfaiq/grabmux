@@ -1,5 +1,5 @@
 import type { HomePart } from './app-store'
-import { useDownloadStore } from './download-store'
+import { useDownloadStore, type DownloadState } from './download-store'
 import { useHistoryStore } from './history-store'
 import { useKeptStore } from './kept-store'
 import { listedVideos } from './queue-view'
@@ -64,6 +64,9 @@ export function useWaitingCount(): number {
   return listedVideos(queue, isPlaceTaken).rows.length + unfinished
 }
 
+/** Nothing is being saved, and nothing went wrong. */
+const isResting = (download: DownloadState) => download.status === 'idle' && !download.refusal
+
 /**
  * Calls back when the user has started a download, added videos or lets Grabmux wait for one, so that
  * the page can show it. The user may be somewhere else. Answers how to end it.
@@ -72,8 +75,10 @@ export function onStarted(show: (where: 'downloads' | 'planned') => void): () =>
   const isRunning = () => useDownloadStore.getState().download.status === 'running'
   let wasRunning = isRunning()
   const ends = [
-    useDownloadStore.subscribe(() => {
-      if (isRunning() && !wasRunning) show('downloads')
+    useDownloadStore.subscribe(({ download }, before) => {
+      // One that has to wait for another connection is in the queue at once, and never runs.
+      const waits = before.download.status === 'starting' && isResting(download)
+      if ((isRunning() && !wasRunning) || waits) show('downloads')
       wasRunning = isRunning()
     }),
     useQueueStore.subscribe(({ added, queue }, before) => {

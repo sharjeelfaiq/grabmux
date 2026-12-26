@@ -165,18 +165,21 @@ function Frame() {
         }}
       >
         <StatusBar style="auto" />
-        <WayContext value={way}>
-          {shown ? (
-            <MovingPage key="text">
-              <TextPage shown={shown} />
-            </MovingPage>
-          ) : place === 'saved' || place === 'downloading' ? (
-            <HomePage key={place} part={place} />
-          ) : (
-            <OtherPage key={place} place={place} />
-          )}
-        </WayContext>
-        {hasBar ? <BottomBar place={place} /> : place !== 'search' && <RunningNow />}
+        {/* The bar has its place in here, so it stays above the buttons of Android. */}
+        <View style={{ flex: 1 }}>
+          <WayContext value={way}>
+            {shown ? (
+              <MovingPage key="text">
+                <TextPage shown={shown} />
+              </MovingPage>
+            ) : place === 'saved' || place === 'downloading' ? (
+              <HomePage key={place} part={place} />
+            ) : (
+              <OtherPage key={place} place={place} />
+            )}
+          </WayContext>
+          {hasBar ? <BottomBar place={place} /> : place !== 'search' && <RunningNow />}
+        </View>
       </View>
       {/* A log or a licence that was opened from one of these is above it. */}
       {!shown && <VideoPanel />}

@@ -230,8 +230,8 @@ test('lists several pasted links and leaves out the wrong one', async () => {
 test('saves the queue one after the other, also when one video fails', async () => {
   const before = saved().length
   await touchBelow('Start all')
-  // The clip has another number than the first link, so that one counts as not available.
-  await waitFor(/not available$/, 90)
+  // The clip has another number than the first link. YouTube answers so when a video is for sale.
+  await waitFor('This video has to be paid for', 90)
   await until(() => saved().length === before + 1, 'the second video', 90)
   picture('queue-after')
   check(saved().length === before + 1, 'The second video was not saved')

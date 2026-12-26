@@ -49,7 +49,9 @@ function lineStart() {
   for (let y = 0; y < height; y++) {
     let x = 0
     while (x < width && !isYellow((y * width + x) * 4)) x++
-    if (x < width) {
+    // The line below "All" on the page Saved is as thin, but only as long as this word.
+    const isLong = x < width && isYellow((y * width + x + (width >> 3)) * 4)
+    if (isLong) {
       rows++
       start = Math.min(start ?? width, x)
     } else {

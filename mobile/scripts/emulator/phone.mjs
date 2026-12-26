@@ -108,10 +108,9 @@ export async function touchBelow(wanted) {
   await scrollTo(wanted)
   await touch(wanted, 5)
 }
+/** Of the screen as it is held now. "wm size" would only know the upright one. */
 export const size = () => {
-  const [, width, height] = /(\d+)x(\d+)/
-    .exec(shell('wm size').trim().split('\n').at(-1))
-    .map(Number)
+  const [, width, height] = / cur=(\d+)x(\d+)/.exec(shell('dumpsys window displays')).map(Number)
   return { width, height }
 }
 /** As a touch on its icon. */

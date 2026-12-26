@@ -189,9 +189,9 @@ function DownloadingTab({ isOn }: { isOn: boolean }) {
             <View
               style={{
                 position: 'absolute',
-                left: '50%',
+                // Beside the arrow, which is in the middle of 48 dp.
+                left: 29,
                 top: 0,
-                marginLeft: 5,
                 minWidth: 18,
                 paddingHorizontal: 5,
                 borderRadius: 9,
