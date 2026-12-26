@@ -236,6 +236,33 @@ test('a chosen step appears softly, but only where motion is wanted', async ({ p
   expect(await appearing()).toBe(false)
 })
 
+test('one page leads softly to the next, but only where motion is wanted', async ({
+  page,
+  browserName,
+}) => {
+  await page.addInitScript(() =>
+    addEventListener('pagereveal', (event) => {
+      document.documentElement.dataset.change = event.viewTransition ? 'soft' : 'at once'
+    }),
+  )
+  const follow = async (name: string, address: string) => {
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click()
+    await expect(page).toHaveURL(address)
+    await expect(page.locator('h1')).toBeVisible()
+    return page.locator('html').getAttribute('data-change')
+  }
+  await page.goto('/')
+  const change = await follow('Help', '/help')
+  // Some versions of the other engines cannot do it, and change at once.
+  if (browserName === 'chromium') expect(change).toBe('soft')
+  // The page can be used as soon as it is there.
+  await follow('Download', '/download')
+  await page.goBack()
+  await expect(page).toHaveURL('/help')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await follow('Release notes', '/releases')).not.toBe('soft')
+})
+
 test('the Android app is offered only when it is published', async ({ page }) => {
   await page.goto('/')
   const button = page.getByRole('link', { name: 'Download for Android' })

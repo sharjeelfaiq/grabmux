@@ -84,6 +84,19 @@
     animation: appears var(--motion-short) linear;
   }
 }
+/* From page to page, in browsers that can do it. What is the same on both, like the header, stays. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: var(--motion-short);
+    animation-timing-function: linear;
+  }
+}
+
 @keyframes appears {
   from {
     opacity: 0;
