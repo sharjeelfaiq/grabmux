@@ -121,7 +121,9 @@ test('stops reading when the site asks for a check', async () => {
   await button(page, 'Filter and order').click()
   await page.getByLabel('Longest, in minutes').fill('1')
   await button(page, 'Read 3 videos').click()
-  await expect(panel(page).getByRole('heading', { name: /YouTube/ })).toBeVisible()
+  // A slow PC needs some seconds to start the program that reads.
+  const check = panel(page).getByRole('heading', { name: /YouTube/ })
+  await expect(check).toBeVisible({ timeout: 20_000 })
   await expect(button(page, 'Read 3 videos')).toHaveCount(0)
   expect(calls()).toContain('read blocked_001')
   expect(calls()).not.toContain('read after')

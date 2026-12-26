@@ -28,6 +28,9 @@ interface Site {
   /** Answers only one request at a time. */
   refuses?: boolean
   refused: number
+  /** When the first piece was asked for, and when the last one was sent. */
+  began?: number
+  ended?: number
 }
 const sites = new Map<string, Site>()
 let root: string
@@ -75,8 +78,12 @@ beforeAll(async () => {
       return response.writeHead(429).end()
     }
     site.open++
+    site.began ??= Date.now()
     site.most = Math.max(site.most, site.open)
-    response.on('close', () => site.open--)
+    response.on('close', () => {
+      site.open--
+      site.ended = Date.now()
+    })
     setTimeout(
       () => response.writeHead(200, { 'Content-Length': body.length }).end(body),
       THINKS_MS,
@@ -166,11 +173,14 @@ async function begin(name: string, change: Partial<Settings> = {}, how: Partial<
 describe.concurrent('a video that comes in pieces', () => {
   it('is downloaded faster with several at once, unless the user does not want that', async () => {
     const several = await begin('several')
-    const seconds = await several.save()
+    await several.save()
     expect(several.site.most).toBe(4)
     expect(several.saved()).toMatchObject({ codecs: ['h264', 'aac'], seconds: PIECES })
     const single = await begin('single', { severalPieces: false })
-    expect(await single.save()).toBeGreaterThan(seconds + 2)
+    await single.save()
+    // Without the start of the programs, which takes longer on a busy PC.
+    const took = ({ began = 0, ended = 0 }: Site) => ended - began
+    expect(took(single.site)).toBeGreaterThan(took(several.site) + 2000)
     expect(single.site.most).toBe(1)
   })
 

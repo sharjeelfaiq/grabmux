@@ -23,7 +23,9 @@ test('moves the saved videos, settings and presets to another PC', async () => {
   await download(oldPage, 'works_00001')
   await expect(savedTiles(oldPage)).toHaveCount(1)
   await openSettings(oldPage, 'App')
-  await oldPage.getByRole('radio', { name: 'Dark' }).check()
+  // It is chosen only once the setting is saved, so check() would look too early.
+  await oldPage.getByRole('radio', { name: 'Dark' }).click()
+  await expect(oldPage.getByRole('radio', { name: 'Dark' })).toBeChecked()
   await choose(old, copy)
   await button(oldPage, 'Save a copy').click()
   await expect(oldPage.getByText('It has 1 saved video, your settings')).toBeVisible()

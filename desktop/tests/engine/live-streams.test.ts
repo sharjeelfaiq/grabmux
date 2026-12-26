@@ -162,7 +162,7 @@ describe.concurrent('recording a stream that is still running', () => {
   })
 
   it('ends at the limit that the user chose', async () => {
-    const opened = await open('limit', ['both'], { everyMs: 150 })
+    const opened = await open('limit', ['both'], { everyMs: 300 })
     await opened.start({ ...MKV, limit: { minutes: 1 } })
     const { seconds, notes } = await saved(opened)
     expect(notes).toEqual(['live-limit'])
