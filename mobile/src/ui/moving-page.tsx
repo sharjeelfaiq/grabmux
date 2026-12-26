@@ -30,12 +30,3 @@ export function MovingPage({ children }: { children: ReactNode }) {
     </Animated.View>
   )
 }
-
-/** Only fades in, for what lies neither deeper nor on the way back. */
-export function Appearing({ children }: { children: ReactNode }) {
-  const [opacity] = useState(() => new Animated.Value(hasMotion() ? 0 : 1))
-  useEffect(() => {
-    Animated.timing(opacity, { toValue: 1, ...timing('short') }).start()
-  }, [opacity])
-  return <Animated.View style={{ opacity }}>{children}</Animated.View>
-}

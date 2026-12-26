@@ -91,8 +91,8 @@ export async function touch(wanted, seconds) {
   press(box)
   await sleep(600)
 }
-/** Scrolls down until it is there. A touch while the page still moves would only stop it. */
-export async function touchBelow(wanted) {
+/** Scrolls down until it is there. */
+export async function scrollTo(wanted) {
   // Also when only its edge can be seen.
   const isInView = () => {
     const box = find(wanted)?.box
@@ -100,8 +100,12 @@ export async function touchBelow(wanted) {
   }
   for (let i = 0; i < 12 && !isInView(); i++) {
     scroll()
+    // A touch while the page still moves would only stop it.
     await sleep(1500)
   }
+}
+export async function touchBelow(wanted) {
+  await scrollTo(wanted)
   await touch(wanted, 5)
 }
 export const size = () => {
@@ -211,11 +215,11 @@ export async function emptyQueue() {
   }
   check(!find('Next'), 'Something is still waiting')
 }
-/** Opens a group of Settings. */
-export async function openSettings(group) {
+/** Opens Settings, and one of its lines. */
+export async function openSettings(line) {
   await goHome()
   await touch('Settings')
-  await touch(group)
+  if (line) await touchBelow(line)
 }
 /** Shows the panel of the clip, ready to choose. */
 export async function showClip() {

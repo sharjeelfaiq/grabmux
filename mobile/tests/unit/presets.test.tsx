@@ -26,7 +26,7 @@ const { ChoicePanel } = jest.requireActual<typeof import('@/components/choice-pa
 const { AddLinksButton, SeveralLinks } = jest.requireActual<
   typeof import('@/components/several-links')
 >('@/components/several-links')
-const { PresetPanel, PresetsRow } = jest.requireActual<
+const { PresetPanel, PresetsLine } = jest.requireActual<
   typeof import('@/components/settings/preset-settings')
 >('@/components/settings/preset-settings')
 
@@ -136,10 +136,11 @@ it('uses a preset for several links', async () => {
 it('renames and deletes them in Settings', async () => {
   await render(
     <>
-      <PresetsRow />
+      <PresetsLine />
       <PresetPanel />
     </>,
   )
+  await press('Presets: 4')
   await press('Change: Lessons')
   await fireEvent.changeText(screen.getByLabelText('Name of the preset'), 'Music')
   await press('Save preset')

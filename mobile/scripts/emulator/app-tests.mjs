@@ -180,8 +180,8 @@ test('starts quickly', async () => {
 // The older one does not let a test change the phone, so the choice in the app is used there.
 const isOld = api < 30
 const chooseTheme = async (name) => {
-  await openSettings('App')
-  await touchBelow(name)
+  await openSettings(/^Theme/)
+  await touch(name)
 }
 // One test for each, so that a failure in one does not hide the results of the next.
 const LOOKS = {
@@ -220,10 +220,13 @@ for (const [name, { begin, end }] of Object.entries(LOOKS)) {
       await sleep(2500)
       await goHome()
       picture(`${name}-home`)
-      for (const group of ['Saving', 'Files', 'Internet', 'Sign-ins', 'App']) {
-        await touch(group === 'Saving' ? 'Settings' : group, 20)
-        if (group === 'Saving') await touch(group)
-        picture(`${name}-${group.toLowerCase()}`)
+      await openSettings()
+      picture(`${name}-settings`)
+      for (const line of ['Quality', 'Names and folders', 'Connection', 'Versions']) {
+        await touchBelow(new RegExp(`^${line}`))
+        await waitFor('Close')
+        picture(`${name}-${line.split(' ')[0].toLowerCase()}`)
+        await touch('Close')
       }
       await showClip()
       picture(`${name}-video`)
@@ -236,26 +239,26 @@ for (const [name, { begin, end }] of Object.entries(LOOKS)) {
 }
 
 test('shows About and a licence, and goes back with the Back button', async () => {
-  await openSettings('App')
+  await openSettings()
   await touchBelow('About and licences')
   await waitFor(/^Python 3/)
   picture('about')
   await touchBelow('Read the Python licence')
   await waitFor('Copy all')
   picture('licence')
-  for (const wanted of ['Included programs', 'Theme', MAIN_PAGE]) {
+  for (const wanted of ['Included programs', /^Save to/, MAIN_PAGE]) {
     shell('input keyevent KEYCODE_BACK')
     await waitFor(wanted, 10)
   }
 })
 
 test('opens Android’s own folder picker and keeps Downloads when nothing is chosen', async () => {
-  await openSettings('Saving')
+  await openSettings(/^Save to/)
   await touch('Change folder')
   await sleep(2500)
   picture('folder-picker')
-  check(!find('Default quality'), 'The picker did not open')
-  for (let i = 0; i < 6 && !find('Default quality'); i++) {
+  check(!find('Change folder'), 'The picker did not open')
+  for (let i = 0; i < 6 && !find('Change folder'); i++) {
     shell('input keyevent KEYCODE_BACK')
     await sleep(1000)
   }

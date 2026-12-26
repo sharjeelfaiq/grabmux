@@ -472,6 +472,7 @@ if (is('many')) {
 }
 /** Opens one step after the other, as in "video+options+subtitles". */
 const presses = [
+  'line',
   'options',
   'preset',
   'subtitles',
@@ -482,19 +483,22 @@ const presses = [
   'size',
   'extras',
 ]
+const wanted = scene.find((name) => name.startsWith('open-line-'))?.slice(10)
 const NAMES: Record<string, string> = {
+  line: wanted ?? '',
   ...{ sound: 'Language of the sound', song: 'Title and artist', type: 'File type' },
   ...{ size: 'Largest size', extras: 'Also save' },
 }
 presses
-  .filter((name) => is(`open-${name}`))
+  .filter((name) => is(`open-${name}`) || (name === 'line' && wanted))
   .forEach((name, index) => {
     setTimeout(
       () => {
-        const label = NAMES[name] ?? name.charAt(0).toUpperCase() + name.slice(1)
+        const label =
+          NAMES[name]?.replaceAll('_', ' ') ?? name.charAt(0).toUpperCase() + name.slice(1)
         document.querySelector<HTMLElement>(`[role="button"][aria-label^="${label}"]`)?.click()
       },
-      300 + index * 300,
+      500 + index * 300,
     )
   })
 if (is('filter')) {
