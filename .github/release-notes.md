@@ -1,8 +1,48 @@
-Grabmux saves single public YouTube videos and Shorts to your PC, at up to the best quality YouTube offers for that video. It is free, for Windows 11 (64-bit), and it has not been tested on Windows 10.
+Grabmux saves public videos from YouTube, TikTok, Facebook, Instagram and other sites to your PC, at up to the best quality the site offers for that video. It is free, for Windows 11 (64-bit), and it has not been tested on Windows 10.
 
-**Download only videos you own or have permission to save.** YouTube's terms generally prohibit downloading without permission, and copyright still applies. Grabmux is an independent project. It is not made, approved or sponsored by YouTube or Google.
+**Download only videos you own or have permission to save.** YouTube's terms generally prohibit downloading without permission, the other sites have rules of their own, and copyright still applies. Grabmux is an independent project. It is not made, approved or sponsored by any of these sites or by Google.
 
 The website https://grabmux.app shows how Grabmux works, and https://grabmux.app/help explains each message that it can show.
+
+## New in 1.6.0
+
+**More sites and links**
+
+- Grabmux now also saves public videos from TikTok, Facebook, Instagram, X, Reddit, Vimeo, Dailymotion, Twitch, Kick, Pinterest, Snapchat, LinkedIn and Bluesky, and tracks from SoundCloud, Bandcamp and Mixcloud. The page "Which sites work" in Settings says what works on each site and when we tried it. Reddit refused our connection, so we could not try it with real videos.
+- You can try links of sites that nobody tested, after a notice.
+- Open playlists and channels, choose their videos by date, length or words, and save them together. Grabmux marks what you saved before. You can keep a list and later get only its new videos.
+- Type words into the link field to search YouTube.
+- Record running live streams, or let Grabmux wait for a planned one on YouTube.
+
+**More choices**
+
+- Save the sound as MP3 and in other formats. Grabmux converts only when you choose something that needs it, and says so.
+- Save only a part of a video, one file for each chapter, or leave out sponsor parts of YouTube videos.
+- Choose the language of the sound, a largest file size, and more subtitle languages. Save the preview picture, the description or the details beside the video.
+- Title, channel, date, link and chapters are written into the file. You can turn that off.
+- Presets keep your usual choices. File names and folders can follow a pattern.
+
+**Speed and control**
+
+- A speed limit, several pieces of a file at once, a proxy, and IPv4 only.
+- Start the queue at a time you choose, and change what waits in it.
+- Search and tidy the history. Export your settings and history, and take them to another PC or phone.
+- "Save now" saves a video without waiting for its details.
+
+**A calmer way through YouTube's bot check**
+
+- If YouTube asks for proof that you are not a bot, Grabmux keeps the video and reminds you some hours later. It asks YouTube nothing before you want it. Grabmux still cannot prevent this check.
+
+**Also new**
+
+- A new design, the same as on Android, with a light and a dark theme.
+- Report a problem in a form that needs no account. Grabmux adds nothing to it by itself.
+
+If you go back to an earlier version after this update, it cannot open your settings and history any more.
+
+## Not tested yet
+
+We tried each site except Reddit with a few real public videos on one PC. These have not been tried in real use: the new optional sign-ins with a real account, videos with an age limit, and a planned live stream from its start to its end. Please say what works and what does not in [our form](https://tally.so/r/xVZbZd).
 
 ## New in 1.5.0
 
@@ -13,20 +53,6 @@ The website https://grabmux.app shows how Grabmux works, and https://grabmux.app
 - Your PC no longer goes to sleep by itself during a download. On battery, some laptops may still do so.
 - Settings and error messages have a link to the feedback form. Grabmux sends nothing by itself.
 
-## New in 1.4.1
-
-- Grabmux has its own icon in the Start menu, on the taskbar and on the installer. Windows may show the old one for a while after the update.
-
-## New in 1.4.0
-
-- A new design with a light and a dark theme. Grabmux follows Windows, and you can choose one in Settings.
-- The menu is on the left and shows a running download while you are on another page.
-- The start page shows the videos you saved last.
-- The queue and the history show a small picture of each video. The pictures stay on your PC. Videos saved with an earlier version show "No picture".
-- Quality, format and subtitles are easier to find, and subtitles open only when you need them.
-
-If you update from 1.3.0, that version cannot open your settings and history any more.
-
 ## Install
 
 1. Download the file `Grabmux-Setup` that ends in `.exe`, below under Assets.
@@ -36,19 +62,12 @@ If you update from 1.3.0, that version cannot open your settings and history any
 
 To check that your file is the one published here, open PowerShell in the download folder, run `Get-FileHash .\Grabmux-Setup-*.exe`, and compare the result with `SHA256SUMS.txt`.
 
-## What it does
-
-- Saves the best quality, a resolution you choose, an MP4 that plays in most players, or only the sound, in its original format or as M4A. Nothing is re-encoded.
-- Saves the best quality or a chosen resolution as MP4, or as MKV if you prefer.
-- Saves several videos one after another, and continues unfinished downloads after a restart.
-- Saves subtitles beside the video or inside it.
-- Keeps a list of saved videos on your PC. There is no telemetry and no Grabmux account.
-
 ## Limits
 
-- YouTube may ask to confirm that you are not a bot. Grabmux cannot prevent this, and on some connections it stops every video. You can then choose to use a YouTube sign-in, which may not help. YouTube may ban an account that is used this way.
+- YouTube may ask to confirm that you are not a bot. Grabmux cannot prevent this, and on some connections it stops every video. Other sites are not affected. You can keep the video for later, or choose to use a YouTube sign-in, which may not help. YouTube may ban an account that is used this way.
+- Facebook, Instagram and some other sites show many public videos only to people who are signed in. Grabmux then offers an optional sign-in. The site may ban an account that is used this way too.
 - Reading a video's details took between 8 and 54 seconds in our tests, depending on the connection.
-- Private, members-only, purchased and copy-protected videos, playlists, channels, live streams and other sites are not supported.
+- Private, members-only, purchased and copy-protected videos and photos are not supported.
 
 ## Licences
 
