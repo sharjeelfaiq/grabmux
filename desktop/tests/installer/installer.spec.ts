@@ -36,11 +36,11 @@ const video = join(videos, 'My video.mkv')
  * Leaving Windows' list of apps is its last step.
  */
 const expectRemoved = () =>
-  expect
-    .poll(() => existsSync(program) || installedApps('HKCU').includes('Grabmux'), {
-      timeout: 60_000,
-    })
-    .toBe(false)
+  // Also tries again when Windows refuses the list, because an entry in it is just being deleted.
+  expect(() => {
+    expect(existsSync(program)).toBe(false)
+    expect(installedApps('HKCU')).not.toContain('Grabmux')
+  }).toPass({ timeout: 60_000 })
 
 function press(button: string, text: string) {
   const script = join(import.meta.dirname, 'press-button.ps1')

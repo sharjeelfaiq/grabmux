@@ -82,7 +82,8 @@ export async function updateItself(app: ElectronApplication, page: Page, version
   const closed = once(app.process(), 'exit', { signal: AbortSignal.timeout(30_000) })
   await notice.getByRole('button', { name: 'Restart and install' }).click()
   await closed
-  await expect.poll(() => installedApps('HKCU'), { timeout: 180_000 }).toContain(version)
+  // Also tries again when Windows refuses the list, because an entry in it is just being deleted.
+  await expect(() => expect(installedApps('HKCU')).toContain(version)).toPass({ timeout: 180_000 })
   // It opens again by itself.
   await expect.poll(isRunning, { timeout: 60_000 }).toBe(true)
   await endApp()
