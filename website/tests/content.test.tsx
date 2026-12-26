@@ -6,8 +6,9 @@ import { FAILURES } from '@app/failures'
 import { KnownProblem } from '@/components/known-problem'
 import { Notes } from '@/components/notes'
 import { TestResultFacts } from '@/components/test-result'
-import { ANSWERS } from '@/content/problems'
+import { ANSWERS, PROBLEMS } from '@/content/problems'
 import { ADDRESS, android, FEEDBACK_PAGE, hasSites, newest, PROJECT } from '@/lib/site'
+import { isSinceMoreSites } from '@/lib/releases'
 import { HELP_PAGE } from '@app/app-info'
 import { SITE_FACTS } from '@app/site-list'
 import { SITE_IDS, SITES } from '@app/sites'
@@ -21,17 +22,28 @@ test('has an answer for each message of the app, and for nothing else', () => {
   }
 })
 
+const hasMoreSites = hasSites || (android !== null && isSinceMoreSites(android.version))
+
+test('explains only messages that a published version can show', () => {
+  for (const kind of ['password', 'proxy', 'refused-site'] as const) {
+    expect(PROBLEMS.includes(kind)).toBe(hasMoreSites)
+  }
+  expect(PROBLEMS).toEqual(expect.arrayContaining(['bot-check', 'private', 'story']))
+})
+
 test('lists the sites as the apps do, but only those of the published versions', () => {
   const page = renderToStaticMarkup(<SitesPage />)
+  const first = ['youtube', 'tiktok', 'facebook', 'instagram']
   for (const site of SITE_IDS) {
-    const isShown = hasSites || android !== null || site === 'youtube'
+    const isShown = hasMoreSites || site === 'youtube' || (android !== null && first.includes(site))
     const { works, not } = SITE_FACTS[site]
     expect(page.includes(`>${SITES[site]}</h2>`)).toBe(isShown)
     if (isShown) for (const part of [...works, ...not]) expect(page).toContain(`<li>${part}</li>`)
   }
   // Nobody may think that the Windows version before them has the other sites.
   const notYet = `Windows: Not in version ${newest.version}.`
-  expect(page.split(notYet).length - 1).toBe(android && !hasSites ? SITE_IDS.length - 1 : 0)
+  const shown = hasMoreSites ? SITE_IDS.length : first.length
+  expect(page.split(notYet).length - 1).toBe(android && !hasSites ? shown - 1 : 0)
   expect(page).not.toContain('<img')
 })
 

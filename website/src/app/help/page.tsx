@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
-import { FAILURES, type FailureKind } from '@app/failures'
+import { FAILURES } from '@app/failures'
 import { MAX_LINKS } from '@app/video-link'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, Steps, TextLink, TextPage } from '@/components/parts'
 import { TellUs } from '@/components/tell-us'
-import { ANSWERS, GROUPS } from '@/content/problems'
+import { ANSWERS, GROUPS, PROBLEMS } from '@/content/problems'
 import { android, hasSites, isAndroidAhead, pageMetadata } from '@/lib/site'
 
 export const metadata = pageMetadata({
@@ -219,8 +219,6 @@ const GUIDES: Guide[] = [
   },
 ]
 
-const kinds = Object.keys(FAILURES) as FailureKind[]
-
 export default function HelpPage() {
   return (
     <Page path="/help">
@@ -250,15 +248,13 @@ export default function HelpPage() {
           {(Object.keys(GROUPS) as (keyof typeof GROUPS)[]).map((group) => (
             <Row key={group} level={3} name={GROUPS[group]}>
               <ul className="space-y-1">
-                {kinds
-                  .filter((kind) => ANSWERS[kind].group === group)
-                  .map((kind) => (
-                    <li key={kind}>
-                      <a href={`/help/${kind}`} className="inline-block py-0.5 text-link">
-                        {FAILURES[kind].title}
-                      </a>
-                    </li>
-                  ))}
+                {PROBLEMS.filter((kind) => ANSWERS[kind].group === group).map((kind) => (
+                  <li key={kind}>
+                    <a href={`/help/${kind}`} className="inline-block py-0.5 text-link">
+                      {FAILURES[kind].title}
+                    </a>
+                  </li>
+                ))}
               </ul>
             </Row>
           ))}

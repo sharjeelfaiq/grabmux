@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { FAILURES } from '@app/failures'
+import { PROBLEMS } from '@/content/problems'
 import { ADDRESS } from '@/lib/site'
 
 export const dynamic = 'force-static'
@@ -16,6 +16,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/terms',
     '/licences',
   ]
-  const problems = Object.keys(FAILURES).map((kind) => `/help/${kind}`)
+  const problems = PROBLEMS.map((kind) => `/help/${kind}`)
   return [...pages, ...problems].map((path) => ({ url: path === '/' ? ADDRESS : ADDRESS + path }))
 }

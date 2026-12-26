@@ -1,6 +1,6 @@
 import { REPORT_PAGE } from '@app/app-info'
 import type { FailureKind } from '@app/failures'
-import { hasSites } from '@/lib/site'
+import { hasMoreSites, hasSites } from '@/lib/site'
 
 export interface Answer {
   group: 'video' | 'youtube' | 'pc'
@@ -316,3 +316,21 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     ],
   },
 }
+
+/** Messages that came with the sites after the first four. */
+const WITH_MORE_SITES: readonly FailureKind[] = [
+  'elsewhere',
+  'home-address',
+  'no-files',
+  'not-live',
+  'password',
+  'preview',
+  'proxy',
+  'proxy-kind',
+  'refused-site',
+  'wrong-password',
+]
+/** The messages that a published version can show. Only they have a page. */
+export const PROBLEMS = (Object.keys(ANSWERS) as FailureKind[]).filter(
+  (kind) => hasMoreSites || !WITH_MORE_SITES.includes(kind),
+)
