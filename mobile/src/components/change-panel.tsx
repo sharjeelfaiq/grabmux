@@ -26,13 +26,7 @@ function ChangeSheet({ target }: { target: Target }) {
   const choices = useChangeStore()
   const { problem, save, close } = choices
   const title = changeTitle(target)
-  const head = (
-    <SheetTitle title={title}>
-      <Button isSmall onPress={close}>
-        Close
-      </Button>
-    </SheetTitle>
-  )
+  const head = <SheetTitle title={title} onClose={close} />
   const footer = (
     <>
       {problem && <Alert>{problem}</Alert>}

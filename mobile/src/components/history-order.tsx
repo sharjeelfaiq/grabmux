@@ -6,7 +6,6 @@ import { Button } from '../ui/button'
 import { Choice } from '../ui/choice'
 import { useColours } from '../ui/colours'
 import { IconButton } from '../ui/icon'
-import { CloseIcon } from '../ui/more-menu'
 import { Sheet, SheetTitle } from '../ui/sheet'
 import { Text } from '../ui/text'
 
@@ -50,9 +49,7 @@ export function OrderButton({ search }: { search: HistorySearch }) {
             </Button>
           }
         >
-          <SheetTitle title="Order">
-            <CloseIcon onPress={close} />
-          </SheetTitle>
+          <SheetTitle title="Order" onClose={close} />
           <View accessibilityRole="radiogroup" accessibilityLabel="Order">
             {orders.map(({ value, label }) => (
               <Choice

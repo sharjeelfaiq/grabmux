@@ -33,24 +33,24 @@ async function open(link: string, change: Partial<Video> = {}) {
   await act(async () => void (await fireEvent.changeText(field, link)))
   await screen.findByText('Red kites')
 }
-const part = () => screen.getByRole('button', { name: /^Part/ })
+const options = () => screen.getByRole('button', { name: /^Options/ })
 
 it('opens a clip as this part of its video, and offers all of it', async () => {
   const link = linkIn('A clip: https://youtube.com/clip/UgkxMadeUpClip01?si=x')!
   await open(link, { clip: { start: 29, end: 39.7 } })
   expect(screen.getByText('This link is a clip, 0:29 to 0:39.7.')).toBeOnTheScreen()
-  expect(part()).toHaveTextContent(/0:29 to 0:39.7/)
+  expect(options()).toHaveTextContent(/0:29 to 0:39.7/)
   await press('Save the whole video')
-  expect(part()).toHaveTextContent(/Whole video/)
+  expect(options()).toHaveTextContent(/whole video/)
   await press('Save only the clip')
-  expect(part()).toHaveTextContent(/0:29 to 0:39.7/)
+  expect(options()).toHaveTextContent(/0:29 to 0:39.7/)
 })
 
 it('offers the start time of a shared link, and changes nothing by itself', async () => {
   await open(linkIn('Look at this https://youtu.be/whole_00001?t=1m5s.')!)
-  expect(part()).toHaveTextContent(/Whole video/)
+  expect(options()).toHaveTextContent(/whole video/)
   await press('Save from 1:05')
-  expect(part()).toHaveTextContent(/1:05 to the end/)
+  expect(options()).toHaveTextContent(/1:05 to the end/)
 })
 
 it('says nothing about a time after the end', async () => {

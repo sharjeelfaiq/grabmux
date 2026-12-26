@@ -129,11 +129,11 @@ const saved = (
 const history = is('first')
   ? []
   : [
-      saved(1, 'A walk through Jezero crater', 3_600_000),
-      saved(2, 'Jupiter from pole to pole', day),
-      saved(3, 'How a spacesuit is put on', day + 9_000_000, null),
-      saved(4, 'Aurora below the space station', 2 * day),
-      saved(5, 'Neptune, the last giant', 3 * day),
+      saved(1, 'Riding the coast road at dawn', 3_600_000),
+      saved(2, 'The moon through a small telescope', day),
+      saved(3, 'How to teach an old cat new tricks', day + 9_000_000, null),
+      saved(4, 'What Hubble saw in one patch of sky', 2 * day),
+      saved(5, 'A morning at the old temple', 3 * day),
       ...(is('long')
         ? [6, 7, 8, 9, 10].map((id) => ({
             ...saved(id, `Night sky ${id}`, id * day),
@@ -166,17 +166,17 @@ const queue: QueueState = {
   items: is('group')
     ? [
         inGroup(9, 'Building the Webb telescope', is('paused') ? 'waiting' : 'running'),
-        inGroup(4, 'Aurora below the space station', 'waiting'),
-        inGroup(5, 'Neptune, the last giant', 'waiting'),
+        inGroup(4, 'What Hubble saw in one patch of sky', 'waiting'),
+        inGroup(5, 'A morning at the old temple', 'waiting'),
         inGroup(8, 'An unlisted test', 'failed'),
-        queued(6, 'Loops of fire on the sun', 'waiting'),
+        queued(6, 'Coffee without a machine, three ways', 'waiting'),
       ]
     : is('queue') || is('settings')
       ? [
-          queued(1, 'A walk through Jezero crater', 'done'),
+          queued(1, 'Riding the coast road at dawn', 'done'),
           queued(9, 'Building the Webb telescope', 'running'),
-          queued(6, 'Loops of fire on the sun', 'waiting'),
-          queued(7, 'Lightning at the launch pad', 'waiting'),
+          queued(6, 'Coffee without a machine, three ways', 'waiting'),
+          queued(7, 'Launch day, filmed from the beach', 'waiting'),
           queued(8, 'An unlisted test', 'failed'),
         ]
       : [],
@@ -471,19 +471,33 @@ if (is('many')) {
     void useListStore.getState().save(true)
   }, 300)
 }
-if (is('opened')) {
-  setTimeout(() => {
-    const buttons = document.querySelectorAll<HTMLElement>('[role="button"]')
-    const names = [
-      'Filter and order',
-      ...(is('texts') ? ['Subtitles'] : []),
-      ...(is('more') ? ['More choices'] : []),
-      'Also save',
-    ]
-    for (const name of names)
-      [...buttons].find(({ innerText }) => innerText.startsWith(name))?.click()
-  }, 500)
+/** Opens one step after the other, as in "video+options+subtitles". */
+const presses = [
+  'options',
+  'preset',
+  'subtitles',
+  'sound',
+  'part',
+  'song',
+  'type',
+  'size',
+  'extras',
+]
+const NAMES: Record<string, string> = {
+  ...{ sound: 'Language of the sound', song: 'Title and artist', type: 'File type' },
+  ...{ size: 'Largest size', extras: 'Also save' },
 }
+presses
+  .filter((name) => is(`open-${name}`))
+  .forEach((name, index) => {
+    setTimeout(
+      () => {
+        const label = NAMES[name] ?? name.charAt(0).toUpperCase() + name.slice(1)
+        document.querySelector<HTMLElement>(`[role="button"][aria-label^="${label}"]`)?.click()
+      },
+      300 + index * 300,
+    )
+  })
 if (is('filter')) {
   const { useListStore } = await import('@shared/ui/list-store')
   setTimeout(() => useListStore.getState().changeFilter({ words: 'the', period: '2025' }), 300)

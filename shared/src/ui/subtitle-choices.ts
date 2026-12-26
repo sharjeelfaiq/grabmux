@@ -88,8 +88,26 @@ export const setUsualPlace = (place: Place) =>
     )
 
 /** The chosen subtitles in one line. */
-export function subtitlesText({ subtitles, translations = [] }: Video, choices: Choices): string {
-  if (subtitles.length === 0) return 'This video has none'
+export function subtitlesText(video: Video, choices: Choices): string {
+  if (video.subtitles.length === 0) return 'This video has none'
+  const { chosen, missing } = subtitlesOf(video, choices)
+  return [...(chosen.length > 0 ? chosen : ['None']), ...missing.map((name) => `no ${name}`)].join(
+    ', ',
+  )
+}
+
+/** The same where it does not stand beside the word Subtitles. */
+export function subtitleWords(video: Video, choices: Choices): string {
+  const { chosen, missing } = subtitlesOf(video, choices)
+  const names = [
+    ...(chosen.length > 0 ? [`${chosen.join(', ')} subtitles`] : []),
+    ...missing.map((name) => `no ${name} subtitles`),
+  ]
+  const words = names.join(', ') || 'no subtitles'
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+function subtitlesOf({ subtitles, translations = [] }: Video, choices: Choices) {
   const chosen = [...subtitles, ...translations]
     .filter(({ id }) => choices.languages.includes(id))
     .map(trackName)
@@ -98,6 +116,5 @@ export function subtitlesText({ subtitles, translations = [] }: Video, choices: 
     ? choiceOf(settings, findPreset(settings, choices.preset ?? settings.defaultPreset)).subtitles
         .languages
     : []
-  const missing = usualTracks(subtitles, wanted).missing.map((name) => `no ${name}`)
-  return [...(chosen.length > 0 ? chosen : ['None']), ...missing].join(', ')
+  return { chosen, missing: usualTracks(subtitles, wanted).missing }
 }

@@ -390,7 +390,7 @@ withEngine('with a video', () => {
     const before = phone.opened.length
     await press('Open file')
     expect(phone.opened).toHaveLength(before + 1)
-    await press('Add to queue')
+    await press('Later: Add to queue')
 
     await enter('https://youtu.be/localvid_01 https://youtu.be/localvid_02')
     const out = await screen.findByRole('checkbox', { name: /Leave out 1 video that you saved/ })

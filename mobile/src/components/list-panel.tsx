@@ -19,7 +19,7 @@ import { Alert, Status, Text } from '../ui/text'
 import { FailureMessage } from './failure-message'
 import { KeepList } from './kept-lists'
 import { ListChoices } from './list-choices'
-import { BackToResults, closePanel, CloseButton, Footer, Simple } from './panel-parts'
+import { BackToResults, closePanel, Footer, Simple } from './panel-parts'
 import { useSavedPicture } from './picture'
 
 const ROW = 72
@@ -103,9 +103,7 @@ function Head({ title }: { title: string }) {
   const { tab, choose } = useChannelStore()
   return (
     <Stack style={{ paddingBottom: 12 }}>
-      <SheetTitle title={title}>
-        <CloseButton />
-      </SheetTitle>
+      <SheetTitle title={title} onClose={closePanel} />
       {facts !== '' && <Text tone="muted">{facts}</Text>}
       <BackToResults />
       <ChannelParts />
