@@ -6,8 +6,8 @@ import { join } from 'node:path'
 
 export const APP = 'app.grabmux.dev'
 export const LINK = 'https://youtu.be/localvid_01'
-/** The field for a link, which only the first page has. */
-export const LINK_FIELD = /^(YouTube|Video) link$/
+/** The button beside the bar, which only the main pages have. */
+export const MAIN_PAGE = 'Paste'
 export const results = join(import.meta.dirname, '../../test-results')
 export const pictures = join(results, 'pictures')
 mkdirSync(pictures, { recursive: true })
@@ -141,7 +141,7 @@ export async function pressDownload() {
  * Ends the app and starts it again with what the test needs, see tests/device/index.tsx. A panel that
  * opens at once hides the first page, so such a test waits for something else.
  */
-export async function restart(wants = '', first = LINK_FIELD) {
+export async function restart(wants = '', first = MAIN_PAGE) {
   shell(`am force-stop ${APP}`)
   await control('')
   shell(
@@ -149,15 +149,51 @@ export async function restart(wants = '', first = LINK_FIELD) {
   )
   await waitFor(first, 60)
 }
-/** The first page, from its top, without a panel or the result of the last download. */
+/** The page Saved, from its top, without a panel. */
 export async function goHome() {
-  for (let i = 0; i < 6 && !find(LINK_FIELD); i++) {
+  for (let i = 0; i < 6 && !find(MAIN_PAGE); i++) {
     shell('input keyevent KEYCODE_BACK')
     await sleep(1000)
   }
-  await waitFor(LINK_FIELD, 10)
+  await waitFor(MAIN_PAGE, 10)
+  // The versions before 1.2.0 have only one page.
+  if (find('Saved')) await touch('Saved')
   for (let i = 0; i < 4; i++) scroll('up')
   await sleep(1000)
+}
+/** The page with what is being saved and what waits. */
+export async function openDownloads() {
+  await goHome()
+  // While something is saved, the bar says how far it is.
+  await touch(/^Downloading(,|$)/)
+}
+/** Opens the menu of a video that waits or was saved, and presses something in it. */
+export async function touchInMenu(title, wanted) {
+  await touchBelow(typeof title === 'string' ? `More: ${title}` : title)
+  await touch(wanted)
+}
+/** Opens one of the lines behind Options in the panel of a video. */
+export async function openOption(wanted) {
+  await touchBelow(/^Options: /)
+  await touchBelow(wanted)
+}
+/** From there back to the panel. */
+export async function closeOptions() {
+  await touch('Done')
+  await waitFor('Options')
+  await touch('Done')
+}
+/** Puts the video of the open panel into the list, without starting it. */
+export const addToQueue = () => touch(/^(Later: )?Add to queue$/)
+/** Takes out every video that waits, also those of earlier tests. */
+export async function emptyQueue() {
+  await openDownloads()
+  for (let i = 0; i < 8 && find('Next'); i++) {
+    await touchBelow(/^More: (?!All waiting videos)/)
+    await touch(/^Remove( all)?: /)
+    await sleep(500)
+  }
+  check(!find('Next'), 'Something is still waiting')
 }
 /** Opens a group of Settings. */
 export async function openSettings(group) {
@@ -168,7 +204,6 @@ export async function openSettings(group) {
 /** Shows the panel of the clip, ready to choose. */
 export async function showClip() {
   await goHome()
-  if (find('Saved and checked')) await touchBelow('Close')
   share(LINK)
   // Only the panel has this choice.
   await waitFor('Audio only', 60)
