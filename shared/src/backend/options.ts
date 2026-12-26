@@ -6,6 +6,7 @@ import type {
   LicenceName,
   QueueState,
 } from '@shared/api'
+import type { Sound } from '@shared/sounds'
 import type { Theme } from '@shared/theme'
 import type { AppUpdates } from './app-updates'
 import type { WatchConnection } from './connection'
@@ -43,6 +44,12 @@ export interface PickedText {
   /** Of the file, with its ending. */
   name: string
   text: string
+}
+
+export interface HowToTell {
+  sound: Sound | null
+  /** Whether the user wants notifications. */
+  mayShow: boolean
 }
 
 export interface BackendOptions {
@@ -121,6 +128,9 @@ export interface BackendOptions {
   sendQueue: (queue: QueueState) => void
   /** Hears whether there is work that the system must not interrupt by going to sleep. */
   keepAwake: (hasWork: boolean) => void
-  /** Tells the user outside the window that something has ended. */
-  notify: (notice: Notice) => void
+  /**
+   * Tells the user outside the window that something has ended. While Grabmux is in front, the page says
+   * it, and only the sound is played.
+   */
+  notify: (notice: Notice, how: HowToTell) => void
 }

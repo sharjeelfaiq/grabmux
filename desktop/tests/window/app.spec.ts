@@ -83,6 +83,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'onLinkWaiting',
       'onOpenPage',
       'onQueueChange',
+      'onSound',
       'openBackup',
       'openDownload',
       'openExtension',

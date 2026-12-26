@@ -11,6 +11,7 @@ import type { BackendOptions } from '../options'
 import { PlannedDownloads } from '../planned/look-for-planned'
 import { videoForPage } from '../reading/video-for-page'
 import type { Reading, Readings } from '../reading/readings'
+import type { Tell } from '../teller'
 import { canFetchParts, detailsOfPart } from '../video/cut-part'
 import { estimateDownload, usableQuality } from '../video/qualities'
 import type { VideoDetails } from '../video/parse-details'
@@ -57,7 +58,7 @@ export class VideoQueue {
     /** Called when the downloads begin to wait for the connection. */
     onHold: () => void,
     /** Tells what became of a stream that Grabmux waited for. */
-    notify: BackendOptions['notify'],
+    notify: Tell,
   ) {
     this.download = new QueuedDownload(
       readings,

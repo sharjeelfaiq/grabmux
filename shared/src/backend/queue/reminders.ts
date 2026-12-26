@@ -71,7 +71,7 @@ export class Reminders {
       if (!isDue || settings.botChecks[site]?.isReminded) continue
       // First, so that nobody is told twice.
       this.change(site, { isReminded: true })
-      notify({ ...reminderNotice(site), page: 'queue' })
+      notify({ ...reminderNotice(site), page: 'queue', moment: 'A reminder is due' })
     }
   }
 

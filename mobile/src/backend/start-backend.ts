@@ -251,11 +251,13 @@ export function startBackend(options: StartOptions) {
       events.send(QUEUE_EVENT, queue)
     },
     keepAwake: work.keepAwake,
-    notify: ({ title, body, page }) => {
+    notify: ({ title, body, page }, { sound, mayShow }) => {
+      const isInFront = AppState.currentState === 'active'
       // The page itself tells the user when Grabmux is in front.
-      if (AppState.currentState !== 'active') {
-        void engine.notify(title, body, page).catch(() => undefined)
-      }
+      const told = isInFront
+        ? sound && engine.playSound(sound)
+        : mayShow && engine.notify(title, body, page, sound)
+      if (told) void told.catch(() => undefined)
     },
   })
 

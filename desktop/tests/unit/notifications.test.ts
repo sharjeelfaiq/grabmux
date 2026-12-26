@@ -15,12 +15,14 @@ it('names the video that was saved or not, and is silent after a cancel', () => 
     title: 'Saved and checked',
     body: 'Clip',
     page: 'download',
+    moment: 'A download or a recording was saved',
   })
   const failed = { type: 'failed', jobId, failure, canResume: false, canMergeAgain: false } as const
   expect(downloadNotice('Clip', failed)).toEqual({
     title: FAILURES.private.title,
     body: 'Not saved: Clip',
     page: 'download',
+    moment: 'A download was not saved',
   })
   expect(downloadNotice('Clip', { type: 'cancelled', jobId })).toBeUndefined()
 })
@@ -31,7 +33,9 @@ it.each([
   [2, 1, '2 videos saved, 1 not saved'],
   [0, 2, '2 not saved'],
 ])('sums up a queue with %i saved and %i failed', (saved, failed, body) => {
-  const notice = { title: 'The queue has ended', body, page: 'queue' }
+  const moment =
+    failed > 0 ? 'The queue ended, and some were not saved' : 'The whole queue was saved'
+  const notice = { title: 'The queue has ended', body, page: 'queue', moment }
   expect(queueNotice({ saved, failed, stop: null })).toEqual(notice)
 })
 
@@ -46,7 +50,13 @@ it('says why the queue stopped, and nothing about an empty one', () => {
   expect(queueNotice({ saved: 0, failed: 0, stop: null })).toBeUndefined()
 })
 
-function setUp(state: { focused?: boolean; minimized?: boolean; closed?: boolean } = {}) {
+interface State {
+  focused?: boolean
+  minimized?: boolean
+  closed?: boolean
+  mayShow?: boolean
+}
+function setUp(state: State = {}) {
   const did: string[] = []
   const window = {
     isFocused: () => state.focused ?? false,
@@ -54,25 +64,42 @@ function setUp(state: { focused?: boolean; minimized?: boolean; closed?: boolean
     restore: () => did.push('restore'),
     show: () => did.push('show'),
     focus: () => did.push('focus'),
+    webContents: { send: (event: string, sound: string) => did.push(`${event} ${sound}`) },
   }
   const events = new EventEmitter()
   const show = vi.fn()
-  const notify = createNotifier(
-    () => (state.closed ? undefined : (window as never)),
-    () => ({ on: events.on.bind(events), show }) as never,
-  )
-  notify({ title: 'Title', body: 'Body' }, () => did.push('open queue'))
-  return { state, did, show, click: () => events.emit('click') }
+  const create = vi.fn(() => ({ on: events.on.bind(events), show }) as never)
+  const notify = createNotifier(() => (state.closed ? undefined : (window as never)), create)
+  const notice = { title: 'Title', body: 'Body', moment: 'The queue stopped' } as const
+  const how = { sound: 'needs-you', mayShow: state.mayShow ?? true } as const
+  notify(notice, () => did.push('open queue'), how)
+  const heard = did.splice(0)
+  return { state, did, heard, create, show, click: () => events.emit('click') }
 }
+const SOUND = ['sound:play needs-you']
 
-it('shows nothing while Grabmux is in front, or when its window is gone', () => {
-  expect(setUp({ focused: true }).show).not.toHaveBeenCalled()
-  expect(setUp({ closed: true }).show).not.toHaveBeenCalled()
+it('only plays the sound while Grabmux is in front, and nothing when its window is gone', () => {
+  const inFront = setUp({ focused: true })
+  expect(inFront.show).not.toHaveBeenCalled()
+  expect(inFront.heard).toEqual(SOUND)
+  const closed = setUp({ closed: true })
+  expect(closed.show).not.toHaveBeenCalled()
+  expect(closed.heard).toEqual([])
+})
+
+it('plays nothing behind other windows for someone who wants no notifications', () => {
+  const behind = setUp({ mayShow: false })
+  expect(behind.show).not.toHaveBeenCalled()
+  expect(behind.heard).toEqual([])
+  expect(setUp({ mayShow: false, focused: true }).heard).toEqual(SOUND)
 })
 
 it('brings Grabmux to the front and opens the page after a click', () => {
   const behind = setUp()
   expect(behind.show).toHaveBeenCalledOnce()
+  // Otherwise Windows would play its own sound too.
+  expect(behind.create).toHaveBeenCalledWith({ title: 'Title', body: 'Body', silent: true })
+  expect(behind.heard).toEqual(SOUND)
   expect(behind.did).toEqual([])
   behind.click()
   expect(behind.did).toEqual(['show', 'focus', 'open queue'])

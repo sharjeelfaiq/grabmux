@@ -24,6 +24,8 @@ android {
   sourceSets {
     main {
       jniLibs.srcDirs = [new File(engine, 'jniLibs')]
+      // The sounds are the same in the Windows app.
+      res.srcDirs += new File(projectDir, '../../../../shared/sounds')
       assets.srcDirs = [new File(engine, 'assets/common'), new File(engine, 'texts'), new File(projectDir, '../../../assets/self-test')] + abis.collect { new File(engine, "assets/$it") }
     }
   }

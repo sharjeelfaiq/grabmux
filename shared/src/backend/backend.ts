@@ -5,7 +5,7 @@ import { Downloads } from './downloads/downloads'
 import { deleteUnfinished, listUnfinished } from './downloads/unfinished-files'
 import { Logs } from './logs'
 import { FailedVideos } from './failed-videos'
-import { downloadNotice, holdNotice, queueNotice, type Notice } from './notices'
+import { downloadNotice, holdNotice, queueNotice } from './notices'
 import type { BackendOptions } from './options'
 import type { QueueRun } from './queue/queue-parts'
 import { VideoQueue } from './queue/video-queue'
@@ -14,6 +14,7 @@ import { Readings } from './reading/readings'
 import { VideoLists } from './reading/video-lists'
 import { SavedVideos } from './saved-videos'
 import { StayAwake } from './stay-awake'
+import { Teller } from './teller'
 import { changeSettings, takeCopiedLink } from './user-settings'
 
 export type { BackendOptions } from './options'
@@ -36,11 +37,13 @@ export class Backend extends ListRequests implements Handlers {
   readonly queue: VideoQueue
   private readonly saved: SavedVideos
   private readonly failed: FailedVideos
+  private readonly teller: Teller
 
   constructor(options: BackendOptions) {
     super(options)
     const { signal } = this.closing
     this.failed = new FailedVideos(options)
+    this.teller = new Teller(options)
     this.logs = new Logs(options, (log) => this.failed.logFile(log))
     this.awake = new StayAwake(options.keepAwake)
     this.guard = new ConnectionGuard(options, () => void this.connectionChanged())
@@ -64,8 +67,8 @@ export class Backend extends ListRequests implements Handlers {
       signal,
       (state) => this.queueChanged(state),
       (run) => this.queueEnded(run),
-      () => this.notify(holdNotice(this.guard.isTimeOver)),
-      (notice) => this.notify(notice),
+      () => this.teller.tell(holdNotice(this.guard.isTimeOver)),
+      this.teller.tell,
     )
     this.saved = new SavedVideos(options, this.failed)
     options.pictures.prune()
@@ -257,16 +260,12 @@ export class Backend extends ListRequests implements Handlers {
   }
 
   private queueEnded(run: QueueRun): void {
-    this.notify(queueNotice(run))
+    this.teller.tell(queueNotice(run))
   }
 
   private downloadEnded(title: string, event: DownloadEvent): void {
     // The queue has one notification for all its videos.
-    if (event.jobId !== this.queue.jobId) this.notify(downloadNotice(title, event))
-  }
-
-  private notify(notice: Notice | undefined): void {
-    if (notice && this.options.settings.get().notifications) this.options.notify(notice)
+    if (event.jobId !== this.queue.jobId) this.teller.tell(downloadNotice(title, event))
   }
 
   /** After everything that can start or end a download. */

@@ -29,6 +29,7 @@ import {
   showClip,
   size,
   sleep,
+  soundsPlayed,
   test,
   touch,
   touchBelow,
@@ -59,6 +60,8 @@ test('asks for notifications once, saves the video and opens it', async () => {
   await pressDownload()
   if (api >= 33) await touch('Allow', 20)
   await waitFor('Saved and checked', 90)
+  // The page says it, so there is only the sound.
+  await until(() => soundsPlayed() === 1, 'the app plays its sound once', 10)
   picture('saved')
   check(saved().length === before + 1, `In the folder: ${saved().join(', ')}`)
   // Android's own players and galleries take the title and the artist from here.
@@ -86,7 +89,13 @@ test('goes on behind other apps with the screen off, and tells when it ends', as
   await sleep(1500)
   check(!isWorking(), 'The service is still there after the end')
   const shown = notices()
-  check(/ended/.test(shown), 'There is no notification about the end')
+  check(/Saved and checked/.test(shown), 'There is no notification about the end')
+  const [, channel] =
+    new RegExp(`NotificationRecord\\(.*pkg=${APP} .*channel=(\\S+)`).exec(shown) ?? []
+  check(channel === 'saved', `The notification has the category ${channel}`)
+  check(shown.includes(`${APP}/raw/grabmux_saved`), 'It does not have the sound of Grabmux')
+  // The notification plays it, and the app stays silent.
+  check(soundsPlayed() <= 1, 'The sound was played twice')
   writeFileSync(join(results, 'notifications.txt'), shown)
   shell('input keyevent KEYCODE_WAKEUP')
   shell('wm dismiss-keyguard')

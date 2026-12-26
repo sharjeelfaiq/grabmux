@@ -6,3 +6,5 @@ export const QUEUE_EVENT = 'queue:event'
 export const LINK_EVENT = 'link:waiting'
 /** Sent when the user clicked a notification. */
 export const PAGE_EVENT = 'page:open'
+/** Sent when the window has to play a sound. */
+export const SOUND_EVENT = 'sound:play'

@@ -3,6 +3,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { FAILURES } from '../../../shared/src/failures'
 import errors from '../samples/errors.json' with { type: 'json' }
 import { fakeEngine, sampleText } from './fake-engine'
+import { listen } from './heard'
 import { launchApp, newProfile } from './launch'
 import {
   addToQueue,
@@ -22,6 +23,7 @@ const refused = errors.find(({ kind }) => kind === 'private')!.output
 let programs: string
 let app: ElectronApplication
 let page: Page
+let heard: () => Promise<string[]>
 test.beforeAll(() => {
   programs = fakeEngine(join(newProfile(), 'engine'), {
     works_00001: { title: 'First video' },
@@ -42,6 +44,7 @@ test.beforeEach(async () => {
   })
   await setInFront(false)
   await saveTo(app, page, newProfile())
+  heard = await listen(page)
 })
 test.afterEach(() => app.close())
 
@@ -54,7 +57,10 @@ const shown = () =>
   app.evaluate(() =>
     (
       globalThis as unknown as { shownNotifications: Electron.Notification[] }
-    ).shownNotifications.map(({ title, body }) => `${title} | ${body}`),
+    ).shownNotifications.map(
+      // A notification that is not silent would play the sound of Windows beside ours.
+      ({ title, body, silent }) => `${title} | ${body}${silent ? '' : ' | not silent'}`,
+    ),
   )
 const clickNotification = () =>
   app.evaluate(() => {
@@ -74,6 +80,7 @@ test('tells that a video was saved, and a click shows it', async () => {
   await download(page, 'works_00001')
   await openSettings(page, 'App')
   await expect.poll(shown).toEqual(['Saved and checked | First video'])
+  await expect.poll(heard).toEqual(['saved'])
   await clickNotification()
   // It is the first one of what was saved.
   await expect(partButton(page, 'Saved')).toHaveAttribute('aria-current', 'page')
@@ -88,6 +95,7 @@ test('tells why a video was not saved, and is silent after a cancel', async () =
   await expect(page.getByRole('alert')).toContainText(FAILURES.private.title)
   const expected = [`${FAILURES.private.title} | Not saved: Refused video`]
   await expect.poll(shown).toEqual(expected)
+  await expect.poll(heard).toEqual(['needs_you'])
   await button(page, 'Use another link').click()
 
   await download(page, 'hangs_00001')
@@ -97,11 +105,13 @@ test('tells why a video was not saved, and is silent after a cancel', async () =
   await expect(lastDownload(page)).toContainText('stopped')
   expect((await taskbar()).at(-1)).toBe(-1)
   expect(await shown()).toEqual(expected)
+  expect(await heard()).toHaveLength(1)
 })
 
 test('tells about the queue once, when it ends', async () => {
   await startQueue('works_00001', 'refused_001', 'works_00002')
   await expect.poll(shown).toEqual(['The queue has ended | 2 videos saved, 1 not saved'])
+  await expect.poll(heard).toEqual(['needs_you'])
   await openSettings(page, 'App')
   await clickNotification()
   await expect(await savedTiles(page)).toHaveCount(2)
@@ -112,12 +122,24 @@ test('tells why the queue stopped', async () => {
   await startQueue('works_00001', 'blocked_001', 'works_00002')
   const reason = FAILURES['bot-check'].title
   await expect.poll(shown).toEqual([`The queue stopped | ${reason}. 1 video saved`])
+  await expect.poll(heard).toEqual(['needs_you'])
 })
 
-test('is silent while Grabmux is in front, or when turned off in Settings', async () => {
+test('plays one sound for a queue, also while the window is hidden', async () => {
+  await addToQueue(page, 'works_00001', 'works_00002')
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.hide())
+  // A mouse finds nothing in a hidden window.
+  await button(page, 'Start all').dispatchEvent('click')
+  await expect.poll(shown).toEqual(['The queue has ended | 2 videos saved'])
+  await expect.poll(heard).toEqual(['saved'])
+})
+
+test('shows nothing while Grabmux is in front, or when turned off in Settings', async () => {
   await setInFront(true)
   await download(page, 'works_00001')
   await expect(lastDownload(page)).toContainText('Saved and checked')
+  // The page says it, and the sound is the same.
+  await expect.poll(heard).toEqual(['saved'])
 
   await setInFront(false)
   await openSettings(page, 'App')
@@ -129,4 +151,6 @@ test('is silent while Grabmux is in front, or when turned off in Settings', asyn
   await download(page, 'works_00002')
   await expect(lastDownload(page)).toContainText('Second video')
   expect(await shown()).toEqual([])
+  // Without a notification behind other windows, a sound would say nothing.
+  expect(await heard()).toHaveLength(1)
 })

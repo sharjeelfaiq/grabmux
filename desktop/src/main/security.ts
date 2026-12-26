@@ -24,8 +24,8 @@ export function contentSecurityPolicy(devServerUrl?: string): string {
     // YouTube's picture server, for the thumbnail of the pasted video.
     "img-src 'self' data: https://i.ytimg.com",
     "font-src 'self'",
-    // The videos of the history, see watch/saved-files.ts.
-    `media-src ${WATCH_SCHEME}:`,
+    // The two sounds, and the videos of the history, see watch/saved-files.ts.
+    `media-src 'self' ${WATCH_SCHEME}:`,
     devOrigin ? `connect-src 'self' ${devSocket}` : "connect-src 'none'",
     "base-uri 'none'",
     "form-action 'none'",

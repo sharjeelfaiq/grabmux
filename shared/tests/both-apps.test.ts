@@ -11,6 +11,7 @@ const ONLY_ONE: Record<string, string> = {
   hiddenNoticeRead: 'Windows: the icon beside the clock, which a phone does not have (GM-273)',
   setWhenClosed:
     'Windows: an app on a phone has no close button, and downloads go on there (GM-102)',
+  onSound: 'Windows: the page plays the sounds. On Android the app itself does it (GM-277)',
   getAiSetup: 'Windows: the same',
   copyAiSetup: 'Windows: the same',
   pageAbove: "Android: the phone's own way back",

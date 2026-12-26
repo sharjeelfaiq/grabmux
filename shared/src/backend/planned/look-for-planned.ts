@@ -8,6 +8,7 @@ import type { BackendOptions } from '../options'
 import type { QueueAdditions } from '../queue/queue-additions'
 import { videoForPage } from '../reading/video-for-page'
 import type { KnownVideo, Readings } from '../reading/readings'
+import type { Tell } from '../teller'
 import { usableQuality } from '../video/qualities'
 import { PlannedStreams, type Found } from './planned-streams'
 
@@ -16,7 +17,7 @@ interface Around {
   /** Stops the queued download that is running. It keeps its place and its files. */
   hold: () => Promise<void>
   onChange: () => void
-  notify: BackendOptions['notify']
+  notify: Tell
 }
 
 /** Joins the waiting for streams with the parts that read and save. */

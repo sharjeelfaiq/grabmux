@@ -10,17 +10,14 @@ import android.content.Intent
 /** Tells the user outside the app that something has ended. */
 internal object Notices {
   const val PAGE = "app.grabmux.PAGE"
-  private const val CHANNEL = "ended"
   private const val WAITING_CHANNEL = "waiting"
   private const val WAITING = 2
   private var lastId = 2
 
-  fun show(context: Context, title: String, body: String, page: String) {
+  /** The sound is a name of Sounds, or null for a silent one. */
+  fun show(context: Context, title: String, body: String, page: String, sound: String?) {
     val manager = context.getSystemService(NotificationManager::class.java)
-    manager.createNotificationChannel(
-      NotificationChannel(CHANNEL, "Ended downloads", NotificationManager.IMPORTANCE_DEFAULT),
-    )
-    val notice = Notification.Builder(context, CHANNEL)
+    val notice = Notification.Builder(context, Sounds.category(context, sound))
       .setSmallIcon(R.drawable.grabmux_notice)
       .setContentTitle(title)
       .setContentText(body)

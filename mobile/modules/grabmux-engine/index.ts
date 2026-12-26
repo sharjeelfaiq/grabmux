@@ -1,3 +1,4 @@
+import type { Sound } from '@shared/sounds'
 import { requireNativeModule, type NativeModule } from 'expo'
 
 interface FileState {
@@ -179,12 +180,18 @@ declare class GrabmuxEngine extends NativeModule<Events> {
    * Calls onAlarm at this time in milliseconds, and opens the app for it. Null takes it back. The title is
    * shown while Grabmux works, and the reminder if Android does not let it.
    */
-  setAlarm(at: number | null, title: string, reminder: string, body: string): Promise<void>
+  setAlarm(
+    at: number | null,
+    title: string,
+    reminder: string,
+    body: string,
+    sound: Sound | null,
+  ): Promise<void>
   /**
    * Shows this notification at that time if Grabmux is closed, and calls onReminder otherwise. Null takes
    * it back.
    */
-  setReminder(at: number | null, title: string, body: string): Promise<void>
+  setReminder(at: number | null, title: string, body: string, sound: Sound | null): Promise<void>
   /** A notification that stays while Grabmux waits for something. Null takes it away. */
   showWaiting(text: string | null): Promise<void>
   /** Whether an alarm has opened the app just now. */
@@ -193,7 +200,10 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   canStartOnTime(): Promise<boolean>
   /** Opens the page of Android that has this permission. */
   askToStartOnTime(): Promise<void>
-  notify(title: string, body: string, page: string): Promise<void>
+  /** The sound belongs to a category of notifications, for which the user can choose another one. */
+  notify(title: string, body: string, page: string, sound: Sound | null): Promise<void>
+  /** Plays what the category has, without a notification. */
+  playSound(sound: Sound): Promise<void>
   /** Tells the first state soon, and then each change, until it is called with false. */
   watchConnection(isWanted: boolean): Promise<void>
   /** Tells when headphones are pulled out, until it is called with false. */

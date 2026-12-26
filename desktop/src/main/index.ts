@@ -146,7 +146,7 @@ function startBackend(): void {
   nativeTheme.themeSource = settings.get().theme
   const showNotification = createNotifier(
     () => mainWindow,
-    (text) => new Notification(text),
+    (options) => new Notification(options),
   )
   const readClipboard = () => clipboard.readText()
   const readNewCopy = newCopies(readClipboard)
@@ -155,7 +155,11 @@ function startBackend(): void {
     () => mainWindow?.isFocused() ?? false,
     (link) =>
       showNotification(
-        { title: 'You copied a video link', body: 'Click here to save the video with Grabmux.' },
+        {
+          title: 'You copied a video link',
+          body: 'Click here to save the video with Grabmux.',
+          moment: 'A video link was copied',
+        },
         (window) => {
           waitingLink = link
           window.webContents.send(LINK_EVENT)
@@ -239,8 +243,8 @@ function startBackend(): void {
     // Without a window nobody would see it.
     mayStartQueue: () => mainWindow !== undefined,
     keepAwake: createKeepAwake(powerSaveBlocker),
-    notify: (notice) =>
-      showNotification(notice, (window) => window.webContents.send(PAGE_EVENT, notice.page)),
+    notify: (notice, how) =>
+      showNotification(notice, (window) => window.webContents.send(PAGE_EVENT, notice.page), how),
   })
   running = { work, settings, notify: showNotification }
   terminals = new Terminals(new Outside({ backend: work, settings, ownFolders }), {

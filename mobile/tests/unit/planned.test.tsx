@@ -50,7 +50,10 @@ it('waits for a stream with a notification and an alarm, and says what Android m
   phone.notices.length = 0
   await act(async () => phone.send('onAlarm', { mayStart: false }))
   expect(phone.notices).toEqual([
-    expect.objectContaining({ title: 'It is time for a stream or premiere' }),
+    expect.objectContaining({
+      title: 'It is time for a stream or premiere',
+      sound: 'needs-you',
+    }),
   ])
   Object.assign(AppState, { currentState: before })
 
