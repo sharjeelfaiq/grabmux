@@ -194,6 +194,7 @@ class GrabmuxEngineModule : Module() {
       Notices.show(context, title, body, page, sound)
     }
     AsyncFunction("playSound") { sound: String -> Sounds.play(context, sound) }
+    AsyncFunction("openNoticeSettings") { Notices.openSettings(context) }.runOnQueue(Queues.MAIN)
 
     // Whether the connection costs data, only while the user wants downloads to wait
     AsyncFunction("watchConnection") { isWanted: Boolean -> connections.watch(isWanted) }.runOnQueue(Queues.MAIN)

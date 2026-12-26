@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { downloadNotice, queueNotice } from '@shared/backend/notices'
 import { createNotifier } from '../../src/main/notifications'
+import type { Quiet } from '../../src/main/quiet'
 import { APP_ID } from '../../../shared/src/app-info'
 import { FAILURES } from '../../../shared/src/failures'
 
@@ -23,6 +24,7 @@ it('names the video that was saved or not, and is silent after a cancel', () => 
     body: 'Not saved: Clip',
     page: 'download',
     moment: 'A download was not saved',
+    problem: 'private',
   })
   expect(downloadNotice('Clip', { type: 'cancelled', jobId })).toBeUndefined()
 })
@@ -45,6 +47,7 @@ it('says why the queue stopped, and nothing about an empty one', () => {
   expect(queueNotice({ saved: 0, failed: 0, stop })).toMatchObject({
     title: 'The queue stopped',
     body: reason,
+    problem: 'bot-check',
   })
   expect(queueNotice({ saved: 2, failed: 0, stop })?.body).toBe(`${reason}. 2 videos saved`)
   expect(queueNotice({ saved: 0, failed: 0, stop: null })).toBeUndefined()
@@ -55,8 +58,9 @@ interface State {
   minimized?: boolean
   closed?: boolean
   mayShow?: boolean
+  quiet?: Quiet
 }
-function setUp(state: State = {}) {
+async function setUp(state: State = {}) {
   const did: string[] = []
   const window = {
     isFocused: () => state.focused ?? false,
@@ -69,33 +73,52 @@ function setUp(state: State = {}) {
   const events = new EventEmitter()
   const show = vi.fn()
   const create = vi.fn(() => ({ on: events.on.bind(events), show }) as never)
-  const notify = createNotifier(() => (state.closed ? undefined : (window as never)), create)
+  const askQuiet = vi.fn(() => Promise.resolve(state.quiet ?? 'free'))
+  const notify = createNotifier(
+    () => (state.closed ? undefined : (window as never)),
+    create,
+    askQuiet,
+  )
   const notice = { title: 'Title', body: 'Body', moment: 'The queue stopped' } as const
   const how = { sound: 'needs-you', mayShow: state.mayShow ?? true } as const
   notify(notice, () => did.push('open queue'), how)
+  await new Promise(setImmediate)
   const heard = did.splice(0)
-  return { state, did, heard, create, show, click: () => events.emit('click') }
+  return { state, askQuiet, did, heard, create, show, click: () => events.emit('click') }
 }
 const SOUND = ['sound:play needs-you']
 
-it('only plays the sound while Grabmux is in front, and nothing when its window is gone', () => {
-  const inFront = setUp({ focused: true })
+it('only plays the sound while Grabmux is in front, and nothing when its window is gone', async () => {
+  const inFront = await setUp({ focused: true })
   expect(inFront.show).not.toHaveBeenCalled()
   expect(inFront.heard).toEqual(SOUND)
-  const closed = setUp({ closed: true })
+  const closed = await setUp({ closed: true })
   expect(closed.show).not.toHaveBeenCalled()
   expect(closed.heard).toEqual([])
 })
 
-it('plays nothing behind other windows for someone who wants no notifications', () => {
-  const behind = setUp({ mayShow: false })
+it('plays nothing behind other windows for someone who wants no notifications', async () => {
+  const behind = await setUp({ mayShow: false })
   expect(behind.show).not.toHaveBeenCalled()
   expect(behind.heard).toEqual([])
-  expect(setUp({ mayShow: false, focused: true }).heard).toEqual(SOUND)
+  expect(behind.askQuiet).not.toHaveBeenCalled()
+  expect((await setUp({ mayShow: false, focused: true })).heard).toEqual(SOUND)
 })
 
-it('brings Grabmux to the front and opens the page after a click', () => {
-  const behind = setUp()
+it('is quiet when Windows says so, and leaves the sound to Windows when it says nothing', async () => {
+  const quiet = await setUp({ quiet: 'quiet' })
+  expect(quiet.create).toHaveBeenCalledWith({ title: 'Title', body: 'Body', silent: true })
+  expect(quiet.heard).toEqual([])
+  const unknown = await setUp({ quiet: 'unknown' })
+  expect(unknown.create).toHaveBeenCalledWith({ title: 'Title', body: 'Body', silent: false })
+  expect(unknown.heard).toEqual([])
+  for (const quiet of ['quiet', 'unknown'] as const) {
+    expect((await setUp({ quiet, focused: true })).heard).toEqual([])
+  }
+})
+
+it('brings Grabmux to the front and opens the page after a click', async () => {
+  const behind = await setUp()
   expect(behind.show).toHaveBeenCalledOnce()
   // Otherwise Windows would play its own sound too.
   expect(behind.create).toHaveBeenCalledWith({ title: 'Title', body: 'Body', silent: true })
@@ -104,13 +127,13 @@ it('brings Grabmux to the front and opens the page after a click', () => {
   behind.click()
   expect(behind.did).toEqual(['show', 'focus', 'open queue'])
 
-  const minimized = setUp({ minimized: true })
+  const minimized = await setUp({ minimized: true })
   minimized.click()
   expect(minimized.did).toEqual(['restore', 'show', 'focus', 'open queue'])
 })
 
-it('ignores a click after the window was closed', () => {
-  const { state, did, click } = setUp()
+it('ignores a click after the window was closed', async () => {
+  const { state, did, click } = await setUp()
   state.closed = true
   click()
   expect(did).toEqual([])

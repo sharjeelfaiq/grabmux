@@ -253,7 +253,7 @@ export class Backend extends QueueRequests implements Handlers {
   }
 
   private queueEnded(run: QueueRun): void {
-    this.teller.tell(this.followed.notice(run) ?? queueNotice(run))
+    this.teller.tell(this.followed.notice(run) ?? queueNotice(run), run.isQuiet)
   }
 
   private downloadEnded(title: string, event: DownloadEvent): void {

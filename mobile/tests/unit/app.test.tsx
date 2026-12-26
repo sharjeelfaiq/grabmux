@@ -147,6 +147,20 @@ it('fills in a video link that was copied, once, and does not download it', asyn
   phone.copied = null
 })
 
+it('plays both sounds in Settings, leads to those of Android, and can be without them', async () => {
+  phone.sounds = []
+  await openSettings(/^What it means: Sounds/)
+  await press('Play "Saved"')
+  await press('Play "Needs you"')
+  expect(phone.sounds).toEqual(['saved', 'needs-you'])
+  await press('Choose others in Android')
+  expect(phone.isInNoticeSettings).toBe(true)
+  await press('Close')
+  await press('Sounds', 'switch')
+  await waitFor(async () => expect(await grabmux.getSettings()).toMatchObject({ sounds: false }))
+  await act(async () => void (await grabmux.setSettings({ sounds: true })))
+})
+
 it('does not even look at what was copied when that is switched off', async () => {
   await openSettings()
   await press('Use copied links', 'switch')

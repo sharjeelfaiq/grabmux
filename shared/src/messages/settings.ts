@@ -46,6 +46,8 @@ export const settingsSchema = z.object({
   theme: themeSchema,
   /** Windows notifications when a download or the queue ends. */
   notifications: z.boolean(),
+  /** The two sounds of Grabmux, see sounds.ts. */
+  sounds: z.boolean(),
   copiedLinks: copiedLinksSchema,
   /** Downloads wait while the connection can cost data. */
   onlyFreeConnection: z.boolean(),

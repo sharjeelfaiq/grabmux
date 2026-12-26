@@ -5,6 +5,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import type { GrabmuxApi } from '../../../shared/src/api'
 import { linkOf } from './fake-details'
 import { fakeEngine, sampleText } from './fake-engine'
+import { listen } from './heard'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
 import {
@@ -123,11 +124,15 @@ test('keeps the video and reminds of it, without asking YouTube anything', async
     .run(JSON.stringify(checks))
   database.close()
   await open()
+  const heard = await listen(page)
   await openPart(page, 'Downloading')
   const due = page.getByRole('region', { name: 'Try 1 video from YouTube again?' })
   await expect(due.getByRole('button', { name: 'Remind me later' })).toBeVisible()
   await expect(due.getByRole('button', { name: 'Not now' })).toBeVisible()
   expect(asked()).toEqual(['read blocked_001'])
+
+  // It became due while Grabmux was closed.
+  await expect.poll(heard, { timeout: 20_000 }).toEqual(['needs_you'])
 
   await due.getByRole('button', { name: 'Try again' }).click()
   // YouTube refuses again, so the queue stops and offers the reminder once more.

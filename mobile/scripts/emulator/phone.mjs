@@ -132,20 +132,32 @@ export const share = (text) =>
 export const saved = () =>
   shell('ls /sdcard/Download/Grabmux 2>/dev/null || true').split(/\r?\n/).filter(Boolean)
 export const notices = () => shell('dumpsys notification --noredact')
-/**
- * How often the app itself has played a sound as a notification since Android started. Android keeps
- * a list of the last players and of what became of them.
- */
+/** What Android notes about its last players. */
+const players = () => shell('dumpsys audio').match(/^.*player piid:.*$/gm) ?? []
+/** How often the app itself has played a sound as a notification since Android started. */
 export function soundsPlayed() {
-  const audio = shell('dumpsys audio')
   const pid = shell(`pidof ${APP} || true`).trim()
-  const made = new RegExp(
-    `new player piid:(\\d+) uid/pid:\\d+/${pid} .*usage=USAGE_NOTIFICATION\\b`,
-    'g',
-  )
-  const players = [...audio.matchAll(made)].map(([, player]) => player)
-  return players.filter((player) => new RegExp(`player piid:${player} \\w+:started`).test(audio))
-    .length
+  const lines = players()
+  const own = lines.flatMap((line) => {
+    const [, player, by] = /new player piid:(\d+) uid\/pid:\d+\/(\d+)/.exec(line) ?? []
+    return by === pid ? player : []
+  })
+  return own.filter((player) => {
+    const text = lines.filter((line) => line.includes(`player piid:${player} `)).join('\n')
+    // What it is for may be known only after it was made.
+    return /USAGE_NOTIFICATION\b/.test(text) && /\b\w+:started\b/.test(text)
+  }).length
+}
+/** Waits until so many sounds were played. */
+export async function heard(count) {
+  try {
+    await until(() => soundsPlayed() === count, `${count} sounds are played`, 10)
+  } catch (error) {
+    const modes = shell('dumpsys audio').match(/^.*ringer mode.*$/gim) ?? []
+    throw new Error([error.message, ...modes, ...players().slice(-20)].join('\n'), {
+      cause: error,
+    })
+  }
 }
 export const isWorking = () => /isForeground=true/.test(shell(`dumpsys activity services ${APP}`))
 

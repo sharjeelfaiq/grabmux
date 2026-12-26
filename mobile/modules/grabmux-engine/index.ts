@@ -204,6 +204,8 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   notify(title: string, body: string, page: string, sound: Sound | null): Promise<void>
   /** Plays what the category has, without a notification. */
   playSound(sound: Sound): Promise<void>
+  /** Android's page with the categories of the notifications and their sounds. */
+  openNoticeSettings(): Promise<void>
   /** Tells the first state soon, and then each change, until it is called with false. */
   watchConnection(isWanted: boolean): Promise<void>
   /** Tells when headphones are pulled out, until it is called with false. */

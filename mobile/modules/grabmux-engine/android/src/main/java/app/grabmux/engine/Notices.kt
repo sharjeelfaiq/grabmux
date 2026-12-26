@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
 
 /** Tells the user outside the app that something has ended. */
 internal object Notices {
@@ -47,6 +48,13 @@ internal object Notices {
       .build()
     manager.notify(WAITING, notice)
   }
+
+  /** Where the user chooses the sound of each category, or none. */
+  fun openSettings(context: Context) = context.startActivity(
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+      .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+  )
 
   fun openApp(context: Context, page: String): PendingIntent {
     val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent()

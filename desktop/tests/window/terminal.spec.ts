@@ -3,6 +3,7 @@ import { basename, join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { linkOf } from './fake-details'
 import { fakeEngine, sampleText } from './fake-engine'
+import { listen } from './heard'
 import { launchApp, newProfile } from './launch'
 import { download, now, openPart, savedTiles, stop } from './screen'
 import { openAgain, type, usedBefore, type TypedCommand } from './typed'
@@ -151,6 +152,7 @@ test('stops within two seconds and leaves nothing behind', async () => {
 test('takes its turn beside the window, which shows what is being saved', async () => {
   const app = await launchApp(profile, [], programs)
   const page = await app.firstWindow()
+  const heard = await listen(page)
   await download(page, 'hangs_00001')
   await expect(now(page)).toContainText('Endless video')
   const command = run(linkOf('works_00001'))
@@ -166,6 +168,9 @@ test('takes its turn beside the window, which shows what is being saved', async 
   await stop(page, 'Endless video')
   expect(await second.ended).toMatchObject({ code: 1, errors: expect.stringMatching(/stopped/) })
   expect(app.windows()).toHaveLength(1)
+  // The terminal says itself what became of both. What the window saves is heard.
+  await download(page, 'works_00002')
+  await expect.poll(heard).toEqual(['saved'])
   await app.close()
 })
 

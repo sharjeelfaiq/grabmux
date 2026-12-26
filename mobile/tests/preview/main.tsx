@@ -37,6 +37,7 @@ const settings: SettingsReply = {
   whenClosed: 'ask',
   theme: 'system',
   notifications: true,
+  sounds: true,
   copiedLinks: 'fill',
   onlyFreeConnection: false,
   proxy: is('proxy') ? 'own' : 'system',
