@@ -62,6 +62,19 @@ export async function endOfJob(
   }
 }
 
+/** The internet was lost, so the download waits for it if it can. Otherwise the site is the reason. */
+export function afterLoss(
+  event: DownloadEvent,
+  { jobId, job, isQueued }: RunningJob,
+  mayWait: (job: Job, isQueued: boolean) => boolean,
+): DownloadEvent {
+  if (event.type !== 'failed' || event.failure.kind !== 'network') return event
+  // Later the stream would be another one, and joining needs no internet.
+  if (job.details.isLive || job.mergeOnly) return event
+  if (mayWait(job, isQueued)) return { type: 'cancelled', jobId, waits: true }
+  return { ...event, failure: { ...event.failure, kind: 'server' } }
+}
+
 async function saved(
   { history, pictures, unfinished }: EndOptions,
   { jobId, job, log, workFolder }: RunningJob,

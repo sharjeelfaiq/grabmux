@@ -6,6 +6,7 @@ import {
   dialog,
   nativeTheme,
   Notification,
+  powerMonitor,
   powerSaveBlocker,
   safeStorage,
   session,
@@ -262,6 +263,7 @@ function startBackend(): void {
       showNotification(notice, (window) => window.webContents.send(PAGE_EVENT, notice.page), how),
   })
   running = { work, settings, notify: showNotification }
+  powerMonitor.on('resume', () => work.lookForInternet())
   terminals = new Terminals(new Outside({ backend: work, settings, ownFolders }), {
     version: app.getVersion(),
     hasWindow: () => mainWindow !== undefined,

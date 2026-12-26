@@ -352,6 +352,9 @@ failed download. This is read from the code and was not measured again.
 - With an own proxy or "Only IPv4", the app's own requests go through `desktop/src/main/connection/` and not through
   Chromium, which knows no password for SOCKS5. It checks certificates against the same lists: those of Node.js and those of
   Windows. A test refuses one that nobody signed.
+- After a lost connection, Grabmux asks `github.com` for its `robots.txt` to see whether the internet is back, and
+  `www.youtube.com` for an empty page only if GitHub does not answer. It sends no sign-in and nothing about the user or the video, and it stops
+  when one of them answers (GM-287).
 - "Test the connection" asks `www.youtube.com` and `github.com`, only after a press.
 - yt-dlp chooses its own YouTube addresses, so a new version can use others.
   `desktop/tests/unit/source-safety.test.ts` checks only the addresses in Grabmux's own code.

@@ -239,6 +239,16 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Choose “Try again”.',
     ],
   },
+  server: {
+    group: 'youtube',
+    meaning:
+      'Other websites can be reached, but YouTube answers with an error or breaks off again and again. Grabmux keeps the unfinished file and goes on with the other videos of the queue. After three such videos in a row it stops asking.',
+    steps: [
+      'Open the video in your browser. If it does not play there either, wait some hours.',
+      'If you use a VPN, a proxy or a firewall, check that it lets Grabmux through.',
+      'Choose “Try again”.',
+    ],
+  },
   proxy: {
     group: 'youtube',
     meaning:
@@ -342,7 +352,9 @@ const WITH_MORE_SITES: readonly FailureKind[] = [
   'refused-site',
   'wrong-password',
 ]
+/** Messages that no published version has yet. Take out what a new version brings. */
+const NOT_YET: readonly FailureKind[] = ['server']
 /** The messages that a published version can show. Only they have a page. */
 export const PROBLEMS = (Object.keys(ANSWERS) as FailureKind[]).filter(
-  (kind) => hasMoreSites || !WITH_MORE_SITES.includes(kind),
+  (kind) => (hasMoreSites || !WITH_MORE_SITES.includes(kind)) && !NOT_YET.includes(kind),
 )

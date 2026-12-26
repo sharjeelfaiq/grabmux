@@ -9,7 +9,7 @@ import type { Logs } from '../logs'
 import type { BackendOptions } from '../options'
 import type { KnownVideo } from '../reading/readings'
 import type { DownloadRun } from '../video/download-video'
-import { endOfJob, type EndedJobs, type RunningJob } from './end-of-job'
+import { afterLoss, endOfJob, type EndedJobs, type RunningJob } from './end-of-job'
 import { busy, refused, type DownloadChoice, type Job, type Launched } from './job'
 import { coverOf, prepareJob, prepareMerge } from './prepare-job'
 import { noteRecording, readRecording } from './recordings'
@@ -69,6 +69,8 @@ export class Downloads {
     private readonly onChange: () => void,
     /** Called after the window has heard about the end. */
     private readonly onEnd: (title: string, event: DownloadEvent) => void,
+    /** The internet was lost. Answers whether this one waits until it is back. */
+    private readonly mayWait: (job: Job, isQueued: boolean) => boolean,
   ) {}
 
   get current(): { jobId: string; title: string; workFolder?: string } | undefined {
@@ -282,7 +284,8 @@ export class Downloads {
     run: DownloadRun,
     stopReports: () => void,
   ): Promise<DownloadEvent> {
-    const event = await endOfJob(this.options, running, run.result, this.ended, this.logs)
+    const ended = await endOfJob(this.options, running, run.result, this.ended, this.logs)
+    const event = this.closing.aborted ? ended : afterLoss(ended, running, this.mayWait)
     stopReports()
     await running.log.close()
     this.noteEnd(running, event)

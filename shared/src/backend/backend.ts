@@ -2,6 +2,7 @@ import type { AppUpdateStatus, DownloadEvent, QueueState, StartReply } from '@sh
 import type { Handlers } from './answer-request'
 import { ConnectionGuard } from './connection'
 import { Downloads } from './downloads/downloads'
+import type { Job } from './downloads/job'
 import { deleteUnfinished, listUnfinished } from './downloads/unfinished-files'
 import { Logs } from './logs'
 import { FailedVideos } from './failed-videos'
@@ -70,6 +71,7 @@ export class Backend extends QueueRequests implements Handlers {
       (videoId) => this.readings.again(videoId),
       () => this.updateAwake(),
       (title, event) => this.downloadEnded(title, event),
+      (job, isQueued) => this.internetLost(job, isQueued),
     )
     this.queue = new VideoQueue(
       options,
@@ -80,7 +82,7 @@ export class Backend extends QueueRequests implements Handlers {
       signal,
       (state) => this.queueChanged(state),
       (run) => this.queueEnded(run),
-      () => this.teller.tell(holdNotice(this.guard.isTimeOver)),
+      () => this.teller.tell(holdNotice(this.guard)),
       this.teller.tell,
     )
     this.saved = new SavedVideos(options, this.failed)
@@ -216,6 +218,11 @@ export class Backend extends QueueRequests implements Handlers {
     this.guard.setTimeOver(isOver)
   }
 
+  /** The user is back, or the device has slept. So the internet may be back too. */
+  lookForInternet(): void {
+    this.guard.lookNow()
+  }
+
   /** When Grabmux looks again for a stream that has not started yet. */
   get nextLook(): number | undefined {
     return this.queue.planned.nextLook
@@ -264,6 +271,13 @@ export class Backend extends QueueRequests implements Handlers {
     this.queue.goOn()
   }
 
+  /** Answers whether this one waits for the internet. The queue takes one that was started without it. */
+  private internetLost(job: Job, isQueued: boolean): boolean {
+    if (!this.guard.lose(job.details.id)) return false
+    if (!isQueued) this.queue.additions.wait({ ...job, readAt: Date.now() }, job)
+    return true
+  }
+
   private queueChanged(state: QueueState): void {
     this.updateAwake()
     this.options.sendQueue({ ...state, follow: this.followed.state })
@@ -285,6 +299,7 @@ export class Backend extends QueueRequests implements Handlers {
       isWorking:
         isOpen && (this.isDownloading || this.queue.needsDevice || this.followed.isLooking),
       isWaiting: isOpen && this.queue.isWaiting,
+      isLost: this.guard.isLost,
     })
   }
 }

@@ -124,6 +124,7 @@ export function startBackend(options: StartOptions) {
     work.goOn()
     alarm.setAgain()
     backend.setTimeOver(false)
+    backend.lookForInternet()
   })
   const alarm = new QueueAlarm(
     () => backend.startPlanned(),

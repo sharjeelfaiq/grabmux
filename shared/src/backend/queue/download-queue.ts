@@ -21,11 +21,11 @@ export class DownloadQueue {
   private closed = false
   /** The first of those that wait for the connection. It is running again when the wait ends. */
   private held: number | null = null
-  /** The user allowed these to use a connection that costs data. */
+  /** These may use a connection that costs data. */
   private readonly allowed = new Set<number>()
   private saved = 0
   private failed = 0
-  /** While it runs only for some videos. */
+  /** While only some run. */
   private onlyThese: Set<number> | undefined
   /** The videos of these lists wait until the user goes on with them. */
   private readonly paused = new Set<number>()
@@ -222,10 +222,10 @@ export class DownloadQueue {
   }
 
   mayUseData(id: number): boolean {
-    return this.allowed.has(id)
+    return this.allowed.has(id) && !this.parts.isMissing?.()
   }
 
-  /** Looks again whether one of the waiting downloads may run now. */
+  /** Looks again whether one that waits may run now. */
   goOn(): void {
     if (this.isWaiting && !this.running) this.work()
   }
@@ -288,7 +288,7 @@ export class DownloadQueue {
       const { next: item, held } = whoseTurn(
         this.store.list(),
         (item) => this.isStarted(item),
-        (id) => isFree || this.allowed.has(id),
+        (id) => isFree || this.mayUseData(id),
         (videoId) => this.sites.has(videoId),
       )
       if (!item) {
@@ -311,7 +311,7 @@ export class DownloadQueue {
         })
         .catch((): QueueOutcome => ({ result: 'failed', failure: UNKNOWN }))
       if (this.closed) return
-      this.sites.asked(item.videoId)
+      this.sites.asked(item.videoId, outcome.result)
       this.finish(item, outcome)
       this.report()
     }

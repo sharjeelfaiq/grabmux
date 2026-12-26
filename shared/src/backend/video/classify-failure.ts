@@ -63,8 +63,9 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ['merge', /Postprocessing:/],
   [
     'network',
-    /getaddrinfo|Failed to (resolve|establish)|Unable to connect|Connection (aborted|reset|refused)|timed out|took too long|more expected|bytes missing|not get any data|EOF occurred|HTTP Error 5\d\d/i,
+    /getaddrinfo|Failed to (resolve|establish)|Unable to connect|Connection (aborted|reset|refused)|timed out|took too long|more expected|bytes missing|not get any data|EOF occurred/i,
   ],
+  ['server', /HTTP Error 5\d\d/i],
   // Vimeo says no more about a video that may be shown only on some pages, or that is not there.
   ['unavailable', /\[vimeo\S*\] .*(HTTP Error 40[34]|embed-only)/i],
   [

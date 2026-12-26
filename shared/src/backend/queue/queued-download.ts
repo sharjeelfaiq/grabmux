@@ -47,6 +47,8 @@ export class QueuedDownload {
     /** Shows what was read, and answers with the quality that this video has. */
     private readonly describe: (item: SavedQueueItem, details: VideoDetails) => QualityChoice,
     private readonly closing: AbortSignal,
+    /** The internet was lost. Answers whether this video waits until it is back. */
+    private readonly mayWait: (videoId: string) => boolean,
   ) {
     this.limits = new FollowLimits(options.kept)
   }
@@ -106,7 +108,8 @@ export class QueuedDownload {
       return { result: 'failed', failure: event.failure }
     }
     if (event?.type !== 'finished') {
-      if (current.isHeld && !signal.aborted) {
+      const waits = current.isHeld || (event?.type === 'cancelled' && event.waits)
+      if (waits && !signal.aborted) {
         this.details.keep(item.id, found.video)
         return { result: 'held' }
       }
@@ -196,6 +199,10 @@ export class QueuedDownload {
     const { result } = read
     if (result.status !== 'ok') {
       const failure = await this.readings.failure(read, reading)
+      if (failure.kind === 'network') {
+        if (this.mayWait(item.videoId)) return { result: 'held' }
+        failure.kind = 'server'
+      }
       return { result: 'failed', failure: isFollowed ? asGuest(failure) : failure }
     }
     const quality = this.describe(item, result.details)

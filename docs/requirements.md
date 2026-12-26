@@ -560,19 +560,35 @@ replaced whenever YouTube changes.
 
 Every failure shows a plain message, one next step and the log.
 
-| Problem                                           | What Grabmux does                                                                                                                  |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| YouTube asks for proof that the user is not a bot | Stops, also the queue, and looks for an engine update. It never retries by itself. What it suggests is [below](#after-a-bot-check) |
-| Private, removed, members-only, paid or blocked   | Says which. The queue goes on with the next video                                                                                  |
-| Copy-protected (DRM)                              | Says that Grabmux does not save it, and never tries to                                                                             |
-| A video cannot be read after a change at YouTube  | Offers the engine update, then tries once more                                                                                     |
-| The network drops                                 | Retries 3 times with growing delays, then keeps the partial file                                                                   |
-| The proxy does not answer or refuses the password | Says so, and names the place in Settings. It never tries without the proxy                                                         |
-| The drive is full or the folder cannot be used    | Pauses, and asks for free space or another folder                                                                                  |
-| The merge or the check fails                      | Keeps both streams and offers to merge again without downloading                                                                   |
+| Problem                                                                      | What Grabmux does                                                                                                                                 |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| YouTube asks for proof that the user is not a bot                            | Stops, also the queue, and looks for an engine update. It never retries by itself. What it suggests is [below](#after-a-bot-check)                |
+| Private, removed, members-only, paid or blocked                              | Says which. The queue goes on with the next video                                                                                                 |
+| Copy-protected (DRM)                                                         | Says that Grabmux does not save it, and never tries to                                                                                            |
+| A video cannot be read after a change at YouTube                             | Offers the engine update, then tries once more                                                                                                    |
+| The internet is lost                                                         | Retries 3 times with growing delays. Then the download waits in the queue and goes on by itself, see [below](#while-the-internet-is-gone)         |
+| The site answers with an error of its own, or breaks off while others answer | Keeps the partial file and goes on with the next video. After three in a row it asks that site nothing more until the user starts the queue again |
+| The proxy does not answer or refuses the password                            | Says so, and names the place in Settings. It never tries without the proxy                                                                        |
+| The drive is full or the folder cannot be used                               | Pauses, and asks for free space or another folder                                                                                                 |
+| The merge or the check fails                                                 | Keeps both streams and offers to merge again without downloading                                                                                  |
 
 Grabmux must never claim to avoid the bot check, because YouTube applies it on its own
 servers.
+
+### While the internet is gone
+
+Since GM-287, a lost connection is no failure of a video:
+
+- The download keeps its partial file and waits in the queue, also one that was started outside the queue. One notice
+  says that the downloads wait. Nothing else is started.
+- Grabmux looks at once whether the internet is there, then after 5, 10, 20, 30 and 60 seconds and after that once a minute. It
+  also looks when the PC wakes up and when the phone app comes to the front. It asks GitHub for a tiny page, and YouTube
+  only if GitHub does not answer.
+- When the internet is back, the download goes on where it stopped. The user has to do nothing.
+- If a video fails three times in a row although the internet is there, it counts as failed, and the next one follows.
+- The device is kept awake for at most an hour for this. Then it may sleep.
+- A live recording does not wait, because later the stream would be another one. What was recorded is kept.
+- A bot check is something else. It still stops the queue, and nothing is tried again by itself.
 
 ### After a bot check
 

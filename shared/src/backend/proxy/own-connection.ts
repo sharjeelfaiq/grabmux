@@ -117,6 +117,16 @@ export class OwnConnection {
     return { isOk: false, text: `No answer from ${silent.join(' and ')}.` }
   }
 
+  /** Whether the internet is there. One site is enough, because the other may have a bad day. */
+  async isThere(): Promise<boolean> {
+    await (this.used ?? this.apply())
+    // YouTube is asked last, because it counts requests.
+    for (const { address } of TESTS.toReversed()) {
+      if ((await this.port.reach(address)) === 'yes') return true
+    }
+    return false
+  }
+
   private async findWay(): Promise<Way> {
     const { proxy: mode, onlyIPv4 } = this.settings.get()
     if (mode !== 'own') return { proxy: mode === 'none' ? null : 'system', onlyIPv4 }
