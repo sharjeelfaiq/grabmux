@@ -4,15 +4,15 @@
 // get around it.
 import {
   APP,
-  LINK_FIELD,
+  MAIN_PAGE,
   find,
   look,
   picture,
   pressDownload,
   runTests,
   saved,
-  shell,
   share,
+  shell,
   sleep,
   test,
   touch,
@@ -29,7 +29,7 @@ test('reads and saves one real video in the smallest size', async () => {
   shell(`pm clear ${APP}`)
   // Without the address of the tests, this is the real app.
   shell(`am start -W -n ${APP}/.MainActivity`)
-  await waitFor(LINK_FIELD, 60)
+  await waitFor(MAIN_PAGE, 60)
   await touch('I understand')
   const start = Date.now()
   share(LINK)

@@ -10,13 +10,14 @@ import { migrations } from '../../../shared/src/backend/database/migrations.ts'
 import { fillRows } from '../../../shared/tests/made-up-content.ts'
 import {
   APP,
-  LINK_FIELD,
+  MAIN_PAGE,
   adb,
   check,
   clearLog,
   control,
   find,
   goHome,
+  openDownloads,
   picture,
   pressDownload,
   restart,
@@ -104,7 +105,8 @@ function oldDatabase() {
 const startNormally = () => shell(`am start -n ${APP}/.MainActivity`)
 /** Scrolls until it is there, also while the app still starts. */
 const seeBelow = async (wanted) => {
-  await waitFor(LINK_FIELD, 60)
+  await waitFor(MAIN_PAGE, 60)
+  await goHome()
   await until(async () => {
     if (find(wanted)) return true
     scroll()
@@ -157,7 +159,8 @@ for (const start of starts) {
     await seeBelow(/Title of ddd/)
     await seeBelow(/^Title of aaa/)
     picture('updated-history')
-    await goHome()
+    await openDownloads()
+    await touchBelow(/^Unfinished downloads/)
     await touchBelow('Continue: Local: clip')
     await waitFor('Saved and checked', 120)
     picture('updated-download')
