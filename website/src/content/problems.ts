@@ -130,8 +130,9 @@ export const ANSWERS: Record<FailureKind, Answer> = {
   },
   live: {
     group: 'video',
-    meaning:
-      'The link opens a live stream. Grabmux saves finished videos, and after a stream has ended, its site can need some hours to make one of it.',
+    meaning: hasMoreSites
+      ? 'Grabmux could not record this stream, or it has just ended. After that, its site can need some hours to make a video of it.'
+      : 'The link opens a live stream. Grabmux saves finished videos, and after a stream has ended, its site can need some hours to make one of it.',
     steps: [
       'Wait until the stream has ended and can be watched from start to end on its site.',
       'Then paste the link again.',

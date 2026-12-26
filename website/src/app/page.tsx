@@ -15,6 +15,7 @@ import {
   hasSites,
   isAndroidAhead,
   isPcAhead,
+  ONLY_PC,
   newest,
   pageMetadata,
   PROJECT,
@@ -47,9 +48,6 @@ const FACTS = {
   license: 'https://www.gnu.org/licenses/gpl-3.0.html',
   offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
 }
-
-/** Behind what the published Android app cannot do yet. */
-const ONLY_PC = isPcAhead ? ' For now, only on Windows.' : ''
 
 const WIDTH = 'mx-auto max-w-[1180px] px-5'
 

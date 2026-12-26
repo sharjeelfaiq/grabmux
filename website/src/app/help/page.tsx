@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react'
 import { MAX_LINKS } from '@app/video-link'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, Steps, TextLink, TextPage } from '@/components/parts'
 import { TellUs } from '@/components/tell-us'
+import { NEW_GUIDES, type Guide } from '@/content/new-guides'
 import { ANSWERS, GROUPS, PROBLEMS, textOf } from '@/content/problems'
 import { android, hasSites, isAndroidAhead, pageMetadata } from '@/lib/site'
 
@@ -16,12 +16,6 @@ export const metadata = pageMetadata({
 /** What the published versions call a button or part, before and since GM-139. */
 const named = (before: string, since: string) =>
   hasSites ? since : isAndroidAhead ? `${before} (on a phone: ${since})` : before
-
-interface Guide {
-  id: string
-  name: string
-  content: ReactNode
-}
 
 const PHONE: Guide = {
   id: 'phone',
@@ -112,7 +106,7 @@ const GUIDES: Guide[] = [
         <Bullets>
           <li>
             <strong className="font-semibold">Best quality</strong> takes the best picture and sound
-            that YouTube offers for the video.
+            that {hasSites ? 'the site' : 'YouTube'} offers for the video.
           </li>
           <li>
             <strong className="font-semibold">
@@ -195,6 +189,7 @@ const GUIDES: Guide[] = [
       </>
     ),
   },
+  ...NEW_GUIDES,
   ...(android ? [PHONE] : []),
   {
     id: 'install',

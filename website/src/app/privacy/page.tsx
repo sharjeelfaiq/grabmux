@@ -1,7 +1,16 @@
 import { REPORT_FACTS } from '@app/reports'
 import { LegalPage } from '@/components/legal-page'
 import { Bullets, Row, TextLink } from '@/components/parts'
-import { android, CONTACT, hasSites, isAndroidAhead, pageMetadata, REPORT_PAGE } from '@/lib/site'
+import {
+  android,
+  CONTACT,
+  hasMoreSites,
+  hasSites,
+  isBothNew,
+  isAndroidAhead,
+  pageMetadata,
+  REPORT_PAGE,
+} from '@/lib/site'
 
 export const metadata = pageMetadata({
   path: '/privacy',
@@ -120,6 +129,14 @@ export default function PrivacyPage() {
           every second while it is open. Only a video link is used. Anything else is ignored and
           never saved, logged or sent. You can switch this off in Settings.
         </p>
+        {isBothNew && (
+          <p>
+            On a phone, you can let Grabmux save WhatsApp statuses that you have watched. For that,
+            you give it the right to read that one folder. It reads the folder only while its page
+            is open, changes nothing in it, and sends nothing. The history keeps the name of a saved
+            file, but not who posted it.
+          </p>
+        )}
       </Row>
       <Row name="Servers that the app contacts">
         <p>These servers receive your IP address, as with any visit in a browser:</p>
@@ -138,9 +155,10 @@ export default function PrivacyPage() {
         </p>
         {withSites && (
           <p>
-            For a video from TikTok, Facebook or Instagram, {withSites} contacts that site and the
-            servers that the site keeps its videos and pictures on, instead of YouTube&apos;s. The
-            privacy policy of that site applies to what it receives.
+            For a video from {hasMoreSites ? 'another site' : 'TikTok, Facebook or Instagram'},{' '}
+            {withSites} contacts that site and the servers that the site keeps its videos and
+            pictures on, instead of YouTube&apos;s. The privacy policy of that site applies to what
+            it receives.
           </p>
         )}
       </Row>
@@ -153,9 +171,9 @@ export default function PrivacyPage() {
         </p>
         {withSites && (
           <p>
-            When TikTok, Facebook or Instagram shows a video only to people who are signed in,{' '}
-            {withSites} offers the same for that site. Each sign-in is kept apart and sent only to
-            its own site.
+            When {hasMoreSites ? 'another site' : 'TikTok, Facebook or Instagram'} shows a video
+            only to people who are signed in, {withSites} offers the same for that site. Each
+            sign-in is kept apart and sent only to its own site.
           </p>
         )}
       </Row>

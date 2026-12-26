@@ -47,6 +47,8 @@ export const isBothNew = hasSites && android !== null && isSinceMoreSites(androi
 
 /** While Windows has the other sites, lists and live streams, and the published Android app does not. */
 export const isPcAhead = hasSites && android !== null && !isBothNew
+/** After a function that the published Android app does not have yet. */
+export const ONLY_PC = isPcAhead ? ' For now, only on Windows.' : ''
 
 export const dayText = (date: string) =>
   new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date))

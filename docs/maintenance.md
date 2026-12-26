@@ -269,6 +269,20 @@ builds the engine, and its virtual phones test each part.
 - The build also stops when FFmpeg is not under the LGPL, when a file does not fit phones with memory
   pages of 16 KB, and when a library is missing.
 
+### The folder of WhatsApp statuses
+
+Only on Android. `Statuses.kt` in `mobile/modules/grabmux-engine` looks for the folder `.Statuses` in the folder that the
+user gave. It knows the names that WhatsApp uses on the way there, and `picker` opens the right place for
+the user. When WhatsApp moves the folder, Grabmux says "No folder with statuses was found."
+
+1. On a phone with the newest WhatsApp, watch a status and look for its file in an app that shows hidden
+   files. Note the path, and the versions of WhatsApp and Android.
+2. Add the new names to `APPS` or `WAY`, or change `picker`. Keep the old ones for phones with an older WhatsApp.
+3. Add the new place to the test of the statuses, and publish an update.
+
+If WhatsApp no longer keeps the files where other apps may read them, take the function out. Never ask for
+the right to read all files, and never read WhatsApp's own data.
+
 ## Pull requests from Dependabot
 
 Dependabot is GitHub's own service. `.github/dependabot.yml` tells it to look at the packages of
