@@ -21,6 +21,9 @@ import {
   waitFor,
 } from './phone.mjs'
 
+// These tests delete the folder of WhatsApp and saved statuses, which could be real on a phone.
+if (!adb('get-serialno').startsWith('emulator-')) throw new Error('Only for an emulator')
+
 const here = import.meta.dirname
 // Android 11 moved the folders of all apps.
 const place = (app, name) =>

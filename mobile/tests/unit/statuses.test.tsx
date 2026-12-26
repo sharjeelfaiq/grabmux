@@ -89,7 +89,7 @@ it('has no button for it on a phone without WhatsApp', async () => {
 })
 
 it('asks once for the folder, and explains what it does with it', async () => {
-  whatsapp.picks = [null, false, FOLDER]
+  whatsapp.picks = [null, false, FOLDER, false]
   await open()
   expect(screen.getByText(/needs your permission/)).toBeOnTheScreen()
   expect(screen.getByText(/changes nothing in the folder and sends nothing/)).toBeOnTheScreen()
@@ -110,6 +110,8 @@ it('asks once for the folder, and explains what it does with it', async () => {
   await press('Look again')
   expect(await screen.findByText('The folder of WhatsApp could not be read.')).toBeOnTheScreen()
   expect(screen.queryByText(/No folder with statuses was found/)).toBeNull()
+  await press('Choose the folder again')
+  expect(screen.getByRole('alert')).toHaveTextContent(/This was not the folder of WhatsApp/)
   whatsapp.folders.set('com.whatsapp', FOLDER)
   await act(async () => void goBack())
   await press('WhatsApp Status')
