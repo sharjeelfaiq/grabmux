@@ -248,7 +248,8 @@ test('adds a video to the queue, changes the order and removes one', async () =>
 })
 
 test('starts the queue at a chosen time, although Android has ended the app', async () => {
-  shell(`appops set ${APP} SCHEDULE_EXACT_ALARM allow`)
+  // Before Android 12, every app may set an alarm.
+  if (api >= 31) shell(`appops set ${APP} SCHEDULE_EXACT_ALARM allow`)
   await restart()
   const before = saved().length
   await showClip()
