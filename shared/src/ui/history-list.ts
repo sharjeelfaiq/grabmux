@@ -5,12 +5,14 @@ import { qualityName } from '@shared/quality'
 import { siteOf } from '@shared/sites'
 import { countFiles } from '@shared/split'
 import { isStatus, STATUS_NAME } from '@shared/status'
+import { useCollectionStore } from './collection-store'
 import { useCopyStore } from './copy-store'
 import { shortDay } from './date-text'
 import { useHistoryStore } from './history-store'
 import {
   canSearch,
   historyEntries,
+  inCollection,
   isWhole,
   kindOf,
   ORDERS,
@@ -38,13 +40,15 @@ const totalText = (saved: HistoryList): string => {
 /** What both apps show under Saved. */
 export function useHistoryList() {
   const { items, failed: all, filter: wanted, view: wantedView, changeView } = useHistoryStore()
+  const { collection } = wantedView
   const queue = useQueueStore((state) => state.queue)
   // Those that are tried again, or can be, have their place in the queue.
-  const failed = all.filter(
+  const isFailed = all.filter(
     ({ videoId }) =>
       !queue?.items.some((item) => item.videoId === videoId && item.state !== 'done'),
   )
-  const saved = items ?? []
+  const failed = collection === null ? isFailed : []
+  const saved = inCollection(items ?? [], collection)
   const hasFailed = failed.length > 0
   const filters = [
     ...FILTERS,
@@ -59,6 +63,7 @@ export function useHistoryList() {
   const view = isPlace ? wantedView : { ...wantedView, place: 'all' as const }
   const entries = historyEntries(saved, failed, filter, view)
   const isPart = view.words.trim() !== '' || view.place !== 'all'
+  const isEmptyCollection = collection !== null && saved.length === 0
   const counted = isPart
     ? entries.flatMap((entry) => (entry.kind === 'saved' ? entry.item : []))
     : saved
@@ -69,15 +74,19 @@ export function useHistoryList() {
       ? { view, places, orders: ORDERS, change: changeView }
       : null,
     /** What to say when nothing is shown. */
-    nothing: isWhole(view)
-      ? 'None of the saved files is of this kind.'
-      : 'Nothing that you saved matches this search.',
+    nothing: isEmptyCollection
+      ? 'Nothing is in this collection yet.'
+      : isWhole(view)
+        ? 'None of the saved files is of this kind.'
+        : 'Nothing that you saved matches this search.',
     filter,
     filters,
     /** How many of the files are still there, and what they take up. */
     total: counted.some(({ bytes }) => bytes !== null) ? totalText(counted) : null,
     /** Nothing at all, also when only a part is shown. */
-    isEmpty: saved.length === 0 && !hasFailed,
+    isEmpty: collection === null && saved.length === 0 && !hasFailed,
+    /** Its number, to put videos in. */
+    emptyCollection: isEmptyCollection ? collection : null,
   }
 }
 export type HistorySearch = NonNullable<ReturnType<typeof useHistoryList>['search']>
@@ -117,6 +126,16 @@ export function useMatches(wanted: string) {
   const { items, failed } = useHistoryStore()
   if (wanted.trim() === '') return []
   return historyEntries(items ?? [], failed, 'all', { ...WHOLE_HISTORY, words: wanted })
+}
+
+/** The same, only in the collection that is open under Saved. Null if there is none. */
+export function useCollectionMatches(wanted: string) {
+  const { view, items } = useHistoryStore()
+  const name = useCollectionStore(({ list }) => list.find(({ id }) => id === view.collection)?.name)
+  if (name === undefined || wanted.trim() === '') return null
+  const search = { ...WHOLE_HISTORY, collection: view.collection, words: wanted }
+  const found = historyEntries(items ?? [], [], 'all', search)
+  return found.length > 0 ? { id: view.collection, name, found } : null
 }
 
 export const MISSING_FILE = 'Missing: the file was moved, renamed or deleted.'

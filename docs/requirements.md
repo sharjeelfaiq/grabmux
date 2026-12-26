@@ -92,6 +92,7 @@ is left out.
 | F53 | Save the new videos of a kept playlist or channel by itself, once a day or once a week                        | GM-282                                     |
 | F54 | Send saved videos between the phone and the PC, in both directions                                            | GM-283                                     |
 | F55 | Read what is said in a video, search it, copy it and save it as a text                                        | GM-284                                     |
+| F56 | Sort saved videos into collections of one's own, and see, search and watch only one of them                   | GM-285                                     |
 
 These rules hold for all of them:
 
@@ -173,6 +174,18 @@ start a program there. They are off at first, and the user allows them in Settin
 - The text stays in memory until Grabmux is closed or six others were read. It goes nowhere unless the user copies or saves it, or
   asks for it in an AI app.
 - The terminal prints it with `--text`, and AI apps have the tool `read_text`.
+
+### Collections
+
+- A collection is a list with a name in Grabmux. The files stay where they are, and a video can be in several.
+- A video goes into one from its menu, and many go at once from the collection itself. The first one is made there too, so nobody
+  who does not want collections sees more than one entry in a menu.
+- Once there is one, their names stand on one line above the saved videos. A press shows only that one, also while searching and
+  watching.
+- They can be renamed and moved. Removing one keeps its videos and files. Two cannot have the same name, and 100 is the most.
+- A list that the user keeps can put its new videos into one. That counts for videos that join the queue after it was chosen.
+- They move to another device in the copy, and join those with the same name there. A video that was taken out of the list and
+  comes back is in its collections again.
 
 ### Languages of the sound
 

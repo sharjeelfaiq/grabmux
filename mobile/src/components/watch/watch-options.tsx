@@ -1,3 +1,4 @@
+import { COLLECTIONS, useCollectionStore } from '@shared/ui/collection-store'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { READ_TEXT, showTextOf } from '@shared/ui/video-text-store'
 import { isStatus } from '@shared/status'
@@ -51,6 +52,7 @@ export function WatchOptions({ now }: { now: Watched }) {
         />
       </View>
       <View style={{ marginHorizontal: -8 }}>
+        {entry(COLLECTIONS, () => useCollectionStore.getState().showFor(now.item))}
         {!isStatus(now.item.videoId) && entry(READ_TEXT, () => showTextOf(now.item))}
         {entry('Share', () => {
           change({ isPaused: true })

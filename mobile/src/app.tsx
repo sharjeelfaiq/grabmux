@@ -25,6 +25,7 @@ import {
 import engine from '../modules/grabmux-engine'
 import { BottomBar } from './components/bottom-bar'
 import { ChangePanel } from './components/change-panel'
+import { CollectionPanel } from './components/collections'
 import { KeptPanel } from './components/kept-panel'
 import { BackupDialog } from './components/settings/backup'
 import { PresetPanel } from './components/settings/preset-settings'
@@ -203,6 +204,7 @@ function Frame() {
       {!shown && <KeptPanel />}
       {!shown && <SendPanel />}
       {!shown && <SavedText />}
+      {!shown && <CollectionPanel />}
       {!shown && <PresetPanel />}
       {!shown && <BackupDialog />}
     </KeyboardAvoidingView>

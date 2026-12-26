@@ -4,6 +4,7 @@ import { formatDuration } from '@shared/format-duration'
 import { qualityName } from '@shared/quality'
 import { isStatus } from '@shared/status'
 import { linkTo } from '@shared/video-link'
+import { COLLECTIONS, useCollectionStore } from '@shared/ui/collection-store'
 import { useCopyStore } from '@shared/ui/copy-store'
 import { dateText } from '@shared/ui/date-text'
 import {
@@ -102,6 +103,7 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
       {canWatch(item) && entry('Open in another app', () => open(item, 'open'))}
       {!isMissing && entry('Show in folder', () => open(item, 'show'))}
       {!isMissing && entry(sendName(), () => useSendStore.getState().show(id))}
+      {entry(COLLECTIONS, () => useCollectionStore.getState().showFor(item))}
       {!isStatus(videoId) && entry(READ_TEXT, () => showTextOf(item))}
       {/* A status that a phone has sent has no address. */}
       {!isStatus(videoId) &&

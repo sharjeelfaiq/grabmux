@@ -68,7 +68,13 @@ beforeEach(async () => {
     send: () => undefined,
   })
   kept.add({ link: LINK, title: 'Kites', quality: best }, [])
-  await backend['kept:change']({ id: 1, quality: best, folder: 'Kites', follow: FOLLOW })
+  await backend['kept:change']({
+    id: 1,
+    quality: best,
+    folder: 'Kites',
+    follow: FOLLOW,
+    collection: null,
+  })
   await expect.poll(() => kept.follow(1)?.passed, { timeout: 20_000 }).toEqual(['old_0000001'])
 })
 afterEach(async () => {

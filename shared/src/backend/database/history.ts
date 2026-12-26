@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { QualityChoice } from '@shared/quality'
+import { CollectionStore, collectionsColumn } from './collections'
 import type { Database } from './database'
 import { readVideoRows, videoColumns } from './video-rows'
 import { letGoOfCopy } from './migrate'
@@ -15,6 +16,7 @@ const rowSchema = z.object({
   finished_at: z.string().transform((text) => Date.parse(text)),
   duration_seconds: z.number().nullable(),
   is_copied: z.number(),
+  collections: collectionsColumn,
   files: z
     .string()
     .nullable()
@@ -35,6 +37,8 @@ interface SavedVideo {
   files?: Pieces
   /** It came with the history of another device. */
   isCopied: boolean
+  /** The numbers of its collections. */
+  collections: number[]
 }
 
 /** The same video, saved in the same way at the same time. */
@@ -53,19 +57,25 @@ interface NewVideo {
 
 /** The list of saved videos. It never touches the videos themselves. */
 export class HistoryStore {
-  constructor(private readonly database: Database) {}
+  readonly collections: CollectionStore
+
+  constructor(private readonly database: Database) {
+    this.collections = new CollectionStore(database)
+  }
 
   /** The newest one first. */
   list(): SavedVideo[] {
     const rows = this.database
       .prepare('SELECT * FROM downloads ORDER BY finished_at DESC, id DESC')
       .all()
+    const known = new Set(this.collections.list().map(({ id }) => id))
     return readVideoRows(rowSchema, rows).map(
       ({
         file_path: file,
         finished_at: finishedAt,
         duration_seconds: durationSeconds,
         is_copied: isCopied,
+        collections,
         ...item
       }) => ({
         ...item,
@@ -73,12 +83,14 @@ export class HistoryStore {
         finishedAt,
         durationSeconds,
         isCopied: isCopied === 1,
+        collections: collections.filter((id) => known.has(id)),
       }),
     )
   }
 
-  add(video: NewVideo, quality: QualityChoice, file: string, files?: Pieces): void {
-    this.database
+  /** Answers with its number. */
+  add(video: NewVideo, quality: QualityChoice, file: string, files?: Pieces): number {
+    const { lastInsertRowid } = this.database
       .prepare(
         `INSERT INTO downloads (video_id, title, quality, file_path, finished_at, duration_seconds, files)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -92,6 +104,7 @@ export class HistoryStore {
         video.durationSeconds,
         files ? JSON.stringify(files) : null,
       )
+    return Number(lastInsertRowid)
   }
 
   /** Those from another device that this list does not have. */
@@ -103,8 +116,17 @@ export class HistoryStore {
     })
   }
 
+  /** The numbers that these have here. Undefined for one that this list does not have. */
+  numbersOf(videos: Parameters<typeof keyOf>[0][]): (number | undefined)[] {
+    const numbers = new Map(this.list().map((video) => [keyOf(video), video.id]))
+    return videos.map((video) => numbers.get(keyOf(video)))
+  }
+
   /** Adds all of them or none. */
-  addFromCopy(videos: Omit<SavedVideo, 'id' | 'isCopied'>[], taken: RememberedVideo[]): void {
+  addFromCopy(
+    videos: Omit<SavedVideo, 'id' | 'isCopied' | 'collections'>[],
+    taken: RememberedVideo[],
+  ): void {
     const rowOf = ({ videoId, quality, file, finishedAt }: RememberedVideo) => ({
       video_id: videoId,
       quality: JSON.stringify(quality),

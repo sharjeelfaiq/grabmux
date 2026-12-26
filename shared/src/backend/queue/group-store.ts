@@ -12,8 +12,16 @@ const groupSchema = z.object({
   is_album: z.number(),
   /** The list whose new videos are saved by themselves. */
   followed_list: z.number().nullable(),
+  /** Where its videos go when they are saved. */
+  collection: z.number().nullable(),
 })
 type SavedGroup = z.infer<typeof groupSchema>
+
+interface GroupFacts {
+  isAlbum?: boolean | undefined
+  followedList?: number | undefined
+  collection?: number | null
+}
 
 /** Lists of videos that went to the queue together. A group is there as long as one of them is. */
 export class GroupStore {
@@ -23,12 +31,13 @@ export class GroupStore {
     return groupSchema.array().parse(this.database.prepare('SELECT * FROM queue_groups').all())
   }
 
-  add(name: string, digits: number, isAlbum = false, followedList: number | null = null): number {
+  add(name: string, digits: number, more: GroupFacts = {}): number {
+    const { isAlbum = false, followedList = null, collection = null } = more
     const { lastInsertRowid } = this.database
       .prepare(
-        'INSERT INTO queue_groups (name, digits, is_album, followed_list) VALUES (?, ?, ?, ?)',
+        'INSERT INTO queue_groups (name, digits, is_album, followed_list, collection) VALUES (?, ?, ?, ?, ?)',
       )
-      .run(name, digits, Number(isAlbum), followedList)
+      .run(name, digits, Number(isAlbum), followedList, collection)
     return Number(lastInsertRowid)
   }
 
@@ -49,6 +58,7 @@ export class GroupStore {
     const hasNumber = group.digits > 0 && numberInList !== null
     const number = hasNumber ? `${numberInList}`.padStart(group.digits, '0') : null
     const album = group.is_album ? { album: { name: group.name, track: numberInList } } : {}
-    return { list: group.name, number, ...album } satisfies ListPlace
+    const { name: list, collection } = group
+    return { list, number, ...album, ...(collection && { collection }) } satisfies ListPlace
   }
 }

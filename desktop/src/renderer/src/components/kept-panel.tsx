@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FOLDER_LENGTH, type KeptList } from '@shared/api'
 import {
+  COLLECTION_FOR_NEW,
   FOLDER_NOTE,
   FOLLOW_NOTE,
   FOLLOW_TIMES,
@@ -11,6 +12,7 @@ import { useKeptStore } from '@shared/ui/kept-store'
 import { words } from '@shared/ui/words'
 import { GeneralQuality } from '@/components/general-quality'
 import { Button } from '@/components/ui/button'
+import { NativeSelect } from '@/components/ui/native-select'
 import { Panel, PanelTitle } from '@/components/ui/panel'
 import { Switch } from '@/components/ui/switch'
 import { TextField } from '@/components/ui/text-field'
@@ -62,6 +64,22 @@ function Change({ list }: { list: KeptList }) {
           </label>
           <p className="text-sm text-muted-foreground">{FOLDER_NOTE}</p>
         </>
+      )}
+      {kept.collections.length > 0 && (
+        <label className="flex items-center justify-between gap-4 border-t border-border pt-4">
+          {COLLECTION_FOR_NEW}
+          <NativeSelect
+            className="min-w-30"
+            value={kept.inCollection}
+            onChange={({ target }) => kept.putInCollection(Number(target.value))}
+          >
+            {kept.collections.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
       )}
       <FollowChoice />
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">

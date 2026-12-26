@@ -6,6 +6,7 @@ import { qualityName } from '@shared/quality'
 import { isMusic, siteOf, nameOfSite } from '@shared/sites'
 import { useAppStore } from './app-store'
 import { TAB_NAMES } from './channel-store'
+import { useCollectionStore } from './collection-store'
 import { clockText, dateInSentence } from './date-text'
 import { useKeptStore } from './kept-store'
 import { useListStore } from './list-store'
@@ -16,6 +17,7 @@ export const countNew = (count: number): string =>
 
 export const FOLDER_NOTE =
   'New videos go there with this quality. Files that are saved already stay where they are.'
+export const COLLECTION_FOR_NEW = 'Put new videos in a collection'
 export const REMOVE_NOTE =
   'Grabmux then forgets which videos of this list are new. Your files and the history stay.'
 
@@ -100,6 +102,7 @@ function statusOf(list: KeptList, isNotRead: boolean): string {
 /** The list whose quality and folder are being changed. */
 export function useKeptChange(list: KeptList) {
   const kept = useKeptStore()
+  const collections = useCollectionStore((state) => state.list)
   const hasFolder = useListFolders()
   const close = () => kept.change(null)
   return {
@@ -109,6 +112,16 @@ export function useKeptChange(list: KeptList) {
     hasFolder,
     close,
     canSave: kept.folder.trim() !== '',
+    /** Empty before there is a collection. */
+    collections:
+      collections.length === 0
+        ? []
+        : [{ id: 0, name: 'None' }, ...collections].map(({ id, name }) => ({
+            value: id,
+            label: name,
+          })),
+    inCollection: kept.collection ?? 0,
+    putInCollection: (id: number) => kept.chooseCollection(id || null),
     showAll: () => {
       close()
       useVideoStore.getState().changeLink(list.link, true)

@@ -87,6 +87,26 @@ test('reads the text of a saved video, and plays it from a time', async () => {
   await waitFor('Options')
 })
 
+test('sorts a saved video into a collection, and shows only that one', async () => {
+  await goHome()
+  await touch('More: Local: second clip')
+  await touch('Collections: Local: second clip')
+  await touch('Name of a new collection')
+  shell('input text Study')
+  shell('input keyevent KEYCODE_ENTER')
+  await waitFor('1 video')
+  await touch('Done')
+  await touch('Study')
+  await waitFor('More: Local: second clip')
+  picture('collection')
+  await touch('Edit collections')
+  await touch('Study: 1 video')
+  await touch('Remove collection')
+  await touch('Yes, remove collection')
+  await goHome()
+  await waitFor('More: Local: second clip')
+})
+
 test('plays a saved video, and goes on with a swipe', async () => {
   await goHome()
   await touch('Watch: Local: second clip')

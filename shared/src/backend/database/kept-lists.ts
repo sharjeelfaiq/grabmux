@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { KeptList, ListEntry } from '@shared/api'
+import type { KeptList, ListEntry, RequestInput } from '@shared/api'
 import { followSchema } from '@shared/follow'
 import { listEntry } from '@shared/messages/lists'
 import { qualityChoiceSchema, type QualityChoice } from '@shared/quality'
@@ -30,6 +30,7 @@ const rowSchema = z.object({
   taken: names,
   found: json(z.array(listEntry)),
   follow: json(followState).nullable().catch(null),
+  collection: z.number().nullable(),
 })
 type Row = z.infer<typeof rowSchema>
 
@@ -57,7 +58,7 @@ export class KeptListStore {
   list(): KeptList[] {
     const saved = this.savedVideos()
     return this.rows()
-      .map(({ id, link, title, quality, folder, found, follow, ...row }) => ({
+      .map(({ id, link, title, quality, folder, found, follow, collection, ...row }) => ({
         id,
         link,
         title,
@@ -67,6 +68,7 @@ export class KeptListStore {
         isGone: row.is_gone === 1,
         found: found.filter((video) => !saved.has(video.id)).length,
         follow: follow && shownFollow(follow),
+        collection,
       }))
       .sort((a, b) => a.title.localeCompare(b.title) || a.id - b.id)
   }
@@ -87,10 +89,15 @@ export class KeptListStore {
       )
   }
 
-  change(id: number, quality: QualityChoice, folder: string): void {
+  change({ id, quality, folder, collection }: Omit<RequestInput<'kept:change'>, 'follow'>): void {
     this.database
-      .prepare('UPDATE kept_lists SET quality = ?, folder = ? WHERE id = ?')
-      .run(JSON.stringify(quality), folder, id)
+      .prepare('UPDATE kept_lists SET quality = ?, folder = ?, collection = ? WHERE id = ?')
+      .run(JSON.stringify(quality), folder, collection, id)
+  }
+
+  /** Where its new videos go, or null. */
+  collection(id: number): number | null {
+    return this.rows().find((one) => one.id === id)?.collection ?? null
   }
 
   /** How its new videos are saved by themselves, or null. */

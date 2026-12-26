@@ -25,6 +25,7 @@ globalThis.grabmux = {
   getHistory: () => Promise.resolve(onDisk),
   getFailed: () => Promise.resolve([]),
   getRemembered: () => Promise.resolve([]),
+  getCollections: () => Promise.resolve([]),
 } as Partial<GrabmuxApi> as GrabmuxApi
 const { useAppStore } = await import('@shared/ui/app-store')
 const { useDownloadStore } = await import('@shared/ui/download-store')
@@ -46,6 +47,13 @@ beforeEach(() => {
 })
 
 describe('what can be watched', () => {
+  it('stays in the collection that is open', () => {
+    has(saved(1, { collections: [5] }), saved(2), saved(3, { collections: [4, 5] }))
+    useHistoryStore.getState().changeView({ collection: 5 })
+    watch().open(saved(3, { collections: [4, 5] }))
+    expect(watch().list?.map(({ title }) => title)).toEqual(['Video 1', 'Video 3'])
+  })
+
   it('leaves out sound, pictures and files that are gone', () => {
     expect(canWatch(saved(1))).toBe(true)
     expect(canWatch(saved(1, { quality: sound, file: 'a.m4a' }))).toBe(false)

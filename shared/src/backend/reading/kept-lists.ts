@@ -54,8 +54,8 @@ export class KeptLists {
     return this.list()
   }
 
-  change({ id, quality, folder }: Omit<RequestInput<'kept:change'>, 'follow'>): KeptList[] {
-    this.options.kept.change(id, quality, folder)
+  change(wish: Omit<RequestInput<'kept:change'>, 'follow'>): KeptList[] {
+    this.options.kept.change(wish)
     return this.list()
   }
 

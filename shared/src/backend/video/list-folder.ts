@@ -14,6 +14,8 @@ export interface ListPlace {
   number: string | null
   /** Only for an album. The number is there even if the files have none in their names. */
   album?: { name: string; track: number | null }
+  /** The collection for new videos of a list that the user keeps. */
+  collection?: number
 }
 
 /** A long name of a channel must leave room for the title, most of all in a deep folder. */

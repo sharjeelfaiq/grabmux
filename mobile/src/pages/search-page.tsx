@@ -1,7 +1,7 @@
 import { SITE_IDS } from '@shared/sites'
 import { wordsIn } from '@shared/search'
 import { useAppStore } from '@shared/ui/app-store'
-import { useMatches } from '@shared/ui/history-list'
+import { useCollectionMatches, useMatches } from '@shared/ui/history-list'
 import { useLinkFileStore } from '@shared/ui/link-file-store'
 import { SEARCH_NOTE, useSearchOffer } from '@shared/ui/search-store'
 import { useVideoStore } from '@shared/ui/video-store'
@@ -74,11 +74,25 @@ const Part = ({ title, children }: { title: string; children: ReactNode }) => (
   </Stack>
 )
 
+/** Those of the collection that is open under Saved come first. */
 function Matches({ words }: { words: string }) {
   const found = useMatches(words)
+  const inCollection = useCollectionMatches(words)
+  const first = new Set(inCollection?.found.map(({ key }) => key))
+  return (
+    <>
+      {inCollection && (
+        <Found title={`Saved, in ${inCollection.name}`} found={inCollection.found} />
+      )}
+      <Found title="Saved" found={found.filter(({ key }) => !first.has(key))} />
+    </>
+  )
+}
+
+function Found({ title, found }: { title: string; found: ReturnType<typeof useMatches> }) {
   if (found.length === 0) return null
   return (
-    <Part title="Saved">
+    <Part title={title}>
       <Stack gap={16} accessibilityLabel="Saved videos with these words">
         {found
           .slice(0, SHOWN)

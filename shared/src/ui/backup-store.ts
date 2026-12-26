@@ -54,7 +54,7 @@ export const useBackupStore = create<BackupStore>((set, get) => {
         const reply = await grabmux.openBackup()
         if (reply.status === 'refused') return { problem: reply.message }
         if (reply.status === 'closed') return {}
-        return { opened: reply, withVideos: reply.videos > reply.known, withSettings: true }
+        return { opened: reply, withVideos: backupTexts(reply).canAddVideos, withSettings: true }
       }),
     choose: (change) => set(change),
     add: () =>
@@ -63,10 +63,12 @@ export const useBackupStore = create<BackupStore>((set, get) => {
         if (!opened) return {}
         const messages: string[] = []
         if (withVideos) {
+          const { collections } = opened
           const { added, missing } = await grabmux.addBackupVideos()
           await useHistoryStore.getState().load()
           messages.push(
             `${videosText(added)} added.`,
+            collections > 0 ? `Your list has its ${countText(collections, 'collection')} now.` : '',
             missing > 0
               ? `${missing} ${missing === 1 ? 'file is' : 'files are'} not in the save folder yet.`
               : '',
@@ -84,15 +86,24 @@ export const useBackupStore = create<BackupStore>((set, get) => {
 })
 
 /** What the user reads before anything is added. */
-export function backupTexts({ madeAt, system, videos, known, settings }: BackupContent) {
+export function backupTexts({
+  madeAt,
+  system,
+  videos,
+  known,
+  collections,
+  settings,
+}: BackupContent) {
   const presets = settings.presets?.length ?? 0
   const nothingNew = videos > 0 && known === videos
   return {
     about: `This copy was made on ${system}, ${dateInSentence(madeAt)}.`,
-    canAddVideos: videos > known,
+    canAddVideos: videos > known || collections > 0,
     videos: nothingNew
-      ? 'Its saved videos are all in your list already'
-      : `Add ${videosText(videos - known)} to your list`,
+      ? collections > 0
+        ? `Add its ${countText(collections, 'collection')}`
+        : 'Its saved videos are all in your list already'
+      : `Add ${videosText(videos - known)}${collections > 0 ? ` and ${countText(collections, 'collection')}` : ''} to your list`,
     videosNote:
       known > 0 && !nothingNew
         ? `${known} more ${known === 1 ? 'is' : 'are'} in your list already.`
@@ -104,4 +115,4 @@ export function backupTexts({ madeAt, system, videos, known, settings }: BackupC
 }
 
 export const BACKUP_NOTE =
-  'Saves the list of your saved videos, your settings and your presets in one file, which Grabmux opens on Windows and on Android. The videos themselves, sign-ins and logs are not in it. Whoever has the file can read the list. Copy the videos into the save folder of the other device yourself.'
+  'Saves the list of your saved videos, your collections, your settings and your presets in one file, which Grabmux opens on Windows and on Android. The videos themselves, sign-ins and logs are not in it. Whoever has the file can read the list. Copy the videos into the save folder of the other device yourself.'

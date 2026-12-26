@@ -43,6 +43,7 @@ describe('openDatabase', () => {
   it('creates a new database with every table', () => {
     const database = start(file)
     expect(tables(database)).toEqual([
+      'collections',
       'downloads',
       'failed_downloads',
       'followed_days',
@@ -53,6 +54,7 @@ describe('openDatabase', () => {
       'queue_items',
       'remembered_videos',
       'settings',
+      'sqlite_sequence',
       'unfinished_downloads',
     ])
     expect(version(database)).toBe(migrations.at(-1)?.version)
