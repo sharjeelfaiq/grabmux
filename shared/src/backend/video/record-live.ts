@@ -64,8 +64,10 @@ export function recordLive(options: RecordOptions): RecordRun {
     await current?.stop()
   }
   const isFull = async () => {
+    // Before the first piece there is nothing to save, and ending would look like the user's choice.
+    if (!recorded) return false
     const free = await (options.freeBytes ?? freeBytesIn)(workFolder).catch(() => Infinity)
-    return free < (recorded?.bytes ?? 0) + SPARE_BYTES
+    return free < recorded.bytes + SPARE_BYTES
   }
 
   const record = async () => {

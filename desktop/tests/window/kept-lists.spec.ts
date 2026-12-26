@@ -104,7 +104,7 @@ test('looks in all lists, and marks one that is gone', async () => {
   await expect(kept().getByRole('alert')).toContainText('not a bot')
   const before = asked().length
   site({ '@kites/videos': kites(...old), [LIST]: { ...boats, listOf: 5 } })
-  await kept().getByRole('button', { name: 'Try anyway' }).click()
+  await kept().getByRole('button', { name: 'Try again' }).click()
   await expect(row('Boats')).toContainText('2 new videos')
   await expect(row('Kites')).toContainText('Nothing new')
   await expect(kept().getByRole('alert')).toHaveCount(0)

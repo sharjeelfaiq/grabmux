@@ -155,7 +155,7 @@ for (const kind of kinds) {
     await expect(problem).toContainText(kind === 'age-check' ? said : FAILURES[kind].message)
     // More requests can make a bot check last longer.
     const usual = asksForPassword(kind) ? 'Read the video' : NEXT_STEP[FAILURES[kind].next]
-    const step = kind === 'bot-check' ? 'Try anyway' : usual
+    const step = kind === 'bot-check' ? 'Keep it and remind me later' : usual
     if (step) await expect(problem.getByRole('button', { name: step })).toBeVisible()
     await expect(problem.getByRole('button', { name: 'Open log' })).toBeVisible()
     // Nothing that looks like a finished video may be left behind.

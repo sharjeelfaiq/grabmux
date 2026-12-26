@@ -4,9 +4,12 @@ Grabmux is a free desktop app for Windows 11 (64-bit). You paste the link
 of one public YouTube video or Short, choose a quality, and it saves the file to
 your PC at up to the best quality YouTube offers for that video.
 
+There is also an app for phones with Android 10 or newer. It saves single public videos from
+YouTube, TikTok, Facebook and Instagram. What follows is about the app for Windows.
+
 It runs on your computer. There is no Grabmux server and no account.
 
-**[Download Grabmux for Windows 11](https://grabmux.app/download)**
+**[Download Grabmux for Windows 11 or Android](https://grabmux.app/download)**
 
 The website, https://grabmux.app, also has [help](https://grabmux.app/help) for each message that
 the app can show.
@@ -79,7 +82,7 @@ YouTube or Google.
 - Sites other than YouTube
 - Re-encoding, trimming and editing
 - Telemetry
-- macOS, Linux, iPhone and web versions. An Android app is being built and is not published yet.
+- macOS, Linux, iPhone and web versions.
 
 YouTube may ask to confirm that you are not a bot. Grabmux cannot prevent this. It
 depends on YouTube, and on some connections it can happen with every video. Waiting or

@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react'
-import { FAILURES } from '@app/failures'
 import { MAX_LINKS } from '@app/video-link'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, Steps, TextLink, TextPage } from '@/components/parts'
 import { TellUs } from '@/components/tell-us'
-import { ANSWERS, GROUPS, PROBLEMS } from '@/content/problems'
+import { ANSWERS, GROUPS, PROBLEMS, textOf } from '@/content/problems'
 import { android, hasSites, isAndroidAhead, pageMetadata } from '@/lib/site'
 
 export const metadata = pageMetadata({
@@ -248,7 +247,7 @@ export default function HelpPage() {
                 {PROBLEMS.filter((kind) => ANSWERS[kind].group === group).map((kind) => (
                   <li key={kind}>
                     <a href={`/help/${kind}`} className="inline-block py-0.5 text-link">
-                      {FAILURES[kind].title}
+                      {textOf(kind).title}
                     </a>
                   </li>
                 ))}

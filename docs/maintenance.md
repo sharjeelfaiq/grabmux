@@ -34,14 +34,14 @@ the app, without a new version of Grabmux.
    Try the video again.
 2. If it still fails, look at the title of the message:
 
-   | Message                                        | Meaning and next step                                                                       |
-   | ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
-   | Grabmux could not read this video              | YouTube probably changed something. Continue with step 3                                    |
-   | YouTube asked for proof that you are not a bot | This depends on the connection. Grabmux cannot prevent it, and no release may promise a fix |
-   | YouTube is limiting your connection            | Wait an hour                                                                                |
-   | YouTube refused to send the video              | Read the video again. If every video does this, continue with step 3                        |
-   | Part of Grabmux is missing or damaged          | Antivirus software may have removed a file. Install Grabmux again                           |
-   | Something went wrong                           | Grabmux does not know this error. Choose "Open log" and continue with step 3                |
+   | Message                               | Meaning and next step                                                                       |
+   | ------------------------------------- | ------------------------------------------------------------------------------------------- |
+   | Grabmux could not read this video     | YouTube probably changed something. Continue with step 3                                    |
+   | YouTube has paused this for now       | This depends on the connection. Grabmux cannot prevent it, and no release may promise a fix |
+   | YouTube is limiting your connection   | Wait an hour                                                                                |
+   | YouTube refused to send the video     | Read the video again. If every video does this, continue with step 3                        |
+   | Part of Grabmux is missing or damaged | Antivirus software may have removed a file. Install Grabmux again                           |
+   | Something went wrong                  | Grabmux does not know this error. Choose "Open log" and continue with step 3                |
 
 3. Search [yt-dlp's issues](https://github.com/yt-dlp/yt-dlp/issues) for the error in the log.
    - If others have it too, the repair often reaches yt-dlp's daily builds first. Try it: in
@@ -541,8 +541,6 @@ The first time, make the signing key as [android/signing.md](android/signing.md)
 5. Install the draft's `.apk` file on a phone over the version before it. Save one video.
 6. Publish the draft. **"Set as the latest release" stays off.**
 7. The website shows the new version a few minutes later. Look at https://grabmux.app/download.
-8. After the first version, change the sentences in `README.md` and `AGENTS.md` that say that the Android
-   app is not published yet.
 
 To try the app without a release, use the draft "Test build for Android" on the page of all releases.
 Each push to the branch `android` renews it. Its app is called Grabmux Test and is separate from the

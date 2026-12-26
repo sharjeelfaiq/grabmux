@@ -148,6 +148,7 @@ export function startBackend(options: StartOptions) {
   const alarm = new QueueAlarm(
     () => backend.startPlanned(),
     () => backend.nextLook,
+    () => settings.get().notifications,
   )
   const planned = new PlannedNotice()
   const isWoken = engine.isWoken()

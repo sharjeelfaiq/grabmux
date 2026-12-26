@@ -123,6 +123,7 @@ export class Backend extends ListRequests implements Handlers {
     this.queue.additions.saveLink(input)
   'queue:start': Answer<'queue:start'> = async () => this.queue.start()
   'queue:schedule': Answer<'queue:schedule'> = async (input) => this.queue.plan(input)
+  'queue:remind': Answer<'queue:remind'> = async (input) => this.queue.remind(input)
   'planned:add': Answer<'planned:add'> = async (input) => this.queue.planned.wait(input)
   'planned:remove': Answer<'planned:remove'> = async ({ videoId }) =>
     this.queue.planned.remove(videoId)
@@ -218,8 +219,7 @@ export class Backend extends ListRequests implements Handlers {
 
   /** Android has called Grabmux because it is time. Answers whether there is work. */
   startPlanned(): boolean {
-    this.queue.schedule.look(true)
-    this.queue.planned.look()
+    this.queue.look()
     return this.isDownloading || this.queue.planned.needsDevice
   }
 

@@ -1,8 +1,8 @@
 import './grabmux'
 import type { RequestInput } from '@shared/api'
 import { asksForPassword, FAILURES, type Failure } from '@shared/failures'
-import type { Site } from '@shared/sites'
 import { create } from 'zustand'
+import { keepAndRemind, tryAgain, type NextStep } from './bot-check'
 import { startText, usePlannedStore, waitLabel } from './planned-store'
 
 /** What the button of a failure can do. */
@@ -15,16 +15,7 @@ interface FailureActions {
   onMergeAgain?: () => void
 }
 
-export interface NextStep {
-  label: string
-  run: () => void
-}
-
-/** The user decides to ask a site again that asked for proof. */
-export const tryAnyway = (site: Site = 'youtube', run: () => void): NextStep => ({
-  label: 'Try anyway',
-  run: () => void grabmux.forgetBotCheck({ site }).then(run, run),
-})
+export type { NextStep } from './bot-check'
 
 /** Installs what a failure offers. Answers with a problem or null. */
 export async function installFix({ engineUpdate }: Failure): Promise<string | null> {
@@ -47,12 +38,12 @@ function nextStep(
   if (kind === 'extraction' && engineUpdate === 'preview') {
     return { label: 'Install preview and try again', run: onUpdate }
   }
-  if (kind === 'bot-check') return tryAnyway(site, onReadAgain)
-  const tryAgain = { label: 'Try again', run: onTryAgain }
+  if (kind === 'bot-check') return tryAgain(site, onReadAgain)
+  const again = { label: 'Try again', run: onTryAgain }
   return {
-    'try-again': tryAgain,
+    'try-again': again,
     continue: { label: 'Continue download', run: onTryAgain },
-    'merge-again': onMergeAgain ? { label: 'Merge again', run: onMergeAgain } : tryAgain,
+    'merge-again': onMergeAgain ? { label: 'Merge again', run: onMergeAgain } : again,
     'read-again': { label: 'Read the video again', run: onReadAgain },
     'another-link': { label: 'Use another link', run: onAnotherLink },
     none: undefined,
@@ -66,6 +57,8 @@ export interface FailureMessageProps extends Omit<FailureActions, 'onUpdate'> {
   onDeleteFiles?: () => void
   /** Reads the video with a password that the user types. Only where a video is shown. */
   onPassword?: (password: string) => void
+  /** Puts the video into the queue, where it waits after a bot check. */
+  keep?: (() => Promise<void>) | undefined
   /** Without it, the update is installed here before the next try. */
   onUpdate?: () => void
 }
@@ -76,8 +69,15 @@ const useFixStore = create<{ failure: Failure | null; problem: string | null }>(
   problem: null,
 }))
 
+interface Offer {
+  step?: NextStep
+  note?: string
+  /** For someone who does not want to wait, where waiting is the main step. */
+  again?: NextStep
+}
+
 /** What the message of a failure offers, and how that goes. */
-export function useNextStep(props: FailureMessageProps): { step?: NextStep; note?: string } {
+export function useNextStep(props: FailureMessageProps): Offer {
   const { failure, problem, onReadAgain, onPassword } = props
   const fix = useFixStore()
   const planned = usePlannedStore()
@@ -97,6 +97,10 @@ export function useNextStep(props: FailureMessageProps): { step?: NextStep; note
       step: { label: waitLabel(facts), run: () => void wait() },
       note: planned.problem ?? startText(facts),
     }
+  }
+  if (failure.kind === 'bot-check' && props.keep) {
+    const step = keepAndRemind(failure, props.keep, props.onAnotherLink)
+    return { step, again: tryAgain(failure.site, onReadAgain) }
   }
   const isThis = fix.failure === failure
   if (isThis && !fix.problem) return { note: 'Grabmux tests the update, then goes on.' }
