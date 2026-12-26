@@ -28,8 +28,14 @@ export function App() {
     void loadSettings()
     // The folder may have been moved or restored while another app was in front.
     const reload = () => void loadSettings()
+    // The question of the close button may have changed a setting before it hid the window.
+    const reloadHidden = () => document.hidden && reload()
     window.addEventListener('focus', reload)
-    return () => window.removeEventListener('focus', reload)
+    document.addEventListener('visibilitychange', reloadHidden)
+    return () => {
+      window.removeEventListener('focus', reload)
+      document.removeEventListener('visibilitychange', reloadHidden)
+    }
   }, [loadSettings])
 
   useEffect(loadAtStart, [])

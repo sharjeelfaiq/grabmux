@@ -55,6 +55,11 @@ The parts get what they need when they are made. Only `Backend` knows all of the
 - `desktop/src/renderer/src/` and `mobile/src/` have the pages and components of each app. They draw,
   and leave the rest to the stores.
 
+## The window on Windows
+
+`desktop/src/main/window/` makes the window and the icon beside the clock, and hides a minimised window.
+`desktop/src/main/close-guard.ts` decides what the close button does.
+
 ## The terminal
 
 The command `grabmux` of the Windows app has no part in the screens. `desktop/command/grabmux.cs` is the small

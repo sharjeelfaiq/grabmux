@@ -1,4 +1,4 @@
-import type { CopiedLinks } from '@shared/api'
+import type { CopiedLinks, WhenClosed } from '@shared/api'
 import { AppVersion } from '@/components/app-update'
 import { EngineVersions } from '@/components/engine-versions'
 import { AiSettings } from '@/components/settings/ai-settings'
@@ -16,16 +16,21 @@ const COPIED_LINKS: { value: CopiedLinks; label: string; short: string }[] = [
   { value: 'notify', label: 'Also tell me at once', short: 'Also at once' },
   { value: 'off', label: 'Off', short: 'Off' },
 ]
+const WHEN_CLOSED: { value: WhenClosed; label: string }[] = [
+  { value: 'ask', label: 'Ask each time' },
+  { value: 'hide', label: 'Keep running' },
+  { value: 'exit', label: 'Exit' },
+]
 
 const chosenOf = <T extends { value: string }>(choices: T[], chosen: string) =>
   choices.find(({ value }) => value === chosen)
 
 /** How Grabmux itself behaves on this PC. */
 export function AppSettings() {
-  const { settings, setTheme, setCopiedLinks, setNotifications } = useAppStore()
+  const { settings, setTheme, setCopiedLinks, setNotifications, setWhenClosed } = useAppStore()
   const { status } = useAppUpdateStore()
   if (!settings) return null
-  const { theme, copiedLinks } = settings
+  const { theme, copiedLinks, whenClosed } = settings
   return (
     <>
       <SettingLine name="Theme" value={chosenOf(THEMES, theme)?.label}>
@@ -57,6 +62,20 @@ export function AppSettings() {
         isOn={settings.notifications}
         onChange={(isOn) => void setNotifications(isOn)}
       />
+      <SettingLine name="Close button" value={chosenOf(WHEN_CLOSED, whenClosed)?.label}>
+        <div className="flex">
+          <RadioChoices
+            label="Close button"
+            choices={WHEN_CLOSED}
+            chosen={whenClosed}
+            onChange={(whenClosed) => void setWhenClosed(whenClosed)}
+          />
+        </div>
+        <Note>
+          While it keeps running, Grabmux is with the hidden icons beside the clock. A minimised
+          window goes there too. Before a running download is stopped, Grabmux always asks.
+        </Note>
+      </SettingLine>
       <SignInSettings />
       <AiSettings />
       <SettingLine

@@ -1,9 +1,14 @@
 import type { BrowserWindow, Notification } from 'electron'
+import { bringBack } from './window/bring-back'
 
 type NoticeWindow = Pick<
   BrowserWindow,
   'isFocused' | 'isMinimized' | 'restore' | 'show' | 'focus' | 'webContents'
 >
+export type Notify = (
+  text: { title: string; body: string },
+  open: (window: NoticeWindow) => void,
+) => void
 
 /**
  * Shows Windows notifications while Grabmux is not in front. A click brings it there, and then
@@ -12,7 +17,7 @@ type NoticeWindow = Pick<
 export function createNotifier(
   getWindow: () => NoticeWindow | undefined,
   create: (text: { title: string; body: string }) => Pick<Notification, 'on' | 'show'>,
-): (text: { title: string; body: string }, open: (window: NoticeWindow) => void) => void {
+): Notify {
   // Windows keeps old notifications, and one that was thrown away here ignores the click.
   const shown = new Set<unknown>()
   return ({ title, body }, open) => {
@@ -24,9 +29,7 @@ export function createNotifier(
       shown.delete(notification)
       const window = getWindow()
       if (!window) return
-      if (window.isMinimized()) window.restore()
-      window.show()
-      window.focus()
+      bringBack(window)
       open(window)
     })
     notification.show()
