@@ -32,8 +32,8 @@ async function choose(name: string, content?: string | Buffer): Promise<string> 
 
 test('says what is in a file before it adds a group, and saves the links again', async () => {
   await download(page, 'works_00001')
-  await expect(savedTiles(page)).toHaveCount(1)
-  await openSettings(page, 'App')
+  await expect(await savedTiles(page)).toHaveCount(1)
+  await openSettings(page, 'Lists', 'Links in a text file')
   await choose(
     'Birds of prey.txt',
     `# For the club\n${link('kites_00001')}\n${link('works_00001')}\n\n${link('kites_00002')}\n${link('kites_00001')}\nnot a link\n`,
@@ -53,13 +53,13 @@ test('says what is in a file before it adds a group, and saves the links again',
   await expect(queueRows(page).first()).toContainText('Birds of prey')
 
   // The same file again has nothing new.
-  await openSettings(page, 'App')
+  await openSettings(page, 'Lists', 'Links in a text file')
   await button(page, 'Open a file').click()
   await expect(found.getByRole('status')).toContainText('0 new, 1 saved before, 2 in the queue')
   await expect(button(page, 'Add 0 videos to queue')).toBeDisabled()
   await button(page, 'Close').last().click()
 
-  await openSettings(page, 'App')
+  await openSettings(page, 'Lists', 'Links in a text file')
   const queue = await choose('queue.txt')
   await button(page, 'Save the queue').click()
   await expect(page.getByText('Saved 2 links.')).toBeVisible()
@@ -94,7 +94,7 @@ test('takes a file that is dropped on the window, and refuses what is no list', 
   await expect(problem).toHaveCount(0)
   await button(page, 'Close').last().click()
 
-  await openSettings(page, 'App')
+  await openSettings(page, 'Lists', 'Links in a text file')
   await choose('large.txt', Buffer.alloc(1024 * 1024 + 1, 'x'))
   await button(page, 'Open a file').click()
   await expect(problem).toContainText('This file is too large')
@@ -103,13 +103,13 @@ test('takes a file that is dropped on the window, and refuses what is no list', 
 test('adds up to 1,000 links at once, and the others after them', async () => {
   const links = Array.from({ length: 1002 }, (_, n) => link(`a${n}`.padEnd(11, '_')))
   await choose('Many.txt', links.join('\n'))
-  await openSettings(page, 'App')
+  await openSettings(page, 'Lists', 'Links in a text file')
   await button(page, 'Open a file').click()
   await expect(panel(page)).toContainText('And 900 more')
   await expect(panel(page)).toContainText('Open the file again for the other 2.')
   await button(page, 'Add 1000 videos to queue').click()
   await expect(queueRows(page).first()).toContainText('Many')
-  await openSettings(page, 'App')
+  await openSettings(page, 'Lists', 'Links in a text file')
   await button(page, 'Open a file').click()
   await expect(button(page, 'Add 2 videos to queue')).toBeEnabled()
 })

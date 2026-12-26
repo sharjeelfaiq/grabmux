@@ -47,9 +47,9 @@ test('adds the usable links and names the others', async () => {
   await button(page, 'Add 2 videos to queue').click()
   await expect(page.getByRole('status')).toHaveText('Added to the queue: 2 videos')
   await expect(rows()).toContainText([linkOf('works_00001'), linkOf('works_00002')])
-  await button(page, 'Start queue').click()
+  await button(page, 'Start all').click()
   // Newest first.
-  await expect(savedTiles(page)).toContainText(['Second video', 'First video'], {
+  await expect(await savedTiles(page)).toContainText(['Second video', 'First video'], {
     timeout: 20_000,
   })
 })
@@ -88,10 +88,12 @@ test('takes its turn after a download that is running', async () => {
   await download(page, 'hangs_00001')
   await pasteLines(page, linkOf('works_00001'), linkOf('works_00002'))
   await button(page, 'Add 2 videos to queue').click()
-  await expect(rows()).toContainText(['next', 'waiting'])
+  await expect(rows()).toContainText(['First video', linkOf('works_00002')])
+  await expect(rows().first()).toContainText('next')
+  await expect(rows().last()).not.toContainText('next')
 
   await stop(page, 'Endless video')
-  await expect(savedTiles(page)).toHaveCount(2)
+  await expect(await savedTiles(page)).toHaveCount(2)
 })
 
 test('fits the smallest window', async () => {

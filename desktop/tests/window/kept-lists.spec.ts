@@ -4,7 +4,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { fakeEngine, type Behaviour } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { button, panel, savedTiles, saveTo } from './screen'
+import { button, panel, savedTiles, saveTo, unfold } from './screen'
 
 // The real window and backend. Only yt-dlp is replaced, so YouTube is never contacted.
 const LIST = 'PLboats_0000001'
@@ -52,6 +52,7 @@ async function keep(link: string) {
   await button(page, 'Keep this list').click()
   await expect(panel(page)).toContainText('You keep this list.')
   await button(page, 'Close').click()
+  await unfold(page, 'Lists you keep')
 }
 
 test('gets only the new videos of a channel, and only when asked', async () => {
@@ -60,6 +61,7 @@ test('gets only the new videos of a channel, and only when asked', async () => {
   await expect(row('Kites')).toContainText('Best quality (MP4), folder Kites')
   await app.close()
   await open()
+  await unfold(page, 'Lists you keep')
   await expect(row('Kites')).toBeVisible()
   expect(asked()).toEqual(['list @kites/videos'])
 
@@ -76,8 +78,9 @@ test('gets only the new videos of a channel, and only when asked', async () => {
   await expect(ticks()).toHaveCount(2)
   await ticks().nth(1).click()
   await button(page, 'Download 1 video').click()
-  await expect(savedTiles(page)).toHaveCount(1)
+  await expect(await savedTiles(page)).toHaveCount(1)
   expect(readdirSync(join(folder, 'Kites'))).toHaveLength(1)
+  await unfold(page, 'Lists you keep')
   await expect(row('Kites')).toContainText('1 new video')
 
   await button(page, 'Show 1 new video: Kites').click()
@@ -125,15 +128,16 @@ test('changes and removes a list without touching the files', async () => {
   await button(page, 'Show 1 new video: Kites').click()
   await expect(panel(page)).toContainText('The files go into the folder Flying things.')
   await button(page, 'Download 1 video').click()
-  await expect(savedTiles(page)).toHaveCount(1)
+  await expect(await savedTiles(page)).toHaveCount(1)
   const files = readdirSync(join(folder, 'Flying things'))
   expect(files).toEqual([expect.stringMatching(/\.m4a$/)])
 
+  await unfold(page, 'Lists you keep')
   await button(page, 'Change: Kites').click()
   await button(page, 'Remove list').click()
   await expect(panel(page)).toContainText('Your files and the history stay.')
   await button(page, 'Yes, remove list').click()
   await expect(kept()).toHaveCount(0)
-  await expect(savedTiles(page)).toHaveCount(1)
+  await expect(await savedTiles(page)).toHaveCount(1)
   expect(readdirSync(join(folder, 'Flying things'))).toEqual(files)
 })

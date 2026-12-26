@@ -32,7 +32,7 @@ test('warns about the risk, and does nothing when the user declines', async () =
     expect(await readCount(app)).toBe(1)
     expect(existsSync(saved(profile))).toBe(false)
     await closePanel(page)
-    await openSettings(page, 'Sign-ins')
+    await openSettings(page, 'App', 'Sign-ins')
     await expect(page.getByText('YouTube sign-in')).toHaveCount(0)
   } finally {
     await app.close()
@@ -102,7 +102,7 @@ test('saves the sign-in encrypted, reads the video once more, and can delete it'
   app = await launchApp(profile)
   try {
     const page = await app.firstWindow()
-    await openSettings(page, 'Sign-ins')
+    await openSettings(page, 'App', 'Sign-ins')
     await page.getByRole('button', { name: 'Delete sign-in: YouTube' }).click()
     await expect(page.getByText('YouTube sign-in')).toHaveCount(0)
     expect(existsSync(saved(profile))).toBe(false)

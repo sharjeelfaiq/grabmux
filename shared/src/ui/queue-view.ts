@@ -96,15 +96,11 @@ export function useNextList(queue: QueueState) {
   const { isRunning, stop, schedule } = queue
   return {
     rows: rowsOf(queue, isPlaceTaken),
-    canChange: waiting.length > 0,
     canChangeAll: waiting.length > 1,
     // After a stop, the button is beside the explanation.
     hasStart: needsStart && !(stop && !isRunning),
     /** The time is chosen already, and can be changed where it is shown. */
     canPlan: schedule?.phase !== 'waiting',
-    startNote: isRunning
-      ? 'The videos you did not start wait until you start the queue.'
-      : 'The queue is not running. Videos are saved one at a time, from top to bottom.',
   }
 }
 

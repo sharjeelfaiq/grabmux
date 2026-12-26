@@ -4,7 +4,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { serveLocalVideo, type LocalVideo } from '../engine/local-video'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { downloadButton, lastDownload, saveTo } from './screen'
+import { downloadButton, lastDownload, saveTo, unfold } from './screen'
 
 // The real window, backend and programs, with a small video from this PC.
 test.setTimeout(120_000)
@@ -54,6 +54,7 @@ test('continues after a crash', async () => {
 
   // Windows needs a moment to end the old copy. Until then a new one closes itself.
   await expect(open).toPass({ timeout: 20_000 })
+  await unfold(page, 'Unfinished downloads')
   await expect(unfinished()).toContainText('Local: clip')
   await expect(unfinished()).toContainText('Best quality (MP4)')
   await unfinished().getByRole('button', { name: 'Continue: Local: clip' }).click()
@@ -75,6 +76,7 @@ test('offers a download again after the app was closed, and deletes its files', 
   local.stalls = false
 
   await open()
+  await unfold(page, 'Unfinished downloads')
   await unfinished().getByRole('button', { name: 'Delete files: Local: clip' }).click()
   await expect(unfinished()).toHaveCount(0)
   expect(readdirSync(folder)).toEqual([])

@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
-import { addToQueue, button, queueRows, savedTiles, saveTo, stop } from './screen'
+import { addToQueue, button, queueRows, savedTiles, saveTo, stop, openPart } from './screen'
 
 // The real window and backend. Only yt-dlp is replaced.
 let app: ElectronApplication
@@ -25,6 +25,8 @@ test.beforeEach(async () => {
 test.afterEach(() => app.close())
 
 const press = (name: string) => button(page, name).click()
+/** With one waiting video it has only the choice of a time. */
+const menu = () => button(page, 'More: All waiting videos')
 const notice = () => page.getByRole('status').filter({ hasText: /^The queue/ })
 const dialog = () => page.getByRole('dialog', { name: 'Start the queue later' })
 /** Both in milliseconds from now. */
@@ -40,8 +42,9 @@ const plan = (start: number, pause: number | null) =>
   )
 
 test('asks for the times, shows them also after a restart, and takes them back', async () => {
-  await expect(button(page, 'Start later')).toHaveCount(0)
+  await expect(menu()).toHaveCount(0)
   await addToQueue(page, 'works_00001')
+  await menu().click()
   await press('Start later')
   await dialog().getByLabel('Start at').fill('')
   await dialog().getByRole('button', { name: 'Set time' }).click()
@@ -55,10 +58,11 @@ test('asks for the times, shows them also after a restart, and takes them back',
   await dialog().getByRole('button', { name: 'Set time' }).click()
   await expect(dialog()).toHaveCount(0)
   await expect(notice()).toContainText(/starts (today|tomorrow) at .*30.* and pauses .*45/)
-  await expect(button(page, 'Start later')).toHaveCount(0)
+  await expect(menu()).toHaveCount(0)
 
   await app.close()
   await open()
+  await openPart(page, 'Downloading')
   await expect(notice()).toContainText(/starts .*30/)
   await press('Change time')
   await expect(dialog().getByLabel('Start at')).toHaveValue('02:30')
@@ -66,6 +70,7 @@ test('asks for the times, shows them also after a restart, and takes them back',
   await dialog().getByRole('button', { name: 'Cancel' }).click()
   await press('Do not start by itself')
   await expect(notice()).toHaveCount(0)
+  await menu().click()
   await expect(button(page, 'Start later')).toBeVisible()
 })
 
@@ -73,7 +78,8 @@ test('starts and pauses by itself, and goes on when the user wants it', async ()
   test.slow()
   await addToQueue(page, 'works_00001', 'hangs_00001')
   await plan(1000, 14_000)
-  await expect(savedTiles(page)).toHaveCount(1, { timeout: 25_000 })
+  await expect(await savedTiles(page)).toHaveCount(1, { timeout: 25_000 })
+  await openPart(page, 'Downloading')
   await expect(notice()).toContainText('The queue pauses')
   await expect(notice()).toContainText('The queue was paused', { timeout: 30_000 })
   // It waits with what it has, and nothing is running.
@@ -93,9 +99,12 @@ test('says that the queue did not start, because Grabmux was closed', async () =
   await app.close()
   await new Promise((done) => setTimeout(done, 1500))
   await open()
+  await openPart(page, 'Downloading')
   await expect(notice()).toContainText('The queue did not start')
-  await expect(savedTiles(page)).toHaveCount(0)
+  await expect(await savedTiles(page)).toHaveCount(0)
+  await openPart(page, 'Downloading')
   await press('Start now')
-  await expect(savedTiles(page)).toHaveCount(1)
+  await expect(await savedTiles(page)).toHaveCount(1)
+  await openPart(page, 'Downloading')
   await expect(notice()).toHaveCount(0)
 })

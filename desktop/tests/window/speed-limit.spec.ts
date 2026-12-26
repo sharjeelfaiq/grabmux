@@ -17,7 +17,7 @@ test('limits the speed, and lets the user take the limit away for one download',
       dialog.showMessageBox = () => Promise.resolve({ response: 1, checkboxChecked: false })
     })
     await saveTo(app, page, newProfile())
-    await openSettings(page, 'Internet')
+    await openSettings(page, 'Internet', 'Speed limit')
     const field = page.getByRole('textbox', { name: 'Speed limit, in MB per second' })
     const problem = page.getByRole('alert')
     await expect(field).toHaveValue('')
@@ -27,7 +27,7 @@ test('limits the speed, and lets the user take the limit away for one download',
     await expect(problem).toContainText('Write a number from 0.1 to 1000')
     await goHome(page)
     // What makes no sense was not kept.
-    await openSettings(page, 'Internet')
+    await openSettings(page, 'Internet', 'Speed limit')
     await expect(field).toHaveValue('2.5')
     await goHome(page)
 
@@ -37,13 +37,14 @@ test('limits the speed, and lets the user take the limit away for one download',
     await expect(now(page)).not.toContainText('Limited to')
     await expect(now(page)).toContainText('Long video')
 
-    await openSettings(page, 'Internet')
+    await openSettings(page, 'Internet', 'Speed limit')
     await expect(field).toHaveValue('2.5')
     await field.fill('')
     await goHome(page)
-    await openSettings(page, 'Internet')
+    await openSettings(page, 'Internet', 'Speed limit')
     await expect(field).toHaveValue('')
 
+    await openSettings(page, 'Internet', 'Connection')
     const several = page.getByRole('switch', { name: 'Several pieces at once' })
     await expect(several).toBeChecked()
     await several.click()

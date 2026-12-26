@@ -5,7 +5,19 @@ import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { linkField, pasteLink } from './paste'
-import { addToQueue, button, now, panel, queueRows, savedTiles, saveTo } from './screen'
+import {
+  addToQueue,
+  button,
+  now,
+  panel,
+  queueRows,
+  savedTiles,
+  saveTo,
+  queueButton,
+  openPart,
+  openQuality,
+  useMenu,
+} from './screen'
 
 // The real window and backend. Only yt-dlp is replaced, so YouTube is never contacted.
 const SHORT = 'PLshort_0000001'
@@ -97,14 +109,14 @@ test('shows a playlist, and adds the ticked videos to the queue', async () => {
   await expect(save('7 videos')).toBeEnabled()
 
   await only('1, 3')
-  await button(page, 'Add to queue').click()
+  await queueButton(page).click()
   await expect(panel(page)).toHaveCount(0)
   await expect(linkField(page)).toHaveValue('')
   await expect(group()).toContainText('2 waiting')
   await button(page, 'Show 2 videos').click()
   await expect(videosOf('Kites')).toContainText(['Kites 1', 'Kites 3'])
   await button(page, 'Start: Kites').click()
-  await expect(savedTiles(page)).toHaveCount(2)
+  await expect(await savedTiles(page)).toHaveCount(2)
   // Nothing of it is left to say.
   await expect(group()).toHaveCount(0)
 })
@@ -116,13 +128,14 @@ test('saves a playlist into its own folder, with one quality and with numbers', 
   await expect(save('7 videos')).toBeEnabled()
   // Seven videos of about a minute.
   await expect(panel(page)).toContainText(/Roughly 1\d\d MB, or much more/)
-  await page.getByLabel('Quality', { exact: true }).selectOption('480')
+  await openQuality(page)
+  await panel(page).getByRole('combobox', { name: 'Quality' }).selectOption('480')
   await expect(panel(page)).toContainText(/Roughly \d\d MB\./)
   await showMore()
   await page.getByLabel('Number the files in the order of the playlist').check()
   await only('2 to 3')
   await save('2 videos').click()
-  await expect(savedTiles(page)).toHaveCount(2)
+  await expect(await savedTiles(page)).toHaveCount(2)
   expect(readdirSync(folder)).toEqual(['Kites'])
   expect(readdirSync(join(folder, 'Kites'))).toEqual([
     expect.stringMatching(/^2 - /),
@@ -141,15 +154,13 @@ test('pauses, moves, changes and removes a playlist as a whole', async () => {
   await expect(now(page)).toHaveCount(0)
 
   await expect(queueRows(page).first()).toContainText('Kites 1')
-  await button(page, 'Change list').click()
-  await button(page, 'Move up: Slow kites').click()
+  await useMenu(page, 'Slow kites', 'Move up')
   await expect(button(page, 'Move up: Slow kites')).toBeDisabled()
   await expect(queueRows(page).first()).toContainText('Slow kites')
-  await button(page, 'Done changing').click()
 
-  await button(page, 'More: Slow kites').click()
+  // The menu is still open after the move.
   await button(page, 'Change quality: Slow kites').click()
-  await page.getByLabel('Quality', { exact: true }).selectOption('mp3-high')
+  await panel(page).getByRole('combobox', { name: 'Quality' }).selectOption('mp3-high')
   await button(page, 'Save choice').click()
   await expect(group()).toContainText('Audio only (MP3, high)')
   await expect(queueRows(page).last()).toContainText('Best quality')
@@ -174,6 +185,7 @@ test('waits after a restart, and goes on where it was', async () => {
   await expect(group('Two kinds')).toContainText('1 saved, 1 being saved, 1 waiting')
   await app.close()
   await open(profile)
+  await openPart(page, 'Downloading')
   await expect(group('Two kinds')).toContainText('1 saved, 2 waiting')
   await expect(now(page)).toHaveCount(0)
   await button(page, 'Start: Two kinds').click()

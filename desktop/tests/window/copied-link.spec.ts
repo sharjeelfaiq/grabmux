@@ -58,8 +58,8 @@ test('fills in a copied video link once the notice is confirmed, and only once',
 
 test('tells about a link at once only when the user wants that', async () => {
   await page.getByRole('button', { name: 'I understand' }).click()
-  await openSettings(page, 'Saving')
-  const choice = page.getByRole('combobox', { name: 'Copied links' })
+  await openSettings(page, 'App', 'Use copied links')
+  const choice = page.getByRole('combobox', { name: 'Use copied links' })
   await choice.selectOption('Also tell me at once')
   await app.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()[0]!.isFocused = () => false
@@ -84,7 +84,7 @@ test('tells about a link at once only when the user wants that', async () => {
   await expect(videoTitle(page)).toHaveText('First video')
 
   await closePanel(page)
-  await openSettings(page, 'Saving')
+  await openSettings(page, 'App', 'Use copied links')
   await choice.selectOption('Off')
   await copy(linkOf('works_00002'))
   await page.waitForTimeout(1500)

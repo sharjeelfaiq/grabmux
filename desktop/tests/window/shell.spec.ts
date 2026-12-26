@@ -6,7 +6,7 @@ import { SETTINGS_GROUPS } from '../../../shared/src/ui/settings-choices'
 import { fakeDetails, linkOf, sampleVideo } from './fake-details'
 import { launchApp, newProfile, projectRoot } from './launch'
 import { pasteLink } from './paste'
-import { button, openSettings, panel, saveFolder } from './screen'
+import { button, openOption, openPart, openSettings, panel, partButton, saveFolder } from './screen'
 
 const electronPath = createRequire(import.meta.url)('electron') as string
 
@@ -24,17 +24,21 @@ async function expectToFit(page: Page) {
   await check()
   for (const group of SETTINGS_GROUPS) {
     await openSettings(page, group)
-    await expect(page.getByRole('heading', { name: group, exact: true })).toBeVisible()
-    await expect(button(page, 'Done')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('region', { name: group, exact: true })).toBeVisible()
+    // With everything in it unfolded.
+    const folded = page.getByRole('main').locator('[aria-expanded=false]')
+    for (let left = await folded.count(); left > 0; left -= 1) await folded.first().click()
+    await expect(folded).toHaveCount(0)
+    await expect(partButton(page, 'Saved')).toBeInViewport({ ratio: 1 })
     await check()
   }
   await button(page, 'About and licences').click()
   await check()
   await openAgain(page)
-  await openSettings(page, 'Sign-ins')
   await button(page, 'Which sites work').click()
   await check()
-  await button(page, 'Done').click()
+  await openAgain(page)
+  await openPart(page, 'Saved')
 }
 const openAgain = (page: Page) => button(page, 'Back to Settings').click()
 
@@ -47,27 +51,31 @@ test('reaches every page with the keyboard', async () => {
     // The link field has the focus at the start, and the order is the one on the screen.
     const link = page.getByLabel('Video link')
     await expect(link).toBeFocused()
-    for (const name of ['Paste', 'Change folder', 'I understand', 'Settings']) {
+    for (const name of ['Paste', /Change folder$/, 'I understand']) {
       await page.keyboard.press('Tab')
-      await expect(button(page, name)).toBeFocused()
+      await expect(page.getByRole('button', { name })).toBeFocused()
     }
+    // Before the field are the logo and Settings, in the title bar.
+    await link.focus()
+    await page.keyboard.press('Shift+Tab')
+    await expect(button(page, 'Settings')).toBeFocused()
     await expect(button(page, 'Settings')).toHaveCSS('outline-style', 'solid')
     await page.keyboard.press('Enter')
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
-    await expect(button(page, 'Done')).toBeFocused()
+    await expect(button(page, 'Settings')).toBeFocused()
     await page.keyboard.press('Tab')
     const groups = page.getByRole('navigation', { name: 'Settings' })
     await expect(groups.getByRole('button', { name: 'Saving' })).toBeFocused()
     await expect(groups.locator('[aria-current=page]')).toHaveText('Saving')
 
     // About is a part of Settings, and the way back gets the focus.
-    await openSettings(page, 'App')
+    await openSettings(page, 'Help')
     await button(page, 'About and licences').focus()
     await page.keyboard.press('Space')
     await expect(page.getByRole('heading', { level: 1, name: 'About and licences' })).toBeVisible()
     await expect(button(page, 'Back to Settings')).toBeFocused()
     await page.keyboard.press('Enter')
-    await expect(groups.locator('[aria-current=page]')).toHaveText('App')
+    await expect(groups.locator('[aria-current=page]')).toHaveText('Help')
   } finally {
     await app.close()
   }
@@ -80,11 +88,11 @@ test('opens a panel that Escape closes, and goes on at the link', async () => {
     const video = { ...sampleVideo, subtitles: [{ id: 'en', name: 'English', isAutomatic: false }] }
     await fakeDetails(app, { sample_0001: { reply: { status: 'ok', video } } })
     await pasteLink(page, linkOf('sample_0001'))
-    await panel(page)
-      .getByRole('button', { name: /^Subtitles/ })
-      .click()
+    await openOption(page, 'Subtitles')
     await expect(page.getByRole('dialog', { name: 'Subtitles' })).toBeVisible()
     // One step back, and only then out of the panel.
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog', { name: 'Options' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog', { name: 'Video' })).toBeVisible()
     await page.keyboard.press('Escape')

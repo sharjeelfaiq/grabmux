@@ -27,7 +27,7 @@ test('saves a video of TikTok, and names it in the queue and the history', async
     await expect(lastDownload(page)).toContainText('Saved and checked')
     expect(readdirSync(folder)).toEqual(['Kite video [7300000000000000001].mp4'])
 
-    await expect(savedTiles(page)).toContainText(['Kite video'])
+    await expect(await savedTiles(page)).toContainText(['Kite video'])
   } finally {
     await app.close()
   }
@@ -59,7 +59,7 @@ test('lists the videos of a post, and saves the chosen ones together', async () 
     await expect(downloadButton(page)).toBeDisabled()
     for (const box of await post.getByRole('checkbox').all()) await box.check()
     await buttons.getByRole('button', { name: /^Download 2 videos/ }).click()
-    await expect(savedTiles(page)).toHaveCount(2)
+    await expect(await savedTiles(page)).toHaveCount(2)
     expect(readdirSync(folder).sort()).toEqual([
       'Video by kites [CKitePost02-2].mp4',
       'Video by kites [CKitePost02-3].mp4',
