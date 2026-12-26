@@ -117,8 +117,12 @@ export class QueueAdditions {
     const longest = Math.max(...input.videos.map(({ place }) => place))
     const digits = input.isNumbered ? `${longest}`.length : 0
     const { groups } = this.options.queue
-    const followed = isFollowed ? input.keptId : undefined
-    const group = groups.add(input.name, digits, input.isAlbum, followed)
+    const { isAlbum, keptId } = input
+    const group = groups.add(input.name, digits, {
+      isAlbum,
+      followedList: isFollowed ? keptId : undefined,
+      collection: keptId === undefined ? null : this.options.kept.collection(keptId),
+    })
     const ids = this.queue.addAll(this.withSubtitles(videos, input.subtitles), input.quality, group)
     // The list in the window shows this one.
     void this.options.pictures.save(first.id)

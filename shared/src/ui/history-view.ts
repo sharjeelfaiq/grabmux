@@ -12,8 +12,15 @@ export interface HistoryView {
   words: string
   place: Place
   order: 'newest' | 'largest'
+  /** Only the videos of this one. Null for all. */
+  collection: number | null
 }
-export const WHOLE_HISTORY: HistoryView = { words: '', place: 'all', order: 'newest' }
+export const WHOLE_HISTORY: HistoryView = {
+  words: '',
+  place: 'all',
+  order: 'newest',
+  collection: null,
+}
 
 export const ORDERS: { value: HistoryView['order']; label: string }[] = [
   { value: 'newest', label: 'Newest first' },
@@ -55,8 +62,13 @@ export function placesIn(all: readonly { videoId: string }[]): { value: Place; l
   ]
 }
 
+/** Also when it is only a collection. */
 export const isWhole = ({ words, place, order }: HistoryView): boolean =>
   words.trim() === '' && place === 'all' && order === 'newest'
+
+/** The videos of a collection, or all. */
+export const inCollection = (saved: HistoryList, id: number | null): HistoryList =>
+  id === null ? saved : saved.filter(({ collections }) => collections?.includes(id))
 
 /** A few videos need no search, unless one is going on. */
 export const canSearch = (count: number, view: HistoryView): boolean =>
@@ -67,18 +79,20 @@ export function historyEntries(
   saved: HistoryList,
   failed: FailedList,
   filter: HistoryFilter,
-  { words, place, order }: HistoryView,
+  { words, place, order, collection }: HistoryView,
 ): HistoryEntry[] {
   const hasWords = titleHas(words)
   const isWanted = (item: { videoId: string; title: string }) =>
     (place === 'all' || place === placeOf(item)) && hasWords(item.title)
   const entries: HistoryEntry[] = []
-  for (const item of saved) {
+  for (const item of inCollection(saved, collection)) {
     if ((filter !== 'all' && filter !== kindOf(item)) || !isWanted(item)) continue
     const { id, finishedAt: time, bytes } = item
     entries.push({ kind: 'saved', key: `saved-${id}`, time, bytes: bytes ?? 0, item })
   }
-  for (const item of filter === 'all' || filter === 'failed' ? failed : []) {
+  // One that was not saved is in no collection.
+  const showsFailed = collection === null && (filter === 'all' || filter === 'failed')
+  for (const item of showsFailed ? failed : []) {
     if (!isWanted(item)) continue
     entries.push({ kind: 'failed', key: `failed-${item.id}`, time: item.failedAt, bytes: 0, item })
   }

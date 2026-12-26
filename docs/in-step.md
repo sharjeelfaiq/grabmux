@@ -48,6 +48,7 @@ is not there yet.
 | F42         | Move to another device                               | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F54         | Send between phone and PC                            | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F55         | Read the text of a video                             | yes     | yes    | yes                    | yes                            | GM-266  |
+| F56         | Sort saved videos into collections                   | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F25         | Only on Wi-Fi or without a data limit                | yes     | yes    | from Settings          | from Settings                  | no (d)  |
 | F40         | Speed limit, several pieces, proxy, IPv4             | yes     | yes    | from Settings          | from Settings                  | no (d)  |
 | F30         | Websites that nobody tested                          | yes     | yes    | yes                    | no (b)                         | no (d)  |
@@ -120,6 +121,7 @@ A new action, setting, option or tool needs a place here.
 | Move to another device                          | `saveBackup`, `openBackup`, `addBackupVideos`                                                                                                                      |
 | Send between phone and PC                       | `openSending`, `answerSending`, `closeSending`, `onSending`, `getDevices`, `forgetDevice`                                                                          |
 | Read the text of a video                        | `getText`, `stopText`, `copyText`, `saveText`, `--text`, `--language`, `read_text`                                                                                 |
+| Sort saved videos into collections              | `getCollections`, `changeCollections`                                                                                                                              |
 | Only on Wi-Fi or without a data limit           | `onlyFreeConnection`, `allowData`                                                                                                                                  |
 | Speed limit, several pieces, proxy, IPv4        | `speedLimit`, `severalPieces`, `proxy`, `onlyIPv4`, `liftSpeedLimit`, `getProxy`, `saveProxy`, `deleteProxy`, `testConnection`                                     |
 | Websites that nobody tested                     | `untestedSites`, `--untested-site`                                                                                                                                 |

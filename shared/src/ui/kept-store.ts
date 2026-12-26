@@ -38,6 +38,9 @@ interface KeptStore extends Choices {
   /** When the new videos of that list are saved by themselves, or null. */
   follow: FollowTimes | null
   chooseFollow: (change: Partial<FollowTimes> | null) => void
+  /** Where its new videos are put, or null. */
+  collection: number | null
+  chooseCollection: (collection: number | null) => void
   change: (list: KeptList | null) => void
   saveChange: () => Promise<void>
   /** For a list whose new videos are saved by themselves. */
@@ -121,22 +124,26 @@ export const useKeptStore = create<KeptStore>((set, get) => {
     follow: null,
     chooseFollow: (change) =>
       set({ follow: change && { ...(get().follow ?? USUAL_TIMES), ...change } }),
+    collection: null,
+    chooseCollection: (collection) => set({ collection }),
     change: (list) =>
       set({
         changing: list,
         problem: null,
         ...(list && {
           folder: list.folder,
+          collection: list.collection,
           follow: list.follow && { every: list.follow.every, at: list.follow.at },
           ...toChoices(list),
         }),
       }),
     saveChange: async () => {
-      const { changing, folder, follow } = get()
+      const { changing, folder, follow, collection } = get()
       if (!changing || folder.trim() === '') return
       const { quality } = chosenIn(get())
       const { id } = changing
-      const isSaved = await update(() => grabmux.changeKeptList({ id, quality, folder, follow }))
+      const wish = { id, quality, folder, follow, collection }
+      const isSaved = await update(() => grabmux.changeKeptList(wish))
       if (isSaved) set({ changing: null })
     },
     pause: async (id, isPaused) =>

@@ -78,7 +78,9 @@ async function saved(
         ? { ...job.details, durationSeconds: recordedSeconds ?? null }
         : job.details
     const isSplit = job.split !== undefined && !notes.includes('not-split')
-    history.add(details, isSplit ? quality : withSplit(quality, undefined), file, files)
+    const usedQuality = isSplit ? quality : withSplit(quality, undefined)
+    const id = history.add(details, usedQuality, file, files)
+    history.collections.put(job.place?.collection ?? null, [id])
     void pictures.save(job.details.id)
   } catch (error) {
     // The video is saved, and that matters more than the list.

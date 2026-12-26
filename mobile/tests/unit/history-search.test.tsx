@@ -10,6 +10,7 @@ Object.assign(globalThis, {
     onQueueChange: () => () => undefined,
     onSending: () => () => undefined,
     getPicture: () => Promise.resolve(null),
+    getCollections: () => Promise.resolve([]),
     getHistory: () => Promise.resolve(items),
     getFailed: () => Promise.resolve([]),
     getRemembered: () => Promise.resolve([]),

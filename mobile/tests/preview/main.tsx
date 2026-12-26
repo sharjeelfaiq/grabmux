@@ -144,7 +144,7 @@ const history = is('first')
             videoId: `vimeo:${id}`,
           }))
         : []),
-    ]
+    ].map((item) => (is('sorted') ? { ...item, collections: [(item.id % 2) + 1] } : item))
 const queued = (id: number, title: string, state: QueueState['items'][number]['state']) =>
   ({
     id,
@@ -246,6 +246,13 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
       ]
     : [],
   getHistory: history,
+  getCollections: is('sorted')
+    ? [
+        { id: 1, name: 'Astronomy' },
+        { id: 2, name: 'For the weekend' },
+        { id: 3, name: 'Recipes' },
+      ]
+    : [],
   getRemembered: is('marks') ? marks : [],
   getFailed: [],
   getProxy: {
@@ -330,6 +337,7 @@ if (is('kept')) {
     isGone: false,
     found: 0,
     follow: null,
+    collection: null,
   } as const
   const follow = {
     every: 'day',
@@ -444,6 +452,7 @@ if (is('backup')) {
     system: 'Windows',
     videos: 41,
     known: 3,
+    collections: 2,
   } as const
   useBackupStore.setState({ opened: { ...opened, settings: { theme: 'dark' } } })
 }
@@ -518,6 +527,15 @@ if (is('send')) {
   setTimeout(() => {
     useSendStore.getState().show(1)
     if (step) useSendStore.setState({ state: { ...state, step } as never })
+  }, 300)
+}
+if (is('sorted')) {
+  const { useCollectionStore } = await import('@shared/ui/collection-store')
+  setTimeout(() => {
+    const { showFor, showOne, showCollections } = useCollectionStore.getState()
+    if (is('of')) showFor({ ...saved(2, 'The moon through a small telescope', day) })
+    if (is('all')) showCollections()
+    if (is('one')) showOne(1)
   }, 300)
 }
 if (is('says')) {

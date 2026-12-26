@@ -20,6 +20,7 @@ Object.assign(globalThis, {
   grabmux: {
     onDownloadEvent: () => () => undefined,
     onQueueChange: () => () => undefined,
+    getCollections: () => Promise.resolve([]),
     ...{ getText, copyText, saveText, stopText },
   },
 })

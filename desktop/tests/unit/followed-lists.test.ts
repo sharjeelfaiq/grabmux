@@ -38,7 +38,8 @@ const entry = (id: string): ListEntry => ({
 })
 const lists = {
   list: () => kept.list(),
-  change: ({ id }: { id: number }) => kept.change(id, quality, 'Kites'),
+  change: ({ id }: { id: number }) =>
+    kept.change({ id, quality, folder: 'Kites', collection: null }),
   look: ({ id }: { id: number }) => {
     asked.push(id)
     const answer = site[id] ?? []
@@ -115,7 +116,7 @@ function keep(name = 'kites', ...videos: string[]): number {
   return id
 }
 const wanted = (id: number, follow: { every: 'day' | 'week'; at: string } | null = DAILY) =>
-  followed.change({ id, quality, folder: 'Kites', follow })
+  followed.change({ id, quality, folder: 'Kites', follow, collection: null })
 async function follow(...videos: string[]): Promise<number> {
   const id = keep('kites', ...videos)
   wanted(id)

@@ -21,6 +21,8 @@ const historyList = z.array(
     files: z
       .array(z.object({ title: z.string(), file: z.string(), bytes: z.number().nullable() }))
       .optional(),
+    /** The numbers of its collections. */
+    collections: z.array(z.number()).optional(),
   }),
 )
 export type HistoryList = z.infer<typeof historyList>

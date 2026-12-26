@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { useCollectionStore } from '@shared/ui/collection-store'
 import { useHistoryList } from '@shared/ui/history-list'
 import { STILL_KNOWN } from '@shared/ui/saved-before'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { useSendStore } from '@shared/ui/send-store'
 import { sendName } from '@shared/ui/send-view'
+import { CollectionLine } from '@/components/collections'
 import { DeleteDialog } from '@/components/delete-dialog'
 import { OrderMenu } from '@/components/history-order'
 import { FailedTile, SavedTile } from '@/components/saved-tile'
@@ -18,7 +20,8 @@ const STEP = 24
 /** Every saved video with its picture, and the downloads that failed for good. */
 export function Saved() {
   const { problem, show } = useHistoryStore()
-  const { entries, search, nothing, filter, filters, total, isEmpty } = useHistoryList()
+  const { entries, search, nothing, filter, filters, total, isEmpty, emptyCollection } =
+    useHistoryList()
   const [count, setCount] = useState(STEP)
   const [isAsking, setIsAsking] = useState(false)
   const shown = entries.slice(0, count)
@@ -28,6 +31,7 @@ export function Saved() {
   const words = search?.view.words.trim()
   return (
     <section aria-label="Saved videos" className="space-y-4">
+      <CollectionLine />
       {!isEmpty && (
         <div className="flex flex-wrap items-center gap-x-5">
           <div className="mr-auto">
@@ -54,6 +58,11 @@ export function Saved() {
         <p className="text-muted-foreground">
           {isEmpty ? 'Your videos will be here once they are saved.' : nothing}
         </p>
+      )}
+      {emptyCollection !== null && (
+        <Button onClick={() => useCollectionStore.getState().showOne(emptyCollection)}>
+          Add videos
+        </Button>
       )}
       <Moving
         as="ul"

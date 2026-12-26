@@ -37,6 +37,7 @@ import { sessionRequests, type SessionReply } from './messages/session'
 import { sponsorRequests, type SponsorReply } from './messages/sponsors'
 import { aboutRequests, type About } from './messages/about'
 import { aiRequests, type AiSetup } from './messages/ai-apps'
+import { collectionRequests, type Collection } from './messages/collections'
 import { sendRequests, type SendDevices, type SendState } from './messages/send'
 import { videoTextRequests, type TextOutcome, type VideoTextReply } from './messages/video-text'
 import type { ChannelTab } from './list-link'
@@ -63,6 +64,7 @@ export * from './messages/sponsors'
 export * from './messages/about'
 export * from './messages/ai-apps'
 export * from './messages/send'
+export * from './messages/collections'
 export * from './messages/video-text'
 
 /** Each request with the message it accepts and the answer it gives. */
@@ -78,6 +80,7 @@ export const requests = {
   ...backupRequests,
   ...linkFileRequests,
   ...sendRequests,
+  ...collectionRequests,
   ...videoTextRequests,
   ...connectionRequests,
   ...updateRequests,
@@ -164,6 +167,8 @@ export interface GrabmuxApi {
   /** Answers with a problem or null. */
   deleteSavedFiles(input: RequestInput<'history:delete-files'>): Promise<string | null>
   clearHistory(): Promise<HistoryList>
+  getCollections(): Promise<Collection[]>
+  changeCollections(input: RequestInput<'collections:change'>): Promise<Collection[]>
   getRemembered(): Promise<RememberedList>
   openRemembered(input: RequestInput<'remembered:open'>): Promise<string | null>
   clearRemembered(): Promise<RememberedList>
