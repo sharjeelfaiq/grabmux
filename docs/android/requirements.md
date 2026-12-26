@@ -54,6 +54,19 @@ with its rules (GM-135). The Android app gets the same. Differences known so far
 | F41 | A start at a chosen time needs a permission for exact alarms, which is asked for only when it is used                                   |
 | F43 | Android only. No open folder with WhatsApp statuses is known on Windows                                                                 |
 
+### WhatsApp statuses (F43)
+
+WhatsApp keeps the photos and videos of statuses that the user has watched in a folder on the phone,
+for about 24 hours. Grabmux shows them on a page of its own and copies what the user ticks.
+
+- The button for it is there only when WhatsApp or WhatsApp Business is installed.
+- The user gives the folder once in Android's own picker. Grabmux gets the right to read it, not to
+  change it, and asks for no permission for all files. The folder is read only while the page is open.
+- A copy is the same file, byte for byte. It goes to the save folder and never replaces another file.
+- The history keeps the name of WhatsApp's file, to mark what was saved. It keeps no link and does not
+  say who posted the status.
+- Statuses with only text or a voice message are left out, because there is no photo or video of them.
+
 ## Things that Android does not have
 
 | On Windows                                  | On Android                                                                                         |

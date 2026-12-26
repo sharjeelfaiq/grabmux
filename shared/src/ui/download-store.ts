@@ -94,17 +94,18 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
     const { status } = get().download
     if (status === 'starting' || status === 'running') return
     set({ download: { status: 'starting' } })
+    const closeVideo = closerOfVideo()
     try {
       const reply = await ask()
       if (reply.ok) {
         const { jobId, warnings } = reply
         const job = { jobId, video, choice, warnings }
         set({ download: { status: 'running', ...job, progress: null, isStopping: false } })
-        useVideoStore.getState().changeLink('', true)
+        closeVideo()
       } else if (reply.problem === 'waits') {
         // It is in the queue, until there is a connection that costs no data.
         set({ download: { status: 'idle' } })
-        useVideoStore.getState().changeLink('', true)
+        closeVideo()
       } else {
         set({ download: { status: 'idle', refusal: reply.message } })
         showVideo({ video, choice })
@@ -160,6 +161,28 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
     close: () => set({ download: { status: 'idle' } }),
   }
 })
+
+/** Whether a download runs. The answer to one that was just asked for decides it. */
+export function isDownloadRunning(): Promise<boolean> {
+  return new Promise((tell) => {
+    const look = ({ download: { status } }: DownloadStore) => {
+      if (status === 'starting') return
+      stop()
+      tell(status === 'running')
+    }
+    const stop = useDownloadStore.subscribe(look)
+    look(useDownloadStore.getState())
+  })
+}
+
+/** Closes the video that is shown now, unless the user has pasted something else meanwhile. */
+function closerOfVideo(): () => void {
+  const before = useVideoStore.getState()
+  return () => {
+    const { link, state, changeLink } = useVideoStore.getState()
+    if (link === before.link && state.status === before.state.status) changeLink('', true)
+  }
+}
 
 function afterEvent(download: RunningDownload, event: DownloadEvent): DownloadState {
   const { jobId, video, choice } = download

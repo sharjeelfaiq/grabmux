@@ -1,6 +1,5 @@
 package app.grabmux.engine
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -10,7 +9,6 @@ import com.facebook.react.bridge.ReactContext
 import com.facebook.react.jstasks.HeadlessJsTaskConfig
 import com.facebook.react.jstasks.HeadlessJsTaskContext
 import expo.modules.kotlin.Promise
-import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.functions.Queues
@@ -18,6 +16,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -27,7 +26,8 @@ class GrabmuxEngineModule : Module() {
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
   private val engine by lazy { EngineFiles(context) }
-  private val saving by lazy { Saving(context) }
+  private val saving by lazy { Saving(context).apply { deleteUnfinished() } }
+  private val statuses by lazy { Statuses(context) }
   private val copied by lazy { Copied(context) }
   private val installer by lazy { Installer(context) { sendEvent("onInstallProblem", mapOf("problem" to it)) } }
   private val programs by lazy {
@@ -38,7 +38,7 @@ class GrabmuxEngineModule : Module() {
     )
   }
   private val connections by lazy { Connections(context) { sendEvent("onConnection", mapOf("connection" to it)) } }
-  private var picking: Promise? = null
+  private val picking by lazy { Picking(context) }
 
   private suspend fun <T> inBackground(work: () -> T): T = withContext(Dispatchers.IO) { work() }
 
@@ -111,10 +111,7 @@ class GrabmuxEngineModule : Module() {
 
     // Finished videos
     AsyncFunction("saveVideo") Coroutine { source: String, tree: String?, name: String, type: String ->
-      inBackground {
-        if (tree == null) saving.toDownloads(File(source), name, type)
-        else saving.toFolder(File(source), tree, name, type)
-      }
+      inBackground { save({ File(source).inputStream() }, tree, name, type) }
     }
     AsyncFunction("savedBytes") Coroutine { uri: String -> inBackground { saving.bytes(uri) } }
     AsyncFunction("describeFolder") Coroutine { tree: String -> inBackground { saving.folder(tree) } }
@@ -122,24 +119,28 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("shareVideo") { uri: String, type: String -> saving.share(uri, type) }.runOnQueue(Queues.MAIN)
     AsyncFunction("showFolder") { tree: String? -> saving.showFolder(tree) }.runOnQueue(Queues.MAIN)
 
-    // Android's own pickers. Null when the user goes back without choosing.
-    AsyncFunction("pickFolder") { promise: Promise ->
-      pick(promise, PICK_FOLDER, Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
-    }.runOnQueue(Queues.MAIN)
-    AsyncFunction("pickFile") { promise: Promise ->
-      pick(
-        promise,
-        PICK_FILE,
-        Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),
-      )
-    }.runOnQueue(Queues.MAIN)
-    OnActivityResult { _, answer ->
-      val uri = answer.data?.data.takeIf { answer.resultCode == Activity.RESULT_OK }
-      when (answer.requestCode) {
-        PICK_FOLDER -> finishPicking { uri?.let { saving.keep(it) } }
-        PICK_FILE -> finishPicking { uri?.let(::copyPicked) }
+    // The statuses that WhatsApp keeps on the phone
+    AsyncFunction("statusApps") Coroutine { -> inBackground { statuses.installed() } }
+    AsyncFunction("listStatuses") Coroutine { app: String -> inBackground { statuses.list(app) } }
+    AsyncFunction("statusPicture") Coroutine { uri: String -> inBackground { statuses.picture(uri) } }
+    AsyncFunction("saveStatus") Coroutine { uri: String, tree: String?, name: String, type: String ->
+      inBackground {
+        save({ statuses.open(uri) }, tree, name, type)
       }
     }
+
+    // Android's own pickers. Null when the user goes back without choosing.
+    AsyncFunction("pickFolder") { promise: Promise ->
+      picking.ask(appContext.throwingActivity, Picking.FOLDER, promise, saving::keep)
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("pickFile") { promise: Promise ->
+      picking.ask(appContext.throwingActivity, Picking.FILE, promise, picking::copy)
+    }.runOnQueue(Queues.MAIN)
+    // False for a folder of something else.
+    AsyncFunction("pickStatusFolder") { app: String, promise: Promise ->
+      picking.ask(appContext.throwingActivity, statuses.picker(app), promise) { statuses.keep(app, it) }
+    }.runOnQueue(Queues.MAIN)
+    OnActivityResult { _, answer -> picking.answer(answer.requestCode, answer.resultCode, answer.data) }
 
     // Work that goes on behind other apps
     AsyncFunction("startWork") { title: String, text: String, percent: Double?, cancel: String? ->
@@ -195,45 +196,9 @@ class GrabmuxEngineModule : Module() {
     }
   }
 
-  private fun pick(promise: Promise, code: Int, intent: Intent) {
-    picking?.resolve(null)
-    picking = promise
-    try {
-      appContext.throwingActivity.startActivityForResult(intent, code)
-    } catch (error: Exception) {
-      picking = null
-      promise.reject(CodedException("This phone has no app for choosing files", error))
-    }
-  }
-
-  private fun finishPicking(read: () -> String?) {
-    val promise = picking ?: return
-    picking = null
-    try {
-      promise.resolve(read())
-    } catch (error: Exception) {
-      promise.reject(CodedException(error.message ?: "The choice could not be read", error))
-    }
-  }
-
-  /** A copy that the app deletes after reading. The size is limited, because any file can be chosen. */
-  private fun copyPicked(uri: Uri): String {
-    val target = File(context.cacheDir, "picked-${UUID.randomUUID()}")
-    val source = context.contentResolver.openInputStream(uri) ?: throw IOException("The file could not be opened")
-    source.use { input ->
-      target.outputStream().use { output ->
-        val buffer = ByteArray(64 * 1024)
-        var bytes = 0
-        while (bytes <= MAX_PICKED_BYTES) {
-          val read = input.read(buffer)
-          if (read < 0) break
-          output.write(buffer, 0, read)
-          bytes += read
-        }
-      }
-    }
-    return target.path
-  }
+  /** Without a folder, the file goes to Downloads. */
+  private fun save(source: () -> InputStream, tree: String?, name: String, type: String): Map<String, String> =
+    if (tree == null) saving.toDownloads(source, name, type) else saving.toFolder(source, tree, name, type)
 
   /** Each one is answered only once, also if Android shows the same start again. */
   private fun readOpened(intent: Intent): Map<String, String>? {
@@ -254,9 +219,6 @@ class GrabmuxEngineModule : Module() {
   }
 
   private companion object {
-    const val PICK_FOLDER = 7301
-    const val PICK_FILE = 7302
-    const val MAX_PICKED_BYTES = 2 * 1024 * 1024
     const val MAX_TEXT = 4000
     const val REPORT_EVERY_MS = 300
   }

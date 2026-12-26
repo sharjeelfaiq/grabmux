@@ -23,6 +23,16 @@ export interface Opened {
   page?: string
 }
 
+/** A photo or video that WhatsApp keeps of a status. */
+export interface StatusFile {
+  uri: string
+  name: string
+  type: string
+  /** In milliseconds. */
+  changedAt: number
+}
+export type StatusApp = 'com.whatsapp' | 'com.whatsapp.w4b'
+
 type Events = {
   onOutput: (event: { id: number; source: 'stdout' | 'stderr'; lines: string[] }) => void
   /** The code is 137 or -9 for a program that was stopped. */
@@ -87,6 +97,29 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   shareVideo(uri: string, type: string): Promise<void>
   showFolder(folder: string | null): Promise<void>
   pickFolder(): Promise<string | null>
+  /** Which of them are on this phone. */
+  statusApps(): Promise<StatusApp[]>
+  /**
+   * The state "taken-back" means that the user or Android ended the access to the folder, and "failed"
+   * that it could not be read this time.
+   */
+  listStatuses(
+    app: StatusApp,
+  ): Promise<
+    | { state: 'not-chosen' | 'taken-back' | 'missing' | 'failed' }
+    | { state: 'found'; items: StatusFile[] }
+  >
+  /** A small JPEG as Base64. */
+  statusPicture(uri: string): Promise<string | null>
+  /** Copies it unchanged. Without a folder, it goes to Downloads. */
+  saveStatus(
+    uri: string,
+    folder: string | null,
+    name: string,
+    type: string,
+  ): Promise<{ uri: string; name: string }>
+  /** False for a folder that is not of this app, and null when the user chose none. */
+  pickStatusFolder(app: StatusApp): Promise<boolean | null>
   /** Answers with the path of a copy. */
   pickFile(): Promise<string | null>
 

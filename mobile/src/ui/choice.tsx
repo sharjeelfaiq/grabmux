@@ -5,7 +5,7 @@ import { RADIUS, useColours } from './colours'
 import { Text } from './text'
 
 /** Only a drawing. The row around it is the control. */
-function Mark({ isChosen, isRound }: { isChosen: boolean; isRound: boolean }) {
+export function Mark({ isChosen, isRound }: { isChosen: boolean; isRound: boolean }) {
   const colours = useColours()
   return (
     <View

@@ -10,7 +10,9 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
 
 /**
  * Finished videos, in the phone's Downloads or in a folder that the user chose. Android asks for
@@ -20,7 +22,7 @@ internal class Saving(private val context: Context) {
   private val resolver get() = context.contentResolver
 
   /** Android itself changes the name if there is such a file already. */
-  fun toDownloads(source: File, name: String, type: String): Map<String, String> {
+  fun toDownloads(source: () -> InputStream, name: String, type: String): Map<String, String> {
     val uri = namesFrom(name).firstNotNullOfOrNull { placeInDownloads(it, type) }
       ?: throw IOException("EIO: Android gave no place in Downloads")
     return fill(uri, source, name) {
@@ -64,7 +66,7 @@ internal class Saving(private val context: Context) {
   }
 
   /** The app that manages the folder also changes the name if there is such a file already. */
-  fun toFolder(source: File, tree: String, name: String, type: String): Map<String, String> {
+  fun toFolder(source: () -> InputStream, tree: String, name: String, type: String): Map<String, String> {
     // Each app that manages folders has its own errors for one that is gone.
     val uri = try {
       DocumentsContract.createDocument(resolver, rootOf(Uri.parse(tree)), type, name)
@@ -74,19 +76,36 @@ internal class Saving(private val context: Context) {
     return fill(uri, source, name) {}
   }
 
-  private fun fill(uri: Uri, source: File, name: String, finish: () -> Unit): Map<String, String> {
+  /** Of copies during which Android ended the app. In Downloads, Android would keep them for a week. */
+  fun deleteUnfinished() = change { files -> files.filterTo(mutableSetOf(), ::isLeftBehind) }
+
+  /** A copy that cannot be deleted now is tried again the next time. */
+  private fun isLeftBehind(uri: String) = !delete(Uri.parse(uri)) && bytes(uri) != null
+
+  @Synchronized
+  private fun change(files: (Set<String>) -> Set<String>): Boolean {
+    val known = context.getSharedPreferences("saving", Context.MODE_PRIVATE)
+    return known.edit().putStringSet("unfinished", files(known.getStringSet("unfinished", null).orEmpty())).commit()
+  }
+
+  private fun fill(uri: Uri, source: () -> InputStream, name: String, finish: () -> Unit): Map<String, String> {
+    val unfinished = uri.toString()
+    change { it + unfinished }
+    var isLeft = false
     try {
       val target = resolver.openFileDescriptor(uri, "w") ?: throw IOException("EIO: the new file could not be opened")
       target.use {
-        java.io.FileOutputStream(it.fileDescriptor).use { output ->
-          source.inputStream().use { input -> input.copyTo(output, BUFFER) }
+        FileOutputStream(it.fileDescriptor).use { output ->
+          source().use { input -> input.copyTo(output, BUFFER) }
           output.fd.sync()
         }
       }
       finish()
     } catch (error: Exception) {
-      delete(uri)
+      isLeft = isLeftBehind(unfinished)
       throw error
+    } finally {
+      if (!isLeft) change { it - unfinished }
     }
     return mapOf("uri" to uri.toString(), "name" to (ask(uri, OpenableColumns.DISPLAY_NAME) { getString(0) } ?: name))
   }

@@ -5,6 +5,7 @@ import * as fs from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, extname, join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { statusEngine } from './statuses'
 
 // The native part of the app for tests on this computer. Files and programs are real ones:
 // scripts/engine/build.sh host makes the programs. Android itself is played by "phone".
@@ -39,6 +40,8 @@ export const phone = {
   opener: null as { text?: string; page?: string } | null,
   downloadsFromWeb: new Map<string, Buffer>(),
   installed: [] as string[],
+  /** Why no file can be saved. */
+  savingFails: null as string | null,
   hasEngine: fs.existsSync(join(host, 'libgrabmux_ffmpeg.so')),
   send: (event: string, message?: unknown) => events.emit(event, message),
 }
@@ -156,7 +159,13 @@ const engine = {
   readSecret: async (path: string) =>
     Buffer.from(fs.readFileSync(path, 'utf8'), 'base64').toString(),
 
+  ...statusEngine,
+  saveStatus: async (source: string, folder: string | null, name: string) => {
+    if (!fs.existsSync(source)) throw new Error('ENOENT: the status is gone')
+    return engine.saveVideo(source, folder, name)
+  },
   async saveVideo(source: string, folder: string | null, name: string) {
+    if (phone.savingFails) throw new Error(phone.savingFails)
     const target = folder ? phone.folders.get(folder)?.path : join(phone.downloads, 'Grabmux')
     if (!target) throw fail('EACCES', folder ?? '')
     fs.mkdirSync(target, { recursive: true })

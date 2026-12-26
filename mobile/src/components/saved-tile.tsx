@@ -1,6 +1,7 @@
 import type { FailedList, HistoryList } from '@shared/api'
 import { formatDuration } from '@shared/format-duration'
 import { qualityName } from '@shared/quality'
+import { isStatus } from '@shared/status'
 import { linkTo } from '@shared/video-link'
 import { useCopyStore } from '@shared/ui/copy-store'
 import { dateText, dayText } from '@shared/ui/date-text'
@@ -61,10 +62,14 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
                 {entry('Show in folder', () => void open({ id, action: 'show' }))}
               </>
             )}
-            {entry('Download again', () =>
-              useVideoStore.getState().changeLink(linkTo(videoId), true),
+            {!isStatus(videoId) && (
+              <>
+                {entry('Download again', () =>
+                  useVideoStore.getState().changeLink(linkTo(videoId), true),
+                )}
+                {entry('Copy link', () => void copyLink(item))}
+              </>
             )}
-            {entry('Copy link', () => void copyLink(item))}
             {entry('Remove from list', () => void remove(id))}
             <Text size="small" tone="muted">
               {dateText(finishedAt)}. {savedFile(file).name}

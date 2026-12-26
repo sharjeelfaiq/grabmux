@@ -8,6 +8,12 @@
   <!-- Android itself asks the user before each new version of Grabmux. -->
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+  <!-- Whether WhatsApp is there. Without this, Android says that it is not. -->
+  <queries>
+    <package android:name="com.whatsapp" />
+    <package android:name="com.whatsapp.w4b" />
+  </queries>
+
   <application>
     <service
       android:name=".WorkService"

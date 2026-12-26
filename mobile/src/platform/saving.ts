@@ -14,6 +14,11 @@ const TYPES: Partial<Record<string, string>> = {
   ogg: 'audio/ogg',
   mp3: 'audio/mpeg',
   srt: 'application/x-subrip',
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  '3gp': 'video/3gpp',
 }
 
 const chosenFolder = (folder: string) => (folder === DOWNLOADS ? null : folder)
@@ -71,8 +76,22 @@ export async function moveWithoutOverwriting(
   const type = TYPES[extension.slice(1).toLowerCase()] ?? 'application/octet-stream'
   const saved = await engine.saveVideo(source, chosenFolder(folder), `${name}${extension}`, type)
   await engine.remove(source).catch(() => undefined)
-  return `${saved.uri}#${encodeURIComponent(saved.name)}`
+  return fileOf(saved)
 }
+
+/** The same for a file of another app, which stays as it is. */
+export async function copyToFolder(
+  { uri, type }: { uri: string; type: string },
+  folder: string,
+  title: string,
+): Promise<string> {
+  const ending = Object.keys(TYPES).find((one) => TYPES[one] === type) ?? type.split('/')[1]
+  const saved = await engine.saveStatus(uri, chosenFolder(folder), `${title}.${ending}`, type)
+  return fileOf(saved)
+}
+
+const fileOf = ({ uri, name }: { uri: string; name: string }) =>
+  `${uri}#${encodeURIComponent(name)}`
 
 const splitFile = (file: string) => {
   const [address = '', name = ''] = file.split('#')

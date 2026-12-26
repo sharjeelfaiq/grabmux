@@ -13,7 +13,7 @@ import { OutageTop } from '../components/outage'
 import { PermissionNotice } from '../components/permission-notice'
 import { SaveFolderLine } from '../components/save-folder'
 import { Saved } from '../components/saved'
-import { Brand, SettingsButton } from '../components/top-bar'
+import { Brand, SettingsButton, StatusButton } from '../components/top-bar'
 import { UndoBar } from '../components/undo-bar'
 import { UnfinishedDownloads } from '../components/unfinished-downloads'
 import { LargeLines } from '../ui/logo'
@@ -80,7 +80,8 @@ function FirstStart() {
           <Notices />
         </View>
       </ScrollView>
-      <View style={{ position: 'absolute', top: 6, right: 16 }}>
+      <View style={{ position: 'absolute', top: 6, right: 16, flexDirection: 'row', gap: 8 }}>
+        <StatusButton />
         <SettingsButton open={() => openPage('settings')} />
       </View>
     </View>

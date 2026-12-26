@@ -24,6 +24,7 @@ import { QueueStore } from '@shared/backend/queue/queue-store'
 import { Sessions } from '@shared/backend/session/sessions'
 import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
 import { createClient } from '@shared/client'
+import { isStatus } from '@shared/status'
 import * as Clipboard from 'expo-clipboard'
 import { join } from 'node:path'
 import { Appearance, AppState, Linking } from 'react-native'
@@ -37,6 +38,7 @@ import { showText } from '../store/text-store'
 import { createUpdater, type Web } from './app-updater'
 import { Events } from './events'
 import { linkIn } from './opened-link'
+import { createSaveStatus, statusPicture } from './save-status'
 import { WorkNotice } from './work-notice'
 
 const engineInfo: EngineInfo[] = [
@@ -122,6 +124,12 @@ export function startBackend(options: StartOptions) {
     Appearance.setColorScheme(theme === 'system' ? 'unspecified' : theme)
   applyTheme(settings.get().theme)
 
+  const history = new HistoryStore(database)
+  const pictures = new PictureStore(database, (id, address) =>
+    isStatus(id)
+      ? statusPicture(address)
+      : fetchPicture(id, address, (url, init) => fetch(url, init)),
+  )
   const backend: Backend = new Backend({
     version: options.version,
     appUpdates: new AppUpdates(options.version, () =>
@@ -145,11 +153,9 @@ export function startBackend(options: StartOptions) {
     applyTheme,
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
-    history: new HistoryStore(database),
+    history,
     failed: new FailedStore(database),
-    pictures: new PictureStore(database, (id, address) =>
-      fetchPicture(id, address, (url, init) => fetch(url, init)),
-    ),
+    pictures,
     fetchCover: (id, address) => fetchCover(id, address, (url, init) => fetch(url, init)),
     openFile: async (file) => {
       if (file.startsWith('licence:')) {
@@ -232,6 +238,11 @@ export function startBackend(options: StartOptions) {
       settings.set({ saveFolder: DOWNLOADS })
       return client.getSettings()
     },
+    saveStatus: createSaveStatus({
+      history,
+      pictures,
+      saveFolder: () => settings.get().saveFolder,
+    }),
     lookForUpdates: () => void updates.check().catch(() => undefined),
   }
 }
