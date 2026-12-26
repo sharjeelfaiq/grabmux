@@ -1,21 +1,13 @@
-import type { Site } from './sites'
-
-export type NotAVideo = 'playlist' | 'channel' | 'live' | 'story' | 'drama' | 'no-video'
-/** What a link of a site points to: a video, by the name that linkOnSite understands, or not. */
-type Target = { id: string } | { problem: NotAVideo }
-
-interface SiteLinks {
-  hosts: RegExp
-  read: (url: URL, parts: string[]) => Target
-  /** The address of a video. It never has the parts that tell the site who shared a link. */
-  link: (id: string) => string
-}
-
-const problem = (problem: NotAVideo): Target => ({ problem })
-const video = (id: string | null | undefined, form: RegExp, prefix = ''): Target =>
-  id && form.test(id) ? { id: prefix + id } : problem('no-video')
+import { problem, video, type SiteLinks, type Target } from './link-parts'
+import { LIVE_PAGE } from './live'
+import { CLIP, isClip, type KnownSite } from './sites'
+import { MUSIC_SITE_LINKS } from './music-site-links'
+import { POST_SITE_LINKS } from './post-site-links'
+import { STREAM_SITE_LINKS } from './stream-site-links'
+import { VIDEO_SITE_LINKS } from './video-site-links'
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
+const YOUTUBE_CLIP = /^Ug[\w-]{10,60}$/
 const NUMBER = /^\d{5,25}$/
 /** What a site makes for sharing. Only the site knows which video it means. */
 const SHORT = /^[\w-]{4,60}$/
@@ -29,11 +21,12 @@ function readYouTube(url: URL, [first = '', second = '']: string[]): Target {
       return !id && url.searchParams.has('list') ? problem('playlist') : video(id, YOUTUBE_ID)
     }
     case 'shorts':
+    case 'live':
       return video(second, YOUTUBE_ID)
+    case 'clip':
+      return video(second, YOUTUBE_CLIP, CLIP)
     case 'playlist':
       return problem('playlist')
-    case 'live':
-      return problem('live')
     case 'channel':
     case 'c':
     case 'user':
@@ -42,6 +35,9 @@ function readYouTube(url: URL, [first = '', second = '']: string[]): Target {
       return problem(first.startsWith('@') ? 'channel' : 'no-video')
   }
 }
+
+/** A stream has only the page of its account. */
+const TIKTOK_LIVE = /^@[\w.-]{1,40}\/live$/
 
 function readTikTok(url: URL, parts: string[]): Target {
   const [first = '', second, third] = parts
@@ -56,9 +52,11 @@ function readTikTok(url: URL, parts: string[]): Target {
   if (first === 'embed') return video(parts.at(-1), NUMBER)
   if (first === 'v') return video(second?.replace(/\.html$/, ''), NUMBER)
   if (first === 'shortdrama') return problem('drama')
+  // The videos with one sound, one effect or one tag.
+  if (first === 'music' || first === 'sticker' || first === 'tag') return problem('list')
   if (!first.startsWith('@')) return problem('no-video')
   if (second === 'video' || second === 'photo') return video(third, NUMBER)
-  if (second === 'live') return problem('live')
+  if (second === 'live') return video(first + LIVE_PAGE, TIKTOK_LIVE)
   return problem(second === 'playlist' || second === 'collection' ? 'playlist' : 'channel')
 }
 
@@ -104,7 +102,7 @@ function readFacebook(url: URL, parts: string[]): Target {
   }
   if (second === 'videos') return third ? video(parts.at(-1), NUMBER) : problem('channel')
   if (second === 'posts') return post(first, parts.at(-1))
-  return problem(second === 'live' ? 'live' : 'channel')
+  return problem('channel')
 }
 
 const INSTAGRAM_ID = /^[\w-]{5,60}$/
@@ -134,22 +132,58 @@ function readInstagram(_url: URL, parts: string[]): Target {
   if (first === 's') return readStory(['highlights', highlightIn(second)])
   // The name of the account can come first.
   const at = parts.findIndex((part) => /^(p|tv|reels?)$/.test(part))
-  // Such a page lists the videos with one sound.
-  if (parts[at + 1] === 'audio') return problem('no-video')
+  // Such pages list the videos with one sound or tag.
+  if (parts[at + 1] === 'audio' || (first === 'explore' && second === 'tags')) {
+    return problem('list')
+  }
   if (at === 0 || at === 1) return video(parts[at + 1], INSTAGRAM_ID)
   return problem(first && first !== 'explore' ? 'channel' : 'no-video')
 }
 
-const LINKS: Record<Site, SiteLinks> = {
+/** The addresses of X that are neither a post nor an account. */
+const X_PAGES = /^(|home|explore|i|intent|share|settings|messages|notifications|login|tos|privacy)$/
+
+function readX(url: URL, [first = '', second = '', third, fourth]: string[]): Target {
+  if (/(^|\.)t\.co$/i.test(url.hostname)) return video(first, SHORT, 't.co/')
+  if (first === 'statuses') return video(second, NUMBER)
+  if (first === 'i' && second === 'web') return video(fourth, NUMBER)
+  // What comes after it names one photo or video of the post. Grabmux shows all of its videos.
+  if (second === 'status') return video(third, NUMBER)
+  if (first === 'i' && (second === 'broadcasts' || second === 'spaces')) return problem('live')
+  if (first === 'hashtag' || first === 'search') return problem('list')
+  return problem(X_PAGES.test(first) ? 'no-video' : 'channel')
+}
+
+const REDDIT_ID = /^[a-z0-9]{2,12}$/i
+
+function readReddit(url: URL, parts: string[]): Target {
+  const [first = '', second = '', third, fourth] = parts
+  const [host = ''] = url.hostname.toLowerCase().split('.redd.it')
+  if (host === 'v') return video(first, SHORT, 'v.redd.it/')
+  if (/(^|\.)redd\.it$/i.test(url.hostname)) {
+    return host === 'i' || host === 'preview' ? problem('no-video') : video(first, REDDIT_ID)
+  }
+  if (first === 'comments' || first === 'gallery') return video(second, REDDIT_ID)
+  if (first === 'video') return video(second, SHORT, 'v.redd.it/')
+  // A community, or a person.
+  if (!/^(r|u|user)$/.test(first) || !NAME.test(second)) return problem('no-video')
+  if (third === 'comments') return video(fourth, REDDIT_ID)
+  // The Share button makes such links.
+  if (third === 's') return video(fourth, SHORT, `${first}/${second}/s/`)
+  return problem('channel')
+}
+
+const LINKS: Record<KnownSite, SiteLinks> = {
   youtube: {
     hosts: /^((www|m|music)\.)?youtube\.com$|^(www\.)?youtu\.be$/,
     read: readYouTube,
-    link: (id) => `https://www.youtube.com/watch?v=${id}`,
+    link: (id) => `https://www.youtube.com/${isClip(id) ? id : `watch?v=${id}`}`,
   },
   tiktok: {
     hosts: /^((www|m|vm|vt)\.)?tiktok\.com$/,
     read: readTikTok,
     link: (id) => {
+      if (id.startsWith('@')) return `https://www.tiktok.com/${id}`
       const [kind, short] = id.split('/')
       if (!short) return `https://www.tiktok.com/@/video/${id}`
       return kind === 't'
@@ -171,31 +205,41 @@ const LINKS: Record<Site, SiteLinks> = {
     read: readInstagram,
     link: (id) => `https://www.instagram.com/${id.includes('/') ? id : `p/${id}`}/`,
   },
+  x: {
+    hosts: /^((www|m|mobile)\.)?(x|twitter)\.com$|^t\.co$/,
+    read: readX,
+    link: (id) => (id.startsWith('t.co/') ? `https://${id}` : `https://x.com/i/status/${id}`),
+  },
+  reddit: {
+    hosts: /^((www|old|new|np|m|i|sh)\.)?reddit\.com$|^((www|v|i|preview)\.)?redd\.it$/,
+    read: readReddit,
+    link: (id) => {
+      if (id.startsWith('v.redd.it/')) return `https://${id}`
+      return `https://www.reddit.com/${id.includes('/') ? id : `comments/${id}`}/`
+    },
+  },
+  ...VIDEO_SITE_LINKS,
+  ...STREAM_SITE_LINKS,
+  ...POST_SITE_LINKS,
+  ...MUSIC_SITE_LINKS,
 }
 
 /** What a link points to, if it belongs to one of the sites. */
-export function readSiteLink(url: URL): { site: Site; target: Target } | undefined {
+export function readSiteLink(url: URL): { site: KnownSite; target: Target } | undefined {
   const host = url.hostname.toLowerCase()
-  for (const [site, { hosts, read }] of Object.entries(LINKS) as [Site, SiteLinks][]) {
+  for (const [site, { hosts, read }] of Object.entries(LINKS) as [KnownSite, SiteLinks][]) {
     if (hosts.test(host))
       return { site, target: read(url, url.pathname.split('/').filter(Boolean)) }
   }
   return undefined
 }
 
-export const linkOnSite = (site: Site, id: string): string => LINKS[site].link(id)
+export const linkOnSite = (site: KnownSite, id: string): string => LINKS[site].link(id)
 
 /** Sites that many people ask for. Their links get an answer of their own. */
 const LATER: [name: string, hosts: RegExp][] = [
-  ['X', /(^|\.)(x|twitter)\.com$/],
-  ['Vimeo', /(^|\.)vimeo\.com$/],
-  ['Reddit', /(^|\.)(reddit\.com|redd\.it)$/],
-  ['Dailymotion', /(^|\.)(dailymotion\.com|dai\.ly)$/],
-  ['Pinterest', /(^|\.)(pinterest\.[a-z.]+|pin\.it)$/],
-  ['Snapchat', /(^|\.)snapchat\.com$/],
-  ['Twitch', /(^|\.)twitch\.tv$/],
   ['Threads', /(^|\.)threads\.(net|com)$/],
-  ['LinkedIn', /(^|\.)(linkedin\.com|lnkd\.in)$/],
+  ['Tumblr', /(^|\.)tumblr\.com$/],
 ]
 export const laterSite = (url: URL): string | undefined =>
   LATER.find(([, hosts]) => hosts.test(url.hostname.toLowerCase()))?.[0]

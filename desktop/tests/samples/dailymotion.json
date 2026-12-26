@@ -1,0 +1,133 @@
+{
+  "one": {
+    "_type": "video",
+    "duration": 122,
+    "extractor": "dailymotion",
+    "extractor_key": "Dailymotion",
+    "formats": [
+      {
+        "manifest_url": "https://cdndirector.dailymotion.com/kite/all.m3u8",
+        "ext": "mp4",
+        "has_drm": false,
+        "protocol": "m3u8_native",
+        "height": 288,
+        "width": 512,
+        "format_id": "hls-380",
+        "resolution": "512x288",
+        "url": "https://vod3.cf.dmcdn.net/kite/hls-380.m3u8",
+        "acodec": "mp4a.40.2",
+        "tbr": 460.56,
+        "dynamic_range": "SDR",
+        "vcodec": "avc1.42001e"
+      },
+      {
+        "manifest_url": "https://cdndirector.dailymotion.com/kite/all.m3u8",
+        "ext": "mp4",
+        "has_drm": false,
+        "protocol": "m3u8_native",
+        "height": 480,
+        "width": 848,
+        "format_id": "hls-480",
+        "resolution": "848x480",
+        "url": "https://vod3.cf.dmcdn.net/kite/hls-480.m3u8",
+        "acodec": "mp4a.40.2",
+        "tbr": 836.28,
+        "dynamic_range": "SDR",
+        "vcodec": "avc1.64001f"
+      },
+      {
+        "manifest_url": "https://cdndirector.dailymotion.com/kite/all.m3u8",
+        "ext": "mp4",
+        "has_drm": false,
+        "protocol": "m3u8_native",
+        "height": 720,
+        "width": 1280,
+        "format_id": "hls-720",
+        "resolution": "1280x720",
+        "url": "https://vod3.cf.dmcdn.net/kite/hls-720.m3u8",
+        "acodec": "mp4a.40.2",
+        "tbr": 2149.28,
+        "dynamic_range": "SDR",
+        "vcodec": "avc1.64001f"
+      },
+      {
+        "manifest_url": "https://cdndirector.dailymotion.com/kite/all.m3u8",
+        "ext": "mp4",
+        "has_drm": false,
+        "protocol": "m3u8_native",
+        "height": 1080,
+        "width": 1920,
+        "format_id": "hls-1080",
+        "resolution": "1920x1080",
+        "url": "https://vod3.cf.dmcdn.net/kite/hls-1080.m3u8",
+        "acodec": "mp4a.40.2",
+        "tbr": 6221.6,
+        "dynamic_range": "SDR",
+        "vcodec": "avc1.640028"
+      }
+    ],
+    "id": "x9kite1",
+    "original_url": "https://www.dailymotion.com/video/x9kite1",
+    "subtitles": {
+      "und": [
+        {
+          "url": "https://www.dailymotion.com/kite/und.vtt.m3u8",
+          "ext": "vtt"
+        }
+      ],
+      "en-auto": [
+        {
+          "url": "https://static2.dmcdn.net/kite/en-auto.srt",
+          "ext": "srt"
+        }
+      ]
+    },
+    "thumbnail": "https://s2.dmcdn.net/kite/kite.jpg",
+    "thumbnails": [
+      {
+        "id": "60",
+        "height": 60,
+        "url": "https://s2.dmcdn.net/kite/kite-0.jpg"
+      },
+      {
+        "id": "120",
+        "height": 120,
+        "url": "https://s1.dmcdn.net/kite/kite-1.jpg"
+      },
+      {
+        "id": "180",
+        "height": 180,
+        "url": "https://s2.dmcdn.net/kite/kite-2.jpg"
+      },
+      {
+        "id": "240",
+        "height": 240,
+        "url": "https://s1.dmcdn.net/kite/kite-3.jpg"
+      },
+      {
+        "id": "360",
+        "height": 360,
+        "url": "https://s1.dmcdn.net/kite/kite-4.jpg"
+      },
+      {
+        "id": "480",
+        "height": 480,
+        "url": "https://s1.dmcdn.net/kite/kite-5.jpg"
+      },
+      {
+        "id": "720",
+        "height": 720,
+        "url": "https://s2.dmcdn.net/kite/kite-6.jpg"
+      },
+      {
+        "id": "1080",
+        "height": 1080,
+        "url": "https://s2.dmcdn.net/kite/kite-7.jpg"
+      }
+    ],
+    "title": "Red kites in the evening",
+    "upload_date": "20250111",
+    "uploader": "Kite Club",
+    "webpage_url": "https://www.dailymotion.com/video/x9kite1"
+  }
+}

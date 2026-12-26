@@ -150,7 +150,7 @@ test('explains why the queue stopped at the bot check', async () => {
 
   await changeList()
   await press('Remove: Blocked video')
-  await problem.getByRole('button', { name: 'Start queue again' }).click()
+  await problem.getByRole('button', { name: 'Try anyway' }).click()
   await expect(savedTiles(page)).toContainText(['Second video', 'First video'])
   await expect(problem).toHaveCount(0)
 })
@@ -204,7 +204,8 @@ test('saves a video before its details are read, and leaves other videos waiting
   await expect(panel(page)).toHaveCount(0)
   await expect(now(page)).toContainText('Getting ready')
   await expect(page.getByText(/The videos you did not start wait/)).toBeVisible()
-  await expect(savedTiles(page)).toContainText(['Slow video'])
+  // Reading this one takes three seconds by itself.
+  await expect(savedTiles(page)).toContainText(['Slow video'], { timeout: 20_000 })
   await expect(rows()).toHaveCount(1)
   await expect(rows()).toContainText('next')
   expect(videos()).toHaveLength(1)
@@ -222,7 +223,8 @@ test('says that a video takes its turn after the running download', async () => 
 
   // Grabmux asks before it closes while something is being downloaded.
   await stop(page, 'Endless video')
-  await expect.poll(videos).toHaveLength(1)
+  // Reading this one takes three seconds by itself.
+  await expect.poll(videos, { timeout: 20_000 }).toHaveLength(1)
 })
 
 test('changes waiting videos, one alone and all together', async () => {

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Video } from '../src/api'
-import { asOne, photosText, postTitle } from '../src/ui/post'
+import { asOne, restText, postTitle } from '../src/ui/post'
 
 const size = (resolution: number, estimatedBytes: number | null) => ({
   resolution,
@@ -17,7 +17,7 @@ const video = (change: Partial<Video>): Video => ({
   qualities: [size(1080, 100), size(360, 10)],
   isPartlyProtected: false,
   heldBack: null,
-  chapters: 0,
+  chapters: [],
   compatible: size(1080, 100),
   audio: { estimatedBytes: 4 },
   audioM4a: { estimatedBytes: 4 },
@@ -43,7 +43,7 @@ it('gives no size when one of them is not known, and no sound that one lacks', (
 it('says that photos are left out', () => {
   const post = (photos: number) => ({ videos: [video({}), video({})], photos })
   expect(postTitle(post(0))).toBe('2 videos in this post')
-  expect(photosText(post(0))).toBeNull()
-  expect(photosText(post(1))).toContain('1 photo.')
-  expect(photosText(post(3))).toContain('3 photos')
+  expect(restText(post(0))).toBeNull()
+  expect(restText(post(1))).toContain('1 photo.')
+  expect(restText(post(3))).toContain('3 photos')
 })

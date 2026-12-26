@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
-import { missingResolutionMessage, type QualityChoice } from '@shared/quality'
+import type { QualityChoice } from '@shared/quality'
+import { isMusic, siteOf } from '@shared/sites'
 import { Button } from '@/components/ui/button'
 import { RadioChoices } from '@/components/ui/radio-choices'
 import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/held-back'
@@ -19,15 +20,17 @@ interface QualityPickerProps {
   video: Video
   choice: QualityChoice
   onChange: (choice: QualityChoice) => void
+  /** Some versions are left out, because of what the user chose besides the resolution. */
+  hasWishes?: boolean
 }
 
 /** Only what this video has. */
-export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
-  const usual = useAppStore((state) => state.settings?.defaultQuality)
+export function QualityPicker({ video, choice, onChange, hasWishes }: QualityPickerProps) {
+  const settings = useAppStore((state) => state.settings)
   const { hasPicture, audio } = video
   const isSound = choice.kind === 'audio'
   const sound = soundChoices(video, choice)
-  const missing = missingResolution(video, choice)
+  const missing = missingResolution(video, choice, hasWishes === true)
   return (
     <section aria-label="Quality" className="space-y-3">
       {hasPicture && audio && (
@@ -38,7 +41,9 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
             { value: true, label: 'Audio only' },
           ]}
           chosen={isSound}
-          onChange={(wantsSound) => onChange(wantsSound ? { kind: 'audio' } : pictureAgain(usual))}
+          onChange={(wantsSound) =>
+            onChange(wantsSound ? { kind: 'audio' } : pictureAgain(settings))
+          }
         />
       )}
       <Tiles
@@ -56,8 +61,10 @@ export function QualityPicker({ video, choice, onChange }: QualityPickerProps) {
       )}
       {isSound && <Note>{sound.note}</Note>}
       {choice.kind === 'compatible' && <Note>Plays anywhere is always saved as MP4.</Note>}
-      {missing && <p role="status">{missingResolutionMessage(missing.wanted, missing.used)}</p>}
-      {!hasPicture && <p role="status">This post has photos. Grabmux saves only its sound.</p>}
+      {missing && <p role="status">{missing}</p>}
+      {!hasPicture && !isMusic(siteOf(video.id)) && (
+        <p role="status">This post has photos. Grabmux saves only its sound.</p>
+      )}
       {video.heldBack && (
         <div role="status" className="space-y-2">
           <p>{heldBackText(video.heldBack)}</p>

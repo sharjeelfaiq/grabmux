@@ -1,6 +1,9 @@
 import type { Video } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
-import { mp3Bytes, mp3LevelOf, nearestResolution, type QualityChoice } from '@shared/quality'
+import { wantedSounds } from '@shared/sound-languages'
+import { nearestResolution, type QualityChoice } from '@shared/quality'
+import { bytesOfMade, madeSoundOf } from '@shared/sound-format'
+import { ownSound } from './settings-choices'
 
 export const sizeText = (bytes: number | null | undefined) =>
   bytes ? `about ${formatBytes(bytes)}` : 'size unknown'
@@ -16,12 +19,23 @@ export function estimatedBytes(video: Video, choice: QualityChoice): number | nu
       const used = nearestResolution(choice.resolution, available)
       return qualities.find(({ resolution }) => resolution === used)?.estimatedBytes
     }
+    case 'files':
+      return null
     case 'compatible':
       return compatible?.estimatedBytes
     case 'audio': {
-      const level = mp3LevelOf(choice)
-      if (level) return mp3Bytes(level, video.durationSeconds)
+      const own = ownSound(video, choice)
+      if (own) return own.estimatedBytes
+      const made = madeSoundOf(choice)
+      if (made) return bytesOfMade(made, video.isLive ? 3600 : video.durationSeconds)
       return (choice.format ? audioM4a : audio)?.estimatedBytes
     }
   }
+}
+
+/** What more languages of the sound add to a file with a picture. */
+export function extraSoundBytes(video: Video, choice: QualityChoice, sounds: string[]): number {
+  if (choice.kind === 'audio') return 0
+  const [, ...others] = wantedSounds(video.sounds ?? [], sounds).found
+  return others.reduce((sum, { estimatedBytes }) => sum + (estimatedBytes ?? 0), 0)
 }

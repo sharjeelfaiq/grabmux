@@ -1,19 +1,33 @@
 import type { Progress } from '@shared/api'
-import type { SubtitleChoice, SubtitleTrack } from '@shared/subtitles'
+import { usualTracks, type SubtitleChoice, type SubtitleTrack } from '@shared/subtitles'
 import type { JobLog } from '@platform/job-log'
 import type { Programs } from '../engines/programs'
-import { downloadVideo, type DownloadRun } from '../video/download-video'
+import { detailsOfPart } from '../video/cut-part'
+import { downloadVideo, type DownloadRequest, type DownloadRun } from '../video/download-video'
+import { saveFiles } from '../video/save-files'
+import type { SpeedLimit } from '../video/fetch-streams'
 import { ProgressTracker } from '../video/progress'
 import type { VideoDetails } from '../video/parse-details'
 import type { Job } from './job'
 
 const REPORT_EVERY_MS = 500
 
+/** The file has the title that the user has written. What only the site says about a song is not a wish. */
+function withTitle({ details, quality: { song } }: Job): DownloadRequest['video'] {
+  const usual = details.song
+  if (!song || !usual || song.title === usual.title) return details
+  return { ...details, title: song.title, song: { ...usual, title: song.title } }
+}
+
 interface JobRun {
   programs: Programs
   log: JobLog
   /** Replaces the waiting times after a lost connection in tests. */
   retrySleep: string | undefined
+  speedLimit: SpeedLimit | undefined
+  pieces: number
+  onRefused: () => void
+  readAgain: () => Promise<string | undefined>
   onProgress: (progress: Progress) => void
   /** Called with the folder for the partial files, as soon as it is known. */
   onWorkFolder: (folder: string) => void
@@ -22,20 +36,51 @@ interface JobRun {
 /** Starts a job and reports how far it is, until stopReports is called. */
 export function runJob(
   job: Job,
-  { programs, log, retrySleep, onProgress, onWorkFolder }: JobRun,
+  { programs, log, retrySleep, speedLimit, onProgress, onWorkFolder, ...how }: JobRun,
 ): { run: DownloadRun; stopReports: () => void } {
-  const tracker = new ProgressTracker(job.details, job.settings.mp3Kbps !== undefined)
-  const report = () => onProgress(tracker.current)
-  const run = downloadVideo({
+  const { details, part, fetchesPart, settings, split, sponsors } = job
+  const isMadeAgain =
+    split !== undefined ||
+    (sponsors?.how === 'remove' && sponsors.parts.length > 0) ||
+    settings.makes !== undefined ||
+    (part?.isExact === true && settings.expects.video)
+  const tracker = new ProgressTracker(
+    detailsOfPart(details, fetchesPart ? part : undefined),
+    isMadeAgain,
+  )
+  const isLive = details.isLive === true
+  const report = () => {
+    const progress = tracker.current
+    const isLimited = /^(video|audio)$/.test(progress.step) && speedLimit?.lifted.aborted === false
+    onProgress({ ...progress, ...(isLimited && { speedLimit: speedLimit.megabytes }) })
+  }
+  speedLimit?.lifted.addEventListener('abort', report, { once: true })
+  const run = (job.quality.kind === 'files' ? saveFiles : downloadVideo)({
     ...job,
+    ...how,
     programs,
-    video: job.details,
+    video: withTitle(job),
+    live: isLive
+      ? {
+          limit: job.quality.limit,
+          onRecorded: (recorded) => {
+            tracker.recording(recorded)
+            report()
+          },
+          onJoining: () => {
+            tracker.merging()
+            report()
+          },
+        }
+      : undefined,
     subtitles: job.subtitles && {
-      tracks: findTracks(job.details, job.subtitles),
+      ...findTracks(job.details, job.subtitles),
+      format: job.subtitles.format,
       // A file with only sound has no picture to show them on.
       embed: job.subtitles.embed && job.quality.kind !== 'audio',
     },
     retrySleep,
+    speedLimit,
     log,
     onLine: (line) => {
       if (tracker.read(line)) report()
@@ -52,19 +97,36 @@ export function runJob(
     onConverting: (done) => {
       if (tracker.converting(done)) report()
     },
+    onCutting: (done) => {
+      if (tracker.converting(done, 'cutting')) report()
+    },
+    onRemoving: (done) => {
+      if (tracker.converting(done, 'removing')) report()
+    },
+    onSplitting: (done) => {
+      if (tracker.converting(done, 'splitting')) report()
+    },
     onSubtitles: () => {
       tracker.savingSubtitles()
       report()
     },
   })
   if (job.mergeOnly) tracker.merging()
+  if (job.quality.kind === 'files') tracker.savingFiles()
   const timer = setInterval(report, REPORT_EVERY_MS)
   return { run, stopReports: () => clearInterval(timer) }
 }
 
 /** YouTube may have removed a language since it was chosen. Then it is reported as missing. */
-const findTracks = (details: VideoDetails, { languages }: SubtitleChoice): SubtitleTrack[] =>
-  languages.map(
-    (id) =>
-      details.subtitles.find((track) => track.id === id) ?? { id, name: id, isAutomatic: false },
-  )
+function findTracks(
+  { subtitles, translations }: VideoDetails,
+  { languages, isUsual }: SubtitleChoice,
+): { tracks: SubtitleTrack[]; notOffered?: string[] } {
+  if (isUsual) {
+    const { found, missing } = usualTracks(subtitles, languages)
+    return { tracks: found, notOffered: missing }
+  }
+  const all = [...subtitles, ...translations]
+  const unknown = (id: string) => ({ id, name: id, isAutomatic: false })
+  return { tracks: languages.map((id) => all.find((track) => track.id === id) ?? unknown(id)) }
+}

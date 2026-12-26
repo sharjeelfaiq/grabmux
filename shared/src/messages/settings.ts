@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { containerSchema, qualityChoiceSchema } from '../quality'
+import { usualContainerSchema, qualityChoiceSchema } from '../quality'
+import { subtitleFormatSchema, usualLanguagesSchema } from '../subtitles'
+import { sponsorKindSchema, sponsorWishSchema } from '../sponsors'
+import { presetsSchema } from '../preset'
+import { proxyModeSchema } from '../proxy'
+import { speedLimitSchema } from '../speed-limit'
 import { themeSchema } from '../theme'
 
 /** Room for a long list of links. */
@@ -16,11 +21,17 @@ export type CopiedLinks = z.infer<typeof copiedLinksSchema>
 const soundCoverSchema = z.enum(['whole', 'square', 'none'])
 export type SoundCover = z.infer<typeof soundCoverSchema>
 
+const fileNameSchema = z.enum(['title', 'channel', 'date'])
+const fileDateSchema = z.enum(['saved', 'published'])
+
 export const settingsSchema = z.object({
   /** Windows Downloads until the user chooses another folder. */
   saveFolder: z.string().min(1),
   defaultQuality: qualityChoiceSchema,
-  defaultContainer: containerSchema,
+  defaultContainer: usualContainerSchema,
+  presets: presetsSchema,
+  /** The name of the one that is used in place of the default quality. */
+  defaultPreset: z.string().nullable(),
   /** True once the user has confirmed the notice about permission. */
   noticeRead: z.boolean(),
   /** The same for the notice about who sees that a story was opened. */
@@ -31,12 +42,43 @@ export const settingsSchema = z.object({
   copiedLinks: copiedLinksSchema,
   /** Downloads wait while the connection can cost data. */
   onlyFreeConnection: z.boolean(),
+  /** Its address is kept encrypted, see backend/proxy/. */
+  proxy: proxyModeSchema,
+  /** For connections where IPv6 does not work well. */
+  onlyIPv4: z.boolean(),
+  /** For sites that send a video in many small pieces. */
+  severalPieces: z.boolean(),
+  /** Links of sites that nobody tested may be tried, after a notice. */
+  untestedSites: z.boolean(),
+  /** For everything that is downloaded, except the recording of a stream. */
+  speedLimit: speedLimitSchema,
   /** Title, channel, date and link are written into each saved file. */
   fileDetails: z.boolean(),
   /** Writes the chapters of a video into its file. */
   chapters: z.boolean(),
   soundCover: soundCoverSchema,
   videoCover: z.boolean(),
+  /** Chosen by themselves if a video has them, as codes like "en". */
+  subtitleLanguages: usualLanguagesSchema,
+  subtitleFormat: subtitleFormatSchema,
+  /** Inside the video in place of a file beside it. */
+  embedSubtitles: z.boolean(),
+  /** What happens with the parts that viewers have marked in videos of YouTube. */
+  sponsorParts: sponsorWishSchema,
+  sponsorKinds: z.array(sponsorKindSchema),
+  /** True once the user has read which service is asked about them. */
+  sponsorNoticeRead: z.boolean(),
+  /** What the name of a file begins with. The title is always in it. */
+  fileName: fileNameSchema,
+  idInName: z.boolean(),
+  /** The day of the download, or the day on which the video was published. */
+  fileDate: fileDateSchema,
+  siteFolders: z.boolean(),
+  channelFolders: z.boolean(),
+  /** For the videos of a playlist, channel or profile that was added as a whole. */
+  listFolders: z.boolean(),
+  /** Songs of an album are saved like "03 Song". */
+  shortAlbumNames: z.boolean(),
 })
 export type Settings = z.infer<typeof settingsSchema>
 

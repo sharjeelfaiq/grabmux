@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import type { QueueState } from '@shared/api'
-import { blockedTexts, stopNote } from '@shared/ui/blocked'
+import { blockedTexts, stopNote, stopStep } from '@shared/ui/blocked'
 import { useChangeStore } from '@shared/ui/change-store'
 import { useAdded } from '@shared/ui/download-page'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
 import { useNextList } from '@shared/ui/queue-view'
 import { useQueueStore } from '@shared/ui/queue-store'
+import { useScheduleStore } from '@shared/ui/schedule-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { FailureReport } from '@/components/failure-message'
+import { NextGroup } from '@/components/next-group'
 import { NextRow } from '@/components/next-row'
+import { ScheduleDialog, ScheduleNotice } from '@/components/schedule'
 import { Button } from '@/components/ui/button'
 import { NOTICE } from '@/components/ui/notice'
 
@@ -16,8 +19,9 @@ import { NOTICE } from '@/components/ui/notice'
 export function NextList({ queue }: { queue: QueueState }) {
   const start = useQueueStore((state) => state.start)
   const changeAll = useChangeStore((store) => store.open)
+  const plan = useScheduleStore((store) => store.open)
   const [isChanging, setIsChanging] = useState(false)
-  const { rows, canChange, canChangeAll, hasStart, startNote } = useNextList(queue)
+  const { rows, canChange, canChangeAll, hasStart, canPlan, startNote } = useNextList(queue)
   if (rows.length === 0) return null
   return (
     <section aria-labelledby="next" className="min-w-0 space-y-3.5">
@@ -33,6 +37,7 @@ export function NextList({ queue }: { queue: QueueState }) {
             {isChanging ? 'Done changing' : 'Change list'}
           </Button>
         )}
+        {hasStart && canPlan && <Button onClick={plan}>Start later</Button>}
         {hasStart && (
           <Button variant="default" onClick={() => void start()}>
             Start queue
@@ -41,9 +46,18 @@ export function NextList({ queue }: { queue: QueueState }) {
       </div>
       {hasStart && <p className="text-sm text-muted-foreground">{startNote}</p>}
       <ol aria-label="Videos in the queue" className="space-y-3.5">
-        {rows.map((row) => (
-          <NextRow key={row.item.id} isChanging={isChanging} {...row} />
-        ))}
+        {rows.map((row) =>
+          'group' in row ? (
+            <NextGroup
+              key={`list ${row.group.id}`}
+              row={row}
+              queue={queue}
+              isChanging={isChanging}
+            />
+          ) : (
+            <NextRow key={row.item.id} isChanging={isChanging} {...row} />
+          ),
+        )}
       </ol>
     </section>
   )
@@ -55,7 +69,7 @@ export function QueueNotices({ queue }: { queue: QueueState }) {
   const added = useAdded()
   // An open panel says itself what went wrong there.
   const isPanelOpen = useVideoStore(({ state }) => state.status !== 'empty')
-  const { stop, isRunning, items } = queue
+  const { stop, isRunning, items, schedule } = queue
   return (
     <>
       {/* Also for screen readers, which do not see that the list has grown. */}
@@ -67,10 +81,12 @@ export function QueueNotices({ queue }: { queue: QueueState }) {
           failure={stop.failure}
           message={stop.message}
           note={stopNote(stop.failure)}
-          step={{ label: 'Start queue again', run: () => void start() }}
+          step={stopStep(stop.failure, () => void start())}
           onSignedIn={() => void start()}
         />
       )}
+      {schedule && <ScheduleNotice schedule={schedule} />}
+      <ScheduleDialog />
       <HoldNotice queue={queue} />
       {blockedTexts(queue).map(({ site, title, message }) => (
         <section key={site} aria-label={title} className={NOTICE}>

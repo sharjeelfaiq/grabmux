@@ -1,5 +1,7 @@
 import type { DownloadEvent } from '@shared/api'
+import { EXTRA_NAMES } from '@shared/extras'
 import { FAILURES } from '@shared/failures'
+import { withOwnPieces, withSplit } from '@shared/quality'
 import type { JobLog } from '@platform/job-log'
 import { savedBytes } from '@platform/saving'
 import { errorText } from '../error-text'
@@ -54,7 +56,8 @@ export async function endOfJob(
     const output = errorText(error)
     log.write(output)
     const failure = await logs.failure(classifyFailure(output), log, job.details.id)
-    const canResume = options.unfinished.find(job.details.id, job.quality) !== undefined
+    const canResume =
+      !job.details.isLive && options.unfinished.find(job.details.id, job.quality) !== undefined
     return { type: 'failed', jobId, failure, canResume, canMergeAgain: false }
   }
 }
@@ -63,20 +66,32 @@ async function saved(
   { history, pictures, unfinished }: EndOptions,
   { jobId, job, log, workFolder }: RunningJob,
   { savedFiles }: EndedJobs,
-  { file, subtitles, notes }: Result<'saved'>,
+  { file, files, subtitles, notes, recordedSeconds }: Result<'saved'>,
 ): Promise<DownloadEvent> {
   savedFiles.set(jobId, file)
   try {
     const isOriginal = notes.includes('original-sound')
-    history.add(job.details, isOriginal ? { kind: 'audio' } : job.quality, file)
+    const quality = isOriginal ? withOwnPieces({ kind: 'audio' }, job.quality) : job.quality
+    // A picture alone has no length.
+    const details =
+      job.details.isLive || job.quality.kind === 'files'
+        ? { ...job.details, durationSeconds: recordedSeconds ?? null }
+        : job.details
+    const isSplit = job.split !== undefined && !notes.includes('not-split')
+    history.add(details, isSplit ? quality : withSplit(quality, undefined), file, files)
     void pictures.save(job.details.id)
   } catch (error) {
     // The video is saved, and that matters more than the list.
     log.write(`History: ${errorText(error)}`)
   }
   if (workFolder) unfinished.forget(workFolder)
-  const bytes = (await savedBytes(file)) ?? 0
-  return { type: 'finished', jobId, file, bytes, subtitles, notes }
+  const missing = (job.quality.extras ?? []).filter(
+    (one) => !files?.some(({ title }) => title === EXTRA_NAMES[one]),
+  )
+  if (job.quality.kind !== 'files' && missing.length > 0) notes.push('no-extras')
+  const sizes = await Promise.all((files ?? [{ file }]).map((one) => savedBytes(one.file)))
+  const bytes = sizes.reduce<number>((sum, size) => sum + (size ?? 0), 0)
+  return { type: 'finished', jobId, file, bytes, files: files?.length, subtitles, notes }
 }
 
 async function failed(
@@ -90,19 +105,24 @@ async function failed(
   const kind = await failureKind(result)
   const isDamaged = kind === 'merge' || kind === 'check'
   const { workFolder } = result
-  const canMergeAgain = isDamaged && (await hasBothStreams(workFolder))
+  // What was recorded cannot be downloaded again, whatever went wrong after it.
+  const { isLive } = job.details
+  const canMergeAgain = (isLive || isDamaged) && (await hasStreams(workFolder, isLive ? 1 : 2))
   if (canMergeAgain) mergeable.set(jobId, { ...job, workFolder })
-  // Trying again cannot help, so the unfinished files have no use.
-  if (FAILURES[kind].next === 'another-link' || (isDamaged && !canMergeAgain)) {
+  // Trying again cannot help or begins again, so the unfinished files have no use.
+  const isOnlyFiles = job.quality.kind === 'files'
+  const isUseless =
+    FAILURES[kind].next === 'another-link' || job.fetchesPart || isLive || isOnlyFiles
+  if (!canMergeAgain && (isUseless || isDamaged)) {
     await discard(unfinished, workFolder).catch(() => undefined)
   }
-  const canResume = !isDamaged && FAILURES[kind].next !== 'another-link'
+  const canResume = !isDamaged && !isUseless
   const failure = await logs.failure(kind, log, job.details.id)
   return { type: 'failed', jobId, failure, canResume, canMergeAgain }
 }
 
-const hasBothStreams = (workFolder: string): Promise<boolean> =>
+const hasStreams = (workFolder: string, count: number): Promise<boolean> =>
   findWorkFiles(workFolder, { container: null }).then(
-    ({ streams }) => streams.length > 1,
+    ({ streams }) => streams.length >= count,
     () => false,
   )

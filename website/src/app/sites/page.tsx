@@ -1,8 +1,8 @@
-import { SITE_IDS, SITES, type Site } from '@app/sites'
+import { SITES, type KnownSite } from '@app/sites'
 import { brokenText, SITE_FACTS, triedText } from '@app/site-list'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, TextLink, TextPage } from '@/components/parts'
-import { android, hasSites, newest, pageMetadata } from '@/lib/site'
+import { android, newest, pageMetadata, PUBLISHED_SITES, shownSites } from '@/lib/site'
 
 export const metadata = pageMetadata({
   path: '/sites',
@@ -11,10 +11,10 @@ export const metadata = pageMetadata({
     'What Grabmux can save from each site and what it cannot, whether a sign-in is needed, and when it was last tried on a PC and on a phone.',
 })
 
-/** Only what the published versions can do. */
-const shown = hasSites || android ? SITE_IDS : (['youtube'] as const)
-const onWindows = (site: Site) =>
-  hasSites || site === 'youtube' ? triedText(site, 'windows') : `Not in version ${newest.version}.`
+const stateOn = (system: 'windows' | 'android', site: KnownSite, version: string) => {
+  const sites: readonly KnownSite[] = PUBLISHED_SITES[system]
+  return sites.includes(site) ? triedText(site, system) : `Not in version ${version}.`
+}
 
 export default function SitesPage() {
   return (
@@ -29,7 +29,7 @@ export default function SitesPage() {
         }
       >
         <Rows>
-          {shown.map((site) => {
+          {shownSites.map((site) => {
             const { works, not, signIn } = SITE_FACTS[site]
             const broken = brokenText(site)
             return (
@@ -49,8 +49,8 @@ export default function SitesPage() {
                 </Bullets>
                 <p>Sign-in: {signIn}</p>
                 <p className="text-muted-foreground">
-                  Windows: {onWindows(site)}
-                  {android && ` Android: ${triedText(site, 'android')}`}
+                  Windows: {stateOn('windows', site, newest.version)}
+                  {android && ` Android: ${stateOn('android', site, android.version)}`}
                 </p>
               </Row>
             )
@@ -58,7 +58,7 @@ export default function SitesPage() {
           <Row name="Something does not work?">
             <p>
               <TextLink href="/help">The help</TextLink> explains every message of Grabmux.
-              {shown.length > 1
+              {shownSites.length > 1
                 ? ' Grabmux does not belong to any of these sites, and none of them has approved it.'
                 : ''}
             </p>

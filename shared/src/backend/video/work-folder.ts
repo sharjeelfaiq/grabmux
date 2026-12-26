@@ -1,4 +1,4 @@
-import { readdir, rename, rm, stat, truncate } from 'node:fs/promises'
+import { readdir, readFile, rename, rm, stat, truncate } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { copyLargeFile, endOfData } from '@platform/files'
 import { workBase } from '@platform/saving'
@@ -64,21 +64,38 @@ async function waitUntilFree(file: string, signal: AbortSignal): Promise<void> {
 /**
  * Drops the end of unfinished streams before yt-dlp goes on with them. The end may
  * be damaged, and yt-dlp fails if a stream turns out to be complete already.
- * Answers false if a stream had nothing in it but zeros.
+ * Answers false if a stream had nothing in it but zeros, or is shorter than its record says.
  */
 export async function trimUnfinished(workFolder: string): Promise<boolean> {
   const names = await readdir(workFolder)
   let isUsable = true
   for (const name of names.filter((name) => name.endsWith('.part'))) {
-    // Streams that arrive in pieces keep their own record of what is there.
-    if (names.includes(name.replace(/\.part$/, '.ytdl'))) continue
     const file = join(workFolder, name)
+    // Streams that arrive in pieces keep their own record of what is there.
+    const record = name.replace(/\.part$/, '.ytdl')
+    if (names.includes(record)) {
+      if (!(await dropUnrecorded(file, join(workFolder, record)))) isUsable = false
+      continue
+    }
     const { size } = await stat(file)
     const end = await endOfData(file)
     if (size > 0 && end === 0) isUsable = false
     await truncate(file, Math.max(0, end - TAIL_BYTES))
   }
   return isUsable
+}
+
+/**
+ * If yt-dlp was stopped after it had added a piece and before it wrote that down, it would add this
+ * piece once more. See engines/keep-pieces.ts for the record.
+ */
+async function dropUnrecorded(file: string, record: string): Promise<boolean> {
+  const [, recorded] = /"bytes": ?(\d+)/.exec(await readFile(record, 'utf8')) ?? []
+  // An earlier version of Grabmux left this one.
+  if (recorded === undefined) return true
+  const { size } = await stat(file)
+  if (size > Number(recorded)) await truncate(file, Number(recorded))
+  return size >= Number(recorded)
 }
 
 export async function emptyWorkFolder(workFolder: string): Promise<void> {

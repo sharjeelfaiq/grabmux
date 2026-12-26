@@ -45,6 +45,18 @@ if (needsScript) {
     publicDir: false,
     logLevel: 'warn',
     resolve: { alias: { '@app': path.join(website, '../shared/src') } },
+    plugins: [
+      {
+        name: 'own-code-only',
+        enforce: 'pre',
+        // On GitHub a package that only the apps use cannot be found. Where the apps are
+        // installed it would be, and make the script many times larger.
+        resolveId(source) {
+          if (/^@?[a-z]/.test(source) && !source.startsWith('@app') && !source.startsWith('src/'))
+            throw new Error(`The script of the website cannot use the package ${source}`)
+        },
+      },
+    ],
     build: {
       outDir: out,
       emptyOutDir: false,

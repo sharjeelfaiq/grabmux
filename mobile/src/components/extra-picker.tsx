@@ -1,0 +1,70 @@
+import { useAppStore } from '@shared/ui/app-store'
+import { extraChoices, generalSubtitles, type ExtrasFor } from '@shared/ui/extra-choices'
+import { useState } from 'react'
+import { Button } from '../ui/button'
+import { Choice } from '../ui/choice'
+import { Stack } from '../ui/layout'
+import { Select } from '../ui/select'
+import { Status, Text } from '../ui/text'
+
+const choicesFor = (props: ExtrasFor) => extraChoices({ ...props, isPhone: true })
+
+/** Small files that are saved beside the video, or without it. */
+export const ExtraPicker = (props: ExtrasFor) =>
+  choicesFor(props).rows.map(({ name, isChosen, toggle }) => (
+    <Choice key={name} isMany isChosen={isChosen} onChoose={toggle}>
+      <Text style={{ flex: 1 }}>{name}</Text>
+    </Choice>
+  ))
+
+/** Stands where the qualities are, while no video is saved. */
+export function OnlyExtras(props: ExtrasFor) {
+  const { aloneText, withVideo } = choicesFor(props)
+  return (
+    <Stack>
+      <Status>{aloneText}</Status>
+      <Button style={{ alignSelf: 'flex-start' }} onPress={withVideo.choose}>
+        {withVideo.name}
+      </Button>
+    </Stack>
+  )
+}
+
+/** The same for every video of a list. */
+export function ListExtras(props: ExtrasFor) {
+  const [isOpen, setIsOpen] = useState(false)
+  const settings = useAppStore((state) => state.settings)
+  const { text } = choicesFor(props)
+  const subtitles = generalSubtitles(props.choices, settings)
+  return (
+    <Stack gap={8}>
+      <Button
+        isSmall
+        style={{ alignSelf: 'flex-start' }}
+        accessibilityState={{ expanded: isOpen }}
+        onPress={() => setIsOpen(!isOpen)}
+      >
+        {text ? `Also save: ${text}` : 'Also save'}
+      </Button>
+      {isOpen && <ExtraPicker {...props} />}
+      {isOpen && subtitles && (
+        <>
+          <Select
+            label="Language of the subtitles"
+            value={subtitles.language.value}
+            options={subtitles.language.options}
+            onChange={subtitles.language.choose}
+          />
+          {subtitles.isAsked && (
+            <Select
+              label="Type of the subtitles"
+              value={subtitles.format.value}
+              options={subtitles.format.options}
+              onChange={subtitles.format.choose}
+            />
+          )}
+        </>
+      )}
+    </Stack>
+  )
+}

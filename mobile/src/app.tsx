@@ -1,9 +1,7 @@
 import { pageAbove, useAppStore, type Page } from '@shared/ui/app-store'
 import { offerCopiedLink } from '@shared/ui/copied-link'
-import { useAppUpdateStore } from '@shared/ui/app-update-store'
-import { useOutageStore } from '@shared/ui/outage-store'
-import { useQueueStore } from '@shared/ui/queue-store'
-import { useUnfinishedStore } from '@shared/ui/unfinished-store'
+import { useLinkFileStore } from '@shared/ui/link-file-store'
+import { loadAtStart } from '@shared/ui/load-at-start'
 import { useVideoStore } from '@shared/ui/video-store'
 import { StatusBar } from 'expo-status-bar'
 import { setBackgroundColorAsync } from 'expo-system-ui'
@@ -23,6 +21,9 @@ import {
 } from 'react-native-safe-area-context'
 import engine from '../modules/grabmux-engine'
 import { ChangePanel } from './components/change-panel'
+import { KeptPanel } from './components/kept-panel'
+import { BackupDialog } from './components/settings/backup'
+import { PresetPanel } from './components/settings/preset-settings'
 import { RunningNow } from './components/top-bar'
 import { VideoPanel } from './components/video-panel'
 import { AboutPage } from './pages/about-page'
@@ -86,8 +87,7 @@ function useConnections(): void {
     return () => change.remove()
   }, [loadSettings])
 
-  useEffect(() => void useQueueStore.getState().load(), [])
-  useEffect(() => void useUnfinishedStore.getState().load(), [])
+  useEffect(loadAtStart, [])
 
   // The user tapped a notification.
   useEffect(
@@ -103,7 +103,11 @@ function useConnections(): void {
   useEffect(() => {
     const showLink = async () => {
       const link = await grabmux.takeLink()
-      if (!link) return
+      if (!link) {
+        // Or a text file with links.
+        if (await useLinkFileStore.getState().take()) showHome()
+        return
+      }
       showHome()
       useVideoStore.getState().changeLink(link, true)
     }
@@ -120,10 +124,6 @@ function useConnections(): void {
       front.remove()
     }
   }, [])
-
-  // A failed check is only mentioned in Settings.
-  useEffect(() => void useAppUpdateStore.getState().check(), [])
-  useEffect(() => void useOutageStore.getState().load(), [])
 
   useEffect(() => {
     // A function of its own each time. When Android makes the screen again, for example for larger
@@ -170,6 +170,9 @@ function Frame() {
       {/* A log or a licence that was opened from one of these is above it. */}
       {!shown && <VideoPanel />}
       {!shown && <ChangePanel />}
+      {!shown && <KeptPanel />}
+      {!shown && <PresetPanel />}
+      {!shown && <BackupDialog />}
     </KeyboardAvoidingView>
   )
 }

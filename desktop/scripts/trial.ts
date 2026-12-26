@@ -18,10 +18,10 @@ import { hidePrivateText } from '@shared/backend/private-text'
 import { classifyFailure } from '@shared/backend/video/classify-failure'
 import { downloadSettings } from '@shared/backend/video/download-settings'
 import { downloadVideo, failureKind } from '@shared/backend/video/download-video'
-import { listQualities, soundOf } from '@shared/backend/video/qualities'
+import { listQualities, soundOf, usableQuality } from '@shared/backend/video/qualities'
 import { readDetails } from '@shared/backend/video/read-details'
 import { FAILURES, type FailureKind } from '@shared/failures'
-import { SITES, siteOf } from '@shared/sites'
+import { nameOfSite, siteOf } from '@shared/sites'
 import { checkVideoLink } from '@shared/video-link'
 import { JobLog } from '../src/main/platform/job-log'
 import { developmentPrograms } from './try-download'
@@ -61,7 +61,7 @@ async function tryLink(
       problem: [`${kind}: ${FAILURES[kind].title}`, errorsIn(output, link.id)].join(' ').trim(),
     })
   const start = performance.now()
-  const read = await readDetails(programs, link.url, log).result
+  const read = await readDetails(programs, link.url, { log }).result
   if (read.status === 'not-supported') return failed(read.reason)
   if (read.status !== 'ok') return failed(classifyFailure(read.output), read.output)
   trial.seconds = (performance.now() - start) / 1000
@@ -69,7 +69,8 @@ async function tryLink(
   const qualities = listQualities(details)
   trial.qualities = qualities.map(({ label }) => label)
   const resolutions = qualities.map(({ resolution }) => resolution)
-  const settings = downloadSettings({ kind: 'compatible' }, resolutions, soundOf(details))
+  const choice = usableQuality({ kind: 'compatible' }, details, 'mp4')
+  const settings = downloadSettings(choice, resolutions, soundOf(details))
   const input = { programs, infoJson, video: details, saveFolder: folder, settings, log }
   const result = await downloadVideo({ ...input, onLine: () => undefined }).result
   if (result.status === 'stopped') return failed('unknown')
@@ -84,7 +85,7 @@ async function tryLink(
 export function report(trials: readonly Tried[]): string {
   const counts = new Map<string, { all: number; saved: number }>()
   const lines = trials.map(({ videoId, trial }) => {
-    const site = SITES[siteOf(videoId)]
+    const site = nameOfSite(siteOf(videoId))
     const count = counts.get(site) ?? { all: 0, saved: 0 }
     counts.set(site, count)
     count.all++

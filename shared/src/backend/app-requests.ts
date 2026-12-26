@@ -1,0 +1,84 @@
+import { MAX_CLIPBOARD } from '@shared/api'
+import { checkVideoLink } from '@shared/video-link'
+import { describeApp, openLicence } from './about'
+import type { Handlers } from './answer-request'
+import { Backups } from './backup/backups'
+import { forgetBotCheck } from './bot-checks'
+import { openLinkFile, saveLinks, takeLinkFile } from './link-files'
+import { openPage } from './open-page'
+import type { BackendOptions } from './options'
+import { addSession, deleteSession, sessionState } from './session/session-requests'
+import { chooseSaveFolder, copyLink, spaceProblem, withFolderState } from './user-settings'
+
+type Answer<N extends keyof Handlers> = Handlers[N]
+
+/** Answers the requests that need nothing of what is being read or saved. */
+export class AppRequests {
+  private readonly backups: Backups
+
+  constructor(protected readonly options: BackendOptions) {
+    this.backups = new Backups(options)
+  }
+
+  'link:check': Answer<'link:check'> = async ({ text }) => checkVideoLink(text)
+  'link:take': Answer<'link:take'> = async () => this.options.takeLink()
+  'link:copy': Answer<'link:copy'> = ({ videoId }) => copyLink(this.options, videoId)
+  'links:open': Answer<'links:open'> = () => openLinkFile(this.options)
+  'links:take': Answer<'links:take'> = () => takeLinkFile(this.options)
+  'links:save': Answer<'links:save'> = ({ from }) => saveLinks(this.options, from)
+  'clipboard:read': Answer<'clipboard:read'> = async () =>
+    (await this.options.readClipboard()).slice(0, MAX_CLIPBOARD)
+  'settings:get': Answer<'settings:get'> = async () => withFolderState(this.options.settings.get())
+  'folder:choose': Answer<'folder:choose'> = () => chooseSaveFolder(this.options)
+  'list:space': Answer<'list:space'> = ({ bytes }) => spaceProblem(this.options, bytes)
+
+  'engines:get': Answer<'engines:get'> = () => this.options.updates.status()
+  'engines:check': Answer<'engines:check'> = () => this.options.updates.check()
+  'engines:install': Answer<'engines:install'> = () => this.options.updates.install()
+  'engines:use-previous': Answer<'engines:use-previous'> = ({ name }) =>
+    this.options.updates.usePrevious(name)
+  'engines:use-channel': Answer<'engines:use-channel'> = ({ channel }) =>
+    this.options.updates.useChannel(channel)
+
+  'app-update:get': Answer<'app-update:get'> = async () => this.options.appUpdates.status()
+  'app-update:check': Answer<'app-update:check'> = () => this.options.appUpdates.check()
+  'app-update:download': Answer<'app-update:download'> = () => this.options.appUpdates.download()
+
+  'session:get': Answer<'session:get'> = () => sessionState(this.options)
+  'session:add': Answer<'session:add'> = async ({ site }) => {
+    const reply = await addSession(this.options, site)
+    if (reply.isAdded) forgetBotCheck(this.options, site)
+    return reply
+  }
+  'session:delete': Answer<'session:delete'> = ({ site }) => deleteSession(this.options, site)
+  'session:open-extension': Answer<'session:open-extension'> = ({ browser }) =>
+    openPage(this.options, browser)
+
+  'proxy:get': Answer<'proxy:get'> = () => this.options.connection.get()
+  'proxy:save': Answer<'proxy:save'> = (proxy) => this.options.connection.save(proxy)
+  'proxy:delete': Answer<'proxy:delete'> = () => this.options.connection.delete()
+  'connection:test': Answer<'connection:test'> = () => this.options.connection.test()
+
+  'bot-check:forget': Answer<'bot-check:forget'> = async ({ site }) => {
+    forgetBotCheck(this.options, site)
+    return null
+  }
+
+  'sponsors:find': Answer<'sponsors:find'> = (video) =>
+    this.options.sponsorBlock.find(this.options.settings.get(), video)
+
+  'backup:save': Answer<'backup:save'> = () => this.backups.save()
+  'backup:open': Answer<'backup:open'> = () => this.backups.open()
+  'backup:add-videos': Answer<'backup:add-videos'> = () => this.backups.addVideos()
+
+  'about:get': Answer<'about:get'> = () => describeApp(this.options)
+  'licence:open': Answer<'licence:open'> = ({ name }) => openLicence(this.options, name)
+  'feedback:open': Answer<'feedback:open'> = () => openPage(this.options, 'feedback')
+  'website:open': Answer<'website:open'> = ({ page }) => openPage(this.options, page)
+  'report:open': Answer<'report:open'> = () => openPage(this.options, 'report')
+  'outage:get': Answer<'outage:get'> = () => this.options.outage.get()
+  'outage:close': Answer<'outage:close'> = async ({ id }) => {
+    this.options.outage.close(id)
+    return null
+  }
+}

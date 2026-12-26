@@ -65,6 +65,11 @@
     "output": "ERROR: [youtube] xxxxxxxxxxx: This live event has ended."
   },
   {
+    "kind": "not-live",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitch:stream] somebody: The channel is not currently live"
+  },
+  {
     "kind": "upcoming",
     "source": "yt-dlp issue 10582",
     "output": "ERROR: [youtube] xxxxxxxxxxx: This live event will begin in 7 hours."
@@ -100,7 +105,7 @@
     "output": "ERROR: [youtube] xxxxxxxxxxx: Unable to download API page: 4 bytes missing (caused by TransportError('4 bytes missing'))"
   },
   {
-    "kind": "network",
+    "kind": "proxy",
     "source": "recorded with a proxy that does not exist",
     "output": "ERROR: [youtube] xxxxxxxxxxx: Unable to download API page: ('Unable to connect to proxy', NameResolutionError(\"HTTPSConnection(host='proxy.invalid', port=80): Failed to resolve 'proxy.invalid' ([Errno 11001] getaddrinfo failed)\")); please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using  yt-dlp -U"
   },
@@ -213,5 +218,260 @@
     "kind": "extraction",
     "source": "yt-dlp code",
     "output": "ERROR: [TikTok] 7300000000000000001: Unexpected response from webpage request; please report this issue"
+  },
+  {
+    "kind": "age-check",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: NSFW tweet requires authentication. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (twitter) to provide account credentials."
+  },
+  {
+    "kind": "private",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: You are not authorized to view this protected tweet. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (twitter) to provide account credentials."
+  },
+  {
+    "kind": "private",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: Twitter API says: You’re unable to view this Post because this account owner limits who can view their Posts"
+  },
+  {
+    "kind": "age-check",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: Twitter API says: Age-restricted adult content. This content might not be appropriate for people under 18 years old. To view this media, you’ll need to log in to X"
+  },
+  {
+    "kind": "removed",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: Twitter API says: This Post was deleted by the Post author"
+  },
+  {
+    "kind": "removed",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: Twitter API says: This Post is from a suspended account"
+  },
+  {
+    "kind": "removed",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: Twitter API says: This Post is from an account that no longer exists"
+  },
+  {
+    "kind": "removed",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: Suspended"
+  },
+  {
+    "kind": "unavailable",
+    "source": "yt-dlp code",
+    "output": "ERROR: [twitter] 1900000000000000001: Requested tweet is unavailable"
+  },
+  {
+    "kind": "elsewhere",
+    "source": "yt-dlp code",
+    "output": "ERROR: No suitable extractor found for URL https://www.example.com/video/1"
+  },
+  {
+    "kind": "live",
+    "source": "yt-dlp code",
+    "output": "ERROR: No suitable extractor (TwitterBroadcast) found for URL https://twitter.com/i/broadcasts/1abc"
+  },
+  {
+    "kind": "sign-in",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [Reddit] 1kite01: Account authentication is required. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (reddit) to provide account credentials"
+  },
+  {
+    "kind": "sign-in",
+    "source": "yt-dlp code",
+    "output": "ERROR: [Reddit] 1kite01: Quarantined subreddit; an account that has opted in is required"
+  },
+  {
+    "kind": "private",
+    "source": "yt-dlp code",
+    "output": "ERROR: [Reddit] 1kite01: Private subreddit; an account that has been approved is required"
+  },
+  {
+    "kind": "password",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [vimeo] 900000001: This video is protected by a password, use the --video-password option"
+  },
+  {
+    "kind": "wrong-password",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [vimeo] 900000001: Wrong video password"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [vimeo] 900000001: Unable to download webpage: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [vimeo] 900000001: Cannot download embed-only video without embedding URL. Please call yt-dlp with the URL of the page that embeds this video."
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [dailymotion] x9kite1: Not found."
+  },
+  {
+    "kind": "region",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [dailymotion] x9kite1: Video geo-restricted by the owner.\nThis video is available in France.\nYou might want to use a VPN or a proxy server (with --proxy) to workaround."
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [twitch:vod] 900000001: Video 900000001 does not exist"
+  },
+  {
+    "kind": "removed",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [twitch:clips] RedKite-a_1: This clip is no longer available"
+  },
+  {
+    "kind": "members-only",
+    "source": "yt-dlp's code",
+    "output": "ERROR: [twitch:vod] 900000001: You must be logged into an account that has access to this subscriber-only content. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies"
+  },
+  {
+    "kind": "members-only",
+    "source": "yt-dlp's code",
+    "output": "ERROR: [kick:vod] 01a2a9ae-0000-7bfe-9e4f-46316d8a0001: This video requires a channel subscription. Use --cookies-from-browser or --cookies for the authentication."
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [kick:vod] 01a2a9ae-0000-7bfe-9e4f-46316d8a0001: NOT_FOUND: Requested resource not found"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [kick:clip] clip_01KITE0001: Clip not found"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [Pinterest] 900000001: Unable to download JSON metadata: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)"
+  },
+  {
+    "kind": "elsewhere",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: No suitable extractor found for URL http://player.example.com/video/900000001"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [snapchat:spotlight] W7_RedKiteOverTheHill01: Unable to download webpage: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)"
+  },
+  {
+    "kind": "no-video",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [linkedin:post] 7000000000000000001: There is no video in this post"
+  },
+  {
+    "kind": "no-video",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [Bluesky] 3kitered00001: No video could be found in this post"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [Bluesky] 3kitered00001: Unable to download JSON metadata: HTTP Error 400: Bad Request (caused by <HTTPError 400: Bad Request>)"
+  },
+  {
+    "kind": "sign-in",
+    "source": "Grabmux's own file for yt-dlp",
+    "output": "ERROR: [Bluesky] 3kitered00001: This is shown only to people who are logged in"
+  },
+  {
+    "kind": "region",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [soundcloud] This video is not available from your location due to geo restriction\nYou might want to use a VPN or a proxy server (with --proxy) to workaround."
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [soundcloud] kite-club/red-kites: Unable to download JSON metadata: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [generic] kItE12345: Unable to download webpage: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [Bandcamp] red-kites: Unable to download webpage: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)"
+  },
+  {
+    "kind": "purchase",
+    "source": "yt-dlp's code",
+    "output": "ERROR: [Bandcamp] 900000001: No video formats found!; please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using  yt-dlp -U"
+  },
+  {
+    "kind": "unavailable",
+    "source": "real PC, 2026-12-25",
+    "output": "ERROR: [mixcloud] Track not found"
+  },
+  {
+    "kind": "region",
+    "source": "yt-dlp's code",
+    "output": "ERROR: [mixcloud] Track unavailable in your country due to licensing restrictions"
+  },
+  {
+    "kind": "purchase",
+    "source": "yt-dlp's code",
+    "output": "ERROR: [mixcloud] KiteClub_red-kites-1: This video is only available for registered users. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (mixcloud) to provide account credentials"
+  },
+  {
+    "kind": "unavailable",
+    "source": "a clip that does not exist, 2026-12-26",
+    "output": "ERROR: [youtube:clip] UgkxMadeUpClip0000000000000000000001: Unable to find video ID; please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template."
+  },
+  {
+    "kind": "proxy",
+    "source": "a proxy that refused the password, 2026-12-26",
+    "output": "[download] Got error: ('[Errno 1] general SOCKS server failure', Socks5Error(1, 'general SOCKS server failure')). Giving up after 3 retries"
+  },
+  {
+    "kind": "proxy",
+    "source": "a SOCKS proxy that is not there, 2026-12-26",
+    "output": "[download] Got error: SocksHTTPConnection(host='127.0.0.1', port=54549): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it. Giving up after 3 retries"
+  },
+  {
+    "kind": "proxy",
+    "source": "urllib3's code",
+    "output": "ERROR: [youtube] xxxxxxxxxxx: Unable to download API page: ('Unable to connect to proxy', OSError('Tunnel connection failed: 407 Proxy Authentication Required'))"
+  },
+  {
+    "kind": "proxy-kind",
+    "source": "Grabmux's own message in plain-proxy.ts",
+    "output": "ERROR: FFmpeg cannot use this kind of proxy"
+  },
+  {
+    "kind": "refused-site",
+    "source": "yt-dlp's code",
+    "output": "ERROR: [KnownPiracy] page: This website is no longer supported since it has been determined to be primarily used for piracy.\nDO NOT open issues for it"
+  },
+  {
+    "kind": "refused-site",
+    "source": "yt-dlp's code",
+    "output": "ERROR: [KnownLiability] page: This website is not supported and will not be supported.\nDO NOT open issues for it"
+  },
+  {
+    "kind": "drm",
+    "source": "yt-dlp's code",
+    "output": "ERROR: [KnownDRM] page: The requested site is known to use DRM protection. It will NOT be supported.\nPlease DO NOT open an issue, unless you have evidence that the video is not DRM protected"
+  },
+  {
+    "kind": "home-address",
+    "source": "Grabmux's own message in only-public.ts",
+    "output": "ERROR: [generic] Unable to download webpage: Grabmux opens only public addresses (caused by TransportError('Grabmux opens only public addresses'))"
+  },
+  {
+    "kind": "unavailable",
+    "source": "a page without a video, 2026-12-26",
+    "output": "WARNING: [generic] Falling back on generic information extractor\nERROR: Unsupported URL: https://films.example/page"
   }
 ]

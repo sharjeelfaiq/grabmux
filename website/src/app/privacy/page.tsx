@@ -25,6 +25,10 @@ const SERVERS = [
     'raw.githubusercontent.com',
     'In versions that show such notices: looks for a notice about a problem that everyone has, at each start and after a failed download',
   ],
+  [
+    'sponsor.ajay.app',
+    'In versions that can mark or remove sponsor parts, and only after you turn that on: asks SponsorBlock about YouTube videos, with the first four characters of a code made from the video ID',
+  ],
   ['github.com', `Looks for a new Grabmux${android ? ' on Windows' : ''}, at each start`],
 ]
 const device = android ? 'PC or phone' : 'PC'

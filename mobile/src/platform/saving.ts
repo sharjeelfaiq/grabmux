@@ -9,11 +9,16 @@ const TYPES: Partial<Record<string, string>> = {
   mp4: 'video/mp4',
   mkv: 'video/x-matroska',
   webm: 'video/webm',
+  mov: 'video/quicktime',
   m4a: 'audio/mp4',
   opus: 'audio/ogg',
   ogg: 'audio/ogg',
   mp3: 'audio/mpeg',
+  flac: 'audio/flac',
+  wav: 'audio/x-wav',
   srt: 'application/x-subrip',
+  txt: 'text/plain',
+  json: 'application/json',
   jpg: 'image/jpeg',
   png: 'image/png',
   webp: 'image/webp',
@@ -63,6 +68,12 @@ export async function checkSaveFolder(
   return card.ok ? work : card
 }
 
+/** Android makes it together with the first file in it. A folder can be inside another one. */
+export function folderInside(folder: string, name: string): Promise<string> {
+  const { address, name: outer } = splitFile(folder)
+  return Promise.resolve(fileOf({ uri: address, name: outer ? `${outer}/${name}` : name }))
+}
+
 /**
  * A saved file is known by its address and its name together, because the address alone says
  * nothing to people: content://media/external/downloads/12#Title%20[id].mp4
@@ -74,7 +85,9 @@ export async function moveWithoutOverwriting(
   extension: string,
 ): Promise<string> {
   const type = TYPES[extension.slice(1).toLowerCase()] ?? 'application/octet-stream'
-  const saved = await engine.saveVideo(source, chosenFolder(folder), `${name}${extension}`, type)
+  const { address, name: inside } = splitFile(folder)
+  const file = `${name}${extension}`
+  const saved = await engine.saveVideo(source, chosenFolder(address), inside || null, file, type)
   await engine.remove(source).catch(() => undefined)
   return fileOf(saved)
 }
@@ -105,7 +118,38 @@ export function savedFile(file: string): { address: string; name: string; type: 
   return { address, name, type: TYPES[ending] ?? 'application/octet-stream' }
 }
 
+export async function deleteSaved(file: string): Promise<void> {
+  await engine.takeBack(splitFile(file).address)
+}
+
+export async function setFileDate(file: string, date: Date): Promise<void> {
+  const isSet = await engine.setFileDate(splitFile(file).address, date.getTime())
+  if (!isSet) throw new Error('Android keeps the day of the download')
+}
+
 export const savedName = (file: string): string => splitFile(file).name.replace(/\.[^.]*$/, '')
 
 export const savedBytes = (file: string): Promise<number | null> =>
   engine.savedBytes(splitFile(file).address)
+
+export const savedSizes = (files: readonly string[]): Promise<(number | null)[]> =>
+  engine.savedSizes(files.map((file) => splitFile(file).address))
+
+/** Android tells the name of a file, but not in which folder it is. */
+export const placeOf = (file: string, _saveFolder: string): string => splitFile(file).name
+
+/** What Android calls the phone's own storage. It names files there by their path. */
+const STORAGE = 'content://com.android.externalstorage.documents/tree/'
+
+export async function addressesOf(places: string[], saveFolder: string): Promise<string[]> {
+  const folder = chosenFolder(saveFolder)
+  if (folder === null) {
+    const own = new Map((await engine.ownDownloads()).map(({ uri, name }) => [name, uri]))
+    return places.map((name) => fileOf({ uri: own.get(name) ?? '', name }))
+  }
+  const tree = folder.startsWith(STORAGE) && decodeURIComponent(folder.slice(STORAGE.length))
+  return places.map((place) => {
+    const uri = tree ? `${folder}/document/${encodeURIComponent(`${tree}/${place}`)}` : ''
+    return fileOf({ uri, name: place })
+  })
+}

@@ -21,7 +21,12 @@ export function videoInfo(base: string) {
     id: 'localvid_01',
     title: 'Local: clip',
     channel: 'Grabmux tests',
+    upload_date: '20261224',
     duration: 3,
+    // So the link of a playlist shows a list with this one video.
+    playlist_title: 'Local list',
+    playlist_channel: 'Grabmux tests',
+    playlist_count: 1,
     extractor: 'youtube',
     extractor_key: 'Youtube',
     webpage_url: `${base}/watch`,
@@ -64,6 +69,23 @@ export function tikTokInfo(base: string) {
         acodec: 'opus',
       },
       { ...whole, format_id: 'h264_540p', url, vcodec: 'h264', filesize: 43084 },
+    ],
+  }
+}
+
+/** The same clip as X would have it: named by its file, and a sound stream without a codec. */
+export function xInfo(base: string) {
+  const { formats, ...video } = videoInfo(base)
+  const [aac, , h264] = formats
+  return {
+    ...video,
+    ...{ subtitles: {}, channel: undefined, uploader: 'Kite Club' },
+    ...{ id: '1800000000000000001', display_id: '1900000000000000001' },
+    title: 'Kite Club - Local: clip',
+    ...{ extractor: 'twitter', extractor_key: 'Twitter' },
+    formats: [
+      { ...aac, format_id: 'hls-audio-128000-Audio', ext: 'mp4', acodec: undefined, tbr: 128 },
+      { ...h264, format_id: 'hls-2200' },
     ],
   }
 }

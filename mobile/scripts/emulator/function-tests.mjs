@@ -36,6 +36,9 @@ const GITHUB_FORM = /REPORT_PAGE: string = ''/.test(appInfo)
   ? 'Open the feedback form'
   : 'Use GitHub instead'
 
+/** As the list writes it on a phone with American English. */
+const hourName = (hour) => new RegExp(`^${hour % 12 || 12}\\s${hour < 12 ? 'AM' : 'PM'}$`)
+
 test('saves only the sound', async () => {
   await restart()
   const before = saved()
@@ -244,12 +247,41 @@ test('adds a video to the queue, changes the order and removes one', async () =>
   check(!find('Done changing'), 'Something is still waiting')
 })
 
-test('refuses a playlist, another site and a video that does not fit', async () => {
-  share('https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf')
-  await waitFor(/playlist/i, 20)
-  picture('playlist')
+test('starts the queue at a chosen time, although Android has ended the app', async () => {
+  // Before Android 12, every app may set an alarm.
+  if (api >= 31) shell(`appops set ${APP} SCHEDULE_EXACT_ALARM allow`)
+  await restart()
+  const before = saved().length
+  await showClip()
+  await touch('Add to queue')
+  await touchBelow('Start later')
+  // The next time that the list offers. Android needs a moment to end the app before.
+  const [hour, minute, second] = shell('date +%H:%M:%S').trim().split(':').map(Number)
+  const now = hour * 60 + minute + second / 60
+  const at = Math.ceil((now + 1) / 5) * 5
+  await touch(/^Start at, hour: /)
+  await touchBelow(hourName(Math.floor(at / 60) % 24))
+  await touch(/^Start at, minute: /)
+  await touchBelow(String(at % 60).padStart(2, '0'))
+  picture('start-later')
+  await touch('Set time')
+  await waitFor(/^The queue starts /)
+  picture('start-planned')
+  shell('input keyevent KEYCODE_HOME')
+  await sleep(3000)
+  shell(`am kill ${APP}`)
+  const isThere = () => shell(`pidof ${APP} || true`).trim() !== ''
+  await until(() => !isThere(), 'the end of the app', 15)
+  await until(() => saved().length === before + 1, 'the video', (at - now) * 60 + 90)
+  await until(() => !isWorking(), 'the end of the work', 30)
+  check(!/ERROR/.test(shell(`dumpsys activity services ${APP}`)), 'The service has an error')
+})
+
+test('warns before an untested site, and refuses a video that does not fit', async () => {
   share('https://example.com/video')
-  await waitFor(/YouTube/, 20)
+  await waitFor('Grabmux has not been tested with example.com', 20)
+  await waitFor('Try it')
+  picture('untested-site')
   await restart('?huge')
   await showClip()
   await pressDownload()

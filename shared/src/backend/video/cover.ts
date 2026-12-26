@@ -6,7 +6,7 @@ import { toBase64 } from '../base64'
 import { errorText } from '../error-text'
 import type { Picture } from './fetch-picture'
 import type { MergedVideo } from './finish-video'
-import { COPY_ALL, startFast } from './ffmpeg-args'
+import { COPY_ALL, argsForEnding } from './ffmpeg-args'
 import { remakeFile } from './remake-file'
 
 export interface Cover {
@@ -14,8 +14,9 @@ export interface Cover {
   get: () => Promise<Picture | null>
 }
 
-/** WebM has no place for a picture. */
-export const canHaveCover = (file: string): boolean => extname(file) !== '.webm'
+/** These have no place for a picture. */
+export const canHaveCover = (file: string): boolean =>
+  !/^\.(webm|mov|wav|aiff)$/.test(extname(file))
 
 /** Old players do not show larger ones. */
 const MAX_WIDTH = 1280
@@ -35,7 +36,7 @@ export async function addCover(
   try {
     // Nobody who cancels has to wait for the site.
     const picture = await Promise.race([get(), stopped])
-    const jpeg = picture && (await toJpeg(video, picture, isSquare))
+    const jpeg = picture && (await toJpeg(video, picture, 'cover.jpg', filterFor(isSquare)))
     if (!jpeg || video.isStopped()) return false
     const ending = extname(video.merged)
     const file = await remakeFile(video, {
@@ -50,14 +51,19 @@ export async function addCover(
   }
 }
 
+const filterFor = (isSquare: boolean) =>
+  `${isSquare ? "crop='min(iw,ih)':'min(iw,ih)'," : ''}scale='min(${MAX_WIDTH},iw)':-2`
+
 /** Players do not show WebP, which many sites send. */
-async function toJpeg(
+export async function toJpeg(
   { request: { programs, log }, workFolder, onStart }: MergedVideo,
   { bytes, type }: Picture,
-  isSquare: boolean,
+  name: string,
+  /** Without one, the picture keeps its size. */
+  filter?: string,
 ): Promise<string | undefined> {
   const original = join(workFolder, `picture.${type}`)
-  const jpeg = join(workFolder, 'cover.jpg')
+  const jpeg = join(workFolder, name)
   await writeBytes(original, bytes)
   const program = runProgram({
     file: programs.ffmpeg.path,
@@ -65,11 +71,8 @@ async function toJpeg(
       ...['-nostdin', '-hide_banner', '-v', 'warning', '-y'],
       // Named, so that FFmpeg never takes the file for a list of other addresses.
       ...['-f', `${type}_pipe`, '-i', original],
-      ...[
-        '-vf',
-        `${isSquare ? "crop='min(iw,ih)':'min(iw,ih)'," : ''}scale='min(${MAX_WIDTH},iw)':-2`,
-      ],
-      ...['-frames:v', '1', '-pix_fmt', 'yuvj420p', '-q:v', '3', jpeg],
+      ...(filter ? ['-vf', filter] : []),
+      ...['-frames:v', '1', '-pix_fmt', 'yuvj420p', '-q:v', filter ? '3' : '1', jpeg],
     ],
     log,
   })
@@ -99,7 +102,7 @@ async function argsFor(
   return [
     ...['-i', jpeg, ...COPY_ALL, '-map', '1', `-disposition:v:${place}`, 'attached_pic'],
     ...[`-metadata:s:v:${place}`, 'comment=Cover (front)'],
-    ...startFast(ending),
+    ...argsForEnding(ending),
   ]
 }
 

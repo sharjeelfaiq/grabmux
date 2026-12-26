@@ -11,6 +11,8 @@ interface UnfinishedStore {
   load: () => Promise<void>
   /** Reads the video again, because its addresses expire, and goes on from its files. */
   goOn: (item: UnfinishedList[number]) => Promise<void>
+  /** For the recording of a stream, which needs the site no more. */
+  saveRecording: (item: UnfinishedList[number]) => Promise<void>
   remove: (id: number) => Promise<void>
 }
 
@@ -35,6 +37,11 @@ export const useUnfinishedStore = create<UnfinishedStore>((set, get) => {
       const choice = { quality, subtitles }
       const video = await useVideoStore.getState().openVideo(videoId, choice)
       if (video) await useDownloadStore.getState().start(video, choice)
+    },
+
+    saveRecording: async (item) => {
+      set({ problem: null })
+      set({ problem: await useDownloadStore.getState().saveRecording(item) })
     },
 
     remove: async (id) => {

@@ -17,7 +17,7 @@ const paste = (text: string) => pasteLink(page, text)
 
 test('shows the loading state and then the video', async () => {
   await fakeDetails(app, {
-    sample_0001: { reply: { status: 'ok', video: sampleVideo }, delay: 400 },
+    sample_0001: { reply: { status: 'ok', video: sampleVideo }, delay: 1500 },
   })
   await paste(linkOf('sample_0001'))
   await expect(page.getByRole('dialog', { name: "Reading the video's details" })).toBeVisible()
@@ -31,9 +31,9 @@ test('shows the loading state and then the video', async () => {
 })
 
 test('says at once why a link is rejected', async () => {
-  await paste('https://www.youtube.com/@blender')
+  await paste('https://www.facebook.com/blender')
   await expect(page.getByRole('alert')).toHaveText(
-    'This link opens a channel. Open one video from it and paste that link.',
+    'This link opens a profile or a page. Grabmux cannot read such lists of Facebook at the moment. Single videos work: open one and paste its link.',
   )
   await expect(field()).toHaveAttribute('aria-invalid', 'true')
   await paste('')

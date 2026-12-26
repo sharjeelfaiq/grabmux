@@ -103,6 +103,7 @@ export function findMismatch(
     const codecs = `${video?.codec_name} and ${audio?.codec_name}`
     return codecs === 'h264 and aac' ? undefined : `It has ${codecs} instead of h264 and aac`
   }
+  if (quality.kind === 'files') return 'It has a video, but only the files beside it were asked for'
   const wanted =
     quality.kind === 'best'
       ? Math.max(...available)

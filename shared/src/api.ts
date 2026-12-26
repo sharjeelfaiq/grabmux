@@ -1,5 +1,8 @@
 import type { z } from 'zod'
 import { videoRequests, type DetailsReply, type Video } from './messages/videos'
+import { keptListRequests, type KeptList, type LookReply } from './messages/kept-lists'
+import { listRequests, type ListPart, type ListReply, type ListVideoReply } from './messages/lists'
+import { searchRequests, type SearchReply } from './messages/search'
 import {
   downloadRequests,
   type DownloadEvent,
@@ -14,34 +17,63 @@ import {
   type QueueSaveReply,
   type QueueState,
 } from './messages/queue'
-import { savedVideoRequests, type FailedList, type HistoryList } from './messages/saved-videos'
+import {
+  savedVideoRequests,
+  type FailedList,
+  type HistoryList,
+  type RememberedList,
+} from './messages/saved-videos'
+import {
+  backupRequests,
+  type BackupAddReply,
+  type BackupOpenReply,
+  type BackupSaveReply,
+} from './messages/backup'
+import { linkFileRequests, type LinkFileReply, type SaveLinksReply } from './messages/link-files'
+import { connectionRequests, type ProxyReply } from './messages/connection'
 import { settingsRequests, type SettingsReply } from './messages/settings'
 import { updateRequests, type AppUpdateStatus, type EngineStatus } from './messages/updates'
 import { sessionRequests, type SessionReply } from './messages/session'
+import { sponsorRequests, type SponsorReply } from './messages/sponsors'
 import { aboutRequests, type About } from './messages/about'
+import type { ChannelTab } from './list-link'
 import type { OutageNews } from './outage'
 
 // Everything the window and the backend say to each other. Each subject has a file in messages/.
 
 export { DOWNLOAD_EVENT, QUEUE_EVENT, LINK_EVENT, PAGE_EVENT } from './events'
 export * from './messages/videos'
+export * from './messages/lists'
+export * from './messages/kept-lists'
+export * from './messages/search'
 export * from './messages/downloads'
 export * from './messages/queue'
 export * from './messages/saved-videos'
 export * from './messages/settings'
+export * from './messages/backup'
+export * from './messages/link-files'
+export * from './messages/connection'
 export * from './messages/updates'
 export * from './messages/session'
+export * from './messages/sponsors'
 export * from './messages/about'
 
 /** Each request with the message it accepts and the answer it gives. */
 export const requests = {
   ...videoRequests,
+  ...listRequests,
+  ...keptListRequests,
+  ...searchRequests,
   ...downloadRequests,
   ...queueRequests,
   ...savedVideoRequests,
   ...settingsRequests,
+  ...backupRequests,
+  ...linkFileRequests,
+  ...connectionRequests,
   ...updateRequests,
   ...sessionRequests,
+  ...sponsorRequests,
   ...aboutRequests,
 } as const
 
@@ -56,19 +88,50 @@ export interface GrabmuxApi {
   checkLink(text: string): Promise<RequestOutput<'link:check'>>
   takeLink(): Promise<string | null>
   copyLink(input: RequestInput<'link:copy'>): Promise<string | null>
-  readDetails(text: string, withoutSignIn?: boolean): Promise<DetailsReply>
+  openLinkFile(): Promise<LinkFileReply>
+  takeLinkFile(): Promise<LinkFileReply>
+  saveLinks(input: RequestInput<'links:save'>): Promise<SaveLinksReply>
+  readDetails(
+    text: string,
+    how?: Omit<RequestInput<'video:details'>, 'text'>,
+  ): Promise<DetailsReply>
+  forgetBotCheck(input: RequestInput<'bot-check:forget'>): Promise<null>
+  openList(input: RequestInput<'list:open'>): Promise<ListReply>
+  channelTabs(input: RequestInput<'list:tabs'>): Promise<ChannelTab[]>
+  moreOfList(input: RequestInput<'list:more'>): Promise<ListPart>
+  readListVideo(input: RequestInput<'list:read-video'>): Promise<ListVideoReply>
+  checkSpace(input: RequestInput<'list:space'>): Promise<string | null>
+  closeList(): Promise<null>
+  getKeptLists(): Promise<KeptList[]>
+  keepList(input: RequestInput<'kept:add'>): Promise<KeptList[]>
+  changeKeptList(input: RequestInput<'kept:change'>): Promise<KeptList[]>
+  removeKeptList(input: RequestInput<'kept:remove'>): Promise<KeptList[]>
+  lookForNew(input: RequestInput<'kept:look'>): Promise<LookReply>
+  stopLooking(): Promise<null>
+  showNew(input: RequestInput<'kept:show'>): Promise<ListReply>
+  skipNew(input: RequestInput<'kept:skip'>): Promise<KeptList[]>
+  search(input: RequestInput<'search:start'>): Promise<SearchReply>
+  stopSearch(): Promise<null>
   startDownload(input: RequestInput<'download:start'>): Promise<StartReply>
   cancelDownload(input: RequestInput<'download:cancel'>): Promise<null>
+  finishRecording(input: RequestInput<'download:finish'>): Promise<null>
+  liftSpeedLimit(input: RequestInput<'download:lift-limit'>): Promise<null>
   mergeAgain(input: RequestInput<'download:merge-again'>): Promise<StartReply>
   deleteFiles(input: RequestInput<'download:delete-files'>): Promise<null>
   getQueue(): Promise<QueueState>
   addToQueue(input: RequestInput<'queue:add'>): Promise<QueueAddReply>
   addPostToQueue(input: RequestInput<'queue:add-post'>): Promise<QueueAddReply>
+  addListToQueue(input: RequestInput<'queue:add-list'>): Promise<QueueAddLinksReply>
   addLinksToQueue(input: RequestInput<'queue:add-links'>): Promise<QueueAddLinksReply>
   saveLink(input: RequestInput<'queue:save-link'>): Promise<QueueSaveReply>
   startQueue(): Promise<QueueState>
+  scheduleQueue(input: RequestInput<'queue:schedule'>): Promise<QueueState>
+  /** Answers with a problem or null. */
+  waitForPlanned(input: RequestInput<'planned:add'>): Promise<string | null>
+  removePlanned(input: RequestInput<'planned:remove'>): Promise<null>
   allowData(input: RequestInput<'queue:allow-data'>): Promise<QueueState>
   moveInQueue(input: RequestInput<'queue:move'>): Promise<QueueState>
+  changeGroup(input: RequestInput<'queue:group'>): Promise<QueueState>
   getQueuedVideo(input: RequestInput<'queue:video'>): Promise<Video | null>
   changeInQueue(input: RequestInput<'queue:change'>): Promise<QueueChangeReply>
   restoreQueue(): Promise<QueueState>
@@ -76,11 +139,17 @@ export interface GrabmuxApi {
   retryInQueue(input: RequestInput<'queue:retry'>): Promise<QueueState>
   cancelInQueue(input: RequestInput<'queue:cancel'>): Promise<QueueState>
   getUnfinished(): Promise<UnfinishedList>
+  saveRecording(input: RequestInput<'unfinished:save'>): Promise<StartReply>
   deleteUnfinished(input: RequestInput<'unfinished:delete'>): Promise<UnfinishedList>
   getHistory(): Promise<HistoryList>
   openFromHistory(input: RequestInput<'history:open'>): Promise<string | null>
   removeFromHistory(input: RequestInput<'history:remove'>): Promise<HistoryList>
+  /** Answers with a problem or null. */
+  deleteSavedFiles(input: RequestInput<'history:delete-files'>): Promise<string | null>
   clearHistory(): Promise<HistoryList>
+  getRemembered(): Promise<RememberedList>
+  openRemembered(input: RequestInput<'remembered:open'>): Promise<string | null>
+  clearRemembered(): Promise<RememberedList>
   getFailed(): Promise<FailedList>
   removeFailed(input: RequestInput<'failed:remove'>): Promise<FailedList>
   retryFailed(input: RequestInput<'failed:retry'>): Promise<boolean>
@@ -104,15 +173,23 @@ export interface GrabmuxApi {
   installEngines(): Promise<EngineStatus>
   usePreviousEngine(input: RequestInput<'engines:use-previous'>): Promise<EngineStatus>
   useEngineChannel(input: RequestInput<'engines:use-channel'>): Promise<EngineStatus>
+  getProxy(): Promise<ProxyReply>
+  saveProxy(input: RequestInput<'proxy:save'>): Promise<ProxyReply>
+  deleteProxy(): Promise<ProxyReply>
+  testConnection(): Promise<RequestOutput<'connection:test'>>
   getSession(): Promise<SessionReply>
   addSession(input: RequestInput<'session:add'>): Promise<SessionReply>
   deleteSession(input: RequestInput<'session:delete'>): Promise<SessionReply>
+  findSponsors(input: RequestInput<'sponsors:find'>): Promise<SponsorReply>
   getOutage(): Promise<OutageNews | null>
   closeOutage(input: RequestInput<'outage:close'>): Promise<null>
   openFeedback(): Promise<string | null>
   openWebsite(input: RequestInput<'website:open'>): Promise<string | null>
   openReport(): Promise<string | null>
   openExtension(input: RequestInput<'session:open-extension'>): Promise<string | null>
+  saveBackup(): Promise<BackupSaveReply>
+  openBackup(): Promise<BackupOpenReply>
+  addBackupVideos(): Promise<BackupAddReply>
   chooseSaveFolder(): Promise<SettingsReply>
   /** Returns a function that stops listening. */
   onDownloadEvent(listener: (event: DownloadEvent) => void): () => void

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { openDatabase } from '../../src/main/database/open-database'
 import { DownloadQueue } from '@shared/backend/queue/download-queue'
-import type { QueueOutcome } from '@shared/backend/queue/queue-parts'
+import type { QueueOutcome, QueueRun } from '@shared/backend/queue/queue-parts'
 import { QueueStore, type SavedQueueItem } from '@shared/backend/queue/queue-store'
 import type { QueueState } from '../../../shared/src/api'
-import { FAILURES, type FailureKind } from '../../../shared/src/failures'
+import { failureMessage, type FailureKind } from '../../../shared/src/failures'
 
 const best = { kind: 'best' } as const
 const failed = (kind: FailureKind): QueueOutcome => ({
@@ -20,6 +20,7 @@ function createQueue(
 ) {
   const started: string[] = []
   const reports: QueueState[] = []
+  const ends: QueueRun[] = []
   let current = 0
   let most = 0
   const run = async (item: SavedQueueItem, onJob: (jobId: string) => void) => {
@@ -34,6 +35,7 @@ function createQueue(
     run,
     pauseMs,
     onChange: (state) => reports.push(state),
+    onEnd: (run) => ends.push(run),
   })
   const add = (...ids: string[]) =>
     ids.forEach((id) => queue.add({ id, title: `Title ${id}` }, best))
@@ -42,8 +44,23 @@ function createQueue(
     await expect.poll(() => queue.isRunning).toBe(false)
   }
   const states = () => queue.state().items.map(({ videoId, state }) => `${videoId} ${state}`)
-  return { queue, database, started, reports, add, finish, states, most: () => most }
+  return { queue, database, started, reports, ends, add, finish, states, most: () => most }
 }
+
+describe('a pause at a chosen time', () => {
+  it('starts nothing more until the user goes on, and says that it was paused', async () => {
+    const { ends, queue, add, started, finish, states } = createQueue()
+    add('a', 'b')
+    queue.start()
+    queue.end()
+    await expect.poll(() => queue.isRunning).toBe(false)
+    expect(states()).toEqual(['a done', 'b waiting'])
+    expect(ends).toEqual([{ saved: 1, failed: 0, stop: null, isPaused: true }])
+    await finish()
+    expect(started).toEqual(['a', 'b'])
+    expect(ends[1]).toMatchObject({ isPaused: false })
+  })
+})
 
 describe('order', () => {
   it('downloads in the order of adding, one at a time, after the user starts it', async () => {
@@ -130,7 +147,7 @@ describe('bot check', () => {
       expect(states()).toEqual(['a done', 'b waiting', 'c waiting'])
       expect(queue.state().stop).toMatchObject({
         failure: { kind },
-        message: FAILURES[kind].message,
+        message: failureMessage({ kind, log: null }),
       })
 
       delete plan['b']
@@ -191,7 +208,7 @@ describe('several sites', () => {
     const queue: DownloadQueue = new DownloadQueue(store, {
       run: (item) => {
         if (item.videoId !== 'a') return Promise.resolve(failed('bot-check'))
-        queue.remove(blocked)
+        queue.remove([blocked])
         return Promise.resolve({ result: 'saved' })
       },
       onChange: () => undefined,
@@ -251,14 +268,14 @@ describe('changes', () => {
     await finish()
     add('b', 'c', 'd')
     const id = (video: string) => queue.state().items.find(({ videoId }) => videoId === video)!.id
-    queue.move(id('d'), 'up')
-    queue.move(id('b'), 'down')
+    queue.move({ id: id('d') }, 'up')
+    queue.move({ id: id('b') }, 'down')
     expect(states()).toEqual(['a failed', 'd waiting', 'b waiting', 'c waiting'])
     // Already first or last, not waiting, or unknown.
-    queue.move(id('d'), 'up')
-    queue.move(id('c'), 'down')
-    queue.move(id('a'), 'down')
-    queue.move(999, 'up')
+    queue.move({ id: id('d') }, 'up')
+    queue.move({ id: id('c') }, 'down')
+    queue.move({ id: id('a') }, 'down')
+    queue.move({ id: 999 }, 'up')
     expect(states()).toEqual(['a failed', 'd waiting', 'b waiting', 'c waiting'])
     await finish()
     expect(started).toEqual(['a', 'd', 'b', 'c'])
@@ -270,11 +287,11 @@ describe('changes', () => {
     const [a, b] = queue.state().items
     queue.start()
     await expect.poll(() => states()[0]).toBe('a running')
-    expect(queue.remove(a!.id)).toBe(false)
-    expect(queue.remove(b!.id)).toBe(true)
+    expect(queue.remove([a!.id])).toEqual([])
+    expect(queue.remove([b!.id])).toEqual([b!.id])
     await finish()
     expect(states()).toEqual(['a done', 'c done'])
-    expect(queue.remove(a!.id)).toBe(true)
+    expect(queue.remove([a!.id])).toEqual([a!.id])
     expect(states()).toEqual(['c done'])
   })
 })
@@ -286,24 +303,24 @@ describe('having it back', () => {
   it('puts removed downloads back in their places', () => {
     const { queue, add, states } = createQueue()
     add('a', 'b', 'c')
-    queue.remove(idOf(queue, 'b'))
-    queue.remove(idOf(queue, 'c'))
+    queue.remove([idOf(queue, 'b')])
+    queue.remove([idOf(queue, 'c')])
     add('d')
     queue.restore()
     expect(states()).toEqual(['a waiting', 'b waiting', 'c waiting', 'd waiting'])
     // The places still differ, so that they can be changed.
-    queue.move(idOf(queue, 'd'), 'up')
+    queue.move({ id: idOf(queue, 'd') }, 'up')
     expect(states()).toEqual(['a waiting', 'b waiting', 'd waiting', 'c waiting'])
   })
 
   it('does so once, not after it was forgotten, and not after a restart', () => {
     const { queue, add, states, database } = createQueue()
     add('a', 'b')
-    queue.remove(idOf(queue, 'a'))
+    queue.remove([idOf(queue, 'a')])
     queue.forgetRemoved()
     queue.restore()
     expect(states()).toEqual(['b waiting'])
-    queue.remove(idOf(queue, 'b'))
+    queue.remove([idOf(queue, 'b')])
     const next = createQueue({}, database)
     next.queue.restore()
     expect(next.states()).toEqual([])

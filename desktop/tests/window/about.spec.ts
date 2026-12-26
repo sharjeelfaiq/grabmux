@@ -3,6 +3,7 @@ import { basename } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { launchApp, newProfile } from './launch'
 import { openSettings, saveFolder } from './screen'
+import { SITES } from '../../../shared/src/sites'
 
 test('shows the version and opens every licence text', async () => {
   const app = await launchApp()
@@ -85,12 +86,7 @@ test('lists the sites with what works and when each was tried', async () => {
     await page.getByRole('button', { name: 'Which sites work' }).click()
     const main = page.getByRole('main')
     await expect(main.getByRole('heading', { name: 'Which sites work' })).toBeVisible()
-    await expect(main.getByRole('heading', { level: 3 })).toHaveText([
-      'YouTube',
-      'TikTok',
-      'Facebook',
-      'Instagram',
-    ])
+    await expect(main.getByRole('heading', { level: 3 })).toHaveText(Object.values(SITES))
     await expect(main).toContainText('Works: Videos and Shorts')
     await expect(main).toContainText('Does not work: Profiles')
     await main.getByRole('button', { name: 'Back to Settings' }).click()

@@ -1,33 +1,32 @@
-import type {
-  QueueAddLinksReply,
-  QueueAddReply,
-  QueueChangeReply,
-  QueueSaveReply,
-  QueueState,
-  RequestInput,
-  Video,
-} from '@shared/api'
-import { isDeepStrictEqual } from 'node:util'
-import { withContainer, type QualityChoice } from '@shared/quality'
-import { checkVideoLink, linkTo } from '@shared/video-link'
+import type { QueueChangeReply, QueueState, RequestInput, Video } from '@shared/api'
+import { withOwnPieces, withPart, type QualityChoice } from '@shared/quality'
+import { isClip, isMusic, siteOf } from '@shared/sites'
+import { linkTo } from '@shared/video-link'
+import { earlierBotCheck } from '../bot-checks'
 import type { ConnectionGuard } from '../connection'
 import type { Downloads } from '../downloads/downloads'
 import type { FailedVideo } from '../database/failed'
 import type { FailedVideos } from '../failed-videos'
 import type { BackendOptions } from '../options'
+import { PlannedDownloads } from '../planned/look-for-planned'
 import { videoForPage } from '../reading/video-for-page'
-import type { KnownVideo, Reading, Readings } from '../reading/readings'
-import type { DownloadChoice } from '../downloads/job'
+import type { Reading, Readings } from '../reading/readings'
+import { canFetchParts, detailsOfPart } from '../video/cut-part'
 import { estimateDownload, usableQuality } from '../video/qualities'
 import type { VideoDetails } from '../video/parse-details'
 import { DownloadQueue } from './download-queue'
-import { newVideos } from './new-videos'
+import { QueueAdditions } from './queue-additions'
+import { QueueGroups } from './queue-groups'
 import type { QueueRun } from './queue-parts'
-import { isInQueue, type SavedQueueItem } from './queue-store'
+import type { SavedQueueItem } from './queue-store'
 import { QueuedDetails } from './queued-details'
 import { QueuedDownload } from './queued-download'
+import { Schedule } from './schedule'
 
-type QueueOptions = Pick<BackendOptions, 'queue' | 'settings' | 'pictures' | 'queuePauseMs'>
+type QueueOptions = Pick<
+  BackendOptions,
+  'queue' | 'settings' | 'pictures' | 'kept' | 'queuePauseMs' | 'mayStartQueue' | 'isWoken'
+>
 
 /** Between two videos of one site. */
 const PAUSE_MS = 2000
@@ -37,11 +36,16 @@ export class VideoQueue {
   private readonly queue: DownloadQueue
   private readonly details = new QueuedDetails()
   private readonly download: QueuedDownload
+  private readonly groups: QueueGroups
+  /** Everything that puts videos into the queue. */
+  readonly additions: QueueAdditions
+  readonly schedule: Schedule
+  readonly planned: PlannedDownloads
 
   constructor(
     private readonly options: QueueOptions,
     private readonly readings: Readings,
-    private readonly downloads: Downloads,
+    downloads: Downloads,
     private readonly guard: ConnectionGuard,
     private readonly failed: FailedVideos,
     closing: AbortSignal,
@@ -49,6 +53,8 @@ export class VideoQueue {
     onEnd: (run: QueueRun) => void,
     /** Called when the downloads begin to wait for the connection. */
     onHold: () => void,
+    /** Tells what became of a stream that Grabmux waited for. */
+    notify: BackendOptions['notify'],
   ) {
     this.download = new QueuedDownload(
       readings,
@@ -58,12 +64,21 @@ export class VideoQueue {
       closing,
     )
     this.queue = new DownloadQueue(options.queue, {
-      run: (item, onJob) => this.download.run(item, onJob),
+      run: (item, onJob) => this.download.run(item, options.queue.groups.placeOf(item), onJob),
       pauseMs: options.queuePauseMs ?? PAUSE_MS,
+      earlierBlock: (site) => earlierBotCheck(options, site),
       onChange,
-      onFailed: ({ videoId: id, title, ...choice }, failure) =>
-        failed.add({ id, title }, choice, failure),
-      onEnd,
+      onFailed: ({ videoId: id, title, quality, subtitles }, failure) =>
+        failed.add({ id, title }, { quality, subtitles }, failure),
+      onEnd: (run) => {
+        this.schedule.queueEnded()
+        onEnd(run)
+      },
+      plans: () => ({
+        schedule: this.schedule.state ?? undefined,
+        planned: this.planned.items,
+        recording: this.planned.recording,
+      }),
       mayDownload: () => guard.mayDownload(),
       describeHold: (id) => this.describeHold(id),
       onHold: (item, isNew) => {
@@ -71,10 +86,45 @@ export class VideoQueue {
         if (isNew) onHold()
       },
     })
+    this.schedule = new Schedule({
+      settings: options.settings,
+      start: () => this.queue.start(),
+      pause: () => {
+        this.queue.end()
+        void this.hold(true)
+      },
+      isRunning: () => this.queue.isRunning || this.queue.isWaiting,
+      onChange: () => this.queue.report(),
+      mayStart: options.mayStartQueue,
+      isWoken: options.isWoken,
+    })
+    this.groups = new QueueGroups(options.queue, this.queue, async (id, andRemove) => {
+      if (andRemove) await this.download.cancel({ id, keepPartialFiles: true })
+      else if (this.download.id === id) await this.download.hold()
+    })
+    this.additions = new QueueAdditions(
+      options,
+      this.queue,
+      readings,
+      this.details,
+      () => downloads.current !== undefined,
+      (id, reading) => void this.describeWhenRead(id, reading),
+    )
+    this.planned = new PlannedDownloads(options, readings, downloads, guard, {
+      additions: this.additions,
+      hold: () => this.download.hold(),
+      onChange: () => this.queue.report(),
+      notify,
+    })
   }
 
   get isRunning(): boolean {
     return this.queue.isRunning
+  }
+
+  /** The device has to stay awake for what is planned. */
+  get needsDevice(): boolean {
+    return this.schedule.needsDevice || this.planned.needsDevice
   }
 
   /** Started downloads wait for a connection that costs no data. */
@@ -95,83 +145,10 @@ export class VideoQueue {
     return this.queue.state()
   }
 
-  /** Adds a video whose details were read. */
-  add({ videoId, quality, subtitles }: RequestInput<'queue:add'>): QueueAddReply {
-    const known = this.readings.find(videoId)
-    if (!known) return { ok: false, message: 'Paste the link again.' }
-    this.details.keep(this.queue.add(known.details, quality, subtitles), known)
-    void this.options.pictures.save(videoId)
-    return { ok: true, queue: this.queue.state() }
-  }
-
-  /** Adds several videos of one post. Each one gets the next best quality if it lacks this one. */
-  addPost({ videoIds, quality, start }: RequestInput<'queue:add-post'>): QueueAddReply {
-    const videos = videoIds.flatMap((videoId) => this.readings.find(videoId) ?? [])
-    if (videos.length < videoIds.length) return { ok: false, message: 'Paste the link again.' }
-    const container = this.options.settings.get().defaultContainer
-    const ids = videos.map((video) => {
-      const id = this.queue.add(video.details, usableQuality(quality, video.details, container))
-      this.details.keep(id, video)
-      void this.options.pictures.save(video.details.id)
-      return id
-    })
-    if (start) for (const id of ids) this.queue.startOnly(id)
-    return { ok: true, queue: this.queue.state() }
-  }
-
-  /** Adds videos that were not read yet. */
-  addLinks({ links }: RequestInput<'queue:add-links'>): QueueAddLinksReply {
-    const { videos, repeated } = newVideos(links, this.queue.state().items)
-    if (videos.length > 0) this.queue.addAll(videos, this.usualQuality())
-    return { queue: this.queue.state(), added: videos.length, repeated }
-  }
-
-  /** Saves one video that may still be being read. */
-  saveLink({ link }: RequestInput<'queue:save-link'>): QueueSaveReply {
-    const checked = checkVideoLink(link)
-    if (!checked.ok) throw new Error(checked.message)
-    const { id: videoId, url } = checked
-    const present = this.queue
-      .state()
-      .items.find((item) => item.videoId === videoId && isInQueue(item))
-    if (present && (present.state === 'running' || present.isStarted)) {
-      return { queue: this.queue.state(), outcome: 'present' }
-    }
-
-    const isBusy = this.downloads.current !== undefined || this.isRunning
-    const known = this.readings.find(videoId)
-    const id =
-      present?.id ??
-      // The link stands in for the title until the video is read.
-      this.queue.add({ id: videoId, title: known?.details.title ?? url }, this.usualQuality())
-    const reading = this.readings.forPage(videoId)
-    if (reading && !this.details.has(id)) {
-      this.details.keepReading(id, reading)
-      void this.describeWhenRead(id, reading)
-    }
-    this.queue.startOnly(id)
-    return { queue: this.queue.state(), outcome: isBusy ? 'waiting' : 'started' }
-  }
-
-  /** Keeps a video whose details are known until the connection costs no data. */
-  wait(video: KnownVideo, { quality, subtitles }: DownloadChoice): void {
-    const present = this.queue
-      .state()
-      .items.find(
-        (item) =>
-          item.state === 'waiting' &&
-          item.videoId === video.details.id &&
-          isDeepStrictEqual(item.quality, quality),
-      )
-    const id = present?.id ?? this.queue.add(video.details, quality, subtitles)
-    this.details.keep(id, video)
-    void this.options.pictures.save(video.details.id)
-    this.queue.startOnly(id)
-  }
-
   /** Stops the queued download that is running, if it may not use this connection. */
-  async hold(): Promise<void> {
+  async hold(alsoAllowed = false): Promise<void> {
     const { id } = this.download
+    if (alsoAllowed) this.queue.forgetAllowed()
     if (this.isRunning && id !== undefined && !this.queue.mayUseData(id)) await this.download.hold()
   }
 
@@ -185,18 +162,32 @@ export class VideoQueue {
     return this.queue.state()
   }
 
+  /** Null takes the time back. */
+  plan(times: RequestInput<'queue:schedule'>): QueueState {
+    if (!times) this.schedule.clear()
+    else if (!this.schedule.set(times)) throw new Error('This time is over')
+    return this.queue.state()
+  }
+
   start(): QueueState {
+    this.schedule.startedByHand()
     this.queue.start()
     return this.queue.state()
   }
 
   move({ id, to }: RequestInput<'queue:move'>): QueueState {
-    this.queue.move(id, to)
+    this.queue.move({ id }, to)
     return this.queue.state()
   }
 
   remove({ id }: RequestInput<'queue:remove'>): QueueState {
-    if (this.queue.remove(id)) this.details.forget(id)
+    this.queue.remove([id]).forEach((id) => this.details.forget(id))
+    return this.queue.state()
+  }
+
+  /** Does something with a whole list of videos. */
+  async changeGroup(input: RequestInput<'queue:group'>): Promise<QueueState> {
+    await this.groups.change(input)
     return this.queue.state()
   }
 
@@ -215,17 +206,28 @@ export class VideoQueue {
     return known ? videoForPage(known.details, false) : null
   }
 
-  /** Changes one of them, or all that wait. */
-  change({ id, quality, subtitles }: RequestInput<'queue:change'>): QueueChangeReply {
-    const waiting = this.queue.state().items.filter(({ state }) => state === 'waiting')
+  /** Changes one of them, those of one list, or all that wait. */
+  change(input: RequestInput<'queue:change'>): QueueChangeReply {
+    const { id, groupId, quality, subtitles, replacesAll } = input
+    const waiting = this.queue
+      .state()
+      .items.filter((item) => item.state === 'waiting' && (!groupId || item.groupId === groupId))
     const ids = id === null ? waiting.map((item) => item.id) : [id]
     const container = this.options.settings.get().defaultContainer
     const changed = this.queue.change(ids, (item) => {
       const known = this.details.find(item.id)
-      return {
-        quality: known ? usableQuality(quality, known.details, container) : quality,
-        subtitles: id === null ? item.subtitles : subtitles,
+      const usable = known ? usableQuality(quality, known.details, container) : quality
+      if (id !== null) return { quality: usable, subtitles }
+      const { part } = item.quality
+      if (replacesAll) {
+        const isWithout = isMusic(siteOf(item.videoId))
+        return {
+          quality: part ? withOwnPieces(usable, { part }) : usable,
+          subtitles: isWithout ? undefined : subtitles,
+        }
       }
+      // The part, the chapters and the subtitles belong to one video.
+      return { quality: withOwnPieces(usable, item.quality), subtitles: item.subtitles }
     })
     return { queue: this.queue.state(), isChanged: changed > 0 }
   }
@@ -256,6 +258,8 @@ export class VideoQueue {
 
   /** Nothing starts any more. */
   close(): void {
+    this.schedule.close()
+    this.planned.close()
     this.queue.close()
   }
 
@@ -263,22 +267,20 @@ export class VideoQueue {
     await Promise.all([this.details.close(), this.download.stopReading()])
   }
 
-  private usualQuality(): QualityChoice {
-    const { defaultQuality, defaultContainer } = this.options.settings.get()
-    return withContainer(defaultQuality, defaultContainer)
-  }
-
   private describeHold(id: number): QueueState['hold'] {
     const { guard } = this
     const item = this.options.queue.list().find((item) => item.id === id)
     const known = this.details.find(id)
-    const bytes = item && known ? estimateDownload(known.details, item.quality) : null
+    const part = known && canFetchParts(known.details) ? item?.quality.part : undefined
+    const bytes =
+      item && known ? estimateDownload(detailsOfPart(known.details, part), item.quality) : null
     return { message: guard.reason, id, bytes, canAllow: !guard.isMissing }
   }
 
   /** The user sees the size before allowing it. Reading the details costs little data. */
   private async readHeld({ id, videoId }: SavedQueueItem): Promise<void> {
     if (this.guard.isMissing || this.details.has(id) || this.details.isBeingRead(id)) return
+    if (this.readings.warning(videoId)) return
     const reading = this.readings.start({ id: videoId, url: linkTo(videoId) })
     this.details.keepReading(id, reading)
     await this.describeWhenRead(id, reading)
@@ -293,18 +295,24 @@ export class VideoQueue {
     if (!this.details.isReading(id, reading) || read?.result.status !== 'ok') return
     this.details.takeReading(id)
     const { details, infoJson } = read.result
+    const { usedSession } = read
     const item = this.queue.state().items.find((item) => item.id === id)
     if (!item) return
-    this.details.keep(id, { details, infoJson, readAt: Date.now() })
+    this.details.keep(id, { details, infoJson, usedSession, readAt: Date.now() })
     this.describe(item, details)
   }
 
   /** Answers with the quality that this video has. */
-  private describe(item: SavedQueueItem, details: VideoDetails): QualityChoice {
+  private describe(
+    item: Pick<SavedQueueItem, 'id' | 'quality' | 'videoId'>,
+    details: VideoDetails,
+  ): QualityChoice {
     const { id, quality, videoId } = item
     // It was known only by a short link until now.
     if (videoId !== details.id) this.failed.solve(videoId)
-    const usable = usableQuality(quality, details, this.options.settings.get().defaultContainer)
+    const part = quality.part ?? (isClip(videoId) ? details.clip : undefined)
+    const container = this.options.settings.get().defaultContainer
+    const usable = usableQuality(withPart(quality, part), details, container)
     this.queue.describe(id, details, usable)
     void this.options.pictures.save(details.id)
     return usable

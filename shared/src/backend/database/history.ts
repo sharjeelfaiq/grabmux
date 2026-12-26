@@ -3,13 +3,22 @@ import type { QualityChoice } from '@shared/quality'
 import type { Database } from './database'
 import { readVideoRows, videoColumns } from './video-rows'
 import { letGoOfCopy } from './migrate'
+import { forgetRemembered, remember, remembered, type RememberedVideo } from './remembered'
 import { putBack, takeOut, type RemovedRow } from './removed-rows'
+
+const pieces = z.array(z.object({ title: z.string(), file: z.string() }))
+type Pieces = z.infer<typeof pieces>
 
 const rowSchema = z.object({
   ...videoColumns,
   file_path: z.string(),
   finished_at: z.string().transform((text) => Date.parse(text)),
   duration_seconds: z.number().nullable(),
+  is_copied: z.number(),
+  files: z
+    .string()
+    .nullable()
+    .transform((text) => (text === null ? undefined : pieces.parse(JSON.parse(text)))),
 })
 
 interface SavedVideo {
@@ -22,7 +31,19 @@ interface SavedVideo {
   finishedAt: number
   /** Null for videos from before this was kept. */
   durationSeconds: number | null
+  /** Those of its chapters, if it was split. */
+  files?: Pieces
+  /** It came with the history of another device. */
+  isCopied: boolean
 }
+
+/** The same video, saved in the same way at the same time. */
+const keyOf = ({
+  videoId,
+  finishedAt,
+  quality,
+}: Pick<SavedVideo, 'videoId' | 'finishedAt' | 'quality'>) =>
+  JSON.stringify([videoId, finishedAt, quality])
 
 interface NewVideo {
   id: string
@@ -44,21 +65,23 @@ export class HistoryStore {
         file_path: file,
         finished_at: finishedAt,
         duration_seconds: durationSeconds,
+        is_copied: isCopied,
         ...item
       }) => ({
         ...item,
         file,
         finishedAt,
         durationSeconds,
+        isCopied: isCopied === 1,
       }),
     )
   }
 
-  add(video: NewVideo, quality: QualityChoice, file: string): void {
+  add(video: NewVideo, quality: QualityChoice, file: string, files?: Pieces): void {
     this.database
       .prepare(
-        `INSERT INTO downloads (video_id, title, quality, file_path, finished_at, duration_seconds)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO downloads (video_id, title, quality, file_path, finished_at, duration_seconds, files)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         video.id,
@@ -67,14 +90,64 @@ export class HistoryStore {
         file,
         new Date().toISOString(),
         video.durationSeconds,
+        files ? JSON.stringify(files) : null,
       )
   }
 
-  /** Without a number, all of them. */
+  /** Those from another device that this list does not have. */
+  newOnes<T extends Parameters<typeof keyOf>[0]>(videos: T[]): T[] {
+    const known = new Set(this.list().map(keyOf))
+    return videos.filter((video) => {
+      const key = keyOf(video)
+      return !known.has(key) && known.add(key)
+    })
+  }
+
+  /** Adds all of them or none. */
+  addFromCopy(videos: Omit<SavedVideo, 'id' | 'isCopied'>[], taken: RememberedVideo[]): void {
+    const rowOf = ({ videoId, quality, file, finishedAt }: RememberedVideo) => ({
+      video_id: videoId,
+      quality: JSON.stringify(quality),
+      file_path: file,
+      // The clock of the other device can be wrong.
+      finished_at: new Date(Math.min(finishedAt, Date.now())).toISOString(),
+    })
+    this.database.transaction(() => {
+      for (const video of videos) {
+        putBack(this.database, 'downloads', {
+          ...rowOf(video),
+          title: video.title,
+          duration_seconds: video.durationSeconds,
+          files: video.files ? JSON.stringify(video.files) : null,
+          is_copied: 1,
+        })
+      }
+      remember(
+        this.database,
+        taken.map((video) => ({ id: 0, ...rowOf(video) })),
+      )
+    })()
+  }
+
+  /** Without a number, all of them. That they were saved is still known, see remembered. */
   remove(id?: number): RemovedRow[] {
-    const rows = takeOut(this.database, 'downloads', id)
+    let rows: RemovedRow[] = []
+    this.database.transaction(() => {
+      rows = takeOut(this.database, 'downloads', id)
+      remember(this.database, rows)
+    })()
     letGoOfCopy(this.database)
     return rows
+  }
+
+  /** Saved videos that the list does not show any more, the newest one first. */
+  remembered(): RememberedVideo[] {
+    return remembered(this.database)
+  }
+
+  forgetRemembered(): void {
+    forgetRemembered(this.database)
+    letGoOfCopy(this.database)
   }
 
   /** Each one comes back to its place, which is the time when it was saved. */

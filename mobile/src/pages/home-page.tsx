@@ -1,16 +1,18 @@
-import { ALL_SITES } from '@shared/sites'
+import { MAIN_SITES } from '@shared/sites'
 import { useAppStore } from '@shared/ui/app-store'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { onStarted, useHome } from '@shared/ui/home'
 import { useEffect, useRef, type ComponentRef } from 'react'
 import { AppState, ScrollView, useWindowDimensions, View } from 'react-native'
 import { AppUpdateNotice } from '../components/app-update'
+import { KeptLists } from '../components/kept-lists'
 import { LastDownload } from '../components/last-download'
 import { LinkBar } from '../components/link-bar'
 import { NextList, QueueNotices } from '../components/next-list'
 import { DownloadingNow } from '../components/now'
 import { OutageTop } from '../components/outage'
 import { PermissionNotice } from '../components/permission-notice'
+import { PlannedVideos } from '../components/planned'
 import { SaveFolderLine } from '../components/save-folder'
 import { Saved } from '../components/saved'
 import { Brand, SettingsButton, StatusButton } from '../components/top-bar'
@@ -73,8 +75,8 @@ function FirstStart() {
             Save a video to this phone
           </Heading>
           <Text tone="muted">
-            Public videos from {ALL_SITES}. You see what was found before anything is downloaded.
-            Several links work too, one on each line.
+            Public videos from {MAIN_SITES}. You see what was found before anything is downloaded.
+            Several links work too, one on each line. Or type words to search YouTube.
           </Text>
           <SaveFolderLine />
           <Notices />
@@ -106,7 +108,9 @@ function Library() {
         <Narrow>
           <DownloadingNow />
           {queue && <NextList queue={queue} />}
+          <PlannedVideos />
           <UnfinishedDownloads />
+          <KeptLists />
         </Narrow>
         <Saved />
       </ScrollView>

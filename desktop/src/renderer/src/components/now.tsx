@@ -1,14 +1,14 @@
 import { useState, type ReactNode } from 'react'
-import type { Progress } from '@shared/api'
 import { formatDuration } from '@shared/format-duration'
-import { qualityName } from '@shared/quality'
+import { nameWithSubtitles, qualityName } from '@shared/quality'
+import { speedText } from '@shared/speed-limit'
 import { Frame, LargeImage, Tag, useLargePicture, useSavedPicture } from '@/components/picture'
-import { StopDialog } from '@/components/stop-dialog'
+import { DiscardDialog, StopDialog } from '@/components/stop-dialog'
 import { Button } from '@/components/ui/button'
 import { useDownloadStore, type RunningDownload } from '@shared/ui/download-store'
-import { percentOf, percentText, progressText, RESTARTED } from '@shared/ui/progress-text'
+import { amountText, percentOf, progressText, RESTARTED } from '@shared/ui/progress-text'
 import { useQueueStore } from '@shared/ui/queue-store'
-import { useRunningNow } from '@shared/ui/running-now'
+import { canFinish, liftSpeedLimit, useRunningNow, type RunningCard } from '@shared/ui/running-now'
 
 /** The video that is being saved now, whether from the queue or not. */
 export function DownloadingNow() {
@@ -17,7 +17,7 @@ export function DownloadingNow() {
   return (
     <section aria-labelledby="now" className="min-w-0 space-y-3.5">
       <h2 id="now" className="text-[22px] leading-tight font-bold">
-        Downloading now
+        {running.isLive ? 'Recording now' : 'Downloading now'}
       </h2>
       {running.from === 'download' ? (
         <OwnDownload download={running.download} />
@@ -29,10 +29,11 @@ export function DownloadingNow() {
 }
 
 function OwnDownload({ download }: { download: RunningDownload }) {
-  const cancel = useDownloadStore((state) => state.cancel)
+  const { cancel, finishRecording } = useDownloadStore()
   const { video, choice, progress, warnings, isStopping } = download
   return (
     <Running
+      jobId={download.jobId}
       videoId={video.id}
       small={video.thumbnailUrl}
       title={video.title}
@@ -43,6 +44,7 @@ function OwnDownload({ download }: { download: RunningDownload }) {
       isStopping={isStopping}
       hasFiles
       onStop={(keep) => void cancel(keep)}
+      onFinish={video.isLive && (() => void finishRecording())}
     />
   )
 }
@@ -55,39 +57,24 @@ function QueuedDownload({ item, progress }: Queued) {
   const { id, videoId, title, quality, subtitles, jobId } = item
   return (
     <Running
+      jobId={jobId}
       videoId={videoId}
       small={small}
       title={title}
-      about={`${qualityName(quality)}${subtitles ? ' with subtitles' : ''}`}
+      about={nameWithSubtitles(quality, subtitles !== undefined)}
       seconds={null}
       progress={progress}
       step={jobId ? undefined : 'Getting ready'}
-      warnings={[]}
-      isStopping={false}
       hasFiles={jobId !== null}
       onStop={(keepPartialFiles) => void cancel({ id, keepPartialFiles })}
     />
   )
 }
 
-interface RunningProps {
-  videoId: string
-  small: string | null
-  title: string
-  about: string
-  seconds: number | null
-  progress: Progress | null
-  /** In place of what the progress says. */
-  step?: string
-  warnings: string[]
-  isStopping: boolean
-  /** Before the download starts there are no files to ask about. */
-  hasFiles: boolean
-  onStop: (keepPartialFiles: boolean) => void
-}
-
-function Running(props: RunningProps) {
-  const { title, about, progress, step, warnings, isStopping, hasFiles, onStop } = props
+function Running(props: RunningCard) {
+  const { title, about, progress, step, warnings, isStopping, hasFiles, onStop, onFinish } = props
+  const { jobId } = props
+  const Asking = onFinish ? DiscardDialog : StopDialog
   const [isAsking, setIsAsking] = useState(false)
   return (
     <article aria-label={title}>
@@ -99,25 +86,40 @@ function Running(props: RunningProps) {
             {step ?? progressText(progress)}
           </p>
           <p className="text-sm text-muted-foreground">{about}</p>
+          {progress?.speedLimit && jobId && (
+            <Extra>
+              Limited to {speedText(progress.speedLimit)}.{' '}
+              <Button variant="link" className="min-h-0 py-0" onClick={() => liftSpeedLimit(jobId)}>
+                No limit for this one
+              </Button>
+            </Extra>
+          )}
           {progress?.restarted && (
             <Extra>
               <span role="status">{RESTARTED[progress.restarted]}</span>
             </Extra>
           )}
-          {warnings.map((warning) => (
+          {warnings?.map((warning) => (
             <Extra key={warning}>{warning}</Extra>
           ))}
         </div>
-        <Button
-          aria-label={isStopping ? undefined : `Cancel: ${title}`}
-          disabled={isStopping}
-          onClick={() => (hasFiles ? setIsAsking(true) : onStop(false))}
-        >
-          {isStopping ? 'Stopping' : 'Cancel'}
-        </Button>
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          {canFinish(props) && (
+            <Button variant="default" onClick={onFinish}>
+              Stop and save
+            </Button>
+          )}
+          <Button
+            aria-label={isStopping ? undefined : `Cancel: ${title}`}
+            disabled={isStopping}
+            onClick={() => (hasFiles ? setIsAsking(true) : onStop(false))}
+          >
+            {isStopping ? 'Stopping' : 'Cancel'}
+          </Button>
+        </div>
       </div>
       {isAsking && (
-        <StopDialog
+        <Asking
           onClose={() => setIsAsking(false)}
           onStop={(keepPartialFiles) => {
             setIsAsking(false)
@@ -132,10 +134,11 @@ function Running(props: RunningProps) {
 const Extra = ({ children }: { children: ReactNode }) => <p className="mt-1 text-sm">{children}</p>
 
 /** The picture gets its colours back from left to right while the video is saved. */
-function SavingPicture({ videoId, small, seconds, progress }: RunningProps) {
+function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
   const picture = useLargePicture(videoId, small)
   const percent = percentOf(progress)
-  const saved = percent ?? 0
+  // Of a stream, everything so far is there.
+  const saved = progress?.recorded ? 100 : (percent ?? 0)
   return (
     <Frame hasPicture={picture.url !== null} className="max-h-[46vh] w-full bg-muted">
       <LargeImage picture={picture} className="brightness-[.42] grayscale" />
@@ -156,9 +159,10 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningProps) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent === null ? undefined : Math.floor(percent)}
+        aria-valuetext={percent === null ? amountText(progress) : undefined}
       >
         <Tag className="top-3 left-3 rounded-md px-3 py-0.5 text-2xl leading-8.5">
-          {percentText(percent)}
+          {amountText(progress)}
         </Tag>
       </span>
       {seconds !== null && <Tag className="right-3 bottom-3">{formatDuration(seconds)}</Tag>}

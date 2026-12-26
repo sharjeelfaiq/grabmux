@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { open, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, open, rename, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { basename, extname, isAbsolute, join, relative } from 'node:path'
 import { folderExists, freeBytesIn, type FolderCheck } from '@shared/backend/video/folders'
 import { checkSpace } from '@shared/backend/video/space'
@@ -54,6 +54,15 @@ export async function checkSaveFolder(
   return checkSpace(neededBytes, () => freeBytes(folder), folder)
 }
 
+/** A folder of this name in the save folder, which is made if it is not there. */
+export async function folderInside(saveFolder: string, name: string): Promise<string> {
+  const folder = join(saveFolder, name)
+  await mkdir(folder).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'EEXIST') throw error
+  })
+  return folder
+}
+
 /** Moves a file into a folder under a free name and never replaces a file. */
 export async function moveWithoutOverwriting(
   source: string,
@@ -81,6 +90,10 @@ export async function moveWithoutOverwriting(
   throw new Error(`Too many files are already named ${name}`)
 }
 
+export const deleteSaved = (file: string): Promise<void> => rm(file, { force: true })
+
+export const setFileDate = (file: string, date: Date): Promise<void> => utimes(file, date, date)
+
 export const savedName = (file: string): string => basename(file, extname(file))
 
 export const savedBytes = (file: string): Promise<number | null> =>
@@ -88,3 +101,12 @@ export const savedBytes = (file: string): Promise<number | null> =>
     (found) => (found.isFile() ? found.size : null),
     () => null,
   )
+
+export const savedSizes = (files: readonly string[]): Promise<(number | null)[]> =>
+  Promise.all(files.map(savedBytes))
+
+export const placeOf = (file: string, saveFolder: string): string =>
+  contains(saveFolder, file) ? relative(saveFolder, file).replaceAll('\\', '/') : basename(file)
+
+export const addressesOf = (places: string[], saveFolder: string): Promise<string[]> =>
+  Promise.resolve(places.map((place) => join(saveFolder, ...place.split('/'))))

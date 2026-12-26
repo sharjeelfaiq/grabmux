@@ -1,0 +1,143 @@
+import { z } from 'zod'
+import type { KeptList, ListEntry } from '@shared/api'
+import { listEntry } from '@shared/messages/lists'
+import { qualityChoiceSchema, type QualityChoice } from '@shared/quality'
+import type { Database } from './database'
+
+const json = <T extends z.ZodType>(schema: T) =>
+  z.string().transform((text): z.output<T> => schema.parse(JSON.parse(text)))
+const names = json(z.array(z.string()))
+
+const rowSchema = z.object({
+  id: z.number(),
+  link: z.string(),
+  title: z.string(),
+  quality: json(qualityChoiceSchema),
+  folder: z.string(),
+  looked_at: z
+    .string()
+    .nullable()
+    .transform((text) => (text === null ? null : Date.parse(text))),
+  is_gone: z.number(),
+  known: names,
+  taken: names,
+  found: json(z.array(listEntry)),
+})
+type Row = z.infer<typeof rowSchema>
+
+/** What was found in a list, and which of its videos are not new. */
+interface Findings {
+  /** Looking for new videos can end at these. */
+  known: string[]
+  /** Not new either, but there can still be new ones after them. */
+  taken: string[]
+  found: ListEntry[]
+}
+
+/** The lists that the user keeps. */
+export class KeptListStore {
+  constructor(private readonly database: Database) {}
+
+  /** In the order of their names, with how many videos are still new. */
+  list(): KeptList[] {
+    const saved = this.savedVideos()
+    return this.rows()
+      .map(({ id, link, title, quality, folder, looked_at: lookedAt, is_gone: gone, found }) => ({
+        id,
+        link,
+        title,
+        quality,
+        folder,
+        lookedAt,
+        isGone: gone === 1,
+        found: found.filter((video) => !saved.has(video.id)).length,
+      }))
+      .sort((a, b) => a.title.localeCompare(b.title) || a.id - b.id)
+  }
+
+  /** Does nothing if it is kept already. */
+  add(list: { link: string; title: string; quality: QualityChoice }, known: string[]): void {
+    this.database
+      .prepare(
+        `INSERT OR IGNORE INTO kept_lists (link, title, quality, folder, known)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(
+        list.link,
+        list.title,
+        JSON.stringify(list.quality),
+        list.title,
+        JSON.stringify([...new Set(known)]),
+      )
+  }
+
+  change(id: number, quality: QualityChoice, folder: string): void {
+    this.database
+      .prepare('UPDATE kept_lists SET quality = ?, folder = ? WHERE id = ?')
+      .run(JSON.stringify(quality), folder, id)
+  }
+
+  remove(id: number): void {
+    this.database.prepare('DELETE FROM kept_lists WHERE id = ?').run(id)
+  }
+
+  findings(id: number): (Findings & { saved: ReadonlySet<string> }) | undefined {
+    const row = this.rows().find((one) => one.id === id)
+    if (!row) return undefined
+    const saved = this.savedVideos()
+    const { known, taken } = row
+    return { known, taken, found: row.found.filter((video) => !saved.has(video.id)), saved }
+  }
+
+  /** The site has answered. When nothing is new any more, the next look can end at all of them. */
+  setFindings(id: number, title: string, { known, taken, found }: Findings): void {
+    const isDone = found.length === 0
+    this.database
+      .prepare(
+        `UPDATE kept_lists
+         SET title = ?, known = ?, taken = ?, found = ?, looked_at = ?, is_gone = 0 WHERE id = ?`,
+      )
+      .run(
+        title,
+        JSON.stringify(isDone ? [...new Set([...taken, ...known])] : known),
+        JSON.stringify(isDone ? [] : taken),
+        JSON.stringify(found),
+        new Date().toISOString(),
+        id,
+      )
+  }
+
+  setGone(id: number): void {
+    this.database
+      .prepare('UPDATE kept_lists SET is_gone = 1, looked_at = ? WHERE id = ?')
+      .run(new Date().toISOString(), id)
+  }
+
+  /** These are not new any more. Without names, none of those that were found. */
+  skip(id: number, videoIds?: readonly string[]): void {
+    const row = this.rows().find((one) => one.id === id)
+    if (!row) return
+    const names = new Set(videoIds ?? row.found.map((video) => video.id))
+    this.database
+      .prepare('UPDATE kept_lists SET taken = ?, found = ? WHERE id = ?')
+      .run(
+        JSON.stringify([...new Set([...names, ...row.taken])]),
+        JSON.stringify(row.found.filter((video) => !names.has(video.id))),
+        id,
+      )
+  }
+
+  private rows(): Row[] {
+    const rows = this.database.prepare('SELECT * FROM kept_lists').all()
+    // One row that cannot be read must not hide the others.
+    return rows.flatMap((row) => rowSchema.safeParse(row).data ?? [])
+  }
+
+  private savedVideos(): Set<string> {
+    const ids = this.database
+      .prepare('SELECT video_id FROM downloads UNION SELECT video_id FROM remembered_videos')
+      .pluck()
+      .all()
+    return new Set(ids as string[])
+  }
+}

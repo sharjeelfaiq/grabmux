@@ -1,0 +1,113 @@
+{
+  "one": {
+    "_type": "video",
+    "duration": 161,
+    "extractor": "linkedin:post",
+    "extractor_key": "GrabmuxLinkedIn",
+    "formats": [
+      {
+        "protocol": "https",
+        "tbr": 58.062,
+        "filesize_approx": 1168497,
+        "dynamic_range": "SDR",
+        "resolution": "714x360",
+        "width": 714,
+        "height": 360,
+        "format_id": "360p",
+        "url": "https://dms.licdn.com/kite/360p",
+        "ext": "mp4"
+      },
+      {
+        "protocol": "https",
+        "tbr": 125.498,
+        "filesize_approx": 2525647,
+        "dynamic_range": "SDR",
+        "resolution": "1269x640",
+        "width": 1269,
+        "height": 640,
+        "format_id": "640p",
+        "url": "https://dms.licdn.com/kite/640p",
+        "ext": "mp4"
+      },
+      {
+        "protocol": "https",
+        "tbr": 142.65,
+        "filesize_approx": 2870831,
+        "dynamic_range": "SDR",
+        "resolution": "1428x720",
+        "width": 1428,
+        "height": 720,
+        "format_id": "720p",
+        "url": "https://dms.licdn.com/kite/720p",
+        "ext": "mp4"
+      }
+    ],
+    "id": "7000000000000000001",
+    "original_url": "https://www.linkedin.com/feed/update/urn:li:activity:7000000000000000001",
+    "subtitles": {
+      "en": [
+        {
+          "url": "https://dms.licdn.com/kite/en.vtt",
+          "ext": "vtt"
+        }
+      ]
+    },
+    "thumbnail": "https://media.licdn.com/kite/kite.jpg",
+    "thumbnails": [
+      {
+        "id": "0",
+        "url": "https://media.licdn.com/kite/kite-0.jpg"
+      }
+    ],
+    "title": "How a red kite is made",
+    "upload_date": "20240111",
+    "uploader": "Kite Club",
+    "webpage_url": "https://www.linkedin.com/feed/update/urn:li:activity:7000000000000000001"
+  },
+  "upright": {
+    "_type": "video",
+    "duration": 13,
+    "extractor": "linkedin:post",
+    "extractor_key": "GrabmuxLinkedIn",
+    "formats": [
+      {
+        "protocol": "https",
+        "tbr": 1001.934,
+        "filesize_approx": 1628142,
+        "dynamic_range": "SDR",
+        "resolution": "540x960",
+        "width": 540,
+        "height": 960,
+        "format_id": "640p",
+        "url": "https://dms.licdn.com/kite/640p",
+        "ext": "mp4"
+      },
+      {
+        "protocol": "https",
+        "tbr": 1002.603,
+        "filesize_approx": 1629229,
+        "dynamic_range": "SDR",
+        "resolution": "540x960",
+        "width": 540,
+        "height": 960,
+        "format_id": "720p",
+        "url": "https://dms.licdn.com/kite/720p",
+        "ext": "mp4"
+      }
+    ],
+    "id": "7000000000000000002",
+    "original_url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7000000000000000002",
+    "subtitles": {},
+    "thumbnail": "https://media.licdn.com/kite/kite.jpg",
+    "thumbnails": [
+      {
+        "id": "0",
+        "url": "https://media.licdn.com/kite/kite-0.jpg"
+      }
+    ],
+    "title": "#kites #wind | Kite Club | 82 comments",
+    "upload_date": "20211004",
+    "uploader": "Kite Club",
+    "webpage_url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7000000000000000002"
+  }
+}

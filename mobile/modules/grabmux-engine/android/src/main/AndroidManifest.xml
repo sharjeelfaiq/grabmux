@@ -8,6 +8,9 @@
   <!-- Android itself asks the user before each new version of Grabmux. -->
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+  <!-- The queue at a chosen time. Newer versions of Android ask the user. -->
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
   <!-- Whether WhatsApp is there. Without this, Android says that it is not. -->
   <queries>
     <package android:name="com.whatsapp" />
@@ -19,5 +22,8 @@
       android:name=".WorkService"
       android:exported="false"
       android:foregroundServiceType="dataSync" />
+    <receiver
+      android:name=".AlarmReceiver"
+      android:exported="false" />
   </application>
 </manifest>

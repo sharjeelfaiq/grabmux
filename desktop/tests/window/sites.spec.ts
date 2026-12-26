@@ -49,6 +49,11 @@ test('lists the videos of a post, and saves the chosen ones together', async () 
     await expect(page.getByText('The post also has 1 photo.')).toBeVisible()
     const buttons = panel(page)
     await expect(buttons.getByRole('button', { name: 'Add 2 videos to queue' })).toBeEnabled()
+    // Both buttons fit into the panel, also with their numbers.
+    const edges = async (one: typeof buttons) => (await one.boundingBox())!
+    const { x, width } = await edges(downloadButton(page))
+    const around = await edges(buttons)
+    expect(x + width).toBeLessThanOrEqual(around.x + around.width)
     for (const box of await post.getByRole('checkbox').all()) await box.uncheck()
     await expect(downloadButton(page)).toBeDisabled()
     for (const box of await post.getByRole('checkbox').all()) await box.check()
@@ -58,17 +63,6 @@ test('lists the videos of a post, and saves the chosen ones together', async () 
       'Video by kites [CKitePost02-2].mp4',
       'Video by kites [CKitePost02-3].mp4',
     ])
-  } finally {
-    await app.close()
-  }
-})
-
-test('says which sites work when a link belongs to another one', async () => {
-  const app = await launchApp()
-  try {
-    const page = await app.firstWindow()
-    await pasteLink(page, 'https://example.com/video/1')
-    await expect(page.getByRole('alert')).toContainText('YouTube, TikTok, Facebook or Instagram')
   } finally {
     await app.close()
   }

@@ -1,7 +1,7 @@
-import { checkVideoLink, linkFromAddress } from '@shared/video-link'
+import { cleanLink, linkFromAddress } from '@shared/video-link'
 
 /**
- * The video that another app asked for. A grabmux:// address can only name a video. Shared text
+ * The video or the list that another app asked for. A grabmux:// address can only name one of them. Shared text
  * can have words around the link, such as the title.
  */
 export function linkIn(text: string): string | undefined {
@@ -11,8 +11,8 @@ export function linkIn(text: string): string | undefined {
   for (const part of text.split(/\s+/)) {
     // A sentence can put the link in brackets or end right after it.
     const word = part.replace(/^[("'<«]+|[)"'>».,!]+$/g, '')
-    const check = checkVideoLink(word)
-    if (word.includes('/') && check.ok) return check.url
+    const link = word.includes('/') && cleanLink(word)
+    if (link) return link
   }
   // The page explains what is wrong with it.
   return /https?:\/\/\S+/.exec(text)?.[0]

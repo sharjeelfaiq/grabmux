@@ -1,4 +1,5 @@
 export default {
+  canStartOnTime: () => Promise.resolve(!location.search.includes('refused')),
   addListener: () => ({ remove: () => undefined }),
   folders: () => ({ files: '/files', work: '/work', cache: '/cache', programs: '/programs' }),
   describeFolder: () => Promise.resolve({ name: 'Holiday videos' }),

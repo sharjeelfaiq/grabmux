@@ -27,8 +27,9 @@ export default defineConfig({
           include: ['tests/engine/**/*.test.ts'],
           testTimeout: 60_000,
           hookTimeout: 60_000,
-          // Every file starts several large programs.
+          // Every test starts several large programs, and GitHub's computers have only four cores.
           maxWorkers: 4,
+          maxConcurrency: 3,
         },
       },
     ],

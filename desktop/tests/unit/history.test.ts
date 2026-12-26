@@ -65,3 +65,28 @@ it('brings back what was removed, each one to its place', () => {
   expect(titles()).toEqual(['Title d', 'Title c', 'Title b', 'Title a'])
   expect(new Set(history.list().map(({ id }) => id)).size).toBe(4)
 })
+
+it('still knows the newest file of a video that is not in the list any more', () => {
+  add('a')
+  database.exec("UPDATE downloads SET finished_at = '2026-01-01T00:00:00.000Z'")
+  history.remove()
+  history.add({ id: 'a', title: 'New title', durationSeconds: 1 }, { kind: 'audio' }, 'C:\\newer')
+  // The list shows it again.
+  expect(history.remembered()).toEqual([])
+  add('b')
+  // Later than the other one, which may be from the same millisecond.
+  database.exec(
+    "UPDATE downloads SET finished_at = '2099-01-01T00:00:00.000Z' WHERE video_id = 'b'",
+  )
+  const removed = history.remove()
+  expect(history.remembered()).toMatchObject([
+    { videoId: 'b' },
+    { videoId: 'a', file: 'C:\\newer', quality: { kind: 'audio' } },
+  ])
+  history.restore(removed)
+  expect(history.remembered()).toEqual([])
+
+  history.remove()
+  history.forgetRemembered()
+  expect(history.remembered()).toEqual([])
+})

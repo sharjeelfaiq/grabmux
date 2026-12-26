@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
 import { formatBytes } from '@shared/format-bytes'
 import { qualityName } from '@shared/quality'
-import { missingSubtitlesMessage, type SubtitleResult } from '@shared/subtitles'
+import { countFiles } from '@shared/split'
+import { subtitleTexts, type SubtitleResult } from '@shared/subtitles'
 import { FailureMessage } from '@/components/failure-message'
 import { Frame, LargeImage, useLargePicture } from '@/components/picture'
 import { Button } from '@/components/ui/button'
@@ -53,7 +54,7 @@ function Note({ note, isStopped }: { note: string; isStopped: boolean }) {
 
 function Finished({ download }: { download: FinishedDownload }) {
   const [problem, setProblem] = useState<string | null>(null)
-  const { jobId, video, choice, file, bytes, subtitles, notes } = download
+  const { jobId, video, choice, file, bytes, files, subtitles, notes } = download
   const open = async (action: 'open' | 'show') =>
     setProblem(await grabmux.openDownload({ jobId, action }))
   return (
@@ -62,7 +63,9 @@ function Finished({ download }: { download: FinishedDownload }) {
         <h2 className="text-[22px] leading-tight font-bold text-success">Saved and checked</h2>
         <p className="mt-1.5 line-clamp-2 font-semibold wrap-anywhere">{video.title}</p>
         <p className="text-sm text-muted-foreground">
-          {qualityName(choice.quality)}, {formatBytes(bytes)}
+          {[qualityName(choice.quality), files && countFiles(files), formatBytes(bytes)]
+            .filter(Boolean)
+            .join(', ')}
         </p>
         <p className="text-sm wrap-anywhere text-muted-foreground">{file}</p>
         {notes?.map((note) => (
@@ -88,28 +91,20 @@ function Finished({ download }: { download: FinishedDownload }) {
   )
 }
 
-function Subtitles({ result: { saved, missing, place } }: { result: SubtitleResult }) {
+function Subtitles({ result }: { result: SubtitleResult }) {
+  const { saved, missing } = subtitleTexts(result)
   return (
     <div className="mt-1 max-w-[62ch]">
-      {saved.length > 0 && (
-        <p>
-          Subtitles {place === 'inside' ? 'inside' : 'beside'} the video: {saved.join(', ')}.
-          {place === 'beside-instead' && ' They could not be put inside the file.'}
-        </p>
-      )}
-      {missing.length > 0 && (
-        <p className="text-destructive">
-          {missingSubtitlesMessage(missing)} The video is complete.
-        </p>
-      )}
+      {saved && <p>{saved}</p>}
+      {missing && <p className="text-destructive">{missing}</p>}
     </div>
   )
 }
 
 function Failed({ download }: { download: FailedDownload }) {
-  const { start, goBack, close, mergeAgain, deleteFiles } = useDownloadStore()
+  const { tryAgain, goBack, close, mergeAgain, deleteFiles } = useDownloadStore()
   const { changeLink, readAgain, updateAndRead } = useVideoStore()
-  const { video, choice, failure, canMergeAgain, canResume } = download
+  const { video, failure, canMergeAgain, canResume } = download
   return (
     <Ended video={video}>
       <p className="mb-1.5 line-clamp-2 font-semibold wrap-anywhere">{video.title}</p>
@@ -119,7 +114,7 @@ function Failed({ download }: { download: FailedDownload }) {
           goBack()
           void updateAndRead(failure)
         }}
-        onTryAgain={() => void start(video, choice)}
+        onTryAgain={() => void tryAgain()}
         onReadAgain={() => {
           goBack()
           readAgain()

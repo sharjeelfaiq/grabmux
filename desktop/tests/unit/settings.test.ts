@@ -1,7 +1,10 @@
 import type { Database } from 'better-sqlite3'
 import { afterEach, beforeEach, expect, it } from 'vitest'
+import { USUAL_SPONSORS } from '@shared/sponsors'
 import { openDatabase } from '../../src/main/database/open-database'
+import { FIRST_PRESETS } from '@shared/preset'
 import { SettingsStore } from '@shared/backend/database/settings'
+import { USUAL_NAMING } from '@shared/naming'
 
 const DOWNLOADS = 'C:\\Users\\me\\Downloads'
 let database: Database
@@ -18,14 +21,26 @@ it('starts with defaults and remembers changes', () => {
     defaultContainer: 'mp4',
     noticeRead: false,
     storyNoticeRead: false,
+    ...USUAL_SPONSORS,
     theme: 'system',
     notifications: true,
     copiedLinks: 'fill',
     onlyFreeConnection: false,
+    proxy: 'system',
+    onlyIPv4: false,
+    severalPieces: true,
+    untestedSites: true,
+    presets: [...FIRST_PRESETS],
+    defaultPreset: null,
+    speedLimit: null,
     fileDetails: true,
     chapters: true,
     soundCover: 'whole',
     videoCover: false,
+    subtitleLanguages: [],
+    subtitleFormat: 'srt',
+    embedSubtitles: false,
+    ...USUAL_NAMING,
   })
   store.set({ saveFolder: 'D:\\Videos' })
   store.set({ defaultQuality: { kind: 'resolution', resolution: 720 }, noticeRead: true })
@@ -36,14 +51,26 @@ it('starts with defaults and remembers changes', () => {
     defaultContainer: 'mkv',
     noticeRead: true,
     storyNoticeRead: false,
+    ...USUAL_SPONSORS,
     theme: 'dark',
     notifications: false,
     copiedLinks: 'off',
     onlyFreeConnection: false,
+    proxy: 'system',
+    onlyIPv4: false,
+    severalPieces: true,
+    untestedSites: true,
+    presets: [...FIRST_PRESETS],
+    defaultPreset: null,
+    speedLimit: null,
     fileDetails: true,
     chapters: true,
     soundCover: 'whole',
     videoCover: false,
+    subtitleLanguages: [],
+    subtitleFormat: 'srt',
+    embedSubtitles: false,
+    ...USUAL_NAMING,
   })
 })
 
@@ -62,13 +89,25 @@ it('uses the default for a damaged value', () => {
     defaultContainer: 'mp4',
     noticeRead: false,
     storyNoticeRead: false,
+    ...USUAL_SPONSORS,
     theme: 'system',
     notifications: true,
     copiedLinks: 'fill',
     onlyFreeConnection: false,
+    proxy: 'system',
+    onlyIPv4: false,
+    severalPieces: true,
+    untestedSites: true,
+    presets: [...FIRST_PRESETS],
+    defaultPreset: null,
+    speedLimit: null,
     fileDetails: true,
     chapters: true,
     soundCover: 'whole',
     videoCover: false,
+    subtitleLanguages: [],
+    subtitleFormat: 'srt',
+    embedSubtitles: false,
+    ...USUAL_NAMING,
   })
 })

@@ -1,10 +1,30 @@
-import { settingsSchema, type Settings } from '@shared/api'
+import { z } from 'zod'
+import { queueScheduleSchema, settingsSchema, type QueueSchedule, type Settings } from '@shared/api'
+import { USUAL_NAMING } from '@shared/naming'
+import { plannedSchema, type Planned } from '@shared/planned'
+import { FIRST_PRESETS } from '@shared/preset'
 import { DEFAULT_CONTAINER } from '@shared/quality'
+import { siteSchema } from '@shared/site-schema'
+import { USUAL_SPONSORS } from '@shared/sponsors'
 import { DEFAULT_THEME } from '@shared/theme'
 import type { Database } from './database'
 
-/** Beside the settings of the user, who never sees it. */
+/** Beside the settings of the user, who never sees them. */
 const OWN_COPY = 'ownCopy'
+const BOT_CHECKS = 'botChecks'
+const SCHEDULE = 'schedule'
+const PLANNED = 'planned'
+
+const botChecksSchema = z.partialRecord(
+  siteSchema,
+  z.object({
+    /** In milliseconds. */
+    at: z.number(),
+    /** No sign-in was saved, so one can be offered. */
+    signIn: z.literal('none').optional(),
+  }),
+)
+type BotChecks = z.infer<typeof botChecksSchema>
 
 /** Reads and saves settings. A value that no longer makes sense uses its default. */
 export class SettingsStore {
@@ -24,16 +44,28 @@ export class SettingsStore {
       saveFolder: this.defaultSaveFolder,
       defaultQuality: { kind: 'best' },
       defaultContainer: DEFAULT_CONTAINER,
+      presets: [...FIRST_PRESETS],
+      defaultPreset: null,
       noticeRead: false,
       storyNoticeRead: false,
       theme: DEFAULT_THEME,
       notifications: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
+      proxy: 'system',
+      onlyIPv4: false,
+      severalPieces: true,
+      untestedSites: true,
+      speedLimit: null,
       fileDetails: true,
       chapters: true,
       soundCover: 'whole',
       videoCover: false,
+      subtitleLanguages: [],
+      subtitleFormat: 'srt',
+      embedSubtitles: false,
+      ...USUAL_SPONSORS,
+      ...USUAL_NAMING,
       ...this.defaults,
     }
     for (const { key, value } of rows) {
@@ -47,9 +79,7 @@ export class SettingsStore {
 
   /** The video link that Grabmux itself copied last. Another text takes its place. */
   get copiedByGrabmux(): string | null {
-    const row = this.database.prepare('SELECT value FROM settings WHERE key = ?').pluck()
-    const saved = row.get(OWN_COPY)
-    return typeof saved === 'string' ? saved : null
+    return this.read(OWN_COPY) ?? null
   }
 
   set copiedByGrabmux(link: string | null) {
@@ -57,14 +87,54 @@ export class SettingsStore {
     if (link) this.database.prepare('INSERT INTO settings VALUES (?, ?)').run(OWN_COPY, link)
   }
 
+  /** The sites that asked for proof that the user is not a bot, see bot-checks.ts. */
+  get botChecks(): BotChecks {
+    const parsed = botChecksSchema.safeParse(parseJson(this.read(BOT_CHECKS) ?? '{}'))
+    return parsed.success ? parsed.data : {}
+  }
+
+  set botChecks(checks: BotChecks) {
+    this.save({ [BOT_CHECKS]: checks })
+  }
+
+  /** When the queue starts by itself, see schedule.ts. */
+  get schedule(): QueueSchedule | null {
+    const parsed = queueScheduleSchema.safeParse(parseJson(this.read(SCHEDULE) ?? 'null'))
+    return parsed.success ? parsed.data : null
+  }
+
+  set schedule(schedule: QueueSchedule | null) {
+    this.save({ [SCHEDULE]: schedule })
+  }
+
+  /** Streams that have not started yet, see planned-streams.ts. */
+  get planned(): Planned[] {
+    const parsed = z.array(plannedSchema).safeParse(parseJson(this.read(PLANNED) ?? '[]'))
+    return parsed.success ? parsed.data : []
+  }
+
+  set planned(planned: Planned[]) {
+    this.save({ [PLANNED]: planned })
+  }
+
   set(changes: Partial<Settings>): Settings {
+    this.save(changes)
+    return this.get()
+  }
+
+  private read(key: string): string | undefined {
+    const row = this.database.prepare('SELECT value FROM settings WHERE key = ?').pluck()
+    const saved = row.get(key)
+    return typeof saved === 'string' ? saved : undefined
+  }
+
+  private save(values: object): void {
     const save = this.database.prepare(
       'INSERT INTO settings VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
     )
     this.database.transaction(() => {
-      for (const [key, value] of Object.entries(changes)) save.run(key, JSON.stringify(value))
+      for (const [key, value] of Object.entries(values)) save.run(key, JSON.stringify(value))
     })()
-    return this.get()
   }
 }
 

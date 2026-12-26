@@ -1,10 +1,11 @@
 import type { QueueState } from '@shared/api'
-import { blockedTexts, stopNote } from '@shared/ui/blocked'
+import { blockedTexts, stopNote, stopStep } from '@shared/ui/blocked'
 import { useChangeStore } from '@shared/ui/change-store'
 import { useAdded } from '@shared/ui/download-page'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { useNextList } from '@shared/ui/queue-view'
+import { useScheduleStore } from '@shared/ui/schedule-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -13,7 +14,9 @@ import { Button } from '../ui/button'
 import { Notice, Stack, Wrap } from '../ui/layout'
 import { Alert, Heading, Status, Text } from '../ui/text'
 import { FailureReport } from './failure-message'
+import { NextGroup } from './next-group'
 import { NextRow } from './next-row'
+import { ScheduleDialog, ScheduleNotice } from './schedule'
 
 const useStart = () => {
   const start = useQueueStore((state) => state.start)
@@ -24,8 +27,9 @@ const useStart = () => {
 export function NextList({ queue }: { queue: QueueState }) {
   const start = useStart()
   const changeAll = useChangeStore((store) => store.open)
+  const plan = useScheduleStore((store) => store.open)
   const [isChanging, setIsChanging] = useState(false)
-  const { rows, canChange, canChangeAll, hasStart, startNote } = useNextList(queue)
+  const { rows, canChange, canChangeAll, hasStart, canPlan, startNote } = useNextList(queue)
   if (rows.length === 0) return null
   return (
     <Stack>
@@ -43,9 +47,18 @@ export function NextList({ queue }: { queue: QueueState }) {
         </Button>
       )}
       <Stack accessibilityLabel="Videos in the queue">
-        {rows.map((row) => (
-          <NextRow key={row.item.id} isChanging={isChanging} {...row} />
-        ))}
+        {rows.map((row) =>
+          'group' in row ? (
+            <NextGroup
+              key={`list ${row.group.id}`}
+              row={row}
+              queue={queue}
+              isChanging={isChanging}
+            />
+          ) : (
+            <NextRow key={row.item.id} isChanging={isChanging} {...row} />
+          ),
+        )}
       </Stack>
       {hasStart && (
         <>
@@ -55,6 +68,7 @@ export function NextList({ queue }: { queue: QueueState }) {
           <Button variant="default" onPress={start}>
             Start queue
           </Button>
+          {canPlan && <Button onPress={plan}>Start later</Button>}
         </>
       )}
     </Stack>
@@ -68,7 +82,7 @@ export function QueueNotices({ queue }: { queue: QueueState }) {
   const added = useAdded()
   // An open panel says itself what went wrong there.
   const isPanelOpen = useVideoStore(({ state }) => state.status !== 'empty')
-  const { stop, isRunning, items } = queue
+  const { stop, isRunning, items, schedule } = queue
   return (
     <>
       {added && <Status numberOfLines={2}>{added}</Status>}
@@ -77,10 +91,12 @@ export function QueueNotices({ queue }: { queue: QueueState }) {
           failure={stop.failure}
           message={stop.message}
           note={stopNote(stop.failure)}
-          step={{ label: 'Start queue again', run: start }}
+          step={stopStep(stop.failure, start)}
           onSignedIn={start}
         />
       )}
+      {schedule && <ScheduleNotice schedule={schedule} />}
+      <ScheduleDialog />
       <HoldNotice queue={queue} />
       {blockedTexts(queue).map(({ site, title, message }) => (
         <Notice key={site}>

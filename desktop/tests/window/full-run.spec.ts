@@ -1,7 +1,12 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { FAILURES, type FailureKind } from '../../../shared/src/failures'
+import {
+  asksForPassword,
+  failureMessage,
+  FAILURES,
+  type FailureKind,
+} from '../../../shared/src/failures'
 import errors from '../samples/errors.json' with { type: 'json' }
 import { linkOf } from './fake-details'
 import { fakeEngine, sampleText, type Behaviour } from './fake-engine'
@@ -30,7 +35,10 @@ const reading = (kind: FailureKind): Behaviour => ({ readError: recorded(kind) }
 const downloading = (kind: FailureKind): Behaviour => ({ download: { error: recorded(kind) } })
 
 /** How to cause each error. A new error type does not compile until it is added here. */
-const CAUSES: Record<Exclude<FailureKind, 'engine' | 'not-public' | 'story'>, Behaviour> = {
+const CAUSES: Record<
+  Exclude<FailureKind, 'engine' | 'not-public' | 'story' | 'preview' | 'no-files'>,
+  Behaviour
+> = {
   private: reading('private'),
   removed: reading('removed'),
   unavailable: reading('unavailable'),
@@ -38,17 +46,25 @@ const CAUSES: Record<Exclude<FailureKind, 'engine' | 'not-public' | 'story'>, Be
   'members-only': reading('members-only'),
   purchase: reading('purchase'),
   region: reading('region'),
+  password: reading('password'),
+  'wrong-password': reading('wrong-password'),
   live: reading('live'),
+  'not-live': reading('not-live'),
   upcoming: reading('upcoming'),
   drm: reading('drm'),
   'age-check': reading('age-check'),
   'sign-in': reading('sign-in'),
   'no-video': reading('no-video'),
+  elsewhere: reading('elsewhere'),
+  'refused-site': reading('refused-site'),
+  'home-address': reading('home-address'),
   'bot-check': { readError: sampleText('bot-check.txt') },
   'rate-limit': reading('rate-limit'),
   extraction: reading('extraction'),
   unknown: { readError: 'ERROR: something that nobody has seen before' },
   network: downloading('network'),
+  proxy: downloading('proxy'),
+  'proxy-kind': downloading('proxy-kind'),
   refused: downloading('refused'),
   'disk-full': downloading('disk-full'),
   folder: {
@@ -134,8 +150,12 @@ for (const kind of kinds) {
     if (CAUSES[kind].download) await downloadButton(page).click()
     const problem = page.getByRole('alert')
     await expect(problem).toContainText(FAILURES[kind].title)
-    await expect(problem).toContainText(FAILURES[kind].message)
-    const step = NEXT_STEP[FAILURES[kind].next]
+    // This one also offers a sign-in, with its warning.
+    const said = failureMessage({ kind, log: null, signIn: 'none' })
+    await expect(problem).toContainText(kind === 'age-check' ? said : FAILURES[kind].message)
+    // More requests can make a bot check last longer.
+    const usual = asksForPassword(kind) ? 'Read the video' : NEXT_STEP[FAILURES[kind].next]
+    const step = kind === 'bot-check' ? 'Try anyway' : usual
     if (step) await expect(problem.getByRole('button', { name: step })).toBeVisible()
     await expect(problem.getByRole('button', { name: 'Open log' })).toBeVisible()
     // Nothing that looks like a finished video may be left behind.

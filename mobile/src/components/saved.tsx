@@ -1,4 +1,6 @@
-import { useHistoryList } from '@shared/ui/history-list'
+import { STILL_KNOWN } from '@shared/ui/saved-before'
+import type { HistoryList } from '@shared/api'
+import { deleteTexts, useHistoryList } from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
@@ -7,6 +9,7 @@ import { useColours } from '../ui/colours'
 import { Dialog } from '../ui/dialog'
 import { Stack, Wrap } from '../ui/layout'
 import { Alert, Heading, Text } from '../ui/text'
+import { HistorySearchBar } from './history-search'
 import { FailedTile, SavedTile } from './saved-tile'
 
 /** How many are drawn at first, and with each press. */
@@ -18,8 +21,8 @@ const columnsFor = (width: number) => Math.max(2, Math.floor(width / 220))
 /** Every saved video with its picture, and the downloads that failed for good. */
 export function Saved() {
   const colours = useColours()
-  const { problem, show } = useHistoryStore()
-  const { entries, filter, filters, total, isEmpty } = useHistoryList()
+  const { problem, show, deleting } = useHistoryStore()
+  const { entries, search, nothing, filter, filters, total, isEmpty } = useHistoryList()
   const [count, setCount] = useState(STEP)
   const [isAsking, setIsAsking] = useState(false)
   const columns = columnsFor(useWindowDimensions().width)
@@ -41,8 +44,9 @@ export function Saved() {
           </Button>
         ))}
       </Wrap>
+      {search && <HistorySearchBar search={search} />}
       {problem && <Alert>{problem}</Alert>}
-      {entries.length === 0 && !isEmpty && <Text>None of the saved files is of this kind.</Text>}
+      {entries.length === 0 && !isEmpty && <Text>{nothing}</Text>}
       <View
         accessibilityLabel="Saved videos"
         style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -GAP / 2, rowGap: 20 }}
@@ -75,6 +79,7 @@ export function Saved() {
           Clear history
         </Button>
       </View>
+      {deleting && <DeleteDialog item={deleting} />}
       {isAsking && <ClearDialog onClose={() => setIsAsking(false)} />}
     </Stack>
   )
@@ -84,7 +89,9 @@ function ClearDialog({ onClose }: { onClose: () => void }) {
   const clear = useHistoryStore((state) => state.clear)
   return (
     <Dialog title="Clear the history?" onClose={onClose}>
-      <Text>The list becomes empty. Your videos stay in their folders and are not deleted.</Text>
+      <Text>
+        The list becomes empty. Your videos stay in their folders and are not deleted. {STILL_KNOWN}
+      </Text>
       <Button variant="default" onPress={onClose}>
         Keep history
       </Button>
@@ -96,6 +103,22 @@ function ClearDialog({ onClose }: { onClose: () => void }) {
       >
         Clear history
       </Button>
+    </Dialog>
+  )
+}
+
+function DeleteDialog({ item }: { item: HistoryList[number] }) {
+  const { askToDelete, deleteFiles } = useHistoryStore()
+  const texts = deleteTexts(item)
+  const close = () => askToDelete(null)
+  return (
+    <Dialog title={texts.title} onClose={close}>
+      <Text isBold>{texts.name}</Text>
+      <Text>{texts.note}</Text>
+      <Button variant="default" onPress={close}>
+        {texts.keep}
+      </Button>
+      <Button onPress={() => void deleteFiles()}>{texts.delete}</Button>
     </Dialog>
   )
 }

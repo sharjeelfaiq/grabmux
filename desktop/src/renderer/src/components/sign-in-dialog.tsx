@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ExtensionBrowser } from '@shared/api'
-import type { Site } from '@shared/sites'
+import type { SignInSite } from '@shared/sites'
 import { addSignIn, signInTexts } from '@shared/ui/sign-in'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 
 interface SignInDialogProps {
-  site: Site
+  site: SignInSite
   onClose: () => void
   onAdded: () => void
 }

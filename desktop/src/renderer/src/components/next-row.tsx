@@ -1,13 +1,14 @@
 import type { MouseEvent } from 'react'
 import type { QueueState } from '@shared/api'
 import { canTryAgain, explain } from '@shared/failures'
-import { qualityName } from '@shared/quality'
+import { nameWithSubtitles } from '@shared/quality'
 import { siteOf } from '@shared/sites'
 import { missingSubtitlesMessage } from '@shared/subtitles'
 import { canChange, useChangeStore } from '@shared/ui/change-store'
 import { SAVED_LOW } from '@shared/ui/held-back'
 import { SAVED_NOTES } from '@shared/ui/progress-text'
 import { useQueueStore } from '@shared/ui/queue-store'
+import type { VideoRow } from '@shared/ui/queue-view'
 import { LogButtons } from '@/components/failure-message'
 import { SavedPicture } from '@/components/picture'
 import { Button } from '@/components/ui/button'
@@ -15,14 +16,9 @@ import { MenuButton, MoreMenu } from '@/components/ui/more-menu'
 
 type Item = QueueState['items'][number]
 
-interface NextRowProps {
-  item: Item
+interface NextRowProps extends VideoRow {
   /** The user has asked for the buttons that change the list. */
   isChanging: boolean
-  /** Among those that wait. */
-  isFirst: boolean
-  isLast: boolean
-  isNext: boolean
 }
 
 export function NextRow({ item, isChanging, isFirst, isLast, isNext }: NextRowProps) {
@@ -35,8 +31,8 @@ export function NextRow({ item, isChanging, isFirst, isLast, isNext }: NextRowPr
       <div className="min-w-0 flex-1 basis-40">
         <p className="line-clamp-2 leading-5 font-semibold wrap-anywhere">{title}</p>
         <p className="text-sm text-muted-foreground">
-          {qualityName(quality)}
-          {subtitles && ' with subtitles'}, <ItemState item={item} isNext={isNext} />
+          {nameWithSubtitles(quality, subtitles !== undefined)},{' '}
+          <ItemState item={item} isNext={isNext} />
         </p>
         {missingSubtitles.length > 0 && (
           <p className="text-sm">{missingSubtitlesMessage(missingSubtitles)}</p>

@@ -113,3 +113,14 @@ it('reads as usual when nothing can be written', async () => {
   expect((await read()).players).toBe(1)
   expect((await read()).players).toBe(1)
 })
+
+it('reads the whole video of a clip, and which part the clip is', async () => {
+  const link = 'https://www.youtube.com/clip/UgkxMadeUpClip0000000000000000000001'
+  const result = await readDetails(programs, link).result
+  if (result.status !== 'ok') throw new Error(JSON.stringify(result))
+  const { id, title, durationSeconds, clip } = result.details
+  expect([id, title, durationSeconds]).toEqual(['localvid_01', 'Local: clip', 3])
+  expect(clip).toEqual({ id: 'localvid_01', start: 1, end: 2.5 })
+  // Otherwise yt-dlp would download only the clip, also when the user wants everything.
+  expect(JSON.parse(result.infoJson)).not.toHaveProperty('section_start')
+})

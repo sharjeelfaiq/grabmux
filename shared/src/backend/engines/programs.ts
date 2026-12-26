@@ -11,6 +11,8 @@ export interface Program {
   leadingArgs?: readonly string[]
   /** Lets yt-dlp keep YouTube's player for the next video. Without it, nothing is kept. */
   keep?: KeptPlayers
+  /** The proxy and IPv4 that the user chose. The address stands only in "env", see private-text.ts. */
+  connection?: { args: readonly string[]; env: Readonly<Record<string, string>> }
 }
 
 export interface Programs {

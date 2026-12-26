@@ -2,8 +2,8 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { safeFileName } from '@shared/backend/video/file-name'
-import { moveWithoutOverwriting } from '../../src/main/platform/saving'
+import { safeFileName, safeFolderName } from '@shared/backend/video/file-name'
+import { folderInside, moveWithoutOverwriting } from '../../src/main/platform/saving'
 
 const id = 'aqz-KE-bpKQ'
 let dir: string
@@ -11,6 +11,33 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'grabmux-name-'))
 })
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+describe('the folder of a list', () => {
+  it.each([
+    ['Kites: the best / 2026', 'Kites the best 2026'],
+    ['...hidden. ', 'hidden'],
+    ['con', '_con'],
+    ['???', 'Videos'],
+    ['../../Windows', 'Windows'],
+  ])('is named after %j', async (name, expected) => {
+    expect(safeFolderName(name, dir)).toBe(expected)
+    expect(await folderInside(dir, expected)).toBe(join(dir, expected))
+    expect(readdirSync(dir)).toEqual([expected])
+  })
+
+  it('leaves room for the files in it', () => {
+    expect(safeFolderName('k'.repeat(300), dir)).toHaveLength(80)
+    expect(safeFolderName('k'.repeat(300), 'D:\\'.padEnd(200, 'x')).length).toBeLessThan(31)
+  })
+
+  it('is used again when it is there, and never made without the save folder', async () => {
+    const folder = await folderInside(dir, 'Kites')
+    writeFileSync(join(folder, 'a.mp4'), 'a')
+    await folderInside(dir, 'Kites')
+    expect(readdirSync(folder)).toEqual(['a.mp4'])
+    await expect(folderInside(join(dir, 'gone'), 'Kites')).rejects.toThrow('ENOENT')
+  })
+})
 
 describe('safeFileName', () => {
   it.each([

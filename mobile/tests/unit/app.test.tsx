@@ -158,7 +158,7 @@ it('does not even look at what was copied when that is switched off', async () =
 })
 
 it('explains a wrong link beside the field', async () => {
-  await enter('https://example.com/video')
+  await enter('https://www.youtube.com/feed/library')
   expect(await screen.findByRole('alert')).toHaveTextContent(/YouTube/)
   await enter('')
 })
@@ -480,7 +480,7 @@ it('says that YouTube may hold back better versions, and can read without the si
     qualities: [low],
     isPartlyProtected: false,
     heldBack: 'signed-in',
-    chapters: 0,
+    chapters: [] as never[],
     compatible: low,
     audio: null,
     audioM4a: null,
@@ -491,7 +491,7 @@ it('says that YouTube may hold back better versions, and can read without the si
   await act(async () => useVideoStore.setState({ link, state: { status: 'ready', video } }))
   expect(screen.getByText(/only a low quality with your sign-in/)).toBeOnTheScreen()
   await press('Read without the sign-in')
-  expect(read).toHaveBeenCalledWith(link, true)
+  expect(read).toHaveBeenCalledWith(link, { withoutSignIn: true })
   read.mockRestore()
   await act(async () => useVideoStore.setState({ link: '', state: { status: 'empty' } }))
 })

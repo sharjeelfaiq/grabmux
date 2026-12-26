@@ -9,6 +9,7 @@ import { MISSING_FILE, savedFacts, useCopied, useFailedRow } from '@shared/ui/hi
 import { useHistoryStore } from '@shared/ui/history-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { LogButtons } from '@/components/failure-message'
+import { SavedFiles } from '@/components/saved-files'
 import { SavedPicture, Tag } from '@/components/picture'
 import { Button } from '@/components/ui/button'
 import { MenuButton, MoreMenu } from '@/components/ui/more-menu'
@@ -18,10 +19,10 @@ const folderOf = (file: string) => file.replace(/[^\\]+$/, '').replace(/(?<!:)\\
 
 /** A saved video. Its picture opens the file. */
 export function SavedTile({ item }: { item: HistoryList[number] }) {
-  const { open, remove } = useHistoryStore()
+  const { open, remove, askToDelete } = useHistoryStore()
   const copyLink = useCopyStore((state) => state.copyLink)
   const note = useCopied(item)
-  const { id, videoId, title, file, finishedAt, durationSeconds, bytes } = item
+  const { id, videoId, title, file, finishedAt, durationSeconds, bytes, files } = item
   const isMissing = bytes === null
   const picture = (
     <SavedPicture videoId={videoId} imageClassName={isMissing ? 'opacity-40 grayscale' : undefined}>
@@ -38,7 +39,7 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
         <button
           type="button"
           aria-label={`Open file: ${title}`}
-          onClick={() => void open({ id, action: 'open' })}
+          onClick={() => void open(item, 'open')}
           className="block w-full rounded-lg hover:outline-2 hover:outline-offset-2 hover:outline-input"
         >
           {picture}
@@ -53,7 +54,7 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
             {!isMissing && (
               <MenuButton
                 aria-label={`Show in folder: ${title}`}
-                onClick={() => void open({ id, action: 'show' })}
+                onClick={() => void open(item, 'show')}
               >
                 Show in folder
               </MenuButton>
@@ -70,6 +71,11 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
             <MenuButton aria-label={`Remove from list: ${title}`} onClick={() => void remove(id)}>
               Remove from list
             </MenuButton>
+            {!isMissing && (
+              <MenuButton aria-label={`Delete file: ${title}`} onClick={() => askToDelete(item)}>
+                Delete file
+              </MenuButton>
+            )}
             <p
               title={file}
               className="px-2 pt-1.5 pb-1 text-[13px] wrap-anywhere text-muted-foreground"
@@ -80,6 +86,7 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
         }
       >
         {isMissing && <p className="text-sm text-destructive">{MISSING_FILE}</p>}
+        {files && <SavedFiles item={{ ...item, files }} />}
         {note && <Copied>{note}</Copied>}
       </About>
     </li>

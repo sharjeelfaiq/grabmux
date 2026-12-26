@@ -64,6 +64,8 @@ export async function stop(
   title: string,
   files: 'Stop and delete files' | 'Stop and keep files' = 'Stop and delete files',
 ): Promise<void> {
+  // Before the download has begun there are no files, and Grabmux does not ask about them.
+  await expect(page.getByText('Getting ready')).toHaveCount(0)
   await button(page, `Cancel: ${title}`).click()
   await button(page, files).click()
 }

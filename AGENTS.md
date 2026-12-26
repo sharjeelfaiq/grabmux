@@ -105,8 +105,10 @@ signed-out download on the owner's connection (GM-014). TikTok, Facebook and Ins
 2026-12-25 (GM-135, GM-149).
 
 - Grabmux works without an account. Sign-in is offered only after YouTube's bot
-  check has stopped a download, or after another site has asked for a sign-in. The user can always
-  decline.
+  check or an age limit has stopped a download, or after another site has asked for a sign-in. The
+  user can always decline.
+- A video with an age limit is saved only if the account of the user may watch it (GM-206, the
+  owner's and the lawyer's yes in GM-136). Otherwise Grabmux says so and tries nothing else.
 - Before sign-in, warn that the site may ban the account and suggest a spare one.
 - Each site has a session of its own. It stays on the device, is stored encrypted, is sent only to
   that site, and can be deleted in Settings. It never appears in logs.

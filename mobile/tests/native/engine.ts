@@ -32,9 +32,18 @@ export const phone = {
   },
   work: [] as { title: string; text: string; percent: number | null }[],
   isWorking: false,
+  alarmAt: null as number | null,
+  /** The notification about what Grabmux waits for. */
+  waiting: null as string | null,
+  /** Which way the app goes to the internet, and what a site answers. */
+  way: null as object | null,
+  reached: 'yes' as 'yes' | 'proxy-login',
+  isWoken: false,
+  canStartOnTime: true,
   opened: [] as string[],
   shared: [] as string[],
   picks: [] as (string | null)[],
+  texts: [] as { name: string; text: string }[],
   /** What another app copied, and Grabmux has not read. */
   copied: null as string | null,
   opener: null as { text?: string; page?: string } | null,
@@ -86,12 +95,18 @@ const engine = {
       ffprobe: join(bin, 'ffprobe'),
     })
   },
-  start(id: number, program: string, args: readonly string[], folder: string | null) {
+  start(
+    id: number,
+    program: string,
+    args: readonly string[],
+    folder: string | null,
+    env: Record<string, string>,
+  ) {
     const child = spawn(program, args, {
       cwd: folder ?? undefined,
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: environment(),
+      env: { ...environment(), ...env },
     })
     running.set(id, child)
     for (const source of ['stdout', 'stderr'] as const) {
@@ -149,6 +164,7 @@ const engine = {
   cut: async (path: string, bytes: number) => fs.truncateSync(path, bytes),
   freeBytes: () => Promise.resolve(phone.freeBytes),
   sha256: async (path: string) => createHash('sha256').update(fs.readFileSync(path)).digest('hex'),
+  sha256OfText: async (text: string) => createHash('sha256').update(text).digest('hex'),
   endOfData: async (path: string) => fs.readFileSync(path).findLastIndex((byte) => byte !== 0) + 1,
   readAsset: async (name: string) => fs.readFileSync(join(__dirname, '../../engine', name), 'utf8'),
   copyAsset: async (name: string, target: string) =>
@@ -162,12 +178,13 @@ const engine = {
   ...statusEngine,
   saveStatus: async (source: string, folder: string | null, name: string) => {
     if (!fs.existsSync(source)) throw new Error('ENOENT: the status is gone')
-    return engine.saveVideo(source, folder, name)
+    return engine.saveVideo(source, folder, null, name)
   },
-  async saveVideo(source: string, folder: string | null, name: string) {
+  async saveVideo(source: string, folder: string | null, inside: string | null, name: string) {
     if (phone.savingFails) throw new Error(phone.savingFails)
-    const target = folder ? phone.folders.get(folder)?.path : join(phone.downloads, 'Grabmux')
-    if (!target) throw fail('EACCES', folder ?? '')
+    const chosen = folder ? phone.folders.get(folder)?.path : join(phone.downloads, 'Grabmux')
+    if (!chosen) throw fail('EACCES', folder ?? '')
+    const target = join(chosen, inside ?? '')
     fs.mkdirSync(target, { recursive: true })
     const [stem, ending] = [basename(name, extname(name)), extname(name)]
     let file = join(target, name)
@@ -179,9 +196,27 @@ const engine = {
     saved.set(uri, file)
     return { uri, name: basename(file) }
   },
+  setFileDate: async (uri: string, date: number) => {
+    // Android changes the date only in Downloads.
+    if (!uri.startsWith('content://media/')) return false
+    fs.utimesSync(saved.get(uri)!, date / 1000, date / 1000)
+    return true
+  },
+  takeBack: async (uri: string) => {
+    fs.rmSync(saved.get(uri)!)
+    return saved.delete(uri)
+  },
   async savedBytes(uri: string) {
     const file = saved.get(uri)
     return file && fs.existsSync(file) ? fs.statSync(file).size : null
+  },
+  async savedSizes(uris: string[]) {
+    return Promise.all(uris.map((uri) => this.savedBytes(uri)))
+  },
+  async deleteSaved(uri: string) {
+    if ((await this.savedBytes(uri)) === null) return 'missing'
+    await this.takeBack(uri)
+    return 'deleted'
   },
   async describeFolder(folder: string) {
     const found = phone.folders.get(folder)
@@ -194,6 +229,20 @@ const engine = {
   showFolder: async (folder: string | null) => void phone.opened.push(folder ?? 'Downloads'),
   pickFolder: async () => phone.picks.shift() ?? null,
   pickFile: async () => phone.picks.shift() ?? null,
+  pickText: async () => {
+    const text = phone.picks.shift()
+    return text ? { name: 'kites.txt', text } : null
+  },
+  readShared: async (address: string, most: number) => {
+    if (address.length > most) throw new Error('The file is too large')
+    return { name: 'shared.txt', text: address }
+  },
+  async saveText(name: string, text: string) {
+    phone.texts.push({ name, text })
+    return true
+  },
+  ownDownloads: async () =>
+    [...saved.entries()].map(([uri, path]) => ({ uri, name: basename(path) })),
 
   async startWork(title: string, text: string, percent: number | null) {
     phone.isWorking = true
@@ -202,6 +251,23 @@ const engine = {
   updateWork: async (title: string, text: string, percent: number | null) =>
     void phone.work.push({ title, text, percent }),
   endWork: async () => void (phone.isWorking = false),
+  setAlarm: async (at: number | null) => void (phone.alarmAt = at),
+  showWaiting: async (text: string | null) => void (phone.waiting = text),
+  setConnection: async (
+    ...[mode, host, port, user, password, onlyIPv4]: [
+      string,
+      string,
+      number,
+      string,
+      string,
+      boolean,
+    ]
+  ) => void (phone.way = { mode, host, port, user, password, onlyIPv4 }),
+  systemProxy: async () => null,
+  reach: async () => phone.reached,
+  isWoken: () => phone.isWoken,
+  canStartOnTime: async () => phone.canStartOnTime,
+  askToStartOnTime: async () => void (phone.canStartOnTime = true),
   notify: async (title: string, body: string, page: string) =>
     void phone.notices.push({ title, body, page }),
   async watchConnection(isWanted: boolean) {

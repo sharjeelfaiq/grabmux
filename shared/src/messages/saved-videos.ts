@@ -17,9 +17,26 @@ const historyList = z.array(
     durationSeconds: z.number().nullable(),
     /** The size of the file. Null when it is not where it was saved. */
     bytes: z.number().nullable(),
+    /** One for each chapter, if the video was split. The size above is that of all together. */
+    files: z
+      .array(z.object({ title: z.string(), file: z.string(), bytes: z.number().nullable() }))
+      .optional(),
   }),
 )
 export type HistoryList = z.infer<typeof historyList>
+
+const rememberedList = z.array(
+  z.object({
+    videoId: z.string(),
+    quality: qualityChoiceSchema,
+    file: z.string(),
+    /** In milliseconds. */
+    finishedAt: z.number(),
+    /** The size of the file. Null when it is not where it was saved. */
+    bytes: z.number().nullable(),
+  }),
+)
+export type RememberedList = z.infer<typeof rememberedList>
 
 const failedList = z.array(
   z.object({
@@ -41,14 +58,33 @@ export const savedVideoRequests = {
   'history:get': { input: z.undefined(), output: historyList },
   /** Answers with a problem or null. */
   'history:open': {
-    input: z.strictObject({ id: historyId, action: z.enum(['open', 'show']) }),
+    input: z.strictObject({
+      id: historyId,
+      action: z.enum(['open', 'show']),
+      /** Which of several files. Without it, the first one that is still there. */
+      index: z.number().int().min(0).optional(),
+    }),
     output: z.string().nullable(),
   },
+  /** Saved videos that the user took out of the history. */
+  'remembered:get': { input: z.undefined(), output: rememberedList },
+  /** Answers with a problem or null. */
+  'remembered:open': {
+    input: z.strictObject({ videoId: videoIdSchema, action: z.enum(['open', 'show']) }),
+    output: z.string().nullable(),
+  },
+  /** Forgets them. The history and the videos stay. */
+  'remembered:clear': { input: z.undefined(), output: rememberedList },
   /** Downloads that failed for good, newest first. A video that is saved later is not in it. */
   'failed:get': { input: z.undefined(), output: failedList },
   'failed:remove': { input: z.strictObject({ id: historyId }), output: failedList },
   /** Saves it with the same choices through the queue. False if it is not in the list any more. */
   'failed:retry': { input: z.strictObject({ id: historyId }), output: z.boolean() },
+  /** Deletes the files of a video, and takes it out of the list. Answers with a problem or null. */
+  'history:delete-files': {
+    input: z.strictObject({ id: historyId }),
+    output: z.string().nullable(),
+  },
   /** These two change only the list. No video is deleted. Clearing also takes out the failed ones. */
   'history:remove': { input: z.strictObject({ id: historyId }), output: historyList },
   'history:clear': { input: z.undefined(), output: historyList },

@@ -101,6 +101,10 @@ for (const quality of [
   { kind: 'best', container: 'mkv' },
   { kind: 'audio', format: 'm4a' },
   { kind: 'audio', format: 'mp3', level: 'normal' },
+  { kind: 'audio', format: 'opus' },
+  { kind: 'audio', format: 'aac' },
+  { kind: 'audio', format: 'flac' },
+  { kind: 'audio', format: 'wav' },
 ] satisfies QualityChoice[]) {
   test(`saves a video in Downloads: ${JSON.stringify(quality)}`, async () => {
     const started = await start()
@@ -112,7 +116,7 @@ for (const quality of [
     const event = await end()
     check(event.type === 'finished', JSON.stringify(event))
     const { address, name } = savedFile(event.file)
-    check(/^Local clip \[localvid_01\].*\.(mp4|mkv|m4a|mp3)$/.test(name), name)
+    check(/^Local clip \[localvid_01\].*\.(mp4|mkv|m4a|mp3|opus|flac|wav)$/.test(name), name)
     same(event.notes, [], 'What did not work')
     same(await engine.savedBytes(address), event.bytes, 'The size of the saved file')
     same((await client.getHistory()).length, 1, 'The length of the history')

@@ -1,14 +1,37 @@
 import { z } from 'zod'
 import { failureSchema } from '../failures'
+import { MAX_PARTS, partSchema } from '../part'
+import { plannedFactsSchema, plannedSchema } from '../planned'
 import { qualityChoiceSchema } from '../quality'
-import { SITE_IDS } from '../sites'
+import { siteSchema } from '../site-schema'
 import { videoIdSchema } from './video-id'
 import { subtitleChoiceSchema } from '../subtitles'
 import { MAX_LINKS } from '../video-link'
 import { downloadChoice, jobId, savedNotes } from './downloads'
 import { videoSchema } from './videos'
 
+/** More would keep the app busy for days. */
+export const MAX_FROM_LIST = 1000
+
+/** For videos that were not read yet. Missing for those from Settings, and null for none. */
+const usualSubtitles = subtitleChoiceSchema.nullish()
+
 const queueId = z.number().int().positive()
+const queueTimes = {
+  /** In milliseconds. */
+  startAt: z.number(),
+  /** Null for no pause. */
+  pauseAt: z.number().nullable(),
+  /** The user agrees that the PC does not go to sleep before. */
+  staysAwake: z.boolean(),
+}
+/** When the queue starts by itself, and how that went. */
+export const queueScheduleSchema = z.object({
+  ...queueTimes,
+  phase: z.enum(['waiting', 'running', 'paused', 'missed']),
+})
+export type QueueSchedule = z.infer<typeof queueScheduleSchema>
+
 const queueState = z.object({
   /** In the order in which they are downloaded. */
   items: z.array(
@@ -19,6 +42,8 @@ const queueState = z.object({
       quality: qualityChoiceSchema,
       state: z.enum(['waiting', 'running', 'failed', 'done']),
       failure: failureSchema.shape.kind.nullable(),
+      /** Only for videos of a list that went to the queue together. */
+      groupId: queueId.nullable(),
       /** Waits, and is saved without another press. */
       isStarted: z.boolean(),
       /** Names the log of a failure since the app was opened. */
@@ -33,6 +58,8 @@ const queueState = z.object({
       notes: savedNotes,
     }),
   ),
+  /** Lists of videos that went to the queue together, also those that are over. */
+  groups: z.array(z.object({ id: queueId, name: z.string(), saved: z.number() })),
   isRunning: z.boolean(),
   /**
    * Set while started downloads wait for a connection that costs no data, and none is running. The
@@ -48,11 +75,14 @@ const queueState = z.object({
     })
     .nullable(),
   /** Sites that refused since the queue was started. Their videos wait, and the others go on. */
-  blocked: z.array(
-    z.object({ site: z.enum(SITE_IDS), failure: failureSchema, message: z.string() }),
-  ),
+  blocked: z.array(z.object({ site: siteSchema, failure: failureSchema, message: z.string() })),
   /** Why the queue stopped before its end. Null while it runs and after a normal end. */
   stop: z.object({ failure: failureSchema, message: z.string() }).nullable(),
+  schedule: queueScheduleSchema.optional(),
+  /** Streams and premieres that have not started yet. They wait beside the queue. */
+  planned: z.array(plannedSchema).optional(),
+  /** One of them that Grabmux began to record by itself, and that is still running. */
+  recording: z.object({ jobId, video: videoSchema, quality: qualityChoiceSchema }).optional(),
 })
 export type QueueState = z.infer<typeof queueState>
 
@@ -87,22 +117,61 @@ export type QueueChangeReply = z.infer<typeof queueChangeReply>
 export const queueRequests = {
   'queue:get': { input: z.undefined(), output: queueState },
   /** Adds the video whose details were read last. */
-  'queue:add': { input: downloadChoice, output: queueAddReply },
+  'queue:add': {
+    input: downloadChoice.extend({
+      /** Each of them becomes a file of its own. */
+      parts: z.array(partSchema).min(1).max(MAX_PARTS).optional(),
+      /** Saves them at once. */
+      start: z.boolean().optional(),
+    }),
+    output: queueAddReply,
+  },
   /** Adds the chosen videos of a post that was read, with one quality. Saves them at once if asked. */
   'queue:add-post': {
     input: z.strictObject({
       videoIds: z.array(videoIdSchema).min(1).max(MAX_LINKS),
       quality: qualityChoiceSchema,
+      subtitles: usualSubtitles,
       start: z.boolean(),
     }),
     output: queueAddReply,
   },
   /**
-   * Adds videos that were not read yet, with the quality and format from Settings. A video
+   * Adds videos that were not read yet, with a preset or with the usual choices from Settings. A video
    * that already waits in the queue is not added again.
    */
   'queue:add-links': {
-    input: z.strictObject({ links: z.array(z.string().max(200)).min(1).max(MAX_LINKS) }),
+    input: z.strictObject({
+      links: z.array(z.string().max(200)).min(1).max(MAX_FROM_LIST),
+      preset: z.string().max(40).optional(),
+      /** The name of the file that they are from. They stay together as one group. */
+      group: z.string().min(1).max(500).optional(),
+    }),
+    output: queueAddLinksReply,
+  },
+  /** Adds the chosen videos of a list as one group. Saves them at once if asked. */
+  'queue:add-list': {
+    input: z.strictObject({
+      name: z.string().max(500),
+      /** The list that the user keeps, whose new videos these are. */
+      keptId: z.number().int().positive().optional(),
+      quality: qualityChoiceSchema,
+      subtitles: usualSubtitles,
+      /** Writes the place in the list before the name of each file. */
+      isNumbered: z.boolean(),
+      isAlbum: z.literal(true).optional(),
+      start: z.boolean(),
+      videos: z
+        .array(
+          z.strictObject({
+            id: videoIdSchema,
+            title: z.string().max(500),
+            place: z.number().int().positive(),
+          }),
+        )
+        .min(1)
+        .max(MAX_FROM_LIST),
+    }),
     output: queueAddLinksReply,
   },
   /** Downloads one that waits, although the connection can cost data. */
@@ -117,20 +186,42 @@ export const queueRequests = {
   },
   /** Starts the waiting downloads, or goes on after the queue stopped. */
   'queue:start': { input: z.undefined(), output: queueState },
+  /** Starts the waiting downloads at this time. Null takes it back, or closes what is said about it. */
+  'queue:schedule': { input: z.strictObject(queueTimes).nullable(), output: queueState },
+  /**
+   * Records a stream when it starts, or saves a premiere when it is published. Answers with a problem
+   * or null.
+   */
+  'planned:add': { input: plannedFactsSchema, output: z.string().nullable() },
+  'planned:remove': { input: z.strictObject({ videoId: videoIdSchema }), output: z.null() },
   /** Changes places with the waiting download before or after it. */
   'queue:move': {
     input: z.strictObject({ id: queueId, to: z.enum(['up', 'down']) }),
     output: queueState,
   },
+  /**
+   * Does something with a whole list. What is paused or removed stops, and its files stay. Moving
+   * changes places with the video or the list before or after it.
+   */
+  'queue:group': {
+    input: z.strictObject({
+      groupId: queueId,
+      action: z.enum(['start', 'pause', 'retry', 'remove', 'up', 'down']),
+    }),
+    output: queueState,
+  },
   /** What is known about a video in the queue. Null when it was not read since the app was opened. */
   'queue:video': { input: z.strictObject({ id: queueId }), output: videoSchema.nullable() },
-  /** Changes what is saved of one that waits or failed, or of all that wait. */
+  /** Changes what is saved of one that waits or failed, or of all that wait, also in one list. */
   'queue:change': {
     input: z.strictObject({
       id: queueId.nullable(),
+      groupId: queueId.optional(),
       quality: qualityChoiceSchema,
-      /** Those of all videos stay as they are. */
+      /** Those of several videos stay as they are, unless a preset is used. */
       subtitles: subtitleChoiceSchema.optional(),
+      /** A preset was chosen for several videos, with its subtitles and chapters. */
+      replacesAll: z.literal(true).optional(),
     }),
     output: queueChangeReply,
   },

@@ -18,7 +18,7 @@ internal class Programs(
   private val running = ConcurrentHashMap<Int, Int>()
 
   /** The caller chooses the number, so that it can listen before the first line arrives. */
-  fun start(id: Int, program: String, args: List<String>, folder: String?) {
+  fun start(id: Int, program: String, args: List<String>, folder: String?, extra: Map<String, String>) {
     val file = File(program)
     if (!files.isOwnProgram(file)) throw IOException("Refusing to run $program: it is not a part of Grabmux")
     val builder = ProcessBuilder(listOf(files.runner.path, file.path) + args)
@@ -26,6 +26,7 @@ internal class Programs(
     builder.environment().apply {
       clear()
       putAll(files.environment())
+      putAll(extra)
     }
     val process = builder.start()
     process.outputStream.close()

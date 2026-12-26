@@ -1,17 +1,19 @@
+import { SEARCH_NOTE, useSearchOffer } from '@shared/ui/search-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { useState } from 'react'
 import { TextInput, View } from 'react-native'
 import { Button } from '../ui/button'
 import { RADIUS, useColours } from '../ui/colours'
-import { Alert } from '../ui/text'
+import { Alert, Text } from '../ui/text'
 
 /** Typing adds one letter at a time. Anything much longer was pasted or suggested. */
 const PASTED = 8
 
-/** The place for a link, where a thumb reaches it. */
+/** The place for a link, or for words to search, where a thumb reaches it. */
 export function LinkBar() {
   const colours = useColours()
   const { link, state, changeLink, leaveLink, pasteLink, pasteSeveral } = useVideoStore()
+  const search = useSearchOffer()
   const [isFocused, setIsFocused] = useState(false)
   const problem = state.status === 'rejected' ? state.message : undefined
 
@@ -35,6 +37,11 @@ export function LinkBar() {
         alignItems: 'center',
       }}
     >
+      {search && (
+        <Text size="small" tone="muted" style={{ width: '100%', maxWidth: 720 }}>
+          {SEARCH_NOTE}
+        </Text>
+      )}
       {problem && <Alert style={{ width: '100%', maxWidth: 720 }}>{problem}</Alert>}
       <View
         style={{
@@ -57,15 +64,16 @@ export function LinkBar() {
           autoComplete="off"
           autoCorrect={false}
           spellCheck={false}
-          inputMode="url"
+          // Words need a space bar, which the keyboard for addresses makes very small.
+          inputMode="text"
           returnKeyType="go"
           maxLength={4000}
-          placeholder="Paste a link"
+          placeholder="Paste a link or search"
           placeholderTextColor={colours['muted-foreground']}
           selectionColor={colours.ring}
           value={link}
           onChangeText={onChange}
-          onSubmitEditing={() => changeLink(link, true)}
+          onSubmitEditing={search ?? (() => changeLink(link, true))}
           onFocus={() => setIsFocused(true)}
           onBlur={() => {
             setIsFocused(false)
@@ -73,6 +81,7 @@ export function LinkBar() {
           }}
           style={{
             flex: 1,
+            minWidth: 0,
             minHeight: 48,
             paddingHorizontal: 12,
             color: colours.foreground,
@@ -80,8 +89,8 @@ export function LinkBar() {
             fontSize: 17,
           }}
         />
-        <Button variant="default" onPress={() => void pasteLink()}>
-          Paste
+        <Button variant="default" onPress={search ?? (() => void pasteLink())}>
+          {search ? 'Search YouTube' : 'Paste'}
         </Button>
       </View>
     </View>

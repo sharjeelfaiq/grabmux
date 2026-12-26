@@ -1,0 +1,93 @@
+import type { QueueSchedule } from '@shared/api'
+import { useQueueStore } from '@shared/ui/queue-store'
+import { scheduleTexts, useScheduleStore } from '@shared/ui/schedule-store'
+import { words } from '@shared/ui/words'
+import { Button } from '@/components/ui/button'
+import { Dialog } from '@/components/ui/dialog'
+import { NOTICE } from '@/components/ui/notice'
+import { Switch } from '@/components/ui/switch'
+import { TextField } from '@/components/ui/text-field'
+import { Tick } from '@/components/ui/tick'
+
+/** When the queue starts or pauses by itself, or why it did not. */
+export function ScheduleNotice({ schedule }: { schedule: QueueSchedule }) {
+  const goOn = useQueueStore((state) => state.start)
+  const { open, cancel } = useScheduleStore()
+  const { message, note, start, change, cancel: end } = scheduleTexts(schedule)
+  return (
+    <section aria-label="Queue at a chosen time" className={NOTICE}>
+      <div role="status" className="min-w-0 flex-1 basis-60">
+        <p className="font-semibold">{message}</p>
+        <p>{note}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {start && (
+          <Button variant="default" onClick={() => void goOn()}>
+            {start}
+          </Button>
+        )}
+        {change && <Button onClick={open}>{change}</Button>}
+        {end && <Button onClick={() => void cancel()}>{end}</Button>}
+      </div>
+    </section>
+  )
+}
+
+export function ScheduleDialog() {
+  const store = useScheduleStore()
+  const { isOpen, start, pause, staysAwake, problem, choose, save, close } = store
+  if (!isOpen) return null
+  return (
+    <Dialog title="Start the queue later" onClose={close}>
+      <label className="mt-4 flex items-center justify-between gap-4">
+        Start at
+        <TextField
+          type="time"
+          className="w-36"
+          value={start}
+          onChange={({ target }) => choose({ start: target.value })}
+        />
+      </label>
+      <div className="mt-4 flex items-center justify-between gap-4">
+        <span>Pause at another time</span>
+        <Switch
+          label="Pause at another time"
+          isOn={pause !== null}
+          onChange={(isOn) => choose({ pause: isOn ? '07:00' : null })}
+        />
+      </div>
+      {pause !== null && (
+        <label className="mt-4 flex items-center justify-between gap-4">
+          Pause at
+          <TextField
+            type="time"
+            className="w-36"
+            value={pause}
+            onChange={({ target }) => choose({ pause: target.value })}
+          />
+        </label>
+      )}
+      <label className="mt-4 flex gap-3">
+        <Tick checked={staysAwake} onChange={(staysAwake) => choose({ staysAwake })} />
+        <span>
+          Keep the PC awake until then
+          <span className="block text-sm text-muted-foreground">
+            Without this, Windows may go to sleep before, and the queue does not start.
+          </span>
+        </span>
+      </label>
+      <p className="mt-4 text-sm text-muted-foreground">{words.untilStart}</p>
+      {problem && (
+        <p role="alert" className="mt-4 text-destructive">
+          {problem}
+        </p>
+      )}
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Button variant="default" onClick={() => void save()}>
+          Set time
+        </Button>
+        <Button onClick={close}>Cancel</Button>
+      </div>
+    </Dialog>
+  )
+}

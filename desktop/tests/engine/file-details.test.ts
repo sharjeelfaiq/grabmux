@@ -1,8 +1,17 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { USUAL_NAMING } from '@shared/naming'
 import type { QualityChoice } from '@shared/quality'
 import { downloadSettings } from '@shared/backend/video/download-settings'
 import { downloadVideo, type DownloadRequest } from '@shared/backend/video/download-video'
@@ -111,6 +120,33 @@ const streamsOf = (file: string) =>
     .trim()
 
 describe.concurrent('the details in a saved file', () => {
+  it('come with a name, folders and a date of the choice of the user', async () => {
+    const { file, subtitles } = await save(
+      request(
+        'named',
+        { kind: 'compatible' },
+        {
+          video: { ...video, channel: 'Kanal', publishedOn: '2020-02-29' },
+          naming: {
+            ...USUAL_NAMING,
+            fileName: 'date',
+            idInName: false,
+            fileDate: 'published',
+            siteFolders: true,
+            channelFolders: true,
+          },
+          subtitles: { tracks: [{ id: 'en', name: 'English', isAutomatic: false }], embed: false },
+        },
+      ),
+    )
+    const folder = join(root, 'named', 'YouTube', 'Kanal')
+    expect(file).toBe(join(folder, '2020-02-29 Local clip.mp4'))
+    expect(statSync(file).mtime).toEqual(new Date(2020, 1, 29, 12))
+    expect(subtitles).toMatchObject({ saved: ['English'], place: 'beside' })
+    expect(readdirSync(folder)).toHaveLength(2)
+    expect(readdirSync(join(root, 'named'))).toEqual(['YouTube'])
+  })
+
   it.each([
     [{ kind: 'best', container: 'mp4' }, 'mp4'],
     [{ kind: 'best', container: 'mkv' }, 'mkv'],
@@ -136,6 +172,24 @@ describe.concurrent('the details in a saved file', () => {
     expect(streamsOf(file)).toBe(streamsOf(plain.file))
     expect(JSON.stringify(tags)).not.toMatch(/secret|127\.0\.0\.1/)
     expect(readdirSync(wanted.saveFolder)).toHaveLength(2)
+  })
+
+  it.each([
+    { kind: 'audio' },
+    { kind: 'audio', format: 'm4a' },
+    { kind: 'audio', format: 'mp3', level: 'small' },
+    { kind: 'audio', format: 'flac' },
+    { kind: 'audio', format: 'opus' },
+    { kind: 'audio', format: 'wav' },
+  ] as const)('name the album and the number of a song for %j', async (quality) => {
+    const name = `song ${JSON.stringify(quality).replace(/\W+/g, ' ')}`
+    const song = { ...fileDetails, publishedOn: '1987', album: 'Hills & "Seas"', track: 3 }
+    const { file, notes } = await save(request(name, quality, { fileDetails: song }))
+    expect(notes).toEqual([])
+    const tags = tagsOf(file)
+    const track = tags['track'] ?? tags['part_number'] ?? tags['tracknumber']
+    const expected = { artist: 'Kanal für Tests', album: 'Hills & "Seas"', date: '1987' }
+    expect({ ...tags, track }).toMatchObject({ ...expected, track: '3' })
   })
 
   it.each([

@@ -13,5 +13,8 @@ written by hand for the tests: titles, sizes and addresses are made up.
 public bug reports, with the video IDs replaced and long help texts shortened. The
 message for paid videos is YouTube's own text, put in the form that yt-dlp uses.
 
-The files of TikTok, Facebook and Instagram are what yt-dlp's own code makes of made-up pages of these
+The files of TikTok, Facebook, Instagram, X and Reddit are what yt-dlp's own code makes of made-up pages of these
 sites, recorded on 2026-12-25 without contacting them. Their errors are copied from that code.
+
+The files of Vimeo, Dailymotion, Twitch, Kick, Pinterest, Snapchat, LinkedIn, Bluesky, SoundCloud, Bandcamp and Mixcloud are real answers for public videos, recorded on 2026-12-25. Every title, name,
+ID and address is replaced.

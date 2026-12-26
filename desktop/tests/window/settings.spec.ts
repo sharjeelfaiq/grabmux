@@ -74,6 +74,31 @@ test('writes details, chapters and covers into the files as the user wants', asy
   }
 })
 
+test('names and sorts files as the user wants, and shows how', async () => {
+  const app = await launchApp()
+  try {
+    const page = await app.firstWindow()
+    await openSettings(page, 'Files')
+    const main = page.getByRole('main')
+    const turn = (name: string) => page.getByRole('switch', { name })
+    await expect(main).toContainText('Example: Big Buck Bunny [aqz-KE-bpKQ].mp4')
+    await expect(turn('Folder for each list')).toBeChecked()
+    await page.getByRole('combobox', { name: 'File names' }).selectOption('Date and title')
+    for (const name of ['ID in the file name', 'Folder for each site', 'Folder for each channel']) {
+      await turn(name).click()
+    }
+    await page.getByRole('combobox', { name: 'Date of the file' }).selectOption('published')
+    const example = 'Example: YouTube > Blender > 2014-11-10 Big Buck Bunny.mp4'
+    await expect(main).toContainText(example)
+    await page.reload()
+    await openSettings(page, 'Files')
+    await expect(main).toContainText(example)
+    await expect(page.getByRole('combobox', { name: 'Date of the file' })).toHaveValue('published')
+  } finally {
+    await app.close()
+  }
+})
+
 test('starts with MP4 and keeps another default format after a restart', async () => {
   const profile = newProfile()
   const format = (page: Page, name: string) =>

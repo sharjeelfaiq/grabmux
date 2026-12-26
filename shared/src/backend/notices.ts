@@ -1,3 +1,4 @@
+import { TIME_OVER } from '@shared/backend/connection'
 import type { DownloadEvent, NoticePage } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
 import { explain } from '@shared/failures'
@@ -24,14 +25,17 @@ export function downloadNotice(title: string, event: DownloadEvent): Notice | un
 }
 
 /** Shown once when downloads begin to wait. */
-export const holdNotice = (): Notice => ({
-  title: `Downloads wait for ${CONNECTION}`,
-  body: 'They go on by themselves while Grabmux is open. You can also allow one in the queue.',
-  page: 'queue',
-})
+export const holdNotice = (isTimeOver: boolean): Notice =>
+  isTimeOver
+    ? { title: 'Downloads are paused', body: TIME_OVER, page: 'queue' }
+    : {
+        title: `Downloads wait for ${CONNECTION}`,
+        body: 'They go on by themselves while Grabmux is open. You can also allow one in the queue.',
+        page: 'queue',
+      }
 
 /** One message for the whole queue. Silent when the user removed everything. */
-export function queueNotice({ saved, failed, stop }: QueueRun): Notice | undefined {
+export function queueNotice({ saved, failed, stop, isPaused }: QueueRun): Notice | undefined {
   const counts = [
     saved > 0 && `${countVideos(saved)} saved`,
     failed > 0 && `${failed} not saved`,
@@ -39,6 +43,10 @@ export function queueNotice({ saved, failed, stop }: QueueRun): Notice | undefin
   if (stop) {
     const reason = explain(stop.failure.kind, stop.failure.site).title
     return { title: 'The queue stopped', body: [reason, ...counts].join('. '), page: 'queue' }
+  }
+  if (isPaused) {
+    const body = [...counts, 'What is unfinished was kept'].join('. ')
+    return { title: 'The queue was paused, as you wanted', body, page: 'queue' }
   }
   if (counts.length === 0) return undefined
   return { title: 'The queue has ended', body: counts.join(', '), page: 'queue' }

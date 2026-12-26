@@ -1,5 +1,6 @@
 import type { QueueState, SavedNote } from '@shared/api'
 import type { Failure } from '@shared/failures'
+import type { Site } from '@shared/sites'
 import type { SavedQueueItem } from './queue-store'
 
 export type QueueOutcome =
@@ -16,15 +17,21 @@ export interface QueueRun {
   saved: number
   failed: number
   stop: QueueState['stop']
+  /** The user wanted it to pause at this time. */
+  isPaused?: boolean
 }
 
 /** What the queue needs from the parts around it. */
 export interface QueueParts {
   /** Between two videos of one site. */
   pauseMs?: number
+  /** Why this site must not be asked before the user says so. */
+  earlierBlock?: (site: Site) => Failure | undefined
   /** Downloads one item. It calls onJob when progress reports begin. */
   run: (item: SavedQueueItem, onJob: (jobId: string) => void) => Promise<QueueOutcome>
   onChange: (state: QueueState) => void
+  /** What happens beside it at a chosen time. */
+  plans?: () => Pick<QueueState, 'schedule' | 'planned' | 'recording'>
   /** Called when this one has failed and the queue goes on without it. */
   onFailed?: (item: SavedQueueItem, failure: Failure) => void
   onEnd?: (run: QueueRun) => void

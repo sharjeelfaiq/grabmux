@@ -183,10 +183,21 @@ export async function until(is, text, seconds = 60) {
   throw new Error(`It did not happen: ${text}`)
 }
 
+/** Android sometimes answers "failed to clear the 'main' log" while other programs write into it. */
+export async function clearLog(triesLeft = 5) {
+  try {
+    adb('logcat', '-c')
+  } catch (error) {
+    if (triesLeft === 1) throw error
+    await sleep(1000)
+    await clearLog(triesLeft - 1)
+  }
+}
+
 /** Runs what was given to test(), one after the other. A test returns why it does not suit this phone. */
 export async function runTests(title) {
   const server = spawn('node', [join(import.meta.dirname, 'video-server.mjs')], { stdio: 'ignore' })
-  adb('logcat', '-c')
+  await clearLog()
   let failed = 0
   try {
     await sleep(1000)

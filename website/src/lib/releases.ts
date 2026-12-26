@@ -10,6 +10,14 @@ import { z } from 'zod'
 const SITES_SINCE = '1.6.0'
 export const isSinceSites = (version: string) => compareVersions(version, SITES_SINCE) >= 0
 
+/**
+ * The first Android version with more sites than TikTok, Facebook, Instagram and YouTube. Windows
+ * gets them with SITES_SINCE.
+ */
+const MORE_SITES_SINCE = '1.1.0'
+export const isSinceMoreSites = (androidVersion: string) =>
+  compareVersions(androidVersion, MORE_SITES_SINCE) >= 0
+
 /** What the website needs from GitHub's answer. Everything else in it is ignored. */
 const PROJECT = 'https://github.com/sharjeelfaiq/grabmux'
 

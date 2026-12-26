@@ -38,13 +38,26 @@ it('deletes a picture with the last entry of its video', async () => {
   history.remove()
   pictures.prune()
   expect(await pictures.get('a')).toEqual(jpeg)
-  queue.remove(queued)
+  queue.remove([queued])
   pictures.prune()
   expect(await pictures.get('a')).toBeNull()
 
   // The video was removed while its picture was on the way.
   await pictures.save('a')
   expect(database.prepare('SELECT count(*) FROM pictures').pluck().get()).toBe(0)
+})
+
+it('gets the picture of a video of a playlist when it is shown', async () => {
+  const fetch = vi.fn(() => Promise.resolve(jpeg))
+  const pictures = new PictureStore(database, fetch)
+  const queue = new QueueStore(database)
+  const videos = [1, 2].map((place) => ({ id: `${place}`, title: 'Kites', place }))
+  queue.addAll(videos, { kind: 'audio' }, queue.groups.add('Kites', 0))
+  queue.add({ id: 'alone', title: 'alone' }, { kind: 'audio' })
+  expect(await pictures.get('2')).toEqual(jpeg)
+  expect(await pictures.get('2')).toEqual(jpeg)
+  expect(await pictures.get('alone')).toBeNull()
+  expect(fetch.mock.calls).toEqual([['2', undefined]])
 })
 
 it('goes on without a picture, and tries again next time', async () => {
@@ -72,6 +85,17 @@ it('accepts only a small picture from the picture server of YouTube', async () =
   expect(await fetchPicture('a', undefined, answer(jpeg, 'text/html'))).toBeNull()
   expect(await fetchPicture('a', undefined, answer(jpeg, 'image/jpeg', 404))).toBeNull()
   expect(await fetchPicture('a', undefined, answer(Buffer.alloc(800_001)))).toBeNull()
+  // Kick and LinkedIn do not say what their pictures are.
+  const webp = Buffer.from('RIFF\n\n\n\nWEBPVP8 red kite')
+  const unnamed = 'application/octet-stream'
+  const photo = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10])
+  for (const picture of [webp, photo]) {
+    expect(await fetchPicture('a', undefined, answer(picture, unnamed))).toEqual(
+      new Uint8Array(picture),
+    )
+  }
+  const page = Buffer.from('<html>red kite</html>')
+  expect(await fetchPicture('a', undefined, answer(page, unnamed))).toBeNull()
   expect(await fetchPicture('a', undefined, answer(Buffer.alloc(0)))).toBeNull()
 })
 
@@ -86,19 +110,26 @@ it('takes the largest picture that YouTube has as cover', async () => {
       ),
     )
   const largest = has('maxresdefault')
-  expect(await fetchCover('a', null, largest)).toEqual({
+  expect(await fetchCover('a', [], largest)).toEqual({
     bytes: new Uint8Array(jpeg),
     type: 'jpeg',
   })
   expect(largest).toHaveBeenCalledTimes(1)
   const small = has('mqdefault')
-  expect(await fetchCover('a', null, small)).not.toBeNull()
+  expect(await fetchCover('a', [], small)).not.toBeNull()
   expect(small).toHaveBeenCalledTimes(3)
-  expect(await fetchCover('a', null, has('nothing'))).toBeNull()
+  expect(await fetchCover('a', [], has('nothing'))).toBeNull()
   // Another site has no usual place, and an address at home is never asked.
-  expect(await fetchCover('tiktok:1', null, largest)).toBeNull()
-  expect(await fetchCover('tiktok:1', 'https://192.168.1.1/maxresdefault.jpg', largest)).toBeNull()
+  expect(await fetchCover('tiktok:1', [], largest)).toBeNull()
+  expect(
+    await fetchCover('tiktok:1', ['https://192.168.1.1/maxresdefault.jpg'], largest),
+  ).toBeNull()
   expect(largest).toHaveBeenCalledTimes(1)
+  // The next smaller one is used when the largest is missing.
+  const sizes = ['large', 'middle', 'little'].map((name) => `https://p16.example.com/${name}.jpg`)
+  const middle = has('middle')
+  expect(await fetchCover('tiktok:1', sizes, middle)).not.toBeNull()
+  expect(middle.mock.calls.map(([url]) => url)).toEqual(sizes.slice(0, 2))
 })
 
 it('fetches the picture of another site from the address that the site gave', async () => {

@@ -8,6 +8,7 @@ if [ "${1:-app}" = updates ]; then exec node scripts/emulator/update-tests.mjs; 
 bash scripts/emulator/device-tests.sh || failed=1
 node scripts/emulator/app-tests.mjs || failed=1
 node scripts/emulator/function-tests.mjs || failed=1
+node scripts/emulator/list-tests.mjs || failed=1
 node scripts/emulator/connection-tests.mjs || failed=1
 node scripts/emulator/status-tests.mjs || failed=1
 # Only when somebody asks for it in the message of a commit. It does not count as a failure, because

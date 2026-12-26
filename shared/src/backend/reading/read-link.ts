@@ -1,5 +1,5 @@
 import type { JobLog } from '@platform/job-log'
-import type { Site } from '@shared/sites'
+import { hasSignIn, type Site } from '@shared/sites'
 import type { Programs } from '../engines/programs'
 import { engineLine } from '../engines/version'
 import { errorText } from '../error-text'
@@ -18,6 +18,8 @@ interface ReadLinkRequest {
   site: Site
   /** Leaves out the sign-in this time. */
   withoutSignIn?: boolean
+  password?: string
+  isPlanned?: boolean
   log: JobLog
   isWanted: () => boolean
   onRun: (run: ReadDetailsRun) => void
@@ -26,7 +28,7 @@ interface ReadLinkRequest {
 /** Reads one video, with the sign-in if there is one. Answers with nothing if it is not wanted. */
 export async function readLink(
   { programs: loadPrograms, sessions }: Pick<BackendOptions, 'programs' | 'sessions'>,
-  { url, site, withoutSignIn, log, isWanted, onRun }: ReadLinkRequest,
+  { url, site, withoutSignIn, password, isPlanned, log, isWanted, onRun }: ReadLinkRequest,
 ): Promise<ReadLink | undefined> {
   let usedSession = false
   try {
@@ -37,7 +39,11 @@ export async function readLink(
       // Another link may have arrived while the sign-in was being read.
       if (!isWanted()) return undefined
       usedSession = cookieFile !== undefined
-      const run = readDetails(cookieFile ? signedIn(programs, cookieFile) : programs, url, log)
+      const run = readDetails(cookieFile ? signedIn(programs, cookieFile) : programs, url, {
+        log,
+        password,
+        isPlanned,
+      })
       onRun(run)
       const result = await run.result
       // The download itself comes from media servers that never see the sign-in.
@@ -45,6 +51,7 @@ export async function readLink(
         ? { usedSession, result: withoutCookies(result) }
         : { usedSession, result }
     }
+    if (!hasSignIn(site)) return await read()
     const session = sessions.of(site)
     if (site === 'youtube' && !withoutSignIn) return await session.use(read)
     // What everyone can see is read as a guest. So the sign-in is sent only when the site asks for it,
@@ -63,7 +70,7 @@ export async function readLink(
 }
 
 const asksForSignIn = (result: DetailsResult): boolean =>
-  result.status === 'failed' && classifyFailure(result.output) === 'sign-in'
+  result.status === 'failed' && /^(sign-in|age-check)$/.test(classifyFailure(result.output))
 
 /** say-public.ts makes yt-dlp add what the site says about this. */
 function onlyPublic(answer: ReadLink): ReadLink {

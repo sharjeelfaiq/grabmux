@@ -1,5 +1,18 @@
-import type { GrabmuxApi, HistoryList, QueueState, SettingsReply, Video } from '@shared/api'
+import { FIRST_PRESETS } from '@shared/preset'
+import type {
+  GrabmuxApi,
+  HistoryList,
+  KeptList,
+  ListReply,
+  SearchReply,
+  QueueState,
+  SettingsReply,
+  SponsorReply,
+  Video,
+} from '@shared/api'
 import { rewordFailures } from '@shared/failures'
+import { USUAL_NAMING } from '@shared/naming'
+import { USUAL_SPONSORS } from '@shared/sponsors'
 import { AppRegistry } from 'react-native'
 
 // The hash names the scene, for example #queue. Everything below is sample data. The query may name
@@ -13,6 +26,8 @@ const settings: SettingsReply = {
   saveFolder: is('settings') ? 'content://tree/1' : 'Download/Grabmux',
   saveFolderFound: true,
   defaultQuality: { kind: 'compatible' },
+  presets: [...FIRST_PRESETS],
+  defaultPreset: null,
   defaultContainer: 'mp4',
   noticeRead: !is('first'),
   storyNoticeRead: true,
@@ -20,10 +35,22 @@ const settings: SettingsReply = {
   notifications: true,
   copiedLinks: 'fill',
   onlyFreeConnection: false,
+  proxy: is('proxy') ? 'own' : 'system',
+  onlyIPv4: false,
+  severalPieces: true,
+  untestedSites: true,
+  speedLimit: is('limited') ? 2 : null,
   fileDetails: true,
   chapters: true,
   soundCover: 'whole',
   videoCover: false,
+  subtitleLanguages: is('files') ? ['en', 'hi'] : [],
+  subtitleFormat: 'srt',
+  embedSubtitles: false,
+  ...USUAL_SPONSORS,
+  ...(is('sponsors') && { sponsorParts: 'remove' }),
+  ...USUAL_NAMING,
+  ...(is('naming') && { fileName: 'channel', siteFolders: true, channelFolders: true }),
 }
 
 const quality = (resolution: number, label: string, estimatedBytes: number) => ({
@@ -45,14 +72,41 @@ const video: Video = {
   ],
   isPartlyProtected: false,
   heldBack: null,
-  chapters: 4,
+  chapters: [
+    { title: 'Mirrors', startSeconds: 0, endSeconds: 47 },
+    { title: 'Sunshield', startSeconds: 47, endSeconds: 112 },
+    { title: 'Folding it', startSeconds: 112, endSeconds: 155 },
+    { title: 'The journey', startSeconds: 155, endSeconds: 217 },
+  ],
   compatible: quality(1080, '1080p', 2.9e8),
   audio: { estimatedBytes: 1.2e7 },
   audioM4a: { estimatedBytes: 1.2e7 },
+  ownSounds: { opus: { estimatedBytes: 1.2e7 } },
+  song: { title: 'Building the Webb telescope', artist: 'NASA', album: '' },
+  versions: (
+    [
+      ['337', 2160, 'vp9', 60, true, 1_400_000_000],
+      ['401', 2160, 'av1', 60, false, 1_100_000_000],
+      ['299', 1080, 'h264', 60, false, 310_000_000],
+      ['248', 1080, 'vp9', 30, false, 180_000_000],
+      ['136', 720, 'h264', 30, false, 160_000_000],
+    ] as const
+  ).map(([id, resolution, codec, fps, isHdr, estimatedBytes]) => ({
+    ...{ id, resolution, codec, fps, isHdr, estimatedBytes },
+    fits: codec === 'h264' ? ['mov'] : ['webm'],
+  })),
+  sounds: [
+    { id: 'en', name: 'English', kind: 'original', estimatedBytes: 9_800_000 },
+    { id: 'de', name: 'German', kind: 'machine', estimatedBytes: 9_700_000 },
+    { id: 'hi', name: 'Hindi', kind: 'dubbed', estimatedBytes: 9_600_000 },
+  ],
   subtitles: [
-    { id: 'en', language: 'English', isAutomatic: false },
-    { id: 'ur', language: 'Urdu', isAutomatic: true },
-  ] as unknown as Video['subtitles'],
+    { id: 'en', name: 'English', isAutomatic: false },
+    { id: 'ur', name: 'Urdu', isAutomatic: true },
+  ],
+  translations: ['German', 'Hindi', 'Tamil'].map((name) => ({
+    ...{ id: name.slice(0, 2).toLowerCase(), name, isAutomatic: true, isTranslated: true },
+  })),
 }
 const day = 86_400_000
 const saved = (
@@ -78,6 +132,12 @@ const history = is('first')
       saved(3, 'How a spacesuit is put on', day + 9_000_000, null),
       saved(4, 'Aurora below the space station', 2 * day),
       saved(5, 'Neptune, the last giant', 3 * day),
+      ...(is('long')
+        ? [6, 7, 8, 9, 10].map((id) => ({
+            ...saved(id, `Night sky ${id}`, id * day),
+            videoId: `vimeo:${id}`,
+          }))
+        : []),
     ]
 const queued = (id: number, title: string, state: QueueState['items'][number]['state']) =>
   ({
@@ -93,10 +153,23 @@ const queued = (id: number, title: string, state: QueueState['items'][number]['s
     isStarted: false,
     isHeldBack: false,
     notes: [],
+    groupId: null,
   }) satisfies QueueState['items'][number]
+const inGroup = (id: number, title: string, state: 'waiting' | 'running' | 'failed') => ({
+  ...queued(id, title, state),
+  groupId: 1,
+  isStarted: !is('paused'),
+})
 const queue: QueueState = {
-  items:
-    is('queue') || is('settings')
+  items: is('group')
+    ? [
+        inGroup(9, 'Building the Webb telescope', is('paused') ? 'waiting' : 'running'),
+        inGroup(4, 'Aurora below the space station', 'waiting'),
+        inGroup(5, 'Neptune, the last giant', 'waiting'),
+        inGroup(8, 'An unlisted test', 'failed'),
+        queued(6, 'Loops of fire on the sun', 'waiting'),
+      ]
+    : is('queue') || is('settings')
       ? [
           queued(1, 'A walk through Jezero crater', 'done'),
           queued(9, 'Building the Webb telescope', 'running'),
@@ -105,10 +178,34 @@ const queue: QueueState = {
           queued(8, 'An unlisted test', 'failed'),
         ]
       : [],
-  isRunning: is('queue') || is('settings'),
+  isRunning: is('queue') || is('settings') || (is('group') && !is('paused')),
+  groups: is('group') ? [{ id: 1, name: 'Space, the good parts', saved: 12 }] : [],
   hold: null,
   blocked: [],
   stop: null,
+  ...(is('streams') && {
+    planned: [
+      {
+        ...{ videoId: 'a', title: 'Falcon Heavy launch, live from the pad', isPremiere: false },
+        ...{ startsAt: new Date().setHours(44, 30), phase: 'waiting' as const },
+      },
+      {
+        ...{ videoId: 'b', title: 'A year on Mars, the film', isPremiere: true },
+        ...{ startsAt: Date.now() - 15e5, phase: 'late' as const },
+      },
+      {
+        ...{ videoId: 'c', title: 'Spacewalk with two astronauts', isPremiere: false },
+        ...{ startsAt: Date.now() - 9e7, phase: 'over' as const, end: 'missed' as const },
+      },
+    ],
+  }),
+  ...(is('planned') && {
+    ...{ isRunning: false },
+    schedule: {
+      startAt: new Date().setHours(26, 0),
+      ...{ pauseAt: new Date().setHours(31, 0), staysAwake: false, phase: 'waiting' as const },
+    },
+  }),
 }
 const progress = {
   step: 'audio' as const,
@@ -116,7 +213,16 @@ const progress = {
   streamPercent: 45,
   bytesPerSecond: 6.2e6,
   secondsLeft: 47,
+  ...(is('limited') && { speedLimit: 2 }),
 }
+
+const marks = [0, 2, 4].map((id) => ({
+  videoId: `${id}`,
+  quality: { kind: 'best' },
+  file: 'content://media/1#Webb%20looks%20back.mp4',
+  finishedAt: Date.now(),
+  bytes: id === 2 ? null : 2.1e8,
+}))
 
 const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
   getSettings: settings,
@@ -134,9 +240,16 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
       ]
     : [],
   getHistory: history,
+  getRemembered: is('marks') ? marks : [],
   getFailed: [],
+  getProxy: {
+    proxy: { address: 'http://proxy.example.com:8080', user: 'eva', hasPassword: true },
+    problem: null,
+  },
+  testConnection: { isOk: true, text: 'It works.' },
   getSession: { saved: ['youtube'], isAdded: false, problem: null },
   takeLink: null,
+  takeLinkFile: { status: 'closed' },
   getAppUpdate: {
     installed: '1.0.0',
     update: is('update') ? '1.1.0' : null,
@@ -163,6 +276,87 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
   },
 }
 answers.checkAppUpdate = answers.getAppUpdate
+if (is('full')) {
+  answers.checkSpace =
+    'This download needs about 9.1 GB of free space, but only 2.3 GB is free in the save folder.'
+}
+answers.openList = {
+  status: 'ok',
+  title: 'Space, the good parts',
+  owner: 'NASA',
+  count: 40,
+  isComplete: true,
+  isCutOff: false,
+  entries: Array.from({ length: 40 }, (_, index) => ({
+    id: `${index}`,
+    title: index % 8 === 3 ? null : history[index % 5]?.title,
+    durationSeconds: index % 8 === 3 ? null : 90 + index * 61,
+    thumbnailUrl: photo(`${(index % 5) + 1}`),
+    problem: index % 8 === 3 ? 'unavailable' : null,
+    list: null,
+    channel: null,
+    publishedOn: `${2026 - (index % 4)}-12-1${index % 10}`,
+  })),
+}
+if (is('channel')) {
+  const parts = answers.openList as Extract<ListReply, { status: 'ok' }>
+  const entries = Array.from({ length: is('many') ? 5 : 1 }, () => parts.entries).flat()
+  answers.openList = {
+    ...parts,
+    title: 'NASA',
+    owner: null,
+    count: null,
+    entries: entries.map((entry, index) => ({
+      ...entry,
+      id: `${index}`,
+      title: entry.title ?? 'A video',
+      problem: index % 8 === 3 ? 'members-only' : null,
+      list: is('lists') ? 'https://www.youtube.com/playlist?list=PLabcdefghijkl' : null,
+    })),
+  } satisfies ListReply
+  answers.channelTabs = ['shorts', 'streams', 'playlists']
+}
+if (is('kept')) {
+  const kept = {
+    quality: { kind: 'best' },
+    folder: 'NASA',
+    lookedAt: Date.now() - 3e6,
+    isGone: false,
+    found: 0,
+  } as const
+  const at = (path: string) => `https://www.youtube.com/${path}`
+  answers.getKeptLists = [
+    { ...kept, id: 1, link: at('@NASA/videos'), title: 'NASA', found: 3 },
+    { ...kept, id: 2, link: at('@NASA/shorts'), title: 'NASA' },
+    {
+      ...kept,
+      id: 3,
+      link: at('playlist?list=PLabcdefghijkl'),
+      title: 'Old lectures',
+      isGone: true,
+    },
+  ] satisfies KeptList[]
+  const list = answers.openList as Extract<ListReply, { status: 'ok' }>
+  answers.showNew = {
+    ...list,
+    title: 'NASA',
+    owner: null,
+    count: 3,
+    entries: list.entries.slice(0, 3),
+  }
+}
+if (is('search')) {
+  const { entries } = answers.openList as Extract<ListReply, { status: 'ok' }>
+  const [first, second, ...others] = entries.map((entry) => ({ ...entry, channel: 'NASA' }))
+  answers.search = {
+    status: 'ok',
+    entries: [
+      { ...first!, problem: 'live', durationSeconds: null },
+      { ...second!, list: 'https://www.youtube.com/playlist?list=PLabcdefghijkl' },
+      ...others.filter(({ title }) => title).slice(0, 6),
+    ],
+  } satisfies SearchReply
+}
 globalThis.grabmux = new Proxy({} as GrabmuxApi, {
   get: (_target, name: keyof GrabmuxApi) => {
     if (name.startsWith('on')) return () => () => undefined
@@ -171,6 +365,13 @@ globalThis.grabmux = new Proxy({} as GrabmuxApi, {
     return () => Promise.resolve(answers[name] ?? null)
   },
 })
+answers.findSponsors = {
+  status: 'found',
+  parts: [
+    { kind: 'sponsor', start: 30, end: 75 },
+    { kind: 'interaction', start: 200, end: 210 },
+  ],
+} satisfies SponsorReply
 rewordFailures({})
 
 const { App } = await import('../../src/app')
@@ -186,11 +387,97 @@ const link = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 for (const page of ['settings', 'sites', 'about'] as const) {
   if (is(page)) useAppStore.setState({ page })
 }
+if (is('later')) {
+  const { useScheduleStore } = await import('@shared/ui/schedule-store')
+  useScheduleStore.setState({ isOpen: true, pause: '07:00' })
+}
+if (is('backup')) {
+  const { useBackupStore } = await import('@shared/ui/backup-store')
+  const opened = {
+    status: 'ok',
+    madeAt: Date.now() - 9e8,
+    system: 'Windows',
+    videos: 41,
+    known: 3,
+  } as const
+  useBackupStore.setState({ opened: { ...opened, settings: { theme: 'dark' } } })
+}
 for (const settingsGroup of SETTINGS_GROUPS) {
   if (is(settingsGroup.toLowerCase())) useAppStore.setState({ page: 'settings', settingsGroup })
 }
+if (is('words') || is('search')) useVideoStore.getState().changeLink('mars rover', true)
+if (is('search')) {
+  const { useSearchStore } = await import('@shared/ui/search-store')
+  await useSearchStore.getState().start('mars rover')
+  if (is('ticked')) useSearchStore.getState().tick('4', true)
+}
+if (is('untested')) {
+  useVideoStore.getState().changeLink('https://films.example/kites/red', true)
+}
 if (is('video'))
   useVideoStore.setState({ link, parts: [video.id], state: { status: 'ready', video } })
+if (is('extras')) useVideoStore.setState({ extras: ['picture'] })
+if (is('alone')) useVideoStore.setState({ isWithoutVideo: true })
+if (is('texts')) useVideoStore.setState({ languages: ['en'], subtitleFormat: 'txt' })
+if (is('flac')) useVideoStore.getState().chooseQuality({ kind: 'audio', format: 'flac' })
+const live: Video = {
+  ...{ id: 'twitch:nasa/live', title: 'Spacewalk outside the station', channel: 'NASA' },
+  ...{ durationSeconds: null, isLive: true, hasPicture: true, thumbnailUrl: photo('9') },
+  qualities: [quality(1080, '1080p60', 2.7e9), quality(720, '720p', 1.4e9)],
+  ...{ isPartlyProtected: false, heldBack: null, chapters: [], subtitles: [] },
+  compatible: quality(1080, '1080p60', 2.7e9),
+  ...{ audio: null, audioM4a: null },
+}
+if (is('live')) {
+  const onTwitch = 'https://www.twitch.tv/nasa'
+  useVideoStore.setState({
+    link: onTwitch,
+    parts: [live.id],
+    state: { status: 'ready', video: live },
+  })
+}
+if (is('beside')) useVideoStore.setState({ link: `${link}&list=PLabcdefghijkl` })
+if (is('playlist')) {
+  useVideoStore.getState().changeLink('https://www.youtube.com/playlist?list=PLabcdefghijkl', true)
+}
+if (is('channel')) {
+  useVideoStore
+    .getState()
+    .changeLink(`https://www.youtube.com/@NASA${is('lists') ? '/playlists' : ''}`, true)
+}
+if (is('new') || is('change')) {
+  const { useKeptStore } = await import('@shared/ui/kept-store')
+  setTimeout(() => {
+    const [first] = useKeptStore.getState().lists
+    if (!first) return
+    if (is('new')) useVideoStore.getState().showNew(first)
+    else useKeptStore.getState().change(first)
+  }, 300)
+}
+if (is('many')) {
+  const { useListStore } = await import('@shared/ui/list-store')
+  setTimeout(() => {
+    useListStore.getState().tickAll(true)
+    void useListStore.getState().save(true)
+  }, 300)
+}
+if (is('opened')) {
+  setTimeout(() => {
+    const buttons = document.querySelectorAll<HTMLElement>('[role="button"]')
+    const names = [
+      'Filter and order',
+      ...(is('texts') ? ['Subtitles'] : []),
+      ...(is('more') ? ['More choices'] : []),
+      'Also save',
+    ]
+    for (const name of names)
+      [...buttons].find(({ innerText }) => innerText.startsWith(name))?.click()
+  }, 500)
+}
+if (is('filter')) {
+  const { useListStore } = await import('@shared/ui/list-store')
+  setTimeout(() => useListStore.getState().changeFilter({ words: 'the', period: '2025' }), 300)
+}
 if (is('loading')) useVideoStore.setState({ link, state: { status: 'loading' } as never })
 if (is('rejected')) {
   const message = 'This is not a link to a YouTube video.'
@@ -204,12 +491,14 @@ if (is('several')) {
         links: [link, `${link}2`],
         refused: [{ text: 'https://example.com/video', message: 'This is not a Video link.' }],
         leftOut: 0,
+        ...(is('file') && { file: { name: 'Birds of prey', repeated: 3 } }),
       },
     } as never,
   })
 }
 if (is('problem')) {
-  const failure = { kind: 'bot-check', log: 'a.log', signIn: 'none' }
+  const askedAt = is('earlier') ? { askedAt: Date.now() - 3e6, log: null } : { log: 'a.log' }
+  const failure = { kind: is('age') ? 'age-check' : 'bot-check', signIn: 'none', ...askedAt }
   useVideoStore.setState({ link, state: { status: 'failed', failure } as never })
 }
 const choice = { quality: { kind: 'compatible' as const }, container: 'mp4', subtitles: undefined }
@@ -218,9 +507,15 @@ if (is('downloading') || is('settings')) {
     download: {
       status: 'running',
       jobId: 'job',
-      video,
+      video: is('recording') ? live : video,
       choice: is('subtitles') ? { ...choice, subtitles: { languages: ['en'] } } : choice,
-      progress,
+      progress: is('recording')
+        ? {
+            step: 'recording',
+            percent: null,
+            recorded: { seconds: 3725, bytes: 1.5e9, waits: false },
+          }
+        : progress,
       warnings: [],
       isStopping: false,
     } as never,
@@ -238,7 +533,8 @@ if (is('saved')) {
     } as never,
   })
 }
-if (is('queue')) useQueueStore.setState({ progress: { jobId: 'job', report: progress } as never })
+if (is('queue') || is('group'))
+  useQueueStore.setState({ progress: { jobId: 'job', report: progress } as never })
 if (is('statuses')) {
   const items = [1, 2, 4, 5, 6, 7, 8, 9].map((id) => ({
     uri: `${id}`,

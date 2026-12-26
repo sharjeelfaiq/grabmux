@@ -7,7 +7,11 @@ export class JobLog {
   private readonly stream: WriteStream
   private failed = false
 
-  constructor(readonly path: string) {
+  constructor(
+    readonly path: string,
+    /** What the user searched for, which must not be written down. */
+    private readonly words?: string,
+  ) {
     mkdirSync(dirname(path), { recursive: true })
     this.stream = createWriteStream(path, { flags: 'a' })
     // A full disk must not stop the app because a log line cannot be saved.
@@ -15,7 +19,8 @@ export class JobLog {
   }
 
   write(line: string): void {
-    if (!this.failed && !this.stream.writableEnded) this.stream.write(`${hidePrivateText(line)}\n`)
+    if (!this.failed && !this.stream.writableEnded)
+      this.stream.write(`${hidePrivateText(line, this.words)}\n`)
   }
 
   close(): Promise<void> {

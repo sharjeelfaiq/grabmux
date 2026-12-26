@@ -1,11 +1,13 @@
 import type { ChangeEvent, ClipboardEvent, KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { useAppStore } from '@shared/ui/app-store'
+import { SEARCH_NOTE, useSearchOffer } from '@shared/ui/search-store'
 import { useVideoStore } from '@shared/ui/video-store'
 
-/** The place for a link. It is on every page. */
+/** The place for a link, or for words to search. It is on every page. */
 export function LinkField() {
   const { link, state, changeLink, leaveLink, pasteLink, pasteSeveral } = useVideoStore()
+  const search = useSearchOffer()
   const isHome = useAppStore(({ page }) => page === 'home')
   const problem = state.status === 'rejected' ? state.message : undefined
 
@@ -18,7 +20,9 @@ export function LinkField() {
     if (pasteSeveral(event.clipboardData.getData('text'))) event.preventDefault()
   }
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Enter') changeLink(link, true)
+    if (event.key !== 'Enter') return
+    if (search) search()
+    else changeLink(link, true)
   }
 
   return (
@@ -34,19 +38,28 @@ export function LinkField() {
           autoComplete="off"
           spellCheck={false}
           maxLength={4000}
-          placeholder="Paste a link"
+          placeholder="Paste a link or search YouTube"
           value={link}
           onChange={onChange}
           onPaste={onPaste}
           onKeyDown={onKeyDown}
           onBlur={leaveLink}
           aria-invalid={problem ? true : undefined}
-          aria-describedby={problem && 'link-problem'}
+          aria-describedby={problem ? 'link-problem' : search ? 'search-note' : undefined}
         />
-        <Button variant="default" className="h-11 px-5 font-bold" onClick={() => void pasteLink()}>
-          Paste
+        <Button
+          variant="default"
+          className="h-11 px-5 font-bold"
+          onClick={search ?? (() => void pasteLink())}
+        >
+          {search ? 'Search YouTube' : 'Paste'}
         </Button>
       </div>
+      {search && (
+        <p id="search-note" className="mt-2 text-sm text-muted-foreground">
+          {SEARCH_NOTE}
+        </p>
+      )}
       {problem && (
         <p id="link-problem" role="alert" className="mt-2 text-destructive">
           {problem}

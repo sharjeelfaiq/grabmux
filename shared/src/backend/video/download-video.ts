@@ -1,27 +1,57 @@
+import { stat } from 'node:fs/promises'
 import type { RestartReason, SavedNote } from '@shared/api'
+import { isOverLimit } from '@shared/choose-version'
 import type { FailureKind } from '@shared/failures'
+import type { Naming } from '@shared/naming'
+import type { Part } from '@shared/part'
 import type { SubtitleResult } from '@shared/subtitles'
 import { errorText } from '../error-text'
 import type { FileProblem } from './check-file'
 import { classifyFailure } from './classify-failure'
 import type { Chapter } from './chapters'
-import { convertToMp3 } from './convert-sound'
-import { addCover, canHaveCover, type Cover } from './cover'
-import { writeDetails, type FileDetails } from './file-details'
+import { cutWhole, requestOfPart } from './cut-part'
+import type { Cut } from './cuts'
+import type { WantedExtras } from './extra-files'
+import type { Cover } from './cover'
+import type { FileDetails } from './file-details'
 import { fetchStreams, createWorkFolder, findWorkFiles, type FetchOptions } from './fetch-streams'
-import { addSubtitles, checkMerged, deleteParts, saveVideo, type MergedVideo } from './finish-video'
+import { checkMerged, deleteParts, saveVideo, type MergedVideo } from './finish-video'
+import { addFacts, addRest, convert } from './improve-video'
 import { mergeStreams } from './merge-streams'
+import { recordLive, type RecordOptions } from './record-live'
+import type { ListPlace } from './list-folder'
+import type { SponsorPlan } from './sponsor-parts'
+import { saveSplit, splitVideo, type SavedPiece, type SplitPlan } from './split-video'
 import type { WantedSubtitles } from './subtitles'
 import { folderExists, isTooFull } from './folders'
 import { checkEarlierFiles, emptyWorkFolder, isInside, moveWorkFolder } from './work-folder'
 
 export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
-  video: { id: string; title: string; durationSeconds: number | null }
+  video: {
+    id: string
+    title: string
+    durationSeconds: number | null
+    channel?: string | null
+    publishedOn?: string | null
+    song?: { title: string; track: number | null }
+  }
   saveFolder: string
+  /** As usual if it is missing. */
+  naming?: Naming
+  /** For a video of a list. */
+  place?: ListPlace
+  /** Only this part of the video is saved. */
+  part?: Part
+  /** Only the part is downloaded. Without it, the whole video is, and then cut. */
+  fetchesPart?: boolean
+  /** Which pieces of the video the file has, as soon as that is known. */
+  cuts?: readonly Cut[]
   /** The folder of an earlier attempt, to go on from where that one stopped. */
   workFolder?: string
   /** Only joins the streams that are already in that folder. */
   mergeOnly?: boolean
+  /** The video is a stream that is still running, and it is recorded until this or until it ends. */
+  live?: Pick<RecordOptions, 'limit' | 'onRecorded' | 'onJoining'>
   /** Called with the folder for the partial files, as soon as it is known. */
   onWorkFolder?: (workFolder: string) => void
   /** Called when the earlier files cannot be used and the download starts again. */
@@ -30,11 +60,23 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   onChecking?: () => void
   /** Called while the sound is converted, with how much of it is done, from 0 to 1. */
   onConverting?: (done: number) => void
+  /** The same while a part is cut out of the video. */
+  onCutting?: (done: number) => void
+  /** What viewers have marked, and what happens with it. */
+  sponsors?: SponsorPlan
+  /** The same while those parts are left out. */
+  onRemoving?: (done: number) => void
+  /** Saved as one file for each of these chapters. */
+  split?: SplitPlan
+  /** The same while those files are made. */
+  onSplitting?: (done: number) => void
   /** Written into the file. Nothing is written without them. */
   fileDetails?: FileDetails
   chapters?: Chapter[]
   /** The picture that players show. The file stays without one if this is missing. */
   cover?: Cover
+  /** What is saved beside the video. */
+  extras?: WantedExtras
   subtitles?: WantedSubtitles
   /** Called when the video is good and its subtitles come next. */
   onSubtitles?: () => void
@@ -44,12 +86,16 @@ export type DownloadResult =
   | {
       status: 'saved'
       file: string
+      /** All of them, if the video was split. */
+      files?: SavedPiece[]
+      /** How long the recording of a stream is, as far as that is known. */
+      recordedSeconds?: number
       subtitles?: SubtitleResult
       /** What did not work, although the file is good. */
       notes: SavedNote[]
     }
   | { status: 'stopped'; workFolder: string }
-  | { status: 'failed'; step: 'download' | 'merge'; output: string; workFolder: string }
+  | { status: 'failed'; step: 'download' | 'merge' | 'files'; output: string; workFolder: string }
   | { status: 'failed'; step: 'check'; problem: FileProblem; workFolder: string }
 
 type FailedDownload = Extract<DownloadResult, { status: 'failed' }>
@@ -57,6 +103,7 @@ type FailedDownload = Extract<DownloadResult, { status: 'failed' }>
 export async function failureKind(result: FailedDownload): Promise<FailureKind> {
   if (result.step === 'check') return 'check'
   const kind = classifyFailure(result.output)
+  if (result.step === 'files') return kind === 'unknown' ? 'no-files' : kind
   if (result.step === 'download' || kind === 'disk-full' || kind === 'engine') return kind
   if (!(await folderExists(result.workFolder))) return 'folder'
   // FFmpeg does not always say that the drive is full.
@@ -69,6 +116,8 @@ const isDamage = async (result: FailedDownload): Promise<boolean> =>
 export interface DownloadRun {
   result: Promise<DownloadResult>
   stop: () => Promise<void>
+  /** Ends a recording and saves what there is. Nothing else can be finished early. */
+  finish: () => Promise<void>
 }
 
 /** Downloads one video and saves it as one file in the chosen folder. */
@@ -76,6 +125,8 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
   const stopping = new AbortController()
   let stopped = false
   let stopCurrent: (() => Promise<void>) | undefined
+  let finishRecording: (() => Promise<void>) | undefined
+  let isFinishing = false
 
   const run = async (): Promise<DownloadResult> => {
     const { saveFolder, workFolder: earlier } = request
@@ -93,6 +144,11 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
     try {
       request.onWorkFolder?.(workFolder)
       if (!earlier || request.mergeOnly) return await downloadInto(workFolder)
+      if (request.fetchesPart) {
+        // FFmpeg cannot go on with half a part.
+        await emptyWorkFolder(workFolder)
+        return await downloadInto(workFolder)
+      }
 
       const files = await checkEarlierFiles(workFolder, request.infoJson, stopping.signal)
       if (stopped) return { status: 'stopped', workFolder }
@@ -120,11 +176,16 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
   const downloadInto = async (workFolder: string, streams?: string): Promise<DownloadResult> => {
     if (stopped) return { status: 'stopped', workFolder }
 
-    const make = request.mergeOnly ? mergeStreams : fetchStreams
-    const fetching = await make({ ...request, workFolder, streams })
+    const { part, fetchesPart, live } = request
+    const fetched = fetchesPart ? part : undefined
+    const options = { ...request, workFolder, streams, part: fetched }
+    const recording = live && recordLive({ ...options, ...live })
+    finishRecording = recording?.finish
+    if (isFinishing) await finishRecording?.()
+    const fetching = recording ?? (await (request.mergeOnly ? mergeStreams : fetchStreams)(options))
     stopCurrent = fetching.stop
     if (stopped) await fetching.stop()
-    const { code, reason, output } = await fetching.result
+    const { code, reason, output, startsAt = 0, ...rest } = await fetching.result
     if (reason !== 'exited') return { status: 'stopped', workFolder }
 
     const { merged, streams: parts } = await findWorkFiles(workFolder, request.settings)
@@ -134,62 +195,73 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
       return { status: 'failed', step, output, workFolder }
     }
 
-    const video: MergedVideo = {
-      request,
+    let video: MergedVideo = {
+      request: fetched ? requestOfPart(request, fetched, startsAt) : request,
       workFolder,
       merged,
       parts,
       isStopped: () => stopped,
-      onStart: (stop) => (stopCurrent = stop),
+      onStart: (stop) => {
+        stopCurrent = stop
+        if (stopped) void stop()
+      },
     }
     request.onChecking?.()
     const problem = await checkMerged(video, streams !== undefined)
     if (stopped) return { status: 'stopped', workFolder }
-    if (problem) return { status: 'failed', step: 'check', problem, workFolder }
-
-    const { finished, notes } = await improve(video)
-    if (stopped) return { status: 'stopped', workFolder }
-
-    const withSubtitles = await addSubtitles(finished)
-    if (stopped) return { status: 'stopped', workFolder }
-    // Last, because in an MKV each further copy would make a second video of the cover.
-    const { cover } = request
-    if (cover && canHaveCover(withSubtitles.file)) {
-      const isEmbedded = withSubtitles.file !== finished.merged
-      // Subtitles may end after the picture, so the length is not compared again.
-      const details = isEmbedded ? { ...request.video, durationSeconds: null } : request.video
-      const last = {
-        ...finished,
-        merged: withSubtitles.file,
-        request: { ...request, video: details },
-      }
-      if (!(await addCover(last, cover, stopping.signal))) notes.push('no-cover')
-      if (stopped) return { status: 'stopped', workFolder }
+    // FFmpeg also ends a part as if nothing had happened when the connection was lost for good.
+    if (problem && fetched && classifyFailure(output) === 'network') {
+      return { status: 'failed', step: 'download', output, workFolder }
     }
-    return { status: 'saved', ...(await saveVideo(finished, withSubtitles)), notes }
+    if (problem) return { status: 'failed', step: 'check', problem, workFolder }
+    if (part && !fetched) {
+      request.onCutting?.(0)
+      const cut = await cutWhole(video, part)
+      if (stopped) return { status: 'stopped', workFolder }
+      if (!cut) return { status: 'failed', step: 'merge', output, workFolder }
+      video = cut
+    }
+
+    const { notes = [], recordedSeconds } = rest
+    const result = await finish(video)
+    return result.status === 'saved'
+      ? { ...result, notes: [...notes, ...result.notes], ...(live && { recordedSeconds }) }
+      : result
   }
 
-  /** Changes the good file as the user wants. A step that fails leaves it as it was. */
-  const improve = async (video: MergedVideo) => {
-    const { settings, fileDetails, chapters = [], cover } = request
-    const hasChapters = chapters.length > 0
-    const notes: SavedNote[] = []
-    let finished = video
-    const { mp3Kbps } = settings
-    if (mp3Kbps) {
-      const mp3 = await convertToMp3(video, mp3Kbps)
-      if (mp3) finished = { ...video, merged: mp3, parts: [...video.parts, video.merged] }
-      else notes.push('original-sound')
-    }
-    // Each copy needs room, and the separate streams have done their work.
-    if ((fileDetails || hasChapters || cover) && !stopped) await deleteParts(video.parts)
-    if ((fileDetails || hasChapters) && !stopped) {
-      if (!(await writeDetails(finished, fileDetails, chapters))) {
-        if (fileDetails) notes.push('no-details')
-        if (hasChapters) notes.push('no-chapters')
+  /** Changes the good video as the user wants, and saves it. */
+  const finish = async (video: MergedVideo): Promise<DownloadResult> => {
+    const { workFolder, merged } = video
+    const isStopped = { status: 'stopped', workFolder } as const
+    const { video: finished, notes } = await convert(video, request)
+    if (stopped) return isStopped
+    const { split, settings } = finished.request
+    let pieces: Awaited<ReturnType<typeof splitVideo>>
+    if (split) {
+      request.onSplitting?.(0)
+      // The chapters need room, and the separate streams have done their work.
+      await deleteParts(finished.parts.filter((file) => file !== merged))
+      pieces = await splitVideo(finished, split, stopping.signal)
+      if (stopped) return isStopped
+      notes.push(...(pieces?.notes ?? (['not-split'] as const)))
+      if (pieces && !split.keepsWhole) {
+        const nothing = { file: finished.merged, found: [] }
+        const saved = await saveSplit(pieces, { video: finished, added: nothing }, false)
+        return { status: 'saved', ...saved, notes }
       }
     }
-    return { finished, notes }
+    notes.push(...(await addFacts(finished, merged)))
+    if (stopped) return isStopped
+    const { added, notes: others } = await addRest(finished, stopping.signal, pieces?.subtitles)
+    if (stopped) return isStopped
+    notes.push(...others)
+    const { maxMb } = settings
+    // Sites are not always right about their sizes.
+    if (maxMb && isOverLimit((await stat(added.file)).size, maxMb)) notes.push('over-limit')
+    const saved = pieces
+      ? await saveSplit(pieces, { video: finished, added }, true)
+      : await saveVideo(finished, added)
+    return { status: 'saved', ...saved, notes: [...new Set(notes)] }
   }
 
   return {
@@ -198,6 +270,10 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
       stopped = true
       stopping.abort()
       await stopCurrent?.()
+    },
+    finish: async () => {
+      isFinishing = true
+      await finishRecording?.()
     },
   }
 }

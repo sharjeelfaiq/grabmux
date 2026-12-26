@@ -60,7 +60,7 @@ export async function tryDownload(
   try {
     const programs = await loadPrograms()
     print(`yt-dlp ${programs.ytDlp.version}, Deno ${programs.js.version}`)
-    const reading = readDetails(programs, link.url, log)
+    const reading = readDetails(programs, link.url, { log })
     onStop(reading.stop)
     const read = await reading.result
     if (read.status !== 'ok') {

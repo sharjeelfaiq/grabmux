@@ -3,10 +3,22 @@ import { formatBytes } from '@shared/format-bytes'
 import { explain } from '@shared/failures'
 import { qualityName } from '@shared/quality'
 import { siteOf } from '@shared/sites'
+import { countFiles } from '@shared/split'
 import { isStatus, STATUS_NAME } from '@shared/status'
 import { useCopyStore } from './copy-store'
-import { useHistoryStore, type HistoryFilter } from './history-store'
+import { useHistoryStore } from './history-store'
+import {
+  canSearch,
+  historyEntries,
+  isWhole,
+  kindOf,
+  ORDERS,
+  placesIn,
+  type HistoryFilter,
+  type SavedVideo,
+} from './history-view'
 import { useQueueStore } from './queue-store'
+import { words } from './words'
 
 const FILTERS = [
   { value: 'all', label: 'All' },
@@ -16,43 +28,14 @@ const FILTERS = [
 const PHOTO_FILTER = { value: 'photo', label: 'Photos' } as const
 const FAILED_FILTER = { value: 'failed', label: 'Failed' } as const
 
-type SavedVideo = HistoryList[number]
-type HistoryEntry =
-  | { kind: 'saved'; key: string; time: number; item: SavedVideo }
-  | { kind: 'failed'; key: string; time: number; item: FailedList[number] }
-
-const kindOf = ({ quality, file }: SavedVideo): HistoryFilter => {
-  if (/\.(jpe?g|png|webp|gif)$/i.test(file)) return 'photo'
-  return quality.kind === 'audio' ? 'sound' : 'video'
-}
-
-/** Both lists as one, with the newest first. */
-function historyEntries(
-  saved: HistoryList,
-  failed: FailedList,
-  filter: HistoryFilter,
-): HistoryEntry[] {
-  const isWanted = (item: SavedVideo) => filter === 'all' || filter === kindOf(item)
-  const entries: HistoryEntry[] = [
-    ...(filter === 'failed' ? [] : saved.filter(isWanted)).map(
-      (item) => ({ kind: 'saved', key: `saved-${item.id}`, time: item.finishedAt, item }) as const,
-    ),
-    ...(filter === 'all' || filter === 'failed' ? failed : []).map(
-      (item) => ({ kind: 'failed', key: `failed-${item.id}`, time: item.failedAt, item }) as const,
-    ),
-  ]
-  return entries.sort((a, b) => b.time - a.time)
-}
-
 const totalText = (saved: HistoryList): string => {
-  const sizes = saved.flatMap(({ bytes }) => bytes ?? [])
-  const files = sizes.length === 1 ? '1 file' : `${sizes.length} files`
-  return `${files}, ${formatBytes(sizes.reduce((all, bytes) => all + bytes, 0))}`
+  const sizes = saved.flatMap((item) => (item.files ?? [item]).flatMap(({ bytes }) => bytes ?? []))
+  return `${countFiles(sizes.length)}, ${formatBytes(sizes.reduce((all, bytes) => all + bytes, 0))}`
 }
 
 /** What both apps show under Saved. */
 export function useHistoryList() {
-  const { items, failed: all, filter: wanted } = useHistoryStore()
+  const { items, failed: all, filter: wanted, view: wantedView, changeView } = useHistoryStore()
   const queue = useQueueStore((state) => state.queue)
   // Those that are tried again, or can be, have their place in the queue.
   const failed = all.filter(
@@ -67,20 +50,57 @@ export function useHistoryList() {
     ...(hasFailed ? [FAILED_FILTER] : []),
   ]
   const filter = filters.some(({ value }) => value === wanted) ? wanted : 'all'
+  const everything = [...saved, ...failed]
+  const places = placesIn(everything)
+  // The last video of the chosen site may be gone.
+  const isPlace = places.some(({ value }) => value === wantedView.place)
+  const view = isPlace ? wantedView : { ...wantedView, place: 'all' as const }
+  const entries = historyEntries(saved, failed, filter, view)
+  const isPart = view.words.trim() !== '' || view.place !== 'all'
+  const counted = isPart
+    ? entries.flatMap((entry) => (entry.kind === 'saved' ? entry.item : []))
+    : saved
   return {
-    entries: historyEntries(saved, failed, filter),
+    entries,
+    /** Null while there are only a few. */
+    search: canSearch(everything.length, view)
+      ? { view, places, orders: ORDERS, change: changeView }
+      : null,
+    /** What to say when nothing is shown. */
+    nothing: isWhole(view)
+      ? 'None of the saved files is of this kind.'
+      : 'Nothing that you saved matches this search.',
     filter,
     filters,
-    /** How many files are still there, and what they take up. */
-    total: saved.some(({ bytes }) => bytes !== null) ? totalText(saved) : null,
+    /** How many of the files are still there, and what they take up. */
+    total: counted.some(({ bytes }) => bytes !== null) ? totalText(counted) : null,
     /** Nothing at all, also when only a part is shown. */
     isEmpty: saved.length === 0 && !hasFailed,
   }
 }
+export type HistorySearch = NonNullable<ReturnType<typeof useHistoryList>['search']>
+
+/** What the user has to know before a file is deleted. */
+export function deleteTexts({ title, bytes, files }: SavedVideo) {
+  const there = files?.filter((file) => file.bytes !== null).length ?? 1
+  const what = there === 1 ? 'file' : 'files'
+  const size = [there > 1 && countFiles(there), formatBytes(bytes ?? 0)].filter(Boolean).join(', ')
+  return {
+    title: there === 1 ? 'Delete this file?' : `Delete these ${there} files?`,
+    name: `${title} (${size})`,
+    note: `${there === 1 ? words.deletedFile : words.deletedFiles} The video also leaves this list.`,
+    keep: `Keep the ${what}`,
+    delete: `Delete the ${what}`,
+  }
+}
 
 /** The line below the title of a saved video. */
-export const savedFacts = ({ videoId, quality, bytes }: SavedVideo): string =>
-  [isStatus(videoId) ? STATUS_NAME : qualityName(quality), bytes !== null && formatBytes(bytes)]
+export const savedFacts = ({ videoId, quality, bytes, files }: SavedVideo): string =>
+  [
+    isStatus(videoId) ? STATUS_NAME : qualityName(quality),
+    files && countFiles(files.length),
+    bytes !== null && formatBytes(bytes),
+  ]
     .filter(Boolean)
     .join(', ')
 

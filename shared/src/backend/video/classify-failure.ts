@@ -5,33 +5,54 @@ import type { FailureKind } from '@shared/failures'
  * issue" to many errors, and "not available" is part of more precise messages.
  */
 const PATTERNS: [FailureKind, RegExp][] = [
-  ['engine', /Reinstall Grabmux|^(Error: )?spawn .+ E[A-Z]+/m],
+  // From engines/only-public.ts, which stops the connection.
+  ['home-address', /Grabmux opens only public addresses/],
+  // Before the network, because yt-dlp says of a proxy too that it could not connect.
+  ['proxy-kind', /FFmpeg cannot use this kind of proxy/],
+  [
+    'proxy',
+    /(connect|connection) to proxy|Tunnel connection failed|Proxy Authentication Required|HTTP Error 407|SOCKS[45]?(Auth)?Error|SocksHTTPS?Connection\(.*Failed to establish|authentication methods? (were|was) rejected|invalid username or password/i,
+  ],
+  ['wrong-password', /wrong (video )?password|incorrect password/i],
+  // Bandcamp plays such a track only to those who bought it, and Mixcloud to subscribers of a person.
+  ['purchase', /\[Bandcamp\] .*No video formats found|\[mixcloud\] .*registered users/i],
+  ['password', /(protected (by|with) a|requires? a|needs a) password|--video-password/i],
+  ['members-only', /members-only|this channel's members|subscriber-only|channel subscription/i],
+  ['engine', /Reinstall Grabmux|GrabmuxOnlyPublic|^(Error: )?spawn .+ E[A-Z]+/m],
   ['bot-check', /not a bot|captcha challenge/i],
   ['rate-limit', /rate-limited by YouTube|HTTP Error 429/i],
   [
     'age-check',
-    /confirm your age|inappropriate for some users|age-restricted and requires|Restricted Video|not be comfortable for some audiences/i,
+    /confirm your age|inappropriate for some users|age-restricted and requires|Age-restricted adult content|NSFW tweet requires|Restricted Video|not be comfortable for some audiences/i,
   ],
   [
     'private',
-    /private video|video is private|permission to view this post|registered users who follow this account/i,
+    /private video|video is private|permission to view this post|registered users who follow this account|protected tweet|limits who can view|Private subreddit/i,
   ],
   [
     'no-video',
-    /There is no video in this post|Unsupported URL: https?:\/\/\S*instagram\.com\/p\//i,
+    /There is no video in this post|No video could be found in this post|Unsupported URL: https?:\/\/\S*instagram\.com\/p\//i,
   ],
   // Facebook and Instagram often do not say whether a video is gone or only for people signed in.
   [
     'sign-in',
-    /login page|log in to (continue|access)|content is unreachable|Log ?in for access|logged.in|login required|registered users|empty media response|requiring login/i,
+    /login page|log in to (continue|access)|content is unreachable|Log ?in for access|logged.in|login required|registered users|empty media response|requiring login|requires authentication|authentication is required|need to log in|opted in is required|HTTP Error 403: Blocked/i,
   ],
-  ['members-only', /members-only|this channel's members/i],
   ['purchase', /requires payment|Premium members/i],
-  ['region', /in your country|geo.?restriction/i],
-  ['drm', /DRM protected/i],
+  ['region', /in your country|geo.?restrict|withheld in/i],
+  ['drm', /DRM protected|use DRM protection/i],
+  ['refused-site', /primarily used for piracy|will not be supported/i],
+  ['not-live', /not currently live|This livestream has ended/i],
   ['upcoming', /live event will begin|Premieres in|Premiere will begin/i],
-  ['live', /live event has ended|live stream recording is not available/i],
-  ['removed', /has been removed|has been terminated|no longer available/i],
+  [
+    'live',
+    /live event has ended|live stream recording is not available|extractor \(Twitter(Broadcast|Spaces)\)/i,
+  ],
+  ['elsewhere', /No suitable extractor/i],
+  [
+    'removed',
+    /has been removed|has been terminated|no longer available|deleted by the|suspended account|\[twitter\] \d+: Suspended|no longer exists|violated the/i,
+  ],
   // TikTok names only a number, such as 203009 for a short drama, and yt-dlp asks to report each.
   ['withheld', /not available, status code \d+/i],
   ['disk-full', /No space left on device|WinError 112\b|ENOSPC/],
@@ -44,6 +65,16 @@ const PATTERNS: [FailureKind, RegExp][] = [
     'network',
     /getaddrinfo|Failed to (resolve|establish)|Unable to connect|Connection (aborted|reset|refused)|timed out|took too long|more expected|bytes missing|not get any data|EOF occurred|HTTP Error 5\d\d/i,
   ],
+  // Vimeo says no more about a video that may be shown only on some pages, or that is not there.
+  ['unavailable', /\[vimeo\S*\] .*(HTTP Error 40[34]|embed-only)/i],
+  [
+    'unavailable',
+    /\[(generic|pinterest|snapchat|linkedin|bluesky|soundcloud|bandcamp)\S*\] .*HTTP Error 40[04]/i,
+  ],
+  // A clip that was deleted. YouTube then answers with a page about nothing.
+  ['unavailable', /\[youtube:clip\] .*(Unable to find video ID|NoneType)/],
+  ['unavailable', /\[mixcloud\] .*(Track not found|is restricted|play limit)/i],
+  ['unavailable', /\[(twitch|kick)\S*\] .*(does not exist|not.found)/i],
   ['refused', /HTTP Error 403/],
   [
     'extraction',
@@ -51,7 +82,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ],
   [
     'unavailable',
-    /video (is )?(unavailable|not available)|Unsupported URL|blocked from accessing this post/i,
+    /(video|tweet) (is )?(unavailable|not available)|\[dailymotion\] \w+: Not found|Unsupported URL|blocked from accessing this post/i,
   ],
 ]
 

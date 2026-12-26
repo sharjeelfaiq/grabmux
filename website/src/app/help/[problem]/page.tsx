@@ -3,7 +3,7 @@ import { FAILURES, type FailureKind } from '@app/failures'
 import { Page } from '@/components/page'
 import { Steps } from '@/components/parts'
 import { TellUs } from '@/components/tell-us'
-import { ANSWERS } from '@/content/problems'
+import { ANSWERS, PROBLEMS } from '@/content/problems'
 import { pageMetadata } from '@/lib/site'
 
 interface Props {
@@ -11,7 +11,7 @@ interface Props {
 }
 
 export const dynamicParams = false
-export const generateStaticParams = () => Object.keys(FAILURES).map((problem) => ({ problem }))
+export const generateStaticParams = () => PROBLEMS.map((problem) => ({ problem }))
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { problem } = await params

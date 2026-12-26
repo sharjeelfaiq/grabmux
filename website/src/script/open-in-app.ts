@@ -1,3 +1,4 @@
+import { startIn, withStart } from '@app/link-time'
 import { addressOf, checkVideoLink } from '@app/video-link'
 
 export type Device = 'windows' | 'android' | 'other'
@@ -41,7 +42,7 @@ export function openInApp({ text, device, systems }: Request): Result {
       isProblem: true,
     }
   }
-  const address = addressOf(check.url)
+  const address = addressOf(withStart(check.url, startIn(text)))
   return {
     opens: device === 'android' ? onAndroid(address) : address,
     message:

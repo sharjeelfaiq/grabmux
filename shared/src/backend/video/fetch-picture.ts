@@ -1,12 +1,11 @@
+import { parseUrl } from '@shared/parse-url'
+import { isPublicAddress } from '@shared/public-address'
 import { siteOf } from '@shared/sites'
 import type { Fetch } from '../engines/releases'
 
 /** The real ones of YouTube have about 15 kB. Other sites have larger ones. */
 const MAX_BYTES = 800_000
-const MAX_COVER_BYTES = 3_000_000
-/** A name on the internet, never a number or a computer at home. */
-const PUBLIC_HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i
-const AT_HOME = /\.(local|lan|home|internal|localhost|arpa)$/i
+const MAX_COVER_BYTES = 15_000_000
 
 export interface Picture {
   bytes: Uint8Array
@@ -27,19 +26,20 @@ export async function fetchPicture(
   return (url && (await fetchFrom(url, fetch, MAX_BYTES))?.bytes) || null
 }
 
-/** Gets the largest picture of a video, for the cover of its file. */
+/** Gets the largest picture of a video that there is. */
 export async function fetchCover(
   videoId: string,
-  address: string | null,
+  /** Where the site has it, with the largest one first. */
+  addresses: readonly string[],
   fetch: Fetch,
 ): Promise<Picture | null> {
   // YouTube has the first two only for some videos.
   const urls =
     siteOf(videoId) === 'youtube'
       ? ['maxresdefault', 'hq720', 'mqdefault'].map((name) => onYouTube(videoId, name))
-      : [address]
+      : addresses
   for (const url of urls) {
-    const picture = url && (await fetchFrom(url, fetch, MAX_COVER_BYTES))
+    const picture = await fetchFrom(url, fetch, MAX_COVER_BYTES)
     if (picture) return picture
   }
   return null
@@ -52,19 +52,28 @@ async function fetchFrom(url: string, fetch: Fetch, maxBytes: number): Promise<P
     redirect: 'error',
     signal: AbortSignal.timeout(15_000),
   })
-  const [, type] = /^image\/(jpeg|webp|png)$/.exec(response.headers.get('content-type') ?? '') ?? []
-  if (!response.ok || !type) return null
+  const said = response.headers.get('content-type') ?? ''
+  const [, type] = /^image\/(jpeg|webp|png)$/.exec(said) ?? []
+  // Kick and LinkedIn do not say that their pictures are some.
+  if (!response.ok || (!type && said !== 'application/octet-stream')) return null
   const bytes = new Uint8Array(await response.arrayBuffer())
   if (bytes.length === 0 || bytes.length > maxBytes) return null
-  return { bytes, type: type as Picture['type'] }
+  const seen = (type as Picture['type'] | undefined) ?? typeOf(bytes)
+  return seen ? { bytes, type: seen } : null
 }
 
+/** What a file begins with tells what it is. */
+function typeOf(bytes: Uint8Array): Picture['type'] | undefined {
+  const start = String.fromCharCode(...bytes.subarray(0, 12))
+  if (start.startsWith('\xff\xd8\xff')) return 'jpeg'
+  return /^RIFF.{4}WEBP$/s.test(start) ? 'webp' : undefined
+}
+
+/**
+ * With https, and without following a forward, nothing at home can be reached by this either: no
+ * device there can prove that it has the name from the internet.
+ */
 function isPublic(address: string): boolean {
-  try {
-    const { protocol, hostname, port, username } = new URL(address)
-    const isName = PUBLIC_HOST.test(hostname) && !AT_HOME.test(hostname)
-    return protocol === 'https:' && isName && !port && !username
-  } catch {
-    return false
-  }
+  const url = parseUrl(address)
+  return url !== undefined && isPublicAddress(url)
 }

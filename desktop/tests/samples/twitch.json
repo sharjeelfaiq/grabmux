@@ -1,0 +1,397 @@
+{
+  "recording": {
+    "_type": "video",
+    "chapters": [
+      {
+        "start_time": 0,
+        "end_time": 4306,
+        "title": "Kite 1"
+      },
+      {
+        "start_time": 4306,
+        "end_time": 11301,
+        "title": "Kite 2"
+      },
+      {
+        "start_time": 11301,
+        "end_time": 16786,
+        "title": "Kite 3"
+      }
+    ],
+    "duration": 16786,
+    "extractor": "twitch:vod",
+    "extractor_key": "TwitchVod",
+    "formats": [
+      {
+        "width": 160,
+        "resolution": "160x90",
+        "fps": 0.011914690813773382,
+        "ext": "mhtml",
+        "height": 90,
+        "format_id": "sb1",
+        "format_note": "storyboard",
+        "acodec": "none",
+        "vbr": 0,
+        "url": "https://d2vi6trrdongqn.cloudfront.net/kite/sb1",
+        "vcodec": "none",
+        "protocol": "mhtml",
+        "abr": 0
+      },
+      {
+        "width": 220,
+        "resolution": "220x124",
+        "fps": 0.011914690813773382,
+        "ext": "mhtml",
+        "height": 124,
+        "format_id": "sb0",
+        "format_note": "storyboard",
+        "acodec": "none",
+        "vbr": 0,
+        "url": "https://d2vi6trrdongqn.cloudfront.net/kite/sb0",
+        "vcodec": "none",
+        "protocol": "mhtml",
+        "abr": 0
+      },
+      {
+        "manifest_url": "https://usher.ttvnw.net/kite/all.m3u8",
+        "resolution": "audio only",
+        "has_drm": false,
+        "ext": "mp4",
+        "format_id": "Audio_Only",
+        "acodec": "mp4a.40.2",
+        "vbr": 0,
+        "url": "https://d2vi6trrdongqn.cloudfront.net/kite/Audio_Only.m3u8",
+        "vcodec": "none",
+        "protocol": "m3u8_native",
+        "abr": 316.763,
+        "tbr": 316.763
+      },
+      {
+        "manifest_url": "https://usher.ttvnw.net/kite/all.m3u8",
+        "width": 284,
+        "resolution": "284x160",
+        "fps": 30.0,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 160,
+        "format_id": "160p",
+        "dynamic_range": "SDR",
+        "acodec": "mp4a.40.2",
+        "url": "https://d2vi6trrdongqn.cloudfront.net/kite/160p.m3u8",
+        "vcodec": "avc1.4D400C",
+        "protocol": "m3u8_native",
+        "tbr": 280.92
+      },
+      {
+        "manifest_url": "https://usher.ttvnw.net/kite/all.m3u8",
+        "width": 640,
+        "resolution": "640x360",
+        "fps": 30.0,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 360,
+        "format_id": "360p",
+        "dynamic_range": "SDR",
+        "acodec": "mp4a.40.2",
+        "url": "https://d2vi6trrdongqn.cloudfront.net/kite/360p.m3u8",
+        "vcodec": "avc1.4D401E",
+        "protocol": "m3u8_native",
+        "tbr": 659.956
+      },
+      {
+        "manifest_url": "https://usher.ttvnw.net/kite/all.m3u8",
+        "width": 852,
+        "resolution": "852x480",
+        "fps": 30.0,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 480,
+        "format_id": "480p",
+        "dynamic_range": "SDR",
+        "acodec": "mp4a.40.2",
+        "url": "https://d2vi6trrdongqn.cloudfront.net/kite/480p.m3u8",
+        "vcodec": "avc1.4D401F",
+        "protocol": "m3u8_native",
+        "tbr": 1437.16
+      },
+      {
+        "manifest_url": "https://usher.ttvnw.net/kite/all.m3u8",
+        "width": 1280,
+        "resolution": "1280x720",
+        "fps": 30.0,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 720,
+        "format_id": "720p",
+        "dynamic_range": "SDR",
+        "acodec": "mp4a.40.2",
+        "url": "https://d2vi6trrdongqn.cloudfront.net/kite/720p.m3u8",
+        "vcodec": "avc1.4D401F",
+        "protocol": "m3u8_native",
+        "tbr": 2262.086
+      },
+      {
+        "manifest_url": "https://usher.ttvnw.net/kite/all.m3u8",
+        "width": 1280,
+        "resolution": "1280x720",
+        "fps": 59.839,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 720,
+        "format_id": "720p60",
+        "dynamic_range": "SDR",
+        "acodec": "mp4a.40.2",
+        "url": "https://d2vi6trrdongqn.cloudfront.net/kite/720p60.m3u8",
+        "vcodec": "avc1.4D401F",
+        "protocol": "m3u8_native",
+        "tbr": 2993.371
+      },
+      {
+        "manifest_url": "https://usher.ttvnw.net/kite/all.m3u8",
+        "width": 1920,
+        "resolution": "1920x1080",
+        "fps": 59.839,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 1080,
+        "format_id": "1080p60",
+        "dynamic_range": "SDR",
+        "format_note": "Source",
+        "acodec": "mp4a.40.2",
+        "url": "https://d2vi6trrdongqn.cloudfront.net/kite/1080p60.m3u8",
+        "vcodec": "avc1.640029",
+        "quality": 10,
+        "protocol": "m3u8_native",
+        "tbr": 6168.686
+      }
+    ],
+    "id": "v900000001",
+    "is_live": false,
+    "live_status": "was_live",
+    "original_url": "https://www.twitch.tv/videos/900000001",
+    "thumbnail": "https://static-cdn.jtvnw.net/kite/kite.jpg",
+    "thumbnails": [
+      {
+        "id": "0",
+        "url": "https://static-cdn.jtvnw.net/kite/kite-0.jpg"
+      },
+      {
+        "id": "1",
+        "url": "https://static-cdn.jtvnw.net/kite/kite-1.jpg"
+      }
+    ],
+    "title": "Kites all afternoon",
+    "upload_date": "20261223",
+    "uploader": "Kite Club",
+    "webpage_url": "https://www.twitch.tv/videos/900000001"
+  },
+  "running": {
+    "_type": "video",
+    "chapters": [
+      {
+        "title": "Kite 1",
+        "start_time": 0,
+        "end_time": 60813
+      }
+    ],
+    "duration": 60813,
+    "extractor": "twitch:vod",
+    "extractor_key": "TwitchVod",
+    "formats": [
+      {
+        "manifest_url": "https://usher.ttvnw.net/kite/all.m3u8",
+        "resolution": "audio only",
+        "has_drm": false,
+        "ext": "mp4",
+        "format_id": "Audio_Only",
+        "acodec": "mp4a.40.2",
+        "vbr": 0,
+        "url": "https://d2vi6trrdongqn.cloudfront.net/kite/Audio_Only.m3u8",
+        "vcodec": "none",
+        "protocol": "m3u8_native",
+        "abr": 384.272,
+        "tbr": 384.272
+      },
+      {
+        "manifest_url": "https://usher.ttvnw.net/kite/all.m3u8",
+        "width": 284,
+        "resolution": "284x160",
+        "fps": 30.0,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 160,
+        "format_id": "160p",
+        "dynamic_range": "SDR",
+        "acodec": "mp4a.40.2",
+        "url": "https://d2vi6trrdongqn.cloudfront.net/kite/160p.m3u8",
+        "vcodec": "avc1.4D400C",
+        "protocol": "m3u8_native",
+        "tbr": 230.0
+      },
+      {
+        "manifest_url": "https://usher.ttvnw.net/kite/all.m3u8",
+        "width": 640,
+        "resolution": "640x360",
+        "fps": 30.0,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 360,
+        "format_id": "360p",
+        "dynamic_range": "SDR",
+        "acodec": "mp4a.40.2",
+        "url": "https://d2vi6trrdongqn.cloudfront.net/kite/360p.m3u8",
+        "vcodec": "avc1.4D401E",
+        "protocol": "m3u8_native",
+        "tbr": 630.0
+      },
+      {
+        "manifest_url": "https://usher.ttvnw.net/kite/all.m3u8",
+        "width": 852,
+        "resolution": "852x480",
+        "fps": 30.0,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 480,
+        "format_id": "480p",
+        "dynamic_range": "SDR",
+        "acodec": "mp4a.40.2",
+        "url": "https://d2vi6trrdongqn.cloudfront.net/kite/480p.m3u8",
+        "vcodec": "avc1.4D401F",
+        "protocol": "m3u8_native",
+        "tbr": 1200.0
+      },
+      {
+        "manifest_url": "https://usher.ttvnw.net/kite/all.m3u8",
+        "width": 1280,
+        "resolution": "1280x720",
+        "fps": 30.0,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 720,
+        "format_id": "720p",
+        "dynamic_range": "SDR",
+        "acodec": "mp4a.40.2",
+        "url": "https://d2vi6trrdongqn.cloudfront.net/kite/720p.m3u8",
+        "vcodec": "avc1.4D401F",
+        "protocol": "m3u8_native",
+        "tbr": 2100.0
+      },
+      {
+        "manifest_url": "https://usher.ttvnw.net/kite/all.m3u8",
+        "width": 1280,
+        "resolution": "1280x720",
+        "fps": 60.0,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 720,
+        "format_id": "720p60",
+        "dynamic_range": "SDR",
+        "acodec": "mp4a.40.2",
+        "url": "https://d2vi6trrdongqn.cloudfront.net/kite/720p60.m3u8",
+        "vcodec": "avc1.4D4020",
+        "protocol": "m3u8_native",
+        "tbr": 3100.0
+      },
+      {
+        "manifest_url": "https://usher.ttvnw.net/kite/all.m3u8",
+        "width": 1920,
+        "resolution": "1920x1080",
+        "fps": 60.0,
+        "has_drm": false,
+        "ext": "mp4",
+        "height": 1080,
+        "format_id": "1080p60",
+        "dynamic_range": "SDR",
+        "format_note": "Source",
+        "acodec": "mp4a.40.2",
+        "url": "https://d2vi6trrdongqn.cloudfront.net/kite/1080p60.m3u8",
+        "vcodec": "avc1.64002A",
+        "quality": 10,
+        "protocol": "m3u8_native",
+        "tbr": 6363.424
+      }
+    ],
+    "id": "v900000002",
+    "is_live": true,
+    "live_status": "is_live",
+    "original_url": "https://www.twitch.tv/videos/900000002",
+    "thumbnails": [],
+    "title": "Kites right now",
+    "upload_date": "20261225",
+    "uploader": "Kite Club",
+    "webpage_url": "https://www.twitch.tv/videos/900000002"
+  },
+  "clip": {
+    "_type": "video",
+    "channel": "Kite Club",
+    "duration": 35,
+    "extractor": "twitch:clips",
+    "extractor_key": "TwitchClips",
+    "formats": [
+      {
+        "resolution": "360p",
+        "fps": 0.0,
+        "ext": "mp4",
+        "height": 360,
+        "format_id": "360",
+        "dynamic_range": "SDR",
+        "url": "https://d1ndex63qxojbr.cloudfront.net/kite/360",
+        "protocol": "https"
+      },
+      {
+        "resolution": "480p",
+        "fps": 0.0,
+        "ext": "mp4",
+        "height": 480,
+        "format_id": "480",
+        "dynamic_range": "SDR",
+        "url": "https://d1ndex63qxojbr.cloudfront.net/kite/480",
+        "protocol": "https"
+      },
+      {
+        "resolution": "720p",
+        "fps": 0.0,
+        "ext": "mp4",
+        "height": 720,
+        "format_id": "720",
+        "dynamic_range": "SDR",
+        "url": "https://d1ndex63qxojbr.cloudfront.net/kite/720",
+        "protocol": "https"
+      },
+      {
+        "resolution": "1080p",
+        "fps": 0.0,
+        "ext": "mp4",
+        "height": 1080,
+        "format_id": "1080",
+        "dynamic_range": "SDR",
+        "url": "https://d1ndex63qxojbr.cloudfront.net/kite/1080",
+        "protocol": "https"
+      },
+      {
+        "resolution": "1080p",
+        "fps": 0.0,
+        "ext": "mp4",
+        "height": 1080,
+        "format_id": "portrait-1080",
+        "dynamic_range": "SDR",
+        "url": "https://d1ndex63qxojbr.cloudfront.net/kite/1080",
+        "protocol": "https",
+        "quality": -2
+      }
+    ],
+    "id": "800000001",
+    "original_url": "https://clips.twitch.tv/RedKiteOverTheHill-abc123",
+    "thumbnail": "https://static-cdn.jtvnw.net/kite/kite.jpg",
+    "thumbnails": [
+      {
+        "id": "default",
+        "url": "https://static-cdn.jtvnw.net/kite/kite-0.jpg"
+      }
+    ],
+    "title": "The kite is up",
+    "upload_date": "20181019",
+    "uploader": "Red Fan",
+    "webpage_url": "https://clips.twitch.tv/RedKiteOverTheHill-abc123"
+  }
+}

@@ -28,3 +28,18 @@ export function askBeforeClosing(
     })()
   })
 }
+
+/** What the user is asked then. */
+export const closeQuestion = (isRecording: boolean) =>
+  isRecording
+    ? {
+        message: 'A live stream is being recorded.',
+        detail:
+          'If you close Grabmux now, the recording ends and Grabmux saves it before it closes.',
+        buttons: ['Keep recording', 'Save and close'],
+      }
+    : {
+        message: 'A download is still running.',
+        detail: 'If you close Grabmux now, the download stops. You can continue it next time.',
+        buttons: ['Keep downloading', 'Stop and close'],
+      }

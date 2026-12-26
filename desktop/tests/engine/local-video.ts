@@ -82,8 +82,12 @@ export async function serveLocalVideo(
   const requests: string[] = []
   const local = { stalls: false, sends: 2048, drops: 0 }
   const server = createServer((request, response) => {
-    const name = (request.url ?? '').slice(1)
+    const [name = ''] = (request.url ?? '').slice(1).split('?')
     requests.push(name)
+    if (name === 'toomany.srt') {
+      response.statusCode = 429
+      return response.end()
+    }
     const file = join(dir, name)
     if (!/^[a-z0-9.]+$/.test(name) || !existsSync(file)) {
       response.statusCode = 404

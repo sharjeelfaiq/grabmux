@@ -1,0 +1,172 @@
+{
+  "one": {
+    "_type": "video",
+    "album": "Hills",
+    "artist": "Kite Club",
+    "duration": 260.877,
+    "extractor": "Bandcamp",
+    "extractor_key": "Bandcamp",
+    "formats": [
+      {
+        "filesize_approx": 4174032,
+        "vbr": 0,
+        "resolution": "audio only",
+        "vcodec": "none",
+        "format_id": "mp3-128",
+        "acodec": "mp3",
+        "protocol": "https",
+        "ext": "mp3",
+        "abr": 128,
+        "tbr": 128,
+        "url": "https://t4.bcbits.com/kite/mp3-128"
+      },
+      {
+        "vbr": 0,
+        "format_note": "MP3 V0",
+        "resolution": "audio only",
+        "vcodec": "none",
+        "format_id": "mp3-v0",
+        "filesize": 7800000,
+        "acodec": "mp3",
+        "protocol": "https",
+        "ext": "mp3",
+        "url": "https://popplers5.bandcamp.com/kite/mp3-v0"
+      },
+      {
+        "vbr": 0,
+        "format_note": "MP3 320",
+        "resolution": "audio only",
+        "vcodec": "none",
+        "format_id": "mp3-320",
+        "filesize": 10100000,
+        "acodec": "mp3",
+        "protocol": "https",
+        "ext": "mp3",
+        "url": "https://popplers5.bandcamp.com/kite/mp3-320"
+      },
+      {
+        "vbr": 0,
+        "format_note": "AAC",
+        "resolution": "audio only",
+        "vcodec": "none",
+        "format_id": "aac-hi",
+        "filesize": 5200000,
+        "acodec": "aac",
+        "protocol": "https",
+        "ext": "m4a",
+        "url": "https://popplers5.bandcamp.com/kite/aac-hi"
+      },
+      {
+        "vbr": 0,
+        "format_note": "Ogg Vorbis",
+        "resolution": "audio only",
+        "vcodec": "none",
+        "format_id": "vorbis",
+        "filesize": 5500000,
+        "acodec": "vorbis",
+        "protocol": "https",
+        "ext": "ogg",
+        "url": "https://popplers5.bandcamp.com/kite/vorbis"
+      },
+      {
+        "vbr": 0,
+        "format_note": "WAV",
+        "resolution": "audio only",
+        "vcodec": "none",
+        "format_id": "wav",
+        "filesize": 65800000,
+        "acodec": "wav",
+        "protocol": "https",
+        "ext": "wav",
+        "url": "https://popplers5.bandcamp.com/kite/wav"
+      },
+      {
+        "vbr": 0,
+        "format_note": "AIFF",
+        "resolution": "audio only",
+        "vcodec": "none",
+        "format_id": "aiff-lossless",
+        "filesize": 66000000,
+        "acodec": "aiff",
+        "protocol": "https",
+        "ext": "aiff",
+        "url": "https://popplers5.bandcamp.com/kite/aiff-lossless"
+      },
+      {
+        "vbr": 0,
+        "format_note": "FLAC",
+        "resolution": "audio only",
+        "vcodec": "none",
+        "format_id": "flac",
+        "filesize": 41100000,
+        "acodec": "flac",
+        "protocol": "https",
+        "ext": "flac",
+        "url": "https://popplers5.bandcamp.com/kite/flac"
+      },
+      {
+        "vbr": 0,
+        "format_note": "ALAC",
+        "resolution": "audio only",
+        "vcodec": "none",
+        "format_id": "falac",
+        "filesize": 43200000,
+        "acodec": "alac",
+        "protocol": "https",
+        "ext": "m4a",
+        "url": "https://popplers5.bandcamp.com/kite/falac"
+      }
+    ],
+    "id": "900000001",
+    "original_url": "https://kiteclub.bandcamp.com/track/red-kites",
+    "thumbnail": "https://f4.bcbits.com/kite/kite.jpg",
+    "thumbnails": [
+      {
+        "id": "0",
+        "url": "https://f4.bcbits.com/kite/kite-0.jpg"
+      }
+    ],
+    "title": "Kite Club - Red kites",
+    "track": "Red kites",
+    "track_number": 1,
+    "upload_date": "20140403",
+    "uploader": "Kite Club",
+    "webpage_url": "https://kiteclub.bandcamp.com/track/red-kites"
+  },
+  "plain": {
+    "_type": "video",
+    "artist": "Kite Club",
+    "duration": 120.79,
+    "extractor": "Bandcamp",
+    "extractor_key": "Bandcamp",
+    "formats": [
+      {
+        "filesize_approx": 1932640,
+        "vbr": 0,
+        "resolution": "audio only",
+        "vcodec": "none",
+        "format_id": "mp3-128",
+        "acodec": "mp3",
+        "protocol": "https",
+        "ext": "mp3",
+        "abr": 128,
+        "tbr": 128,
+        "url": "https://t4.bcbits.com/kite/mp3-128"
+      }
+    ],
+    "id": "900000002",
+    "original_url": "https://kiteclub.bandcamp.com/track/blue-kites",
+    "thumbnail": "https://f4.bcbits.com/kite/kite.jpg",
+    "thumbnails": [
+      {
+        "id": "0",
+        "url": "https://f4.bcbits.com/kite/kite-0.jpg"
+      }
+    ],
+    "title": "Kite Club - Blue kites",
+    "track": "Blue kites",
+    "upload_date": "20111122",
+    "uploader": "Kite Club",
+    "webpage_url": "https://kiteclub.bandcamp.com/track/blue-kites"
+  }
+}

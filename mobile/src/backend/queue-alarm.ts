@@ -1,0 +1,61 @@
+import type { QueueState } from '@shared/api'
+import { AWAKE_BEFORE_MS } from '@platform/system'
+import { AppState } from 'react-native'
+import engine from '../../modules/grabmux-engine'
+
+const QUEUE = {
+  title: 'The queue starts',
+  reminder: 'Your queue can start now',
+  body: 'Open Grabmux and press Start now.',
+}
+const STREAM = {
+  title: 'Looking for a stream',
+  reminder: 'It is time for a stream or premiere',
+  body: 'Open Grabmux to go on.',
+}
+
+/** Lets Android call Grabmux at the time of the queue, or of a stream that has not started yet. */
+export class QueueAlarm {
+  private alarm: (typeof QUEUE & { at: number }) | null = null
+
+  constructor(
+    /** Begins what is due. Answers whether there is work now. */
+    private readonly start: () => boolean,
+    /** When Grabmux looks for a stream again. */
+    private readonly nextLook: () => number | undefined,
+  ) {
+    engine.addListener('onAlarm', ({ mayStart }) => {
+      if (mayStart || AppState.currentState === 'active') return this.ring()
+      const { reminder, body } = this.alarm ?? QUEUE
+      void engine.notify(reminder, body, 'queue').catch(() => undefined)
+    })
+  }
+
+  update({ schedule }: QueueState): void {
+    const look = this.nextLook()
+    const alarms: NonNullable<typeof this.alarm>[] = []
+    if (schedule?.phase === 'waiting') alarms.push({ at: schedule.startAt, ...QUEUE })
+    // For a shorter time, Grabmux stays awake.
+    if (look !== undefined && look - Date.now() > AWAKE_BEFORE_MS)
+      alarms.push({ at: look, ...STREAM })
+    const [first = null] = alarms.sort((one, other) => one.at - other.at)
+    if (first?.at === this.alarm?.at) return
+    this.alarm = first
+    this.set()
+  }
+
+  /** Android forgets exact alarms when the user takes the permission back. */
+  setAgain(): void {
+    if (this.alarm) this.set()
+  }
+
+  /** Android has begun the work with a notification. Without a download, it has to end. */
+  ring(): void {
+    if (!this.start()) void engine.endWork().catch(() => undefined)
+  }
+
+  private set(): void {
+    const { title, reminder, body } = this.alarm ?? QUEUE
+    void engine.setAlarm(this.alarm?.at ?? null, title, reminder, body).catch(() => undefined)
+  }
+}
