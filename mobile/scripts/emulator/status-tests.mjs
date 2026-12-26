@@ -87,6 +87,11 @@ test('asks once for the folder, and shows photos and videos with the newest firs
   put(PHOTO, `${WHATSAPP}/accounts/1001/Media/.Statuses`, 'second.jpg', '202612251200')
   put(PHOTO, `${WHATSAPP}/Media/WhatsApp Images`, 'chat.jpg', '202612251300')
   shell(`echo voice > ${STATUSES}/voice.opus; touch ${STATUSES}/.nomedia`)
+  // A folder granted by an earlier run would open the list at once, without the picker. Clearing the
+  // app resets its saved folder, so that the first-time selection is tested.
+  shell(`pm clear ${APP}`)
+  await restart()
+  await touch('I understand')
   await openStatuses()
   await allow()
   await until(() => tiles().length === 3, 'three statuses', 30)
