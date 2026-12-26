@@ -4,6 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.Ringtone
 import android.media.RingtoneManager
 import android.net.Uri
@@ -45,6 +46,7 @@ internal object Sounds {
 
   /** While Grabmux is in front, no notification is needed. It never stops what else is playing. */
   fun play(context: Context, sound: String) {
+    if (isQuiet(context)) return
     val category = manager(context).getNotificationChannel(category(context, sound)) ?: return
     if (category.importance < NotificationManager.IMPORTANCE_DEFAULT) return
     val file = category.sound ?: return
@@ -55,6 +57,14 @@ internal object Sounds {
       playing = ringtone
     }
     ringtone.play()
+  }
+
+  /** A notification would be silent now too: on Do not disturb, on a phone without its ringer, and in a call. */
+  private fun isQuiet(context: Context): Boolean {
+    val audio = context.getSystemService(AudioManager::class.java)
+    return audio.mode != AudioManager.MODE_NORMAL ||
+      audio.ringerMode != AudioManager.RINGER_MODE_NORMAL ||
+      manager(context).currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
   }
 
   private fun create(context: Context, category: Category, old: NotificationChannel?): NotificationChannel {

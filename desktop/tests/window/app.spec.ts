@@ -149,6 +149,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       sponsorNoticeRead: false,
       theme: 'system',
       notifications: true,
+      sounds: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
       proxy: 'system',

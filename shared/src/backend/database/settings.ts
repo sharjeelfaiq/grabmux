@@ -57,6 +57,7 @@ export class SettingsStore {
       storyNoticeRead: false,
       theme: DEFAULT_THEME,
       notifications: true,
+      sounds: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
       proxy: 'system',

@@ -50,6 +50,7 @@ import { licenceFiles } from './licences'
 import { createCopyWatch, newCopies } from './copied-links'
 import { watchConnection } from './metered'
 import { createNotifier } from './notifications'
+import { askQuiet } from './quiet'
 import { removeOldProgramFolders } from './platform/program-folder'
 import { OwnConnection } from '@shared/backend/proxy/own-connection'
 import { Sessions } from '@shared/backend/session/sessions'
@@ -147,6 +148,7 @@ function startBackend(): void {
   const showNotification = createNotifier(
     () => mainWindow,
     (options) => new Notification(options),
+    askQuiet(app.isPackaged),
   )
   const readClipboard = () => clipboard.readText()
   const readNewCopy = newCopies(readClipboard)

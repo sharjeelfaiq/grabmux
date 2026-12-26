@@ -53,6 +53,7 @@ export class QueuedDownload {
     const { signal } = cancelling
     const current: Current = { id: item.id, cancelling }
     this.current = current
+    this.details.begin(item.id)
     const found = await this.find(item, current)
     if ('result' in found) return current.isHeld && !signal.aborted ? { result: 'held' } : found
     if (current.isHeld) {

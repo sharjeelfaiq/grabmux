@@ -194,5 +194,11 @@ export function useWatched() {
   }
 }
 
+/** Something plays that a sound of Grabmux would disturb. */
+export function isWatching(): boolean {
+  const { list, isPaused } = useWatchStore.getState()
+  return list !== null && !isPaused
+}
+
 /** The outer parts of the picture, where holding plays it fast. In the middle it opens the options. */
 export const isEdge = (x: number, width: number): boolean => x < width * 0.28 || x > width * 0.72

@@ -5,9 +5,9 @@ import { Teller } from '../src/backend/teller.ts'
 import type { Moment } from '../src/sounds.ts'
 
 let now = 0
-function setUp(notifications = true) {
+function setUp({ notifications = true, sounds = true } = {}) {
   const told: HowToTell[] = []
-  const settings = { get: () => ({ notifications }) } as never
+  const settings = { get: () => ({ notifications, sounds }) } as never
   const teller = new Teller({ settings, notify: (_, how) => void told.push(how) }, () => now)
   const tell = (moment: Moment, more: Partial<Notice> = {}) => {
     teller.tell({ title: moment, body: '', page: 'queue', moment, ...more })
@@ -50,9 +50,22 @@ it('is heard once for the same problem several times in a row', () => {
 })
 
 it('says whether the user wants notifications, and nothing about nothing', () => {
-  const { told, tell, teller } = setUp(false)
+  const { told, tell, teller } = setUp({ notifications: false })
   teller.tell(undefined)
   expect(told).toEqual([])
   tell('The queue stopped')
   expect(told).toEqual([{ sound: 'needs-you', mayShow: false }])
+})
+
+it('has no sound when they are off, or for what a terminal or an AI app wanted', () => {
+  now += 60 * 60_000
+  const off = setUp({ sounds: false })
+  expect(off.tell('The queue stopped')).toBeNull()
+  expect(off.told).toEqual([{ sound: null, mayShow: true }])
+  const { told, tell, teller } = setUp()
+  const moment = 'The whole queue was saved'
+  teller.tell({ title: moment, body: '', page: 'queue', moment }, true)
+  expect(told).toEqual([{ sound: null, mayShow: true }])
+  // It has not taken the place of the next one.
+  expect(tell('The whole queue was saved')).toBe('saved')
 })

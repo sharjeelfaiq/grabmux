@@ -62,7 +62,7 @@ export class VideoQueue {
     closing: AbortSignal,
     onChange: (state: QueueState) => void,
     onEnd: (run: QueueRun) => void,
-    /** Called when the downloads begin to wait for the connection. */
+    /** The downloads begin to wait for the connection. */
     onHold: () => void,
     /** Tells what became of a planned stream. */
     notify: Tell,
@@ -83,7 +83,7 @@ export class VideoQueue {
         failed.add({ id, title }, { quality, subtitles }, failure),
       onEnd: (run) => {
         this.schedule.queueEnded()
-        onEnd(run)
+        onEnd({ ...run, isQuiet: this.details.endRun() })
       },
       plans: () => ({
         schedule: this.schedule.state ?? undefined,
@@ -154,7 +154,7 @@ export class VideoQueue {
     return this.queue.state().items.find(({ state }) => state === 'running')?.title
   }
 
-  /** The job of the queued download that is running, or was the last. */
+  /** The job of the download that runs, or was the last. */
   get jobId(): string | undefined {
     return this.download.jobId
   }

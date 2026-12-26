@@ -260,7 +260,7 @@ export class Backend extends ListRequests implements Handlers {
   }
 
   private queueEnded(run: QueueRun): void {
-    this.teller.tell(queueNotice(run))
+    this.teller.tell(queueNotice(run), run.isQuiet)
   }
 
   private downloadEnded(title: string, event: DownloadEvent): void {

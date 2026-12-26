@@ -55,7 +55,7 @@ it('brings the history and the settings to another device, and deletes nothing t
   old.history.add(video('gone_000001', 'Gone'), best, 'E:\\Elsewhere\\Gone.mkv')
   old.history.add(video('removed_001', 'Removed'), best, join(old.saveFolder, 'Removed.mp4'))
   old.history.remove(old.history.list().find(({ title }) => title === 'Removed')!.id)
-  old.settings.set({ theme: 'dark', noticeRead: true, idInName: false })
+  old.settings.set({ theme: 'dark', noticeRead: true, idInName: false, sounds: false })
   expect(await old.backups.save()).toEqual({ status: 'ok', videos: 3 })
   expect(file).not.toContain(JSON.stringify(old.saveFolder).slice(1, -1))
   expect(file).not.toContain('Elsewhere')
@@ -70,7 +70,7 @@ it('brings the history and the settings to another device, and deletes nothing t
   expect(reply).toMatchObject({ status: 'ok', system: 'Windows', videos: 3, known: 0 })
   expect(requests['backup:open'].output.parse(reply)).toEqual(reply)
   if (reply.status !== 'ok') throw new Error()
-  expect(reply.settings).toMatchObject({ theme: 'dark', idInName: false })
+  expect(reply.settings).toMatchObject({ theme: 'dark', idInName: false, sounds: false })
   for (const own of [
     'saveFolder',
     'noticeRead',

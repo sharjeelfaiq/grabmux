@@ -76,6 +76,25 @@ async function startQueue(...ids: string[]) {
   await button(page, 'Start all').click()
 }
 
+test('shows notifications without a sound when sounds are off, and plays both in Settings', async () => {
+  await openSettings(page, 'App')
+  await button(page, 'What it means: Sounds').click()
+  await button(page, 'Play "Saved"').click()
+  await expect.poll(heard).toEqual(['saved'])
+  await button(page, 'Play "Needs you"').click()
+  await expect.poll(heard).toEqual(['saved', 'needs_you'])
+  const choice = page.getByRole('switch', { name: 'Sounds' })
+  await expect(choice).toBeChecked()
+  await choice.click()
+  await expect(choice).not.toBeChecked()
+  await goHome(page)
+  await download(page, 'works_00001')
+  await expect.poll(shown).toEqual(['Saved and checked | First video'])
+  // Longer than the sound.
+  await page.waitForTimeout(1500)
+  expect(await heard()).toHaveLength(2)
+})
+
 test('tells that a video was saved, and a click shows it', async () => {
   await download(page, 'works_00001')
   await openSettings(page, 'App')
@@ -154,3 +173,24 @@ test('shows nothing while Grabmux is in front, or when turned off in Settings', 
   // Without a notification behind other windows, a sound would say nothing.
   expect(await heard()).toHaveLength(1)
 })
+
+for (const quiet of ['quiet', 'unknown'] as const) {
+  test(`plays nothing itself when Windows says "${quiet}"`, async () => {
+    await app.close()
+    process.env['GRABMUX_TEST_QUIET'] = quiet
+    const profile = newProfile()
+    app = await launchApp(profile, [], programs).finally(
+      () => delete process.env['GRABMUX_TEST_QUIET'],
+    )
+    page = await app.firstWindow()
+    heard = await listen(page)
+    await saveTo(app, page, newProfile())
+    await setInFront(false)
+    await download(page, 'works_00001')
+    // Windows plays its own sound with a notification only when that disturbs nobody.
+    const end = quiet === 'unknown' ? ' | not silent' : ''
+    await expect.poll(shown).toEqual([`Saved and checked | First video${end}`])
+    await page.waitForTimeout(1500)
+    expect(await heard()).toEqual([])
+  })
+}

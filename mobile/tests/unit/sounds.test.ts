@@ -15,6 +15,7 @@ const WRONG = 'https://youtu.be/othervid_01'
 
 let video: LocalVideo
 let count = 0
+let heard: string[] = []
 const appIs = (state: AppStateStatus) => Object.assign(AppState, { currentState: state })
 async function start(makeInfo?: (base: string) => object) {
   video = await serveVideo(makeInfo)
@@ -24,12 +25,13 @@ async function start(makeInfo?: (base: string) => object) {
     databaseName: `sounds-${count++}.db`,
     changePrograms: video.changePrograms,
   })
+  client.onSound((sound) => heard.push(sound))
   await client.readDetails(LINK)
   return client
 }
 beforeEach(() => {
   phone.notices = []
-  phone.sounds = []
+  heard = []
   appIs('active')
 })
 afterEach(() => {
@@ -48,18 +50,18 @@ withEngine('the sounds', () => {
       expect(await end).toMatchObject({ type: 'finished' })
     }
     await save()
-    expect(phone).toMatchObject({ sounds: ['saved'], notices: [] })
+    expect([heard, phone.notices]).toEqual([['saved'], []])
     appIs('background')
     // Two sounds are never heard at once, and this clip is saved very quickly.
     await new Promise((done) => setTimeout(done, 1000))
     await save()
-    expect(phone.sounds).toHaveLength(1)
+    expect(heard).toHaveLength(1)
     expect(phone.notices).toEqual([
       { title: 'Saved and checked', body: 'Local: clip', page: 'download', sound: 'saved' },
     ])
     await client.setSettings({ notifications: false })
     await save()
-    expect(phone.sounds).toHaveLength(1)
+    expect(heard).toHaveLength(1)
     expect(phone.notices).toHaveLength(1)
   })
 
@@ -71,7 +73,7 @@ withEngine('the sounds', () => {
     const end = ended(client)
     await client.startDownload(CHOICE)
     expect(await end).toMatchObject({ type: 'failed' })
-    expect(phone).toMatchObject({ sounds: ['needs-you'], notices: [] })
+    expect([heard, phone.notices]).toEqual([['needs-you'], []])
   })
 
   it('call the user once for a queue in which one video was not saved', async () => {
@@ -110,6 +112,27 @@ withEngine('the sounds', () => {
     ])
   })
 
+  it('are off when the user wants none, also those that Android plays later', async () => {
+    const client = await start()
+    const startAt = Date.now() + 60 * 60 * 1000
+    await client.scheduleQueue({ startAt, pauseAt: null, staysAwake: false })
+    await until(() => phone.alarmAt === startAt)
+    expect(phone.alarmSound).toBe('needs-you')
+    await client.setSettings({ sounds: false })
+    await until(() => phone.alarmSound === null)
+    expect(phone.alarmAt).toBe(startAt)
+    const save = async () => {
+      const end = ended(client)
+      await client.startDownload(CHOICE)
+      expect(await end).toMatchObject({ type: 'finished' })
+    }
+    await save()
+    appIs('background')
+    await save()
+    expect(heard).toEqual([])
+    expect(phone.notices).toMatchObject([{ title: 'Saved and checked', sound: null }])
+  })
+
   it('are silent when the user stops it', async () => {
     const client = await start()
     appIs('background')
@@ -120,6 +143,6 @@ withEngine('the sounds', () => {
     await until(() => video.requests.length > 0)
     await client.cancelDownload({ jobId: reply.jobId, keepPartialFiles: false })
     expect(await end).toMatchObject({ type: 'cancelled' })
-    expect(phone).toMatchObject({ sounds: [], notices: [] })
+    expect([heard, phone.notices]).toEqual([[], []])
   })
 })

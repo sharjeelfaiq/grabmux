@@ -1,14 +1,12 @@
-import { spawn, type ChildProcess } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { Connection, WatchConnection } from '@shared/backend/connection'
+import { startPowerShell } from './powershell'
 
 const LOOK_EVERY_SECONDS = 3
 
 /**
- * Electron does not know whether Windows calls the connection metered, so the PowerShell that is a
- * part of Windows asks it. It writes the number of the kind of cost whenever that changes, and ends
+ * Asks whether Windows calls the connection metered. It writes the number of the kind of cost whenever that changes, and ends
  * together with Grabmux, also after a crash.
  */
 const costScript = (parent: number): string => `
@@ -28,21 +26,11 @@ export function connectionOf(cost: string): Connection {
   return cost === '2' || cost === '3' ? 'costs-data' : 'unknown'
 }
 
-export function startPowerShell(): ChildProcess {
-  const windows = process.env['SystemRoot'] ?? 'C:\\Windows'
-  const program = join(windows, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-  const script = Buffer.from(costScript(process.pid), 'utf16le').toString('base64')
-  const args = ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', script]
-  return spawn(program, args, {
-    shell: false,
-    windowsHide: true,
-    stdio: ['ignore', 'pipe', 'ignore'],
-  })
-}
+export const startWatching = () => startPowerShell(costScript(process.pid))
 
 /** Without an answer from Windows, downloads run as usual. */
 export const watchMetered =
-  (start = startPowerShell): WatchConnection =>
+  (start = startWatching): WatchConnection =>
   (tell) => {
     let isWatching = true
     const say = (connection: Connection) => {

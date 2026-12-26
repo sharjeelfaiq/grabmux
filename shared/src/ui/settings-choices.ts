@@ -14,6 +14,7 @@ import {
   type Mp3Level,
   type SoundFormat,
 } from '@shared/sound-format'
+import type { Sound } from '@shared/sounds'
 import type { Theme } from '@shared/theme'
 
 /** The choices on the page Settings that both apps have. */
@@ -135,6 +136,14 @@ export const FILE_DETAILS_NOTE =
 
 export const CHAPTERS_NOTE =
   'If a video has chapters, they are written into its file, so that players can jump to them.'
+
+/** Both can be heard before anything has happened. */
+export const SOUND_CHOICES: { sound: Sound; label: string }[] = [
+  { sound: 'saved', label: 'Play "Saved"' },
+  { sound: 'needs-you', label: 'Play "Needs you"' },
+]
+export const SOUNDS_NOTE =
+  'A short sound says that something was saved, and another one that Grabmux needs you. Neither is heard on Do not disturb, in a call, or while you watch a video here.'
 
 export const SOUND_COVERS: { value: SoundCover; label: string }[] = [
   { value: 'whole', label: 'Whole picture' },

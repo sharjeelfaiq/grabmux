@@ -165,6 +165,13 @@ Both apps have the same two, about as loud as the usual sound of the system.
 - A sound never says something that is not also written on the screen.
 - The table is also in `shared/src/sounds.ts`, and a new message has to name its line there. A test compares
   both.
+- Settings have one switch for both, below Notifications, and no volume of their own (GM-280). Both can be
+  heard there. Without them, the notifications stay.
+- The device decides first: Do not disturb, Focus, a muted device and the silent mode of a phone always win.
+  Nothing is heard in a call or while a video plays in Grabmux, and downloads for a terminal or an AI app
+  are silent.
+- Windows 11 says whether it wants quiet. Older versions do not, and there the notification comes with the
+  usual sound of Windows, which follows Focus assist by itself.
 - On Android the sound belongs to a category of notifications, and the user can choose another one there.
   Windows plays a sound of the app only for apps from its Store
   ([source](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/custom-audio-on-toasts)).

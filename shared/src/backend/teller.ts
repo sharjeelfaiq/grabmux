@@ -7,7 +7,8 @@ const APART_MS = 1000
 /** After so long, the user has gone on to something else, and the same problem is news again. */
 const SAME_PROBLEM_MS = 10 * 60 * 1000
 
-export type Tell = (notice: Notice | undefined) => void
+/** What is quiet is only shown. */
+export type Tell = (notice: Notice | undefined, isQuiet?: boolean) => void
 
 /** Everything that the user hears of outside the window goes through here. */
 export class Teller {
@@ -20,10 +21,11 @@ export class Teller {
     private readonly now: () => number = Date.now,
   ) {}
 
-  tell: Tell = (notice) => {
+  tell: Tell = (notice, isQuiet = false) => {
     if (!notice) return
-    const mayShow = this.options.settings.get().notifications
-    this.options.notify(notice, { sound: this.soundOf(notice), mayShow })
+    const { notifications: mayShow, sounds } = this.options.settings.get()
+    const sound = sounds && !isQuiet ? this.soundOf(notice) : null
+    this.options.notify(notice, { sound, mayShow })
   }
 
   private soundOf({ moment, problem }: Notice): Sound | null {

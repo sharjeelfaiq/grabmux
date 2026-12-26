@@ -7,6 +7,10 @@ export class QueuedDetails {
   private readonly readings = new Map<number, Reading>()
   /** Where those go that are not for the save folder from Settings. */
   readonly folders = new Map<number, string>()
+  /** Those that a terminal or an AI app wants. */
+  readonly fromOutside = new Set<number>()
+  /** For whom something was saved, or not, since the queue began. */
+  private readonly ran = new Set<'window' | 'outside'>()
 
   has(id: number): boolean {
     return this.known.has(id)
@@ -18,6 +22,18 @@ export class QueuedDetails {
 
   keep(id: number, video: KnownVideo): void {
     this.known.set(id, video)
+  }
+
+  /** Its turn has come. */
+  begin(id: number): void {
+    this.ran.add(this.fromOutside.has(id) ? 'outside' : 'window')
+  }
+
+  /** The queue has ended. Answers whether it ran only for a terminal or an AI app. */
+  endRun(): boolean {
+    const isQuiet = this.ran.has('outside') && !this.ran.has('window')
+    this.ran.clear()
+    return isQuiet
   }
 
   /** Each of them is needed once. */
@@ -50,6 +66,7 @@ export class QueuedDetails {
   forget(id: number): void {
     this.known.delete(id)
     this.folders.delete(id)
+    this.fromOutside.delete(id)
     const reading = this.takeReading(id)
     if (reading) void stopReading(reading)
   }
