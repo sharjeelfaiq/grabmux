@@ -3,6 +3,7 @@ import { once } from 'node:events'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { _electron, expect, type ElectronApplication, type Page } from '@playwright/test'
+import { openSettings } from '../window/screen'
 
 // The installed Grabmux and its data, for the tests of this folder. They install and remove it for
 // this Windows user, so they run only on GitHub's own machines, never on somebody's PC.
@@ -60,10 +61,11 @@ export async function chooseFolder(app: ElectronApplication, page: Page, folder:
   await expect(page.getByText(folder).first()).toBeVisible()
 }
 
-/** The first page shows the folder only until something is saved. Settings always shows it. */
+/** The first page shows the folder only until something is saved. Settings always names it. */
 export async function expectFolder(page: Page, folder: string) {
-  await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await expect(page.getByTitle(folder, { exact: true })).toHaveText(folder)
+  await openSettings(page, 'Saving')
+  const line = page.getByRole('region', { name: 'Save to', exact: true }).getByRole('button')
+  await expect(line).toHaveText(`Save to ${folder}`)
 }
 
 /** Makes the installed app look for its new version on this PC instead of on GitHub. */

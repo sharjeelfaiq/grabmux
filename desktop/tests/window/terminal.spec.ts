@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 import { linkOf } from './fake-details'
 import { fakeEngine, sampleText } from './fake-engine'
 import { launchApp, newProfile } from './launch'
-import { download, now, savedTiles, stop } from './screen'
+import { download, now, openPart, savedTiles, stop } from './screen'
 import { openAgain, type, usedBefore, type TypedCommand } from './typed'
 
 // The real window and backend, and what somebody types in a terminal. Only yt-dlp is replaced.
@@ -48,7 +48,7 @@ test('saves a video without a window, and the window knows it later', async () =
   await command.gone
 
   const app = await launchApp(profile, [], programs)
-  await expect(savedTiles(await app.firstWindow())).toHaveCount(1)
+  await expect(await savedTiles(await app.firstWindow())).toHaveCount(1)
   await app.close()
 })
 
@@ -158,9 +158,10 @@ test('takes its turn beside the window, which shows what is being saved', async 
   await expect.poll(() => command.said.progress.at(-1)).toContain('Waiting for another download')
   await stop(page, 'Endless video')
   expect(await command.ended).toMatchObject({ code: 0 })
-  await expect(savedTiles(page)).toHaveCount(1)
+  await expect(await savedTiles(page)).toHaveCount(1)
 
   const second = run(linkOf('hangs_00001'))
+  await openPart(page, 'Downloading')
   await expect(now(page)).toContainText('Endless video')
   await stop(page, 'Endless video')
   expect(await second.ended).toMatchObject({ code: 1, errors: expect.stringMatching(/stopped/) })

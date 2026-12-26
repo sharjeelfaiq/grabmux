@@ -16,6 +16,7 @@ import {
   queueButton,
   savedTiles,
   saveTo,
+  unfold,
 } from './screen'
 
 // The real window, backend and programs, with a stream that runs on this PC.
@@ -85,7 +86,7 @@ const end = async () => process.kill(await app.evaluate(() => process.pid), 'SIG
 test('records a running stream until the user ends it', async () => {
   await pasteLink(page, 'https://www.youtube.com/live/localvid_01')
   await expect(panel(page)).toContainText('Live now', { timeout: 40_000 })
-  await expect(panel(page).getByRole('radio', { name: /^180p/ })).toBeVisible()
+  await expect(panel(page).getByRole('radio', { name: /^Best, 180p/ })).toBeVisible()
   await expect(panel(page)).toContainText('429 MB an hour')
   await expect(queueButton(page)).toHaveCount(0)
   for (const name of ['Part', 'Subtitles', 'File type', 'Also save'])
@@ -128,7 +129,7 @@ test('saves what was recorded before a crash', async () => {
   await end()
   // Windows needs a moment to end the old copy. Until then a new one closes itself.
   await expect(open).toPass({ timeout: 20_000 })
-  const unfinished = page.getByRole('region', { name: 'Unfinished downloads' })
+  const unfinished = await unfold(page, 'Unfinished downloads')
   await expect(unfinished).toContainText('A stream')
   await unfinished.getByRole('button', { name: /^Save recording: A stream/ }).click()
   await expect(lastDownload(page)).toContainText('Saved and checked', { timeout: 60_000 })

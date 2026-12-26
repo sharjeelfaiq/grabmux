@@ -6,7 +6,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { describeVersion, startUpdateServer, type Files } from '../update-server'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
-import { download, goHome, lastDownload, now, openSettings, saveTo, stop } from './screen'
+import { download, goHome, lastDownload, now, openPart, openSettings, saveTo, stop } from './screen'
 
 // electron-updater runs for real against a server on this PC. Installing is tested in
 // tests/installer, because it changes the PC.
@@ -73,6 +73,7 @@ test('offers a new version, and never restarts during a download', async () => {
   await inSettings('Restart and install').click()
   await expect(page.getByRole('main')).toContainText('A video is downloading.')
   await goHome(page)
+  await openPart(page, 'Downloading')
   await stop(page, 'Endless video')
   await expect(lastDownload(page)).toContainText('stopped')
 })

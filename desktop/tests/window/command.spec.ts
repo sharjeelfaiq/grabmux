@@ -66,7 +66,7 @@ test('saves a video and prints the path of its file', async () => {
   expect(readdirSync(folder)).toEqual([basename(file)])
 
   const app = await launchApp(profile, [], programs)
-  await expect(savedTiles(await app.firstWindow())).toHaveCount(1)
+  await expect(await savedTiles(await app.firstWindow())).toHaveCount(1)
   await app.close()
 })
 
