@@ -133,7 +133,9 @@ test(`${FROM} updates itself, and everything is still there`, async () => {
   const reply = await first.page.evaluate(() =>
     (window as unknown as { grabmux: GrabmuxApi }).grabmux.addSession({ site: 'youtube' }),
   )
-  expect(reply).toMatchObject({ isSaved: true })
+  // Since 1.6.0 there are sign-ins for several sites, so the answer names the saved ones.
+  const saved = 'isSaved' in reply ? { isSaved: true } : { saved: ['youtube'] }
+  expect(reply).toMatchObject({ isAdded: true, problem: null, ...saved })
   await first.app.close()
   const old = new SqliteDatabase(database)
   earlier = old.pragma('user_version', { simple: true }) as number
