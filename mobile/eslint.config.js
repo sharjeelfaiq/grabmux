@@ -1,6 +1,7 @@
 const js = require('@eslint/js')
 const reactHooks = require('eslint-plugin-react-hooks')
 const tseslint = require('typescript-eslint')
+const { hermesRule } = require('../shared/hermes-rule.js')
 
 module.exports = tseslint.config(
   { ignores: ['node_modules', 'android', 'dist', '.expo', 'engine', 'test-results'] },
@@ -45,6 +46,6 @@ module.exports = tseslint.config(
   {
     files: ['src/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
-    rules: reactHooks.configs.recommended.rules,
+    rules: { ...reactHooks.configs.recommended.rules, ...hermesRule },
   },
 )
