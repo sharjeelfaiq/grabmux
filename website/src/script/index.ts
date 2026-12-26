@@ -1,6 +1,6 @@
 import { deviceOf, openInApp } from './open-in-app'
 
-/** The only script of the website. It belongs to the field in components/open-field.tsx. */
+/** The only script of the home page. It belongs to the field in components/open-field.tsx. */
 const form = document.querySelector<HTMLFormElement>('form[data-open-in-app]')
 const field = form?.querySelector('input')
 const answer = form?.querySelector('[role=status]')

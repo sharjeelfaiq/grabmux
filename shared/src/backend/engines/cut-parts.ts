@@ -13,6 +13,8 @@ import json
 import re
 import subprocess
 
+# A part is read from the internet, and nothing else is opened.
+FROM_INTERNET = ['-protocol_whitelist', 'http,https,tls,tcp,httpproxy,crypto']
 # Behind the full picture, so that rounding never leads to the one before it.
 BEHIND = 0.01
 
@@ -41,7 +43,7 @@ def cut_parts():
                 continue
             stream = one.get('manifest_stream_number')
             out, _, code = Popen.run([
-                FFmpegPostProcessor(self).probe_executable, '-v', 'error', *identity(self, info, one),
+                FFmpegPostProcessor(self).probe_executable, '-v', 'error', *FROM_INTERNET, *identity(self, info, one),
                 # The plus counts from the start of the video, whose own clock may begin later.
                 '-read_intervals', f'+{wanted}%+#1', '-select_streams', 'v:0' if stream is None else str(stream),
                 '-show_entries', 'packet=pts_time:format=start_time', '-of', 'json', one['url'],
@@ -92,7 +94,10 @@ def cut_parts():
         # Sites round the length of a video, so its end is wherever it ends.
         if info.get('section_end') and info['section_end'] >= (info.get('duration') or float('inf')):
             info = {**info, 'section_end': None}
-        more = {'_i': slowly(self, info)}
+        parts = info.get('requested_formats') or [info]
+        # yt-dlp writes some lists of pieces into a file of its own.
+        is_own_file = any(one.get('hls_media_playlist_data') for one in parts)
+        more = {'_i': [*([] if is_own_file else FROM_INTERNET), *slowly(self, info)]}
         if info.get('ext') == 'flac':
             # Only then does the file know its own length. The sound stays the same to the last bit.
             more['_o'] = ['-c:a', 'flac']

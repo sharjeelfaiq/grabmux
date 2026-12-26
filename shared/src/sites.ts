@@ -74,6 +74,13 @@ export const isUntested = (videoId: string): boolean => videoId.startsWith(OTHER
 export const videoIdFor = (site: KnownSite, id: string): string =>
   site === 'youtube' ? id : `${site}:${id}`
 
+/**
+ * A video whose address a stranger can choose. Every page can do that, and on Bluesky each account can
+ * have a server of its own. See backend/engines/only-public.ts.
+ */
+export const isAnywhere = (videoId: string): boolean =>
+  isUntested(videoId) || siteOf(videoId) === 'bluesky'
+
 /** What the site itself calls the video. */
 export const idOnSite = (videoId: string): string =>
   siteOf(videoId) === 'youtube' ? videoId : videoId.slice(videoId.indexOf(':') + 1)

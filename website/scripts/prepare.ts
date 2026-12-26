@@ -72,6 +72,27 @@ await copyFile(
   path.join(website, 'public/Figtree-licence.txt'),
 )
 
+// ---- What tells Android that the app belongs to this address
+
+const certificate = path.join(project, 'mobile/scripts/release/certificate-sha256.txt')
+const fingerprint = (await readFile(certificate, 'utf8')).trim().toUpperCase()
+if (!/^[0-9A-F]{64}$/.test(fingerprint)) throw new Error('The fingerprint of the app is not there')
+const wellKnown = path.join(website, 'public/.well-known')
+await mkdir(wellKnown, { recursive: true })
+await writeFile(
+  path.join(wellKnown, 'assetlinks.json'),
+  JSON.stringify([
+    {
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: {
+        namespace: 'android_app',
+        package_name: 'app.grabmux',
+        sha256_cert_fingerprints: [fingerprint.match(/../g)!.join(':')],
+      },
+    },
+  ]),
+)
+
 // ---- Logo and icons
 
 const logo = await readFile(path.join(project, 'docs/design/logo.svg'))
