@@ -13,6 +13,7 @@ import type { Programs } from './engines/programs'
 import type { EngineUpdates } from './engines/updates'
 import type { Notice } from './notices'
 import type { OutageNotice } from './outage-notice'
+import type { OwnConnection } from './proxy/own-connection'
 import type { QueueStore } from './queue/queue-store'
 import type { Sessions } from './session/sessions'
 import type { SponsorBlock } from './sponsor-block'
@@ -34,6 +35,8 @@ export type DeleteAnswer = 'deleted' | 'missing' | 'another' | 'refused'
 export interface BackendOptions {
   programs: () => Promise<Programs>
   settings: SettingsStore
+  /** The proxy and IPv4. */
+  connection: OwnConnection
   queue: QueueStore
   unfinished: UnfinishedStore
   history: HistoryStore

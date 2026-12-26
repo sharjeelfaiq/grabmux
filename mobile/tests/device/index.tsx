@@ -19,6 +19,7 @@ import './extras'
 import './live'
 import './speed-limit'
 import './several-pieces'
+import './proxy'
 import './saved-files'
 
 /** These addresses start tests instead of the usual app. scripts/emulator opens them. */

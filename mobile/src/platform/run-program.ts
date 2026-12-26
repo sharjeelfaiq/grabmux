@@ -32,7 +32,7 @@ export function runProgram(options: RunOptions): RunningProgram {
     if (event.id === id) onExit(event.code)
   })
 
-  const started = engine.start(id, file, args, options.cwd ?? null)
+  const started = engine.start(id, file, args, options.cwd ?? null, options.env ?? {})
   const finished = started
     .then(async (): Promise<RunResult> => {
       const code = await exit

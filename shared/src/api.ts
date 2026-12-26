@@ -29,6 +29,7 @@ import {
   type BackupOpenReply,
   type BackupSaveReply,
 } from './messages/backup'
+import { connectionRequests, type ProxyReply } from './messages/connection'
 import { settingsRequests, type SettingsReply } from './messages/settings'
 import { updateRequests, type AppUpdateStatus, type EngineStatus } from './messages/updates'
 import { sessionRequests, type SessionReply } from './messages/session'
@@ -49,6 +50,7 @@ export * from './messages/queue'
 export * from './messages/saved-videos'
 export * from './messages/settings'
 export * from './messages/backup'
+export * from './messages/connection'
 export * from './messages/updates'
 export * from './messages/session'
 export * from './messages/sponsors'
@@ -65,6 +67,7 @@ export const requests = {
   ...savedVideoRequests,
   ...settingsRequests,
   ...backupRequests,
+  ...connectionRequests,
   ...updateRequests,
   ...sessionRequests,
   ...sponsorRequests,
@@ -164,6 +167,10 @@ export interface GrabmuxApi {
   installEngines(): Promise<EngineStatus>
   usePreviousEngine(input: RequestInput<'engines:use-previous'>): Promise<EngineStatus>
   useEngineChannel(input: RequestInput<'engines:use-channel'>): Promise<EngineStatus>
+  getProxy(): Promise<ProxyReply>
+  saveProxy(input: RequestInput<'proxy:save'>): Promise<ProxyReply>
+  deleteProxy(): Promise<ProxyReply>
+  testConnection(): Promise<RequestOutput<'connection:test'>>
   getSession(): Promise<SessionReply>
   addSession(input: RequestInput<'session:add'>): Promise<SessionReply>
   deleteSession(input: RequestInput<'session:delete'>): Promise<SessionReply>

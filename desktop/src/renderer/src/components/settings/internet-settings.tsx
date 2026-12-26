@@ -1,4 +1,5 @@
 import { Row, Rows } from '@/components/rows'
+import { ProxySettings } from '@/components/settings/proxy-settings'
 import { Switch } from '@/components/ui/switch'
 import { TextField } from '@/components/ui/text-field'
 import { readSpeedLimit } from '@shared/speed-limit'
@@ -64,6 +65,7 @@ export function InternetSettings() {
           />
         }
       />
+      <ProxySettings />
     </Rows>
   )
 }

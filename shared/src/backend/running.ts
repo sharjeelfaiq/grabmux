@@ -10,6 +10,8 @@ export interface RunOptions {
   /** Links typed by the user. They are always placed after "--". */
   links?: readonly string[]
   cwd?: string
+  /** Added to what every program gets. It never stands in a log. */
+  env?: Readonly<Record<string, string>>
   timeLimitMs?: number
   log?: { write: (line: string) => void }
   /** Leaves out lines that are not worth keeping in the log. */

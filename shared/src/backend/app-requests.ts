@@ -50,6 +50,11 @@ export class AppRequests {
   'session:open-extension': Answer<'session:open-extension'> = ({ browser }) =>
     openPage(this.options, browser)
 
+  'proxy:get': Answer<'proxy:get'> = () => this.options.connection.get()
+  'proxy:save': Answer<'proxy:save'> = (proxy) => this.options.connection.save(proxy)
+  'proxy:delete': Answer<'proxy:delete'> = () => this.options.connection.delete()
+  'connection:test': Answer<'connection:test'> = () => this.options.connection.test()
+
   'bot-check:forget': Answer<'bot-check:forget'> = async ({ site }) => {
     forgetBotCheck(this.options, site)
     return null

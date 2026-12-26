@@ -35,6 +35,9 @@ export const phone = {
   alarmAt: null as number | null,
   /** The notification about what Grabmux waits for. */
   waiting: null as string | null,
+  /** Which way the app goes to the internet, and what a site answers. */
+  way: null as object | null,
+  reached: 'yes' as 'yes' | 'proxy-login',
   isWoken: false,
   canStartOnTime: true,
   opened: [] as string[],
@@ -92,12 +95,18 @@ const engine = {
       ffprobe: join(bin, 'ffprobe'),
     })
   },
-  start(id: number, program: string, args: readonly string[], folder: string | null) {
+  start(
+    id: number,
+    program: string,
+    args: readonly string[],
+    folder: string | null,
+    env: Record<string, string>,
+  ) {
     const child = spawn(program, args, {
       cwd: folder ?? undefined,
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: environment(),
+      env: { ...environment(), ...env },
     })
     running.set(id, child)
     for (const source of ['stdout', 'stderr'] as const) {
@@ -237,6 +246,18 @@ const engine = {
   endWork: async () => void (phone.isWorking = false),
   setAlarm: async (at: number | null) => void (phone.alarmAt = at),
   showWaiting: async (text: string | null) => void (phone.waiting = text),
+  setConnection: async (
+    ...[mode, host, port, user, password, onlyIPv4]: [
+      string,
+      string,
+      number,
+      string,
+      string,
+      boolean,
+    ]
+  ) => void (phone.way = { mode, host, port, user, password, onlyIPv4 }),
+  systemProxy: async () => null,
+  reach: async () => phone.reached,
   isWoken: () => phone.isWoken,
   canStartOnTime: async () => phone.canStartOnTime,
   askToStartOnTime: async () => void (phone.canStartOnTime = true),

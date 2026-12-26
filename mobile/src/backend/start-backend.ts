@@ -17,11 +17,13 @@ import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { keepPrograms, type Programs } from '@shared/backend/engines/programs'
-import { latestRelease, previewOf } from '@shared/backend/engines/releases'
+import { latestRelease, previewOf, type Fetch } from '@shared/backend/engines/releases'
 import { EngineUpdates } from '@shared/backend/engines/updates'
 import type { EngineInfo } from '@shared/backend/options'
 import { OutageNotice } from '@shared/backend/outage-notice'
+import { OwnConnection } from '@shared/backend/proxy/own-connection'
 import { QueueStore } from '@shared/backend/queue/queue-store'
+import type { SecretFiles } from '@shared/backend/session/session-store'
 import { Sessions } from '@shared/backend/session/sessions'
 import { SponsorBlock } from '@shared/backend/sponsor-block'
 import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
@@ -38,6 +40,7 @@ import { selfTest } from '../engines/self-test'
 import { DOWNLOADS, savedFile } from '../platform/saving'
 import { showText } from '../store/text-store'
 import { createUpdater, type Web } from './app-updater'
+import { connectionPort } from './connection'
 import { Events } from './events'
 import { linkIn } from './opened-link'
 import { PlannedNotice } from './planned-notice'
@@ -91,6 +94,17 @@ export function startBackend(options: StartOptions) {
     defaultQuality: { kind: 'compatible' },
   })
 
+  const secrets: SecretFiles = {
+    write: (file, text) => engine.writeSecret(file, text),
+    read: (file) => engine.readSecret(file),
+  }
+  const connection = new OwnConnection(settings, connectionPort, secrets, join(files, 'proxy.bin'))
+  const isConnected = connection.apply()
+  const request: Fetch = async (url, init) => {
+    await isConnected
+    return fetch(url, init)
+  }
+
   const programs = keepPrograms(() => store.prepare())
   const loadPrograms = async () => {
     const found = await programs.load()
@@ -100,9 +114,7 @@ export function startBackend(options: StartOptions) {
     engines: ['yt-dlp'],
     programs: loadPrograms,
     newest: (_name, channel) =>
-      latestRelease(channel === 'preview' ? previewOf(YT_DLP) : YT_DLP, (url, init) =>
-        fetch(url, init),
-      ),
+      latestRelease(channel === 'preview' ? previewOf(YT_DLP) : YT_DLP, request),
     install: (_name, release) => programs.lookAgainAfter(store.install(release, selfTest)),
     previousVersions: async () => {
       const version = await store.previousVersion()
@@ -111,10 +123,7 @@ export function startBackend(options: StartOptions) {
     usePrevious: () => programs.lookAgainAfter(store.usePrevious()),
     useStable: () => programs.lookAgainAfter(store.useStable()),
   })
-  const sessions = new Sessions(files, {
-    write: (file, text) => engine.writeSecret(file, text),
-    read: (file) => engine.readSecret(file),
-  })
+  const sessions = new Sessions(files, secrets)
   void sessions.cleanUp().catch(() => undefined)
 
   let waitingLink: string | undefined
@@ -147,9 +156,7 @@ export function startBackend(options: StartOptions) {
 
   const history = new HistoryStore(database)
   const pictures = new PictureStore(database, (id, address) =>
-    isStatus(id)
-      ? statusPicture(address)
-      : fetchPicture(id, address, (url, init) => fetch(url, init)),
+    isStatus(id) ? statusPicture(address) : fetchPicture(id, address, request),
   )
   const backend: Backend = new Backend({
     version: options.version,
@@ -163,7 +170,7 @@ export function startBackend(options: StartOptions) {
     sessions,
     outage: new OutageNotice({
       system: 'android',
-      fetch: (url, init) => fetch(url, init),
+      fetch: request,
       database,
       version: options.version,
       engine: async () => (await loadPrograms()).ytDlp.version,
@@ -171,8 +178,9 @@ export function startBackend(options: StartOptions) {
     saveText: async (name, text) => (await engine.saveText(name, text)) !== null,
     pickText: () => engine.pickText(),
     pickSessionFile: async () => (pickedFile = await engine.pickFile()),
-    programs: loadPrograms,
+    programs: () => connection.programs(loadPrograms),
     settings,
+    connection,
     applyTheme,
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
@@ -180,8 +188,8 @@ export function startBackend(options: StartOptions) {
     failed: new FailedStore(database),
     kept: new KeptListStore(database),
     pictures,
-    sponsorBlock: new SponsorBlock({ fetch: (url, init) => fetch(url, init) }),
-    fetchCover: (id, addresses) => fetchCover(id, addresses, (url, init) => fetch(url, init)),
+    sponsorBlock: new SponsorBlock({ fetch: request }),
+    fetchCover: (id, addresses) => fetchCover(id, addresses, request),
     openFile: async (file) => {
       if (file.startsWith('licence:')) {
         showText({ title: 'Licence', text: await engine.readAsset(`licences/${file.slice(8)}`) })

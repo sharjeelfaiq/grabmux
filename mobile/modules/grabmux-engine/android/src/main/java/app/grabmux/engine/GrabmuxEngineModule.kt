@@ -51,6 +51,7 @@ class GrabmuxEngineModule : Module() {
     )
 
     OnCreate {
+      Internet.prepare(context)
       WorkService.onCancel = { sendEvent("onCancelWork") }
       WorkService.onTimeOver = { sendEvent("onWorkTimeOver") }
       QueueAlarm.onAlarm = { mayStart -> sendEvent("onAlarm", mapOf("mayStart" to mayStart)) }
@@ -58,8 +59,8 @@ class GrabmuxEngineModule : Module() {
 
     // Programs
     AsyncFunction("prepare") Coroutine { repair: Boolean -> inBackground { engine.prepare(repair) } }
-    AsyncFunction("start") Coroutine { id: Int, program: String, args: List<String>, folder: String? ->
-      inBackground { programs.start(id, program, args, folder) }
+    AsyncFunction("start") Coroutine { id: Int, program: String, args: List<String>, folder: String?, extra: Map<String, String> ->
+      inBackground { programs.start(id, program, args, folder, extra) }
     }
     AsyncFunction("stop") Coroutine { id: Int -> inBackground { programs.stop(id) } }
     AsyncFunction("listPrograms") Coroutine { -> inBackground { programs.list() } }
@@ -187,6 +188,14 @@ class GrabmuxEngineModule : Module() {
 
     // Whether the connection costs data, only while the user wants downloads to wait
     AsyncFunction("watchConnection") { isWanted: Boolean -> connections.watch(isWanted) }.runOnQueue(Queues.MAIN)
+
+    // The proxy and IPv4 that the user chose
+    AsyncFunction("setConnection") Coroutine {
+        mode: String, host: String, port: Int, user: String, password: String, onlyIPv4: Boolean ->
+      inBackground { Internet.use(Internet.Way(mode, host, port, user, password, onlyIPv4)) }
+    }
+    AsyncFunction("systemProxy") Coroutine { -> inBackground { Internet.systemProxy() } }
+    AsyncFunction("reach") Coroutine { address: String -> inBackground { Internet.reach(address) } }
 
     // What opened the app: a tap on a notification, or a link from another app
     AsyncFunction("readNewCopy") { copied.readNew() }.runOnQueue(Queues.MAIN)

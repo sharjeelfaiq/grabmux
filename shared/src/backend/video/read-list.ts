@@ -10,7 +10,7 @@ import { checkVideoLink } from '@shared/video-link'
 import type { Programs } from '../engines/programs'
 import type { RunningProgram } from '../running'
 import { dayOf } from './parse-details'
-import { commonArgs, isMessage } from './yt-dlp'
+import { commonArgs, isMessage, ytDlp } from './yt-dlp'
 
 const text = z.string().nullish()
 const entrySchema = z.object({
@@ -171,7 +171,7 @@ export function readWhichExist(
 ): { found: Promise<string[]>; stop: RunningProgram['stop'] } {
   const found: string[] = []
   const program = runProgram({
-    file: programs.ytDlp.path,
+    ...ytDlp(programs),
     args: [
       ...commonArgs(programs),
       '--simulate',
@@ -219,7 +219,7 @@ export function readList(
     onFacts({ ...facts, ...(isAlbum && { isAlbum }) })
   }
   const program = runProgram({
-    file: programs.ytDlp.path,
+    ...ytDlp(programs),
     args: [
       // See isCompleted.
       ...commonArgs(programs, plain && programs.ytDlp.keep),

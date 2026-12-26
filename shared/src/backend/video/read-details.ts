@@ -8,7 +8,7 @@ import { runProgram } from '@platform/run-program'
 import { classifyFailure } from './classify-failure'
 import { parseDetails, type DetailsResult } from './parse-details'
 import { playerOf } from './vimeo'
-import { commonArgs, isMessage } from './yt-dlp'
+import { commonArgs, isMessage, ytDlp } from './yt-dlp'
 
 /**
  * yt-dlp picks streams even when it only reads the details, and downloads a piece of
@@ -144,7 +144,7 @@ function runOnce(
   const json: string[] = []
   const messages: string[] = []
   const program = runProgram({
-    file: programs.ytDlp.path,
+    ...ytDlp(programs),
     args: [
       ...commonArgs(programs, keep),
       ...extraArgs,

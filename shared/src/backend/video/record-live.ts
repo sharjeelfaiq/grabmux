@@ -7,7 +7,7 @@ import type { RecordingLimit } from '@shared/recording-limit'
 import { INFO_FILE, type FetchOptions, type FetchRun } from './fetch-streams'
 import { argsForEnding } from './ffmpeg-args'
 import { freeBytesIn } from './folders'
-import { commonArgs, isMessage } from './yt-dlp'
+import { commonArgs, isMessage, ytDlp } from './yt-dlp'
 
 /** What engines/record-live.ts tells after each piece of the stream. */
 const LIVE = '@live '
@@ -74,7 +74,7 @@ export function recordLive(options: RecordOptions): RecordRun {
     await writeFile(join(workFolder, INFO_FILE), infoJson)
     if (!isRecording) return ''
     const program = runProgram({
-      file: programs.ytDlp.path,
+      ...ytDlp(programs),
       args: [
         ...commonArgs(programs, programs.ytDlp.keep),
         ...settings.args,

@@ -5,7 +5,6 @@ import {
   clipboard,
   dialog,
   nativeTheme,
-  net,
   Notification,
   powerSaveBlocker,
   safeStorage,
@@ -25,6 +24,7 @@ import { linkFromAddress } from '@shared/video-link'
 import { APP_URL, registerAppScheme, serveApp } from './app-protocol'
 import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './backend/connect'
+import { Connection } from './connection/connection'
 import { askBeforeClosing, closeQuestion } from './close-guard'
 import { deleteFile } from './delete-file'
 import { createDialogs } from './dialogs'
@@ -53,6 +53,7 @@ import { createCopyWatch, newCopies } from './copied-links'
 import { watchFile, watchMetered } from './metered'
 import { createNotifier } from './notifications'
 import { removeOldProgramFolders } from './platform/program-folder'
+import { OwnConnection } from '@shared/backend/proxy/own-connection'
 import { Sessions } from '@shared/backend/session/sessions'
 import {
   applyContentSecurityPolicy,
@@ -149,7 +150,18 @@ function startBackend(): void {
   const programs = keepPrograms(() => engines.prepare())
   const loadPrograms = () =>
     testPrograms ? Promise.resolve(JSON.parse(testPrograms) as Programs) : programs.load()
-  const fetch: Fetch = (url, init) => net.fetch(url, init)
+  const settings = new SettingsStore(database, app.getPath('downloads'))
+  const secrets = encryptedFiles({
+    encrypt: (text) => safeStorage.encryptStringAsync(text),
+    decrypt: async (saved) => (await safeStorage.decryptStringAsync(saved)).result,
+  })
+  const way = new Connection()
+  const connection = new OwnConnection(settings, way, secrets, join(data, 'proxy.bin'))
+  const isConnected = connection.apply()
+  const fetch: Fetch = async (url, init) => {
+    await isConnected
+    return way.fetch(url, init)
+  }
   const updates = new EngineUpdates({
     engines: UPDATABLE_ENGINES,
     programs: loadPrograms,
@@ -162,16 +174,9 @@ function startBackend(): void {
   })
   // Runs once the window is visible, so it cannot slow the start down.
   if (!testPrograms) checkForUpdates = () => void updates.check().catch(() => undefined)
-  const sessions = new Sessions(
-    data,
-    encryptedFiles({
-      encrypt: (text) => safeStorage.encryptStringAsync(text),
-      decrypt: async (saved) => (await safeStorage.decryptStringAsync(saved)).result,
-    }),
-  )
+  const sessions = new Sessions(data, secrets)
   void sessions.cleanUp().catch(() => undefined)
   void removeOldProgramFolders()
-  const settings = new SettingsStore(database, app.getPath('downloads'))
   nativeTheme.themeSource = settings.get().theme
   const showNotification = createNotifier(
     () => mainWindow,
@@ -198,9 +203,11 @@ function startBackend(): void {
     version: app.getVersion(),
     appUpdates: new AppUpdates(app.getVersion(), () => {
       // Only the installed app can replace itself. Window tests bring their own settings.
-      if (app.isPackaged) return loadUpdater()
+      if (app.isPackaged) return loadUpdater(way.request)
       const testConfig = process.env['GRABMUX_TEST_APP_UPDATE']
-      return testConfig ? loadUpdater(testConfig) : Promise.reject(new Error('Not installed'))
+      return testConfig
+        ? loadUpdater(way.request, testConfig)
+        : Promise.reject(new Error('Not installed'))
     }),
     engines: engineInfo,
     licenceFiles: licenceFiles(),
@@ -214,8 +221,9 @@ function startBackend(): void {
       engine: async () => (await loadPrograms()).ytDlp.version,
     }),
     ...dialogs,
-    programs: loadPrograms,
+    programs: () => connection.programs(loadPrograms),
     settings,
+    connection,
     applyTheme: (theme) => (nativeTheme.themeSource = theme),
     applyCopiedLinks: watchCopies,
     queue: new QueueStore(database),

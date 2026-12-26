@@ -35,6 +35,8 @@ const settings: SettingsReply = {
   notifications: true,
   copiedLinks: 'fill',
   onlyFreeConnection: false,
+  proxy: is('proxy') ? 'own' : 'system',
+  onlyIPv4: false,
   severalPieces: true,
   speedLimit: is('limited') ? 2 : null,
   fileDetails: true,
@@ -239,6 +241,11 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
   getHistory: history,
   getRemembered: is('marks') ? marks : [],
   getFailed: [],
+  getProxy: {
+    proxy: { address: 'http://proxy.example.com:8080', user: 'eva', hasPassword: true },
+    problem: null,
+  },
+  testConnection: { isOk: true, text: 'It works.' },
   getSession: { saved: ['youtube'], isAdded: false, problem: null },
   takeLink: null,
   getAppUpdate: {

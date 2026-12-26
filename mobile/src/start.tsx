@@ -13,6 +13,7 @@ function chooseWords(): void {
   words.deletedFiles = 'They are deleted from this phone, and you cannot bring them back.'
   words.whileRecording =
     ' You can use other apps meanwhile, but newer versions of Android allow that for only about six hours a day. Keep Grabmux on the screen for a longer recording.'
+  words.systemProxy = 'Same as the phone'
   words.untilStart =
     'You can close Grabmux until then. Android lets apps work in the background for about 6 hours a day, so a long queue can stop before its end.'
   words.untilPlanned =

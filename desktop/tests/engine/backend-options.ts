@@ -6,6 +6,8 @@ import type { BackendOptions } from '@shared/backend/backend'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
 import { KeptListStore } from '@shared/backend/database/kept-lists'
+import { SettingsStore } from '@shared/backend/database/settings'
+import { OwnConnection } from '@shared/backend/proxy/own-connection'
 import { openDatabase } from '../../src/main/database/open-database'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { OutageNotice } from '@shared/backend/outage-notice'
@@ -33,6 +35,12 @@ export const testOptions = {
   failed: new FailedStore(openDatabase(':memory:')),
   kept: new KeptListStore(openDatabase(':memory:')),
   pictures: new PictureStore(openDatabase(':memory:'), () => Promise.resolve(null)),
+  connection: new OwnConnection(
+    new SettingsStore(openDatabase(':memory:'), 'C:\\Videos'),
+    { use: () => undefined, systemProxy: () => Promise.resolve(null), reach: unused },
+    { write: unused, read: unused },
+    'C:\\nowhere\\proxy.bin',
+  ),
   sponsorBlock: new SponsorBlock({ fetch: unused }),
   fetchCover: () => Promise.resolve(null),
   applyTheme: () => undefined,

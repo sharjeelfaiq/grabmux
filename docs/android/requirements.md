@@ -97,6 +97,14 @@ for about 24 hours. Grabmux shows them on a page of its own and copies what the 
 - Android may still end Grabmux, or stop its work after about 6 hours a day. The app says so beside the list.
 - Without the permission for exact alarms, a notification at about that time asks the user to open Grabmux.
 
+## A proxy (GM-202)
+
+- "Same as the phone" is the proxy that the user set for the Wi-Fi in Android's settings. Android passes it on to each app.
+- Where a network has a script that chooses the proxy (PAC), Android runs it itself and gives the apps a local address, which
+  works like any other proxy.
+- The app's own requests, also the pictures, go through `Internet.kt`. yt-dlp gets the address in its environment, as on
+  Windows.
+
 ## The date of a file (GM-165)
 
 The day a video was published can be the date of its file only in Downloads. Android lets an app reach

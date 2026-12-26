@@ -17,7 +17,7 @@ import { cutSubtitles } from './cut-subtitles'
 import type { Cut } from './cuts'
 import { asText } from './plain-text'
 import { INFO_FILE } from './fetch-streams'
-import { commonArgs } from './yt-dlp'
+import { commonArgs, ytDlp } from './yt-dlp'
 
 export interface WantedSubtitles {
   tracks: readonly SubtitleTrack[]
@@ -81,7 +81,7 @@ export async function fetchSubtitles(
   const refused = new Set<string>()
   const messages: string[] = []
   const program = runProgram({
-    file: programs.ytDlp.path,
+    ...ytDlp(programs),
     args: [
       ...commonArgs(programs),
       '--skip-download',

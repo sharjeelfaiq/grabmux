@@ -5,7 +5,7 @@ import type { BackendOptions } from './options'
 
 type SettingsOptions = Pick<
   BackendOptions,
-  'settings' | 'applyTheme' | 'applyCopiedLinks' | 'pickFolder'
+  'settings' | 'applyTheme' | 'applyCopiedLinks' | 'pickFolder' | 'connection'
 >
 
 type ClipboardOptions = Pick<BackendOptions, 'settings' | 'readNewCopy' | 'writeClipboard'>
@@ -16,14 +16,16 @@ export const withFolderState = async (settings: Settings): Promise<SettingsReply
 })
 
 /** Saves settings, and changes at once what is visible outside the page. */
-export function changeSettings(
-  { settings: store, applyTheme, applyCopiedLinks }: SettingsOptions,
+export async function changeSettings(
+  { settings: store, applyTheme, applyCopiedLinks, connection }: SettingsOptions,
   input: RequestInput<'settings:set'>,
 ): Promise<SettingsReply> {
   const settings = store.set(input)
   applyTheme(settings.theme)
   applyCopiedLinks?.(settings.copiedLinks)
-  return withFolderState(settings)
+  await connection.apply()
+  // A proxy that cannot be used is not kept as the choice.
+  return withFolderState(store.get())
 }
 
 export async function chooseSaveFolder({

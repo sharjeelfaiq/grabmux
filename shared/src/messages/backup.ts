@@ -3,7 +3,10 @@ import { settingsSchema } from './settings'
 
 /** The others belong to one device, or are the yes of a person who has read something there. */
 export const movedSettingsSchema = settingsSchema
-  .omit({ saveFolder: true, noticeRead: true, storyNoticeRead: true, sponsorNoticeRead: true })
+  .omit({
+    ...{ saveFolder: true, noticeRead: true, storyNoticeRead: true, sponsorNoticeRead: true },
+    ...{ proxy: true, onlyIPv4: true },
+  })
   .partial()
 export type MovedSettings = z.infer<typeof movedSettingsSchema>
 

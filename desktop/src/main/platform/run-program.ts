@@ -23,7 +23,7 @@ export function runProgram(options: RunOptions): RunningProgram & { pid: number 
   const temporary = makeProgramFolder()
   const child = spawn(file, args, {
     cwd: options.cwd,
-    env: temporary.env,
+    env: { ...temporary.env, ...options.env },
     shell: false,
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],

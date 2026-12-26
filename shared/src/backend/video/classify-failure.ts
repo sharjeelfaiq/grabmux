@@ -5,6 +5,12 @@ import type { FailureKind } from '@shared/failures'
  * issue" to many errors, and "not available" is part of more precise messages.
  */
 const PATTERNS: [FailureKind, RegExp][] = [
+  // Before the network, because yt-dlp says of a proxy too that it could not connect.
+  ['proxy-kind', /FFmpeg cannot use this kind of proxy/],
+  [
+    'proxy',
+    /(connect|connection) to proxy|Tunnel connection failed|Proxy Authentication Required|HTTP Error 407|SOCKS[45]?(Auth)?Error|SocksHTTPS?Connection\(.*Failed to establish|authentication methods? (were|was) rejected|invalid username or password/i,
+  ],
   ['wrong-password', /wrong (video )?password|incorrect password/i],
   // Bandcamp plays such a track only to those who bought it, and Mixcloud to subscribers of a person.
   ['purchase', /\[Bandcamp\] .*No video formats found|\[mixcloud\] .*registered users/i],

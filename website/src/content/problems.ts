@@ -212,6 +212,25 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Choose “Try again”.',
     ],
   },
+  proxy: {
+    group: 'youtube',
+    meaning:
+      'Grabmux goes to the internet through a proxy, and the proxy did not answer or did not accept the name and password. Grabmux does not go around it.',
+    steps: [
+      'Open Settings, Internet and choose “Test the connection”.',
+      'Compare the address, name and password with those from the person who looks after your network.',
+      'If you need no proxy, choose “No proxy” there.',
+    ],
+  },
+  'proxy-kind': {
+    group: 'youtube',
+    meaning:
+      'FFmpeg, the program that fetches parts of a video and some streams, knows only plain HTTP proxies. Yours is of another kind, such as SOCKS5.',
+    steps: [
+      'Save the whole video instead of a part.',
+      'If your network also has an HTTP proxy, enter its address in Settings, Internet.',
+    ],
+  },
   refused: {
     group: 'youtube',
     meaning: "YouTube's download links work only for a while. They may have run out.",

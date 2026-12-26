@@ -52,6 +52,8 @@ export class SettingsStore {
       notifications: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
+      proxy: 'system',
+      onlyIPv4: false,
       severalPieces: true,
       speedLimit: null,
       fileDetails: true,

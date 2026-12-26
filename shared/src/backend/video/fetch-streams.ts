@@ -13,7 +13,7 @@ import { isPartProgress, isProgressLine, PART_PROGRESS_ARGS, PROGRESS_ARGS } fro
 import { SlowWatch } from './slow-watch'
 import { chosenStreams, isSamePlan, savePlan } from './stream-plan'
 import { trimUnfinished } from './work-folder'
-import { commonArgs, isMessage } from './yt-dlp'
+import { commonArgs, isMessage, ytDlp } from './yt-dlp'
 
 export const INFO_FILE = 'info.json'
 
@@ -146,7 +146,7 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
     // Several at once need the record of engines/keep-pieces.ts.
     const atOnce = isLimited() || !programs.ytDlp.keep ? 1 : pieces
     return runProgram({
-      file: programs.ytDlp.path,
+      ...ytDlp(programs),
       args: [
         ...commonArgs(programs, programs.ytDlp.keep),
         ...settings.args,

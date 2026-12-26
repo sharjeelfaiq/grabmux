@@ -21,6 +21,8 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - Another file of that plugin helps with parts of a video (GM-191). FFmpeg then reads the piece from the address
   that yt-dlp found, with the same headers. The address and the headers are kept out of the logs.
 - One more file says which part of its video a clip of YouTube is (GM-192).
+- A last file of the plugin stops FFmpeg when it would leave out the proxy (GM-202). FFmpeg knows plain HTTP proxies only and
+  goes to the site directly with any other, without a word.
 - `desktop/tests/unit/source-safety.test.ts` fails if any other file starts programs.
 
 ## Messages from the window are checked
@@ -155,6 +157,11 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   sign-in is sent only when the site wants one. What the site then does not call public is refused.
 - The password of a video (GM-168) goes from its field to yt-dlp for one reading. It is in no setting, database, file
   or log. While yt-dlp runs, other programs of the same user can see it in the list of running programs.
+- The address, name and password of an own proxy (GM-202) are in one encrypted file, as a sign-in is. The page learns only
+  that there is a password, never the password itself. If the address changes to another host, the saved password is forgotten,
+  so that no other proxy gets it.
+- yt-dlp gets the proxy in its environment, which other users of the PC cannot see, and not in its arguments. The logs
+  replace the name and password in such an address with dots.
 - A failed download stays in the history with the name of its log (GM-239). The log is deleted together
   with the entry, or when the video is saved after all.
 
@@ -185,6 +192,10 @@ failed download. This is read from the code and was not measured again.
 - YouTube's picture server names `csp.withgoogle.com` as a place for error reports.
   Chromium notes the address. In the runs that were checked it sent nothing there.
 - Windows proxy detection may look up the name `wpad` on the local network.
+- With an own proxy or "Only IPv4", the app's own requests go through `desktop/src/main/connection/` and not through
+  Chromium, which knows no password for SOCKS5. It checks certificates against the same lists: those of Node.js and those of
+  Windows. A test refuses one that nobody signed.
+- "Test the connection" asks `www.youtube.com` and `github.com`, only after a press.
 - yt-dlp chooses its own YouTube addresses, so a new version can use others.
   `desktop/tests/unit/source-safety.test.ts` checks only the addresses in Grabmux's own code.
 
@@ -211,6 +222,8 @@ here too, because the same code in `shared/` does it. This is different:
 - **New versions** of Grabmux are found on GitHub and must match the published checksum. Android asks
   the user and refuses an app that was not signed with the owner's key
   ([android/signing.md](android/signing.md)).
+- **A proxy** (GM-202): `Internet.kt` makes every request of the app, also those of React Native. The name and password are
+  sent to the proxy only, never to a site.
 - **Clear text:** the app refuses addresses without HTTPS. Only the build for the emulator allows them,
   for the video server of the tests.
 - **Network contacts:** the same as below, with one difference. It asks `api.github.com` for new

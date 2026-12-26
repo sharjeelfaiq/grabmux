@@ -56,6 +56,8 @@ const CAUSES: Record<
   extraction: reading('extraction'),
   unknown: { readError: 'ERROR: something that nobody has seen before' },
   network: downloading('network'),
+  proxy: downloading('proxy'),
+  'proxy-kind': downloading('proxy-kind'),
   refused: downloading('refused'),
   'disk-full': downloading('disk-full'),
   folder: {

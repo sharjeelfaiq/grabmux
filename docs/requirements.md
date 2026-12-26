@@ -332,6 +332,22 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
   download goes on from its files if the site still offers the same streams. This happens once for each download, and
   never after a bot check or with a speed limit.
 
+### The way to the internet
+
+- Settings, Internet has three choices: the proxy of the system, which is the usual one, an own proxy, and none. An own one
+  has an address with a port, and can be HTTP, HTTPS or SOCKS5. A name and a password are optional.
+- It counts for everything that Grabmux asks for: videos, pictures, new versions of yt-dlp and of Grabmux itself.
+- "Only IPv4" helps where a network offers IPv6 that does not work. Behind a proxy, the proxy decides that for itself.
+  FFmpeg, which downloads parts and some streams, has no such choice and picks the address by itself.
+- "Test the connection" asks YouTube and GitHub for a small page, and says whether the proxy, its password or a site is
+  the trouble.
+- FFmpeg knows plain HTTP proxies only. With another kind, a part of a video or such a stream fails with a clear message.
+  Grabmux never lets FFmpeg go around the proxy instead.
+- The proxy of the system can differ from site to site. yt-dlp gets the one that the system names for YouTube.
+- An address, a name and a password are not in the copy for another device.
+- This is for networks that need a proxy. Grabmux does not offer it against a block in a country or a bot check, and no
+  text says so.
+
 ### Clips and links with a start time
 
 - The link of a YouTube clip shows its video, with the clip as the chosen part. One button changes to the whole video and
@@ -484,6 +500,7 @@ Every failure shows a plain message, one next step and the log.
 | Copy-protected (DRM)                              | Says that Grabmux does not save it, and never tries to                                                                             |
 | A video cannot be read after a change at YouTube  | Offers the engine update, then tries once more                                                                                     |
 | The network drops                                 | Retries 3 times with growing delays, then keeps the partial file                                                                   |
+| The proxy does not answer or refuses the password | Says so, and names the place in Settings. It never tries without the proxy                                                         |
 | The drive is full or the folder cannot be used    | Pauses, and asks for free space or another folder                                                                                  |
 | The merge or the check fails                      | Keeps both streams and offers to merge again without downloading                                                                   |
 

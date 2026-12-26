@@ -53,7 +53,14 @@ type Events = {
 declare class GrabmuxEngine extends NativeModule<Events> {
   /** Repairing unpacks everything again. */
   prepare(repair: boolean): Promise<EnginePaths>
-  start(id: number, program: string, args: readonly string[], folder: string | null): Promise<void>
+  start(
+    id: number,
+    program: string,
+    args: readonly string[],
+    folder: string | null,
+    /** Added to the usual environment. */
+    env: Readonly<Record<string, string>>,
+  ): Promise<void>
   stop(id: number): Promise<void>
   /** Names of the app's programs that are running, for tests. */
   listPrograms(): Promise<string[]>
@@ -166,6 +173,19 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   notify(title: string, body: string, page: string): Promise<void>
   /** Tells the first state soon, and then each change, until it is called with false. */
   watchConnection(isWanted: boolean): Promise<void>
+  /** The mode is "system", "none" or the kind of an own proxy: "http", "https" or "socks5". */
+  setConnection(
+    mode: string,
+    host: string,
+    port: number,
+    user: string,
+    password: string,
+    onlyIPv4: boolean,
+  ): Promise<void>
+  /** The address of the proxy that Android uses for sites. */
+  systemProxy(): Promise<string | null>
+  /** Whether a site answers, and what is in the way if not. */
+  reach(address: string): Promise<'yes' | 'no' | 'no-proxy' | 'proxy-login'>
   takeOpened(): Promise<Opened | null>
   /** The text that another app copied since the last time, if it can hold a link. */
   readNewCopy(): Promise<string | null>

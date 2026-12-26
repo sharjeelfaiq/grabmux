@@ -5,6 +5,7 @@ import { CUT_PARTS } from './cut-parts'
 import { KEEP_PIECES } from './keep-pieces'
 import { MUSIC_LISTS } from './music-lists'
 import { NAME_LISTS } from './name-lists'
+import { PLAIN_PROXY } from './plain-proxy'
 import { POST_SITES } from './post-sites'
 import { RECORD_LIVE } from './record-live'
 import { SAY_PUBLIC } from './say-public'
@@ -126,6 +127,8 @@ export async function keepPlayers(folders: KeptPlayers): Promise<KeptPlayers | u
     await put('cut_parts.py', CUT_PARTS)
     await put('keep_pieces.py', KEEP_PIECES)
     await put('clips.py', CLIPS)
+    // yt-dlp loads them in the order of their names, and the recorder does not need FFmpeg.
+    await put('plain_proxy.py', PLAIN_PROXY)
     await put('record_live.py', RECORD_LIVE)
     return folders
   } catch {

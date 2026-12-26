@@ -8,6 +8,7 @@ import { Switch } from '../../ui/switch'
 import { Alert, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { Row } from '../rows'
+import { ConnectionTestRow, OnlyIPv4Row, ProxyRow } from './proxy-settings'
 
 const NOTE =
   "Downloads then wait while you use mobile data, or a Wi-Fi that costs data, such as another phone's hotspot. You can still allow a single video. Reading the details of a video always works."
@@ -66,6 +67,9 @@ export function InternetSettings() {
             />
           }
         />,
+        <ProxyRow key="proxy" />,
+        <OnlyIPv4Row key="ipv4" />,
+        <ConnectionTestRow key="test" />,
       ]}
     </Lines>
   )

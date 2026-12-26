@@ -8,6 +8,7 @@ Object.assign(globalThis, {
     onDownloadEvent: () => () => undefined,
     onQueueChange: () => () => undefined,
     getPicture: () => Promise.resolve(null),
+    getProxy: () => Promise.resolve({ proxy: null, problem: null }),
     ...{ setSettings, liftSpeedLimit },
   },
 })

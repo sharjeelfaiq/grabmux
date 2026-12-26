@@ -7,6 +7,8 @@ export const words = {
   /** What happens to a file that the user deletes. */
   deletedFile: 'It goes to the Recycle Bin, and you can bring it back from there.',
   deletedFiles: 'They go to the Recycle Bin, and you can bring them back from there.',
+  /** The first choice for the proxy. */
+  systemProxy: 'Same as Windows',
   /** Beside the time at which the queue starts. */
   untilStart: 'Keep Grabmux open and the PC switched on until then.',
   /** Beside the streams that have not started yet. */

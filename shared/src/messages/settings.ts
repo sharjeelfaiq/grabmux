@@ -3,6 +3,7 @@ import { usualContainerSchema, qualityChoiceSchema } from '../quality'
 import { subtitleFormatSchema, usualLanguagesSchema } from '../subtitles'
 import { sponsorKindSchema, sponsorWishSchema } from '../sponsors'
 import { presetsSchema } from '../preset'
+import { proxyModeSchema } from '../proxy'
 import { speedLimitSchema } from '../speed-limit'
 import { themeSchema } from '../theme'
 
@@ -41,6 +42,10 @@ export const settingsSchema = z.object({
   copiedLinks: copiedLinksSchema,
   /** Downloads wait while the connection can cost data. */
   onlyFreeConnection: z.boolean(),
+  /** Its address is kept encrypted, see backend/proxy/. */
+  proxy: proxyModeSchema,
+  /** For connections where IPv6 does not work well. */
+  onlyIPv4: z.boolean(),
   /** For sites that send a video in many small pieces. */
   severalPieces: z.boolean(),
   /** For everything that is downloaded, except the recording of a stream. */

@@ -92,6 +92,8 @@ describe('openDatabase', () => {
       notifications: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
+      proxy: 'system',
+      onlyIPv4: false,
       severalPieces: true,
       presets: [...FIRST_PRESETS],
       defaultPreset: null,
