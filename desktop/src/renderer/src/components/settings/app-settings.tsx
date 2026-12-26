@@ -1,6 +1,7 @@
 import type { CopiedLinks } from '@shared/api'
 import { AppVersion } from '@/components/app-update'
 import { EngineVersions } from '@/components/engine-versions'
+import { AiSettings } from '@/components/settings/ai-settings'
 import { Note, SettingLine, SwitchLine } from '@/components/settings/line'
 import { PickOne } from '@/components/settings/pick-one'
 import { SignInSettings } from '@/components/settings/sign-in-settings'
@@ -57,6 +58,7 @@ export function AppSettings() {
         onChange={(isOn) => void setNotifications(isOn)}
       />
       <SignInSettings />
+      <AiSettings />
       <SettingLine
         name="Versions"
         value={status?.update ? `${status.update} is available` : status?.installed}

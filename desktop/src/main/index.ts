@@ -21,6 +21,7 @@ import {
 } from '@shared/api'
 import { APP_ID, APP_NAME } from '@shared/app-info'
 import { linkFromAddress } from '@shared/video-link'
+import { aiSetup } from './ai/ai-setup'
 import { APP_URL, registerAppScheme, serveApp } from './app-protocol'
 import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './backend/connect'
@@ -49,7 +50,7 @@ import { encryptedFiles } from './encrypted-files'
 import { createKeepAwake } from './keep-awake'
 import { licenceFiles } from './licences'
 import { createCopyWatch, newCopies } from './copied-links'
-import { watchFile, watchMetered } from './metered'
+import { watchConnection } from './metered'
 import { createNotifier } from './notifications'
 import { removeOldProgramFolders } from './platform/program-folder'
 import { OwnConnection } from '@shared/backend/proxy/own-connection'
@@ -190,8 +191,6 @@ function startBackend(): void {
       ),
   )
   watchCopies(settings.get().copiedLinks)
-  // Window tests say themselves what the connection costs.
-  const testConnection = app.isPackaged ? undefined : process.env['GRABMUX_TEST_CONNECTION']
   const ownFolders = app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data]
   const work = new Backend({
     version: app.getVersion(),
@@ -247,7 +246,8 @@ function startBackend(): void {
     readNewCopy,
     writeClipboard: (text) => clipboard.writeText(text),
     ...(testPrograms && { queuePauseMs: 0 }),
-    watchConnection: testConnection ? watchFile(testConnection) : watchMetered(),
+    watchConnection: watchConnection(app.isPackaged),
+    aiSetup: aiSetup(app.isPackaged),
     logFolder: join(data, 'logs'),
     ownFolders,
     send: (event: DownloadEvent) => {

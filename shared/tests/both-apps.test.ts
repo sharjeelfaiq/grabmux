@@ -7,7 +7,9 @@ import { expect, it } from 'vitest'
 // in docs/android/requirements-check.md.
 const ONLY_ONE: Record<string, string> = {
   drop: 'Windows: a file is dropped on the window. On Android it is shared to Grabmux',
-  aiApps: 'Windows: AI apps on a phone cannot start a program there (GM-269)',
+  setAiApps: 'Windows: AI apps on a phone cannot start a program there (GM-269)',
+  getAiSetup: 'Windows: the same',
+  copyAiSetup: 'Windows: the same',
   pageAbove: "Android: the phone's own way back",
   showUndoFor: 'Android: the user can ask the phone for more time to read',
   dateInSentence: 'Both: Windows uses it only through other texts',
@@ -67,9 +69,9 @@ it('offers every action and setting in both apps', () => {
 })
 
 it('uses what the screens share in both apps, except where a system does not allow it', () => {
-  const missing = [...new Set([...offers, ...settings.filter((name) => !both.has(name))])].filter(
-    usedByOne,
-  )
+  const missing = [
+    ...new Set([...offers, ...[...actions, ...settings].filter((name) => !both.has(name))]),
+  ].filter(usedByOne)
   expect(missing.filter((name) => !(name in ONLY_ONE))).toEqual([])
   // A reason that is not needed any more has to go.
   expect(Object.keys(ONLY_ONE).filter((name) => !missing.includes(name))).toEqual([])

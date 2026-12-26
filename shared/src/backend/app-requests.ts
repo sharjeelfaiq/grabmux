@@ -78,6 +78,13 @@ export class AppRequests {
   'backup:open': Answer<'backup:open'> = () => this.backups.open()
   'backup:add-videos': Answer<'backup:add-videos'> = () => this.backups.addVideos()
 
+  'ai:setup': Answer<'ai:setup'> = async () => this.options.aiSetup ?? null
+  'ai:copy-setup': Answer<'ai:copy-setup'> = async ({ app }) => {
+    const { aiSetup, writeClipboard } = this.options
+    if (aiSetup) await writeClipboard(aiSetup[app])
+    return null
+  }
+
   'about:get': Answer<'about:get'> = () => describeApp(this.options)
   'licence:open': Answer<'licence:open'> = ({ name }) => openLicence(this.options, name)
   'feedback:open': Answer<'feedback:open'> = () => openPage(this.options, 'feedback')
