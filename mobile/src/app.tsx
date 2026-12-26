@@ -1,8 +1,10 @@
+import { targetIn } from '@shared/send-address'
 import { useAppStore, type HomePart } from '@shared/ui/app-store'
 import { offerCopiedLink } from '@shared/ui/copied-link'
 import { onStarted, partWithNews } from '@shared/ui/home'
 import { useLinkFileStore } from '@shared/ui/link-file-store'
 import { loadAtStart } from '@shared/ui/load-at-start'
+import { useSendStore } from '@shared/ui/send-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { StatusBar } from 'expo-status-bar'
 import { setBackgroundColorAsync } from 'expo-system-ui'
@@ -27,6 +29,7 @@ import { KeptPanel } from './components/kept-panel'
 import { BackupDialog } from './components/settings/backup'
 import { PresetPanel } from './components/settings/preset-settings'
 import { RunningNow } from './components/top-bar'
+import { SendPanel } from './components/send-panel'
 import { VideoPanel } from './components/video-panel'
 import { AboutPage } from './pages/about-page'
 import { ListsPage, PlannedPage, UnfinishedPage } from './pages/extra-pages'
@@ -113,6 +116,7 @@ function useConnections(): void {
         if (await useLinkFileStore.getState().take()) showHome()
         return
       }
+      if (targetIn(link)) return void useSendStore.getState().start(link)
       showHome()
       useVideoStore.getState().changeLink(link, true)
     }
@@ -196,6 +200,7 @@ function Frame() {
       {!shown && <VideoPanel />}
       {!shown && <ChangePanel />}
       {!shown && <KeptPanel />}
+      {!shown && <SendPanel />}
       {!shown && <PresetPanel />}
       {!shown && <BackupDialog />}
     </KeyboardAvoidingView>

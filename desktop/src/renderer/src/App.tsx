@@ -5,6 +5,7 @@ import { PresetPanel } from '@/components/settings/preset-settings'
 import { ChangePanel } from '@/components/change-panel'
 import { DropFile } from '@/components/drop-file'
 import { openList } from '@/components/other-lists'
+import { SendPanel } from '@/components/send-panel'
 import { TopBar } from '@/components/top-bar'
 import { UndoBar } from '@/components/undo-bar'
 import { VideoPanel } from '@/components/video-panel'
@@ -96,6 +97,7 @@ export function App() {
       <VideoPanel />
       <ChangePanel />
       <KeptPanel />
+      <SendPanel />
       <PresetPanel />
       <BackupDialog />
     </div>

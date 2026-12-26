@@ -11,6 +11,8 @@ import {
   useFailedRow,
 } from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
+import { useSendStore } from '@shared/ui/send-store'
+import { sendName } from '@shared/ui/send-view'
 import { useVideoStore } from '@shared/ui/video-store'
 import { canWatch, useOpenSaved } from '@shared/ui/watch-store'
 import { isStatus } from '@shared/status'
@@ -102,6 +104,7 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
             )}
           {canWatch(item) && entry('Open in another app', () => void open(item, 'open'))}
           {entry('Show in folder', () => void open(item, 'show'))}
+          {entry(sendName(), () => useSendStore.getState().show(id))}
         </>
       )}
       {!isStatus(videoId) && (

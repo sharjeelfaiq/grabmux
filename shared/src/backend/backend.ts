@@ -161,6 +161,10 @@ export class Backend extends QueueRequests implements Handlers {
       const problem = 'A video is downloading. Install the new version when it has finished.'
       return { ...appUpdates.status(), problem }
     }
+    if (this.options.sending.isMoving) {
+      const problem = 'A video is being sent. Install the new version when it has arrived.'
+      return { ...appUpdates.status(), problem }
+    }
     if (appUpdates.status().isReady) {
       // Nothing can start any more, so the restart cannot stop a download.
       if (!this.options.systemEndsApp) await this.stopEverything()
@@ -230,6 +234,7 @@ export class Backend extends QueueRequests implements Handlers {
       this.lists.kept.stop(),
       this.queue.stopReading(),
       this.downloads.stopForLater(),
+      this.options.sending.close(),
     ])
     this.updateAwake()
     await this.options.sessions.cleanUp().catch(() => undefined)

@@ -3,9 +3,8 @@ import { sha256 } from '@platform/system'
 import type { Settings } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { movedSettingsSchema, type MovedSettings } from '@shared/messages/backup'
-import { videoIdSchema } from '@shared/messages/video-id'
 import { qualityChoiceSchema } from '@shared/quality'
-import { isStatus } from '@shared/status'
+import { savedIdSchema } from '@shared/saved-id'
 
 /** Goes up when an older version of Grabmux could misunderstand the file. */
 const FORMAT = 1
@@ -13,10 +12,8 @@ const FORMAT = 1
 /** A file inside the save folder, as folders and a name with "/" between them. */
 const place = z.string().max(1000)
 const title = z.string().max(500)
-/** The file can come from anybody. No site has such characters in the name of a video. */
-const knownId = videoIdSchema.refine((id) => isStatus(id) || !/[\s"'<>\\]/.test(id))
 const memorySchema = z.object({
-  videoId: knownId,
+  videoId: savedIdSchema,
   quality: qualityChoiceSchema,
   /** In milliseconds. */
   finishedAt: z.number().int().min(0),

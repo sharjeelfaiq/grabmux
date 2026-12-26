@@ -181,7 +181,8 @@ test('the answer can be remembered, and Settings change it', async () => {
   await openSettings(page, 'App', 'Close button')
   const choice = (name: string) => page.getByRole('radio', { name, exact: true })
   await expect(choice('Keep running')).toBeChecked()
-  await choice('Exit').check({ force: true })
+  // It is chosen as soon as it is stored, and a busy PC needs a moment for that.
+  await choice('Exit').click({ force: true })
   await expect(choice('Exit')).toBeChecked()
   const closed = app.waitForEvent('close')
   await close()

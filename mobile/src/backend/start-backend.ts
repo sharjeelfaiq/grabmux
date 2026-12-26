@@ -4,7 +4,6 @@ import {
   PAGE_EVENT,
   QUEUE_EVENT,
   SOUND_EVENT,
-  type LicenceName,
   type NoticePage,
   type RequestName,
 } from '@shared/api'
@@ -20,7 +19,6 @@ import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { keepPrograms, type Programs } from '@shared/backend/engines/programs'
 import { latestRelease, previewOf, type Fetch } from '@shared/backend/engines/releases'
 import { EngineUpdates } from '@shared/backend/engines/updates'
-import type { EngineInfo } from '@shared/backend/options'
 import { OutageNotice } from '@shared/backend/outage-notice'
 import { OwnConnection } from '@shared/backend/proxy/own-connection'
 import { QueueStore } from '@shared/backend/queue/queue-store'
@@ -33,7 +31,6 @@ import { isStatus } from '@shared/status'
 import * as Clipboard from 'expo-clipboard'
 import { join } from 'node:path'
 import { Appearance, AppState, Linking } from 'react-native'
-import engines from '../../engines.json'
 import engine, { type Opened } from '../../modules/grabmux-engine'
 import { openDatabase } from '../database/open-database'
 import { EngineStore, YT_DLP } from '../engines/engine-store'
@@ -44,32 +41,12 @@ import { createUpdater, type Web } from './app-updater'
 import { connectionPort } from './connection'
 import { Events } from './events'
 import { linkIn } from './opened-link'
+import { engineInfo, LICENCES } from './own-programs'
+import { createPhoneSending } from './phone-sending'
 import { PlannedNotice } from './planned-notice'
 import { QueueAlarm } from './queue-alarm'
 import { createSaveStatus, statusPicture } from './save-status'
 import { WorkNotice } from './work-notice'
-
-const engineInfo: EngineInfo[] = [
-  { name: 'yt-dlp', title: 'yt-dlp', program: 'ytDlp', ...pick('yt-dlp') },
-  { name: 'python', title: 'Python', ...pick('python') },
-  { name: 'quickjs', title: 'QuickJS', program: 'js', ...pick('quickjs') },
-  { name: 'ffmpeg', title: 'FFmpeg', program: 'ffmpeg', ...pick('ffmpeg') },
-]
-
-function pick(name: keyof typeof engines) {
-  const { version, licence } = engines[name]
-  return { version, licence }
-}
-
-/** They are in the app as assets, see scripts/licences.mjs. */
-const LICENCES: Partial<Record<LicenceName, string>> = {
-  grabmux: 'licence:grabmux.txt',
-  'yt-dlp': 'licence:yt-dlp.txt',
-  python: 'licence:python.txt',
-  quickjs: 'licence:quickjs.txt',
-  ffmpeg: 'licence:ffmpeg.txt',
-  packages: 'licence:packages.txt',
-}
 
 /** Any app can open Grabmux and write something here. */
 const isNoticePage = (page: string): page is NoticePage => page === 'download' || page === 'queue'
@@ -197,6 +174,7 @@ export function startBackend(options: StartOptions) {
     failed: new FailedStore(database),
     kept: new KeptListStore(database),
     pictures,
+    sending: createPhoneSending({ history, pictures, settings }, database, events),
     sponsorBlock: new SponsorBlock({ fetch: request }),
     fetchCover: (id, addresses) => fetchCover(id, addresses, request),
     openFile: async (file) => {

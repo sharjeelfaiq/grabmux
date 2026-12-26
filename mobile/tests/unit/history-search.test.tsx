@@ -8,6 +8,7 @@ Object.assign(globalThis, {
   grabmux: {
     onDownloadEvent: () => () => undefined,
     onQueueChange: () => () => undefined,
+    onSending: () => () => undefined,
     getPicture: () => Promise.resolve(null),
     getHistory: () => Promise.resolve(items),
     getFailed: () => Promise.resolve([]),

@@ -59,6 +59,8 @@ export const phone = {
   savingFails: null as string | null,
   hasEngine: fs.existsSync(join(host, 'libgrabmux_ffmpeg.so')),
   send: (event: string, message?: unknown) => events.emit(event, message),
+  /** Where a saved file is on this computer. */
+  pathOf: (uri: string): string => saved.get(uri) ?? uri,
 }
 
 const fail = (code: string, path: string) => new Error(`${code} (${path})`)

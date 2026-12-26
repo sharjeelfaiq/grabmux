@@ -23,6 +23,7 @@ import type { Notice } from './notices'
 import type { OutageNotice } from './outage-notice'
 import type { OwnConnection } from './proxy/own-connection'
 import type { QueueStore } from './queue/queue-store'
+import type { Sending } from './send/sending'
 import type { Sessions } from './session/sessions'
 import type { SponsorBlock } from './sponsor-block'
 
@@ -79,6 +80,8 @@ export interface BackendOptions {
   licenceFiles: Partial<Record<LicenceName, string>>
   updates: EngineUpdates
   sessions: Sessions
+  /** To and from another device. The PC and the phone have different sides of it. */
+  sending: Sending
   outage: OutageNotice
   sponsorBlock: SponsorBlock
   /** Shows the file picker of the system for a cookie file. Null when the user closes it. */

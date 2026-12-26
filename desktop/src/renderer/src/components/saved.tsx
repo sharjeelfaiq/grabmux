@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useHistoryList } from '@shared/ui/history-list'
 import { STILL_KNOWN } from '@shared/ui/saved-before'
 import { useHistoryStore } from '@shared/ui/history-store'
+import { useSendStore } from '@shared/ui/send-store'
+import { sendName } from '@shared/ui/send-view'
 import { DeleteDialog } from '@/components/delete-dialog'
 import { OrderMenu } from '@/components/history-order'
 import { FailedTile, SavedTile } from '@/components/saved-tile'
@@ -73,6 +75,9 @@ export function Saved() {
           Clear history
         </Button>
       )}
+      <Button variant="plain" className="-ml-2" onClick={() => useSendStore.getState().show()}>
+        {sendName()}
+      </Button>
       <DeleteDialog />
       {isAsking && <ClearDialog onClose={() => setIsAsking(false)} />}
     </section>

@@ -3,6 +3,7 @@ import { SYSTEM } from '@platform/system'
 import type { BackupAddReply, BackupOpenReply, BackupSaveReply } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import type { BackendOptions, PickedText } from '../options'
+import { isSafeName, isSafePart } from '../safe-name'
 import { readBackup, writeBackup, type Backup } from './backup-file'
 
 /** A copy of the longest history has a few megabytes, and any file can be chosen. */
@@ -106,10 +107,7 @@ export class Backups {
 
 const nameOf = (place: string): string => place.split('/').at(-1) ?? place
 
-const ENDINGS =
-  /\.(mp4|mkv|webm|mov|3gp|mp3|m4a|opus|ogg|flac|wav|aac|aiff|mka|jpe?g|png|webp|gif|heic)$/i
-const PART = /^(?!\.{1,2}$)[^<>:"|?*\\/\p{Cc}]{1,255}$/u
 const isSafe = (place: string): boolean => {
   const parts = place.split('/')
-  return parts.length <= 6 && parts.every((part) => PART.test(part)) && ENDINGS.test(place)
+  return parts.length <= 6 && parts.every(isSafePart) && isSafeName(nameOf(place))
 }

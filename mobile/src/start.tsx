@@ -9,6 +9,8 @@ import { setSaveStatus } from './store/save-status'
 /** What is different on a phone from what the desktop app says. */
 function chooseWords(): void {
   words.unfinishedPlace = 'on this phone'
+  words.otherDevice = 'PC'
+  words.thisDevice = 'phone'
   words.deletedFile = 'It is deleted from this phone, and you cannot bring it back.'
   words.deletedFiles = 'They are deleted from this phone, and you cannot bring them back.'
   words.whileRecording =

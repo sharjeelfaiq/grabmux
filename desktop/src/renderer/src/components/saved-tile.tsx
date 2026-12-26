@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { FailedList, HistoryList } from '@shared/api'
 import { formatDuration } from '@shared/format-duration'
 import { qualityName } from '@shared/quality'
+import { isStatus } from '@shared/status'
 import { linkTo } from '@shared/video-link'
 import { useCopyStore } from '@shared/ui/copy-store'
 import { dateText } from '@shared/ui/date-text'
@@ -13,6 +14,8 @@ import {
   useFailedRow,
 } from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
+import { useSendStore } from '@shared/ui/send-store'
+import { sendName } from '@shared/ui/send-view'
 import { useVideoStore } from '@shared/ui/video-store'
 import { canWatch, useOpenSaved } from '@shared/ui/watch-store'
 import { LogButtons } from '@/components/failure-message'
@@ -97,8 +100,11 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
     <MoreMenu title={title}>
       {canWatch(item) && entry('Open in another app', () => open(item, 'open'))}
       {!isMissing && entry('Show in folder', () => open(item, 'show'))}
-      {entry('Download again', () => useVideoStore.getState().changeLink(linkTo(videoId), true))}
-      {entry('Copy link', () => copyLink(item))}
+      {!isMissing && entry(sendName(), () => useSendStore.getState().show(id))}
+      {/* A status that a phone has sent has no address. */}
+      {!isStatus(videoId) &&
+        entry('Download again', () => useVideoStore.getState().changeLink(linkTo(videoId), true))}
+      {!isStatus(videoId) && entry('Copy link', () => copyLink(item))}
       {entry('Remove from list', () => remove(id))}
       {!isMissing && entry('Delete file', () => askToDelete(item))}
       <MenuNote>

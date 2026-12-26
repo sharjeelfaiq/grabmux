@@ -342,6 +342,8 @@ describe('linkFromAddress', () => {
     'grabmux:',
     'grabmux://video',
     'grabmux://video/',
+    // The code for a phone means nothing to a PC.
+    `grabmux://connect/192.168.0.5/47653/${'0a'.repeat(32)}`,
     'grabmux://video/tooshort',
     'grabmux://video/aqz-KE-bpKQ/',
     'grabmux://video/aqz-KE-bpKQ?download=1',
