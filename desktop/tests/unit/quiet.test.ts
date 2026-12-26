@@ -20,11 +20,11 @@ it('does not wait for ever, and knows nothing without the program', async () => 
   expect(await askWindows(() => spawn('there-is-no-such-program'))()).toBe('unknown')
 }, 10_000)
 
-// The computers of GitHub have the newest Windows, nobody calls there, and nothing is switched on.
+// Which of the two it is depends on the computer: those of GitHub have Do not disturb on.
 it.runIf(process.platform === 'win32')(
   'gets an answer from Windows itself',
   async () => {
-    expect(await askWindows()()).toBe('free')
+    expect(['free', 'quiet']).toContain(await askWindows()())
   },
   10_000,
 )
