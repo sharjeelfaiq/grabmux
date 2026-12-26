@@ -205,7 +205,7 @@ export function fakeEngine(folder: string, videos: Record<string, Behaviour>): s
   const sound = ['-c:a', 'aac']
   makeMedia(join(folder, 'video.m4a'), [...AUDIO_INPUT, ...sound])
   for (const name of ['video.mkv', 'video.mp4']) {
-    makeMedia(join(folder, name), [...VIDEO_INPUT, ...AUDIO_INPUT, '-c:v', 'mpeg4', ...sound])
+    makeMedia(join(folder, name), [...VIDEO_INPUT, ...AUDIO_INPUT, '-c:v', 'libopenh264', ...sound])
   }
 
   const version = 'test'

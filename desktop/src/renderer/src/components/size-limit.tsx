@@ -8,34 +8,38 @@ import {
   typeLimit,
   type SizeLimitChoices,
 } from '@shared/ui/size-limit'
+import { Named } from '@/components/ui/named'
 import { NativeSelect } from '@/components/ui/native-select'
 import { TextField } from '@/components/ui/text-field'
 
-/** The largest size of the file. */
-export function SizeLimit(choices: SizeLimitChoices) {
+/** The largest size of the file. Among other choices, its name stands beside it. */
+export function SizeLimit({ isNamed, ...choices }: SizeLimitChoices & { isNamed?: boolean }) {
   const { maxMb, chooseMaxMb } = choices
   const value = limitValue(choices)
   const [isOwn, setIsOwn] = useState(value === OWN)
   const [text, setText] = useState(value === OWN ? `${maxMb}` : '')
   const [isWrong, setIsWrong] = useState(false)
+  const select = (
+    <NativeSelect
+      aria-label="Largest size"
+      value={isOwn ? OWN : value}
+      onChange={({ target }) => {
+        setIsOwn(target.value === OWN)
+        setText('')
+        setIsWrong(false)
+        chooseMaxMb(Number(target.value) || null)
+      }}
+    >
+      {LIMIT_OPTIONS.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </NativeSelect>
+  )
   return (
     <>
-      <NativeSelect
-        aria-label="Largest size"
-        value={isOwn ? OWN : value}
-        onChange={({ target }) => {
-          setIsOwn(target.value === OWN)
-          setText('')
-          setIsWrong(false)
-          chooseMaxMb(Number(target.value) || null)
-        }}
-      >
-        {LIMIT_OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </NativeSelect>
+      {isNamed ? <Named name="Largest size">{select}</Named> : select}
       {isOwn && (
         <label className="flex items-center gap-2">
           <TextField

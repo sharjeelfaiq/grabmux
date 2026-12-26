@@ -16,6 +16,8 @@ describe('window safety settings', () => {
     expect(policy).toContain("default-src 'none'")
     expect(policy).toContain("script-src 'self';")
     expect(policy).toContain("connect-src 'none'")
+    // Only the videos of the history, see saved-files.test.ts.
+    expect(policy).toContain('media-src saved:;')
     expect(policy).not.toContain('unsafe')
   })
 

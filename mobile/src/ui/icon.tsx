@@ -1,12 +1,12 @@
 import { ICONS, type IconName } from '@shared/ui/icons'
 import { Pressable, type PressableProps, type ViewStyle } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
-import { TAG, useColours, type ColourName } from './colours'
+import { ON_PICTURE, TAG, useColours, type ColourName } from './colours'
 
 interface IconProps {
   name: IconName
   size?: number
-  colour?: ColourName
+  colour?: ColourName | typeof ON_PICTURE
   /** Of its lines. */
   weight?: number
 }
@@ -14,6 +14,7 @@ interface IconProps {
 /** Only a drawing. What it means is said by the words beside it, or by the button around it. */
 export function Icon({ name, size = 24, colour = 'foreground', weight = 2 }: IconProps) {
   const colours = useColours()
+  const drawn = colour === ON_PICTURE ? ON_PICTURE : colours[colour]
   const { line, solid }: { line?: string; solid?: string } = ICONS[name]
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -21,13 +22,13 @@ export function Icon({ name, size = 24, colour = 'foreground', weight = 2 }: Ico
         <Path
           d={line}
           fill="none"
-          stroke={colours[colour]}
+          stroke={drawn}
           strokeWidth={weight}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       )}
-      {solid && <Path d={solid} fill={colours[colour]} />}
+      {solid && <Path d={solid} fill={drawn} />}
     </Svg>
   )
 }
@@ -81,7 +82,7 @@ export const CloseOnPicture = ({ onPress }: { onPress: () => void }) => (
       <Path
         d={ICONS.close.line}
         fill="none"
-        stroke="#ffffff"
+        stroke={ON_PICTURE}
         strokeWidth={2}
         strokeLinecap="round"
       />

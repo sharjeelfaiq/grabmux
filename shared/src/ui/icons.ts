@@ -29,6 +29,14 @@ export const ICONS = {
   close: { line: 'M6 6l12 12M18 6 6 18' },
   back: { line: 'm15 5-7 7 7 7' },
   next: { line: 'm9 5 7 7-7 7' },
+  up: { line: 'm5 15 7-7 7 7' },
+  down: { line: 'm5 9 7 7 7-7' },
+  play: { solid: 'M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7z' },
+  pause: { solid: 'M7.5 5h2.6v14H7.5zM13.9 5h2.6v14h-2.6z' },
+  sound: {
+    line: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9.2a4 4 0 0 1 0 5.6M18 6.7a7.5 7.5 0 0 1 0 10.6',
+  },
+  muted: { line: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.7l4.6 4.6M20.6 9.7 16 14.3' },
 } satisfies Record<string, Drawing>
 
 export type IconName = keyof typeof ICONS

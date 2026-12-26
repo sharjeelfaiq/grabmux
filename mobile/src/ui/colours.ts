@@ -36,4 +36,6 @@ export const RADIUS = { small: 6, medium: 8, large: 12, sheet: 20 } as const
 
 /** The ground of words on a picture, and what darkens the page below a sheet. */
 export const TAG = 'rgba(10, 12, 11, 0.86)'
+/** What is drawn on a video, in both designs. */
+export const ON_PICTURE = '#ffffff'
 export const BACKDROP = 'rgba(0, 0, 0, 0.58)'

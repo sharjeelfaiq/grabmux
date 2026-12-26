@@ -33,7 +33,7 @@ async function show(all: HistoryList) {
   useHistoryStore.setState({ items: all, view: WHOLE_HISTORY })
   await render(<Saved />)
 }
-const titles = () => screen.queryAllByLabelText(/^Open file: /).length
+const titles = () => screen.queryAllByLabelText(/^Watch: /).length
 async function choose(option: string) {
   await fireEvent.press(screen.getByRole('button', { name: /^Order and site/ }))
   await fireEvent.press(screen.getByRole('radio', { name: option }))
@@ -47,9 +47,9 @@ it('filters and sorts a long history', async () => {
   expect(titles()).toBe(1)
   await choose('All sites')
   await choose('Largest first')
-  expect(screen.getAllByLabelText(/^Open file: /)[0]).toHaveProp(
+  expect(screen.getAllByLabelText(/^Watch: /)[0]).toHaveProp(
     'accessibilityLabel',
-    'Open file: Kites 12',
+    'Watch: Kites 12',
   )
 })
 
@@ -96,7 +96,7 @@ it('deletes a file only after a question that says what happens', async () => {
   await ask()
   items = [saved(2)]
   await fireEvent.press(screen.getByRole('button', { name: 'Delete the file' }))
-  await screen.findByLabelText('Open file: Kites 2')
+  await screen.findByLabelText('Watch: Kites 2')
   expect(deleteSavedFiles).toHaveBeenLastCalledWith({ id: 1 })
   expect(titles()).toBe(1)
   expect(within(screen.root!).queryByText('Kites 1')).toBeNull()

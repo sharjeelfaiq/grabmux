@@ -13,6 +13,7 @@ module.exports = {
     // What only Android has. Programs and files are real ones of this computer.
     '(.*)/modules/grabmux-engine$': '<rootDir>/tests/native/engine.ts',
     '^expo-sqlite$': '<rootDir>/tests/native/sqlite.ts',
+    '^expo-video$': '<rootDir>/tests/native/video.tsx',
     '^zod$': '<rootDir>/node_modules/zod',
     '^zustand$': '<rootDir>/node_modules/zustand',
   },

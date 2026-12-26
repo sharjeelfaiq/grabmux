@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { protocol } from 'electron'
+import { WATCH_SCHEME } from '@shared/watch-address'
 
 export const APP_SCHEME = 'app'
 export const APP_URL = `${APP_SCHEME}://grabmux/index.html`
@@ -15,9 +16,11 @@ const CONTENT_TYPES: Record<string, string> = {
 }
 
 /** Must run before the app is ready. */
-export function registerAppScheme(): void {
+export function registerSchemes(): void {
   protocol.registerSchemesAsPrivileged([
     { scheme: APP_SCHEME, privileges: { standard: true, secure: true } },
+    // Videos are read in parts while they play.
+    { scheme: WATCH_SCHEME, privileges: { standard: true, secure: true, stream: true } },
   ])
 }
 

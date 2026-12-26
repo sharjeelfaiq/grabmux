@@ -1,0 +1,67 @@
+import { createReadStream } from 'node:fs'
+import { stat } from 'node:fs/promises'
+import { extname } from 'node:path'
+import { Readable } from 'node:stream'
+import { protocol } from 'electron'
+import { WATCH_SCHEME } from '@shared/watch-address'
+
+/** What the history knows about a saved video. */
+export interface SavedFiles {
+  list: () => { id: number; file: string; files?: { file: string }[] | null | undefined }[]
+}
+
+const TYPES: Record<string, string> = {
+  '.mp4': 'video/mp4',
+  '.mov': 'video/mp4',
+  '.mkv': 'video/webm',
+  '.webm': 'video/webm',
+}
+
+const none = () => new Response(null, { status: 404 })
+
+/** The part that a player asks for, or null if there is no such part. */
+export function partOf(range: string | null, size: number): { start: number; end: number } | null {
+  if (range === null) return { start: 0, end: size - 1 }
+  const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(range) ?? []
+  if (!from && !to) return null
+  const start = from ? Number(from) : Math.max(size - Number(to), 0)
+  const end = from && to ? Math.min(Number(to), size - 1) : size - 1
+  return start <= end ? { start, end } : null
+}
+
+/**
+ * Gives the page the videos of the history to play, and nothing else on this PC. The address names an
+ * entry and one of its files by number, never a path.
+ */
+export function savedFileAnswer(saved: SavedFiles) {
+  return async ({ url, headers }: Pick<Request, 'url' | 'headers'>): Promise<Response> => {
+    const [, id, index] = /^\/(\d+)\/(\d+)$/.exec(new URL(url).pathname) ?? []
+    const item = saved.list().find((one) => one.id === Number(id))
+    const file = (item?.files ?? (item ? [item] : []))[Number(index)]?.file
+    const type = file && TYPES[extname(file).toLowerCase()]
+    if (!type) return none()
+    const size = await stat(file).then(
+      (found) => (found.isFile() ? found.size : 0),
+      () => 0,
+    )
+    if (size === 0) return none()
+    const range = headers.get('range')
+    const part = partOf(range, size)
+    if (!part) {
+      return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } })
+    }
+    const stream = createReadStream(file, part)
+    return new Response(Readable.toWeb(stream) as ReadableStream, {
+      status: range === null ? 200 : 206,
+      headers: {
+        'Content-Type': type,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': `${part.end - part.start + 1}`,
+        ...(range !== null && { 'Content-Range': `bytes ${part.start}-${part.end}/${size}` }),
+      },
+    })
+  }
+}
+
+export const serveSavedFiles = (saved: SavedFiles): void =>
+  protocol.handle(WATCH_SCHEME, savedFileAnswer(saved))

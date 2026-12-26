@@ -26,6 +26,7 @@ export const phone = {
   /** Whether the connection costs data. Told only while the app watches it. */
   connection: 'free' as 'free' | 'costs-data' | 'none',
   isWatchingConnection: false,
+  isWatchingHeadphones: false,
   connect(connection: 'free' | 'costs-data' | 'none') {
     phone.connection = connection
     if (phone.isWatchingConnection) events.emit('onConnection', { connection })
@@ -273,6 +274,9 @@ const engine = {
   askToStartOnTime: async () => void (phone.canStartOnTime = true),
   notify: async (title: string, body: string, page: string) =>
     void phone.notices.push({ title, body, page }),
+  async watchHeadphones(isWanted: boolean) {
+    phone.isWatchingHeadphones = isWanted
+  },
   async watchConnection(isWanted: boolean) {
     phone.isWatchingConnection = isWanted
     if (isWanted) events.emit('onConnection', { connection: phone.connection })

@@ -1,5 +1,4 @@
-import type { HistoryList } from '@shared/api'
-import { deleteTexts, useHistoryList } from '@shared/ui/history-list'
+import { useHistoryList } from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { STILL_KNOWN } from '@shared/ui/saved-before'
 import { useState } from 'react'
@@ -9,6 +8,7 @@ import { Dialog } from '../ui/dialog'
 import { moveNext } from '../ui/motion'
 import { Alert, Text } from '../ui/text'
 import { WordTabs } from '../ui/word-tabs'
+import { DeleteDialog } from './delete-dialog'
 import { OrderButton } from './history-order'
 import { FailedTile, SavedTile } from './saved-tile'
 
@@ -20,7 +20,7 @@ const WIDE = 600
 
 /** Every saved video with its picture, and the downloads that failed for good. */
 export function Saved() {
-  const { problem, show, deleting } = useHistoryStore()
+  const { problem, show } = useHistoryStore()
   const { entries, search, nothing, filter, filters, total, isEmpty } = useHistoryList()
   const [count, setCount] = useState(STEP)
   const more = () => {
@@ -100,7 +100,7 @@ export function Saved() {
           </Button>
         </View>
       )}
-      {deleting && <DeleteDialog item={deleting} />}
+      <DeleteDialog />
       {isAsking && <ClearDialog onClose={() => setIsAsking(false)} />}
     </View>
   )
@@ -125,22 +125,6 @@ function ClearDialog({ onClose }: { onClose: () => void }) {
       >
         Clear history
       </Button>
-    </Dialog>
-  )
-}
-
-function DeleteDialog({ item }: { item: HistoryList[number] }) {
-  const { askToDelete, deleteFiles } = useHistoryStore()
-  const texts = deleteTexts(item)
-  const close = () => askToDelete(null)
-  return (
-    <Dialog title={texts.title} onClose={close}>
-      <Text isBold>{texts.name}</Text>
-      <Text>{texts.note}</Text>
-      <Button variant="default" onPress={close}>
-        {texts.keep}
-      </Button>
-      <Button onPress={() => void deleteFiles()}>{texts.delete}</Button>
     </Dialog>
   )
 }

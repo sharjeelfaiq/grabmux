@@ -98,9 +98,7 @@ function Quality() {
           {isAlone(list) ? (
             <OnlyExtras choices={list} isOnlySound={isOnlySound} />
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <GeneralQuality {...list} />
-            </div>
+            <GeneralQuality {...list} />
           )}
           <ListExtras choices={list} isOnlySound={isOnlySound} />
         </div>

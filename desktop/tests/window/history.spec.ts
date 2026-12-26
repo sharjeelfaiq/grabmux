@@ -90,7 +90,8 @@ test('shows saved videos after a restart, and opens them', async () => {
   await press('More: First video')
   await expect(page.getByText(first())).toBeVisible()
   await press('Show in folder: First video')
-  await press('Open file: First video')
+  await press('More: First video')
+  await press('Open in another app: First video')
   await expect.poll(opened).toEqual([`show ${first()}`, `open ${first()}`])
 })
 
@@ -104,7 +105,7 @@ test('drags a saved video into another program', async () => {
         `drag ${file} ${typeof icon === 'string' || icon.isEmpty()}`,
       )
   })
-  await button(page, 'Open file: First video').dispatchEvent('dragstart')
+  await button(page, 'Watch: First video').dispatchEvent('dragstart')
   await expect.poll(opened).toEqual([`drag ${first()} false`])
 
   // The file came from Grabmux, so its own window does not take it for a list of links.
@@ -138,17 +139,17 @@ test('keeps a small picture of each video on this PC', async () => {
 
 test('marks a missing file, and finds it again', async () => {
   await save('works_00001')
-  await expect(button(page, 'Open file: First video')).toBeVisible()
+  await expect(button(page, 'Watch: First video')).toBeVisible()
   renameSync(first(), `${first()}.moved`)
   // The page does not know yet.
-  await press('Open file: First video')
+  await press('Watch: First video')
   await expect(page.getByRole('alert')).toContainText('The file was moved, renamed or deleted.')
   await expect(await tiles()).toContainText(['Missing'])
-  await expect(button(page, 'Open file: First video')).toHaveCount(0)
+  await expect(button(page, 'Watch: First video')).toHaveCount(0)
 
   renameSync(`${first()}.moved`, first())
   await comeBack()
-  await expect(button(page, 'Open file: First video')).toBeVisible()
+  await expect(button(page, 'Watch: First video')).toBeVisible()
   await expect(await tiles()).not.toContainText(['Missing'])
 })
 
@@ -279,7 +280,7 @@ test('keeps a failed video with its reason, until it is saved after all', async 
     await press('Try again: Refused video')
     // The one entry is a saved video now, and nothing is left to filter.
     await expect(await tiles()).toHaveCount(2)
-    await expect(button(page, 'Open file: Refused video')).toBeVisible()
+    await expect(button(page, 'Watch: Refused video')).toBeVisible()
     await expect(show('Not saved')).toHaveCount(0)
   } finally {
     writeFileSync(join(engine, 'videos.json'), known)

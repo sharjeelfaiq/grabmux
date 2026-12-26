@@ -121,6 +121,7 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 | A row is added, moved, removed  | Appears, and the others glide            | The same                                     |
 | News, more rows, more choices   | Unfold or appear, and the rest gives way | The same                                     |
 | A download or a reading goes on | The line glides, or runs without an end  | The same                                     |
+| Another video while watching    | Comes a short way from below or above    | The pages follow the finger                  |
 | A switch, a loaded picture      | The knob slides, and the picture appears | The same                                     |
 | A press                         | The colour changes softly                | The colour is there at once, and goes softly |
 

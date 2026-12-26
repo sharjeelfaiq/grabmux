@@ -1,0 +1,113 @@
+import { useHistoryStore } from '@shared/ui/history-store'
+import { useWatched, useWatchStore, type Watched } from '@shared/ui/watch-store'
+import type { VideoPlayer } from 'expo-video'
+import { useEffect, useRef, useState } from 'react'
+import { FlatList, View } from 'react-native'
+import engine from '../../modules/grabmux-engine'
+import { DeleteDialog } from '../components/delete-dialog'
+import { watchReturn } from '../components/watch/own-doing'
+import { SavedVideo } from '../components/watch/saved-video'
+import type { Size } from '../components/watch/size'
+import { WatchControls } from '../components/watch/watch-controls'
+import { useWatchKeys } from '../components/watch/watch-keys'
+import { WatchOptions } from '../components/watch/watch-options'
+import { hasMotion } from '../ui/motion'
+
+/** One saved video at a time. A swipe goes to the one before or after it. */
+export function WatchPage() {
+  const { list, isFast, areOptionsOpen } = useWatchStore()
+  const { now } = useWatched()
+  const deleting = useHistoryStore((state) => state.deleting)
+  const [screen, setScreen] = useState<Size | null>(null)
+  const [player, setPlayer] = useState<VideoPlayer | null>(null)
+  useWatchKeys(player)
+  useEffect(pauseWithPhone, [])
+  if (!list || !now) return null
+  return (
+    <View
+      style={{ flex: 1, backgroundColor: '#000000' }}
+      onLayout={({ nativeEvent: { layout } }) =>
+        setScreen({ width: layout.width, height: layout.height })
+      }
+    >
+      {screen && (
+        <Pages
+          list={list}
+          screen={screen}
+          isHeld={deleting !== null || isFast}
+          onPlayer={setPlayer}
+        />
+      )}
+      <WatchControls key={now.key} now={now} player={player} />
+      {areOptionsOpen && <WatchOptions now={now} />}
+      <DeleteDialog />
+    </View>
+  )
+}
+
+interface PagesProps {
+  list: Watched[]
+  screen: Size
+  /** Only one finger holds the picture, or a question lies above it. */
+  isHeld: boolean
+  onPlayer: (player: VideoPlayer) => void
+}
+
+/** The videos below each other. Only the one in view and the next one have a player. */
+function Pages({ list, screen, isHeld, onPlayer }: PagesProps) {
+  const { at, show } = useWatchStore()
+  const pages = useRef<FlatList>(null)
+  /** Where the user or this page has scrolled to. */
+  const shown = useRef({ at, height: screen.height })
+  const { height } = screen
+  useEffect(() => {
+    const before = shown.current
+    shown.current = { at, height }
+    if (before.at === at && before.height === height) return
+    const isNear = before.height === height && Math.abs(before.at - at) === 1
+    pages.current?.scrollToOffset({ offset: at * height, animated: isNear && hasMotion() })
+  }, [at, height, list])
+  return (
+    <FlatList
+      ref={pages}
+      data={list}
+      keyExtractor={({ key }) => key}
+      extraData={at}
+      pagingEnabled
+      disableIntervalMomentum
+      scrollEnabled={!isHeld}
+      showsVerticalScrollIndicator={false}
+      overScrollMode="never"
+      initialScrollIndex={at}
+      getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
+      initialNumToRender={1}
+      maxToRenderPerBatch={2}
+      windowSize={3}
+      onMomentumScrollEnd={({ nativeEvent }) => {
+        const wanted = Math.round(nativeEvent.contentOffset.y / height)
+        shown.current = { at: wanted, height }
+        show(wanted)
+      }}
+      renderItem={({ item, index }) => (
+        <View style={screen}>
+          {(index === at || index === at + 1) && (
+            <SavedVideo one={item} screen={screen} isShown={index === at} onPlayer={onPlayer} />
+          )}
+        </View>
+      )}
+    />
+  )
+}
+
+/** Nothing plays behind another app, and nothing goes on loudly without the headphones. */
+function pauseWithPhone(): () => void {
+  const pause = () => useWatchStore.getState().change({ isPaused: true, isFast: false })
+  const stopWatching = watchReturn(pause)
+  const out = engine.addListener('onHeadphonesOut', pause)
+  void engine.watchHeadphones(true)
+  return () => {
+    stopWatching()
+    out.remove()
+    void engine.watchHeadphones(false)
+  }
+}

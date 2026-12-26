@@ -50,6 +50,8 @@ The parts get what they need when they are made. Only `Backend` knows all of the
 - `shared/src/ui/` has everything about the screens that is not drawing: the stores, the texts and
   the choices. A name that starts with `use` is for a component. A name that starts with `create`
   makes a store for one opened page, so that each opening starts fresh.
+- `watch-store.ts` there decides what comes next while saved videos are watched. The players are in
+  `components/watch/` of each app, and `desktop/src/main/watch/` gives the window the files.
 - `desktop/src/renderer/src/` and `mobile/src/` have the pages and components of each app. They draw,
   and leave the rest to the stores.
 
