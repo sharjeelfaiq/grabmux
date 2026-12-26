@@ -103,6 +103,7 @@ export function AddLinksButton({
   return (
     <Button
       variant="default"
+      isLarge
       disabled={links.length === 0}
       onPress={() => void addLinks(links, preset, found.file?.name)}
     >

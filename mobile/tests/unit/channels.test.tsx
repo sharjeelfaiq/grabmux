@@ -100,14 +100,14 @@ it('shows a large channel, and asks before it saves very many', async () => {
   await press('Newest 50')
   expect(save('50 videos')).toBeEnabled()
   await press('All')
-  await press('Add to queue')
+  await press('Later: Add to queue')
   expect(screen.getByRole('alert')).toHaveTextContent(/^399 videos can take many hours\. Roughly/)
   expect((await grabmux.getQueue()).items).toEqual([])
   await press('Choose fewer')
 
   await press('Shorts', 'radio')
   expect(await screen.findByText('3 videos')).toBeOnTheScreen()
-  await press('Add to queue')
+  await press('Later: Add to queue')
   await waitFor(async () =>
     expect(await grabmux.getQueue()).toMatchObject({
       groups: [{ name: 'Kites' }],
@@ -175,15 +175,20 @@ it('narrows a list, and reads what it does not tell only when the user wants it'
     act(async () => void (await fireEvent.changeText(screen.getByLabelText(label), text)))
   await type('Words in the title', 'LONG')
   expect(screen.getByText('1 video matches')).toBeOnTheScreen()
+  await press('Done')
   expect(save('1 video')).toBeEnabled()
+  await press('Filter and order')
   await type('Shortest, in minutes', '11')
+  await press('Done')
   expect(screen.getByText('No video matches.')).toBeOnTheScreen()
   await press('Clear filter')
   expect(save('5 videos')).toBeEnabled()
 
   await press('Shorts', 'radio')
   await screen.findByText('4 videos')
+  await press('Filter and order')
   await type('Longest, in minutes', '1')
+  await press('Done')
   expect(screen.getByText(/does not tell the length of 3 videos/)).toBeOnTheScreen()
   expect(read).not.toHaveBeenCalled()
   await press('Read 3 videos')
@@ -210,7 +215,7 @@ it('shows a profile of TikTok, which has no parts', async () => {
   expect(parts).not.toHaveBeenCalledWith({ link })
   // The phone asks for its pictures through Grabmux, because their addresses change.
   expect(picture).toHaveBeenCalledWith({ videoId: ids[0] })
-  await press('Add to queue')
+  await press('Later: Add to queue')
   await waitFor(async () => {
     const { items } = await grabmux.getQueue()
     expect(items.map(({ videoId }) => videoId)).toEqual(expect.arrayContaining(ids))

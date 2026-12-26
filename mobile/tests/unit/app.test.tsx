@@ -503,9 +503,11 @@ it('lists the sites with what works, and goes back to Settings', async () => {
   await openSettings()
   await press('Which sites work')
   for (const site of Object.values(SITES)) {
-    expect(screen.getByRole('header', { name: site })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: site })).toBeOnTheScreen()
   }
+  await press('YouTube')
   expect(screen.getByText(/^Works: Videos and Shorts/)).toBeOnTheScreen()
+  await press('Close')
   const search = screen.getByLabelText('Search untested sites')
   await act(async () => void (await fireEvent.changeText(search, '9gag')))
   expect(screen.getByText('9gag')).toBeOnTheScreen()

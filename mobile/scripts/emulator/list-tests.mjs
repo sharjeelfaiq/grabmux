@@ -63,6 +63,7 @@ test('saves a playlist into its own folder, with a number', async () => {
   await touch('All')
   await touch('Filter and order')
   await touchBelow('Number the files in the order of the playlist')
+  await touch('Done')
   await touch('Download 1 video')
   await until(() => inFolder().length === 1, 'the file in the folder of the playlist', 120)
   const [file] = inFolder()

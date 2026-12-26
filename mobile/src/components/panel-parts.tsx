@@ -20,9 +20,7 @@ export function BackToResults() {
   if (!back) return null
   return (
     <Wrap>
-      <Button isSmall onPress={back}>
-        Back to the results
-      </Button>
+      <Button onPress={back}>Back to the results</Button>
     </Wrap>
   )
 }

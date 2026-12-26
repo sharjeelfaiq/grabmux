@@ -1,9 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
-import { extrasText } from '@shared/extras'
 import { NO_FILTER, type ListOrder, type Period } from '@shared/list-filter'
 import { isByDate } from '@shared/list-link'
-import { CONTAINER_NAMES, qualityName, upTo } from '@shared/quality'
-import { generalQuality } from '@shared/ui/general-quality'
+import { generalText } from '@shared/ui/general-quality'
 import { isAlone } from '@shared/ui/extra-choices'
 import { useListStore } from '@shared/ui/list-store'
 import { useListTexts } from '@shared/ui/list-texts'
@@ -84,24 +82,12 @@ function Quality() {
   const [isOpen, setIsOpen] = useState(false)
   const id = useId()
   const list = useListStore()
-  const { isOnlySound, quality, container, maxMb, extras } = list
-  const { hasContainer, hasLimit } = generalQuality(list)
-  const text = [
-    !isAlone(list) && [
-      qualityName(quality),
-      hasContainer && !isOnlySound && CONTAINER_NAMES[container],
-      hasLimit && maxMb !== null && upTo(maxMb),
-    ],
-    extrasText(extras),
-  ]
-    .flat()
-    .filter(Boolean)
-    .join(', ')
+  const { isOnlySound } = list
   return (
     <div className="-mx-3 shrink-0">
       <LineButton
         name="Quality"
-        value={text}
+        value={generalText(list)}
         aria-expanded={isOpen}
         aria-controls={id}
         onClick={() => setIsOpen(!isOpen)}

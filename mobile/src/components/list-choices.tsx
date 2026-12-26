@@ -1,6 +1,7 @@
 import { NO_FILTER } from '@shared/list-filter'
 import { isByDate } from '@shared/list-link'
 import { isAlone } from '@shared/ui/extra-choices'
+import { generalText } from '@shared/ui/general-quality'
 import { useListStore } from '@shared/ui/list-store'
 import { useListTexts } from '@shared/ui/list-texts'
 import { ORDERS, periodChoices } from '@shared/ui/list-view'
@@ -8,64 +9,56 @@ import { useState, type ReactNode } from 'react'
 import { View, type TextInputProps } from 'react-native'
 import { Button } from '../ui/button'
 import { Choice } from '../ui/choice'
+import { IconButton } from '../ui/icon'
 import { Stack, Wrap } from '../ui/layout'
+import { LineButton } from '../ui/line-button'
 import { Select } from '../ui/select'
 import { Alert, Status, Text } from '../ui/text'
 import { TextField } from '../ui/text-field'
-import { useUnfolded } from '../ui/unfolded'
 import { ListExtras, OnlyExtras } from './extra-picker'
 import { FailureMessage } from './failure-message'
 import { GeneralQuality } from './general-quality'
+import { OptionPage } from './option-steps'
 import { closePanel } from './panel-parts'
 import { PresetBar } from './preset-bar'
 
-/** How the videos of a list are saved, and which of them. What is seldom needed opens with a button. */
-export function ListChoices() {
-  const [isOpen, setIsOpen] = useUnfolded()
+export type ListStep = 'quality' | 'filter'
+
+/** How the videos of a list are saved, and which of them. What is seldom needed is a step further. */
+export function ListChoices({ open }: { open: (step: ListStep) => void }) {
   const list = useListStore()
   const { of, kept, tickAll, tickNew, tickFirst, changeFilter } = list
   const { view, savedBefore } = useListTexts()
   return (
     <>
-      <PresetBar choices={list} isGeneral isOnlySound={list.isOnlySound} />
-      {isAlone(list) ? (
-        <OnlyExtras choices={list} isOnlySound={list.isOnlySound} />
-      ) : (
-        <GeneralQuality {...list} />
-      )}
-      <ListExtras choices={list} isOnlySound={list.isOnlySound} />
-      <Wrap>
-        {isByDate(of) &&
-          !kept &&
-          [10, 50].map((count) => (
-            <Button key={count} isSmall onPress={() => tickFirst(count)}>
-              Newest {count}
-            </Button>
-          ))}
-        {savedBefore && (
-          <Button isSmall onPress={tickNew}>
-            New ones
+      <LineButton name="Quality" value={generalText(list)} onPress={() => open('quality')} />
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginRight: -12 }}>
+        <Wrap style={{ flex: 1, gap: 0, marginLeft: -8 }}>
+          <Button variant="plain" onPress={() => tickAll(true)}>
+            All
           </Button>
-        )}
-        <Button isSmall onPress={() => tickAll(true)}>
-          All
-        </Button>
-        <Button isSmall onPress={() => tickAll(false)}>
-          None
-        </Button>
-        <Button
-          isSmall
-          accessibilityState={{ expanded: isOpen }}
-          onPress={() => setIsOpen(!isOpen)}
-        >
-          Filter and order
-        </Button>
-      </Wrap>
-      {isOpen && <Fields />}
+          <Button variant="plain" onPress={() => tickAll(false)}>
+            None
+          </Button>
+          {savedBefore && (
+            <Button variant="plain" onPress={tickNew}>
+              New ones
+            </Button>
+          )}
+          {isByDate(of) &&
+            !kept &&
+            [10, 50].map((count) => (
+              <Button key={count} variant="plain" onPress={() => tickFirst(count)}>
+                Newest {count}
+              </Button>
+            ))}
+        </Wrap>
+        <IconButton name="order" label="Filter and order" onPress={() => open('filter')} />
+      </View>
       {view.canClear && (
         <Wrap>
           {view.matching && <Status isBold>{view.matching}</Status>}
-          <Button isSmall onPress={() => changeFilter(NO_FILTER)}>
+          <Button variant="plain" onPress={() => changeFilter(NO_FILTER)}>
             Clear filter
           </Button>
         </Wrap>
@@ -76,6 +69,40 @@ export function ListChoices() {
           {savedBefore}
         </Text>
       )}
+    </>
+  )
+}
+
+interface ListStepPageProps {
+  step: ListStep
+  onBack: () => void
+}
+
+/** One of the two steps. What is chosen there counts at once. */
+export function ListStepPage({ step, onBack }: ListStepPageProps) {
+  const { matching } = useListTexts().view
+  const isFilter = step === 'filter'
+  return (
+    <OptionPage
+      title={isFilter ? 'Filter and order' : 'Quality'}
+      depth={1}
+      note={isFilter ? matching : null}
+      onBack={onBack}
+      onClose={closePanel}
+    >
+      {isFilter ? <Fields /> : <Quality />}
+    </OptionPage>
+  )
+}
+
+function Quality() {
+  const list = useListStore()
+  const about = { choices: list, isOnlySound: list.isOnlySound }
+  return (
+    <>
+      <PresetBar isGeneral {...about} />
+      {isAlone(list) ? <OnlyExtras {...about} /> : <GeneralQuality {...list} />}
+      <ListExtras {...about} />
     </>
   )
 }
@@ -150,7 +177,7 @@ function Places() {
           }}
           onSubmitEditing={submit}
         />
-        <Button isSmall disabled={text.trim() === ''} onPress={submit}>
+        <Button disabled={text.trim() === ''} onPress={submit}>
           Tick these
         </Button>
       </View>
@@ -199,18 +226,14 @@ function Missing() {
         <>
           <Text>{missing.text}</Text>
           <Wrap>
-            <Button isSmall onPress={readOn}>
-              {missing.button}
-            </Button>
+            <Button onPress={readOn}>{missing.button}</Button>
           </Wrap>
         </>
       )}
       {reading && (
         <Wrap>
           <Status>{reading}</Status>
-          <Button isSmall onPress={stopReading}>
-            Stop
-          </Button>
+          <Button onPress={stopReading}>Stop</Button>
         </Wrap>
       )}
       {notes.map((note) => (

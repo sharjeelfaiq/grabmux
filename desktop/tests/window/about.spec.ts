@@ -25,9 +25,9 @@ test('shows the version and opens every licence text', async () => {
     await expect(main).toContainText('LGPL-3.0-or-later')
     for (const name of [
       'Read the licence',
-      'Read the yt-dlp licence',
-      'Read the Deno licence',
-      'Read the FFmpeg licence',
+      /^Read the yt-dlp licence: /,
+      /^Read the Deno licence: /,
+      /^Read the FFmpeg licence: /,
       'Read the package notices',
     ]) {
       await main.getByRole('button', { name, exact: true }).click()
@@ -87,12 +87,13 @@ test('lists the sites with what works and when each was tried', async () => {
     await page.getByRole('button', { name: 'Which sites work' }).click()
     const main = page.getByRole('main')
     await expect(main.getByRole('heading', { name: 'Which sites work' })).toBeVisible()
-    await expect(main.getByRole('heading', { level: 2 })).toHaveText([
-      ...Object.values(SITES),
-      'Sites that nobody tested',
-    ])
+    await expect(main.getByRole('button', { expanded: false })).toHaveText(Object.values(SITES))
+    await expect(main.getByRole('heading', { name: 'Sites that nobody tested' })).toBeVisible()
+    await main.getByRole('button', { name: 'YouTube', exact: true }).click()
     await expect(main).toContainText('Works: Videos and Shorts')
-    await expect(main).toContainText('Does not work: Profiles')
+    // Several can stay open, to compare them.
+    await main.getByRole('button', { name: 'Vimeo', exact: true }).click()
+    await expect(main.getByText('Does not work: ')).toHaveCount(2)
     const search = main.getByRole('searchbox', { name: 'Search untested sites' })
     await search.fill('9gag')
     await expect(main.getByRole('status')).toHaveText('Not tested with Grabmux.9gag')

@@ -94,22 +94,22 @@ export function KeepList() {
   if (!skip && !isOffered) return null
   return (
     <Stack gap={8}>
-      <Text size="small" tone="muted">
-        {text}
-      </Text>
-      <Wrap>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: -8 }}>
+        <Text size="small" tone="muted" style={{ flex: 1 }}>
+          {text}
+        </Text>
         {skip ? (
-          <Button isSmall onPress={() => void skip()}>
+          <Button variant="plain" onPress={() => void skip()}>
             Do not show these again
           </Button>
         ) : (
           !isKept && (
-            <Button isSmall disabled={!canKeep} onPress={() => void keep()}>
+            <Button variant="plain" disabled={!canKeep} onPress={() => void keep()}>
               Keep this list
             </Button>
           )
         )}
-      </Wrap>
+      </View>
       {problem && <Alert>{problem}</Alert>}
     </Stack>
   )

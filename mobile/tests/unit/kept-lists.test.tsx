@@ -74,7 +74,7 @@ it('looks for new videos when asked, and saves the chosen ones', async () => {
   const videos = await screen.findByLabelText('Videos of the list')
   const [first] = within(videos).getAllByRole('checkbox')
   await act(async () => void (await fireEvent.press(first!)))
-  await press('Add to queue')
+  await press('Later: Add to queue')
   await waitFor(() => expect(kept.list().find(({ title }) => title === 'Kites')?.found).toBe(1))
   expect((await grabmux.getQueue()).items.map(({ videoId }) => videoId)).toEqual(['fresh_00002'])
   // The video is in the list of the downloads, which opened. This line says what is still new.
