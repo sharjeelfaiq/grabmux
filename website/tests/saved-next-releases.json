@@ -9,6 +9,7 @@
     "assets": [
       {
         "name": "Grabmux-Setup-1.6.0.exe",
+        "download_count": 828,
         "size": 238460764,
         "digest": "sha256:57f5ad016c1c84e7279206be992b4da74387ca787319b65ea653a93731497e40",
         "browser_download_url": "https://github.com/sharjeelfaiq/grabmux/releases/download/1.6.0/Grabmux-Setup-1.6.0.exe"
@@ -26,6 +27,7 @@
       "assets": [
         {
           "name": "Grabmux-1.1.0.apk",
+          "download_count": 412,
           "size": 35000000,
           "digest": "sha256:ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
           "browser_download_url": "https://github.com/sharjeelfaiq/grabmux/releases/download/android-1.1.0/Grabmux-1.1.0.apk"
@@ -42,6 +44,7 @@
       "assets": [
         {
           "name": "Grabmux-Setup-1.6.0.exe",
+          "download_count": 828,
           "size": 238460764,
           "digest": "sha256:57f5ad016c1c84e7279206be992b4da74387ca787319b65ea653a93731497e40",
           "browser_download_url": "https://github.com/sharjeelfaiq/grabmux/releases/download/1.6.0/Grabmux-Setup-1.6.0.exe"

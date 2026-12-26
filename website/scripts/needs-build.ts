@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { isOldResult } from '../../shared/src/reliability/age.ts'
+import { isOldCount } from '../src/lib/downloads.ts'
 import { readReleases } from '../src/lib/releases.ts'
 
 const project = path.join(import.meta.dirname, '../..')
@@ -57,15 +58,20 @@ async function newVersion(): Promise<string | undefined> {
     const releases = 'https://api.github.com/repos/sharjeelfaiq/grabmux/releases'
     const ask = (address: string) => fetch(address).then((answer) => answer.json() as unknown)
     const read = (address: string) => fetch(address).then((answer) => answer.text())
-    const [page, results, latest, all] = await Promise.all([
+    const [page, results, home, latest, all] = await Promise.all([
       read('https://grabmux.app/download'),
       read('https://grabmux.app/reliability'),
+      read('https://grabmux.app/'),
       ask(`${releases}/latest`),
       ask(`${releases}?per_page=100`),
     ])
-    const { newest, android } = readReleases({ latest, all })
+    const { newest, android, downloads } = readReleases({ latest, all })
     if ([newest, android].every((file) => !file || page.includes(file.name))) {
-      return oldNotice(page) ?? oldResult(results, android ? ['Windows', 'Android'] : ['Windows'])
+      return (
+        oldNotice(page) ??
+        oldResult(results, android ? ['Windows', 'Android'] : ['Windows']) ??
+        (isOldCount(home, downloads, new Date()) ? 'the number of downloads is old' : undefined)
+      )
     }
     return 'the website does not show the newest version for Windows or for Android'
   } catch {
