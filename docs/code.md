@@ -61,6 +61,13 @@ The parts get what they need when they are made. Only `Backend` knows all of the
 readable. `shared/src/ui/video-text-store.ts` has what both apps show. `desktop/src/main/outside/text-outside.ts` is the way
 of the terminal and of AI apps to it.
 
+## Listening
+
+`shared/src/ui/listen-store.ts` decides what is heard, in which order and from which place. The players only do what it says:
+`desktop/src/renderer/src/lib/sound-output.ts` in the window, and on the phone `mobile/src/store/sound-output.ts` with
+`Listening.kt` and `ListenService.kt`. The phone's player goes on to the next one by itself, because the page sleeps
+while the screen is off. `components/listening.tsx` of each app draws the line and the large view.
+
 ## Collections
 
 `shared/src/backend/database/collections.ts` keeps their names and order. Which video is in which one stands in the row of the

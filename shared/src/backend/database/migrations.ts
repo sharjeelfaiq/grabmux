@@ -199,4 +199,9 @@ export const migrations: readonly Migration[] = [
       ALTER TABLE queue_groups ADD COLUMN collection INTEGER;
     `,
   },
+  {
+    // Where the user stopped listening to a long recording.
+    version: 18,
+    sql: 'ALTER TABLE downloads ADD COLUMN place TEXT',
+  },
 ]

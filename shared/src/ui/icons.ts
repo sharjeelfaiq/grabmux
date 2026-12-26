@@ -36,6 +36,14 @@ export const ICONS = {
   sound: {
     line: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9.2a4 4 0 0 1 0 5.6M18 6.7a7.5 7.5 0 0 1 0 10.6',
   },
+  before: {
+    line: 'M6 5v14',
+    solid: 'M18.8 5.9v12.2a.7.7 0 0 1-1.1.6l-9.2-6.1a.7.7 0 0 1 0-1.2l9.2-6.1a.7.7 0 0 1 1.1.6z',
+  },
+  after: {
+    line: 'M18 5v14',
+    solid: 'M5.2 5.9v12.2a.7.7 0 0 0 1.1.6l9.2-6.1a.7.7 0 0 0 0-1.2L6.3 5.3a.7.7 0 0 0-1.1.6z',
+  },
   muted: { line: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.7l4.6 4.6M20.6 9.7 16 14.3' },
 } satisfies Record<string, Drawing>
 

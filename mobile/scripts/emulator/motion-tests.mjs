@@ -77,7 +77,8 @@ async function linesWhileReading() {
 }
 
 test('moves only when Android allows it, also when that changes', async () => {
-  await restart()
+  // A fast virtual phone would have read the details before the first look.
+  await restart('/unhurried')
   setMotion(false)
   check((await linesWhileReading()) === 0, 'A line runs although animations are off')
   setMotion(true)

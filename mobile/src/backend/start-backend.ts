@@ -51,6 +51,8 @@ import { WorkNotice } from './work-notice'
 /** Any app can open Grabmux and write something here. */
 const isNoticePage = (page: string): page is NoticePage => page === 'download' || page === 'queue'
 
+export const DATABASE_NAME = 'grabmux.db'
+
 interface StartOptions {
   version: string
   /** False for test versions, which are never replaced by a release. */
@@ -65,7 +67,7 @@ interface StartOptions {
 export function startBackend(options: StartOptions) {
   const { files } = engine.folders()
   const events = new Events()
-  const database = openDatabase(options.databaseName ?? 'grabmux.db', files)
+  const database = openDatabase(options.databaseName ?? DATABASE_NAME, files)
   const store = new EngineStore()
   const settings = new SettingsStore(database, DOWNLOADS, {
     // Many phones cannot play the best formats of YouTube smoothly, or at all.

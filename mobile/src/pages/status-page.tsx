@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { AppState, ScrollView } from 'react-native'
 import type { StatusApp } from '../../modules/grabmux-engine'
 import { StatusTiles } from '../components/status-tiles'
-import { BAR_SPACE } from '../components/bottom-bar'
+import { useBarSpace } from '../components/bottom-bar'
 import { PartTitle } from '../components/top-bar'
 import { useStatusStore } from '../store/status-store'
 import { Button } from '../ui/button'
@@ -17,6 +17,7 @@ const NAMES: Record<StatusApp, string> = {
 
 /** The photos and videos that WhatsApp keeps of the statuses that the user has watched. */
 export function StatusPage() {
+  const barSpace = useBarSpace()
   const { apps, app, isWrongFolder, show, read } = useStatusStore()
   useEffect(() => {
     // The user may have watched more of them in the meantime. Beside WhatsApp on a split screen, only
@@ -26,7 +27,7 @@ export function StatusPage() {
   }, [read])
   return (
     <>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: BAR_SPACE, gap: 12 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: barSpace, gap: 12 }}>
         <PartTitle title="Statuses" />
         {apps.length > 1 && (
           <WordTabs

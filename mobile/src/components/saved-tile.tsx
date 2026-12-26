@@ -16,7 +16,9 @@ import { useSendStore } from '@shared/ui/send-store'
 import { sendName } from '@shared/ui/send-view'
 import { useVideoStore } from '@shared/ui/video-store'
 import { READ_TEXT, showTextOf } from '@shared/ui/video-text-store'
-import { canWatch, useOpenSaved } from '@shared/ui/watch-store'
+import { canListen, LISTEN_ONLY, useListenStore } from '@shared/ui/listen-store'
+import { useOpenSaved } from '@shared/ui/listen-view'
+import { canWatch } from '@shared/ui/watch-store'
 import { isStatus } from '@shared/status'
 import { linkTo } from '@shared/video-link'
 import type { ReactNode } from 'react'
@@ -63,7 +65,7 @@ export function SavedTile({ item, isLarge, isRow }: SavedTileProps) {
           style={{ minHeight: 48 }}
         >
           <SavedPicture videoId={videoId} isPale={isMissing} style={CORNERS[shape]}>
-            {isLarge && press.isWatch && <Tag style={{ left: 16, bottom: 12 }}>Watch</Tag>}
+            {isLarge && press.isPlayed && <Tag style={{ left: 16, bottom: 12 }}>{press.name}</Tag>}
             {durationSeconds !== null && (
               <Tag style={isLarge ? { right: 16, bottom: 12 } : { right: 6, bottom: 6 }}>
                 {formatDuration(durationSeconds)}
@@ -104,7 +106,8 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
               'Share',
               () => void share(file).then((problem) => useHistoryStore.setState({ problem })),
             )}
-          {canWatch(item) && entry('Open in another app', () => void open(item, 'open'))}
+          {canWatch(item) && entry(LISTEN_ONLY, () => useListenStore.getState().open(item))}
+          {canListen(item) && entry('Open in another app', () => void open(item, 'open'))}
           {entry('Show in folder', () => void open(item, 'show'))}
           {entry(sendName(), () => useSendStore.getState().show(id))}
         </>

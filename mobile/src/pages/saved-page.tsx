@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ComponentRef } from 'react'
 import { ScrollView, View } from 'react-native'
-import { BAR_SPACE } from '../components/bottom-bar'
+import { useBarSpace } from '../components/bottom-bar'
 import { Notices } from '../components/notices'
 import { Saved } from '../components/saved'
 import { PartTitle } from '../components/top-bar'
@@ -10,12 +10,13 @@ let lastPlace = 0
 
 /** Everything that was saved, with its pictures. */
 export function SavedPage() {
+  const barSpace = useBarSpace()
   const page = useRef<ComponentRef<typeof ScrollView>>(null)
   useEffect(() => page.current?.scrollTo({ y: lastPlace, animated: false }), [])
   return (
     <ScrollView
       ref={page}
-      contentContainerStyle={{ paddingBottom: BAR_SPACE }}
+      contentContainerStyle={{ paddingBottom: barSpace }}
       scrollEventThrottle={100}
       onScroll={({ nativeEvent }) => void (lastPlace = nativeEvent.contentOffset.y)}
     >

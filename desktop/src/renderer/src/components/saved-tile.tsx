@@ -19,7 +19,9 @@ import { useSendStore } from '@shared/ui/send-store'
 import { sendName } from '@shared/ui/send-view'
 import { useVideoStore } from '@shared/ui/video-store'
 import { READ_TEXT, showTextOf } from '@shared/ui/video-text-store'
-import { canWatch, useOpenSaved } from '@shared/ui/watch-store'
+import { canListen, LISTEN_ONLY, useListenStore } from '@shared/ui/listen-store'
+import { useOpenSaved } from '@shared/ui/listen-view'
+import { canWatch } from '@shared/ui/watch-store'
 import { LogButtons } from '@/components/failure-message'
 import { SavedFiles } from '@/components/saved-files'
 import { SavedPicture, Tag } from '@/components/picture'
@@ -52,7 +54,7 @@ export function SavedTile({ item, isLead }: SavedTileProps) {
       className={isLead ? 'size-full' : undefined}
       imageClassName={isMissing ? PALE : undefined}
     >
-      {isLead && press.isWatch && <Tag className="bottom-2 left-2">Watch</Tag>}
+      {isLead && press.isPlayed && <Tag className="bottom-2 left-2">{press.name}</Tag>}
       {durationSeconds !== null && (
         <Tag className="right-2 bottom-2">{formatDuration(durationSeconds)}</Tag>
       )}
@@ -100,7 +102,8 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
   )
   return (
     <MoreMenu title={title}>
-      {canWatch(item) && entry('Open in another app', () => open(item, 'open'))}
+      {canWatch(item) && entry(LISTEN_ONLY, () => useListenStore.getState().open(item))}
+      {canListen(item) && entry('Open in another app', () => open(item, 'open'))}
       {!isMissing && entry('Show in folder', () => open(item, 'show'))}
       {!isMissing && entry(sendName(), () => useSendStore.getState().show(id))}
       {entry(COLLECTIONS, () => useCollectionStore.getState().showFor(item))}

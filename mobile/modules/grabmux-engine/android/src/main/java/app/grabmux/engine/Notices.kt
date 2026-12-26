@@ -18,7 +18,9 @@ internal object Notices {
   /** The sound is a name of Sounds, or null for a silent one. */
   fun show(context: Context, title: String, body: String, page: String, sound: String?) {
     val manager = context.getSystemService(NotificationManager::class.java)
-    val notice = Notification.Builder(context, Sounds.category(context, sound))
+    // A sound would disturb what is heard now.
+    val heard = sound.takeUnless { Listening.isHeard }
+    val notice = Notification.Builder(context, Sounds.category(context, heard))
       .setSmallIcon(R.drawable.grabmux_notice)
       .setContentTitle(title)
       .setContentText(body)
@@ -56,10 +58,12 @@ internal object Notices {
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
   )
 
-  fun openApp(context: Context, page: String): PendingIntent {
+  /** Without a page, the app comes back as it was. */
+  fun openApp(context: Context, page: String?): PendingIntent {
     val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent()
     // The flags of a start from the home screen bring back the app as the user left it.
-    intent.putExtra(PAGE, page).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    page?.let { intent.putExtra(PAGE, it) }
+    intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
     return PendingIntent.getActivity(
       context,
       page.hashCode(),

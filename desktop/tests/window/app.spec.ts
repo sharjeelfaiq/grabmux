@@ -82,6 +82,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'installAppUpdate',
       'installEngines',
       'keepList',
+      'keepPlace',
       'liftSpeedLimit',
       'lookForNew',
       'mergeAgain',
