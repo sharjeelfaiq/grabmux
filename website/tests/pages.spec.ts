@@ -62,7 +62,8 @@ for (const address of pages) {
   test(`${address} can be used with the keyboard alone`, async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'Safari reaches links with Tab only when the user says so')
     await page.goto(address)
-    const stops = page.locator('a, input, button, [tabindex="0"]')
+    // Tab reaches the chosen one of several choices, and the arrow keys reach the others.
+    const stops = page.locator('a, input:not([type=radio]), input:checked, button, [tabindex="0"]')
     for (let place = 0; place < (await stops.count()); place++) {
       await page.keyboard.press('Tab')
       await expect(stops.nth(place)).toBeFocused()
@@ -192,6 +193,24 @@ test('the download button leads to the installer of the newest version', async (
   await expect(page.getByText('Download only videos you own')).toBeVisible()
 })
 
+test('the start page shows the screen of the chosen step', async ({ page }) => {
+  await page.goto('/')
+  const steps = page.getByRole('radio')
+  const screens = page.locator('.tour-screen')
+  const names = ['Paste the link', 'Choose the quality', 'Press Download']
+  await expect(steps).toHaveCount(names.length)
+  await steps.first().focus()
+  for (const [chosen, name] of names.entries()) {
+    if (chosen > 0) await page.keyboard.press('ArrowDown')
+    await expect(page.getByRole('radio', { name: `${chosen + 1}. ${name}` })).toBeChecked()
+    for (const place of names.keys()) {
+      await expect(screens.nth(place)).toBeVisible({ visible: place === chosen })
+    }
+  }
+  await steps.first().click()
+  await expect(screens.first()).toBeVisible()
+})
+
 test('the Android app is offered only when it is published', async ({ page }) => {
   await page.goto('/')
   const button = page.getByRole('link', { name: 'Download for Android' })
@@ -285,7 +304,9 @@ test('the keyboard reaches the content first and shows where it is', async ({
   const button = page.getByRole('link', { name: `Download Grabmux ${newest.version}`, exact: true })
   await expect(button).toBeFocused()
   await expect(button).toHaveCSS('outline-style', 'solid')
-  await expect(page.getByRole('navigation').locator('[aria-current=page]')).toHaveText('Download')
+  await expect(
+    page.getByRole('navigation', { name: 'Main' }).locator('[aria-current=page]'),
+  ).toHaveText('Download')
 })
 
 test('an address that does not exist gets the real error page', async ({ page }) => {

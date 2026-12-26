@@ -76,19 +76,21 @@ Grabmux follows the light or dark setting of the device. Settings can choose one
 
 ## The website
 
-The owner approved this design on 2026-12-24 (GM-077), before the website went online.
+The owner asked for the look of the apps on 2026-12-26 (GM-247). It replaces the one of GM-077.
 
-https://grabmux.app belongs to the app: the same logo and colours, 4 px corners and one yellow
-button for the main action. It follows the light or dark setting of the visitor.
+https://grabmux.app belongs to the apps: the same logo, colours, typeface, corners and buttons
+without a border, and one yellow button for the main action. It follows the light or dark setting of
+the visitor.
 
-- Segoe UI Variable and Bahnschrift come with Windows, are missing on phones and Macs, and may
-  not be copied to a web server. The website uses Selawik, which Microsoft published as an open
-  font close to Segoe UI, and DINish, which follows the same DIN road signs as Bahnschrift. Both
-  have the SIL Open Font License and are stored in `website/fonts`.
-- The two joining lines of the logo are the main motif, where the page explains that picture and
-  sound become one file.
-- Lists look like the rows of the app's Settings: a name on the left, its meaning on the right.
-- The pictures are the real ones of the published version. Phones get a part of them.
+- Figtree is stored in `website/fonts` with its SIL Open Font License. Titles are large and bold.
+- The two joining lines of the logo are the main motif, as on the first screen of the apps. They come
+  from the top edge of each page. On the start page they run into the picture of the app, and they
+  explain that picture and sound become one file.
+- The start page shows the three steps with the real screen of each. The visitor chooses one, and the
+  chosen one is black, or white in the dark, like a chosen quality in the apps. It needs no script.
+- Lists have a name on the left and its meaning on the right.
+- The pictures are the real ones of the published version. Phones get a part of them. The picture of
+  the Android app appears with its first published version.
 - No icon sets, no rows of equal cards, no badges and nothing that moves.
 - One picture is missing: the real Windows warning about the installer, for the download page. It
   has to be taken on a PC with Windows 11, with nothing private in view. Until then the page

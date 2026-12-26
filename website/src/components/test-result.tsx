@@ -22,11 +22,11 @@ export function TestResultFacts({ result, newest, today, isLatest }: TestResultF
   const isOld = isLatest === true && isOldResult(date, today)
   return (
     <>
-      <p className="font-display text-[26px] leading-tight font-semibold">
+      <p className="text-[26px] leading-tight font-bold tracking-[-0.02em]">
         {saved} of {tried} videos saved
       </p>
       {isOld && (
-        <p data-old-result className="border-l-4 border-signal pl-4">
+        <p data-old-result className="rounded-lg bg-muted px-5 py-4">
           This result is older than {OLD_AFTER_DAYS} days, so it says little about today.
         </p>
       )}

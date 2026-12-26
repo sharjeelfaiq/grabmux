@@ -30,7 +30,24 @@ export function AppPicture({ screen, alt, isFirst }: AppPictureProps) {
         alt={alt}
         loading={isFirst ? undefined : 'lazy'}
         fetchPriority={isFirst ? 'high' : undefined}
-        className="block h-auto w-full rounded-md border border-input"
+        className="block h-auto w-full rounded-lg border border-border"
+      />
+    </picture>
+  )
+}
+
+/** The Android app beside the one for Windows. A phone gets it in place of that. */
+export function PhonePicture({ alt }: { alt: string }) {
+  return (
+    <picture>
+      <source media={DARK} srcSet="/pictures/dark-phone.webp" />
+      <img
+        src="/pictures/light-phone.webp"
+        width={412}
+        height={892}
+        alt={alt}
+        loading="lazy"
+        className="block h-auto w-full rounded-xl border border-border outline-8 outline-background"
       />
     </picture>
   )

@@ -10,7 +10,7 @@ import { build } from 'vite'
 
 const out = path.join(import.meta.dirname, '../out')
 const FIELD_SCRIPT = /<script type="module" src="\/open-in-app\.js" async=""><\/script>/
-const KEPT_TEXT = new Set(['robots.txt', 'Selawik-licence.txt', 'DINish-licence.txt'])
+const KEPT_TEXT = new Set(['robots.txt', 'Figtree-licence.txt'])
 const TAG = '<script type="module" src="/open-in-app.js"></script>'
 let pages = 0
 let needsScript = false

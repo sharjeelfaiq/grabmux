@@ -1,4 +1,4 @@
-import { MainButton, Row, Rows, Steps, TextLink } from '@/components/parts'
+import { Copied, MainButton, Row, Rows, Steps, TextLink } from '@/components/parts'
 import { formatBytes } from '@app/format-bytes'
 import type { AppFile } from '@/lib/releases'
 import { dayText, FEEDBACK_PAGE } from '@/lib/site'
@@ -7,10 +7,8 @@ import { dayText, FEEDBACK_PAGE } from '@/lib/site'
 export function AndroidDownload({ app }: { app: AppFile }) {
   return (
     <section id="android" className="mt-20">
-      <h2 className="font-display text-[32px] leading-[1.1] font-semibold md:text-[42px]">
-        For Android
-      </h2>
-      <p className="mt-4 max-w-[62ch] text-[19px] text-muted-foreground">
+      <h2 className="title-part">For Android</h2>
+      <p className="mt-4 max-w-[56ch] text-[20px] leading-normal text-muted-foreground">
         Free, for 64-bit phones and tablets with Android 10 or newer.
       </p>
       <div className="mt-7 mb-14">
@@ -51,9 +49,7 @@ export function AndroidDownload({ app }: { app: AppFile }) {
             This is the SHA-256 checksum of the published file. A file manager or a checksum app can
             show the one of yours. If it is different, delete the file and do not open it.
           </p>
-          <p className="rounded-md border border-border bg-muted px-4 py-3 font-mono text-[15px] break-all">
-            {app.sha256}
-          </p>
+          <Copied isLong>{app.sha256}</Copied>
         </Row>
         <Row level={3} id="android-updates" name="Updates">
           <p>

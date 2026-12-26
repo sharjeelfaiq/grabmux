@@ -61,14 +61,12 @@ const colours = appStyles.match(/^ {2}--color-.+;$/gm) ?? []
 if (colours.length < 15) throw new Error("The colours were not found in the app's styles.css")
 await writeFile(path.join(generated, 'colours.css'), `@theme {\n${colours.join('\n')}\n}\n`)
 
-// ---- Licences of the typefaces
+// ---- Licence of the typeface
 
-for (const name of ['Selawik', 'DINish']) {
-  await copyFile(
-    path.join(website, `fonts/${name}-licence.txt`),
-    path.join(website, `public/${name}-licence.txt`),
-  )
-}
+await copyFile(
+  path.join(website, 'fonts/Figtree-licence.txt'),
+  path.join(website, 'public/Figtree-licence.txt'),
+)
 
 // ---- Logo and icons
 
@@ -96,10 +94,20 @@ for (const [screen, { file, small }] of Object.entries(shown)) {
   }
 }
 
+// The Android app has the new design since its first version.
+if (releases.android) {
+  for (const theme of ['light', 'dark']) {
+    await copyFile(
+      path.join(design, `new/phone-${theme}-downloading.webp`),
+      path.join(pictures, `${theme}-phone.webp`),
+    )
+  }
+}
+
 /** The picture of a shared link: the logo and the real app, without words to translate. */
 const app = await sharp(path.join(design, shown.downloading.file('light')))
   .resize({ width: 840 })
-  .extend({ top: 2, bottom: 2, left: 2, right: 2, background: '#171b18' })
+  .extend({ top: 2, bottom: 2, left: 2, right: 2, background: '#121512' })
   .png()
   .toBuffer()
 await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#ffc629' } })

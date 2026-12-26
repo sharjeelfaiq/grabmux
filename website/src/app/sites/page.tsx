@@ -28,25 +28,44 @@ export default function SitesPage() {
           </p>
         }
       >
+        {shownSites.length > 1 && (
+          <nav aria-label="Sites" className="mb-12 flex flex-wrap gap-2">
+            {shownSites.map((site) => (
+              <a
+                key={site}
+                href={`#${site}`}
+                className="rounded-md bg-muted px-4 py-2.5 text-[16px] font-semibold hover:bg-muted-hover"
+              >
+                {SITES[site]}
+              </a>
+            ))}
+          </nav>
+        )}
         <Rows>
           {shownSites.map((site) => {
             const { works, not, signIn } = SITE_FACTS[site]
             const broken = brokenText(site)
             return (
-              <Row key={site} name={SITES[site]}>
-                {broken && <p className="border-l-4 border-destructive pl-4">{broken}</p>}
-                <p>Works:</p>
-                <Bullets>
-                  {works.map((one) => (
-                    <li key={one}>{one}</li>
-                  ))}
-                </Bullets>
-                <p>Does not work:</p>
-                <Bullets>
-                  {not.map((one) => (
-                    <li key={one}>{one}</li>
-                  ))}
-                </Bullets>
+              <Row key={site} id={site} name={SITES[site]}>
+                {broken && <p className="rounded-lg bg-muted px-5 py-4 font-semibold">{broken}</p>}
+                <div className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
+                  <div>
+                    <p className="mb-1.5 font-semibold">Works</p>
+                    <Bullets>
+                      {works.map((one) => (
+                        <li key={one}>{one}</li>
+                      ))}
+                    </Bullets>
+                  </div>
+                  <div>
+                    <p className="mb-1.5 font-semibold">Does not work</p>
+                    <Bullets>
+                      {not.map((one) => (
+                        <li key={one}>{one}</li>
+                      ))}
+                    </Bullets>
+                  </div>
+                </div>
                 <p>Sign-in: {signIn}</p>
                 <p className="text-muted-foreground">
                   Windows: {stateOn('windows', site, newest.version)}

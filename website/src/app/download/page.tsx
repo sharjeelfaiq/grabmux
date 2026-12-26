@@ -1,6 +1,7 @@
 import { AndroidDownload } from '@/components/android-download'
 import { Page } from '@/components/page'
 import {
+  Copied,
   MainButton,
   PermissionRule,
   Row,
@@ -76,16 +77,9 @@ export default function DownloadPage() {
               This shows whether your file is the one that was published. Open PowerShell in the
               folder with the download and run:
             </p>
-            <pre
-              tabIndex={0}
-              className="overflow-x-auto rounded-md border border-border bg-muted px-4 py-3 text-[15px]"
-            >
-              <code>{command}</code>
-            </pre>
+            <Copied>{command}</Copied>
             <p>The result under “Hash” must be the same as this, in small or capital letters:</p>
-            <p className="rounded-md border border-border bg-muted px-4 py-3 font-mono text-[15px] break-all">
-              {newest.sha256}
-            </p>
+            <Copied isLong>{newest.sha256}</Copied>
             <p>If it is different, delete the file and do not open it.</p>
           </Row>
 
