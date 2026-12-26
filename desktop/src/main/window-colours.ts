@@ -1,5 +1,5 @@
-/** The height of the strip above the page, where Windows draws its three buttons. */
-const TITLE_BAR_HEIGHT = 32
+/** The height of the three buttons that Windows draws at the top right. The page's own bar is higher. */
+const TITLE_BAR_HEIGHT = 40
 
 /** What Windows draws itself. The same colours are in the page's styles.css, and a test compares them. */
 export const WINDOW_COLOURS = {

@@ -10,9 +10,6 @@ import { useKeptStore } from './kept-store'
 import { useListStore } from './list-store'
 import { useVideoStore } from './video-store'
 
-/** With more lists, only those that have news are shown at first. */
-const FEW = 3
-
 export const countNew = (count: number): string =>
   `${count} new ${count === 1 ? 'video' : 'videos'}`
 
@@ -31,7 +28,7 @@ function keptName({ title, link }: KeptList): string {
 /** Whether the lists have folders of their own. */
 const useListFolders = () => useAppStore((state) => state.settings?.listFolders ?? true)
 
-/** What the page Home shows of the lists that the user keeps. */
+/** What the apps show of the lists that the user keeps. */
 export function useKeptLists() {
   const { lists, looking, notRead } = useKeptStore()
   const hasFolders = useListFolders()
@@ -49,8 +46,7 @@ export function useKeptLists() {
   })
   return {
     rows,
-    /** Those that are shown before the user asks for all. */
-    news: rows.length > FEW ? rows.filter((row) => row.list.found > 0 || row.isProblem) : rows,
+    looking,
     progress: looking && looking.all > 1 ? `List ${looking.place} of ${looking.all}` : null,
   }
 }
@@ -104,7 +100,7 @@ export function useKeepList() {
       kept
         ? 'New since you kept this list, without videos that you saved.'
         : isKept
-          ? 'You keep this list. Home has a button that looks for its new videos.'
+          ? 'You keep this list. Downloading has a button that looks for its new videos.'
           : 'Keep this list to get its new videos later. Grabmux looks only when you ask.',
     ),
     /** Only while the new videos of a kept list are shown. */

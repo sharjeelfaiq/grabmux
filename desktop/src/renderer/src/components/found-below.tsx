@@ -1,0 +1,97 @@
+import type { ComponentProps, ReactNode } from 'react'
+import { SavedPicture } from '@/components/picture'
+import { Icon } from '@/components/ui/icon'
+import { wordsIn } from '@shared/search'
+import { useAppStore } from '@shared/ui/app-store'
+import { shortFacts, useMatches } from '@shared/ui/history-list'
+import { useHistoryStore } from '@shared/ui/history-store'
+import { WHOLE_HISTORY } from '@shared/ui/history-view'
+import { SEARCH_NOTE, useSearchOffer } from '@shared/ui/search-store'
+import { useVideoStore } from '@shared/ui/video-store'
+
+/** So many saved videos are shown here. The others are one press away. */
+const SHOWN = 4
+
+/** For the words in the field: first what was saved, and then YouTube, which is asked only on a press. */
+export function FoundBelow({ onDone }: { onDone: () => void }) {
+  const { link, changeLink } = useVideoStore()
+  const words = wordsIn(link) ?? ''
+  const search = useSearchOffer()
+  const found = useMatches(words)
+  const { open, show, changeView } = useHistoryStore()
+  const openPart = useAppStore((state) => state.openPart)
+  const videos = found.flatMap((entry) =>
+    entry.kind === 'saved' && entry.item.bytes !== null ? entry.item : [],
+  )
+  const showAll = () => {
+    show('all')
+    changeView({ ...WHOLE_HISTORY, words })
+    openPart('saved')
+    changeLink('', true)
+  }
+  return (
+    <div
+      role="group"
+      aria-label="Found for these words"
+      tabIndex={-1}
+      className="appears absolute top-full left-0 mt-2 max-h-[calc(100vh-88px)] w-full min-w-86 overflow-auto rounded-lg border border-border bg-card p-1.5 outline-none"
+    >
+      {videos.length > 0 && (
+        <ul aria-label="Saved videos with these words">
+          {videos.slice(0, SHOWN).map((item) => (
+            <li key={item.id}>
+              <Line
+                aria-label={`Open file: ${item.title}`}
+                onClick={() => {
+                  onDone()
+                  void open(item, 'open')
+                }}
+              >
+                <SavedPicture videoId={item.videoId} className="w-18 shrink-0 rounded-md" />
+                <span className="min-w-0 flex-1 leading-snug">
+                  <span className="block truncate font-semibold">{item.title}</span>
+                  <span className="block text-sm text-muted-foreground tabular-nums">
+                    {shortFacts(item)}
+                  </span>
+                </span>
+              </Line>
+            </li>
+          ))}
+        </ul>
+      )}
+      {found.length > 0 && (
+        <Line onClick={showAll}>
+          <Sign>
+            <Icon name="saved" />
+          </Sign>
+          <span className="font-semibold">Show {found.length} in Saved</span>
+        </Line>
+      )}
+      <Line aria-label="Search YouTube" onClick={search ?? undefined}>
+        <Sign>
+          <Icon name="search" />
+        </Sign>
+        <span className="line-clamp-2 font-semibold wrap-anywhere">
+          Search YouTube for “{words}”
+        </span>
+      </Line>
+      <p id="search-note" className="px-2 pt-1 pb-1.5 text-sm text-muted-foreground">
+        {SEARCH_NOTE}
+      </p>
+    </div>
+  )
+}
+
+/** As wide as the pictures above it. */
+const Sign = ({ children }: { children: ReactNode }) => (
+  <span className="grid w-18 shrink-0 place-items-center">{children}</span>
+)
+
+const Line = (props: ComponentProps<'button'>) => (
+  <button
+    type="button"
+    data-found
+    className="flex min-h-12 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-muted"
+    {...props}
+  />
+)

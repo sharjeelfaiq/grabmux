@@ -1,5 +1,7 @@
-import { isVideoChoice } from '@shared/quality'
+import { extrasText } from '@shared/extras'
+import { CONTAINER_NAMES, isVideoChoice, qualityName, upTo } from '@shared/quality'
 import type { Choices } from './choices'
+import { isAlone } from './extra-choices'
 import { generalChoices, largeSoundNote } from './settings-choices'
 import { generalSounds } from './sound-choices'
 
@@ -28,4 +30,21 @@ export function generalQuality(choices: GeneralQualityProps) {
     hasContainer: quality.kind === 'best' || quality.kind === 'resolution',
     hasLimit: isVideoChoice(quality) && !isOnlySound,
   }
+}
+
+/** What is chosen for all videos of a list, in one line. */
+export function generalText(choices: Choices & { isOnlySound: boolean }): string {
+  const { isOnlySound, quality, container, maxMb, extras } = choices
+  const { hasContainer, hasLimit } = generalQuality(choices)
+  return [
+    !isAlone(choices) && [
+      qualityName(quality),
+      hasContainer && !isOnlySound && CONTAINER_NAMES[container],
+      hasLimit && maxMb !== null && upTo(maxMb),
+    ],
+    extrasText(extras),
+  ]
+    .flat()
+    .filter(Boolean)
+    .join(', ')
 }

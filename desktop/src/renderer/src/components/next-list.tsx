@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { QueueState } from '@shared/api'
 import { blockedTexts, stopOffer } from '@shared/ui/blocked'
 import { useChangeStore } from '@shared/ui/change-store'
@@ -14,6 +13,7 @@ import { NextGroup } from '@/components/next-group'
 import { NextRow } from '@/components/next-row'
 import { ScheduleDialog, ScheduleNotice } from '@/components/schedule'
 import { Button } from '@/components/ui/button'
+import { MenuButton, MoreMenu } from '@/components/ui/more-menu'
 import { Moving } from '@/components/ui/moving'
 import { NOTICE } from '@/components/ui/notice'
 
@@ -24,42 +24,40 @@ export function NextList({ queue }: { queue: QueueState }) {
   const start = useQueueStore((state) => state.start)
   const changeAll = useChangeStore((store) => store.open)
   const plan = useScheduleStore((store) => store.open)
-  const [isChanging, setIsChanging] = useState(false)
-  const { rows, canChange, canChangeAll, hasStart, canPlan, startNote } = useNextList(queue)
+  const { rows, canChangeAll, hasStart, canPlan } = useNextList(queue)
   if (rows.length === 0) return null
+  const hasPlan = hasStart && canPlan
   return (
-    <section aria-labelledby="next" className="min-w-0 space-y-3.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 id="next" className="mr-auto text-[22px] leading-tight font-bold">
+    <section aria-labelledby="next" className="min-w-0 space-y-3">
+      <div className="-mr-2 flex min-h-9 items-center gap-1">
+        <h2 id="next" className="mr-auto text-xl leading-tight font-bold">
           Next
         </h2>
-        {isChanging && canChangeAll && (
-          <Button onClick={() => void changeAll()}>Change all waiting videos</Button>
-        )}
-        {canChange && (
-          <Button aria-pressed={isChanging} onClick={() => setIsChanging(!isChanging)}>
-            {isChanging ? 'Done changing' : 'Change list'}
-          </Button>
-        )}
-        {hasStart && canPlan && <Button onClick={plan}>Start later</Button>}
         {hasStart && (
-          <Button variant="default" onClick={() => void start()}>
-            Start queue
+          <Button variant="plain" onClick={() => void start()}>
+            Start all
           </Button>
+        )}
+        {(hasPlan || canChangeAll) && (
+          <MoreMenu title="All waiting videos">
+            {hasPlan && <MenuButton onClick={plan}>Start later</MenuButton>}
+            {canChangeAll && (
+              <MenuButton onClick={() => void changeAll()}>Change all waiting videos</MenuButton>
+            )}
+          </MoreMenu>
         )}
       </div>
-      {hasStart && <p className="text-sm text-muted-foreground">{startNote}</p>}
       <Moving
         as="ol"
-        order={`${rows.map(keyOf).join()} ${isChanging}`}
+        order={rows.map(keyOf).join()}
         aria-label="Videos in the queue"
-        className="space-y-3.5"
+        className="space-y-4"
       >
         {rows.map((row) =>
           'group' in row ? (
-            <NextGroup key={keyOf(row)} row={row} queue={queue} isChanging={isChanging} />
+            <NextGroup key={keyOf(row)} row={row} queue={queue} />
           ) : (
-            <NextRow key={keyOf(row)} isChanging={isChanging} {...row} />
+            <NextRow key={keyOf(row)} {...row} />
           ),
         )}
       </Moving>

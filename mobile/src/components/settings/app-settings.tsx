@@ -1,61 +1,149 @@
-import { APP_NAME } from '@shared/app-info'
 import { reportWords } from '@shared/reports'
 import { useAppStore } from '@shared/ui/app-store'
 import { themeChoices } from '@shared/ui/settings-choices'
+import { useMemory } from '@shared/ui/saved-before'
+import { useAppUpdateStore } from '@shared/ui/app-update-store'
+import { useEffect, useState } from 'react'
+import { AppState, Linking, View } from 'react-native'
+import { askForNotifications, canNotify } from '../../store/notification-permission'
 import { Button } from '../../ui/button'
-import { RadioChoices } from '../../ui/choice'
-import { Lines, Wrap } from '../../ui/layout'
+import { Choice } from '../../ui/choice'
+import { Wrap } from '../../ui/layout'
+import { LineButton } from '../../ui/line-button'
+import { Alert, Text } from '../../ui/text'
 import { AppVersion } from '../app-update'
 import { EngineVersions } from '../engine-versions'
-import { FeedbackButton, HelpButton } from '../feedback-button'
-import { Row } from '../rows'
-import { BackupRow } from './backup'
-import { LinkFileRow } from './link-file'
+import { FeedbackButton } from '../feedback-button'
+import { BackupLine } from './backup'
+import { Group, SettingLine, SwitchLine } from './line'
+import { LinkFileLine } from './link-file'
+import { SignInSettings } from './sign-in-settings'
 
 const THEMES = themeChoices('Same as the phone')
 
 export function AppSettings() {
-  const { settings, setTheme, openPage } = useAppStore()
+  const { settings, setTheme, setCopiedLinks } = useAppStore()
+  const { status } = useAppUpdateStore()
   if (!settings) return null
   return (
-    <Lines>
-      {[
-        <Row key="theme" name="Theme">
-          <RadioChoices
-            label="Theme"
-            choices={THEMES}
-            chosen={settings.theme}
-            onChange={(theme) => void setTheme(theme)}
-          />
-        </Row>,
-        <AppVersion key="version" />,
-        <EngineVersions key="engine" />,
-        <BackupRow key="backup" />,
-        <LinkFileRow key="links" />,
-        <Row
-          key="help"
-          name="Help"
-          note="Guides, and what each message of Grabmux means. The help opens in your browser."
-        >
-          <HelpButton />
-        </Row>,
-        <Row
-          key="feedback"
-          name="Feedback"
-          note={`Report a problem, suggest a change or say what worked. ${reportWords.inSettings}`}
-        >
-          <Wrap>
-            <FeedbackButton variant="quiet" />
-          </Wrap>
-        </Row>,
-        <Row
-          key="about"
-          name={`About ${APP_NAME}`}
-          note="The licences of Grabmux and of everything in it."
-        >
-          <Button onPress={() => openPage('about')}>About and licences</Button>
-        </Row>,
-      ]}
-    </Lines>
+    <Group title="App">
+      <SettingLine name="Theme" value={THEMES.find(({ value }) => value === settings.theme)?.label}>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Theme">
+          {THEMES.map(({ value, label }) => (
+            <Choice
+              key={value}
+              isChosen={value === settings.theme}
+              onChoose={() => void setTheme(value)}
+            >
+              <Text>{label}</Text>
+            </Choice>
+          ))}
+        </View>
+      </SettingLine>
+      <SwitchLine
+        name="Use copied links"
+        note="When you open Grabmux after copying a video link, the link is already filled in. Android may tell you that Grabmux read what you copied. Anything else that you copied is ignored and never kept."
+        isOn={settings.copiedLinks !== 'off'}
+        onChange={(isOn) => void setCopiedLinks(isOn ? 'fill' : 'off')}
+      />
+      <Notifications isOn={settings.notifications} />
+      <SignInSettings />
+      <SettingLine
+        name="Versions"
+        value={status?.update ? `${status.update} is available` : status?.installed}
+      >
+        <AppVersion />
+        <EngineVersions />
+      </SettingLine>
+    </Group>
+  )
+}
+
+function Notifications({ isOn }: { isOn: boolean }) {
+  const setNotifications = useAppStore((state) => state.setNotifications)
+  const [isAllowed, setIsAllowed] = useState(true)
+  useEffect(() => {
+    const look = () => void canNotify().then(setIsAllowed)
+    look()
+    // The user may have changed it in Android's own settings.
+    const change = AppState.addEventListener('change', look)
+    return () => change.remove()
+  }, [])
+  const change = async (notifications: boolean) => {
+    await setNotifications(notifications)
+    if (notifications) await askForNotifications()
+    setIsAllowed(await canNotify())
+  }
+  return (
+    <>
+      <SwitchLine
+        name="Notifications"
+        note="Grabmux tells you when a download or the queue ends while another app is in front."
+        isOn={isOn}
+        onChange={(isOn) => void change(isOn)}
+      />
+      {isOn && !isAllowed && (
+        <View style={{ paddingBottom: 8 }}>
+          <Text>Android does not allow Grabmux to show notifications.</Text>
+          <Button
+            variant="plain"
+            style={{ alignSelf: 'flex-start', marginLeft: -8 }}
+            onPress={() => void Linking.openSettings()}
+          >
+            Open Android's settings
+          </Button>
+        </View>
+      )}
+    </>
+  )
+}
+
+/** What Grabmux knows, and what can be taken along. */
+export function ListSettings() {
+  return (
+    <Group title="Lists">
+      <Memory />
+      <LinkFileLine />
+      <BackupLine />
+    </Group>
+  )
+}
+
+function Memory() {
+  const { count, note, isEmpty, forget, load, problem } = useMemory()
+  useEffect(() => void load(), [load])
+  return (
+    <SettingLine name="Videos you saved before" value={count > 0 ? `${count}` : 'None'}>
+      <Text>{note}</Text>
+      {problem && <Alert>{problem}</Alert>}
+      <Button disabled={isEmpty} onPress={() => void forget()}>
+        Forget these videos
+      </Button>
+    </SettingLine>
+  )
+}
+
+export function HelpSettings() {
+  const openPage = useAppStore((state) => state.openPage)
+  const [problem, setProblem] = useState<string | null>(null)
+  const openHelp = async () => setProblem(await grabmux.openWebsite({ page: 'help' }))
+  return (
+    <Group title="Help">
+      <LineButton name="Which sites work" onPress={() => openPage('sites')} />
+      <LineButton
+        name="Help"
+        label="Help, opens in your browser"
+        value="In your browser"
+        onPress={() => void openHelp()}
+      />
+      {problem && <Alert>{problem}</Alert>}
+      <SettingLine name="Feedback">
+        <Text>Report a problem, suggest a change or say what worked. {reportWords.inSettings}</Text>
+        <Wrap>
+          <FeedbackButton variant="quiet" />
+        </Wrap>
+      </SettingLine>
+      <LineButton name="About and licences" onPress={() => openPage('about')} />
+    </Group>
   )
 }

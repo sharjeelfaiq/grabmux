@@ -6,7 +6,7 @@ import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
 import { RADIUS, useColours } from '../ui/colours'
 import { Stack, Wrap } from '../ui/layout'
-import { MenuButton, MoreMenu } from '../ui/more-menu'
+import { MenuButton, MenuNote, MoreMenu } from '../ui/more-menu'
 import { moveNext } from '../ui/motion'
 import { Text } from '../ui/text'
 import { NextRow } from './next-row'
@@ -15,11 +15,10 @@ import { SavedPicture } from './picture'
 interface NextGroupProps {
   row: GroupRow
   queue: QueueState
-  isChanging: boolean
 }
 
 /** Videos of a playlist, which went to the queue together. */
-export function NextGroup({ row, queue, isChanging }: NextGroupProps) {
+export function NextGroup({ row, queue }: NextGroupProps) {
   const colours = useColours()
   const list = useGroupRow(row, queue)
   const { name, change } = list
@@ -29,54 +28,75 @@ export function NextGroup({ row, queue, isChanging }: NextGroupProps) {
     moveNext()
     setShown(count)
   }
-  const button = (label: string, onPress: () => void, isOff = false) => (
-    <Button isSmall accessibilityLabel={`${label}: ${name}`} disabled={isOff} onPress={onPress}>
+  const button = (label: string, onPress: () => void) => (
+    <Button variant="plain" accessibilityLabel={`${label}: ${name}`} onPress={onPress}>
       {label}
     </Button>
   )
+  const move = (label: string, to: 'up' | 'down', isOff: boolean) => (
+    <MenuButton
+      staysOpen
+      accessibilityLabel={`${label}: ${name}`}
+      disabled={isOff}
+      onPress={() => change(to)}
+    >
+      {label}
+    </MenuButton>
+  )
   return (
-    <Stack gap={8}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <SavedPicture videoId={list.picture} style={{ width: 104, borderRadius: RADIUS.medium }} />
+    <Stack gap={4}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <SavedPicture videoId={list.picture} style={{ width: 112, borderRadius: RADIUS.medium }} />
         <View style={{ flex: 1 }}>
-          <Text isBold numberOfLines={2}>
+          <Text isBold numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>
             {name}
           </Text>
           <Text size="small" tone="muted">
-            {list.about}
+            {list.counts}
           </Text>
-          <Text size="small">{list.counts}</Text>
         </View>
-        <MoreMenu title={name}>
-          {list.hasWaiting && (
-            <MenuButton accessibilityLabel={`Change quality: ${name}`} onPress={list.changeQuality}>
-              Change quality
+        <View style={{ marginRight: -12, marginLeft: -8 }}>
+          <MoreMenu title={name}>
+            {list.hasWaiting && (
+              <>
+                {move('Move up', 'up', row.isFirst)}
+                {move('Move down', 'down', row.isLast)}
+                <MenuButton
+                  accessibilityLabel={`Change quality: ${name}`}
+                  onPress={list.changeQuality}
+                >
+                  Change quality
+                </MenuButton>
+              </>
+            )}
+            <MenuButton accessibilityLabel={`Remove all: ${name}`} onPress={() => change('remove')}>
+              Remove all
             </MenuButton>
-          )}
-          <MenuButton accessibilityLabel={`Remove all: ${name}`} onPress={() => change('remove')}>
-            Remove all
-          </MenuButton>
-        </MoreMenu>
+            <MenuNote>
+              <Text size="small" tone="muted">
+                {list.about}
+              </Text>
+            </MenuNote>
+          </MoreMenu>
+        </View>
       </View>
-      <Wrap>
+      <Wrap style={{ marginLeft: -8 }}>
         {list.hasWaiting &&
           (list.isStarted
             ? button('Pause', () => change('pause'))
             : button('Start', () => void askForNotifications().then(() => change('start'))))}
         {list.retry && (
-          <Button isSmall onPress={() => change('retry')}>
+          <Button variant="plain" onPress={() => change('retry')}>
             {list.retry}
           </Button>
         )}
         <Button
-          isSmall
+          variant="plain"
           accessibilityState={{ expanded: isOpen }}
           onPress={() => show(isOpen ? 0 : SHOWN_VIDEOS)}
         >
           {isOpen ? 'Hide the videos' : list.show}
         </Button>
-        {isChanging && list.hasWaiting && button('Move up', () => change('up'), row.isFirst)}
-        {isChanging && list.hasWaiting && button('Move down', () => change('down'), row.isLast)}
       </Wrap>
       {isOpen && (
         <Stack
@@ -84,10 +104,10 @@ export function NextGroup({ row, queue, isChanging }: NextGroupProps) {
           style={{ borderLeftWidth: 1, borderLeftColor: colours.border, paddingLeft: 12 }}
         >
           {row.videos.slice(0, shown).map((video) => (
-            <NextRow key={video.item.id} isChanging={isChanging} {...video} />
+            <NextRow key={video.item.id} {...video} />
           ))}
           {row.videos.length > shown && (
-            <Button isSmall onPress={() => show(shown + SHOWN_VIDEOS)}>
+            <Button variant="plain" onPress={() => show(shown + SHOWN_VIDEOS)}>
               Show more
             </Button>
           )}

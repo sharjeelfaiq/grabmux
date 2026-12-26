@@ -6,6 +6,7 @@ import { siteOf } from '@shared/sites'
 import { countFiles } from '@shared/split'
 import { isStatus, STATUS_NAME } from '@shared/status'
 import { useCopyStore } from './copy-store'
+import { shortDay } from './date-text'
 import { useHistoryStore } from './history-store'
 import {
   canSearch,
@@ -14,6 +15,7 @@ import {
   kindOf,
   ORDERS,
   placesIn,
+  WHOLE_HISTORY,
   type HistoryFilter,
   type SavedVideo,
 } from './history-view'
@@ -26,7 +28,7 @@ const FILTERS = [
   { value: 'sound', label: 'Sound' },
 ] as const satisfies readonly { value: HistoryFilter; label: string }[]
 const PHOTO_FILTER = { value: 'photo', label: 'Photos' } as const
-const FAILED_FILTER = { value: 'failed', label: 'Failed' } as const
+const FAILED_FILTER = { value: 'failed', label: 'Not saved' } as const
 
 const totalText = (saved: HistoryList): string => {
   const sizes = saved.flatMap((item) => (item.files ?? [item]).flatMap(({ bytes }) => bytes ?? []))
@@ -103,6 +105,19 @@ export const savedFacts = ({ videoId, quality, bytes, files }: SavedVideo): stri
   ]
     .filter(Boolean)
     .join(', ')
+
+/** The same in a few words: when it was saved, and how large it is. */
+export const shortFacts = ({ finishedAt, bytes, files }: SavedVideo): string =>
+  [shortDay(finishedAt), files && countFiles(files.length), bytes !== null && formatBytes(bytes)]
+    .filter(Boolean)
+    .join(', ')
+
+/** Saved and failed videos with these words in the title, the newest first. */
+export function useMatches(wanted: string) {
+  const { items, failed } = useHistoryStore()
+  if (wanted.trim() === '') return []
+  return historyEntries(items ?? [], failed, 'all', { ...WHOLE_HISTORY, words: wanted })
+}
 
 export const MISSING_FILE = 'Missing: the file was moved, renamed or deleted.'
 

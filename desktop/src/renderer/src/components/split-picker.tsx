@@ -25,7 +25,7 @@ export function SplitPicker({ video, choices }: SplitPickerProps) {
       </div>
       {isOn && (
         <>
-          <ul aria-label="Chapters" className="divide-y divide-border border-y border-border">
+          <ul aria-label="Chapters" className="divide-y divide-border">
             {chapters.map(({ key, title, length, isChosen, toggle }) => (
               <li key={key}>
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">

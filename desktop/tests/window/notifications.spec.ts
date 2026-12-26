@@ -11,6 +11,7 @@ import {
   goHome,
   lastDownload,
   openSettings,
+  partButton,
   savedTiles,
   saveTo,
   stop,
@@ -66,7 +67,7 @@ const taskbar = () => app.evaluate(() => (globalThis as unknown as { bar: unknow
 
 async function startQueue(...ids: string[]) {
   await addToQueue(page, ...ids)
-  await button(page, 'Start queue').click()
+  await button(page, 'Start all').click()
 }
 
 test('tells that a video was saved, and a click shows it', async () => {
@@ -74,7 +75,9 @@ test('tells that a video was saved, and a click shows it', async () => {
   await openSettings(page, 'App')
   await expect.poll(shown).toEqual(['Saved and checked | First video'])
   await clickNotification()
-  await expect(lastDownload(page)).toContainText('Saved and checked')
+  // It is the first one of what was saved.
+  await expect(partButton(page, 'Saved')).toHaveAttribute('aria-current', 'page')
+  await expect(button(page, 'Open file: First video')).toBeVisible()
   const bar = await taskbar()
   expect(bar).toContain('normal')
   expect(bar.at(-1)).toBe(-1)
@@ -101,7 +104,7 @@ test('tells about the queue once, when it ends', async () => {
   await expect.poll(shown).toEqual(['The queue has ended | 2 videos saved, 1 not saved'])
   await openSettings(page, 'App')
   await clickNotification()
-  await expect(savedTiles(page)).toHaveCount(2)
+  await expect(await savedTiles(page)).toHaveCount(2)
   expect((await taskbar()).at(-1)).toBe(-1)
 })
 
@@ -117,7 +120,7 @@ test('is silent while Grabmux is in front, or when turned off in Settings', asyn
   await expect(lastDownload(page)).toContainText('Saved and checked')
 
   await setInFront(false)
-  await openSettings(page, 'Saving')
+  await openSettings(page, 'App')
   const choice = page.getByRole('switch', { name: 'Notifications' })
   await expect(choice).toBeChecked()
   await choice.click()

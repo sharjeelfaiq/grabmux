@@ -66,7 +66,6 @@ it('lets the user choose when the recording ends by itself', async () => {
 it('shows how much was recorded, and saves it when the user ends it', async () => {
   useDownloadStore.setState({ download: running() })
   await render(<DownloadingNow />)
-  expect(screen.getByText('Recording now')).toBeOnTheScreen()
   expect(screen.getByText('1:02:05')).toBeOnTheScreen()
   expect(screen.getByText('Recording, 1.4 GB so far')).toBeOnTheScreen()
   await press('Stop and save')

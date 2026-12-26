@@ -4,8 +4,10 @@ import { execFileSync } from 'node:child_process'
 import {
   APP,
   LINK,
+  addToQueue,
   check,
   control,
+  emptyQueue,
   find,
   goHome,
   picture,
@@ -19,6 +21,7 @@ import {
   test,
   touch,
   touchBelow,
+  touchInMenu,
   until,
   waitFor,
 } from './phone.mjs'
@@ -46,7 +49,9 @@ function lineStart() {
   for (let y = 0; y < height; y++) {
     let x = 0
     while (x < width && !isYellow((y * width + x) * 4)) x++
-    if (x < width) {
+    // The line below "All" on the page Saved is as thin, but only as long as this word.
+    const isLong = x < width && isYellow((y * width + x + (width >> 3)) * 4)
+    if (isLong) {
       rows++
       start = Math.min(start ?? width, x)
     } else {
@@ -82,46 +87,47 @@ test('goes through the steps of a panel, and is ready while the panel still goes
   await goHome()
   const settings = await placeOf('Settings')
   await showClip()
-  await touchBelow(/^More choices: /)
+  await touchBelow(/^Options: /)
   await waitFor('Back')
   await touch('Back')
   await waitFor('What to save')
   soonAfter('keyevent KEYCODE_BACK', `tap ${settings}`)
-  await waitFor('Done')
+  await waitFor(/^Save to/)
 })
 
 test('counts a press that comes while a page still moves', async () => {
   await goHome()
   const settings = await placeOf('Settings')
   await touch('Settings')
-  const files = await placeOf('Files')
-  const done = await placeOf('Done')
-  soonAfter(`tap ${files}`, `tap ${done}`)
-  await until(() => find('Settings') && !find('Done'), 'the way back to the first page', 20)
-  soonAfter(`tap ${settings}`, `tap ${files}`)
-  await until(() => find('Files')?.isOn, 'the group Files', 20)
+  const quality = await placeOf(/^Quality/)
+  const back = await placeOf('Back')
+  soonAfter(`tap ${back}`, `tap ${settings}`)
+  await waitFor(/^Save to/)
+  await goHome()
+  soonAfter(`tap ${settings}`, `tap ${quality}`)
+  await waitFor(/^Default quality/)
   await goHome()
 })
 
 test('adds, moves, removes and brings back a video of the queue', async () => {
-  for (const quality of ['Audio only', /^Plays anywhere /]) {
+  await emptyQueue()
+  for (const quality of ['Audio only', /^Plays anywhere, /]) {
     await showClip()
     await touch(quality)
-    await touch('Add to queue')
+    await addToQueue()
     await waitFor(/^Added to the queue: /)
   }
   await until(() => find('Next') && !find(/^Added to the queue: /), 'the end of the message', 20)
-  await touchBelow('Change list')
   await waitFor(/^Audio only.*next$/)
-  await touchBelow(/^Move down: /)
+  await touchInMenu('Local: clip', /^Move down: /)
+  await touch('Close')
   await waitFor(/^Plays anywhere.*next$/)
-  await touch(/^Remove: /)
+  await touchInMenu('Local: clip', /^Remove: /)
   await waitFor(/^Audio only.*next$/)
   await touch('Undo')
   await waitFor(/^Plays anywhere.*next$/)
   picture('queue-with-motion')
-  for (let i = 0; i < 6 && find('Done changing'); i++) await touch(/^Remove: /)
-  check(!find('Done changing'), 'Something is still waiting')
+  await emptyQueue()
 })
 
 /** How much of one processor the app itself uses in ten seconds, in percent. */

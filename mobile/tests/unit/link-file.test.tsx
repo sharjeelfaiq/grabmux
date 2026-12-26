@@ -23,14 +23,16 @@ it('takes a file that another app shares or that the user chooses, and saves one
   await press('Add 1 video to queue')
   await waitFor(async () => expect((await grabmux.getQueue()).groups).toHaveLength(1))
 
-  await act(async () => void useAppStore.setState({ page: 'settings', settingsGroup: 'App' }))
+  await act(async () => void useAppStore.setState({ page: 'settings' }))
   phone.picks = [`${link('kites_00001')}\n${link('kites_00002')}\n`]
+  await press('Links in a text file')
   await press('Open a file')
   expect(await screen.findByText('In this file: 1 new, 1 in the queue already.')).toBeOnTheScreen()
   await press('Add 1 video to queue')
   await waitFor(async () => expect((await grabmux.getQueue()).items).toHaveLength(2))
 
-  await act(async () => void useAppStore.setState({ page: 'settings', settingsGroup: 'App' }))
+  await act(async () => void useAppStore.setState({ page: 'settings' }))
+  await press('Links in a text file')
   await press('Save the queue')
   expect(await screen.findByText('Saved 2 links.')).toBeOnTheScreen()
   expect(phone.texts.at(-1)).toMatchObject({

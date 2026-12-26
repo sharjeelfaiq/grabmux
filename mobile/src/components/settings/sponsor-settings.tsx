@@ -12,20 +12,24 @@ import { Choice } from '../../ui/choice'
 import { Wrap } from '../../ui/layout'
 import { Select } from '../../ui/select'
 import { Status, Text } from '../../ui/text'
-import { Row } from '../rows'
+import { Note, SettingLine } from './line'
 
 /** What happens with the parts of a video that viewers have marked. */
 export function SponsorSettings({ settings }: { settings: Settings }) {
   const { asked, choose, agree, decline } = useSponsorSettings()
   const kinds = useSponsorKinds()
   return (
-    <Row name="Sponsor parts" note={SPONSORS_NOTE}>
+    <SettingLine
+      name="Sponsor parts"
+      value={SPONSOR_WISHES.find(({ value }) => value === settings.sponsorParts)?.label}
+    >
       <Select
         label="Sponsor parts"
         options={SPONSOR_WISHES}
         value={asked ?? settings.sponsorParts}
         onChange={choose}
       />
+      <Note>{SPONSORS_NOTE}</Note>
       {asked && (
         <>
           <Status>{SPONSOR_NOTICE.text}</Status>
@@ -47,6 +51,6 @@ export function SponsorSettings({ settings }: { settings: Settings }) {
           {SPONSOR_CREDIT}
         </Text>
       )}
-    </Row>
+    </SettingLine>
   )
 }

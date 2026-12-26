@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import type { ComponentType } from 'react'
 import { startBackend } from '@/backend/start-backend'
 import '../native/engine'
+import { linkField } from './screens'
 
 // The real screen and the real queue. Only the search itself is played, see
 // desktop/tests/unit/search.test.ts for that part, which both apps share.
@@ -37,7 +38,7 @@ const press = async (name: string | RegExp, role = 'button') =>
   act(async () => void (await fireEvent.press(screen.getByRole(role as 'button', { name }))))
 async function type(words: string) {
   await render(<App />)
-  const field = await screen.findByLabelText('Video link')
+  const field = await linkField()
   await act(async () => void (await fireEvent.changeText(field, words)))
 }
 /** What each question is answered with, one after the other. */

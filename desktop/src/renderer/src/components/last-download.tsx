@@ -7,6 +7,7 @@ import { subtitleTexts, type SubtitleResult } from '@shared/subtitles'
 import { FailureMessage } from '@/components/failure-message'
 import { Frame, LargeImage, useLargePicture } from '@/components/picture'
 import { Button } from '@/components/ui/button'
+import { MenuButton, MenuNote, MoreMenu } from '@/components/ui/more-menu'
 import { NOTICE } from '@/components/ui/notice'
 import {
   useDownloadStore,
@@ -60,28 +61,38 @@ function Finished({ download }: { download: FinishedDownload }) {
     setProblem(await grabmux.openDownload({ jobId, action }))
   return (
     <Ended video={video}>
-      <div role="status">
-        <h2 className="text-[22px] leading-tight font-bold text-success">Saved and checked</h2>
-        <p className="mt-1.5 line-clamp-2 font-semibold wrap-anywhere">{video.title}</p>
-        <p className="text-sm text-muted-foreground">
-          {[qualityName(choice.quality), files && countFiles(files), formatBytes(bytes)]
-            .filter(Boolean)
-            .join(', ')}
-        </p>
-        <p className="text-sm wrap-anywhere text-muted-foreground">{file}</p>
-        {notes?.map((note) => (
-          <p key={note} className="mt-1">
-            {SAVED_NOTES[note]}
-          </p>
-        ))}
-        {subtitles && <Subtitles result={subtitles} />}
+      <div className="flex items-start gap-2">
+        <div role="status" className="min-w-0 flex-1">
+          <h2 className="line-clamp-2 text-lg leading-snug font-bold wrap-anywhere">
+            {video.title}
+          </h2>
+          <p className="text-success">Saved and checked</p>
+          {notes?.map((note) => (
+            <p key={note} className="mt-1 text-sm">
+              {SAVED_NOTES[note]}
+            </p>
+          ))}
+          {subtitles && <Subtitles result={subtitles} />}
+        </div>
+        <MoreMenu title={video.title}>
+          <MenuButton onClick={() => void open('show')}>Show in folder</MenuButton>
+          <MenuNote>
+            <p>
+              {[qualityName(choice.quality), files && countFiles(files), formatBytes(bytes)]
+                .filter(Boolean)
+                .join(', ')}
+            </p>
+            <p>{file}</p>
+          </MenuNote>
+        </MoreMenu>
       </div>
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         <Button variant="default" onClick={() => void open('open')}>
           Open file
         </Button>
-        <Button onClick={() => void open('show')}>Show in folder</Button>
-        <Button onClick={closeIt}>Close</Button>
+        <Button variant="plain" onClick={closeIt}>
+          Close
+        </Button>
       </div>
       {problem && (
         <p role="alert" className="mt-3 text-destructive">
@@ -95,7 +106,7 @@ function Finished({ download }: { download: FinishedDownload }) {
 function Subtitles({ result }: { result: SubtitleResult }) {
   const { saved, missing } = subtitleTexts(result)
   return (
-    <div className="mt-1 max-w-[62ch]">
+    <div className="mt-1 max-w-[62ch] text-sm">
       {saved && <p>{saved}</p>}
       {missing && <p className="text-destructive">{missing}</p>}
     </div>
@@ -134,9 +145,13 @@ function Failed({ download }: { download: FailedDownload }) {
           The unfinished files are kept, so the download can go on from where it stopped.
         </p>
       )}
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button onClick={goBack}>Choose another quality</Button>
-        <Button onClick={closeIt}>Close</Button>
+      <div className="mt-3 -ml-2 flex flex-wrap">
+        <Button variant="plain" onClick={goBack}>
+          Choose another quality
+        </Button>
+        <Button variant="plain" onClick={closeIt}>
+          Close
+        </Button>
       </div>
     </Ended>
   )
@@ -150,8 +165,8 @@ interface EndedProps {
 function Ended({ video, children }: EndedProps) {
   const picture = useLargePicture(video.id, video.thumbnailUrl)
   return (
-    <section aria-label="Last download" className="flex gap-4 md:gap-6">
-      <Frame hasPicture={picture.url !== null} className="w-36 shrink-0 self-start md:w-72">
+    <section aria-label="Last download" className="flex gap-4 md:gap-5">
+      <Frame hasPicture={picture.url !== null} className="w-36 shrink-0 self-start md:w-56">
         <LargeImage picture={picture} />
       </Frame>
       <div className="min-w-0 flex-1">{children}</div>

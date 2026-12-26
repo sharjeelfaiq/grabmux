@@ -38,7 +38,7 @@ test('marks saved videos in a list, also after the history was cleared', async (
   await rows().nth(0).getByRole('checkbox').check()
   await rows().nth(1).getByRole('checkbox').check()
   await save('2 videos').click()
-  await expect(savedTiles(page)).toHaveCount(2)
+  await expect(await savedTiles(page)).toHaveCount(2)
   const inside = join(folder, 'Kites')
   const second = readdirSync(inside).find((name) => name.includes('works_00002'))!
   renameSync(join(inside, second), join(folder, 'moved.mp4'))
@@ -59,7 +59,7 @@ test('marks saved videos in a list, also after the history was cleared', async (
   const dialog = page.getByRole('dialog', { name: 'Clear the history?' })
   await expect(dialog).toContainText('Grabmux still knows that you saved them')
   await dialog.getByRole('button', { name: 'Clear history' }).click()
-  await expect(savedTiles(page)).toHaveCount(0)
+  await expect(await savedTiles(page)).toHaveCount(0)
   await openList()
   await expect(panel(page)).toContainText('Saved before: 2 videos')
   await expect(save('2 videos')).toBeEnabled()
@@ -73,7 +73,7 @@ test('marks saved videos in a list, also after the history was cleared', async (
   await expect(downloadButton(page)).toBeEnabled()
   await button(page, 'Close').click()
 
-  await openSettings(page, 'Saving')
+  await openSettings(page, 'Lists', 'Videos you saved before')
   const memory = page.getByRole('region', { name: 'Videos you saved before' })
   await expect(memory).toContainText('Known now: 2 videos.')
   await button(page, 'Forget these videos').click()

@@ -1,27 +1,18 @@
 import { useState, type ReactNode } from 'react'
-import type { Video } from '@shared/api'
-import type { Choices } from '@shared/ui/choices'
-import { partChoices } from '@shared/ui/part-choices'
-import { MoreChoices } from '@/components/more-choices'
-import { PartPicker } from '@/components/part-picker'
-import { PresetBar } from '@/components/preset-bar'
-import { SongForm } from '@/components/song-form'
-import { SoundPicker } from '@/components/sound-picker'
-import { SubtitlePicker } from '@/components/subtitle-picker'
-import { Button } from '@/components/ui/button'
-import { Panel, PanelTitle } from '@/components/ui/panel'
-import { VideoChoices, type ChoiceStep } from '@/components/video-choices'
+import { isAlone } from '@shared/ui/extra-choices'
+import { hasWishes, moreChoices, withWishes } from '@shared/ui/picture-choices'
+import { usePresets } from '@shared/ui/preset-choices'
+import { videoOptions, type OptionStep } from '@shared/ui/video-options'
+import { OnlyExtras } from '@/components/extra-picker'
+import { OptionsPage, OptionStepPage, type OptionStepPageProps } from '@/components/option-steps'
+import { QualityPicker } from '@/components/quality-picker'
+import { LineButton } from '@/components/ui/line-button'
+import { Panel } from '@/components/ui/panel'
 
-interface ChoicePanelProps {
+interface ChoicePanelProps extends Omit<OptionStepPageProps, 'step' | 'onBack'> {
   label: string
-  video: Video
-  choices: Choices
+  /** Several videos have no subtitles, no title and no part in common. */
   hasSubtitles: boolean
-  /** These are the choices for several videos. */
-  isGeneral?: boolean
-  /** Several parts of the video can be saved in one go. */
-  hasSeveralParts?: boolean
-  onClose: () => void
   /** What the video is, above the choices. */
   head: ReactNode
   /** Below the choices. */
@@ -29,61 +20,47 @@ interface ChoicePanelProps {
   footer: ReactNode
 }
 
-const STEPS: Record<ChoiceStep, { title: string; done: string }> = {
-  part: { title: 'Save only a part', done: 'Use this part' },
-  sound: { title: 'Language of the sound', done: 'Use this sound' },
-  song: { title: 'Title, artist and album', done: 'Use these details' },
-  subtitles: { title: 'Subtitles', done: 'Use these subtitles' },
-  more: { title: 'More choices', done: 'Use these choices' },
-}
-
-/** The choices for one video. What is seldom needed opens in the same place, one step deeper. */
+/** The quality of one video. Everything else is behind Options, in the same place. */
 export function ChoicePanel(props: ChoicePanelProps) {
-  const { label, video, choices, hasSubtitles, hasSeveralParts = false } = props
+  const { label, video, choices, hasSubtitles, hasSeveralParts } = props
   const { isGeneral, onClose, head, children, footer } = props
-  const [step, setStep] = useState<ChoiceStep | null>(null)
-  if (!step) {
-    return (
-      <Panel key="all" label={label} onClose={onClose} footer={footer}>
-        {head}
-        <PresetBar choices={choices} video={video} isGeneral={isGeneral} />
-        <VideoChoices video={video} choices={choices} hasSubtitles={hasSubtitles} open={setStep} />
-        {children}
-      </Panel>
-    )
+  const [step, setStep] = useState<OptionStep | 'options' | null>(null)
+  const { rows, text } = videoOptions(video, choices, { hasSubtitles, hasSeveralParts })
+  const { notes } = usePresets(choices, { video, isGeneral })
+  if (step === 'options') {
+    const back = () => setStep(null)
+    return <OptionsPage key="options" rows={rows} open={setStep} onBack={back} onClose={onClose} />
   }
-  const { title, done } = STEPS[step]
-  const back = () => setStep(null)
-  const { summary, problem, done: doneWithParts } = partChoices(video, choices, hasSeveralParts)
-  const isPart = step === 'part'
+  if (step) {
+    const about = { step, video, choices, isGeneral, hasSeveralParts, onClose }
+    return <OptionStepPage key={step} onBack={() => setStep('options')} {...about} />
+  }
+  const { quality, chooseQuality } = choices
+  const isOnlyFiles = isAlone(choices, video)
+  const { problem } = moreChoices(video, choices)
   return (
-    <Panel
-      key="step"
-      label={title}
-      onBack={back}
-      onClose={onClose}
-      footer={
-        <>
-          {isPart && summary && <p role="status">{summary}</p>}
-          <Button
-            variant="default"
-            size="large"
-            disabled={isPart && problem !== null}
-            onClick={back}
-          >
-            {isPart ? doneWithParts : done}
-          </Button>
-        </>
-      }
-    >
-      <PanelTitle title={title}>
-        <Button onClick={back}>Back</Button>
-      </PanelTitle>
-      {isPart && <PartPicker video={video} choices={choices} hasSeveral={hasSeveralParts} />}
-      {step === 'more' && <MoreChoices video={video} choices={choices} />}
-      {step === 'sound' && <SoundPicker video={video} choices={choices} />}
-      {step === 'song' && <SongForm video={video} choices={choices} />}
-      {step === 'subtitles' && <SubtitlePicker video={video} choices={choices} />}
+    <Panel key="all" label={label} onClose={onClose} footer={footer}>
+      {head}
+      {isOnlyFiles ? (
+        <OnlyExtras video={video} choices={choices} />
+      ) : (
+        <QualityPicker
+          video={withWishes(video, choices)}
+          choice={quality}
+          onChange={chooseQuality}
+          hasWishes={hasWishes(choices)}
+        />
+      )}
+      {!isOnlyFiles && quality.kind !== 'audio' && problem && <p role="status">{problem}</p>}
+      {notes.map((note) => (
+        <p key={note} role="status">
+          {note}
+        </p>
+      ))}
+      {children}
+      <div className="-mx-3 -mt-1">
+        <LineButton name="Options" value={text} onClick={() => setStep('options')} />
+      </div>
     </Panel>
   )
 }

@@ -1,0 +1,127 @@
+import { SITE_IDS } from '@shared/sites'
+import { wordsIn } from '@shared/search'
+import { useAppStore } from '@shared/ui/app-store'
+import { useMatches } from '@shared/ui/history-list'
+import { useLinkFileStore } from '@shared/ui/link-file-store'
+import { SEARCH_NOTE, useSearchOffer } from '@shared/ui/search-store'
+import { useVideoStore } from '@shared/ui/video-store'
+import type { ReactNode } from 'react'
+import { Pressable, ScrollView, View } from 'react-native'
+import { LinkField } from '../components/link-field'
+import { FailedTile, SavedTile } from '../components/saved-tile'
+import { closeSearch } from '../store/place-store'
+import { RADIUS, useColours } from '../ui/colours'
+import { Icon, IconButton } from '../ui/icon'
+import { Stack } from '../ui/layout'
+import { LineButton } from '../ui/line-button'
+import { Alert, Status, Text } from '../ui/text'
+
+/** More are found with one more word. */
+const SHOWN = 20
+
+/** For a link that is typed, and for words: first in what was saved, then on YouTube. */
+export function SearchPage() {
+  const { link, state } = useVideoStore()
+  const openPage = useAppStore((app) => app.openPage)
+  const { open, message, problem } = useLinkFileStore()
+  const words = wordsIn(link)
+  return (
+    <>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingLeft: 4,
+          paddingRight: 16,
+          paddingVertical: 8,
+        }}
+      >
+        <IconButton name="back" label="Back" onPress={closeSearch} />
+        <LinkField />
+      </View>
+      <ScrollView
+        contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 28 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {state.status === 'rejected' && <Alert>{state.message}</Alert>}
+        {words && <Matches words={words} />}
+        {words && <OnYouTube words={words} />}
+        {!words && (
+          <Part title="Other ways to add videos">
+            <View>
+              <LineButton name="Links from a text file" onPress={() => void open()} />
+              <LineButton
+                name="Which sites work"
+                value={`${SITE_IDS.length}`}
+                onPress={() => openPage('sites')}
+              />
+            </View>
+            {message && <Status>{message}</Status>}
+            {problem && <Alert>{problem}</Alert>}
+          </Part>
+        )}
+      </ScrollView>
+    </>
+  )
+}
+
+const Part = ({ title, children }: { title: string; children: ReactNode }) => (
+  <Stack style={{ width: '100%', maxWidth: 640 }}>
+    <Text isBold size="small" tone="muted" accessibilityRole="header">
+      {title}
+    </Text>
+    {children}
+  </Stack>
+)
+
+function Matches({ words }: { words: string }) {
+  const found = useMatches(words)
+  if (found.length === 0) return null
+  return (
+    <Part title="Saved">
+      <Stack gap={16} accessibilityLabel="Saved videos with these words">
+        {found
+          .slice(0, SHOWN)
+          .map((entry) =>
+            entry.kind === 'saved' ? (
+              <SavedTile key={entry.key} item={entry.item} isRow />
+            ) : (
+              <FailedTile key={entry.key} item={entry.item} isRow />
+            ),
+          )}
+      </Stack>
+    </Part>
+  )
+}
+
+function OnYouTube({ words }: { words: string }) {
+  const colours = useColours()
+  const search = useSearchOffer()
+  return (
+    <Part title="YouTube">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Search YouTube"
+        onPress={search ?? undefined}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 14,
+          minHeight: 48,
+          marginHorizontal: -8,
+          paddingHorizontal: 8,
+          borderRadius: RADIUS.medium,
+          backgroundColor: pressed ? colours.muted : undefined,
+        })}
+      >
+        <Icon name="search" />
+        <Text isBold numberOfLines={2} style={{ flex: 1 }}>
+          Search YouTube for “{words}”
+        </Text>
+      </Pressable>
+      <Text size="small" tone="muted">
+        {SEARCH_NOTE}
+      </Text>
+    </Part>
+  )
+}

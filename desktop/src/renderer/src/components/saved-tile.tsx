@@ -5,35 +5,54 @@ import { qualityName } from '@shared/quality'
 import { linkTo } from '@shared/video-link'
 import { useCopyStore } from '@shared/ui/copy-store'
 import { dateText } from '@shared/ui/date-text'
-import { MISSING_FILE, savedFacts, useCopied, useFailedRow } from '@shared/ui/history-list'
+import {
+  MISSING_FILE,
+  savedFacts,
+  shortFacts,
+  useCopied,
+  useFailedRow,
+} from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { LogButtons } from '@/components/failure-message'
 import { SavedFiles } from '@/components/saved-files'
 import { SavedPicture, Tag } from '@/components/picture'
 import { Button } from '@/components/ui/button'
-import { MenuButton, MoreMenu } from '@/components/ui/more-menu'
+import { MenuButton, MenuNote, MoreMenu } from '@/components/ui/more-menu'
 import { dragOut } from '@/lib/drag-out'
+import { cn } from '@/lib/utils'
 
-/** Keeps the backslash of a drive, such as D:\. */
-const folderOf = (file: string) => file.replace(/[^\\]+$/, '').replace(/(?<!:)\\$/, '')
+const PALE = 'opacity-40 grayscale'
+
+/** As wide and as high as two beside each other, in a window with room for that. */
+const LEAD =
+  'flex flex-col min-[860px]:not-short:col-span-2 min-[860px]:not-short:row-span-2 min-[860px]:not-short:[&_.about]:text-lg'
+
+interface SavedTileProps {
+  item: HistoryList[number]
+  /** The newest one, which gets more room. */
+  isLead: boolean
+}
 
 /** A saved video. Its picture opens the file. */
-export function SavedTile({ item }: { item: HistoryList[number] }) {
-  const { open, remove, askToDelete } = useHistoryStore()
-  const copyLink = useCopyStore((state) => state.copyLink)
+export function SavedTile({ item, isLead }: SavedTileProps) {
+  const open = useHistoryStore((state) => state.open)
   const note = useCopied(item)
-  const { id, videoId, title, file, finishedAt, durationSeconds, bytes, files } = item
+  const { videoId, title, durationSeconds, bytes, files } = item
   const isMissing = bytes === null
   const picture = (
-    <SavedPicture videoId={videoId} imageClassName={isMissing ? 'opacity-40 grayscale' : undefined}>
+    <SavedPicture
+      videoId={videoId}
+      className={isLead ? 'size-full' : undefined}
+      imageClassName={isMissing ? PALE : undefined}
+    >
       {durationSeconds !== null && (
         <Tag className="right-2 bottom-2">{formatDuration(durationSeconds)}</Tag>
       )}
     </SavedPicture>
   )
   return (
-    <li className="min-w-0">
+    <li className={cn('min-w-0', isLead && LEAD)}>
       {isMissing ? (
         picture
       ) : (
@@ -43,61 +62,49 @@ export function SavedTile({ item }: { item: HistoryList[number] }) {
           onClick={() => void open(item, 'open')}
           draggable
           onDragStart={(event) => void dragOut(event, item)}
-          className="block w-full rounded-lg hover:outline-2 hover:outline-offset-2 hover:outline-input"
+          className={cn(
+            'block w-full rounded-lg hover:outline-2 hover:outline-offset-2 hover:outline-input',
+            isLead && 'aspect-video grow',
+          )}
         >
           {picture}
         </button>
       )}
-      <About
-        title={title}
-        facts={savedFacts(item)}
-        time={finishedAt}
-        menu={
-          <MoreMenu title={title}>
-            {!isMissing && (
-              <MenuButton
-                aria-label={`Show in folder: ${title}`}
-                onClick={() => void open(item, 'show')}
-              >
-                Show in folder
-              </MenuButton>
-            )}
-            <MenuButton
-              aria-label={`Download again: ${title}`}
-              onClick={() => useVideoStore.getState().changeLink(linkTo(videoId), true)}
-            >
-              Download again
-            </MenuButton>
-            <MenuButton aria-label={`Copy link: ${title}`} onClick={() => void copyLink(item)}>
-              Copy link
-            </MenuButton>
-            <MenuButton aria-label={`Remove from list: ${title}`} onClick={() => void remove(id)}>
-              Remove from list
-            </MenuButton>
-            {!isMissing && (
-              <MenuButton aria-label={`Delete file: ${title}`} onClick={() => askToDelete(item)}>
-                Delete file
-              </MenuButton>
-            )}
-            {!isMissing && !files && (
-              <p className="px-2 pt-1.5 text-[13px] text-muted-foreground">
-                To share the file, drag its picture into another program.
-              </p>
-            )}
-            <p
-              title={file}
-              className="px-2 pt-1.5 pb-1 text-[13px] wrap-anywhere text-muted-foreground"
-            >
-              {folderOf(file)}
-            </p>
-          </MoreMenu>
-        }
-      >
-        {isMissing && <p className="text-sm text-destructive">{MISSING_FILE}</p>}
+      <About title={title} menu={<SavedMenu item={item} />}>
+        <p className="text-muted-foreground tabular-nums">{shortFacts(item)}</p>
+        {isMissing && <p className="text-destructive">Missing file</p>}
         {files && <SavedFiles item={{ ...item, files }} />}
         {note && <Copied>{note}</Copied>}
       </About>
     </li>
+  )
+}
+
+/** Everything that can be done with it besides opening it. */
+function SavedMenu({ item }: { item: HistoryList[number] }) {
+  const { open, remove, askToDelete } = useHistoryStore()
+  const copyLink = useCopyStore((state) => state.copyLink)
+  const { id, videoId, title, file, finishedAt, bytes } = item
+  const isMissing = bytes === null
+  const entry = (name: string, run: () => unknown) => (
+    <MenuButton aria-label={`${name}: ${title}`} onClick={() => void run()}>
+      {name}
+    </MenuButton>
+  )
+  return (
+    <MoreMenu title={title}>
+      {!isMissing && entry('Show in folder', () => open(item, 'show'))}
+      {entry('Download again', () => useVideoStore.getState().changeLink(linkTo(videoId), true))}
+      {entry('Copy link', () => copyLink(item))}
+      {entry('Remove from list', () => remove(id))}
+      {!isMissing && entry('Delete file', () => askToDelete(item))}
+      <MenuNote>
+        {isMissing && <p className="text-destructive">{MISSING_FILE}</p>}
+        <p>{savedFacts(item)}</p>
+        <p>{dateText(finishedAt)}</p>
+        <p>{file}</p>
+      </MenuNote>
+    </MoreMenu>
   )
 }
 
@@ -108,11 +115,9 @@ export function FailedTile({ item }: { item: FailedList[number] }) {
   const { title, log } = item
   return (
     <li className="min-w-0">
-      <SavedPicture videoId={item.videoId} imageClassName="opacity-40 grayscale" />
+      <SavedPicture videoId={item.videoId} imageClassName={PALE} />
       <About
         title={title}
-        facts={qualityName(item.quality)}
-        time={item.failedAt}
         menu={
           <MoreMenu title={title}>
             <MenuButton aria-label={`Copy link: ${title}`} onClick={copyLink}>
@@ -122,12 +127,22 @@ export function FailedTile({ item }: { item: FailedList[number] }) {
               Remove from list
             </MenuButton>
             {log && <LogButtons log={log} title={title} />}
+            <MenuNote>
+              <p>{message}</p>
+              <p>
+                {qualityName(item.quality)}, {dateText(item.failedAt)}
+              </p>
+            </MenuNote>
           </MoreMenu>
         }
       >
-        <p className="mt-1 text-sm text-destructive">{reason}</p>
-        <p className="text-[13px] text-muted-foreground">{message}</p>
-        <Button className="mt-2" aria-label={`Try again: ${title}`} onClick={retry}>
+        <p className="text-destructive">{reason}</p>
+        <Button
+          variant="plain"
+          className="-ml-2"
+          aria-label={`Try again: ${title}`}
+          onClick={retry}
+        >
           Try again
         </Button>
         {note && <Copied>{note}</Copied>}
@@ -138,28 +153,25 @@ export function FailedTile({ item }: { item: FailedList[number] }) {
 
 interface AboutProps {
   title: string
-  facts: string
-  time: number
   menu: ReactNode
   children: ReactNode
 }
 
-function About({ title, facts, time, menu, children }: AboutProps) {
-  return (
-    <>
-      <p className="mt-2.5 line-clamp-2 leading-5 font-semibold wrap-anywhere">{title}</p>
-      <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">{facts}</p>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground tabular-nums">{dateText(time)}</p>
-        {menu}
-      </div>
+/** Below the picture: the title, one line of facts and the menu. */
+const About = ({ title, menu, children }: AboutProps) => (
+  <div className="mt-2 flex items-start gap-1">
+    <div className="min-w-0 flex-1 text-sm">
+      <p className="about line-clamp-2 text-[15px] leading-5 font-semibold wrap-anywhere">
+        {title}
+      </p>
       {children}
-    </>
-  )
-}
+    </div>
+    <div className="-mt-1.5 -mr-2">{menu}</div>
+  </div>
+)
 
 const Copied = ({ children }: { children: ReactNode }) => (
-  <p role="status" className="text-sm text-muted-foreground">
+  <p role="status" className="text-muted-foreground">
     {children}
   </p>
 )

@@ -11,9 +11,9 @@ import {
   translationsFor,
 } from '@shared/ui/subtitle-choices'
 import { useState } from 'react'
+import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { Choice, RadioChoices } from '../ui/choice'
-import { Lines } from '../ui/layout'
 import { Text } from '../ui/text'
 import { TextField } from '../ui/text-field'
 import { useUnfolded } from '../ui/unfolded'
@@ -96,7 +96,7 @@ interface LanguagesProps {
 }
 
 const Languages = ({ label, tracks, choices }: LanguagesProps) => (
-  <Lines accessibilityLabel={label}>
+  <View accessibilityLabel={label}>
     {tracks.map((track) => {
       const isChosen = choices.languages.includes(track.id)
       return (
@@ -110,5 +110,5 @@ const Languages = ({ label, tracks, choices }: LanguagesProps) => (
         </Choice>
       )
     })}
-  </Lines>
+  </View>
 )

@@ -26,7 +26,7 @@ const { ChoicePanel } = jest.requireActual<typeof import('@/components/choice-pa
 const { AddLinksButton, SeveralLinks } = jest.requireActual<
   typeof import('@/components/several-links')
 >('@/components/several-links')
-const { PresetPanel, PresetsRow } = jest.requireActual<
+const { PresetPanel, PresetsLine } = jest.requireActual<
   typeof import('@/components/settings/preset-settings')
 >('@/components/settings/preset-settings')
 
@@ -53,8 +53,14 @@ const start = {
   ...{ subtitleLanguages: [], embedSubtitles: false, subtitleFormat: 'srt' },
 } as unknown as SettingsReply
 const names = () => useAppStore.getState().settings!.presets.map(({ name }) => name)
-const button = (name: string) => screen.getByRole('button', { name })
-const press = (name: string) => fireEvent.press(button(name))
+const button = (name: string | RegExp) => screen.getByRole('button', { name })
+const press = (name: string | RegExp) => fireEvent.press(button(name))
+const preset = (name: string) => screen.getByRole('radio', { name })
+const choose = (name: string) => fireEvent.press(preset(name))
+async function openPresets() {
+  await press(/^Options: /)
+  await press(/^Preset: /)
+}
 
 beforeEach(() => {
   useAppStore.setState({ settings: start })
@@ -72,29 +78,37 @@ const chosen = () => chosenIn(useVideoStore.getState(), video).quality
 
 it('uses a preset with one press, says what a video lacks, and goes back', async () => {
   await render(<Choosing />)
-  expect(screen.queryByRole('button', { name: 'Reset choices' })).toBeNull()
-  await press('Music')
-  expect(button('Music')).toBeSelected()
+  await openPresets()
+  expect(preset('None')).toBeChecked()
+  await choose('Music')
+  expect(preset('Music')).toBeChecked()
   expect(chosen()).toEqual({ kind: 'audio', format: 'mp3', level: 'high' })
-  await press('Lessons')
-  expect(button('Music')).not.toBeSelected()
+  await choose('Lessons')
+  expect(preset('Music')).not.toBeChecked()
   expect(screen.getByText(/^This video has no chapters/)).toBeOnTheScreen()
-  await press('Reset choices')
+  await choose('None')
   expect(chosen()).toEqual({ kind: 'compatible' })
   expect(screen.queryByText(/^This video has no chapters/)).toBeNull()
 })
 
 it('saves the choices under a name', async () => {
   await render(<Choosing />)
-  await press('Music')
+  await openPresets()
+  await choose('Music')
+  await press('Done')
+  await press('Preset: Music')
+  await press('Done')
+  await press('Done')
   await fireEvent.press(screen.getByRole('radio', { name: /^Small/ }))
+  await press(/^Options: /)
+  await press('Preset: Own choices')
   await press('Save as preset')
   const field = screen.getByLabelText('Name of the preset')
   expect(field).toHaveDisplayValue('Music')
   expect(screen.getByText('These choices replace those of Music.')).toBeOnTheScreen()
   await fireEvent.changeText(field, 'For the car')
   await press('Save preset')
-  expect(await screen.findByRole('button', { name: 'For the car' })).toBeSelected()
+  expect(await screen.findByRole('radio', { name: 'For the car' })).toBeChecked()
   expect(useAppStore.getState().settings!.presets.at(-1)).toMatchObject({
     name: 'For the car',
     quality: { kind: 'audio', format: 'mp3', level: 'small' },
@@ -122,10 +136,11 @@ it('uses a preset for several links', async () => {
 it('renames and deletes them in Settings', async () => {
   await render(
     <>
-      <PresetsRow />
+      <PresetsLine />
       <PresetPanel />
     </>,
   )
+  await press('Presets: 4')
   await press('Change: Lessons')
   await fireEvent.changeText(screen.getByLabelText('Name of the preset'), 'Music')
   await press('Save preset')

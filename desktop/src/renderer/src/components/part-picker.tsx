@@ -141,7 +141,7 @@ function Range({ range }: { range: NonNullable<Part['range']> }) {
 }
 
 const Chapters = ({ chapters }: Pick<Part, 'chapters'>) => (
-  <ul aria-label="Chapters" className="divide-y divide-border border-y border-border">
+  <ul aria-label="Chapters" className="divide-y divide-border">
     {chapters.map(({ key, title, times, isChosen, toggle }) => (
       <li key={key}>
         <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">

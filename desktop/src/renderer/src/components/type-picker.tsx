@@ -2,46 +2,27 @@ import { useId, useState, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
 import type { PictureCodec } from '@shared/picture'
 import type { Choices } from '@shared/ui/choices'
-import { isAlone } from '@shared/ui/extra-choices'
 import { CODEC_NOTE, moreChoices, VERSIONS_NOTE } from '@shared/ui/picture-choices'
-import { ExtraPicker } from '@/components/extra-picker'
-import { SizeLimit } from '@/components/size-limit'
-import { SplitPicker } from '@/components/split-picker'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
+import { Radio } from '@/components/ui/radio'
 import { RadioChoices } from '@/components/ui/radio-choices'
 import { Tick } from '@/components/ui/tick'
 
-interface MoreChoicesProps {
+interface TypePickerProps {
   video: Video
   choices: Choices
 }
 
-/** The step More choices. It shows only what this video has. */
-export const MoreChoices = (props: MoreChoicesProps) => (
-  <>
-    {!isAlone(props.choices) && (
-      <>
-        {props.choices.quality.kind !== 'audio' && <PictureChoices {...props} />}
-        <SplitPicker {...props} />
-      </>
-    )}
-    <Named name="Also save">
-      <ExtraPicker {...props} />
-    </Named>
-  </>
-)
-
-function PictureChoices({ video, choices }: MoreChoicesProps) {
+/** The type of the file and of the picture in it. It shows only what this video has. */
+export function TypePicker({ video, choices }: TypePickerProps) {
   const [isOpen, setIsOpen] = useState(false)
-  const { codecs, ticks, containers, containerNote, problem, saves, versions } = moreChoices(
-    video,
-    choices,
-  )
+  const more = moreChoices(video, choices)
+  const { codecs, ticks, containers, containerNote, problem, saves, versions } = more
   return (
     <>
       {containers && (
-        <Named name="File type">
+        <div className="space-y-2">
           <RadioChoices
             label="File type"
             choices={containers}
@@ -49,13 +30,11 @@ function PictureChoices({ video, choices }: MoreChoicesProps) {
             onChange={choices.chooseContainer}
           />
           <Note>{containerNote}</Note>
-        </Named>
+        </div>
       )}
-      <Named name="Largest size">
-        <SizeLimit {...choices} />
-      </Named>
       {codecs && (
-        <Named name="Type of the picture">
+        <label className="grid gap-2">
+          <span className="font-semibold">Type of the picture</span>
           <NativeSelect
             aria-label="Type of the picture"
             value={codecs.value}
@@ -68,7 +47,7 @@ function PictureChoices({ video, choices }: MoreChoicesProps) {
             ))}
           </NativeSelect>
           <Note>{CODEC_NOTE}</Note>
-        </Named>
+        </label>
       )}
       {ticks.map(({ label, isChosen, toggle }) => (
         <label key={label} className="flex cursor-pointer items-center gap-3">
@@ -79,7 +58,7 @@ function PictureChoices({ video, choices }: MoreChoicesProps) {
       {problem && <p role="status">{problem}</p>}
       {saves && <p role="status">{saves}</p>}
       {versions.length > 0 && !isOpen && (
-        <Button className="justify-self-start" onClick={() => setIsOpen(true)}>
+        <Button className="self-start" onClick={() => setIsOpen(true)}>
           Show all versions
         </Button>
       )}
@@ -93,23 +72,13 @@ function Versions({ versions }: Pick<ReturnType<typeof moreChoices>, 'versions'>
   return (
     <>
       <Note>{VERSIONS_NOTE}</Note>
-      <ul
-        aria-label="All versions"
-        className="unfolds divide-y divide-border border-y border-border"
-      >
+      <ul aria-label="All versions" className="unfolds divide-y divide-border">
         {versions.map((version) => (
           <li key={version.id}>
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
-              <input
-                type="radio"
-                name={name}
-                checked={version.isChosen}
-                onChange={version.choose}
-                className="size-5 accent-foreground"
-              />
+            <Radio name={name} isChosen={version.isChosen} onChoose={version.choose}>
               <span className="min-w-0 flex-1">{version.name}</span>{' '}
               <span className="text-sm text-muted-foreground tabular-nums">{version.size}</span>
-            </label>
+            </Radio>
           </li>
         ))}
       </ul>
@@ -118,14 +87,5 @@ function Versions({ versions }: Pick<ReturnType<typeof moreChoices>, 'versions'>
 }
 
 const Note = ({ children }: { children: ReactNode }) => (
-  <p className="text-sm text-muted-foreground">{children}</p>
-)
-
-const Named = ({ name, children }: { name: string; children: ReactNode }) => (
-  <div className="space-y-2">
-    <p aria-hidden className="font-semibold">
-      {name}
-    </p>
-    {children}
-  </div>
+  <span className="text-sm text-muted-foreground">{children}</span>
 )

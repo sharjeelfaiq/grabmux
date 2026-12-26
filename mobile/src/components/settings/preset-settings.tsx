@@ -5,41 +5,37 @@ import { usePresetStore } from '@shared/ui/preset-store'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Wrap } from '../../ui/layout'
+import { LineButton } from '../../ui/line-button'
 import { Sheet, SheetTitle } from '../../ui/sheet'
-import { Alert, Text } from '../../ui/text'
+import { Alert } from '../../ui/text'
 import { GeneralQuality } from '../general-quality'
 import { PresetName } from '../preset-bar'
-import { Row } from '../rows'
+import { Note, SettingLine } from './line'
 
 /** The presets in Settings, where they get another name and are deleted. */
-export function PresetsRow() {
+export function PresetsLine() {
   const presets = useAppStore((state) => state.settings?.presets) ?? []
   const { open, bringBack } = usePresetStore()
   return (
-    <Row name="Presets" note={PRESETS_NOTE}>
-      {presets.map((preset) => (
-        <View key={preset.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1 }}>
-            <Text>{preset.name}</Text>
-            <Text size="small" tone="muted">
-              {presetText(preset)}
-            </Text>
-          </View>
-          <Button
-            isSmall
-            accessibilityLabel={`Change: ${preset.name}`}
+    <SettingLine name="Presets" value={`${presets.length}`}>
+      <Note>{PRESETS_NOTE}</Note>
+      <View>
+        {presets.map((preset) => (
+          <LineButton
+            key={preset.id}
+            name={preset.name}
+            value={presetText(preset)}
+            label={`Change: ${preset.name}`}
             onPress={() => open(preset)}
-          >
-            Change
-          </Button>
-        </View>
-      ))}
+          />
+        ))}
+      </View>
       {firstPresetsMissing(presets).length > 0 && (
         <Wrap>
           <Button onPress={() => void bringBack()}>Bring back the first ones</Button>
         </Wrap>
       )}
-    </Row>
+    </SettingLine>
   )
 }
 
@@ -60,11 +56,7 @@ export function PresetPanel() {
         </>
       }
     >
-      <SheetTitle title={changing.name}>
-        <Button isSmall onPress={close}>
-          Close
-        </Button>
-      </SheetTitle>
+      <SheetTitle title={changing.name} onClose={close} />
       <PresetName name={name} onChange={rename} />
       <GeneralQuality {...store} />
       <Wrap>

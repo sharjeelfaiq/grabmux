@@ -77,6 +77,17 @@ export function progressText(progress: Progress | null): string {
     .join(', ')
 }
 
+/** The one thing about it that most people want to know. */
+export function timeText(progress: Progress | null): string {
+  if (!progress || progress.retry || progress.recorded || progress.secondsLeft === null) {
+    return progress && !progress.retry && !progress.recorded
+      ? STEP_NAMES[progress.step]
+      : progressText(progress)
+  }
+  const left = formatTimeLeft(progress.secondsLeft)
+  return left.charAt(0).toUpperCase() + left.slice(1)
+}
+
 /** On the picture: how much is done, or how much of a stream was recorded. */
 export const amountText = (progress: Progress | null): string =>
   progress?.recorded ? formatDuration(progress.recorded.seconds) : percentText(percentOf(progress))

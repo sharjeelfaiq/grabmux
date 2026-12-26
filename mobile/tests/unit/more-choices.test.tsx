@@ -3,7 +3,7 @@ import type { Version } from '@shared/picture'
 import { chosenIn } from '@shared/ui/choices'
 import { useVideoStore } from '@shared/ui/video-store'
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { MoreChoices } from '@/components/more-choices'
+import { TypePicker } from '@/components/type-picker'
 
 // What each choice means for a download is tested in shared/tests and desktop/tests.
 const version = (id: string, resolution: number, more: Partial<Version>): Version => ({
@@ -34,11 +34,11 @@ const video: Video = {
   subtitles: [],
 }
 
-const More = () => <MoreChoices video={video} choices={useVideoStore()} />
+const Step = () => <TypePicker video={video} choices={useVideoStore()} />
 const chosen = () => chosenIn(useVideoStore.getState()).quality
 beforeEach(async () => {
   useVideoStore.setState({ quality: { kind: 'best' }, container: 'mp4', picture: {} })
-  await render(<More />)
+  await render(<Step />)
 })
 const press = async (role: 'checkbox' | 'radio' | 'button' | 'combobox', name: string | RegExp) =>
   void (await fireEvent.press(screen.getByRole(role, { name })))
