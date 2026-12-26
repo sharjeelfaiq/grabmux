@@ -52,7 +52,6 @@ class GrabmuxEngineModule : Module() {
     )
 
     OnCreate {
-      Internet.prepare(context)
       WorkService.onCancel = { sendEvent("onCancelWork") }
       WorkService.onTimeOver = { sendEvent("onWorkTimeOver") }
       QueueAlarm.onAlarm = { mayStart -> sendEvent("onAlarm", mapOf("mayStart" to mayStart)) }

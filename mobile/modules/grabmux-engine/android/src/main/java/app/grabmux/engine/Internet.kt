@@ -20,6 +20,7 @@ import javax.net.SocketFactory
 import javax.net.ssl.SNIHostName
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
+import okhttp3.CookieJar
 import okhttp3.Credentials
 import okhttp3.Dns
 import okhttp3.OkHttpClient
@@ -87,7 +88,10 @@ internal object Internet {
     private fun unused(): Socket = throw UnsupportedOperationException()
   }
 
-  /** Before React Native makes its first request. */
+  /**
+   * At the start of the app. The `fetch` of Expo makes its client together with its module, and a
+   * client that was made before this would never hear of the proxy.
+   */
   fun prepare(context: Context) {
     if (::client.isInitialized) return
     client = OkHttpClientProvider.createClientBuilder(context)
@@ -130,7 +134,7 @@ internal object Internet {
 
   /** Answers with "yes", "no", "no-proxy" or "proxy-login". */
   fun reach(address: String): String {
-    val asking = client.newBuilder().callTimeout(QUIET_SECONDS, TimeUnit.SECONDS).cache(null).build()
+    val asking = plain().callTimeout(QUIET_SECONDS, TimeUnit.SECONDS).build()
     val hasProxy = Selector.select(URI(address)).first().type() != Proxy.Type.DIRECT
     return try {
       asking.newCall(Request.Builder().url(address).build()).execute().use {
@@ -144,16 +148,31 @@ internal object Internet {
         said.contains("authenti", ignoreCase = true) -> "proxy-login"
         error is ConnectException || error is UnknownHostException -> "no-proxy"
         said.contains("SOCKS") || said.contains("CONNECT") -> "no-proxy"
+        way.isOwn && !answers(way) -> "no-proxy"
         else -> "no"
       }
     }
   }
 
+  /** Java does not say for every kind of proxy that the proxy itself was the problem. */
+  private fun answers(proxy: Way): Boolean = try {
+    Sockets.createSocket().use {
+      it.soTimeout = PROXY_MS
+      it.connect(InetSocketAddress(proxy.host, proxy.port), PROXY_MS)
+      (it as? SSLSocket)?.startHandshake()
+    }
+    true
+  } catch (_: IOException) {
+    false
+  }
+
+  /** Without the cookies and the cache of the requests that React Native makes. */
+  private fun plain() = client.newBuilder().cache(null).cookieJar(CookieJar.NO_COOKIES)
+
   /** For files. A slow download may take as long as it needs. */
-  fun open(address: String) = client.newBuilder()
+  fun open(address: String) = plain()
     .connectTimeout(QUIET_SECONDS, TimeUnit.SECONDS)
     .readTimeout(QUIET_SECONDS, TimeUnit.SECONDS)
-    .cache(null)
     .build()
     .newCall(Request.Builder().url(address).header("User-Agent", "Grabmux").build())
     .execute()
@@ -162,5 +181,6 @@ internal object Internet {
   private const val PROXY_LOGIN = 407
   private const val BAD = 400
   private const val QUIET_SECONDS = 30L
+  private const val PROXY_MS = 10_000
   private const val USUAL_SITE = "https://www.youtube.com/"
 }

@@ -1,14 +1,18 @@
 import engine from '../../modules/grabmux-engine'
 import { videoInfo } from '../video-info'
-import { check, same, test } from './harness'
+import { check, same, test, until } from './harness'
 import { saveTimed, withOwnServer } from './own-server'
 
 const SITE = 8811
 const OFFICE = 8812
 const SOCKS = 8813
+const NOBODY = 8814
 const LOCAL = `http://127.0.0.1:${SITE}`
 
-/** A site that answers only through one of the two proxies, which want a name and a password. */
+/**
+ * A site that answers only through one of the two proxies, which want a name and a password. Only
+ * READY is there for everybody, to see that the servers have started.
+ */
 const SERVERS = `
 import base64, http.server, select, socket, socketserver, threading
 
@@ -17,6 +21,8 @@ through = set()
 
 class Site(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
+        if self.path == '/ready':
+            return self.send_error(200)
         if self.client_address[1] not in through:
             return self.send_error(403)
         super().do_GET()
@@ -92,6 +98,7 @@ for port, handler in ((${OFFICE}, Office), (${SOCKS}, Socks)):
 Threads(('127.0.0.1', ${SITE}), Site).serve_forever()
 `
 
+const READY = `${LOCAL}/ready`
 const FILE = `${LOCAL}/h264.mp4`
 const usual = videoInfo(LOCAL)
 const info = {
@@ -108,6 +115,7 @@ for (const [kind, port] of [
     await withOwnServer({ name: `proxy-${kind}`, ...servers }, async (client) => {
       const typed = { address: `${kind}://127.0.0.1:${port}`, user: 'eva' }
       try {
+        await until(async () => (await engine.reach(READY)) === 'yes', 'The start of the servers')
         same(await engine.reach(FILE), 'no', 'Without the proxy')
         const wrong = await client.saveProxy({ ...typed, password: 'wrong' })
         same(wrong.problem, null, 'Saving the proxy')
@@ -123,6 +131,14 @@ for (const [kind, port] of [
         await engine.remove(target)
         const { bytes } = await saveTimed(client)
         check(bytes > 0, 'The video is empty')
+
+        // Nothing listens there.
+        await client.saveProxy({
+          ...typed,
+          address: `${kind}://127.0.0.1:${NOBODY}`,
+          password: null,
+        })
+        same(await engine.reach(FILE), 'no-proxy', 'A proxy that is not there')
 
         // It speaks no TLS, so this shows that the app asks for it.
         await client.saveProxy({ ...typed, address: `https://127.0.0.1:${port}`, password: null })
