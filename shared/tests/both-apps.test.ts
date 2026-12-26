@@ -12,25 +12,12 @@ const ONLY_ONE: Record<string, string> = {
   showUndoFor: 'Android: the user can ask the phone for more time to read',
   dateInSentence: 'Both: Windows uses it only through other texts',
   clockText: 'Both: Windows uses it only through other texts',
+  changeGroup: 'Both: Android uses it only through useGroupRow',
+  changeView: 'Both: Android uses it only through useHistoryList',
+  WHOLE_HISTORY:
+    'Windows: a field over the page shows a few saved videos, and Saved shows them all',
   openGroup: 'Windows: Settings shows one group at a time',
   SETTINGS_GROUPS: 'Windows: Settings shows one group at a time',
-  ...Object.fromEntries(
-    [
-      ...['openPart', 'shortFacts', 'useMatches', 'isWhole', 'partWithNews', 'useIsQuiet'],
-      ...[
-        'useWaitingCount',
-        'ICONS',
-        'shortList',
-        'moreText',
-        'subtitlesText',
-        'OPTION_TITLES',
-        'videoOptions',
-        'insideText',
-        'LOG_AND_REPORT',
-        'timeText',
-      ],
-    ].map((name) => [name, 'Both: the new look comes to Windows with GM-265']),
-  ),
 }
 
 const top = join(import.meta.dirname, '../..')

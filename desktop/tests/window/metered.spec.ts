@@ -3,7 +3,16 @@ import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
-import { addToQueue, button, download, goHome, openSettings, savedTiles, saveTo } from './screen'
+import {
+  addToQueue,
+  download,
+  goHome,
+  openSettings,
+  savedTiles,
+  saveTo,
+  useMenu,
+  openPart,
+} from './screen'
 
 test('waits while the connection costs data, saves one that was allowed, and goes on by itself', async () => {
   const profile = newProfile()
@@ -37,11 +46,11 @@ test('waits while the connection costs data, saves one that was allowed, and goe
 
     // A new one is read as usual, and waits too.
     await addToQueue(page, 'second_0001')
-    await button(page, 'Change list').click()
-    await button(page, 'Move up: Second video').click()
+    await useMenu(page, 'Second video', 'Move up')
     await expect(hold).toContainText(/Second video, about/)
     await hold.getByRole('button', { name: 'Download this one now' }).click()
-    await expect(savedTiles(page)).toHaveCount(1)
+    await expect(await savedTiles(page)).toHaveCount(1)
+    await openPart(page, 'Downloading')
     await expect(hold).toContainText('Long video')
 
     setConnection('none')
@@ -54,7 +63,8 @@ test('waits while the connection costs data, saves one that was allowed, and goe
       JSON.stringify({ ...videos, hangs_00001: { title: 'Long video' } }),
     )
     setConnection('free')
-    await expect(savedTiles(page)).toHaveCount(2)
+    await expect(await savedTiles(page)).toHaveCount(2)
+    await openPart(page, 'Downloading')
     await expect(hold).toHaveCount(0)
   } finally {
     await app.close()

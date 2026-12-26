@@ -24,7 +24,7 @@ test.afterEach(async () => {
 async function open() {
   app = await launchApp(profile, [], fakeEngine(newProfile(), {}))
   page = await app.firstWindow()
-  await openSettings(page, 'Internet')
+  await openSettings(page, 'Internet', 'Connection')
 }
 
 const choice = () => page.getByRole('combobox', { name: 'Proxy' })

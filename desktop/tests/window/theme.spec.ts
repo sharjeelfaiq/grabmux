@@ -28,7 +28,7 @@ test('follows Windows until the user chooses a theme, and keeps the choice', asy
     const isDark = await app.evaluate(({ nativeTheme }) => nativeTheme.shouldUseDarkColors)
     await background(page).toHaveCSS('background-color', isDark ? DARK : LIGHT)
 
-    await openSettings(page, 'App')
+    await openSettings(page, 'App', 'Theme')
     await expect(theme(page, 'Same as Windows')).toBeChecked()
     await theme(page, 'Light').click()
     await background(page).toHaveCSS('background-color', LIGHT)
@@ -44,7 +44,7 @@ test('follows Windows until the user chooses a theme, and keeps the choice', asy
   try {
     await background(page).toHaveCSS('background-color', DARK)
     expect(await windowColour(app)).toBe('#0E100F')
-    await openSettings(page, 'App')
+    await openSettings(page, 'App', 'Theme')
     await expect(theme(page, 'Dark')).toBeChecked()
     await theme(page, 'Same as Windows').click()
     await expect.poll(() => source(app)).toBe('system')

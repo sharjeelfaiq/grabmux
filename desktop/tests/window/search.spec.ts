@@ -98,8 +98,8 @@ test('opens a result like a pasted link, goes back, and adds those with a tick',
   const before = calls().split('search ').length
   await button(page, 'Add 2 videos to queue').click()
   await expect(panel(page)).toHaveCount(0)
-  await button(page, 'Start queue').click()
-  await expect(savedTiles(page)).toHaveCount(2)
+  await button(page, 'Start all').click()
+  await expect(await savedTiles(page)).toHaveCount(2)
   await search('red kites')
   await expect(found().nth(4)).toContainText('Saved before')
   expect(calls().split('search ')).toHaveLength(before + 1)

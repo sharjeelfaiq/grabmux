@@ -6,7 +6,7 @@ import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { openSettings } from './screen'
+import { openReport, openSettings } from './screen'
 
 const FORM = 'https://github.com/sharjeelfaiq/grabmux/issues/new?template=feedback.yml'
 
@@ -34,7 +34,7 @@ const opened = () => app.evaluate(() => (globalThis as { opened?: string[] }).op
 const feedback = () => page.getByRole('button', { name: reportWords.github })
 
 test('opens the form from Settings and says what to know first', async () => {
-  await openSettings(page, 'App')
+  await openSettings(page, 'Help', 'Feedback')
   await expect(page.getByRole('main')).toContainText(reportWords.inSettings)
   await feedback().click()
   await expect.poll(opened).toEqual([FORM])
@@ -43,6 +43,7 @@ test('opens the form from Settings and says what to know first', async () => {
 test('offers the form beside the log of a failure, without any data in the address', async () => {
   await pasteLink(page, linkOf('strange_001'))
   const problem = page.getByRole('alert')
+  await openReport(page)
   await expect(problem.getByRole('button', { name: 'Copy log' })).toBeVisible()
   await expect(problem).toContainText(reportWords.besideLog)
   await feedback().click()
@@ -50,8 +51,8 @@ test('offers the form beside the log of a failure, without any data in the addre
 })
 
 test('opens the help and the website, without any data in the address', async () => {
-  await openSettings(page, 'App')
-  await page.getByRole('button', { name: 'Open the help' }).click()
+  await openSettings(page, 'Help')
+  await page.getByRole('button', { name: 'Help, opens in your browser' }).click()
   await page.getByRole('button', { name: 'About and licences' }).click()
   await page.getByRole('button', { name: 'Open the website' }).click()
   await expect.poll(opened).toEqual(['https://grabmux.app/help', 'https://grabmux.app'])
@@ -61,13 +62,13 @@ test('says when the browser cannot be opened', async () => {
   await app.evaluate(({ shell }) => {
     shell.openExternal = () => Promise.reject(new Error('no browser'))
   })
-  await openSettings(page, 'App')
+  await openSettings(page, 'Help', 'Feedback')
   await feedback().click()
   await expect(page.getByRole('alert')).toHaveText('Windows could not open your browser.')
 })
 
 test('offers the form without an account first, and only when there is one', async () => {
-  await openSettings(page, 'App')
+  await openSettings(page, 'Help', 'Feedback')
   await expect(feedback()).toBeVisible()
   const report = page.getByRole('button', { name: 'Report a problem' })
   await expect(report).toHaveCount(REPORT_PAGE ? 1 : 0)

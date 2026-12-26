@@ -5,7 +5,17 @@ import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { button, downloadButton, lastDownload, panel, savedTiles, saveTo } from './screen'
+import {
+  button,
+  downloadButton,
+  lastDownload,
+  leaveOptions,
+  openOption,
+  option,
+  panel,
+  savedTiles,
+  saveTo,
+} from './screen'
 
 // The real window and backend. More about the files is in tests/engine/extra-files.test.ts.
 let programs: string
@@ -25,7 +35,7 @@ test.beforeEach(async () => {
 test.afterEach(() => app.close())
 
 const NAME = 'Kites [works_00001]'
-const more = () => panel(page).getByRole('button', { name: /^More choices/ })
+const extras = () => option(page, 'Also save')
 const tick = (name: string) => panel(page).getByRole('checkbox', { name })
 
 /** Answers for YouTube, which no test may reach. */
@@ -41,19 +51,20 @@ const answerWithPicture = () =>
   })
 
 async function choose(...names: string[]) {
-  await more().click()
+  await openOption(page, 'Also save')
   for (const name of names) await tick(name).check()
-  await button(page, 'Use these choices').click()
+  await leaveOptions(page)
 }
 
 test('saves the preview picture beside the video, and both can be opened', async () => {
   await answerWithPicture()
   await choose('Preview picture')
-  await expect(more()).toContainText('preview picture')
+  await expect(await extras()).toContainText('preview picture')
+  await leaveOptions(page)
   await downloadButton(page).click()
   await expect(lastDownload(page)).toContainText('with preview picture, 2 files')
   expect(readdirSync(folder)).toEqual([`${NAME}.jpg`, `${NAME}.mp4`])
-  const tile = savedTiles(page)
+  const tile = await savedTiles(page)
   await tile.getByRole('button', { name: 'Show files: Kites' }).click()
   await expect(tile.getByRole('button', { name: 'Open file: Preview picture' })).toBeVisible()
 })
@@ -70,7 +81,7 @@ test('saves the picture without the video, until the user wants the video after 
   await downloadButton(page).click()
   await expect(lastDownload(page)).toContainText('Only preview picture')
   expect(readdirSync(folder)).toEqual([`${NAME}.jpg`])
-  await expect(savedTiles(page)).toHaveCount(1)
+  await expect(await savedTiles(page)).toHaveCount(1)
 })
 
 test('saves the video when the site does not give out its picture', async () => {
@@ -90,7 +101,7 @@ test('saves the description, a link and the details without the video', async ()
   await expect(lastDownload(page)).toContainText('Only description, link to the page, details file')
   const endings = ['.json', '.txt', '.url']
   expect(readdirSync(folder).sort()).toEqual(endings.map((ending) => `${NAME}${ending}`))
-  const tile = savedTiles(page)
+  const tile = await savedTiles(page)
   await tile.getByRole('button', { name: 'Show files: Kites' }).click()
   for (const name of names)
     await expect(tile.getByRole('button', { name: `Open file: ${name}` })).toBeVisible()

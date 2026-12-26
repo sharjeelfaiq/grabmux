@@ -13,9 +13,11 @@ import {
   now,
   panel,
   queueRows,
-  savedTiles,
   saveTo,
   videoTitle,
+  openPart,
+  openSettings,
+  partButton,
 } from './screen'
 
 // Everything here also works without motion, which the other tests show.
@@ -79,7 +81,7 @@ test('is ready for the next step while a closed panel still leaves', async () =>
   await button(page, 'Settings').click()
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
   await expect(leaving()).toHaveCount(1)
-  await button(page, 'Done').click()
+  await openPart(page, 'Saved')
   await pasteLink(page, linkOf('works_00002'))
   await expect(videoTitle(page)).toHaveText('Second video')
 })
@@ -127,15 +129,15 @@ test('shows whether a page or a step lies deeper', async () => {
   await expect(title('Settings')).toBeVisible()
   expect(await direction()).toEqual(['main 24px'])
   // It can be used while it still comes in.
-  await press('App')
+  await press('Help')
   await press('About and licences')
   await expect(title('About and licences')).toBeVisible()
   expect(await direction()).toEqual(['main 24px'])
   await press('Back to Settings')
   await expect(title('Settings')).toBeVisible()
   expect(await direction()).toEqual(['main -24px'])
-  await press('Done')
-  await expect(linkField(page)).toBeVisible()
+  await partButton(page, 'Saved').click({ force: true })
+  await expect(title('Save a video to this PC')).toBeVisible()
   expect(await direction()).toEqual(['main -24px'])
 })
 
@@ -145,11 +147,11 @@ test('shows the steps inside a panel in the same way', async () => {
   await expect(videoTitle(page)).toHaveText('First video')
   await slowDown()
   await panel(page)
-    .getByRole('button', { name: /^More choices/ })
+    .getByRole('button', { name: /^Options/ })
     .click()
-  await expect(panel(page)).toHaveAccessibleName('More choices')
+  await expect(panel(page)).toHaveAccessibleName('Options')
   expect(await direction()).toEqual(['div 24px', 'footer 24px'])
-  await press('Use these choices')
+  await press('Done')
   await expect(videoTitle(page)).toHaveText('First video')
   expect(await direction()).toEqual(['div -24px', 'footer -24px'])
 })
@@ -166,6 +168,9 @@ const inList = (name: string) =>
     ),
   )
 
+/** Ends what moves now, so that the next motion starts from the real places. */
+const arrive = () => page.evaluate(() => document.getAnimations().forEach((one) => one.finish()))
+
 test('lets the rows of the queue glide to their new places', async () => {
   await open()
   await addToQueue(page, 'works_00001', 'works_00002', 'works_00003')
@@ -173,7 +178,7 @@ test('lets the rows of the queue glide to their new places', async () => {
   await expect(queueRows(page)).toHaveCount(3)
   await expect.poll(() => inList(list)).toEqual([])
   await slowDown()
-  await button(page, 'Change list').click()
+  await press('More: Third video')
   await press('Move up: Third video')
   const titles = () => queueRows(page).locator('p.font-semibold')
   await expect(titles()).toHaveText(['First video', 'Third video', 'Second video'])
@@ -185,10 +190,11 @@ test('lets the rows of the queue glide to their new places', async () => {
   await page.keyboard.press('Enter')
   await expect(titles()).toHaveText(['Third video', 'First video', 'Second video'])
 
+  await arrive()
   await press('Remove: Third video')
   await expect(titles()).toHaveText(['First video', 'Second video'])
   expect(await inList(list)).toContain('Second video glides')
-  // Its line still unfolds, and the keyboard reaches it already.
+  await arrive()
   await button(page, 'Undo').press('Enter')
   await expect(titles()).toHaveText(['Third video', 'First video', 'Second video'])
   expect(await inList(list)).toEqual(
@@ -199,12 +205,14 @@ test('lets the rows of the queue glide to their new places', async () => {
 test('lets the parts of the page give way to each other', async () => {
   await open()
   await download(page, 'works_00001')
-  await expect(savedTiles(page)).toHaveCount(1)
+  await expect(lastDownload(page)).toContainText('Saved and checked')
+  await addToQueue(page, 'works_00002')
   await slowDown()
   await lastDownload(page).getByRole('button', { name: 'Close' }).click()
   await expect(lastDownload(page)).toHaveCount(0)
   const glides = page
-    .getByRole('region', { name: 'Saved' })
+    .getByRole('region', { name: 'Next' })
+    .locator('..')
     .evaluate((part) => part.getAnimations().map(({ id }) => id))
   expect(await glides).toContain('glides')
 })
@@ -267,10 +275,11 @@ const changing = (part: ReturnType<typeof button>) =>
 
 test('lets a switch slide and a choice change its colours', async () => {
   await open()
-  await button(page, 'Settings').click()
+  await openSettings(page, 'Saving', 'Quality')
   await slowDown()
   const choice = page.locator('label', { has: page.getByRole('radio', { name: 'MKV' }) })
-  await choice.click({ force: true })
+  // The line around it unfolds just as slowly, and the keyboard reaches the choice already.
+  await choice.getByRole('radio').press('Space')
   await expect(choice.getByRole('radio')).toBeChecked()
   expect(await changing(choice)).toEqual(expect.arrayContaining(['background-color', 'color']))
   await press('Internet')
@@ -281,8 +290,8 @@ test('lets a switch slide and a choice change its colours', async () => {
   await expect(control).toBeChecked({ checked: !wasOn })
   expect(await changing(track)).toContain('translate')
   // What is pointed at changes its colour and nothing else.
-  await button(page, 'Done').hover()
-  expect(await changing(button(page, 'Done'))).toEqual(['background-color'])
+  await button(page, 'Lists').hover()
+  expect(await changing(button(page, 'Lists'))).toEqual(['color'])
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await control.click({ force: true })
   await expect(control).toBeChecked({ checked: wasOn })
@@ -325,7 +334,10 @@ test('lets the page give way to news that go, and to choices that open', async (
   // The field for a link works while the page still moves.
   await pasteLink(page, linkOf('works_00001'))
   await panel(page)
-    .getByRole('button', { name: /^More choices/ })
+    .getByRole('button', { name: /^Options/ })
+    .click({ force: true })
+  await panel(page)
+    .getByRole('button', { name: /^File type/ })
     .click({ force: true })
   await press('Show all versions')
   await expect(page.getByRole('list', { name: 'All versions' })).toBeVisible()

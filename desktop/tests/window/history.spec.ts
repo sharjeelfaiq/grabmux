@@ -10,6 +10,7 @@ import {
   download,
   downloadButton,
   lastDownload,
+  openPart,
   panel,
   queueRows,
   savedTiles,
@@ -73,6 +74,7 @@ async function save(id: string) {
   await download(page, id)
   await expect(lastDownload(page)).toContainText('Saved and checked')
   await press('Close')
+  await openPart(page, 'Saved')
 }
 
 test('shows saved videos after a restart, and opens them', async () => {
@@ -81,12 +83,12 @@ test('shows saved videos after a restart, and opens them', async () => {
   await save('works_00002')
   await app.close()
   await open()
-  await expect(tiles()).toContainText(['Second video', 'First video'])
-  await expect(tiles().nth(1)).toContainText(/Best quality \(MP4\), \d/)
-  await expect(tiles().nth(1)).toContainText('Today')
+  await expect(await tiles()).toContainText(['Second video', 'First video'])
+  await expect((await tiles()).nth(1)).toContainText(/Best quality \(MP4\), \d/)
+  await expect((await tiles()).nth(1)).toContainText('Today')
   await expect(page.getByText(/^2 files, /)).toBeVisible()
   await press('More: First video')
-  await expect(tiles().nth(1).getByText(folder, { exact: true })).toHaveAttribute('title', first())
+  await expect(page.getByText(first())).toBeVisible()
   await press('Show in folder: First video')
   await press('Open file: First video')
   await expect.poll(opened).toEqual([`show ${first()}`, `open ${first()}`])
@@ -120,18 +122,18 @@ test('drags a saved video into another program', async () => {
 })
 
 test('keeps a small picture of each video on this PC', async () => {
-  const picture = () => tiles().locator('img')
+  const picture = async () => (await tiles()).locator('img')
   await app.evaluate(({ net }) => {
     const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9])
     const headers = { 'content-type': 'image/jpeg' }
     net.fetch = () => Promise.resolve(new Response(jpeg, { headers }))
   })
   await save('works_00001')
-  await expect(picture()).toHaveAttribute('src', /^data:image\/jpeg;base64,/)
+  await expect(await picture()).toHaveAttribute('src', /^data:image\/jpeg;base64,/)
   // The next start has no internet, so the picture can only come from this PC.
   await app.close()
   await open()
-  await expect(picture()).toHaveAttribute('src', /^data:image\/jpeg;base64,/)
+  await expect(await picture()).toHaveAttribute('src', /^data:image\/jpeg;base64,/)
 })
 
 test('marks a missing file, and finds it again', async () => {
@@ -141,37 +143,37 @@ test('marks a missing file, and finds it again', async () => {
   // The page does not know yet.
   await press('Open file: First video')
   await expect(page.getByRole('alert')).toContainText('The file was moved, renamed or deleted.')
-  await expect(tiles()).toContainText(['Missing'])
+  await expect(await tiles()).toContainText(['Missing'])
   await expect(button(page, 'Open file: First video')).toHaveCount(0)
 
   renameSync(`${first()}.moved`, first())
   await comeBack()
   await expect(button(page, 'Open file: First video')).toBeVisible()
-  await expect(tiles()).not.toContainText(['Missing'])
+  await expect(await tiles()).not.toContainText(['Missing'])
 })
 
 test('removes and clears only the list, never a video', async () => {
   await save('works_00001')
   await save('works_00002')
   await useMenu(page, 'Second video', 'Remove from list')
-  await expect(tiles()).toHaveCount(1)
+  await expect(await tiles()).toHaveCount(1)
   await expect(page.getByText('Removed from the history: Second video')).toBeVisible()
   await press('Undo')
-  await expect(tiles()).toContainText(['Second video', 'First video'])
+  await expect(await tiles()).toContainText(['Second video', 'First video'])
   await useMenu(page, 'Second video', 'Remove from list')
-  await expect(tiles()).toHaveCount(1)
+  await expect(await tiles()).toHaveCount(1)
   expect(existsSync(pathOf('Second video', 'works_00002'))).toBe(true)
 
   await press('Clear history')
   const dialog = page.getByRole('dialog', { name: 'Clear the history?' })
   await dialog.getByRole('button', { name: 'Keep history' }).click()
-  await expect(tiles()).toHaveCount(1)
+  await expect(await tiles()).toHaveCount(1)
   await press('Clear history')
   await dialog.getByRole('button', { name: 'Clear history' }).click()
   await expect(start()).toBeVisible()
   await expect(page.getByText('Removed from the history: 2 videos')).toBeVisible()
   await press('Undo')
-  await expect(tiles()).toHaveCount(2)
+  await expect(await tiles()).toHaveCount(2)
   expect(readdirSync(folder)).toHaveLength(2)
 
   // Closing Grabmux ends the chance to have it back.
@@ -190,7 +192,7 @@ test('lists only videos that were finished', async () => {
   await expect(lastDownload(page)).toContainText('was stopped')
   await press('Close')
   await expect(start()).toBeVisible()
-  await expect(tiles()).toHaveCount(0)
+  await expect(await tiles()).toHaveCount(0)
 })
 
 test('shows only the videos or only the sound', async () => {
@@ -198,15 +200,16 @@ test('shows only the videos or only the sound', async () => {
   await pasteLink(page, linkOf('works_00002'))
   await panel(page).getByRole('radio', { name: 'Audio only' }).check()
   await downloadButton(page).click()
-  await expect(tiles()).toHaveCount(2)
+  await expect(lastDownload(page)).toContainText('Saved and checked')
+  await expect(await tiles()).toHaveCount(2)
   await show('Sound').click()
-  await expect(tiles()).toHaveCount(1)
-  await expect(tiles()).toContainText('Second video')
+  await expect(await tiles()).toHaveCount(1)
+  await expect(await tiles()).toContainText('Second video')
   await show('Videos').click()
-  await expect(tiles()).toHaveCount(1)
-  await expect(tiles()).toContainText('First video')
+  await expect(await tiles()).toHaveCount(1)
+  await expect(await tiles()).toContainText('First video')
   await show('All').click()
-  await expect(tiles()).toHaveCount(2)
+  await expect(await tiles()).toHaveCount(2)
   // There is no such button before something has failed.
   await expect(show('Not saved')).toHaveCount(0)
 })
@@ -214,17 +217,17 @@ test('shows only the videos or only the sound', async () => {
 test('downloads a video again in another quality, beside the first file', async () => {
   await save('works_00001')
   await useMenu(page, 'First video', 'Copy link')
-  await expect(tiles()).toContainText(['Link copied'])
+  await expect(await tiles()).toContainText(['Link copied'])
   const copied = await app.evaluate(({ clipboard }) => clipboard.readText())
   expect(copied).toBe(linkOf('works_00001'))
   // Coming back to Grabmux does not offer its own copy as a new link.
   await comeBack()
-  await expect(tiles()).toHaveCount(1)
+  await expect(await tiles()).toHaveCount(1)
   await expect(panel(page)).toHaveCount(0)
 
   renameSync(first(), `${first()}.moved`)
   await comeBack()
-  await expect(tiles()).toContainText(['Missing'])
+  await expect(await tiles()).toContainText(['Missing'])
   await useMenu(page, 'First video', 'Download again')
   const before = page.getByRole('region', { name: 'Saved before' })
   await expect(before).toContainText('You saved this video today')
@@ -243,27 +246,28 @@ test('keeps a failed video with its reason, until it is saved after all', async 
   await expect(page.getByRole('alert')).toContainText('YouTube refused to send the video')
   await app.close()
   await open()
-  await expect(tiles()).toContainText([
+  await expect(await tiles()).toContainText([
     'Not saved: YouTube refused to send the video',
     'First video',
   ])
   await press('More: Refused video')
   await expect(button(page, 'Download again: Refused video')).toHaveCount(0)
   await press('Copy log: Refused video')
-  await expect(tiles().first()).toContainText('The log was copied.')
+  await expect((await tiles()).first()).toContainText('The log was copied.')
   const log = await app.evaluate(({ clipboard }) => clipboard.readText())
   expect(log).toContain('HTTP Error 403')
   await page.keyboard.press('Escape')
   await show('Videos').click()
-  await expect(tiles()).toHaveCount(1)
+  await expect(await tiles()).toHaveCount(1)
   await show('Not saved').click()
-  await expect(tiles()).toContainText(['Refused video'])
+  await expect(await tiles()).toContainText(['Refused video'])
 
   await press('Try again: Refused video')
   // It goes through the queue, and has its place there until it is saved or removed.
-  await expect(queueRows(page)).toContainText('not saved: YouTube refused to send the video')
+  await openPart(page, 'Downloading')
+  await expect(queueRows(page)).toContainText('YouTube refused to send the video')
   await expect(button(page, 'Try again: Refused video')).toHaveCount(1)
-  await expect(tiles()).toHaveCount(1)
+  await expect(await tiles()).toHaveCount(1)
 
   const known = readFileSync(join(engine, 'videos.json'), 'utf8')
   writeFileSync(
@@ -271,10 +275,11 @@ test('keeps a failed video with its reason, until it is saved after all', async 
     JSON.stringify({ ...videos, fails_00001: { title: 'Refused video' } }),
   )
   try {
+    await openPart(page, 'Downloading')
     await press('Try again: Refused video')
     // The one entry is a saved video now, and nothing is left to filter.
+    await expect(await tiles()).toHaveCount(2)
     await expect(button(page, 'Open file: Refused video')).toBeVisible()
-    await expect(tiles()).toHaveCount(2)
     await expect(show('Not saved')).toHaveCount(0)
   } finally {
     writeFileSync(join(engine, 'videos.json'), known)

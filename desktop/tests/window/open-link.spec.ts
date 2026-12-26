@@ -8,7 +8,6 @@ import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile, projectRoot } from './launch'
 import { linkField } from './paste'
 import {
-  button,
   closePanel,
   download,
   downloadButton,
@@ -18,6 +17,7 @@ import {
   saveTo,
   stop,
   videoTitle,
+  queueButton,
 } from './screen'
 
 // The real window and backend. Only yt-dlp is replaced, so YouTube is never contacted.
@@ -104,7 +104,7 @@ test('a running download goes on', async () => {
   await startAgain(addressOf('works_00001'))
   await expect(videoTitle(page)).toHaveText('First video')
   // While something is being saved, another video can only wait for its turn.
-  await expect(button(page, 'Add to queue')).toBeEnabled()
+  await expect(queueButton(page)).toBeEnabled()
   await expect(downloadButton(page)).toHaveCount(0)
   await closePanel(page)
   await expect(now(page)).toContainText('Endless video')
