@@ -13,6 +13,7 @@ import { button, lastDownload, panel, savedTiles, saveTo } from './screen'
 // More about the recording itself is in tests/engine/live-streams.test.ts.
 test.setTimeout(120_000)
 const vendor = join(import.meta.dirname, '../../vendor')
+const startStream = () => streams.open('kites', ['picture', 'sound'])
 let streams: LocalStreams
 let programs: string
 test.beforeAll(async () => {
@@ -21,7 +22,7 @@ test.beforeAll(async () => {
   streams = await serveStreams(folder)
   const keep = await keepPlayers({ cache: join(folder, 'cache'), plugins: join(folder, 'plugins') })
   const infoFile = join(folder, 'info.json')
-  writeFileSync(infoFile, JSON.stringify(streams.open('kites', ['picture', 'sound'])))
+  writeFileSync(infoFile, JSON.stringify(startStream()))
   const version = 'test'
   programs = JSON.stringify({
     ytDlp: {
@@ -47,6 +48,8 @@ async function open() {
   page = await app.firstWindow()
 }
 test.beforeEach(async () => {
+  // It has enough for 45 seconds, which is less than all tests need on a slow PC.
+  startStream()
   profile = newProfile()
   folder = newProfile()
   await open()
