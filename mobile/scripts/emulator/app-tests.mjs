@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import {
   APP,
   LINK,
-  LINK_FIELD,
+  MAIN_PAGE,
   api,
   check,
   control,
@@ -15,6 +15,7 @@ import {
   look,
   notices,
   open,
+  openDownloads,
   openSettings,
   picture,
   pressDownload,
@@ -111,6 +112,8 @@ test('goes on after the app was swiped away, and shows the result when it is ope
   check(saved().length === before + 1, 'The video was not saved')
   await control('')
   open()
+  await waitFor(MAIN_PAGE, 30)
+  await openDownloads()
   await waitFor('Saved and checked', 30)
 })
 
@@ -169,7 +172,7 @@ test('starts quickly', async () => {
     times.push(Number(/TotalTime: (\d+)/.exec(answer)?.[1]))
   }
   console.log(`     First picture after ${times.join(', ')} ms`)
-  await waitFor(LINK_FIELD, 20)
+  await waitFor(MAIN_PAGE, 20)
   const memory = /TOTAL PSS:\s+(\d+)|TOTAL\s+(\d+)/.exec(shell(`dumpsys meminfo ${APP}`))
   console.log(`     Memory: ${Math.round(Number(memory?.[1] ?? memory?.[2]) / 1024)} MB`)
 })
@@ -240,7 +243,7 @@ test('shows About and a licence, and goes back with the Back button', async () =
   await touchBelow('Read the Python licence')
   await waitFor('Copy all')
   picture('licence')
-  for (const wanted of ['Included programs', 'Theme', LINK_FIELD]) {
+  for (const wanted of ['Included programs', 'Theme', MAIN_PAGE]) {
     shell('input keyevent KEYCODE_BACK')
     await waitFor(wanted, 10)
   }

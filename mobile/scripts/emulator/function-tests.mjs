@@ -4,13 +4,17 @@ import {
   APP,
   LINK,
   adb,
+  addToQueue,
   api,
   check,
+  closeOptions,
   control,
+  emptyQueue,
   find,
-  goHome,
   isWorking,
   open,
+  openDownloads,
+  openOption,
   openSettings,
   picture,
   pressDownload,
@@ -20,12 +24,13 @@ import {
   scroll,
   share,
   shell,
-  size,
   showClip,
+  size,
   sleep,
   test,
   touch,
   touchBelow,
+  touchInMenu,
   until,
   waitFor,
 } from './phone.mjs'
@@ -75,6 +80,7 @@ test('opens and shares the saved video, and opens its folder and the feedback fo
   }
   await press('Open file', /act=android\.intent\.action\.VIEW .*typ=(audio|video)\//)
   await press('Share', /act=android\.intent\.action\.CHOOSER/)
+  await touch('More: Local: clip')
   await press(
     'Show in folder',
     /act=android\.intent\.action\.VIEW .*typ=vnd\.android\.document\/directory/,
@@ -86,10 +92,10 @@ test('opens and shares the saved video, and opens its folder and the feedback fo
 test('saves subtitles beside the video', async () => {
   const before = saved()
   await showClip()
-  await touchBelow(/^Subtitles: /)
+  await openOption(/^Subtitles: /)
   await touchBelow('English')
   picture('subtitles')
-  await touch('Use these subtitles')
+  await closeOptions()
   await pressDownload()
   await waitFor('Saved and checked', 90)
   await waitFor(/^Subtitles beside the video: English/)
@@ -106,15 +112,15 @@ test('saves an MKV file in the best quality with subtitles inside', async () => 
   await restart()
   const before = saved()
   await showClip()
-  await touch(/^\S+ Best, /)
-  await touchBelow(/^More choices: /)
-  await touchBelow('MKV')
-  await touch('Use these choices')
+  await touch(/^Best, /)
+  await openOption(/^File type: /)
+  await touch('MKV')
+  await touch('Done')
   await touchBelow(/^Subtitles: /)
   await touchBelow('English')
   picture('subtitles-mkv')
   await touchBelow('Inside the video')
-  await touch('Use these subtitles')
+  await closeOptions()
   await pressDownload()
   await waitFor('Saved and checked', 90)
   await waitFor(/^Subtitles inside the video: English/)
@@ -146,9 +152,9 @@ test('saves in a folder that the person chose, and says when it is gone', async 
   await waitFor(/Chosen$/, 20)
   const before = saved().length
   await showClip()
-  await touchBelow(/^Subtitles: /)
+  await openOption(/^Subtitles: /)
   await touchBelow('English')
-  await touch('Use these subtitles')
+  await closeOptions()
   await pressDownload()
   await waitFor('Saved and checked', 90)
   check(
@@ -176,10 +182,12 @@ test('stops a download, keeps its files and goes on from them after a restart', 
   await control('stalls=1')
   await pressDownload()
   await waitFor(/^[1-9]\d?%$/, 60)
-  await touchBelow('Cancel')
+  await touchBelow(/^Cancel(:|$)/)
   picture('stop-question')
   await touch('Stop and keep files')
   await restart()
+  await openDownloads()
+  await touchBelow(/^Unfinished downloads/)
   await touchBelow(/^Continue: Local: clip/)
   await waitFor('Saved and checked', 90)
   check(saved().length === before + 1, 'The video was not saved')
@@ -199,7 +207,7 @@ test('fills in a video link that was copied, once, and saves nothing by itself',
   await restart('?copied', /^This is the link that you copied/)
   await waitFor('Audio only', 60)
   picture('copied-link')
-  await goHome()
+  await openDownloads()
   check(!find('Next'), 'A copied link is in the queue')
   check(saved().length === before, 'A copied link was downloaded')
   check(!isWorking(), 'Something is being saved')
@@ -221,9 +229,9 @@ test('lists several pasted links and leaves out the wrong one', async () => {
 
 test('saves the queue one after the other, also when one video fails', async () => {
   const before = saved().length
-  await touchBelow('Start queue')
+  await touchBelow('Start all')
   // The clip has another number than the first link, so that one counts as not available.
-  await waitFor(/not saved: /, 90)
+  await waitFor(/not available$/, 90)
   await until(() => saved().length === before + 1, 'the second video', 90)
   picture('queue-after')
   check(saved().length === before + 1, 'The second video was not saved')
@@ -231,20 +239,22 @@ test('saves the queue one after the other, also when one video fails', async () 
 })
 
 test('adds a video to the queue, changes the order and removes one', async () => {
-  for (const quality of ['Audio only', /^Plays anywhere /]) {
+  await restart()
+  await emptyQueue()
+  for (const quality of ['Audio only', /^Plays anywhere, /]) {
     await showClip()
     await touch(quality)
-    await touch('Add to queue')
+    await addToQueue()
     await waitFor(/^Added to the queue: /)
   }
   await waitFor(/^Audio only.*next$/)
   // This message goes away by itself after some seconds, and then everything below it moves up.
   await until(() => find('Next') && !find(/^Added to the queue: /), 'the end of the message', 20)
-  await touchBelow('Change list')
-  await touchBelow(/^Move down: /)
+  await touchInMenu('Local: clip', /^Move down: /)
+  // The menu stays open, for more than one step.
+  await touch('Close')
   await waitFor(/^Plays anywhere.*next$/)
-  for (let i = 0; i < 6 && find('Done changing'); i++) await touch(/^Remove: /)
-  check(!find('Done changing'), 'Something is still waiting')
+  await emptyQueue()
 })
 
 test('starts the queue at a chosen time, although Android has ended the app', async () => {
@@ -253,8 +263,8 @@ test('starts the queue at a chosen time, although Android has ended the app', as
   await restart()
   const before = saved().length
   await showClip()
-  await touch('Add to queue')
-  await touchBelow('Start later')
+  await addToQueue()
+  await touchInMenu('All waiting videos', 'Start later')
   // The next time that the list offers. Android needs a moment to end the app before.
   const [hour, minute, second] = shell('date +%H:%M:%S').trim().split(':').map(Number)
   const now = hour * 60 + minute + second / 60
