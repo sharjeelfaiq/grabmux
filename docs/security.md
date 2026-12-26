@@ -3,6 +3,30 @@
 Checked on 2026-12-22 for GM-038, by reading the code, running the tests and watching
 the packaged app. Repeat it when a program, a request or a web address is added.
 
+## What is protected, and how
+
+Every new function that opens a way into Grabmux adds its line here (GM-297). Before a version is published, this table is
+gone through for everything that changed. `npm test` in `shared/` checks that the tests in it exist.
+
+| Worth protecting                 | Who could attack, and by which way                              | What stops them                                                                           | Test                                                                                                                       |
+| -------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| The computer or phone            | A video or website, with a title or link that acts as a command | Programs start without a shell, links stand after `--`, the options of yt-dlp are fixed   | `desktop/tests/unit/source-safety.test.ts`, `desktop/tests/unit/run-program.test.ts`, `mobile/tests/unit/rules.test.ts`    |
+| The computer or phone            | Someone who changes a program on its way                        | Fixed addresses, HTTPS, size and checksum. The phone also checks the owner's signature    | `desktop/tests/unit/engine-install.test.ts`, `desktop/tests/unit/app-updates.test.ts`, `mobile/tests/unit/backend.test.ts` |
+| The files of the user            | A title such as `../../x`, or a file from somebody else         | Names are cleaned, places outside the save folder are refused, nothing is replaced        | `desktop/tests/unit/file-name.test.ts`, `desktop/tests/unit/backup.test.ts`, `desktop/tests/unit/delete-file.test.ts`      |
+| The files of the user            | A web page that wants to play or read other files               | The window plays only files of the history, by their number                               | `desktop/tests/unit/saved-files.test.ts`                                                                                   |
+| The optional sign-ins            | Another site, another program, a log that is shared             | One encrypted session for each site, sent only there, never logged                        | `desktop/tests/unit/session-store.test.ts`, `desktop/tests/unit/site-sessions.test.ts`                                     |
+| Videos that are not for everyone | The user's own session, which may see more                      | What a site does not call public is refused                                               | `mobile/tests/unit/say-public.test.ts`, `desktop/tests/unit/site-sessions.test.ts`                                         |
+| Other devices at home            | A page of a website that nobody tested                          | Every connection is checked at the last moment and has to be public                       | `desktop/tests/engine/untested-sites.test.ts`, `mobile/tests/unit/only-public.test.ts`                                     |
+| The decisions of the user        | A website that opens a `grabmux://` address                     | It can only show one video. Saving always needs a press                                   | `desktop/tests/window/open-link.spec.ts`, `shared/tests/video-link.test.ts`                                                |
+| The decisions of the user        | A title that gives orders to an AI app                          | Off at first, four small tools, limits for each hour, titles marked as words of strangers | `desktop/tests/unit/ai-saves.test.ts`, `desktop/tests/window/ai.spec.ts`                                                   |
+| The terminal                     | A title with characters that command it                         | They are taken out before a title is shown                                                | `desktop/tests/unit/terminal.test.ts`, `desktop/tests/window/terminal.spec.ts`                                             |
+| The window                       | A page or text that wants more than it may                      | Sandbox, strict content policy, every message is checked, no raw HTML                     | `desktop/tests/unit/security.test.ts`, `desktop/tests/unit/answer-request.test.ts`                                         |
+| The disk and the connection      | A channel that is followed and publishes far too much           | 30 videos and 20 GB a day, no sign-in, only the lists that the user added                 | `desktop/tests/engine/followed.test.ts`, `desktop/tests/unit/followed-lists.test.ts`                                       |
+| What people read about faults    | Someone who took over the GitHub account                        | Short plain text without addresses, which starts nothing                                  | `shared/tests/outage.test.ts`, `desktop/tests/unit/outage-notice.test.ts`                                                  |
+
+What does not stop them: whoever takes over the GitHub account of Grabmux, yt-dlp or Deno can publish a bad version
+with a right checksum. Another program that already runs as the same Windows user can do what that user can.
+
 ## Programs are started safely
 
 - `desktop/src/main/platform/run-program.ts` starts yt-dlp, FFmpeg and FFprobe directly, with

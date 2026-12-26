@@ -77,6 +77,8 @@ a link for somebody who does not use the window. [terminal.md](terminal.md) expl
 
 AI apps come the same way. `desktop/src/main/ai/` has their tools and limits, and [ai-apps.md](ai-apps.md) explains it.
 
+[in-step.md](in-step.md) says which function is in which app, in the terminal, for AI apps and on the website. A test reads it.
+
 ## Where something new belongs
 
 | New                                         | Where                                                                                                                                                                                                                                                                                                |
