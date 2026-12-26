@@ -390,7 +390,8 @@ computer it was written on. The first run with real links is still to be done by
 
 ## Add a site
 
-Only after the owner agreed, and never one whose videos are sold or protected.
+Only after the owner agreed, and never one whose videos are sold or protected. Until then its links
+can be tried like those of every other site ([requirements](requirements.md#websites-that-nobody-tested)).
 
 1. Name it in `shared/src/sites.ts` and teach `shared/src/site-links.ts` the forms of its links. Take it
    out of the list `LATER` there.
@@ -406,6 +407,14 @@ Only after the owner agreed, and never one whose videos are sold or protected.
    may ask the site.
 7. Run `npm run trial` with five real links on a home connection, and try the app on a phone.
 8. Add the addresses that it uses to [security.md](security.md) and to the privacy page.
+
+## When yt-dlp changes how it connects
+
+`shared/src/backend/engines/only-public.ts` changes some functions inside yt-dlp, so that pages of untested sites
+cannot reach a device at home. If a new yt-dlp renames one of them, links of untested sites fail with "Part of
+Grabmux is missing or damaged", and the other sites work as before. Look at the log and correct the file. Never leave
+out a check to make it work. A new way to connect, such as another request handler, stays off until its name is
+added to `CHECKED`, and only add one that uses Python's own sockets.
 
 ## Make a release
 

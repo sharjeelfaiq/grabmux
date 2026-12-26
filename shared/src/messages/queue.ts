@@ -3,7 +3,7 @@ import { failureSchema } from '../failures'
 import { MAX_PARTS, partSchema } from '../part'
 import { plannedFactsSchema, plannedSchema } from '../planned'
 import { qualityChoiceSchema } from '../quality'
-import { SITE_IDS } from '../sites'
+import { siteSchema } from '../site-schema'
 import { videoIdSchema } from './video-id'
 import { subtitleChoiceSchema } from '../subtitles'
 import { MAX_LINKS } from '../video-link'
@@ -75,9 +75,7 @@ const queueState = z.object({
     })
     .nullable(),
   /** Sites that refused since the queue was started. Their videos wait, and the others go on. */
-  blocked: z.array(
-    z.object({ site: z.enum(SITE_IDS), failure: failureSchema, message: z.string() }),
-  ),
+  blocked: z.array(z.object({ site: siteSchema, failure: failureSchema, message: z.string() })),
   /** Why the queue stopped before its end. Null while it runs and after a normal end. */
   stop: z.object({ failure: failureSchema, message: z.string() }).nullable(),
   schedule: queueScheduleSchema.optional(),

@@ -56,6 +56,8 @@ const CAUSES: Record<
   'sign-in': reading('sign-in'),
   'no-video': reading('no-video'),
   elsewhere: reading('elsewhere'),
+  'refused-site': reading('refused-site'),
+  'home-address': reading('home-address'),
   'bot-check': { readError: sampleText('bot-check.txt') },
   'rate-limit': reading('rate-limit'),
   extraction: reading('extraction'),

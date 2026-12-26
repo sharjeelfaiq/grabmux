@@ -4,7 +4,7 @@ import { USUAL_NAMING } from '@shared/naming'
 import { plannedSchema, type Planned } from '@shared/planned'
 import { FIRST_PRESETS } from '@shared/preset'
 import { DEFAULT_CONTAINER } from '@shared/quality'
-import { SITE_IDS } from '@shared/sites'
+import { siteSchema } from '@shared/site-schema'
 import { USUAL_SPONSORS } from '@shared/sponsors'
 import { DEFAULT_THEME } from '@shared/theme'
 import type { Database } from './database'
@@ -16,7 +16,7 @@ const SCHEDULE = 'schedule'
 const PLANNED = 'planned'
 
 const botChecksSchema = z.partialRecord(
-  z.enum(SITE_IDS),
+  siteSchema,
   z.object({
     /** In milliseconds. */
     at: z.number(),
@@ -55,6 +55,7 @@ export class SettingsStore {
       proxy: 'system',
       onlyIPv4: false,
       severalPieces: true,
+      untestedSites: true,
       speedLimit: null,
       fileDetails: true,
       chapters: true,

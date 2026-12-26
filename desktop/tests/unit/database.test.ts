@@ -95,6 +95,7 @@ describe('openDatabase', () => {
       proxy: 'system',
       onlyIPv4: false,
       severalPieces: true,
+      untestedSites: true,
       presets: [...FIRST_PRESETS],
       defaultPreset: null,
       speedLimit: null,

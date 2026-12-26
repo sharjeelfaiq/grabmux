@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { videoIdSchema } from './video-id'
 import { failureSchema } from '../failures'
 import { versionSchema } from '../picture'
 import { songSchema } from '../song'
@@ -85,6 +86,8 @@ const detailsReply = z.discriminatedUnion('status', [
         videos: z.array(videoSchema),
         /** Photos are never saved. */
         photos: z.number(),
+        /** The page has more videos than these. */
+        hasMore: z.literal(true).optional(),
       })
       .optional(),
   }),
@@ -102,7 +105,7 @@ export const videoRequests = {
   'link:check': { input: z.strictObject({ text: pastedText }), output: linkReply },
   /** Copies the link of a video that Grabmux knows. Answers with a problem or null. */
   'link:copy': {
-    input: z.strictObject({ videoId: z.string().min(1).max(64) }),
+    input: z.strictObject({ videoId: videoIdSchema }),
     output: z.string().nullable(),
   },
   /** The video that another program asked Grabmux to show. Answers with each one only once. */
@@ -112,6 +115,8 @@ export const videoRequests = {
       text: pastedText,
       /** Reads this video once as a guest. The saved sign-in stays. */
       withoutSignIn: z.boolean().optional(),
+      /** The user read the notice about sites that nobody tested. */
+      isUntested: z.literal(true).optional(),
       /** Of a video that has one. It is used for this reading and kept nowhere. */
       password: z.string().min(1).max(200).optional(),
       /** For a download that goes on. What was read a short time ago is enough then. */

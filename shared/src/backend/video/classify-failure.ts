@@ -5,6 +5,8 @@ import type { FailureKind } from '@shared/failures'
  * issue" to many errors, and "not available" is part of more precise messages.
  */
 const PATTERNS: [FailureKind, RegExp][] = [
+  // From engines/only-public.ts, which stops the connection.
+  ['home-address', /Grabmux opens only public addresses/],
   // Before the network, because yt-dlp says of a proxy too that it could not connect.
   ['proxy-kind', /FFmpeg cannot use this kind of proxy/],
   [
@@ -16,7 +18,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ['purchase', /\[Bandcamp\] .*No video formats found|\[mixcloud\] .*registered users/i],
   ['password', /(protected (by|with) a|requires? a|needs a) password|--video-password/i],
   ['members-only', /members-only|this channel's members|subscriber-only|channel subscription/i],
-  ['engine', /Reinstall Grabmux|^(Error: )?spawn .+ E[A-Z]+/m],
+  ['engine', /Reinstall Grabmux|GrabmuxOnlyPublic|^(Error: )?spawn .+ E[A-Z]+/m],
   ['bot-check', /not a bot|captcha challenge/i],
   ['rate-limit', /rate-limited by YouTube|HTTP Error 429/i],
   [
@@ -38,7 +40,8 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ],
   ['purchase', /requires payment|Premium members/i],
   ['region', /in your country|geo.?restrict|withheld in/i],
-  ['drm', /DRM protected/i],
+  ['drm', /DRM protected|use DRM protection/i],
+  ['refused-site', /primarily used for piracy|will not be supported/i],
   ['not-live', /not currently live|This livestream has ended/i],
   ['upcoming', /live event will begin|Premieres in|Premiere will begin/i],
   [

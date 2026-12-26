@@ -4,11 +4,20 @@ import { parseUrl } from './parse-url'
 import type { NotAVideo } from './link-parts'
 import { startIn, withStart } from './link-time'
 import { laterSite, linkOnSite, readSiteLink } from './site-links'
-import { ALL_SITES, idOnSite, isStory, siteOf, SITES, videoIdFor, type Site } from './sites'
+import {
+  ALL_SITES,
+  idOnSite,
+  isKnown,
+  isStory,
+  siteOf,
+  SITES,
+  videoIdFor,
+  type KnownSite,
+} from './sites'
 
 type LinkProblem = 'empty' | 'not-a-link' | 'other-site' | NotAVideo
 
-type LinkCheck =
+export type LinkCheck =
   | {
       ok: true
       /** The name of the video in Grabmux, see sites.ts. */
@@ -75,7 +84,7 @@ export function checkVideoLink(text: string): LinkCheck {
   return accept(site, target.id)
 }
 
-const accept = (site: Site, id: string): LinkCheck => ({
+const accept = (site: KnownSite, id: string): LinkCheck => ({
   ok: true,
   id: videoIdFor(site, id),
   url: linkOnSite(site, id),
@@ -97,8 +106,11 @@ export function cleanLink(text: string): string | undefined {
  * The address of a video that checkVideoLink or yt-dlp has named. For one of several videos in a
  * post, this is the link of the post.
  */
-export const linkTo = (videoId: string): string =>
-  linkOnSite(siteOf(videoId), idOnSite(videoId).replace(/#\d+$/, ''))
+export function linkTo(videoId: string): string {
+  const site = siteOf(videoId)
+  const id = idOnSite(videoId).replace(/#\d+$/, '')
+  return isKnown(site) ? linkOnSite(site, id) : `https://${id}`
+}
 
 /** Longer than any link of a video that a Share button makes. */
 const LONGEST_ADDRESS = 2000

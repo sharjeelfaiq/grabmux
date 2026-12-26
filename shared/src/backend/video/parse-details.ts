@@ -3,16 +3,18 @@ import { withCaptionsApart } from './dailymotion'
 import { listSubtitles, listTranslations, subtitlesSchema } from './list-subtitles'
 import { chaptersOf, chaptersSchema, type Chapter } from './chapters'
 import type { Failure, FailureKind } from '@shared/failures'
-import { isMusic, partFor, videoIdFor, type Site } from '@shared/sites'
+import { isKnown, isMusic, partFor, videoIdFor, type Site } from '@shared/sites'
 import type { SubtitleTrack } from '@shared/subtitles'
 import { usableFormats } from './site-formats'
 import { complete, recordable, withLiveNames } from './live-streams'
 import { listBehind, problemOfTrack, withTrackFacts } from './music'
+import { coversOf, pictureOf } from './pictures'
 import { problemOfPost, withPostNames } from './post-names'
 import { photosIn, withStoryNames } from './stories'
 import { songIn, type SongFacts } from './song'
 import { withStreamNames } from './streams'
 import { isPostSite, withPostLink } from './social-posts'
+import { knownBehind, withPageName } from './untested-page'
 import { withVimeoFacts } from './vimeo'
 
 const formatSchema = z.object({
@@ -51,6 +53,7 @@ const detailsSchema = z.object({
     .nullish()
     .catch(null),
   live_status: z.string().nullish(),
+  age_limit: z.number().nullish().catch(null),
   availability: z.string().nullish(),
   formats: z.array(formatSchema).default([]),
   /** yt-dlp has already left out streams that are certainly protected. */
@@ -106,6 +109,7 @@ type NotSupportedReason = Extract<
   | 'not-public'
   | 'elsewhere'
   | 'unavailable'
+  | 'age-check'
 >
 
 export interface ReadVideo {
@@ -119,6 +123,8 @@ export interface Post {
   /** All of them, also the first one. */
   videos: ReadVideo[]
   photos: number
+  /** The page has more videos than these. */
+  hasMore?: true
 }
 
 export type DetailsResult =
@@ -147,6 +153,7 @@ const postSchema = z.object({
   _type: z.literal('playlist'),
   id: z.string(),
   availability: z.string().nullish(),
+  playlist_count: z.number().nullish().catch(null),
   entries: z.array(
     z
       .object({ formats: z.array(z.unknown()).min(1) })
@@ -156,8 +163,11 @@ const postSchema = z.object({
   ),
 })
 
-/** Reads the JSON that yt-dlp prints for one video, or for a post. */
-export function parseDetails(json: string, site: Site = 'youtube'): DetailsResult {
+/**
+ * Reads the JSON that yt-dlp prints for one video, or for a post. A video of a site that nobody tested
+ * is named by its link.
+ */
+export function parseDetails(json: string, site: Site = 'youtube', name = ''): DetailsResult {
   let value: unknown
   try {
     value = JSON.parse(json)
@@ -166,11 +176,11 @@ export function parseDetails(json: string, site: Site = 'youtube'): DetailsResul
   }
   // A single story that is a photo.
   if (value === null && site === 'instagram') return { status: 'not-supported', reason: 'no-video' }
-  const list = isMusic(site) && listBehind(value)
+  const list = isKnown(site) ? isMusic(site) && listBehind(value) : knownBehind(value)
   if (list) return { status: 'not-supported', reason: 'elsewhere', list }
   const problem = isMusic(site) ? problemOfTrack(value) : problemOfPost(value, site)
   if (problem) return { status: 'not-supported', reason: problem }
-  const named = withOwnNames(value, site)
+  const named = isKnown(site) ? withOwnNames(value, site) : withPageName(value, name)
   const post = postSchema.safeParse(named)
   return post.success
     ? parsePost(post.data, site, photosIn(named))
@@ -189,7 +199,7 @@ function withOwnNames(value: unknown, site: Site): unknown {
 
 /** A post can have several parts. Those with a video are videos, and the others are photos. */
 function parsePost(
-  { id, entries, availability }: z.infer<typeof postSchema>,
+  { id, entries, availability, playlist_count: all }: z.infer<typeof postSchema>,
   site: Site,
   otherPhotos: number,
 ): DetailsResult {
@@ -206,12 +216,18 @@ function parsePost(
   const videos = read.flatMap((result) => (result.status === 'ok' ? [result] : []))
   const [first] = videos
   if (!first) return read[0]!
-  const photos = entries.length - count + otherPhotos
+  // What is empty on a page of another site can be anything.
+  const photos = isKnown(site) ? entries.length - count + otherPhotos : 0
   if (videos.length === 1 && photos === 0) return { ...first, isPublic }
+  const hasMore = !isKnown(site) && (all ?? 0) > entries.length
   return {
     ...first,
     isPublic,
-    post: { videos: videos.map(({ details, infoJson }) => ({ details, infoJson })), photos },
+    post: {
+      videos: videos.map(({ details, infoJson }) => ({ details, infoJson })),
+      photos,
+      ...(hasMore && { hasMore }),
+    },
   }
 }
 
@@ -229,6 +245,11 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
   // Someone signed in may be shown videos that are not public. Those stay out of scope.
   const restricted = RESTRICTED[video.availability ?? '']
   if (restricted) return { status: 'not-supported', reason: restricted }
+
+  // Whether the user may watch it is for the site to say, and here nobody is signed in.
+  if (!isKnown(site) && (video.age_limit ?? 0) >= 18) {
+    return { status: 'not-supported', reason: 'age-check' }
+  }
 
   if (video.live_status === 'is_upcoming') return { status: 'not-supported', reason: 'upcoming' }
 
@@ -257,7 +278,7 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
         ? JSON.stringify(withFormats(value, formats))
         : json,
     details: {
-      id: videoIdFor(site, video.id),
+      id: isKnown(site) ? videoIdFor(site, video.id) : video.id,
       ...about,
       publishedOn: dayOf(video.upload_date),
       thumbnailUrl: pictureOf(video),
@@ -288,24 +309,4 @@ function withFormats(info: unknown, usable: VideoFormat[]): object {
   const { formats = [], ...rest } = info as { formats?: { format_id: string }[] }
   const ids = new Set(usable.map(({ format_id }) => format_id))
   return { ...rest, formats: formats.filter(({ format_id }) => ids.has(format_id)) }
-}
-
-/** Wide enough for the lists. */
-const PICTURE_WIDTH = 320
-const MOST_COVERS = 4
-
-/** The largest one first, because not every address of a site works. */
-function coversOf({ thumbnail, thumbnails }: z.infer<typeof detailsSchema>): string[] {
-  const others = (thumbnails ?? [])
-    .filter(({ width }) => width && width >= PICTURE_WIDTH)
-    .sort((a, b) => b.width! - a.width!)
-    .map(({ url }) => url)
-  return [...new Set([...(thumbnail ? [thumbnail] : []), ...others])].slice(0, MOST_COVERS)
-}
-
-function pictureOf({ thumbnail, thumbnails }: z.infer<typeof detailsSchema>): string | null {
-  const small = (thumbnails ?? [])
-    .filter(({ width }) => width && width >= PICTURE_WIDTH)
-    .sort((a, b) => a.width! - b.width!)[0]
-  return small?.url ?? thumbnail ?? null
 }

@@ -1,6 +1,8 @@
 import { dirname } from 'node:path'
 import { JS_RUNTIME } from '@platform/system'
+import { isUntested } from '@shared/sites'
 import type { KeptPlayers } from '../engines/keep-player'
+import { ONLY_PUBLIC_ARGS } from '../engines/only-public'
 import type { Programs } from '../engines/programs'
 
 /** The program, and the way it goes to the internet. */
@@ -9,8 +11,13 @@ export const ytDlp = ({ ytDlp: { path, connection } }: Programs) => ({
   ...(connection && { env: connection.env }),
 })
 
-/** Options for every yt-dlp run, so nothing on the PC changes how it behaves. */
-export function commonArgs(programs: Programs, keep?: KeptPlayers): string[] {
+/**
+ * Options for every yt-dlp run, so nothing on the PC changes how it behaves. A video of a site that
+ * nobody tested is only read and fetched under the eyes of engines/only-public.ts.
+ */
+export function commonArgs(programs: Programs, videoId: string, kept?: KeptPlayers): string[] {
+  const isGuarded = isUntested(videoId)
+  const keep = isGuarded ? programs.ytDlp.keep : kept
   return [
     ...(programs.ytDlp.leadingArgs ?? []),
     '--ignore-config',
@@ -19,6 +26,7 @@ export function commonArgs(programs: Programs, keep?: KeptPlayers): string[] {
     // The usual cache is shared with every other yt-dlp on the PC. Of the plugins, only Grabmux's own
     // file is used, and never without the cache that belongs to it.
     ...(keep ? ['--plugin-dirs', keep.plugins, '--cache-dir', keep.cache] : ['--no-cache-dir']),
+    ...(isGuarded ? ONLY_PUBLIC_ARGS : []),
     '--no-playlist',
     '--no-js-runtimes',
     '--js-runtimes',

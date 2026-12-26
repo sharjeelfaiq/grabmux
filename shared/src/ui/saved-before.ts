@@ -1,10 +1,10 @@
 import type { QueueState } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
 import { qualityName } from '@shared/quality'
-import { checkVideoLink } from '@shared/video-link'
 import { dateInSentence } from './date-text'
 import { useHistoryStore, type SavedFile } from './history-store'
 import { useQueueStore } from './queue-store'
+import { checkPasted } from './untested'
 import { useVideoStore } from './video-store'
 
 type Known = Pick<ReturnType<typeof useHistoryStore.getState>, 'items' | 'remembered'>
@@ -69,7 +69,7 @@ export function useSavedBefore() {
   const { link, state } = useVideoStore()
   const history = useHistoryStore()
   const queue = useQueueStore((store) => store.queue)
-  const check = checkVideoLink(link)
+  const check = checkPasted(link)
   const videoId = state.status === 'ready' ? state.video.id : check.ok ? check.id : undefined
   if (!videoId) return { videoId, saved: undefined, text: null, inQueue: null }
   const saved = lastSaved(history, videoId) ?? lastSaved(history, videoId, true)

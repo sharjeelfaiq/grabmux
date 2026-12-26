@@ -1,5 +1,5 @@
 import { longDay } from './outage'
-import type { Site } from './sites'
+import type { KnownSite } from './sites'
 
 type System = 'windows' | 'android'
 
@@ -20,7 +20,7 @@ interface SiteFacts {
 
 const SOUND = 'Only the sound of a video'
 
-export const SITE_FACTS: Record<Site, SiteFacts> = {
+export const SITE_FACTS: Record<KnownSite, SiteFacts> = {
   youtube: {
     works: ['Videos and Shorts', 'Live streams that have ended', SOUND, 'Subtitles'],
     not: [
@@ -145,13 +145,13 @@ export const SITE_FACTS: Record<Site, SiteFacts> = {
 }
 
 /** One sentence about the last try on one system. */
-export function triedText(site: Site, system: System): string {
+export function triedText(site: KnownSite, system: System): string {
   const day = SITE_FACTS[site].tried[system]
   return day ? `Last tried on ${longDay(day)}.` : 'Not tried with real videos yet.'
 }
 
 /** Null while the site works. */
-export function brokenText(site: Site): string | null {
+export function brokenText(site: KnownSite): string | null {
   const { broken } = SITE_FACTS[site]
   return broken ? `Known problem since ${longDay(broken.since)}: ${broken.what}` : null
 }

@@ -1,6 +1,7 @@
 import { readSpeedLimit } from '@shared/speed-limit'
 import { useAppStore } from '@shared/ui/app-store'
 import { PIECES, SPEED, startOf, typeSpeed } from '@shared/ui/speed-choice'
+import { UNTESTED_SETTING } from '@shared/ui/untested'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Lines } from '../../ui/layout'
@@ -37,7 +38,7 @@ function SpeedLimit({ usual }: { usual: string }) {
 }
 
 export function InternetSettings() {
-  const { settings, setOnlyFreeConnection, setSeveralPieces } = useAppStore()
+  const { settings, setOnlyFreeConnection, setSeveralPieces, setUntestedSites } = useAppStore()
   if (!settings) return null
   return (
     <Lines>
@@ -64,6 +65,18 @@ export function InternetSettings() {
               label={PIECES.name}
               isOn={settings.severalPieces}
               onChange={(several) => void setSeveralPieces(several)}
+            />
+          }
+        />,
+        <Row
+          key="untested"
+          name={UNTESTED_SETTING.name}
+          note={UNTESTED_SETTING.note}
+          control={
+            <Switch
+              label={UNTESTED_SETTING.name}
+              isOn={settings.untestedSites}
+              onChange={(may) => void setUntestedSites(may)}
             />
           }
         />,

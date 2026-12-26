@@ -1,6 +1,6 @@
 import { problem, video, type SiteLinks, type Target } from './link-parts'
 import { LIVE_PAGE } from './live'
-import { CLIP, isClip, type Site } from './sites'
+import { CLIP, isClip, type KnownSite } from './sites'
 import { MUSIC_SITE_LINKS } from './music-site-links'
 import { POST_SITE_LINKS } from './post-site-links'
 import { STREAM_SITE_LINKS } from './stream-site-links'
@@ -173,7 +173,7 @@ function readReddit(url: URL, parts: string[]): Target {
   return problem('channel')
 }
 
-const LINKS: Record<Site, SiteLinks> = {
+const LINKS: Record<KnownSite, SiteLinks> = {
   youtube: {
     hosts: /^((www|m|music)\.)?youtube\.com$|^(www\.)?youtu\.be$/,
     read: readYouTube,
@@ -225,16 +225,16 @@ const LINKS: Record<Site, SiteLinks> = {
 }
 
 /** What a link points to, if it belongs to one of the sites. */
-export function readSiteLink(url: URL): { site: Site; target: Target } | undefined {
+export function readSiteLink(url: URL): { site: KnownSite; target: Target } | undefined {
   const host = url.hostname.toLowerCase()
-  for (const [site, { hosts, read }] of Object.entries(LINKS) as [Site, SiteLinks][]) {
+  for (const [site, { hosts, read }] of Object.entries(LINKS) as [KnownSite, SiteLinks][]) {
     if (hosts.test(host))
       return { site, target: read(url, url.pathname.split('/').filter(Boolean)) }
   }
   return undefined
 }
 
-export const linkOnSite = (site: Site, id: string): string => LINKS[site].link(id)
+export const linkOnSite = (site: KnownSite, id: string): string => LINKS[site].link(id)
 
 /** Sites that many people ask for. Their links get an answer of their own. */
 const LATER: [name: string, hosts: RegExp][] = [

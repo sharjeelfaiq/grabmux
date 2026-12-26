@@ -76,7 +76,7 @@ export function recordLive(options: RecordOptions): RecordRun {
     const program = runProgram({
       ...ytDlp(programs),
       args: [
-        ...commonArgs(programs, programs.ytDlp.keep),
+        ...commonArgs(programs, options.video.id, programs.ytDlp.keep),
         ...settings.args,
         ...['--no-mtime', '--newline', '--output', 'video.%(ext)s'],
         ...['--load-info-json', INFO_FILE],

@@ -1,4 +1,4 @@
-import { SITE_IDS, SITES, type Site } from '@app/sites'
+import { SITE_IDS, SITES, type KnownSite } from '@app/sites'
 import { brokenText, SITE_FACTS, triedText } from '@app/site-list'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, TextLink, TextPage } from '@/components/parts'
@@ -13,7 +13,7 @@ export const metadata = pageMetadata({
 
 /** Only what the published versions can do. */
 const shown = hasSites || android ? SITE_IDS : (['youtube'] as const)
-const onWindows = (site: Site) =>
+const onWindows = (site: KnownSite) =>
   hasSites || site === 'youtube' ? triedText(site, 'windows') : `Not in version ${newest.version}.`
 
 export default function SitesPage() {

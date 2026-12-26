@@ -158,7 +158,7 @@ it('does not even look at what was copied when that is switched off', async () =
 })
 
 it('explains a wrong link beside the field', async () => {
-  await enter('https://example.com/video')
+  await enter('https://www.youtube.com/feed/library')
   expect(await screen.findByRole('alert')).toHaveTextContent(/YouTube/)
   await enter('')
 })

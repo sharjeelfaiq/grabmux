@@ -21,8 +21,10 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - Another file of that plugin helps with parts of a video (GM-191). FFmpeg then reads the piece from the address
   that yt-dlp found, with the same headers. The address and the headers are kept out of the logs.
 - One more file says which part of its video a clip of YouTube is (GM-192).
-- A last file of the plugin stops FFmpeg when it would leave out the proxy (GM-202). FFmpeg knows plain HTTP proxies only and
+- Another file of the plugin stops FFmpeg when it would leave out the proxy (GM-202). FFmpeg knows plain HTTP proxies only and
   goes to the site directly with any other, without a word.
+- A last file lets yt-dlp open public addresses only, on sites that nobody tested. See
+  [below](#pages-of-untested-websites).
 - `desktop/tests/unit/source-safety.test.ts` fails if any other file starts programs.
 
 ## Messages from the window are checked
@@ -65,6 +67,26 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   A download, the queue and the settings always need a click in the window.
 - Windows passes the address on after `--`, so nothing in it can act as an option of
   `Grabmux.exe`.
+
+## Pages of untested websites
+
+Any page can be opened there (GM-172), also one that was made to do harm. It could send yt-dlp to a router, to another
+device at home or to a program on this device.
+
+- `shared/src/untested-link.ts` accepts only a name on the public internet, with `https`, without a port, a name
+  or a password. The page has to say that the user saw the notice, and the backend looks at the setting again.
+- `shared/src/backend/engines/only-public.ts` is a file of Grabmux's own plugin that runs inside yt-dlp for these
+  sites. It looks at every connection at the last moment, when the name has become a number, and stops those
+  that are not public. So a forward, an address in the page and a public name with the number of a home device
+  do not work either.
+- With a proxy, the proxy finds the number. Then the names are checked, and a number at home is refused.
+- Whatever would open connections in another way is switched off: FFmpeg, PhantomJS and requests in the form
+  of another browser. yt-dlp ends before its first request if this file is missing.
+- The small picture is fetched by Grabmux with `https` and without following a forward. A device at home has no
+  valid certificate for a name on the internet, so it gets no request.
+- There is no sign-in for these sites, and no cookie of another one is sent to them.
+- `desktop/tests/engine/untested-sites.test.ts` and `mobile/tests/unit/only-public.test.ts` try this with the real
+  yt-dlp and pages that lead home. `npm test` checks the links.
 
 ## Only a video link is taken from the clipboard
 

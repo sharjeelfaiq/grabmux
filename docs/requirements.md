@@ -521,6 +521,27 @@ Nothing can prevent the check, so Grabmux makes it easier to deal with (GM-242):
   lost connection. If a download failed for another reason, its video is read again.
 - No proxies, no disguise as another program and no automatic retries.
 
+### Websites that nobody tested
+
+yt-dlp knows many more sites than Grabmux, and can look for a video in pages that it does not know. Links of
+those are tried too (GM-172):
+
+- First a notice says that Grabmux was not tested with this site and that it may not work. Nothing is opened
+  before the user presses "Try it". Each page has its own notice.
+- Only a link that the user pastes, types or shares counts. Copied links, several links, text files and
+  `grabmux://` addresses keep to the sites that Grabmux knows, because they need no press.
+- "Try untested websites" in Settings, under "Internet", turns this off. It is on at first.
+- A page with several videos shows them like those of a post, at most the first 10, and says when there are more.
+  If the page only shows a video of a site that Grabmux knows, that video is opened there.
+- Copy-protected, private, members-only and paid videos stay refused. So do videos with an age limit, because
+  there is no sign-in for these sites. Running streams are not recorded.
+- What yt-dlp refuses, for example because a site is known for copies without permission, stays refused.
+- Addresses at home and on this device are never opened, also when a page leads to one
+  ([security.md](security.md#pages-of-untested-websites)). So FFmpeg does not fetch from these sites: for a part,
+  the whole video is downloaded and then cut.
+- Queue, history, names of files and a bot check work as for the other sites. The address of the site stands
+  in the place of its name.
+
 ### Videos with an age limit
 
 Some public videos are shown only to adults who are signed in (GM-206):

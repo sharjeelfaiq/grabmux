@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { SIGN_IN_SITES, SITE_IDS } from '../sites'
+import { siteSchema } from '../site-schema'
+import { SIGN_IN_SITES } from '../sites'
 
 const sessionReply = z.object({
   /** The sites with a saved sign-in. */
@@ -22,7 +23,7 @@ export const sessionRequests = {
   'session:add': { input: ofSite, output: sessionReply },
   'session:delete': { input: ofSite, output: sessionReply },
   /** The user wants to ask a site again that asked for proof that they are not a bot. */
-  'bot-check:forget': { input: z.strictObject({ site: z.enum(SITE_IDS) }), output: z.null() },
+  'bot-check:forget': { input: z.strictObject({ site: siteSchema }), output: z.null() },
   /** Opens an extension's page in the user's browser. Answers with a problem or null. */
   'session:open-extension': {
     input: z.strictObject({ browser: extensionBrowser }),

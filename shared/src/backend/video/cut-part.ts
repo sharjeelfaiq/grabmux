@@ -3,12 +3,13 @@ import { extname, join } from 'node:path'
 import { exactPicture } from '@platform/convert-picture'
 import { runProgram } from '@platform/run-program'
 import { lengthOf, type Part } from '@shared/part'
+import { isUntested } from '@shared/sites'
 import type { Programs } from '../engines/programs'
 import { withCuts } from './cuts'
 import type { DownloadRequest } from './download-video'
 import { COPY_ALL, OF_PART, argsForEnding } from './ffmpeg-args'
 import { deleteParts, type MergedVideo } from './finish-video'
-import type { VideoDetails, VideoFormat } from './parse-details'
+import type { VideoDetails } from './parse-details'
 import { OF_PICTURE, probe } from './probe'
 import { remakeFile } from './remake-file'
 
@@ -20,12 +21,13 @@ const BEHIND = 0.01
 const VISIBLE_SECONDS = 0.05
 
 /** Whether only the needed piece can be downloaded. Otherwise the whole video is, and then cut. */
-export const canFetchParts = (formats: readonly VideoFormat[]): boolean =>
-  formats.every(({ protocol }) => PROTOCOLS.test(protocol ?? 'https'))
+export const canFetchParts = ({ id, formats }: Pick<VideoDetails, 'id' | 'formats'>): boolean =>
+  // FFmpeg fetches a part, and it opens its connections without the guard for untested sites.
+  !isUntested(id) && formats.every(({ protocol }) => PROTOCOLS.test(protocol ?? 'https'))
 
 /** The same for one download. It needs Grabmux's own files for yt-dlp. */
-export const fetchesPart = (programs: Programs, { formats }: VideoDetails): boolean =>
-  programs.ytDlp.keep !== undefined && canFetchParts(formats)
+export const fetchesPart = (programs: Programs, details: VideoDetails): boolean =>
+  programs.ytDlp.keep !== undefined && canFetchParts(details)
 
 /** A video as if it had only this part. Its sizes are estimates then. */
 export function detailsOfPart(details: VideoDetails, part: Part | undefined): VideoDetails {

@@ -277,9 +277,11 @@ test('starts the queue at a chosen time, although Android has ended the app', as
   check(!/ERROR/.test(shell(`dumpsys activity services ${APP}`)), 'The service has an error')
 })
 
-test('refuses another site and a video that does not fit', async () => {
+test('warns before an untested site, and refuses a video that does not fit', async () => {
   share('https://example.com/video')
-  await waitFor(/YouTube/, 20)
+  await waitFor('Grabmux has not been tested with example.com', 20)
+  await waitFor('Try it')
+  picture('untested-site')
   await restart('?huge')
   await showClip()
   await pressDownload()

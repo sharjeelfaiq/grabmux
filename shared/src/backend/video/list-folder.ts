@@ -2,9 +2,8 @@ import { folderInside } from '@platform/saving'
 import { nameRoom } from '@platform/system'
 import { foldersFor, nameOf, USUAL_NAMING } from '@shared/naming'
 import { partInName } from '@shared/part'
-import { idOnSite } from '@shared/sites'
 import type { DownloadRequest } from './download-video'
-import { safeFileName, safeFolderName, shortName } from './file-name'
+import { idForName, safeFileName, safeFolderName, shortName } from './file-name'
 import { trackOf } from './song'
 
 /** Where the file of a video from a list goes. */
@@ -39,8 +38,7 @@ export async function placeOf(
   }
   const channel = shortName(video.channel ?? '', roomForChannel(folder))
   const title = nameOf({ ...video, channel }, naming.fileName)
-  // Some IDs have a slash or a colon in them, like those of stories, Kick and Bluesky.
-  const id = idOnSite(video.id).replace(/[#/:]/g, '-')
+  const id = idForName(video.id)
   const numbered = place?.number ? `${place.number} - ${title}` : title
   const ending = `${times ?? ''}${naming.idInName ? ` [${id}]` : ''}`
   return { folder, name: safeFileName(numbered, id, folder, extraRoom, ending) }

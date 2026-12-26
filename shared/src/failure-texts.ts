@@ -26,6 +26,18 @@ export const FAILURE_TEXTS = {
       'It may have been removed, the link may be wrong, or it may not be shown where you are.',
     next: 'another-link',
   },
+  'refused-site': {
+    title: 'Grabmux does not save from YouTube',
+    message:
+      'Its download engine refuses this website, for example because it is known for copies without permission. Grabmux does not get around that.',
+    next: 'another-link',
+  },
+  'home-address': {
+    title: 'This leads to an address that is not public',
+    message:
+      'The page wanted to send Grabmux to a home network or to this device. It opens only public addresses, so that no page can reach the devices at your home.',
+    next: 'another-link',
+  },
   'not-public': {
     title: 'YouTube does not say that everyone can see this video',
     message:
@@ -198,3 +210,30 @@ export const FAILURE_TEXTS = {
     next: 'try-again',
   },
 } as const satisfies Record<string, Explanation>
+
+const NOTHING_FOUND: Explanation = {
+  title: 'Grabmux found no video on this page',
+  message:
+    'Nobody tested Grabmux with YouTube. The page may have no video, or it shows it in a way that Grabmux cannot read.',
+  next: 'another-link',
+}
+/** What is said in another way about a site that nobody tested. */
+export const UNTESTED_TEXTS: Partial<Record<keyof typeof FAILURE_TEXTS, Explanation>> = {
+  'no-video': NOTHING_FOUND,
+  unavailable: NOTHING_FOUND,
+  extraction: {
+    title: 'Grabmux could not read this page',
+    message: 'Nobody tested Grabmux with YouTube, so it may not work there.',
+    next: 'another-link',
+  },
+  'age-check': {
+    title: 'This video has an age limit',
+    message: 'Grabmux saves such videos only from sites where it can use your sign-in.',
+    next: 'another-link',
+  },
+  elsewhere: {
+    title: 'The video is on another site',
+    message: 'The page only shows it. Open the video there and paste its own link.',
+    next: 'another-link',
+  },
+}

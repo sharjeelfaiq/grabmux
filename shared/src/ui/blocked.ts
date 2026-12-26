@@ -1,6 +1,6 @@
 import type { QueueState } from '@shared/api'
 import { explain, isAboutSite, type Failure } from '@shared/failures'
-import { SITES, siteOf } from '@shared/sites'
+import { nameOfSite, siteOf } from '@shared/sites'
 import { tryAnyway, type NextStep } from './failure-step'
 
 /** What the page Queue says about each site that refused while the others go on. */
@@ -27,7 +27,7 @@ export const blockedTexts = ({ blocked, items, stop, isRunning }: QueueState) =>
 /** Below the reason for the stop. */
 export const stopNote = ({ kind, site = 'youtube' }: Failure): string =>
   isAboutSite(kind)
-    ? `The queue stopped, because the next videos from ${SITES[site]} would probably fail for the same reason. They keep their place.`
+    ? `The queue stopped, because the next videos from ${nameOfSite(site)} would probably fail for the same reason. They keep their place.`
     : 'The queue stopped, because the next videos would probably fail for the same reason. They keep their place.'
 
 /** The button beside the reason for the stop. */

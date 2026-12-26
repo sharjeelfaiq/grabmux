@@ -1,5 +1,5 @@
 import { POST_SITE_LINKS } from '@shared/post-site-links'
-import { idOnSite, SITES, siteOf, type Site } from '@shared/sites'
+import { idOnSite, nameOfSite, siteOf, type Site } from '@shared/sites'
 import { checkVideoLink } from '@shared/video-link'
 
 interface Format {
@@ -62,7 +62,7 @@ export function withPostLink(value: unknown): unknown {
   const post = value as PostJson | null
   const check = checkVideoLink(post?.webpage_url ?? '')
   if (!post || !check.ok) return value
-  const siteName = SITES[siteOf(check.id)]
+  const siteName = nameOfSite(siteOf(check.id))
   const titled = (one: PostJson) => ({
     ...one,
     title: titleOf(one, siteName),

@@ -1,11 +1,11 @@
 import './grabmux'
-import type { DetailsReply, KeptList, Post, Video } from '@shared/api'
+import type { DetailsReply, KeptList, Video } from '@shared/api'
 import type { Failure } from '@shared/failures'
-import { readListLink, type ListLink } from '@shared/list-link'
+import { readListLink } from '@shared/list-link'
 import { isLivePage } from '@shared/live'
-import { checkVideoLink, linkTo, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
+import { linkTo, readSeveralLinks, type SeveralLinks } from '@shared/video-link'
 import { wordsIn } from '@shared/search'
-import { isStory } from '@shared/sites'
+import { isStory, isUntested, siteOf } from '@shared/sites'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
 import { installFix } from './failure-step'
@@ -20,25 +20,8 @@ import {
   type DownloadChoice,
 } from './choices'
 import { usualPieces } from './link-offer'
-
-export type VideoState =
-  | { status: 'empty' }
-  | { status: 'rejected'; message: string }
-  /** Opening a story can be seen by others, so the user is told before the first one. */
-  | { status: 'before-story' }
-  | { status: 'loading'; isUpdating?: boolean }
-  | { status: 'ready'; video: Video; post?: Post }
-  /** The link opens a list of videos, see list-store.ts. */
-  | { status: 'list'; list: ListLink; kept?: KeptList }
-  /** The results of a search, see search-store.ts. */
-  | { status: 'search' }
-  /** The user pasted several links, which can only go to the queue. */
-  | { status: 'several'; found: SeveralLinks }
-  | {
-      status: 'failed'
-      failure: Failure
-      /** Why the update was not installed. */ problem?: string
-    }
+import { checkPasted } from './untested'
+import { stateOf, type VideoState } from './video-state'
 
 export type { DownloadChoice } from './choices'
 
@@ -63,6 +46,8 @@ interface VideoStore extends Choices {
   readAgain: () => void
   /** The user has read who may see that a story was opened. */
   openStory: () => Promise<void>
+  /** The user wants to try the page on a site that nobody tested. */
+  tryUntested: () => void
   /** Reads this video once more as a guest. The sign-in stays saved. */
   readWithoutSignIn: () => void
   /** Reads this video with its password, which is not kept. */
@@ -82,17 +67,23 @@ interface VideoStore extends Choices {
 export const useVideoStore = create<VideoStore>((set, get) => {
   // Only the answer to the newest link may be shown.
   let newest = 0
+  /** The page on an untested site that the user wants to try, or tried before. */
+  let agreed: string | undefined
 
   const read = async (link: string, how?: Parameters<typeof grabmux.readDetails>[1]) => {
     useAppStore.getState().openPage('home')
     const turn = ++newest
-    const check = checkVideoLink(link)
+    const check = checkPasted(link)
+    const isOther = check.ok && isUntested(check.id)
+    if (isOther && check.id !== agreed) {
+      return set({ state: { status: 'untested', site: siteOf(check.id) } })
+    }
     if (check.ok && isStory(check.id) && !useAppStore.getState().settings?.storyNoticeRead) {
       return set({ state: { status: 'before-story' } })
     }
     set({ state: { status: 'loading' } })
     const reply = await grabmux
-      .readDetails(link, how)
+      .readDetails(link, isOther ? { ...how, isUntested: true } : how)
       .catch((): DetailsReply => ({ status: 'failed', failure: { kind: 'unknown', log: null } }))
     if (turn !== newest) return
     if (reply.status === 'list') return get().changeLink(reply.link, true)
@@ -100,7 +91,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     if (reply.status === 'failed' && reply.failure.kind === 'not-live' && videosOfChannel) {
       return set({ state: { status: 'list', list: videosOfChannel } })
     }
-    const state = describe(reply)
+    const state = stateOf(reply)
     const videos = videosOf(state)
     const parts = videos.map(({ id }) => id)
     set({
@@ -142,10 +133,10 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     changeLink: (link, isDone) => {
       const { link: before, state } = get()
       set({ link })
-      const check = checkVideoLink(link)
-      // A name of a channel can go on, so its stream opens only when the user has typed all of it.
-      if (check.ok && (isDone || !isLivePage(check.id))) {
-        const previous = checkVideoLink(before)
+      const check = checkPasted(link)
+      // Some names can go on, like that of a channel, so they open only when the user has typed all.
+      if (check.ok && (isDone || !(isLivePage(check.id) || isUntested(check.id)))) {
+        const previous = checkPasted(before)
         const isSame = previous.ok && previous.id === check.id
         const isRetry = isDone && state.status === 'failed'
         if (!isSame || state.status === 'empty' || isRetry) void read(link)
@@ -217,12 +208,18 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       if (get().link === link) await read(link)
     },
 
+    tryUntested: () => {
+      agreed = nameOf(get().link)
+      void read(get().link)
+    },
+
     readWithoutSignIn: () => void read(get().link, { withoutSignIn: true }),
 
     readWithPassword: (password) => void read(get().link, { password }),
 
     openVideo: async (videoId, choice) => {
       const link = linkTo(videoId)
+      agreed = nameOf(link)
       set({ link })
       await read(link, { goesOn: true })
       const { link: current, state } = get()
@@ -249,6 +246,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       newest++
       useAppStore.getState().openPage('home')
       const state = { status: 'ready', video } as const
+      agreed = nameOf(linkTo(video.id))
       set({ link: linkTo(video.id), state, parts: [video.id], ...choicesAgain(choice, video) })
     },
 
@@ -263,6 +261,11 @@ export const useVideoStore = create<VideoStore>((set, get) => {
   }
 })
 
+const nameOf = (link: string): string | undefined => {
+  const check = checkPasted(link)
+  return check.ok ? check.id : undefined
+}
+
 /** What the page offers to save. */
 export const videosOf = (state: VideoState): Video[] =>
   state.status === 'ready' ? (state.post?.videos ?? [state.video]) : []
@@ -275,17 +278,4 @@ export function currentChoice(): DownloadChoice {
   // Several videos have no subtitles in common, only languages.
   const subtitles = others.length > 0 ? usualSubtitlesIn(choice) : null
   return subtitles ? { ...choice, subtitles } : choice
-}
-
-function describe(reply: Exclude<DetailsReply, { status: 'list' }>): VideoState {
-  switch (reply.status) {
-    case 'ok':
-      return { status: 'ready', video: reply.video, post: reply.post }
-    case 'rejected':
-      return { status: 'rejected', message: reply.message }
-    case 'failed':
-      return reply
-    case 'replaced':
-      return { status: 'loading' }
-  }
 }

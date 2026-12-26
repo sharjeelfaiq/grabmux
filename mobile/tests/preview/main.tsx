@@ -38,6 +38,7 @@ const settings: SettingsReply = {
   proxy: is('proxy') ? 'own' : 'system',
   onlyIPv4: false,
   severalPieces: true,
+  untestedSites: true,
   speedLimit: is('limited') ? 2 : null,
   fileDetails: true,
   chapters: true,
@@ -409,6 +410,9 @@ if (is('search')) {
   const { useSearchStore } = await import('@shared/ui/search-store')
   await useSearchStore.getState().start('mars rover')
   if (is('ticked')) useSearchStore.getState().tick('4', true)
+}
+if (is('untested')) {
+  useVideoStore.getState().changeLink('https://films.example/kites/red', true)
 }
 if (is('video'))
   useVideoStore.setState({ link, parts: [video.id], state: { status: 'ready', video } })

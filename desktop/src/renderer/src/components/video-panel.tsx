@@ -12,7 +12,7 @@ import { PostVideos } from '@/components/post-videos'
 import { SavedBefore } from '@/components/saved-before'
 import { SearchPanel } from '@/components/search-panel'
 import { AddLinksButton, SeveralLinks } from '@/components/several-links'
-import { StoryNotice } from '@/components/story-notice'
+import { Notice } from '@/components/notice'
 import { VideoOffers } from '@/components/video-offers'
 import { Button } from '@/components/ui/button'
 import { PanelTitle } from '@/components/ui/panel'
@@ -23,12 +23,14 @@ import { useDownloadStore } from '@shared/ui/download-store'
 import { postTitle } from '@shared/ui/post'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { STORY_NOTICE } from '@shared/ui/story-notice'
+import { canSaveAtOnce, UNTESTED_NOTICE } from '@shared/ui/untested'
 import { videoFacts } from '@shared/ui/video-facts'
 import { useVideoStore } from '@shared/ui/video-store'
 
 /** Everything about a pasted link, above the page that stays as it is. */
 export function VideoPanel() {
-  const { state, preset, readAgain, readWithPassword, updateAndRead } = useVideoStore()
+  const { state, preset, readAgain, readWithPassword, updateAndRead, openStory, tryUntested } =
+    useVideoStore()
   switch (state.status) {
     case 'empty':
     case 'rejected':
@@ -38,7 +40,13 @@ export function VideoPanel() {
     case 'before-story':
       return (
         <Simple title={STORY_NOTICE.title}>
-          <StoryNotice />
+          <Notice {...STORY_NOTICE} onAgree={() => void openStory()} />
+        </Simple>
+      )
+    case 'untested':
+      return (
+        <Simple title={UNTESTED_NOTICE.title(state.site)}>
+          <Notice {...UNTESTED_NOTICE} onAgree={tryUntested} />
         </Simple>
       )
     case 'loading':
@@ -92,17 +100,20 @@ function Reading() {
   const link = useVideoStore((state) => state.link)
   const saveLink = useQueueStore((state) => state.saveLink)
   const settings = useAppStore((state) => state.settings)
-  const usual = settings && usualName(settings)
+  const canSave = canSaveAtOnce(link)
+  const usual = canSave && settings && usualName(settings)
   return (
     <Simple
       title="Reading the video's details"
       footer={
-        <Footer>
-          {/* The user does not have to wait for the details. */}
-          <Button variant="default" size="large" onClick={() => void saveLink(link)}>
-            Save now
-          </Button>
-        </Footer>
+        canSave && (
+          <Footer>
+            {/* The user does not have to wait for the details. */}
+            <Button variant="default" size="large" onClick={() => void saveLink(link)}>
+              Save now
+            </Button>
+          </Footer>
+        )
       }
     >
       <p role="status" className="text-muted-foreground">
@@ -144,7 +155,7 @@ function PlaylistBeside() {
 }
 
 function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
-  const { several, isLive, isFinished, photos, chosen } = useReadVideo(video, post)
+  const { several, isLive, isFinished, rest, chosen } = useReadVideo(video, post)
   const choices = useVideoStore()
   return (
     <ChoicePanel
@@ -172,7 +183,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
           {isFinished && <VideoOffers video={video} />}
           <CopiedNote />
           {isFinished && <SavedBefore />}
-          {photos && <p className="text-muted-foreground">{photos}</p>}
+          {rest && <p className="text-muted-foreground">{rest}</p>}
         </>
       }
       footer={

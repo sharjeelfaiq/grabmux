@@ -4,7 +4,15 @@ import { runProgram } from '@platform/run-program'
 import type { ListEntry } from '@shared/api'
 import type { FailureKind } from '@shared/failures'
 import { readListLink } from '@shared/list-link'
-import { idOnSite, isMusic, siteOf, SITES, videoIdFor, type Site } from '@shared/sites'
+import {
+  idOnSite,
+  isMusic,
+  siteOf,
+  SITES,
+  videoIdFor,
+  type KnownSite,
+  type Site,
+} from '@shared/sites'
 import { isClips, MOST_CLIPS } from '@shared/stream-list-links'
 import { checkVideoLink } from '@shared/video-link'
 import type { Programs } from '../engines/programs'
@@ -61,7 +69,7 @@ interface ReadEntry {
 }
 
 /** The sites whose lists yt-dlp reads, by its own names. */
-const SITE_BY_KEY: Partial<Record<string, Site>> = {
+const SITE_BY_KEY: Partial<Record<string, KnownSite>> = {
   TikTok: 'tiktok',
   Vimeo: 'vimeo',
   Dailymotion: 'dailymotion',
@@ -78,7 +86,7 @@ const isCompleted = (site: Site): boolean =>
   isMusic(site) || /^(vimeo|dailymotion|twitch|kick)$/.test(site)
 
 /** A video of Vimeo that is not listed has more than its number in its link. */
-function nameOn(site: Site, { id, url }: { id: string; url?: string | null }): string {
+function nameOn(site: KnownSite, { id, url }: { id: string; url?: string | null }): string {
   const check = checkVideoLink(url ?? '')
   return check.ok && siteOf(check.id) === site ? check.id : videoIdFor(site, id)
 }
@@ -173,7 +181,7 @@ export function readWhichExist(
   const program = runProgram({
     ...ytDlp(programs),
     args: [
-      ...commonArgs(programs),
+      ...commonArgs(programs, ''),
       '--simulate',
       '--yes-playlist',
       '--flat-playlist',
@@ -222,7 +230,7 @@ export function readList(
     ...ytDlp(programs),
     args: [
       // See isCompleted.
-      ...commonArgs(programs, plain && programs.ytDlp.keep),
+      ...commonArgs(programs, id, plain && programs.ytDlp.keep),
       // Printing at the end of a list would otherwise allow downloads.
       '--simulate',
       '--yes-playlist',

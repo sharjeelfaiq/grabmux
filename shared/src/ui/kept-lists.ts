@@ -2,7 +2,7 @@ import type { KeptList } from '@shared/api'
 import { inWordsOf } from '@shared/count-videos'
 import { isByDate, readListLink, tabIn } from '@shared/list-link'
 import { qualityName } from '@shared/quality'
-import { isMusic, siteOf, SITES } from '@shared/sites'
+import { isMusic, siteOf, nameOfSite } from '@shared/sites'
 import { useAppStore } from './app-store'
 import { TAB_NAMES } from './channel-store'
 import { dateInSentence } from './date-text'
@@ -57,7 +57,7 @@ export function useKeptLists() {
 
 function statusOf({ isGone, found, lookedAt, link }: KeptList, isNotRead: boolean): string {
   if (isGone) {
-    const site = SITES[siteOf(readListLink(link)?.id ?? '')]
+    const site = nameOfSite(siteOf(readListLink(link)?.id ?? ''))
     return `${site} does not show this list any more. It was deleted, made private or renamed.`
   }
   if (isNotRead) return 'This list could not be read. Look again later.'

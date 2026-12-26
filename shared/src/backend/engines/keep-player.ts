@@ -6,6 +6,7 @@ import { CUT_PARTS } from './cut-parts'
 import { KEEP_PIECES } from './keep-pieces'
 import { MUSIC_LISTS } from './music-lists'
 import { NAME_LISTS } from './name-lists'
+import { ONLY_PUBLIC } from './only-public'
 import { PLAIN_PROXY } from './plain-proxy'
 import { POST_SITES } from './post-sites'
 import { RECORD_LIVE } from './record-live'
@@ -113,8 +114,8 @@ with contextlib.suppress(Exception):
 
 /** Puts the files where yt-dlp looks for them. Without them, every video is read as if it were the first. */
 export async function keepPlayers(folders: KeptPlayers): Promise<KeptPlayers | undefined> {
-  const put = async (name: string, text: string) => {
-    const file = join(folders.plugins, 'grabmux', 'yt_dlp_plugins', 'extractor', name)
+  const put = async (name: string, text: string, kind = 'extractor') => {
+    const file = join(folders.plugins, 'grabmux', 'yt_dlp_plugins', kind, name)
     if ((await readFile(file, 'utf8').catch(() => '')) === text) return
     await mkdir(dirname(file), { recursive: true })
     await writeFile(file, text)
@@ -132,6 +133,7 @@ export async function keepPlayers(folders: KeptPlayers): Promise<KeptPlayers | u
     // yt-dlp loads them in the order of their names, and the recorder does not need FFmpeg.
     await put('plain_proxy.py', PLAIN_PROXY)
     await put('record_live.py', RECORD_LIVE)
+    await put('only_public.py', ONLY_PUBLIC, 'postprocessor')
     return folders
   } catch {
     return undefined

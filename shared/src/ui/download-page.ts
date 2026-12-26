@@ -4,7 +4,7 @@ import { useDownloadStore } from './download-store'
 import { hasNothing, isAlone } from './extra-choices'
 import { countParts, ofPart, partsIn, timesOfLongest } from './part-choices'
 import { withWishes } from './picture-choices'
-import { asOne, photosText } from './post'
+import { asOne, restText } from './post'
 import { useQueueStore } from './queue-store'
 import { estimatedBytes, extraSoundBytes, sizeText } from './size-text'
 import { countFiles } from '@shared/split'
@@ -77,7 +77,7 @@ export function useReadVideo(video: Video, post: Post | undefined) {
     /** A single stream that is still running, or a single video. */
     isLive: !several && video.isLive === true,
     isFinished: !several && !video.isLive,
-    photos: post ? photosText(post) : null,
+    rest: post ? restText(post) : null,
     /** Its qualities are the choices for all of them. */
     chosen: chosen.length > 0 ? asOne(chosen) : video,
   }

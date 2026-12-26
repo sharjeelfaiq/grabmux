@@ -1,5 +1,5 @@
-import { isClip, isMusic, siteOf, type Site } from '@shared/sites'
-import { checkVideoLink } from '@shared/video-link'
+import { isClip, isMusic, isUntested, siteOf, type Site } from '@shared/sites'
+import { checkAnyLink } from '@shared/untested-link'
 import { KEPT_MESSAGE, type KeptPlayers } from '../engines/keep-player'
 import type { Programs } from '../engines/programs'
 import { plannedFacts } from '../planned/planned-facts'
@@ -7,6 +7,7 @@ import type { JobLog } from '@platform/job-log'
 import { runProgram } from '@platform/run-program'
 import { classifyFailure } from './classify-failure'
 import { parseDetails, type DetailsResult } from './parse-details'
+import { knownInError, MOST_ON_PAGE } from './untested-page'
 import { playerOf } from './vimeo'
 import { commonArgs, isMessage, ytDlp } from './yt-dlp'
 
@@ -77,9 +78,9 @@ const NO_ERROR = '--ignore-no-formats-error'
 const isUpcoming = (result: DetailsResult): boolean =>
   result.status === 'failed' && classifyFailure(result.output) === 'upcoming'
 
-const siteOfLink = (link: string): Site => {
-  const check = checkVideoLink(link)
-  return check.ok ? siteOf(check.id) : 'youtube'
+const nameOfLink = (link: string): string => {
+  const check = checkAnyLink(link)
+  return check.ok ? check.id : ''
 }
 
 interface Asked {
@@ -94,7 +95,7 @@ interface Asked {
 export function readDetails(programs: Programs, link: string, asked: Asked = {}): ReadDetailsRun {
   // Only YouTube has a player that is worth keeping. For the others, the same folder has the file that
   // tells whether someone signed in was shown a public video.
-  const site = siteOfLink(link)
+  const site = siteOf(nameOfLink(link))
   // The other files know where Kick has its newer clips, how to read some sites with posts, and
   // whether a video of Facebook is a stream that still runs.
   const isHelped = /^(youtube|kick|facebook|snapchat|linkedin|bluesky)$/.test(site)
@@ -136,8 +137,9 @@ function runOnce(
   keep?: KeptPlayers,
   extraArgs: string[] = [],
 ) {
-  const check = checkVideoLink(link)
-  const site = siteOfLink(link)
+  const name = nameOfLink(link)
+  const site = siteOf(name)
+  const isOther = isUntested(name)
   const page = site === 'vimeo' ? playerOf(link) : { link, args: [] }
   let usedKept = false
   const start = Date.now()
@@ -146,10 +148,11 @@ function runOnce(
   const program = runProgram({
     ...ytDlp(programs),
     args: [
-      ...commonArgs(programs, keep),
+      ...commonArgs(programs, name, keep),
       ...extraArgs,
       // Otherwise one photo in a post would hide its videos. Of a track, the error says why there is none.
-      ...((site === 'youtube' && !isPlanned) || isMusic(site) ? [] : [NO_ERROR]),
+      ...((site === 'youtube' && !isPlanned) || isMusic(site) || isOther ? [] : [NO_ERROR]),
+      ...(isOther ? ['--playlist-items', `1:${MOST_ON_PAGE}`] : []),
       ...onlyFrom(site, link),
       ...page.args,
       '-f',
@@ -180,8 +183,12 @@ function runOnce(
     if (reason === 'time-limit') {
       return failed(`${output}\nReading the video details took too long.`)
     }
-    if (code !== 0) return failed(output)
-    const details = parseDetails(json.join('\n'), site)
+    if (code !== 0) {
+      const list = isOther && knownInError(output)
+      if (list) return finish({ status: 'not-supported', reason: 'elsewhere', list }, output)
+      return failed(output)
+    }
+    const details = parseDetails(json.join('\n'), site, name)
     if (site === 'youtube' && details.status === 'not-supported' && isPlanned) {
       // Without the error, yt-dlp only warns about what is wrong with the video.
       if (details.reason !== 'upcoming') {
@@ -189,15 +196,15 @@ function runOnce(
       }
       return finish({ ...details, planned: plannedFacts(json.join('\n'), output) }, output)
     }
-    if (site !== 'youtube' || details.status !== 'ok' || !check.ok) {
+    if (site !== 'youtube' || details.status !== 'ok' || !name) {
       return finish(noteHeldBack(details, output), output)
     }
     const { id, clip } = details.details
-    if (isClip(check.id) && !clip) return failed(`${output}\nThe clip could not be read.`)
+    if (isClip(name) && !clip) return failed(`${output}\nThe clip could not be read.`)
     // For a film that must be paid for, yt-dlp returns its trailer instead.
-    const isOther = id !== (clip?.id ?? check.id)
+    const isTrailer = id !== (clip?.id ?? name)
     const trailer: DetailsResult = { status: 'not-supported', reason: 'purchase' }
-    return finish(isOther ? trailer : noteHeldBack(details, output), output)
+    return finish(isTrailer ? trailer : noteHeldBack(details, output), output)
   })
   return { result, stop: program.stop }
 }

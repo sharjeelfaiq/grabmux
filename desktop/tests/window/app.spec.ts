@@ -146,6 +146,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       proxy: 'system',
       onlyIPv4: false,
       severalPieces: true,
+      untestedSites: true,
       speedLimit: null,
       fileDetails: true,
       chapters: true,

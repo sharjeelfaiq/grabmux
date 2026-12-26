@@ -30,6 +30,7 @@ export interface WantedSubtitles {
 
 interface Options {
   programs: Programs
+  video: { id: string }
   workFolder: string
   /** The file has only these pieces of the video. */
   cuts?: readonly Cut[]
@@ -71,7 +72,7 @@ export async function fetchSubtitles(
   options: Options,
   wanted: WantedSubtitles,
 ): Promise<FetchedSubtitles> {
-  const { programs, workFolder, cuts, log, onStart } = options
+  const { programs, video, workFolder, cuts, log, onStart } = options
   const { tracks, embed, format = 'srt' } = wanted
   if (tracks.length === 0) return { files: [], refused: [], silent: [] }
   // Inside a video, they are written in the way of that file.
@@ -83,7 +84,7 @@ export async function fetchSubtitles(
   const program = runProgram({
     ...ytDlp(programs),
     args: [
-      ...commonArgs(programs),
+      ...commonArgs(programs, video.id),
       '--skip-download',
       // One language that fails must not stop the others.
       '--ignore-errors',

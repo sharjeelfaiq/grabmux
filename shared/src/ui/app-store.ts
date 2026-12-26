@@ -44,6 +44,7 @@ interface AppState {
   setConnection: (change: Partial<Pick<Settings, 'proxy' | 'onlyIPv4'>>) => Promise<void>
   setSpeedLimit: (speedLimit: number | null) => Promise<void>
   setSeveralPieces: (severalPieces: boolean) => Promise<void>
+  setUntestedSites: (untestedSites: boolean) => Promise<void>
   setFileDetails: (fileDetails: boolean) => Promise<void>
   setChapters: (chapters: boolean) => Promise<void>
   setCover: (cover: Partial<Pick<Settings, 'soundCover' | 'videoCover'>>) => Promise<void>
@@ -85,6 +86,8 @@ export const useAppStore = create<AppState>((set) => ({
     set({ settings: await grabmux.setSettings({ onlyFreeConnection }) }),
   setConnection: async (change) => set({ settings: await grabmux.setSettings(change) }),
   setSpeedLimit: async (speedLimit) => set({ settings: await grabmux.setSettings({ speedLimit }) }),
+  setUntestedSites: async (untestedSites) =>
+    set({ settings: await grabmux.setSettings({ untestedSites }) }),
   setSeveralPieces: async (severalPieces) =>
     set({ settings: await grabmux.setSettings({ severalPieces }) }),
   setFileDetails: async (fileDetails) =>

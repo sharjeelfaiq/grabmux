@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import { inWordsOf } from './count-videos'
-import { FAILURE_TEXTS, type Explanation } from './failure-texts'
+import { FAILURE_TEXTS, UNTESTED_TEXTS, type Explanation } from './failure-texts'
 import { plannedFactsSchema } from './planned'
-import { SITE_IDS, SITES, type Site } from './sites'
+import { siteSchema } from './site-schema'
+import { isKnown, nameOfSite, type Site } from './sites'
 import { dateInSentence } from './ui/date-text'
 
 export type FailureKind = keyof typeof FAILURE_TEXTS
@@ -37,8 +38,8 @@ export const isAboutDevice = (kind: FailureKind): boolean => ABOUT_DEVICE.has(ki
 
 /** The same texts name another site for its videos. */
 export function explain(kind: FailureKind, site: Site = 'youtube'): Explanation {
-  const { title, message, next } = FAILURES[kind]
-  const name = (text: string) => inWordsOf(site, text).replaceAll('YouTube', SITES[site])
+  const { title, message, next } = (!isKnown(site) && UNTESTED_TEXTS[kind]) || FAILURES[kind]
+  const name = (text: string) => inWordsOf(site, text).replaceAll('YouTube', nameOfSite(site))
   return { title: name(title), message: name(message), next }
 }
 
@@ -52,7 +53,7 @@ export const canTryAgain = (kind: FailureKind): boolean =>
 export const failureSchema = z.object({
   kind: z.enum(Object.keys(FAILURES) as [FailureKind, ...FailureKind[]]),
   /** Where the video is. Missing for failures that have nothing to do with a site. */
-  site: z.enum(SITE_IDS).optional(),
+  site: siteSchema.optional(),
   /** Names the log for "Open log" and "Copy log". Null if there is none. */
   log: z.string().nullable(),
   /**
@@ -84,7 +85,7 @@ const spareAccount = (name: string) =>
 
 /** Whoever may not watch the video on the site cannot save it either. */
 function ageMessage({ site = 'youtube', signIn }: Failure) {
-  const name = SITES[site]
+  const name = nameOfSite(site)
   if (signIn === 'not-accepted') {
     return `${name} also refuses it with your sign-in. That account may not be allowed to watch videos with an age limit, or the sign-in has expired. Grabmux does not try anything else.`
   }
@@ -95,7 +96,7 @@ function ageMessage({ site = 'youtube', signIn }: Failure) {
 
 /** One line for each thing to know. Nothing is sure to help, so nothing is promised. */
 function botCheckMessage({ kind, site = 'youtube', engineUpdate, signIn, askedAt }: Failure) {
-  const name = SITES[site]
+  const name = nameOfSite(site)
   return [
     askedAt !== undefined &&
       `That was ${dateInSentence(askedAt)}. Grabmux has not asked ${name} again since then, because more requests can make it last longer.`,
@@ -122,7 +123,7 @@ export function failureMessage(failure: Failure): string {
     return 'Grabmux asked for it with your sign-in. The story may have ended, its account may be private, or the sign-in may have expired.'
   }
   if (signIn === 'not-accepted') {
-    return `${SITES[site ?? 'youtube']} did not accept the saved sign-in, which may have expired. ${message}`
+    return `${nameOfSite(site ?? 'youtube')} did not accept the saved sign-in, which may have expired. ${message}`
   }
   return kind === 'extraction' && engineUpdate
     ? `${message} ${ENGINE_UPDATE[engineUpdate]}`

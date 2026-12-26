@@ -1,7 +1,6 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { ALL_SITES } from '../../../shared/src/sites'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
@@ -64,17 +63,6 @@ test('lists the videos of a post, and saves the chosen ones together', async () 
       'Video by kites [CKitePost02-2].mp4',
       'Video by kites [CKitePost02-3].mp4',
     ])
-  } finally {
-    await app.close()
-  }
-})
-
-test('says which sites work when a link belongs to another one', async () => {
-  const app = await launchApp()
-  try {
-    const page = await app.firstWindow()
-    await pasteLink(page, 'https://example.com/video/1')
-    await expect(page.getByRole('alert')).toContainText(ALL_SITES)
   } finally {
     await app.close()
   }

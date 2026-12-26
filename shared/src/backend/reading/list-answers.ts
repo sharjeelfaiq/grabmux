@@ -1,7 +1,7 @@
 import type { ListReply } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import { namesOfCollection, type ListLink } from '@shared/list-link'
-import { siteOf, SITES } from '@shared/sites'
+import { siteOf, nameOfSite } from '@shared/sites'
 import type { ListFacts } from '../video/read-list'
 
 /** For a wrong name YouTube has no words of its own. */
@@ -30,7 +30,7 @@ const NOT_SHOWN_TEXT: Record<ListLink['kind'], string> = {
 
 /** In place of a list without any video, or nothing when something else went wrong. */
 export function whyNotShown({ kind, id }: ListLink, problem: string): string | undefined {
-  if (isNotShown(problem)) return NOT_SHOWN_TEXT[kind].replace('YouTube', SITES[siteOf(id)])
+  if (isNotShown(problem)) return NOT_SHOWN_TEXT[kind].replace('YouTube', nameOfSite(siteOf(id)))
   if (WITH_PASSWORD.test(problem)) {
     return `This ${kind} has a password. Grabmux asks for one only for a single video: open it and paste its link.`
   }

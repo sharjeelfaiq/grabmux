@@ -1,18 +1,24 @@
 import type { Post, Video } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
-import { isStory, partOf } from '@shared/sites'
+import { isStory, isUntested, partOf } from '@shared/sites'
 
 /** Above the list of the videos in a post. */
 export const postTitle = ({ videos }: Post): string =>
-  `${countVideos(videos.length)} in this ${nameOf(videos)}`
+  `${countVideos(videos.length)} ${isPage(videos) ? 'on' : 'in'} this ${nameOf(videos)}`
 
-const nameOf = ([first]: Video[]): string =>
-  !first || !isStory(first.id) ? 'post' : partOf(first.id) ? 'highlight' : 'story'
+const isPage = ([first]: Video[]): boolean => first !== undefined && isUntested(first.id)
+function nameOf(videos: Video[]): string {
+  if (isPage(videos)) return 'page'
+  const [first] = videos
+  return !first || !isStory(first.id) ? 'post' : partOf(first.id) ? 'highlight' : 'story'
+}
 
-/** Null when it has none. */
-export const photosText = ({ photos, videos }: Post): string | null =>
+/** What else there is. Null when that is nothing. */
+export const restText = ({ photos, videos, hasMore }: Post): string | null =>
   photos === 0
-    ? null
+    ? hasMore
+      ? `The page has more videos. Grabmux shows only the first ${videos.length}.`
+      : null
     : photos === 1
       ? `The ${nameOf(videos)} also has 1 photo. Grabmux saves only videos.`
       : `The ${nameOf(videos)} also has ${photos} photos. Grabmux saves only videos.`

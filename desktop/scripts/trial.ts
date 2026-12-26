@@ -21,7 +21,7 @@ import { downloadVideo, failureKind } from '@shared/backend/video/download-video
 import { listQualities, soundOf, usableQuality } from '@shared/backend/video/qualities'
 import { readDetails } from '@shared/backend/video/read-details'
 import { FAILURES, type FailureKind } from '@shared/failures'
-import { SITES, siteOf } from '@shared/sites'
+import { nameOfSite, siteOf } from '@shared/sites'
 import { checkVideoLink } from '@shared/video-link'
 import { JobLog } from '../src/main/platform/job-log'
 import { developmentPrograms } from './try-download'
@@ -85,7 +85,7 @@ async function tryLink(
 export function report(trials: readonly Tried[]): string {
   const counts = new Map<string, { all: number; saved: number }>()
   const lines = trials.map(({ videoId, trial }) => {
-    const site = SITES[siteOf(videoId)]
+    const site = nameOfSite(siteOf(videoId))
     const count = counts.get(site) ?? { all: 0, saved: 0 }
     counts.set(site, count)
     count.all++

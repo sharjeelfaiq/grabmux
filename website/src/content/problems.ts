@@ -43,6 +43,21 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Copy the address again from the browser and paste it into Grabmux.',
     ],
   },
+  'refused-site': {
+    group: 'video',
+    meaning:
+      'Grabmux uses yt-dlp to read videos. It refuses some websites, such as those that are known for copies without permission.',
+    steps: ['Look for the video on the page of the people who made it.'],
+  },
+  'home-address': {
+    group: 'video',
+    meaning:
+      'A page on the internet should have no reason to look at the devices in your home. Grabmux stops such a request before it is sent.',
+    steps: [
+      'Open the page in your browser, and paste the link of the video itself.',
+      'Some VPN and proxy programs give every website a made-up address. Turn them off and try again.',
+    ],
+  },
   'not-public': {
     group: 'video',
     meaning:

@@ -1,5 +1,5 @@
 import type { Settings } from './api'
-import { siteOf, SITES } from './sites'
+import { nameOfSite, siteOf } from './sites'
 
 /** How saved files are named and sorted. */
 export type Naming = Pick<
@@ -42,5 +42,7 @@ export function nameOf({ title, channel, publishedOn }: NamedVideo, kind: Naming
 /** The folders inside the save folder, each one inside the one before it. */
 export function foldersFor({ id, channel }: NamedVideo, naming: Naming, list?: string): string[] {
   const inner = (naming.listFolders && list) || (naming.channelFolders && channel) || null
-  return [naming.siteFolders && SITES[siteOf(id)], inner].filter((name) => typeof name === 'string')
+  return [naming.siteFolders && nameOfSite(siteOf(id)), inner].filter(
+    (name) => typeof name === 'string',
+  )
 }

@@ -1,12 +1,11 @@
+import { parseUrl } from '@shared/parse-url'
+import { isPublicAddress } from '@shared/public-address'
 import { siteOf } from '@shared/sites'
 import type { Fetch } from '../engines/releases'
 
 /** The real ones of YouTube have about 15 kB. Other sites have larger ones. */
 const MAX_BYTES = 800_000
 const MAX_COVER_BYTES = 15_000_000
-/** A name on the internet, never a number or a computer at home. */
-const PUBLIC_HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i
-const AT_HOME = /\.(local|lan|home|internal|localhost|arpa)$/i
 
 export interface Picture {
   bytes: Uint8Array
@@ -70,12 +69,11 @@ function typeOf(bytes: Uint8Array): Picture['type'] | undefined {
   return /^RIFF.{4}WEBP$/s.test(start) ? 'webp' : undefined
 }
 
+/**
+ * With https, and without following a forward, nothing at home can be reached by this either: no
+ * device there can prove that it has the name from the internet.
+ */
 function isPublic(address: string): boolean {
-  try {
-    const { protocol, hostname, port, username } = new URL(address)
-    const isName = PUBLIC_HOST.test(hostname) && !AT_HOME.test(hostname)
-    return protocol === 'https:' && isName && !port && !username
-  } catch {
-    return false
-  }
+  const url = parseUrl(address)
+  return url !== undefined && isPublicAddress(url)
 }

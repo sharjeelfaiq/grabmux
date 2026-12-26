@@ -1,6 +1,7 @@
 import type { DetailsReply, RequestInput } from '@shared/api'
 import type { Failure } from '@shared/failures'
 import { hasSignIn, isStory, partOf, siteOf } from '@shared/sites'
+import { checkAnyLink } from '@shared/untested-link'
 import { checkVideoLink, linkTo } from '@shared/video-link'
 import type { JobLog } from '@platform/job-log'
 import { earlierBotCheck, forgetBotCheck } from '../bot-checks'
@@ -110,8 +111,9 @@ export class Readings {
 
   /** The page shows one video, so a newer link replaces the one before. */
   async readForPage(input: RequestInput<'video:details'>): Promise<DetailsReply> {
-    const { text, withoutSignIn, password, goesOn } = input
-    const link = checkVideoLink(text)
+    const { text, withoutSignIn, password, goesOn, isUntested } = input
+    const mayTry = isUntested && this.options.settings.get().untestedSites
+    const link = mayTry ? checkAnyLink(text) : checkVideoLink(text)
     const turn = ++this.latestRead
     if (this.pageReading && !this.pageReading.isForQueue) void stopReading(this.pageReading)
     this.pageReading = undefined
@@ -146,7 +148,7 @@ export class Readings {
     return {
       status: 'ok',
       video: forPage[0]!,
-      ...(post && { post: { videos: forPage, photos: post.photos } }),
+      ...(post && { post: { ...post, videos: forPage } }),
     }
   }
 

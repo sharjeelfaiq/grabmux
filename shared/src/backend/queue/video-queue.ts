@@ -271,7 +271,7 @@ export class VideoQueue {
     const { guard } = this
     const item = this.options.queue.list().find((item) => item.id === id)
     const known = this.details.find(id)
-    const part = known && canFetchParts(known.details.formats) ? item?.quality.part : undefined
+    const part = known && canFetchParts(known.details) ? item?.quality.part : undefined
     const bytes =
       item && known ? estimateDownload(detailsOfPart(known.details, part), item.quality) : null
     return { message: guard.reason, id, bytes, canAllow: !guard.isMissing }

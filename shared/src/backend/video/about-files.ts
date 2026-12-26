@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { SITES, siteOf } from '@shared/sites'
+import { nameOfSite, siteOf } from '@shared/sites'
 import { linkTo } from '@shared/video-link'
 import type { VideoDetails } from './parse-details'
 
@@ -33,7 +33,7 @@ export function factsOf(
 ): VideoFacts {
   const facts = factsSchema.safeParse(JSON.parse(infoJson)).data
   return {
-    ...{ title, channel, site: SITES[siteOf(id)] },
+    ...{ title, channel, site: nameOfSite(siteOf(id)) },
     // Only letters that every program can read in an address.
     link: new URL(linkTo(id)).href,
     ...{ published: publishedOn, seconds: durationSeconds },

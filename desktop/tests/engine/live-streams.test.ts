@@ -217,7 +217,8 @@ describe.concurrent('recording a stream that is still running', () => {
     const workFolder = join(root, 'full')
     mkdirSync(workFolder)
     const run = recordLive({
-      ...{ programs, workFolder, settings: downloadSettings(MKV, [180]) },
+      ...{ programs, video: { id: 'full' }, workFolder },
+      settings: downloadSettings(MKV, [180]),
       infoJson: JSON.stringify(streams.open('full', ['both'])),
       freeBytes: () => Promise.resolve(1000),
     })

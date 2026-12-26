@@ -1,4 +1,4 @@
-/** The sites whose videos Grabmux saves. */
+/** The sites that Grabmux knows. Each one was tested. */
 export const SITES = {
   youtube: 'YouTube',
   tiktok: 'TikTok',
@@ -18,8 +18,14 @@ export const SITES = {
   bandcamp: 'Bandcamp',
   mixcloud: 'Mixcloud',
 } as const
-export type Site = keyof typeof SITES
-export const SITE_IDS = Object.keys(SITES) as [Site, ...Site[]]
+export type KnownSite = keyof typeof SITES
+export const SITE_IDS = Object.keys(SITES) as [KnownSite, ...KnownSite[]]
+
+/** Every other site has its address as its name, like "films.example". Nobody tested those. */
+export type Site = KnownSite | `${string}.${string}`
+export const isKnown = (site: string): site is KnownSite =>
+  (SITE_IDS as readonly string[]).includes(site)
+export const nameOfSite = (site: Site): string => (isKnown(site) ? SITES[site] : site)
 
 /** Those with an optional sign-in. The others show everything that Grabmux saves without one. */
 export const SIGN_IN_SITES = [
@@ -29,7 +35,7 @@ export const SIGN_IN_SITES = [
   'instagram',
   'x',
   'reddit',
-] as const satisfies Site[]
+] as const satisfies KnownSite[]
 export type SignInSite = (typeof SIGN_IN_SITES)[number]
 export const hasSignIn = (site: Site): site is SignInSite =>
   (SIGN_IN_SITES as readonly Site[]).includes(site)
@@ -53,11 +59,19 @@ export const ALL_SITES = Object.values(SITES)
  * video of YouTube has only its own ID, as before there were other sites.
  */
 export const siteOf = (videoId: string): Site => {
+  if (videoId.startsWith(OTHER)) {
+    const [host = ''] = videoId.slice(OTHER.length).split('/', 1)
+    return host.replace(/^(www|m)\./, '') as Site
+  }
   const [site = ''] = videoId.split(':', 1)
-  return videoId.includes(':') && site in SITES ? (site as Site) : 'youtube'
+  return videoId.includes(':') && isKnown(site) ? site : 'youtube'
 }
 
-export const videoIdFor = (site: Site, id: string): string =>
+/** Before the whole address of a video, on a site that nobody tested. */
+export const OTHER = 'other:'
+export const isUntested = (videoId: string): boolean => videoId.startsWith(OTHER)
+
+export const videoIdFor = (site: KnownSite, id: string): string =>
   site === 'youtube' ? id : `${site}:${id}`
 
 /** What the site itself calls the video. */

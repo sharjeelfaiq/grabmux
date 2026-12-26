@@ -448,5 +448,30 @@
     "kind": "proxy-kind",
     "source": "Grabmux's own message in plain-proxy.ts",
     "output": "ERROR: FFmpeg cannot use this kind of proxy"
+  },
+  {
+    "kind": "refused-site",
+    "source": "yt-dlp's code",
+    "output": "ERROR: [KnownPiracy] page: This website is no longer supported since it has been determined to be primarily used for piracy.\nDO NOT open issues for it"
+  },
+  {
+    "kind": "refused-site",
+    "source": "yt-dlp's code",
+    "output": "ERROR: [KnownLiability] page: This website is not supported and will not be supported.\nDO NOT open issues for it"
+  },
+  {
+    "kind": "drm",
+    "source": "yt-dlp's code",
+    "output": "ERROR: [KnownDRM] page: The requested site is known to use DRM protection. It will NOT be supported.\nPlease DO NOT open an issue, unless you have evidence that the video is not DRM protected"
+  },
+  {
+    "kind": "home-address",
+    "source": "Grabmux's own message in only-public.ts",
+    "output": "ERROR: [generic] Unable to download webpage: Grabmux opens only public addresses (caused by TransportError('Grabmux opens only public addresses'))"
+  },
+  {
+    "kind": "unavailable",
+    "source": "a page without a video, 2026-12-26",
+    "output": "WARNING: [generic] Falling back on generic information extractor\nERROR: Unsupported URL: https://films.example/page"
   }
 ]

@@ -1,10 +1,11 @@
 import type { FailedList, HistoryList } from '@shared/api'
 import { titleHas } from '@shared/list-filter'
-import { SITE_IDS, siteOf, SITES, type Site } from '@shared/sites'
+import { isKnown, SITE_IDS, siteOf, SITES, type KnownSite } from '@shared/sites'
 import { isStatus, STATUS_NAME } from '@shared/status'
 
 export type HistoryFilter = 'all' | 'video' | 'sound' | 'photo' | 'failed'
-type Place = 'all' | 'status' | Site
+/** All sites that nobody tested are one place. */
+type Place = 'all' | 'status' | 'other' | KnownSite
 
 /** What the user wants to see of the saved videos, and in which order. */
 export interface HistoryView {
@@ -33,8 +34,11 @@ export const kindOf = ({ quality, file }: SavedVideo): HistoryFilter | 'text' =>
   return quality.kind === 'audio' ? 'sound' : 'video'
 }
 
-const placeOf = ({ videoId }: { videoId: string }): Place =>
-  isStatus(videoId) ? 'status' : siteOf(videoId)
+function placeOf({ videoId }: { videoId: string }): Place {
+  if (isStatus(videoId)) return 'status'
+  const site = siteOf(videoId)
+  return isKnown(site) ? site : 'other'
+}
 
 /** The sites that the history has, or nothing if there is only one. */
 export function placesIn(all: readonly { videoId: string }[]): { value: Place; label: string }[] {
@@ -46,6 +50,7 @@ export function placesIn(all: readonly { videoId: string }[]): { value: Place; l
       value,
       label: SITES[value],
     })),
+    ...(present.has('other') ? [{ value: 'other' as const, label: 'Other sites' }] : []),
     ...(present.has('status') ? [{ value: 'status' as const, label: STATUS_NAME }] : []),
   ]
 }

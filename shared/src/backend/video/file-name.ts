@@ -1,4 +1,5 @@
 import { nameLength, nameRoom } from '@platform/system'
+import { idOnSite, isUntested } from '@shared/sites'
 
 const RESERVED = /^(con|prn|aux|nul|com[0-9\u00b9\u00b2\u00b3]|lpt[0-9\u00b9\u00b2\u00b3])$/i
 
@@ -54,6 +55,18 @@ export function safeFileName(
   // Leaves room for " (99)" and the file type.
   const name = shortName(title, nameRoom(folder) - nameLength(ending) - 10 - extraRoom)
   return name ? `${name}${ending}` : id
+}
+
+/** What tells videos with the same title apart. A whole address is too long for that. */
+export function idForName(videoId: string): string {
+  const id = idOnSite(videoId)
+  // Some IDs have a slash or a colon in them, like those of stories, Kick and Bluesky.
+  if (!isUntested(videoId)) return id.replace(/[#/:]/g, '-')
+  const [page = '', place] = id.split('#')
+  const last = page.split('?')[0]!.split('/').findLast(Boolean) ?? 'video'
+  const plain = last.replace(/\.(mp4|m4v|webm|mov|mkv|m3u8|mpd|mp3|m4a|html?|php)$/i, '')
+  const short = plain.replace(/[^\w.-]+/g, '-').slice(0, 40)
+  return place ? `${short}-${place}` : short
 }
 
 const LONGEST_FOLDER = 80

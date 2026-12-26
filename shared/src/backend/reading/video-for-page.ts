@@ -42,7 +42,7 @@ const describe = (details: VideoDetails, usedSession: boolean): Video => ({
   ...(details.translations.length > 0 && { translations: details.translations }),
   chapters: details.chapters,
   ...(details.clip && { clip: { start: details.clip.start, end: details.clip.end } }),
-  ...(!canFetchParts(details.formats) && { isOnlyWhole: true as const }),
+  ...(!canFetchParts(details) && { isOnlyWhole: true as const }),
 })
 
 const ofSong = ({ title, artist, album }: SongFacts): Video['song'] => ({ title, artist, album })

@@ -53,7 +53,13 @@ it('knows after every break which pieces are there', async () => {
   const settings = { args: ['-f', 'a'], expects: { video: true, audio: true } }
   const goOn = () =>
     fetchStreams({
-      ...{ programs: local.programs, infoJson, workFolder, pieces: 4 },
+      ...{
+        programs: local.programs,
+        video: { id: 'localvid_01' },
+        infoJson,
+        workFolder,
+        pieces: 4,
+      },
       settings: settings as never,
     })
   for (let round = 0; round < 8; round++) {

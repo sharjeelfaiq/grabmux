@@ -9,6 +9,7 @@ import { useDownloadStore } from '@shared/ui/download-store'
 import { postTitle } from '@shared/ui/post'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { STORY_NOTICE } from '@shared/ui/story-notice'
+import { canSaveAtOnce, UNTESTED_NOTICE } from '@shared/ui/untested'
 import { videoFacts } from '@shared/ui/video-facts'
 import { useVideoStore } from '@shared/ui/video-store'
 import { useWindowDimensions, View } from 'react-native'
@@ -27,12 +28,13 @@ import { PostVideos } from './post-videos'
 import { SavedBefore } from './saved-before'
 import { SearchPanel } from './search-panel'
 import { AddLinksButton, SeveralLinks } from './several-links'
-import { StoryNotice } from './story-notice'
+import { Notice } from './notice'
 import { VideoOffers } from './video-offers'
 
 /** Everything about a pasted link, above the page that stays as it is. */
 export function VideoPanel() {
-  const { state, preset, readAgain, readWithPassword, updateAndRead } = useVideoStore()
+  const { state, preset, readAgain, readWithPassword, updateAndRead, openStory, tryUntested } =
+    useVideoStore()
   switch (state.status) {
     case 'empty':
     case 'rejected':
@@ -42,7 +44,13 @@ export function VideoPanel() {
     case 'before-story':
       return (
         <Simple title={STORY_NOTICE.title}>
-          <StoryNotice />
+          <Notice {...STORY_NOTICE} onAgree={() => void openStory()} />
+        </Simple>
+      )
+    case 'untested':
+      return (
+        <Simple title={UNTESTED_NOTICE.title(state.site)}>
+          <Notice {...UNTESTED_NOTICE} onAgree={tryUntested} />
         </Simple>
       )
     case 'loading':
@@ -93,18 +101,21 @@ function Reading() {
   const link = useVideoStore((state) => state.link)
   const saveLink = useQueueStore((state) => state.saveLink)
   const settings = useAppStore((state) => state.settings)
-  const usual = settings && usualName(settings)
+  const canSave = canSaveAtOnce(link)
+  const usual = canSave && settings && usualName(settings)
   const saveNow = () => void askForNotifications().then(() => saveLink(link))
   return (
     <Simple
       title="Reading the video's details"
       footer={
-        <Footer>
-          {/* The user does not have to wait for the details. */}
-          <Button variant="default" onPress={saveNow}>
-            Save now
-          </Button>
-        </Footer>
+        canSave && (
+          <Footer>
+            {/* The user does not have to wait for the details. */}
+            <Button variant="default" onPress={saveNow}>
+              Save now
+            </Button>
+          </Footer>
+        )
       }
     >
       <Status tone="muted">
@@ -148,7 +159,7 @@ function PlaylistBeside() {
 }
 
 function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
-  const { several, isLive, isFinished, photos, chosen } = useReadVideo(video, post)
+  const { several, isLive, isFinished, rest, chosen } = useReadVideo(video, post)
   const choices = useVideoStore()
   return (
     <ChoicePanel
@@ -176,7 +187,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
           {isFinished && <VideoOffers video={video} />}
           <CopiedNote />
           {isFinished && <SavedBefore />}
-          {photos && <Text tone="muted">{photos}</Text>}
+          {rest && <Text tone="muted">{rest}</Text>}
         </>
       }
       footer={

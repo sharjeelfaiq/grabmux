@@ -48,6 +48,8 @@ export const settingsSchema = z.object({
   onlyIPv4: z.boolean(),
   /** For sites that send a video in many small pieces. */
   severalPieces: z.boolean(),
+  /** Links of sites that nobody tested may be tried, after a notice. */
+  untestedSites: z.boolean(),
   /** For everything that is downloaded, except the recording of a stream. */
   speedLimit: speedLimitSchema,
   /** Title, channel, date and link are written into each saved file. */

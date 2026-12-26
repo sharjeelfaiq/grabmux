@@ -92,10 +92,10 @@ it('runs yt-dlp with only the options that Grabmux sets', async () => {
 it('lets yt-dlp use one plugin folder and one cache, and none without them', () => {
   const program = { path: 'C:\\engines\\a.exe', version: '1' }
   const programs: Programs = { ytDlp: program, js: program, ffmpeg: program, ffprobe: program }
-  const plain = commonArgs(programs)
+  const plain = commonArgs(programs, '')
   expect(plain).toEqual(expect.arrayContaining(['--no-plugin-dirs', '--no-cache-dir']))
   expect(plain).not.toContain('--plugin-dirs')
-  const args = commonArgs(programs, { cache: 'C:\\cache', plugins: 'C:\\plugins' }).join(' ')
+  const args = commonArgs(programs, '', { cache: 'C:\\cache', plugins: 'C:\\plugins' }).join(' ')
   // The first option forgets every folder that yt-dlp would look into by itself.
   expect(args).toContain('--no-plugin-dirs --plugin-dirs C:\\plugins --cache-dir C:\\cache')
 })

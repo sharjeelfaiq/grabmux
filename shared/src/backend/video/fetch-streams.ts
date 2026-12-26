@@ -63,6 +63,7 @@ export interface SpeedLimit {
 
 export interface FetchOptions {
   programs: Programs
+  video: { id: string }
   /** What yt-dlp returned when the details were read. */
   infoJson: string
   settings: DownloadSettings
@@ -113,7 +114,7 @@ const REFUSED = /^\[download\] Got error: HTTP Error \d+/
 
 /** Downloads the streams into the job's folder and merges them there. */
 export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
-  const { programs, settings, workFolder, part, speedLimit, log, onLine } = options
+  const { programs, video, settings, workFolder, part, speedLimit, log, onLine } = options
   const { retrySleep = RETRY_SLEEP } = options
   const isLimited = () => speedLimit !== undefined && !speedLimit.lifted.aborted
   let { infoJson, pieces = 1 } = options
@@ -148,7 +149,7 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
     return runProgram({
       ...ytDlp(programs),
       args: [
-        ...commonArgs(programs, programs.ytDlp.keep),
+        ...commonArgs(programs, video.id, programs.ytDlp.keep),
         ...settings.args,
         ...(options.streams ? ['-f', options.streams] : []),
         ...(part ? partArgs(part, settings) : []),
