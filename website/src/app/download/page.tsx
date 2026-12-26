@@ -43,8 +43,13 @@ export default function DownloadPage() {
             />
           )}
         </div>
-        <div className="mt-5 mb-14">
+        <div className="mt-5 mb-14 grid items-start gap-5 md:grid-cols-2">
           <PermissionRule />
+          <p className="max-w-[60ch] py-1 text-[16px] text-muted-foreground">
+            YouTube sometimes asks for proof that you are not a bot. Grabmux cannot prevent this,
+            and on some connections it stops every video.{' '}
+            <TextLink href="/help/bot-check">What you can do then</TextLink>
+          </p>
         </div>
 
         {android && <h2 className="mb-8 title-part">On Windows</h2>}
