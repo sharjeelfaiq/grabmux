@@ -4,6 +4,7 @@ import { exactPicture } from '@platform/convert-picture'
 import { runProgram } from '@platform/run-program'
 import { lengthOf, type Part } from '@shared/part'
 import { isAnywhere } from '@shared/sites'
+import { openFile } from '../engines/file-formats'
 import type { Programs } from '../engines/programs'
 import { withCuts } from './cuts'
 import type { DownloadRequest } from './download-video'
@@ -97,7 +98,7 @@ export async function cutOut(
       ...['-nostdin', '-hide_banner', '-v', 'warning', '-y'],
       ...(startsAt > 0 ? ['-ss', `${startsAt + (hasPicture ? BEHIND : 0)}`] : []),
       ...(end === null ? [] : ['-t', `${end - startsAt}`]),
-      ...['-i', merged, ...copyPart(extname(merged)), file],
+      ...[...openFile(merged), ...copyPart(extname(merged)), file],
     ],
     log: request.log,
   })

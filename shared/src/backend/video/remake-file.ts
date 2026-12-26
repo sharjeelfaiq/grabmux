@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { runProgram } from '@platform/run-program'
+import { openFile } from '../engines/file-formats'
 import { errorText } from '../error-text'
 import { checkFile } from './check-file'
 import { expectedOf, type MergedVideo } from './finish-video'
@@ -33,7 +34,7 @@ export async function remakeFile(
       args: [
         ...['-nostdin', '-hide_banner', '-v', 'warning', '-y'],
         ...(onDone ? ['-nostats', '-progress', 'pipe:1'] : []),
-        ...[...before, '-i', merged, ...args, output],
+        ...[...before, ...openFile(merged), ...args, output],
       ],
       log,
       shouldLog: (_, source) => source === 'stderr',

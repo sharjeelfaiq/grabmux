@@ -4,6 +4,7 @@ import { threeLetterCode } from '@shared/language-codes'
 import type { Song } from '@shared/song'
 import { soundName, type SoundTrack } from '@shared/sound-languages'
 import { linkTo } from '@shared/video-link'
+import { openFile } from '../engines/file-formats'
 import { errorText } from '../error-text'
 import { chaptersFile, type Chapter } from './chapters'
 import { COPY_ALL, argsForEnding } from './ffmpeg-args'
@@ -73,7 +74,9 @@ export async function writeDetails(
     const file = await remakeFile(video, {
       name: `with-details${ending}`,
       args: [
-        ...(chapters.length > 0 ? ['-f', 'ffmetadata', '-i', list, '-map_chapters', '1'] : []),
+        ...(chapters.length > 0
+          ? ['-f', 'ffmetadata', ...openFile(list), '-map_chapters', '1']
+          : []),
         ...COPY_ALL,
         ...(details ? tagArgs(details, ending) : []),
         ...languageArgs(sounds, ending),

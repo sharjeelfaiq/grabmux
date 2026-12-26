@@ -31,7 +31,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ],
   [
     'no-video',
-    /There is no video in this post|No video could be found in this post|Unsupported URL: https?:\/\/\S*instagram\.com\/p\//i,
+    /There is no video in this post|This file has no format of a video|No video could be found in this post|Unsupported URL: https?:\/\/\S*instagram\.com\/p\//i,
   ],
   // Facebook and Instagram often do not say whether a video is gone or only for people signed in.
   [

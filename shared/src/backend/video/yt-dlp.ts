@@ -1,6 +1,7 @@
 import { dirname } from 'node:path'
 import { JS_RUNTIME } from '@platform/system'
 import { isAnywhere } from '@shared/sites'
+import { FORMAT_ARGS } from '../engines/file-formats'
 import type { KeptPlayers } from '../engines/keep-player'
 import { ONLY_PUBLIC_ARGS } from '../engines/only-public'
 import type { Programs } from '../engines/programs'
@@ -36,6 +37,7 @@ export function commonArgs(programs: Programs, videoId: string, kept?: KeptPlaye
     `${JS_RUNTIME}:${programs.js.path}`,
     '--ffmpeg-location',
     dirname(programs.ffmpeg.path),
+    ...FORMAT_ARGS,
     '--encoding',
     'utf-8',
     '--color',

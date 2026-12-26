@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { AGE_LIMIT } from './age-limit'
 import { CLIPS } from './clips'
 import { CUT_PARTS } from './cut-parts'
+import { FILE_FORMATS } from './file-formats'
 import { KEEP_PIECES } from './keep-pieces'
 import { MUSIC_LISTS } from './music-lists'
 import { NAME_LISTS } from './name-lists'
@@ -129,6 +130,7 @@ export async function keepPlayers(folders: KeptPlayers): Promise<KeptPlayers | u
     await put('short_links.py', SHORT_LINKS)
     await put('music_lists.py', MUSIC_LISTS)
     await put('cut_parts.py', CUT_PARTS)
+    await put('file_formats.py', FILE_FORMATS)
     await put('keep_pieces.py', KEEP_PIECES)
     await put('clips.py', CLIPS)
     await put('age_limit.py', AGE_LIMIT)
