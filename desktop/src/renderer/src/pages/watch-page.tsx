@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type WheelEvent } from 'react'
-import { formatDuration } from '@shared/format-duration'
 import { useIsHeld } from '@shared/ui/video-text-store'
 import { isEdge, useWatched, useWatchStore } from '@shared/ui/watch-store'
 import { DeleteDialog } from '@/components/delete-dialog'
 import { Tag } from '@/components/picture'
 import { Icon, IconButton } from '@/components/ui/icon'
+import { Position } from '@/components/ui/position'
 import { SavedVideo } from '@/components/watch/saved-video'
 import { WatchOptions } from '@/components/watch/watch-options'
 import { useWatchKeys } from '@/components/watch/watch-keys'
@@ -38,7 +38,7 @@ export function WatchPage() {
           label={isMuted ? 'Sound on' : 'Sound off'}
           onClick={() => change({ isMuted: !isMuted })}
         />
-        <WatchOptions now={now} />
+        <WatchOptions now={now} seconds={time.now} />
       </div>
       <div className="absolute top-1/2 right-4 grid -translate-y-1/2 gap-2 md:right-7">
         <IconButton
@@ -56,30 +56,19 @@ export function WatchPage() {
           className="rounded-full bg-tag disabled:opacity-40"
         />
       </div>
-      <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 bg-linear-to-t from-tag to-transparent px-4 pt-8 pb-4 tabular-nums md:px-7">
+      <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 bg-linear-to-t from-tag to-transparent px-4 pt-8 pb-4 md:px-7">
         <IconButton
           name={isPaused ? 'play' : 'pause'}
           label={isPaused ? 'Play' : 'Pause'}
           onClick={() => change({ isPaused: !isPaused })}
         />
-        <input
-          type="range"
-          aria-label="Position"
-          aria-valuetext={`${formatDuration(time.now)} of ${formatDuration(time.all)}`}
-          min={0}
-          max={time.all || 1}
-          step="any"
-          value={time.now}
-          onChange={({ target }) => {
-            const wanted = Number(target.value)
-            if (video.current) video.current.currentTime = wanted
-            setTime({ ...time, now: wanted })
+        <Position
+          {...time}
+          onSeek={(now) => {
+            if (video.current) video.current.currentTime = now
+            setTime({ ...time, now })
           }}
-          className="h-6 min-w-0 flex-1 cursor-pointer accent-primary"
         />
-        <span>
-          {formatDuration(time.now)} / {formatDuration(time.all)}
-        </span>
       </div>
     </>
   )

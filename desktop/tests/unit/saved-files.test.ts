@@ -19,6 +19,9 @@ const answer = savedFileAnswer({
     { id: 2, file: folder, files: [{ file: file('a.mkv') }, { file: file('b.webm', 'second') }] },
     { id: 3, file: file('text.txt') },
     { id: 4, file: join(folder, 'gone.mp4') },
+    ...['m4a', 'mp3', 'opus', 'ogg', 'aac', 'flac', 'wav'].map((ending, i) => ({
+      ...{ id: 10 + i, file: file(`sound.${ending}`) },
+    })),
   ],
 })
 const ask = (path: string, range?: string) =>
@@ -33,6 +36,15 @@ describe('the files that the page may play', () => {
     expect([part.status, part.headers.get('content-range')]).toEqual([206, 'bytes 2-4/10'])
     expect(await part.text()).toBe('234')
     expect(await (await ask('2/1')).text()).toBe('second')
+  })
+
+  it('gives every kind of sound that Grabmux saves', async () => {
+    for (const id of [10, 11, 12, 13, 14, 15, 16]) {
+      const { status, headers } = await ask(`${id}/0`)
+      expect([status, headers.get('content-type')]).toEqual([
+        ...[200, expect.stringMatching(/^audio\//)],
+      ])
+    }
   })
 
   it('gives nothing else on this PC', async () => {

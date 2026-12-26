@@ -7,6 +7,7 @@ import { loadApp } from '../../src/load-app'
 import { useMadeUpSignIn } from './sign-in'
 import { runAll } from './harness'
 import { SERVER, useLocalVideo } from './local-video'
+import { addTalks } from './talks'
 import { measureSpeed } from './speed'
 import './programs'
 import './ffmpeg-parts'
@@ -63,6 +64,7 @@ export function AppOrTests() {
         if (wants('clipboard')) await Clipboard.setStringAsync(SEVERAL_LINKS)
         if (wants('copied')) await Clipboard.setStringAsync('https://youtu.be/localvid_01')
         if (wants('signin')) await useMadeUpSignIn()
+        if (wants('talks')) await addTalks()
         return loadApp({
           changePrograms: await useLocalVideo({
             isHuge: wants('huge'),

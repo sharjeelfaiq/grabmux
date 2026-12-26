@@ -1,6 +1,7 @@
 import type { HistoryList } from '@shared/api'
 import { countFiles } from '@shared/split'
 import { useHistoryStore } from '@shared/ui/history-store'
+import { useOpenPiece } from '@shared/ui/listen-view'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
@@ -12,7 +13,7 @@ type SplitVideo = HistoryList[number] & { files: object[] }
 
 /** The files of a video that was split into its chapters. Each one can be opened and shared. */
 export function SavedFiles({ item }: { item: SplitVideo }) {
-  const open = useHistoryStore((state) => state.open)
+  const open = useOpenPiece(item)
   const [isOpen, setIsOpen] = useState(false)
   const { title, files } = item
   const close = () => setIsOpen(false)
@@ -40,13 +41,13 @@ export function SavedFiles({ item }: { item: SplitVideo }) {
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <Button
                     isSmall
-                    accessibilityLabel={`Open file: ${name}`}
+                    accessibilityLabel={`${open.name}: ${name}`}
                     onPress={() => {
                       close()
-                      void open(item, 'open', index)
+                      open.run(index)
                     }}
                   >
-                    Open
+                    {open.name === 'Play' ? 'Play' : 'Open'}
                   </Button>
                   <Button
                     isSmall

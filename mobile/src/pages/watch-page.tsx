@@ -34,7 +34,7 @@ export function WatchPage() {
         <Pages list={list} screen={screen} isHeld={isBelow || isFast} onPlayer={setPlayer} />
       )}
       <WatchControls key={now.key} now={now} player={player} />
-      {areOptionsOpen && <WatchOptions now={now} />}
+      {areOptionsOpen && <WatchOptions now={now} player={player} />}
       <DeleteDialog />
     </View>
   )

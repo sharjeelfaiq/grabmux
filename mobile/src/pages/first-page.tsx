@@ -1,6 +1,6 @@
 import { MAIN_SITES } from '@shared/sites'
 import { ScrollView, useWindowDimensions, View } from 'react-native'
-import { BAR_SPACE } from '../components/bottom-bar'
+import { useBarSpace } from '../components/bottom-bar'
 import { Notices } from '../components/notices'
 import { PartButtons } from '../components/top-bar'
 import { LargeLines } from '../ui/logo'
@@ -8,6 +8,7 @@ import { Heading, Text } from '../ui/text'
 
 /** Nothing was saved yet, so there is only one thing to do. */
 export function FirstPage() {
+  const barSpace = useBarSpace()
   const { height, width } = useWindowDimensions()
   const hasRoom = height > 560 && height > width
   return (
@@ -35,7 +36,7 @@ export function FirstPage() {
             maxWidth: 640,
             padding: 20,
             paddingTop: hasRoom ? 28 : 64,
-            paddingBottom: BAR_SPACE,
+            paddingBottom: barSpace,
             gap: 12,
           }}
         >

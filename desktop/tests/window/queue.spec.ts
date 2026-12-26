@@ -200,7 +200,7 @@ test('tries a failed video again, but not a private one', async () => {
   writeFileSync(join(engine, 'videos.json'), JSON.stringify(fine))
   await press('Try again: Broken video')
   await openPart(page, 'Saved')
-  await expect(button(page, 'Open file: Broken video')).toBeVisible()
+  await expect(button(page, 'Play: Broken video')).toBeVisible()
   await expect((await savedTiles(page)).first()).toContainText('Audio only')
   await openPart(page, 'Downloading')
   await expect(rows().first()).toContainText('saved and checked')

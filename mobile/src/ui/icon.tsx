@@ -50,6 +50,7 @@ export function IconButton(props: IconButtonProps) {
       android_ripple={{ color: colours['muted-hover'], borderless: true, radius: 22 }}
       style={[
         { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+        others.disabled && { opacity: 0.35 },
         style,
       ]}
       {...others}

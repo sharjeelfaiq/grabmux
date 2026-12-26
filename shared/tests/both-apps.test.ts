@@ -23,6 +23,7 @@ const ONLY_ONE: Record<string, string> = {
     'Windows: a field over the page shows a few saved videos, and Saved shows them all',
   openGroup: 'Windows: Settings shows one group at a time',
   SETTINGS_GROUPS: 'Windows: Settings shows one group at a time',
+  hearEnd: 'Android: it ends a player some time after a pause. A window keeps its own',
 }
 
 const top = join(import.meta.dirname, '../..')

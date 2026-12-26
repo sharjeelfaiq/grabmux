@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { HistoryList } from '@shared/api'
 import { countFiles } from '@shared/split'
-import { useHistoryStore } from '@shared/ui/history-store'
+import { useOpenPiece } from '@shared/ui/listen-view'
 import { Button } from '@/components/ui/button'
 import { dragOut } from '@/lib/drag-out'
 
@@ -9,7 +9,7 @@ type SplitVideo = HistoryList[number] & { files: object[] }
 
 /** The files of a video that was split into its chapters. Each one can be opened. */
 export function SavedFiles({ item }: { item: SplitVideo }) {
-  const open = useHistoryStore((state) => state.open)
+  const open = useOpenPiece(item)
   const [isOpen, setIsOpen] = useState(false)
   const { title, files } = item
   return (
@@ -33,8 +33,8 @@ export function SavedFiles({ item }: { item: SplitVideo }) {
                 <Button
                   variant="link"
                   className="text-left wrap-anywhere whitespace-normal"
-                  aria-label={`Open file: ${name}`}
-                  onClick={() => void open(item, 'open', index)}
+                  aria-label={`${open.name}: ${name}`}
+                  onClick={() => open.run(index)}
                   draggable
                   onDragStart={(event) => void dragOut(event, item, index)}
                 >

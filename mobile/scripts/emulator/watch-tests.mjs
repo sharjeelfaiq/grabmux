@@ -1,6 +1,5 @@
 // The page Watch on a real Android: its player, its touches, and what stops it.
 import {
-  APP,
   adb,
   api,
   check,
@@ -17,18 +16,9 @@ import {
   sleep,
   test,
   touch,
-  until,
   waitFor,
 } from './phone.mjs'
-
-/** Android's own list of what can be heard now. The screen itself changes all the time meanwhile. */
-function isPlaying() {
-  const process = shell(`pidof ${APP} || true`).trim()
-  // Android 10 writes "--" between the two.
-  return new RegExp(`/${process} (-- )?state:started`).test(shell('dumpsys audio'))
-}
-const plays = () => until(isPlaying, 'the video plays', 20)
-const isSilent = () => until(() => !isPlaying(), 'the video is silent', 20)
+import { isPlaying, isSilent, plays } from './playing.mjs'
 
 /** Touches the picture at a part of its width, or holds it there. */
 function touchPicture(share = 0.5, ms = 60) {

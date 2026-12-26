@@ -4,6 +4,13 @@ import { qualityChoiceSchema } from '../quality'
 import { videoIdSchema } from './video-id'
 
 const historyId = z.number().int().positive()
+/** Where the user stopped listening to a long recording. */
+export const placeSchema = z.strictObject({
+  /** Which of its files, if it was split. */
+  index: z.number().int().min(0).max(100_000),
+  seconds: z.number().int().min(0).max(1e9),
+})
+
 const historyList = z.array(
   z.object({
     id: historyId,
@@ -23,6 +30,7 @@ const historyList = z.array(
       .optional(),
     /** The numbers of its collections. */
     collections: z.array(z.number()).optional(),
+    place: placeSchema.optional(),
   }),
 )
 export type HistoryList = z.infer<typeof historyList>
@@ -71,6 +79,11 @@ export const savedVideoRequests = {
       index: z.number().int().min(0).optional(),
     }),
     output: z.string().nullable(),
+  },
+  /** Remembers this place for the next time, or none. */
+  'history:place': {
+    input: z.strictObject({ id: historyId, place: placeSchema.nullable() }),
+    output: z.null(),
   },
   /** Saved videos that the user took out of the history. */
   'remembered:get': { input: z.undefined(), output: rememberedList },

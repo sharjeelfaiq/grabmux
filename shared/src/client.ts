@@ -90,6 +90,7 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     removeFromHistory: (input) => ask('history:remove', input),
     deleteSavedFiles: (input) => ask('history:delete-files', input),
     clearHistory: () => ask('history:clear', undefined),
+    keepPlace: (input) => ask('history:place', input),
     getCollections: () => ask('collections:get', undefined),
     changeCollections: (input) => ask('collections:change', input),
     getRemembered: () => ask('remembered:get', undefined),

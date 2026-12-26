@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { COLLECTIONS, useCollectionStore } from '@shared/ui/collection-store'
 import { useHistoryStore } from '@shared/ui/history-store'
+import { LISTEN_ONLY, useListenStore } from '@shared/ui/listen-store'
 import { READ_TEXT, showTextOf } from '@shared/ui/video-text-store'
 import { isStatus } from '@shared/status'
 import { AFTER, SPEEDS, useWatchStore, type Watched } from '@shared/ui/watch-store'
@@ -9,11 +10,12 @@ import { IconButton } from '@/components/ui/icon'
 import { RadioChoices } from '@/components/ui/radio-choices'
 
 /** Everything that is seldom needed while watching. A right click opens it too. */
-export function WatchOptions({ now }: { now: Watched }) {
+export function WatchOptions({ now, seconds }: { now: Watched; seconds: number }) {
   const id = useId()
   const menu = useRef<HTMLDivElement>(null)
   const { speed, after, areOptionsOpen, change, openElsewhere } = useWatchStore()
   const askToDelete = useHistoryStore((state) => state.askToDelete)
+  const listen = useListenStore((state) => state.open)
   useEffect(() => {
     if (areOptionsOpen) menu.current?.showPopover()
     else menu.current?.hidePopover()
@@ -65,6 +67,7 @@ export function WatchOptions({ now }: { now: Watched }) {
           />
         </div>
         <div className="-mx-1.5">
+          {entry(LISTEN_ONLY, () => listen(now.item, seconds, now.index))}
           {entry(COLLECTIONS, () => useCollectionStore.getState().showFor(now.item))}
           {!isStatus(now.item.videoId) && entry(READ_TEXT, () => showTextOf(now.item))}
           {entry('Show in folder', () => void openElsewhere('show'))}

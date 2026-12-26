@@ -1,5 +1,6 @@
 import { STATUS_NAME } from '@shared/status'
 import type { IconName } from '@shared/ui/icons'
+import { useListenStore } from '@shared/ui/listen-store'
 import { amountText, percentOf } from '@shared/ui/progress-text'
 import { useWaitingCount } from '@shared/ui/home'
 import { useRunningNow } from '@shared/ui/running-now'
@@ -11,13 +12,17 @@ import { RADIUS, useColours } from '../ui/colours'
 import { Icon } from '../ui/icon'
 import { ProgressBar } from '../ui/progress'
 import { Text } from '../ui/text'
+import { LISTEN_LINE_HEIGHT, ListenLine } from './listening'
 import { StatusSaveBar } from './status-save-bar'
 import { UndoBar } from './undo-bar'
 
 const HEIGHT = 64
 const EDGE = 12
 /** So much room the pages leave at their end, so that the bar covers nothing. */
-export const BAR_SPACE = HEIGHT + EDGE + 28
+const BAR_SPACE = HEIGHT + EDGE + 28
+/** More of it while the line of the player stands above the bar. */
+export const useBarSpace = (): number =>
+  BAR_SPACE + (useListenStore(({ list }) => list !== null) ? LISTEN_LINE_HEIGHT + 8 : 0)
 /** Letters in the bar grow with those of the phone, but only as far as there is room. */
 const LARGEST = 1.25
 
@@ -41,6 +46,7 @@ export function BottomBar({ place }: { place: Place }) {
       <View pointerEvents="box-none" style={{ width: '100%', maxWidth: 520, gap: 8 }}>
         <UndoBar />
         {place === 'statuses' && <StatusSaveBar />}
+        <ListenLine isCard />
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View
             accessibilityRole="tablist"

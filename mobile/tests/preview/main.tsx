@@ -538,6 +538,15 @@ if (is('sorted')) {
     if (is('one')) showOne(1)
   }, 300)
 }
+if (is('heard')) {
+  const { hearNews, useListenStore } = await import('@shared/ui/listen-store')
+  setTimeout(() => {
+    useListenStore.getState().open(saved(1, 'Riding the coast road at dawn', 3_600_000))
+    const { list, showLarge } = useListenStore.getState()
+    hearNews({ key: list![0]!.key, seconds: 62, all: 151, isPaused: false })
+    if (is('large')) showLarge(true)
+  }, 300)
+}
 if (is('says')) {
   const { showTextOf, useVideoTextStore } = await import('@shared/ui/video-text-store')
   setTimeout(() => {

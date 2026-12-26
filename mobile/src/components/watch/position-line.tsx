@@ -12,10 +12,12 @@ interface PositionLineProps {
   now: number
   all: number
   onSeek: (wanted: number) => void
+  /** It lies on the picture of a video, whatever colours that has. */
+  isOnPicture?: boolean
 }
 
 /** How far the video is. A finger can move it. */
-export function PositionLine({ now, all, onSeek }: PositionLineProps) {
+export function PositionLine({ now, all, onSeek, isOnPicture }: PositionLineProps) {
   const colours = useColours()
   /** Where the finger is, until it is lifted. */
   const [wanted, setWanted] = useState<number | null>(null)
@@ -56,7 +58,11 @@ export function PositionLine({ now, all, onSeek }: PositionLineProps) {
       >
         <View
           pointerEvents="none"
-          style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255, 255, 255, 0.4)' }}
+          style={{
+            height: 4,
+            borderRadius: 2,
+            backgroundColor: isOnPicture ? 'rgba(255, 255, 255, 0.4)' : colours.input,
+          }}
         >
           <View
             style={{
@@ -83,7 +89,7 @@ export function PositionLine({ now, all, onSeek }: PositionLineProps) {
       <Text
         size="small"
         maxFontSizeMultiplier={1.3}
-        style={{ color: ON_PICTURE, fontVariant: ['tabular-nums'] }}
+        style={{ fontVariant: ['tabular-nums'], ...(isOnPicture && { color: ON_PICTURE }) }}
       >
         {texts.now} / {texts.all}
       </Text>

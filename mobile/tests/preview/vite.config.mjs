@@ -19,7 +19,10 @@ export default {
     dedupe: ['react', 'react-dom', 'zod', 'zustand'],
     alias: [
       { find: '@react-native/assets-registry/registry', replacement: at('tests/preview/expo.ts') },
-      { find: /^.*\/modules\/grabmux-engine$/, replacement: at('tests/preview/engine.ts') },
+      {
+        find: /^.*\/modules\/grabmux-engine(\/listening)?$/,
+        replacement: at('tests/preview/engine.ts'),
+      },
       { find: /^expo-(system-ui|status-bar|clipboard)$/, replacement: at('tests/preview/expo.ts') },
       { find: /^expo(-video)?$/, replacement: at('tests/preview/video.ts') },
       { find: /^react-native$/, replacement: at('tests/preview/react-native.ts') },

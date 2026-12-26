@@ -124,7 +124,7 @@ function PositionOf({ player }: { player: VideoPlayer }) {
     Object.assign(player, { currentTime: wanted })
     setTime(wanted)
   }
-  return <PositionLine now={time} all={all} onSeek={seek} />
+  return <PositionLine now={time} all={all} onSeek={seek} isOnPicture />
 }
 
 function useScreenReader(): boolean {

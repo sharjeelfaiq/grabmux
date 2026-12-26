@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { placeSchema } from '@shared/messages/saved-videos'
 import type { QualityChoice } from '@shared/quality'
 import { CollectionStore, collectionsColumn } from './collections'
 import type { Database } from './database'
@@ -7,8 +8,21 @@ import { letGoOfCopy } from './migrate'
 import { forgetRemembered, remember, remembered, type RememberedVideo } from './remembered'
 import { putBack, takeOut, type RemovedRow } from './removed-rows'
 
+/** Where the user stopped listening. One that cannot be read is none. */
+const placeColumn = z
+  .string()
+  .nullable()
+  .transform((text) => {
+    try {
+      return text === null ? undefined : placeSchema.parse(JSON.parse(text))
+    } catch {
+      return undefined
+    }
+  })
+
 const pieces = z.array(z.object({ title: z.string(), file: z.string() }))
 type Pieces = z.infer<typeof pieces>
+type Place = z.infer<typeof placeSchema>
 
 const rowSchema = z.object({
   ...videoColumns,
@@ -17,6 +31,7 @@ const rowSchema = z.object({
   duration_seconds: z.number().nullable(),
   is_copied: z.number(),
   collections: collectionsColumn,
+  place: placeColumn,
   files: z
     .string()
     .nullable()
@@ -39,6 +54,8 @@ interface SavedVideo {
   isCopied: boolean
   /** The numbers of its collections. */
   collections: number[]
+  /** Where the user stopped listening to a long recording. It stays on this device. */
+  place?: Place | undefined
 }
 
 /** The same video, saved in the same way at the same time. */
@@ -107,6 +124,12 @@ export class HistoryStore {
     return Number(lastInsertRowid)
   }
 
+  setPlace(id: number, place: Place | null): void {
+    this.database
+      .prepare('UPDATE downloads SET place = ? WHERE id = ?')
+      .run(place && JSON.stringify(place), id)
+  }
+
   /** Those from another device that this list does not have. */
   newOnes<T extends Parameters<typeof keyOf>[0]>(videos: T[]): T[] {
     const known = new Set(this.list().map(keyOf))
@@ -124,7 +147,7 @@ export class HistoryStore {
 
   /** Adds all of them or none. */
   addFromCopy(
-    videos: Omit<SavedVideo, 'id' | 'isCopied' | 'collections'>[],
+    videos: Omit<SavedVideo, 'id' | 'isCopied' | 'collections' | 'place'>[],
     taken: RememberedVideo[],
   ): void {
     const rowOf = ({ videoId, quality, file, finishedAt }: RememberedVideo) => ({
