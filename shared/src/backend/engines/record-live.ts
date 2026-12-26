@@ -40,7 +40,7 @@ def facebook():
         try:
             info = before(self, *args, **kwargs)
         finally:
-            del self._download_webpage
+            self._download_webpage = load
         if isinstance(info, dict) and re.search(r'"is_live_streaming":true|"broadcast_status":"LIVE"', ''.join(pages)):
             info['is_live'] = True
         return info
