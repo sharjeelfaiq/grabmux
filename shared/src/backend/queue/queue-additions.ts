@@ -51,6 +51,22 @@ export class QueueAdditions {
   addPost({ videoIds, quality, subtitles, start }: RequestInput<'queue:add-post'>): QueueAddReply {
     const videos = videoIds.flatMap((videoId) => this.readings.find(videoId) ?? [])
     if (videos.length < videoIds.length) return { ok: false, message: 'Paste the link again.' }
+    this.addRead(videos, { quality, subtitles, start })
+    return { ok: true, queue: this.queue.state() }
+  }
+
+  /** Adds videos whose details are known. Answers with their numbers in the queue. */
+  addRead(
+    videos: readonly KnownVideo[],
+    {
+      quality,
+      subtitles,
+      start,
+      folder,
+    }: Omit<RequestInput<'queue:add-post'>, 'videoIds'> & {
+      folder?: string | undefined
+    },
+  ): number[] {
     const container = this.options.settings.get().defaultContainer
     const ids = videos.map((video) => {
       const id = this.queue.add(
@@ -59,11 +75,12 @@ export class QueueAdditions {
         this.subtitlesFor(video.details.id, subtitles),
       )
       this.details.keep(id, video)
+      if (folder !== undefined) this.details.folders.set(id, folder)
       void this.options.pictures.save(video.details.id)
       return id
     })
-    if (start) for (const id of ids) this.queue.startOnly(id)
-    return { ok: true, queue: this.queue.state() }
+    if (start) this.queue.startOnly(...ids)
+    return ids
   }
 
   /** Adds videos that were not read yet. */

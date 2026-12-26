@@ -5,6 +5,8 @@ export class QueuedDetails {
   private readonly known = new Map<number, KnownVideo>()
   /** Those that are still being read. */
   private readonly readings = new Map<number, Reading>()
+  /** Where those go that are not for the save folder from Settings. */
+  readonly folders = new Map<number, string>()
 
   has(id: number): boolean {
     return this.known.has(id)
@@ -47,6 +49,7 @@ export class QueuedDetails {
 
   forget(id: number): void {
     this.known.delete(id)
+    this.folders.delete(id)
     const reading = this.takeReading(id)
     if (reading) void stopReading(reading)
   }

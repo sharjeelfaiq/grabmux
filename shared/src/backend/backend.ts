@@ -28,12 +28,12 @@ export class Backend extends ListRequests implements Handlers {
   /** Aborted when Grabmux closes. Nothing starts after that. */
   private readonly closing = new AbortController()
   private readonly logs: Logs
-  private readonly readings: Readings
+  readonly readings: Readings
   protected readonly lists: VideoLists
   private readonly downloads: Downloads
   private readonly guard: ConnectionGuard
   private readonly awake: StayAwake
-  private readonly queue: VideoQueue
+  readonly queue: VideoQueue
   private readonly saved: SavedVideos
   private readonly failed: FailedVideos
 

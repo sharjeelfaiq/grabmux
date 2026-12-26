@@ -6,12 +6,16 @@ directories:
 files:
   - out/**
   - '!out/licences'
+  - '!out/command'
   - package.json
 extraResources:
   - from: vendor
     to: engines
   - from: out/licences
     to: licences
+  # In a folder of its own, because Windows does not tell grabmux.exe and Grabmux.exe apart.
+  - from: out/command
+    to: command
 npmRebuild: false
 # Grabmux.exe refuses to run as plain Node.js or to load changed app code.
 electronFuses:

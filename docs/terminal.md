@@ -1,0 +1,68 @@
+# Grabmux in a terminal
+
+The Windows app brings the command `grabmux` (GM-268). It saves one video without opening the window:
+
+```powershell
+grabmux "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
+```
+
+It does what the settings of Grabmux say, shows the title and the progress, and prints the path of the
+saved file. Put the link into quotation marks, because `&` means something else in a terminal.
+`grabmux --help` lists the options: a quality, only the sound, a preset and a folder.
+
+## Switching it on
+
+The installer asks whether to add the command, and does so only after a yes. An update and a silent
+installation do not ask. To add it later, or to take it away, run one of these and open a new terminal:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\grabmux\resources\command\grabmux.exe" --add-to-path
+& "$env:LOCALAPPDATA\Programs\grabmux\resources\command\grabmux.exe" --remove-from-path
+```
+
+This changes only the list of folders of this Windows user. Uninstalling Grabmux takes it away too.
+
+## The same rules as in the window
+
+- Before the first video, the notice about permission has to be confirmed in the window.
+- Public videos only. After a bot check Grabmux says so, and asks that site nothing more until the user
+  tries it again in the window.
+- A website that nobody tested needs the option `--untested-site`, and must not be switched off in Settings.
+- A video takes its turn after what is being saved already. If the window is open, it shows the video, and
+  the user can stop it there. Videos that wait there without having been started keep waiting.
+- Lists, streams that are running and videos with a password need the window.
+
+## For other programs
+
+- The path is the only thing on the standard output. Everything else goes to the standard error.
+- `--json` prints one line in place of the path. It has plain letters only, so PowerShell and every other
+  program read it correctly, whatever language Windows has:
+
+  ```json
+  {
+    "ok": true,
+    "videos": [{ "title": "", "link": "", "file": "", "bytes": 0, "notes": [] }]
+  }
+  ```
+
+  Without success `ok` is `false`, `problem` is a short word such as `bot-check`, `private` or `network`, and
+  `message` says it in a sentence. `videos` has what was saved before that.
+
+- It ends with 0 when everything was saved, 1 when something was not, 2 when the command was wrong, and 130
+  after Ctrl+C.
+
+## How it works
+
+`Grabmux.exe` is a program with windows, and Windows gives such a program no terminal: nobody could wait
+for it, read its answer or press Ctrl+C. So there is a second, very small program.
+
+1. `desktop/command/grabmux.cs` becomes `grabmux.exe`. It opens a pipe that only this Windows user can use,
+   starts `Grabmux.exe` with the name of the pipe, and passes on what was typed.
+2. If Grabmux is open, the new one hands this over to it and ends, as it does for a `grabmux://` address.
+   Otherwise the new one does the work without a window, and ends afterwards. So there is always only one
+   Grabmux that writes to the database and the save folder.
+3. `desktop/src/main/terminal/` reads the options and writes the answers. `desktop/src/main/outside/` reads
+   the video and puts it into the queue, with the same code as for the window.
+
+`npm run command` builds `grabmux.exe` with the C# compiler of the .NET Framework, which is a part of
+Windows. So it needs no other tools, and has about 15 KB. `npm run pack` and `npm run installer` do it too.

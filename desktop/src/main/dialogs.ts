@@ -1,7 +1,9 @@
 import { readFile, stat, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { app, dialog, type BrowserWindow, type OpenDialogOptions } from 'electron'
+import { APP_NAME } from '@shared/app-info'
 import { decodeText } from '@shared/link-file'
+import { closeQuestion } from './close-guard'
 
 const KINDS = {
   json: { title: 'Choose a copy from Grabmux', filter: 'Copy from Grabmux' },
@@ -59,4 +61,16 @@ export function createDialogs(window: () => BrowserWindow | undefined) {
       return true
     },
   }
+}
+
+/** Asks whether what is running may be stopped. */
+export async function askToClose(window: BrowserWindow, isRecording: boolean): Promise<boolean> {
+  const { response } = await dialog.showMessageBox(window, {
+    type: 'question',
+    title: APP_NAME,
+    ...closeQuestion(isRecording),
+    defaultId: 0,
+    cancelId: 0,
+  })
+  return response === 1
 }

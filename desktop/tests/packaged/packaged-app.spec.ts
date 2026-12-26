@@ -33,6 +33,7 @@ test('the packaged app opens, includes its programs and creates its database', a
     'engines/licences/deno.txt',
     'licences/grabmux.txt',
     'licences/packages.txt',
+    'command/grabmux.exe',
     '../LICENSES.chromium.html',
   ]) {
     expect(existsSync(join(folder, 'resources', file)), file).toBe(true)

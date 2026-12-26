@@ -19,6 +19,8 @@ export interface DownloadChoice {
   subtitles?: SubtitleChoice
   /** For a video of a list. */
   place?: ListPlace
+  /** In place of the save folder from Settings. */
+  folder?: string
 }
 
 /** What is needed to run a download, and to go on with it later. */

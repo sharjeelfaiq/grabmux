@@ -68,6 +68,26 @@ the packaged app. Repeat it when a program, a request or a web address is added.
 - Windows passes the address on after `--`, so nothing in it can act as an option of
   `Grabmux.exe`.
 
+## The command for the terminal
+
+Somebody can paste a link into a terminal without looking at it, and other programs can pass on links from
+strangers (GM-268). [terminal.md](terminal.md) explains the command.
+
+- `grabmux.exe` is a program and not a script, because Windows runs scripts through a shell, where a `&` in a link
+  would start another command. It starts only the `Grabmux.exe` that was installed with it. What was typed is
+  never on that command line. It goes through a pipe as text.
+- The pipe is no port and cannot be reached from the network. `grabmux.exe` makes it for one command, with a name of
+  128 random bits, and only this Windows user may open it. Grabmux itself waits for nobody: it connects only to the
+  name that it was started with, and never for one behind `--`, where addresses from websites stand.
+- The options are a fixed list in `desktop/src/main/terminal/typed.ts`. Anything else is refused, and nothing is
+  passed on to yt-dlp. A link goes through the same check as a pasted one.
+- The notices about permission and stories are shown in the window only. Without them nothing is saved.
+- Titles are written by strangers. Characters that command a terminal, or that turn the direction of a text, are
+  taken out before one is shown.
+- The installer adds the command to the user's own list of folders only after a yes. `grabmux.exe` does this itself,
+  because an installer script would cut off a long list.
+- A program that already runs as this Windows user can use the command too. It could do the same without Grabmux.
+
 ## Pages of untested websites
 
 Any page can be opened there (GM-172), also one that was made to do harm. It could send yt-dlp to a router, to another

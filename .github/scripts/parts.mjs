@@ -26,6 +26,7 @@ export const PARTS = {
   installer: [
     '.github/workflows/installer.yml',
     'desktop/build',
+    'desktop/command',
     'desktop/electron-builder.yml',
     'desktop/engines.json',
     'desktop/package-lock.json',
