@@ -3,7 +3,6 @@ import type { Choices } from '@shared/ui/choices'
 import { SPLIT_LABEL, splitChoices, WHOLE_LABEL } from '@shared/ui/split-choices'
 import { View } from 'react-native'
 import { Choice } from '../ui/choice'
-import { Lines } from '../ui/layout'
 import { Switch } from '../ui/switch'
 import { Alert, Status, Text } from '../ui/text'
 
@@ -24,7 +23,7 @@ export function SplitPicker({ video, choices }: { video: Video; choices: Choices
       </View>
       {split.isOn && (
         <>
-          <Lines accessibilityLabel="Chapters">
+          <View accessibilityLabel="Chapters">
             {split.chapters.map(({ key, title, length, isChosen, toggle }) => (
               <Choice key={key} isMany isChosen={isChosen} onChoose={toggle}>
                 <Text style={{ flex: 1 }}>{title}</Text>
@@ -33,7 +32,7 @@ export function SplitPicker({ video, choices }: { video: Video; choices: Choices
                 </Text>
               </Choice>
             ))}
-          </Lines>
+          </View>
           <Choice isMany isChosen={split.keepsWhole} onChoose={split.keepWhole}>
             <Text style={{ flex: 1 }}>{WHOLE_LABEL}</Text>
           </Choice>

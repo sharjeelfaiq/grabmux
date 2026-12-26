@@ -34,9 +34,10 @@ one on 2026-12-26 (GM-261 to GM-272). The phone app has it already, and Windows 
 - On Windows, until GM-265, there is one page: what is being saved now, what comes next, and what was
   saved. The field for a link is at its top.
 - The best quality is chosen already. Pasting a link and pressing Download is enough.
-- Qualities are tiles with their size, so the choice and its price are seen together.
-- Subtitles and "More choices" are one line each, which says what is chosen now. They open in the same
-  panel, one step deeper. New choices for one video belong there.
+- The panel of a video shows its picture, its title, the qualities as a list with their sizes, and the
+  button. Everything else is behind the line "Options", which says what is chosen there: one line for
+  each choice, and a page behind each line. New choices for one video belong there. Windows has tiles
+  and more lines until GM-265.
 - A choice that a video or a site does not offer is not shown.
 - Settings has five groups: Saving, Files, Internet, Sign-ins and App. A new setting goes into one of
   them.
@@ -154,13 +155,14 @@ without a border. It follows the light or dark setting of the visitor.
 
 - The window starts at 1180 by 800 and can shrink to 640 by 440, which fits a small laptop
   screen at 150% scaling. The phone screens fit from 320 dp to a tablet, upright and sideways.
-- Corners: 6 px for words on a picture, 8 px for what can be pressed, 12 px for pictures and groups,
-  20 px for panels.
+- Corners: 6 px for words on a picture, 8 px for what can be pressed, 12 px for pictures, groups and the
+  main button of a panel, 20 px for panels.
 - Icons only for what everybody knows: search, settings, back, close, more and the parts in the bar. They
   are Grabmux's own, in `shared/src/ui/icons.ts`, and each has a name for screen readers. Everywhere
   else a word is better. Nothing moves, grows or glows when pointed at. Only colours change. What
   moves otherwise is under [Motion](#motion).
-- Grey boxes are for choices. A button beside a video is a plain word.
+- Grey boxes are for a few choices beside each other and for a second button. A button beside a video or
+  a sentence is a plain word.
 - One yellow button for the main action of a place, and none where there is no main action.
 - In the panel of a video, the save folder and the Download button stay in view at every size.
 - The progress is a yellow line that crosses the picture of the video, with the percentage as text. The

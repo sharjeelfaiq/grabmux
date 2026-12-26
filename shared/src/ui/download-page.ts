@@ -38,6 +38,8 @@ export function useDownloadButtons() {
   const isLive = video?.isLive === true && !isSeveral
   const canStart = download.status !== 'running' && !queue?.isRunning
   const bytes = each && each * (split?.times ?? times)
+  /** The size of one file stands beside its quality. */
+  const isMore = split !== null || isSeveral || hasParts || each !== usual
   return {
     canStart,
     isOff:
@@ -51,7 +53,7 @@ export function useDownloadButtons() {
       ? 'Record from now'
       : isOnlyFiles && !isSeveral
         ? `Download ${countFiles(choices.extras.length + choices.languages.length)}`
-        : `Download${split ? ` ${countFiles(split.files)}` : count}${bytes ? `, ${sizeText(bytes)}` : ''}`,
+        : `Download${split ? ` ${countFiles(split.files)}` : count}${isMore && bytes ? `, ${sizeText(bytes)}` : ''}`,
     /** Later the stream would be another one, so it cannot wait. */
     addLabel: isLive ? null : `Add${count} to queue`,
     start: async () => {

@@ -21,7 +21,17 @@ export function Mark({ isChosen, isRound }: { isChosen: boolean; isRound: boolea
         justifyContent: 'center',
       }}
     >
-      {isChosen && (
+      {isChosen && isRound && (
+        <View
+          style={{
+            width: 9,
+            height: 9,
+            borderRadius: 5,
+            backgroundColor: colours['mark-foreground'],
+          }}
+        />
+      )}
+      {isChosen && !isRound && (
         <Svg width={14} height={11} viewBox="0 0 14 11">
           <Path
             d="M1.5 5.5 5 9l7.5-7.5"

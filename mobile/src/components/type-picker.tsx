@@ -1,37 +1,20 @@
 import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/choices'
-import { isAlone } from '@shared/ui/extra-choices'
 import { CODEC_NOTE, moreChoices, VERSIONS_NOTE } from '@shared/ui/picture-choices'
+import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { Choice, RadioChoices } from '../ui/choice'
-import { Lines } from '../ui/layout'
 import { Select } from '../ui/select'
 import { Status, Text } from '../ui/text'
 import { useUnfolded } from '../ui/unfolded'
-import { ExtraPicker } from './extra-picker'
-import { SizeLimit } from './size-limit'
-import { SplitPicker } from './split-picker'
 
-interface MoreChoicesProps {
+interface TypePickerProps {
   video: Video
   choices: Choices
 }
 
-/** The step More choices. It shows only what this video has. */
-export const MoreChoices = (props: MoreChoicesProps) => (
-  <>
-    {!isAlone(props.choices) && (
-      <>
-        {props.choices.quality.kind !== 'audio' && <PictureChoices {...props} />}
-        <SplitPicker {...props} />
-      </>
-    )}
-    <Text isBold>Also save</Text>
-    <ExtraPicker {...props} />
-  </>
-)
-
-function PictureChoices({ video, choices }: MoreChoicesProps) {
+/** The type of the file and of the picture in it. It shows only what this video has. */
+export function TypePicker({ video, choices }: TypePickerProps) {
   const [isOpen, setIsOpen] = useUnfolded()
   const more = moreChoices(video, choices)
   const { codecs, ticks, versions } = more
@@ -39,7 +22,6 @@ function PictureChoices({ video, choices }: MoreChoicesProps) {
     <>
       {more.containers && (
         <>
-          <Text isBold>File type</Text>
           <RadioChoices
             label="File type"
             choices={more.containers}
@@ -49,8 +31,6 @@ function PictureChoices({ video, choices }: MoreChoicesProps) {
           <Note>{more.containerNote}</Note>
         </>
       )}
-      <Text isBold>Largest size</Text>
-      <SizeLimit {...choices} />
       {codecs && (
         <>
           <Text isBold>Type of the picture</Text>
@@ -76,7 +56,7 @@ function PictureChoices({ video, choices }: MoreChoicesProps) {
       {isOpen && (
         <>
           <Note>{VERSIONS_NOTE}</Note>
-          <Lines accessibilityLabel="All versions">
+          <View accessibilityLabel="All versions">
             {versions.map(({ id, name, size, isChosen, choose }) => (
               <Choice key={id} isChosen={isChosen} onChoose={choose}>
                 <Text style={{ flex: 1 }}>{name}</Text>
@@ -85,7 +65,7 @@ function PictureChoices({ video, choices }: MoreChoicesProps) {
                 </Text>
               </Choice>
             ))}
-          </Lines>
+          </View>
         </>
       )}
     </>

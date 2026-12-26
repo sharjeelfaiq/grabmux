@@ -67,18 +67,17 @@ export function moreChoices(whole: Video, choices: Choices) {
     choosePicture(next)
   }
   const fits: Container[] = version?.fits ?? []
+  const wishes = isCompatible ? [] : wishNames(picture)
+  const typeText = [
+    CONTAINER_NAMES[container],
+    ...(picture.version && version ? [versionName(version)] : wishes),
+  ].join(', ')
   const isUsual = CONTAINER_CHOICES.some(({ value }) => value === container)
   return {
     /** In one line, for the panel of the video. */
-    text: [
-      CONTAINER_NAMES[container],
-      ...(picture.version && version
-        ? [versionName(version)]
-        : isCompatible
-          ? []
-          : wishNames(picture)),
-      ...(maxMb === null ? [] : [upTo(maxMb)]),
-    ].join(', '),
+    text: [typeText, ...(maxMb === null ? [] : [upTo(maxMb)])].join(', '),
+    /** The same without the largest size. */
+    typeText,
     /** Nothing when it cannot be chosen. */
     containers: isCompatible
       ? null
