@@ -22,7 +22,7 @@ const TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 }
 
-createServer(async (request, response) => {
+const server = createServer(async (request, response) => {
   const { pathname } = new URL(request.url!, 'http://localhost')
   for (const { source, headers: list } of headers) {
     if (!new RegExp(`^${source}$`).test(pathname)) continue
@@ -39,4 +39,7 @@ createServer(async (request, response) => {
   response.statusCode = found ? 200 : 404
   response.setHeader('Content-Type', (found && TYPES[path.extname(file)]) || TYPES['.html']!)
   response.end(found ?? (await readFile(path.join(out, '404.html'))))
-}).listen(Number(process.env.PORT ?? 4180), '127.0.0.1')
+})
+// Node closes a quiet connection after five seconds, maybe just when a browser sends its next request on it.
+server.keepAliveTimeout = 10 * 60_000
+server.listen(Number(process.env.PORT ?? 4180), '127.0.0.1')
