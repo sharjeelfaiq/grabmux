@@ -9,6 +9,7 @@ import { SendPanel } from '@/components/send-panel'
 import { TopBar } from '@/components/top-bar'
 import { UndoBar } from '@/components/undo-bar'
 import { VideoPanel } from '@/components/video-panel'
+import { SavedText } from '@/components/video-text'
 import { AboutPage } from '@/pages/about-page'
 import { HomePage } from '@/pages/home-page'
 import { SettingsPage } from '@/pages/settings-page'
@@ -98,6 +99,7 @@ export function App() {
       <ChangePanel />
       <KeptPanel />
       <SendPanel />
+      <SavedText />
       <PresetPanel />
       <BackupDialog />
     </div>

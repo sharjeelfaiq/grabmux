@@ -14,23 +14,37 @@ const wordsIn = (line: string): string =>
     .replace(/\s+/g, ' ')
     .trim()
 
+/** One line of what is said, and when. */
+interface Said {
+  from: number
+  to: number
+  text: string
+}
+
 /**
  * Only the words of an SRT. Automatic captions show each line once more while the next one appears,
  * and real subtitles repeat something only if it is said again.
  */
-export function plainText(srt: string, isAutomatic: boolean): string {
-  const all: string[] = []
-  for (const { words } of linesOf(srt)) {
+export function saidIn(srt: string, isAutomatic: boolean): Said[] {
+  const all: Said[] = []
+  for (const { from, to, words } of linesOf(srt)) {
     const lines = words.split('\n').map(wordsIn).filter(Boolean)
-    all.push(...lines.slice(isAutomatic ? repeatedIn(all, lines) : 0))
+    const repeated = isAutomatic ? repeatedIn(all, lines) : 0
+    all.push(...lines.slice(repeated).map((text) => ({ from, to, text })))
   }
-  return all.length > 0 ? `${all.join('\n')}\n` : ''
+  return all
+}
+
+export function plainText(srt: string, isAutomatic: boolean): string {
+  return saidIn(srt, isAutomatic)
+    .map(({ text }) => `${text}\n`)
+    .join('')
 }
 
 /** How many of the next lines are those that came last. */
-function repeatedIn(all: readonly string[], next: readonly string[]): number {
+function repeatedIn(all: readonly Said[], next: readonly string[]): number {
   for (let count = Math.min(all.length, next.length); count > 0; count--) {
-    if (next.slice(0, count).every((line, index) => line === all[all.length - count + index]))
+    if (next.slice(0, count).every((line, index) => line === all[all.length - count + index]!.text))
       return count
   }
   return 0

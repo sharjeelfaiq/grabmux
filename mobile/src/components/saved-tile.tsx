@@ -14,6 +14,7 @@ import { useHistoryStore } from '@shared/ui/history-store'
 import { useSendStore } from '@shared/ui/send-store'
 import { sendName } from '@shared/ui/send-view'
 import { useVideoStore } from '@shared/ui/video-store'
+import { READ_TEXT, showTextOf } from '@shared/ui/video-text-store'
 import { canWatch, useOpenSaved } from '@shared/ui/watch-store'
 import { isStatus } from '@shared/status'
 import { linkTo } from '@shared/video-link'
@@ -109,6 +110,7 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
       )}
       {!isStatus(videoId) && (
         <>
+          {entry(READ_TEXT, () => showTextOf(item))}
           {entry('Download again', () =>
             useVideoStore.getState().changeLink(linkTo(videoId), true),
           )}

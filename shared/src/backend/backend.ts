@@ -13,6 +13,7 @@ import { VideoQueue } from './queue/video-queue'
 import { FollowedLists } from './reading/followed-lists'
 import { Readings } from './reading/readings'
 import { VideoLists } from './reading/video-lists'
+import { VideoTexts } from './reading/video-texts'
 import { SavedVideos } from './saved-videos'
 import { StayAwake } from './stay-awake'
 import { Teller } from './teller'
@@ -31,6 +32,7 @@ export class Backend extends QueueRequests implements Handlers {
   private readonly closing = new AbortController()
   private readonly logs: Logs
   readonly readings: Readings
+  readonly texts: VideoTexts
   protected readonly lists: VideoLists
   protected readonly followed: FollowedLists
   private readonly downloads: Downloads
@@ -50,6 +52,7 @@ export class Backend extends QueueRequests implements Handlers {
     this.awake = new StayAwake(options.keepAwake)
     this.guard = new ConnectionGuard(options, () => void this.connectionChanged())
     this.readings = new Readings(options, this.logs, signal)
+    this.texts = new VideoTexts(options, this.logs, this.readings)
     this.lists = new VideoLists(options, this.logs, this.readings, signal)
     this.followed = new FollowedLists(
       options,
@@ -85,6 +88,14 @@ export class Backend extends QueueRequests implements Handlers {
   }
 
   'video:details': Answer<'video:details'> = (input) => this.readings.readForPage(input)
+
+  'text:get': Answer<'text:get'> = (input) => this.texts.getForPage(input)
+  'text:stop': Answer<'text:stop'> = async () => {
+    this.texts.stop()
+    return null
+  }
+  'text:copy': Answer<'text:copy'> = (input) => this.texts.copy(input)
+  'text:save': Answer<'text:save'> = (input) => this.texts.save(input)
 
   'download:start': Answer<'download:start'> = async (input): Promise<StartReply> => {
     const known = this.readings.find(input.videoId)
@@ -228,6 +239,7 @@ export class Backend extends QueueRequests implements Handlers {
     this.guard.close()
     this.queue.close()
     this.followed.close()
+    this.texts.stop()
     await Promise.all([
       this.readings.close(),
       this.lists.close(),

@@ -24,8 +24,15 @@ interface AiSave {
   save: OutsideSave
 }
 
+/**
+ * Characters that nobody sees, but an AI app reads. The two that Persian, Hindi and emojis need to join
+ * letters stay.
+ */
+const UNSEEN = /[\u00ad\u180e\u200b\u2060-\u2064\ufeff\u{e0000}-\u{e0fff}]/gu
+export const seen = (text: string) => plain(text.replace(UNSEEN, ''))
+
 /** Text that strangers wrote. It may try to give orders to the AI app. */
-const strange = (text: string) => plain(text).slice(0, LONGEST_TITLE)
+export const strange = (text: string) => seen(text).slice(0, LONGEST_TITLE)
 
 /** Everything that AI apps may do. They choose neither the folder nor anything in Settings. */
 export class AiSaves {
@@ -128,7 +135,7 @@ export class AiSaves {
   }
 
   /** Remembered in the database, so that closing Grabmux does not begin a new hour. */
-  private count(): void {
+  count(): void {
     const { settings } = this.outside.around
     const now = this.now()
     const lately = settings.aiRequests.filter((at) => at <= now && now - at < HOUR)

@@ -312,4 +312,34 @@ describe.concurrent('subtitles', () => {
     // There is nothing to go on with.
     expect(await backend['unfinished:get']()).toEqual([])
   })
+
+  it('reads the text, and leaves nothing behind', async () => {
+    const { backend, saveFolder } = await createBackend('read-text')
+    const videoId = 'localvid_01'
+    const wanted = { videoId, language: 'en', words: '' }
+    expect(await backend['text:copy'](wanted)).toBe('failed')
+    const read = await backend['text:get']({ videoId })
+    if (read.status !== 'ok') throw new Error(JSON.stringify(read))
+    const { tracks, track, paragraphs } = read.text
+    expect(tracks).toHaveLength(5)
+    expect(track.id).toBe('en')
+    expect(paragraphs).toEqual([{ seconds: 0.5, text: 'Hello' }])
+    expect(await backend['text:get']({ videoId, language: 'de' })).toMatchObject({
+      text: { paragraphs: [{ text: 'Gr\u00fc\u00dfe' }] },
+    })
+    expect(await backend['text:get']({ videoId, language: 'xx' })).toEqual({ status: 'none' })
+    expect(await backend['text:get']({ videoId, language: 'fr' })).toMatchObject({
+      status: 'failed',
+      message: expect.stringContaining('Try again later'),
+      others: { track: { id: 'fr' } },
+    })
+    const first = backend['text:get']({ videoId, language: 'en-orig' })
+    const second = backend['text:get']({ videoId, language: 'en' })
+    expect(await first).toEqual({ status: 'stopped' })
+    expect(await second).toMatchObject({ status: 'ok' })
+    const stopped = backend['text:get']({ videoId, language: 'en-orig' })
+    await backend['text:stop']()
+    expect(await stopped).toEqual({ status: 'stopped' })
+    expect(readdirSync(saveFolder)).toEqual([])
+  })
 })

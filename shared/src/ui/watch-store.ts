@@ -44,9 +44,14 @@ interface WatchStore {
   isBare: boolean
   areOptionsOpen: boolean
   after: After
+  /** Where the player has to go. A new one each time, also to the same place. */
+  goTo: { seconds: number } | null
   /** What was left out, and why. */
   note: string | null
-  open: (item: SavedVideo) => void
+  /** From the beginning, or from this second. */
+  open: (item: SavedVideo, seconds?: number) => void
+  /** Goes on from this second. */
+  jump: (seconds: number) => void
   close: () => void
   /** Goes to another one. There is none before the first and after the last. */
   show: (at: number) => void
@@ -72,6 +77,7 @@ const START = {
   isBare: false,
   areOptionsOpen: false,
   after: 'repeat',
+  goTo: null,
   note: null,
 } as const
 
@@ -100,7 +106,7 @@ export const useWatchStore = create<WatchStore>((set, get) => {
     set({
       list: left,
       at: Math.min(Math.max(next, 0), left.length - 1),
-      ...(isGone(now) && { isPaused: false, isFast: false, areOptionsOpen: false }),
+      ...(isGone(now) && { goTo: null, isPaused: false, isFast: false, areOptionsOpen: false }),
     })
   }
 
@@ -117,7 +123,7 @@ export const useWatchStore = create<WatchStore>((set, get) => {
 
   return {
     ...START,
-    open: (item) => {
+    open: (item, seconds) => {
       const { items, view } = useHistoryStore.getState()
       const list = historyEntries(items ?? [], [], 'video', view).flatMap((entry) =>
         entry.kind === 'saved' ? filesOf(entry.item) : [],
@@ -128,16 +134,18 @@ export const useWatchStore = create<WatchStore>((set, get) => {
       const at = all.findIndex((one) => one.item.id === item.id)
       if (at === -1) return
       asked = all[at]!.key
-      set({ ...START, list: all, at })
+      set({ ...START, list: all, at, goTo: seconds === undefined ? null : { seconds } })
       useAppStore.getState().openPage('watch')
     },
+    jump: (seconds) => set({ goTo: { seconds }, isPaused: false, note: null }),
     close: () => useAppStore.getState().openPage('home'),
     show: (wanted) => {
       const { list, at } = get()
       if (!list || wanted === at || wanted < 0 || wanted >= list.length) return
       asked = null
       const way = wanted > at ? 'next' : 'before'
-      set({ at: wanted, way, isPaused: false, isFast: false, areOptionsOpen: false, note: null })
+      set({ at: wanted, way, goTo: null, isPaused: false, isFast: false })
+      set({ areOptionsOpen: false, note: null })
     },
     change: (change) => set(change),
     openElsewhere: async (action) => {

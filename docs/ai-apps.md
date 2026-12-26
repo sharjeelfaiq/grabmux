@@ -35,19 +35,22 @@ the command in the terminal ([terminal.md](terminal.md)), because the whole path
 
 ## What it can do
 
-| Tool              | What it does                                                                                                                        |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `read_video`      | Says the title, the channel, the length and the qualities. Saves nothing                                                            |
-| `save_video`      | Starts saving into the folder from Settings. A highest resolution, only the sound or a preset that the user has named can be chosen |
-| `saving_progress` | Says how far it is, and the path of the file at the end                                                                             |
-| `stop_saving`     | Stops it and deletes the unfinished files                                                                                           |
+| Tool              | What it does                                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `read_video`      | Says the title, the channel, the length and the qualities. Saves nothing                                                                         |
+| `read_text`       | Gives what is said in a video, from its subtitles or automatic captions. A language can be chosen, and a long text comes in parts. Saves nothing |
+| `save_video`      | Starts saving into the folder from Settings. A highest resolution, only the sound or a preset that the user has named can be chosen              |
+| `saving_progress` | Says how far it is, and the path of the file at the end                                                                                          |
+| `stop_saving`     | Stops it and deletes the unfinished files                                                                                                        |
 
 [in-step.md](in-step.md) compares this with the apps and the terminal. There is no tool for anything else. An AI app cannot choose a folder, delete a saved video, see or change a setting,
 or learn whether there is a sign-in.
 
 - Every rule of the window holds: public videos only, and after a bot check that site is asked nothing more until the user
   tries it again in the window. Websites that nobody tested, lists and streams need the window.
-- All AI apps together may read or save 40 videos in an hour, and save 5 at once. Closing Grabmux does not begin a new
+- The user can ask for a summary of a video, or where something is said in it. The AI app gets the text with its times. This is
+  the only way in which the text of a video leaves Grabmux.
+- All AI apps together may read or save 40 videos in an hour, and save 5 at once. More parts of the same text do not count. Closing Grabmux does not begin a new
   hour.
 - If the window is open, it shows the videos, and the user can stop them there.
 

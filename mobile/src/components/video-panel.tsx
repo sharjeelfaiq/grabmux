@@ -13,6 +13,7 @@ import { STORY_NOTICE } from '@shared/ui/story-notice'
 import { canSaveAtOnce, UNTESTED_NOTICE } from '@shared/ui/untested'
 import { videoFacts } from '@shared/ui/video-facts'
 import { useVideoStore } from '@shared/ui/video-store'
+import { useIsTextStep } from '@shared/ui/video-text-store'
 import { useWindowDimensions, View } from 'react-native'
 import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
@@ -32,6 +33,7 @@ import { SearchPanel } from './search-panel'
 import { AddLinksButton, SeveralLinks } from './several-links'
 import { Notice } from './notice'
 import { VideoOffers } from './video-offers'
+import { TextStep } from './video-text'
 
 /** Everything about a pasted link, above the page that stays as it is. */
 export function VideoPanel() {
@@ -58,6 +60,7 @@ function LinkSheet() {
     openStory,
     tryUntested,
   } = useVideoStore()
+  if (useIsTextStep()) return <TextStep />
   switch (state.status) {
     case 'empty':
     case 'rejected':

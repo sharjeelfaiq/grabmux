@@ -21,7 +21,7 @@ export function AiSettings() {
     <SettingLine name="AI apps" value={isOn ? 'Allowed' : 'Off'}>
       <SwitchRow
         name="Let AI apps save videos"
-        note="An AI app on this PC, like Claude, can then read a link, save the video and stop it. It cannot delete saved videos, change settings or see your sign-ins. The titles and file names that it asks for go to the company behind the AI app."
+        note="An AI app on this PC, like Claude, can then read a link and the text of a video, save the video and stop it. It cannot delete saved videos, change settings or see your sign-ins. The titles, texts and file names that it asks for go to the company behind the AI app."
         isOn={isOn}
         onChange={setAiApps}
       />

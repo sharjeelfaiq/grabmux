@@ -1,4 +1,4 @@
-import { explain, failureMessage, type Failure } from '@shared/failures'
+import { failureInWords, type Failure } from '@shared/failures'
 import { readListLink } from '@shared/list-link'
 import { isStory, isUntested } from '@shared/sites'
 import { checkAnyLink } from '@shared/untested-link'
@@ -23,10 +23,10 @@ const problem = (kind: string, message: string): { ok: false; problem: Problem }
 })
 
 /** The same words as in the window. */
-export function problemOf(failure: Failure, message = failureMessage(failure)): Problem {
-  const { title } = explain(failure.kind, failure.site)
-  return { kind: failure.kind, message: `${title}. ${message.replaceAll('\n', ' ')}` }
-}
+export const problemOf = (failure: Failure, message?: string): Problem => ({
+  kind: failure.kind,
+  message: failureInWords(failure, message),
+})
 
 /**
  * Reads a link for someone who does not use the window. The page there keeps what it shows. Whatever

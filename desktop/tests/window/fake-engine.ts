@@ -26,7 +26,7 @@ export interface Behaviour {
   sample?: string
   /** Streams with at least this many lines are copy-protected and left out. */
   protectedFrom?: number
-  /** By language, or null for one that cannot be downloaded. */
+  /** By language, or null for one that cannot be downloaded. Words, or a whole SRT. */
   subtitles?: Record<string, string | null>
   automaticCaptions?: Record<string, string | null>
   /** What a machine makes of those. */
@@ -156,7 +156,7 @@ if (args.at(-1).includes('/results?')) {
   const texts = { ...videos[id].translations, ...videos[id].automaticCaptions, ...videos[id].subtitles }
   for (const language of args[args.indexOf('--sub-langs') + 1].split(',')) {
     const text = texts[language]
-    if (text) writeFileSync('subs.' + language + '.' + type, '1\\n00:00:00,500 --> 00:00:02,000\\n' + text + '\\n')
+    if (text) writeFileSync('subs.' + language + '.' + type, text.startsWith('1\\n') ? text : '1\\n00:00:00,500 --> 00:00:02,000\\n' + text + '\\n')
     else console.error('WARNING: Unable to download video subtitles for ' + language + ': HTTP Error 429: Too Many Requests')
   }
 } else {

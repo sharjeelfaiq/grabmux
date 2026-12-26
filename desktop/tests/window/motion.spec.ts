@@ -327,7 +327,8 @@ test('lets the page give way to news that go, and to choices that open', async (
     page
       .locator('main')
       .evaluate((main) => main.getAnimations({ subtree: true }).some((one) => one.id === 'glides'))
-  expect(await gliding()).toBe(false)
+  // On a slow PC the page may still settle after the start.
+  await expect.poll(gliding).toBe(false)
   await press('I understand')
   await expect(button(page, 'I understand')).toHaveCount(0)
   expect(await gliding()).toBe(true)

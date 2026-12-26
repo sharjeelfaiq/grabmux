@@ -12,6 +12,13 @@ saved file. Put the link into quotation marks, because `&` means something else 
 
 With `--info` it says the title, the channel, the length and the qualities, and saves nothing (GM-281).
 
+With `--text` it prints what is said in the video, from its subtitles or automatic captions, and saves nothing (GM-284).
+`--language de` or `--language German` chooses another language than the one that is spoken:
+
+```powershell
+grabmux "https://www.youtube.com/watch?v=aqz-KE-bpKQ" --text > text.txt
+```
+
 ## Switching it on
 
 The installer asks whether to add the command, and does so only after a yes. An update and a silent
@@ -47,7 +54,8 @@ This changes only the list of folders of this Windows user. Uninstalling Grabmux
   }
   ```
 
-  With `--info`, each video has `title`, `channel`, `seconds`, `hasPicture`, `qualities` and `note` instead.
+  With `--info`, each video has `title`, `channel`, `seconds`, `hasPicture`, `qualities` and `note` instead. With `--text`, it has
+  `title`, `language`, `isAutomatic`, `languages` and `paragraphs`, and each of those has `seconds` and `text`.
 
   Without success `ok` is `false`, `problem` is a short word such as `bot-check`, `private` or `network`, and
   `message` says it in a sentence. `videos` has what was saved before that.
