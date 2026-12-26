@@ -25,7 +25,7 @@ beforeAll(async () => {
   }
   openSettings = () => {
     useAppStore.getState().openPage('settings')
-    useAppStore.getState().openGroup('Files')
+    useAppStore.getState().openGroup('Saving')
   }
   await grabmux.setSettings({ noticeRead: true })
 })

@@ -1,21 +1,11 @@
 import { SITE_IDS, SITES } from '@shared/sites'
 import { brokenText, SITE_FACTS, triedText } from '@shared/site-list'
-import { useAppStore } from '@shared/ui/app-store'
 import { Row, Rows, TextPage } from '@/components/rows'
-import { Button } from '@/components/ui/button'
 import { UntestedSearch } from '@/components/untested-search'
 
 export function SitesPage() {
-  const openPage = useAppStore((state) => state.openPage)
   return (
-    <TextPage
-      title="Which sites work"
-      before={
-        <Button autoFocus className="mb-3" onClick={() => openPage('settings')}>
-          Back to Settings
-        </Button>
-      }
-    >
+    <TextPage title="Which sites work">
       <Rows>
         {SITE_IDS.map((site) => {
           const { works, not, signIn } = SITE_FACTS[site]

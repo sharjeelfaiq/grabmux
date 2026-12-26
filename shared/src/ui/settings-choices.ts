@@ -156,5 +156,5 @@ export function insideText({ fileDetails, chapters, soundCover, videoCover }: Se
 }
 
 /** The parts of the page Settings, in their order. */
-export const SETTINGS_GROUPS = ['Saving', 'Files', 'Internet', 'Sign-ins', 'App'] as const
+export const SETTINGS_GROUPS = ['Saving', 'Internet', 'App', 'Lists', 'Help'] as const
 export type SettingsGroup = (typeof SETTINGS_GROUPS)[number]
