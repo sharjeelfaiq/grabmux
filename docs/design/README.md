@@ -135,6 +135,49 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 - Only the place and the transparency move, and colours change, because the graphics chip can do that
   without slowing a download.
 
+## Sound
+
+The owner asked for it on 2026-12-26 (GM-276 to GM-280). A sound tells someone who looks away that
+something has ended. It is never a game or a decoration, and there are only two, so that people learn them.
+Both apps have the same two, about as loud as the usual sound of the system.
+
+- **Saved** is one clear stroke that rings out in less than a second.
+- **Needs you** is two short and lower strokes, like a knock on a door. It is not an alarm.
+
+| What happens                                                | Sound     | Why                                                        |
+| ----------------------------------------------------------- | --------- | ---------------------------------------------------------- |
+| A download or a recording was saved                         | Saved     | It can take minutes, and people wait for it                |
+| The whole queue was saved                                   | Saved     | Once at the end, and not for each video                    |
+| A download was not saved                                    | Needs you | Otherwise nobody notices until they look                   |
+| The queue ended, and some were not saved                    | Needs you | The message says how many were saved                       |
+| The queue stopped                                           | Needs you | A whole night can be lost                                  |
+| A planned stream was not recorded                           | Needs you | People rely on it while they do something else             |
+| A reminder is due                                           | Needs you | The user asked for it                                      |
+| Android lets nothing begin or go on until Grabmux is opened | Needs you | Only the user can open it                                  |
+| A recording begins                                          | None      | It was planned, and the sound would be heard in the stream |
+| Downloads wait, and go on by themselves                     | None      | There is nothing to do                                     |
+| The queue pauses at the chosen time                         | None      | The user wanted it                                         |
+| A video link was copied                                     | None      | The user has just done it                                  |
+| The window went beside the clock                            | None      | The same                                                   |
+
+- These are silent too: pressing, typing, pasting, opening pages, starting, progress, going through saved
+  videos, and news about versions. The notification that Android shows while Grabmux works is silent.
+- A sound never says something that is not also written on the screen.
+- The table is also in `shared/src/sounds.ts`, and a new message has to name its line there. A test compares
+  both.
+- Settings have one switch for both, below Notifications, and no volume of their own (GM-280). Both can be
+  heard there. Without them, the notifications stay.
+- The device decides first: Do not disturb, Focus, a muted device and the silent mode of a phone always win.
+  Nothing is heard in a call or while a video plays in Grabmux, and downloads for a terminal or an AI app
+  are silent.
+- Windows 11 says whether it wants quiet. Older versions do not, and there the notification comes with the
+  usual sound of Windows, which follows Focus assist by itself.
+- On Android the sound belongs to a category of notifications, and the user can choose another one there.
+  Windows plays a sound of the app only for apps from its Store
+  ([source](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/custom-audio-on-toasts)).
+  So its notification is silent, and Grabmux plays the sound itself.
+- The sounds are drawn by `shared/scripts/make-sounds.ts` into `shared/sounds/raw/`.
+
 ## The website
 
 The owner asked for the look of the apps on 2026-12-26 (GM-247). It replaces the one of GM-077.

@@ -80,7 +80,10 @@ it('keeps the video, sets the alarm of the phone, and tells when it is time', as
   await act(async () => phone.send('onReminder'))
   await act(async () => phone.send('onReminder'))
   expect(phone.notices).toEqual([
-    expect.objectContaining({ title: 'Your videos from YouTube are waiting' }),
+    expect.objectContaining({
+      title: 'Your videos from YouTube are waiting',
+      sound: 'needs-you',
+    }),
   ])
   Object.assign(AppState, { currentState: before })
   expect(await screen.findByText('Try 1 video from YouTube again?')).toBeOnTheScreen()

@@ -47,6 +47,7 @@ import {
   usePlace,
   type Place,
 } from './store/place-store'
+import { tellBySound } from './store/play-sound'
 import { useStatusStore } from './store/status-store'
 import { useTextStore } from './store/text-store'
 import { useColours } from './ui/colours'
@@ -91,6 +92,7 @@ function useConnections(): void {
   useEffect(loadAtStart, [])
   useEffect(watchMotion, [])
 
+  useEffect(() => grabmux.onSound(tellBySound), [])
   // The user tapped a notification.
   useEffect(() => grabmux.onOpenPage(() => showPart(partWithNews())), [])
   useEffect(

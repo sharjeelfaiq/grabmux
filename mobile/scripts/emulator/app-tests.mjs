@@ -11,6 +11,7 @@ import {
   find,
   freezePrograms,
   goHome,
+  heard,
   isWorking,
   look,
   notices,
@@ -29,6 +30,7 @@ import {
   showClip,
   size,
   sleep,
+  soundsPlayed,
   test,
   touch,
   touchBelow,
@@ -59,6 +61,8 @@ test('asks for notifications once, saves the video and opens it', async () => {
   await pressDownload()
   if (api >= 33) await touch('Allow', 20)
   await waitFor('Saved and checked', 90)
+  // The page says it, so there is only the sound.
+  await heard(1)
   picture('saved')
   check(saved().length === before + 1, `In the folder: ${saved().join(', ')}`)
   // Android's own players and galleries take the title and the artist from here.
@@ -86,7 +90,13 @@ test('goes on behind other apps with the screen off, and tells when it ends', as
   await sleep(1500)
   check(!isWorking(), 'The service is still there after the end')
   const shown = notices()
-  check(/ended/.test(shown), 'There is no notification about the end')
+  check(/Saved and checked/.test(shown), 'There is no notification about the end')
+  const [, channel] =
+    new RegExp(`NotificationRecord\\(.*pkg=${APP} .*channel=(\\S+)`).exec(shown) ?? []
+  check(channel === 'saved', `The notification has the category ${channel}`)
+  check(shown.includes(`${APP}/raw/grabmux_saved`), 'It does not have the sound of Grabmux')
+  // The notification plays it, and the app stays silent.
+  check(soundsPlayed() <= 1, 'The sound was played twice')
   writeFileSync(join(results, 'notifications.txt'), shown)
   shell('input keyevent KEYCODE_WAKEUP')
   shell('wm dismiss-keyguard')
@@ -275,3 +285,32 @@ test('keeps the history after Android has ended the app', async () => {
 })
 
 await runTests('app')
+
+test('plays its sounds in Settings, never on Do not disturb, and leads to those of Android', async () => {
+  await openSettings()
+  await touchBelow('What it means: Sounds')
+  await waitFor('Play "Needs you"')
+  picture('sounds')
+  const before = soundsPlayed()
+  await touch('Play "Needs you"')
+  await heard(before + 1)
+  shell('cmd notification set_dnd priority')
+  try {
+    const isOn = () => shell('settings get global zen_mode').trim() === '1'
+    await until(isOn, 'Do not disturb is on', 10)
+    await touch('Play "Saved"')
+    await sleep(1500)
+    check(soundsPlayed() === before + 1, 'A sound was played on Do not disturb')
+  } finally {
+    shell('cmd notification set_dnd all')
+  }
+  await touch('Choose others in Android')
+  const front = () => shell('dumpsys activity activities')
+  const isThere = () => /ResumedActivity: .*com\.android\.settings/.test(front())
+  await until(isThere, 'the settings of Android are there', 20)
+  picture('sounds-in-android')
+  await until(() => find('Needs you') || void scroll(), 'its categories are in the list', 30)
+  shell('input keyevent KEYCODE_BACK')
+  await waitFor('Play "Saved"', 20)
+  await touch('Close')
+})

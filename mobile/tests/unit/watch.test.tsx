@@ -28,6 +28,8 @@ const { useHistoryStore } = jest.requireActual<typeof import('@shared/ui/history
 )
 const { useWatchStore } =
   jest.requireActual<typeof import('@shared/ui/watch-store')>('@shared/ui/watch-store')
+const { tellBySound } =
+  jest.requireActual<typeof import('@/store/play-sound')>('@/store/play-sound')
 const { goBack } = jest.requireActual<typeof import('@/store/place-store')>('@/store/place-store')
 const { WatchPage } = jest.requireActual<typeof import('@/pages/watch-page')>('@/pages/watch-page')
 
@@ -259,4 +261,14 @@ it('cuts off at most a quarter of an upright video, and nothing of any other', (
   expect(fillsScreen({ width: 1080, height: 1350 }, upright)).toBe(false)
   expect(fillsScreen({ width: 1920, height: 1080 }, upright)).toBe(false)
   expect(fillsScreen({ width: 1080, height: 1920 }, { width: 2400, height: 1080 })).toBe(false)
+})
+
+it('is not disturbed by a sound of Grabmux while it plays', async () => {
+  phone.sounds = []
+  await open()
+  tellBySound('saved')
+  expect(phone.sounds).toEqual([])
+  await act(() => watch().change({ isPaused: true }))
+  tellBySound('saved')
+  expect(phone.sounds).toEqual(['saved'])
 })

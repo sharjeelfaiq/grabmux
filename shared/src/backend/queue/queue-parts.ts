@@ -19,6 +19,8 @@ export interface QueueRun {
   stop: QueueState['stop']
   /** The user wanted it to pause at this time. */
   isPaused?: boolean
+  /** Only a terminal or an AI app wanted these videos, and it says itself what became of them. */
+  isQuiet?: boolean
 }
 
 /** What the queue needs from the parts around it. */

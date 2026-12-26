@@ -5,6 +5,7 @@ import { keepPlayers } from '@shared/backend/engines/keep-player'
 import { look } from '../engine/local-minute'
 import { serveStreams, type LocalStreams } from '../engine/local-stream'
 import { ffmpeg, ffprobe } from '../engine/local-video'
+import { listen } from './heard'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
 import {
@@ -84,6 +85,7 @@ async function record() {
 const end = async () => process.kill(await app.evaluate(() => process.pid), 'SIGKILL')
 
 test('records a running stream until the user ends it', async () => {
+  const heard = await listen(page)
   await pasteLink(page, 'https://www.youtube.com/live/localvid_01')
   await expect(panel(page)).toContainText('Live now', { timeout: 40_000 })
   await expect(panel(page).getByRole('radio', { name: /^Best, 180p/ })).toBeVisible()
@@ -100,6 +102,7 @@ test('records a running stream until the user ends it', async () => {
   await recording().getByRole('button', { name: 'Stop and save' }).click()
   await expect(lastDownload(page)).toContainText('Saved and checked', { timeout: 40_000 })
   await expect(await savedTiles(page)).toHaveCount(1)
+  await expect.poll(heard).toEqual(['saved'])
   const files = readdirSync(folder)
   expect(files).toEqual([FILE])
   const { codecs, seconds } = look(join(folder, files[0]!))

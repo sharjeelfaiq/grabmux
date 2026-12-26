@@ -11,6 +11,7 @@ import type { BackendOptions } from '../options'
 import { PlannedDownloads } from '../planned/look-for-planned'
 import { videoForPage } from '../reading/video-for-page'
 import type { Reading, Readings } from '../reading/readings'
+import type { Tell } from '../teller'
 import { canFetchParts, detailsOfPart } from '../video/cut-part'
 import { estimateDownload, usableQuality } from '../video/qualities'
 import type { VideoDetails } from '../video/parse-details'
@@ -27,7 +28,14 @@ import { Schedule } from './schedule'
 
 type QueueOptions = Pick<
   BackendOptions,
-  'queue' | 'settings' | 'pictures' | 'kept' | 'queuePauseMs' | 'mayStartQueue' | 'isWoken'
+  | 'queue'
+  | 'settings'
+  | 'pictures'
+  | 'kept'
+  | 'queuePauseMs'
+  | 'mayStartQueue'
+  | 'isWoken'
+  | 'remindsWhenClosed'
 >
 
 /** Between two videos of one site. */
@@ -54,10 +62,10 @@ export class VideoQueue {
     closing: AbortSignal,
     onChange: (state: QueueState) => void,
     onEnd: (run: QueueRun) => void,
-    /** Called when the downloads begin to wait for the connection. */
+    /** The downloads begin to wait for the connection. */
     onHold: () => void,
-    /** Tells what became of a stream that Grabmux waited for. */
-    notify: BackendOptions['notify'],
+    /** Tells what became of a planned stream. */
+    notify: Tell,
   ) {
     this.download = new QueuedDownload(
       readings,
@@ -75,7 +83,7 @@ export class VideoQueue {
         failed.add({ id, title }, { quality, subtitles }, failure),
       onEnd: (run) => {
         this.schedule.queueEnded()
-        onEnd(run)
+        onEnd({ ...run, isQuiet: this.details.endRun() })
       },
       plans: () => ({
         schedule: this.schedule.state ?? undefined,
@@ -121,7 +129,7 @@ export class VideoQueue {
       notify,
     })
     this.reminders = new Reminders({
-      settings: options.settings,
+      ...options,
       items: () => options.queue.list(),
       onChange: () => this.queue.report(),
       notify,
@@ -146,7 +154,7 @@ export class VideoQueue {
     return this.queue.state().items.find(({ state }) => state === 'running')?.title
   }
 
-  /** The job of the queued download that is running, or was the last. */
+  /** The job of the download that runs, or was the last. */
   get jobId(): string | undefined {
     return this.download.jobId
   }

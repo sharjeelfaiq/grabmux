@@ -55,6 +55,15 @@ The parts get what they need when they are made. Only `Backend` knows all of the
 - `desktop/src/renderer/src/` and `mobile/src/` have the pages and components of each app. They draw,
   and leave the rest to the stores.
 
+## The sounds
+
+`shared/src/sounds.ts` says which moment has which sound, and `shared/sounds/raw/` has the two files.
+`npm run sounds` in `shared/` draws them again. [design/README.md](design/README.md#sound) has the reasons.
+
+`shared/src/backend/teller.ts` decides whether a message is heard, and gives it to the app. On Windows
+`desktop/src/main/notifications.ts` shows it and the window plays the sound. On Android the sound belongs to
+a category of notifications, which `Sounds.kt` makes.
+
 ## The window on Windows
 
 `desktop/src/main/window/` makes the window and the icon beside the clock, and hides a minimised window.

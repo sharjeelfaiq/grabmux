@@ -22,7 +22,11 @@ export const phone = {
   /** Chosen folders by address. */
   folders: new Map<string, { path: string; name: string; freeBytes: number | null }>(),
   freeBytes: 50e9,
-  notices: [] as { title: string; body: string; page: string }[],
+  notices: [] as { title: string; body: string; page: string; sound: string | null }[],
+  /** Those without a notification, because the app was in front. */
+  sounds: [] as string[],
+  isInNoticeSettings: false,
+  alarmSound: null as string | null,
   /** Whether the connection costs data. Told only while the app watches it. */
   connection: 'free' as 'free' | 'costs-data' | 'none',
   isWatchingConnection: false,
@@ -253,7 +257,12 @@ const engine = {
   updateWork: async (title: string, text: string, percent: number | null) =>
     void phone.work.push({ title, text, percent }),
   endWork: async () => void (phone.isWorking = false),
-  setAlarm: async (at: number | null) => void (phone.alarmAt = at),
+  setAlarm: async (
+    ...[at, , , , sound]: [number | null, string, string, string, string | null]
+  ) => {
+    phone.alarmAt = at
+    phone.alarmSound = sound
+  },
   setReminder: async (at: number | null, title: string) =>
     void (phone.reminder = at === null ? null : { at, title }),
   showWaiting: async (text: string | null) => void (phone.waiting = text),
@@ -272,8 +281,10 @@ const engine = {
   isWoken: () => phone.isWoken,
   canStartOnTime: async () => phone.canStartOnTime,
   askToStartOnTime: async () => void (phone.canStartOnTime = true),
-  notify: async (title: string, body: string, page: string) =>
-    void phone.notices.push({ title, body, page }),
+  notify: async (title: string, body: string, page: string, sound: string | null) =>
+    void phone.notices.push({ title, body, page, sound }),
+  openNoticeSettings: async () => void (phone.isInNoticeSettings = true),
+  playSound: async (sound: string) => void phone.sounds.push(sound),
   async watchHeadphones(isWanted: boolean) {
     phone.isWatchingHeadphones = isWanted
   },

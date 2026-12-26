@@ -180,19 +180,21 @@ class GrabmuxEngineModule : Module() {
       QueueAlarm.isOpening = false
       WorkService.stop(context)
     }
-    AsyncFunction("setAlarm") { at: Double?, title: String, reminder: String, body: String ->
-      QueueAlarm.set(context, at, title, reminder, body)
+    AsyncFunction("setAlarm") { at: Double?, title: String, reminder: String, body: String, sound: String? ->
+      QueueAlarm.set(context, at, title, reminder, body, sound)
     }
-    AsyncFunction("setReminder") { at: Double?, title: String, body: String ->
-      QueueAlarm.setReminder(context, at, title, body)
+    AsyncFunction("setReminder") { at: Double?, title: String, body: String, sound: String? ->
+      QueueAlarm.setReminder(context, at, title, body, sound)
     }
     AsyncFunction("showWaiting") { text: String? -> Notices.showWaiting(context, text) }
     Function("isWoken") { QueueAlarm.isOpening }
     AsyncFunction("canStartOnTime") { QueueAlarm.canBeExact(context) }
     AsyncFunction("askToStartOnTime") { QueueAlarm.askForExact(context) }.runOnQueue(Queues.MAIN)
-    AsyncFunction("notify") { title: String, body: String, page: String ->
-      Notices.show(context, title, body, page)
+    AsyncFunction("notify") { title: String, body: String, page: String, sound: String? ->
+      Notices.show(context, title, body, page, sound)
     }
+    AsyncFunction("playSound") { sound: String -> Sounds.play(context, sound) }
+    AsyncFunction("openNoticeSettings") { Notices.openSettings(context) }.runOnQueue(Queues.MAIN)
 
     // Whether the connection costs data, only while the user wants downloads to wait
     AsyncFunction("watchConnection") { isWanted: Boolean -> connections.watch(isWanted) }.runOnQueue(Queues.MAIN)

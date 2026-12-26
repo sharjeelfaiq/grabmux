@@ -90,6 +90,7 @@ describe('openDatabase', () => {
       defaultContainer: 'mp4',
       theme: 'system',
       notifications: true,
+      sounds: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
       proxy: 'system',

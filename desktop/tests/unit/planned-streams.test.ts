@@ -20,6 +20,7 @@ let found: Found
 /** When it was asked, in minutes before or after the planned start. */
 let looks: number[]
 let done: string[]
+let moments: string[]
 let obstacle: string | undefined
 const open = (isWoken = false) =>
   new PlannedStreams({
@@ -33,7 +34,10 @@ const open = (isWoken = false) =>
     record: () => Promise.resolve(void done.push('record')),
     save: () => void done.push('save'),
     onChange: () => undefined,
-    notify: ({ title }) => void done.push(title),
+    notify: ({ title, moment }) => {
+      done.push(title)
+      moments.push(moment)
+    },
   })
 const stream = (change: Partial<PlannedFacts> = {}): PlannedFacts => ({
   ...{ videoId: 'kites_00001', title: 'Red kites', startsAt: EVENING, isPremiere: false },
@@ -51,6 +55,7 @@ beforeEach(() => {
   found = { status: 'planned', startsAt: EVENING }
   looks = []
   done = []
+  moments = []
   obstacle = undefined
   streams = open()
 })
@@ -70,6 +75,7 @@ describe('a stream that starts on time', () => {
     await pass(HOUR)
     expect(looks).toEqual([-60, 0])
     expect(done).toEqual(['record', 'Recording a stream'])
+    expect(moments).toEqual(['A recording begins'])
     expect(streams.items).toEqual([])
     expect(streams.nextLook).toBeUndefined()
   })
@@ -97,6 +103,7 @@ describe('a stream that starts late', () => {
     await pass(5 * HOUR)
     expect(looks).toHaveLength(length)
     expect(done).toEqual(['A stream was not recorded'])
+    expect(moments).toEqual(['A planned stream was not recorded'])
   })
 
   it('shows the new time when the start was moved', async () => {
@@ -197,6 +204,14 @@ describe('Grabmux and the device', () => {
     await pass(HOUR)
     expect(looks).toEqual([])
     expect(plannedTexts(only()!).next).toContain('Grabmux was closed')
+  })
+
+  it('tells once when the PC slept through the start', async () => {
+    streams.add(stream())
+    vi.setSystemTime(EVENING + HOUR)
+    await pass(HOUR)
+    expect(only()).toMatchObject({ phase: 'over', end: 'missed' })
+    expect(moments).toEqual(['A planned stream was not recorded'])
   })
 
   it('goes on after a short break, and with a premiere after any', async () => {

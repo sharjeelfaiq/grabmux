@@ -3,6 +3,7 @@ import {
   LINK_EVENT,
   PAGE_EVENT,
   QUEUE_EVENT,
+  SOUND_EVENT,
   type LicenceName,
   type NoticePage,
   type RequestName,
@@ -148,7 +149,7 @@ export function startBackend(options: StartOptions) {
   const alarm = new QueueAlarm(
     () => backend.startPlanned(),
     () => backend.nextLook,
-    () => settings.get().notifications,
+    () => settings.get(),
   )
   const planned = new PlannedNotice()
   const isWoken = engine.isWoken()
@@ -241,6 +242,7 @@ export function startBackend(options: StartOptions) {
       events.send(DOWNLOAD_EVENT, event)
     },
     isWoken,
+    remindsWhenClosed: true,
     mayStartQueue: () => AppState.currentState === 'active',
     sendQueue: (queue) => {
       alarm.update(queue)
@@ -251,11 +253,10 @@ export function startBackend(options: StartOptions) {
       events.send(QUEUE_EVENT, queue)
     },
     keepAwake: work.keepAwake,
-    notify: ({ title, body, page }) => {
+    notify: ({ title, body, page }, { sound, mayShow }) => {
       // The page itself tells the user when Grabmux is in front.
-      if (AppState.currentState !== 'active') {
-        void engine.notify(title, body, page).catch(() => undefined)
-      }
+      if (AppState.currentState === 'active') return sound && events.send(SOUND_EVENT, sound)
+      if (mayShow) void engine.notify(title, body, page, sound).catch(() => undefined)
     },
   })
 
@@ -281,6 +282,7 @@ export function startBackend(options: StartOptions) {
       return await answerRequest(backend, name, input)
     } finally {
       if (name === 'session:add' && pickedFile) await engine.remove(pickedFile)
+      if (name === 'settings:set') alarm.setAgain()
     }
   }
   const client = createClient(ask, events.listen)
