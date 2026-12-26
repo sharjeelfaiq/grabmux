@@ -52,6 +52,7 @@ arrangement of its device.
   shows one, and its lines unfold in place, as in the settings of Windows 11. The lists on Downloading,
   like Planned, unfold there in the same way.
 - A message says what happened and what to do next. The log and the report are one press deeper.
+- [functions.md](functions.md) says where each function is, and which tests use it there.
 
 ## Logo
 
