@@ -1,14 +1,14 @@
 import type { BrowserWindow, Notification } from 'electron'
+import type { Notice } from '@shared/backend/notices'
 import { bringBack } from './window/bring-back'
 
 type NoticeWindow = Pick<
   BrowserWindow,
   'isFocused' | 'isMinimized' | 'restore' | 'show' | 'focus' | 'webContents'
 >
-export type Notify = (
-  text: { title: string; body: string },
-  open: (window: NoticeWindow) => void,
-) => void
+/** Where a click leads is decided by the one who tells it. */
+export type WindowsNotice = Omit<Notice, 'page'>
+export type Notify = (notice: WindowsNotice, open: (window: NoticeWindow) => void) => void
 
 /**
  * Shows Windows notifications while Grabmux is not in front. A click brings it there, and then

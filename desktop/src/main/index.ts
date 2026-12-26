@@ -155,7 +155,11 @@ function startBackend(): void {
     () => mainWindow?.isFocused() ?? false,
     (link) =>
       showNotification(
-        { title: 'You copied a video link', body: 'Click here to save the video with Grabmux.' },
+        {
+          title: 'You copied a video link',
+          body: 'Click here to save the video with Grabmux.',
+          moment: 'A video link was copied',
+        },
         (window) => {
           waitingLink = link
           window.webContents.send(LINK_EVENT)

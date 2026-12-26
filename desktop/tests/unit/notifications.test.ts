@@ -15,12 +15,14 @@ it('names the video that was saved or not, and is silent after a cancel', () => 
     title: 'Saved and checked',
     body: 'Clip',
     page: 'download',
+    moment: 'A download or a recording was saved',
   })
   const failed = { type: 'failed', jobId, failure, canResume: false, canMergeAgain: false } as const
   expect(downloadNotice('Clip', failed)).toEqual({
     title: FAILURES.private.title,
     body: 'Not saved: Clip',
     page: 'download',
+    moment: 'A download was not saved',
   })
   expect(downloadNotice('Clip', { type: 'cancelled', jobId })).toBeUndefined()
 })
@@ -31,7 +33,9 @@ it.each([
   [2, 1, '2 videos saved, 1 not saved'],
   [0, 2, '2 not saved'],
 ])('sums up a queue with %i saved and %i failed', (saved, failed, body) => {
-  const notice = { title: 'The queue has ended', body, page: 'queue' }
+  const moment =
+    failed > 0 ? 'The queue ended, and some were not saved' : 'The whole queue was saved'
+  const notice = { title: 'The queue has ended', body, page: 'queue', moment }
   expect(queueNotice({ saved, failed, stop: null })).toEqual(notice)
 })
 
@@ -61,7 +65,9 @@ function setUp(state: { focused?: boolean; minimized?: boolean; closed?: boolean
     () => (state.closed ? undefined : (window as never)),
     () => ({ on: events.on.bind(events), show }) as never,
   )
-  notify({ title: 'Title', body: 'Body' }, () => did.push('open queue'))
+  notify({ title: 'Title', body: 'Body', moment: 'The queue stopped' }, () =>
+    did.push('open queue'),
+  )
   return { state, did, show, click: () => events.emit('click') }
 }
 

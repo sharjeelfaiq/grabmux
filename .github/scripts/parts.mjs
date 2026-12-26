@@ -11,7 +11,14 @@ import { appendFileSync } from 'node:fs'
  */
 export const PARTS = {
   repository: [':(glob)*.md', 'docs', '.github', '.prettierrc.json'],
-  shared: ['shared', 'notice.json', '.prettierrc.json', '.github/workflows/shared.yml'],
+  shared: [
+    'shared',
+    'notice.json',
+    // The tests compare its tables with the code.
+    'docs/design/README.md',
+    '.prettierrc.json',
+    '.github/workflows/shared.yml',
+  ],
   desktop: [
     'desktop',
     'shared',

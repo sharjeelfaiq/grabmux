@@ -12,6 +12,9 @@ Electron's and Chromium's notices are beside `Grabmux.exe`. Notices for the npm 
 are made during the build from the packages that are really in it
 (`desktop/scripts/licences.ts`). The build stops when a package has no licence text.
 
+The two sounds in `shared/sounds/` are our own. `shared/scripts/make-sounds.ts` calculates them, and
+nothing in them comes from somebody else. They have the licence of Grabmux.
+
 ## The Android app
 
 It starts these programs as separate programs. Their versions, addresses and checksums are in
