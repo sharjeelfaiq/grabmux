@@ -6,10 +6,9 @@ export const HELP_PAGE = `${WEBSITE}/help`
 export const FEEDBACK_PAGE =
   'https://github.com/sharjeelfaiq/grabmux/issues/new?template=feedback.yml'
 /**
- * The form for reports without an account, such as tally.so/r/abc123 with https:// before it. While it is empty, the
- * apps and the website offer only the form on GitHub. docs/reports.md says how to make it. Nothing is
- * ever added to this address.
+ * The owner's form for reports without an account. If it is ever empty, the apps and the website offer
+ * only the form on GitHub. docs/reports.md says how it is made. Nothing is ever added to this address.
  */
-export const REPORT_PAGE: string = ''
+export const REPORT_PAGE: string = 'https://tally.so/r/xVZbZd'
 /** Windows shows notifications only for the name in the Start menu entry: appId in electron-builder.yml. */
 export const APP_ID = 'com.grabmux.app'

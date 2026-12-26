@@ -30,7 +30,10 @@ It has not been tested on Windows 10.
 
 ## Tell us how it went
 
-[Fill in the feedback form](https://github.com/sharjeelfaiq/grabmux/issues/new?template=feedback.yml)
+Report a problem in [our form](https://tally.so/r/xVZbZd). It needs no account, and only the maker of
+Grabmux reads your answers.
+
+You can also [fill in the feedback form on GitHub](https://github.com/sharjeelfaiq/grabmux/issues/new?template=feedback.yml)
 to report a problem, suggest a change or say what worked. You need a free GitHub account, and
 your answers are public.
 

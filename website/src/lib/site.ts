@@ -16,7 +16,7 @@ const releases = saved as unknown as Releases
 export const { newest, android, versions } = releases
 
 /** The day the privacy, terms and licence pages were last changed. */
-export const LEGAL_CHANGED = '2026-12-25'
+export const LEGAL_CHANGED = '2026-12-26'
 
 /** Whether the newest version is one of those that SITES_SINCE in releases.ts explains. */
 export const hasSites = isSinceSites(newest.version)
