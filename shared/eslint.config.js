@@ -1,5 +1,6 @@
 import js from '@eslint/js'
 import tseslint from 'typescript-eslint'
+import { hermesRule } from './hermes-rule.js'
 
 export default tseslint.config(
   { ignores: ['node_modules'] },
@@ -8,6 +9,7 @@ export default tseslint.config(
   {
     files: ['src/**/*.ts'],
     rules: {
+      ...hermesRule,
       // This code runs in the desktop app, in the Android app and on the website.
       'no-restricted-imports': [
         'error',
