@@ -552,7 +552,7 @@ and their video safe (GM-249):
 - The main button is "Keep it and remind me later". The video waits in the queue, and Grabmux tells the
   user four hours later, or at 9 in the morning in place of the night. If the queue stopped, the button
   is "Remind me later". The site is asked nothing before the user presses "Try again". On Windows,
-  Grabmux has to be open for the notification. Otherwise the page shows it at the next start.
+  Grabmux has to be open for the notification. Otherwise it comes at the next start, once.
 - To try now, it names one step: another connection like the hotspot of a phone, with a word about
   mobile data. A VPN and the optional sign-in with a spare account are under "Other things to try".
   Lists have no sign-in there, because they are always read as a guest. It says that nothing of this is

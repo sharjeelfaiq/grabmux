@@ -6,6 +6,7 @@ import { serveStreams } from '../engine/local-stream'
 import { ffmpeg, ffprobe } from '../engine/local-video'
 import { linkOf } from './fake-details'
 import { fakeEngine, type Behaviour } from './fake-engine'
+import { listen } from './heard'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
 import { button, lastDownload, now, panel, queueRows, savedTiles, saveTo, unfold } from './screen'
@@ -141,6 +142,7 @@ test('records a stream by itself when it starts, also after its start was moved'
     }),
   )
   await saveTo(app, page, folder)
+  const heard = await listen(page)
   await page.evaluate(() =>
     grabmux.waitForPlanned({
       ...{ videoId: 'localvid_01', title: 'A stream', isPremiere: false },
@@ -159,8 +161,11 @@ test('records a stream by itself when it starts, also after its start was moved'
   const recording = page.getByRole('region', { name: 'Recording now' })
   await expect(recording).toContainText(/Recording, .* so far/, { timeout: 60_000 })
   await expect(list()).toHaveCount(0)
+  // A sound at the start would be heard in the middle of the stream.
+  expect(await heard()).toEqual([])
   await recording.getByRole('button', { name: 'Stop and save' }).click()
   await expect(lastDownload(page)).toContainText('Saved and checked', { timeout: 40_000 })
+  await expect.poll(heard).toEqual(['saved'])
   expect(readdirSync(folder)).toEqual([expect.stringMatching(/^A stream .*\[localvid_01\]\.mp4$/)])
   await expect(now(page)).toHaveCount(0)
   streams.server.closeAllConnections()

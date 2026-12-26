@@ -96,6 +96,8 @@ export interface BackendOptions {
    * its alarm can start work. It calls startPlanned.
    */
   mayStartQueue?: () => boolean
+  /** Android reminds the user by itself when Grabmux is closed. */
+  remindsWhenClosed?: boolean
   /** Android has opened Grabmux only for this. */
   isWoken?: boolean
   /** Deletes a file that Grabmux saved at this time. On Windows it goes to the Recycle Bin. */

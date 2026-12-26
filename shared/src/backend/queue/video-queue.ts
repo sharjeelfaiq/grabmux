@@ -28,7 +28,14 @@ import { Schedule } from './schedule'
 
 type QueueOptions = Pick<
   BackendOptions,
-  'queue' | 'settings' | 'pictures' | 'kept' | 'queuePauseMs' | 'mayStartQueue' | 'isWoken'
+  | 'queue'
+  | 'settings'
+  | 'pictures'
+  | 'kept'
+  | 'queuePauseMs'
+  | 'mayStartQueue'
+  | 'isWoken'
+  | 'remindsWhenClosed'
 >
 
 /** Between two videos of one site. */
@@ -57,7 +64,7 @@ export class VideoQueue {
     onEnd: (run: QueueRun) => void,
     /** Called when the downloads begin to wait for the connection. */
     onHold: () => void,
-    /** Tells what became of a stream that Grabmux waited for. */
+    /** Tells what became of a planned stream. */
     notify: Tell,
   ) {
     this.download = new QueuedDownload(
@@ -122,7 +129,7 @@ export class VideoQueue {
       notify,
     })
     this.reminders = new Reminders({
-      settings: options.settings,
+      ...options,
       items: () => options.queue.list(),
       onChange: () => this.queue.report(),
       notify,

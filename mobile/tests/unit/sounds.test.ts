@@ -97,6 +97,19 @@ withEngine('the sounds', () => {
     expect(phone.notices).toMatchObject([{ title: 'The queue stopped', sound: 'needs-you' }])
   })
 
+  it('call the user once for a planned stream that was missed', async () => {
+    const client = await start()
+    appIs('background')
+    const startsAt = Date.now() - 60 * 60 * 1000
+    const planned = { videoId: 'works_00001', title: 'Red kites', startsAt, isPremiere: false }
+    await client.waitForPlanned(planned)
+    // Android calls again and again, for the queue and for reminders too.
+    for (let i = 0; i < 3; i++) phone.send('onReminder')
+    expect(phone.notices).toMatchObject([
+      { title: 'A stream was not recorded', body: 'Red kites', sound: 'needs-you' },
+    ])
+  })
+
   it('are silent when the user stops it', async () => {
     const client = await start()
     appIs('background')

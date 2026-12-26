@@ -241,6 +241,7 @@ export function startBackend(options: StartOptions) {
       events.send(DOWNLOAD_EVENT, event)
     },
     isWoken,
+    remindsWhenClosed: true,
     mayStartQueue: () => AppState.currentState === 'active',
     sendQueue: (queue) => {
       alarm.update(queue)

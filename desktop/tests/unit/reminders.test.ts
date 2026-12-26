@@ -15,8 +15,9 @@ let videos: string[]
 let notices: Notice[]
 let changes: number
 let reminders: Reminders
-const open = () =>
+const open = (remindsWhenClosed = false) =>
   new Reminders({
+    remindsWhenClosed,
     settings,
     items: () => videos.map((videoId) => ({ videoId, state: 'waiting' })),
     onChange: () => changes++,
@@ -54,7 +55,7 @@ it('tells the user once, names the site, and keeps the warning', () => {
   pass(4 * HOUR - 60_000)
   expect(notices).toEqual([])
   pass(2 * 60_000)
-  expect(notices).toEqual([expect.objectContaining({ page: 'queue' })])
+  expect(notices).toEqual([expect.objectContaining({ page: 'queue', moment: 'A reminder is due' })])
   expect(notices[0]!.title).toBe('Your videos from YouTube are waiting')
   pass(48 * HOUR)
   expect(notices).toHaveLength(1)
@@ -84,14 +85,27 @@ it('can be put off, and is told again then', () => {
   expect(notices).toHaveLength(2)
 })
 
-it('shows after a restart what became due meanwhile, without a late notification', () => {
+it.each([
+  ['tells once after a restart what became due meanwhile', false, 1],
+  ['leaves that to the system when it has told the user already', true, 0],
+])('%s', (_name, remindsWhenClosed, times) => {
   reminders.set(wanted)
   reminders.close()
   vi.setSystemTime(at(20))
-  reminders = open()
+  for (let i = 0; i < 2; i++) {
+    reminders = open(remindsWhenClosed)
+    pass(HOUR)
+    expect(reminders.list()).toEqual([{ site: 'youtube', at: at(16, 20), isDue: true }])
+    expect(notices).toHaveLength(times)
+    reminders.close()
+  }
+})
+
+it('tells once after the PC was asleep', () => {
+  reminders.set(wanted)
+  vi.setSystemTime(at(20))
   pass(HOUR)
-  expect(reminders.list()).toEqual([{ site: 'youtube', at: at(16, 20), isDue: true }])
-  expect(notices).toEqual([])
+  expect(notices).toHaveLength(1)
 })
 
 it('ends when the site has answered, or no video of it waits any more', () => {
