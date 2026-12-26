@@ -115,6 +115,7 @@ for (const [kind, port] of [
     await withOwnServer({ name: `proxy-${kind}`, ...servers }, async (client) => {
       const typed = { address: `${kind}://127.0.0.1:${port}`, user: 'eva' }
       try {
+        // The site opens its port after the two proxies, so all three are there then.
         await until(async () => (await engine.reach(READY)) === 'yes', 'The start of the servers')
         same(await engine.reach(FILE), 'no', 'Without the proxy')
         const wrong = await client.saveProxy({ ...typed, password: 'wrong' })
