@@ -1,5 +1,6 @@
 import { AppPicture, PhonePicture } from '@/components/app-picture'
 import { DownloadButtons } from '@/components/download-buttons'
+import { DownloadCount } from '@/components/download-count'
 import { LinesFromAbove, LinesInto } from '@/components/joining-lines'
 import { OpenField } from '@/components/open-field'
 import { PermissionRule } from '@/components/parts'
@@ -35,6 +36,7 @@ export function Hero() {
             <DownloadButtons />
           </div>
           <Versions />
+          <DownloadCount />
         </div>
         {/* They run into the picture of the phone. Without one, they end beside the text. */}
         <LinesInto

@@ -1,0 +1,55 @@
+name: Count the downloads
+
+# Once a week it writes the number of downloads into the branch "downloads", because GitHub gives only
+# a running total. Nothing goes to main. If GitHub does not answer, this fails, nothing is written, and
+# GitHub tells the owner by email (docs/maintenance.md).
+on:
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+  # A change to this workflow is tried at once.
+  push:
+    branches: [main]
+    paths: ['.github/workflows/downloads.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: downloads
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Get the record, or begin one
+        run: |
+          if git ls-remote --exit-code origin refs/heads/downloads > /dev/null; then
+            git fetch --depth 1 origin downloads
+            git worktree add record FETCH_HEAD
+          else
+            git worktree add --orphan -b downloads record
+          fi
+      - name: Count
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          node website/scripts/count-downloads.ts record < "$RUNNER_TEMP/releases.json"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Save the record
+        working-directory: record
+        run: |
+          git add downloads.json README.md total.svg
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Downloads on $(date -u +%F)"
+          git push origin HEAD:refs/heads/downloads

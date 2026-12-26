@@ -52,7 +52,11 @@ const answers: unknown = saved
   ? await readSaved(saved)
   : { latest: await ask(`${API}/latest`), all: await ask(`${API}?per_page=100`) }
 const releases = readReleases(answers)
-await writeFile(path.join(generated, 'releases.json'), JSON.stringify(releases, null, 2))
+const countedOn = new Date().toISOString().slice(0, 10)
+await writeFile(
+  path.join(generated, 'releases.json'),
+  JSON.stringify({ ...releases, countedOn }, null, 2),
+)
 
 // ---- Colours
 

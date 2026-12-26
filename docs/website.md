@@ -24,6 +24,7 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | Fact                                           | Source                                                                                      |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Version, date, size, checksum, installer, news | GitHub's newest published releases, read by `website/scripts/prepare.ts`                    |
+| Number of downloads, from 1,000 on             | The same answer of GitHub, counted by `website/src/lib/downloads.ts`                        |
 | Colours                                        | `desktop/src/renderer/src/styles.css`                                                       |
 | Logo, icon and pictures                        | `docs/design` and `desktop/build/icon.ico`                                                  |
 | Name, project address and feedback forms       | `shared/src/app-info.ts`                                                                    |

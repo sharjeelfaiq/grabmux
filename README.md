@@ -12,6 +12,8 @@ It runs on your computer. There is no Grabmux server and no account.
 
 **[Download Grabmux for Windows 11 or Android](https://grabmux.app/download)**
 
+![Number of downloads from GitHub, shown from 1,000 on](https://raw.githubusercontent.com/sharjeelfaiq/grabmux/downloads/total.svg)
+
 The website, https://grabmux.app, also has [help](https://grabmux.app/help) for each message that
 the app can show.
 

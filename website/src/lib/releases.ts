@@ -1,6 +1,7 @@
 import { compareVersions } from '../../../shared/src/backend/engines/version.ts'
 import { androidVersion } from '../../../shared/src/release-tags.ts'
 import { z } from 'zod'
+import { countDownloads, totalOf } from './downloads.ts'
 
 /**
  * The first version that has the design of GM-139, saves from TikTok, Facebook and Instagram and
@@ -25,6 +26,7 @@ const assetSchema = z.object({
   name: z.string(),
   size: z.int().positive(),
   digest: z.string().nullable().optional(),
+  download_count: z.int().optional().catch(undefined),
   browser_download_url: z.string(),
 })
 const releaseSchema = z.object({
@@ -61,6 +63,8 @@ export interface Releases {
   /** Null until the first Android version is published. The pages then speak only of Windows. */
   android: AppFile | null
   versions: PublishedVersion[]
+  /** Null if GitHub did not say it. The pages are then built without the number. */
+  downloads: number | null
 }
 
 const isPublished = ({ draft, prerelease, published_at }: Release) =>
@@ -89,7 +93,9 @@ export function readReleases(answers: unknown): Releases {
       }
     })
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+  const counts = countDownloads(all)
   return {
+    downloads: counts && totalOf(counts),
     newest: appFile(latest, latest.tag_name, `Grabmux-Setup-${latest.tag_name}.exe`),
     android: android ? androidFile(android) : null,
     versions,

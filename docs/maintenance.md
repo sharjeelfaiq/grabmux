@@ -606,6 +606,22 @@ Then look at the website:
   shows those of the new design (`docs/design/new`) by itself from the version in `SITES_SINCE` on.
   README.md does not, so change its two pictures with that release.
 
+### The number of downloads
+
+GitHub counts the downloads of each file, but only as a running total. Every Monday the workflow "Count the
+downloads" writes the totals into the branch
+[downloads](https://github.com/sharjeelfaiq/grabmux/tree/downloads): for each version, for Windows and
+Android, and what is new since the last time. To count at once, start the workflow by hand.
+
+- If it fails, GitHub sends you an email, and that week is missing in the record. Start it by hand. It never
+  writes zero for a number that it did not get.
+- The home page and the README show the total from 1,000 downloads on. The limit is `SHOWN_FROM` in
+  `website/src/lib/downloads.ts`. The README shows a picture that the workflow draws, which is empty until then.
+- The number is taken when the website is built. `needs-build.ts` has it built again when the number is a
+  week old.
+- Say "downloads" and never "users". Updates and repeated downloads count too, and so do the tests on GitHub
+  that install a published version.
+
 ### Update its packages
 
 Every three months, together with those of the app. In `website/`:
