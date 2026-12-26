@@ -10,6 +10,9 @@ import type { SettingsGroup } from './settings-choices'
 /** The downloads, what waits and what was saved are all on the page Home. */
 export type Page = 'home' | 'settings' | 'sites' | 'about'
 
+/** The parts of Home: what was saved, and what is being saved or waits. */
+export type HomePart = 'saved' | 'downloading'
+
 /** Some pages are a part of Settings. */
 export const pageAbove = (page: Page): Page =>
   page === 'about' || page === 'sites' ? 'settings' : 'home'
@@ -22,11 +25,13 @@ type SponsorSettings = Pick<Settings, 'sponsorParts' | 'sponsorKinds' | 'sponsor
 
 interface AppState {
   page: Page
+  part: HomePart
   /** Which part of Settings is open, also after its other pages. */
   settingsGroup: SettingsGroup
   /** Null until the backend has answered. */
   settings: SettingsReply | null
   openPage: (page: Page) => void
+  openPart: (part: HomePart) => void
   openGroup: (settingsGroup: SettingsGroup) => void
   loadSettings: () => Promise<void>
   chooseSaveFolder: () => Promise<void>
@@ -58,9 +63,11 @@ interface AppState {
 
 export const useAppStore = create<AppState>((set) => ({
   page: 'home',
+  part: 'saved',
   settingsGroup: 'Saving',
   settings: null,
   openPage: (page) => set({ page }),
+  openPart: (part) => set({ page: 'home', part }),
   openGroup: (settingsGroup) => set({ settingsGroup }),
   loadSettings: async () => set({ settings: await grabmux.getSettings() }),
   chooseSaveFolder: async () => set({ settings: await grabmux.chooseSaveFolder() }),

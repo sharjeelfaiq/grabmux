@@ -8,6 +8,7 @@ import { PageLayout } from '../components/page-layout'
 import { Row } from '../components/rows'
 import { Button } from '../ui/button'
 import { Lines } from '../ui/layout'
+import { Logo } from '../ui/logo'
 import { Alert, Text } from '../ui/text'
 
 export function AboutPage() {
@@ -29,7 +30,7 @@ export function AboutPage() {
       {problem && <Alert>{problem}</Alert>}
       <Lines>
         {[
-          <Row key="app" name={APP_NAME}>
+          <Row key="app" name={APP_NAME} control={<Logo size={40} />}>
             <Text>Free software under the GNU General Public License, version 3 or later.</Text>
             {link('grabmux', 'Read the licence')}
             {link(openWebsite, 'Open the website')}

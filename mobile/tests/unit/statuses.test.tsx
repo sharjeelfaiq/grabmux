@@ -70,8 +70,8 @@ const press = (name: string | RegExp, role = 'button') =>
   act(async () => void (await fireEvent.press(screen.getByRole(role as 'button', { name }))))
 async function open() {
   await render(<App />)
-  await waitFor(() => expect(screen.getByRole('button', { name: 'WhatsApp Status' })).toBeTruthy())
-  await press('WhatsApp Status')
+  await waitFor(() => expect(screen.getByRole('tab', { name: 'WhatsApp Status' })).toBeTruthy())
+  await press('WhatsApp Status', 'tab')
   await waitFor(() => expect(screen.queryByText('Looking for statuses...')).toBeNull())
 }
 const names = () =>
@@ -84,8 +84,8 @@ const history = async () =>
 it('has no button for it on a phone without WhatsApp', async () => {
   whatsapp.installed = []
   await render(<App />)
-  await waitFor(() => expect(screen.getByLabelText('Video link')).toBeOnTheScreen())
-  expect(screen.queryByRole('button', { name: 'WhatsApp Status' })).toBeNull()
+  expect(await screen.findByRole('tab', { name: 'Saved' })).toBeOnTheScreen()
+  expect(screen.queryByRole('tab', { name: 'WhatsApp Status' })).toBeNull()
 })
 
 it('asks once for the folder, and explains what it does with it', async () => {
@@ -93,7 +93,7 @@ it('asks once for the folder, and explains what it does with it', async () => {
   await open()
   expect(screen.getByText(/needs your permission/)).toBeOnTheScreen()
   expect(screen.getByText(/changes nothing in the folder and sends nothing/)).toBeOnTheScreen()
-  expect(screen.getByText(/only text or a voice message are not here/)).toBeOnTheScreen()
+  expect(screen.getByText(/only text or a voice message/)).toBeOnTheScreen()
   await press('Choose the folder')
   expect(screen.queryByRole('alert')).toBeNull()
   await press('Choose the folder')
@@ -114,7 +114,7 @@ it('asks once for the folder, and explains what it does with it', async () => {
   expect(screen.getByRole('alert')).toHaveTextContent(/This was not the folder of WhatsApp/)
   whatsapp.folders.set('com.whatsapp', FOLDER)
   await act(async () => void goBack())
-  await press('WhatsApp Status')
+  await press('WhatsApp Status', 'tab')
   await waitFor(() => expect(names()).toHaveLength(2))
 })
 
@@ -138,9 +138,9 @@ it.each([
 
 it('says that WhatsApp is gone when it was removed in the meantime', async () => {
   await render(<App />)
-  await waitFor(() => expect(screen.getByRole('button', { name: 'WhatsApp Status' })).toBeTruthy())
+  await waitFor(() => expect(screen.getByRole('tab', { name: 'WhatsApp Status' })).toBeTruthy())
   whatsapp.installed = []
-  await press('WhatsApp Status')
+  await press('WhatsApp Status', 'tab')
   expect(await screen.findByText(/WhatsApp is not on this phone/)).toBeOnTheScreen()
 })
 
@@ -161,9 +161,10 @@ it('has WhatsApp Business beside it, with a folder of its own', async () => {
 it('saves those with a tick unchanged, marks them, and keeps no link and no person', async () => {
   whatsapp.folders.set('com.whatsapp', FOLDER)
   await open()
-  expect(screen.getByText(/Ask the person who posted it/)).toBeOnTheScreen()
-  expect(screen.getByRole('button', { name: 'Tick what you want to save' })).toBeDisabled()
+  expect(screen.queryByRole('button', { name: /^Save \d/ })).toBeNull()
   await press(/^Video/, 'checkbox')
+  expect(screen.getByText('1 chosen')).toBeOnTheScreen()
+  expect(screen.getByText(/Ask the person who posted it/)).toBeOnTheScreen()
   await press(/^Photo/, 'checkbox')
   await press('Save 2')
   expect(await screen.findByText('Saved 2 files. They are under Saved.')).toBeOnTheScreen()

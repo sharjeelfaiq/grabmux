@@ -2,6 +2,7 @@ import type { Video } from '@shared/api'
 import { linkIn } from '@/backend/opened-link'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import type { ComponentType } from 'react'
+import { linkField } from './screens'
 
 // How a clip is read and what becomes of it is tested in desktop/tests.
 let App: ComponentType
@@ -28,7 +29,7 @@ async function open(link: string, change: Partial<Video> = {}) {
   const reply = { status: 'ok', video: { ...video, ...change } } as const
   jest.spyOn(grabmux, 'readDetails').mockResolvedValue(reply)
   await render(<App />)
-  const field = screen.getByLabelText('Video link')
+  const field = await linkField()
   await act(async () => void (await fireEvent.changeText(field, link)))
   await screen.findByText('Red kites')
 }

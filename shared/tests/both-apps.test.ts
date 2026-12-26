@@ -10,9 +10,14 @@ const ONLY_ONE: Record<string, string> = {
   aiApps: 'Windows: AI apps on a phone cannot start a program there (GM-269)',
   pageAbove: "Android: the phone's own way back",
   showUndoFor: 'Android: the user can ask the phone for more time to read',
-  dayText: 'Android: the day without the time, because a tile is narrow',
   dateInSentence: 'Both: Windows uses it only through other texts',
   clockText: 'Both: Windows uses it only through other texts',
+  ...Object.fromEntries(
+    [
+      ...['openPart', 'shortFacts', 'useMatches', 'isWhole', 'partWithNews', 'useIsQuiet'],
+      ...['useWaitingCount', 'ICONS', 'timeText'],
+    ].map((name) => [name, 'Both: the new look comes to Windows with GM-265']),
+  ),
 }
 
 const top = join(import.meta.dirname, '../..')

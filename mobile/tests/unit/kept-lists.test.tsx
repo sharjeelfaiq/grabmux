@@ -5,6 +5,7 @@ import type { ComponentType } from 'react'
 import { startBackend } from '@/backend/start-backend'
 import { openDatabase } from '@/database/open-database'
 import engine from '../native/engine'
+import { openTab } from './screens'
 
 // The real screen, queue and storage. Only the site is played, see
 // desktop/tests/unit/kept-lists.test.ts for how new videos are found, which both apps share.
@@ -59,6 +60,8 @@ function site(answers: Record<string, string[] | 'gone'>) {
 it('looks for new videos when asked, and saves the chosen ones', async () => {
   const read = site({ Kites: ['fresh_00001', 'fresh_00002'], Boats: 'gone' })
   await render(<App />)
+  await openTab('Downloading')
+  await press('Lists you keep: 2')
   expect(await screen.findByText('Kites, Shorts')).toBeOnTheScreen()
   expect(read).not.toHaveBeenCalled()
   await press('Look for new videos in all')
@@ -74,6 +77,8 @@ it('looks for new videos when asked, and saves the chosen ones', async () => {
   await press('Add to queue')
   await waitFor(() => expect(kept.list().find(({ title }) => title === 'Kites')?.found).toBe(1))
   expect((await grabmux.getQueue()).items.map(({ videoId }) => videoId)).toEqual(['fresh_00002'])
+  // The video is in the list of the downloads, which opened. This line says what is still new.
+  await press('Lists you keep: 1 new video')
   const last = 'Show 1 new video: Kites, Shorts'
   expect(await screen.findByRole('button', { name: last })).toBeOnTheScreen()
 
