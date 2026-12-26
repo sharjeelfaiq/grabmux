@@ -142,6 +142,9 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   pretends to be a picture cannot lead it to another address. It is not kept outside the saved file.
 - Logs leave out stream addresses,
   which contain the user's IP address, and the name of the home folder.
+- The files with the description, the link and the details of a video (GM-188) are written by Grabmux from a short list of
+  public facts. The link is the clean one. yt-dlp's own details file is never saved for the user, because it has stream
+  addresses and headers in it.
 - The optional YouTube sign-in is newer than this ticket's "no account or cookies".
   The owner approved it on 2026-12-22, and its rules are in `AGENTS.md`. It is stored
   encrypted, never logged, and can be deleted. Cookies of other sites in the chosen file

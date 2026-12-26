@@ -31,3 +31,13 @@ test('saves only the subtitles, as a text without times', async () => {
   same(await engine.savedBytes(address), event.bytes, 'The size of the text')
   same(saved.files, undefined, 'Other files')
 })
+
+test('saves the description with the link, and the details', async () => {
+  const { event, saved } = await saveClip({ kind: 'files', extras: ['description', 'details'] })
+  same(event.notes, [], 'What did not work')
+  const files = (saved.files ?? []).map(({ file }) => savedFile(file))
+  const endings = files.map(({ name }) => name.split('.').at(-1))
+  same(endings, ['txt', 'json'], 'The endings')
+  for (const { name, address } of files)
+    check(((await engine.savedBytes(address)) ?? 0) > 0, `${name} is empty`)
+})

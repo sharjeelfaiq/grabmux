@@ -160,6 +160,12 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
 - The subtitles stand in the same place (GM-184). A tick takes the languages from Settings that the video has, or its first
   one, and the row Subtitles offers all of them and the type of the file. For lists, one language and the type are chosen
   there.
+- Three more files say where a video came from (GM-188). The description is a text that begins with title, channel, day and
+  link. On Windows, another file opens the page with a double click. Phones have no such file, so the link is only in the
+  text there. The details file is JSON for other programs: title, channel, site, link, day, length, views and tags.
+- Grabmux writes these files itself and only from what everyone can read on the page. yt-dlp's own details file also has
+  the addresses of the streams with the user's IP address, so it is never saved.
+- All of these files are off at first, and are offered for lists too.
 - Each of these files can be saved without the video. The panel says so then, and one button brings the video back. If
   nothing is left to save, for example because the video has no subtitles, the panel says that before anything starts.
 - A picture that could not be saved never costs the video. The app says that it is missing. If only such files were

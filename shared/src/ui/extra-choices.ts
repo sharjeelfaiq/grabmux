@@ -1,5 +1,5 @@
 import type { Settings, Video } from '@shared/api'
-import { EXTRA_NAMES, EXTRAS, extrasText, withExtra } from '@shared/extras'
+import { EXTRA_NAMES, EXTRAS, withExtra } from '@shared/extras'
 import { LANGUAGES, languageName } from '@shared/language-names'
 import { usualTracks } from '@shared/subtitles'
 import { useAppStore } from './app-store'
@@ -21,10 +21,12 @@ export interface ExtrasFor {
   /** Missing if the choices are for several videos. */
   video?: Video
   isOnlySound?: boolean
+  /** Phones have no files that open a page, so the text has the link. */
+  isPhone?: boolean
 }
 
 /** The small files that can be saved beside a video or without it. */
-export function extraChoices({ choices, video, isOnlySound }: ExtrasFor) {
+export function extraChoices({ choices, video, isOnlySound, isPhone }: ExtrasFor) {
   const { extras, chooseExtras, languages, isWithoutVideo, chooseWithoutVideo } = choices
   const main = (video ? !video.hasPicture : isOnlySound) ? 'sound' : 'video'
   const subtitles = {
@@ -35,19 +37,21 @@ export function extraChoices({ choices, video, isOnlySound }: ExtrasFor) {
   const hasSubtitles = video ? video.subtitles.length > 0 : !isOnlySound
   const names = [
     ...(languages.length > 0 ? ['subtitles'] : []),
-    ...(extras.length > 0 ? [extrasText(extras)] : []),
+    ...extras.map((extra) => EXTRA_NAMES[extra].toLowerCase()),
   ]
   return {
     rows: [
       ...(hasSubtitles ? [subtitles] : []),
-      ...EXTRAS.map((extra) => {
-        const isChosen = extras.includes(extra)
-        return {
-          name: EXTRA_NAMES[extra],
-          isChosen,
-          toggle: () => chooseExtras(withExtra(extras, extra, !isChosen)),
-        }
-      }),
+      ...EXTRAS.filter((extra) => !isPhone || extra !== 'link' || extras.includes(extra)).map(
+        (extra) => {
+          const isChosen = extras.includes(extra)
+          return {
+            name: isPhone && extra === 'description' ? 'Description and link' : EXTRA_NAMES[extra],
+            isChosen,
+            toggle: () => chooseExtras(withExtra(extras, extra, !isChosen)),
+          }
+        },
+      ),
       // Without them, this would leave nothing to save.
       ...(names.length > 0 || isWithoutVideo
         ? [
@@ -66,13 +70,17 @@ export function extraChoices({ choices, video, isOnlySound }: ExtrasFor) {
         ? video && !hasSubtitles
           ? `This ${main} has no subtitles. Choose something else under More choices, or save the ${main}.`
           : `Nothing is chosen yet. Choose something under ${video ? 'Subtitles or More choices' : 'Also save'}, or save the ${main}.`
-        : `Grabmux saves only the ${names.join(' and the ')}, without the ${main}.`,
+        : `Grabmux saves only the ${listed(names)}, without the ${main}.`,
     /** Back from there. */
     withVideo: { name: `Save the ${main} too`, choose: () => chooseWithoutVideo(false) },
     /** In one line. */
     text: names.length > 0 ? names.join(', ') : null,
   }
 }
+
+/** Like "subtitles, the description and the link to the page". */
+const listed = (names: readonly string[]): string =>
+  [names.slice(0, -1).join(', the '), names.at(-1)].filter(Boolean).join(' and the ')
 
 /** The languages from Settings, or one that the user can change then. */
 function usualIn(video: Video | undefined): string[] {

@@ -7,6 +7,7 @@ import type { BackendOptions } from '../options'
 import type { KnownVideo } from '../reading/readings'
 import { detailsOfPart, fetchesPart } from '../video/cut-part'
 import type { Cover } from '../video/cover'
+import { factsOf } from '../video/about-files'
 import { downloadSettings } from '../video/download-settings'
 import type { VideoDetails } from '../video/parse-details'
 import { planSplit, shareOf, type SplitPlan } from '../video/split-video'
@@ -103,7 +104,7 @@ export async function prepareJob(
       fileDetails,
       chapters: saved.chapters ? details.chapters : undefined,
       cover: coverOf(options, { details, settings }, getPicture),
-      extras: extrasOf(quality, getPicture),
+      extras: extrasOf(quality, { details, infoJson }, getPicture),
       saveFolder,
       naming: saved,
       place,
@@ -152,8 +153,11 @@ export function coverOf(
   return { isSquare: !hasPicture && soundCover === 'square', get }
 }
 
-const extrasOf = ({ extras }: QualityChoice, getPicture: GetPicture): Job['extras'] =>
-  extras && { kinds: extras, getPicture }
+const extrasOf = (
+  { extras: kinds }: QualityChoice,
+  { details, infoJson }: Pick<KnownVideo, 'details' | 'infoJson'>,
+  getPicture: GetPicture,
+): Job['extras'] => kinds && { kinds, getPicture, getFacts: () => factsOf(details, infoJson) }
 
 /** Without the video, a job needs little of the rest. */
 async function prepareFiles(
@@ -166,7 +170,7 @@ async function prepareFiles(
   const check = await checkSaveFolder(saveFolder, ROOM_FOR_FILES, options.ownFolders)
   if (!check.ok) return { ok: false, reply: check }
   const settings = downloadSettings(quality, [])
-  const extras = extrasOf(quality, pictureOf(options, details))
+  const extras = extrasOf(quality, { details, infoJson }, pictureOf(options, details))
   const workFolder = options.unfinished.find(details.id, quality)?.folder
   const job = {
     quality,

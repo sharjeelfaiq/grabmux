@@ -79,3 +79,19 @@ test('saves the video when the site does not give out its picture', async () => 
   await expect(lastDownload(page)).toContainText('Not every file that you wanted')
   expect(readdirSync(folder)).toEqual([`${NAME}.mp4`])
 })
+
+test('saves the description, a link and the details without the video', async () => {
+  const names = ['Description', 'Link to the page', 'Details file']
+  await choose(...names, 'Only these files, without the video')
+  await expect(panel(page)).toContainText(
+    'only the description, the link to the page and the details file, without the video.',
+  )
+  await downloadButton(page).click()
+  await expect(lastDownload(page)).toContainText('Only description, link to the page, details file')
+  const endings = ['.json', '.txt', '.url']
+  expect(readdirSync(folder).sort()).toEqual(endings.map((ending) => `${NAME}${ending}`))
+  const tile = savedTiles(page)
+  await tile.getByRole('button', { name: 'Show files: Kites' }).click()
+  for (const name of names)
+    await expect(tile.getByRole('button', { name: `Open file: ${name}` })).toBeVisible()
+})

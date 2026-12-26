@@ -436,7 +436,12 @@ if (is('many')) {
 if (is('opened')) {
   setTimeout(() => {
     const buttons = document.querySelectorAll<HTMLElement>('[role="button"]')
-    const names = ['Filter and order', ...(is('texts') ? ['Subtitles'] : []), 'Also save']
+    const names = [
+      'Filter and order',
+      ...(is('texts') ? ['Subtitles'] : []),
+      ...(is('more') ? ['More choices'] : []),
+      'Also save',
+    ]
     for (const name of names)
       [...buttons].find(({ innerText }) => innerText.startsWith(name))?.click()
   }, 500)

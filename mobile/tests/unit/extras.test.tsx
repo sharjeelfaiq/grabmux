@@ -59,3 +59,12 @@ it('explains that a video has no subtitles before anything starts', async () => 
   await render(<Alone />)
   expect(screen.getByText(/^This video has no subtitles/)).toBeOnTheScreen()
 })
+
+it('writes the link into the text, because phones have no files that open a page', async () => {
+  useVideoStore.setState({ extras: [], languages: [], isWithoutVideo: false })
+  await render(<Step />)
+  expect(screen.queryByRole('checkbox', { name: 'Link to the page' })).toBeNull()
+  await press('checkbox', 'Description and link')
+  await press('checkbox', 'Details file')
+  expect(chosen()).toMatchObject({ kind: 'best', extras: ['description', 'details'] })
+})

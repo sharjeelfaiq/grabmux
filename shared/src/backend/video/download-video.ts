@@ -1,7 +1,6 @@
 import { stat } from 'node:fs/promises'
 import type { RestartReason, SavedNote } from '@shared/api'
 import { isOverLimit } from '@shared/choose-version'
-import type { Extra } from '@shared/extras'
 import type { FailureKind } from '@shared/failures'
 import type { Naming } from '@shared/naming'
 import type { Part } from '@shared/part'
@@ -12,6 +11,7 @@ import { classifyFailure } from './classify-failure'
 import type { Chapter } from './chapters'
 import { cutWhole, requestOfPart } from './cut-part'
 import type { Cut } from './cuts'
+import type { WantedExtras } from './extra-files'
 import type { Cover } from './cover'
 import type { FileDetails } from './file-details'
 import { fetchStreams, createWorkFolder, findWorkFiles, type FetchOptions } from './fetch-streams'
@@ -75,8 +75,8 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   chapters?: Chapter[]
   /** The picture that players show. The file stays without one if this is missing. */
   cover?: Cover
-  /** What is saved beside the video, and where its picture is from. */
-  extras?: { kinds: readonly Extra[]; getPicture: Cover['get'] }
+  /** What is saved beside the video. */
+  extras?: WantedExtras
   subtitles?: WantedSubtitles
   /** Called when the video is good and its subtitles come next. */
   onSubtitles?: () => void

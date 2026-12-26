@@ -3,7 +3,10 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync }
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import type { Extra } from '@shared/extras'
 import type { QualityChoice } from '@shared/quality'
+import { factsOf } from '@shared/backend/video/about-files'
+import { parseDetails } from '@shared/backend/video/parse-details'
 import { downloadSettings } from '@shared/backend/video/download-settings'
 import {
   downloadVideo,
@@ -44,14 +47,18 @@ function request(
   name: string,
   getPicture: () => Promise<Picture | null>,
   quality: QualityChoice = { kind: 'compatible' },
+  kinds: readonly Extra[] = ['picture'],
 ): DownloadRequest {
+  const read = parseDetails(local.infoJson)
+  if (read.status !== 'ok') throw new Error('The clip could not be read')
+  const { details } = read
   const saveFolder = join(root, name)
   mkdirSync(saveFolder)
   return {
     ...{ programs: local.programs, infoJson: local.infoJson, saveFolder },
     video: { id: 'localvid_01', title: 'Local: clip', durationSeconds: 3 },
     settings: downloadSettings(quality, [180]),
-    extras: { kinds: ['picture'], getPicture },
+    extras: { kinds, getPicture, getFacts: () => factsOf(details, local.infoJson) },
   }
 }
 
@@ -109,6 +116,34 @@ describe('the preview picture as its own file', () => {
     const result = await downloadVideo(wanted).result
     expect(result).toEqual({ status: 'saved', file, notes: [] })
     expect(readdirSync(wanted.saveFolder)).toEqual([`${NAME}.mp4`])
+  })
+})
+
+describe('what the page of the video says', () => {
+  const kinds = ['description', 'link', 'details'] as const
+  const none = () => Promise.resolve(null)
+  const names = ['json', 'txt', 'url'].map((ending) => `${NAME}.${ending}`)
+
+  it('is saved beside the video', async () => {
+    const wanted = request('about', none, { kind: 'compatible' }, kinds)
+    const result = await downloadVideo(wanted).result
+    if (result.status !== 'saved') throw new Error(JSON.stringify(result))
+    const titles = ['Video', 'Description', 'Link to the page', 'Details file']
+    expect(result.files?.map(({ title }) => title)).toEqual(titles)
+    expect(readdirSync(wanted.saveFolder).sort()).toEqual([...names, `${NAME}.mp4`].sort())
+    const link = 'https://www.youtube.com/watch?v=localvid_01'
+    const read = (ending: string) =>
+      readFileSync(join(wanted.saveFolder, `${NAME}.${ending}`), 'utf8')
+    expect(read('txt')).toContain(link)
+    expect(read('url')).toContain(`URL=${link}`)
+    expect(JSON.parse(read('json'))).toMatchObject({ title: 'Local: clip', link })
+  })
+
+  it('is saved without the video, also when the picture is missing', async () => {
+    const quality = { kind: 'files', extras: ['picture', ...kinds] } satisfies QualityChoice
+    const wanted = request('about-alone', none, quality, quality.extras)
+    expect(await saveFiles(wanted).result).toMatchObject({ status: 'saved', notes: ['no-extras'] })
+    expect(readdirSync(wanted.saveFolder).sort()).toEqual(names)
   })
 })
 

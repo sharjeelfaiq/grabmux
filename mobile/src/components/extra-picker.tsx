@@ -7,9 +7,11 @@ import { Stack } from '../ui/layout'
 import { Select } from '../ui/select'
 import { Status, Text } from '../ui/text'
 
+const choicesFor = (props: ExtrasFor) => extraChoices({ ...props, isPhone: true })
+
 /** Small files that are saved beside the video, or without it. */
 export const ExtraPicker = (props: ExtrasFor) =>
-  extraChoices(props).rows.map(({ name, isChosen, toggle }) => (
+  choicesFor(props).rows.map(({ name, isChosen, toggle }) => (
     <Choice key={name} isMany isChosen={isChosen} onChoose={toggle}>
       <Text style={{ flex: 1 }}>{name}</Text>
     </Choice>
@@ -17,7 +19,7 @@ export const ExtraPicker = (props: ExtrasFor) =>
 
 /** Stands where the qualities are, while no video is saved. */
 export function OnlyExtras(props: ExtrasFor) {
-  const { aloneText, withVideo } = extraChoices(props)
+  const { aloneText, withVideo } = choicesFor(props)
   return (
     <Stack>
       <Status>{aloneText}</Status>
@@ -32,7 +34,7 @@ export function OnlyExtras(props: ExtrasFor) {
 export function ListExtras(props: ExtrasFor) {
   const [isOpen, setIsOpen] = useState(false)
   const settings = useAppStore((state) => state.settings)
-  const { text } = extraChoices(props)
+  const { text } = choicesFor(props)
   const subtitles = generalSubtitles(props.choices, settings)
   return (
     <Stack gap={8}>
