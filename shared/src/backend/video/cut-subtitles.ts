@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { runProgram } from '@platform/run-program'
 import type { SubtitleFormat } from '@shared/subtitles'
+import { openFile } from '../engines/file-formats'
 import type { JobLog } from '@platform/job-log'
 import { inFile, type Cut } from './cuts'
 
@@ -70,7 +71,7 @@ export async function cutSubtitles(
   const converted = output.replace(/srt$/, type)
   const program = runProgram({
     file: ffmpeg,
-    args: ['-nostdin', '-hide_banner', '-v', 'warning', '-y', '-i', output, converted],
+    args: ['-nostdin', '-hide_banner', '-v', 'warning', '-y', ...openFile(output), converted],
     log,
   })
   onStart(program.stop)

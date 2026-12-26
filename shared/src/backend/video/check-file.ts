@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { runProgram } from '@platform/run-program'
+import { openFile } from '../engines/file-formats'
 import type { JobLog } from '@platform/job-log'
 
 const probeSchema = z.object({
@@ -77,8 +78,7 @@ export async function checkFile(
       'stream=codec_type:stream_disposition=attached_pic:format=duration',
       '-of',
       'json',
-      '-i',
-      file,
+      ...openFile(file),
     ],
     timeLimitMs: 60_000,
     log,
@@ -111,7 +111,7 @@ export async function isDamagedInside(
     const program = runProgram({
       file: ffmpeg,
       args: [
-        ...['-nostdin', '-hide_banner', '-v', 'error', '-i', file],
+        ...['-nostdin', '-hide_banner', '-v', 'error', ...openFile(file)],
         ...['-map', '0', '-c', 'copy', '-f', 'null', '-'],
       ],
       log,

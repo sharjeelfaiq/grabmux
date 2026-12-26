@@ -1,8 +1,8 @@
 /**
  * The pages have nothing to press that needs a program, except the field "Open in Grabmux" of the
- * home page. Next.js always adds its scripts to an export. This takes them out again, which lets
- * vercel.json forbid every other script and makes the pages smaller. Then it makes the small script
- * of the field.
+ * home page and the button of /connect. Next.js always adds its scripts to an export. This takes them out again, which lets
+ * vercel.json forbid every other script and makes the pages smaller. Then it makes the small
+ * scripts of these two.
  */
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -10,6 +10,7 @@ import { build } from 'vite'
 
 const out = path.join(import.meta.dirname, '../out')
 const FIELD_SCRIPT = /<script type="module" src="\/open-in-app\.js" async=""><\/script>/
+const CONNECT_TAG = '<script type="module" src="/connect.js"></script>'
 const KEPT_TEXT = new Set(['robots.txt', 'Figtree-licence.txt'])
 const TAG = '<script type="module" src="/open-in-app.js"></script>'
 let pages = 0
@@ -30,6 +31,7 @@ for (const entry of await readdir(out, { recursive: true })) {
       clean = clean.replace('</body>', `${TAG}</body>`)
       needsScript = true
     }
+    if (entry === 'connect.html') clean = clean.replace('</body>', `${CONNECT_TAG}</body>`)
     await writeFile(file, clean)
     pages++
   } else if (/\.(js|map|txt)$/.test(entry) && !KEPT_TEXT.has(entry)) {
@@ -37,9 +39,9 @@ for (const entry of await readdir(out, { recursive: true })) {
     await rm(file)
   }
 }
-if (needsScript) {
-  const website = path.join(out, '..')
-  await build({
+const website = path.join(out, '..')
+const makeScript = (entry: string, name: string) =>
+  build({
     root: website,
     configFile: false,
     publicDir: false,
@@ -60,10 +62,11 @@ if (needsScript) {
     build: {
       outDir: out,
       emptyOutDir: false,
-      lib: { entry: 'src/script/index.ts', formats: ['es'], fileName: () => 'open-in-app.js' },
+      lib: { entry: `src/script/${entry}`, formats: ['es'], fileName: () => name },
     },
   })
-}
+await makeScript('connect.ts', 'connect.js')
+if (needsScript) await makeScript('index.ts', 'open-in-app.js')
 console.log(
-  `${pages} pages, ${needsScript ? 'one of them with the script of its field' : 'no scripts'}`,
+  `${pages} pages, ${needsScript ? 'two of them with a script' : 'one of them with a script'}`,
 )
