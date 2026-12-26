@@ -39,9 +39,7 @@ function Change({ list }: { list: KeptList }) {
         </>
       }
     >
-      <PanelTitle title={title}>
-        <Button onClick={close}>Close</Button>
-      </PanelTitle>
+      <PanelTitle title={title} onClose={close} />
       <GeneralQuality {...kept} />
       {kept.hasFolder && (
         <>

@@ -88,7 +88,7 @@ export function UsualQuality({ note, preset }: { note?: string; preset?: string 
 
 function LinkList({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <ul aria-label={label} className="divide-y divide-border border-y border-border">
+    <ul aria-label={label} className="divide-y divide-border">
       {children}
     </ul>
   )
