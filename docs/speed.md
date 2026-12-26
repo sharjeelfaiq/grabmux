@@ -38,6 +38,19 @@ New copies of Grabmux and of an empty Electron app were compared on the desktop 
 of each. The first start took 0.9 to 1.4 s for Grabmux and 0.9 to 1.0 s for the empty app.
 Most of a first start is therefore spent in Electron and Windows.
 
+## Hidden window
+
+Measured on 2026-12-26 (GM-275) on the owner's PC, with the built app that is not packaged, nothing
+to do, and all its processes together. Each value is from 15 seconds, twice:
+
+| Window | Processor time  | Memory |
+| ------ | --------------- | ------ |
+| Open   | 0.18 and 0.07 s | 373 MB |
+| Hidden | 0.03 and 0.08 s | 359 MB |
+
+So the hidden app needs about half a percent of one processor core or less. With "Also tell me at
+once" for copied links, which looks at the clipboard every second, it was not measured.
+
 ## Video details
 
 Three videos, read in the packaged app with a YouTube sign-in: 20.6 s, 17.0 s and

@@ -83,7 +83,7 @@ test('says after a restart that it missed the start, and opens the video', async
   await expect(panel(page).getByRole('button', { name: /^Download/ })).toBeEnabled()
 })
 
-test('saves a premiere when it is published', async () => {
+test('saves a premiere when it is published, also with a hidden window', async () => {
   const { programs, change } = engine({ works_00001: planned(Date.now() + HOUR, true) })
   await open(programs)
   await saveTo(app, page, folder)
@@ -93,6 +93,7 @@ test('saves a premiere when it is published', async () => {
   await unfold(page, 'Planned')
   await expect(list()).toContainText('Grabmux saves it when it is published')
 
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.minimize())
   // The premiere is over in the meantime.
   change({ works_00001: { title: 'Kites over the hill' } })
   await page.evaluate(
@@ -103,9 +104,17 @@ test('saves a premiere when it is published', async () => {
       }),
     Date.now() - HOUR,
   )
-  await expect(await savedTiles(page)).toHaveCount(1, { timeout: 30_000 })
+  const saved = ['Kites over the hill [works_00001].mp4']
+  await expect.poll(() => readdirSync(folder), { timeout: 30_000 }).toEqual(saved)
+  await app.evaluate(({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows()[0]!
+    if (window.isVisible()) throw new Error('It came back by itself')
+    window.restore()
+    window.show()
+  })
+  await expect(await savedTiles(page)).toHaveCount(1)
   await expect(list()).toHaveCount(0)
-  expect(readdirSync(folder)).toEqual(['Kites over the hill [works_00001].mp4'])
+  expect(readdirSync(folder)).toEqual(saved)
 })
 
 test('records a stream by itself when it starts, also after its start was moved', async () => {
