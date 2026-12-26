@@ -162,3 +162,17 @@ could read them. Downloading, merging and checking took 19.0 s, and 8.1 to 8.6 s
   and opening another page took at most 84 ms.
 - In the 2.9 GB run the page paused once for 550 ms while merging, and the backend
   for 190 ms while checking. Opening another page still took at most 91 ms.
+
+## Motion during a download
+
+Since GM-255 the lines of a download glide. Measured on 2026-12-26 in the window of the desktop app, during 12 seconds
+in which the download went on by 1 % twice a second, on a computer without a graphics chip:
+
+| Animations | Processor, all parts of the app |
+| ---------- | ------------------------------- |
+| On         | 12 % of one core                |
+| Off        | 2.5 % of one core               |
+
+- This is the worst case, because the processor had to draw everything itself. A graphics chip takes most of it.
+- A step of less than 0.4 % is not animated, so a long video costs almost nothing.
+- Nothing is animated while the window is hidden, and the download itself runs in other processes.

@@ -40,16 +40,16 @@ export function BotCheckHelp({ failure, again, children }: BotCheckHelpProps) {
           {OTHER_THINGS}
         </Button>
       </div>
-      <div id={id} className="space-y-2">
+      <div id={id}>
         {isOpen && (
-          <>
+          <div className="unfolds space-y-2">
             {others.map((text) => (
               <p key={text} className="max-w-[62ch]">
                 {text}
               </p>
             ))}
             {children}
-          </>
+          </div>
         )}
       </div>
     </div>

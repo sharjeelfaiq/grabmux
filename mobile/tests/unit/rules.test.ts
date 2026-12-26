@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { newestApp } from '@/backend/app-updater'
 import { linkIn } from '@/backend/opened-link'
 import { COLOURS } from '@/ui/colours'
+import { CURVES, TIMES } from '@/ui/motion'
 
 const root = join(__dirname, '../..')
 
@@ -16,6 +17,19 @@ describe('the colours', () => {
       expect([name, found[0], found[1] ?? found[0]]).toEqual([name, light, dark])
     }
   })
+})
+
+it('moves as docs/design says', () => {
+  const design = readFileSync(join(root, '../docs/design/README.md'), 'utf8')
+  const values = { ...TIMES, ...CURVES }
+  for (const [name, value] of Object.entries(values)) {
+    const row = new RegExp(`^\\| ${name} +\\|[^|]+\\| `, 'mi').source
+    const text = typeof value === 'number' ? `${value} ms` : value.join(', ')
+    expect(design).toMatch(new RegExp(`${row}\`${text}\``, 'mi'))
+  }
+  // Nothing goes past its place and comes back.
+  const points = Object.values(CURVES).flat()
+  expect(points.every((point) => point >= 0 && point <= 1)).toBe(true)
 })
 
 describe('the source code', () => {

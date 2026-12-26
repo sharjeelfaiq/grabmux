@@ -5,12 +5,11 @@ import type { Programs } from '../engines/programs'
 import { detailsOfPart } from '../video/cut-part'
 import { downloadVideo, type DownloadRequest, type DownloadRun } from '../video/download-video'
 import { saveFiles } from '../video/save-files'
+import { REPORT_EVERY_MS } from '@shared/pace'
 import type { SpeedLimit } from '../video/fetch-streams'
 import { ProgressTracker } from '../video/progress'
 import type { VideoDetails } from '../video/parse-details'
 import type { Job } from './job'
-
-const REPORT_EVERY_MS = 500
 
 /** The file has the title that the user has written. What only the site says about a song is not a wish. */
 function withTitle({ details, quality: { song } }: Job): DownloadRequest['video'] {

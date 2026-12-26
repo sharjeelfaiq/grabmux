@@ -41,7 +41,7 @@ export function SettingsPage() {
           ))}
         </nav>
       </div>
-      <section aria-label={open} className="max-w-170 min-w-0 flex-1">
+      <section key={open} aria-label={open} className="beside max-w-170 min-w-0 flex-1">
         <h2 className="mb-3 text-[22px] leading-tight font-bold">{open}</h2>
         {settings && <Group />}
       </section>

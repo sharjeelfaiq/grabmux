@@ -1,11 +1,13 @@
 import type { ListEntry } from '@shared/api'
 import { canBeSaved } from '@shared/ui/list-store'
 import { useResultFacts, useSearchStore, useSearchTexts } from '@shared/ui/search-store'
-import { Image, Pressable, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { Button } from '../ui/button'
 import { Mark } from '../ui/choice'
 import { RADIUS, useColours } from '../ui/colours'
 import { Wrap } from '../ui/layout'
+import { Released } from '../ui/released'
+import { SoftPicture } from '../ui/soft-picture'
 import { Status, Text } from '../ui/text'
 import { FailureMessage } from './failure-message'
 import { closePanel, Footer, Simple } from './panel-parts'
@@ -19,6 +21,7 @@ export function SearchPanel() {
   return (
     <Simple
       title={`Results for ${words}`}
+      isWaiting={status !== null}
       footer={
         links.length > 0 && (
           <Footer note={<UsualQuality />}>
@@ -91,27 +94,30 @@ function Result({ entry }: { entry: ListEntry }) {
           pressed && { backgroundColor: colours.muted },
         ]}
       >
-        <View
-          style={{
-            width: 96,
-            aspectRatio: 16 / 9,
-            borderRadius: RADIUS.small,
-            overflow: 'hidden',
-            backgroundColor: colours.muted,
-          }}
-        >
-          {thumbnailUrl && (
-            <Image source={{ uri: thumbnailUrl }} style={{ width: '100%', height: '100%' }} />
-          )}
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text isBold numberOfLines={2}>
-            {title}
-          </Text>
-          <Text size="small" tone="muted" numberOfLines={2}>
-            {facts}
-          </Text>
-        </View>
+        {({ pressed }) => (
+          <>
+            <Released isPressed={pressed} colour={colours.muted} />
+            <View
+              style={{
+                width: 96,
+                aspectRatio: 16 / 9,
+                borderRadius: RADIUS.small,
+                overflow: 'hidden',
+                backgroundColor: colours.muted,
+              }}
+            >
+              {thumbnailUrl && <SoftPicture source={{ uri: thumbnailUrl }} />}
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text isBold numberOfLines={2}>
+                {title}
+              </Text>
+              <Text size="small" tone="muted" numberOfLines={2}>
+                {facts}
+              </Text>
+            </View>
+          </>
+        )}
       </Pressable>
     </View>
   )

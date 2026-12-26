@@ -6,10 +6,11 @@ import { amountText, percentOf, progressText, RESTARTED } from '@shared/ui/progr
 import { useQueueStore } from '@shared/ui/queue-store'
 import { canFinish, liftSpeedLimit, useRunningNow, type RunningCard } from '@shared/ui/running-now'
 import { useState } from 'react'
-import { useWindowDimensions, View } from 'react-native'
+import { Animated, useWindowDimensions, View } from 'react-native'
 import { Button } from '../ui/button'
 import { useColours } from '../ui/colours'
 import { Stack } from '../ui/layout'
+import { useGlide } from '../ui/progress'
 import { Heading, Status, Text } from '../ui/text'
 import { FILL, Frame, LargeImage, Tag, useLargePicture, useSavedPicture } from './picture'
 import { DiscardDialog, StopDialog } from './stop-dialog'
@@ -147,7 +148,7 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
   const maxWidth = Math.max(260, useWindowDimensions().height * 0.8)
   const percent = percentOf(progress)
   // Of a stream, everything so far is there.
-  const saved = `${progress?.recorded ? 100 : (percent ?? 0)}%` as const
+  const { cover, content } = useGlide(progress?.recorded ? 100 : (percent ?? 0), width)
   return (
     <View style={{ maxWidth }} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
       <Frame hasPicture={picture.url !== null}>
@@ -156,19 +157,20 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
           <LargeImage picture={picture} />
         </View>
         <View style={[FILL, { backgroundColor: 'rgba(8, 10, 9, 0.6)' }]} />
-        <View style={[FILL, { right: undefined, width: saved, overflow: 'hidden' }]}>
-          <View style={{ width, height: '100%', backgroundColor: colours.muted }}>
+        <Animated.View style={[FILL, { overflow: 'hidden' }, cover]}>
+          <Animated.View style={[FILL, { backgroundColor: colours.muted }, content]}>
             <LargeImage picture={picture} />
-          </View>
-        </View>
+          </Animated.View>
+        </Animated.View>
         {percent !== null && (
-          <View
-            style={[
-              FILL,
-              { left: saved, right: undefined, width: 4, marginLeft: -2 },
-              { backgroundColor: colours.primary },
-            ]}
-          />
+          <Animated.View style={[FILL, cover]}>
+            <View
+              style={[
+                FILL,
+                { left: undefined, right: -2, width: 4, backgroundColor: colours.primary },
+              ]}
+            />
+          </Animated.View>
         )}
         <View
           accessible

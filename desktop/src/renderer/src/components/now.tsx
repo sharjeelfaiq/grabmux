@@ -5,6 +5,7 @@ import { speedText } from '@shared/speed-limit'
 import { Frame, LargeImage, Tag, useLargePicture, useSavedPicture } from '@/components/picture'
 import { DiscardDialog, StopDialog } from '@/components/stop-dialog'
 import { Button } from '@/components/ui/button'
+import { useGlide } from '@/components/ui/progress'
 import { useDownloadStore, type RunningDownload } from '@shared/ui/download-store'
 import { amountText, percentOf, progressText, RESTARTED } from '@shared/ui/progress-text'
 import { useQueueStore } from '@shared/ui/queue-store'
@@ -140,19 +141,19 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
   const picture = useLargePicture(videoId, small)
   const percent = percentOf(progress)
   // Of a stream, everything so far is there.
-  const saved = progress?.recorded ? 100 : (percent ?? 0)
+  const { cover, content } = useGlide(progress?.recorded ? 100 : (percent ?? 0))
   return (
     <Frame hasPicture={picture.url !== null} className="max-h-[46vh] w-full bg-muted">
       <LargeImage picture={picture} className="brightness-[.42] grayscale" />
-      <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - saved}% 0 0)` }}>
-        <LargeImage picture={picture} />
+      <div className="absolute inset-0 overflow-hidden" style={cover}>
+        <div className="absolute inset-0" style={content}>
+          <LargeImage picture={picture} />
+        </div>
       </div>
       {percent !== null && (
-        <div
-          aria-hidden
-          className="absolute inset-y-0 -ml-0.5 w-1 bg-primary"
-          style={{ left: `${saved}%` }}
-        />
+        <div aria-hidden className="absolute inset-0" style={cover}>
+          <div className="absolute inset-y-0 -right-0.5 w-1 bg-primary" />
+        </div>
       )}
       <span
         role="progressbar"

@@ -24,6 +24,9 @@ it('names an export that no other file uses', () => {
 it('names a method that nothing calls', () => {
   const code = files({ 'mobile/src/a.ts': 'class A { go() {} stop() {} }\nnew A().go()' })
   expect(findUnusedMembers(code, code)).toEqual(['mobile/src/a.ts:1 has stop, which nothing uses'])
+  // The class above it calls it.
+  const part = files({ 'mobile/src/b.ts': 'class B extends A { override draw() {} }\nnew B()' })
+  expect(findUnusedMembers(part, part)).toEqual([])
 })
 
 it('names the same code in two files, but not the same picture on two systems', () => {

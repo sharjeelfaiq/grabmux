@@ -1,10 +1,11 @@
 import type { Post } from '@shared/api'
 import { formatDuration } from '@shared/format-duration'
 import { useVideoStore } from '@shared/ui/video-store'
-import { Image, View } from 'react-native'
+import { View } from 'react-native'
 import { Choice } from '../ui/choice'
 import { RADIUS, useColours } from '../ui/colours'
 import { Lines } from '../ui/layout'
+import { SoftPicture } from '../ui/soft-picture'
 import { Text } from '../ui/text'
 
 /** Every video of a post, to leave some of them out. */
@@ -29,13 +30,7 @@ export function PostVideos({ post }: { post: Post }) {
               backgroundColor: colours.muted,
             }}
           >
-            {thumbnailUrl && (
-              <Image
-                source={{ uri: thumbnailUrl }}
-                resizeMode="contain"
-                style={{ width: '100%', height: '100%' }}
-              />
-            )}
+            {thumbnailUrl && <SoftPicture source={{ uri: thumbnailUrl }} resizeMode="contain" />}
           </View>
           <Text style={{ flex: 1 }} numberOfLines={2}>
             {index + 1}. {title}

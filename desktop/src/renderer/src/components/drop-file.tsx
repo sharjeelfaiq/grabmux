@@ -37,7 +37,7 @@ export function DropFile() {
   }, [drop])
   if (!isOver) return null
   return (
-    <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center border-4 border-mark bg-background/90">
+    <div className="appears pointer-events-none fixed inset-0 z-50 grid place-items-center border-4 border-mark bg-background/90">
       <p className="text-[22px] font-bold">Drop a text file with links</p>
     </div>
   )

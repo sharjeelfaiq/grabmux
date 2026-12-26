@@ -60,7 +60,7 @@ export function VideoPanel() {
       )
     case 'loading':
       return state.isUpdating ? (
-        <Simple title="Updating the download engine">
+        <Simple title="Updating the download engine" isWaiting>
           <p role="status" className="text-muted-foreground">
             Grabmux tests the update, then reads the video again.
           </p>
@@ -115,6 +115,7 @@ function Reading() {
   return (
     <Simple
       title="Reading the video's details"
+      isWaiting
       footer={
         canSave && (
           <Footer>

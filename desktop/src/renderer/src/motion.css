@@ -1,0 +1,197 @@
+/* How things move, from docs/design. A test compares the times and curves with that page. */
+@theme static {
+  --ease-comes: cubic-bezier(0, 0, 0, 1);
+  --ease-moves: cubic-bezier(0.55, 0.55, 0, 1);
+  /* Colours, and what only appears. */
+  --motion-fade: 83ms;
+  /* Small things, and everything that leaves. */
+  --motion-short: 167ms;
+  /* What crosses a large part of the window. */
+  --motion-long: 250ms;
+}
+
+/* What can be pressed changes its colours, and never its place or size. The outline for the keyboard is
+   there at once. */
+@layer base {
+  button,
+  label,
+  label span,
+  select {
+    transition: var(--motion-fade) linear;
+    transition-property: color, background-color, border-color;
+  }
+}
+
+/* A picture appears once it is loaded, which components/soft-picture.tsx says. */
+.soft-picture {
+  transition: opacity var(--motion-short) linear;
+  &:not([data-loaded]) {
+    opacity: 0;
+  }
+}
+
+@keyframes appears {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes disappears {
+  to {
+    opacity: 0;
+  }
+}
+
+/* A short way sideways: from the right what lies deeper, and from the left on the way back. */
+@keyframes steps {
+  from {
+    opacity: 0;
+    translate: var(--from);
+  }
+}
+[data-way='deeper'] main,
+.panel[data-appears='deeper'] > * {
+  --from: 24px;
+  animation: steps var(--motion-long) var(--ease-comes);
+}
+[data-way='back'] main,
+.panel[data-appears='back'] > * {
+  --from: -24px;
+  animation: steps var(--motion-long) var(--ease-comes);
+}
+/* The groups of Settings lie beside each other. */
+.beside {
+  animation: appears var(--motion-short) linear;
+}
+
+/* What lies above the whole window for a moment. */
+.appears {
+  animation: appears var(--motion-fade) linear;
+}
+
+/* A panel comes from the right edge, where it lies. */
+@keyframes panel-comes {
+  from {
+    translate: calc(100% + 16px);
+  }
+}
+@keyframes panel-leaves {
+  to {
+    translate: calc(100% + 16px);
+    opacity: 0;
+  }
+}
+.panel {
+  &[data-appears='opens'] {
+    animation: panel-comes var(--motion-long) var(--ease-comes);
+    &::backdrop {
+      animation: appears var(--motion-short) linear;
+    }
+  }
+  /* The panel is there already, and only what is in it changes. */
+  &[data-appears='changes'] > * {
+    animation: appears var(--motion-short) linear;
+  }
+}
+
+/* A question stands in the middle and belongs to no edge. */
+@keyframes question-comes {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+.question {
+  animation: question-comes var(--motion-short) var(--ease-comes);
+  &::backdrop {
+    animation: appears var(--motion-short) linear;
+  }
+}
+
+/* Makes room for itself, so that the rows below give way and do not jump. */
+@keyframes unfolds {
+  from {
+    height: 0;
+    padding-block: 0;
+    opacity: 0;
+    overflow: clip;
+  }
+  to {
+    overflow: clip;
+  }
+}
+.unfolds {
+  interpolate-size: allow-keywords;
+  animation: unfolds var(--motion-short) var(--ease-comes);
+}
+
+/* A piece of a line runs from left to right, again and again. */
+@keyframes runs {
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 300%;
+  }
+}
+.runs {
+  animation: runs 1.4s var(--ease-moves) infinite;
+}
+
+/* What lib/leaving.ts shows of a dialog that is closed already. */
+.leaving {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--color-backdrop);
+  animation: disappears var(--motion-short) linear forwards;
+  & > dialog {
+    position: absolute;
+    inset: 0;
+    animation: panel-leaves var(--motion-short) var(--ease-comes) forwards;
+  }
+  &[data-kind='question'] > dialog {
+    animation: disappears var(--motion-fade) linear forwards;
+  }
+}
+
+/* A menu opens from its button. The browser keeps it on the page, so CSS alone can close it. */
+.menu {
+  opacity: 0;
+  translate: 0 -4px;
+  transition:
+    opacity var(--motion-fade) linear,
+    translate var(--motion-fade) linear,
+    overlay var(--motion-fade) allow-discrete,
+    display var(--motion-fade) allow-discrete;
+  &:popover-open {
+    opacity: 1;
+    translate: none;
+    transition-duration: var(--motion-fade), var(--motion-short);
+    transition-timing-function: linear, var(--ease-comes);
+    @starting-style {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+  /* It can no longer be used while it goes. */
+  &:not(:popover-open) {
+    pointer-events: none;
+  }
+}
+
+/* "Animation effects" is off in Windows. Every part of the app keeps to it through this one rule, and
+   what code moves asks hasMotion() first. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

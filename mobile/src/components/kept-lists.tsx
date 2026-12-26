@@ -1,11 +1,11 @@
 import { countNew, useKeepList, useKeptLists } from '@shared/ui/kept-lists'
 import { useKeptStore } from '@shared/ui/kept-store'
 import { useVideoStore } from '@shared/ui/video-store'
-import { useState } from 'react'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { Lines, Stack, Wrap } from '../ui/layout'
 import { Alert, Heading, Status, Text } from '../ui/text'
+import { useUnfolded } from '../ui/unfolded'
 import { FailureMessage } from './failure-message'
 import { closePanel } from './panel-parts'
 
@@ -15,7 +15,7 @@ type Row = ReturnType<typeof useKeptLists>['rows'][number]
 export function KeptLists() {
   const { rows, news, progress } = useKeptLists()
   const { looking, failure, problem, look, lookOn, stop } = useKeptStore()
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useUnfolded()
   if (rows.length === 0) return null
   const goOn = () => void lookOn()
   return (

@@ -54,7 +54,7 @@ export function SubtitlePicker({ video, choices }: SubtitlePickerProps) {
       <Languages label="Languages" tracks={video.subtitles} choices={choices} />
       {video.translations &&
         (isOpen ? (
-          <label className="grid gap-1">
+          <label className="unfolds grid gap-1">
             <span className="text-sm text-muted-foreground">{TRANSLATION_NOTE}</span>
             <TextField
               aria-label="Find a language"

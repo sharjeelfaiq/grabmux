@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { leave, takeOver } from '@/lib/leaving'
 
 interface PanelProps {
   /** Names it for screen readers. The heading inside can be longer. */
@@ -14,13 +15,19 @@ interface PanelProps {
 /** Lies above the right side of the page, so that nobody loses their place. */
 export function Panel({ label, onBack, onClose, children, footer }: PanelProps) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const depth = onBack ? 1 : 0
   useLayoutEffect(() => {
+    const panel = dialog.current!
+    panel.dataset['appears'] = takeOver(depth)
     // The panel itself gets the focus, so that no key presses a button by mistake.
-    dialog.current?.showModal()
-    dialog.current?.focus()
-    // Where the user goes on. The element that opened the panel may be gone by then.
-    return () => void requestAnimationFrame(() => document.getElementById('link')?.focus())
-  }, [])
+    panel.showModal()
+    panel.focus()
+    return () => {
+      leave(panel, 'panel', depth)
+      // Where the user goes on. The element that opened the panel may be gone by then.
+      requestAnimationFrame(() => document.getElementById('link')?.focus())
+    }
+  }, [depth])
   return (
     <dialog
       ref={dialog}
@@ -33,7 +40,7 @@ export function Panel({ label, onBack, onClose, children, footer }: PanelProps) 
         onBack()
       }}
       // The buttons of Windows stay free above it.
-      className="mt-9 mr-4 mb-4 ml-auto flex h-[calc(100%-52px)] max-h-none w-120 max-w-[calc(100%-32px)] flex-col overflow-hidden rounded-xl bg-card p-0 text-foreground outline-none [app-region:no-drag] backdrop:bg-backdrop"
+      className="panel mt-9 mr-4 mb-4 ml-auto flex h-[calc(100%-52px)] max-h-none w-120 max-w-[calc(100%-32px)] flex-col overflow-hidden rounded-xl bg-card p-0 text-foreground outline-none [app-region:no-drag] backdrop:bg-backdrop"
     >
       <div className="flex min-h-0 flex-1 flex-col gap-4.5 overflow-auto p-5">{children}</div>
       {footer && (

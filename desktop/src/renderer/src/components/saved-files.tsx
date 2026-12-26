@@ -23,7 +23,7 @@ export function SavedFiles({ item }: { item: SplitVideo }) {
         {isOpen ? 'Hide files' : `Show ${countFiles(files.length)}`}
       </Button>
       {isOpen && (
-        <ol aria-label={`Files: ${title}`} className="mt-2 divide-y divide-border">
+        <ol aria-label={`Files: ${title}`} className="unfolds mt-2 divide-y divide-border">
           {files.map(({ title: name, bytes }, index) => (
             <li key={index} className="py-1">
               {bytes === null ? (

@@ -54,3 +54,20 @@ phones with the real script of YouTube's player, and not with a real video:
 - To measure again, put `[speed]` into the message of a commit to the branch.
 
 How long a real video takes needs YouTube and a real phone (GM-097).
+
+## Motion during a download
+
+Since GM-255 the yellow line glides from one report to the next. Measured on 2026-12-26 on the virtual phones, in ten
+seconds of a short download, for the app itself:
+
+| Animations | Android 16, virtual | Android 10, virtual |
+| ---------- | ------------------- | ------------------- |
+| On         | 29 % of one core    | 41 % of one core    |
+| Off        | 5 % of one core     | 7 % of one core     |
+
+- A virtual phone has no graphics chip, so the processor draws every picture itself. A real phone needs much less,
+  which has not been measured yet.
+- This was a download of 17 seconds, where the line never rests. A step of less than 0.4 % is not animated, so the
+  line of a long download stays still between two reports.
+- Nothing is animated while the app is not visible.
+- `mobile/scripts/emulator/motion-tests.mjs` measures it in each run.

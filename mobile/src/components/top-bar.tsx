@@ -8,6 +8,7 @@ import { useStatusStore } from '../store/status-store'
 import { Button } from '../ui/button'
 import { useColours } from '../ui/colours'
 import { Logo } from '../ui/logo'
+import { ProgressBar } from '../ui/progress'
 import { Heading, Text } from '../ui/text'
 
 const LINE = {
@@ -109,16 +110,7 @@ export function RunningNow() {
           {text}
         </Text>
       </View>
-      <View style={{ height: 4, borderRadius: 2, backgroundColor: colours.muted }}>
-        <View
-          style={{
-            width: `${percentOf(progress) ?? 0}%`,
-            height: 4,
-            borderRadius: 2,
-            backgroundColor: colours.primary,
-          }}
-        />
-      </View>
+      <ProgressBar percent={percentOf(progress) ?? 0} />
     </Pressable>
   )
 }

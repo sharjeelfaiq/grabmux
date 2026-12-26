@@ -72,7 +72,7 @@ function Fields() {
   const { order, changeOrder } = useListStore()
   const { view, order: numbered } = useListTexts()
   return (
-    <div className="space-y-4">
+    <div className="unfolds space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <Field label="Words in the title" className="col-span-2">
           <TextField

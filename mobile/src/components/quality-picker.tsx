@@ -17,6 +17,7 @@ import { Button } from '../ui/button'
 import { RadioChoices } from '../ui/choice'
 import { RADIUS, useColours } from '../ui/colours'
 import { Stack } from '../ui/layout'
+import { Released } from '../ui/released'
 import { Status, Text } from '../ui/text'
 
 interface QualityPickerProps {
@@ -129,16 +130,27 @@ function Tiles({ label, tiles, onChange }: TilesProps) {
                   : colours.muted,
             })}
           >
-            <Text isBold tone={isChosen ? 'onChosen' : 'normal'} style={{ lineHeight: 20 }}>
-              {label}
-            </Text>
-            <Text
-              size="small"
-              tone={isChosen ? 'onChosen' : 'muted'}
-              style={{ fontSize: 13, lineHeight: 17 }}
-            >
-              {note}
-            </Text>
+            {({ pressed }) => (
+              <>
+                {!isChosen && (
+                  <Released
+                    isPressed={pressed}
+                    colour={colours['muted-hover']}
+                    radius={RADIUS.medium}
+                  />
+                )}
+                <Text isBold tone={isChosen ? 'onChosen' : 'normal'} style={{ lineHeight: 20 }}>
+                  {label}
+                </Text>
+                <Text
+                  size="small"
+                  tone={isChosen ? 'onChosen' : 'muted'}
+                  style={{ fontSize: 13, lineHeight: 17 }}
+                >
+                  {note}
+                </Text>
+              </>
+            )}
           </Pressable>
         </View>
       ))}

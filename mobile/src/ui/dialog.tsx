@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
-import { Modal, Pressable, ScrollView, View } from 'react-native'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Animated, Modal, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BACKDROP, RADIUS, useColours } from './colours'
+import { hasMotion, timing } from './motion'
 import { Heading } from './text'
 
 /** The page below, darkened. A touch on it closes what lies above. */
@@ -21,6 +22,32 @@ export const Backdrop = ({ onPress }: { onPress: () => void }) => (
   />
 )
 
+interface WindowProps {
+  /** The back button of the phone. */
+  onBack: () => void
+  children: ReactNode
+}
+
+/**
+ * Lies above the page. Android fades it in, and out again after it is gone from the app, so the page
+ * below can be used at once.
+ */
+export function AboveWindow({ onBack, children }: WindowProps) {
+  // Android would make a new window for another kind of motion.
+  const [animationType] = useState<'fade' | 'none'>(() => (hasMotion() ? 'fade' : 'none'))
+  return (
+    <Modal
+      transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType={animationType}
+      onRequestClose={onBack}
+    >
+      {children}
+    </Modal>
+  )
+}
+
 interface DialogProps {
   title: string
   onClose: () => void
@@ -31,8 +58,13 @@ interface DialogProps {
 export function Dialog({ title, onClose, children }: DialogProps) {
   const colours = useColours()
   const insets = useSafeAreaInsets()
+  // It stands in the middle and belongs to no edge, so it only grows a little.
+  const [scale] = useState(() => new Animated.Value(hasMotion() ? 0.96 : 1))
+  useEffect(() => {
+    if (hasMotion()) Animated.timing(scale, { toValue: 1, ...timing('short', 'comes') }).start()
+  }, [scale])
   return (
-    <Modal transparent statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+    <AboveWindow onBack={onClose}>
       <View
         style={{
           flex: 1,
@@ -44,9 +76,10 @@ export function Dialog({ title, onClose, children }: DialogProps) {
         }}
       >
         <Backdrop onPress={onClose} />
-        <View
+        <Animated.View
           accessibilityViewIsModal
           style={{
+            transform: [{ scale }],
             width: '100%',
             maxWidth: 520,
             maxHeight: '100%',
@@ -58,8 +91,8 @@ export function Dialog({ title, onClose, children }: DialogProps) {
             <Heading>{title}</Heading>
             {children}
           </ScrollView>
-        </View>
+        </Animated.View>
       </View>
-    </Modal>
+    </AboveWindow>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { KeptPanel } from '@/components/kept-panel'
 import { BackupDialog } from '@/components/settings/backup'
 import { PresetPanel } from '@/components/settings/preset-settings'
@@ -15,6 +15,7 @@ import { useAppStore } from '@shared/ui/app-store'
 import { offerCopiedLink } from '@shared/ui/copied-link'
 import { loadAtStart } from '@shared/ui/load-at-start'
 import { useVideoStore } from '@shared/ui/video-store'
+import { depthOf, wayFrom, type Way } from '@shared/ui/way'
 
 export function App() {
   const page = useAppStore((state) => state.page)
@@ -50,8 +51,20 @@ export function App() {
     }
   }, [])
 
+  const [last, setLast] = useState(page)
+  const [way, setWay] = useState<Way>()
+  if (page !== last) {
+    setLast(page)
+    setWay(wayFrom(depthOf(last), depthOf(page)))
+  }
+
   return (
-    <div className="flex h-full flex-col">
+    <div
+      className="flex h-full flex-col overflow-x-clip"
+      data-way={way}
+      // Only a change of the page moves it, and not what is drawn anew on it later.
+      onAnimationEnd={({ animationName }) => animationName === 'steps' && setWay(undefined)}
+    >
       {/* The title bar. Windows draws its three buttons on the right end. */}
       <div className="h-8 shrink-0 [app-region:drag]" />
       {page === 'home' ? (

@@ -4,6 +4,7 @@ import { useResultFacts, useSearchStore, useSearchTexts } from '@shared/ui/searc
 import { FailureMessage } from '@/components/failure-message'
 import { closePanel, Footer, Simple } from '@/components/panel-parts'
 import { AddLinksButton, UsualQuality } from '@/components/several-links'
+import { SoftPicture } from '@/components/soft-picture'
 import { Button } from '@/components/ui/button'
 import { Tick } from '@/components/ui/tick'
 
@@ -15,6 +16,7 @@ export function SearchPanel() {
   return (
     <Simple
       title={`Results for ${words}`}
+      isWaiting={status !== null}
       footer={
         links.length > 0 && (
           <Footer note={<UsualQuality />}>
@@ -77,7 +79,7 @@ function Result({ entry }: { entry: ListEntry }) {
         onClick={() => open(entry)}
       >
         <span className="aspect-video w-28 shrink-0 overflow-hidden rounded-md bg-muted">
-          {thumbnailUrl && <img src={thumbnailUrl} alt="" className="size-full object-cover" />}
+          {thumbnailUrl && <SoftPicture src={thumbnailUrl} className="object-cover" />}
         </span>
         <span className="min-w-0 flex-1 leading-snug">
           <span className="line-clamp-2 font-semibold wrap-anywhere">{title}</span>

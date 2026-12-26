@@ -2,13 +2,15 @@ import { statusId } from '@shared/status'
 import { dateInSentence } from '@shared/ui/date-text'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { useEffect, useState } from 'react'
-import { Image, Pressable, useWindowDimensions, View } from 'react-native'
+import { Pressable, useWindowDimensions, View } from 'react-native'
 import engine, { type StatusFile } from '../../modules/grabmux-engine'
 import { useStatusStore } from '../store/status-store'
 import { Button } from '../ui/button'
 import { Mark } from '../ui/choice'
 import { RADIUS, useColours } from '../ui/colours'
 import { Stack } from '../ui/layout'
+import { moveNext } from '../ui/motion'
+import { SoftPicture } from '../ui/soft-picture'
 import { Frame, Tag } from './picture'
 
 const STEP = 30
@@ -20,6 +22,10 @@ export function StatusTiles() {
   const { found, ticked, tick } = useStatusStore()
   const saved = useHistoryStore((state) => state.items)
   const [count, setCount] = useState(STEP)
+  const more = () => {
+    moveNext()
+    setCount(count + STEP)
+  }
   const columns = Math.max(2, Math.floor(useWindowDimensions().width / 130))
   if (found?.state !== 'found') return null
   const isSaved = (name: string) =>
@@ -46,9 +52,7 @@ export function StatusTiles() {
           </View>
         ))}
       </View>
-      {found.items.length > count && (
-        <Button onPress={() => setCount(count + STEP)}>Show more</Button>
-      )}
+      {found.items.length > count && <Button onPress={more}>Show more</Button>}
     </Stack>
   )
 }
@@ -77,13 +81,7 @@ function StatusTile({ status, isTicked, isSaved, onPress }: StatusTileProps) {
       }}
     >
       <Frame hasPicture={picture !== null} style={{ aspectRatio: 3 / 4 }}>
-        {picture && (
-          <Image
-            source={{ uri: picture }}
-            resizeMode="cover"
-            style={{ width: '100%', height: '100%' }}
-          />
-        )}
+        {picture && <SoftPicture source={{ uri: picture }} resizeMode="cover" />}
         <View
           style={{
             position: 'absolute',

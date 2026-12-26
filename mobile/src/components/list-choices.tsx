@@ -12,6 +12,7 @@ import { Stack, Wrap } from '../ui/layout'
 import { Select } from '../ui/select'
 import { Alert, Status, Text } from '../ui/text'
 import { TextField } from '../ui/text-field'
+import { useUnfolded } from '../ui/unfolded'
 import { ListExtras, OnlyExtras } from './extra-picker'
 import { FailureMessage } from './failure-message'
 import { GeneralQuality } from './general-quality'
@@ -20,7 +21,7 @@ import { PresetBar } from './preset-bar'
 
 /** How the videos of a list are saved, and which of them. What is seldom needed opens with a button. */
 export function ListChoices() {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useUnfolded()
   const list = useListStore()
   const { of, kept, tickAll, tickNew, tickFirst, changeFilter } = list
   const { view, savedBefore } = useListTexts()

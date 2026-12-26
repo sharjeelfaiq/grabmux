@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { _electron, type ElectronApplication } from '@playwright/test'
+import { _electron, type ElectronApplication, type Page } from '@playwright/test'
 
 export const projectRoot = join(import.meta.dirname, '../..')
 
@@ -44,6 +44,11 @@ export async function launchApp(
     args: [root, `--user-data-dir=${profile}`, NO_INTERNET, ...extraArgs],
     env: { ...(process.env as Record<string, string>), GRABMUX_TEST_PROGRAMS: testPrograms },
   })
+  // As with "Animation effects" off in Windows. The tests of the animations switch them on.
+  const calm = (page: Page) =>
+    void page.emulateMedia({ reducedMotion: 'reduce' }).catch(() => undefined)
+  app.windows().forEach(calm)
+  app.on('window', calm)
   await app.evaluate(({ Notification }) => {
     const shown: Electron.Notification[] = []
     Object.assign(globalThis, { shownNotifications: shown })

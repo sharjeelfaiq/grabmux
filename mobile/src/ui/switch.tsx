@@ -1,5 +1,19 @@
-import { Pressable, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { Animated, Pressable, View } from 'react-native'
 import { useColours } from './colours'
+import { hasMotion, timing } from './motion'
+
+const TRACK = { width: 46, height: 28, borderRadius: 14 } as const
+const KNOB = {
+  position: 'absolute',
+  top: 4,
+  left: 4,
+  width: 20,
+  height: 20,
+  borderRadius: 10,
+} as const
+/** So far the knob goes, in dp. */
+const WAY = 18
 
 interface SwitchProps {
   label: string
@@ -10,6 +24,16 @@ interface SwitchProps {
 /** Something that is on or off. It works at once. */
 export function Switch({ label, isOn, onChange }: SwitchProps) {
   const colours = useColours()
+  // From 0 to 1. What it looks like when it is on lies above what it looks like when it is off.
+  const [on] = useState(() => new Animated.Value(Number(isOn)))
+  useEffect(() => {
+    const toValue = Number(isOn)
+    if (hasMotion()) Animated.timing(on, { ...timing('short', 'moves'), toValue }).start()
+    else on.setValue(toValue)
+  }, [on, isOn])
+  const slides = {
+    transform: [{ translateX: on.interpolate({ inputRange: [0, 1], outputRange: [0, WAY] }) }],
+  }
   return (
     <Pressable
       accessibilityRole="switch"
@@ -18,23 +42,11 @@ export function Switch({ label, isOn, onChange }: SwitchProps) {
       onPress={() => onChange(!isOn)}
       style={{ minHeight: 48, minWidth: 48, justifyContent: 'center', alignItems: 'flex-end' }}
     >
-      <View
-        style={{
-          width: 46,
-          height: 28,
-          padding: 4,
-          borderRadius: 14,
-          alignItems: isOn ? 'flex-end' : 'flex-start',
-          backgroundColor: isOn ? colours.mark : colours.input,
-        }}
-      >
-        <View
-          style={{
-            width: 20,
-            height: 20,
-            borderRadius: 10,
-            backgroundColor: isOn ? colours['mark-foreground'] : '#ffffff',
-          }}
+      <View style={[TRACK, { backgroundColor: colours.input }]}>
+        <Animated.View style={[TRACK, { opacity: on, backgroundColor: colours.mark }]} />
+        <Animated.View style={[KNOB, { backgroundColor: '#ffffff' }, slides]} />
+        <Animated.View
+          style={[KNOB, { opacity: on, backgroundColor: colours['mark-foreground'] }, slides]}
         />
       </View>
     </Pressable>

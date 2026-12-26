@@ -9,6 +9,7 @@ import { InternetSettings } from '../components/settings/internet-settings'
 import { SavingSettings } from '../components/settings/saving-settings'
 import { SignInSettings } from '../components/settings/sign-in-settings'
 import { Button } from '../ui/button'
+import { Appearing } from '../ui/moving-page'
 
 const GROUPS: Record<SettingsGroup, ComponentType> = {
   Saving: SavingSettings,
@@ -41,7 +42,9 @@ export function SettingsPage() {
         </ScrollView>
       }
     >
-      <Group />
+      <Appearing>
+        <Group />
+      </Appearing>
     </PageLayout>
   )
 }

@@ -7,6 +7,7 @@ import { Button } from '../ui/button'
 import { RADIUS, useColours } from '../ui/colours'
 import { Stack, Wrap } from '../ui/layout'
 import { MenuButton, MoreMenu } from '../ui/more-menu'
+import { moveNext } from '../ui/motion'
 import { Text } from '../ui/text'
 import { NextRow } from './next-row'
 import { SavedPicture } from './picture'
@@ -24,6 +25,10 @@ export function NextGroup({ row, queue, isChanging }: NextGroupProps) {
   const { name, change } = list
   const [shown, setShown] = useState(0)
   const isOpen = shown > 0
+  const show = (count: number) => {
+    moveNext()
+    setShown(count)
+  }
   const button = (label: string, onPress: () => void, isOff = false) => (
     <Button isSmall accessibilityLabel={`${label}: ${name}`} disabled={isOff} onPress={onPress}>
       {label}
@@ -66,7 +71,7 @@ export function NextGroup({ row, queue, isChanging }: NextGroupProps) {
         <Button
           isSmall
           accessibilityState={{ expanded: isOpen }}
-          onPress={() => setShown(isOpen ? 0 : SHOWN_VIDEOS)}
+          onPress={() => show(isOpen ? 0 : SHOWN_VIDEOS)}
         >
           {isOpen ? 'Hide the videos' : list.show}
         </Button>
@@ -82,7 +87,7 @@ export function NextGroup({ row, queue, isChanging }: NextGroupProps) {
             <NextRow key={video.item.id} isChanging={isChanging} {...video} />
           ))}
           {row.videos.length > shown && (
-            <Button isSmall onPress={() => setShown(shown + SHOWN_VIDEOS)}>
+            <Button isSmall onPress={() => show(shown + SHOWN_VIDEOS)}>
               Show more
             </Button>
           )}

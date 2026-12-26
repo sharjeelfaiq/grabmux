@@ -17,7 +17,7 @@ import { useWindowDimensions, View } from 'react-native'
 import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
 import { Wrap } from '../ui/layout'
-import { SheetTitle } from '../ui/sheet'
+import { SheetRoom, SheetTitle } from '../ui/sheet'
 import { Alert, Heading, Status, Text } from '../ui/text'
 import { ChoicePanel } from './choice-panel'
 import { FailureMessage } from './failure-message'
@@ -34,6 +34,19 @@ import { VideoOffers } from './video-offers'
 
 /** Everything about a pasted link, above the page that stays as it is. */
 export function VideoPanel() {
+  const isOpen = useVideoStore(
+    ({ state: { status } }) => status !== 'empty' && status !== 'rejected',
+  )
+  return (
+    isOpen && (
+      <SheetRoom>
+        <LinkSheet />
+      </SheetRoom>
+    )
+  )
+}
+
+function LinkSheet() {
   const {
     link,
     state,
@@ -65,7 +78,7 @@ export function VideoPanel() {
     case 'loading':
       if (!state.isUpdating) return <Reading />
       return (
-        <Simple title="Updating the download engine">
+        <Simple title="Updating the download engine" isWaiting>
           <Status tone="muted">Grabmux tests the update, then reads the video again.</Status>
         </Simple>
       )
@@ -117,6 +130,7 @@ function Reading() {
   return (
     <Simple
       title="Reading the video's details"
+      isWaiting
       footer={
         canSave && (
           <Footer>

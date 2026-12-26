@@ -4,6 +4,7 @@ import {
   api,
   check,
   control,
+  find,
   goHome,
   isWorking,
   look,
@@ -45,6 +46,8 @@ test('puts a playlist into the queue as one row, and takes it out again', async 
   await touchBelow(/^1\. Local: clip/)
   await touch('Add to queue')
   await waitFor(/^Added to the queue: 1 video/)
+  // This message goes away by itself after some seconds, and then everything below it moves up.
+  await until(() => find('Next') && !find(/^Added to the queue: /), 'the end of the message', 20)
   await touchBelow('Show 1 video')
   await waitFor('Hide the videos')
   picture('playlist-in-queue')

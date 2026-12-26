@@ -4,7 +4,7 @@ import { blockedTexts, stopOffer } from '@shared/ui/blocked'
 import { useChangeStore } from '@shared/ui/change-store'
 import { useAdded } from '@shared/ui/download-page'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
-import { useNextList } from '@shared/ui/queue-view'
+import { useNextList, type GroupRow, type VideoRow } from '@shared/ui/queue-view'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { useScheduleStore } from '@shared/ui/schedule-store'
 import { useVideoStore } from '@shared/ui/video-store'
@@ -14,7 +14,10 @@ import { NextGroup } from '@/components/next-group'
 import { NextRow } from '@/components/next-row'
 import { ScheduleDialog, ScheduleNotice } from '@/components/schedule'
 import { Button } from '@/components/ui/button'
+import { Moving } from '@/components/ui/moving'
 import { NOTICE } from '@/components/ui/notice'
+
+const keyOf = (row: VideoRow | GroupRow) => ('group' in row ? `list ${row.group.id}` : row.item.id)
 
 /** The videos that wait for their turn, and what became of some that did. */
 export function NextList({ queue }: { queue: QueueState }) {
@@ -46,20 +49,20 @@ export function NextList({ queue }: { queue: QueueState }) {
         )}
       </div>
       {hasStart && <p className="text-sm text-muted-foreground">{startNote}</p>}
-      <ol aria-label="Videos in the queue" className="space-y-3.5">
+      <Moving
+        as="ol"
+        order={`${rows.map(keyOf).join()} ${isChanging}`}
+        aria-label="Videos in the queue"
+        className="space-y-3.5"
+      >
         {rows.map((row) =>
           'group' in row ? (
-            <NextGroup
-              key={`list ${row.group.id}`}
-              row={row}
-              queue={queue}
-              isChanging={isChanging}
-            />
+            <NextGroup key={keyOf(row)} row={row} queue={queue} isChanging={isChanging} />
           ) : (
-            <NextRow key={row.item.id} isChanging={isChanging} {...row} />
+            <NextRow key={keyOf(row)} isChanging={isChanging} {...row} />
           ),
         )}
-      </ol>
+      </Moving>
     </section>
   )
 }

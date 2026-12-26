@@ -1,6 +1,7 @@
 import { formatBytes } from '@shared/format-bytes'
 import { qualityName } from '@shared/quality'
 import { Button } from '@/components/ui/button'
+import { Moving } from '@/components/ui/moving'
 import { useIsDownloading } from '@shared/ui/running-now'
 import { useUnfinishedStore } from '@shared/ui/unfinished-store'
 
@@ -25,7 +26,7 @@ export function UnfinishedDownloads() {
         </p>
       )}
       {items.length > 0 && (
-        <ul className="divide-y divide-border border-y border-border">
+        <Moving as="ul" className="divide-y divide-border border-y border-border">
           {items.map((item) => (
             <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
               <div className="min-w-0 flex-1 basis-72">
@@ -51,7 +52,7 @@ export function UnfinishedDownloads() {
               </div>
             </li>
           ))}
-        </ul>
+        </Moving>
       )}
     </section>
   )
