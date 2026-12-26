@@ -37,6 +37,7 @@ it('says for each site whether it works, is slow, has changed or wants a sign-in
   expect(resultOf({ ...saved, seconds: 31 })).toBe('slow')
   expect(resultOf({ ...failed, kind: 'extraction' })).toBe('changed')
   expect(resultOf({ ...failed, kind: 'network' })).toBe('no connection')
+  expect(resultOf({ ...failed, kind: 'drm' })).toBe('choose another link')
   const text = table([
     { videoId: 'aqz-KE-bpKQ', trial: saved },
     { videoId: 'instagram:CKiteReel01', trial: saved },

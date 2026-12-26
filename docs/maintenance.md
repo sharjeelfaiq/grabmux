@@ -366,7 +366,7 @@ for each site, without links:
 | sign-in needed      | Usual for Instagram now and then. If a site that worked without one asks for it every time, change `signIn` in `shared/src/site-list.ts`                                                                             |
 | too many requests   | Wait an hour, then try again                                                                                                                                                                                         |
 | no connection       | Check your connection and whether the site itself is down                                                                                                                                                            |
-| choose another link | That video is gone or not for everyone. Put another one into the file                                                                                                                                                |
+| choose another link | That video is gone, protected or not for everyone. Put another one into the file                                                                                                                                     |
 | changed             | Go through [the steps for YouTube](#when-youtube-breaks-downloads), which are the same for every site: an update of the engine, then its preview. If yt-dlp has no repair yet, mark the site as described below here |
 
 To mark a site as broken, add this to it in `shared/src/site-list.ts` and bring it to `main`. The website
