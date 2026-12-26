@@ -86,27 +86,6 @@ internal class Saving(private val context: Context) {
     return fill(uri, source, name) {}
   }
 
-  /** The folder with this name in another one. It is made if it is not there. */
-  private fun folderIn(root: Uri, name: String): Uri {
-    val children =
-      DocumentsContract.buildChildDocumentsUriUsingTree(root, DocumentsContract.getDocumentId(root))
-    val columns = arrayOf(
-      DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-      DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-      DocumentsContract.Document.COLUMN_MIME_TYPE,
-    )
-    resolver.query(children, columns, null, null, null)?.use {
-      while (it.moveToNext()) {
-        val isFolder = it.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR
-        if (isFolder && it.getString(1) == name) {
-          return DocumentsContract.buildDocumentUriUsingTree(root, it.getString(0))
-        }
-      }
-    }
-    return DocumentsContract.createDocument(resolver, root, DocumentsContract.Document.MIME_TYPE_DIR, name)
-      ?: throw IOException("EACCES: the folder accepted no new folder")
-  }
-
   /** Of copies during which Android ended the app. In Downloads, Android would keep them for a week. */
   fun deleteUnfinished() = change { files -> files.filterTo(mutableSetOf(), ::isLeftBehind) }
 
@@ -139,6 +118,27 @@ internal class Saving(private val context: Context) {
       if (!isLeft) change { it - unfinished }
     }
     return mapOf("uri" to uri.toString(), "name" to (ask(uri, OpenableColumns.DISPLAY_NAME) { getString(0) } ?: name))
+  }
+
+  /** The folder with this name in another one. It is made if it is not there. */
+  private fun folderIn(root: Uri, name: String): Uri {
+    val children =
+      DocumentsContract.buildChildDocumentsUriUsingTree(root, DocumentsContract.getDocumentId(root))
+    val columns = arrayOf(
+      DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+      DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+      DocumentsContract.Document.COLUMN_MIME_TYPE,
+    )
+    resolver.query(children, columns, null, null, null)?.use {
+      while (it.moveToNext()) {
+        val isFolder = it.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR
+        if (isFolder && it.getString(1) == name) {
+          return DocumentsContract.buildDocumentUriUsingTree(root, it.getString(0))
+        }
+      }
+    }
+    return DocumentsContract.createDocument(resolver, root, DocumentsContract.Document.MIME_TYPE_DIR, name)
+      ?: throw IOException("EACCES: the folder accepted no new folder")
   }
 
   /** Takes back a file that was just saved. False if it is still there. */
