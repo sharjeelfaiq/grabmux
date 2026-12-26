@@ -12,7 +12,10 @@ export const metadata = pageMetadata({
 
 /** docs/security.md, Network contacts. */
 const SERVERS = [
-  ['www.youtube.com', 'The details and the subtitles of a video'],
+  [
+    'www.youtube.com',
+    'The details and the subtitles of a video. In versions that can search YouTube, also the words you search for, only when you press the button',
+  ],
   ['*.googlevideo.com', 'The picture and the sound of a video'],
   ['i.ytimg.com', 'The small picture of a video'],
   [
