@@ -34,14 +34,14 @@ the app, without a new version of Grabmux.
    Try the video again.
 2. If it still fails, look at the title of the message:
 
-   | Message                                        | Meaning and next step                                                                       |
-   | ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
-   | Grabmux could not read this video              | YouTube probably changed something. Continue with step 3                                    |
-   | YouTube asked for proof that you are not a bot | This depends on the connection. Grabmux cannot prevent it, and no release may promise a fix |
-   | YouTube is limiting your connection            | Wait an hour                                                                                |
-   | YouTube refused to send the video              | Read the video again. If every video does this, continue with step 3                        |
-   | Part of Grabmux is missing or damaged          | Antivirus software may have removed a file. Install Grabmux again                           |
-   | Something went wrong                           | Grabmux does not know this error. Choose "Open log" and continue with step 3                |
+   | Message                               | Meaning and next step                                                                       |
+   | ------------------------------------- | ------------------------------------------------------------------------------------------- |
+   | Grabmux could not read this video     | YouTube probably changed something. Continue with step 3                                    |
+   | YouTube has paused this for now       | This depends on the connection. Grabmux cannot prevent it, and no release may promise a fix |
+   | YouTube is limiting your connection   | Wait an hour                                                                                |
+   | YouTube refused to send the video     | Read the video again. If every video does this, continue with step 3                        |
+   | Part of Grabmux is missing or damaged | Antivirus software may have removed a file. Install Grabmux again                           |
+   | Something went wrong                  | Grabmux does not know this error. Choose "Open log" and continue with step 3                |
 
 3. Search [yt-dlp's issues](https://github.com/yt-dlp/yt-dlp/issues) for the error in the log.
    - If others have it too, the repair often reaches yt-dlp's daily builds first. Try it: in
@@ -366,7 +366,7 @@ for each site, without links:
 | sign-in needed      | Usual for Instagram now and then. If a site that worked without one asks for it every time, change `signIn` in `shared/src/site-list.ts`                                                                             |
 | too many requests   | Wait an hour, then try again                                                                                                                                                                                         |
 | no connection       | Check your connection and whether the site itself is down                                                                                                                                                            |
-| choose another link | That video is gone or not for everyone. Put another one into the file                                                                                                                                                |
+| choose another link | That video is gone, protected or not for everyone. Put another one into the file                                                                                                                                     |
 | changed             | Go through [the steps for YouTube](#when-youtube-breaks-downloads), which are the same for every site: an update of the engine, then its preview. If yt-dlp has no repair yet, mark the site as described below here |
 
 To mark a site as broken, add this to it in `shared/src/site-list.ts` and bring it to `main`. The website
@@ -388,6 +388,10 @@ app](#the-engine-of-the-android-app) says how. FFmpeg does not depend on sites, 
 On the same day, read the [release notes of yt-dlp](https://github.com/yt-dlp/yt-dlp/releases) since the version
 that is named at the top of [yt-dlp-options.md](yt-dlp-options.md). Add each new option there with what Grabmux does
 or why it is left out, make a ticket for one that is useful, and change the version and the day.
+
+Then run `npm run site-names` in `desktop/`, after `npm run engines`. It writes the names of the sites that yt-dlp
+knows and nobody tested into `shared/src/untested-sites.json`, which both apps search under "Which sites work". It leaves
+out what is broken, tested or for adults. Read what changed before you commit it.
 
 **Trial run:** on 2026-12-25 the command was tried with a stand-in for yt-dlp, because the sites refuse the
 computer it was written on. The first run with real links is still to be done by the owner.
@@ -537,8 +541,6 @@ The first time, make the signing key as [android/signing.md](android/signing.md)
 5. Install the draft's `.apk` file on a phone over the version before it. Save one video.
 6. Publish the draft. **"Set as the latest release" stays off.**
 7. The website shows the new version a few minutes later. Look at https://grabmux.app/download.
-8. After the first version, change the sentences in `README.md` and `AGENTS.md` that say that the Android
-   app is not published yet.
 
 To try the app without a release, use the draft "Test build for Android" on the page of all releases.
 Each push to the branch `android` renews it. Its app is called Grabmux Test and is separate from the

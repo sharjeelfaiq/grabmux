@@ -26,6 +26,7 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     saveLinks: (input) => ask('links:save', input),
     readDetails: (text, how) => ask('video:details', { ...how, text }),
     forgetBotCheck: (input) => ask('bot-check:forget', input),
+    remindOfQueue: (input) => ask('queue:remind', input),
     openList: (input) => ask('list:open', input),
     channelTabs: (input) => ask('list:tabs', input),
     moreOfList: (input) => ask('list:more', input),
@@ -118,6 +119,7 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     openBackup: () => ask('backup:open', undefined),
     addBackupVideos: () => ask('backup:add-videos', undefined),
     chooseSaveFolder: () => ask('folder:choose', undefined),
+    resetSaveFolder: () => ask('folder:reset', undefined),
     setSettings: (input) => ask('settings:set', input),
     onDownloadEvent: (listener) =>
       listen(DOWNLOAD_EVENT, (message) => listener(message as DownloadEvent)),

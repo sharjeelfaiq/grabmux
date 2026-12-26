@@ -1,10 +1,11 @@
 # Reports without a GitHub account
 
-The feedback form is on GitHub and needs an account there. This page compares two ways without one, for
-the owner to choose (GM-228). Everything in the apps and on the website is ready. While
-`REPORT_PAGE` in `shared/src/app-info.ts` is empty, they offer only GitHub, as before.
+The feedback form is on GitHub and needs an account there. This page compares two ways without one
+(GM-228). On 2026-12-26 the owner chose the form at Tally and made it: https://tally.so/r/xVZbZd. Its
+address is `REPORT_PAGE` in `shared/src/app-info.ts`. If that is ever empty, the apps and the website
+offer only GitHub.
 
-**Recommended: a free form at Tally.** It needs no account from people, it costs nothing, it never shows
+**Chosen: a free form at Tally.** It needs no account from people, it costs nothing, it never shows
 them your address, and it does not store their IP address with the answer.
 
 ## Comparison
@@ -35,6 +36,8 @@ Two more were looked at:
   for a form that must work without an account.
 
 ## Set it up (owner, about 15 minutes)
+
+This was done on 2026-12-26. It is needed again only for a new form.
 
 1. Make a free account at https://tally.so and a form with the name "Grabmux: report a problem".
 2. Add these fields. Only the first three are required:

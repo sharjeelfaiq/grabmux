@@ -3,6 +3,7 @@ import type { HistoryList } from '@shared/api'
 import { countFiles } from '@shared/split'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { Button } from '@/components/ui/button'
+import { dragOut } from '@/lib/drag-out'
 
 type SplitVideo = HistoryList[number] & { files: object[] }
 
@@ -33,6 +34,8 @@ export function SavedFiles({ item }: { item: SplitVideo }) {
                   className="text-left wrap-anywhere whitespace-normal"
                   aria-label={`Open file: ${name}`}
                   onClick={() => void open(item, 'open', index)}
+                  draggable
+                  onDragStart={(event) => void dragOut(event, item, index)}
                 >
                   {name}
                 </Button>

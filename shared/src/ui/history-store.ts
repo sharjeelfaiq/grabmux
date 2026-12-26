@@ -1,5 +1,5 @@
 import './grabmux'
-import type { FailedList, HistoryList, QueueState, RememberedList } from '@shared/api'
+import type { FailedList, HistoryList, OpenAction, QueueState, RememberedList } from '@shared/api'
 import { create } from 'zustand'
 import { WHOLE_HISTORY, type HistoryFilter, type HistoryView } from './history-view'
 import { useUndoStore } from './undo-store'
@@ -26,7 +26,7 @@ interface HistoryStore {
   problem: string | null
   load: () => Promise<void>
   /** The number is that of one file, for a video that was split. */
-  open: (saved: SavedFile, action: 'open' | 'show', index?: number) => Promise<void>
+  open: (saved: SavedFile, action: OpenAction, index?: number) => Promise<void>
   remove: (id: number) => Promise<void>
   clear: () => Promise<void>
   removeFailed: (id: number) => Promise<void>

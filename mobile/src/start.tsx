@@ -3,7 +3,7 @@ import { words } from '@shared/ui/words'
 import Constants from 'expo-constants'
 import { registerWorkTask } from './backend/work-notice'
 import { startBackend } from './backend/start-backend'
-import { setUseDownloads } from './store/save-folder'
+import { askForNotifications } from './store/notification-permission'
 import { setSaveStatus } from './store/save-status'
 
 /** What is different on a phone from what the desktop app says. */
@@ -20,6 +20,8 @@ function chooseWords(): void {
     'You can close Grabmux until then, and a notification shows that it waits. Android may still end it, or stop work in the background after about 6 hours a day.'
   words.whyMissed =
     'Android did not let Grabmux start by itself, or the phone was switched off or restarted.'
+  words.otherConnection = 'switch between Wi-Fi and mobile data. Mobile data can cost money.'
+  words.untilReminder = 'You can close Grabmux until then.'
   words.updateReady = '. Android asks you before it installs it.'
   rewordFailures({
     'disk-full': {
@@ -31,10 +33,6 @@ function chooseWords(): void {
         'The download is paused. The folder may have been deleted, or its memory card removed. Choose another one, then continue.',
     },
     engine: { message: 'Install Grabmux again to repair it.' },
-    'bot-check': {
-      message:
-        'Wait a while before you try again. If you use a VPN, turn it off. Another connection, like mobile data or the hotspot of another phone, may work too, but mobile data can cost money.',
-    },
   })
 }
 
@@ -42,13 +40,19 @@ function chooseWords(): void {
 export function start(changes: Partial<Parameters<typeof startBackend>[0]> = {}): void {
   chooseWords()
   registerWorkTask()
-  const { client, useDownloads, saveStatus, lookForUpdates } = startBackend({
+  const { client, saveStatus, lookForUpdates } = startBackend({
     version: Constants.expoConfig?.version ?? '0.0.0',
     isRelease: Constants.expoConfig?.extra?.['isRelease'] === true,
     ...changes,
   })
-  globalThis.grabmux = client
-  setUseDownloads(useDownloads)
+  globalThis.grabmux = {
+    ...client,
+    // A reminder has no use without notifications.
+    remindOfQueue: async (input) => {
+      if (input.isWanted) await askForNotifications()
+      return client.remindOfQueue(input)
+    },
+  }
   setSaveStatus(saveStatus)
   // Later, so that it cannot slow the start down.
   setTimeout(lookForUpdates, 5000)

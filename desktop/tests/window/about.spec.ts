@@ -86,9 +86,17 @@ test('lists the sites with what works and when each was tried', async () => {
     await page.getByRole('button', { name: 'Which sites work' }).click()
     const main = page.getByRole('main')
     await expect(main.getByRole('heading', { name: 'Which sites work' })).toBeVisible()
-    await expect(main.getByRole('heading', { level: 3 })).toHaveText(Object.values(SITES))
+    await expect(main.getByRole('heading', { level: 3 })).toHaveText([
+      ...Object.values(SITES),
+      'Sites that nobody tested',
+    ])
     await expect(main).toContainText('Works: Videos and Shorts')
     await expect(main).toContainText('Does not work: Profiles')
+    const search = main.getByRole('searchbox', { name: 'Search untested sites' })
+    await search.fill('9gag')
+    await expect(main.getByRole('status')).toHaveText('Not tested with Grabmux.9gag')
+    await search.fill('youtube')
+    await expect(main.getByRole('status')).toContainText('No untested site has this name.')
     await main.getByRole('button', { name: 'Back to Settings' }).click()
     await expect(main.getByRole('heading', { name: 'Settings' })).toBeVisible()
     await expect(main.getByRole('heading', { name: 'Sign-ins' })).toBeVisible()

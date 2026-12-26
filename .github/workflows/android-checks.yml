@@ -227,8 +227,8 @@ jobs:
       fail-fast: false
       matrix:
         api: [29, 36]
-        # Side by side, because an emulator is slow.
-        part: [app, updates]
+        # Side by side, because an emulator is slow. run-all.sh says what is in each part.
+        part: [app, functions, others, updates]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8

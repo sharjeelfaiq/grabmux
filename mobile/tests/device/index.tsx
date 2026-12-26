@@ -21,6 +21,7 @@ import './speed-limit'
 import './several-pieces'
 import './proxy'
 import './link-file'
+import './reminder'
 import './saved-files'
 
 /** These addresses start tests instead of the usual app. scripts/emulator opens them. */

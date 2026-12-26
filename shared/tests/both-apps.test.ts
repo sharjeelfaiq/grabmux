@@ -1,0 +1,66 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, it } from 'vitest'
+
+// Both apps have to offer the same. A new action or setting that only one of them uses fails here.
+// If the system of the other one does not allow it, add it below with the reason, and to the table
+// in docs/android/requirements-check.md.
+const ONLY_ONE: Record<string, string> = {
+  drop: 'Windows: a file is dropped on the window. On Android it is shared to Grabmux',
+  pageAbove: "Android: the phone's own way back",
+  showUndoFor: 'Android: the user can ask the phone for more time to read',
+  dayText: 'Android: the day without the time, because a tile is narrow',
+  dateInSentence: 'Both: Windows uses it only through other texts',
+  clockText: 'Both: Windows uses it only through other texts',
+}
+
+const top = join(import.meta.dirname, '../..')
+const codeIn = (folder: string) =>
+  readdirSync(join(top, folder), { recursive: true, encoding: 'utf8' })
+    .filter((file) => /\.tsx?$/.test(file))
+    .map((file) => readFileSync(join(top, folder, file), 'utf8'))
+const read = (file: string) => readFileSync(join(top, file), 'utf8')
+const names = (code: string, pattern: RegExp) =>
+  [...code.matchAll(pattern)].map(([, name]) => name!)
+const wordsOf = (code: string[]) => new Set(code.join('\n').match(/\w+/g))
+
+const screens = codeIn('shared/src/ui')
+const both = wordsOf(screens)
+const windows = wordsOf(codeIn('desktop/src'))
+const android = wordsOf(codeIn('mobile/src'))
+const usedByOne = (name: string) => windows.has(name) !== android.has(name)
+
+const actions = names(read('shared/src/api.ts').split('interface GrabmuxApi')[1]!, /^ {2}(\w+)\(/gm)
+const settings = names(
+  read('shared/src/messages/settings.ts').split('settingsSchema = z.object(')[1]!.split('\n})')[0]!,
+  /^ {2}(\w+):/gm,
+)
+/** What a screen can use: functions, stores and what the stores can do. */
+const offers = screens.flatMap((code) => [
+  ...names(code, /^export (?:async )?(?:const|function) (\w+)/gm),
+  ...[...code.matchAll(/^interface \w+(?:Store|State) \{\n([^]*?)^\}/gm)].flatMap(([, body]) =>
+    names(body!, /^ {2}(\w+): \(/gm),
+  ),
+])
+
+it('finds what the apps can use', () => {
+  expect(actions).toContain('startDownload')
+  expect(settings).toContain('saveFolder')
+  expect(offers).toEqual(expect.arrayContaining(['useAppStore', 'chooseSaveFolder', 'drop']))
+})
+
+it('offers every action and setting in both apps', () => {
+  const missing = [...actions, ...settings].filter((name) => !both.has(name) && usedByOne(name))
+  expect(missing).toEqual([])
+  expect([...actions, ...settings].filter((name) => !both.has(name) && !windows.has(name))).toEqual(
+    // Only the tests ask for it, to look at the rules for links.
+    ['checkLink'],
+  )
+})
+
+it('uses what the screens share in both apps, except where a system does not allow it', () => {
+  const missing = [...new Set(offers)].filter(usedByOne)
+  expect(missing.filter((name) => !(name in ONLY_ONE))).toEqual([])
+  // A reason that is not needed any more has to go.
+  expect(Object.keys(ONLY_ONE).filter((name) => !missing.includes(name))).toEqual([])
+})

@@ -148,6 +148,7 @@ export function startBackend(options: StartOptions) {
   const alarm = new QueueAlarm(
     () => backend.startPlanned(),
     () => backend.nextLook,
+    () => settings.get().notifications,
   )
   const planned = new PlannedNotice()
   const isWoken = engine.isWoken()
@@ -286,11 +287,6 @@ export function startBackend(options: StartOptions) {
   return {
     backend,
     client,
-    /** Goes back to the phone's Downloads, which Android's folder picker does not offer. */
-    useDownloads: () => {
-      settings.set({ saveFolder: DOWNLOADS })
-      return client.getSettings()
-    },
     saveStatus: createSaveStatus({
       history,
       pictures,

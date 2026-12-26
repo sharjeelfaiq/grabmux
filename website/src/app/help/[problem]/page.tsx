@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
-import { FAILURES, type FailureKind } from '@app/failures'
+import type { FailureKind } from '@app/failures'
 import { Page } from '@/components/page'
 import { Steps } from '@/components/parts'
 import { TellUs } from '@/components/tell-us'
-import { ANSWERS, PROBLEMS } from '@/content/problems'
+import { ANSWERS, PROBLEMS, textOf } from '@/content/problems'
 import { pageMetadata } from '@/lib/site'
 
 interface Props {
@@ -15,10 +15,11 @@ export const generateStaticParams = () => PROBLEMS.map((problem) => ({ problem }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { problem } = await params
+  const { title, message } = textOf(problem)
   return pageMetadata({
     path: `/help/${problem}`,
-    title: `${FAILURES[problem].title} - Grabmux help`,
-    description: `${FAILURES[problem].message} What this message of Grabmux means and what you can do.`,
+    title: `${title} - Grabmux help`,
+    description: `${message} What this message of Grabmux means and what you can do.`,
   })
 }
 
@@ -26,7 +27,7 @@ const HEADING = 'mt-9 mb-3 text-[21px] leading-snug font-semibold'
 
 export default async function ProblemPage({ params }: Props) {
   const { problem } = await params
-  const { title, message } = FAILURES[problem]
+  const { title, message } = textOf(problem)
   const { meaning, steps, more } = ANSWERS[problem]
   return (
     <Page path={`/help/${problem}`}>

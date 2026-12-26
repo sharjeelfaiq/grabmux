@@ -1,6 +1,7 @@
-import type { RequestInput, Settings, SettingsReply } from '@shared/api'
+import type { RequestInput, SettingsReply } from '@shared/api'
 import { checkVideoLink, cleanLink, linkTo } from '@shared/video-link'
 import { checkSaveFolder, saveFolderExists } from '@platform/saving'
+import type { SettingsStore } from './database/settings'
 import type { BackendOptions } from './options'
 
 type SettingsOptions = Pick<
@@ -10,10 +11,14 @@ type SettingsOptions = Pick<
 
 type ClipboardOptions = Pick<BackendOptions, 'settings' | 'readNewCopy' | 'writeClipboard'>
 
-export const withFolderState = async (settings: Settings): Promise<SettingsReply> => ({
-  ...settings,
-  saveFolderFound: await saveFolderExists(settings.saveFolder),
-})
+export const withFolderState = async (store: SettingsStore): Promise<SettingsReply> => {
+  const settings = store.get()
+  return {
+    ...settings,
+    saveFolderFound: await saveFolderExists(settings.saveFolder),
+    saveFolderIsUsual: settings.saveFolder === store.usualSaveFolder,
+  }
+}
 
 /** Saves settings, and changes at once what is visible outside the page. */
 export async function changeSettings(
@@ -25,16 +30,21 @@ export async function changeSettings(
   applyCopiedLinks?.(settings.copiedLinks)
   await connection.apply()
   // A proxy that cannot be used is not kept as the choice.
-  return withFolderState(store.get())
+  return withFolderState(store)
 }
 
 export async function chooseSaveFolder({
   settings,
   pickFolder,
 }: SettingsOptions): Promise<SettingsReply> {
-  const current = settings.get()
-  const saveFolder = await pickFolder(current.saveFolder)
-  return withFolderState(saveFolder ? settings.set({ saveFolder }) : current)
+  const saveFolder = await pickFolder(settings.get().saveFolder)
+  if (saveFolder) settings.set({ saveFolder })
+  return withFolderState(settings)
+}
+
+export function resetSaveFolder({ settings }: SettingsOptions): Promise<SettingsReply> {
+  settings.set({ saveFolder: settings.usualSaveFolder })
+  return withFolderState(settings)
 }
 
 /** What is wrong with the save folder for this much, or nothing. */

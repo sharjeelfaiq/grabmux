@@ -20,6 +20,9 @@ internal object QueueAlarm {
   /** Gets whether work may start now. Without the app, an exact alarm opens it behind the other apps. */
   var onAlarm: ((Boolean) -> Unit)? = null
 
+  /** It is time for a reminder. Without the app, a notification is enough. */
+  var onReminder: (() -> Unit)? = null
+
   /** An alarm has opened the app, and the app has not begun or ended the work yet. */
   @Volatile var isOpening = false
 
@@ -57,8 +60,30 @@ internal object QueueAlarm {
     else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toLong(), call)
   }
 
+  /** Only shows a notification, so it may be late, and it needs no permission. Without a time, it is taken back. */
+  fun setReminder(context: Context, at: Double?, title: String, body: String) {
+    val intent = Intent(context, AlarmReceiver::class.java)
+      .putExtra(ONLY_REMINDS, true)
+      .putExtra(REMINDER, title)
+      .putExtra(BODY, body)
+    // The number keeps it apart from the alarm for the queue.
+    val call = PendingIntent.getBroadcast(
+      context,
+      1,
+      intent,
+      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+    val alarms = alarms(context)
+    alarms.cancel(call)
+    if (at != null) alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toLong(), call)
+  }
+
   fun ring(context: Context, intent: Intent) {
     fun text(name: String) = intent.getStringExtra(name) ?: ""
+    if (intent.getBooleanExtra(ONLY_REMINDS, false)) {
+      onReminder?.let { return it() }
+      return Notices.show(context, text(REMINDER), text(BODY), "queue")
+    }
     // Only an exact alarm may start work while another app is in front.
     val isExact = canBeExact(context)
     if (isExact) WorkService.start(context, text(TITLE), "Getting ready", null, null)
@@ -82,6 +107,7 @@ internal object QueueAlarm {
   private const val TITLE = "title"
   private const val REMINDER = "reminder"
   private const val BODY = "body"
+  private const val ONLY_REMINDS = "onlyReminds"
 }
 
 class AlarmReceiver : BroadcastReceiver() {

@@ -10,7 +10,7 @@ import { ANSWERS, PROBLEMS } from '@/content/problems'
 import { ADDRESS, android, FEEDBACK_PAGE, hasSites, newest, PROJECT } from '@/lib/site'
 import { isSinceMoreSites } from '@/lib/releases'
 import { HELP_PAGE } from '@app/app-info'
-import { SITE_FACTS } from '@app/site-list'
+import { factsOf } from '@/lib/site-facts'
 import { SITE_IDS, SITES } from '@app/sites'
 import SitesPage from '@/app/sites/page'
 
@@ -36,7 +36,7 @@ test('lists the sites as the apps do, but only those of the published versions',
   const first = ['youtube', 'tiktok', 'facebook', 'instagram']
   for (const site of SITE_IDS) {
     const isShown = hasMoreSites || site === 'youtube' || (android !== null && first.includes(site))
-    const { works, not } = SITE_FACTS[site]
+    const { works, not } = factsOf(site)
     expect(page.includes(`>${SITES[site]}</h2>`)).toBe(isShown)
     if (isShown) for (const part of [...works, ...not]) expect(page).toContain(`<li>${part}</li>`)
   }

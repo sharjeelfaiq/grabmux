@@ -1,5 +1,5 @@
 import type { QueueState } from '@shared/api'
-import { blockedTexts, stopNote, stopStep } from '@shared/ui/blocked'
+import { blockedTexts, stopOffer } from '@shared/ui/blocked'
 import { useChangeStore } from '@shared/ui/change-store'
 import { useAdded } from '@shared/ui/download-page'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
@@ -13,6 +13,7 @@ import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
 import { Notice, Stack, Wrap } from '../ui/layout'
 import { Alert, Heading, Status, Text } from '../ui/text'
+import { ReminderNotices } from './bot-check'
 import { FailureReport } from './failure-message'
 import { NextGroup } from './next-group'
 import { NextRow } from './next-row'
@@ -90,11 +91,11 @@ export function QueueNotices({ queue }: { queue: QueueState }) {
         <FailureReport
           failure={stop.failure}
           message={stop.message}
-          note={stopNote(stop.failure)}
-          step={stopStep(stop.failure, start)}
+          {...stopOffer(queue, stop.failure, start)}
           onSignedIn={start}
         />
       )}
+      <ReminderNotices queue={queue} start={start} />
       {schedule && <ScheduleNotice schedule={schedule} />}
       <ScheduleDialog />
       <HoldNotice queue={queue} />

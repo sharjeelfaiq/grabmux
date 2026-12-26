@@ -1,8 +1,9 @@
 import { SITES, type KnownSite } from '@app/sites'
-import { brokenText, SITE_FACTS, triedText } from '@app/site-list'
+import { brokenText, triedText } from '@app/site-list'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, TextLink, TextPage } from '@/components/parts'
 import { android, newest, pageMetadata, PUBLISHED_SITES, shownSites } from '@/lib/site'
+import { factsOf } from '@/lib/site-facts'
 
 export const metadata = pageMetadata({
   path: '/sites',
@@ -30,7 +31,7 @@ export default function SitesPage() {
       >
         <Rows>
           {shownSites.map((site) => {
-            const { works, not, signIn } = SITE_FACTS[site]
+            const { works, not, signIn } = factsOf(site)
             const broken = brokenText(site)
             return (
               <Row key={site} name={SITES[site]}>

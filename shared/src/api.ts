@@ -96,6 +96,7 @@ export interface GrabmuxApi {
     how?: Omit<RequestInput<'video:details'>, 'text'>,
   ): Promise<DetailsReply>
   forgetBotCheck(input: RequestInput<'bot-check:forget'>): Promise<null>
+  remindOfQueue(input: RequestInput<'queue:remind'>): Promise<QueueState>
   openList(input: RequestInput<'list:open'>): Promise<ListReply>
   channelTabs(input: RequestInput<'list:tabs'>): Promise<ChannelTab[]>
   moreOfList(input: RequestInput<'list:more'>): Promise<ListPart>
@@ -191,6 +192,7 @@ export interface GrabmuxApi {
   openBackup(): Promise<BackupOpenReply>
   addBackupVideos(): Promise<BackupAddReply>
   chooseSaveFolder(): Promise<SettingsReply>
+  resetSaveFolder(): Promise<SettingsReply>
   /** Returns a function that stops listening. */
   onDownloadEvent(listener: (event: DownloadEvent) => void): () => void
   /** Reports the whole queue after every change. Returns a function that stops listening. */

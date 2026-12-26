@@ -32,13 +32,13 @@ user's PC, with no server and no Grabmux account. This document is about the des
 | F5  | Merge into one file        | The saved file plays with picture and sound, and temporary files are gone                                                                                                                                                                            | 1.0     |
 | F6  | Show progress              | Percent, speed and time left update at least once a second                                                                                                                                                                                           | 1.0     |
 | F7  | Cancel a download          | It stops within 2 seconds, and the user chooses to keep or delete partial files                                                                                                                                                                      | 1.0     |
-| F8  | Choose the save folder     | The choice is remembered. The default is the Windows Downloads folder                                                                                                                                                                                | 1.0     |
+| F8  | Choose the save folder     | The choice is remembered. The default is the Windows Downloads folder, and one button goes back to it                                                                                                                                                | 1.0     |
 | F9  | Update the download engine | A newer yt-dlp or Deno is found at launch and installed without reinstalling Grabmux                                                                                                                                                                 | 1.0     |
 | F10 | Queue several links        | They run one at a time in order. One failed video does not stop the rest                                                                                                                                                                             | 1.1     |
 | F11 | Resume after interruption  | A download continues from its partial file after a network drop, restart or crash                                                                                                                                                                    | 1.1     |
 | F12 | Save audio only            | The best audio stream is saved in its original codec                                                                                                                                                                                                 | 1.0     |
 | F13 | Save subtitles             | Chosen languages are saved beside the video or inside it, and automatic captions are marked                                                                                                                                                          | 1.1     |
-| F14 | Keep a local history       | Saved videos can be opened, shown in their folder, removed from the list or cleared                                                                                                                                                                  | 1.1     |
+| F14 | Keep a local history       | Saved videos can be opened, shown in their folder, dragged into another program, removed from the list or cleared                                                                                                                                    | 1.1     |
 | F15 | Light and dark themes      | Grabmux follows Windows, and Settings can choose light or dark                                                                                                                                                                                       | 1.4     |
 | F16 | Keep the PC awake          | Windows does not go to sleep by itself during a download, a merge or the queue. The screen may turn off                                                                                                                                              | 1.5     |
 | F17 | Tell when it ends          | The taskbar button shows the progress. While another window is in front, Windows tells when a download or the queue ends. This can be turned off                                                                                                     | 1.5     |
@@ -514,13 +514,21 @@ servers.
 
 ### After a bot check
 
-Nothing can prevent the check, so Grabmux makes it easier to deal with (GM-242):
+Nothing can prevent the check, so Grabmux makes it easier to deal with (GM-242), and keeps people calm
+and their video safe (GM-249):
 
-- The message suggests waiting, turning off a VPN, and another connection like the hotspot of a phone,
-  with a word about mobile data. It offers the optional sign-in with a spare account, except for lists,
-  which are always read as a guest. It says that none of this is sure to help.
+- The message says first that Grabmux still works and that the user did nothing wrong. Then it says
+  what the site asked for, and that other sites are not affected.
+- The main button is "Keep it and remind me later". The video waits in the queue, and Grabmux tells the
+  user four hours later, or at 9 in the morning in place of the night. If the queue stopped, the button
+  is "Remind me later". The site is asked nothing before the user presses "Try again". On Windows,
+  Grabmux has to be open for the notification. Otherwise the page shows it at the next start.
+- To try now, it names one step: another connection like the hotspot of a phone, with a word about
+  mobile data. A VPN and the optional sign-in with a spare account are under "Other things to try".
+  Lists have no sign-in there, because they are always read as a guest. It says that nothing of this is
+  sure to help.
 - For a day, Grabmux asks that site nothing more by itself, also after a restart. A link, a list or the
-  queue shows when the check was and offers "Try anyway". The warning ends when the site answers, when
+  queue shows when the check was and offers "Try again". The warning ends when the site answers, when
   the user presses that button, or when a sign-in is added.
 - A download uses what was read of its video in the last hour, also when it goes on after a pause or a
   lost connection. If a download failed for another reason, its video is read again.
@@ -536,6 +544,8 @@ those are tried too (GM-172):
 - Only a link that the user pastes, types or shares counts. Copied links, several links, text files and
   `grabmux://` addresses keep to the sites that Grabmux knows, because they need no press.
 - "Try untested websites" in Settings, under "Internet", turns this off. It is on at first.
+- Under "Which sites work" the names of these sites can be searched (GM-173). The website only has the tested ones,
+  because its one field and one script are "Open in Grabmux".
 - A page with several videos shows them like those of a post, at most the first 10, and says when there are more.
   If the page only shows a video of a site that Grabmux knows, that video is opened there.
 - Copy-protected, private, members-only and paid videos stay refused. So do videos with an age limit, because

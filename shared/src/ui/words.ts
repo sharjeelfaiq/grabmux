@@ -9,6 +9,11 @@ export const words = {
   deletedFiles: 'They go to the Recycle Bin, and you can bring them back from there.',
   /** The first choice for the proxy. */
   systemProxy: 'Same as Windows',
+  /** What may help after a bot check, before the user tries again. */
+  otherConnection:
+    'change to another connection, like the hotspot of your phone. It uses mobile data.',
+  /** Beside the time of a reminder. */
+  untilReminder: 'If Grabmux is closed then, it tells you when you open it.',
   /** Beside the time at which the queue starts. */
   untilStart: 'Keep Grabmux open and the PC switched on until then.',
   /** Beside the streams that have not started yet. */

@@ -134,9 +134,9 @@ export const FAILURE_TEXTS = {
     next: 'another-link',
   },
   'bot-check': {
-    title: 'YouTube asked for proof that you are not a bot',
+    title: 'YouTube has paused this for now',
     message:
-      'Wait a while before you try again. If you use a VPN, turn it off. Another connection, like the hotspot of your phone, may work too, but it uses mobile data.',
+      'Grabmux still works, and you did nothing wrong. YouTube asked for proof that you are not a bot. This often depends on the internet connection, and it can pass after a while. Other sites are not affected.',
     next: 'read-again',
   },
   'no-files': {

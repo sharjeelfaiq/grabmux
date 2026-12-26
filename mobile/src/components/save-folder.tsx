@@ -1,7 +1,6 @@
 import { useAppStore } from '@shared/ui/app-store'
 import { useEffect, useState } from 'react'
-import { DOWNLOADS, folderName } from '../platform/saving'
-import { goBackToDownloads } from '../store/save-folder'
+import { folderName } from '../platform/saving'
 import { Button } from '../ui/button'
 import { Alert, Text } from '../ui/text'
 import { View } from 'react-native'
@@ -30,13 +29,14 @@ export function SaveFolderPath() {
 }
 
 export function ChangeFolderButton() {
-  const { settings, chooseSaveFolder } = useAppStore()
-  const isChosen = settings && settings.saveFolder !== DOWNLOADS
+  const { settings, chooseSaveFolder, resetSaveFolder } = useAppStore()
   return (
     <>
       <Button onPress={() => void chooseSaveFolder()}>Change folder</Button>
       {/* Android's picker does not offer Downloads itself. */}
-      {isChosen && <Button onPress={() => void goBackToDownloads()}>Use Downloads</Button>}
+      {settings?.saveFolderIsUsual === false && (
+        <Button onPress={() => void resetSaveFolder()}>Use Downloads</Button>
+      )}
     </>
   )
 }

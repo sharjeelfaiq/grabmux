@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLinkFileStore } from '@shared/ui/link-file-store'
+import { isOwnDrag } from '@/lib/drag-out'
 
 const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') === true
 
@@ -11,6 +12,7 @@ export function DropFile() {
     const over = (event: DragEvent) => {
       if (!hasFiles(event)) return
       event.preventDefault()
+      if (isOwnDrag()) return
       setIsOver(true)
     }
     const leave = (event: DragEvent) => {
@@ -21,6 +23,7 @@ export function DropFile() {
       setIsOver(false)
       if (!hasFiles(event)) return
       event.preventDefault()
+      if (isOwnDrag()) return
       void drop(event.dataTransfer?.files ?? [])
     }
     window.addEventListener('dragover', over)

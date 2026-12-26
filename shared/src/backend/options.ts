@@ -89,6 +89,8 @@ export interface BackendOptions {
   /** Opens a web page in the user's browser. Only for addresses in Grabmux's own code. */
   openPage: (address: string) => Promise<void>
   showInFolder: (file: string) => void
+  /** Hands the file to the program that the user drags it to. Android has its Share button. */
+  dragFile?: (file: string) => Promise<void>
   /** The video that another program asked for. Null when there is none, or it was taken. */
   takeLink: () => string | null
   readClipboard: () => Promise<string>

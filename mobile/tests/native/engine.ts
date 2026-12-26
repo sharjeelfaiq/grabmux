@@ -33,6 +33,7 @@ export const phone = {
   work: [] as { title: string; text: string; percent: number | null }[],
   isWorking: false,
   alarmAt: null as number | null,
+  reminder: null as { at: number; title: string } | null,
   /** The notification about what Grabmux waits for. */
   waiting: null as string | null,
   /** Which way the app goes to the internet, and what a site answers. */
@@ -252,6 +253,8 @@ const engine = {
     void phone.work.push({ title, text, percent }),
   endWork: async () => void (phone.isWorking = false),
   setAlarm: async (at: number | null) => void (phone.alarmAt = at),
+  setReminder: async (at: number | null, title: string) =>
+    void (phone.reminder = at === null ? null : { at, title }),
   showWaiting: async (text: string | null) => void (phone.waiting = text),
   setConnection: async (
     ...[mode, host, port, user, password, onlyIPv4]: [

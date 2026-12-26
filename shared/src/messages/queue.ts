@@ -81,6 +81,8 @@ const queueState = z.object({
   schedule: queueScheduleSchema.optional(),
   /** Streams and premieres that have not started yet. They wait beside the queue. */
   planned: z.array(plannedSchema).optional(),
+  /** Sites that asked for proof, and when the user wants to hear about their videos again. */
+  reminders: z.array(z.object({ site: siteSchema, at: z.number(), isDue: z.boolean() })).optional(),
   /** One of them that Grabmux began to record by itself, and that is still running. */
   recording: z.object({ jobId, video: videoSchema, quality: qualityChoiceSchema }).optional(),
 })
@@ -186,6 +188,11 @@ export const queueRequests = {
   },
   /** Starts the waiting downloads, or goes on after the queue stopped. */
   'queue:start': { input: z.undefined(), output: queueState },
+  /** Reminds the user some hours later that videos of this site wait, or takes that back. */
+  'queue:remind': {
+    input: z.strictObject({ site: siteSchema, isWanted: z.boolean() }),
+    output: queueState,
+  },
   /** Starts the waiting downloads at this time. Null takes it back, or closes what is said about it. */
   'queue:schedule': { input: z.strictObject(queueTimes).nullable(), output: queueState },
   /**

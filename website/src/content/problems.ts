@@ -1,6 +1,6 @@
 import { REPORT_PAGE } from '@app/app-info'
-import type { FailureKind } from '@app/failures'
-import { hasMoreSites, hasSites } from '@/lib/site'
+import { FAILURES, type FailureKind } from '@app/failures'
+import { hasMoreSites } from '@/lib/site'
 
 export interface Answer {
   group: 'video' | 'youtube' | 'pc'
@@ -15,6 +15,15 @@ export const GROUPS = {
   youtube: 'YouTube or your connection',
   pc: 'Your PC or the finished file',
 } as const
+
+/** What the published versions say. */
+export const textOf = (kind: FailureKind) =>
+  kind === 'bot-check' && !hasMoreSites
+    ? {
+        title: 'YouTube asked for proof that you are not a bot',
+        message: 'Wait a while before you try again. If you use a VPN, turn it off first.',
+      }
+    : FAILURES[kind]
 
 /** One answer for each problem that the app can show. A missing one stops the type check. */
 export const ANSWERS: Record<FailureKind, Answer> = {
@@ -191,16 +200,18 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     group: 'youtube',
     meaning:
       'YouTube sometimes wants proof that a person is asking. It decides this on its own servers. Grabmux cannot prevent it, and on some connections it happens with every video.',
-    steps: [
-      'Wait a while before you try again.',
-      'If you use a VPN, turn it off.',
-      ...(hasSites
-        ? [
-            'Try another connection, like the hotspot of your phone. This uses mobile data.',
-            'Then choose “Try anyway”. None of these steps is sure to help.',
-          ]
-        : ['Then choose “Read the video again”.']),
-    ],
+    steps: hasMoreSites
+      ? [
+          'Choose “Keep it and remind me later”. The video waits in your queue, and some hours later Grabmux tells you that you can try again. It asks YouTube nothing before you want it.',
+          'To try now, use another connection first, like the hotspot of your phone. This uses mobile data.',
+          'If you use a VPN, turn it off.',
+          'Then choose “Try again”. None of these steps is sure to help.',
+        ]
+      : [
+          'Wait a while before you try again.',
+          'If you use a VPN, turn it off.',
+          'Then choose “Read the video again”.',
+        ],
     more: 'After this message, Grabmux also offers an optional YouTube sign-in. It does not always get past the check, and YouTube may ban an account that is used this way. If you try it, use a spare account and never your main one. Your answer can always be no.',
   },
   'no-files': {

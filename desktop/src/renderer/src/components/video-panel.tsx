@@ -17,6 +17,7 @@ import { VideoOffers } from '@/components/video-offers'
 import { Button } from '@/components/ui/button'
 import { PanelTitle } from '@/components/ui/panel'
 import { useAppStore } from '@shared/ui/app-store'
+import { canKeep, keepLink } from '@shared/ui/bot-check'
 import { useIsCopiedLink } from '@shared/ui/copied-link'
 import { useDownloadButtons, useReadVideo } from '@shared/ui/download-page'
 import { useDownloadStore } from '@shared/ui/download-store'
@@ -29,8 +30,16 @@ import { useVideoStore } from '@shared/ui/video-store'
 
 /** Everything about a pasted link, above the page that stays as it is. */
 export function VideoPanel() {
-  const { state, preset, readAgain, readWithPassword, updateAndRead, openStory, tryUntested } =
-    useVideoStore()
+  const {
+    link,
+    state,
+    preset,
+    readAgain,
+    readWithPassword,
+    updateAndRead,
+    openStory,
+    tryUntested,
+  } = useVideoStore()
   switch (state.status) {
     case 'empty':
     case 'rejected':
@@ -90,6 +99,7 @@ export function VideoPanel() {
             onReadAgain={readAgain}
             onAnotherLink={closePanel}
             onPassword={readWithPassword}
+            keep={canKeep(link) ? () => keepLink(link, preset) : undefined}
           />
         </Simple>
       )

@@ -10,7 +10,7 @@ const grabmux = {
   finishRecording: jest.fn(() => Promise.resolve(null)),
   cancelDownload: jest.fn(() => Promise.resolve(null)),
   saveRecording: jest.fn(() => Promise.resolve({ ok: true, jobId: 'job', warnings: [] })),
-  getPicture: () => Promise.resolve(null),
+  getPicture: jest.fn(() => Promise.resolve<string | null>(null)),
 }
 Object.assign(globalThis, { grabmux })
 // The stores listen to it as soon as they are loaded.
@@ -99,4 +99,15 @@ it('ends the recording from the notification without losing it', () => {
   notice.show({ type: 'progress', jobId: 'job', progress })
   const text = 'Recording, 1:02:05, 1.4 GB'
   expect(update).toHaveBeenCalledWith('Red kites', text, null, 'Stop and save')
+})
+
+it('shows the picture that comes after the start, and says when there is none', async () => {
+  useDownloadStore.setState({ download: running() })
+  const { unmount } = await render(<DownloadingNow />)
+  expect(screen.getByText('No picture')).toBeOnTheScreen()
+  await unmount()
+  grabmux.getPicture.mockResolvedValueOnce('data:image/jpeg;base64,AAAA')
+  await render(<DownloadingNow />)
+  expect(screen.queryByText('No picture')).toBeNull()
+  expect(grabmux.getPicture).toHaveBeenLastCalledWith({ videoId: video.id })
 })

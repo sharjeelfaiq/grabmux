@@ -12,7 +12,6 @@ import type { SettingsGroup } from '@shared/ui/settings-choices'
 import { useOutageStore } from '@shared/ui/outage-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { startBackend } from '@/backend/start-backend'
-import { setUseDownloads } from '@/store/save-folder'
 import { phone, savedPath } from '../native/engine'
 import { serveVideo, type LocalVideo } from './helpers'
 
@@ -57,7 +56,6 @@ beforeAll(async () => {
     changePrograms: video.changePrograms,
   })
   globalThis.grabmux = started.client
-  setUseDownloads(started.useDownloads)
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   App = (require('@/app') as typeof import('@/app')).App
   useQueueStore =
@@ -444,6 +442,10 @@ it('lists the sites with what works, and goes back to Settings', async () => {
     expect(screen.getByRole('header', { name: site })).toBeOnTheScreen()
   }
   expect(screen.getByText(/^Works: Videos and Shorts/)).toBeOnTheScreen()
+  const search = screen.getByLabelText('Search untested sites')
+  await act(async () => void (await fireEvent.changeText(search, '9gag')))
+  expect(screen.getByText('9gag')).toBeOnTheScreen()
+  expect(screen.getByText('Not tested with Grabmux.')).toBeOnTheScreen()
   await act(() => void goBack())
   expect(screen.getByRole('button', { name: 'Which sites work' })).toBeOnTheScreen()
 })

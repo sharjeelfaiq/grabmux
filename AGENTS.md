@@ -38,10 +38,10 @@ app has its own in `desktop/src/main/platform/` and `mobile/src/platform/`. Its 
 ## Product
 
 6. Grabmux is a free app that saves public videos at the best quality offered. The published
-   versions save single YouTube videos and Shorts. More sites and functions are being built,
-   see "More sites and functions" below. It runs on the user's own device with no server and no
+   versions save single YouTube videos and Shorts, and on Android also videos of TikTok, Facebook and
+   Instagram. More sites and functions are being built, see "More sites and functions" below. It runs on the user's own device with no server and no
    account. There is a desktop app for Windows 11 (64-bit) and, since GM-089, an
-   Android app with the same functions. The Android app is not published yet.
+   Android app with the same functions. Its first version, 1.0.0, was published on 2026-12-26.
 
 ## Stack
 
