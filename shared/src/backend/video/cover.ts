@@ -3,6 +3,7 @@ import { extname, join } from 'node:path'
 import { readBytes, writeBytes } from '@platform/files'
 import { runProgram } from '@platform/run-program'
 import { toBase64 } from '../base64'
+import { openFile } from '../engines/file-formats'
 import { errorText } from '../error-text'
 import type { Picture } from './fetch-picture'
 import type { MergedVideo } from './finish-video'
@@ -70,7 +71,7 @@ export async function toJpeg(
     args: [
       ...['-nostdin', '-hide_banner', '-v', 'warning', '-y'],
       // Named, so that FFmpeg never takes the file for a list of other addresses.
-      ...['-f', `${type}_pipe`, '-i', original],
+      ...['-f', `${type}_pipe`, ...openFile(original)],
       ...(filter ? ['-vf', filter] : []),
       ...['-frames:v', '1', '-pix_fmt', 'yuvj420p', '-q:v', filter ? '3' : '1', jpeg],
     ],
@@ -93,14 +94,23 @@ async function argsFor(
     const file = join(workFolder, 'cover.txt')
     await writeFile(file, `;FFMETADATA1\n[STREAM]\n${await asText(jpeg)}\n`)
     return [
-      ...['-f', 'ffmetadata', '-i', file, ...COPY_ALL],
+      ...['-f', 'ffmetadata', ...openFile(file), ...COPY_ALL],
       // The title and the others first, then the picture beside them.
       ...['-map_metadata:s:a:0', '0:s:a:0', '-map_metadata:s:a:0', '1:s:0'],
     ]
   }
   const place = settings.expects.video ? 1 : 0
   return [
-    ...['-i', jpeg, ...COPY_ALL, '-map', '1', `-disposition:v:${place}`, 'attached_pic'],
+    ...[
+      '-f',
+      'jpeg_pipe',
+      ...openFile(jpeg),
+      ...COPY_ALL,
+      '-map',
+      '1',
+      `-disposition:v:${place}`,
+      'attached_pic',
+    ],
     ...[`-metadata:s:v:${place}`, 'comment=Cover (front)'],
     ...argsForEnding(ending),
   ]

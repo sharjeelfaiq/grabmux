@@ -27,6 +27,7 @@
 
     "../shared/src",
     "../shared/tests/made-up-content.ts",
-    "../shared/tests/old-databases.ts"
+    "../shared/tests/old-databases.ts",
+    "../shared/tests/pretend-internet.ts"
   ]
 }
