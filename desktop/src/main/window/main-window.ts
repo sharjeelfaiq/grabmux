@@ -1,0 +1,50 @@
+import { app, type BrowserWindow } from 'electron'
+import type { Backend } from '@shared/backend/backend'
+import type { SettingsStore } from '@shared/backend/database/settings'
+import { askBeforeClosing } from '../close-guard'
+import { askToClose } from '../dialogs'
+import type { Notify } from '../notifications'
+import { bringBack } from './bring-back'
+import { HiddenIcon } from './hidden-icon'
+import { openWindow } from './open-window'
+import { hideWhenMinimised } from './stay-hidden'
+
+/** What the window needs, once everything behind it runs. */
+export interface Running {
+  work: Backend
+  settings: SettingsStore
+  notify: Notify
+}
+
+interface MainWindow {
+  window: BrowserWindow
+  icon: HiddenIcon
+}
+
+/** The window with its icon beside the clock, where it goes when it is minimised or kept running. */
+export function openMainWindow(address: string, { work, settings, notify }: Running): MainWindow {
+  const window = openWindow(address)
+  const icon = new HiddenIcon({
+    title: () => work.currentTitle,
+    open: () => bringBack(window),
+    startQueue: () => void work['queue:start'](),
+    exit: () => {
+      // The question about a running download needs its window.
+      if (work.isDownloading) bringBack(window)
+      app.quit()
+    },
+  })
+  hideWhenMinimised(window, settings, notify)
+  const doing = () => (work.isRecording ? 'recording' : work.isDownloading ? 'download' : 'none')
+  const leave = askBeforeClosing(window, work, {
+    whenClosed: () => settings.get().whenClosed,
+    ask: () => askToClose(window, doing(), settings),
+  })
+  // The menu of the icon, an update and Windows itself have decided already.
+  app.on('before-quit', leave)
+  window.once('closed', () => {
+    app.off('before-quit', leave)
+    icon.remove()
+  })
+  return { window, icon }
+}

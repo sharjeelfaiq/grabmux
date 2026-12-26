@@ -3,7 +3,8 @@ import { basename, join } from 'node:path'
 import { app, dialog, type BrowserWindow, type OpenDialogOptions } from 'electron'
 import { APP_NAME } from '@shared/app-info'
 import { decodeText } from '@shared/link-file'
-import { closeQuestion } from './close-guard'
+import type { SettingsStore } from '@shared/backend/database/settings'
+import { answerOf, closeQuestion, type CloseAnswer } from './close-guard'
 
 const KINDS = {
   json: { title: 'Choose a copy from Grabmux', filter: 'Copy from Grabmux' },
@@ -63,14 +64,22 @@ export function createDialogs(window: () => BrowserWindow | undefined) {
   }
 }
 
-/** Asks whether what is running may be stopped. */
-export async function askToClose(window: BrowserWindow, isRecording: boolean): Promise<boolean> {
-  const { response } = await dialog.showMessageBox(window, {
+/** Asks what the close button means. The answer can count for every next time. */
+export async function askToClose(
+  window: BrowserWindow,
+  work: Parameters<typeof closeQuestion>[0],
+  settings: Pick<SettingsStore, 'get' | 'set'>,
+): Promise<CloseAnswer> {
+  // Who has chosen to exit is asked only because of a download.
+  const canRemember = settings.get().whenClosed === 'ask'
+  const { response, checkboxChecked } = await dialog.showMessageBox(window, {
     type: 'question',
     title: APP_NAME,
-    ...closeQuestion(isRecording),
-    defaultId: 0,
-    cancelId: 0,
+    ...closeQuestion(work),
+    ...(canRemember && { checkboxLabel: 'Do the same next time' }),
+    noLink: true,
   })
-  return response === 1
+  const answer = answerOf(response)
+  if (canRemember && checkboxChecked && answer !== 'stay') settings.set({ whenClosed: answer })
+  return answer
 }

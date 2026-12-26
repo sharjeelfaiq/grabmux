@@ -8,6 +8,9 @@ import { expect, it } from 'vitest'
 const ONLY_ONE: Record<string, string> = {
   drop: 'Windows: a file is dropped on the window. On Android it is shared to Grabmux',
   setAiApps: 'Windows: AI apps on a phone cannot start a program there (GM-269)',
+  hiddenNoticeRead: 'Windows: the icon beside the clock, which a phone does not have (GM-273)',
+  setWhenClosed:
+    'Windows: an app on a phone has no close button, and downloads go on there (GM-102)',
   getAiSetup: 'Windows: the same',
   copyAiSetup: 'Windows: the same',
   pageAbove: "Android: the phone's own way back",
