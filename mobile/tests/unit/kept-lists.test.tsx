@@ -88,6 +88,27 @@ it('looks for new videos when asked, and saves the chosen ones', async () => {
   expect(read).toHaveBeenCalledTimes(2)
 })
 
+it('saves new videos by itself when the user wants that, and lets Android call it', async () => {
+  const setAlarm = jest.spyOn(engine, 'setAlarm')
+  await render(<App />)
+  await press('Change: Boats')
+  const name = { name: 'Save new videos by itself' }
+  await act(async () => void (await fireEvent.press(screen.getByRole('switch', name))))
+  expect(screen.getByRole('radio', { name: 'Once a day' })).toBeChecked()
+  expect(screen.getByText(/^Only videos that come after you switch this on/)).toBeOnTheScreen()
+  await press('Once a week', 'radio')
+  // Android has called it, and it knows what is old.
+  const { id } = kept.list().find(({ title }) => title === 'Boats')!
+  await press('Save choice')
+  await waitFor(() => expect(kept.follow(id)).toMatchObject({ every: 'week', at: '18:00' }))
+  kept.setFollow(id, { ...kept.follow(id)!, passed: [], waits: null, nextAt: Date.now() + 9e7 })
+  await press('Pause: Boats')
+  expect(await screen.findByText('Saving by itself is paused.')).toBeOnTheScreen()
+  await press('Go on by itself: Boats')
+  expect(await screen.findByText(/^New videos are saved by themselves/)).toBeOnTheScreen()
+  await waitFor(() => expect(setAlarm.mock.lastCall).toContain('Looking for new videos'))
+})
+
 it('changes and removes a list', async () => {
   await render(<App />)
   await press('Change: Boats')

@@ -49,8 +49,8 @@ export function KeptLists() {
 }
 
 function KeptRow({ row }: { row: Row }) {
-  const { list, name, facts, status, isProblem } = row
-  const { looking, look, change } = useKeptStore()
+  const { list, name, facts, status, isProblem, isLooking, following, pause: pauseName } = row
+  const { looking, look, change, pause } = useKeptStore()
   const showNew = useVideoStore((state) => state.showNew)
   return (
     <View style={{ paddingVertical: 12, gap: 4 }}>
@@ -60,6 +60,7 @@ function KeptRow({ row }: { row: Row }) {
         </Text>
         <Text tone="muted">{facts}</Text>
         {isProblem ? <Alert>{status}</Alert> : <Text tone="muted">{status}</Text>}
+        {following && !isLooking && <Text>{following}</Text>}
       </View>
       <Wrap style={{ marginLeft: -8 }}>
         {list.found > 0 && (
@@ -74,12 +75,21 @@ function KeptRow({ row }: { row: Row }) {
         )}
         <Button
           variant="plain"
-          accessibilityLabel={`Look for new videos: ${name}`}
+          accessibilityLabel={`${row.look}: ${name}`}
           disabled={looking !== null}
           onPress={() => void look([list.id])}
         >
-          {list.found > 0 ? 'Look again' : 'Look for new videos'}
+          {row.look}
         </Button>
+        {pauseName && (
+          <Button
+            variant="plain"
+            accessibilityLabel={`${pauseName}: ${name}`}
+            onPress={() => void pause(list.id, !list.follow?.isPaused)}
+          >
+            {pauseName}
+          </Button>
+        )}
         <Button variant="plain" accessibilityLabel={`Change: ${name}`} onPress={() => change(list)}>
           Change
         </Button>

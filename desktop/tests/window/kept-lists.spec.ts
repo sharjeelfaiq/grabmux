@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fakeEngine, type Behaviour } from './fake-engine'
@@ -17,6 +17,8 @@ const kites = (...ids: string[]): Behaviour => ({
   listOf: ids.length,
   firstIds: ids,
 })
+/** Grabmux looks at the clock every ten seconds. */
+const SOON = { timeout: 25_000 }
 const boats: Behaviour = { title: 'Boats', listOf: 3 }
 
 let engine: string
@@ -140,4 +142,43 @@ test('changes and removes a list without touching the files', async () => {
   await expect(kept()).toHaveCount(0)
   await expect(await savedTiles(page)).toHaveCount(1)
   expect(readdirSync(join(folder, 'Flying things'))).toEqual(files)
+})
+
+test('saves the new videos of a channel by itself, also with a hidden window', async () => {
+  await keep(channel)
+  await button(page, 'Change: Kites').click()
+  await page.getByRole('switch', { name: 'Save new videos by itself' }).check({ force: true })
+  await expect(page.getByRole('radio', { name: 'Once a day' })).toBeChecked()
+  await page.getByLabel('Look at').fill('07:30')
+  await expect(panel(page)).toContainText('can be hidden beside the clock')
+  await button(page, 'Save choice').click()
+  // The first look finds out what is old.
+  await expect(row('Kites')).toContainText(/New videos are saved by themselves\. .+ at 0?7:30/)
+  expect(asked()).toHaveLength(2)
+
+  site({ '@kites/videos': kites('fresh_00001', 'fresh_00002', ...old) })
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0]!.hide()
+    const real = Date.now
+    Date.now = () => real() + 24 * 60 * 60 * 1000
+  })
+  const files = () => readdirSync(join(folder, 'Kites')).filter((name) => name.endsWith('.mp4'))
+  await expect.poll(() => (existsSync(join(folder, 'Kites')) ? files().length : 0), SOON).toBe(2)
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.show())
+  await expect(row('Kites')).toContainText('Nothing new')
+  expect(asked()).toHaveLength(3)
+
+  // More than ten are left to the user.
+  // Every seventh is a private one.
+  const many = Array.from({ length: 12 }, (_, place) => `many_${100000 + place}`)
+  site({ '@kites/videos': kites(...many, 'fresh_00001', 'fresh_00002', ...old) })
+  await button(page, 'Check now: Kites').click()
+  await expect(row('Kites')).toContainText('Choose which ones to save')
+  await expect(button(page, 'Show 11 new videos: Kites')).toBeVisible()
+  expect(files()).toHaveLength(2)
+
+  await button(page, 'Pause: Kites').click()
+  await expect(row('Kites')).toContainText('Saving by itself is paused.')
+  await button(page, 'Go on by itself: Kites').click()
+  await expect(row('Kites')).toContainText('Choose which ones to save')
 })

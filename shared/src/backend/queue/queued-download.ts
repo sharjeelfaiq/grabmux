@@ -1,11 +1,20 @@
 import type { RequestInput } from '@shared/api'
+import type { BackendOptions } from '../options'
+import { FollowLimits } from '../reading/follow-limits'
+import { asGuest } from '../reading/list-answers'
 import type { QualityChoice } from '@shared/quality'
 import { linkTo } from '@shared/video-link'
 import type { Downloads } from '../downloads/downloads'
 import type { DownloadChoice } from '../downloads/job'
-import { isFresh, stopReading, type KnownVideo, type Readings } from '../reading/readings'
+import {
+  isFresh,
+  stopReading,
+  type KnownVideo,
+  type Reading,
+  type Readings,
+} from '../reading/readings'
+import { estimateDownload } from '../video/qualities'
 import type { VideoDetails } from '../video/parse-details'
-import type { ListPlace } from '../video/list-folder'
 import type { QueueOutcome } from './queue-parts'
 import type { SavedQueueItem } from './queue-store'
 import type { QueuedDetails } from './queued-details'
@@ -25,15 +34,22 @@ interface Current {
 export class QueuedDownload {
   /** The one that is running or getting ready, or was the last. */
   private current: Current | undefined
+  private readonly limits: FollowLimits
+  /** Downloads that count for today, and groups that wait until the user wants them. */
+  private readonly counted = new Set<number>()
+  private readonly waiting = new Set<number>()
 
   constructor(
+    private readonly options: Pick<BackendOptions, 'queue' | 'kept'>,
     private readonly readings: Readings,
     private readonly downloads: Downloads,
     private readonly details: QueuedDetails,
     /** Shows what was read, and answers with the quality that this video has. */
     private readonly describe: (item: SavedQueueItem, details: VideoDetails) => QualityChoice,
     private readonly closing: AbortSignal,
-  ) {}
+  ) {
+    this.limits = new FollowLimits(options.kept)
+  }
 
   get id(): number | undefined {
     return this.current?.id
@@ -44,11 +60,7 @@ export class QueuedDownload {
   }
 
   /** Calls onJob when progress reports begin. */
-  async run(
-    item: SavedQueueItem,
-    place: ListPlace | undefined,
-    onJob: (jobId: string) => void,
-  ): Promise<QueueOutcome> {
+  async run(item: SavedQueueItem, onJob: (jobId: string) => void): Promise<QueueOutcome> {
     const cancelling = new AbortController()
     const { signal } = cancelling
     const current: Current = { id: item.id, cancelling }
@@ -61,6 +73,12 @@ export class QueuedDownload {
       return { result: 'held' }
     }
 
+    if (this.isTooMuch(item, found)) {
+      this.details.keep(item.id, found.video)
+      return { result: 'held', pausesList: true }
+    }
+
+    const place = this.options.queue.groups.placeOf(item)
     const choice = { ...found.choice, place, folder: this.details.folders.get(item.id) }
     const launched = await this.downloads.startInTurn(found.video, choice, signal)
     if (!launched) return { result: 'cancelled' }
@@ -123,6 +141,34 @@ export class QueuedDownload {
     await this.current?.stopReading?.()
   }
 
+  /** What Grabmux saves without the user is read without a sign-in. */
+  read(item: SavedQueueItem): Reading {
+    const withoutSignIn = this.followedList(item) !== null
+    return this.readings.start({ id: item.videoId, url: linkTo(item.videoId) }, { withoutSignIn })
+  }
+
+  private followedList({ groupId }: SavedQueueItem): number | null {
+    return this.options.queue.groups.followedList(groupId)
+  }
+
+  /** The user can still start a list for which today has no room. */
+  private isTooMuch(
+    item: SavedQueueItem,
+    { video, choice }: { video: KnownVideo; choice: DownloadChoice },
+  ): boolean {
+    const { kept } = this.options
+    const list = this.followedList(item)
+    if (list === null || this.counted.has(item.id) || this.waiting.has(item.groupId!)) return false
+    if (this.limits.takes(estimateDownload(video.details, choice.quality))) {
+      this.counted.add(item.id)
+      return false
+    }
+    this.waiting.add(item.groupId!)
+    const follow = kept.follow(list)
+    if (follow) kept.setFollow(list, { ...follow, waits: 'day-limit' })
+    return true
+  }
+
   /** Reads the video now, unless that was done a short time ago. */
   private async find(
     item: SavedQueueItem,
@@ -137,11 +183,12 @@ export class QueuedDownload {
     const { signal } = current.cancelling
     const started = this.details.takeReading(item.id)
     const onPage = started ? undefined : this.readings.fresh(item.videoId)
-    if (onPage) {
+    const isFollowed = this.followedList(item) !== null
+    if (onPage && !(isFollowed && onPage.usedSession)) {
       const quality = this.describe(item, onPage.details)
       return { video: onPage, choice: { quality, subtitles: item.subtitles } }
     }
-    const reading = started ?? this.readings.start({ id: item.videoId, url: linkTo(item.videoId) })
+    const reading = started ?? this.read(item)
     current.stopReading = () => stopReading(reading)
     if (this.closing.aborted || signal.aborted) await current.stopReading()
     const read = await reading.read
@@ -149,7 +196,7 @@ export class QueuedDownload {
     const { result } = read
     if (result.status !== 'ok') {
       const failure = await this.readings.failure(read, reading)
-      return { result: 'failed', failure }
+      return { result: 'failed', failure: isFollowed ? asGuest(failure) : failure }
     }
     const quality = this.describe(item, result.details)
     const { details, infoJson } = result

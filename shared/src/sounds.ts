@@ -19,6 +19,7 @@ export const MOMENTS = {
   'The queue stopped': 'needs-you',
   'A planned stream was not recorded': 'needs-you',
   'A reminder is due': 'needs-you',
+  'A followed list needs the user': 'needs-you',
   'Android lets nothing begin or go on until Grabmux is opened': 'needs-you',
   'A recording begins': null,
   'Downloads wait, and go on by themselves': null,

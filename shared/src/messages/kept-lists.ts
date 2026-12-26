@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { failureSchema } from '../failures'
+import { followSchema, followTimesSchema } from '../follow'
 import { qualityChoiceSchema } from '../quality'
 import { listReply } from './lists'
 import { videoIdSchema } from './video-id'
@@ -20,6 +21,8 @@ const keptList = z.object({
   isGone: z.boolean(),
   /** How many new videos were found that are not saved yet. */
   found: z.number(),
+  /** Null while only the user looks for new videos. */
+  follow: followSchema.nullable(),
 })
 export type KeptList = z.infer<typeof keptList>
 
@@ -45,12 +48,16 @@ export const keptListRequests = {
       id,
       quality: qualityChoiceSchema,
       folder: z.string().trim().min(1).max(FOLDER_LENGTH),
+      /** When its new videos are saved by themselves, or null. */
+      follow: followTimesSchema.nullable(),
     }),
     output: answer,
   },
+  /** For a list whose new videos are saved by themselves. */
+  'kept:pause': { input: z.strictObject({ id, isPaused: z.boolean() }), output: answer },
   /** The files stay. */
   'kept:remove': { input: z.strictObject({ id }), output: answer },
-  /** Asks the site for new videos. Only when the user wants it. */
+  /** Asks the site for new videos now, and saves them when the list does that by itself. */
   'kept:look': { input: z.strictObject({ id }), output: lookReply },
   'kept:stop': { input: z.undefined(), output: z.null() },
   /** The new videos that were found, without asking the site again. */

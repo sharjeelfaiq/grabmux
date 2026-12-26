@@ -328,11 +328,25 @@ if (is('kept')) {
     lookedAt: Date.now() - 3e6,
     isGone: false,
     found: 0,
+    follow: null,
+  } as const
+  const follow = {
+    every: 'day',
+    at: '18:00',
+    isPaused: false,
+    waits: null,
+    hasBegun: true,
   } as const
   const at = (path: string) => `https://www.youtube.com/${path}`
   answers.getKeptLists = [
     { ...kept, id: 1, link: at('@NASA/videos'), title: 'NASA', found: 3 },
-    { ...kept, id: 2, link: at('@NASA/shorts'), title: 'NASA' },
+    {
+      ...kept,
+      id: 2,
+      link: at('@NASA/shorts'),
+      title: 'NASA',
+      follow: { ...follow, nextAt: Date.now() + 9e7 },
+    },
     {
       ...kept,
       id: 3,
@@ -465,6 +479,7 @@ if (is('new') || is('change')) {
     if (!first) return
     if (is('new')) useVideoStore.getState().showNew(first)
     else useKeptStore.getState().change(first)
+    if (is('follow')) useKeptStore.getState().chooseFollow({})
   }, 300)
 }
 if (is('many')) {

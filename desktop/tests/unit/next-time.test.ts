@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { nextTime } from '@shared/ui/date-text'
+import { nextTime } from '@shared/next-time'
 
 const at = (...date: [number, number, number, number, number]) => new Date(...date).getTime()
 

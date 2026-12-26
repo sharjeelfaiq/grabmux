@@ -16,11 +16,17 @@ const STREAM = {
   body: 'Open Grabmux to go on.',
 }
 
+const LISTS = {
+  title: 'Looking for new videos',
+  reminder: 'It is time to look for new videos',
+  body: 'Open Grabmux to go on.',
+}
+
 /** What Android shows by itself, when Grabmux is closed or may not begin. */
 const LATER = MOMENTS['Android lets nothing begin or go on until Grabmux is opened']
 const REMINDER = MOMENTS['A reminder is due']
 
-/** Lets Android call Grabmux at the time of the queue, or of a stream that has not started yet. */
+/** Lets Android call Grabmux at the time of the queue, of a stream or of the lists that it follows. */
 export class QueueAlarm {
   private alarm: (typeof QUEUE & { at: number }) | null = null
   private reminders: NonNullable<QueueState['reminders']> = []
@@ -32,6 +38,8 @@ export class QueueAlarm {
     private readonly start: () => boolean,
     /** When Grabmux looks for a stream again. */
     private readonly nextLook: () => number | undefined,
+    /** When it looks for new videos in the lists of the user. */
+    private readonly nextCheck: () => number | undefined,
     private readonly settings: () => Pick<Settings, 'notifications' | 'sounds'>,
   ) {
     // Grabmux itself finds out what is due.
@@ -52,6 +60,8 @@ export class QueueAlarm {
     // For a shorter time, Grabmux stays awake.
     if (look !== undefined && look - Date.now() > AWAKE_BEFORE_MS)
       alarms.push({ at: look, ...STREAM })
+    const check = this.nextCheck()
+    if (check !== undefined && check > Date.now()) alarms.push({ at: check, ...LISTS })
     const [first = null] = alarms.sort((one, other) => one.at - other.at)
     if (first?.at === this.alarm?.at) return
     this.alarm = first

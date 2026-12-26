@@ -18,6 +18,8 @@ function chooseWords(): void {
     'You can close Grabmux until then. Android lets apps work in the background for about 6 hours a day, so a long queue can stop before its end.'
   words.untilPlanned =
     'You can close Grabmux until then, and a notification shows that it waits. Android may still end it, or stop work in the background after about 6 hours a day.'
+  words.untilFollowed =
+    'Grabmux can be closed then. Android decides when an app may work in the background, so a look can come late.'
   words.whyMissed =
     'Android did not let Grabmux start by itself, or the phone was switched off or restarted.'
   words.otherConnection = 'switch between Wi-Fi and mobile data. Mobile data can cost money.'

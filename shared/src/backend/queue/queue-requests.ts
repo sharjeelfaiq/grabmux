@@ -1,0 +1,34 @@
+import type { Handlers } from '../answer-request'
+import { ListRequests } from '../reading/list-requests'
+import type { VideoQueue } from './video-queue'
+
+type Answer<N extends keyof Handlers> = Handlers[N]
+
+/** Answers the requests about the queue and about what is planned beside it. */
+export abstract class QueueRequests extends ListRequests {
+  abstract readonly queue: VideoQueue
+
+  'queue:get': Answer<'queue:get'> = async () => this.queue.state()
+  'queue:add': Answer<'queue:add'> = async (input) => this.queue.additions.add(input)
+  'queue:add-links': Answer<'queue:add-links'> = async (input) =>
+    this.queue.additions.addLinks(input)
+  'queue:add-list': Answer<'queue:add-list'> = async (input) => this.queue.additions.addList(input)
+  'queue:add-post': Answer<'queue:add-post'> = async (input) => this.queue.additions.addPost(input)
+  'queue:save-link': Answer<'queue:save-link'> = async (input) =>
+    this.queue.additions.saveLink(input)
+  'queue:start': Answer<'queue:start'> = async () => this.queue.start()
+  'queue:schedule': Answer<'queue:schedule'> = async (input) => this.queue.plan(input)
+  'queue:remind': Answer<'queue:remind'> = async (input) => this.queue.remind(input)
+  'planned:add': Answer<'planned:add'> = async (input) => this.queue.planned.wait(input)
+  'planned:remove': Answer<'planned:remove'> = async ({ videoId }) =>
+    this.queue.planned.remove(videoId)
+  'queue:allow-data': Answer<'queue:allow-data'> = async (input) => this.queue.allowData(input)
+  'queue:move': Answer<'queue:move'> = async (input) => this.queue.move(input)
+  'queue:group': Answer<'queue:group'> = (input) => this.queue.changeGroup(input)
+  'queue:video': Answer<'queue:video'> = async ({ id }) => this.queue.video(id)
+  'queue:change': Answer<'queue:change'> = async (input) => this.queue.change(input)
+  'queue:restore': Answer<'queue:restore'> = async () => this.queue.restore()
+  'queue:remove': Answer<'queue:remove'> = async (input) => this.queue.remove(input)
+  'queue:retry': Answer<'queue:retry'> = async (input) => this.queue.retry(input)
+  'queue:cancel': Answer<'queue:cancel'> = (input) => this.queue.cancel(input)
+}

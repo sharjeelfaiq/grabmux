@@ -8,8 +8,9 @@ import { FailedVideos } from './failed-videos'
 import { downloadNotice, holdNotice, queueNotice } from './notices'
 import type { BackendOptions } from './options'
 import type { QueueRun } from './queue/queue-parts'
+import { QueueRequests } from './queue/queue-requests'
 import { VideoQueue } from './queue/video-queue'
-import { ListRequests } from './reading/list-requests'
+import { FollowedLists } from './reading/followed-lists'
 import { Readings } from './reading/readings'
 import { VideoLists } from './reading/video-lists'
 import { SavedVideos } from './saved-videos'
@@ -25,12 +26,13 @@ type Answer<N extends keyof Handlers> = Handlers[N]
  * Joins the parts that do the work, and answers every request with one of them. A new request needs
  * one line here. What it does belongs into a part.
  */
-export class Backend extends ListRequests implements Handlers {
+export class Backend extends QueueRequests implements Handlers {
   /** Aborted when Grabmux closes. Nothing starts after that. */
   private readonly closing = new AbortController()
   private readonly logs: Logs
   readonly readings: Readings
   protected readonly lists: VideoLists
+  protected readonly followed: FollowedLists
   private readonly downloads: Downloads
   private readonly guard: ConnectionGuard
   private readonly awake: StayAwake
@@ -49,6 +51,14 @@ export class Backend extends ListRequests implements Handlers {
     this.guard = new ConnectionGuard(options, () => void this.connectionChanged())
     this.readings = new Readings(options, this.logs, signal)
     this.lists = new VideoLists(options, this.logs, this.readings, signal)
+    this.followed = new FollowedLists(
+      options,
+      this.lists.kept,
+      () => this.queue,
+      this.guard,
+      this.teller.tell,
+      () => this.queueChanged(this.queue.state()),
+    )
     this.downloads = new Downloads(
       options,
       this.logs,
@@ -115,30 +125,6 @@ export class Backend extends ListRequests implements Handlers {
     await deleteUnfinished(this.options.unfinished, id, this.downloads.current?.workFolder)
     return this['unfinished:get']()
   }
-
-  'queue:get': Answer<'queue:get'> = async () => this.queue.state()
-  'queue:add': Answer<'queue:add'> = async (input) => this.queue.additions.add(input)
-  'queue:add-links': Answer<'queue:add-links'> = async (input) =>
-    this.queue.additions.addLinks(input)
-  'queue:add-list': Answer<'queue:add-list'> = async (input) => this.queue.additions.addList(input)
-  'queue:add-post': Answer<'queue:add-post'> = async (input) => this.queue.additions.addPost(input)
-  'queue:save-link': Answer<'queue:save-link'> = async (input) =>
-    this.queue.additions.saveLink(input)
-  'queue:start': Answer<'queue:start'> = async () => this.queue.start()
-  'queue:schedule': Answer<'queue:schedule'> = async (input) => this.queue.plan(input)
-  'queue:remind': Answer<'queue:remind'> = async (input) => this.queue.remind(input)
-  'planned:add': Answer<'planned:add'> = async (input) => this.queue.planned.wait(input)
-  'planned:remove': Answer<'planned:remove'> = async ({ videoId }) =>
-    this.queue.planned.remove(videoId)
-  'queue:allow-data': Answer<'queue:allow-data'> = async (input) => this.queue.allowData(input)
-  'queue:move': Answer<'queue:move'> = async (input) => this.queue.move(input)
-  'queue:group': Answer<'queue:group'> = (input) => this.queue.changeGroup(input)
-  'queue:video': Answer<'queue:video'> = async ({ id }) => this.queue.video(id)
-  'queue:change': Answer<'queue:change'> = async (input) => this.queue.change(input)
-  'queue:restore': Answer<'queue:restore'> = async () => this.queue.restore()
-  'queue:remove': Answer<'queue:remove'> = async (input) => this.queue.remove(input)
-  'queue:retry': Answer<'queue:retry'> = async (input) => this.queue.retry(input)
-  'queue:cancel': Answer<'queue:cancel'> = (input) => this.queue.cancel(input)
 
   'history:get': Answer<'history:get'> = () => this.saved.list()
   'history:open': Answer<'history:open'> = (input) => this.saved.openFromList(input)
@@ -220,10 +206,16 @@ export class Backend extends ListRequests implements Handlers {
     return this.queue.planned.nextLook
   }
 
+  /** When Grabmux looks for new videos in the lists of the user. */
+  get nextCheck(): number | undefined {
+    return this.followed.nextLook
+  }
+
   /** Android has called Grabmux because it is time. Answers whether there is work. */
   startPlanned(): boolean {
     this.queue.look()
-    return this.isDownloading || this.queue.planned.needsDevice
+    this.followed.look(true)
+    return this.isDownloading || this.queue.planned.needsDevice || this.followed.isLooking
   }
 
   /** Stops every outside program for good. Partial files stay for later. */
@@ -231,6 +223,7 @@ export class Backend extends ListRequests implements Handlers {
     this.closing.abort()
     this.guard.close()
     this.queue.close()
+    this.followed.close()
     await Promise.all([
       this.readings.close(),
       this.lists.close(),
@@ -256,11 +249,11 @@ export class Backend extends ListRequests implements Handlers {
 
   private queueChanged(state: QueueState): void {
     this.updateAwake()
-    this.options.sendQueue(state)
+    this.options.sendQueue({ ...state, follow: this.followed.state })
   }
 
   private queueEnded(run: QueueRun): void {
-    this.teller.tell(queueNotice(run), run.isQuiet)
+    this.teller.tell(this.followed.notice(run) ?? queueNotice(run), run.isQuiet)
   }
 
   private downloadEnded(title: string, event: DownloadEvent): void {
@@ -272,7 +265,8 @@ export class Backend extends ListRequests implements Handlers {
   private updateAwake(): void {
     const isOpen = !this.closing.signal.aborted
     this.awake.update({
-      isWorking: isOpen && (this.isDownloading || this.queue.needsDevice),
+      isWorking:
+        isOpen && (this.isDownloading || this.queue.needsDevice || this.followed.isLooking),
       isWaiting: isOpen && this.queue.isWaiting,
     })
   }

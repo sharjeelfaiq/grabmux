@@ -154,6 +154,7 @@ Both apps have the same two, about as loud as the usual sound of the system.
 | A planned stream was not recorded                           | Needs you | People rely on it while they do something else             |
 | A reminder is due                                           | Needs you | The user asked for it                                      |
 | Android lets nothing begin or go on until Grabmux is opened | Needs you | Only the user can open it                                  |
+| A followed list needs the user                              | Needs you | Too many new videos, or a bot check. Nothing goes on alone |
 | A recording begins                                          | None      | It was planned, and the sound would be heard in the stream |
 | Downloads wait, and go on by themselves                     | None      | There is nothing to do                                     |
 | The queue pauses at the chosen time                         | None      | The user wanted it                                         |
