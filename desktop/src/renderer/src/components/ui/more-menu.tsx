@@ -1,5 +1,13 @@
-import { createContext, use, useId, type ComponentProps, type ReactNode } from 'react'
+import {
+  createContext,
+  use,
+  useId,
+  type ComponentProps,
+  type MouseEvent,
+  type ReactNode,
+} from 'react'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 
 const MenuId = createContext('')
@@ -11,18 +19,16 @@ interface MoreMenuProps {
   children: ReactNode
 }
 
-/** What is seldom needed, beside the button that opens it. A press outside closes it. */
+/** Everything else that can be done, behind three dots. A press outside closes it. */
 export function MoreMenu({ title, className, children }: MoreMenuProps) {
   const id = useId()
   return (
     <MenuId value={id}>
-      <Button aria-label={`More: ${title}`} popoverTarget={id} className={className}>
-        More
-      </Button>
+      <IconButton name="more" label={`More: ${title}`} popoverTarget={id} className={className} />
       <div
         id={id}
         popover="auto"
-        className="menu m-0 mt-1 w-64 rounded-lg border border-border bg-card p-1.5 text-foreground [&_button]:px-2 [position-area:block-end_span-inline-start] [position-try-fallbacks:flip-block,flip-inline,flip-block_flip-inline]"
+        className="menu m-0 mt-1 w-64 [app-region:no-drag] rounded-lg border border-border bg-card p-1.5 text-foreground [&_button]:px-2 [position-area:block-end_span-inline-start] [position-try-fallbacks:flip-block,flip-inline,flip-block_flip-inline]"
       >
         {children}
       </div>
@@ -45,3 +51,36 @@ export function MenuButton({ className, ...props }: ComponentProps<typeof Button
     />
   )
 }
+
+interface StayingButtonProps extends Omit<ComponentProps<typeof Button>, 'onClick'> {
+  run: () => Promise<void>
+}
+
+/** Can be pressed several times. Its row may move meanwhile, which closes the menu for a moment. */
+export function StayingButton({ className, run, ...props }: StayingButtonProps) {
+  const id = use(MenuId)
+  const press = async ({ currentTarget: button }: MouseEvent<HTMLButtonElement>) => {
+    await run()
+    requestAnimationFrame(() => {
+      const menu = document.getElementById(id)
+      if (!menu?.matches(':popover-open')) menu?.showPopover()
+      const next = button.disabled ? menu?.querySelector<HTMLElement>('button:enabled') : button
+      next?.focus()
+    })
+  }
+  return (
+    <Button
+      variant="link"
+      onClick={(event) => void press(event)}
+      className={cn(ENTRY, className)}
+      {...props}
+    />
+  )
+}
+
+/** Facts about the entry, below what can be done with it. */
+export const MenuNote = ({ children }: { children: ReactNode }) => (
+  <div className="mt-1 space-y-0.5 border-t border-border px-2 pt-2 pb-1 text-sm text-muted-foreground wrap-anywhere">
+    {children}
+  </div>
+)
