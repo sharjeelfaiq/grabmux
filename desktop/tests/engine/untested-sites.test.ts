@@ -89,7 +89,7 @@ async function open(link: string, more: string[] = ['--proxy', proxy]) {
   program.stderr.on('data', (text) => (said += text))
   program.stdout.on('data', (text) => (json += text))
   const code = await new Promise((done) => program.on('close', done))
-  return { code, said: said.split(/\r?\n/).filter(isMessage).join('\n'), json }
+  return { code, debug: said, said: said.split(/\r?\n/).filter(isMessage).join('\n'), json }
 }
 
 it('reads a public page through the proxy of the user, although that one is at home', async () => {
@@ -118,6 +118,17 @@ it('opens none without a proxy either, by number and by name', async () => {
   const all = await Promise.all(tried.map((link) => open(link, [])))
   expect(all.map(({ said }) => classifyFailure(said))).toEqual(['home-address', 'home-address'])
   expect(local.requests).toEqual([])
+})
+
+it('never pretends to be in another country', async () => {
+  // yt-dlp does this for such a site before its first request. Nobody answers for the site here.
+  const link = 'https://www.hse.de/dpl/c/tv-shows/505350'
+  const [usual, ours] = await Promise.all([
+    open(link, ['--proxy', proxy, '--xff', 'default']),
+    open(link),
+  ])
+  expect(usual.debug).toContain('Using fake IP')
+  expect(ours.debug).not.toContain('Using fake IP')
 })
 
 it('has nothing left that asks in the form of another browser', async () => {

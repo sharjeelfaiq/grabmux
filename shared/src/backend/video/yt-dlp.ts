@@ -27,6 +27,9 @@ export function commonArgs(programs: Programs, videoId: string, kept?: KeptPlaye
     // file is used, and never without the cache that belongs to it.
     ...(keep ? ['--plugin-dirs', keep.plugins, '--cache-dir', keep.cache] : ['--no-cache-dir']),
     ...(isGuarded ? ONLY_PUBLIC_ARGS : []),
+    // Otherwise it tells some sites a made-up address from a country where they show the video.
+    '--xff',
+    'never',
     '--no-playlist',
     '--no-js-runtimes',
     '--js-runtimes',

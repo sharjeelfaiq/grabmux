@@ -57,6 +57,9 @@ apps and free for everybody (GM-135). The scope above describes the published ve
 functions are planned or being built, and each one moves into the table above when a version with it
 is published.
 
+[yt-dlp-options.md](yt-dlp-options.md) lists every option of yt-dlp, and says where it is in Grabmux or why it
+is left out.
+
 | ID  | Function                                                                                                      | Tickets                                    |
 | --- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | F25 | Download only on Wi-Fi or without a data limit                                                                | GM-215                                     |
@@ -365,14 +368,16 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which
   lists of YouTube.
 - If Vimeo asks for the password of a video, a field appears. The password is used once and kept nowhere. Videos
   with a password inside a list have no tick.
-- What is sold, rented, copy-protected, private or blocked in the country is refused with the reason.
+- What is sold, rented, copy-protected, private or blocked in the country is refused with the reason. yt-dlp would tell
+  some sites a made-up address from another country. Grabmux switches this off for every site.
 
 ### Twitch and Kick
 
 - Clips and recordings of finished streams in all qualities, without a sign-in. The size is shown before the download,
   also for many hours, and a download that was interrupted goes on.
 - The link of a channel opens its recordings, and the link of its clips opens those. Collections of Twitch work too.
-- Streams that are still running, and recordings for subscribers only, are refused with the reason.
+- Streams that are still running can be [recorded](#live-streams). Recordings for subscribers only are refused with the
+  reason.
 
 ### Pinterest, Snapchat, LinkedIn and Bluesky
 
