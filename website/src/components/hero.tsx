@@ -58,7 +58,9 @@ export function Hero() {
           )}
         </div>
       </div>
-      <div className={`mt-10 grid items-start gap-x-14 gap-y-8 ${hasSites ? 'lg:grid-cols-2' : ''}`}>
+      <div
+        className={`mt-10 grid items-start gap-x-14 gap-y-8 ${hasSites ? 'lg:grid-cols-2' : ''}`}
+      >
         {hasSites && <OpenField systems={systems} />}
         <PermissionRule />
       </div>
