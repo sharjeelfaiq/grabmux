@@ -16,6 +16,9 @@ export const words = {
   untilReminder: 'If Grabmux is closed then, it tells you when you open it.',
   /** Beside the time at which the queue starts. */
   untilStart: 'Keep Grabmux open and the PC switched on until then.',
+  /** Beside the time at which new videos of a list are saved. */
+  untilFollowed:
+    'Grabmux has to be open at that time, and can be hidden beside the clock. If it was closed, it looks when you open it.',
   /** Beside the streams that have not started yet. */
   untilPlanned:
     'Keep Grabmux open and the PC switched on until then. For the last 12 hours, Grabmux keeps the PC awake.',

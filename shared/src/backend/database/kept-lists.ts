@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { KeptList, ListEntry } from '@shared/api'
+import { followSchema } from '@shared/follow'
 import { listEntry } from '@shared/messages/lists'
 import { qualityChoiceSchema, type QualityChoice } from '@shared/quality'
 import type { Database } from './database'
@@ -7,6 +8,12 @@ import type { Database } from './database'
 const json = <T extends z.ZodType>(schema: T) =>
   z.string().transform((text): z.output<T> => schema.parse(JSON.parse(text)))
 const names = json(z.array(z.string()))
+
+const followState = followSchema.omit({ hasBegun: true }).extend({
+  /** What the list had when the user switched it on. Null until Grabmux has looked at it. */
+  passed: z.array(z.string()).nullable(),
+})
+export type FollowState = z.infer<typeof followState>
 
 const rowSchema = z.object({
   id: z.number(),
@@ -22,6 +29,7 @@ const rowSchema = z.object({
   known: names,
   taken: names,
   found: json(z.array(listEntry)),
+  follow: json(followState).nullable().catch(null),
 })
 type Row = z.infer<typeof rowSchema>
 
@@ -34,6 +42,11 @@ interface Findings {
   found: ListEntry[]
 }
 
+const shownFollow = ({ passed, ...follow }: FollowState) => ({
+  ...follow,
+  hasBegun: passed !== null,
+})
+
 /** The lists that the user keeps. */
 export class KeptListStore {
   constructor(private readonly database: Database) {}
@@ -42,15 +55,16 @@ export class KeptListStore {
   list(): KeptList[] {
     const saved = this.savedVideos()
     return this.rows()
-      .map(({ id, link, title, quality, folder, looked_at: lookedAt, is_gone: gone, found }) => ({
+      .map(({ id, link, title, quality, folder, found, follow, ...row }) => ({
         id,
         link,
         title,
         quality,
         folder,
-        lookedAt,
-        isGone: gone === 1,
+        lookedAt: row.looked_at,
+        isGone: row.is_gone === 1,
         found: found.filter((video) => !saved.has(video.id)).length,
+        follow: follow && shownFollow(follow),
       }))
       .sort((a, b) => a.title.localeCompare(b.title) || a.id - b.id)
   }
@@ -75,6 +89,17 @@ export class KeptListStore {
     this.database
       .prepare('UPDATE kept_lists SET quality = ?, folder = ? WHERE id = ?')
       .run(JSON.stringify(quality), folder, id)
+  }
+
+  /** How its new videos are saved by themselves, or null. */
+  follow(id: number): FollowState | null {
+    return this.rows().find((one) => one.id === id)?.follow ?? null
+  }
+
+  setFollow(id: number, follow: FollowState | null): void {
+    this.database
+      .prepare('UPDATE kept_lists SET follow = ? WHERE id = ?')
+      .run(follow && JSON.stringify(follow), id)
   }
 
   remove(id: number): void {

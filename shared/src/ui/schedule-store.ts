@@ -1,6 +1,7 @@
 import type { QueueSchedule } from '@shared/api'
+import { nextTime } from '@shared/next-time'
 import { create } from 'zustand'
-import { clockText, nextTime } from './date-text'
+import { clockText } from './date-text'
 import { useQueueStore } from './queue-store'
 import { words } from './words'
 

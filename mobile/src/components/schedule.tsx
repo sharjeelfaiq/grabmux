@@ -7,10 +7,10 @@ import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
 import { Dialog } from '../ui/dialog'
 import { Notice, Wrap } from '../ui/layout'
-import { Select } from '../ui/select'
 import { Switch } from '../ui/switch'
 import { Alert, Text } from '../ui/text'
 import { AllowButton, NOT_EXACT, useExactStart } from './exact-start'
+import { Time } from './time'
 
 /** When the queue starts or pauses by itself, or why it did not. */
 export function ScheduleNotice({ schedule }: { schedule: QueueSchedule }) {
@@ -36,46 +36,6 @@ export function ScheduleNotice({ schedule }: { schedule: QueueSchedule }) {
         {end && <Button onPress={() => void cancel()}>{end}</Button>}
       </Wrap>
     </Notice>
-  )
-}
-
-const twoDigits = (number: number) => `${number}`.padStart(2, '0')
-const HOURS = Array.from({ length: 24 }, (_, hour) => ({
-  value: twoDigits(hour),
-  // As this phone writes it, such as "2 AM" or "02".
-  label: new Date(2026, 0, 1, hour).toLocaleTimeString([], { hour: 'numeric' }),
-}))
-const MINUTES = Array.from({ length: 12 }, (_, index) => twoDigits(index * 5)).map((value) => ({
-  value,
-  label: value,
-}))
-
-interface TimeProps {
-  name: string
-  time: string
-  onChange: (time: string) => void
-}
-
-function Time({ name, time, onChange }: TimeProps) {
-  const [hour = '00', minute = '00'] = time.split(':')
-  return (
-    <View style={{ gap: 6 }}>
-      <Text>{name}</Text>
-      <Wrap>
-        <Select
-          label={`${name}, hour`}
-          options={HOURS}
-          value={hour}
-          onChange={(hour) => onChange(`${hour}:${minute}`)}
-        />
-        <Select
-          label={`${name}, minute`}
-          options={MINUTES}
-          value={minute}
-          onChange={(minute) => onChange(`${hour}:${minute}`)}
-        />
-      </Wrap>
-    </View>
   )
 }
 

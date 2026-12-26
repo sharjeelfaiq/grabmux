@@ -62,6 +62,7 @@ again, see `mobile/scripts/emulator/`.
 | F49              | Let AI apps save videos                                                | Settings, App, AI apps                                                                    | Not on a phone                                          | ai                                                         | -                               |
 | F50              | Watch the saved videos                                                 | A press on the picture of a saved video                                                   | The same                                                | watch                                                      | watch                           |
 | F51              | Keep running in the background                                         | Minimise, or the question of the close button. Settings, App, Close button                | The notification while something is saved               | hidden                                                     | app                             |
+| F53              | Save the new videos of a kept list by itself                           | Lists you keep, Change of the list. Pause and Check now stand beside it                   | The same                                                | kept-lists                                                 | kept-lists                      |
 
 ## What is in view
 

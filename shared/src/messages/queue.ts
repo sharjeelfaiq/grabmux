@@ -85,6 +85,8 @@ const queueState = z.object({
   reminders: z.array(z.object({ site: siteSchema, at: z.number(), isDue: z.boolean() })).optional(),
   /** One of them that Grabmux began to record by itself, and that is still running. */
   recording: z.object({ jobId, video: videoSchema, quality: qualityChoiceSchema }).optional(),
+  /** The kept list in which Grabmux looks for new videos by itself, and how often the lists changed. */
+  follow: z.object({ checking: z.number().nullable(), changes: z.number() }).optional(),
 })
 export type QueueState = z.infer<typeof queueState>
 

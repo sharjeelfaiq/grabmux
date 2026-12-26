@@ -89,6 +89,7 @@ is left out.
 | F49 | Let an AI app read, save and stop videos through MCP, on Windows and only if the user allows it               | GM-269                                     |
 | F50 | Watch the saved videos one after the other inside Grabmux                                                     | GM-267                                     |
 | F51 | Keep working in the background, on Windows with an icon beside the clock and a question when closing          | GM-273 to GM-275                           |
+| F53 | Save the new videos of a kept playlist or channel by itself, once a day or once a week                        | GM-282                                     |
 
 These rules hold for all of them:
 
@@ -671,7 +672,7 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 - "Keep this list" puts a playlist or a part of a channel on the page Home, with its quality and the
   name of its folder inside the save folder. What the list has at that moment does not count as new.
 - "Look for new videos" asks YouTube for one list or for all, one after the other. Grabmux never looks
-  by itself, because more requests make a block more likely.
+  by itself, unless the user wants that for a list. More requests make a block more likely.
 - What was found is shown with ticks and without asking again. Nothing is saved without a press. A new
   video counts as new until it is saved, goes to the queue or is left out with "Do not show these
   again".
@@ -681,6 +682,24 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 - A bot check, a lost connection or a full drive ends the look, and the user can go on from there. A
   list that has another problem is marked, and the look goes on with the next one.
 - Changing or removing a list touches no files.
+
+### New videos that are saved by themselves
+
+- Each kept list has a switch "Save new videos by itself", which is off at first. Grabmux then looks once a day or
+  once a week at the chosen time, and "Check now" looks at once. The quality and the folder are those of the list.
+- Switching it on makes one look, which finds out what is old. Only what comes after that is saved by itself.
+- With more than 10 new videos at once, nothing is saved. Grabmux tells the user, and does not look into this list again until they
+  were saved or left out.
+- The new videos go through the queue, so its rules for the connection, the free space, the speed and the time of its
+  start count.
+- After a bot check, Grabmux stops looking on that site, says so, and never tries again by itself. It goes on after
+  the user has checked one of its lists and the site has answered.
+- Without a connection that may be used, it looks again after an hour. A list that cannot be read has to wait for its
+  next time.
+- On Windows, Grabmux has to be open, also with a hidden window. A look that was missed is made up for once, when
+  Grabmux is opened. It does not keep the PC awake for this.
+- One notification says how many new videos were saved. Pausing keeps the place in the list, so what came meanwhile
+  is saved later. Nothing is deleted because it is gone from the list.
 
 ## Acceptance tests
 

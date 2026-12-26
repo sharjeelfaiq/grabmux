@@ -122,6 +122,14 @@ one fills all of it when at most a quarter of its picture is lost.
 - Android may still end Grabmux, or stop its work after about 6 hours a day. The app says so beside the list.
 - Without the permission for exact alarms, a notification at about that time asks the user to open Grabmux.
 
+## New videos that are saved by themselves (GM-282)
+
+- The same exact alarm wakes Grabmux at the time of the next look, also when it was closed. Android shows that it works while it
+  looks and saves.
+- Android can delay this or end the work, so the app says beside the time that a look can come late. What was missed is made up
+  for when Grabmux is opened.
+- Without the permission for exact alarms, a notification at about that time asks the user to open Grabmux.
+
 ## A proxy (GM-202)
 
 - "Same as the phone" is the proxy that the user set for the Wi-Fi in Android's settings. Android passes it on to each app.

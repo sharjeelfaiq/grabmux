@@ -1,6 +1,7 @@
 import './grabmux'
 import type { KeptList } from '@shared/api'
 import { isAboutDevice, isAboutSite, type Failure } from '@shared/failures'
+import type { FollowTimes } from '@shared/follow'
 import { create } from 'zustand'
 import { chosenIn, createChoices, toChoices, type Choices } from './choices'
 import { useHistoryStore } from './history-store'
@@ -14,6 +15,8 @@ interface KeptStore extends Choices {
   problem: string | null
   /** The list in which Grabmux looks for new videos now, and which of how many it is. */
   looking: { id: number; place: number; all: number } | null
+  /** The one in which Grabmux looks by itself now. */
+  checking: number | null
   /** Why the look ended before its end. */
   failure: Failure | null
   /** Lists that could not be read while others could. */
@@ -32,10 +35,18 @@ interface KeptStore extends Choices {
   changing: KeptList | null
   folder: string
   nameFolder: (folder: string) => void
+  /** When the new videos of that list are saved by themselves, or null. */
+  follow: FollowTimes | null
+  chooseFollow: (change: Partial<FollowTimes> | null) => void
   change: (list: KeptList | null) => void
   saveChange: () => Promise<void>
+  /** For a list whose new videos are saved by themselves. */
+  pause: (id: number, isPaused: boolean) => Promise<void>
   remove: (id: number) => Promise<void>
 }
+
+/** When many people are at home, with the PC and the Wi-Fi on. */
+const USUAL_TIMES: FollowTimes = { every: 'day', at: '18:00' }
 
 /** Playlists and channels that the user keeps, to get their new videos later. */
 export const useKeptStore = create<KeptStore>((set, get) => {
@@ -82,6 +93,7 @@ export const useKeptStore = create<KeptStore>((set, get) => {
     lists: [],
     problem: null,
     looking: null,
+    checking: null,
     failure: null,
     notRead: new Set(),
     load: async () => {
@@ -106,20 +118,29 @@ export const useKeptStore = create<KeptStore>((set, get) => {
     changing: null,
     folder: '',
     nameFolder: (folder) => set({ folder }),
+    follow: null,
+    chooseFollow: (change) =>
+      set({ follow: change && { ...(get().follow ?? USUAL_TIMES), ...change } }),
     change: (list) =>
       set({
         changing: list,
         problem: null,
-        ...(list && { folder: list.folder, ...toChoices(list) }),
+        ...(list && {
+          folder: list.folder,
+          follow: list.follow && { every: list.follow.every, at: list.follow.at },
+          ...toChoices(list),
+        }),
       }),
     saveChange: async () => {
-      const { changing, folder } = get()
+      const { changing, folder, follow } = get()
       if (!changing || folder.trim() === '') return
       const { quality } = chosenIn(get())
       const { id } = changing
-      const isSaved = await update(() => grabmux.changeKeptList({ id, quality, folder }))
+      const isSaved = await update(() => grabmux.changeKeptList({ id, quality, folder, follow }))
       if (isSaved) set({ changing: null })
     },
+    pause: async (id, isPaused) =>
+      void (await update(() => grabmux.pauseKeptList({ id, isPaused }))),
     remove: async (id) => {
       if (await update(() => grabmux.removeKeptList({ id }))) set({ changing: null })
     },
@@ -135,4 +156,14 @@ useQueueStore.subscribe(({ added }, before) => {
 })
 useHistoryStore.subscribe(({ items }, before) => {
   if (items?.length !== before.items?.length) reload()
+})
+
+// Grabmux looks for new videos by itself, too.
+let seen = 0
+useQueueStore.subscribe(({ queue }) => {
+  const { follow } = queue ?? {}
+  if (!follow || follow.changes === seen) return
+  seen = follow.changes
+  useKeptStore.setState({ checking: follow.checking })
+  reload()
 })
