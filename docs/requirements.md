@@ -88,6 +88,7 @@ is left out.
 | F48 | Save a video from a terminal, on Windows                                                                      | GM-268                                     |
 | F49 | Let an AI app read, save and stop videos through MCP, on Windows and only if the user allows it               | GM-269                                     |
 | F50 | Watch the saved videos one after the other inside Grabmux                                                     | GM-267                                     |
+| F51 | Keep working in the background, on Windows with an icon beside the clock and a question when closing          | GM-273 to GM-275                           |
 
 These rules hold for all of them:
 
@@ -317,12 +318,28 @@ start a program there. They are off at first, and the user allows them in Settin
 - If a video lacks something, the panel says what is used instead. For a video that is read later, the entry in the
   history says it.
 
+### In the background
+
+- While its window is open or hidden, the Windows app has an icon in the notification area. Windows 11 puts it with the hidden
+  icons, and the user can move it out of there.
+- Minimising takes the window off the taskbar, and only the icon is left. The first time, a notification says where it is.
+- A click on the icon, starting Grabmux again, a link from another program and a click on a notification bring the window back
+  as it was. The icon says what is being saved, how far it is and what waits. Its menu opens Grabmux, starts what waits and exits.
+- The close button asks: Keep running, Exit or Cancel. The answer can count for every next time, and Settings, App, Close button
+  changes it. Exit always asks while something is being saved, in the same question.
+- The hidden app does everything that the open one does: downloads, the queue, recordings, planned streams and a chosen start
+  time. The PC stays awake only while there is work. A saved video that is being watched is paused.
+- Shutting down Windows, an update and the menu of the icon do not bring up the question, unless a download would be lost.
+- Grabmux does not start with Windows by itself.
+- On Android a service with a notification does the same since GM-102, see
+  [android/requirements.md](android/requirements.md). There is no close button to ask about.
+
 ### A time for the queue
 
 - "Start later" beside "Start queue" sets a time at which all waiting videos start, within the next 24 hours, and if wanted another
   one at which the queue pauses. Page Home shows it, and it can be changed or taken back.
 - It counts once. The user sets a new time for the next night.
-- On Windows, Grabmux must stay open and the PC switched on, and the app says so. The PC is kept awake until then only if the user
+- On Windows, Grabmux must keep running, also with a hidden window, and the PC must be on. The app says so. The PC is kept awake until then only if the user
   ticks that.
 - If the PC was asleep or Grabmux was closed at that time, nothing starts by itself later. Grabmux says so and offers to
   start now. A delay of up to five minutes is accepted.

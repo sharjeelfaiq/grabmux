@@ -94,13 +94,14 @@ one fills all of it when at most a quarter of its picture is lost.
 
 ## Things that Android does not have
 
-| On Windows                                  | On Android                                                                                         |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Progress on the taskbar button              | The progress is in a notification                                                                  |
-| A question before closing during a download | Not needed. The download goes on when Grabmux is closed or swiped away, and can be cancelled there |
-| Sizes of the window                         | The screens fit from 320 dp width to a tablet, upright and sideways                                |
-| Any folder on any drive                     | Android's own folder picker does not offer every folder, for example not the top of the storage    |
-| Replacing every program of the engine       | Only yt-dlp can be replaced by itself, see F9                                                      |
+| On Windows                                     | On Android                                                                                                        |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Progress on the taskbar button                 | The progress is in a notification                                                                                 |
+| A question when closing                        | Not needed. The download goes on when Grabmux is closed or swiped away, and can be cancelled there                |
+| An icon beside the clock for the hidden window | Its notification is there while something is being saved, recorded or converted. Without work, nothing has to run |
+| Sizes of the window                            | The screens fit from 320 dp width to a tablet, upright and sideways                                               |
+| Any folder on any drive                        | Android's own folder picker does not offer every folder, for example not the top of the storage                   |
+| Replacing every program of the engine          | Only yt-dlp can be replaced by itself, see F9                                                                     |
 
 ## The queue at a chosen time (GM-218)
 

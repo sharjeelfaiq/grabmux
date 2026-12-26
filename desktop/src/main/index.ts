@@ -1,14 +1,13 @@
 import { dirname, join } from 'node:path'
 import {
   app,
-  BrowserWindow,
+  type BrowserWindow,
   clipboard,
   dialog,
   nativeTheme,
   Notification,
   powerSaveBlocker,
   safeStorage,
-  screen,
   session,
   shell,
 } from 'electron'
@@ -19,16 +18,15 @@ import {
   QUEUE_EVENT,
   type DownloadEvent,
 } from '@shared/api'
-import { APP_ID, APP_NAME } from '@shared/app-info'
+import { APP_ID } from '@shared/app-info'
 import { linkFromAddress } from '@shared/video-link'
 import { aiSetup } from './ai/ai-setup'
 import { APP_URL, registerSchemes, serveApp } from './app-protocol'
 import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './backend/connect'
 import { Connection } from './connection/connection'
-import { askBeforeClosing } from './close-guard'
 import { deleteFile } from './delete-file'
-import { askToClose, createDialogs } from './dialogs'
+import { createDialogs } from './dialogs'
 import { openDatabase } from './database/open-database'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
@@ -57,11 +55,9 @@ import { OwnConnection } from '@shared/backend/proxy/own-connection'
 import { Sessions } from '@shared/backend/session/sessions'
 import {
   applyContentSecurityPolicy,
-  blockNavigation,
   contentSecurityPolicy,
   denyPermissions,
   disableSpellChecker,
-  secureWebPreferences,
 } from './security'
 import { showOnTaskbar } from './taskbar'
 import { Outside } from './outside/outside'
@@ -70,8 +66,9 @@ import { Terminals } from './terminal/terminals'
 import { SponsorBlock } from '@shared/backend/sponsor-block'
 import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
 import { serveSavedFiles } from './watch/saved-files'
-import { windowColours } from './window-colours'
-import { MIN_SIZE, startSize } from './window-size'
+import { bringBack } from './window/bring-back'
+import type { HiddenIcon } from './window/hidden-icon'
+import { openMainWindow, type Running } from './window/main-window'
 
 const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
 
@@ -85,7 +82,8 @@ const isOnlyCopy = app.requestSingleInstanceLock()
 if (!isOnlyCopy) app.quit()
 
 let mainWindow: BrowserWindow | undefined
-let backend: Backend | undefined
+let hiddenIcon: HiddenIcon | undefined
+let running: Running | undefined
 let terminals: Terminals | undefined
 /** Nothing can be opened any more. */
 let isEnding = false
@@ -97,43 +95,16 @@ const linkIn = (args: string[]) => args.map(linkFromAddress).find((link) => link
 /** Waits until the page asks for it, because the page may still be loading. */
 let waitingLink = linkIn(process.argv)
 
-function createWindow(): void {
-  const window = new BrowserWindow({
-    title: APP_NAME,
-    ...startSize(screen.getPrimaryDisplay().workAreaSize),
-    minWidth: MIN_SIZE.width,
-    minHeight: MIN_SIZE.height,
-    show: false,
-    autoHideMenuBar: true,
-    // The page fills the whole window, and Windows draws its three buttons on top.
-    titleBarStyle: 'hidden',
-    ...windowColours(nativeTheme.shouldUseDarkColors),
-    webPreferences: {
-      ...secureWebPreferences,
-      preload: join(import.meta.dirname, '../preload/index.cjs'),
-    },
-  })
+function showWindow(): void {
+  if (!running) return
+  const { window, icon } = openMainWindow(devServerUrl ?? APP_URL, running)
   mainWindow = window
-  const recolour = () => {
-    const { backgroundColor, titleBarOverlay } = windowColours(nativeTheme.shouldUseDarkColors)
-    window.setBackgroundColor(backgroundColor)
-    window.setTitleBarOverlay(titleBarOverlay)
-  }
-  nativeTheme.on('updated', recolour)
+  hiddenIcon = icon
   window.once('closed', () => {
-    nativeTheme.off('updated', recolour)
+    hiddenIcon = undefined
     mainWindow = undefined
   })
-  const work = backend
-  if (work) {
-    askBeforeClosing(window, work, () => askToClose(window, work.isRecording))
-  }
-  blockNavigation(window.webContents)
-  window.once('ready-to-show', () => {
-    window.show()
-    checkForUpdates()
-  })
-  void window.loadURL(devServerUrl ?? APP_URL)
+  window.once('ready-to-show', () => checkForUpdates())
 }
 
 const dialogs = createDialogs(() => mainWindow)
@@ -255,12 +226,14 @@ function startBackend(): void {
     ownFolders,
     send: (event: DownloadEvent) => {
       terminals?.outside.hear(event)
+      hiddenIcon?.hear(event)
       if (!mainWindow) return
       showOnTaskbar(mainWindow, event)
       mainWindow.webContents.send(DOWNLOAD_EVENT, event)
     },
     sendQueue: (queue) => {
       terminals?.outside.hearQueue(queue)
+      hiddenIcon?.hearQueue(queue)
       mainWindow?.webContents.send(QUEUE_EVENT, queue)
     },
     // Without a window nobody would see it.
@@ -269,8 +242,8 @@ function startBackend(): void {
     notify: (notice) =>
       showNotification(notice, (window) => window.webContents.send(PAGE_EVENT, notice.page)),
   })
-  backend = work
-  terminals = new Terminals(new Outside({ backend, settings, ownFolders }), {
+  running = { work, settings, notify: showNotification }
+  terminals = new Terminals(new Outside({ backend: work, settings, ownFolders }), {
     version: app.getVersion(),
     hasWindow: () => mainWindow !== undefined,
     quit: () => {
@@ -278,7 +251,7 @@ function startBackend(): void {
       void work.stopEverything().finally(() => app.quit())
     },
   })
-  connectBackend(backend, devServerUrl ?? APP_URL)
+  connectBackend(work, devServerUrl ?? APP_URL)
 }
 
 app.on('second-instance', (_event, args) => {
@@ -288,9 +261,8 @@ app.on('second-instance', (_event, args) => {
   if (terminal) return void app.whenReady().then(() => terminals?.answer(terminal))
   const link = linkIn(args)
   if (link) waitingLink = link
-  if (!mainWindow) return void app.whenReady().then(() => mainWindow ?? createWindow())
-  if (mainWindow.isMinimized()) mainWindow.restore()
-  mainWindow.focus()
+  if (!mainWindow) return void app.whenReady().then(() => mainWindow ?? showWindow())
+  bringBack(mainWindow)
   if (link) mainWindow.webContents.send(LINK_EVENT)
 })
 
@@ -312,7 +284,7 @@ void app.whenReady().then(() => {
   else serveApp(join(import.meta.dirname, '../renderer'), policy)
   const terminal = terminalIn(process.argv)
   if (terminal) void terminals?.answer(terminal)
-  else createWindow()
+  else showWindow()
 })
 
 app.on('window-all-closed', () => app.quit())
