@@ -1,5 +1,6 @@
 import { basename, join } from 'node:path'
 import { runProgram } from '@platform/run-program'
+import { openFile } from '../engines/file-formats'
 import { argsForEnding } from './ffmpeg-args'
 import { findWorkFiles, type FetchOptions, type FetchRun } from './fetch-streams'
 import { readPlan } from './stream-plan'
@@ -21,7 +22,7 @@ export async function mergeStreams(
     file: programs.ffmpeg.path,
     args: [
       ...['-nostdin', '-hide_banner', '-v', 'warning', '-y'],
-      ...streams.flatMap((stream) => ['-i', stream]),
+      ...streams.flatMap(openFile),
       // The picture first, whichever file it is in.
       ...['v', 'a'].flatMap((type) => streams.flatMap((_, i) => ['-map', `${i}:${type}?`])),
       ...['-c', 'copy'],
