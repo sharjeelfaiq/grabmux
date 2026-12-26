@@ -12,7 +12,7 @@ vi.stubGlobal('grabmux', {
 })
 const { useVideoStore } = await import('@shared/ui/video-store')
 const { chosenIn, toChoices } = await import('@shared/ui/choices')
-const { moreText } = await import('@shared/ui/split-choices')
+const { videoOptions } = await import('@shared/ui/video-options')
 const { extraChoices, generalSubtitles, hasNothing, isAlone } =
   await import('@shared/ui/extra-choices')
 
@@ -20,6 +20,13 @@ const video: Video = videoForPage(sampleDetails('4k'), false)
 const store = () => useVideoStore.getState()
 const ALONE = 'Only these files, without the video'
 const choices = () => extraChoices({ choices: store(), video })
+/** What the lines behind Options say. */
+const options = (about: Video) =>
+  Object.fromEntries(
+    videoOptions(about, store(), { hasSubtitles: true, hasSeveralParts: true }).rows.map(
+      ({ step, value }) => [step, value],
+    ),
+  )
 const rows = () => choices().rows.map(({ name }) => name)
 const toggle = (wanted: string) =>
   choices()
@@ -52,12 +59,14 @@ it('saves a picture beside the video, or alone', () => {
   expect(chosenIn(store(), video).quality.kind).toBe('resolution')
 })
 
-it('names only the files in the row of more choices, and always records a stream', () => {
+it('offers only the files without the video, and always records a stream', () => {
   store().chooseWithoutVideo(false)
   store().chooseExtras(['picture'])
-  expect(moreText(video, store(), 'MP4')).toBe('MP4, preview picture')
+  expect(options(video)).toMatchObject({ type: 'MP4', extras: 'preview picture' })
   store().chooseWithoutVideo(true)
-  expect(moreText(video, store(), 'MP4')).toBe('preview picture')
+  expect(options(video).extras).toBe('preview picture')
+  for (const line of ['type', 'size', 'part', 'split', 'sound'])
+    expect(options(video)).not.toHaveProperty(line)
   const live = { ...video, isLive: true } as const
   expect(isAlone(store(), live)).toBe(false)
   expect(chosenIn(store(), live).quality).toEqual({

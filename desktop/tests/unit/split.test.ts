@@ -12,7 +12,8 @@ vi.stubGlobal('grabmux', {
 })
 const { chosenIn, toChoices, toGeneralChoices } = await import('@shared/ui/choices')
 const { useVideoStore } = await import('@shared/ui/video-store')
-const { moreText, splitChoices, splitIn } = await import('@shared/ui/split-choices')
+const { splitChoices, splitIn } = await import('@shared/ui/split-choices')
+const { videoOptions } = await import('@shared/ui/video-options')
 
 const chapters = [
   { title: 'Intro', startSeconds: 0, endSeconds: 10 },
@@ -28,6 +29,13 @@ const video: Video = {
 }
 const store = () => useVideoStore.getState()
 const choices = () => splitChoices(video, store())!
+/** What the lines behind Options say. */
+const options = (about: Video) =>
+  Object.fromEntries(
+    videoOptions(about, store(), { hasSubtitles: true, hasSeveralParts: true }).rows.map(
+      ({ step, value }) => [step, value],
+    ),
+  )
 beforeEach(() =>
   useVideoStore.setState({ quality: { kind: 'best' }, pieces: [], split: null, isExact: false }),
 )
@@ -67,10 +75,12 @@ it('is not combined with a part of the video', () => {
   expect(store().split).toBeNull()
 })
 
-it('is the only thing among the other choices for sound', () => {
+it('is offered for sound too, where no picture has a type or a size', () => {
   useVideoStore.setState({ quality: { kind: 'audio' }, split: {} })
-  expect(moreText(video, store(), 'MP4')).toBe('3 files, one for each chapter')
-  expect(moreText({ ...video, chapters: [] }, store(), 'MP4')).toBe('One file')
+  expect(options(video).split).toBe('3 files')
+  expect(options(video)).not.toHaveProperty('type')
+  expect(options(video)).not.toHaveProperty('size')
+  expect(options({ ...video, chapters: [] })).not.toHaveProperty('split')
 })
 
 it('stays when a choice is shown again, but not for several videos', () => {
