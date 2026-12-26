@@ -157,4 +157,18 @@ export const migrations: readonly Migration[] = [
     version: 14,
     sql: 'ALTER TABLE queue_groups ADD COLUMN is_album INTEGER NOT NULL DEFAULT 0;',
   },
+  {
+    // How the new videos of a list are saved by themselves. Empty when only the user looks for them.
+    version: 15,
+    // A group in the queue knows the list that it was saved for without the user.
+    sql: `
+      ALTER TABLE kept_lists ADD COLUMN follow TEXT;
+      ALTER TABLE queue_groups ADD COLUMN followed_list INTEGER;
+      CREATE TABLE followed_days (
+        day TEXT PRIMARY KEY,
+        videos INTEGER NOT NULL,
+        bytes INTEGER NOT NULL
+      ) STRICT;
+    `,
+  },
 ]

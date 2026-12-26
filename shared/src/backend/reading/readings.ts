@@ -65,6 +65,8 @@ export class Readings {
   /** The video that the page asked for last. */
   latestVideo: string | undefined
   private readonly known = new Map<string, KnownVideo>()
+  /** Read without a sign-in, so they are read again without one. */
+  private readonly asGuest = new Set<string>()
 
   constructor(
     private readonly options: Pick<
@@ -81,6 +83,8 @@ export class Readings {
       isPlanned?: boolean
     },
   ): Reading {
+    if (how?.withoutSignIn) this.asGuest.add(id)
+    else this.asGuest.delete(id)
     const log = this.logs.open(id)
     const reading: Reading = {
       videoId: id,
@@ -155,7 +159,8 @@ export class Readings {
   /** Reads a video once more, and answers with nothing if the site does not want that. */
   async again(videoId: string): Promise<string | undefined> {
     if (this.warning(videoId)) return undefined
-    const reading = this.start({ id: videoId, url: linkTo(videoId) })
+    const withoutSignIn = this.asGuest.has(videoId)
+    const reading = this.start({ id: videoId, url: linkTo(videoId) }, { withoutSignIn })
     this.secondReading = reading
     const read = await reading.read
     if (!read) return undefined

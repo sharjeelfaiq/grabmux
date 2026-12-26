@@ -149,6 +149,7 @@ export function startBackend(options: StartOptions) {
   const alarm = new QueueAlarm(
     () => backend.startPlanned(),
     () => backend.nextLook,
+    () => backend.nextCheck,
     () => settings.get(),
   )
   const planned = new PlannedNotice()
@@ -248,8 +249,11 @@ export function startBackend(options: StartOptions) {
       alarm.update(queue)
       planned.update(queue, work.isShown)
       if (queue.hold) work.wait('Downloads wait', queue.hold.message)
-      else if (!backend.isDownloading)
-        work.wait('Grabmux waits', 'It looks whether a stream has started.')
+      else if (!backend.isDownloading) {
+        const isInLists = typeof queue.follow?.checking === 'number'
+        const what = isInLists ? 'for new videos in your lists' : 'whether a stream has started'
+        work.wait(isInLists ? 'Grabmux looks' : 'Grabmux waits', `It looks ${what}.`)
+      }
       events.send(QUEUE_EVENT, queue)
     },
     keepAwake: work.keepAwake,

@@ -50,8 +50,8 @@ export function KeptLists() {
 }
 
 function KeptRow({ row }: { row: Row }) {
-  const { list, name, facts, status, isProblem } = row
-  const { looking, look, change } = useKeptStore()
+  const { list, name, facts, status, isProblem, isLooking, following, pause: pauseName } = row
+  const { looking, look, change, pause } = useKeptStore()
   const showNew = useVideoStore((state) => state.showNew)
   return (
     <li className="space-y-1 py-3">
@@ -59,6 +59,7 @@ function KeptRow({ row }: { row: Row }) {
         <p className="line-clamp-2 text-[15px] font-semibold wrap-anywhere">{name}</p>
         <p className="text-muted-foreground wrap-anywhere">{facts}</p>
         <p className={isProblem ? 'text-destructive' : 'text-muted-foreground'}>{status}</p>
+        {following && !isLooking && <p>{following}</p>}
       </div>
       <div className="-ml-2 flex flex-wrap">
         {list.found > 0 && (
@@ -73,12 +74,21 @@ function KeptRow({ row }: { row: Row }) {
         )}
         <Button
           variant="plain"
-          aria-label={`Look for new videos: ${name}`}
+          aria-label={`${row.look}: ${name}`}
           disabled={looking !== null}
           onClick={() => void look([list.id])}
         >
-          {list.found > 0 ? 'Look again' : 'Look for new videos'}
+          {row.look}
         </Button>
+        {pauseName && (
+          <Button
+            variant="plain"
+            aria-label={`${pauseName}: ${name}`}
+            onClick={() => void pause(list.id, !list.follow?.isPaused)}
+          >
+            {pauseName}
+          </Button>
+        )}
         <Button variant="plain" aria-label={`Change: ${name}`} onClick={() => change(list)}>
           Change
         </Button>

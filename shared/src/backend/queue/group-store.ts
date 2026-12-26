@@ -10,6 +10,8 @@ const groupSchema = z.object({
   digits: z.number(),
   saved: z.number(),
   is_album: z.number(),
+  /** The list whose new videos are saved by themselves. */
+  followed_list: z.number().nullable(),
 })
 type SavedGroup = z.infer<typeof groupSchema>
 
@@ -21,16 +23,23 @@ export class GroupStore {
     return groupSchema.array().parse(this.database.prepare('SELECT * FROM queue_groups').all())
   }
 
-  add(name: string, digits: number, isAlbum = false): number {
+  add(name: string, digits: number, isAlbum = false, followedList: number | null = null): number {
     const { lastInsertRowid } = this.database
-      .prepare('INSERT INTO queue_groups (name, digits, is_album) VALUES (?, ?, ?)')
-      .run(name, digits, Number(isAlbum))
+      .prepare(
+        'INSERT INTO queue_groups (name, digits, is_album, followed_list) VALUES (?, ?, ?, ?)',
+      )
+      .run(name, digits, Number(isAlbum), followedList)
     return Number(lastInsertRowid)
   }
 
   /** The videos that are saved leave the queue, but the group still counts them. */
   countSaved(id: number): void {
     this.database.prepare('UPDATE queue_groups SET saved = saved + 1 WHERE id = ?').run(id)
+  }
+
+  /** For which list Grabmux saves this group without the user, if it does. */
+  followedList(groupId: number | null): number | null {
+    return this.list().find(({ id }) => id === groupId)?.followed_list ?? null
   }
 
   /** Where the file of a video from a group goes. */

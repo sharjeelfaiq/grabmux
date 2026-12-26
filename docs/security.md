@@ -112,6 +112,20 @@ An AI app does what it reads, and a title on YouTube can be an order to it. So i
 - Grabmux sends nothing to the AI app that it did not ask for. What it asks for, like a title and the path of a file, goes to the
   company behind the AI app, as everything in that chat does.
 
+## Lists that are followed
+
+Grabmux reads and saves here while nobody is looking (GM-282), and whoever owns the channel decides what appears in it.
+
+- It is off until the user switches it on for a list. It reads only these lists, once a day or once a week.
+- An optional sign-in is never sent for it, neither for the list nor for a video (`queue/queued-download.ts`). So a video that is
+  only for some people cannot be saved this way.
+- `reading/follow-limits.ts` lets all lists together save 30 videos and 20 GB a day, also after a restart. A video without a
+  known size counts as 1 GB. More than 10 new ones in a list at once are left to the user.
+- A new title of a channel or video is only text. The folder is the one that the user has chosen, and nothing in a list can change
+  it or a setting.
+- After a bot check nothing is asked on that site until the user does it.
+- `engine/followed.test.ts` and `unit/followed-lists.test.ts` check this.
+
 ## Pages of untested websites
 
 Any page can be opened there (GM-172), also one that was made to do harm. It could send yt-dlp to a router, to another

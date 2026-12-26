@@ -7,8 +7,8 @@ export type QueueOutcome =
   | { result: 'saved'; missingSubtitles?: string[]; isHeldBack?: boolean; notes?: SavedNote[] }
   /** The user cancelled this one. It can go on later if its files were kept. */
   | { result: 'cancelled'; keptFiles?: boolean }
-  /** It keeps its place, and goes on when it may be downloaded again. */
-  | { result: 'held' }
+  /** It keeps its place, and goes on when it may be downloaded again, or when the user wants its list. */
+  | { result: 'held'; pausesList?: boolean }
   /** The message replaces the usual one for this failure. */
   | { result: 'failed'; failure: Failure; message?: string }
 

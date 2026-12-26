@@ -37,6 +37,7 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     getKeptLists: () => ask('kept:get', undefined),
     keepList: (input) => ask('kept:add', input),
     changeKeptList: (input) => ask('kept:change', input),
+    pauseKeptList: (input) => ask('kept:pause', input),
     removeKeptList: (input) => ask('kept:remove', input),
     lookForNew: (input) => ask('kept:look', input),
     stopLooking: () => ask('kept:stop', undefined),

@@ -1,7 +1,6 @@
 import type { QueueChangeReply, QueueState, RequestInput, Video } from '@shared/api'
 import { withPart, type QualityChoice } from '@shared/quality'
 import { isClip } from '@shared/sites'
-import { linkTo } from '@shared/video-link'
 import { earlierBotCheck } from '../bot-checks'
 import type { ConnectionGuard } from '../connection'
 import type { Downloads } from '../downloads/downloads'
@@ -68,6 +67,7 @@ export class VideoQueue {
     notify: Tell,
   ) {
     this.download = new QueuedDownload(
+      options,
       readings,
       downloads,
       this.details,
@@ -75,7 +75,7 @@ export class VideoQueue {
       closing,
     )
     this.queue = new DownloadQueue(options.queue, {
-      run: (item, onJob) => this.download.run(item, options.queue.groups.placeOf(item), onJob),
+      run: (item, onJob) => this.download.run(item, onJob),
       pauseMs: options.queuePauseMs ?? PAUSE_MS,
       earlierBlock: (site) => earlierBotCheck(options, site),
       onChange,
@@ -296,10 +296,11 @@ export class VideoQueue {
   }
 
   /** The user sees the size before allowing it. Reading the details costs little data. */
-  private async readHeld({ id, videoId }: SavedQueueItem): Promise<void> {
+  private async readHeld(item: SavedQueueItem): Promise<void> {
+    const { id, videoId } = item
     if (this.guard.isMissing || this.details.has(id) || this.details.isBeingRead(id)) return
     if (this.readings.warning(videoId)) return
-    const reading = this.readings.start({ id: videoId, url: linkTo(videoId) })
+    const reading = this.download.read(item)
     this.details.keepReading(id, reading)
     await this.describeWhenRead(id, reading)
     // Its turn may come much later, and then it is read again.

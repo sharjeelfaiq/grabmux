@@ -110,6 +110,7 @@ export interface GrabmuxApi {
   getKeptLists(): Promise<KeptList[]>
   keepList(input: RequestInput<'kept:add'>): Promise<KeptList[]>
   changeKeptList(input: RequestInput<'kept:change'>): Promise<KeptList[]>
+  pauseKeptList(input: RequestInput<'kept:pause'>): Promise<KeptList[]>
   removeKeptList(input: RequestInput<'kept:remove'>): Promise<KeptList[]>
   lookForNew(input: RequestInput<'kept:look'>): Promise<LookReply>
   stopLooking(): Promise<null>

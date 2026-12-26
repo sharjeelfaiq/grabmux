@@ -1,11 +1,12 @@
 import type { KeptList } from '@shared/api'
 import { inWordsOf } from '@shared/count-videos'
+import { MOST_A_DAY, MOST_AT_ONCE, MOST_GB_A_DAY, type Follow } from '@shared/follow'
 import { isByDate, readListLink, tabIn } from '@shared/list-link'
 import { qualityName } from '@shared/quality'
 import { isMusic, siteOf, nameOfSite } from '@shared/sites'
 import { useAppStore } from './app-store'
 import { TAB_NAMES } from './channel-store'
-import { dateInSentence } from './date-text'
+import { clockText, dateInSentence } from './date-text'
 import { useKeptStore } from './kept-store'
 import { useListStore } from './list-store'
 import { useVideoStore } from './video-store'
@@ -30,17 +31,23 @@ const useListFolders = () => useAppStore((state) => state.settings?.listFolders 
 
 /** What the apps show of the lists that the user keeps. */
 export function useKeptLists() {
-  const { lists, looking, notRead } = useKeptStore()
+  const { lists, looking, checking, notRead } = useKeptStore()
   const hasFolders = useListFolders()
   const rows = lists.map((list) => {
-    const isLooking = looking?.id === list.id
+    const isLooking = looking?.id === list.id || checking === list.id
     const isProblem = !isLooking && (list.isGone || notRead.has(list.id))
+    const { follow, found } = list
     return {
       list,
       name: keptName(list),
       facts: `${qualityName(list.quality)}${hasFolders ? `, folder ${list.folder}` : ''}`,
       isLooking,
       isProblem,
+      /** What Grabmux does with this list by itself. */
+      following: follow && followText(follow, siteName(list)),
+      /** What the button to pause that says. */
+      pause: follow && (follow.isPaused ? 'Go on by itself' : 'Pause'),
+      look: follow ? 'Check now' : found > 0 ? 'Look again' : 'Look for new videos',
       status: isLooking ? 'Looking for new videos...' : statusOf(list, notRead.has(list.id)),
     }
   })
@@ -51,10 +58,38 @@ export function useKeptLists() {
   }
 }
 
-function statusOf({ isGone, found, lookedAt, link }: KeptList, isNotRead: boolean): string {
+const siteName = ({ link }: KeptList) => nameOfSite(siteOf(readListLink(link)?.id ?? ''))
+
+export const FOLLOW_TIMES = [
+  { value: 'day', label: 'Once a day' },
+  { value: 'week', label: 'Once a week' },
+] as const
+export const FOLLOW_NOTE = `Only videos that come after you switch this on. With more than ${MOST_AT_ONCE} at once, Grabmux asks you first. Your sign-ins are not used for this. Nothing is deleted when a video disappears from the list.`
+
+function followText({ isPaused, waits, hasBegun, nextAt }: Follow, site: string): string {
+  if (isPaused) return 'Saving by itself is paused.'
+  const next = clockText(nextAt)
+  switch (waits) {
+    case 'bot-check':
+      return `${site} asked for proof that you are not a bot, so Grabmux does not look there by itself any more. Check now when you want to go on.`
+    case 'day-limit':
+      return `Grabmux saves up to ${MOST_A_DAY} videos or ${MOST_GB_A_DAY} GB a day by itself, and the limit for today is reached. It goes on ${next}. What waits in the queue starts when you want it.`
+    case 'too-many':
+      return `More than ${MOST_AT_ONCE} new videos came at once. Choose which ones to save, and Grabmux goes on by itself.`
+    case 'connection':
+      return `Grabmux had no connection that it may use. It looks again ${next}.`
+    case 'not-read':
+      return `The list could not be read the last time. Grabmux looks again ${next}.`
+    default:
+      if (!hasBegun) return 'Grabmux first looks at what the list has now. That is not saved.'
+      return `New videos are saved by themselves. Grabmux looks again ${next}.`
+  }
+}
+
+function statusOf(list: KeptList, isNotRead: boolean): string {
+  const { isGone, found, lookedAt } = list
   if (isGone) {
-    const site = nameOfSite(siteOf(readListLink(link)?.id ?? ''))
-    return `${site} does not show this list any more. It was deleted, made private or renamed.`
+    return `${siteName(list)} does not show this list any more. It was deleted, made private or renamed.`
   }
   if (isNotRead) return 'This list could not be read. Look again later.'
   if (lookedAt === null) return 'What was in it when you kept it does not count as new.'
@@ -100,8 +135,8 @@ export function useKeepList() {
       kept
         ? 'New since you kept this list, without videos that you saved.'
         : isKept
-          ? 'You keep this list. Downloading has a button that looks for its new videos.'
-          : 'Keep this list to get its new videos later. Grabmux looks only when you ask.',
+          ? 'You keep this list. In Downloading, you can look for its new videos or let Grabmux save them by itself.'
+          : 'Keep this list to get its new videos later. Grabmux looks when you ask, or once a day if you want.',
     ),
     /** Only while the new videos of a kept list are shown. */
     skip: kept && entries.length > 0 ? () => skip(kept.id) : null,
