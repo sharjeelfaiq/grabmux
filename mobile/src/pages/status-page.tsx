@@ -67,7 +67,8 @@ function Folder({ name }: { name: string }) {
     if (found.items.length > 0) return null
     return <Text>There is nothing here yet. Watch a status in {name}, then come back.</Text>
   }
-  if (found.state === 'missing') {
+  if (found.state === 'missing' || found.state === 'failed') {
+    const isMissing = found.state === 'missing'
     return (
       <Notice
         action={
@@ -77,10 +78,15 @@ function Folder({ name }: { name: string }) {
           </>
         }
       >
-        <Text isBold>No folder with statuses was found.</Text>
+        <Text isBold>
+          {isMissing
+            ? 'No folder with statuses was found.'
+            : `The folder of ${name} could not be read.`}
+        </Text>
         <Text>
-          {name} makes it when you watch your first status. If you have watched one, choose the
-          folder again.
+          {isMissing
+            ? `${name} makes it when you watch your first status. If you have watched one, choose the folder again.`
+            : 'Look again in a moment. If that does not help, choose the folder again.'}
         </Text>
       </Notice>
     )

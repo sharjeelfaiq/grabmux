@@ -6,7 +6,7 @@ import type { StatusApp, StatusFile } from '../../modules/grabmux-engine'
 export const whatsapp = {
   installed: ['com.whatsapp'] as StatusApp[],
   /** Without an entry, the user has not chosen the folder. */
-  folders: new Map<StatusApp, 'taken-back' | 'missing' | string>(),
+  folders: new Map<StatusApp, 'taken-back' | 'missing' | 'failed' | string>(),
   /** What the user chooses in Android's picker, each with the app that was asked for. */
   picks: [] as (string | false | null)[],
   asked: [] as StatusApp[],
@@ -20,7 +20,9 @@ export const statusEngine = {
   async listStatuses(app: StatusApp) {
     const folder = whatsapp.folders.get(app)
     if (!folder) return { state: 'not-chosen' }
-    if (folder === 'taken-back' || folder === 'missing') return { state: folder }
+    if (folder === 'taken-back' || folder === 'missing' || folder === 'failed') {
+      return { state: folder }
+    }
     const items: StatusFile[] = fs
       .readdirSync(folder)
       .map((name) => {

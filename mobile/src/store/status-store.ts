@@ -56,7 +56,7 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
   },
   read: async () => {
     const { app } = get()
-    const found = await engine.listStatuses(app).catch(() => ({ state: 'missing' }) as const)
+    const found = await engine.listStatuses(app).catch(() => ({ state: 'failed' }) as const)
     if (get().app !== app || !get().isOpen) return
     const uris = found.state === 'found' ? found.items.map(({ uri }) => uri) : []
     set({ found, ticked: get().ticked.filter((uri) => uris.includes(uri)) })

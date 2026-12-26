@@ -105,6 +105,11 @@ it('asks once for the folder, and explains what it does with it', async () => {
   whatsapp.folders.set('com.whatsapp', 'missing')
   await act(async () => void (await comeBack()))
   expect(screen.getByText(/No folder with statuses was found/)).toBeOnTheScreen()
+  // A folder that could not be read is not called missing.
+  whatsapp.folders.set('com.whatsapp', 'failed')
+  await press('Look again')
+  expect(await screen.findByText('The folder of WhatsApp could not be read.')).toBeOnTheScreen()
+  expect(screen.queryByText(/No folder with statuses was found/)).toBeNull()
   whatsapp.folders.set('com.whatsapp', FOLDER)
   await act(async () => void goBack())
   await press('WhatsApp Status')

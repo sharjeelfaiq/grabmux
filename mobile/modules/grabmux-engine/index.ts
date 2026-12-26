@@ -99,11 +99,15 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   pickFolder(): Promise<string | null>
   /** Which of them are on this phone. */
   statusApps(): Promise<StatusApp[]>
-  /** The state "taken-back" means that the user or Android ended the access to the folder. */
+  /**
+   * The state "taken-back" means that the user or Android ended the access to the folder, and "failed"
+   * that it could not be read this time.
+   */
   listStatuses(
     app: StatusApp,
   ): Promise<
-    { state: 'not-chosen' | 'taken-back' | 'missing' } | { state: 'found'; items: StatusFile[] }
+    | { state: 'not-chosen' | 'taken-back' | 'missing' | 'failed' }
+    | { state: 'found'; items: StatusFile[] }
   >
   /** A small JPEG as Base64. */
   statusPicture(uri: string): Promise<string | null>

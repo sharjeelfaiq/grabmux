@@ -13,6 +13,7 @@ import android.util.Base64
 import android.util.Size
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 
@@ -63,13 +64,16 @@ internal class Statuses(private val context: Context) {
   fun list(app: String): Map<String, Any> {
     val tree = treeOf(app)
       ?: return mapOf("state" to if (given.contains(app)) "taken-back" else "not-chosen")
-    val folders = try {
-      statusFolders(tree, DocumentsContract.getTreeDocumentId(tree), nameOf(tree), 0)
-    } catch (_: Exception) {
-      emptyList()
+    val files = try {
+      val folders = statusFolders(tree, DocumentsContract.getTreeDocumentId(tree), nameOf(tree), 0)
+      if (folders.isEmpty()) return mapOf("state" to "missing")
+      folders.flatMap { children(tree, it) }
+    } catch (error: Exception) {
+      // Some versions of Android call a folder that is gone a wrong argument.
+      val isGone = error is FileNotFoundException || error is IllegalArgumentException
+      return mapOf("state" to if (isGone) "missing" else "failed")
     }
-    if (folders.isEmpty()) return mapOf("state" to "missing")
-    val items = folders.flatMap { children(tree, it) }
+    val items = files
       .filter { it.type.startsWith("image/") || it.type.startsWith("video/") }
       .sortedByDescending { it.changedAt }
       .map {

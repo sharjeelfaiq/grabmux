@@ -77,10 +77,10 @@ internal class Saving(private val context: Context) {
   }
 
   /** Of copies during which Android ended the app. In Downloads, Android would keep them for a week. */
-  fun deleteUnfinished() = change { files ->
-    files.forEach { delete(Uri.parse(it)) }
-    emptySet()
-  }
+  fun deleteUnfinished() = change { files -> files.filterTo(mutableSetOf(), ::isLeftBehind) }
+
+  /** A copy that cannot be deleted now is tried again the next time. */
+  private fun isLeftBehind(uri: String) = !delete(Uri.parse(uri)) && bytes(uri) != null
 
   @Synchronized
   private fun change(files: (Set<String>) -> Set<String>): Boolean {
@@ -91,6 +91,7 @@ internal class Saving(private val context: Context) {
   private fun fill(uri: Uri, source: () -> InputStream, name: String, finish: () -> Unit): Map<String, String> {
     val unfinished = uri.toString()
     change { it + unfinished }
+    var isLeft = false
     try {
       val target = resolver.openFileDescriptor(uri, "w") ?: throw IOException("EIO: the new file could not be opened")
       target.use {
@@ -101,10 +102,10 @@ internal class Saving(private val context: Context) {
       }
       finish()
     } catch (error: Exception) {
-      delete(uri)
+      isLeft = isLeftBehind(unfinished)
       throw error
     } finally {
-      change { it - unfinished }
+      if (!isLeft) change { it - unfinished }
     }
     return mapOf("uri" to uri.toString(), "name" to (ask(uri, OpenableColumns.DISPLAY_NAME) { getString(0) } ?: name))
   }
