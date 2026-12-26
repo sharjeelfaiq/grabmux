@@ -3,6 +3,7 @@ import { APP_NAME } from '@shared/app-info'
 import { AiSaves } from '../ai/ai-saves'
 import type { Outside } from '../outside/outside'
 import { Terminal } from './connection'
+import { infoFor } from './info'
 import { toJson } from './plain'
 import { saveFor, SAVED, WRONG } from './save'
 import { HELP, readTyped } from './typed'
@@ -67,6 +68,8 @@ export class Terminals {
         terminal.say(`${message}\n"grabmux --help" explains everything.`)
         return WRONG
       }
+      case 'info':
+        return infoFor(terminal, outside, command)
       case 'save':
         return saveFor(terminal, outside, command)
     }

@@ -35,14 +35,14 @@ the command in the terminal ([terminal.md](terminal.md)), because the whole path
 
 ## What it can do
 
-| Tool              | What it does                                                                                      |
-| ----------------- | ------------------------------------------------------------------------------------------------- |
-| `read_video`      | Says the title, the channel, the length and the qualities. Saves nothing                          |
-| `save_video`      | Starts saving into the folder from Settings. A highest resolution or only the sound can be chosen |
-| `saving_progress` | Says how far it is, and the path of the file at the end                                           |
-| `stop_saving`     | Stops it and deletes the unfinished files                                                         |
+| Tool              | What it does                                                                                                                        |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `read_video`      | Says the title, the channel, the length and the qualities. Saves nothing                                                            |
+| `save_video`      | Starts saving into the folder from Settings. A highest resolution, only the sound or a preset that the user has named can be chosen |
+| `saving_progress` | Says how far it is, and the path of the file at the end                                                                             |
+| `stop_saving`     | Stops it and deletes the unfinished files                                                                                           |
 
-There is no tool for anything else. An AI app cannot choose a folder, delete a saved video, see or change a setting,
+[in-step.md](in-step.md) compares this with the apps and the terminal. There is no tool for anything else. An AI app cannot choose a folder, delete a saved video, see or change a setting,
 or learn whether there is a sign-in.
 
 - Every rule of the window holds: public videos only, and after a bot check that site is asked nothing more until the user

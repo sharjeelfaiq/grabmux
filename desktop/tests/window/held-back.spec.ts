@@ -6,6 +6,7 @@ import { fakeEngine, sampleText } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
 import { button, closePanel, openSettings, panel, queueButton } from './screen'
+import { type, usedBefore } from './typed'
 
 test('says that YouTube may hold back better versions, and reads once without the sign-in', async () => {
   const profile = newProfile()
@@ -22,6 +23,7 @@ test('says that YouTube may hold back better versions, and reads once without th
     },
     lowonly_001: { title: 'Low video', heldBackAbove: 360 },
   })
+  await usedBefore({ profile, programs }, newProfile())
   const app = await launchApp(profile, [], programs)
   try {
     const page = await app.firstWindow()
@@ -45,6 +47,12 @@ test('says that YouTube may hold back better versions, and reads once without th
     await queueButton(page).click()
     await button(page, 'Start all').click()
     await expect(page.getByText(/^YouTube offered only a low quality/)).toBeVisible()
+    // Someone who does not use the window hears it too.
+    for (const args of [['--info'], []]) {
+      const said = await type([linkOf('lowonly_001'), ...args], { profile, programs }).ended
+      expect(said.errors).toContain('YouTube offered only a low quality')
+      expect(said.code).toBe(0)
+    }
 
     await pasteLink(page, linkOf('lowonly_001'))
     await button(page, 'Read without the sign-in').click()

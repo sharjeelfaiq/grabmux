@@ -77,6 +77,26 @@ test('saves only the sound into another folder, and answers another program', as
   expect(files()).toEqual([])
 })
 
+test('says what a link leads to, and saves nothing', async () => {
+  const link = linkOf('works_00002')
+  const { code, output, errors } = await run(link, '--info').ended
+  expect({ code, errors }).toEqual({ code: 0, errors: '' })
+  const [title, , ...qualities] = output.trimEnd().split('\n')
+  expect(title).toMatch(/^Second/)
+  // A title cannot command the terminal here either.
+  for (const sign of ['\u001b', '\u0007', '\u202e']) expect(output).not.toContain(sign)
+  expect(qualities[0]).toMatch(/^ {2}\d+p {2}[\d.]+ [KMG]B$/)
+
+  const answer = await run(link, '-i', '--json').ended
+  const { ok, videos } = JSON.parse(answer.output) as { ok: boolean; videos: object[] }
+  expect(ok).toBe(true)
+  expect(videos).toEqual([expect.objectContaining({ seconds: 3, hasPicture: true })])
+  const refused = await run(linkOf('private_001'), '--info', '--json').ended
+  expect(refused.code).toBe(1)
+  expect(JSON.parse(refused.output)).toMatchObject({ ok: false, problem: 'private' })
+  expect(files()).toEqual([])
+})
+
 test('says why a video was not saved', async () => {
   const failures: [string[], number, RegExp][] = [
     [[linkOf('private_001')], 1, /private/i],
