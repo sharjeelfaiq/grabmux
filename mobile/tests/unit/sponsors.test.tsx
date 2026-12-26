@@ -5,7 +5,14 @@ import { chosenIn } from '@shared/ui/choices'
 import { useVideoStore } from '@shared/ui/video-store'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { SponsorSettings } from '@/components/settings/sponsor-settings'
-import { VideoOffers } from '@/components/video-offers'
+
+// The stores listen to it as soon as they are loaded.
+Object.assign(globalThis, {
+  grabmux: { onDownloadEvent: () => () => undefined, onQueueChange: () => () => undefined },
+})
+const { VideoOffers } = jest.requireActual<typeof import('@/components/video-offers')>(
+  '@/components/video-offers',
+)
 
 // How parts are left out is tested in desktop/tests/engine/sponsors.test.ts.
 const video: Video = {

@@ -1,11 +1,14 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { APP_NAME } from '@shared/app-info'
 import { AiSaves } from '../ai/ai-saves'
+import { AiTexts } from '../ai/ai-texts'
+import type { Ai } from '../ai/serve-ai'
 import type { Outside } from '../outside/outside'
 import { Terminal } from './connection'
 import { infoFor } from './info'
 import { toJson } from './plain'
 import { saveFor, SAVED, WRONG } from './save'
+import { textFor } from './text'
 import { HELP, readTyped } from './typed'
 
 interface Host {
@@ -19,14 +22,15 @@ interface Host {
 export class Terminals {
   private open = 0
   /** One for all AI apps, so that the limits count for them together. */
-  private readonly ai: AiSaves
+  private readonly ai: Ai
 
   constructor(
     /** What is being saved for them. */
     readonly outside: Outside,
     private readonly host: Host,
   ) {
-    this.ai = new AiSaves(outside)
+    const saves = new AiSaves(outside)
+    this.ai = { saves, texts: new AiTexts(outside, saves) }
   }
 
   /** Without a window, Grabmux ends when the last one is answered. */
@@ -70,6 +74,8 @@ export class Terminals {
       }
       case 'info':
         return infoFor(terminal, outside, command)
+      case 'text':
+        return textFor(terminal, outside, command)
       case 'save':
         return saveFor(terminal, outside, command)
     }

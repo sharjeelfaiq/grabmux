@@ -1,4 +1,4 @@
-import { useHistoryStore } from '@shared/ui/history-store'
+import { useIsHeld } from '@shared/ui/video-text-store'
 import { FAST, isEdge, useWatchStore, type Watched } from '@shared/ui/watch-store'
 import { useEventListener } from 'expo'
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video'
@@ -34,11 +34,11 @@ interface SavedVideoProps {
 /** Plays one saved file, and knows the touches on its picture. */
 export function SavedVideo({ one, screen, isShown, onPlayer }: SavedVideoProps) {
   const player = useVideoPlayer(savedFile(one.file).address, prepare)
-  const deleting = useHistoryStore((state) => state.deleting)
-  const { isPaused, isMuted, isFast, speed, after, change, end, fail } = useWatchStore()
+  const isHeld = useIsHeld()
+  const { goTo, isPaused, isMuted, isFast, speed, after, change, end, fail } = useWatchStore()
   const [size, setSize] = useState<Size | null>(null)
   const [isBroken, setIsBroken] = useState(false)
-  const plays = isShown && !isPaused && deleting === null
+  const plays = isShown && !isPaused && !isHeld
   useSetting(player, 'loop', after === 'repeat')
   useSetting(player, 'muted', isMuted)
   useSetting(player, 'playbackRate', isFast && isShown ? FAST : speed)
@@ -47,6 +47,9 @@ export function SavedVideo({ one, screen, isShown, onPlayer }: SavedVideoProps) 
     if (plays) player.play()
     else player.pause()
   }, [player, plays])
+  useEffect(() => {
+    if (isShown && goTo) Object.assign(player, { currentTime: goTo.seconds })
+  }, [player, isShown, goTo])
   useEffect(() => {
     if (isShown) onPlayer(player)
   }, [player, isShown, onPlayer])
@@ -68,7 +71,7 @@ export function SavedVideo({ one, screen, isShown, onPlayer }: SavedVideoProps) 
   useEventListener(player, 'playingChange', ({ isPlaying }) => {
     if (isPlaying && !plays) {
       // A button on the headphones, which Android gives to the player itself.
-      if (isShown && deleting === null && !isOwnDoing()) change({ isPaused: false })
+      if (isShown && !isHeld && !isOwnDoing()) change({ isPaused: false })
       else player.pause()
     }
     // The same button, a call or another app that plays something.

@@ -17,12 +17,16 @@ interface SavedVideoProps {
 export function SavedVideo({ one, ref, isShown, isHeld, onTime }: SavedVideoProps) {
   const video = useRef<HTMLVideoElement>(null)
   useImperativeHandle(ref, () => video.current!, [])
-  const { way, isPaused, isMuted, isFast, speed, after, end, fail } = useWatchStore()
+  const { way, goTo, isPaused, isMuted, isFast, speed, after, end, fail } = useWatchStore()
   const plays = isShown && !isPaused && !isHeld
   const rate = isFast ? FAST : speed
   useEffect(() => {
     if (video.current) video.current.playbackRate = rate
   }, [rate])
+  useEffect(() => {
+    // A video that is not loaded yet begins there.
+    if (isShown && goTo && video.current) video.current.currentTime = goTo.seconds
+  }, [isShown, goTo])
   useEffect(() => {
     const player = video.current
     if (!player) return
@@ -55,7 +59,7 @@ export function SavedVideo({ one, ref, isShown, isHeld, onTime }: SavedVideoProp
         currentTarget.playbackRate = rate
         if (!isShown) return
         if (currentTarget.videoWidth === 0) void fail()
-        else onTime(0, currentTarget.duration)
+        else onTime(currentTarget.currentTime, currentTarget.duration)
       }}
       onTimeUpdate={({ currentTarget }) =>
         isShown && onTime(currentTarget.currentTime, currentTarget.duration)

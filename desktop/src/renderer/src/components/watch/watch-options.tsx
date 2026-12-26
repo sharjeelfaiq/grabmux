@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { useHistoryStore } from '@shared/ui/history-store'
+import { READ_TEXT, showTextOf } from '@shared/ui/video-text-store'
+import { isStatus } from '@shared/status'
 import { AFTER, SPEEDS, useWatchStore, type Watched } from '@shared/ui/watch-store'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon'
@@ -62,6 +64,7 @@ export function WatchOptions({ now }: { now: Watched }) {
           />
         </div>
         <div className="-mx-1.5">
+          {!isStatus(now.item.videoId) && entry(READ_TEXT, () => showTextOf(now.item))}
           {entry('Show in folder', () => void openElsewhere('show'))}
           {entry('Only the video', () =>
             change({ isBare: true, note: 'A right click brings the buttons back.' }),

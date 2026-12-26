@@ -91,6 +91,7 @@ is left out.
 | F51 | Keep working in the background, on Windows with an icon beside the clock and a question when closing          | GM-273 to GM-275                           |
 | F53 | Save the new videos of a kept playlist or channel by itself, once a day or once a week                        | GM-282                                     |
 | F54 | Send saved videos between the phone and the PC, in both directions                                            | GM-283                                     |
+| F55 | Read what is said in a video, search it, copy it and save it as a text                                        | GM-284                                     |
 
 These rules hold for all of them:
 
@@ -157,6 +158,21 @@ start a program there. They are off at first, and the user allows them in Settin
   language counts. In the queue and in lists, each video is looked at when its turn comes.
 - A language that is missing never stops a video. The app names it, and says whether the video does not have it or the
   site was asked too often. Grabmux does not try again by itself.
+
+### The text of a video
+
+- What is said can be read before a video is saved, and later in its menu under Saved and while watching it. It is made from the
+  subtitles or automatic captions that the site has. Nothing is recognised from the sound.
+- It stands in paragraphs with their times. A new one begins after a silence of four seconds, or with the next sentence once there
+  are enough words. Automatic captions often have no sentences, so there a paragraph also ends by its length.
+- It begins with a language from Settings, or else with the one that is spoken, where real subtitles come before automatic
+  captions. The other languages can be chosen, and automatic captions are marked.
+- A search shows only the paragraphs with these words. Copying and saving take what is shown then.
+- A press on a time plays the saved video from there. A part, a video that was split and one without its sponsor parts have other
+  times, so there the times are only shown.
+- The text stays in memory until Grabmux is closed or six others were read. It goes nowhere unless the user copies or saves it, or
+  asks for it in an AI app.
+- The terminal prints it with `--text`, and AI apps have the tool `read_text`.
 
 ### Languages of the sound
 

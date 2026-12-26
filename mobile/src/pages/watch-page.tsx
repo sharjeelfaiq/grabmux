@@ -1,4 +1,4 @@
-import { useHistoryStore } from '@shared/ui/history-store'
+import { useIsHeld } from '@shared/ui/video-text-store'
 import { useWatched, useWatchStore, type Watched } from '@shared/ui/watch-store'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect, useRef, useState } from 'react'
@@ -17,7 +17,7 @@ import { hasMotion } from '../ui/motion'
 export function WatchPage() {
   const { list, isFast, areOptionsOpen } = useWatchStore()
   const { now } = useWatched()
-  const deleting = useHistoryStore((state) => state.deleting)
+  const isBelow = useIsHeld()
   const [screen, setScreen] = useState<Size | null>(null)
   const [player, setPlayer] = useState<VideoPlayer | null>(null)
   useWatchKeys(player)
@@ -31,12 +31,7 @@ export function WatchPage() {
       }
     >
       {screen && (
-        <Pages
-          list={list}
-          screen={screen}
-          isHeld={deleting !== null || isFast}
-          onPlayer={setPlayer}
-        />
+        <Pages list={list} screen={screen} isHeld={isBelow || isFast} onPlayer={setPlayer} />
       )}
       <WatchControls key={now.key} now={now} player={player} />
       {areOptionsOpen && <WatchOptions now={now} />}

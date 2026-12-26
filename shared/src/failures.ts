@@ -108,6 +108,12 @@ function botCheckMessage({ kind, site = 'youtube', signIn, askedAt }: Failure) {
     .join('\n')
 }
 
+/** Everything about one failure on one line, where nothing can be pressed. */
+export function failureInWords(failure: Failure, message = failureMessage(failure)): string {
+  const { title } = explain(failure.kind, failure.site)
+  return `${title}. ${message.replaceAll('\n', ' ')}`
+}
+
 /** The message for one failure, with what is known about engine updates. */
 export function failureMessage(failure: Failure): string {
   const { kind, site, engineUpdate, signIn } = failure

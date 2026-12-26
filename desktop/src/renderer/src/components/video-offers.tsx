@@ -3,6 +3,7 @@ import type { Video } from '@shared/api'
 import { linkOffer } from '@shared/ui/link-offer'
 import { useSponsorLine } from '@shared/ui/sponsor-store'
 import { useVideoStore } from '@shared/ui/video-store'
+import { READ_TEXT, TEXT_OFFER, useVideoTextStore } from '@shared/ui/video-text-store'
 import { Button } from '@/components/ui/button'
 
 interface OfferProps {
@@ -42,10 +43,18 @@ function OfferSponsors({ video }: { video: Video }) {
   )
 }
 
+/** What is said can be read without saving anything. */
+function OfferText({ video: { id, title, subtitles } }: { video: Video }) {
+  const show = useVideoTextStore((state) => state.show)
+  if (subtitles.length === 0) return null
+  return <Offer text={TEXT_OFFER} action={READ_TEXT} choose={() => show({ videoId: id, title })} />
+}
+
 /** Below a video: what else can be done with this one. */
 export const VideoOffers = ({ video }: { video: Video }) => (
   <>
     <OfferPart video={video} />
     <OfferSponsors video={video} />
+    <OfferText video={video} />
   </>
 )

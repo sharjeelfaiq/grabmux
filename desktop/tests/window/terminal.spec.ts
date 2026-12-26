@@ -20,6 +20,11 @@ test.beforeAll(() => {
     slow_000001: { title: 'Slow video', readDelayMs: 1500 },
     hangs_00001: { title: 'Endless video', download: 'hang' },
     broken_0001: { title: 'Broken video', download: { error: 'ERROR: nobody knows this one' } },
+    says_000001: {
+      title: 'Kites',
+      subtitles: { de: 'Gr\u00fc\u00dfe\u001b[2J' },
+      automaticCaptions: { 'en-orig': 'hello there' },
+    },
     private_001: { readError: 'ERROR: [youtube] x: Private video. Sign in if you are invited' },
     blocked_001: { readError: sampleText('bot-check.txt') },
   })
@@ -94,6 +99,29 @@ test('says what a link leads to, and saves nothing', async () => {
   const refused = await run(linkOf('private_001'), '--info', '--json').ended
   expect(refused.code).toBe(1)
   expect(JSON.parse(refused.output)).toMatchObject({ ok: false, problem: 'private' })
+  expect(files()).toEqual([])
+})
+
+test('prints what is said in a video, and saves nothing', async () => {
+  const link = linkOf('says_000001')
+  const { code, output, errors } = await run(link, '--text').ended
+  expect({ code, output }).toEqual({ code: 0, output: 'hello there\n' })
+  expect(errors).toContain('can have mistakes')
+  const answer = await run(link, '-t', '-l', 'German', '--json').ended
+  expect(JSON.parse(answer.output)).toEqual({
+    ok: true,
+    videos: [
+      {
+        ...{ title: 'Kites', language: 'German', isAutomatic: false },
+        languages: ['German', 'English (automatic)'],
+        paragraphs: [{ seconds: 0.5, text: 'Gr\u00fc\u00dfe\u001b[2J' }],
+      },
+    ],
+  })
+  expect((await run(link, '-t', '-l', 'de').ended).output).toBe('Gr\u00fc\u00dfe [2J\n')
+  const none = await run(linkOf('works_00001'), '--text', '--json').ended
+  expect(none.code).toBe(1)
+  expect(JSON.parse(none.output)).toMatchObject({ ok: false, problem: 'no-text' })
   expect(files()).toEqual([])
 })
 

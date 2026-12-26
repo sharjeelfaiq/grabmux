@@ -74,6 +74,22 @@ test('saves two videos to go through', async () => {
   }
 })
 
+test('reads the text of a saved video, and plays it from a time', async () => {
+  await goHome()
+  await touch('More: Local: second clip')
+  await touch('Read the text: Local: second clip')
+  await waitFor('Hello', 60)
+  picture('text')
+  await touch('Watch from 0:00')
+  await pausedOn('Local: second clip')
+  // The options of the player lead to it too.
+  touchPicture(0.5, 900)
+  await touch('Read the text')
+  await waitFor('Hello', 60)
+  shell('input keyevent KEYCODE_BACK')
+  await waitFor('Options')
+})
+
 test('plays a saved video, and goes on with a swipe', async () => {
   await goHome()
   await touch('Watch: Local: second clip')
