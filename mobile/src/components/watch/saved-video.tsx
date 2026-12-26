@@ -8,6 +8,7 @@ import { savedFile } from '../../platform/saving'
 import { ON_PICTURE, TAG } from '../../ui/colours'
 import { Icon } from '../../ui/icon'
 import { FILL } from '../picture'
+import { isOwnDoing, noteOwnDoing } from './own-doing'
 import { fillsScreen, type Size } from './size'
 
 /** After so long a touch counts as holding. */
@@ -42,6 +43,7 @@ export function SavedVideo({ one, screen, isShown, onPlayer }: SavedVideoProps) 
   useSetting(player, 'muted', isMuted)
   useSetting(player, 'playbackRate', isFast && isShown ? FAST : speed)
   useEffect(() => {
+    noteOwnDoing()
     if (plays) player.play()
     else player.pause()
   }, [player, plays])
@@ -64,11 +66,14 @@ export function SavedVideo({ one, screen, isShown, onPlayer }: SavedVideoProps) 
     if (isShown) end()
   })
   useEventListener(player, 'playingChange', ({ isPlaying }) => {
-    // Android starts it again when the user comes back to the app.
-    if (isPlaying && !plays) player.pause()
-    // A call or another app that plays something has stopped it.
+    if (isPlaying && !plays) {
+      // A button on the headphones, which Android gives to the player itself.
+      if (isShown && deleting === null && !isOwnDoing()) change({ isPaused: false })
+      else player.pause()
+    }
+    // The same button, a call or another app that plays something.
     const isStopped = !isPlaying && plays && !player.playing && player.status === 'readyToPlay'
-    if (isStopped) change({ isPaused: true })
+    if (isStopped && !isOwnDoing()) change({ isPaused: true })
   })
 
   const hold = (x: number) =>
@@ -90,13 +95,15 @@ export function SavedVideo({ one, screen, isShown, onPlayer }: SavedVideoProps) 
       onPressOut={() => change({ isFast: false })}
       style={{ flex: 1 }}
     >
-      <VideoView
-        player={player}
-        nativeControls={false}
-        contentFit={size && fillsScreen(size, screen) ? 'cover' : 'contain'}
-        style={FILL}
-        pointerEvents="none"
-      />
+      {/* The view of Expo tells of each touch a second time, and only one around it can stop that. */}
+      <View pointerEvents="none" style={FILL}>
+        <VideoView
+          player={player}
+          nativeControls={false}
+          contentFit={size && fillsScreen(size, screen) ? 'cover' : 'contain'}
+          style={FILL}
+        />
+      </View>
       {isShown && isPaused && (
         <View
           pointerEvents="none"

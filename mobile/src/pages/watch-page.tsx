@@ -2,9 +2,10 @@ import { useHistoryStore } from '@shared/ui/history-store'
 import { useWatched, useWatchStore, type Watched } from '@shared/ui/watch-store'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect, useRef, useState } from 'react'
-import { AppState, FlatList, View } from 'react-native'
+import { FlatList, View } from 'react-native'
 import engine from '../../modules/grabmux-engine'
 import { DeleteDialog } from '../components/delete-dialog'
+import { watchReturn } from '../components/watch/own-doing'
 import { SavedVideo } from '../components/watch/saved-video'
 import type { Size } from '../components/watch/size'
 import { WatchControls } from '../components/watch/watch-controls'
@@ -101,13 +102,11 @@ function Pages({ list, screen, isHeld, onPlayer }: PagesProps) {
 /** Nothing plays behind another app, and nothing goes on loudly without the headphones. */
 function pauseWithPhone(): () => void {
   const pause = () => useWatchStore.getState().change({ isPaused: true, isFast: false })
-  const app = AppState.addEventListener('change', (state) => {
-    if (state !== 'active') pause()
-  })
+  const stopWatching = watchReturn(pause)
   const out = engine.addListener('onHeadphonesOut', pause)
   void engine.watchHeadphones(true)
   return () => {
-    app.remove()
+    stopWatching()
     out.remove()
     void engine.watchHeadphones(false)
   }

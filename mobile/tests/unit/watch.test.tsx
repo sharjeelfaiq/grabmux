@@ -71,7 +71,15 @@ async function open(at = 1) {
   await waitFor(() => expect(players).toHaveLength(2))
   await act(() => players.forEach((one) => one.load()))
 }
-beforeEach(() => jest.clearAllMocks())
+/** What happens then is not the answer to what the app has just done. */
+let passed = 0
+const realNow = Date.now
+const later = () => void (passed += 2000)
+beforeEach(() => {
+  jest.clearAllMocks()
+  Date.now = () => realNow() + passed
+})
+afterAll(() => void (Date.now = realNow))
 afterEach(() => act(() => useAppStore.getState().openPage('home')))
 
 it('plays only the video in view, and makes the next one ready', async () => {
@@ -172,6 +180,7 @@ it('stops for a call, without headphones and behind another app', async () => {
   await open()
   const change = listen.mock.calls.find(([name]) => name === 'change')![1]
   const now = player()
+  later()
   await act(() => now.turn(false))
   expect(button('Play')).toBeOnTheScreen()
   await press('Play')
@@ -181,6 +190,8 @@ it('stops for a call, without headphones and behind another app', async () => {
   await act(() => change('background'))
   expect(now.playing).toBe(false)
   // Expo starts it again by itself, and the user did not ask for that.
+  later()
+  await act(() => change('active'))
   await act(() => now.turn(true))
   expect(now.playing).toBe(false)
   await act(() => useAppStore.getState().openPage('home'))
@@ -202,8 +213,27 @@ it('has keys and buttons for those who do not swipe', async () => {
   expect(screen.getByText('Kites 2')).toBeOnTheScreen()
   await key('right')
   expect(player().currentTime).toBe(5)
-  await key('playPause')
+})
+
+it('follows the button on headphones, which reaches only the player', async () => {
+  await open()
+  const now = player()
+  later()
+  await act(() => now.turn(false))
   expect(button('Play')).toBeOnTheScreen()
+  later()
+  await act(() => now.turn(true))
+  expect(button('Pause')).toBeOnTheScreen()
+  // The one that is only made ready stays silent.
+  const next = players.find((one) => one !== now)!
+  await act(() => next.turn(true))
+  expect(next.playing).toBe(false)
+})
+
+it('keeps every touch from the view of Expo, which would tell of it twice', async () => {
+  await open()
+  const [picture] = screen.getAllByTestId('picture-cover')
+  expect(picture!.parent!.props['pointerEvents']).toBe('none')
 })
 
 it('shows the position and moves it', async () => {
