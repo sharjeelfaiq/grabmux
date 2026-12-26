@@ -30,7 +30,7 @@ def facebook():
     @functools.wraps(before)
     def wrapped(self, *args, **kwargs):
         pages = []
-        load = self._download_webpage
+        load, earlier = self._download_webpage, vars(self).get('_download_webpage')
 
         def download(*args, **kwargs):
             page = load(*args, **kwargs)
@@ -40,7 +40,9 @@ def facebook():
         try:
             info = before(self, *args, **kwargs)
         finally:
-            self._download_webpage = load
+            del self._download_webpage
+            if earlier:
+                self._download_webpage = earlier
         if isinstance(info, dict) and re.search(r'"is_live_streaming":true|"broadcast_status":"LIVE"', ''.join(pages)):
             info['is_live'] = True
         return info

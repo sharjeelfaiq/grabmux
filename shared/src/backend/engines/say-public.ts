@@ -77,11 +77,11 @@ def facebook():
     before = FacebookIE._extract_from_url
 
     # The page can show other videos too. Only if everything on it is for everyone, this one is.
-    # record-live.ts looks at the same page, so the way to load it is given back and not deleted.
+    # record-live.ts looks at the same page, so its way to load it is given back.
     @functools.wraps(before)
     def wrapped(self, *args, **kwargs):
         pages = []
-        load = self._download_webpage
+        load, earlier = self._download_webpage, vars(self).get('_download_webpage')
 
         def download(*args, **kwargs):
             page = load(*args, **kwargs)
@@ -91,7 +91,9 @@ def facebook():
         try:
             info = before(self, *args, **kwargs)
         finally:
-            self._download_webpage = load
+            del self._download_webpage
+            if earlier:
+                self._download_webpage = earlier
         said = re.findall(r'"privacy_scope":\\{[^{}]*"icon_image":\\{[^{}]*"name":"([\\w-]+)"', ''.join(pages))
         if isinstance(info, dict):
             is_public = all(one == 'everyone' for one in said) if said else None
@@ -120,7 +122,7 @@ def add_answer_from(owner, loader, name, open_values):
     @functools.wraps(before)
     def wrapped(self, url):
         said = []
-        load = getattr(self, loader)
+        load, earlier = getattr(self, loader), vars(self).get(loader)
 
         def loading(*args, **kwargs):
             loaded = load(*args, **kwargs)
@@ -130,7 +132,9 @@ def add_answer_from(owner, loader, name, open_values):
         try:
             info = before(self, url)
         finally:
-            setattr(self, loader, load)
+            delattr(self, loader)
+            if earlier:
+                setattr(self, loader, earlier)
         if isinstance(info, dict):
             is_public = all(one in open_values for one in said) if said else None
             info['availability'] = {True: 'public', False: 'private'}.get(is_public)

@@ -1,3 +1,4 @@
+import { RECORD_LIVE } from '@shared/backend/engines/record-live'
 import { SAY_PUBLIC } from '@shared/backend/engines/say-public'
 import { hasYtDlp, withYtDlp } from '../yt-dlp-code'
 
@@ -97,8 +98,12 @@ note('reddit silent', reddit())
 print(json.dumps(answers))
 `
 
-run('says for each site whether everyone can see a video, or nothing', () => {
-  expect(withYtDlp(CHECK, SAY_PUBLIC)).toEqual({
+// Both look at the pages of Facebook, and neither may disturb the other one.
+run.each([
+  ['alone', SAY_PUBLIC],
+  ['beside live recordings', `${RECORD_LIVE}\n${SAY_PUBLIC}`],
+])('says for each site whether everyone can see a video, or nothing, %s', (_name, additions) => {
+  expect(withYtDlp(CHECK, additions)).toEqual({
     'instagram public': 'public',
     'instagram private': 'private',
     'instagram silent': null,
