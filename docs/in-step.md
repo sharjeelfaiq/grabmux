@@ -1,0 +1,160 @@
+# The five faces of Grabmux in step
+
+Made for GM-281. Grabmux has a Windows app, a phone app, a command for the terminal, a server for AI apps and a website.
+In step does not mean the same everywhere. Each one offers what makes sense there, and this page says why something is missing.
+
+The two apps are described by the code on this branch, and the website by what it says once a version with the function is
+published. `shared/tests/in-step.test.ts` reads this page. It fails when an action of the apps, a setting, an option of
+the terminal, a tool for AI apps or a part of the website is not in it.
+
+## What each one offers
+
+"from Settings" means that it does what the user has chosen in the app, and cannot change it. A ticket stands where something
+is not there yet.
+
+| Number      | Function                                             | Windows | Phone  | Terminal               | AI apps                        | Website |
+| ----------- | ---------------------------------------------------- | ------- | ------ | ---------------------- | ------------------------------ | ------- |
+| F1, F2      | Paste a link and see what it leads to                | yes     | yes    | yes                    | yes                            | yes     |
+| F22         | Open a link from another program                     | yes     | yes    | is given the link      | is given the link              | yes     |
+| F24         | Use a copied link                                    | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
+| F18, F41    | Several links, also from a text file                 | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F33         | Search YouTube                                       | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
+| F3, F4, F12 | Quality, plays anywhere, only the sound              | yes     | yes    | yes                    | a resolution or only the sound | yes     |
+| F27         | Say when YouTube offers only a low quality           | yes     | yes    | yes                    | yes                            | no (d)  |
+| F20, F28    | File types, also with conversion                     | yes     | yes    | yes                    | from Settings                  | yes     |
+| F36         | Language of the sound, kind of picture, largest size | yes     | yes    | from Settings          | from Settings                  | no (d)  |
+| F41         | Presets                                              | yes     | yes    | yes                    | yes                            | no (d)  |
+| F5, F6      | Save, see the progress and check the file            | yes     | yes    | yes                    | yes                            | yes     |
+| F7          | Cancel, and keep or delete the unfinished files      | yes     | yes    | yes, deletes them      | yes, deletes them              | yes     |
+| F8          | The save folder                                      | yes     | yes    | yes                    | from Settings                  | yes     |
+| F23         | Save without waiting for the details                 | yes     | yes    | yes                    | yes                            | no (d)  |
+| F10, F19    | The queue: start, stop, order, try again             | yes     | yes    | takes its turn         | takes its turn                 | yes     |
+| F46         | Change what waits, and undo                          | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
+| F41         | Start the queue at a chosen time                     | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
+| F11         | Go on after an interruption                          | yes     | yes    | the same command again | the same video again           | yes     |
+| F13, F35    | Subtitles, also without the video                    | yes     | yes    | from Settings          | from Settings                  | yes     |
+| F32         | Playlists, channels, posts and profiles              | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F32         | Keep a list and look for new videos                  | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F53         | Save the new videos of a kept list by itself         | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
+| F38         | A part of a video, clips and chapters                | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F38         | Sponsor parts                                        | yes     | yes    | from Settings          | from Settings                  | no (d)  |
+| F39         | Record a stream, also a planned one                  | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F29, F37    | Details, chapters, cover and description             | yes     | yes    | from Settings          | from Settings                  | no (d)  |
+| F34         | Names, folders and dates of files                    | yes     | yes    | from Settings          | from Settings                  | no (d)  |
+| F14, F42    | Saved videos: open, search, remove, delete           | yes     | yes    | shown in Saved         | shown in Saved                 | no (d)  |
+| F45         | Say what was saved before                            | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F47         | Failed downloads with their reason and log           | yes     | yes    | yes, the reason        | yes, the reason                | yes     |
+| F50         | Watch the saved videos                               | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
+| F42         | Move to another device                               | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
+| F25         | Only on Wi-Fi or without a data limit                | yes     | yes    | from Settings          | from Settings                  | no (d)  |
+| F40         | Speed limit, several pieces, proxy, IPv4             | yes     | yes    | from Settings          | from Settings                  | no (d)  |
+| F30         | Websites that nobody tested                          | yes     | yes    | yes                    | no (b)                         | no (d)  |
+| F31         | An optional sign-in for a site                       | yes     | yes    | from Settings          | from Settings                  | yes     |
+| F31         | After a bot check: ask again, or be reminded         | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F9, F26     | Updates of Grabmux and of the engine                 | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F15         | Light and dark theme                                 | yes     | yes    | no (e)                 | no (e)                         | no (d)  |
+| F17         | Notifications and sounds                             | yes     | yes    | no (f)                 | no (f)                         | GM-266  |
+| F16, F51    | Keep working in the background                       | yes     | yes    | ends by itself         | ends by itself                 | GM-266  |
+| F44         | Which sites work, and a fault for everyone           | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F21         | Report a problem                                     | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| -           | Help, About and licences                             | yes     | yes    | yes, the help          | no (b)                         | yes     |
+| F43         | WhatsApp statuses                                    | no (g)  | yes    | no (g)                 | no (g)                         | yes     |
+| F48         | The command for the terminal                         | yes     | no (c) | yes                    | use the same program           | GM-266  |
+| F49         | AI apps                                              | yes     | no (c) | starts the server      | yes                            | GM-266  |
+
+## Why something is missing
+
+- **(a)** One command saves one video and ends. A choice among several videos, or something to look at, needs the window. A script can
+  run the command once for each link. Lists do not follow for now, because one short line could then send hundreds of requests.
+- **(b)** An AI app reads text that strangers wrote, so it gets only what is needed to save the video that the user named
+  (GM-269). It cannot open lists, change or delete anything, or choose a website that nobody tested.
+- **(c)** Phones have no terminal of this kind, and an AI app cannot start a program there.
+- **(d)** The website explains how to begin and what people ask most. The app explains this where it is used.
+- **(e)** They show no colours of their own.
+- **(f)** The command and the AI app say themselves what became of the video.
+- **(g)** WhatsApp on a PC keeps statuses where no other program can read them.
+
+The text of a video follows for both apps, the terminal and AI apps with GM-284.
+
+## The same everywhere
+
+- **Settings, history and queue:** there is one Grabmux and one database on a device. The terminal and AI apps hand their
+  videos to its queue (`desktop/src/main/outside/`), so they show up in Saved.
+- **Rules:** public videos only, the notice about permission first, and nothing more is asked after a bot check. Everyone uses
+  the same code for this in `shared/src/backend/`.
+- **Words:** qualities, problems and names of sites come from `shared/src/`. The website takes them from there too.
+
+## Names in the code
+
+A new action, setting, option or tool needs a place here.
+
+| Function                                        | Names                                                                                                                                                              |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Paste a link and see what it leads to           | `checkLink`, `readDetails`, `getPicture`, `--info`, `read_video`                                                                                                   |
+| Open a link from another program                | `takeLink`, `onLinkWaiting`, `onOpenPage`                                                                                                                          |
+| Use a copied link                               | `readClipboard`, `takeCopiedLink`, `copiedLinks`                                                                                                                   |
+| Several links, also from a text file            | `addLinksToQueue`, `openLinkFile`, `takeLinkFile`, `saveLinks`                                                                                                     |
+| Search YouTube                                  | `search`, `stopSearch`                                                                                                                                             |
+| Quality, plays anywhere, only the sound         | `defaultQuality`, `--quality`, `--sound`                                                                                                                           |
+| File types, also with conversion                | `defaultContainer`, `--sound-format`                                                                                                                               |
+| Presets                                         | `presets`, `defaultPreset`, `--preset`                                                                                                                             |
+| Save, see the progress and check the file       | `startDownload`, `onDownloadEvent`, `openDownload`, `noticeRead`, `storyNoticeRead`, `--json`, `save_video`, `saving_progress`                                     |
+| Cancel, and keep or delete the unfinished files | `cancelDownload`, `deleteFiles`, `stop_saving`                                                                                                                     |
+| The save folder                                 | `saveFolder`, `chooseSaveFolder`, `resetSaveFolder`, `checkSpace`, `--folder`                                                                                      |
+| Save without waiting for the details            | `saveLink`                                                                                                                                                         |
+| The queue: start, stop, order, try again        | `getQueue`, `onQueueChange`, `addToQueue`, `addPostToQueue`, `startQueue`, `moveInQueue`, `changeGroup`, `removeFromQueue`, `retryInQueue`, `cancelInQueue`        |
+| Change what waits, and undo                     | `getQueuedVideo`, `changeInQueue`, `restoreQueue`, `restoreHistory`, `forgetRemoved`                                                                               |
+| Start the queue at a chosen time                | `scheduleQueue`                                                                                                                                                    |
+| Go on after an interruption                     | `getUnfinished`, `deleteUnfinished`, `mergeAgain`                                                                                                                  |
+| Subtitles, also without the video               | `subtitleLanguages`, `subtitleFormat`, `embedSubtitles`                                                                                                            |
+| Playlists, channels, posts and profiles         | `openList`, `channelTabs`, `moreOfList`, `readListVideo`, `closeList`, `addListToQueue`                                                                            |
+| Keep a list and look for new videos             | `getKeptLists`, `keepList`, `changeKeptList`, `removeKeptList`, `lookForNew`, `stopLooking`, `showNew`, `skipNew`                                                  |
+| Save the new videos of a kept list by itself    | `pauseKeptList`                                                                                                                                                    |
+| Sponsor parts                                   | `findSponsors`, `sponsorParts`, `sponsorKinds`, `sponsorNoticeRead`                                                                                                |
+| Record a stream, also a planned one             | `finishRecording`, `saveRecording`, `waitForPlanned`, `removePlanned`                                                                                              |
+| Details, chapters, cover and description        | `fileDetails`, `chapters`, `soundCover`, `videoCover`                                                                                                              |
+| Names, folders and dates of files               | `fileName`, `idInName`, `fileDate`, `siteFolders`, `channelFolders`, `listFolders`, `shortAlbumNames`                                                              |
+| Saved videos: open, search, remove, delete      | `getHistory`, `openFromHistory`, `removeFromHistory`, `deleteSavedFiles`, `clearHistory`                                                                           |
+| Say what was saved before                       | `getRemembered`, `openRemembered`, `clearRemembered`                                                                                                               |
+| Failed downloads with their reason and log      | `getFailed`, `removeFailed`, `retryFailed`, `showLog`                                                                                                              |
+| Move to another device                          | `saveBackup`, `openBackup`, `addBackupVideos`                                                                                                                      |
+| Only on Wi-Fi or without a data limit           | `onlyFreeConnection`, `allowData`                                                                                                                                  |
+| Speed limit, several pieces, proxy, IPv4        | `speedLimit`, `severalPieces`, `proxy`, `onlyIPv4`, `liftSpeedLimit`, `getProxy`, `saveProxy`, `deleteProxy`, `testConnection`                                     |
+| Websites that nobody tested                     | `untestedSites`, `--untested-site`                                                                                                                                 |
+| An optional sign-in for a site                  | `getSession`, `addSession`, `deleteSession`, `openExtension`                                                                                                       |
+| After a bot check: ask again, or be reminded    | `forgetBotCheck`, `remindOfQueue`                                                                                                                                  |
+| Updates of Grabmux and of the engine            | `getAppUpdate`, `checkAppUpdate`, `downloadAppUpdate`, `installAppUpdate`, `getEngines`, `checkEngines`, `installEngines`, `usePreviousEngine`, `useEngineChannel` |
+| Light and dark theme                            | `theme`                                                                                                                                                            |
+| Notifications and sounds                        | `notifications`, `sounds`, `onSound`                                                                                                                               |
+| Keep working in the background                  | `hiddenNoticeRead`, `whenClosed`                                                                                                                                   |
+| Which sites work, and a fault for everyone      | `getOutage`, `closeOutage`                                                                                                                                         |
+| Report a problem                                | `openFeedback`, `openReport`                                                                                                                                       |
+| Help, About and licences                        | `getAbout`, `openLicence`, `openWebsite`, `copyLink`, `getSettings`, `setSettings`, `--help`, `--version`                                                          |
+| AI apps                                         | `aiApps`, `getAiSetup`, `copyAiSetup`                                                                                                                              |
+
+## What the website names
+
+The words are those of the website: a guide on the page Help, or a line under "What it saves" on the first page.
+
+| Where      | Name                                  | Function                                  |
+| ---------- | ------------------------------------- | ----------------------------------------- |
+| Help       | first-video                           | Paste a link and see what it leads to     |
+| Help       | which-videos                          | Save, see the progress and check the file |
+| Help       | quality                               | Quality, plays anywhere, only the sound   |
+| Help       | queue                                 | Several links, also from a text file      |
+| Help       | subtitles                             | Subtitles, also without the video         |
+| Help       | continue                              | Go on after an interruption               |
+| Help       | lists                                 | Playlists, channels, posts and profiles   |
+| Help       | part                                  | A part of a video, clips and chapters     |
+| Help       | streams                               | Record a stream, also a planned one       |
+| Help       | statuses                              | WhatsApp statuses                         |
+| Help       | phone                                 | Open a link from another program          |
+| Help       | install                               | Updates of Grabmux and of the engine      |
+| First page | The best quality, or the one you pick | Quality, plays anywhere, only the sound   |
+| First page | Only the sound                        | Quality, plays anywhere, only the sound   |
+| First page | Subtitles                             | Subtitles, also without the video         |
+| First page | Playlists and channels                | Playlists, channels, posts and profiles   |
+| First page | A part of a video                     | A part of a video, clips and chapters     |
+| First page | Streams that are still running        | Record a stream, also a planned one       |
+| First page | Several videos in a row               | The queue: start, stop, order, try again  |
+| First page | Downloads that were interrupted       | Go on after an interruption               |

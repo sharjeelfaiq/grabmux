@@ -77,6 +77,7 @@ test('reads and saves a video, and marks what strangers wrote', async () => {
     'link',
     'resolution',
     'onlySound',
+    'preset',
     'id',
     'id',
   ])
@@ -140,6 +141,17 @@ test('goes on saving when the AI app is closed', async () => {
   expect(files()).toHaveLength(2)
 })
 
+test('saves with a preset that the user has named', async () => {
+  await allow()
+  const app = connect()
+  await app.greet()
+  const save = await app.call('save_video', { link: linkOf('works_00001'), preset: 'music' })
+  const { id } = save.structuredContent as { id: string }
+  await expect
+    .poll(async () => (await app.call('saving_progress', { id })).structuredContent)
+    .toMatchObject({ state: 'saved', files: [expect.stringMatching(/\.(m4a|mp3)$/)] })
+})
+
 test('stops a video, and refuses what is not allowed', async () => {
   await allow()
   const app = connect()
@@ -153,6 +165,9 @@ test('stops a video, and refuses what is not allowed', async () => {
   expect(files()).toEqual([])
 
   const save = (input: object) => app.refusal('save_video', input)
+  const link = linkOf('works_00001')
+  expect(await save({ link, preset: 'Nobody made this' })).toContain('no preset with this name')
+  expect(await save({ link, preset: 'Music', resolution: 720 })).toContain('either a preset')
   expect(await save({ link: linkOf('works_00001'), folder: 'C:\\Windows' })).toContain('folder')
   expect(await save({ link: linkOf('works_00001'), resolution: '1080; calc' })).toContain(
     'resolution',

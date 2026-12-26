@@ -2,6 +2,7 @@ import type { DownloadEvent, Progress, QueueState } from '@shared/api'
 import { choiceOf, findPreset } from '@shared/preset'
 import { withContainer, type QualityChoice } from '@shared/quality'
 import { siteOf } from '@shared/sites'
+import { SAVED_LOW } from '@shared/ui/held-back'
 import { SAVED_NOTES } from '@shared/ui/progress-text'
 import { linkTo } from '@shared/video-link'
 import type { Backend } from '@shared/backend/backend'
@@ -177,7 +178,8 @@ export class OutsideSave {
     }
   }
 
-  private keep({ id, jobId, notes, missingSubtitles }: Item, { details }: KnownVideo): void {
+  private keep(item: Item, { details }: KnownVideo): void {
+    const { id, jobId, notes, missingSubtitles, isHeldBack } = item
     this.open.delete(id)
     const found = this.files.get(jobId ?? '')
     if (!found) return this.giveUp(id, { kind: 'unknown', message: 'Its file was not found.' })
@@ -187,7 +189,11 @@ export class OutsideSave {
       link: linkTo(details.id),
       file: found.file,
       bytes: found.bytes,
-      notes: [...notes.map((note) => SAVED_NOTES[note]), ...(missing ? [missing] : [])],
+      notes: [
+        ...notes.map((note) => SAVED_NOTES[note]),
+        ...(missing ? [missing] : []),
+        ...(isHeldBack ? [SAVED_LOW] : []),
+      ],
     })
     this.onChange(this)
   }

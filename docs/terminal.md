@@ -10,6 +10,8 @@ It does what the settings of Grabmux say, shows the title and the progress, and 
 saved file. Put the link into quotation marks, because `&` means something else in a terminal.
 `grabmux --help` lists the options: a quality, only the sound, a preset and a folder.
 
+With `--info` it says the title, the channel, the length and the qualities, and saves nothing (GM-281).
+
 ## Switching it on
 
 The installer asks whether to add the command, and does so only after a yes. An update and a silent
@@ -30,7 +32,7 @@ This changes only the list of folders of this Windows user. Uninstalling Grabmux
 - A website that nobody tested needs the option `--untested-site`, and must not be switched off in Settings.
 - A video takes its turn after what is being saved already. If the window is open, it shows the video, and
   the user can stop it there. Videos that wait there without having been started keep waiting.
-- Lists, streams that are running and videos with a password need the window.
+- Lists, streams that are running and videos with a password need the window. [in-step.md](in-step.md) says why.
 
 ## For other programs
 
@@ -44,6 +46,8 @@ This changes only the list of folders of this Windows user. Uninstalling Grabmux
     "videos": [{ "title": "", "link": "", "file": "", "bytes": 0, "notes": [] }]
   }
   ```
+
+  With `--info`, each video has `title`, `channel`, `seconds`, `hasPicture`, `qualities` and `note` instead.
 
   Without success `ok` is `false`, `problem` is a short word such as `bot-check`, `private` or `network`, and
   `message` says it in a sentence. `videos` has what was saved before that.

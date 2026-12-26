@@ -42,6 +42,7 @@ it('reads the options', () => {
   expect(read(link, '--json')).toMatchObject({ name: 'save', isJson: true })
   expect(read('--help', '--json')).toEqual({ name: 'help' })
   expect(read('-v')).toEqual({ name: 'version' })
+  expect(read(link, '-i')).toEqual({ name: 'info', link, mayTryUntested: false, isJson: false })
 })
 
 it('explains what is wrong', () => {
@@ -56,11 +57,21 @@ it('explains what is wrong', () => {
   expect(wrong(link, '--sound-format', 'exe')).toContain('m4a, mp3')
   expect(wrong(link, '-p', 'x')).toContain('"Best video", "Music", "Small file"')
   expect(wrong(link, '-s', '-p', 'Music')).toContain('Use only one of')
+  expect(wrong(link, '--info', '-q', 'best')).toContain('saves nothing')
   expect(read('--json', '--nothing')).toMatchObject({ name: 'wrong', isJson: true })
 })
 
 it('names every option in the help', () => {
-  const options = ['quality', 'sound', 'sound-format', 'preset', 'folder', 'untested-site', 'json']
+  const options = [
+    'quality',
+    'sound',
+    'sound-format',
+    'preset',
+    'folder',
+    'info',
+    'untested-site',
+    'json',
+  ]
   for (const name of [...options, 'help', 'version']) expect(HELP).toContain(`--${name}`)
   expect(Math.max(...HELP.split('\n').map((line) => line.length))).toBeLessThanOrEqual(100)
 })

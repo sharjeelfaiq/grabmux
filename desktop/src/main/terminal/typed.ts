@@ -4,6 +4,7 @@ import type { Preset } from '@shared/preset'
 import type { QualityChoice } from '@shared/quality'
 import { soundFormatSchema } from '@shared/sound-format'
 import type { Wish } from '../outside/outside-save'
+import { presetNamed } from '../outside/video-facts'
 import type { Typed } from './connection'
 
 const OPTIONS = {
@@ -12,6 +13,7 @@ const OPTIONS = {
   'sound-format': { type: 'string' },
   preset: { type: 'string', short: 'p' },
   folder: { type: 'string', short: 'f' },
+  info: { type: 'boolean', short: 'i' },
   'untested-site': { type: 'boolean' },
   json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
@@ -21,6 +23,7 @@ const OPTIONS = {
 /** What somebody wants from the command. */
 type Command =
   | { name: 'help' | 'version' | 'mcp' }
+  | { name: 'info'; link: string; mayTryUntested: boolean; isJson: boolean }
   | { name: 'save'; wish: Wish; isJson: boolean }
   | { name: 'wrong'; message: string; isJson: boolean }
 
@@ -46,7 +49,15 @@ export function readTyped({ args, folder }: Typed, presets: readonly Preset[]): 
     return wrong('Give one link. If it has a & in it, put it into quotation marks.')
   }
 
-  const wish: Wish = { link, mayTryUntested: values['untested-site'] === true }
+  const mayTryUntested = values['untested-site'] === true
+  if (values.info) {
+    const { quality, sound, preset, folder } = values
+    const isAlone = !(quality ?? sound ?? values['sound-format'] ?? preset ?? folder)
+    if (!isAlone) return wrong('--info saves nothing, so leave out what is about the file.')
+    return { name: 'info', link, mayTryUntested, isJson }
+  }
+
+  const wish: Wish = { link, mayTryUntested }
   if (values.folder !== undefined) wish.folder = resolve(folder, values.folder)
   const wantsSound = values.sound || values['sound-format'] !== undefined
   const ways = [values.quality !== undefined, wantsSound, values.preset !== undefined]
@@ -69,8 +80,7 @@ export function readTyped({ args, folder }: Typed, presets: readonly Preset[]): 
     wish.quality = { kind: 'audio', format: format.data }
   }
   if (values.preset !== undefined) {
-    const name = values.preset.trim().toLowerCase()
-    const preset = presets.find((preset) => preset.name.trim().toLowerCase() === name)
+    const preset = presetNamed(presets, values.preset)
     if (!preset) {
       const names = presets.map(({ name }) => `"${name}"`).join(', ')
       return wrong(`There is no preset "${values.preset}". Yours are: ${names || 'none'}.`)
@@ -99,6 +109,7 @@ Without options it does what your settings in Grabmux say. It prints the path of
       --sound-format <f>   only the sound, as ${soundFormatSchema.options.join(', ')}
   -p, --preset <name>      one of your presets, like "Music"
   -f, --folder <folder>    where the file goes
+  -i, --info               say what the video is and which qualities it has, and save nothing
       --untested-site      also try a website that nobody has tested with Grabmux
       --json               print an answer for other programs
   -h, --help               show this

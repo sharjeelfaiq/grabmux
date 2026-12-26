@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import type { QualityChoice } from '@shared/quality'
-import { videoForPage } from '@shared/backend/reading/video-for-page'
-import { estimateDownload } from '@shared/backend/video/qualities'
 import type { Outside } from '../outside/outside'
 import type { OutsideSave } from '../outside/outside-save'
 import { readOutside } from '../outside/read-outside'
+import { presetNamed, videoFacts } from '../outside/video-facts'
 import { plain } from '../terminal/plain'
 
 const HOUR = 60 * 60 * 1000
@@ -50,21 +49,23 @@ export class AiSaves {
     const signal = AbortSignal.timeout(2 * 60 * 1000)
     const read = await readOutside(this.outside.around, link, { signal })
     if (!read.ok) throw new Refusal(read.problem.message)
-    return read.videos.map(({ details, usedSession = false }) => {
-      const { durationSeconds, qualities, hasPicture } = videoForPage(details, usedSession)
-      return {
-        ...{ title: strange(details.title), channel: strange(details.channel ?? '') },
-        seconds: durationSeconds,
-        hasPicture,
-        qualities: qualities.map(({ resolution }) => ({
-          resolution,
-          bytes: estimateDownload(details, { kind: 'resolution', resolution }),
-        })),
-      }
+    return read.videos.map(videoFacts).map(({ title, channel, ...facts }) => {
+      return { title: strange(title), channel: strange(channel), ...facts }
     })
   }
 
-  async start(link: string, quality: QualityChoice | undefined): Promise<AiSave> {
+  async start(
+    link: string,
+    quality: QualityChoice | undefined,
+    presetName?: string,
+  ): Promise<AiSave> {
+    const preset =
+      presetName === undefined
+        ? undefined
+        : presetNamed(this.outside.around.settings.get().presets, presetName)
+    if (presetName !== undefined && !preset) {
+      throw new Refusal('The user has no preset with this name in Grabmux. Ask them for its name.')
+    }
     const running = [...this.saves.values()].filter(({ save }) => !save.result)
     if (running.length >= MOST_AT_ONCE) {
       throw new Refusal(
@@ -74,7 +75,7 @@ export class AiSaves {
     this.count()
     let begin = () => {}
     const begun = new Promise<void>((done) => (begin = done))
-    const save = this.outside.save({ link, quality }, begin)
+    const save = this.outside.save({ link, quality, preset: preset?.id }, begin)
     const one: AiSave = { id: randomUUID().slice(0, 8), save }
     this.saves.set(one.id, one)
     const old = [...this.saves.values()].find(({ save }) => save.result)

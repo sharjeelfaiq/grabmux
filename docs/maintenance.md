@@ -442,11 +442,15 @@ added to `CHECKED`, and only add one that uses Python's own sockets.
 
 1. Choose the number. A fix changes the last part (1.3.1), a new feature the middle part
    (1.4.0). A number that was published is never used again.
-2. Set it: `npm version 1.4.0 --no-git-tag-version`.
-3. Update `.github/release-notes.md`. It becomes the text of the release page.
-4. Run every check in rule 16 of `AGENTS.md`, commit it on a branch, open a pull request and merge
+2. Go through [in-step.md](in-step.md). Every new function needs its place there, and a gap needs a ticket or a
+   reason. Both apps get a new function at nearly the same time: publish the Windows app and the Android
+   app within a few days of each other. If one has to wait, the release notes and the website name the
+   function only for the other one.
+3. Set it: `npm version 1.4.0 --no-git-tag-version`.
+4. Update `.github/release-notes.md`. It becomes the text of the release page.
+5. Run every check in rule 16 of `AGENTS.md`, commit it on a branch, open a pull request and merge
    it when "All checks" has passed.
-5. Get the new `main` and tag it:
+6. Get the new `main` and tag it:
 
    ```
    git switch main
@@ -460,14 +464,14 @@ added to `CHECKED`, and only add one that uses Python's own sockets.
    `gh run watch`. If it fails, nothing is published. Correct the fault, delete the tag with
    `git push --delete origin 1.4.0` and `git tag -d 1.4.0`, and tag again.
 
-6. Download the installer from the draft, compare its checksum with `SHA256SUMS.txt`, install
+7. Download the installer from the draft, compare its checksum with `SHA256SUMS.txt`, install
    it and save one video.
-7. On the draft's page, choose "Publish release" with "Set as the latest release" on.
+8. On the draft's page, choose "Publish release" with "Set as the latest release" on.
    Installed copies offer the new version the next time they start.
-8. Open Grabmux in the version before it, and check in Settings that it finds the new one.
-9. Check the website, as described [below](#after-each-release).
+9. Open Grabmux in the version before it, and check in Settings that it finds the new one.
+10. Check the website, as described [below](#after-each-release).
 
-10. Once Grabmux is in winget, [send the new version there](#winget) too.
+11. Once Grabmux is in winget, [send the new version there](#winget) too.
 
 Never change or delete the files of a published release. Installed copies need `latest.yml`
 and the installer, and the licences require the source files to stay there.

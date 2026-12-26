@@ -27,6 +27,7 @@ const video = z.object({
   qualities: z
     .array(z.object({ resolution: z.number(), bytes: z.number().nullable() }))
     .describe('The highest one first, with the estimated size of the download'),
+  note: z.string().nullable().describe('What the user should know about the qualities'),
 })
 const saving = z.object({
   id: z.string(),
@@ -113,13 +114,23 @@ function createServer(saves: AiSaves, version: string): McpServer {
           .optional()
           .describe('The highest one that is wanted, like 1080. Without it, what the user has set'),
         onlySound: z.boolean().optional().describe('Leaves out the picture'),
+        preset: z
+          .string()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe('The name of a preset, only if the user has named one. Not with the other two'),
       }),
       outputSchema: saving,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
-    answer(saves, async (input: { link: string; resolution?: number; onlySound?: boolean }) =>
-      saves.describe(await saves.start(input.link, qualityOf(input))),
-    ),
+    answer(saves, async ({ link, preset, ...input }: SaveInput) => {
+      const quality = qualityOf(input)
+      if (quality && preset !== undefined) {
+        throw new Refusal('Use either a preset, or a resolution or only the sound.')
+      }
+      return saves.describe(await saves.start(link, quality, preset))
+    }),
   )
   server.registerTool(
     'saving_progress',
@@ -147,13 +158,17 @@ function createServer(saves: AiSaves, version: string): McpServer {
   return server
 }
 
+interface SaveInput {
+  link: string
+  resolution?: number
+  onlySound?: boolean
+  preset?: string
+}
+
 function qualityOf({
   resolution,
   onlySound,
-}: {
-  resolution?: number
-  onlySound?: boolean
-}): QualityChoice | undefined {
+}: Pick<SaveInput, 'resolution' | 'onlySound'>): QualityChoice | undefined {
   if (onlySound) return { kind: 'audio' }
   return resolution === undefined ? undefined : { kind: 'resolution', resolution }
 }
