@@ -1,7 +1,12 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { asksForPassword, FAILURES, type FailureKind } from '../../../shared/src/failures'
+import {
+  asksForPassword,
+  failureMessage,
+  FAILURES,
+  type FailureKind,
+} from '../../../shared/src/failures'
 import errors from '../samples/errors.json' with { type: 'json' }
 import { linkOf } from './fake-details'
 import { fakeEngine, sampleText, type Behaviour } from './fake-engine'
@@ -143,7 +148,9 @@ for (const kind of kinds) {
     if (CAUSES[kind].download) await downloadButton(page).click()
     const problem = page.getByRole('alert')
     await expect(problem).toContainText(FAILURES[kind].title)
-    await expect(problem).toContainText(FAILURES[kind].message)
+    // This one also offers a sign-in, with its warning.
+    const said = failureMessage({ kind, log: null, signIn: 'none' })
+    await expect(problem).toContainText(kind === 'age-check' ? said : FAILURES[kind].message)
     // More requests can make a bot check last longer.
     const usual = asksForPassword(kind) ? 'Read the video' : NEXT_STEP[FAILURES[kind].next]
     const step = kind === 'bot-check' ? 'Try anyway' : usual
