@@ -16,6 +16,7 @@ import {
   LINK_EVENT,
   PAGE_EVENT,
   QUEUE_EVENT,
+  SEND_EVENT,
   type DownloadEvent,
 } from '@shared/api'
 import { APP_ID } from '@shared/app-info'
@@ -28,6 +29,7 @@ import { Connection } from './connection/connection'
 import { deleteFile } from './delete-file'
 import { createDialogs } from './dialogs'
 import { openDatabase } from './database/open-database'
+import { DeviceStore } from '@shared/backend/database/devices'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
 import { KeptListStore } from '@shared/backend/database/kept-lists'
@@ -60,6 +62,7 @@ import {
   denyPermissions,
   disableSpellChecker,
 } from './security'
+import { createPcSending } from './send/pc-sending'
 import { showOnTaskbar } from './taskbar'
 import { Outside } from './outside/outside'
 import { terminalIn } from './terminal/connection'
@@ -172,6 +175,9 @@ function startBackend(): void {
   const ownFolders = app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data]
   const history = new HistoryStore(database)
   serveSavedFiles(history)
+  const pictures = new PictureStore(database, (videoId, address) =>
+    fetchPicture(videoId, address, fetch),
+  )
   const work = new Backend({
     version: app.getVersion(),
     appUpdates: new AppUpdates(app.getVersion(), () => {
@@ -204,8 +210,15 @@ function startBackend(): void {
     history,
     failed: new FailedStore(database),
     kept: new KeptListStore(database),
-    pictures: new PictureStore(database, (videoId, address) =>
-      fetchPicture(videoId, address, fetch),
+    pictures,
+    sending: createPcSending(
+      {
+        ...{ history, pictures, settings, ownFolders, devices: new DeviceStore(database) },
+        keepAwake: createKeepAwake(powerSaveBlocker),
+        changed: (state) => mainWindow?.webContents.send(SEND_EVENT, state),
+      },
+      secrets,
+      join(data, 'sending.bin'),
     ),
     sponsorBlock: new SponsorBlock({ fetch }),
     fetchCover: (videoId, addresses) => fetchCover(videoId, addresses, fetch),

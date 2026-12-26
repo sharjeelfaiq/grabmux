@@ -85,6 +85,18 @@ export class AppRequests {
     return null
   }
 
+  'send:open': Answer<'send:open'> = (input) => this.options.sending.open(input)
+  'send:answer': Answer<'send:answer'> = async ({ yes }) => {
+    this.options.sending.answer(yes)
+    return null
+  }
+  'send:close': Answer<'send:close'> = async () => {
+    await this.options.sending.close()
+    return null
+  }
+  'send:devices': Answer<'send:devices'> = async () => this.options.sending.devices.list()
+  'send:forget': Answer<'send:forget'> = async ({ id }) => this.options.sending.forget(id)
+
   'about:get': Answer<'about:get'> = () => describeApp(this.options)
   'licence:open': Answer<'licence:open'> = ({ name }) => openLicence(this.options, name)
   'feedback:open': Answer<'feedback:open'> = () => openPage(this.options, 'feedback')

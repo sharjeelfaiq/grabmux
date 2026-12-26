@@ -4,8 +4,8 @@
 #   run-all.sh app         the tests inside the app, then the app as a whole
 #   run-all.sh functions   its functions, one by one
 #   run-all.sh others      lists, motion, watching, the connection and the statuses of WhatsApp
-#   run-all.sh updates     updates from earlier versions
-#   run-all.sh             all of them except the updates, one after the other
+#   run-all.sh updates     updates from earlier versions, then sending between the phone and a PC
+#   run-all.sh             all of them except this last part, one after the other
 failed=0
 part="${1:-all}"
 case "$part" in
@@ -18,7 +18,12 @@ esac
 has() { [ "$part" = "$1" ] || [ "$part" = all ]; }
 
 bash scripts/emulator/open-app.sh || exit 1
-if [ "$part" = updates ]; then exec node scripts/emulator/update-tests.mjs; fi
+if [ "$part" = updates ]; then
+  node scripts/emulator/update-tests.mjs || failed=1
+  node scripts/emulator/first-start.mjs || exit 1
+  node scripts/emulator/send-tests.mjs || failed=1
+  exit $failed
+fi
 if has app; then
   bash scripts/emulator/device-tests.sh || failed=1
   node scripts/emulator/app-tests.mjs || failed=1

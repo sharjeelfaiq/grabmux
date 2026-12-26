@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { BackupLine } from '@/components/settings/backup'
+import { DevicesLine } from '@/components/settings/devices'
 import { Note, Problem, SettingLine } from '@/components/settings/line'
 import { LinkFileLine } from '@/components/settings/link-file'
 import { Button } from '@/components/ui/button'
@@ -10,6 +11,7 @@ export const ListSettings = () => (
   <>
     <Memory />
     <LinkFileLine />
+    <DevicesLine />
     <BackupLine />
   </>
 )

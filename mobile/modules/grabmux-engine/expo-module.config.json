@@ -1,6 +1,6 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": ["app.grabmux.engine.GrabmuxEngineModule"]
+    "modules": ["app.grabmux.engine.GrabmuxEngineModule", "app.grabmux.engine.GrabmuxSendingModule"]
   }
 }

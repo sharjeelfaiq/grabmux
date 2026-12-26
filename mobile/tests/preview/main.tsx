@@ -472,6 +472,28 @@ if (is('channel')) {
     .getState()
     .changeLink(`https://www.youtube.com/@NASA${is('lists') ? '/playlists' : ''}`, true)
 }
+if (is('send')) {
+  const { useSendStore } = await import('@shared/ui/send-store')
+  const { words } = await import('@shared/ui/words')
+  Object.assign(words, { otherDevice: 'PC', thisDevice: 'phone' })
+  const state = {
+    ...{ step: 'code', address: null, digits: '482 913', device: 'Desk', sent: 1, received: 2 },
+    going: [{ title: 'Birds of prey', bytes: 48e6 }],
+    coming: [
+      { title: 'Spacewalk outside the station', bytes: 734e6 },
+      { title: 'A year on Mars', bytes: 61e6 },
+    ],
+    moving: { title: 'A year on Mars', bytes: 22e6, total: 61e6, isComing: true },
+    problem: is('failed')
+      ? 'The PC does not answer. Both devices have to be in one network.'
+      : null,
+  }
+  const step = ['code', 'compare', 'ask', 'wait', 'moving', 'done', 'failed'].find(is)
+  setTimeout(() => {
+    useSendStore.getState().show(1)
+    if (step) useSendStore.setState({ state: { ...state, step } as never })
+  }, 300)
+}
 if (is('new') || is('change')) {
   const { useKeptStore } = await import('@shared/ui/kept-store')
   setTimeout(() => {

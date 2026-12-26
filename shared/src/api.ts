@@ -37,13 +37,14 @@ import { sessionRequests, type SessionReply } from './messages/session'
 import { sponsorRequests, type SponsorReply } from './messages/sponsors'
 import { aboutRequests, type About } from './messages/about'
 import { aiRequests, type AiSetup } from './messages/ai-apps'
+import { sendRequests, type SendDevices, type SendState } from './messages/send'
 import type { ChannelTab } from './list-link'
 import type { OutageNews } from './outage'
 import type { Sound } from './sounds'
 
 // Everything the window and the backend say to each other. Each subject has a file in messages/.
 
-export { DOWNLOAD_EVENT, QUEUE_EVENT, LINK_EVENT, PAGE_EVENT, SOUND_EVENT } from './events'
+export * from './events'
 export * from './messages/videos'
 export * from './messages/lists'
 export * from './messages/kept-lists'
@@ -60,6 +61,7 @@ export * from './messages/session'
 export * from './messages/sponsors'
 export * from './messages/about'
 export * from './messages/ai-apps'
+export * from './messages/send'
 
 /** Each request with the message it accepts and the answer it gives. */
 export const requests = {
@@ -73,6 +75,7 @@ export const requests = {
   ...settingsRequests,
   ...backupRequests,
   ...linkFileRequests,
+  ...sendRequests,
   ...connectionRequests,
   ...updateRequests,
   ...sessionRequests,
@@ -208,6 +211,14 @@ export interface GrabmuxApi {
   onLinkWaiting(listener: () => void): () => void
   /** Names the page to show. Returns a function that stops listening. */
   onOpenPage(listener: (page: NoticePage) => void): () => void
+  /** Starts to listen on a PC, and to look for the PC on a phone. */
+  openSending(input: RequestInput<'send:open'>): Promise<SendState>
+  answerSending(input: RequestInput<'send:answer'>): Promise<null>
+  closeSending(): Promise<null>
+  getDevices(): Promise<SendDevices>
+  forgetDevice(input: RequestInput<'send:forget'>): Promise<SendDevices>
+  /** Reports each step. Returns a function that stops listening. */
+  onSending(listener: (state: SendState) => void): () => void
   /** On Windows the page plays the sounds. */
   onSound(listener: (sound: Sound) => void): () => void
 }

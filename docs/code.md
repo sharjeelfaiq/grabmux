@@ -64,6 +64,13 @@ The parts get what they need when they are made. Only `Backend` knows all of the
 `desktop/src/main/notifications.ts` shows it and the window plays the sound. On Android the sound belongs to
 a category of notifications, which `Sounds.kt` makes.
 
+## Sending between the phone and the PC
+
+`shared/src/backend/send/` has both sides. `wire.ts` is all they can say to each other, `pc-side.ts` answers and
+`phone-side.ts` asks. `outbox.ts` has what goes out, and `inbox.ts` checks and saves what comes in. The network itself is
+in `desktop/src/main/send/` (`door.ts` listens, `certificate.ts` makes the key) and in `Sending.kt`. [security.md](security.md)
+says what stops strangers. `mobile/scripts/emulator/pc.mjs` is a PC without a window for the tests.
+
 ## The window on Windows
 
 `desktop/src/main/window/` makes the window and the icon beside the clock, and hides a minimised window.

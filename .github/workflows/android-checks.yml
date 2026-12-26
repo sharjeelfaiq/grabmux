@@ -245,6 +245,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      # The PC of the tests of sending is the real code of the Windows app.
+      - if: matrix.part == 'updates'
+        run: npm ci --prefix ../shared
       - name: Let the emulator use the processor directly
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0

@@ -1,6 +1,8 @@
 import { useHistoryList } from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { STILL_KNOWN } from '@shared/ui/saved-before'
+import { useSendStore } from '@shared/ui/send-store'
+import { sendName } from '@shared/ui/send-view'
 import { useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../ui/button'
@@ -100,6 +102,13 @@ export function Saved() {
           </Button>
         </View>
       )}
+      <Button
+        variant="plain"
+        style={{ alignSelf: 'flex-start', marginLeft: 12 }}
+        onPress={() => useSendStore.getState().show()}
+      >
+        {sendName()}
+      </Button>
       <DeleteDialog />
       {isAsking && <ClearDialog onClose={() => setIsAsking(false)} />}
     </View>

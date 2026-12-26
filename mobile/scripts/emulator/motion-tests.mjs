@@ -79,7 +79,9 @@ test('moves only when Android allows it, also when that changes', async () => {
   setMotion(false)
   check((await linesWhileReading()) === 0, 'A line runs although animations are off')
   setMotion(true)
-  const places = await linesWhileReading()
+  // A slow virtual phone may take only one picture before the details are there.
+  let places = 0
+  for (let i = 0; i < 4 && places < 2; i++) places = await linesWhileReading()
   check(places > 1, `The line was seen in ${places} places`)
 })
 
