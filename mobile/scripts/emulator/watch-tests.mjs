@@ -43,7 +43,10 @@ function touchPicture(share = 0.5, ms = 60) {
  */
 function swipe(way, share = 0.67, ms = 400) {
   const { width, height } = size()
-  const [low, high] = [Math.round(height * 0.84), Math.round(height * (0.84 - share))]
+  // On a phone held sideways, the position takes up more of the height.
+  const start = width > height ? 0.76 : 0.84
+  const end = Math.max(start - share, 0.17)
+  const [low, high] = [Math.round(height * start), Math.round(height * end)]
   const [from, to] = way === 'up' ? [low, high] : [high, low]
   shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} ${ms}`)
 }
