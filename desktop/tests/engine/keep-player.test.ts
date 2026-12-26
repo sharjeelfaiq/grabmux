@@ -86,6 +86,7 @@ it('keeps both players that a sign-in needs, and nothing of the sign-in', async 
   ).not.toMatch(/private-token/)
 })
 
+// Nine starts of the real yt-dlp and Deno take more than a minute on a busy computer.
 it('fetches a new version of the player, and removes the oldest', async () => {
   for (let version = 1; version <= 8; version++) {
     youtube.player = `0000000${version}`
@@ -93,7 +94,7 @@ it('fetches a new version of the player, and removes the oldest', async () => {
   }
   expect(readdirSync(join(root, 'cache/challenge-solver'))).toHaveLength(6)
   expect((await read()).players).toBe(0)
-})
+}, 180_000)
 
 it('fetches the player again when a kept file is damaged', async () => {
   const { streams } = await read()
