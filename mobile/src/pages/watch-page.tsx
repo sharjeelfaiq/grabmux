@@ -74,6 +74,8 @@ function Pages({ list, screen, isHeld, onPlayer }: PagesProps) {
       keyExtractor={({ key }) => key}
       extraData={at}
       pagingEnabled
+      // Only with a size of its own is a short flick enough. Otherwise it has to reach half the screen.
+      snapToInterval={height}
       disableIntervalMomentum
       scrollEnabled={!isHeld}
       showsVerticalScrollIndicator={false}

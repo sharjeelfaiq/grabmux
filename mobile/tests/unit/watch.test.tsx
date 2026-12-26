@@ -95,6 +95,8 @@ it('plays only the video in view, and makes the next one ready', async () => {
   await swipeTo(3)
   expect(sources()).toEqual(['content://4'])
   expect(pages().props['pagingEnabled']).toBe(true)
+  // Without it, a short flick falls back to the same video.
+  expect(pages().props['snapToInterval']).toBe(SCREEN.height)
 })
 
 /** A screen reader does not know the next one yet. */
