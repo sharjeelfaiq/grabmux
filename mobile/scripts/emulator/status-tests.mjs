@@ -21,6 +21,9 @@ import {
   waitFor,
 } from './phone.mjs'
 
+// These tests delete the folder of WhatsApp and saved statuses, which could be real on a phone.
+if (!adb('get-serialno').startsWith('emulator-')) throw new Error('Only for an emulator')
+
 const here = import.meta.dirname
 // Android 11 moved the folders of all apps.
 const place = (app, name) =>
@@ -30,6 +33,8 @@ const BUSINESS = place('com.whatsapp.w4b', 'WhatsApp Business')
 const STATUSES = `${WHATSAPP}/Media/.Statuses`
 const VIDEO = join(here, '../../tests/device/media/h264.mp4')
 const PHOTO = join(here, 'status-photo.jpg')
+const DOWNLOADS = '/sdcard/Download/Grabmux'
+const LARGE_MB = 700
 
 function put(file, folder, name, time) {
   shell(`mkdir -p '${folder}'`)
@@ -40,6 +45,12 @@ function put(file, folder, name, time) {
 const tiles = () =>
   look().flatMap(({ words }) => words.filter((text) => /^(Photo|Video), /.test(text)))
 const sums = (folder) => shell(`cd '${folder}' && md5sum *`)
+/** All files of Grabmux in Downloads with their sizes, also hidden ones. */
+const files = () =>
+  shell(`cd ${DOWNLOADS} && find . -type f -exec stat -c '%s %n' {} +`)
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .sort()
 const ours = () => saved().filter((name) => name.startsWith('WhatsApp Status'))
 
 async function openStatuses() {
@@ -69,11 +80,18 @@ test('shows no button without WhatsApp', async () => {
 })
 
 test('asks once for the folder, and shows photos and videos with the newest first', async () => {
+  // Saves of an earlier run on this emulator would be counted too.
+  shell(`cd ${DOWNLOADS} 2>/dev/null && rm -f 'WhatsApp Status'*; true`)
   put(PHOTO, STATUSES, 'photo.jpg', '202612251000')
   put(VIDEO, STATUSES, 'video.mp4', '202612251100')
   put(PHOTO, `${WHATSAPP}/accounts/1001/Media/.Statuses`, 'second.jpg', '202612251200')
   put(PHOTO, `${WHATSAPP}/Media/WhatsApp Images`, 'chat.jpg', '202612251300')
   shell(`echo voice > ${STATUSES}/voice.opus; touch ${STATUSES}/.nomedia`)
+  // A folder granted by an earlier run would open the list at once, without the picker. Clearing the
+  // app resets its saved folder, so that the first-time selection is tested.
+  shell(`pm clear ${APP}`)
+  await restart()
+  await touch('I understand')
   await openStatuses()
   await allow()
   await until(() => tiles().length === 3, 'three statuses', 30)
@@ -128,9 +146,9 @@ test('explains a full phone, and leaves no broken file', async () => {
   const large = `${STATUSES}/large.mp4`
   const filler = '/data/local/tmp/grabmux-filler'
   const free = () => Number(/\s(\d+)\s+\d+%/.exec(shell('df -k /data'))?.[1])
-  const before = ours().length
+  const before = files()
   // The shared storage of Android 10 knows no fallocate.
-  shell(`truncate -s 700M ${large}`)
+  shell(`truncate -s ${LARGE_MB}M ${large}`)
   await openStatuses()
   await until(() => tiles().length === 3, 'the large video', 30)
   try {
@@ -142,20 +160,27 @@ test('explains a full phone, and leaves no broken file', async () => {
   } finally {
     shell(`rm -f ${filler}`)
   }
-  const files = shell('ls -a /sdcard/Download/Grabmux')
-  check(ours().length === before && !files.includes('.pending'), files)
+  check(files().join() === before.join(), files().join())
 })
 
 test('leaves nothing of a copy during which the app was ended', async () => {
   const { box } = await waitFor('Save 1')
-  shell(`input tap ${(box.left + box.right) >> 1} ${(box.top + box.bottom) >> 1}`)
-  shell(`am force-stop ${APP}`)
-  const before = shell('ls -a /sdcard/Download/Grabmux')
-  console.log(before.includes('.pending') ? 'It was cut off' : 'It had not begun or was complete')
+  const before = files()
+  // One command on the phone, because the copy can be over before a second one arrives.
+  shell(
+    [
+      `cd ${DOWNLOADS}`,
+      `input tap ${(box.left + box.right) >> 1} ${(box.top + box.bottom) >> 1}`,
+      `for i in $(seq 400); do [ $(find . -type f | wc -l) -gt ${before.length} ] && break; sleep 0.05; done`,
+      `am force-stop ${APP}`,
+    ].join('; '),
+  )
+  // Only a copy that was cut off proves that the cleanup is tested. Its size shows that, because
+  // Android 10 gives it no name with ".pending".
+  const cut = files().filter((file) => !before.includes(file))
+  check(cut.length === 1 && parseInt(cut[0]) < LARGE_MB * 2 ** 20, `Not cut off: ${cut.join()}`)
   await openStatuses()
-  await sleep(3000)
-  const files = shell('ls -a /sdcard/Download/Grabmux')
-  check(!files.includes('.pending'), files)
+  await until(() => files().join() === before.join(), 'the end of the unfinished file', 30)
   shell(`rm -f ${STATUSES}/large.mp4`)
 })
 

@@ -18,9 +18,10 @@ const NAMES: Record<StatusApp, string> = {
 
 /** The photos and videos that WhatsApp keeps of the statuses that the user has watched. */
 export function StatusPage() {
-  const { apps, app, close, show, read } = useStatusStore()
+  const { apps, app, isWrongFolder, close, show, read } = useStatusStore()
   useEffect(() => {
-    // The user may have watched more of them in the meantime.
+    // The user may have watched more of them in the meantime. Beside WhatsApp on a split screen, only
+    // the focus changes.
     const change = AppState.addEventListener('focus', () => void read())
     return () => change.remove()
   }, [read])
@@ -50,6 +51,12 @@ export function StatusPage() {
           ) : (
             <Folder name={NAMES[app]} />
           )}
+          {isWrongFolder && (
+            <Alert>
+              This was not the folder of {NAMES[app]}. Choose it again, and stay in the folder that
+              opens.
+            </Alert>
+          )}
         </Stack>
         <StatusTiles />
       </ScrollView>
@@ -60,13 +67,14 @@ export function StatusPage() {
 
 /** Asks for the folder, or says why nothing is shown. */
 function Folder({ name }: { name: string }) {
-  const { found, isWrongFolder, chooseFolder, read } = useStatusStore()
+  const { found, chooseFolder, read } = useStatusStore()
   if (!found) return <Status tone="muted">Looking for statuses...</Status>
   if (found.state === 'found') {
     if (found.items.length > 0) return null
     return <Text>There is nothing here yet. Watch a status in {name}, then come back.</Text>
   }
-  if (found.state === 'missing') {
+  if (found.state === 'missing' || found.state === 'failed') {
+    const isMissing = found.state === 'missing'
     return (
       <Notice
         action={
@@ -76,10 +84,15 @@ function Folder({ name }: { name: string }) {
           </>
         }
       >
-        <Text isBold>No folder with statuses was found.</Text>
+        <Text isBold>
+          {isMissing
+            ? 'No folder with statuses was found.'
+            : `The folder of ${name} could not be read.`}
+        </Text>
         <Text>
-          {name} makes it when you watch your first status. If you have watched one, choose the
-          folder again.
+          {isMissing
+            ? `${name} makes it when you watch your first status. If you have watched one, choose the folder again.`
+            : 'Look again in a moment. If that does not help, choose the folder again.'}
         </Text>
       </Notice>
     )
@@ -101,11 +114,6 @@ function Folder({ name }: { name: string }) {
         Android opens the right folder. Press “Use this folder” there, and then “Allow”. Grabmux
         looks only for statuses, changes nothing in the folder and sends nothing from it anywhere.
       </Text>
-      {isWrongFolder && (
-        <Alert>
-          This was not the folder of {name}. Choose it again, and stay in the folder that opens.
-        </Alert>
-      )}
     </Notice>
   )
 }

@@ -22,6 +22,7 @@ const TIME = new Date(2026, 11, 25, 18, 4)
 
 let App: ComponentType
 let goBack: () => unknown
+let comeBack: () => unknown
 
 /** The later ones are newer. */
 function put(folder: string, name: string, minutes = 0) {
@@ -57,7 +58,11 @@ beforeEach(async () => {
     goBack = listener as () => unknown
     return { remove: () => undefined }
   })
-  jest.spyOn(AppState, 'addEventListener').mockImplementation(() => ({ remove: () => undefined }))
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((name, listener) => {
+    // The first page also listens. The page with the statuses is the last one that asks.
+    if (name === 'focus') comeBack = listener as () => unknown
+    return { remove: () => undefined }
+  })
 })
 afterEach(() => act(async () => void goBack()))
 
@@ -84,7 +89,7 @@ it('has no button for it on a phone without WhatsApp', async () => {
 })
 
 it('asks once for the folder, and explains what it does with it', async () => {
-  whatsapp.picks = [null, false, FOLDER]
+  whatsapp.picks = [null, false, FOLDER, false]
   await open()
   expect(screen.getByText(/needs your permission/)).toBeOnTheScreen()
   expect(screen.getByText(/changes nothing in the folder and sends nothing/)).toBeOnTheScreen()
@@ -96,6 +101,18 @@ it('asks once for the folder, and explains what it does with it', async () => {
   await press('Choose the folder')
   expect(names()).toHaveLength(2)
   expect(whatsapp.asked).toEqual(['com.whatsapp', 'com.whatsapp', 'com.whatsapp'])
+  // Back in the app, the folder is read again.
+  whatsapp.folders.set('com.whatsapp', 'missing')
+  await act(async () => void (await comeBack()))
+  expect(screen.getByText(/No folder with statuses was found/)).toBeOnTheScreen()
+  // A folder that could not be read is not called missing.
+  whatsapp.folders.set('com.whatsapp', 'failed')
+  await press('Look again')
+  expect(await screen.findByText('The folder of WhatsApp could not be read.')).toBeOnTheScreen()
+  expect(screen.queryByText(/No folder with statuses was found/)).toBeNull()
+  await press('Choose the folder again')
+  expect(screen.getByRole('alert')).toHaveTextContent(/This was not the folder of WhatsApp/)
+  whatsapp.folders.set('com.whatsapp', FOLDER)
   await act(async () => void goBack())
   await press('WhatsApp Status')
   await waitFor(() => expect(names()).toHaveLength(2))
@@ -177,11 +194,15 @@ it('saves those with a tick unchanged, marks them, and keeps no link and no pers
 
 it('never overwrites a file, also when the same status is saved again', async () => {
   whatsapp.folders.set('com.whatsapp', FOLDER)
+  mkdirSync(SAVED, { recursive: true })
+  const first = join(SAVED, 'WhatsApp Status 2026-12-25 18.04.jpg')
+  writeFileSync(first, 'saved before')
   await open()
   await press(/^Photo/, 'checkbox')
   await press('Save 1')
   expect(await screen.findByText('Saved 1 file. It is under Saved.')).toBeOnTheScreen()
   expect(readdirSync(SAVED)).toContain('WhatsApp Status 2026-12-25 18.04 (1).jpg')
+  expect(readFileSync(first, 'utf8')).toBe('saved before')
 })
 
 it('explains a status that has disappeared, and saves the others', async () => {
