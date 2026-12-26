@@ -102,8 +102,8 @@ export default function DownloadPage() {
               <li>Open the Windows settings, then “Apps” and “Installed apps”.</li>
               <li>Find Grabmux, open its menu and choose “Uninstall”.</li>
               <li>
-                Choose whether the settings, the history, the logs and a saved YouTube sign-in are
-                deleted too.
+                Choose whether the settings, the history, the logs and saved sign-ins are deleted
+                too.
               </li>
             </Steps>
             <p>The videos you saved are kept either way.</p>

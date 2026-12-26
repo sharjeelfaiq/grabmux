@@ -5,7 +5,7 @@ import { OpenField } from '@/components/open-field'
 import { PermissionRule } from '@/components/parts'
 import { formatBytes } from '@app/format-bytes'
 import { outage } from '@/lib/outage'
-import { android, hasMoreSites, hasSites, isBothNew, newest, shownSites, systems } from '@/lib/site'
+import { android, hasMoreSites, hasSites, isPcAhead, newest, shownSites, systems } from '@/lib/site'
 
 const PC_ALT = hasSites
   ? 'Grabmux on a PC while it downloads a video by NASA. It shows 42 percent, the speed and the time left. Beside it are the videos that come next.'
@@ -20,7 +20,7 @@ export function Hero() {
       <div className={android ? 'relative lg:pr-[360px]' : 'relative lg:pr-[300px]'}>
         <div className="pt-12 pb-12 md:pt-16 lg:pt-20 lg:pb-14">
           <h1 className="title-page">
-            {isBothNew
+            {hasSites && android
               ? 'Save public videos on your PC and on your phone'
               : `Save your YouTube videos and Shorts to your ${android ? 'PC or phone' : 'PC'}`}
           </h1>
@@ -28,7 +28,7 @@ export function Hero() {
             Grabmux is a free app for {systems}. Paste a link, choose the quality, and get one file
             in up to the best quality that{' '}
             {hasMoreSites
-              ? `the site offers. It knows YouTube, TikTok, Facebook, Instagram and ${shownSites.length - 4} more.`
+              ? `the site offers. ${isPcAhead ? 'On a PC it' : 'It'} knows YouTube, TikTok, Facebook, Instagram and ${shownSites.length - 4} more${isPcAhead ? ', on a phone these four for now' : ''}.`
               : 'YouTube offers for the video.'}
           </p>
           <div className="mt-8">

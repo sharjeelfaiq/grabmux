@@ -45,6 +45,9 @@ export const hasMoreSites = shownSites.length > FIRST_SITES.length
 /** From here on, both published apps have the same functions, except for what a phone or a PC lacks. */
 export const isBothNew = hasSites && android !== null && isSinceMoreSites(android.version)
 
+/** While Windows has the other sites, lists and live streams, and the published Android app does not. */
+export const isPcAhead = hasSites && android !== null && !isBothNew
+
 export const dayText = (date: string) =>
   new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date))
 

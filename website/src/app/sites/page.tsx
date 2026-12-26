@@ -4,7 +4,7 @@ import { Page } from '@/components/page'
 import { Bullets, Row, Rows, TextLink, TextPage } from '@/components/parts'
 import { SiteTiles } from '@/components/site-tiles'
 import { android, newest, pageMetadata, PUBLISHED_SITES, shownSites } from '@/lib/site'
-import { factsOf } from '@/lib/site-facts'
+import { factsOf, missingOnPhone } from '@/lib/site-facts'
 
 export const metadata = pageMetadata({
   path: '/sites',
@@ -63,7 +63,8 @@ export default function SitesPage() {
                 <p>Sign-in: {signIn}</p>
                 <p className="text-muted-foreground">
                   Windows: {stateOn('windows', site, newest.version)}
-                  {android && ` Android: ${stateOn('android', site, android.version)}`}
+                  {android &&
+                    ` Android: ${stateOn('android', site, android.version)}${missingOnPhone(site)}`}
                 </p>
               </Row>
             )

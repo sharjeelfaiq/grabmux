@@ -1,11 +1,12 @@
 # Grabmux
 
-Grabmux is a free desktop app for Windows 11 (64-bit). You paste the link
-of one public YouTube video or Short, choose a quality, and it saves the file to
-your PC at up to the best quality YouTube offers for that video.
+Grabmux is a free app for Windows 11 (64-bit) and for phones with Android 10 or newer. You paste the
+link of a public video, choose a quality, and it saves the file at up to the best quality that the
+site offers for that video.
 
-There is also an app for phones with Android 10 or newer. It saves single public videos from
-YouTube, TikTok, Facebook and Instagram. What follows is about the app for Windows.
+On Windows it works with YouTube, TikTok, Facebook, Instagram and 13 more sites. On a phone it knows
+the first four for now. The page [Which sites work](https://grabmux.app/sites) says what it can save
+from each one. What follows is about the app for Windows.
 
 It runs on your computer. There is no Grabmux server and no account.
 
@@ -14,9 +15,9 @@ It runs on your computer. There is no Grabmux server and no account.
 The website, https://grabmux.app, also has [help](https://grabmux.app/help) for each message that
 the app can show.
 
-| Choose the quality                                                                                                                 | Watch the download                                                                                                                                |
-| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ![The Download page in the light theme, with the qualities, formats and sizes of one video](docs/design/pictures/light-video.webp) | ![A running download in the dark theme, with the video and the sound as two lines that join into one](docs/design/pictures/dark-downloading.webp) |
+| Choose the quality                                                                                            | Watch the download                                                                                                |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| ![Grabmux in the light theme, with the qualities and sizes of one video](docs/design/new/pc-light-video.webp) | ![A running download in the dark theme, with the videos that come next](docs/design/new/pc-dark-downloading.webp) |
 
 The pictures show the app with sample data and a video by NASA. Grabmux follows the light or
 dark setting of Windows.
@@ -42,9 +43,12 @@ your answers are public.
 
 ## What it does
 
-- Saves the best quality, a resolution you choose, an MP4 that plays in most players, or
-  only the sound, in its original format or as M4A. Nothing is re-encoded.
-- Saves the best quality or a chosen resolution as MP4, or as MKV if you prefer.
+- Saves the best quality, a resolution you choose, an MP4 that plays in most players, or only the
+  sound. It converts only when you choose something that needs it, like MP3, and says so.
+- Saves playlists and channels. You choose the videos, and can later get only the new ones.
+- Searches YouTube when you type words in place of a link.
+- Records running live streams of YouTube, Twitch, Kick, TikTok and Facebook.
+- Saves only a part of a video, or one file for each chapter.
 - Checks every finished file for picture, sound and length.
 - Saves several videos one after another from a queue. You can paste up to 100 links at once,
   one on each line.
@@ -53,7 +57,9 @@ your answers are public.
 - Continues an unfinished download after a lost connection, a restart or a crash.
 - Keeps the PC from going to sleep by itself while it downloads. The screen can still turn off.
 - Shows the progress on the taskbar and tells you when a download or the queue ends.
-- Saves subtitles beside the video or inside it.
+- Saves subtitles beside the video or inside it, and writes the title, channel, date and chapters into
+  the file.
+- Can wait for a time you choose, limit its speed or use a proxy.
 - Lists the videos you saved. The list stays on your PC.
 - Finds updates for yt-dlp, Deno and itself, and installs them when you say so. Settings also
   offers yt-dlp's preview versions, which have repairs earlier.
@@ -67,37 +73,38 @@ result.
 ## Only download what you may download
 
 You may use Grabmux only for videos you own or have permission to save. YouTube's
-terms generally prohibit downloading without permission. You are responsible for
+terms generally prohibit downloading without permission, and other sites have rules of their own. You are responsible for
 having that permission.
 
 Grabmux is an independent project. It is not made, approved or sponsored by
-YouTube or Google.
+YouTube, Google or any other site.
 
 ## What it leaves out
 
 - Private, members-only and purchased videos
 - Copy-protected (DRM) videos. If only some qualities of a video are protected,
   Grabmux offers the others. It does not try to get around the protection.
-- Playlists, channels and live streams
-- Sites other than YouTube
-- Re-encoding, trimming and editing
+- Photos
+- Editing videos
 - Telemetry
 - macOS, Linux, iPhone and web versions.
 
 YouTube may ask to confirm that you are not a bot. Grabmux cannot prevent this. It
 depends on YouTube, and on some connections it can happen with every video. Waiting or
-turning off a VPN may help. If not, you can try the optional sign-in below.
+turning off a VPN may help. Grabmux can keep the video and remind you later. If nothing helps, you can
+try the optional sign-in below.
 
-## Optional YouTube sign-in
+## Optional sign-ins
 
 Grabmux works without an account. If YouTube's bot check stops a video, you can
-choose to use a sign-in. It may not get past the check.
+choose to use a sign-in. It may not get past the check. Some other sites, like Instagram, show many
+videos only to people who are signed in, and then Grabmux offers the same for them.
 
-- YouTube may ban an account that is used this way. Use a spare one.
+- The site may ban an account that is used this way. Use a spare one.
 - Google does not allow signing in inside apps like this, so you export the
-  youtube.com cookies from your browser to a file and choose that file. Grabmux shows
+  cookies of the site from your browser to a file and choose that file. Grabmux shows
   each step when you need it.
-- Grabmux keeps an encrypted copy on your PC and sends it only to YouTube. yt-dlp
+- Grabmux keeps an encrypted copy on your PC and sends it only to that site. yt-dlp
   needs a readable copy while it reads a video, which is deleted straight after.
 - You can delete the sign-in in Settings. It does not open private, members-only
   or purchased videos.

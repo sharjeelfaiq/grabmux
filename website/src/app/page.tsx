@@ -14,7 +14,7 @@ import {
   hasMoreSites,
   hasSites,
   isAndroidAhead,
-  isBothNew,
+  isPcAhead,
   newest,
   pageMetadata,
   PROJECT,
@@ -28,7 +28,7 @@ const description = `Grabmux is a free app for ${systems}. Paste the link of a p
 
 export const metadata = pageMetadata({
   path: '/',
-  title: `Grabmux for ${systems}: save ${isBothNew ? 'public' : 'your YouTube'} videos as files`,
+  title: `Grabmux for ${systems}: save ${hasSites ? 'public' : 'your YouTube'} videos as files`,
   description,
 })
 
@@ -47,6 +47,9 @@ const FACTS = {
   license: 'https://www.gnu.org/licenses/gpl-3.0.html',
   offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
 }
+
+/** Behind what the published Android app cannot do yet. */
+const ONLY_PC = isPcAhead ? ' For now, only on Windows.' : ''
 
 const WIDTH = 'mx-auto max-w-[1180px] px-5'
 
@@ -104,23 +107,24 @@ export default function HomePage() {
             <Row isNarrow level={3} name="Subtitles">
               <p>In the languages you choose, beside the video or inside it.</p>
             </Row>
-            {isBothNew && (
+            {hasSites && (
               <>
                 <Row isNarrow level={3} name="Playlists and channels">
                   <p>
                     Choose the videos you want. They get a folder of their own, and the queue goes
-                    on where it was after a restart.
+                    on where it was after a restart.{ONLY_PC}
                   </p>
                 </Row>
                 <Row isNarrow level={3} name="A part of a video">
                   <p>
                     Set a start and an end, take single chapters, or save each chapter as a file.
+                    {ONLY_PC}
                   </p>
                 </Row>
                 <Row isNarrow level={3} name="Streams that are still running">
                   <p>
                     Record from now on, from YouTube, Twitch, Kick, TikTok and Facebook. “Stop and
-                    save” ends it.
+                    save” ends it.{ONLY_PC}
                   </p>
                 </Row>
               </>
@@ -147,6 +151,7 @@ export default function HomePage() {
               <p className="mt-5 mb-8 max-w-[56ch] text-muted-foreground">
                 Choose one to see what works there and when we last tried it. Grabmux does not
                 belong to any of them, and none has approved it.
+                {isPcAhead && ' On a phone, it knows the first four for now.'}
               </p>
               <SiteTiles />
             </section>
@@ -158,7 +163,8 @@ export default function HomePage() {
                 <Bullets>
                   <li>Private, members-only and purchased videos</li>
                   <li>Copy-protected (DRM) videos</li>
-                  {!isBothNew && <li>Whole playlists, channels and live streams</li>}
+                  {!hasSites && <li>Whole playlists, channels and live streams</li>}
+                  {isPcAhead && <li>On a phone for now: playlists, channels and live streams</li>}
                   {!hasSites && (
                     <li>
                       {isAndroidAhead ? 'On Windows, videos' : 'Videos'} from sites other than

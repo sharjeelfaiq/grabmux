@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import { MainButton } from '@/components/parts'
 import { formatBytes } from '@app/format-bytes'
 import type { AppFile } from '@/lib/releases'
-import { hasSites, isBothNew, newest } from '@/lib/site'
+import { hasSites, isBothNew, isPcAhead, newest } from '@/lib/site'
 
 const STATUSES = {
   name: 'WhatsApp statuses',
@@ -50,7 +50,7 @@ export function BothApps({ app }: { app: AppFile }) {
       <h2 className="title-part">Two apps, the same choices</h2>
       <p className="mt-5 mb-10 max-w-[56ch] text-[20px] leading-normal text-muted-foreground">
         {hasSites
-          ? 'Links, qualities, subtitles, the queue and the history work the same way on both. This is what differs.'
+          ? `Links, qualities, subtitles, the queue and the history work the same way on both. ${isPcAhead ? 'The app for Windows already has more sites, playlists, channels and live streams. This is what else differs.' : 'This is what differs.'}`
           : 'Links, qualities, subtitles, the queue and the history are in both. The phone app already has a newer look and more sites. This is what else differs.'}
       </p>
       <table className="w-full table-fixed border-separate border-spacing-0 text-left max-md:text-[16px]">
