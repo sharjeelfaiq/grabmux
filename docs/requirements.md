@@ -514,13 +514,21 @@ servers.
 
 ### After a bot check
 
-Nothing can prevent the check, so Grabmux makes it easier to deal with (GM-242):
+Nothing can prevent the check, so Grabmux makes it easier to deal with (GM-242), and keeps people calm
+and their video safe (GM-249):
 
-- The message suggests waiting, turning off a VPN, and another connection like the hotspot of a phone,
-  with a word about mobile data. It offers the optional sign-in with a spare account, except for lists,
-  which are always read as a guest. It says that none of this is sure to help.
+- The message says first that Grabmux still works and that the user did nothing wrong. Then it says
+  what the site asked for, and that other sites are not affected.
+- The main button is "Keep it and remind me later". The video waits in the queue, and Grabmux tells the
+  user four hours later, or at 9 in the morning in place of the night. If the queue stopped, the button
+  is "Remind me later". The site is asked nothing before the user presses "Try again". On Windows,
+  Grabmux has to be open for the notification. Otherwise the page shows it at the next start.
+- To try now, it names one step: another connection like the hotspot of a phone, with a word about
+  mobile data. A VPN and the optional sign-in with a spare account are under "Other things to try".
+  Lists have no sign-in there, because they are always read as a guest. It says that nothing of this is
+  sure to help.
 - For a day, Grabmux asks that site nothing more by itself, also after a restart. A link, a list or the
-  queue shows when the check was and offers "Try anyway". The warning ends when the site answers, when
+  queue shows when the check was and offers "Try again". The warning ends when the site answers, when
   the user presses that button, or when a sign-in is added.
 - A download uses what was read of its video in the last hour, also when it goes on after a pause or a
   lost connection. If a download failed for another reason, its video is read again.

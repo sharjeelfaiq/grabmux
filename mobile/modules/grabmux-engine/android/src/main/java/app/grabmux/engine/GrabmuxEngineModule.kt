@@ -48,13 +48,14 @@ class GrabmuxEngineModule : Module() {
     Name("GrabmuxEngine")
     Events(
       "onOutput", "onExit", "onCancelWork", "onWorkTimeOver", "onOpened", "onDownloadBytes", "onInstallProblem",
-      "onConnection", "onAlarm",
+      "onConnection", "onAlarm", "onReminder",
     )
 
     OnCreate {
       WorkService.onCancel = { sendEvent("onCancelWork") }
       WorkService.onTimeOver = { sendEvent("onWorkTimeOver") }
       QueueAlarm.onAlarm = { mayStart -> sendEvent("onAlarm", mapOf("mayStart" to mayStart)) }
+      QueueAlarm.onReminder = { sendEvent("onReminder") }
     }
 
     // Programs
@@ -181,6 +182,9 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("setAlarm") { at: Double?, title: String, reminder: String, body: String ->
       QueueAlarm.set(context, at, title, reminder, body)
     }
+    AsyncFunction("setReminder") { at: Double?, title: String, body: String ->
+      QueueAlarm.setReminder(context, at, title, body)
+    }
     AsyncFunction("showWaiting") { text: String? -> Notices.showWaiting(context, text) }
     Function("isWoken") { QueueAlarm.isOpening }
     AsyncFunction("canStartOnTime") { QueueAlarm.canBeExact(context) }
@@ -233,6 +237,7 @@ class GrabmuxEngineModule : Module() {
       connections.watch(false)
       WorkService.stop(context)
       QueueAlarm.onAlarm = null
+      QueueAlarm.onReminder = null
     }
   }
 

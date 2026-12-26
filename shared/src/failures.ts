@@ -80,7 +80,7 @@ const ENGINE_UPDATE = {
   'preview-known': PREVIEW,
 }
 
-const spareAccount = (name: string) =>
+export const spareAccount = (name: string) =>
   `${name} may ban an account that is used this way, so take a spare one and never your main one.`
 
 /** Whoever may not watch the video on the site cannot save it either. */
@@ -94,20 +94,15 @@ function ageMessage({ site = 'youtube', signIn }: Failure) {
     : explain('age-check', site).message
 }
 
-/** One line for each thing to know. Nothing is sure to help, so nothing is promised. */
-function botCheckMessage({ kind, site = 'youtube', engineUpdate, signIn, askedAt }: Failure) {
+/** What happened. What the user can do about it is in ui/bot-check.ts. */
+function botCheckMessage({ kind, site = 'youtube', signIn, askedAt }: Failure) {
   const name = nameOfSite(site)
   return [
+    explain(kind, site).message,
     askedAt !== undefined &&
       `That was ${dateInSentence(askedAt)}. Grabmux has not asked ${name} again since then, because more requests can make it last longer.`,
     signIn === 'not-accepted' &&
       `${name} did not accept the saved sign-in, which may have expired.`,
-    explain(kind, site).message,
-    signIn === 'none' && `You can also use a sign-in. ${spareAccount(name)}`,
-    // An update rarely changes the bot check.
-    engineUpdate === 'available' &&
-      'Settings also has a download engine update, which may not help here.',
-    'None of this is sure to help.',
   ]
     .filter((text) => text !== false)
     .join('\n')

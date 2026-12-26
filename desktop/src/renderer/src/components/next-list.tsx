@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { QueueState } from '@shared/api'
-import { blockedTexts, stopNote, stopStep } from '@shared/ui/blocked'
+import { blockedTexts, stopOffer } from '@shared/ui/blocked'
 import { useChangeStore } from '@shared/ui/change-store'
 import { useAdded } from '@shared/ui/download-page'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
@@ -8,6 +8,7 @@ import { useNextList } from '@shared/ui/queue-view'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { useScheduleStore } from '@shared/ui/schedule-store'
 import { useVideoStore } from '@shared/ui/video-store'
+import { ReminderNotices } from '@/components/bot-check'
 import { FailureReport } from '@/components/failure-message'
 import { NextGroup } from '@/components/next-group'
 import { NextRow } from '@/components/next-row'
@@ -80,11 +81,11 @@ export function QueueNotices({ queue }: { queue: QueueState }) {
         <FailureReport
           failure={stop.failure}
           message={stop.message}
-          note={stopNote(stop.failure)}
-          step={stopStep(stop.failure, () => void start())}
+          {...stopOffer(queue, stop.failure, () => void start())}
           onSignedIn={() => void start()}
         />
       )}
+      <ReminderNotices queue={queue} start={() => void start()} />
       {schedule && <ScheduleNotice schedule={schedule} />}
       <ScheduleDialog />
       <HoldNotice queue={queue} />

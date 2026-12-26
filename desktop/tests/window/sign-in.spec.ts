@@ -12,6 +12,7 @@ const saved = (profile: string) => join(profile, 'youtube-session', 'session.bin
 async function openDialog(app: ElectronApplication, page: Page) {
   await fakeDetails(app, { sample_0001: { reply: { status: 'failed', failure } } })
   await pasteLink(page, linkOf('sample_0001'))
+  await page.getByRole('button', { name: 'Other things to try' }).click()
   await page.getByRole('button', { name: 'Use a YouTube sign-in' }).click()
   return page.getByRole('dialog', { name: 'Use a YouTube sign-in?' })
 }

@@ -96,6 +96,7 @@ export interface GrabmuxApi {
     how?: Omit<RequestInput<'video:details'>, 'text'>,
   ): Promise<DetailsReply>
   forgetBotCheck(input: RequestInput<'bot-check:forget'>): Promise<null>
+  remindOfQueue(input: RequestInput<'queue:remind'>): Promise<QueueState>
   openList(input: RequestInput<'list:open'>): Promise<ListReply>
   channelTabs(input: RequestInput<'list:tabs'>): Promise<ChannelTab[]>
   moreOfList(input: RequestInput<'list:more'>): Promise<ListPart>

@@ -1,6 +1,6 @@
 import type { QueueChangeReply, QueueState, RequestInput, Video } from '@shared/api'
-import { withOwnPieces, withPart, type QualityChoice } from '@shared/quality'
-import { isClip, isMusic, siteOf } from '@shared/sites'
+import { withPart, type QualityChoice } from '@shared/quality'
+import { isClip } from '@shared/sites'
 import { linkTo } from '@shared/video-link'
 import { earlierBotCheck } from '../bot-checks'
 import type { ConnectionGuard } from '../connection'
@@ -14,6 +14,7 @@ import type { Reading, Readings } from '../reading/readings'
 import { canFetchParts, detailsOfPart } from '../video/cut-part'
 import { estimateDownload, usableQuality } from '../video/qualities'
 import type { VideoDetails } from '../video/parse-details'
+import { changedChoice, idsToChange } from './change-queued'
 import { DownloadQueue } from './download-queue'
 import { QueueAdditions } from './queue-additions'
 import { QueueGroups } from './queue-groups'
@@ -21,6 +22,7 @@ import type { QueueRun } from './queue-parts'
 import type { SavedQueueItem } from './queue-store'
 import { QueuedDetails } from './queued-details'
 import { QueuedDownload } from './queued-download'
+import { Reminders } from './reminders'
 import { Schedule } from './schedule'
 
 type QueueOptions = Pick<
@@ -41,6 +43,7 @@ export class VideoQueue {
   readonly additions: QueueAdditions
   readonly schedule: Schedule
   readonly planned: PlannedDownloads
+  private readonly reminders: Reminders
 
   constructor(
     private readonly options: QueueOptions,
@@ -78,6 +81,7 @@ export class VideoQueue {
         schedule: this.schedule.state ?? undefined,
         planned: this.planned.items,
         recording: this.planned.recording,
+        reminders: this.reminders.list(),
       }),
       mayDownload: () => guard.mayDownload(),
       describeHold: (id) => this.describeHold(id),
@@ -113,6 +117,12 @@ export class VideoQueue {
     this.planned = new PlannedDownloads(options, readings, downloads, guard, {
       additions: this.additions,
       hold: () => this.download.hold(),
+      onChange: () => this.queue.report(),
+      notify,
+    })
+    this.reminders = new Reminders({
+      settings: options.settings,
+      items: () => options.queue.list(),
       onChange: () => this.queue.report(),
       notify,
     })
@@ -169,6 +179,19 @@ export class VideoQueue {
     return this.queue.state()
   }
 
+  /** The user wants to hear about the videos of a site that wait after a bot check. */
+  remind(input: RequestInput<'queue:remind'>): QueueState {
+    this.reminders.set(input)
+    return this.queue.state()
+  }
+
+  /** The system has called Grabmux, because it is time for something. */
+  look(): void {
+    this.schedule.look(true)
+    this.planned.look()
+    this.reminders.look()
+  }
+
   start(): QueueState {
     this.schedule.startedByHand()
     this.queue.start()
@@ -208,26 +231,12 @@ export class VideoQueue {
 
   /** Changes one of them, those of one list, or all that wait. */
   change(input: RequestInput<'queue:change'>): QueueChangeReply {
-    const { id, groupId, quality, subtitles, replacesAll } = input
-    const waiting = this.queue
-      .state()
-      .items.filter((item) => item.state === 'waiting' && (!groupId || item.groupId === groupId))
-    const ids = id === null ? waiting.map((item) => item.id) : [id]
+    const { quality } = input
     const container = this.options.settings.get().defaultContainer
-    const changed = this.queue.change(ids, (item) => {
+    const changed = this.queue.change(idsToChange(input, this.queue.state().items), (item) => {
       const known = this.details.find(item.id)
       const usable = known ? usableQuality(quality, known.details, container) : quality
-      if (id !== null) return { quality: usable, subtitles }
-      const { part } = item.quality
-      if (replacesAll) {
-        const isWithout = isMusic(siteOf(item.videoId))
-        return {
-          quality: part ? withOwnPieces(usable, { part }) : usable,
-          subtitles: isWithout ? undefined : subtitles,
-        }
-      }
-      // The part, the chapters and the subtitles belong to one video.
-      return { quality: withOwnPieces(usable, item.quality), subtitles: item.subtitles }
+      return changedChoice(input, item, usable)
     })
     return { queue: this.queue.state(), isChanged: changed > 0 }
   }
@@ -260,6 +269,7 @@ export class VideoQueue {
   close(): void {
     this.schedule.close()
     this.planned.close()
+    this.reminders.close()
     this.queue.close()
   }
 

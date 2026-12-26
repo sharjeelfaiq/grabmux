@@ -22,12 +22,18 @@ const botChecksSchema = z.partialRecord(
     at: z.number(),
     /** No sign-in was saved, so one can be offered. */
     signIn: z.literal('none').optional(),
+    /** When the user wants to hear about it again, see queue/reminders.ts. */
+    remindAt: z.number().optional(),
+    isReminded: z.literal(true).optional(),
   }),
 )
 type BotChecks = z.infer<typeof botChecksSchema>
 
 /** Reads and saves settings. A value that no longer makes sense uses its default. */
 export class SettingsStore {
+  /** The queue shows what depends on the bot checks. */
+  whenBotChecksChange: () => void = () => undefined
+
   constructor(
     private readonly database: Database,
     readonly usualSaveFolder: string,
@@ -95,6 +101,7 @@ export class SettingsStore {
 
   set botChecks(checks: BotChecks) {
     this.save({ [BOT_CHECKS]: checks })
+    this.whenBotChecksChange()
   }
 
   /** When the queue starts by itself, see schedule.ts. */

@@ -13,6 +13,7 @@ import {
   type FailedDownload,
   type FinishedDownload,
 } from '@shared/ui/download-store'
+import { keepVideo } from '@shared/ui/bot-check'
 import { SAVED_NOTES } from '@shared/ui/progress-text'
 import { useVideoStore } from '@shared/ui/video-store'
 
@@ -124,6 +125,7 @@ function Failed({ download }: { download: FailedDownload }) {
           changeLink('', true)
           document.getElementById('link')?.focus()
         }}
+        keep={() => keepVideo(video.id, download.choice)}
         onMergeAgain={canMergeAgain ? () => void mergeAgain() : undefined}
         onDeleteFiles={canMergeAgain ? () => void deleteFiles() : undefined}
       />

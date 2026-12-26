@@ -25,6 +25,7 @@ test('says that YouTube may hold back better versions, and reads once without th
       dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [file] })
     }, file)
     await pasteLink(page, linkOf('blocked_001'))
+    await button(page, 'Other things to try').click()
     await button(page, 'Use a YouTube sign-in').click()
     await button(page, 'Choose the file').click()
     await expect(page.getByRole('dialog', { name: /sign-in/ })).toHaveCount(0)

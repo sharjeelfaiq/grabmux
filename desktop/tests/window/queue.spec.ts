@@ -150,7 +150,7 @@ test('explains why the queue stopped at the bot check', async () => {
 
   await changeList()
   await press('Remove: Blocked video')
-  await problem.getByRole('button', { name: 'Try anyway' }).click()
+  await problem.getByRole('button', { name: 'Try again' }).click()
   await expect(savedTiles(page)).toContainText(['Second video', 'First video'])
   await expect(problem).toHaveCount(0)
 })

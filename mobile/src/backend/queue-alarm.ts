@@ -1,4 +1,5 @@
 import type { QueueState } from '@shared/api'
+import { reminderNotice } from '@shared/backend/queue/reminders'
 import { AWAKE_BEFORE_MS } from '@platform/system'
 import { AppState } from 'react-native'
 import engine from '../../modules/grabmux-engine'
@@ -17,13 +18,18 @@ const STREAM = {
 /** Lets Android call Grabmux at the time of the queue, or of a stream that has not started yet. */
 export class QueueAlarm {
   private alarm: (typeof QUEUE & { at: number }) | null = null
+  private remindsAt: number | null = null
 
   constructor(
     /** Begins what is due. Answers whether there is work now. */
     private readonly start: () => boolean,
     /** When Grabmux looks for a stream again. */
     private readonly nextLook: () => number | undefined,
+    /** Whether the user wants notifications. */
+    private readonly mayRemind: () => boolean,
   ) {
+    // Grabmux itself finds out what is due.
+    engine.addListener('onReminder', () => void this.start())
     engine.addListener('onAlarm', ({ mayStart }) => {
       if (mayStart || AppState.currentState === 'active') return this.ring()
       const { reminder, body } = this.alarm ?? QUEUE
@@ -31,7 +37,8 @@ export class QueueAlarm {
     })
   }
 
-  update({ schedule }: QueueState): void {
+  update({ schedule, reminders = [] }: QueueState): void {
+    this.setReminder(reminders)
     const look = this.nextLook()
     const alarms: NonNullable<typeof this.alarm>[] = []
     if (schedule?.phase === 'waiting') alarms.push({ at: schedule.startAt, ...QUEUE })
@@ -52,6 +59,16 @@ export class QueueAlarm {
   /** Android has begun the work with a notification. Without a download, it has to end. */
   ring(): void {
     if (!this.start()) void engine.endWork().catch(() => undefined)
+  }
+
+  private setReminder(reminders: NonNullable<QueueState['reminders']>): void {
+    const [next] = reminders
+      .filter(({ isDue }) => !isDue && this.mayRemind())
+      .sort((one, other) => one.at - other.at)
+    if ((next?.at ?? null) === this.remindsAt) return
+    this.remindsAt = next?.at ?? null
+    const { title, body } = reminderNotice(next?.site ?? 'youtube')
+    void engine.setReminder(this.remindsAt, title, body).catch(() => undefined)
   }
 
   private set(): void {

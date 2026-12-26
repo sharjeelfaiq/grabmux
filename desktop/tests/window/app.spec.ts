@@ -95,6 +95,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'readClipboard',
       'readDetails',
       'readListVideo',
+      'remindOfQueue',
       'removeFailed',
       'removeFromHistory',
       'removeFromQueue',

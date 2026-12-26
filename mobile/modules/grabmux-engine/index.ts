@@ -56,6 +56,8 @@ type Events = {
   onInstallProblem: (event: { problem: string }) => void
   /** It is time for the queue. Without an exact alarm, Android lets no work start behind other apps. */
   onAlarm: (event: { mayStart: boolean }) => void
+  /** It is time for a reminder, and Grabmux decides what to show. */
+  onReminder: () => void
 }
 
 declare class GrabmuxEngine extends NativeModule<Events> {
@@ -176,6 +178,11 @@ declare class GrabmuxEngine extends NativeModule<Events> {
    * shown while Grabmux works, and the reminder if Android does not let it.
    */
   setAlarm(at: number | null, title: string, reminder: string, body: string): Promise<void>
+  /**
+   * Shows this notification at that time if Grabmux is closed, and calls onReminder otherwise. Null takes
+   * it back.
+   */
+  setReminder(at: number | null, title: string, body: string): Promise<void>
   /** A notification that stays while Grabmux waits for something. Null takes it away. */
   showWaiting(text: string | null): Promise<void>
   /** Whether an alarm has opened the app just now. */
