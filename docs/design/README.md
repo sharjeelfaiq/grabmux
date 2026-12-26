@@ -74,6 +74,32 @@ Grabmux follows the light or dark setting of the device. Settings can choose one
   test checks this.
 - Text on yellow is always `#121512`. Yellow never carries meaning alone.
 
+## Motion
+
+The owner asked for it on 2026-12-26 (GM-251 to GM-258). Motion helps people understand where something
+came from and where it went. It is never a game or a decoration: nothing bounces, goes past its place or
+celebrates, and what explains nothing stays still.
+
+The same action moves in the same way in both apps, and each app has the times and curves of its system:
+Microsoft's Fluent on Windows and Google's Material on Android.
+
+| Name  | Windows            | Android             | Used for                                         |
+| ----- | ------------------ | ------------------- | ------------------------------------------------ |
+| Fade  | `83 ms`            | `100 ms`            | Colours, and what only appears                   |
+| Short | `167 ms`           | `200 ms`            | Small things, and everything that leaves         |
+| Long  | `250 ms`           | `300 ms`            | What crosses a large part of the window          |
+| Comes | `0, 0, 0, 1`       | `0.05, 0.7, 0.1, 1` | The curve of what comes or leaves: fast at first |
+| Moves | `0.55, 0.55, 0, 1` | `0.2, 0, 0, 1`      | The curve of what goes from one place to another |
+
+- The values are in `desktop/src/renderer/src/motion.css` and `mobile/src/ui/motion.ts`. Tests compare
+  them with this table.
+- When the device asks for less motion, nothing moves. On Windows that is "Animation effects", and on
+  Android "Remove animations".
+- A motion never holds anything up. The app does its work first, and a press counts while something moves.
+- These stay still: what is pointed at, problems, words and numbers, and the page while it scrolls.
+- Only the place and the transparency move, and colours change, because the graphics chip can do that
+  without slowing a download.
+
 ## The website
 
 The owner asked for the look of the apps on 2026-12-26 (GM-247). It replaces the one of GM-077.
@@ -109,7 +135,8 @@ without a border. It follows the light or dark setting of the visitor.
   screen at 150% scaling. The phone screens fit from 320 dp to a tablet, upright and sideways.
 - Corners: 6 px for words on a picture, 8 px for what can be pressed, 12 px for pictures and groups,
   20 px for panels.
-- No icons where a word works. Nothing moves, grows or glows when pointed at. Only colours change.
+- No icons where a word works. Nothing moves, grows or glows when pointed at. Only colours change. What
+  moves otherwise is under [Motion](#motion).
 - One yellow button for the main action of a place, and none where there is no main action.
 - In the panel of a video, the save folder and the Download button stay in view at every size.
 - The progress is a yellow line that crosses the picture of the video, with the percentage as text.

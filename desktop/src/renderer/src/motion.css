@@ -1,0 +1,23 @@
+/* How things move, from docs/design. A test compares the times and curves with that page. */
+@theme static {
+  --ease-comes: cubic-bezier(0, 0, 0, 1);
+  --ease-moves: cubic-bezier(0.55, 0.55, 0, 1);
+  /* Colours, and what only appears. */
+  --motion-fade: 83ms;
+  /* Small things, and everything that leaves. */
+  --motion-short: 167ms;
+  /* What crosses a large part of the window. */
+  --motion-long: 250ms;
+}
+
+/* "Animation effects" is off in Windows. Every part of the app keeps to it through this one rule, and
+   what code moves asks hasMotion() first. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

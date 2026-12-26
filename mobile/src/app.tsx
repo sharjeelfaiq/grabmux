@@ -35,6 +35,7 @@ import { TextPage } from './pages/text-page'
 import { useStatusStore } from './store/status-store'
 import { showText, useTextStore } from './store/text-store'
 import { useColours } from './ui/colours'
+import { watchMotion } from './ui/motion'
 
 const PAGES: Record<Page, ComponentType> = {
   home: HomePage,
@@ -88,6 +89,7 @@ function useConnections(): void {
   }, [loadSettings])
 
   useEffect(loadAtStart, [])
+  useEffect(watchMotion, [])
 
   // The user tapped a notification.
   useEffect(
