@@ -2,8 +2,8 @@
 # Installs the app on the running emulator, opens it once and looks for its first screen.
 set -euo pipefail
 app=app.grabmux.dev
-# The field for a link, which only the first screen has.
-first='content-desc="Video link"'
+# The button beside the bar, which only the main pages have.
+first='="Paste"'
 mkdir -p test-results
 adb install -r dist/grabmux-test-emulator.apk
 adb logcat -c
