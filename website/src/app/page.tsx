@@ -1,31 +1,34 @@
-import { AppPicture, PhonePicture } from '@/components/app-picture'
+import { BothApps } from '@/components/both-apps'
+import { DownloadButtons } from '@/components/download-buttons'
+import { Hero } from '@/components/hero'
 import { JoiningLines, LinesFromAbove } from '@/components/joining-lines'
 import { Page } from '@/components/page'
-import { DownloadButtons } from '@/components/download-buttons'
-import { OpenField } from '@/components/open-field'
-import { Bullets, PermissionRule, Row, Rows, TextLink } from '@/components/parts'
+import { Bullets, Row, Rows, TextLink } from '@/components/parts'
+import { SiteTiles } from '@/components/site-tiles'
 import { Tour } from '@/components/tour'
 import { formatBytes } from '@app/format-bytes'
-import { outage } from '@/lib/outage'
 import {
   ADDRESS,
   android,
   APP_NAME,
+  hasMoreSites,
   hasSites,
   isAndroidAhead,
+  isBothNew,
   newest,
   pageMetadata,
   PROJECT,
+  shownSites,
+  systems,
 } from '@/lib/site'
 
-const systems = android ? 'Windows 11 and Android' : 'Windows 11'
 const device = android ? 'PC or phone' : 'PC'
 
-const description = `Grabmux is a free app for ${systems}. Paste the link of a public YouTube video that you own or may save, choose the quality, and it saves the file to your ${device}.`
+const description = `Grabmux is a free app for ${systems}. Paste the link of a public ${hasMoreSites ? 'video from YouTube, TikTok or another site' : 'YouTube video'} that you own or may save, choose the quality, and it saves the file to your ${device}.`
 
 export const metadata = pageMetadata({
   path: '/',
-  title: `Grabmux for ${systems}: save your YouTube videos as files`,
+  title: `Grabmux for ${systems}: save ${isBothNew ? 'public' : 'your YouTube'} videos as files`,
   description,
 })
 
@@ -55,64 +58,7 @@ export default function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(FACTS).replace(/</g, '\\u003c') }}
       />
 
-      <div
-        className={`${WIDTH} grid gap-x-14 gap-y-10 pb-20 lg:grid-cols-[minmax(0,6fr)_minmax(0,7fr)] lg:pb-28`}
-      >
-        <div className="pt-12 md:pt-16 lg:pt-20">
-          <h1 className="title-page">Save your YouTube videos and Shorts to your {device}</h1>
-          <p className="mt-6 max-w-[46ch] text-[20px] leading-normal text-muted-foreground">
-            Grabmux is a free app for {systems}. Paste a link, choose the quality, and get one file
-            in up to the best quality that YouTube offers for the video.
-          </p>
-          <div className="mt-8">
-            <DownloadButtons />
-          </div>
-          <p className="mt-4 max-w-[60ch] text-[15px] text-muted-foreground">
-            {android ? (
-              <>
-                Windows: version {newest.version}, {formatBytes(newest.bytes)}, for 64-bit Windows
-                11. Windows 10 has not been tested. Android: version {android.version},{' '}
-                {formatBytes(android.bytes)}, for Android 10 or newer, tested on only one real phone
-                so far. No account needed. There is no version for iPhones or Macs.
-              </>
-            ) : (
-              <>
-                Version {newest.version}, {formatBytes(newest.bytes)}, no account needed. It runs on
-                PCs with 64-bit Windows 11, not on phones or Macs. Windows 10 has not been tested.
-              </>
-            )}
-          </p>
-          {hasSites && (
-            <div className="mt-7">
-              <OpenField systems={systems} />
-            </div>
-          )}
-          <div className="mt-7">
-            <PermissionRule />
-          </div>
-        </div>
-        <div>
-          <LinesFromAbove
-            className={`mx-auto -mb-px block h-[180px] md:h-[240px] ${outage ? 'lg:h-[330px]' : 'lg:-mt-[72px] lg:h-[402px]'}`}
-          />
-          <div className="relative">
-            <AppPicture
-              screen="downloading"
-              isFirst
-              alt={
-                hasSites
-                  ? 'Grabmux while it downloads a video by NASA. It shows 42 percent, the speed and the time left. Beside it are the videos that come next.'
-                  : 'Grabmux while it downloads a video by NASA. It shows 42 percent, the speed and the time left, and two lines for video and audio that join into one.'
-              }
-            />
-            {android && (
-              <div className="absolute top-[34%] right-[5%] w-[34%] max-lg:hidden">
-                <PhonePicture alt="Grabmux for Android while it downloads the same video. It shows 63 percent." />
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+      <Hero />
 
       <section className="bg-muted">
         <div className={`${WIDTH} py-16 lg:py-24`}>
@@ -121,21 +67,24 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className={`${WIDTH} py-16 lg:py-24`}>
-        <div className="rounded-xl bg-primary px-6 py-10 text-primary-foreground md:px-12 md:py-14 lg:px-16">
+      {android && <BothApps app={android} />}
+
+      <section className="bg-muted">
+        <div className={`${WIDTH} py-16 lg:py-24`}>
           <div className="mb-12 grid gap-x-14 gap-y-5 lg:grid-cols-2 lg:items-end">
             <h2 className="title-part">Picture and sound become one file</h2>
             <p>
-              YouTube keeps its best picture and its best sound apart. Grabmux downloads both, joins
-              them and converts nothing, so the file holds exactly what YouTube sent. Then it checks
-              the file for picture, sound and length before it tells you that it is saved.
+              {hasSites ? 'YouTube and many other sites keep their' : 'YouTube keeps its'} best
+              picture and {hasSites ? 'their' : 'its'} best sound apart. Grabmux downloads both,
+              joins them and converts nothing, so the file holds exactly what the site sent. Then it
+              checks the file for picture, sound and length before it tells you that it is saved.
             </p>
           </div>
           <JoiningLines />
         </div>
       </section>
 
-      <div className={`${WIDTH} grid gap-x-14 gap-y-16 pb-16 lg:grid-cols-2 lg:pb-24`}>
+      <div className={`${WIDTH} grid gap-x-14 gap-y-16 py-16 lg:grid-cols-2 lg:py-24`}>
         <section>
           <h2 className="mb-8 title-part">What it saves</h2>
           <Rows>
@@ -155,6 +104,27 @@ export default function HomePage() {
             <Row isNarrow level={3} name="Subtitles">
               <p>In the languages you choose, beside the video or inside it.</p>
             </Row>
+            {isBothNew && (
+              <>
+                <Row isNarrow level={3} name="Playlists and channels">
+                  <p>
+                    Choose the videos you want. They get a folder of their own, and the queue goes
+                    on where it was after a restart.
+                  </p>
+                </Row>
+                <Row isNarrow level={3} name="A part of a video">
+                  <p>
+                    Set a start and an end, take single chapters, or save each chapter as a file.
+                  </p>
+                </Row>
+                <Row isNarrow level={3} name="Streams that are still running">
+                  <p>
+                    Record from now on, from YouTube, Twitch, Kick, TikTok and Facebook. “Stop and
+                    save” ends it.
+                  </p>
+                </Row>
+              </>
+            )}
             <Row isNarrow level={3} name="Several videos in a row">
               <p>
                 Paste up to 100 links at once. The queue saves them one after another, and one video
@@ -170,43 +140,56 @@ export default function HomePage() {
           </Rows>
         </section>
 
-        <section>
-          <h2 className="mb-8 title-part">What it does not do</h2>
-          <Rows>
-            <Row isNarrow level={3} name="Videos it leaves alone">
-              <Bullets>
-                <li>Private, members-only and purchased videos</li>
-                <li>Copy-protected (DRM) videos</li>
-                <li>Whole playlists, channels and live streams</li>
-                {!hasSites && (
-                  <li>
-                    {isAndroidAhead ? 'On Windows, videos' : 'Videos'} from sites other than YouTube
-                    {isAndroidAhead && (
-                      <>
-                        . The Android app saves from{' '}
-                        <TextLink href="/sites">TikTok, Facebook and Instagram</TextLink> too
-                      </>
-                    )}
-                  </li>
-                )}
-              </Bullets>
-            </Row>
-            <Row isNarrow level={3} name="YouTube’s bot check">
-              <p>
-                YouTube may ask for proof that you are not a bot. Grabmux cannot prevent this, and
-                on some connections it can stop every video.{' '}
-                <TextLink href="/help/bot-check">What you can do then</TextLink>
+        <div className="space-y-16">
+          {hasMoreSites && (
+            <section>
+              <h2 className="title-part">Works with {shownSites.length} sites</h2>
+              <p className="mt-5 mb-8 max-w-[56ch] text-muted-foreground">
+                Choose one to see what works there and when we last tried it. Grabmux does not
+                belong to any of them, and none has approved it.
               </p>
-            </Row>
-            <Row isNarrow level={3} name="Collecting data">
-              <p>
-                Grabmux has no server, no account and no telemetry. Your settings, queue and history
-                stay on your {device}.{' '}
-                <TextLink href="/privacy">What it contacts, and why</TextLink>
-              </p>
-            </Row>
-          </Rows>
-        </section>
+              <SiteTiles />
+            </section>
+          )}
+          <section>
+            <h2 className="mb-8 title-part">What it does not do</h2>
+            <Rows>
+              <Row isNarrow level={3} name="Videos it leaves alone">
+                <Bullets>
+                  <li>Private, members-only and purchased videos</li>
+                  <li>Copy-protected (DRM) videos</li>
+                  {!isBothNew && <li>Whole playlists, channels and live streams</li>}
+                  {!hasSites && (
+                    <li>
+                      {isAndroidAhead ? 'On Windows, videos' : 'Videos'} from sites other than
+                      YouTube
+                      {isAndroidAhead && (
+                        <>
+                          . The Android app saves from{' '}
+                          <TextLink href="/sites">TikTok, Facebook and Instagram</TextLink> too
+                        </>
+                      )}
+                    </li>
+                  )}
+                </Bullets>
+              </Row>
+              <Row isNarrow level={3} name="YouTube’s bot check">
+                <p>
+                  YouTube may ask for proof that you are not a bot. Grabmux cannot prevent this, and
+                  on some connections it can stop every video.{' '}
+                  <TextLink href="/help/bot-check">What you can do then</TextLink>
+                </p>
+              </Row>
+              <Row isNarrow level={3} name="Collecting data">
+                <p>
+                  Grabmux has no server, no account and no telemetry. Your settings, queue and
+                  history stay on your {device}.{' '}
+                  <TextLink href="/privacy">What it contacts, and why</TextLink>
+                </p>
+              </Row>
+            </Rows>
+          </section>
+        </div>
       </div>
 
       <section className="overflow-hidden bg-muted">
@@ -223,7 +206,7 @@ export default function HomePage() {
               <TextLink href="/reliability">See the test results</TextLink>
             </p>
             <div className="mt-8">
-              <DownloadButtons isOnGrey />
+              <DownloadButtons />
             </div>
             <p className="mt-4 max-w-[58ch] text-[15px]">
               Download only videos you own or have permission to save.

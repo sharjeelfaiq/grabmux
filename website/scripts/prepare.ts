@@ -5,7 +5,7 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import sharp from 'sharp'
-import { picturesOf } from '../src/lib/pictures.ts'
+import { phonePicture, picturesOf, type Screen } from '../src/lib/pictures.ts'
 import { readReleases } from '../src/lib/releases.ts'
 
 const website = path.join(import.meta.dirname, '..')
@@ -94,22 +94,25 @@ for (const [screen, { file, small }] of Object.entries(shown)) {
   }
 }
 
-// The Android app has the new design since its first version.
 if (releases.android) {
-  for (const theme of ['light', 'dark']) {
-    await copyFile(
-      path.join(design, `new/phone-${theme}-downloading.webp`),
-      path.join(pictures, `${theme}-phone.webp`),
-    )
+  for (const screen of Object.keys(shown) as Screen[]) {
+    for (const theme of ['light', 'dark']) {
+      await copyFile(
+        path.join(design, phonePicture(theme, screen)),
+        path.join(pictures, `${theme}-${screen}-phone.webp`),
+      )
+    }
   }
 }
 
-/** The picture of a shared link: the logo and the real app, without words to translate. */
-const app = await sharp(path.join(design, shown.downloading.file('light')))
-  .resize({ width: 840 })
-  .extend({ top: 2, bottom: 2, left: 2, right: 2, background: '#121512' })
-  .png()
-  .toBuffer()
+/** The picture of a shared link: the logo and the real apps, without words to translate. */
+const framed = (file: string, width: number) =>
+  sharp(path.join(design, file))
+    .resize({ width })
+    .extend({ top: 2, bottom: 2, left: 2, right: 2, background: '#121512' })
+    .png()
+    .toBuffer()
+const app = await framed(shown.downloading.file('light'), 840)
 await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#ffc629' } })
   .composite([
     { input: await logoAt(196).png().toBuffer(), left: 72, top: 217 },
@@ -118,6 +121,9 @@ await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#ffc
       left: 340,
       top: 60,
     },
+    ...(releases.android
+      ? [{ input: await framed(phonePicture('light', 'downloading'), 236), left: 910, top: 98 }]
+      : []),
   ])
   .jpeg({ quality: 88 })
   .toFile(path.join(website, 'public/share.jpg'))

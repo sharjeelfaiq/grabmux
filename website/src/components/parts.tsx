@@ -84,28 +84,13 @@ export function PermissionRule() {
   )
 }
 
-const BUTTON = 'inline-block rounded-md px-6 py-4 text-[18px] leading-tight font-semibold'
-const YELLOW = 'bg-primary text-primary-foreground hover:bg-primary-hover'
-const YELLOW_ON_TOUCH = 'pointer-coarse:bg-primary pointer-coarse:text-primary-foreground'
-
-interface MainButtonProps {
-  href: string
-  /** With two apps, the yellow one is for the kind of device that the reader uses. */
-  system?: 'Windows' | 'Android'
-  isOnGrey?: boolean
-  children: ReactNode
-}
-
-/** One yellow button for the main action of a page. */
-export function MainButton({ href, system, isOnGrey, children }: MainButtonProps) {
-  const plain = isOnGrey ? 'bg-background hover:bg-muted-hover' : 'bg-muted hover:bg-muted-hover'
-  const plainOnTouch = isOnGrey ? 'pointer-coarse:bg-background' : 'pointer-coarse:bg-muted'
-  const look = {
-    Windows: `${YELLOW} ${plainOnTouch} pointer-coarse:text-foreground`,
-    Android: `${plain} ${YELLOW_ON_TOUCH}`,
-  }
+/** Yellow, for the main action. The two apps are the same action, so both buttons look the same. */
+export function MainButton({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} className={`${BUTTON} ${system ? look[system] : YELLOW}`}>
+    <a
+      href={href}
+      className="inline-block rounded-md bg-primary px-6 py-4 text-[18px] leading-tight font-semibold text-primary-foreground hover:bg-primary-hover"
+    >
       {children}
     </a>
   )

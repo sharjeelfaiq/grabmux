@@ -299,7 +299,6 @@ test('the keyboard reaches the content first and shows where it is', async ({
   await expect(skip).toBeInViewport()
   await page.keyboard.press('Enter')
   await expect(page.locator('main')).toBeFocused()
-  if (android) await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
   const button = page.getByRole('link', { name: `Download Grabmux ${newest.version}`, exact: true })
   await expect(button).toBeFocused()

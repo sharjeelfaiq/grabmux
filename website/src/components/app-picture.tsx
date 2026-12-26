@@ -1,4 +1,4 @@
-import { picturesOf, type Screen } from '@/lib/pictures'
+import { PHONE_SIZE, picturesOf, type Screen } from '@/lib/pictures'
 import { newest } from '@/lib/site'
 
 interface AppPictureProps {
@@ -36,18 +36,17 @@ export function AppPicture({ screen, alt, isFirst }: AppPictureProps) {
   )
 }
 
-/** The Android app beside the one for Windows. A phone gets it in place of that. */
-export function PhonePicture({ alt }: { alt: string }) {
+/** The same screen of the Android app. */
+export function PhonePicture({ screen, alt, isFirst }: AppPictureProps) {
   return (
     <picture>
-      <source media={DARK} srcSet="/pictures/dark-phone.webp" />
+      <source media={DARK} srcSet={`/pictures/dark-${screen}-phone.webp`} />
       <img
-        src="/pictures/light-phone.webp"
-        width={412}
-        height={892}
+        src={`/pictures/light-${screen}-phone.webp`}
+        {...PHONE_SIZE}
         alt={alt}
-        loading="lazy"
-        className="block h-auto w-full rounded-xl border border-border outline-8 outline-background"
+        loading={isFirst ? undefined : 'lazy'}
+        className="block h-auto w-full rounded-xl border border-border"
       />
     </picture>
   )

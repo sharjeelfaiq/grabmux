@@ -1,8 +1,10 @@
 import { SITES, type KnownSite } from '@app/sites'
-import { brokenText, SITE_FACTS, triedText } from '@app/site-list'
+import { brokenText, triedText } from '@app/site-list'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, TextLink, TextPage } from '@/components/parts'
+import { SiteTiles } from '@/components/site-tiles'
 import { android, newest, pageMetadata, PUBLISHED_SITES, shownSites } from '@/lib/site'
+import { factsOf } from '@/lib/site-facts'
 
 export const metadata = pageMetadata({
   path: '/sites',
@@ -29,21 +31,13 @@ export default function SitesPage() {
         }
       >
         {shownSites.length > 1 && (
-          <nav aria-label="Sites" className="mb-12 flex flex-wrap gap-2">
-            {shownSites.map((site) => (
-              <a
-                key={site}
-                href={`#${site}`}
-                className="rounded-md bg-muted px-4 py-2.5 text-[16px] font-semibold hover:bg-muted-hover"
-              >
-                {SITES[site]}
-              </a>
-            ))}
-          </nav>
+          <div className="mb-12">
+            <SiteTiles />
+          </div>
         )}
         <Rows>
           {shownSites.map((site) => {
-            const { works, not, signIn } = SITE_FACTS[site]
+            const { works, not, signIn } = factsOf(site)
             const broken = brokenText(site)
             return (
               <Row key={site} id={site} name={SITES[site]}>

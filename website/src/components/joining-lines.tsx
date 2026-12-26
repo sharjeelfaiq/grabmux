@@ -12,6 +12,22 @@ export function LinesFromAbove({ className }: { className?: string }) {
   )
 }
 
+/** The same lines with a stem that fills its place, down to the picture below it. */
+export function LinesInto({ className }: { className?: string }) {
+  return (
+    <div aria-hidden className={className}>
+      <svg width="234" height="100%" className="block">
+        <path
+          d="M26 0V96L117 174L208 96V0M117 160V2000"
+          fill="none"
+          className="stroke-primary"
+          strokeWidth="52"
+        />
+      </svg>
+    </div>
+  )
+}
+
 /** Picture and sound become one file, with the lines of the logo. */
 export function JoiningLines() {
   return (
@@ -21,7 +37,11 @@ export function JoiningLines() {
         <span>Audio</span>
       </div>
       <svg viewBox="0 0 800 200" fill="none" className="block w-full">
-        <path d="M0 26H420L520 100L420 174H0M500 100H800" stroke="currentColor" strokeWidth="52" />
+        <path
+          d="M0 26H420L520 100L420 174H0M500 100H800"
+          className="stroke-primary"
+          strokeWidth="52"
+        />
       </svg>
       <span className="leading-none font-bold md:text-[22px]">One file</span>
     </div>

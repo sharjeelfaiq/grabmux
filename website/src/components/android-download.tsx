@@ -1,26 +1,12 @@
-import { Copied, MainButton, Row, Rows, Steps, TextLink } from '@/components/parts'
-import { formatBytes } from '@app/format-bytes'
+import { Copied, Row, Rows, Steps, TextLink } from '@/components/parts'
 import type { AppFile } from '@/lib/releases'
-import { dayText, FEEDBACK_PAGE } from '@/lib/site'
+import { FEEDBACK_PAGE } from '@/lib/site'
 
-/** Everything about getting the Android app. Shown once its first version is published. */
+/** What to know about the Android app. Shown once its first version is published. */
 export function AndroidDownload({ app }: { app: AppFile }) {
   return (
-    <section id="android" className="mt-20">
-      <h2 className="title-part">For Android</h2>
-      <p className="mt-4 max-w-[56ch] text-[20px] leading-normal text-muted-foreground">
-        Free, for 64-bit phones and tablets with Android 10 or newer.
-      </p>
-      <div className="mt-7 mb-14">
-        <MainButton href={app.url} system="Android">
-          Download Grabmux {app.version} for Android
-        </MainButton>
-        <p className="mt-3 text-[15px] text-muted-foreground">
-          {formatBytes(app.bytes)}, published on{' '}
-          <time dateTime={app.publishedAt}>{dayText(app.publishedAt)}</time>. The file comes
-          straight from GitHub.
-        </p>
-      </div>
+    <section className="mt-20">
+      <h2 className="mb-8 title-part">On Android</h2>
       <Rows>
         <Row level={3} name="It is new">
           <p>

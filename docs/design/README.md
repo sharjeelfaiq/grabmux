@@ -79,18 +79,19 @@ Grabmux follows the light or dark setting of the device. Settings can choose one
 The owner asked for the look of the apps on 2026-12-26 (GM-247). It replaces the one of GM-077.
 
 https://grabmux.app belongs to the apps: the same logo, colours, typeface, corners and buttons
-without a border, and one yellow button for the main action. It follows the light or dark setting of
-the visitor.
+without a border. It follows the light or dark setting of the visitor.
 
+- Both apps have the same place everywhere: both pictures on the first screen and in each step, one
+  half each on the download page, and a comparison line by line. Getting one app or the other is the
+  same action, so both buttons are yellow. Until an Android version is published, only Windows is shown.
 - Figtree is stored in `website/fonts` with its SIL Open Font License. Titles are large and bold.
 - The two joining lines of the logo are the main motif, as on the first screen of the apps. They come
-  from the top edge of each page. On the start page they run into the picture of the app, and they
+  from the top edge of each page. On the start page they run into the picture of the phone, and they
   explain that picture and sound become one file.
-- The start page shows the three steps with the real screen of each. The visitor chooses one, and the
-  chosen one is black, or white in the dark, like a chosen quality in the apps. It needs no script.
+- The start page shows the three steps with the real screens of both apps. The visitor chooses one, as
+  between "Video" and "Audio only" in the apps. It needs no script.
 - Lists have a name on the left and its meaning on the right.
-- The pictures are the real ones of the published version. Phones get a part of them. The picture of
-  the Android app appears with its first published version.
+- The pictures are the real ones of the published versions. Phones get a part of those of the PC.
 - No icon sets, no rows of equal cards, no badges and nothing that moves.
 - One picture is missing: the real Windows warning about the installer, for the download page. It
   has to be taken on a PC with Windows 11, with nothing private in view. Until then the page

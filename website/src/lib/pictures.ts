@@ -25,6 +25,11 @@ const now = (screen: string, small: Picture['small']): Picture => ({
   small,
 })
 
+/** The Android app has had the new design from its first version on. */
+export const PHONE_SIZE: Size = { width: 412, height: 892 }
+export const phonePicture = (theme: string, screen: Screen) =>
+  `new/phone-${theme}-${screen === 'start' ? 'first' : screen}.webp`
+
 /** The pictures that look like the newest published version. */
 export const picturesOf = (version: string): Record<Screen, Picture> =>
   isSinceSites(version)
