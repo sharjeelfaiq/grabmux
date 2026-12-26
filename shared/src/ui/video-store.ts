@@ -52,6 +52,8 @@ interface VideoStore extends Choices {
   pasteLink: () => Promise<void>
   /** Takes over pasted text with several links. False for everything else. */
   pasteSeveral: (text: string) => boolean
+  /** Shows the links of a file, or a sentence about what is wrong with it. */
+  showLinks: (found: SeveralLinks | string) => void
   /** The videos of a post that the user wants, by their names. At first, all of them. */
   parts: string[]
   choosePart: (id: string, isWanted: boolean) => void
@@ -186,16 +188,22 @@ export const useVideoStore = create<VideoStore>((set, get) => {
         // The same link twice is one link.
         get().changeLink(only, true)
       } else {
-        // Also stops the reading of an earlier link.
-        get().changeLink('', true)
-        useAppStore.getState().openPage('home')
-        set({
-          state: { status: 'several', found },
-          leavesOutSaved: false,
-          ...startingChoices(null),
-        })
+        get().showLinks(found)
       }
       return true
+    },
+
+    showLinks: (found) => {
+      // Also stops the reading of an earlier link.
+      get().changeLink('', true)
+      useAppStore.getState().openPage('home')
+      if (typeof found === 'string') return set({ state: { status: 'rejected', message: found } })
+      set({
+        state: { status: 'several', found },
+        // Someone who keeps a list in a file wants only what is new in it.
+        leavesOutSaved: found.file !== undefined,
+        ...startingChoices(null),
+      })
     },
 
     leavesOutSaved: false,

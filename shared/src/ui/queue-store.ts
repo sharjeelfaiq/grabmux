@@ -36,7 +36,7 @@ interface QueueStore {
   /** Adds several videos of a post, or saves them at once. */
   addPost: (videos: Video[], choice: DownloadChoice, start: boolean) => Promise<void>
   /** Adds videos without reading them first, with this preset or with the usual choices. */
-  addLinks: (links: string[], preset?: string | null) => Promise<void>
+  addLinks: (links: string[], preset?: string | null, group?: string) => Promise<void>
   /** Adds the chosen videos of a list as one group. */
   addList: (list: RequestInput<'queue:add-list'>) => Promise<void>
   /** Does something with a whole list. */
@@ -167,8 +167,10 @@ export const useQueueStore = create<QueueStore>((set) => {
       if ((await addKnown(ask, countVideos(videos.length))) && !start) await goOn()
     },
 
-    addLinks: (links, preset) =>
-      addNew(() => grabmux.addLinksToQueue({ links, ...(preset && { preset }) })),
+    addLinks: (links, preset, group) =>
+      addNew(() =>
+        grabmux.addLinksToQueue({ links, ...(preset && { preset }), ...(group && { group }) }),
+      ),
     addList: (list) => addNew(() => grabmux.addListToQueue(list)),
 
     changeGroup: async (input) => {

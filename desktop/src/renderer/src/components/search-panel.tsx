@@ -18,7 +18,7 @@ export function SearchPanel() {
       footer={
         links.length > 0 && (
           <Footer note={<UsualQuality />}>
-            <AddLinksButton links={links} />
+            <AddLinksButton found={{ links }} />
           </Footer>
         )
       }

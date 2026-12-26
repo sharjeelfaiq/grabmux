@@ -2,6 +2,7 @@ import { APP_NAME } from '@shared/app-info'
 import { reportWords } from '@shared/reports'
 import { AppVersion } from '@/components/app-update'
 import { BackupRow } from '@/components/settings/backup'
+import { LinkFileRow } from '@/components/settings/link-file'
 import { EngineVersions } from '@/components/engine-versions'
 import { FeedbackButton, HelpButton } from '@/components/feedback-button'
 import { Row, Rows } from '@/components/rows'
@@ -31,6 +32,7 @@ export function AppSettings() {
       <AppVersion />
       <EngineVersions />
       <BackupRow />
+      <LinkFileRow />
       <Row
         name="Help"
         note="Guides, and what each message of Grabmux means. The help opens in your browser."

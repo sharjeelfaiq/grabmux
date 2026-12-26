@@ -136,10 +136,12 @@ export interface SeveralLinks {
   refused: { text: string; message: string }[]
   /** How many usable links there were beyond the limit. */
   leftOut: number
+  /** Only for links from a file: the name of their group, and how many links it had again. */
+  file?: { name: string; repeated: number }
 }
 
 /** Before the first story, the user is told who may see it. A list goes to the queue without that. */
-function checkInList(line: string): LinkCheck {
+export function checkInList(line: string): LinkCheck {
   const check = checkVideoLink(line)
   const list = readListLink(line)
   if (list) return reject('playlist', `This link opens a ${list.kind}. Paste it on its own.`)

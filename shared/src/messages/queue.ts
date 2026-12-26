@@ -144,8 +144,10 @@ export const queueRequests = {
    */
   'queue:add-links': {
     input: z.strictObject({
-      links: z.array(z.string().max(200)).min(1).max(MAX_LINKS),
+      links: z.array(z.string().max(200)).min(1).max(MAX_FROM_LIST),
       preset: z.string().max(40).optional(),
+      /** The name of the file that they are from. They stay together as one group. */
+      group: z.string().min(1).max(500).optional(),
     }),
     output: queueAddLinksReply,
   },

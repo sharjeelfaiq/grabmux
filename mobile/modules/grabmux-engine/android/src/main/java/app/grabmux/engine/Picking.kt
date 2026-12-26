@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
 import java.io.File
@@ -58,13 +59,38 @@ internal class Picking(private val context: Context) {
     return target.path
   }
 
-  fun text(uri: Uri): String {
-    val file = File(copy(uri, MOST_TEXT))
+  /** The name and the text of a file. */
+  fun text(uri: Uri, most: Int): Map<String, String> {
+    val file = File(copy(uri, most))
     try {
-      if (file.length() > MOST_TEXT) throw IOException("The file is too large")
-      return file.readText()
+      if (file.length() > most) throw IOException("The file is too large")
+      return mapOf("name" to nameOf(uri), "text" to decode(file.readBytes()))
     } finally {
       file.delete()
+    }
+  }
+
+  /** One that another app shared. Only the other app's own files, never a path inside this app. */
+  fun shared(address: String, most: Int): Map<String, String> {
+    val uri = Uri.parse(address)
+    val isOwn = uri.authority.orEmpty().startsWith(context.packageName)
+    if (uri.scheme != "content" || isOwn) throw IOException("Only files of other apps can be opened")
+    return text(uri, most)
+  }
+
+  private fun nameOf(uri: Uri): String {
+    val columns = arrayOf(OpenableColumns.DISPLAY_NAME)
+    return context.contentResolver.query(uri, columns, null, null, null)?.use {
+      if (it.moveToFirst()) it.getString(0) else null
+    } ?: "Links.txt"
+  }
+
+  /** The same as decodeText in shared/src/link-file.ts, because Hermes knows only UTF-8. */
+  private fun decode(bytes: ByteArray): String {
+    val mark = bytes.take(2).map { it.toInt() and 0xff }
+    return when (mark) {
+      listOf(0xff, 0xfe), listOf(0xfe, 0xff) -> String(bytes, Charsets.UTF_16)
+      else -> String(bytes, Charsets.UTF_8)
     }
   }
 
@@ -77,10 +103,8 @@ internal class Picking(private val context: Context) {
   companion object {
     private const val REQUEST = 7301
     private const val MOST_BYTES = 2 * 1024 * 1024
-    /** A copy of the longest history has a few megabytes. */
-    private const val MOST_TEXT = 32 * 1024 * 1024
     fun newFile(name: String): Intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
-      .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, name)
+      .addCategory(Intent.CATEGORY_OPENABLE).setType(if (name.endsWith(".txt")) "text/plain" else "application/json").putExtra(Intent.EXTRA_TITLE, name)
     val FOLDER = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
     val FILE: Intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
   }

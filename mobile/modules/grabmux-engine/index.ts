@@ -17,10 +17,18 @@ export interface EnginePaths {
   ytDlp: string
 }
 
+/** The name of a file, and the text in it. */
+interface PickedText {
+  name: string
+  text: string
+}
+
 /** What opened the app: a link from another app, or a tap on a notification. */
 export interface Opened {
   text?: string
   page?: string
+  /** The address of a file that another app shared. */
+  file?: string
 }
 
 /** A photo or video that WhatsApp keeps of a status. */
@@ -139,8 +147,10 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   pickStatusFolder(app: StatusApp): Promise<boolean | null>
   /** Answers with the path of a copy. */
   pickFile(): Promise<string | null>
-  /** The text of a file that the user chooses. */
-  pickText(): Promise<string | null>
+  /** The text of a file that the user chooses. It fails with "too large" beyond this many bytes. */
+  pickText(most: number): Promise<PickedText | null>
+  /** The same for a file that another app shared. */
+  readShared(address: string, most: number): Promise<PickedText>
   /** Writes a text to a new file where the user wants it. */
   saveText(name: string, text: string): Promise<true | null>
 

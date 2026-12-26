@@ -248,6 +248,7 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
   testConnection: { isOk: true, text: 'It works.' },
   getSession: { saved: ['youtube'], isAdded: false, problem: null },
   takeLink: null,
+  takeLinkFile: { status: 'closed' },
   getAppUpdate: {
     installed: '1.0.0',
     update: is('update') ? '1.1.0' : null,
@@ -486,6 +487,7 @@ if (is('several')) {
         links: [link, `${link}2`],
         refused: [{ text: 'https://example.com/video', message: 'This is not a Video link.' }],
         leftOut: 0,
+        ...(is('file') && { file: { name: 'Birds of prey', repeated: 3 } }),
       },
     } as never,
   })

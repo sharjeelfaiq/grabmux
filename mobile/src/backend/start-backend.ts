@@ -127,6 +127,7 @@ export function startBackend(options: StartOptions) {
   void sessions.cleanUp().catch(() => undefined)
 
   let waitingLink: string | undefined
+  let waitingFile: string | undefined
   /** A copy of the cookie file that the user chose. It must not stay. */
   let pickedFile: string | null = null
   const work = new WorkNotice(
@@ -176,7 +177,12 @@ export function startBackend(options: StartOptions) {
       engine: async () => (await loadPrograms()).ytDlp.version,
     }),
     saveText: async (name, text) => (await engine.saveText(name, text)) !== null,
-    pickText: () => engine.pickText(),
+    pickText: (_ending, most) => engine.pickText(most),
+    takeSharedText: async (most) => {
+      const file = waitingFile
+      waitingFile = undefined
+      return file ? engine.readShared(file, most) : null
+    },
     pickSessionFile: async () => (pickedFile = await engine.pickFile()),
     programs: () => connection.programs(loadPrograms),
     settings,
@@ -258,10 +264,11 @@ export function startBackend(options: StartOptions) {
     planned.update(queue, work.isShown)
   })
 
-  const readOpened = ({ text, page }: Opened) => {
+  const readOpened = ({ text, page, file }: Opened) => {
     const link = text && linkIn(text)
-    if (link) {
+    if (link || file) {
       waitingLink = link
+      waitingFile = file
       events.send(LINK_EVENT, null)
     } else if (page && isNoticePage(page)) events.send(PAGE_EVENT, page)
   }

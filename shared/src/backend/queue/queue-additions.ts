@@ -67,10 +67,13 @@ export class QueueAdditions {
   }
 
   /** Adds videos that were not read yet. */
-  addLinks({ links, preset }: RequestInput<'queue:add-links'>): QueueAddLinksReply {
+  addLinks({ links, preset, group: name }: RequestInput<'queue:add-links'>): QueueAddLinksReply {
     const { quality, subtitles } = this.usual(preset)
     const { videos, repeated } = newVideos(videosOfLinks(links), this.queue.state().items)
-    if (videos.length > 0) this.queue.addAll(this.withSubtitles(videos, subtitles), quality)
+    if (videos.length > 0) {
+      const group = name ? this.options.queue.groups.add(name, 0) : undefined
+      this.queue.addAll(this.withSubtitles(videos, subtitles), quality, group)
+    }
     return { queue: this.queue.state(), added: videos.length, repeated }
   }
 

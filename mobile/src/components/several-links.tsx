@@ -3,66 +3,75 @@ import { findPreset, usualName } from '@shared/preset'
 import { useAppStore } from '@shared/ui/app-store'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { useVideoStore } from '@shared/ui/video-store'
-import { useLinksToAdd } from '@shared/ui/saved-before'
+import { firstOf, useLinksToAdd } from '@shared/ui/links-to-add'
 import type { SeveralLinks as Links } from '@shared/video-link'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { Choice } from '../ui/choice'
 import { Lines, Stack } from '../ui/layout'
-import { Alert, Text } from '../ui/text'
+import { Alert, Status, Text } from '../ui/text'
 import { PresetBar } from './preset-bar'
 
-/** What was found in a pasted list, before anything is added to the queue. */
-export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Links }) {
-  const { text, isLeftOut, leaveOut } = useLinksToAdd(links)
+/** What was found in a pasted list or a file, before anything is added to the queue. */
+export function SeveralLinks({ found }: { found: Links }) {
+  const { links, heading, facts, group, text, isLeftOut, leaveOut, tooMany } = useLinksToAdd(found)
   const choices = useVideoStore()
+  const shown = firstOf(links)
+  const refused = firstOf(found.refused)
   return (
     <Stack gap={20}>
-      {links.length > 0 ? (
+      {facts && <Status>{facts}</Status>}
+      {found.links.length > 0 ? (
         <Stack gap={8}>
           <Text isBold size="large" accessibilityRole="header">
-            {countVideos(links.length)} for the queue
+            {heading}
           </Text>
-          <PresetBar choices={choices} isGeneral />
-          <UsualQuality
-            preset={choices.preset}
-            note="Each title appears when it is the video's turn."
-          />
-          <Lines>
-            {links.map((link) => (
-              <Text key={link} style={{ paddingVertical: 8 }}>
-                {link}
-              </Text>
-            ))}
-          </Lines>
+          {links.length > 0 && (
+            <>
+              <PresetBar choices={choices} isGeneral />
+              <UsualQuality
+                preset={choices.preset}
+                note="Each title appears when it is the video's turn."
+              />
+              {group && (
+                <Text size="small" tone="muted">
+                  {group}
+                </Text>
+              )}
+              <Lines>
+                {shown.lines.map((link) => (
+                  <Text key={link} style={{ paddingVertical: 8 }}>
+                    {link}
+                  </Text>
+                ))}
+              </Lines>
+              {shown.more && <Text tone="muted">{shown.more}</Text>}
+            </>
+          )}
           {text && (
             <Choice isMany isChosen={isLeftOut} onChoose={() => leaveOut(!isLeftOut)}>
               <Text style={{ flex: 1 }}>{text}</Text>
             </Choice>
           )}
-          {leftOut > 0 && (
-            <Alert>
-              Only the first {links.length} can be added together. Paste the other {leftOut} after
-              that.
-            </Alert>
-          )}
+          {tooMany && <Alert>{tooMany}</Alert>}
         </Stack>
       ) : (
         <Text isBold size="large" accessibilityRole="header">
           None of these links can be used
         </Text>
       )}
-      {refused.length > 0 && (
+      {found.refused.length > 0 && (
         <Stack gap={8}>
-          {links.length > 0 && <Text isBold>Left out</Text>}
+          {found.links.length > 0 && <Text isBold>Left out</Text>}
           <Lines>
-            {refused.map(({ text, message }, index) => (
+            {refused.lines.map(({ text, message }, index) => (
               <View key={index} style={{ paddingVertical: 8 }}>
                 <Text numberOfLines={1}>{text}</Text>
                 <Text tone="error">{message}</Text>
               </View>
             ))}
           </Lines>
+          {refused.more && <Text tone="muted">{refused.more}</Text>}
         </Stack>
       )}
     </Stack>
@@ -83,10 +92,10 @@ export function UsualQuality({ note, preset }: { note?: string; preset?: string 
 }
 
 export function AddLinksButton({
-  links: found,
+  found,
   preset,
 }: {
-  links: string[]
+  found: Pick<Links, 'links' | 'file'>
   preset?: string | null
 }) {
   const { links } = useLinksToAdd(found)
@@ -95,7 +104,7 @@ export function AddLinksButton({
     <Button
       variant="default"
       disabled={links.length === 0}
-      onPress={() => void addLinks(links, preset)}
+      onPress={() => void addLinks(links, preset, found.file?.name)}
     >
       Add {countVideos(links.length)} to queue
     </Button>

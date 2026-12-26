@@ -1,5 +1,6 @@
 import { pageAbove, useAppStore, type Page } from '@shared/ui/app-store'
 import { offerCopiedLink } from '@shared/ui/copied-link'
+import { useLinkFileStore } from '@shared/ui/link-file-store'
 import { loadAtStart } from '@shared/ui/load-at-start'
 import { useVideoStore } from '@shared/ui/video-store'
 import { StatusBar } from 'expo-status-bar'
@@ -102,7 +103,11 @@ function useConnections(): void {
   useEffect(() => {
     const showLink = async () => {
       const link = await grabmux.takeLink()
-      if (!link) return
+      if (!link) {
+        // Or a text file with links.
+        if (await useLinkFileStore.getState().take()) showHome()
+        return
+      }
       showHome()
       useVideoStore.getState().changeLink(link, true)
     }

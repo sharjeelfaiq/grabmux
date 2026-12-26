@@ -32,6 +32,12 @@ export interface EngineInfo {
 export type DeleteAnswer = 'deleted' | 'missing' | 'another' | 'refused'
 
 /** What each app gives to the backend. */
+export interface PickedText {
+  /** Of the file, with its ending. */
+  name: string
+  text: string
+}
+
 export interface BackendOptions {
   programs: () => Promise<Programs>
   settings: SettingsStore
@@ -65,8 +71,10 @@ export interface BackendOptions {
   pickSessionFile: () => Promise<string | null>
   /** Writes a text where the user chooses. False when the user closes the picker. */
   saveText: (name: string, text: string) => Promise<boolean>
-  /** Reads the file that the user chooses. */
-  pickText: () => Promise<string | null>
+  /** Reads the text file that the user chooses. It fails with "too large" beyond this many bytes. */
+  pickText: (ending: 'json' | 'txt', most: number) => Promise<PickedText | null>
+  /** The text file that another app shared, once. Only on Android. */
+  takeSharedText?: (most: number) => Promise<PickedText | null>
   /** Opens a file in its usual program. Answers with a problem, or ''. */
   openFile: (file: string) => Promise<string>
   /**

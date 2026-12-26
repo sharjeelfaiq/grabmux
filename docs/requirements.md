@@ -578,6 +578,18 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
   folder. Otherwise it is shown as missing. Grabmux never deletes the file of such an entry.
 - A file that is damaged, too large, not from Grabmux or from a newer version is refused with the reason, and nothing changes.
 
+### Links in a text file
+
+- Settings, App opens a text file with one link on each line. On the PC it can also be dropped on the window. On Android another
+  app can share it to Grabmux. Empty lines and lines that begin with `#` are skipped.
+- Before anything is added, Grabmux says how many links are new, saved before, in the queue already, repeated, or
+  cannot be used, and why. Videos that were saved before are left out, unless the user wants them again.
+- The links go to the queue as one group with the name of the file, up to 1,000 at once. With more, the same file is opened again,
+  because what waits already is left out then.
+- A link of a playlist, a channel or a story is refused there. It has to be pasted on its own, as in a pasted list.
+- "Save the queue" and "Save the history" write such a file, with the title above each link. A text of more than 1 MB, a
+  picture, or a document of a word processor is refused with the reason.
+
 ### Lists that the user keeps
 
 - "Keep this list" puts a playlist or a part of a channel on the page Home, with its quality and the

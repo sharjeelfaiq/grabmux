@@ -121,6 +121,8 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   whoever has the file can read the history, and the text beside the button says so.
 - Such a file can come from anybody. It is at most 32 MB long, each value is checked, a place outside the save folder is refused,
   and Grabmux deletes no file of an entry that came with it.
+- A text file with links (GM-204) can come from anybody too. It is at most 1 MB long, and each line passes the check for
+  pasted links. The app gives the page the name and the text of the file, never its path. A saved one has only links and titles.
 - After a bot check, Grabmux keeps the name of the site and the time, to warn before the next request
   (GM-242). It is deleted when the site answers again.
 - For a video that the user takes out of the history, Grabmux keeps its ID, quality, file and time, to
@@ -216,7 +218,8 @@ here too, because the same code in `shared/` does it. This is different:
   folders. Android's backup is off, so they do not leave the phone.
 - **Other apps** can open Grabmux with a text, a `grabmux://` address or a page name. From a text it
   takes only a link, which then has to be a video of a supported site. A page name must be one of two. Nothing
-  starts by itself.
+  starts by itself. A shared text file (GM-204) is read only from the other app, so nobody can make Grabmux open a file of
+  its own.
 - **The optional sign-in** is encrypted with a key that never leaves Android's Keystore. The copy of
   the chosen file is deleted straight after reading.
 - **New versions** of Grabmux are found on GitHub and must match the published checksum. Android asks

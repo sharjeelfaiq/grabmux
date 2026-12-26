@@ -29,6 +29,7 @@ import {
   type BackupOpenReply,
   type BackupSaveReply,
 } from './messages/backup'
+import { linkFileRequests, type LinkFileReply, type SaveLinksReply } from './messages/link-files'
 import { connectionRequests, type ProxyReply } from './messages/connection'
 import { settingsRequests, type SettingsReply } from './messages/settings'
 import { updateRequests, type AppUpdateStatus, type EngineStatus } from './messages/updates'
@@ -50,6 +51,7 @@ export * from './messages/queue'
 export * from './messages/saved-videos'
 export * from './messages/settings'
 export * from './messages/backup'
+export * from './messages/link-files'
 export * from './messages/connection'
 export * from './messages/updates'
 export * from './messages/session'
@@ -67,6 +69,7 @@ export const requests = {
   ...savedVideoRequests,
   ...settingsRequests,
   ...backupRequests,
+  ...linkFileRequests,
   ...connectionRequests,
   ...updateRequests,
   ...sessionRequests,
@@ -85,6 +88,9 @@ export interface GrabmuxApi {
   checkLink(text: string): Promise<RequestOutput<'link:check'>>
   takeLink(): Promise<string | null>
   copyLink(input: RequestInput<'link:copy'>): Promise<string | null>
+  openLinkFile(): Promise<LinkFileReply>
+  takeLinkFile(): Promise<LinkFileReply>
+  saveLinks(input: RequestInput<'links:save'>): Promise<SaveLinksReply>
   readDetails(
     text: string,
     how?: Omit<RequestInput<'video:details'>, 'text'>,

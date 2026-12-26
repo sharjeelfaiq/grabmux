@@ -8,56 +8,65 @@ import { Tick } from '@/components/ui/tick'
 import { useAppStore } from '@shared/ui/app-store'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { useVideoStore } from '@shared/ui/video-store'
-import { useLinksToAdd } from '@shared/ui/saved-before'
+import { firstOf, useLinksToAdd } from '@shared/ui/links-to-add'
 
-/** What was found in a pasted list, before anything is added to the queue. */
-export function SeveralLinks({ found: { links, refused, leftOut } }: { found: Links }) {
-  const { text, isLeftOut, leaveOut } = useLinksToAdd(links)
+/** What was found in a pasted list or a file, before anything is added to the queue. */
+export function SeveralLinks({ found }: { found: Links }) {
+  const { links, heading, facts, group, text, isLeftOut, leaveOut, tooMany } = useLinksToAdd(found)
   const choices = useVideoStore()
+  const shown = firstOf(links)
+  const refused = firstOf(found.refused)
   return (
-    <section aria-label="Pasted links" className="space-y-5">
-      {links.length > 0 ? (
+    <section aria-label={found.file ? 'Links of the file' : 'Pasted links'} className="space-y-5">
+      {facts && <p role="status">{facts}</p>}
+      {found.links.length > 0 ? (
         <div className="space-y-2">
-          <h2 className="text-[19px] font-semibold">{countVideos(links.length)} for the queue</h2>
-          <PresetBar choices={choices} isGeneral />
-          <UsualQuality
-            preset={choices.preset}
-            note="Each title appears when it is the video's turn."
-          />
-          <LinkList label="Videos to add">
-            {links.map((link) => (
-              <li key={link} className="py-2 wrap-anywhere">
-                {link}
-              </li>
-            ))}
-          </LinkList>
+          <h2 className="text-[19px] font-semibold">{heading}</h2>
+          {links.length > 0 && (
+            <>
+              <PresetBar choices={choices} isGeneral />
+              <UsualQuality
+                preset={choices.preset}
+                note="Each title appears when it is the video's turn."
+              />
+              {group && <p className="text-sm text-muted-foreground wrap-anywhere">{group}</p>}
+              <LinkList label="Videos to add">
+                {shown.lines.map((link) => (
+                  <li key={link} className="py-2 wrap-anywhere">
+                    {link}
+                  </li>
+                ))}
+              </LinkList>
+              {shown.more && <p className="text-muted-foreground">{shown.more}</p>}
+            </>
+          )}
           {text && (
             <label className="flex cursor-pointer items-center gap-3 py-1">
               <Tick checked={isLeftOut} onChange={leaveOut} />
               {text}
             </label>
           )}
-          {leftOut > 0 && (
+          {tooMany && (
             <p role="alert" className="text-destructive">
-              Only the first {links.length} can be added together. Paste the other {leftOut} after
-              that.
+              {tooMany}
             </p>
           )}
         </div>
       ) : (
         <h2 className="text-[19px] font-semibold">None of these links can be used</h2>
       )}
-      {refused.length > 0 && (
+      {found.refused.length > 0 && (
         <div className="space-y-2">
-          {links.length > 0 && <h2 className="font-semibold">Left out</h2>}
+          {found.links.length > 0 && <h2 className="font-semibold">Left out</h2>}
           <LinkList label="Links that cannot be used">
-            {refused.map(({ text, message }, index) => (
+            {refused.lines.map(({ text, message }, index) => (
               <li key={index} className="py-2">
                 <p className="truncate">{text}</p>
                 <p className="text-destructive">{message}</p>
               </li>
             ))}
           </LinkList>
+          {refused.more && <p className="text-muted-foreground">{refused.more}</p>}
         </div>
       )}
     </section>
@@ -86,10 +95,10 @@ function LinkList({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function AddLinksButton({
-  links: found,
+  found,
   preset,
 }: {
-  links: string[]
+  found: Pick<Links, 'links' | 'file'>
   preset?: string | null
 }) {
   const { links } = useLinksToAdd(found)
@@ -99,7 +108,7 @@ export function AddLinksButton({
       variant="default"
       size="large"
       disabled={links.length === 0}
-      onClick={() => void addLinks(links, preset)}
+      onClick={() => void addLinks(links, preset, found.file?.name)}
     >
       Add {countVideos(links.length)} to queue
     </Button>

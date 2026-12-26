@@ -1,9 +1,13 @@
 import { readFile, stat, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { app, dialog, type BrowserWindow, type OpenDialogOptions } from 'electron'
+import { decodeText } from '@shared/link-file'
 
-/** A copy of the longest history has a few megabytes, and any file can be chosen. */
-const MOST_BYTES = 32 * 1024 * 1024
+const KINDS = {
+  json: { title: 'Choose a copy from Grabmux', filter: 'Copy from Grabmux' },
+  txt: { title: 'Choose a text file with links', filter: 'Text file' },
+}
+type TextEnding = keyof typeof KINDS
 
 /** The dialogs of Windows, in front of the window. Null when the user closes one. */
 export function createDialogs(window: () => BrowserWindow | undefined) {
@@ -27,22 +31,24 @@ export function createDialogs(window: () => BrowserWindow | undefined) {
         filters: [{ name: 'Cookie file', extensions: ['txt'] }],
         properties: ['openFile', 'dontAddToRecent'],
       }),
-    pickText: async () => {
+    pickText: async (ending: TextEnding, most: number) => {
+      const { title, filter } = KINDS[ending]
       const file = await pick({
-        title: 'Choose a copy from Grabmux',
-        filters: [{ name: 'Copy from Grabmux', extensions: ['json'] }],
+        title,
+        filters: [{ name: filter, extensions: [ending] }],
         properties: ['openFile', 'dontAddToRecent'],
       })
       if (file === null) return null
-      if ((await stat(file)).size > MOST_BYTES) throw new Error('This file is too large')
-      return readFile(file, 'utf8')
+      if ((await stat(file)).size > most) throw new Error('This file is too large')
+      return { name: basename(file), text: decodeText(await readFile(file)) }
     },
     /** Answers whether the user chose a place. */
     saveText: async (name: string, text: string) => {
+      const ending = name.endsWith('.txt') ? 'txt' : 'json'
       const options = {
-        title: 'Choose where to save the copy',
+        title: 'Choose where to save it',
         defaultPath: join(app.getPath('documents'), name),
-        filters: [{ name: 'Copy from Grabmux', extensions: ['json'] }],
+        filters: [{ name: KINDS[ending].filter, extensions: [ending] }],
       }
       const parent = window()
       const { canceled, filePath } = parent

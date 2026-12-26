@@ -3,6 +3,7 @@ import { KeptPanel } from '@/components/kept-panel'
 import { BackupDialog } from '@/components/settings/backup'
 import { PresetPanel } from '@/components/settings/preset-settings'
 import { ChangePanel } from '@/components/change-panel'
+import { DropFile } from '@/components/drop-file'
 import { TopBar } from '@/components/top-bar'
 import { UndoBar } from '@/components/undo-bar'
 import { VideoPanel } from '@/components/video-panel'
@@ -64,6 +65,7 @@ export function App() {
         </>
       )}
       <UndoBar />
+      <DropFile />
       <VideoPanel />
       <ChangePanel />
       <KeptPanel />

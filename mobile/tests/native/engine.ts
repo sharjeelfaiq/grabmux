@@ -229,7 +229,14 @@ const engine = {
   showFolder: async (folder: string | null) => void phone.opened.push(folder ?? 'Downloads'),
   pickFolder: async () => phone.picks.shift() ?? null,
   pickFile: async () => phone.picks.shift() ?? null,
-  pickText: async () => phone.picks.shift() ?? null,
+  pickText: async () => {
+    const text = phone.picks.shift()
+    return text ? { name: 'kites.txt', text } : null
+  },
+  readShared: async (address: string, most: number) => {
+    if (address.length > most) throw new Error('The file is too large')
+    return { name: 'shared.txt', text: address }
+  },
   async saveText(name: string, text: string) {
     phone.texts.push({ name, text })
     return true

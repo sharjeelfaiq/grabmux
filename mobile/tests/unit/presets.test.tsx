@@ -106,7 +106,7 @@ it('uses a preset for several links', async () => {
   const Several = () => (
     <>
       <SeveralLinks found={{ links, refused: [], leftOut: 0 }} />
-      <AddLinksButton links={links} preset={useVideoStore(({ preset }) => preset)} />
+      <AddLinksButton found={{ links }} preset={useVideoStore(({ preset }) => preset)} />
     </>
   )
   await render(<Several />)

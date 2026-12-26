@@ -4,6 +4,7 @@ import { describeApp, openLicence } from './about'
 import type { Handlers } from './answer-request'
 import { Backups } from './backup/backups'
 import { forgetBotCheck } from './bot-checks'
+import { openLinkFile, saveLinks, takeLinkFile } from './link-files'
 import { openPage } from './open-page'
 import type { BackendOptions } from './options'
 import { addSession, deleteSession, sessionState } from './session/session-requests'
@@ -22,6 +23,9 @@ export class AppRequests {
   'link:check': Answer<'link:check'> = async ({ text }) => checkVideoLink(text)
   'link:take': Answer<'link:take'> = async () => this.options.takeLink()
   'link:copy': Answer<'link:copy'> = ({ videoId }) => copyLink(this.options, videoId)
+  'links:open': Answer<'links:open'> = () => openLinkFile(this.options)
+  'links:take': Answer<'links:take'> = () => takeLinkFile(this.options)
+  'links:save': Answer<'links:save'> = ({ from }) => saveLinks(this.options, from)
   'clipboard:read': Answer<'clipboard:read'> = async () =>
     (await this.options.readClipboard()).slice(0, MAX_CLIPBOARD)
   'settings:get': Answer<'settings:get'> = async () => withFolderState(this.options.settings.get())

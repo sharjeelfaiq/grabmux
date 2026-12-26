@@ -80,22 +80,3 @@ export function useSavedBefore() {
     }`
   return { videoId, saved, text: text ?? null, inQueue: queueText(queue, videoId) }
 }
-
-/** Several pasted links, and which of them go to the queue. */
-export function useLinksToAdd(links: readonly string[]) {
-  const { leavesOutSaved: isLeftOut, leaveOutSaved: leaveOut } = useVideoStore()
-  const history = useHistoryStore()
-  const isNew = (link: string) => {
-    const check = checkVideoLink(link)
-    return !check.ok || !lastSaved(history, check.id)
-  }
-  const unsaved = links.filter(isNew)
-  const count = links.length - unsaved.length
-  return {
-    links: isLeftOut ? unsaved : [...links],
-    /** Null when none of them was saved before. */
-    text: count === 0 ? null : `Leave out ${countVideos(count)} that you saved before`,
-    isLeftOut,
-    leaveOut,
-  }
-}

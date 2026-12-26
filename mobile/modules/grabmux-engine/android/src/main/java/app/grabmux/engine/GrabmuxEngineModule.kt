@@ -3,6 +3,7 @@ package app.grabmux.engine
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Parcelable
 import androidx.core.view.WindowCompat
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.ReactContext
@@ -147,9 +148,12 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("pickFile") { promise: Promise ->
       picking.ask(appContext.throwingActivity, Picking.FILE, promise) { picking.copy(it) }
     }.runOnQueue(Queues.MAIN)
-    AsyncFunction("pickText") { promise: Promise ->
-      picking.ask(appContext.throwingActivity, Picking.FILE, promise, picking::text)
+    AsyncFunction("pickText") { most: Int, promise: Promise ->
+      picking.ask(appContext.throwingActivity, Picking.FILE, promise) { picking.text(it, most) }
     }.runOnQueue(Queues.MAIN)
+    AsyncFunction("readShared") Coroutine { address: String, most: Int ->
+      inBackground { picking.shared(address, most) }
+    }
     AsyncFunction("saveText") { name: String, text: String, promise: Promise ->
       picking.ask(appContext.throwingActivity, Picking.newFile(name), promise) { picking.write(it, text) }
     }.runOnQueue(Queues.MAIN)
@@ -253,12 +257,16 @@ class GrabmuxEngineModule : Module() {
       else -> null
     }
     val page = intent.getStringExtra(Notices.PAGE)
+    // Some apps send the text of a file too, and then the file says more.
+    val file = intent.takeIf { it.action == Intent.ACTION_SEND }?.getParcelableExtra<Parcelable>(Intent.EXTRA_STREAM) as? Uri
     intent.removeExtra(Intent.EXTRA_TEXT)
+    intent.removeExtra(Intent.EXTRA_STREAM)
     intent.removeExtra(Notices.PAGE)
     intent.data = null
     val opened = mutableMapOf<String, String>()
     text?.let { opened["text"] = it.take(MAX_TEXT) }
     page?.let { opened["page"] = it }
+    file?.let { opened["file"] = it.toString() }
     return opened.ifEmpty { null }
   }
 

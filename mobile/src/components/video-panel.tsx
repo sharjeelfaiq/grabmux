@@ -59,11 +59,11 @@ export function VideoPanel() {
     case 'several':
       return (
         <Simple
-          title="Several links"
+          title={state.found.file?.name ?? 'Several links'}
           footer={
             state.found.links.length > 0 && (
               <Footer>
-                <AddLinksButton links={state.found.links} preset={preset} />
+                <AddLinksButton found={state.found} preset={preset} />
               </Footer>
             )
           }

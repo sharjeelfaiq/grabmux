@@ -2,8 +2,11 @@ import { addressesOf, placeOf, savedSizes } from '@platform/saving'
 import { SYSTEM } from '@platform/system'
 import type { BackupAddReply, BackupOpenReply, BackupSaveReply } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
-import type { BackendOptions } from '../options'
+import type { BackendOptions, PickedText } from '../options'
 import { readBackup, writeBackup, type Backup } from './backup-file'
+
+/** A copy of the longest history has a few megabytes, and any file can be chosen. */
+const MOST_BYTES = 32 * 1024 * 1024
 
 type BackupOptions = Pick<BackendOptions, 'settings' | 'history' | 'saveText' | 'pickText'>
 
@@ -43,14 +46,14 @@ export class Backups {
   /** Changes nothing yet. */
   async open(): Promise<BackupOpenReply> {
     this.opened = null
-    let text: string | null
+    let file: PickedText | null
     try {
-      text = await this.options.pickText()
+      file = await this.options.pickText('json', MOST_BYTES)
     } catch {
       return { status: 'refused', message: 'The file could not be read. Nothing was changed.' }
     }
-    if (text === null) return { status: 'closed' }
-    const backup = await readBackup(text)
+    if (!file) return { status: 'closed' }
+    const backup = await readBackup(file.text)
     if (typeof backup === 'string') return { status: 'refused', message: backup }
     this.opened = backup
     const { madeAt, system, history, settings } = backup

@@ -28,7 +28,7 @@ function device(name: string) {
     settings,
     history,
     saveText: async (_name, text) => ((file = text), true),
-    pickText: async () => file,
+    pickText: async () => (file === null ? null : { name: 'copy.json', text: file }),
   })
   const put = (place: string) => writeFileSync(join(saveFolder, place), 'video')
   return { saveFolder, settings, history, backups, put }

@@ -120,7 +120,8 @@ test('saves what was recorded before a crash', async () => {
   await unfinished.getByRole('button', { name: /^Save recording: A stream/ }).click()
   await expect(lastDownload(page)).toContainText('Saved and checked', { timeout: 60_000 })
   await expect(unfinished).toHaveCount(0)
-  expect(readdirSync(folder)).toEqual([FILE])
+  // The folder with the pieces is deleted a moment later on a slow drive.
+  await expect.poll(() => readdirSync(folder)).toEqual([FILE])
 })
 
 test('saves the recording before Grabmux closes', async () => {
