@@ -231,7 +231,8 @@ async function pass(ms: number): Promise<void> {
     const begin = performance.now()
     while (!isIdle && running === 0) {
       await new Promise((done) => realImmediate(done))
-      isIdle = performance.now() - begin > 100
+      // A busy computer needs longer between two programs of one download.
+      isIdle = performance.now() - begin > (backend.isDownloading ? 3000 : 100)
     }
     if (running > 0) isIdle = false
   }
