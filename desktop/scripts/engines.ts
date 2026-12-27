@@ -41,11 +41,17 @@ async function downloadVerified(url: string, expected: string, file: string): Pr
   }
 }
 
-/** GitHub sometimes answers that it is busy for some seconds. */
-async function fetchPatiently(url: string, waits = [2000, 10_000]): Promise<Response> {
-  const response = await fetch(url)
+/** A server is sometimes busy, or out of reach, for some seconds or for a few minutes. */
+async function fetchPatiently(
+  url: string,
+  waits = [5000, 15_000, 45_000, 135_000],
+): Promise<Response> {
   const [wait, ...later] = waits
-  if (response.status < 500 || wait === undefined) return response
+  const response = await fetch(url).catch((error: unknown) => {
+    if (wait === undefined) throw error
+    return null
+  })
+  if (response && (response.status < 500 || wait === undefined)) return response
   await sleep(wait)
   return fetchPatiently(url, later)
 }
