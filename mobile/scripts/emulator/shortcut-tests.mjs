@@ -25,6 +25,7 @@ import {
 } from './phone.mjs'
 
 allowNotifications()
+const ICON = 'Grabmux Test'
 const WORDS = ['Paste', 'Statuses', 'Downloading']
 const NOTES_PRESS = `${APP}/app.grabmux.engine.ShortcutActivity`
 const isWatching = /WhatsApp is not on this phone|needs your permission/
@@ -37,11 +38,16 @@ async function press(word, isNotifying = false) {
   const lines = isNotifying && api === 29 ? WORDS.slice(0, 2) : WORDS
   shell('input keyevent KEYCODE_HOME')
   await sleep(1500)
-  const { width, height } = size()
-  const [from, to] = [Math.round(height * 0.75), Math.round(height * 0.15)]
-  shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} 250`)
-  await sleep(1500)
-  const { box: icon } = await waitFor('Grabmux Test', 20)
+  const isOpen = async () => {
+    if (find(ICON)) return true
+    // It has another size until the home screen has turned back.
+    const { width, height } = size()
+    const [from, to] = [Math.round(height * 0.75), Math.round(height * 0.15)]
+    shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} 250`)
+    await sleep(1500)
+  }
+  await until(isOpen, 'the list of all apps', 40)
+  const { box: icon } = await waitFor(ICON, 20)
   const [x, y] = [(icon.left + icon.right) >> 1, (icon.top + icon.bottom) >> 1]
   shell(`input swipe ${x} ${y} ${x} ${y} 1200`)
   await waitFor(word, 15)
