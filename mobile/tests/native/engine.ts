@@ -233,6 +233,26 @@ const engine = {
     await this.takeBack(uri)
     return 'deleted'
   },
+  async renameSaved(uri: string, _savedAt: number, name: string) {
+    const file = saved.get(uri)
+    if (!file || !fs.existsSync(file)) return { state: 'missing' }
+    if (phone.savingFails) return { state: 'refused' }
+    const [stem, ending] = [basename(name, extname(name)), extname(name)]
+    let target = join(dirname(file), name)
+    for (let i = 1; fs.existsSync(target); i++) {
+      target = join(dirname(file), `${stem} (${i})${ending}`)
+    }
+    fs.renameSync(file, target)
+    saved.set(uri, target)
+    return { state: 'renamed', uri, name: basename(target) }
+  },
+  savedBeside: async (uri: string, start: string) => {
+    const folder = dirname(saved.get(uri) ?? '')
+    return [...saved.entries()]
+      .filter(([other, path]) => other !== uri && dirname(path) === folder)
+      .map(([uri, path]) => ({ uri, name: basename(path) }))
+      .filter(({ name }) => name.startsWith(start))
+  },
   async describeFolder(folder: string) {
     const found = phone.folders.get(folder)
     return found

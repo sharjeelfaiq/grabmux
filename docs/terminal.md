@@ -8,7 +8,13 @@ grabmux "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
 
 It does what the settings of Grabmux say, shows the title and the progress, and prints the path of the
 saved file. Put the link into quotation marks, because `&` means something else in a terminal.
-`grabmux --help` lists the options: a quality, only the sound, a preset and a folder.
+`grabmux --help` lists the options: a quality, only the sound, a preset, a folder and a name.
+
+`--name` gives the video another name than its title (GM-334). It is for one video, so a link to a post with several is refused:
+
+```powershell
+grabmux "https://www.youtube.com/watch?v=aqz-KE-bpKQ" --name "Rabbit for the talk"
+```
 
 With `--info` it says the title, the channel, the length and the qualities, and saves nothing (GM-281).
 

@@ -3,6 +3,7 @@ import { dirname } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import type { QueueState, UnfinishedList } from '@shared/api'
 import type { UnfinishedDownload, UnfinishedStore } from '../database/unfinished'
+import { withoutName, withShownTitle } from '@shared/video-name'
 import { isInQueue } from '../queue/queue-store'
 import { folderExists, sizeOf } from '../video/folders'
 import { isRecording } from './recordings'
@@ -23,10 +24,14 @@ export async function listUnfinished(
 ): Promise<UnfinishedList> {
   const queued = items.filter(isInQueue)
   const isQueued = ({ videoId, quality }: UnfinishedDownload) =>
-    queued.some((item) => item.videoId === videoId && isDeepStrictEqual(item.quality, quality))
+    queued.some(
+      (item) =>
+        item.videoId === videoId &&
+        isDeepStrictEqual(withoutName(item.quality), withoutName(quality)),
+    )
   const list: UnfinishedList = []
   for (const item of store.list()) {
-    const { folder, ...shown } = item
+    const { folder, ...shown } = withShownTitle(item)
     if (folder === activeFolder || isQueued(item)) continue
     const bytes = await sizeOf(folder).catch(() => null)
     if (bytes !== null) {

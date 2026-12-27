@@ -136,6 +136,12 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("deleteSaved") Coroutine { uri: String, savedAt: Double ->
       inBackground { savedFiles.delete(uri, savedAt) }
     }
+    AsyncFunction("renameSaved") Coroutine { uri: String, savedAt: Double, name: String ->
+      inBackground { savedFiles.rename(uri, savedAt, name) }
+    }
+    AsyncFunction("savedBeside") Coroutine { uri: String, start: String ->
+      inBackground { savedFiles.beside(uri, start) }
+    }
     AsyncFunction("describeFolder") Coroutine { tree: String -> inBackground { saving.folder(tree) } }
     AsyncFunction("openVideo") { uri: String, type: String -> saving.open(uri, type) }.runOnQueue(Queues.MAIN)
     AsyncFunction("shareVideo") { uri: String, type: String -> saving.share(uri, type) }.runOnQueue(Queues.MAIN)

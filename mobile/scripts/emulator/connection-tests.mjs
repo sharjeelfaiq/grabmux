@@ -1,6 +1,7 @@
 // What the app does when the connection is lost, comes back, or costs data.
 import {
   APP,
+  allowNotifications,
   api,
   check,
   control,
@@ -25,8 +26,7 @@ import {
   waitFor,
 } from './phone.mjs'
 
-// The tests before refused notifications, and Android would ask again over the app.
-if (api >= 33) shell(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`)
+allowNotifications()
 
 test('waits for the internet and goes on when it is back', async () => {
   await restart()

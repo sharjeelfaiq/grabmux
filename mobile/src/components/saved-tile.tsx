@@ -12,6 +12,7 @@ import {
   useFailedRow,
 } from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
+import { RENAME } from '@shared/ui/name-choices'
 import { useSendStore } from '@shared/ui/send-store'
 import { sendName } from '@shared/ui/send-view'
 import { useVideoStore } from '@shared/ui/video-store'
@@ -111,6 +112,7 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
             entry('Open in another app', () => void open(item, 'open'))}
           {entry('Show in folder', () => void open(item, 'show'))}
           {entry(sendName(), () => useSendStore.getState().show(id))}
+          {entry(RENAME, () => useHistoryStore.getState().askForName(item))}
         </>
       )}
       {entry(COLLECTIONS, () => useCollectionStore.getState().showFor(item))}

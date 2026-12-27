@@ -117,7 +117,7 @@ internal class Saving(private val context: Context) {
     } finally {
       if (!isLeft) change { it - unfinished }
     }
-    return mapOf("uri" to uri.toString(), "name" to (ask(uri, OpenableColumns.DISPLAY_NAME) { getString(0) } ?: name))
+    return mapOf("uri" to uri.toString(), "name" to (nameOf(uri) ?: name))
   }
 
   /** The folder with this name in another one. It is made if it is not there. */
@@ -151,6 +151,26 @@ internal class Saving(private val context: Context) {
     false
   }
 
+  /** The file itself moves too, and Android gives it a number if there is one with this name already. */
+  fun renameInDownloads(uri: Uri, name: String): Boolean {
+    if (!setName(uri, name)) return false
+    // Android 10 forgets the number in its own list.
+    val real = fileInDownloads(uri)?.name
+    if (real != null && real != nameOf(uri)) setName(uri, real)
+    return true
+  }
+
+  private fun setName(uri: Uri, name: String) =
+    resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, name) }, null, null) > 0
+
+  private fun fileInDownloads(uri: Uri): File? =
+    ask(uri, MediaStore.MediaColumns.DATA) { getString(0) }?.let(::File)
+
+  fun nameOf(uri: Uri): String? = ask(uri, OpenableColumns.DISPLAY_NAME) { getString(0) }
+
+  /** Such as "Download/Grabmux/". */
+  fun folderInDownloads(uri: Uri): String? = ask(uri, MediaStore.Downloads.RELATIVE_PATH) { getString(0) }
+
   /** Null if the file is not there any more. */
   fun bytes(uri: String): Double? = ask(Uri.parse(uri), OpenableColumns.SIZE) { getLong(0).toDouble() }
 
@@ -159,9 +179,9 @@ internal class Saving(private val context: Context) {
    * Android keeps hears of it by a new look at the file.
    */
   fun setDate(uri: String, date: Double): Boolean {
-    val path = ask(Uri.parse(uri), MediaStore.MediaColumns.DATA) { getString(0) } ?: return false
-    if (!File(path).setLastModified(date.toLong())) return false
-    MediaScannerConnection.scanFile(context, arrayOf(path), null, null)
+    val file = fileInDownloads(Uri.parse(uri)) ?: return false
+    if (!file.setLastModified(date.toLong())) return false
+    MediaScannerConnection.scanFile(context, arrayOf(file.path), null, null)
     return true
   }
 

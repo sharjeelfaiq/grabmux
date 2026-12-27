@@ -46,7 +46,7 @@ const PAUSE_MS = 2000
 /** Answers every request about the queue. DownloadQueue decides what runs when. */
 export class VideoQueue {
   private readonly queue: DownloadQueue
-  private readonly details = new QueuedDetails()
+  readonly details = new QueuedDetails()
   private readonly download: QueuedDownload
   private readonly groups: QueueGroups
   /** Everything that puts videos into the queue. */
@@ -84,8 +84,7 @@ export class VideoQueue {
       pauseMs: options.queuePauseMs ?? PAUSE_MS,
       earlierBlock: (site) => earlierBotCheck(options, site),
       onChange,
-      onFailed: ({ videoId: id, title, quality, subtitles }, failure) =>
-        failed.add({ id, title }, { quality, subtitles }, failure),
+      onFailed: (item, failure) => failed.addQueued(item, failure),
       onEnd: (run) => {
         this.schedule.queueEnded()
         onEnd({ ...run, isQuiet: this.details.endRun() })

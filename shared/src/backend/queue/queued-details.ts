@@ -20,6 +20,10 @@ export class QueuedDetails {
     return this.known.get(id)
   }
 
+  ofVideo(videoId: string): KnownVideo | undefined {
+    return [...this.known.values()].find(({ details }) => details.id === videoId)
+  }
+
   keep(id: number, video: KnownVideo): void {
     this.known.set(id, video)
   }

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Animated, Modal, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BACKDROP, RADIUS, useColours } from './colours'
+import { AboveKeyboard } from './keyboard'
 import { hasMotion, timing } from './motion'
 import { Heading } from './text'
 
@@ -43,7 +44,7 @@ export function AboveWindow({ onBack, children }: WindowProps) {
       animationType={animationType}
       onRequestClose={onBack}
     >
-      {children}
+      <AboveKeyboard>{children}</AboveKeyboard>
     </Modal>
   )
 }
@@ -87,7 +88,11 @@ export function Dialog({ title, onClose, children }: DialogProps) {
             backgroundColor: colours.card,
           }}
         >
-          <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
+          <ScrollView
+            contentContainerStyle={{ padding: 20, gap: 12 }}
+            // Otherwise the first touch on a button would only close the keyboard.
+            keyboardShouldPersistTaps="handled"
+          >
             <Heading>{title}</Heading>
             {children}
           </ScrollView>

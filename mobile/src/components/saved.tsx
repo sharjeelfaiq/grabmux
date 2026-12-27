@@ -14,6 +14,7 @@ import { WordTabs } from '../ui/word-tabs'
 import { CollectionLine } from './collections'
 import { DeleteDialog } from './delete-dialog'
 import { OrderButton } from './history-order'
+import { RenameDialog } from './rename-dialog'
 import { FailedTile, SavedTile } from './saved-tile'
 
 /** How many are drawn at first, and with each press. */
@@ -122,6 +123,7 @@ export function Saved() {
         {sendName()}
       </Button>
       <DeleteDialog />
+      <RenameDialog />
       {isAsking && <ClearDialog onClose={() => setIsAsking(false)} />}
     </View>
   )

@@ -18,6 +18,8 @@ export function SavedPage() {
       ref={page}
       contentContainerStyle={{ paddingBottom: barSpace }}
       scrollEventThrottle={100}
+      // It would also take the first touch in the question for a name, which lies above it.
+      keyboardShouldPersistTaps="handled"
       onScroll={({ nativeEvent }) => void (lastPlace = nativeEvent.contentOffset.y)}
     >
       <PartTitle title="Saved" />
