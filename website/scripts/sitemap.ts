@@ -2,10 +2,12 @@
  * Every build ends with this. It writes out/sitemap.xml from the finished pages, so a new page, a
  * removed one and a changed text appear there without anybody's help. The page that is online now is
  * the one to compare with. If it does not answer, its day is left out and the build goes on, because a
- * website that is down could otherwise not be repaired.
+ * website that is down could otherwise not be repaired. From the same pages it writes out/llms.txt.
  */
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { FEEDBACK_PAGE } from '../../shared/src/app-info.ts'
+import { llmsOf } from '../src/lib/llms.ts'
 import {
   addressForSearch,
   dayOfChange,
@@ -36,6 +38,9 @@ for (const entry of (await readdir(out, { recursive: true })).sort()) {
 }
 // The start page comes first, and then each page before those below it.
 pages.sort((a, b) => (a.address < b.address ? -1 : 1))
+
+const project = FEEDBACK_PAGE.slice(0, FEEDBACK_PAGE.indexOf('/issues/'))
+await writeFile(path.join(out, 'llms.txt'), llmsOf(pages, project))
 
 // With saved releases the pages are made for a test and differ from those that are online.
 const isTest = process.env.SAVED_RELEASES !== undefined
