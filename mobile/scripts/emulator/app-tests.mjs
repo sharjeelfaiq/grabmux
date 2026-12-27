@@ -300,6 +300,28 @@ test('shows About and a licence, and goes back with the Back button', async () =
   }
 })
 
+test('deletes the file that was chosen in Android’s own picker, and no other', async () => {
+  const files = ['kites-one.txt', 'kites-two.txt'].map((name) => `/sdcard/Download/${name}`)
+  for (const file of files) shell(`echo kite > ${file}`)
+  await restart('?chosen', 'Nothing chosen')
+  await touch('Choose a file')
+  await sleep(2500)
+  // The picker begins with the newest files or with the folder that was open last.
+  if (!find(/^kites-one\.txt/)) {
+    await touch(/^show roots$/i)
+    await touch(/^downloads$/i)
+  }
+  picture('file-picker')
+  await touch(/^kites-one\.txt/)
+  await waitFor(/^Chosen: kites-one\.txt\. Open the Files app/)
+  const isThere = (file) => shell(`[ -e ${file} ] && echo yes || true`).trim() === 'yes'
+  check(files.every(isThere), 'A file is gone before the press')
+  await touch('Delete what was chosen')
+  await waitFor('It is gone')
+  check(!isThere(files[0]) && isThere(files[1]), 'Android deleted something else')
+  shell(`rm ${files[1]}`)
+})
+
 test('opens Android’s own folder picker and keeps Downloads when nothing is chosen', async () => {
   await openSettings(/^Save to/)
   await touch('Change folder')

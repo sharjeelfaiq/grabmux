@@ -23,6 +23,7 @@ import { latestRelease, previewOf, type Fetch } from '@shared/backend/engines/re
 import { EngineUpdates } from '@shared/backend/engines/updates'
 import { OutageNotice } from '@shared/backend/outage-notice'
 import { OwnConnection } from '@shared/backend/proxy/own-connection'
+import type { ChosenFile } from '@shared/backend/options'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import type { SecretFiles } from '@shared/backend/session/session-store'
 import { Sessions } from '@shared/backend/session/sessions'
@@ -40,6 +41,7 @@ import { selfTest } from '../engines/self-test'
 import { DOWNLOADS, savedFile } from '../platform/saving'
 import { showText } from '../store/text-store'
 import { createUpdater, type Web } from './app-updater'
+import { pickSessionFile } from './chosen-file'
 import { connectionPort } from './connection'
 import { Events } from './events'
 import { linkIn } from './opened-link'
@@ -113,7 +115,7 @@ export function startBackend(options: StartOptions) {
   let waitingLink: string | undefined
   let waitingFile: string | undefined
   /** A copy of the cookie file that the user chose. It must not stay. */
-  let pickedFile: string | null = null
+  let pickedFile: ChosenFile | null = null
   const work = new WorkNotice(
     () => backend.currentTitle,
     () => void backend.cancelCurrent(),
@@ -170,7 +172,7 @@ export function startBackend(options: StartOptions) {
       waitingFile = undefined
       return file ? engine.readShared(file, most) : null
     },
-    pickSessionFile: async () => (pickedFile = await engine.pickFile()),
+    pickSessionFile: async () => (pickedFile = await pickSessionFile()),
     programs: () => connection.programs(loadPrograms),
     settings,
     connection,
@@ -272,7 +274,7 @@ export function startBackend(options: StartOptions) {
     try {
       return await answerRequest(backend, name, input)
     } finally {
-      if (name === 'session:add' && pickedFile) await engine.remove(pickedFile)
+      if (name === 'session:add' && pickedFile) await engine.remove(pickedFile.path)
       if (name === 'settings:set') alarm.setAgain()
     }
   }

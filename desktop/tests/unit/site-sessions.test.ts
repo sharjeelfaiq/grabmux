@@ -98,7 +98,13 @@ describe('a video of Instagram', () => {
     const backend = new Backend({
       ...testOptions,
       sessions,
-      pickSessionFile: () => Promise.resolve(file),
+      pickSessionFile: () =>
+        Promise.resolve({
+          path: file,
+          name: 'cookies.txt',
+          delete: () => Promise.resolve(true),
+          byHand: '',
+        }),
       programs: () => Promise.resolve({ ytDlp, js: program, ffmpeg: program, ffprobe: program }),
       settings: new SettingsStore(openDatabase(':memory:'), root),
       logFolder: join(root, 'logs'),

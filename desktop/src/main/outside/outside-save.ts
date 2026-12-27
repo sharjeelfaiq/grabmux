@@ -7,6 +7,8 @@ import { SAVED_NOTES } from '@shared/ui/progress-text'
 import { linkTo } from '@shared/video-link'
 import type { Backend } from '@shared/backend/backend'
 import type { SettingsStore } from '@shared/backend/database/settings'
+import { errorText } from '@shared/backend/error-text'
+import { hidePrivateText } from '@shared/backend/private-text'
 import type { KnownVideo } from '@shared/backend/reading/readings'
 import { estimateSpaceNeeded } from '@shared/backend/video/qualities'
 import { checkSaveFolder } from '../platform/saving'
@@ -73,7 +75,7 @@ export class OutsideSave {
   ) {
     this.done = this.run()
       .catch((error: unknown): SaveResult => {
-        const message = error instanceof Error ? error.message : String(error)
+        const message = hidePrivateText(errorText(error))
         return { saved: this.saved, problem: { kind: 'unknown', message } }
       })
       .then((result) => (this.result = result))

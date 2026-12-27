@@ -55,6 +55,16 @@ export interface HowToTell {
   mayShow: boolean
 }
 
+/** A file of the user, which Grabmux deletes only when they say so. */
+export interface ChosenFile {
+  path: string
+  name: string
+  /** Answers whether the file is gone. It never goes to the Recycle Bin, where others could find it. */
+  delete: () => Promise<boolean>
+  /** What the user can do if that does not work. */
+  byHand: string
+}
+
 export interface BackendOptions {
   programs: () => Promise<Programs>
   settings: SettingsStore
@@ -87,7 +97,7 @@ export interface BackendOptions {
   outage: OutageNotice
   sponsorBlock: SponsorBlock
   /** Shows the file picker of the system for a cookie file. Null when the user closes it. */
-  pickSessionFile: () => Promise<string | null>
+  pickSessionFile: () => Promise<ChosenFile | null>
   /** Writes a text where the user chooses. False when the user closes the picker. */
   saveText: (name: string, text: string) => Promise<boolean>
   /** Reads the text file that the user chooses. It fails with "too large" beyond this many bytes. */

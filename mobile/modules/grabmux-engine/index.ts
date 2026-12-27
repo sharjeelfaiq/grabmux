@@ -159,8 +159,8 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   ): Promise<{ uri: string; name: string }>
   /** False for a folder that is not of this app, and null when the user chose none. */
   pickStatusFolder(app: StatusApp): Promise<boolean | null>
-  /** Answers with the path of a copy. */
-  pickFile(): Promise<string | null>
+  /** "path" is a copy, and "uri" is the file itself. */
+  pickFile(): Promise<{ path: string; uri: string; name: string } | null>
   /** The text of a file that the user chooses. It fails with "too large" beyond this many bytes. */
   pickText(most: number): Promise<PickedText | null>
   /** The same for a file that another app shared. */

@@ -54,6 +54,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'deleteProxy',
       'deleteSavedFiles',
       'deleteSession',
+      'deleteSignInFile',
       'deleteUnfinished',
       'downloadAppUpdate',
       'endCutOff',

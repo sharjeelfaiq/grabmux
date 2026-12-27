@@ -1,9 +1,10 @@
-import { readFile, stat, writeFile } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { basename, dirname, join } from 'node:path'
 import { app, dialog, type BrowserWindow, type OpenDialogOptions } from 'electron'
 import { APP_NAME } from '@shared/app-info'
 import { decodeText } from '@shared/link-file'
 import type { SettingsStore } from '@shared/backend/database/settings'
+import type { ChosenFile } from '@shared/backend/options'
 import { answerOf, closeQuestion, type CloseAnswer } from './close-guard'
 
 const KINDS = {
@@ -28,12 +29,20 @@ export function createDialogs(window: () => BrowserWindow | undefined) {
         defaultPath: current,
         properties: ['openDirectory'],
       }),
-    pickSessionFile: () =>
-      pick({
+    pickSessionFile: async (): Promise<ChosenFile | null> => {
+      const path = await pick({
         title: 'Choose the cookies.txt file of your spare account',
         filters: [{ name: 'Cookie file', extensions: ['txt'] }],
         properties: ['openFile', 'dontAddToRecent'],
-      }),
+      })
+      if (path === null) return null
+      return {
+        path,
+        name: basename(path),
+        delete: () => rm(path, { force: true, maxRetries: 3 }).then(() => true),
+        byHand: `It is in ${dirname(path)}. Delete it there, and empty the Recycle Bin.`,
+      }
+    },
     pickText: async (ending: TextEnding, most: number) => {
       const { title, filter } = KINDS[ending]
       const file = await pick({

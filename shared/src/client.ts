@@ -128,6 +128,7 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     testConnection: () => ask('connection:test', undefined),
     getSession: () => ask('session:get', undefined),
     addSession: (input) => ask('session:add', input),
+    deleteSignInFile: () => ask('session:delete-file', undefined),
     deleteSession: (input) => ask('session:delete', input),
     getOutage: () => ask('outage:get', undefined),
     closeOutage: (input) => ask('outage:close', input),
