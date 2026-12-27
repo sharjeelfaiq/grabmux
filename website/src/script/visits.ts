@@ -171,6 +171,16 @@ if (location.origin === VISITS.origin && canKeepAnswer()) {
     const file = /\/releases\/download\/.+\.(exe|apk)$/.exec(link?.href ?? '')
     if (file) tell('event', file[1] === 'exe' ? 'download_windows' : 'download_android')
   })
+  // Firefox leaves something that is only partly under the question where it is.
+  document.addEventListener('focusin', ({ target }) =>
+    requestAnimationFrame(() => {
+      if (!question || !(target instanceof Element) || question.contains(target)) return
+      const { top, bottom } = target.getBoundingClientRect()
+      const covered = bottom + 8 - question.getBoundingClientRect().top
+      // Not for what is higher than the window, like the whole content after "Skip to the content".
+      if (covered > 0 && covered < top) scrollBy(0, covered)
+    }),
+  )
   // The answer from another tab.
   window.addEventListener('storage', ({ key, newValue }) => {
     if (key === KEY && !isRefused) follow(newValue === 'yes' ? 'yes' : 'no')

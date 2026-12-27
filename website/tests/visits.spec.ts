@@ -228,7 +228,8 @@ test('what the keyboard reaches is not under the question', async ({ page, brows
   await page.goto('/help')
   for (let i = 0; i < 40; i++) {
     await page.keyboard.press('Tab')
-    const isFree = await page.evaluate(() => {
+    const isFree = await page.evaluate(async () => {
+      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame)
       const one = document.activeElement!
       const bar = document.querySelector('section[aria-label="Counting visits"]')!
       const isInside = bar.contains(one)
