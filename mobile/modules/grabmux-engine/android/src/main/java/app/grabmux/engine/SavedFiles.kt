@@ -114,16 +114,16 @@ internal class SavedFiles(private val context: Context, private val saving: Savi
     )
     return try {
       resolver.query(list, columns, null, null, null)?.use { rows ->
-        buildList {
+        buildList<Map<String, String>> {
           while (rows.moveToNext()) {
             val uri = DocumentsContract.buildDocumentUriUsingTree(file, rows.getString(0))
             add(mapOf("uri" to uri.toString(), "name" to rows.getString(1)))
           }
         }
-      }
+      } ?: emptyList()
     } catch (_: Exception) {
-      null
-    }.orEmpty()
+      emptyList()
+    }
   }
 
   private fun isFileFrom(row: Cursor, savedAt: Double) =
