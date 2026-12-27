@@ -95,6 +95,7 @@ is left out.
 | F56 | Sort saved videos into collections of one's own, and see, search and watch only one of them                   | GM-285                                     |
 | F57 | Play saved sound inside Grabmux, also with the screen off                                                     | GM-286                                     |
 | F58 | Give a video a name of its own, before it is saved and afterwards                                             | GM-334                                     |
+| F59 | Paste, Statuses and Downloading in the menu of the app icon, on Android                                       | GM-344                                     |
 | F60 | Mark saved videos, photos and sound as favourites, and see and play only these                                | GM-328                                     |
 
 These rules hold for all of them:
