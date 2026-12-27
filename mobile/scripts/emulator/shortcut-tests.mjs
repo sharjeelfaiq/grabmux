@@ -26,6 +26,8 @@ import {
 
 allowNotifications()
 const ICON = 'Grabmux Test'
+/** Only on the home screen, which can suggest the app too. */
+const DATE = /^[A-Z][a-z]+, [A-Z][a-z]+ \d+$/
 const WORDS = ['Paste', 'Statuses', 'Downloading']
 const NOTES_PRESS = `${APP}/app.grabmux.engine.ShortcutActivity`
 const isWatching = /WhatsApp is not on this phone|needs your permission/
@@ -39,7 +41,7 @@ async function press(word, isNotifying = false) {
   shell('input keyevent KEYCODE_HOME')
   await sleep(1500)
   const isOpen = async () => {
-    if (find(ICON)) return true
+    if (find(ICON) && !find(DATE)) return true
     // It has another size until the home screen has turned back.
     const { width, height } = size()
     const [from, to] = [Math.round(height * 0.75), Math.round(height * 0.15)]
