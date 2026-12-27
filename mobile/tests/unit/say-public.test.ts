@@ -56,19 +56,6 @@ note('facebook public', page('everyone', 'everyone'))
 note('facebook mixed', page('everyone', 'friends'))
 note('facebook silent', page())
 
-from yt_dlp.extractor.instagram import InstagramStoryIE
-owner = {'pk': '7', 'username': 'kites', 'is_private': False}
-def story(number, *items):
-    InstagramStoryIE._download_webpage = lambda *args, **kwargs: '{"user":{"pk":"7"}}'
-    InstagramStoryIE._download_json = lambda *args, **kwargs: {'reels': {'7': {'user': owner, 'items': items}}}
-    return InstagramStoryIE(YoutubeDL({'quiet': True, 'noplaylist': True}))._real_extract(
-        'https://www.instagram.com/stories/kites/' + number)
-photo = {'pk': '3000000000000000001'}
-friends = {**product(), 'audience': 'besties'}
-said = story('', product(), photo, friends)
-answers['story'] = [[one['availability'] for one in said['entries']], said['grabmux_photos']]
-answers['story that is a photo'] = story('3000000000000000001', product(), photo)
-
 from yt_dlp.extractor.reddit import RedditIE
 from yt_dlp.extractor.twitter import TwitterIE
 
@@ -124,7 +111,5 @@ run.each([
     'reddit restricted': 'public',
     'reddit private': 'private',
     'reddit silent': null,
-    story: [['public', 'private'], 1],
-    'story that is a photo': null,
   })
 })

@@ -24,7 +24,7 @@ export const asksForPassword = (kind: FailureKind): boolean =>
 
 /** Then the next video of the same site would fail too, or make a block worse. */
 export const isAboutSite = (kind: FailureKind): boolean =>
-  kind === 'bot-check' || kind === 'rate-limit'
+  kind === 'bot-check' || kind === 'rate-limit' || kind === 'account-check'
 
 const ABOUT_DEVICE: ReadonlySet<FailureKind> = new Set<FailureKind>([
   'network',
@@ -123,7 +123,7 @@ export function failureMessage(failure: Failure): string {
   if (kind === 'age-check') return ageMessage(failure)
   const { message } = explain(kind, site)
   if (kind === 'story' && signIn === 'not-accepted') {
-    return 'Grabmux asked for it with your sign-in. The story may have ended, its account may be private, or the sign-in may have expired.'
+    return 'Instagram did not accept the saved sign-in, which has probably expired. Add a new one to open stories.'
   }
   if (signIn === 'not-accepted') {
     return `${nameOfSite(site ?? 'youtube')} did not accept the saved sign-in, which may have expired. ${message}`

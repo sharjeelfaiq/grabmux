@@ -160,6 +160,36 @@
     "output": "ERROR: [instagram:story] kites: You need to log in to access this content. Use --cookies-from-browser or --cookies for the authentication"
   },
   {
+    "kind": "story-ended",
+    "source": "engines/read-stories.ts",
+    "output": "ERROR: [instagram:story] kites: This story has ended"
+  },
+  {
+    "kind": "account-check",
+    "source": "engines/read-stories.ts",
+    "output": "ERROR: [instagram:story] kites: Instagram wants a check of this account"
+  },
+  {
+    "kind": "private",
+    "source": "engines/read-stories.ts",
+    "output": "ERROR: [instagram:story] kites: This account is private"
+  },
+  {
+    "kind": "extraction",
+    "source": "engines/read-stories.ts",
+    "output": "ERROR: [instagram:story] kites: Unable to extract the stories from their page"
+  },
+  {
+    "kind": "server",
+    "source": "yt-dlp issue 17918",
+    "output": "ERROR: [instagram:story] kites: Unable to download webpage: HTTP Error 500: Internal Server Error"
+  },
+  {
+    "kind": "refused",
+    "source": "video/save-files.ts",
+    "output": "The site did not send the photo"
+  },
+  {
     "kind": "sign-in",
     "source": "yt-dlp code",
     "output": "ERROR: [Instagram] CKitePost01: Instagram sent an empty media response. Check if this post is accessible in your browser without being logged-in"

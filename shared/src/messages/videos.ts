@@ -31,6 +31,8 @@ export const videoSchema = z.object({
   thumbnailUrl: z.string().nullable(),
   /** False for a post with photos, which has only a sound. */
   hasPicture: z.boolean(),
+  /** It is a photo of a story, and not a video. */
+  isPhoto: z.literal(true).optional(),
   /** Highest first. */
   qualities: z.array(availableQuality),
   /** The pictures behind them, best first. Missing if there is nothing to choose. */
@@ -84,7 +86,7 @@ const detailsReply = z.discriminatedUnion('status', [
       .object({
         /** All of them, also the first one. */
         videos: z.array(videoSchema),
-        /** Photos are never saved. */
+        /** Those that are not saved. The photos of a story are among the videos. */
         photos: z.number(),
         /** The page has more videos than these. */
         hasMore: z.literal(true).optional(),

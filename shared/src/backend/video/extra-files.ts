@@ -82,8 +82,9 @@ async function makePicture(video: MergedVideo): Promise<string | undefined> {
   const stopped = new Promise<null>((done) => onStart(() => Promise.resolve(done(null))))
   const picture = await Promise.race([request.extras!.getPicture(), stopped])
   if (!picture || isStopped()) return undefined
-  if (picture.type === 'webp') return toJpeg(video, picture, 'preview.jpg')
-  const file = join(workFolder, `preview.${picture.type === 'png' ? 'png' : 'jpg'}`)
+  if (picture.type === 'webp' && !request.video.isPhoto)
+    return toJpeg(video, picture, 'preview.jpg')
+  const file = join(workFolder, `preview.${picture.type === 'jpeg' ? 'jpg' : picture.type}`)
   await writeBytes(file, picture.bytes)
   return file
 }

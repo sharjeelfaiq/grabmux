@@ -28,6 +28,8 @@ const FROM_SITE: ReadonlySet<Ended> = new Set<Ended>([
   'age-check',
   'sign-in',
   'story',
+  'story-ended',
+  'account-check',
   'no-video',
   'elsewhere',
   'bot-check',

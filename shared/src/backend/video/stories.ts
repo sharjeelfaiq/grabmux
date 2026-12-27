@@ -16,12 +16,10 @@ interface StoryJson extends Partial<Entry> {
   extractor_key?: string
   webpage_url?: string
   entries?: (Entry | null)[]
-  /** From say-public.ts, because yt-dlp leaves photos out without a word. */
-  grabmux_photos?: number
 }
 
 /**
- * yt-dlp names the videos of a story like posts, but as posts they cannot be opened. This gives them
+ * yt-dlp names what is in a story like posts, but as posts they cannot be opened. This gives them
  * the names that linkOnSite understands, and leaves out what the site does not call public. Everything
  * else stays as it is.
  */
@@ -46,5 +44,3 @@ export function withStoryNames(value: unknown): unknown {
     entries: (open.length > 0 ? open : videos).map((entry) => ({ ...entry, id: name(entry) })),
   }
 }
-
-export const photosIn = (value: unknown): number => (value as StoryJson).grabmux_photos ?? 0

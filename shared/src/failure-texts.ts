@@ -122,6 +122,18 @@ export const FAILURE_TEXTS = {
       'It shows stories only to people who are signed in, and most of them for one day. This one may have ended.',
     next: 'read-again',
   },
+  'story-ended': {
+    title: 'This story has ended',
+    message:
+      'YouTube shows most stories for one day, and there is nothing at this link any more. The owner may also have removed it.',
+    next: 'another-link',
+  },
+  'account-check': {
+    title: 'YouTube wants to check your account',
+    message:
+      'Open YouTube in your browser with this account and read what it says. Then open no more stories with Grabmux for a while.',
+    next: 'none',
+  },
   'no-video': {
     title: 'There is no video in this post',
     message: 'Grabmux saves videos and their sound, not photos or text.',

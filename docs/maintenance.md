@@ -260,6 +260,16 @@ changes `YoutubeClipIE._real_extract`, so that Grabmux gets the whole video and 
 age. `mobile/tests/unit/age-limit.test.ts` runs the real yt-dlp with made-up answers. If it fails after an update, look
 for `_is_agegated` in yt-dlp's `extractor/youtube/_video.py`. The function must have no other use there.
 
+### Stories of Instagram
+
+`shared/src/backend/engines/read-stories.ts` stands in for yt-dlp's own reader (GM-324), because the request of that one
+fails: https://github.com/yt-dlp/yt-dlp/issues/17755. After each update of yt-dlp:
+
+1. Look whether `_real_extract` of `InstagramStoryIE` in `yt_dlp/extractor/instagram.py` still has
+   `/feed/reels_media/?reel_ids=`. Without it, the file does nothing, and yt-dlp's own reader is used again.
+2. Then try the story and the highlight of a public account with a sign-in. If both work, delete the file and its line in
+   `keep-player.ts`. The photos come from `say-public.ts`, so they stay.
+
 ### FFmpeg
 
 Take it only from [BtbN's builds](https://github.com/BtbN/FFmpeg-Builds/releases).

@@ -157,8 +157,13 @@ They work only with the Instagram sign-in (GM-150). yt-dlp has no support for st
 - Before the first one, both apps say that the account may appear among the viewers, and that only
   stories the user may save should be saved.
 - Stories of private accounts, and stories for close friends, are left out.
-- Photos are left out too, and the app says how many there were.
-- A video of a story is named by its page, like `instagram:stories/kites/3570766765028588803`, and one
+- Photos of a story are saved as pictures in the largest size that Instagram gives, unchanged. Photos in posts stay out.
+- Someone who opens many stories with other programs than Instagram's own can get a warning or lose the account, so both
+  apps say this too. Only a link that the user opens is read, once.
+- `shared/src/backend/engines/read-stories.ts` reads the page of the story (GM-324), because Instagram answers yt-dlp's
+  own request with the error 500 since about September 2026. If the page does not say who may see a story, the story is
+  left out. If Instagram wants to check the account, Grabmux says so and stops.
+- A video or photo of a story is named by its page, like `instagram:stories/kites/3570766765028588803`, and one
   of a highlight like `instagram:stories/highlights/18090946048123978#3570766765028588803`. So
   "Download again" finds the right one as long as the story is there.
 - In a list of links they are refused, because the list goes to the queue without this notice.

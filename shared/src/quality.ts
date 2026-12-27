@@ -69,12 +69,19 @@ export const qualityChoiceSchema = z.discriminatedUnion('kind', [
   }),
   /** Only the small files, without the video. */
   z.object({ kind: z.literal('files'), hasSubtitles: z.literal(true).optional(), ...common }),
+  /** A photo of a story, as the site has it. There is nothing to choose. */
+  z.object({ kind: z.literal('photo'), ...common }),
 ])
 export type QualityChoice = z.infer<typeof qualityChoiceSchema>
-type VideoChoice = Exclude<QualityChoice, { kind: 'audio' | 'files' }>
+type VideoChoice = Exclude<QualityChoice, { kind: 'audio' | 'files' | 'photo' }>
 /** Whether the file has a picture that moves. */
 export const isVideoChoice = (choice: QualityChoice): choice is VideoChoice =>
-  choice.kind !== 'audio' && choice.kind !== 'files'
+  choice.kind !== 'audio' && !isWithoutStreams(choice)
+/** Nothing is played, so the file has no length and no streams. */
+export const isWithoutStreams = (
+  choice: QualityChoice,
+): choice is Extract<QualityChoice, { kind: 'files' | 'photo' }> =>
+  choice.kind === 'files' || choice.kind === 'photo'
 
 /** The level of an MP3, or nothing for everything else. */
 export const mp3LevelOf = (choice: QualityChoice): Mp3Level | undefined =>
@@ -153,6 +160,8 @@ function nameOf(choice: QualityChoice): string {
       return `Audio only${soundFormat(choice)}`
     case 'files':
       return `Only ${filesText(choice)}`
+    case 'photo':
+      return 'Photo'
   }
 }
 
@@ -208,7 +217,7 @@ export const withAvailableSound = (choice: QualityChoice, sound: AvailableSound)
   withOwnPieces(withSounds(available(choice, sound), choice.sounds), choice)
 
 function available(choice: QualityChoice, sound: AvailableSound): QualityChoice {
-  if (choice.kind === 'files') return choice
+  if (isWithoutStreams(choice)) return choice
   if (!sound.hasPicture) {
     const isM4a = choice.kind === 'audio' && choice.format === 'm4a' && sound.audioM4a
     return isM4a || madeSoundOf(choice) ? choice : { kind: 'audio' }

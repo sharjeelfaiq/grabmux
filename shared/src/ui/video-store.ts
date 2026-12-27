@@ -10,6 +10,7 @@ import { create } from 'zustand'
 import { useAppStore } from './app-store'
 import { installFix } from './failure-step'
 import { loadPicture } from './picture'
+import { asOne } from './post'
 import { choicesAgain } from './choices-again'
 import {
   chosenIn,
@@ -97,7 +98,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
     set({
       state,
       parts,
-      ...startingChoices(null, videos.length > 1 ? { sound: videos[0] } : { video: videos[0] }),
+      ...startingChoices(null, videos.length > 1 ? { sound: asOne(videos) } : { video: videos[0] }),
       pieces: usualPieces(videos.length === 1 ? videos[0] : undefined),
     })
     for (const video of videos) if (!video.thumbnailUrl) void addPicture(video)
@@ -273,8 +274,10 @@ export const videosOf = (state: VideoState): Video[] =>
 /** What the user has chosen for the video on the page. */
 export function currentChoice(): DownloadChoice {
   const store = useVideoStore.getState()
-  const [video, ...others] = videosOf(store.state)
-  const choice = chosenIn(store, video)
+  const videos = videosOf(store.state)
+  const [first, ...others] = videos
+  // The photos of a story have no choices.
+  const choice = chosenIn(store, videos.find(({ isPhoto }) => !isPhoto) ?? first)
   // Several videos have no subtitles in common, only languages.
   const subtitles = others.length > 0 ? usualSubtitlesIn(choice) : null
   return subtitles ? { ...choice, subtitles } : choice

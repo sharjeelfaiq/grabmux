@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import type { Settings, SponsorReply } from '@shared/api'
 import type { QualityChoice } from '@shared/quality'
 import { prepareJob } from '@shared/backend/downloads/prepare-job'
+import type { VideoDetails } from '@shared/backend/video/parse-details'
 import { sampleDetails } from './samples'
 
 let saveFolder: string
@@ -20,6 +21,7 @@ async function prepare(
   changes: Partial<Settings>,
   quality: QualityChoice = sound,
   found: SponsorReply = { status: 'off' },
+  more: Partial<VideoDetails> = {},
 ) {
   const options = {
     settings: { get: () => ({ saveFolder, ...changes }) },
@@ -27,7 +29,7 @@ async function prepare(
     ownFolders: [],
     sponsorBlock: { find: () => Promise.resolve(found) },
   } as unknown as Parameters<typeof prepareJob>[0]
-  const details = { ...sampleDetails('4k'), publishedOn: '2026-12-25', chapters }
+  const details = { ...sampleDetails('4k'), publishedOn: '2026-12-25', chapters, ...more }
   const known = { details, infoJson: '{}', readAt: 0 }
   const prepared = await prepareJob(options, known, { quality })
   if (!prepared.ok) throw new Error(JSON.stringify(prepared.reply))
@@ -41,6 +43,15 @@ it('takes the details of the video for the file, with its plain link', async () 
     publishedOn: '2026-12-25',
     link: 'https://www.youtube.com/watch?v=sample4k_01',
   })
+})
+
+it('saves a photo as a photo, whatever was chosen', async () => {
+  const photo = { formats: [], isPhoto: true as const }
+  for (const kind of ['best', 'audio', 'compatible'] as const) {
+    const job = await prepare({}, { kind }, undefined, photo)
+    expect(job).toMatchObject({ quality: { kind: 'photo' }, extras: { kinds: ['picture'] } })
+    expect(job.cover).toBeUndefined()
+  }
 })
 
 it('takes none when the user turned that off', async () => {

@@ -1,5 +1,6 @@
 import {
   isVideoChoice,
+  isWithoutStreams,
   nearestResolution,
   withAvailableSound,
   withContainer,
@@ -178,6 +179,8 @@ export function usableQuality(
   details: VideoDetails,
   container: Container,
 ): QualityChoice {
+  if (details.isPhoto) return { kind: 'photo' }
+  if (choice.kind === 'photo') return usableQuality({ kind: 'best' }, details, container)
   const hasPicture = details.formats.some(hasVideo)
   if (choice.kind === 'audio' || !hasPicture) {
     const sound = { hasPicture, audio: bestAudio(details), audioM4a: bestAudio(details, 'm4a') }
@@ -212,7 +215,7 @@ export function estimateSpaceNeeded(details: VideoDetails, choice: QualityChoice
 
 /** What has to be downloaded for it. */
 export function estimateDownload(details: VideoDetails, choice: QualityChoice): number | null {
-  if (choice.kind === 'files') return null
+  if (isWithoutStreams(choice)) return null
   const { found } = wantedSounds(soundsOf(details), choice.sounds ?? [])
   const [first, ...others] = choice.kind === 'audio' ? found.slice(0, 1) : found
   if (!first) return estimateUsual(details, choice)
