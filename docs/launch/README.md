@@ -107,12 +107,12 @@ the condition is met. Nobody writes to anyone before the owner has said yes to t
 On https://github.com/sharjeelfaiq/grabmux, press the wheel beside "About":
 
 - **Description:** `Free, open-source app for Windows 11 and Android that saves public videos you own or have permission to save. No ads, no account, no tracking.`
-- **Website:** `https://grabmux.app`. On 2026-12-25 it was still `https://grabmux.vercel.app`.
+- **Website:** `https://grabmux.app`.
 - **Topics:** `video-downloader`, `yt-dlp`, `yt-dlp-gui`, `ffmpeg`, `windows`, `windows-11`, `android`,
   `android-app`, `desktop-app`, `electron`, `react-native`, `expo`, `typescript`, `subtitles`,
   `open-source`, `gpl-3`
 
-There were no topics on 2026-12-25. `youtube-downloader` is left out on purpose, because it uses the name for more
+All three have stood there since 2026-12-28 (GM-421). `youtube-downloader` is left out on purpose, because it uses the name for more
 than what Grabmux works with. Ask the lawyer first if you want it.
 
 - **First picture:** the README begins with two. For links that people share, open Settings, "Social preview",
