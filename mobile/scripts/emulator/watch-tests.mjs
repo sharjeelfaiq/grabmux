@@ -17,6 +17,7 @@ import {
   test,
   touch,
   waitFor,
+  waitStill,
 } from './phone.mjs'
 import { isPlaying, isSilent, plays } from './playing.mjs'
 
@@ -84,6 +85,7 @@ test('sorts a saved video into a collection, and shows only that one', async () 
   await goHome()
   await touch('More: Local: second clip')
   await touch('Collections: Local: second clip')
+  await waitStill('Name of a new collection')
   await touch('Name of a new collection')
   shell('input text Study')
   shell('input keyevent KEYCODE_ENTER')

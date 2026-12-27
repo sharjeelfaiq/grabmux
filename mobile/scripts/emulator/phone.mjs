@@ -260,18 +260,22 @@ export async function openSettings(line) {
 export async function showClip() {
   await goHome()
   share(LINK)
-  // Only the panel has this choice. A touch while the panel still moves would hit something else.
+  // Only the panel has this choice.
+  await waitStill('Audio only', 60)
+}
+/**
+ * Waits for something in a panel that comes up from the bottom. A touch while the panel still moves
+ * would hit what is below it, for example the button that closes the panel.
+ */
+export async function waitStill(wanted, seconds) {
   let last
-  let { box } = await waitFor('Audio only', 60)
-  await until(
-    () => {
-      last = box
-      box = find('Audio only')?.box
-      return box && last && box.top === last.top && box.left === last.left
-    },
-    'the panel stands still',
-    20,
-  )
+  let { box } = await waitFor(wanted, seconds)
+  const isStill = () => {
+    last = box
+    box = find(wanted)?.box
+    return box && last && box.top === last.top && box.left === last.left
+  }
+  await until(isStill, `${wanted} stands still`, 20)
 }
 export async function until(is, text, seconds = 60) {
   const end = Date.now() + seconds * 1000

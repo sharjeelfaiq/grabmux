@@ -37,7 +37,7 @@ test('plays saved sound, with a line at the bottom and a large view', async () =
   await waitFor('Forward 15 seconds')
   picture('listen-large')
   await touch('Forward 15 seconds')
-  await until(() => find(/^0:(1[5-9]|[2-5]\d)$/), 'It went forward', 10)
+  await until(() => find(/^0:(1[5-9]|[2-5]\d) \/ 12:00$/), 'It went forward', 10)
   await touch('Close')
 })
 
