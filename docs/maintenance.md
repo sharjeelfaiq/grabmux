@@ -176,6 +176,31 @@ FFmpeg changes only with a new version of Grabmux.
 6. Read the release notes of yt-dlp for changed options, a changed licence or new web
    addresses. Update [licences.md](licences.md) and [security.md](security.md) if needed.
 
+### What runs YouTube's player after Deno
+
+Its makers [said in 2026](https://deno.com/blog/cloudflare) that they repair Deno for one more year and then stop.
+yt-dlp [wants to decide](https://github.com/yt-dlp/yt-dlp/issues/17799) shortly before October 2027. It also accepts
+Node and QuickJS, and people are continuing Deno under other names. Grabmux has to choose before 07/01/2027.
+
+Tried on 12/27/2026 on Windows with yt-dlp's solver 0.9.0 and the real player of that day (2.8 MB). All gave the same
+answers:
+
+|                                               | Deno 2.9.9 | QuickJS-ng 0.19.0                      |
+| --------------------------------------------- | ---------- | -------------------------------------- |
+| Size of the program                           | 101 MB     | 2 MB                                   |
+| A player that it sees for the first time      | 1.0 s      | 6.3 s                                  |
+| A player that Grabmux has kept                | 0.4 s      | 0.4 s                                  |
+| Can the script reach files, programs, network | No         | Files and programs, as it is published |
+
+- **QuickJS is the plan**, because the phone uses it already and it is 50 times smaller. It is slower only for the first
+  video after YouTube has changed its player.
+- It must be built by us without the parts for files and programs, as `mobile/scripts/engine/build.sh` does. The
+  published program may not be used.
+- **Node** can be started with `--permission`, but yt-dlp's makers say that this blocks less than Deno does.
+- **Nothing changes yet.** Deno still gets repairs, and is what yt-dlp recommends. If yt-dlp chooses something with a
+  better protection, that comes first.
+- Whatever is chosen has to pass `desktop/tests/engine/player-walls.test.ts`.
+
 ### The kept player of YouTube
 
 `shared/src/backend/engines/keep-player.ts` holds a small plugin for yt-dlp, which Grabmux writes
