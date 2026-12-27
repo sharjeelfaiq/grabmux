@@ -119,19 +119,31 @@ const isOpen = () =>
  * Android is asked whether the app is really gone.
  */
 async function swipeAway() {
-  const isListed = () =>
-    new RegExp(`Recent #\\d+: Task.*[=:]${APP}\\b`).test(shell('dumpsys activity recents'))
+  const listed = () =>
+    shell('dumpsys activity recents').match(
+      new RegExp(`Recent #\\d+: Task\\S* #(\\d+) .*[=:]${APP}\\b`),
+    )?.[1]
   shell('input keyevent KEYCODE_APP_SWITCH')
   await sleep(2500)
   picture('recent-apps')
   const { width, height } = size()
   const [from, to] = [0.64, 0.02].map((share) => Math.round(height * share))
-  for (let i = 0; i < 4 && isListed(); i++) {
+  for (let i = 0; i < 2 && listed(); i++) {
     shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} 400`)
-    for (const end = Date.now() + 5000; isListed() && Date.now() < end;) await sleep(500)
+    for (const end = Date.now() + 5000; listed() && Date.now() < end;) await sleep(500)
+  }
+  // On the virtual phones with Android 15 and 16 the launcher notices the swipe, but leaves the card where it
+  // is. When it takes one, it asks Android to remove the task. So this asks for the same, and Grabmux is
+  // closed in the same way.
+  const task = listed()
+  if (task) {
+    console.log('The launcher did not take the swipe, so Android is asked to remove the app')
+    shell('input keyevent KEYCODE_HOME')
+    await sleep(1000)
+    shell(`am stack remove ${task}`)
   }
   // The launcher of a busy one can be a minute late, and would then close what was opened again.
-  await until(() => !isListed(), 'the app leaves the list of recent ones', 60)
+  await until(() => !listed(), 'the app leaves the list of recent ones', 60)
 }
 
 test('goes on after the app was swiped away, and shows the result when it is opened again', async () => {
