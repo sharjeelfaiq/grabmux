@@ -54,6 +54,10 @@ export const phone = {
   /** What another app copied, and Grabmux has not read. */
   copied: null as string | null,
   opener: null as { text?: string; page?: string } | null,
+  /** The words of the lines that belong to the icon, and the one that was pressed. */
+  shortcuts: {} as Record<string, string>,
+  pressed: null as string | null,
+  hasFocus: true,
   downloadsFromWeb: new Map<string, Buffer>(),
   installed: [] as string[],
   /** Why no file can be saved. */
@@ -331,6 +335,13 @@ const engine = {
     if (isWanted) events.emit('onConnection', { connection: phone.connection })
   },
   takeOpened: async () => phone.opener,
+  showShortcuts: async (words: Record<string, string>) => void (phone.shortcuts = words),
+  takeShortcut: async () => {
+    const { pressed } = phone
+    phone.pressed = null
+    return pressed
+  },
+  hasFocus: async () => phone.hasFocus,
   readNewCopy: async () => {
     const { copied } = phone
     phone.copied = null

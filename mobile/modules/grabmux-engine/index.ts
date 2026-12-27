@@ -32,6 +32,9 @@ export interface Opened {
   file?: string
 }
 
+/** Shortcuts.kt has a drawing for each of them. */
+export type Shortcut = 'paste' | 'statuses' | 'downloading'
+
 /** A photo or video that WhatsApp keeps of a status. */
 export interface StatusFile {
   uri: string
@@ -51,6 +54,8 @@ type Events = {
   /** Android allows this work no longer today. */
   onWorkTimeOver: () => void
   onOpened: (event: Opened) => void
+  /** A line was pressed that belongs to the icon of the app. takeShortcut says which one. */
+  onShortcut: () => void
   onDownloadBytes: (event: { target: string; bytes: number }) => void
   /** What downloads would use now. Only after watchConnection. */
   onConnection: (event: { connection: 'free' | 'costs-data' | 'none' }) => void
@@ -241,6 +246,12 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   /** Whether a site answers, and what is in the way if not. */
   reach(address: string): Promise<'yes' | 'no' | 'no-proxy' | 'proxy-login'>
   takeOpened(): Promise<Opened | null>
+  /** The words of the lines that Android shows while the user holds the icon, by their names. */
+  showShortcuts(words: Record<Shortcut, string>): Promise<void>
+  /** The line that was pressed, once. */
+  takeShortcut(): Promise<Shortcut | null>
+  /** Only with it does Android let the app read what was copied. */
+  hasFocus(): Promise<boolean>
   /** The text that another app copied since the last time, if it can hold a link. */
   readNewCopy(): Promise<string | null>
 

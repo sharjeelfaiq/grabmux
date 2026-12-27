@@ -39,6 +39,13 @@
       android:name=".TransferJob"
       android:exported="false"
       android:permission="android.permission.BIND_JOB_SERVICE" />
+    <!-- The lines of the icon lead here, and from here to the app. It shows nothing and belongs to no task. -->
+    <activity
+      android:name=".ShortcutActivity"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.NoDisplay" />
     <receiver
       android:name=".AlarmReceiver"
       android:exported="false" />

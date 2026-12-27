@@ -78,6 +78,11 @@ while the screen is off. `components/listening.tsx` of each app draws the line a
 `shared/src/backend/database/collections.ts` keeps their names and order. Which video is in which one stands in the row of the
 video, so it goes and comes back with it. `shared/src/ui/collection-store.ts` has what both apps show.
 
+## The menu of the phone's icon
+
+`mobile/src/store/shortcuts.ts` gives Android the words and does what a line stands for. `Shortcuts.kt` has the drawings and
+notes which line was pressed.
+
 ## The sounds
 
 `shared/src/sounds.ts` says which moment has which sound, and `shared/sounds/raw/` has the two files.
