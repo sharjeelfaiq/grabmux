@@ -63,6 +63,9 @@ test('goes on with the screen off and behind other apps, from one to the next', 
     // The first one lasts twelve seconds. The page sleeps meanwhile, so the player has to go on by itself.
     await hasOnLockScreen('Long talk')
     await plays()
+    // Android 10 loses the first half of such a key while the screen is off. So it is the lock screen there.
+    if (api < 30) shell('input keyevent KEYCODE_WAKEUP')
+    await sleep(1000)
     media('pause')
     await isSilent()
     media('previous')
