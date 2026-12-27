@@ -34,6 +34,8 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | Titles and messages of the help                | `shared/src/failures.ts`                                                                    |
 | Sites of yt-dlp, Deno and FFmpeg               | `desktop/engines.json`                                                                      |
 
+The name and address behind "Made by" in the footer are `MAKER` in `website/src/lib/site.ts` (GM-289).
+
 Until the first Android version is published, the pages speak only of Windows. When it is, the same
 pages offer both apps, without another change. The texts about Android are where `android` from
 `website/src/lib/site.ts` is used.
