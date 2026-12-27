@@ -131,6 +131,23 @@ test('goes on after the app was swiped away, and shows the result when it is ope
   await waitFor('Saved and checked', 30)
 })
 
+test('opens about as quickly with thousands of videos', async () => {
+  // The first start fills the database, and all of them take the time to look at the screen.
+  await restart('?many')
+  const timed = async (wants) => {
+    const start = Date.now()
+    await restart(wants)
+    return Date.now() - start
+  }
+  const [usual, many] = [await timed(''), await timed('?many')]
+  console.log(`Opening took ${usual} ms, and ${many} ms with 3,000 waiting and 5,000 saved videos`)
+  check(many - usual < 3000, 'Many videos make it slow')
+  await openDownloads()
+  await waitFor('Video 5001')
+  picture('many-videos')
+  await restart()
+})
+
 test('is stopped from its notification', async () => {
   open()
   await showClip()

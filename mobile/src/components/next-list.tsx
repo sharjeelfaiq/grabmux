@@ -4,9 +4,10 @@ import { useChangeStore } from '@shared/ui/change-store'
 import { useAdded } from '@shared/ui/download-page'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
 import { useQueueStore } from '@shared/ui/queue-store'
-import { useNextList } from '@shared/ui/queue-view'
+import { SHOWN_ROWS, useNextList } from '@shared/ui/queue-view'
 import { useScheduleStore } from '@shared/ui/schedule-store'
 import { useVideoStore } from '@shared/ui/video-store'
+import { useState } from 'react'
 import { View } from 'react-native'
 import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
@@ -30,9 +31,9 @@ export function NextList({ queue }: { queue: QueueState }) {
   const start = useStart()
   const changeAll = useChangeStore((store) => store.open)
   const plan = useScheduleStore((store) => store.open)
-  const { rows, canChangeAll, hasStart, canPlan } = useNextList(queue)
+  const [count, setCount] = useState(SHOWN_ROWS)
+  const { rows, isMore, canChangeAll, hasStart, hasPlan } = useNextList(queue, count)
   if (rows.length === 0) return null
-  const hasPlan = hasStart && canPlan
   return (
     <Stack>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -12 }}>
@@ -60,6 +61,7 @@ export function NextList({ queue }: { queue: QueueState }) {
           ),
         )}
       </Stack>
+      {isMore && <Button onPress={() => setCount(count + SHOWN_ROWS)}>Show more</Button>}
     </Stack>
   )
 }

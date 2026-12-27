@@ -9,15 +9,33 @@ export const videoColumns = {
   quality: z.string().transform((text) => qualityChoiceSchema.parse(JSON.parse(text))),
 }
 
-/** Reads the rows of such a list, and leaves out those that make no sense. */
-export function readVideoRows<Row extends { video_id: string }>(
+type Read<Row> = Omit<Row, 'video_id'> & { videoId: string }
+
+const isSame = (one: Record<string, unknown>, other: Record<string, unknown>): boolean =>
+  Object.keys(one).every((name) => one[name] === other[name])
+
+/**
+ * Reads the rows of such a list, and leaves out those that make no sense. A row that has not changed
+ * since the last time is not checked again, because a phone needs seconds for thousands of them.
+ */
+export function videoRowReader<Row extends { id: number; video_id: string }>(
   schema: z.ZodType<Row>,
-  rows: unknown[],
-): (Omit<Row, 'video_id'> & { videoId: string })[] {
-  return rows.flatMap((row) => {
+): (rows: unknown[]) => Read<Row>[] {
+  let known = new Map<unknown, { row: Record<string, unknown>; read: Read<Row> | undefined }>()
+  const read = (row: unknown): Read<Row> | undefined => {
     const parsed = schema.safeParse(row)
-    if (!parsed.success) return []
+    if (!parsed.success) return undefined
     const { video_id: videoId, ...item } = parsed.data
-    return [{ ...item, videoId }]
-  })
+    return { ...item, videoId }
+  }
+  return (rows) => {
+    const before = known
+    known = new Map()
+    return (rows as Record<string, unknown>[]).flatMap((row) => {
+      const last = before.get(row['id'])
+      const now = last && isSame(row, last.row) ? last : { row, read: read(row) }
+      known.set(row['id'], now)
+      return now.read ?? []
+    })
+  }
 }

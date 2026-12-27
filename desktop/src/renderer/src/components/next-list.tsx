@@ -1,9 +1,10 @@
+import { useState } from 'react'
 import type { QueueState } from '@shared/api'
 import { blockedTexts, stopOffer } from '@shared/ui/blocked'
 import { useChangeStore } from '@shared/ui/change-store'
 import { useAdded } from '@shared/ui/download-page'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/hold'
-import { useNextList, type GroupRow, type VideoRow } from '@shared/ui/queue-view'
+import { SHOWN_ROWS, useNextList, type GroupRow, type VideoRow } from '@shared/ui/queue-view'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { useScheduleStore } from '@shared/ui/schedule-store'
 import { useVideoStore } from '@shared/ui/video-store'
@@ -25,9 +26,9 @@ export function NextList({ queue }: { queue: QueueState }) {
   const start = useQueueStore((state) => state.start)
   const changeAll = useChangeStore((store) => store.open)
   const plan = useScheduleStore((store) => store.open)
-  const { rows, canChangeAll, hasStart, canPlan } = useNextList(queue)
+  const [count, setCount] = useState(SHOWN_ROWS)
+  const { rows, isMore, canChangeAll, hasStart, hasPlan } = useNextList(queue, count)
   if (rows.length === 0) return null
-  const hasPlan = hasStart && canPlan
   return (
     <section aria-labelledby="next" className="min-w-0 space-y-3">
       <div className="-mr-2 flex min-h-9 items-center gap-1">
@@ -62,6 +63,7 @@ export function NextList({ queue }: { queue: QueueState }) {
           ),
         )}
       </Moving>
+      {isMore && <Button onClick={() => setCount(count + SHOWN_ROWS)}>Show more</Button>}
     </section>
   )
 }

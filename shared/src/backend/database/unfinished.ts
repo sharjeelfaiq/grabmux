@@ -3,7 +3,7 @@ import type { QualityChoice } from '@shared/quality'
 import type { SubtitleChoice } from '@shared/subtitles'
 import { savedSubtitles, toColumn } from './saved-subtitles'
 import type { Database } from './database'
-import { readVideoRows, videoColumns } from './video-rows'
+import { videoColumns, videoRowReader } from './video-rows'
 
 const rowSchema = z.object({
   ...videoColumns,
@@ -26,12 +26,13 @@ export interface UnfinishedDownload {
  * download starts, so that it is still there after a crash.
  */
 export class UnfinishedStore {
+  private readonly read = videoRowReader(rowSchema)
   constructor(private readonly database: Database) {}
 
   /** The newest one first. */
   list(): UnfinishedDownload[] {
     const rows = this.database.prepare('SELECT * FROM unfinished_downloads ORDER BY id DESC').all()
-    return readVideoRows(rowSchema, rows)
+    return this.read(rows)
   }
 
   find(videoId: string, quality: QualityChoice): UnfinishedDownload | undefined {

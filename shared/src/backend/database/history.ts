@@ -3,7 +3,7 @@ import { placeSchema } from '@shared/messages/saved-videos'
 import type { QualityChoice } from '@shared/quality'
 import { CollectionStore, collectionsColumn } from './collections'
 import type { Database } from './database'
-import { readVideoRows, videoColumns } from './video-rows'
+import { videoColumns, videoRowReader } from './video-rows'
 import { clearGoodCopies } from './good-copies'
 import { letGoOfCopy } from './migrate'
 import { forgetRemembered, remember, remembered, type RememberedVideo } from './remembered'
@@ -75,6 +75,7 @@ interface NewVideo {
 
 /** The list of saved videos. It never touches the videos themselves. */
 export class HistoryStore {
+  private readonly read = videoRowReader(rowSchema)
   readonly collections: CollectionStore
   /** Those that could not be written, because the drive was full. */
   private waiting: (() => void)[] = []
@@ -105,7 +106,7 @@ export class HistoryStore {
       .prepare('SELECT * FROM downloads ORDER BY finished_at DESC, id DESC')
       .all()
     const known = new Set(this.collections.list().map(({ id }) => id))
-    return readVideoRows(rowSchema, rows).map(
+    return this.read(rows).map(
       ({
         file_path: file,
         finished_at: finishedAt,
