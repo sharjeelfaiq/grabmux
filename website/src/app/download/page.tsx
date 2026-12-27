@@ -15,9 +15,7 @@ import { ALL_VERSIONS, android, newest, pageMetadata, PROJECT } from '@/lib/site
 
 const PAGE = {
   path: '/download',
-  title: android
-    ? 'Download Grabmux for Windows 11 and Android'
-    : 'Download Grabmux for Windows 11',
+  title: 'Download Grabmux for Windows 11 and Android',
   description: `Get Grabmux ${newest.version} for 64-bit Windows 11, free. Why Windows warns about the installer, how to check the file, and how to remove Grabmux again.`,
 }
 export const metadata = pageMetadata(PAGE)
@@ -30,29 +28,27 @@ export default function DownloadPage() {
       <TextPage
         title="Download Grabmux"
         intro={
-          <p>
-            Grabmux is free. The {android ? 'files come' : 'file comes'} from GitHub, where the
-            source code is too.
-            {!android && ' For PCs with 64-bit Windows 11. It has not been tested on Windows 10.'}
-          </p>
+          <p>Grabmux is free. The files come from GitHub, where the source code is too.</p>
         }
       >
-        <div className={`grid gap-5 ${android ? 'md:grid-cols-2' : ''}`}>
+        <div className="offers">
           <AppOffer
             app={newest}
-            name={android ? 'For your PC' : undefined}
+            name="For your PC"
             needs="For 64-bit Windows 11. It has not been tested on Windows 10."
             button={`Download Grabmux ${newest.version}`}
-          />
-          {android && (
-            <AppOffer
-              id="android"
-              app={android}
-              name="For your phone"
-              needs="For 64-bit phones and tablets with Android 10 or newer."
-              button={`Download Grabmux ${android.version} for Android`}
-            />
-          )}
+          >
+            Windows will warn you. <a href="#warning">See what to do</a>
+          </AppOffer>
+          <AppOffer
+            id="android"
+            app={android}
+            name="For your phone"
+            needs="For 64-bit phones and tablets with Android 10 or newer."
+            button={`Download Grabmux ${android.version} for Android`}
+          >
+            Android asks before it installs. <a href="#android-install">See the steps</a>
+          </AppOffer>
         </div>
         <div className="mt-5 mb-14 grid items-start gap-5 md:grid-cols-2">
           <PermissionRule />
@@ -76,16 +72,16 @@ export default function DownloadPage() {
             </Row>
             <Row id="free" name="Is it really free?">
               <p>
-                Yes{android && ', on Windows and on Android'}. There is no paid version and no test
+                Yes, on Windows and on Android. There is no paid version and no test
                 period, and no function costs extra.
               </p>
             </Row>
           </Rows>
         </div>
 
-        {android && <h2 className="mb-8 title-part">On Windows</h2>}
+        <h2 className="mb-8 title-part">On Windows</h2>
         <Rows>
-          <Row level={android ? 3 : 2} id="warning" name="Why does Windows warn me?">
+          <Row level={3} id="warning" name="Why does Windows warn me?">
             <p>
               The installer is not signed, so Windows does not know who made it. That is why you see
               “Windows protected your PC”. Your browser may warn you as well.
@@ -106,7 +102,7 @@ export default function DownloadPage() {
             </p>
           </Row>
 
-          <Row level={android ? 3 : 2} id="check" name="How do I check the file?">
+          <Row level={3} id="check" name="How do I check the file?">
             <p>
               Compare its checksum. A checksum is a long number worked out from a file, and any
               change in the file gives another one. So it shows whether yours is the file that was
@@ -118,7 +114,7 @@ export default function DownloadPage() {
             <p>If it is different, delete the file and do not open it.</p>
           </Row>
 
-          <Row level={android ? 3 : 2} id="install" name="What is installed">
+          <Row level={3} id="install" name="What is installed">
             <p>
               Grabmux and the programs it uses:{' '}
               <TextLink href="/licences">yt-dlp, Deno and FFmpeg</TextLink>. It is installed for
@@ -138,14 +134,15 @@ export default function DownloadPage() {
             </Bullets>
           </Row>
 
-          <Row level={android ? 3 : 2} id="updates" name="Updates">
+          <Row level={3} id="updates" name="Updates">
             <p>
               Grabmux looks for a new version when it starts and tells you about it. It downloads
-              and installs one only when you say so. The same goes for its download engine.
+              and installs one only when you say so. The same goes for its download engine.{' '}
+              <TextLink href="/docs/keep-it-up-to-date">More about updates</TextLink>
             </p>
           </Row>
 
-          <Row level={android ? 3 : 2} id="remove" name="Remove it">
+          <Row level={3} id="remove" name="Remove it">
             <Steps>
               <li>Open the Windows settings, then “Apps” and “Installed apps”.</li>
               <li>Find Grabmux, open its menu and choose “Uninstall”.</li>
@@ -157,7 +154,7 @@ export default function DownloadPage() {
             <p>The videos you saved are kept either way.</p>
           </Row>
 
-          <Row level={android ? 3 : 2} id="other" name="Other versions and source code">
+          <Row level={3} id="other" name="Other versions and source code">
             <p>
               <TextLink href="/releases">See what is new in each version</TextLink>, get{' '}
               <TextLink href={ALL_VERSIONS}>every published version on GitHub</TextLink>, or{' '}
@@ -165,7 +162,7 @@ export default function DownloadPage() {
             </p>
           </Row>
         </Rows>
-        {android && <AndroidDownload app={android} />}
+        <AndroidDownload app={android} />
       </TextPage>
     </Page>
   )

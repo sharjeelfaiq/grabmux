@@ -39,7 +39,7 @@ const maker = {
   '@type': 'Person',
   '@id': nameOf('maker'),
   name: MAKER.name,
-  url: MAKER.address,
+  url: addressOf('/about'),
   sameAs: [MAKER.address],
 }
 
@@ -63,7 +63,7 @@ const appFacts = (id: string, type: string, operatingSystem: string, app: AppFil
 /** Each published app has its own version and file. */
 const apps = [
   appFacts('windows', 'SoftwareApplication', 'Windows 11', newest),
-  ...(android ? [appFacts('android', 'MobileApplication', 'Android 10 or newer', android)] : []),
+  appFacts('android', 'MobileApplication', 'Android 10 or newer', android),
 ]
 
 /** The way that components/way.tsx shows above the heading. */
@@ -79,9 +79,10 @@ const breadcrumbs = (path: string, heading: string) => ({
 /** These pages offer both apps, so they describe them. */
 const WITH_APPS = ['/', '/download']
 
-interface Changed {
-  /** The day of the last change, only where the page shows it. */
-  changed?: string
+interface Days {
+  /** The days of its text, only where the page shows them. A guide has an author, a legal page has none. */
+  written?: string | undefined
+  changed?: string | undefined
 }
 
 export function factsOfPage({
@@ -89,21 +90,39 @@ export function factsOfPage({
   title,
   description,
   heading = title,
+  written,
   changed,
-}: PageFacts & Changed) {
+}: PageFacts & Days) {
   const shown = WITH_APPS.includes(path) ? apps : []
   const way = wayTo(path).length > 0 ? [breadcrumbs(path, heading)] : []
   const page = {
-    '@type': 'WebPage',
+    '@type': path === '/about' ? 'AboutPage' : 'WebPage',
     '@id': idOn(path, 'page'),
     url: addressOf(path),
     name: title,
     description,
     inLanguage: ENGLISH,
     isPartOf: the('website'),
-    ...(changed && { dateModified: changed }),
+    ...((changed ?? written) && { dateModified: changed ?? written }),
+    ...(path === '/about' && { mainEntity: the('maker') }),
+    ...(written && { mainEntity: { '@id': idOn(path, 'guide') } }),
     ...(way[0] && { breadcrumb: { '@id': way[0]['@id'] } }),
     ...(shown.length > 0 && { about: shown.map((app) => ({ '@id': app['@id'] })) }),
   }
-  return { '@context': 'https://schema.org', '@graph': [website, maker, page, ...way, ...shown] }
+  const guide = written && {
+    '@type': 'TechArticle',
+    '@id': idOn(path, 'guide'),
+    headline: heading,
+    description,
+    inLanguage: ENGLISH,
+    author: the('maker'),
+    publisher: the('maker'),
+    datePublished: written,
+    dateModified: changed ?? written,
+    mainEntityOfPage: { '@id': page['@id'] },
+  }
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [website, maker, page, ...(guide ? [guide] : []), ...way, ...shown],
+  }
 }

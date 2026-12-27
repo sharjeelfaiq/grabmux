@@ -1,7 +1,7 @@
 import { REPORT_PAGE } from '@app/app-info'
 import { explain, type FailureKind } from '@app/failures'
 import type { KnownSite } from '@app/sites'
-import { hasMoreSites, isPcAhead } from '@/lib/site'
+import { has, isPcAhead } from '@/lib/site'
 
 /** Each of these pages links it at its end. Its button in the app has another name in older versions. */
 const FORM = REPORT_PAGE ? 'our form' : 'the feedback form'
@@ -31,12 +31,6 @@ const SITE_OF: Partial<Record<FailureKind, KnownSite>> = {
 
 /** What the published versions say. */
 export function textOf(kind: FailureKind) {
-  if (kind === 'bot-check' && !hasMoreSites) {
-    return {
-      title: 'YouTube asked for proof that you are not a bot',
-      message: 'Wait a while before you try again. If you use a VPN, turn it off first.',
-    }
-  }
   const { title, message } = explain(kind, SITE_OF[kind])
   // The app names the website of the link here.
   return kind === 'refused-site'
@@ -149,9 +143,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
   },
   live: {
     group: 'video',
-    meaning: hasMoreSites
-      ? `Grabmux could not record this stream, or it has just ended. After that, its site can need some hours to make a video of it.${isPcAhead ? ' The app for Android cannot record streams yet.' : ''}`
-      : 'The link opens a live stream. Grabmux saves finished videos, and after a stream has ended, its site can need some hours to make one of it.',
+    meaning: `Grabmux could not record this stream, or it has just ended. After that, its site can need some hours to make a video of it.${isPcAhead ? ' The app for Android cannot record streams yet.' : ''}`,
     steps: [
       'Wait until the stream has ended and can be watched from start to end on its site.',
       'Then paste the link again.',
@@ -237,18 +229,12 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     group: 'youtube',
     meaning:
       'A bot check is the question of a site whether a person or a program is asking. YouTube decides on its own servers when it asks. Grabmux cannot prevent it, and on some connections it happens with every video.',
-    steps: hasMoreSites
-      ? [
+    steps: [
           `${isPcAhead ? 'On Windows, choose' : 'Choose'} “Keep it and remind me later”. The video waits in your queue, and some hours later Grabmux tells you that you can try again. It asks YouTube nothing before you want it.`,
           'To try now, use another connection first, like the hotspot of your phone. This uses mobile data.',
           'If you use a VPN, turn it off.',
           'Then choose “Try again”. None of these steps is sure to help.',
-        ]
-      : [
-          'Wait a while before you try again.',
-          'If you use a VPN, turn it off.',
-          'Then choose “Read the video again”.',
-        ],
+    ],
     more: 'After this message, Grabmux also offers an optional YouTube sign-in. It does not always get past the check, and YouTube may ban an account that is used this way. If you try it, use a spare account and never your main one. Your answer can always be no.',
   },
   'no-files': {
@@ -394,21 +380,8 @@ export const ANSWERS: Record<FailureKind, Answer> = {
   },
 }
 
-/** Messages that came with the sites after the first four. */
-const WITH_MORE_SITES: readonly FailureKind[] = [
-  'elsewhere',
-  'home-address',
-  'no-files',
-  'not-live',
-  'password',
-  'preview',
-  'proxy',
-  'proxy-kind',
-  'refused-site',
-  'wrong-password',
-]
-/** Messages that no published version has yet. Take out what a new version brings. */
-const NOT_YET: readonly FailureKind[] = [
+/** Messages that came after Windows 1.6.0 and Android 1.0.0. */
+const SINCE_THE_LOOK: readonly FailureKind[] = [
   'server',
   'stuck',
   'file-too-large',
@@ -417,5 +390,5 @@ const NOT_YET: readonly FailureKind[] = [
 ]
 /** The messages that a published version can show. Only they have a page. */
 export const PROBLEMS = (Object.keys(ANSWERS) as FailureKind[]).filter(
-  (kind) => (hasMoreSites || !WITH_MORE_SITES.includes(kind)) && !NOT_YET.includes(kind),
+  (kind) => has('look') || !SINCE_THE_LOOK.includes(kind),
 )

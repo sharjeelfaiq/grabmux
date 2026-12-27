@@ -1,16 +1,7 @@
 import { REPORT_FACTS } from '@app/reports'
 import { LegalPage } from '@/components/legal-page'
 import { Bullets, Row, TextLink } from '@/components/parts'
-import {
-  android,
-  CONTACT,
-  hasMoreSites,
-  hasSites,
-  isBothNew,
-  isAndroidAhead,
-  pageMetadata,
-  REPORT_PAGE,
-} from '@/lib/site'
+import { CONTACT, has, pageMetadata, REPORT_PAGE } from '@/lib/site'
 
 const PAGE = {
   path: '/privacy',
@@ -30,9 +21,7 @@ const SERVERS = [
   ['i.ytimg.com', 'The small picture of a video'],
   [
     'api.github.com',
-    android
-      ? 'Looks for a new yt-dlp, on Windows also Deno and on Android also Grabmux, at each start'
-      : 'Looks for a new yt-dlp or Deno, at each start',
+    'Looks for a new yt-dlp, on Windows also Deno and on Android also Grabmux, at each start',
   ],
   [
     'raw.githubusercontent.com',
@@ -42,12 +31,8 @@ const SERVERS = [
     'sponsor.ajay.app',
     'In versions that can mark or remove sponsor parts, and only after you turn that on: asks SponsorBlock about YouTube videos, with the first four characters of a code made from the video ID',
   ],
-  ['github.com', `Looks for a new Grabmux${android ? ' on Windows' : ''}, at each start`],
+  ['github.com', 'Looks for a new Grabmux on Windows, at each start'],
 ]
-const device = android ? 'PC or phone' : 'PC'
-/** The app that also saves from other sites than YouTube, once one is published. */
-const withSites = hasSites ? 'Grabmux' : isAndroidAhead ? 'the Android app' : null
-
 export default function PrivacyPage() {
   return (
     <LegalPage
@@ -57,16 +42,15 @@ export default function PrivacyPage() {
     >
       <Row name="This website">
         <p>
-          The website sets no cookies{hasSites ? '' : ', has no forms'} and counts no visitors. Its
-          pages load everything from the website itself.
+          The website sets no cookies and counts no visitors. Its pages load everything from the
+          website itself.
         </p>
-        {hasSites && (
-          <p>
-            The home page has one field, “Open in Grabmux”. A small script in your browser checks
-            the link and hands it to the app on your device. The link is not sent to this website or
-            to anyone else, and it is not kept.
-          </p>
-        )}
+        <p>
+          The start page has one field, “Open in Grabmux”. A small script in your browser checks the
+          link and hands it to the app on your device. The docs have a search that works in your
+          browser too. What you type in either of them is not sent to this website or to anyone
+          else, and it is not kept.
+        </p>
         <p>
           It is delivered by the company Vercel. Like every web host, Vercel receives your IP
           address, the page you ask for and what your browser says about itself. It works out your
@@ -76,7 +60,7 @@ export default function PrivacyPage() {
       </Row>
       <Row name="The download and links to GitHub">
         <p>
-          The {android ? 'apps' : 'installer'}, the source code and{' '}
+          The apps, the source code and{' '}
           {REPORT_PAGE ? 'one of the two feedback forms' : 'the feedback form'} are on GitHub. When
           you open one of them, GitHub receives your IP address and similar details, under{' '}
           <TextLink href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
@@ -109,8 +93,8 @@ export default function PrivacyPage() {
       )}
       <Row name="The app">
         <p>
-          Grabmux runs on your {device}. There is no Grabmux server, no account, no telemetry and no
-          crash reporting. These stay on your {device}:
+          Grabmux runs on your PC or phone. There is no Grabmux server, no account, no telemetry and no
+          crash reporting. These stay on your PC or phone:
         </p>
         <Bullets>
           <li>your settings, the queue and the list of unfinished downloads</li>
@@ -120,22 +104,43 @@ export default function PrivacyPage() {
         </Bullets>
         <p>
           You can delete all of this, except the videos, when you{' '}
-          <TextLink href="/download#remove">remove Grabmux</TextLink>.
-          {android && ' On Android, removing the app always deletes them.'}
+          <TextLink href="/download#remove">remove Grabmux</TextLink>. On Android, removing the app always deletes them.
         </p>
         <p>
-          {android ? 'The Android app, and versions' : 'Versions'} after 1.5 on Windows, can fill in
+          The Android app, and versions after 1.5 on Windows, can fill in
           a video link that you copied. For that, the app looks at the clipboard when you go to it.
           On Windows you can also choose to be told as soon as you copy a link, and then it looks
           every second while it is open. Only a video link is used. Anything else is ignored and
           never saved, logged or sent. You can switch this off in Settings.
         </p>
-        {isBothNew && (
+        {has('statuses') && (
           <p>
             On a phone, you can let Grabmux save WhatsApp statuses that you have watched. For that,
             you give it the right to read that one folder. It reads the folder only while its page
             is open, changes nothing in it, and sends nothing. The history keeps the name of a saved
             file, but not who posted it.
+          </p>
+        )}
+        {has('listen') && (
+          <p>
+            For a long recording, Grabmux remembers where you stopped. It does not note what you
+            watched or heard, when or how often.
+          </p>
+        )}
+        {has('send') && (
+          <p>
+            When you send videos between your phone and your PC, they go straight from one to the
+            other in your home network, encrypted. No server takes part, and the other device has to
+            say yes.
+          </p>
+        )}
+        {has('aiApps') && (
+          <p>
+            On a PC, you can let AI apps like Claude read and save videos. It is off at first. The
+            titles, texts and file names that such an app asks for then go to the company behind it,
+            under its privacy policy. <TextLink href="/docs/what-an-ai-app-can-do">
+              What an AI app can do
+            </TextLink>
           </p>
         )}
       </Row>
@@ -154,29 +159,23 @@ export default function PrivacyPage() {
           addresses at YouTube itself, so a new version of it can use others. Google&apos;s privacy
           policy applies to what YouTube receives.
         </p>
-        {withSites && (
-          <p>
-            For a video from {hasMoreSites ? 'another site' : 'TikTok, Facebook or Instagram'},{' '}
-            {withSites} contacts that site and the servers that the site keeps its videos and
-            pictures on, instead of YouTube&apos;s. The privacy policy of that site applies to what
-            it receives.
-          </p>
-        )}
+        <p>
+          For a video from another site, Grabmux contacts that site and the servers that the site
+          keeps its videos and pictures on, instead of YouTube&apos;s. The privacy policy of that
+          site applies to what it receives.
+        </p>
       </Row>
       <Row name="The optional YouTube sign-in">
         <p>
           Grabmux works without it and offers it only after YouTube&apos;s bot check has stopped a
-          download. If you use it, Grabmux keeps an encrypted copy of the sign-in on your {device}{' '}
+          download. If you use it, Grabmux keeps an encrypted copy of the sign-in on your PC or phone{' '}
           and sends it only to YouTube. While it reads a video there is a readable copy there, which
           is deleted straight after. You can delete the sign-in in Settings.
         </p>
-        {withSites && (
-          <p>
-            When {hasMoreSites ? 'another site' : 'TikTok, Facebook or Instagram'} shows a video
-            only to people who are signed in, {withSites} offers the same for that site. Each
-            sign-in is kept apart and sent only to its own site.
-          </p>
-        )}
+        <p>
+          When another site shows a video only to people who are signed in, Grabmux offers the same
+          for that site. Each sign-in is kept apart and sent only to its own site.
+        </p>
       </Row>
       <Row name="Questions">
         <p>

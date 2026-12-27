@@ -1,0 +1,55 @@
+import type { ReactNode } from 'react'
+import { DocsPage, placeName, SeeAlso } from '@/components/docs-page'
+import { TellUs } from '@/components/tell-us'
+import type { Guide } from '@/content/guide'
+import { pathOf, relatedOf, sectionsOf } from '@/content/guides'
+import { dayText, MAKER } from '@/lib/site'
+
+export const factsOfGuide = ({ id, title, description, name, written, changed }: Guide) => ({
+  path: pathOf(id),
+  title,
+  description,
+  heading: name,
+  written,
+  ...(changed && { changed }),
+})
+
+/** One guide. The quick start adds the list of all guides below it. */
+export function GuidePage({ guide, children }: { guide: Guide; children?: ReactNode }) {
+  const sections = sectionsOf(guide)
+  const { written, changed } = guide
+  return (
+    <DocsPage
+      {...factsOfGuide(guide)}
+      headings={sections.flatMap(({ heading }) => heading ?? [])}
+    >
+      <article>
+        <h1>{guide.name}</h1>
+        <p className="lead">{guide.lead}</p>
+        {sections.map(({ heading, content }, place) => (
+          <section key={heading ?? place}>
+            {heading && <h2 id={placeName(heading)}>{heading}</h2>}
+            {content}
+          </section>
+        ))}
+        {children}
+        <SeeAlso pages={relatedOf(guide)} />
+        <footer className="about-guide">
+          <p>
+            Written by <a href="/about">{MAKER.name}</a> on{' '}
+            <time dateTime={written}>{dayText(written)}</time>.
+            {changed && (
+              <>
+                {' '}
+                Last changed on <time dateTime={changed}>{dayText(changed)}</time>.
+              </>
+            )}
+          </p>
+          <p>
+            Is something missing or wrong here? <TellUs verb="Tell us" />
+          </p>
+        </footer>
+      </article>
+    </DocsPage>
+  )
+}

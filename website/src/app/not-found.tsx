@@ -14,7 +14,7 @@ export default function NotFound() {
         <p>
           Go to the <TextLink href="/">start page</TextLink>,{' '}
           <TextLink href="/download">download Grabmux</TextLink> or{' '}
-          <TextLink href="/help">look in the help</TextLink>.
+          <TextLink href="/docs">look in the docs</TextLink>.
         </p>
       </TextPage>
     </Page>

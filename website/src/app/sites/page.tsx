@@ -1,9 +1,10 @@
 import { SITES, type KnownSite } from '@app/sites'
 import { brokenText, triedText } from '@app/site-list'
-import { Page } from '@/components/page'
-import { Bullets, Row, Rows, TextLink, TextPage } from '@/components/parts'
+import { DocsPage, SeeAlso } from '@/components/docs-page'
+import { Know, Only } from '@/components/guide-parts'
+import { Bullets, TextLink } from '@/components/parts'
 import { SiteTiles } from '@/components/site-tiles'
-import { android, newest, pageMetadata, PUBLISHED_SITES, shownSites } from '@/lib/site'
+import { android, has, newest, pageMetadata, PUBLISHED_SITES, shownSites } from '@/lib/site'
 import { factsOf, missingOnPhone } from '@/lib/site-facts'
 
 const PAGE = {
@@ -11,75 +12,82 @@ const PAGE = {
   title: 'Which sites Grabmux works with, and what it saves there',
   description:
     'What Grabmux can save from each site and what it cannot, whether a sign-in is needed, and when it was last tried on a PC and on a phone.',
+  heading: 'Which sites work',
 }
 export const metadata = pageMetadata(PAGE)
 
-const stateOn = (system: 'windows' | 'android', site: KnownSite, version: string) => {
-  const sites: readonly KnownSite[] = PUBLISHED_SITES[system]
-  return sites.includes(site) ? triedText(site, system) : `Not in version ${version}.`
-}
+const stateOn = (system: 'windows' | 'android', site: KnownSite, version: string) =>
+  PUBLISHED_SITES[system].includes(site) ? triedText(site, system) : `Not in version ${version}.`
+
+const List = ({ name, all }: { name: string; all: string[] }) => (
+  <div>
+    <h3>{name}</h3>
+    <Bullets>
+      {all.map((one) => (
+        <li key={one}>{one}</li>
+      ))}
+    </Bullets>
+  </div>
+)
 
 export default function SitesPage() {
   return (
-    <Page {...PAGE}>
-      <TextPage
-        title="Which sites work"
-        intro={
-          <p>
-            A site can change at any time. The day of our last try is with each one. Download only
-            videos you own or have permission to save.
-          </p>
-        }
-      >
-        {shownSites.length > 1 && (
-          <div className="mb-12">
-            <SiteTiles />
-          </div>
-        )}
-        <Rows>
-          {shownSites.map((site) => {
-            const { works, not, signIn } = factsOf(site)
-            const broken = brokenText(site)
-            return (
-              <Row key={site} id={site} name={SITES[site]}>
-                {broken && <p className="rounded-lg bg-muted px-5 py-4 font-semibold">{broken}</p>}
-                <div className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
-                  <div>
-                    <p className="mb-1.5 font-semibold">Works</p>
-                    <Bullets>
-                      {works.map((one) => (
-                        <li key={one}>{one}</li>
-                      ))}
-                    </Bullets>
-                  </div>
-                  <div>
-                    <p className="mb-1.5 font-semibold">Does not work</p>
-                    <Bullets>
-                      {not.map((one) => (
-                        <li key={one}>{one}</li>
-                      ))}
-                    </Bullets>
-                  </div>
-                </div>
-                <p>Sign-in: {signIn}</p>
-                <p className="text-muted-foreground">
-                  Windows: {stateOn('windows', site, newest.version)}
-                  {android &&
-                    ` Android: ${stateOn('android', site, android.version)}${missingOnPhone(site)}`}
-                </p>
-              </Row>
-            )
-          })}
-          <Row name="Something does not work?">
+    <DocsPage {...PAGE}>
+      <article>
+        <h1>{PAGE.heading}</h1>
+        <p className="lead">
+          A site can change at any time. The day of our last try is with each one.
+        </p>
+        <SiteTiles />
+        {shownSites.map((site) => {
+          const { works, not, signIn } = factsOf(site)
+          const broken = brokenText(site)
+          return (
+            <section key={site} id={site} className="site">
+              <h2>{SITES[site]}</h2>
+              {broken && (
+                <Know>
+                  <p>
+                    <b>{broken}</b>
+                  </p>
+                </Know>
+              )}
+              <div className="works">
+                <List name="Works" all={works} />
+                <List name="Does not work" all={not} />
+              </div>
+              <p>Sign-in: {signIn}</p>
+              <p className="soft">
+                Windows: {stateOn('windows', site, newest.version)} Android:{' '}
+                {stateOn('android', site, android.version)}
+                {missingOnPhone(site)}
+              </p>
+            </section>
+          )
+        })}
+        <section>
+          <h2>Your site is not here?</h2>
+          {has('untested') && (
             <p>
-              <TextLink href="/help">The help</TextLink> explains every message of Grabmux.
-              {shownSites.length > 1
-                ? ' Grabmux does not belong to any of these sites, and none of them has approved it.'
-                : ''}
+              Paste its link anyway. Grabmux can{' '}
+              <TextLink href="/docs/untested-sites">try sites that nobody has tested</TextLink>.
+              <Only of="untested" />
             </p>
-          </Row>
-        </Rows>
-      </TextPage>
-    </Page>
+          )}
+          <Know>
+            <p>
+              <b>Download only videos you own or have permission to save.</b> Grabmux does not belong
+              to any of these sites, and none of them has approved it.
+            </p>
+          </Know>
+        </section>
+        <SeeAlso
+          pages={[
+            { path: '/docs/messages', name: 'What the messages mean' },
+            { path: '/docs/sign-in-to-a-site', name: 'Add a sign-in for a site' },
+          ]}
+        />
+      </article>
+    </DocsPage>
   )
 }

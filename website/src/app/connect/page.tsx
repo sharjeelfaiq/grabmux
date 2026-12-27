@@ -1,8 +1,8 @@
 import { Page } from '@/components/page'
 import { TextLink, TextPage } from '@/components/parts'
-import { android, pageMetadata } from '@/lib/site'
+import { pageMetadata } from '@/lib/site'
 
-const DOWNLOAD = android ? '/download#android' : '/download'
+const DOWNLOAD = '/download#android'
 
 export const metadata = {
   ...pageMetadata({

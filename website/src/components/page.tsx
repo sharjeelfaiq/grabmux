@@ -7,11 +7,13 @@ import { factsOfPage } from '@/lib/schema'
 import { APP_NAME, FEEDBACK_PAGE, MAKER, PROJECT, REPORT_PAGE, type PageFacts } from '@/lib/site'
 
 const PAGES = [
-  { path: '/download', name: 'Download' },
-  { path: '/help', name: 'Help' },
+  { path: '/docs', name: 'Docs' },
   { path: '/releases', name: 'Release notes' },
+  { path: '/download', name: 'Download' },
 ]
 const MORE = [
+  { path: '/about', name: 'About' },
+  { path: '/releases', name: 'Release notes' },
   { path: '/sites', name: 'Sites' },
   { path: '/reliability', name: 'Test results' },
   { path: '/privacy', name: 'Privacy' },
@@ -21,16 +23,36 @@ const MORE = [
 
 interface PageProps extends Partial<PageFacts> {
   path: string
-  /** The day that the page itself names as its last change. */
-  changed?: string
+  /** The days that the page itself names for its text. */
+  written?: string | undefined
+  changed?: string | undefined
+  /** From one kind to another, a yellow line crosses the screen. See app.css. */
+  kind?: 'home' | 'docs' | 'text'
+  /** Beside the content. */
+  side?: ReactNode
   children: ReactNode
 }
 
 /** Every page: the header, the content and the footer. Search engines read it if it has a title. */
-export function Page({ path, title, description, heading, changed, children }: PageProps) {
-  /** Pages below Help keep Help marked. */
+export function Page({
+  path,
+  title,
+  description,
+  heading,
+  written,
+  changed,
+  kind = 'text',
+  side,
+  children,
+}: PageProps) {
+  /** Every guide keeps Docs marked. */
   const current = (page: string) =>
-    path === page ? 'page' : path.startsWith(`${page}/`) ? 'true' : undefined
+    path === page ? 'page' : page === '/docs' && kind === 'docs' ? 'true' : undefined
+  const content = (
+    <main id="content" tabIndex={-1} className="outline-none">
+      {children}
+    </main>
+  )
   return (
     <>
       {title && description && (
@@ -43,6 +65,7 @@ export function Page({ path, title, description, heading, changed, children }: P
                 title,
                 description,
                 ...(heading && { heading }),
+                ...(written && { written }),
                 ...(changed && { changed }),
               }),
             ).replace(/</g, '\\u003c'),
@@ -55,34 +78,38 @@ export function Page({ path, title, description, heading, changed, children }: P
       >
         Skip to the content
       </a>
-      <header className="relative">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-9 gap-y-1 px-5 py-4">
-          <a
-            href="/"
-            aria-current={path === '/' ? 'page' : undefined}
-            className="flex items-center gap-3 rounded-md text-[22px] font-bold tracking-[-0.02em]"
-          >
-            <Logo className="size-9" />
-            {APP_NAME}
-          </a>
-          <nav aria-label="Main" className="-mx-3 flex gap-1">
-            {PAGES.map(({ path: page, name }) => (
-              <a
-                key={page}
-                href={page}
-                aria-current={current(page)}
-                className="rounded-md px-3 py-2 text-[16px] font-semibold hover:bg-muted aria-[current]:bg-foreground aria-[current]:text-background"
-              >
-                {name}
-              </a>
-            ))}
-          </nav>
-        </div>
+      <header className="top">
+        <a href="/" aria-current={path === '/' ? 'page' : undefined} className="brand">
+          <Logo className="size-9" />
+          {APP_NAME}
+        </a>
+        <nav aria-label="Main">
+          {PAGES.map(({ path: page, name }) => (
+            <a key={page} href={page} aria-current={current(page)} className={`to${page.slice(1)}`}>
+              {name}
+            </a>
+          ))}
+        </nav>
       </header>
-      {outage && <KnownProblem outage={outage} />}
-      <main id="content" tabIndex={-1} className="outline-none">
-        {children}
-      </main>
+      <i aria-hidden="true" className={`turn-line turn-line-${kind}`} />
+      <div className={`turn-page turn-page-${kind}`}>
+        {outage && <KnownProblem outage={outage} />}
+        {side ? (
+          <div className="docs">
+            {side}
+            {content}
+          </div>
+        ) : (
+          content
+        )}
+        <Footer current={current} />
+      </div>
+    </>
+  )
+}
+
+function Footer({ current }: { current: (page: string) => 'page' | 'true' | undefined }) {
+  return (
       <footer className="bg-muted">
         <div className="mx-auto max-w-[1180px] px-5 py-12 text-[15px]">
           <p className="mb-6 flex items-center gap-3 text-[19px] font-bold tracking-[-0.02em]">
@@ -121,12 +148,11 @@ export function Page({ path, title, description, heading, changed, children }: P
           </p>
           <p className="mt-3 text-muted-foreground">
             Made by{' '}
-            <a href={MAKER.address} className="inline-block py-1 text-foreground text-link">
+            <a href="/about" className="inline-block py-1 text-foreground text-link">
               {MAKER.name}
             </a>
           </p>
         </div>
       </footer>
-    </>
   )
 }

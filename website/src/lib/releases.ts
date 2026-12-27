@@ -3,22 +3,6 @@ import { androidVersion } from '../../../shared/src/release-tags.ts'
 import { z } from 'zod'
 import { countDownloads, totalOf } from './downloads.ts'
 
-/**
- * The first version that has the design of GM-139, saves from TikTok, Facebook and Instagram and
- * understands the address of "Open in Grabmux". Until it is published, the pages show and name what
- * the version before it has. Change the number if the version gets another one.
- */
-const SITES_SINCE = '1.6.0'
-export const isSinceSites = (version: string) => compareVersions(version, SITES_SINCE) >= 0
-
-/**
- * The first Android version with more sites than TikTok, Facebook, Instagram and YouTube. Windows
- * gets them with SITES_SINCE.
- */
-const MORE_SITES_SINCE = '1.1.0'
-export const isSinceMoreSites = (androidVersion: string) =>
-  compareVersions(androidVersion, MORE_SITES_SINCE) >= 0
-
 /** What the website needs from GitHub's answer. Everything else in it is ignored. */
 const PROJECT = 'https://github.com/sharjeelfaiq/grabmux'
 
@@ -60,7 +44,7 @@ export interface PublishedVersion {
 }
 export interface Releases {
   newest: AppFile
-  /** Null until the first Android version is published. The pages then speak only of Windows. */
+  /** Null if GitHub has none. The pages then cannot be built. */
   android: AppFile | null
   versions: PublishedVersion[]
   /** Null if GitHub did not say it. The pages are then built without the number. */
