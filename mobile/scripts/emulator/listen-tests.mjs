@@ -1,6 +1,7 @@
 // Saved sound on a real Android: it goes on behind other apps and with the screen off, the lock screen
 // has it, and a call pauses it. The two sounds are silent ones of tests/device/talks.ts.
 import {
+  APP,
   adb,
   api,
   check,
@@ -23,9 +24,16 @@ import { isPlaying, isSilent, plays } from './playing.mjs'
 const lockScreen = () => shell('dumpsys media_session')
 const hasOnLockScreen = (title) =>
   until(() => lockScreen().includes(`description=${title}`), `${title} on the lock screen`, 30)
-/** The buttons of the lock screen and of headphones. Android 10 has another command for them. */
+/**
+ * The buttons of the lock screen and of headphones. The command for them of Android 10 does not say who
+ * sends it, which never happens on a real phone and ends the app. So there it is the key itself.
+ */
 const media = (what) =>
-  shell(api < 30 ? `media dispatch ${what}` : `cmd media_session dispatch ${what}`)
+  shell(
+    api < 30
+      ? `input keyevent KEYCODE_MEDIA_${what.toUpperCase()}`
+      : `cmd media_session dispatch ${what}`,
+  )
 
 test('plays saved sound, with a line at the bottom and a large view', async () => {
   await restart('/talks')
@@ -107,6 +115,22 @@ test('leaves out a file that is gone, and says so', async () => {
   await isSilent()
   await until(() => !find('Listening'), 'the line is gone', 10)
   check(!lockScreen().includes('description=Long talk'), 'It is still on the lock screen')
+})
+
+test('a press on headphones after Android has ended the app does no harm', async () => {
+  await touch('Play: Long talk')
+  await plays()
+  shell('input keyevent KEYCODE_HOME')
+  await sleep(2000)
+  shell(`su 0 kill -9 $(pidof ${APP})`)
+  await isSilent()
+  shell('input keyevent KEYCODE_MEDIA_PLAY')
+  // Android waits up to ten seconds before it ends a service that shows no notification. It then stands
+  // in the log, which runTests looks through.
+  await sleep(13000)
+  check(!isPlaying(), 'It plays without the app')
+  open()
+  await waitFor('Play: Long talk', 30)
 })
 
 await runTests('listen')
