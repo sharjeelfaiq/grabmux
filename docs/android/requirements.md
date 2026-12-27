@@ -123,6 +123,20 @@ The functions are the same as [on Windows](../requirements.md#a-name-of-its-own-
   writes it there.
 - Every panel and question stays above the keyboard.
 
+### Three lines at the icon of the app (F59)
+
+Holding the icon of Grabmux shows Paste, Statuses and Downloading. They do the same as the buttons of the bar in the app.
+
+- The app gives the lines to Android at each start, so they are there after the first one. Some home screens do not show
+  such a menu.
+- While a download runs, Android 10 shows its notification there with only the first two lines.
+- Paste waits until the window has the focus, because Android lets no app read earlier what was copied. A video that is open
+  stays, and a short message says so.
+- Until the notice about permission was read, all three lead to the first page.
+- The lines open an invisible page of their own (`Shortcuts.kt`), which other apps cannot open. It notes the press and brings
+  the app to the front. If the app itself were opened with the name of the line, Android would repeat the press whenever it
+  starts the app again that it had ended.
+
 ## Things that Android does not have
 
 | On Windows                                     | On Android                                                                                                        |

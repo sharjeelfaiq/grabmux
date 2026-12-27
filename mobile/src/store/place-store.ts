@@ -36,6 +36,14 @@ export function depthOfPlace(place: Place): number {
   return place === 'settings' || place === 'sites' || place === 'about' ? depthOf(place) : 1
 }
 
+/** As they are called in the bar and in the menu of the icon. */
+export const BAR_WORDS = {
+  paste: 'Paste',
+  saved: 'Saved',
+  statuses: 'Statuses',
+  downloading: 'Downloading',
+} as const
+
 /** Closes what is above the parts of Home. */
 export function showHome(): void {
   showText(null)
@@ -61,7 +69,11 @@ export function closeSearch(): void {
 /** Reads what was copied. Without a link in it, the page for typing and searching opens. */
 export async function paste(): Promise<void> {
   await useVideoStore.getState().pasteLink()
-  if (useVideoStore.getState().state.status === 'empty') openExtra('search')
+  const { status } = useVideoStore.getState().state
+  if (status !== 'empty' && status !== 'rejected') return
+  // The statuses would hide that page.
+  useStatusStore.getState().close()
+  if (status === 'empty') openExtra('search')
 }
 
 /** From Settings and the pages below it. The list of sites can also be opened from the search. */
