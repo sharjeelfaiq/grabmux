@@ -1,6 +1,8 @@
+import { Fragment } from 'react'
 import { Notes } from '@/components/notes'
 import { Page } from '@/components/page'
 import { Row, Rows, TextLink, TextPage } from '@/components/parts'
+import { guidesOfVersion } from '@/content/guides'
 import { ALL_VERSIONS, dayText, pageMetadata, versions } from '@/lib/site'
 
 const PAGE = {
@@ -10,6 +12,28 @@ const PAGE = {
     'What is new in each published version of Grabmux for Windows 11 and for Android, newest first, with the day it came out and a link to it on GitHub.',
 }
 export const metadata = pageMetadata(PAGE)
+
+/** What a version brought, with the guide for each part. The oldest one here has no list: all of it was new. */
+function Guides({ system, version }: { system: 'Windows' | 'Android'; version: string }) {
+  const own = versions.filter((one) => one.system === system)
+  const before = own[own.findIndex((one) => one.version === version) + 1]?.version
+  const found =
+    before === undefined
+      ? []
+      : guidesOfVersion(system === 'Android' ? 'android' : 'windows', version, before)
+  if (found.length === 0) return null
+  return (
+    <p>
+      Guides for it:{' '}
+      {found.map(({ path, name }, place) => (
+        <Fragment key={path}>
+          {place > 0 && ', '}
+          <TextLink href={path}>{name}</TextLink>
+        </Fragment>
+      ))}
+    </p>
+  )
+}
 
 export default function ReleasesPage() {
   return (
@@ -34,6 +58,7 @@ export default function ReleasesPage() {
                 <time dateTime={publishedAt}>{dayText(publishedAt)}</time>
               </p>
               <Notes text={notes} />
+              <Guides system={system} version={version} />
               <p>
                 <TextLink href={page}>Version {version} on GitHub</TextLink>
               </p>

@@ -297,7 +297,7 @@ export const START: Guide[] = [
     description:
       'Two short ways into Grabmux: tap Share in the app where you watch a video on your phone, or copy its link and let Grabmux fill it in for you.',
     lead: 'On a phone, Share is the shortest way. On a PC and on a phone, a copied link is filled in by itself.',
-    functions: ['share', 'copiedLink'],
+    functions: ['share', 'copiedLink', 'shareSheet', 'iconMenu'],
     words:
       'share menu youtube app tiktok clipboard copied link shortcut icon hold panel open in grabmux',
     sections: [
@@ -460,7 +460,7 @@ export const START: Guide[] = [
     description:
       'Video sites change often. How Grabmux tells you about new versions, why its download engine yt-dlp has updates of its own, and how to go back.',
     lead: 'Sites change often, so an old version can stop working. Grabmux looks for new ones when it starts and tells you.',
-    functions: ['save'],
+    functions: ['save', 'keepWorking'],
     words:
       'update upgrade new version yt-dlp deno engine preview nightly automatic old broken stopped working',
     sections: [
@@ -526,7 +526,7 @@ export const START: Guide[] = [
         <Press>What Grabmux can do</Press>. It lists every function of the app you have.
       </>
     ),
-    functions: ['whatItCanDo'],
+    functions: ['whatItCanDo', 'giveGrabmux'],
     words: 'functions features list hints tips new in this version share friend recommend',
     sections: [
       {

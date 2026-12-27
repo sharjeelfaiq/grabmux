@@ -399,9 +399,8 @@ export const AI: Guide[] = [
         heading: 'What stays closed',
         content: (
           <p>
-            An AI app cannot choose a folder, delete a saved video, see or change a setting, or
-            learn whether there is a sign-in. Websites that nobody tested and streams need the
-            window.
+            An AI app cannot choose a folder, delete a video, see or change a setting, or learn
+            whether there is a sign-in.
           </p>
         ),
       },
@@ -410,11 +409,7 @@ export const AI: Guide[] = [
         content: (
           <Bullets>
             <li>All AI apps together can read or save 40 videos in an hour, and save 5 at once.</li>
-            <li>If the window is open, it shows the videos, and you can stop them there.</li>
-            <li>
-              Titles and texts that the AI app asks for go to the company behind it. The server
-              itself runs only on your PC.
-            </li>
+            <li>Titles and texts that it asks for go to the company behind the AI app.</li>
           </Bullets>
         ),
       },

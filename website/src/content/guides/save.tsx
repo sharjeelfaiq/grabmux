@@ -20,7 +20,7 @@ export const SAVE: Guide[] = [
     description:
       'Best quality, a smaller resolution or a file that plays anywhere: what each choice in Grabmux gives you, and whether MP4 or MKV makes a difference.',
     lead: 'The best quality is chosen on a PC, and “Plays anywhere” on a phone. Change it only if you want a smaller file or another kind.',
-    functions: ['quality', 'moreTypes'],
+    functions: ['quality', 'fileDetails', 'moreTypes'],
     words:
       'mp4 mkv webm mov 4k 1080p 720p 8k resolution hdr codec h264 av1 vp9 best low size default',
     sections: [

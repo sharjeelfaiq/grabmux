@@ -20,6 +20,8 @@ import {
 import { HELP_PAGE } from '@app/app-info'
 import { factsOf } from '@/lib/site-facts'
 import { SITE_IDS, SITES } from '@app/sites'
+import { ALL_GUIDES, guidesOfVersion } from '@/content/guides'
+import { FUNCTIONS, hasSince, type FunctionName, type System } from '@/lib/functions'
 import { allNames, NAMES_BEFORE, NAMES_TO_COME } from '@/lib/names'
 import HomePage from '@/app/page'
 import SitesPage from '@/app/sites/page'
@@ -143,6 +145,53 @@ test('names buttons and headings in quotes as the app does', () => {
       !own.includes(`>${name}</button>`),
   )
   expect(unknown).toEqual([])
+})
+
+test('has a guide for every function, and keeps each guide short', () => {
+  const explained = new Set(ALL_GUIDES.flatMap(({ functions }) => functions))
+  // They are on pages of their own: the sites, the answer about a bot check, and the look itself.
+  const elsewhere = ['sites', 'reminder', 'look']
+  expect(Object.keys(FUNCTIONS).filter((name) => !explained.has(name as FunctionName))).toEqual(
+    elsewhere,
+  )
+  expect(new Set(ALL_GUIDES.map(({ id }) => id)).size).toBe(ALL_GUIDES.length)
+  for (const { id, sections, lead } of ALL_GUIDES) {
+    const page = renderToStaticMarkup(
+      <>
+        <p>{lead}</p>
+        {sections.map(({ content }, place) => (
+          <div key={place}>{content}</div>
+        ))}
+      </>,
+    )
+    const words = page
+      .replace(/<table[\s\S]*?<\/table>/g, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .split(/\s+/)
+    expect(words.length, `words in ${id}`).toBeLessThanOrEqual(260)
+    for (const [list] of page.matchAll(/<ol[\s\S]*?<\/ol>/g))
+      expect(list.split('<li').length - 1, `steps in ${id}`).toBeLessThanOrEqual(7)
+  }
+})
+
+test('leads from a version to the guides for what it brought', () => {
+  const names = (system: System, version: string, before: string) =>
+    guidesOfVersion(system, version, before).map(({ path }) => path)
+  expect(names('windows', '1.6.0', '1.5.0')).toContain('/docs/playlists-and-channels')
+  expect(names('windows', '1.6.0', '1.5.0')).not.toContain('/docs/videos-you-may-save')
+  // Android 1.1.0 was never published, so what it had is new in the version after it.
+  expect(names('android', '1.2.0', '1.0.0')).toContain('/docs/playlists-and-channels')
+  expect(names('windows', '1.6.1', '1.6.0')).toEqual([])
+})
+
+test('shows a function once a version for the system has it, and never before it is built', () => {
+  const published = { windows: '1.7.0', android: '1.0.0' }
+  const since = { windows: '1.7.0', android: '1.2.0' }
+  expect(hasSince(since, 'windows', published)).toBe(true)
+  expect(hasSince(since, 'android', published)).toBe(false)
+  expect(hasSince({ windows: '1.7.0' }, 'android', { ...published, android: '9.0.0' })).toBe(false)
+  expect(hasSince({ ...since, ticket: 'GM-1' }, 'windows', published)).toBe(false)
+  expect(hasSince({ ...since, ticket: 'GM-1' }, 'windows', published, true)).toBe(true)
 })
 
 test('names in the guides what stands in the apps', () => {

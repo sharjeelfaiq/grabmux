@@ -95,7 +95,7 @@ export const SAVED: Guide[] = [
         <Only of="watch" />
       </>
     ),
-    functions: ['watch', 'subtitlesWhileWatching', 'goOnWatching'],
+    functions: ['watch', 'subtitlesWhileWatching', 'goOnWatching', 'swipe'],
     words:
       'play player watch full screen swipe keys shortcuts speed repeat next subtitles favourite favorite resume',
     sections: [

@@ -14,7 +14,7 @@ const NEXT = { windows: '1.7.0', android: '1.2.0' }
 const SITES_AND_LISTS = { windows: '1.6.0', android: '1.1.0' }
 const ALWAYS = { windows: '1.0.0', android: '1.0.0' }
 
-interface Since {
+export interface Since {
   windows?: string
   android?: string
   /** Not finished yet: the ticket that builds it. Take this out when the code is there. */

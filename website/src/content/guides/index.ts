@@ -5,6 +5,8 @@ import { SAVE } from '@/content/guides/save'
 import { SAVED } from '@/content/guides/saved'
 import { START } from '@/content/guides/start'
 import { AI, TERMINAL } from '@/content/guides/without-window'
+import { compareVersions } from '../../../../shared/src/backend/engines/version'
+import { FUNCTIONS, type Since, type System } from '@/lib/functions'
 import { has } from '@/lib/site'
 
 /** Every guide, also those about functions that are not published yet. */
@@ -143,3 +145,22 @@ export const OLD_PLACES: Record<string, string> = {
   website: 'app-or-website',
   messages: '/docs/messages',
 }
+
+/**
+ * The guides about what a version brought: what is in it and was not in the one before, for the same
+ * system (GM-337). A version that was never published counts for the next one.
+ */
+export const guidesOfVersion = (system: System, version: string, before: string | undefined) =>
+  guides
+    .filter(({ functions }) =>
+      functions.some((name) => {
+        const { [system]: first, ticket }: Since = FUNCTIONS[name]
+        return (
+          first !== undefined &&
+          !ticket &&
+          compareVersions(version, first) >= 0 &&
+          (before === undefined || compareVersions(before, first) < 0)
+        )
+      }),
+    )
+    .map((guide) => ({ path: pathOf(guide.id), name: guide.short ?? guide.name }))
