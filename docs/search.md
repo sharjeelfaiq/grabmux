@@ -46,6 +46,19 @@ seconds is good.
 - The 92 come from 0.36 seconds in which the PC was busy with other work. That page has no script.
 - INP, the time until a page answers a press, can only be measured with real visitors.
 
+### Pictures on the home page
+
+Measured on 2026-12-27 for GM-368, in the browser, for the six pictures of the three steps:
+
+| Screen                      | Shown at                   | Points in the file for each needed one | All six as WebP | All six as AVIF |
+| --------------------------- | -------------------------- | -------------------------------------- | --------------- | --------------- |
+| Phone, 412 px, sharp screen | 372 px wide                | 0.4 to 0.7                             | 264 KB          | 176 KB          |
+| PC, 1280 and 1920 px        | 810 px, the phone's 290 px | 1.5, on a sharp screen 0.7             | 342 KB          | 230 KB          |
+
+No picture has more than twice the points that are needed, so there are no further sizes. AVIF is a third
+smaller, and beside each other nobody sees a difference (quality 65, at least 38 dB). Browsers that do
+not know it take WebP. Only the pictures of the first step load at once, the others when they are near.
+
 ## The rules that a test checks
 
 `website/tests/search.spec.ts` reads every finished page before each merge (GM-427). It checks the
