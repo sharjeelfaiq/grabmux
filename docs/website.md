@@ -126,6 +126,12 @@ npm run dev
 6. Vercel also shows `main` at `grabmux.vercel.app`. `redirects` in `vercel.json` leads every page
    from there to the same page of https://grabmux.app, so that no second copy appears in search
    (GM-350). The rule needs `/:path(.*)`: with `/:path*`, Vercel leaves out the start page.
+7. Once a day, `.github/workflows/tell-search.yml` compares the sitemap that is online with the one it
+   sent last, and tells Bing and the other search engines of [IndexNow](https://www.indexnow.org) which
+   pages are new, changed or gone (GM-417). Google does not take part. Nothing is sent when nothing
+   changed, and nothing from a visitor's browser. If the service does not answer, the website is not
+   affected, and the next day tries again. The key in `website/src/lib/index-now.ts` is public and is
+   no password: it only shows that the message comes from this website.
 
 ## Go back to an earlier website
 

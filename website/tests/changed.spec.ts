@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import changed from '../src/content/changed.json' with { type: 'json' }
+import { INDEX_NOW_FILE, INDEX_NOW_KEY } from '../src/lib/index-now'
 import { COMPARED_RELEASES, textMark, type Changed } from '../src/lib/page-text'
 
 const out = path.join(import.meta.dirname, '../out')
@@ -18,6 +19,10 @@ test('a changed text has a new day in the sitemap', () => {
     forgotten.map(([address]) => address),
     'Run "npm run page-dates". For a legal page, change LEGAL_CHANGED too',
   ).toEqual([])
+})
+
+test('the key for messages to search engines is on the website', () => {
+  expect(readFileSync(path.join(out, INDEX_NOW_FILE), 'utf8')).toBe(INDEX_NOW_KEY)
 })
 
 test('the sitemap says for every page when it changed, and never a day to come', () => {
