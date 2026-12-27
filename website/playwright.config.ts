@@ -7,7 +7,8 @@ export default defineConfig({
   testIgnore: process.env.LOOKS ? [] : ['looks.spec.ts'],
   fullyParallel: true,
   workers: process.env.CI ? 4 : 3,
-  reporter: 'list',
+  // On GitHub, a failure also stands on the page of the run.
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {
     baseURL: 'http://localhost:4180',
     // Rarely, a page does not open on GitHub. This shows which request it waited for.
