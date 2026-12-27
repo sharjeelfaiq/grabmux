@@ -9,6 +9,8 @@ export { APP_NAME, FEEDBACK_PAGE, REPORT_PAGE }
 export const ADDRESS = WEBSITE
 export const PROJECT = FEEDBACK_PAGE.slice(0, FEEDBACK_PAGE.indexOf('/issues/'))
 export const ALL_VERSIONS = `${PROJECT}/releases`
+/** Who made Grabmux. The footer of every page leads there. */
+export const MAKER = { name: 'Sharjeel Faiq', address: 'https://github.com/sharjeelfaiq' }
 /** Where questions about privacy and copyright go. The owner chose it in GM-075. */
 export const CONTACT = `${PROJECT}/issues`
 /** GitHub shows SECURITY.md there, with its private form. */

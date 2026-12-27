@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { KnownProblem } from '@/components/known-problem'
 import { Logo } from '@/components/logo'
 import { outage } from '@/lib/outage'
-import { APP_NAME, FEEDBACK_PAGE, PROJECT, REPORT_PAGE, SECURITY_PAGE } from '@/lib/site'
+import { APP_NAME, FEEDBACK_PAGE, MAKER, PROJECT, REPORT_PAGE, SECURITY_PAGE } from '@/lib/site'
 
 const PAGES = [
   { path: '/download', name: 'Download' },
@@ -98,6 +98,12 @@ export function Page({ path, children }: { path: string; children: ReactNode }) 
           <p className="mt-5 max-w-[68ch] text-muted-foreground">
             Grabmux is an independent project. It is not made, approved or sponsored by YouTube or
             Google. The videos in the pictures are by NASA, which does not endorse Grabmux.
+          </p>
+          <p className="mt-3 text-muted-foreground">
+            Made by{' '}
+            <a href={MAKER.address} className="inline-block py-1 text-foreground text-link">
+              {MAKER.name}
+            </a>
           </p>
         </div>
       </footer>
