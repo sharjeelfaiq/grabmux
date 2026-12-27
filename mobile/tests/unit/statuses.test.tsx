@@ -3,13 +3,14 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  rmSync,
   unlinkSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs'
 import { join } from 'node:path'
 import type { ComponentType } from 'react'
-import { AppState, BackHandler } from 'react-native'
+import { AccessibilityInfo, AppState, BackHandler } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import { phone } from '../native/engine'
 import { whatsapp } from '../native/statuses'
@@ -21,6 +22,10 @@ const SAVED = join(phone.downloads, 'Grabmux')
 const TIME = new Date(2026, 11, 25, 18, 4)
 
 let App: ComponentType
+/** Loaded late like the app itself, because it needs the backend. */
+const statusStore = () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  (require('@/store/status-store') as typeof import('@/store/status-store')).useStatusStore
 let goBack: () => unknown
 let comeBack: () => unknown
 
@@ -238,4 +243,95 @@ it.each([
   expect(await history()).toHaveLength(before)
   // It keeps its tick, to try again.
   expect(screen.getByRole('button', { name: 'Save 1' })).toBeEnabled()
+})
+
+describe('with videos and photos', () => {
+  const MIXED = join(phone.root, 'mixed')
+  const kinds = () => names().map((name) => name.split(',')[0])
+  const filter = (name: string) => screen.queryByRole('button', { name })
+  beforeEach(() => {
+    rmSync(MIXED, { recursive: true, force: true })
+    put(MIXED, 'one.jpg')
+    put(MIXED, 'two.mp4', 1)
+    put(MIXED, 'three.jpg', 2)
+    whatsapp.folders.set('com.whatsapp', MIXED)
+  })
+  // The choice outlives the page, so every test ends with the usual one.
+  afterEach(() => act(async () => statusStore().setState({ kind: 'all' })))
+
+  it('shows only one kind, and says how many there are', async () => {
+    const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility')
+    await open()
+    expect(filter('All')).toBeSelected()
+    await press('Videos')
+    expect(kinds()).toEqual(['Video'])
+    expect(filter('Videos')).toBeSelected()
+    expect(said).toHaveBeenLastCalledWith('1 status is shown')
+    await press('Photos')
+    expect(kinds()).toEqual(['Photo', 'Photo'])
+    expect(said).toHaveBeenLastCalledWith('2 statuses are shown')
+    // It stays when the user has been elsewhere.
+    await act(async () => void goBack())
+    await press('WhatsApp Status', 'tab')
+    await waitFor(() => expect(kinds()).toEqual(['Photo', 'Photo']))
+  })
+
+  it.each([['two.mp4'], ['one.jpg', 'three.jpg']])('has no filters without %s', async (...gone) => {
+    for (const name of gone) unlinkSync(join(MIXED, name))
+    await open()
+    expect(names().length).toBeGreaterThan(0)
+    expect(filter('All')).toBeNull()
+  })
+
+  it('shows all again when the chosen kind is gone, and does not go back to it', async () => {
+    await open()
+    await press('Videos')
+    unlinkSync(join(MIXED, 'two.mp4'))
+    await act(async () => void (await comeBack()))
+    expect(kinds()).toEqual(['Photo', 'Photo'])
+    expect(filter('Videos')).toBeNull()
+    put(MIXED, 'four.mp4', 3)
+    await act(async () => void (await comeBack()))
+    expect(kinds()).toEqual(['Video', 'Photo', 'Photo'])
+    expect(filter('All')).toBeSelected()
+  })
+
+  it('keeps ticks that the filter hides, says so, and saves all of them', async () => {
+    await open()
+    await press(/^Video/, 'checkbox')
+    await press('Photos')
+    await act(async () => void (await fireEvent.press(screen.getAllByRole('checkbox')[0]!)))
+    expect(screen.getByText('2 chosen, 1 not in view')).toBeOnTheScreen()
+    await press('Save 2')
+    expect(await screen.findByText('Saved 2 files. They are under Saved.')).toBeOnTheScreen()
+    expect(filter('Photos')).toBeSelected()
+  })
+
+  it('counts Show more for the chosen kind, and a tick behind it as not in view', async () => {
+    for (let number = 0; number < 31; number++) put(MIXED, `more-${number}.jpg`, 10 + number)
+    await open()
+    await press('Show more')
+    expect(names()).toHaveLength(34)
+    await act(async () => void (await fireEvent.press(screen.getAllByRole('checkbox').at(-1)!)))
+    await press('Photos')
+    expect(names()).toHaveLength(30)
+    expect(screen.getByText('1 chosen, 1 not in view')).toBeOnTheScreen()
+    await press('Show more')
+    expect(names()).toHaveLength(33)
+    expect(screen.getByText('1 chosen')).toBeOnTheScreen()
+    await press('Videos')
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+  })
+
+  it('stays between WhatsApp and WhatsApp Business, also when one has a single kind', async () => {
+    whatsapp.installed = ['com.whatsapp', 'com.whatsapp.w4b']
+    whatsapp.folders.set('com.whatsapp.w4b', BUSINESS)
+    await open()
+    await press('Videos')
+    await press('WhatsApp Business', 'radio')
+    await waitFor(() => expect(kinds()).toEqual(['Photo']))
+    expect(filter('Videos')).toBeNull()
+    await press('WhatsApp', 'radio')
+    await waitFor(() => expect(kinds()).toEqual(['Video']))
+  })
 })

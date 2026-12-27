@@ -1,9 +1,14 @@
+import type { STATUS_FILTERS } from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { create } from 'zustand'
-import engine, { type StatusApp } from '../../modules/grabmux-engine'
+import engine, { type StatusApp, type StatusFile } from '../../modules/grabmux-engine'
 import { saveStatus } from './save-status'
 
 type Found = Awaited<ReturnType<typeof engine.listStatuses>>
+
+type Kind = (typeof STATUS_FILTERS)[number]['value']
+/** How many are drawn at first, and with each press on Show more. */
+const STEP = 30
 
 interface StatusStore {
   isOpen: boolean
@@ -14,7 +19,11 @@ interface StatusStore {
   found: Found | null
   /** The user chose a folder of something else. */
   isWrongFolder: boolean
-  /** The addresses of those with a tick. */
+  /** What the user wants to see. It stays until the app is closed. */
+  kind: Kind
+  /** How many of them are drawn. */
+  count: number
+  /** The addresses of those with a tick, also of those that the filter leaves out. */
   ticked: string[]
   isSaving: boolean
   /** What was saved, and what went wrong. */
@@ -27,11 +36,13 @@ interface StatusStore {
   show: (app: StatusApp) => Promise<void>
   read: () => Promise<void>
   chooseFolder: () => Promise<void>
+  chooseKind: (kind: Kind) => void
+  showMore: () => void
   tick: (uri: string) => void
   saveTicked: () => Promise<void>
 }
 
-const NOTHING = { ticked: [], note: null, problem: null, isWrongFolder: false }
+const NOTHING = { ticked: [], note: null, problem: null, isWrongFolder: false, count: STEP }
 /** Counts the reads, so that an older listing that ends later cannot overwrite a newer one. */
 let readsSent = 0
 
@@ -40,6 +51,7 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
   apps: [],
   app: 'com.whatsapp',
   found: null,
+  kind: 'all',
   isSaving: false,
   ...NOTHING,
   lookForApps: async () => {
@@ -62,13 +74,21 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
     const found = await engine.listStatuses(app).catch(() => ({ state: 'failed' }) as const)
     if (sent !== readsSent || get().app !== app || !get().isOpen) return
     const uris = found.state === 'found' ? found.items.map(({ uri }) => uri) : []
-    set({ found, ticked: get().ticked.filter((uri) => uris.includes(uri)) })
+    // WhatsApp removed the last one of the chosen kind. Without this, a new one would hide the others.
+    const isGone = hasBothKinds(get().found) && found.state === 'found' && !hasBothKinds(found)
+    set({
+      found,
+      ticked: get().ticked.filter((uri) => uris.includes(uri)),
+      ...(isGone && { kind: 'all' }),
+    })
   },
   chooseFolder: async () => {
     const isRight = await engine.pickStatusFolder(get().app).catch(() => null)
     set({ isWrongFolder: isRight === false })
     if (isRight) await get().read()
   },
+  chooseKind: (kind) => set({ kind, count: STEP }),
+  showMore: () => set({ count: get().count + STEP }),
   tick: (uri) => {
     const { ticked } = get()
     set({
@@ -94,6 +114,27 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
     await Promise.all([useHistoryStore.getState().load(), get().read()])
   },
 }))
+
+export const isVideo = ({ type }: StatusFile): boolean => type.startsWith('video/')
+
+/** Otherwise there is nothing to filter. */
+export const hasBothKinds = (found: Found | null): boolean =>
+  found?.state === 'found' && found.items.some(isVideo) && !found.items.every(isVideo)
+
+/** Those that the filter lets through, with the newest first. */
+export function wantedStatuses({ found, kind }: Pick<StatusStore, 'found' | 'kind'>): StatusFile[] {
+  if (found?.state !== 'found') return []
+  if (kind === 'all' || !hasBothKinds(found)) return found.items
+  return found.items.filter((status) => isVideo(status) === (kind === 'video'))
+}
+
+/** How many have a tick and are not drawn now. */
+export function hiddenTicks(
+  state: Pick<StatusStore, 'found' | 'kind' | 'count' | 'ticked'>,
+): number {
+  const drawn = wantedStatuses(state).slice(0, state.count)
+  return state.ticked.filter((uri) => !drawn.some((status) => status.uri === uri)).length
+}
 
 const savedText = (count: number) =>
   count === 1 ? 'Saved 1 file. It is under Saved.' : `Saved ${count} files. They are under Saved.`

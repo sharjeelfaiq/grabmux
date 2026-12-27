@@ -4,7 +4,7 @@ import { useHistoryStore } from '@shared/ui/history-store'
 import { useEffect, useState } from 'react'
 import { Pressable, useWindowDimensions, View } from 'react-native'
 import engine, { type StatusFile } from '../../modules/grabmux-engine'
-import { useStatusStore } from '../store/status-store'
+import { isVideo, useStatusStore, wantedStatuses } from '../store/status-store'
 import { Button } from '../ui/button'
 import { PictureMark } from '../ui/choice'
 import { useColours } from '../ui/colours'
@@ -13,21 +13,21 @@ import { moveNext } from '../ui/motion'
 import { SoftPicture } from '../ui/soft-picture'
 import { FILL, Frame, Tag } from './picture'
 
-const STEP = 30
 /** Only a thin line stands between the pictures. */
 const GAP = 3
 
 /** One tick for each photo and video, with the newest first. */
 export function StatusTiles() {
-  const { found, ticked, tick } = useStatusStore()
+  const status = useStatusStore()
+  const { found, count, ticked, tick, showMore } = status
   const saved = useHistoryStore((state) => state.items)
-  const [count, setCount] = useState(STEP)
   const more = () => {
     moveNext()
-    setCount(count + STEP)
+    showMore()
   }
   const columns = Math.max(3, Math.floor(useWindowDimensions().width / 150))
   if (found?.state !== 'found') return null
+  const wanted = wantedStatuses(status)
   const isSaved = (name: string) =>
     saved?.some(({ videoId }) => videoId === statusId(name)) ?? false
   return (
@@ -41,7 +41,7 @@ export function StatusTiles() {
           rowGap: GAP,
         }}
       >
-        {found.items.slice(0, count).map((status) => (
+        {wanted.slice(0, count).map((status) => (
           <View key={status.uri} style={{ width: `${100 / columns}%`, paddingHorizontal: GAP / 2 }}>
             <StatusTile
               status={status}
@@ -52,7 +52,7 @@ export function StatusTiles() {
           </View>
         ))}
       </View>
-      {found.items.length > count && (
+      {wanted.length > count && (
         <Button variant="plain" onPress={more}>
           Show more
         </Button>
@@ -71,7 +71,7 @@ interface StatusTileProps {
 function StatusTile({ status, isTicked, isSaved, onPress }: StatusTileProps) {
   const colours = useColours()
   const picture = useStatusPicture(status.uri)
-  const kind = status.type.startsWith('video/') ? 'Video' : 'Photo'
+  const kind = isVideo(status) ? 'Video' : 'Photo'
   return (
     <Pressable
       accessibilityRole="checkbox"

@@ -68,6 +68,8 @@ for about 24 hours. Grabmux shows them on a page of its own and copies what the 
 - A copy is the same file, byte for byte. It goes to the save folder and never replaces another file.
 - The history keeps the name of WhatsApp's file, to mark what was saved. It keeps no link and does not
   say who posted the status.
+- With both photos and videos, All, Videos and Photos stand above them, as under Saved (GM-326). Ticks
+  stay when this changes, and the dark line says how many of them are not in view.
 - Statuses with only text or a voice message are left out, because there is no photo or video of them.
 
 ### Watching saved videos (F50)

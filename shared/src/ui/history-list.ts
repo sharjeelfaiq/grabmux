@@ -30,6 +30,8 @@ const FILTERS = [
   { value: 'sound', label: 'Sound' },
 ] as const satisfies readonly { value: HistoryFilter; label: string }[]
 const PHOTO_FILTER = { value: 'photo', label: 'Photos' } as const
+/** Above the statuses on the phone, with the same words as under Saved. */
+export const STATUS_FILTERS = [FILTERS[0], FILTERS[1], PHOTO_FILTER] as const
 const FAILED_FILTER = { value: 'failed', label: 'Not saved' } as const
 
 const totalText = (saved: HistoryList): string => {

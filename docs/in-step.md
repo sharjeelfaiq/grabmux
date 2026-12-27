@@ -76,7 +76,8 @@ is not there yet.
 - **(d)** The website explains how to begin and what people ask most. The app explains this where it is used.
 - **(e)** They show no colours of their own.
 - **(f)** The command and the AI app say themselves what became of the video.
-- **(g)** WhatsApp on a PC keeps statuses where no other program can read them.
+- **(g)** WhatsApp on a PC keeps statuses where no other program can read them. So the filters
+  above them (GM-326) are on the phone only too.
 
 ## The same everywhere
 

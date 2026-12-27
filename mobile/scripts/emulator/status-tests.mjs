@@ -108,6 +108,20 @@ test('asks once for the folder, and shows photos and videos with the newest firs
   await until(() => tiles().length === 3, 'the statuses without another question', 30)
 })
 
+test('shows only the videos or only the photos', async () => {
+  const kinds = () =>
+    tiles()
+      .map((text) => text.split(',')[0])
+      .join()
+  await touch('Videos')
+  await until(() => kinds() === 'Video', 'only the video', 20)
+  picture('statuses-videos')
+  await touch('Photos')
+  await until(() => kinds() === 'Photo,Photo', 'only the photos', 20)
+  await touch('All')
+  await until(() => tiles().length === 3, 'all statuses again', 20)
+})
+
 test('saves two of them unchanged and marks them', async () => {
   const before = sums(STATUSES)
   const all = tiles()
