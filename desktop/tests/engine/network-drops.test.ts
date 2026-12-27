@@ -128,8 +128,9 @@ it('does not wait for a site that breaks off while others answer', async () => {
   local.drops = Infinity
   await start()
   const item = async () => (await backend['queue:get']()).items[0]
-  await expect.poll(item, { timeout: 30_000 }).toMatchObject({ state: 'failed', failure: 'server' })
+  // yt-dlp runs three times here, one after the other. That took 13 to 27 seconds on GitHub, and once more than 30.
+  await expect.poll(item, { timeout: 75_000 }).toMatchObject({ state: 'failed', failure: 'server' })
   expect((await backend['queue:get']()).stop).toBeNull()
   // What is there stays for the next try.
   expect(readdirSync(saveFolder)).toHaveLength(1)
-})
+}, 90_000)
