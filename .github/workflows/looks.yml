@@ -7,125 +7,49 @@ on:
     branches: [gm-266-new-website]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: looks
   cancel-in-progress: true
 
 jobs:
-  build:
+  look:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults: &here
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [look, chromium, firefox, webkit]
+    defaults:
       run:
         working-directory: website
     env:
       SAVED_RELEASES: tests/saved-next-releases.json
       SHOW_ALL: '1'
+      WHAT: ${{ matrix.what }}
     steps:
-      - &checkout
-        uses: actions/checkout@v7
-      - &node
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: website/package-lock.json
-      - &install
-        run: npm ci
+      - run: npm ci
       - run: npm run build
-      - uses: actions/upload-artifact@v7
-        with:
-          name: site
-          path: |
-            website/out
-            website/src/generated
-          include-hidden-files: true
-
-  look:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        screen: [pc light, pc dark, phone light, phone dark]
-    defaults: *here
-    steps:
-      - *checkout
-      - *node
-      - *install
-      - &site
-        uses: actions/download-artifact@v8
-        with:
-          name: site
-          path: website
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.what == 'look' && 'chromium' || matrix.what }}
       - run: |
-          mkdir -p answer
-          (LOOKS=1 CI= npx playwright test looks -g "${{ matrix.screen }}" --workers 4 2>&1 || true) | tee "answer/${{ matrix.screen }}.txt"
-          cp test-results/looks/* answer/ || true
-      - uses: actions/upload-artifact@v7
-        with:
-          name: look-${{ strategy.job-index }}
-          path: website/answer
-
-  test:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chromium, firefox, webkit]
-    defaults: *here
-    steps:
-      - *checkout
-      - *node
-      - *install
-      - *site
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+          mkdir -p ../answer
+          if [ "$WHAT" = look ]; then
+            (LOOKS=1 CI= npx playwright test looks --workers 4 2>&1 || true) | tee ../answer/look.txt
+            cp test-results/looks/* ../answer/ || true
+          else
+            (npx playwright test --project "$WHAT" --workers 4 2>&1 || true) | tee "../answer/$WHAT.txt"
+          fi
       - run: |
-          mkdir -p answer
-          (npx playwright test --project ${{ matrix.browser }} --workers 4 2>&1 || true) | tee answer/${{ matrix.browser }}.txt
-      - uses: actions/upload-artifact@v7
-        with:
-          name: test-${{ matrix.browser }}
-          path: website/answer
-
-  save-look:
-    needs: look
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    env:
-      KIND: look
-      BRANCH: gm-266-pictures
-    steps: &save
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: ${{ env.KIND }}-*
-          path: answers
-          merge-multiple: true
-      - run: |
-          cd answers
+          cd ../answer
           echo "$GITHUB_SHA" > commit.txt
-          git init -q -b "$BRANCH"
+          git init -q -b answer
           git add .
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "What GitHub saw of $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" "$BRANCH"
-
-  save-test:
-    needs: test
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    env:
-      KIND: test
-      BRANCH: gm-266-answers
-    steps: *save
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" "answer:gm-266-answer-$WHAT"
