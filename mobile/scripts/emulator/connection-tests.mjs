@@ -18,6 +18,7 @@ import {
   shell,
   showClip,
   sleep,
+  start,
   test,
   touch,
   until,
@@ -61,7 +62,7 @@ test('goes on with one press after the phone has stopped Grabmux', async () => {
   shell(`su 0 kill -9 ${id}`)
   await until(() => shell(`pidof ${APP} || true`).trim() !== id, 'the end of the app', 15)
   await sleep(2000)
-  await restart()
+  await start()
   // Before version 11, Android does not say who it was.
   await waitFor(api >= 30 ? /^Your phone stopped Grabmux / : /^Grabmux was stopped /, 30)
   if (api >= 30) {

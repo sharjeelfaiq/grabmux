@@ -199,6 +199,10 @@ export async function pressDownload() {
 export async function restart(wants = '', first = MAIN_PAGE) {
   shell(`am force-stop ${APP}`)
   await control('')
+  await start(wants, first)
+}
+/** The same for an app that has ended already. Android would name a forced end as the last one. */
+export async function start(wants = '', first = MAIN_PAGE) {
   shell(
     `am start -W -n ${APP}/.MainActivity -a android.intent.action.VIEW -d 'grabmux://device-app${wants}'`,
   )
