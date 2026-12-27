@@ -6,7 +6,7 @@ import { ALL_VERSIONS, android, dayText, pageMetadata, versions } from '@/lib/si
 export const metadata = pageMetadata({
   path: '/releases',
   title: 'Grabmux release notes',
-  description: `What is new in each published version of Grabmux for Windows 11${android ? ' and for Android' : ''}, newest first.`,
+  description: `What is new in each published version of Grabmux for Windows 11${android ? ' and for Android' : ''}, newest first, with the day it came out and a link to it on GitHub.`,
 })
 
 export default function ReleasesPage() {

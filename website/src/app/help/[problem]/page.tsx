@@ -3,6 +3,7 @@ import type { FailureKind } from '@app/failures'
 import { Page } from '@/components/page'
 import { Steps } from '@/components/parts'
 import { TellUs } from '@/components/tell-us'
+import { DESCRIPTIONS } from '@/content/descriptions'
 import { ANSWERS, PROBLEMS, textOf } from '@/content/problems'
 import { pageMetadata } from '@/lib/site'
 
@@ -15,11 +16,10 @@ export const generateStaticParams = () => PROBLEMS.map((problem) => ({ problem }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { problem } = await params
-  const { title, message } = textOf(problem)
   return pageMetadata({
     path: `/help/${problem}`,
-    title: `${title} - Grabmux help`,
-    description: `${message} What this message of Grabmux means and what you can do.`,
+    title: `${textOf(problem).title} - Grabmux help`,
+    description: DESCRIPTIONS[problem],
   })
 }
 

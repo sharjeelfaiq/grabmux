@@ -8,7 +8,7 @@ export const metadata = pageMetadata({
   path: '/licences',
   title: 'Licences - Grabmux',
   description:
-    'Grabmux is free software under the GPL. The licences and sources of yt-dlp, Deno, FFmpeg and the typefaces of this website.',
+    'Grabmux is free software under the GPL. Here are the licences and the source code of yt-dlp, Deno, FFmpeg and the typeface of this website.',
 })
 
 export default function LicencesPage() {

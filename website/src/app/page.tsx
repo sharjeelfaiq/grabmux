@@ -25,7 +25,7 @@ import {
 
 const device = android ? 'PC or phone' : 'PC'
 
-const description = `Grabmux is a free app for ${systems}. Paste the link of a public ${hasMoreSites ? 'video from YouTube, TikTok or another site' : 'YouTube video'} that you own or may save, choose the quality, and it saves the file to your ${device}.`
+const description = `Grabmux is a free, open-source app for ${systems} that saves public ${hasMoreSites ? '' : 'YouTube '}videos you own or have permission to save. No account and no ads.`
 
 export const metadata = pageMetadata({
   path: '/',
