@@ -6,6 +6,8 @@ import type {
   LicenceName,
   QueueState,
 } from '@shared/api'
+import type { Crashes } from './crashes'
+import type { CutOff } from '@shared/messages/cut-off'
 import type { Sound } from '@shared/sounds'
 import type { Theme } from '@shared/theme'
 import type { AppUpdates } from './app-updates'
@@ -101,6 +103,8 @@ export interface BackendOptions {
   mayStartQueue?: () => boolean
   /** Android reminds the user by itself when Grabmux is closed. */
   remindsWhenClosed?: boolean
+  /** How Grabmux ended the last time, as far as the system tells it. */
+  howEnded?: () => Promise<Pick<CutOff, 'at' | 'by'> | null>
   /** Android has opened Grabmux only for this. */
   isWoken?: boolean
   /** Deletes a file that Grabmux saved at this time. On Windows it goes to the Recycle Bin. */
@@ -121,6 +125,7 @@ export interface BackendOptions {
   /** What an AI app needs to start Grabmux. Only on Windows. */
   aiSetup?: AiSetup
   logFolder: string
+  crashes: Crashes
   /** Folders that are deleted together with Grabmux, so no video may go there. */
   ownFolders: readonly string[]
   /** Used only while the user wants downloads to wait for a connection that costs no data. */

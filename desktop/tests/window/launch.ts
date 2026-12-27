@@ -39,9 +39,11 @@ export async function launchApp(
   extraArgs: string[] = [],
   testPrograms = NO_PROGRAMS,
   root = projectRoot,
+  /** Runs before the app, like "-r" with a script. */
+  first: string[] = [],
 ): Promise<ElectronApplication> {
   const app = await _electron.launch({
-    args: [root, `--user-data-dir=${profile}`, NO_INTERNET, ...extraArgs],
+    args: [...first, root, `--user-data-dir=${profile}`, NO_INTERNET, ...extraArgs],
     env: {
       // A test may say something else, but never the PC on which it runs.
       GRABMUX_TEST_QUIET: 'free',

@@ -16,6 +16,10 @@ export const PARTS = {
     'notice.json',
     // The tests compare its tables with the code.
     'docs/design/README.md',
+    'docs/reliability.md',
+    'desktop/tests',
+    'mobile/tests',
+    'mobile/scripts/emulator',
     '.prettierrc.json',
     '.github/workflows/shared.yml',
   ],

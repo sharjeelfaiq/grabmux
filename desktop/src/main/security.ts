@@ -43,7 +43,10 @@ export function applyContentSecurityPolicy(session: Session, policy: string): vo
 
 /** The window shows the app's own page and nothing else. */
 export function blockNavigation(contents: WebContents): void {
-  contents.on('will-navigate', (event) => event.preventDefault())
+  contents.on('will-navigate', (event) => {
+    // Only the page itself may be opened again, after an error in it.
+    if (event.url !== contents.getURL()) event.preventDefault()
+  })
   contents.on('will-redirect', (event) => event.preventDefault())
   contents.on('will-attach-webview', (event) => event.preventDefault())
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))

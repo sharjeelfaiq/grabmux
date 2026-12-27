@@ -11,10 +11,11 @@ import { PlannedDownloads } from '../planned/look-for-planned'
 import { videoForPage } from '../reading/video-for-page'
 import type { Reading, Readings } from '../reading/readings'
 import type { Tell } from '../teller'
-import { canFetchParts, detailsOfPart } from '../video/cut-part'
-import { estimateDownload, usableQuality } from '../video/qualities'
+import { usableQuality } from '../video/qualities'
 import type { VideoDetails } from '../video/parse-details'
 import { changedChoice, idsToChange } from './change-queued'
+import { CutOffWork } from './cut-off'
+import { describeHold } from './describe-hold'
 import { DownloadQueue } from './download-queue'
 import { QueueAdditions } from './queue-additions'
 import { QueueGroups } from './queue-groups'
@@ -28,6 +29,8 @@ import { Schedule } from './schedule'
 type QueueOptions = Pick<
   BackendOptions,
   | 'queue'
+  | 'unfinished'
+  | 'howEnded'
   | 'settings'
   | 'pictures'
   | 'kept'
@@ -50,6 +53,7 @@ export class VideoQueue {
   readonly additions: QueueAdditions
   readonly schedule: Schedule
   readonly planned: PlannedDownloads
+  readonly cutOff: CutOffWork
   private readonly reminders: Reminders
 
   constructor(
@@ -73,6 +77,7 @@ export class VideoQueue {
       this.details,
       (item, details) => this.describe(item, details),
       closing,
+      (videoId) => guard.lose(videoId),
     )
     this.queue = new DownloadQueue(options.queue, {
       run: (item, onJob) => this.download.run(item, onJob),
@@ -90,14 +95,25 @@ export class VideoQueue {
         planned: this.planned.items,
         recording: this.planned.recording,
         reminders: this.reminders.list(),
+        cutOff: this.cutOff.shown,
       }),
       mayDownload: () => guard.mayDownload(),
-      describeHold: (id) => this.describeHold(id),
+      isMissing: () => guard.isMissing,
+      describeHold: (id) =>
+        describeHold(
+          id,
+          options.queue.list().find((item) => item.id === id),
+          this.details,
+          guard,
+        ),
       onHold: (item, isNew) => {
+        // The connection came back in this moment.
+        if (!guard.hasToWait) return this.queue.goOn()
         void this.readHeld(item)
         if (isNew) onHold()
       },
     })
+    this.cutOff = new CutOffWork(options, this.queue, downloads, () => this.queue.report())
     this.schedule = new Schedule({
       settings: options.settings,
       start: () => this.queue.start(),
@@ -119,7 +135,7 @@ export class VideoQueue {
       this.queue,
       readings,
       this.details,
-      () => downloads.current !== undefined,
+      () => downloads.isBusy,
       (id, reading) => void this.describeWhenRead(id, reading),
     )
     this.planned = new PlannedDownloads(options, readings, downloads, guard, {
@@ -202,6 +218,7 @@ export class VideoQueue {
 
   start(): QueueState {
     this.schedule.startedByHand()
+    this.guard.lookNow()
     this.queue.start()
     return this.queue.state()
   }
@@ -275,6 +292,7 @@ export class VideoQueue {
 
   /** Nothing starts any more. */
   close(): void {
+    this.cutOff.close()
     this.schedule.close()
     this.planned.close()
     this.reminders.close()
@@ -283,16 +301,6 @@ export class VideoQueue {
 
   async stopReading(): Promise<void> {
     await Promise.all([this.details.close(), this.download.stopReading()])
-  }
-
-  private describeHold(id: number): QueueState['hold'] {
-    const { guard } = this
-    const item = this.options.queue.list().find((item) => item.id === id)
-    const known = this.details.find(id)
-    const part = known && canFetchParts(known.details) ? item?.quality.part : undefined
-    const bytes =
-      item && known ? estimateDownload(detailsOfPart(known.details, part), item.quality) : null
-    return { message: guard.reason, id, bytes, canAllow: !guard.isMissing }
   }
 
   /** The user sees the size before allowing it. Reading the details costs little data. */

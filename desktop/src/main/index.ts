@@ -3,9 +3,9 @@ import {
   app,
   type BrowserWindow,
   clipboard,
-  dialog,
   nativeTheme,
   Notification,
+  powerMonitor,
   powerSaveBlocker,
   safeStorage,
   session,
@@ -25,10 +25,12 @@ import { aiSetup } from './ai/ai-setup'
 import { APP_URL, registerSchemes, serveApp } from './app-protocol'
 import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './backend/connect'
+import { watchCrashes } from './crash-watch'
 import { Connection } from './connection/connection'
 import { deleteFile } from './delete-file'
 import { createDialogs } from './dialogs'
-import { openDatabase } from './database/open-database'
+import type { Database } from 'better-sqlite3'
+import { openOrAsk } from './database/open-or-ask'
 import { DeviceStore } from '@shared/backend/database/devices'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
@@ -112,12 +114,10 @@ function showWindow(): void {
 }
 
 const dialogs = createDialogs(() => mainWindow)
+const crashes = watchCrashes(() => mainWindow)
 
-function startBackend(): void {
+function startBackend(database: Database): void {
   const data = app.getPath('userData')
-  const database = openDatabase(join(data, 'grabmux.db'))
-  app.once('quit', () => database.close())
-
   const engines = new EngineStore(engineFolders())
   // Window tests bring their own engine. The packaged app ignores this.
   const testPrograms = app.isPackaged ? undefined : process.env['GRABMUX_TEST_PROGRAMS']
@@ -242,6 +242,7 @@ function startBackend(): void {
     watchConnection: watchConnection(app.isPackaged),
     aiSetup: aiSetup(app.isPackaged),
     logFolder: join(data, 'logs'),
+    crashes,
     ownFolders,
     send: (event: DownloadEvent) => {
       terminals?.outside.hear(event)
@@ -261,7 +262,8 @@ function startBackend(): void {
     notify: (notice, how) =>
       showNotification(notice, (window) => window.webContents.send(PAGE_EVENT, notice.page), how),
   })
-  running = { work, settings, notify: showNotification }
+  running = { work, crashes, settings, notify: showNotification }
+  powerMonitor.on('resume', () => work.lookForInternet())
   terminals = new Terminals(new Outside({ backend: work, settings, ownFolders }), {
     version: app.getVersion(),
     hasWindow: () => mainWindow !== undefined,
@@ -285,23 +287,16 @@ app.on('second-instance', (_event, args) => {
   if (link) mainWindow.webContents.send(LINK_EVENT)
 })
 
-void app.whenReady().then(() => {
+void app.whenReady().then(async () => {
   if (!isOnlyCopy) return
-  try {
-    startBackend()
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error)
-    dialog.showErrorBox('Grabmux could not open its settings', reason)
-    app.exit(1)
-    return
-  }
+  const terminal = terminalIn(process.argv)
+  if (!(await openOrAsk(startBackend, terminal))) return app.exit(1)
 
   const policy = contentSecurityPolicy(devServerUrl)
   denyPermissions(session.defaultSession)
   disableSpellChecker(session.defaultSession)
   if (devServerUrl) applyContentSecurityPolicy(session.defaultSession, policy)
   else serveApp(join(import.meta.dirname, '../renderer'), policy)
-  const terminal = terminalIn(process.argv)
   if (terminal) void terminals?.answer(terminal)
   else showWindow()
 })

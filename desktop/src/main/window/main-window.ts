@@ -1,7 +1,9 @@
 import { app, type BrowserWindow } from 'electron'
 import type { Backend } from '@shared/backend/backend'
+import type { Crashes } from '@shared/backend/crashes'
 import type { SettingsStore } from '@shared/backend/database/settings'
 import { askBeforeClosing } from '../close-guard'
+import { reviveWindow } from '../crash-watch'
 import { askToClose } from '../dialogs'
 import type { Notify } from '../notifications'
 import { bringBack } from './bring-back'
@@ -12,6 +14,7 @@ import { hideWhenMinimised } from './stay-hidden'
 /** What the window needs, once everything behind it runs. */
 export interface Running {
   work: Backend
+  crashes: Crashes
   settings: SettingsStore
   notify: Notify
 }
@@ -22,8 +25,12 @@ interface MainWindow {
 }
 
 /** The window with its icon beside the clock, where it goes when it is minimised or kept running. */
-export function openMainWindow(address: string, { work, settings, notify }: Running): MainWindow {
+export function openMainWindow(
+  address: string,
+  { work, crashes, settings, notify }: Running,
+): MainWindow {
   const window = openWindow(address)
+  reviveWindow(window, crashes)
   const icon = new HiddenIcon({
     title: () => work.currentTitle,
     open: () => bringBack(window),

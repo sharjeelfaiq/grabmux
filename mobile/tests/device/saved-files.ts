@@ -1,5 +1,5 @@
 import engine from '../../modules/grabmux-engine'
-import { savedFile } from '../../src/platform/saving'
+import { DOWNLOADS, savedFile, takesLargeFiles } from '../../src/platform/saving'
 import { check, same, test } from './harness'
 import { saveClip } from './save-clip'
 
@@ -24,4 +24,20 @@ test('knows the sizes of many files at once, and deletes a saved one for good', 
   same(await engine.savedBytes(address), null, 'The size of the deleted file')
   same(await client.getHistory(), [], 'The history')
   same(await engine.deleteSaved(address, Date.now()), 'missing', 'Deleting it again')
+})
+
+test('knows a memory card that takes no file over 4 GB', async () => {
+  const drives = (await engine.readText('/proc/self/mounts')).split('\n')
+  const cards = drives.flatMap(
+    (line) => / \S+\/([\dA-F]{4}-[\dA-F]{4}) (\S+) /.exec(line)?.slice(1) ?? [],
+  )
+  console.log(`DEVICE-INFO The memory card is ${cards.join(' ')}`)
+  const folder = (id: string) =>
+    `content://com.android.externalstorage.documents/tree/${encodeURIComponent(`${id}:Videos`)}`
+  // GitHub gives this phone a card, see android-checks.yml. Android formats it with FAT32.
+  const card = cards[0]
+  check(card !== undefined, drives.filter((line) => /storage|media_rw/.test(line)).join('\n'))
+  same(await takesLargeFiles(folder(card!)), false, 'The card')
+  same(await takesLargeFiles(folder('primary')), true, "The phone's own storage")
+  same(await takesLargeFiles(DOWNLOADS), true, 'Downloads')
 })

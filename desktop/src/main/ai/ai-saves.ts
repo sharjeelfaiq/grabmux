@@ -1,12 +1,17 @@
 import { randomUUID } from 'node:crypto'
+import type { AiSaveState } from '@shared/backend/database/ai-saves'
 import type { QualityChoice } from '@shared/quality'
+import { checkVideoLink } from '@shared/video-link'
 import type { Outside } from '../outside/outside'
 import type { OutsideSave } from '../outside/outside-save'
 import { readOutside } from '../outside/read-outside'
 import { presetNamed, videoFacts } from '../outside/video-facts'
 import { plain } from '../terminal/plain'
+import { LongReads } from './long-reads'
+import { Refusal } from './refusal'
 
 const HOUR = 60 * 60 * 1000
+const DAY = 24 * HOUR
 /** An AI app can repeat a mistake very quickly, and sites block who asks too often. */
 const MOST_IN_AN_HOUR = 40
 const MOST_AT_ONCE = 5
@@ -16,11 +21,10 @@ const REMEMBERED = 50
 const FIRST_ANSWER_MS = 25_000
 const LONGEST_TITLE = 200
 
-/** Says why not, in words that the AI app can pass on to the user. */
-export class Refusal extends Error {}
-
 interface AiSave {
   id: string
+  /** Null for a link that is no video. */
+  videoId: string | null
   save: OutsideSave
 }
 
@@ -37,6 +41,7 @@ export const strange = (text: string) => seen(text).slice(0, LONGEST_TITLE)
 /** Everything that AI apps may do. They choose neither the folder nor anything in Settings. */
 export class AiSaves {
   private readonly saves = new Map<string, AiSave>()
+  private readonly reads = new LongReads<Awaited<ReturnType<AiSaves['readNow']>>>()
 
   constructor(
     private readonly outside: Outside,
@@ -51,7 +56,11 @@ export class AiSaves {
     )
   }
 
-  async read(link: string) {
+  read(link: string) {
+    return this.reads.ask(link, () => this.readNow(link))
+  }
+
+  private async readNow(link: string) {
     this.count()
     const signal = AbortSignal.timeout(2 * 60 * 1000)
     const read = await readOutside(this.outside.around, link, { signal })
@@ -83,33 +92,67 @@ export class AiSaves {
     let begin = () => {}
     const begun = new Promise<void>((done) => (begin = done))
     const save = this.outside.save({ link, quality, preset: preset?.id }, begin)
-    const one: AiSave = { id: randomUUID().slice(0, 8), save }
+    const checked = checkVideoLink(link)
+    const videoId = checked.ok ? checked.id : null
+    const one: AiSave = { id: randomUUID().slice(0, 8), videoId, save }
     this.saves.set(one.id, one)
+    this.keep(one)
+    // While Grabmux closes, the settings may be closed already. Then look() says what happened.
+    save.done.then(() => this.keep(one)).catch(() => undefined)
     const old = [...this.saves.values()].find(({ save }) => save.result)
     if (old && this.saves.size > REMEMBERED) this.saves.delete(old.id)
     let limit: NodeJS.Timeout | undefined
     const patience = new Promise<void>((done) => (limit = setTimeout(done, FIRST_ANSWER_MS)))
     await Promise.race([begun, save.done, patience])
     clearTimeout(limit)
+    // Now with its title.
+    this.keep(one)
     return one
   }
 
-  find(id: string): AiSave {
-    const found = this.saves.get(id)
-    if (found) return found
-    throw new Refusal(
-      'Grabmux does not know this number any more. The user can see what was saved in the window of Grabmux.',
+  /** Also after Grabmux was closed, for a day. */
+  async look(id: string): Promise<AiSaveState> {
+    const one = this.saves.get(id)
+    if (one) return this.describe(one)
+    const kept = this.outside.around.settings.aiSaves.find(({ save }) => save.id === id)
+    if (!kept || this.now() - kept.at > DAY) {
+      throw new Refusal(
+        'Grabmux does not know this number any more. The user can see what was saved in the window of Grabmux.',
+      )
+    }
+    const { save, videoId } = kept
+    if (!/^(reading|waiting|saving)$/.test(save.state)) return save
+    // The user may have continued it since then.
+    const saved = (await this.outside.around.backend['history:get']()).find(
+      (video) => video.videoId === videoId && video.finishedAt >= kept.at,
     )
+    if (saved) return { ...save, state: 'saved', percent: 100, files: [saved.file], message: null }
+    const message =
+      'Grabmux was closed before this was finished. The user can continue it in the window of Grabmux, or you can save it again if the user wants that.'
+    return { ...save, state: 'not saved', percent: null, message }
   }
 
-  async stop(id: string): Promise<AiSave> {
-    const one = this.find(id)
-    if (!one.save.result) await one.save.stop()
-    return one
+  async stop(id: string): Promise<AiSaveState> {
+    const one = this.saves.get(id)
+    if (one && !one.save.result) await one.save.stop()
+    return this.look(id)
+  }
+
+  /** The number must mean something after the next start, too. */
+  private keep(one: AiSave): void {
+    const { settings } = this.outside.around
+    const now = this.now()
+    const others = settings.aiSaves.filter(
+      ({ at, save }) => save.id !== one.id && at <= now && now - at < DAY,
+    )
+    settings.aiSaves = [
+      ...others.slice(1 - REMEMBERED),
+      { at: now, videoId: one.videoId, save: this.describe(one) },
+    ]
   }
 
   /** What the AI app hears about it. */
-  describe({ id, save }: AiSave) {
+  describe({ id, save }: AiSave): AiSaveState {
     const { result, progress, title, waitsFor } = save
     const about = { id, title: title === undefined ? null : strange(title) }
     if (!result) {

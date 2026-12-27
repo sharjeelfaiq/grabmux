@@ -1,0 +1,19 @@
+import type { FailureKind } from '@shared/failures'
+import { classifyFailure } from './classify-failure'
+import type { FailedDownload } from './download-video'
+import { folderExists, isAtFatLimit, isTooFull } from './folders'
+
+/** Why a download failed. */
+export async function failureKind(result: FailedDownload): Promise<FailureKind> {
+  if (result.step === 'check') return 'check'
+  const kind = classifyFailure(result.output)
+  // Windows says in both cases that the drive is full.
+  if (kind === 'disk-full' && (await isAtFatLimit(result.workFolder).catch(() => false))) {
+    return 'file-too-large'
+  }
+  if (result.step === 'files') return kind === 'unknown' ? 'no-files' : kind
+  if (result.step === 'download' || kind === 'disk-full' || kind === 'engine') return kind
+  if (!(await folderExists(result.workFolder))) return 'folder'
+  // FFmpeg does not always say that the drive is full.
+  return (await isTooFull(result.workFolder).catch(() => false)) ? 'disk-full' : 'merge'
+}

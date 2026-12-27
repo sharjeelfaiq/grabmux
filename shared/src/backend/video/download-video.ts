@@ -1,7 +1,6 @@
 import { stat } from 'node:fs/promises'
 import type { RestartReason, SavedNote } from '@shared/api'
 import { isOverLimit } from '@shared/choose-version'
-import type { FailureKind } from '@shared/failures'
 import type { Naming } from '@shared/naming'
 import type { Part } from '@shared/part'
 import type { SubtitleResult } from '@shared/subtitles'
@@ -23,7 +22,7 @@ import type { ListPlace } from './list-folder'
 import type { SponsorPlan } from './sponsor-parts'
 import { saveSplit, splitVideo, type SavedPiece, type SplitPlan } from './split-video'
 import type { WantedSubtitles } from './subtitles'
-import { folderExists, isTooFull } from './folders'
+import { failureKind } from './failure-kind'
 import { checkEarlierFiles, emptyWorkFolder, isInside, moveWorkFolder } from './work-folder'
 
 export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
@@ -54,6 +53,8 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   live?: Pick<RecordOptions, 'limit' | 'onRecorded' | 'onJoining'>
   /** Called with the folder for the partial files, as soon as it is known. */
   onWorkFolder?: (workFolder: string) => void
+  /** Called at once when the finished file is in the save folder. */
+  onPlaced?: (file: string) => void
   /** Called when the earlier files cannot be used and the download starts again. */
   onRestart?: (reason: RestartReason) => void
   /** Called when the merged file is about to be checked. */
@@ -98,17 +99,7 @@ export type DownloadResult =
   | { status: 'failed'; step: 'download' | 'merge' | 'files'; output: string; workFolder: string }
   | { status: 'failed'; step: 'check'; problem: FileProblem; workFolder: string }
 
-type FailedDownload = Extract<DownloadResult, { status: 'failed' }>
-
-export async function failureKind(result: FailedDownload): Promise<FailureKind> {
-  if (result.step === 'check') return 'check'
-  const kind = classifyFailure(result.output)
-  if (result.step === 'files') return kind === 'unknown' ? 'no-files' : kind
-  if (result.step === 'download' || kind === 'disk-full' || kind === 'engine') return kind
-  if (!(await folderExists(result.workFolder))) return 'folder'
-  // FFmpeg does not always say that the drive is full.
-  return (await isTooFull(result.workFolder).catch(() => false)) ? 'disk-full' : 'merge'
-}
+export type FailedDownload = Extract<DownloadResult, { status: 'failed' }>
 
 const isDamage = async (result: FailedDownload): Promise<boolean> =>
   ['merge', 'check'].includes(await failureKind(result))

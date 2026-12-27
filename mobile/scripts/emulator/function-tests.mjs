@@ -11,6 +11,7 @@ import {
   control,
   emptyQueue,
   find,
+  alarms,
   isWorking,
   open,
   openDownloads,
@@ -285,6 +286,27 @@ test('starts the queue at a chosen time, although Android has ended the app', as
   await until(() => saved().length === before + 1, 'the video', (at - now) * 60 + 90)
   await until(() => !isWorking(), 'the end of the work', 30)
   check(!/ERROR/.test(shell(`dumpsys activity services ${APP}`)), 'The service has an error')
+})
+
+test('still knows the chosen time after the phone was restarted', async () => {
+  await restart()
+  await showClip()
+  await addToQueue()
+  await touchInMenu('All waiting videos', 'Start later')
+  await touch('Set time')
+  await waitFor(/^The queue starts /)
+  await until(() => alarms() > 0, 'the alarm', 15)
+  // Like a restart, this makes Android forget the alarms of the app.
+  shell(`am force-stop ${APP}`)
+  await until(() => alarms() === 0, 'the end of the alarm', 15)
+  // Only Android itself may say this. The other number reaches an app that was stopped.
+  shell(`su 0 am broadcast -a android.intent.action.BOOT_COMPLETED -p ${APP} -f 32`)
+  await until(() => alarms() > 0, 'the alarm after the restart', 30)
+  await restart()
+  await openDownloads()
+  await touch('Do not start by itself')
+  await until(() => alarms() === 0, 'the end of the alarm', 15)
+  await emptyQueue()
 })
 
 test('warns before an untested site, and refuses a video that does not fit', async () => {

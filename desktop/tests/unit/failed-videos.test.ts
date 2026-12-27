@@ -7,6 +7,7 @@ import type { FailureKind } from '@shared/failures'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
 import { PictureStore } from '@shared/backend/database/pictures'
+import { SettingsStore } from '@shared/backend/database/settings'
 import { FailedVideos } from '@shared/backend/failed-videos'
 import { SavedVideos } from '@shared/backend/saved-videos'
 import { openDatabase } from '../../src/main/database/open-database'
@@ -15,13 +16,15 @@ let logFolder: string
 let database: Database
 let failed: FailedVideos
 let saved: SavedVideos
+let settings: SettingsStore
 const audio = { kind: 'audio' } as const
 
 /** As after opening the app. */
 function open() {
   const history = new HistoryStore(database)
   const pictures = new PictureStore(database, () => Promise.resolve(null))
-  failed = new FailedVideos({ failed: new FailedStore(database), logFolder, pictures })
+  settings = new SettingsStore(database, logFolder)
+  failed = new FailedVideos({ failed: new FailedStore(database), logFolder, pictures, settings })
   const unused = {
     openFile: () => Promise.resolve(''),
     showInFolder: () => undefined,

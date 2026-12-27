@@ -1,6 +1,6 @@
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { runProgram } from '@platform/run-program'
+import { runWatched } from '../run-watched'
 import { openFile } from '../engines/file-formats'
 import { errorText } from '../error-text'
 import { checkFile } from './check-file'
@@ -30,7 +30,8 @@ export async function remakeFile(
   const { programs, log } = request
   const output = join(workFolder, name)
   try {
-    const program = runProgram({
+    const program = runWatched({
+      folder: workFolder,
       file: programs.ffmpeg.path,
       args: [
         ...['-nostdin', '-hide_banner', '-v', 'warning', '-y'],

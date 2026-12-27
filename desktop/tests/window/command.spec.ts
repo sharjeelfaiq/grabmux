@@ -1,5 +1,5 @@
-import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync } from 'node:fs'
+import { execFileSync, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, join } from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -30,6 +30,7 @@ test.beforeAll(() => {
   buildProgram(join(import.meta.dirname, 'ctrl-c.cs'), pressCtrlC)
   programs = fakeEngine(join(newProfile(), 'engine'), {
     works_00001: { title: 'Vid\u00e9o \u0627\u0631\u062f\u0648 \u65e5\u672c' },
+    works_00002: { title: 'Second video' },
     hangs_00001: { title: 'Endless video', download: 'hang' },
   })
 })
@@ -49,7 +50,10 @@ test.beforeEach(async () => {
 
 function start(...args: string[]) {
   // It gets a terminal of its own that nobody sees.
-  const child = spawn(command, args, { env, windowsHide: true })
+  return started(spawn(command, args, { env, windowsHide: true }))
+}
+
+function started(child: ChildProcessWithoutNullStreams) {
   const said = { output: '', errors: '' }
   child.stdout.setEncoding('utf8').on('data', (text: string) => (said.output += text))
   child.stderr.setEncoding('utf8').on('data', (text: string) => (said.errors += text))
@@ -123,9 +127,80 @@ test('says so when Grabmux is not there', async () => {
   const alone = join(newProfile(), 'a', 'b', 'grabmux.exe')
   mkdirSync(join(alone, '..'), { recursive: true })
   buildProgram(join(projectRoot, 'command', 'grabmux.cs'), alone)
-  const child = spawn(alone, [linkOf('works_00001')], { windowsHide: true })
-  let errors = ''
-  child.stderr.on('data', (text: Buffer) => (errors += text.toString()))
-  expect(await new Promise((done) => child.once('close', done))).toBe(1)
-  expect(errors).toContain('was not found beside this command')
+  const { said, ended } = started(spawn(alone, [linkOf('works_00001')], { windowsHide: true }))
+  expect(await ended).toBe(1)
+  expect(said.errors).toContain('was not found beside this command')
+  expect(said.output).toBe('')
+  const forPrograms = started(spawn(alone, ['x', '--json'], { windowsHide: true }))
+  expect(await forPrograms.ended).toBe(1)
+  expect(oneLine(forPrograms.said.output)).toEqual({
+    ...{ ok: false, videos: [], problem: 'not-there' },
+    message: 'Grabmux.exe was not found beside this command.',
+  })
+})
+
+/** Whatever happens, a program reads exactly one line. */
+function oneLine(output: string): unknown {
+  expect(output.trimEnd().split('\n')).toHaveLength(1)
+  return JSON.parse(output)
+}
+
+test('says at once when the settings cannot be opened', async () => {
+  writeFileSync(join(profile, 'grabmux.db'), 'No database at all. '.repeat(500))
+  const before = Date.now()
+  const { said, ended } = start(linkOf('works_00001'), '--json')
+  expect(await ended).toBe(1)
+  expect(Date.now() - before).toBeLessThan(10_000)
+  expect(oneLine(said.output)).toMatchObject({
+    ...{ ok: false, problem: 'cannot-start' },
+    message: expect.stringMatching(/^Open Grabmux, and it asks how to go on\. .*damaged/),
+  })
+  // An AI app hears the same as its answer.
+  const { said: heard, ended: gone, input } = start('mcp')
+  const ai = aiApp(
+    (line) => void input.write(`${line}\n`),
+    () => heard.output,
+  )
+  expect(await ai.refusal('read_video', { link: linkOf('works_00001') })).toContain('is damaged')
+  input.end()
+  expect(await gone).toBe(0)
+})
+
+test('stops when the time of a script is over, and cleans up', async () => {
+  const { said, ended } = start(linkOf('hangs_00001'), '--json', '--timeout', '8')
+  expect(await ended).toBe(1)
+  expect(oneLine(said.output)).toMatchObject({ ok: false, problem: 'too-long', videos: [] })
+  await expect.poll(() => readdirSync(folder)).toEqual([])
+})
+
+test('says so when Grabmux ends in the middle', async () => {
+  const app = await launchApp(profile, [], programs)
+  await app.firstWindow()
+  const { said, ended } = start(linkOf('hangs_00001'), '--json')
+  await expect.poll(() => said.errors).toContain('Endless video')
+  const { said: heard, ended: gone, input } = start('mcp')
+  const ai = aiApp(
+    (line) => void input.write(`${line}\n`),
+    () => heard.output,
+  )
+  await ai.greet()
+  process.kill(await app.evaluate(() => process.pid), 'SIGKILL')
+  expect(await ended).toBe(1)
+  expect(oneLine(said.output)).toMatchObject({ ok: false, problem: 'closed' })
+  input.end()
+  expect(await gone).toBe(0)
+})
+
+test('answers three terminals at once beside the open window', async () => {
+  const app = await launchApp(profile, [], programs)
+  await app.firstWindow()
+  const all = [
+    start(linkOf('works_00001'), '--json'),
+    start(linkOf('works_00002'), '--json'),
+    start(linkOf('works_00001'), '--info', '--json'),
+  ]
+  expect(await Promise.all(all.map(({ ended }) => ended))).toEqual([0, 0, 0])
+  for (const { said } of all) expect(oneLine(said.output)).toMatchObject({ ok: true })
+  expect(readdirSync(folder)).toHaveLength(2)
+  await app.close()
 })

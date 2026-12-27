@@ -7,6 +7,7 @@ import { loadApp } from '../../src/load-app'
 import { useMadeUpSignIn } from './sign-in'
 import { runAll } from './harness'
 import { SERVER, useLocalVideo } from './local-video'
+import { fillDatabase, MANY } from './many-videos'
 import { addTalks } from './talks'
 import { measureSpeed } from './speed'
 import './programs'
@@ -23,6 +24,7 @@ import './several-pieces'
 import './proxy'
 import './link-file'
 import './reminder'
+import './quick-work'
 import './saved-files'
 
 /** These addresses start tests instead of the usual app. scripts/emulator opens them. */
@@ -65,12 +67,14 @@ export function AppOrTests() {
         if (wants('copied')) await Clipboard.setStringAsync('https://youtu.be/localvid_01')
         if (wants('signin')) await useMadeUpSignIn()
         if (wants('talks')) await addTalks()
+        if (wants('many')) fillDatabase()
         return loadApp({
           changePrograms: await useLocalVideo({
             isHuge: wants('huge'),
             isUnhurried: wants('unhurried'),
             hasOtherTitle: wants('second'),
           }),
+          ...(wants('many') && { databaseName: MANY }),
           ...(wants('next') && { isRelease: true, web: OWN_GITHUB }),
         })
       }

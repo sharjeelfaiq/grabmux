@@ -14,6 +14,9 @@ export declare function checkSaveFolder(
   ownFolders?: readonly string[],
 ): Promise<FolderCheck>
 
+/** False if the drive or card is known to take no file over 4 GB. */
+export declare function takesLargeFiles(folder: string): Promise<boolean>
+
 export declare function saveFolderExists(folder: string): Promise<boolean>
 
 /** A folder of this name in the save folder, which is made if it is not there. */

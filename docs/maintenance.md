@@ -176,6 +176,31 @@ FFmpeg changes only with a new version of Grabmux.
 6. Read the release notes of yt-dlp for changed options, a changed licence or new web
    addresses. Update [licences.md](licences.md) and [security.md](security.md) if needed.
 
+### What runs YouTube's player after Deno
+
+Its makers [said in 2026](https://deno.com/blog/cloudflare) that they repair Deno for one more year and then stop.
+yt-dlp [wants to decide](https://github.com/yt-dlp/yt-dlp/issues/17799) shortly before October 2027. It also accepts
+Node and QuickJS, and people are continuing Deno under other names. Grabmux has to choose before 07/01/2027.
+
+Tried on 12/27/2026 on Windows with yt-dlp's solver 0.9.0 and the real player of that day (2.8 MB). All gave the same
+answers:
+
+|                                               | Deno 2.9.9 | QuickJS-ng 0.19.0                      |
+| --------------------------------------------- | ---------- | -------------------------------------- |
+| Size of the program                           | 101 MB     | 2 MB                                   |
+| A player that it sees for the first time      | 1.0 s      | 6.3 s                                  |
+| A player that Grabmux has kept                | 0.4 s      | 0.4 s                                  |
+| Can the script reach files, programs, network | No         | Files and programs, as it is published |
+
+- **QuickJS is the plan**, because the phone uses it already and it is 50 times smaller. It is slower only for the first
+  video after YouTube has changed its player.
+- It must be built by us without the parts for files and programs, as `mobile/scripts/engine/build.sh` does. The
+  published program may not be used.
+- **Node** can be started with `--permission`, but yt-dlp's makers say that this blocks less than Deno does.
+- **Nothing changes yet.** Deno still gets repairs, and is what yt-dlp recommends. If yt-dlp chooses something with a
+  better protection, that comes first.
+- Whatever is chosen has to pass `desktop/tests/engine/player-walls.test.ts`.
+
 ### The kept player of YouTube
 
 `shared/src/backend/engines/keep-player.ts` holds a small plugin for yt-dlp, which Grabmux writes
@@ -447,12 +472,14 @@ added to `CHECKED`, and only add one that uses Python's own sockets.
    app within a few days of each other. If one has to wait, the release notes and the website name the
    function only for the other one.
 3. Go through [the table in security.md](security.md#what-is-protected-and-how) for everything that changed since the
-   last version. A new way into Grabmux needs its line and its test. The checks in step 6 run these tests.
-4. Set it: `npm version 1.4.0 --no-git-tag-version`.
-5. Update `.github/release-notes.md`. It becomes the text of the release page.
-6. Run every check in rule 16 of `AGENTS.md`, commit it on a branch, open a pull request and merge
+   last version. A new way into Grabmux needs its line and its test. The checks in step 7 run these tests.
+4. In [reliability.md](reliability.md#survived), write the number of the version in place of "next". No count may be
+   smaller than that of the version before. The first change after the release adds a new line "next".
+5. Set it: `npm version 1.4.0 --no-git-tag-version`.
+6. Update `.github/release-notes.md`. It becomes the text of the release page.
+7. Run every check in rule 16 of `AGENTS.md`, commit it on a branch, open a pull request and merge
    it when "All checks" has passed.
-7. Get the new `main` and tag it:
+8. Get the new `main` and tag it:
 
    ```
    git switch main
@@ -466,15 +493,15 @@ added to `CHECKED`, and only add one that uses Python's own sockets.
    `gh run watch`. If it fails, nothing is published. Correct the fault, delete the tag with
    `git push --delete origin 1.4.0` and `git tag -d 1.4.0`, and tag again.
 
-8. Download the installer from the draft, compare its checksum with `SHA256SUMS.txt`, install
+9. Download the installer from the draft, compare its checksum with `SHA256SUMS.txt`, install
    it and save one video.
-9. Sign it with `npm run sign-release -- 1.4.0`, as [windows-updates.md](windows-updates.md#sign-each-version) explains. While
-   the title of the draft says "NOT SIGNED YET", do not publish it.
-10. On the draft's page, choose "Publish release" with "Set as the latest release" on.
+10. Sign it with `npm run sign-release -- 1.4.0`, as [windows-updates.md](windows-updates.md#sign-each-version) explains. While
+    the title of the draft says "NOT SIGNED YET", do not publish it.
+11. On the draft's page, choose "Publish release" with "Set as the latest release" on.
     Installed copies offer the new version the next time they start.
-11. Open Grabmux in the version before it, and check in Settings that it finds the new one.
-12. Check the website, as described [below](#after-each-release).
-13. Once Grabmux is in winget, [send the new version there](#winget) too.
+12. Open Grabmux in the version before it, and check in Settings that it finds the new one.
+13. Check the website, as described [below](#after-each-release).
+14. Once Grabmux is in winget, [send the new version there](#winget) too.
 
 Never change or delete the files of a published release. Installed copies need `latest.yml`
 and the installer, and the licences require the source files to stay there.
@@ -548,6 +575,7 @@ The first time, make the signing key as [android/signing.md](android/signing.md)
 1. Put the new number into `version` of `mobile/package.json` and run `npm install` there. Each part can
    go up to 99.
 2. Write what is new in `mobile/release-notes.md`, under "New in" and the number.
+   Write the number into [reliability.md](reliability.md#survived) as well, as for Windows.
 3. When everything is on `main`, get it and make the tag:
 
    ```

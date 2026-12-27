@@ -7,6 +7,8 @@ import type { FailureKind } from '@shared/failures'
 const PATTERNS: [FailureKind, RegExp][] = [
   // From engines/only-public.ts, which stops the connection.
   ['home-address', /Grabmux opens only public addresses/],
+  // First, because earlier lines may tell of other problems that were over.
+  ['stuck', /^ERROR: This program stopped working twice/m],
   // Before the network, because yt-dlp says of a proxy too that it could not connect.
   ['proxy-kind', /FFmpeg cannot use this kind of proxy/],
   [
@@ -55,7 +57,12 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ],
   // TikTok names only a number, such as 203009 for a short drama, and yt-dlp asks to report each.
   ['withheld', /not available, status code \d+/i],
-  ['disk-full', /No space left on device|WinError 112\b|ENOSPC/],
+  ['file-too-large', /File too large|WinError 223\b|EFBIG/],
+  // The last two are about the history.
+  [
+    'disk-full',
+    /No space left on device|WinError 112\b|ENOSPC|database or disk is full|SQLITE_FULL/,
+  ],
   [
     'folder',
     /unable to (write data|open for writing|rename file|create directory)|Permission denied|No such file or directory|\[WinError (3|5|21|32|1167)\]|\b(EACCES|EPERM|ENOENT|ENOTDIR|EROFS|EBUSY|EIO|UNKNOWN)\b/,
@@ -63,8 +70,9 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ['merge', /Postprocessing:/],
   [
     'network',
-    /getaddrinfo|Failed to (resolve|establish)|Unable to connect|Connection (aborted|reset|refused)|timed out|took too long|more expected|bytes missing|not get any data|EOF occurred|HTTP Error 5\d\d/i,
+    /getaddrinfo|Failed to (resolve|establish)|Unable to connect|Connection (aborted|reset|refused)|timed out|took too long|more expected|bytes missing|not get any data|EOF occurred/i,
   ],
+  ['server', /HTTP Error 5\d\d/i],
   // Vimeo says no more about a video that may be shown only on some pages, or that is not there.
   ['unavailable', /\[vimeo\S*\] .*(HTTP Error 40[34]|embed-only)/i],
   [

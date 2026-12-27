@@ -11,6 +11,8 @@ const compiler = join(
 export function buildProgram(source: string, target: string): void {
   const icon = join(import.meta.dirname, '../build/icon.ico')
   const options = ['/nologo', '/target:exe', '/platform:x64', '/optimize+', '/warnaserror+']
+  // For JSON.
+  options.push('/reference:System.Web.Extensions.dll')
   execFileSync(compiler, [...options, `/win32icon:${icon}`, `/out:${target}`, source], {
     stdio: 'inherit',
   })

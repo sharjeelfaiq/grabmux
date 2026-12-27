@@ -61,7 +61,8 @@ function blocksOf(rows: Item[]): Block[] {
     block.items.push(item)
     blocks.set(key, block)
   }
-  const placeOf = ({ items }: Block) => rows.indexOf(items.find(isWaiting) ?? items[0]!)
+  const places = new Map(rows.map((item, place) => [item, place]))
+  const placeOf = ({ items }: Block) => places.get(items.find(isWaiting) ?? items[0]!)!
   return [...blocks.values()]
     .map((block) => ({ block, place: placeOf(block) }))
     .sort((a, b) => a.place - b.place)
@@ -69,8 +70,7 @@ function blocksOf(rows: Item[]): Block[] {
 }
 const isWaiting = ({ state }: Item) => state === 'waiting'
 
-function rowsOf({ groups, ...queue }: QueueState, isPlaceTaken: boolean) {
-  const { rows, next } = listedVideos({ groups, ...queue }, isPlaceTaken)
+function rowsOf(groups: QueueState['groups'], { rows, next }: ReturnType<typeof listedVideos>) {
   const blocks = blocksOf(rows)
   const movable = blocks.filter(({ items }) => items.some(isWaiting))
   return blocks.map((block): VideoRow | GroupRow => {
@@ -90,17 +90,21 @@ function rowsOf({ groups, ...queue }: QueueState, isPlaceTaken: boolean) {
 }
 
 /** What the list says and offers, besides the button that the user pressed to change it. */
-export function useNextList(queue: QueueState) {
+export function useNextList(queue: QueueState, shown: number) {
   const isPlaceTaken = useDownloadStore(({ download }) => download.status === 'running')
-  const { waiting, needsStart } = listedVideos(queue, isPlaceTaken)
+  const listed = listedVideos(queue, isPlaceTaken)
+  const { waiting, needsStart } = listed
   const { isRunning, stop, schedule } = queue
+  const rows = rowsOf(queue.groups, listed)
+  // After a stop, the button is beside the explanation.
+  const hasStart = needsStart && !(stop && !isRunning)
   return {
-    rows: rowsOf(queue, isPlaceTaken),
+    rows: rows.slice(0, shown),
+    isMore: rows.length > shown,
     canChangeAll: waiting.length > 1,
-    // After a stop, the button is beside the explanation.
-    hasStart: needsStart && !(stop && !isRunning),
+    hasStart,
     /** The time is chosen already, and can be changed where it is shown. */
-    canPlan: schedule?.phase !== 'waiting',
+    hasPlan: hasStart && schedule?.phase !== 'waiting',
   }
 }
 
@@ -138,6 +142,9 @@ export function useGroupRow({ group, videos }: GroupRow, { items }: QueueState) 
   }
 }
 type GroupAction = RequestInput<'queue:group'>['action']
+
+/** So many lines of the queue are shown at first, and with each further press. */
+export const SHOWN_ROWS = 50
 
 /** So many videos of a list are shown at first, and with each further press. */
 export const SHOWN_VIDEOS = 20

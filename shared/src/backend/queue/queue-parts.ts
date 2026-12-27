@@ -39,6 +39,8 @@ export interface QueueParts {
   onEnd?: (run: QueueRun) => void
   /** Whether the connection is free for downloads. */
   mayDownload?: () => boolean | Promise<boolean>
+  /** There is no connection at all, so what the user allowed has to wait too. */
+  isMissing?: () => boolean
   /** Called when this one is the first to wait for the connection. */
   onHold?: (item: SavedQueueItem, isNew: boolean) => void
   /** What the window should know about the waiting. */

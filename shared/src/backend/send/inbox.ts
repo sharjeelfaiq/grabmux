@@ -1,6 +1,13 @@
 import { mkdir, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { checkSaveFolder, folderInside, moveWithoutOverwriting, workBase } from '@platform/saving'
+import {
+  checkSaveFolder,
+  folderInside,
+  moveWithoutOverwriting,
+  takesLargeFiles,
+  workBase,
+} from '@platform/saving'
+import { checkFileSize } from '../video/space'
 import { nameLength, nameRoom } from '@platform/system'
 import { fromBase64 } from '../base64'
 import { safeFolderName, shortName } from '../video/file-name'
@@ -32,6 +39,8 @@ export class Inbox {
     const largest = Math.max(0, ...items.flatMap(({ files }) => files).map((file) => file.bytes))
     const check = await checkSaveFolder(saveFolder, bytes + largest, this.options.ownFolders)
     if (!check.ok) return check.message
+    const fits = await checkFileSize(largest, () => takesLargeFiles(saveFolder))
+    if (!fits.ok) return fits.message
     await this.clean()
     this.folder = join(workBase(saveFolder), '.grabmux-received')
     // Left behind if Grabmux ended while something came.

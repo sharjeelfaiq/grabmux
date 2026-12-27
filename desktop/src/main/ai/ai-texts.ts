@@ -2,7 +2,9 @@ import { timeOf } from '@shared/video-text'
 import type { Outside } from '../outside/outside'
 import { textOutside, type OutsideText } from '../outside/text-outside'
 import { plain } from '../terminal/plain'
-import { Refusal, seen, strange, type AiSaves } from './ai-saves'
+import { seen, strange, type AiSaves } from './ai-saves'
+import { LongReads } from './long-reads'
+import { Refusal } from './refusal'
 
 /** An AI app reads a long text piece by piece. */
 const LONGEST_PART = 12_000
@@ -20,6 +22,7 @@ interface AiText extends Omit<OutsideText, 'paragraphs'> {
 /** What is said in videos, for AI apps. */
 export class AiTexts {
   private readonly kept = new Map<string, AiText>()
+  private readonly reads = new LongReads<AiText>()
 
   constructor(
     private readonly outside: Outside,
@@ -35,10 +38,14 @@ export class AiTexts {
     return { note: WORDS, ...about, part, parts: Math.max(parts.length, 1), text: text ?? '' }
   }
 
-  private async find(link: string, language: string | undefined): Promise<AiText> {
+  private find(link: string, language: string | undefined): Promise<AiText> {
     const key = JSON.stringify([link, language])
     const known = this.kept.get(key)
-    if (known) return known
+    if (known) return Promise.resolve(known)
+    return this.reads.ask(key, () => this.readNow(key, link, language))
+  }
+
+  private async readNow(key: string, link: string, language: string | undefined): Promise<AiText> {
     this.saves.count()
     const signal = AbortSignal.timeout(PATIENCE_MS)
     const read = await textOutside(this.outside.around, { link, language }, signal)

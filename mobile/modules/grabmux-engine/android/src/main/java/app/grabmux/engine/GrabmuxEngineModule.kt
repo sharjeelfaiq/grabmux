@@ -53,11 +53,15 @@ class GrabmuxEngineModule : Module() {
     )
 
     OnCreate {
+      Crashes.watch(context)
       WorkService.onCancel = { sendEvent("onCancelWork") }
       WorkService.onTimeOver = { sendEvent("onWorkTimeOver") }
       QueueAlarm.onAlarm = { mayStart -> sendEvent("onAlarm", mapOf("mayStart" to mayStart)) }
       QueueAlarm.onReminder = { sendEvent("onReminder") }
     }
+
+    // Work that began behind another app could not be handed over then.
+    OnActivityEntersForeground { if (WorkService.isWanted) TransferJob.offer(context) }
 
     // Programs
     AsyncFunction("prepare") Coroutine { repair: Boolean -> inBackground { engine.prepare(repair) } }
@@ -89,6 +93,11 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("makeFolder") Coroutine { path: String -> inBackground { Files.makeFolder(path) } }
     AsyncFunction("move") Coroutine { from: String, to: String -> inBackground { Files.move(from, to) } }
     AsyncFunction("copy") Coroutine { from: String, to: String -> inBackground { Files.copy(from, to) } }
+    // The database is opened before anything can wait.
+    Function("sizeNow") { path: String -> File(path).takeIf { it.isFile }?.length()?.toDouble() }
+    Function("moveNow") { from: String, to: String -> Files.move(from, to) }
+    Function("copyNow") { from: String, to: String -> Files.copy(from, to) }
+    Function("removeNow") { path: String -> if (File(path).exists()) Files.remove(path) }
     AsyncFunction("remove") Coroutine { path: String -> inBackground { Files.remove(path) } }
     AsyncFunction("cut") Coroutine { path: String, bytes: Double ->
       inBackground { Files.cut(path, bytes.toLong()) }
@@ -188,6 +197,7 @@ class GrabmuxEngineModule : Module() {
     }
     AsyncFunction("showWaiting") { text: String? -> Notices.showWaiting(context, text) }
     Function("isWoken") { QueueAlarm.isOpening }
+    AsyncFunction("lastEnd") Coroutine { -> inBackground { LastEnd.read(context) } }
     AsyncFunction("canStartOnTime") { QueueAlarm.canBeExact(context) }
     AsyncFunction("askToStartOnTime") { QueueAlarm.askForExact(context) }.runOnQueue(Queues.MAIN)
     AsyncFunction("notify") { title: String, body: String, page: String, sound: String? ->

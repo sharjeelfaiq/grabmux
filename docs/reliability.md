@@ -1,5 +1,8 @@
 # Reliability test
 
+This page has the test with 50 real videos, and
+[the faults that Grabmux has to survive](#faults-that-grabmux-has-to-survive).
+
 The target is that at least 48 of 50 real videos (95%) download correctly. The owner
 approves the list and the test runs on a home connection. It is never automatic.
 
@@ -65,6 +68,74 @@ resolution when a video does not have the one that was asked for:
 
 The test compares each file with the resolutions that YouTube offered to yt-dlp. It cannot
 see whether YouTube's own player offers more.
+
+## Faults that Grabmux has to survive
+
+Each line is something that goes wrong on real devices, with the test that makes it happen. A fault counts as
+survived when it has such a test, because nothing is published while a test fails. "On Windows only" means that the
+phone runs the same shared code, but nobody has tried it on a phone. That counts as not survived there.
+
+| Fault                                                              | Windows                                                                                | Android                                                      |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| The internet is gone for 5 or 30 minutes                           | lost-internet.spec: waits for the internet                                             | connection-tests: waits for the internet                     |
+| The connection drops again and again for a moment                  | network-drops.test: goes on by itself after short drops                                | on Windows only                                              |
+| One site breaks off while others answer                            | network-drops.test: does not wait for a site                                           | on Windows only                                              |
+| Wi-Fi is gone, and mobile data is not wanted                       | metered.spec: waits while the connection costs data                                    | connection-tests: waits for Wi-Fi                            |
+| The device sleeps or its screen goes off                           | lost-internet.spec: waits for the internet, and goes on by itself when the PC wakes up | app-tests: goes on behind other apps with the screen off     |
+| YouTube asks for proof (bot check)                                 | bot-check.test: asks YouTube nothing more                                              | bot-check.test: warns after a restart                        |
+| A program never answers while it downloads                         | hung-programs.test: names a video that could not be downloaded                         | on Windows only                                              |
+| A program never answers while it joins picture and sound           | hung-programs.test: keeps the streams                                                  | on Windows only                                              |
+| A program never answers while it converts                          | hung-programs.test: saves the original sound                                           | on Windows only                                              |
+| Grabmux is ended by force during a download                        | cut-off.spec: says that it was stopped                                                 | connection-tests: goes on with one press                     |
+| Grabmux ends between the finished file and the history             | cut-off.test: lists a finished file                                                    | on Windows only                                              |
+| Grabmux is ended while it records a stream                         | live-streams.test: keeps a recording that was cut off                                  | live.test: saves a recording that Android ended              |
+| Grabmux is ended again and again while it starts                   | updates.spec: a new version that is ended again and again                              | update-tests: loses nothing                                  |
+| The app is swiped away or its window is closed                     | hidden.spec: the close button asks                                                     | app-tests: goes on after the app was swiped away             |
+| The window or a page has an error                                  | crash.spec: shows a calm page                                                          | crash.test: shows a calm page                                |
+| The window crashes                                                 | crash.spec: brings a crashed window back                                               | cannot happen                                                |
+| The code behind the page has an error                              | crash.spec: asks once after an error                                                   | crash.test: stays open after an error                        |
+| Android's own part of the app has an error                         | cannot happen                                                                          | app-tests: keeps a crash                                     |
+| The history is damaged, and there is a good copy                   | damaged.spec: goes back to the last good copy                                          | update-tests: goes back to the good copy                     |
+| The history is damaged, and there is no good copy                  | damaged.spec: begins with empty lists                                                  | damaged-start.test: offers only empty lists                  |
+| The history is from a newer version                                | database.test: refuses a database from a newer version                                 | update-tests: says that the database is from a newer version |
+| yt-dlp is missing or damaged while Grabmux is open                 | broken-programs.test: repairs a damaged yt-dlp                                         | connection-tests: repairs yt-dlp                             |
+| Deno is missing                                                    | broken-programs.test: repairs yt-dlp and Deno                                          | cannot happen                                                |
+| A program cannot be repaired                                       | broken-programs.test: names the program                                                | on Windows only                                              |
+| The drive is full while a video is saved                           | folder-problems.test: continues in another folder                                      | function-tests: says that the phone is full                  |
+| The drive is full while the history is written                     | full-drive.test: says that a video is saved but not listed                             | on Windows only                                              |
+| The drive or the chosen folder is gone                             | folder-problems.test: continues when a removed drive                                   | function-tests: saves in a folder that the person chose      |
+| The save folder is read-only                                       | folder-problems.test: continues when a read-only folder                                | cannot happen                                                |
+| The drive or card takes no file over 4 GB                          | save-folder.test: asks the drive only about a large file                               | saved-files: knows a memory card                             |
+| Logs fill the drive                                                | log-files.test: keeps no more than 50 MB                                               | on Windows only                                              |
+| A partial file is damaged                                          | resume.test: finds damage                                                              | on Windows only                                              |
+| The device was off at the chosen start time or restarted before it | schedule.spec: says that the queue did not start                                       | function-tests: still knows the chosen time                  |
+| Android ends the work after its limit for a day                    | cannot happen                                                                          | list-tests: waits when Android ends the work                 |
+| Work ends as soon as it has begun, 200 times                       | cannot happen                                                                          | quick-work: is not closed by Android                         |
+| 3,000 videos wait and 5,000 are saved                              | large.spec: opens quickly                                                              | many-videos: reads a queue of 3,000                          |
+| Eight hours with an accident every few minutes                     | long-run.test: loses no video in eight hours                                           | on Windows only                                              |
+
+### In the terminal and for AI apps
+
+| Fault                                         | Test                                                  |
+| --------------------------------------------- | ----------------------------------------------------- |
+| Grabmux is not there                          | command.spec: says so when Grabmux is not there       |
+| The settings cannot be opened                 | command.spec: says at once                            |
+| Saving takes longer than a script may wait    | command.spec: stops when the time of a script is over |
+| Grabmux ends in the middle of a command       | command.spec: says so when Grabmux ends               |
+| Three commands at once beside the open window | command.spec: answers three terminals                 |
+| A command is stopped with Ctrl+C              | command.spec: Ctrl+C stops the download               |
+| A site is too slow for an answer in time      | ai-answers.spec: answers in time about a slow site    |
+| Grabmux ends while an AI app saves videos     | ai-answers.spec: knows what became of its videos      |
+| An AI app asks after Grabmux was closed       | command.spec: answers an AI app                       |
+
+### Survived
+
+Before a version is published, its line is written here, and `shared/tests/faults.test.ts` counts again. A version
+comes out only when no number got worse. The versions before this table were not counted.
+
+| Version | Windows  | Android  | Terminal and AI apps |
+| ------- | -------- | -------- | -------------------- |
+| next    | 33 of 33 | 22 of 33 | 9 of 9               |
 
 ## Videos
 

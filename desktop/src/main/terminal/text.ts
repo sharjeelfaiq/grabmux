@@ -3,7 +3,7 @@ import type { Outside } from '../outside/outside'
 import { textOutside } from '../outside/text-outside'
 import type { Terminal } from './connection'
 import { plain, toJson } from './plain'
-import { NOT_SAVED, SAVED, STOPPED } from './save'
+import { refuse, SAVED } from './refuse'
 
 interface TextCommand {
   link: string
@@ -20,12 +20,7 @@ export async function textFor(
 ): Promise<number> {
   terminal.showProgress('Reading the text')
   const read = await textOutside(around, wish, terminal.closed)
-  if (!read.ok) {
-    const { kind, message } = read.problem
-    if (isJson) terminal.print(toJson({ ok: false, videos: [], problem: kind, message }))
-    terminal.say(plain(message))
-    return terminal.closed.aborted ? STOPPED : NOT_SAVED
-  }
+  if (!read.ok) return refuse(terminal, read.problem, { isJson })
   const { text } = read
   if (isJson) terminal.print(toJson({ ok: true, videos: [text] }))
   else terminal.print(text.paragraphs.map(({ text }) => plain(text)).join('\n\n'))

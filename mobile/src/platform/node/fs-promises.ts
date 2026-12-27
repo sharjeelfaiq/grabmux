@@ -33,7 +33,12 @@ async function explain<T>(action: string, path: string, work: Promise<T>): Promi
 export async function stat(path: string) {
   const found = await explain('stat', path, engine.stat(path))
   if (!found) throw new FileError('ENOENT', 'stat', path)
-  return { size: found.size, isFile: () => found.isFile, isDirectory: () => found.isFolder }
+  return {
+    size: found.size,
+    mtimeMs: found.changedAt,
+    isFile: () => found.isFile,
+    isDirectory: () => found.isFolder,
+  }
 }
 
 export const readdir = (path: string): Promise<string[]> =>
