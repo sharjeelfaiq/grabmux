@@ -181,11 +181,14 @@ and is published at https://grabmux.app by Vercel. [docs/website.md](docs/websit
 it.
 
 - It explains Grabmux and offers the installer. It never downloads, reads or embeds videos.
-- It has no accounts, cookies or visitor statistics. The only field and the only script are "Open in
-  Grabmux" on the home page (GM-152, owner's yes on 2026-12-25). The script checks a link with the
-  app's own rules and hands it to the installed app. The link is sent to nobody else, and the app
-  only shows the video. The page `/connect` has a small script of its own (GM-283). It hands the
-  code that a phone read from the PC to the app, and sends nothing.
+- It has no accounts, cookies or visitor statistics. Three small scripts are its own, and every page works
+  without them. The one of the start page draws the scene (GM-266) and hands a link from the field "Open in
+  Grabmux" to the installed app (GM-152, owner's yes on 2026-12-25). The one of the docs searches the names
+  of the guides and copies commands (GM-337). The one of `/connect` hands the code that a phone read from
+  the PC to the app (GM-283). None of them sends anything, and no library is in them.
+- It is written ahead: every function has its version in `website/src/lib/functions.ts`, and its guide, line
+  or question appears when that version is published. Whoever builds a function that is `planned` there takes
+  that word out, and corrects its guide if something turned out differently.
 - It is made of static pages with Next.js, TypeScript and Tailwind CSS.
 - Everything on it must be true for the newest published version. "Never claim" below applies
   to it too.

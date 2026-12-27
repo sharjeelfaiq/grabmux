@@ -14,7 +14,7 @@ It runs on your computer. There is no Grabmux server and no account.
 
 ![Number of downloads from GitHub, shown from 1,000 on](https://raw.githubusercontent.com/sharjeelfaiq/grabmux/downloads/total.svg)
 
-The website, https://grabmux.app, also has [help](https://grabmux.app/help) for each message that
+The website, https://grabmux.app, also has [guides](https://grabmux.app/docs) and help for each message that
 the app can show.
 
 | Choose the quality                                                                                            | Watch the download                                                                                                |

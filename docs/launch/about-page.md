@@ -62,7 +62,7 @@ Left out in any case: a mail address, a phone number, a home and other businesse
 
 ## What changes on the website
 
-- The name in the footer leads to `/about`, and the page leads to GitHub.
+- Done in GM-395: the name in the footer leads to `/about`, and the page leads to GitHub.
 - The facts for search engines name the page as the one about the maker. They stay the same otherwise (GM-385).
 - Privacy and terms stay as they are. No page with prices is needed, because the download page says what
   Grabmux costs (GM-404).

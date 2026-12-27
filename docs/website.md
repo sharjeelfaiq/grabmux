@@ -9,8 +9,11 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `/`               | Says what Grabmux does, for whom, what it saves and what it leaves out                                                         |
 | `/download`       | Offers the newest installer, and explains the Windows warning, the checksum, updates and removal. The same for the Android app |
-| `/help`           | Guides, and a list of all messages of the app                                                                                  |
-| `/help/<message>` | One answer for each message in `shared/src/failures.ts`                                                                        |
+| `/docs`           | The quick start, and the side bar with all guides, which every page of the docs has                                            |
+| `/docs/<guide>`   | One guide for each function, from `website/src/content/guides`                                                                 |
+| `/docs/messages`  | A list of all messages of the app                                                                                              |
+| `/help/<message>` | One answer for each message in `shared/src/failures.ts`. The apps open these addresses, so they stay                           |
+| `/about`          | Who makes Grabmux and why, in the owner's words. Only the owner changes them (GM-395)                                          |
 | `/releases`       | What is new in each published version, from GitHub                                                                             |
 | `/sites`          | What works on each site, from `shared/src/site-list.ts`                                                                        |
 | `/reliability`    | The results of our own tests with real videos, also bad and older ones                                                         |
@@ -36,27 +39,65 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 
 The name and address behind "Made by" in the footer are `MAKER` in `website/src/lib/site.ts` (GM-289).
 
-Until the first Android version is published, the pages speak only of Windows. When it is, the same
-pages offer both apps, without another change. The texts about Android are where `android` from
-`website/src/lib/site.ts` is used.
+## Written ahead
 
-The same goes for TikTok, Facebook and Instagram, for the field "Open in Grabmux", and for the pictures
-and button names of the new design: they appear with the version in `SITES_SINCE` in
-`website/src/lib/releases.ts`, because an older app has none of it.
-The Android app has all of it since its first version. While Windows does not, `isAndroidAhead` in
-`website/src/lib/site.ts` is true, and the pages say what only the phone can do.
-To see the pages as they will be, build them with `SAVED_RELEASES=tests/saved-next-releases.json`.
+The pages describe functions that no published version has yet (GM-266, GM-337), and hide them until then.
+
+- `website/src/lib/functions.ts` lists every function with its first version for Windows and for Android.
+  `has('watch')` asks whether one is published anywhere, and `hasOn` asks about one system. A guide names its
+  function under `needs`, and so can a single heading of it.
+- If only one of the two apps has it, `forNow('watch')` writes "For now, only on Windows." behind the line.
+- `planned('GM-...')` marks what is still being built. It stays hidden whatever version comes. When the code
+  is there, compare the guide with it, correct what turned out differently, and take the word out.
+- `website/src/lib/names.ts` holds the names of buttons that differ between the versions before and after the
+  new look, and those that the tickets have decided and the apps do not have yet (`NAMES_TO_COME`). A test
+  compares every name in the guides with the code of the apps, and says when one is no longer to come.
+- To see the pages as they will be with the next versions, build them with
+  `SAVED_RELEASES=tests/saved-next-releases.json`. `SHOW_ALL=1` also shows what is planned. GitHub tests all
+  three.
 
 The rest of the text is written only once, in the page that shows it: `website/src/app/<address>/page.tsx`,
-`website/src/app/page.tsx` for the home page, and `website/src/content/problems.ts` for the answers
-to the messages. The owner approved the whole text on 2026-12-24. Change `LEGAL_CHANGED` in
-`website/src/lib/site.ts` whenever the privacy, terms or licence page changes.
+`website/src/content/guides` for the guides, and `website/src/content/problems.ts` for the answers to the
+messages. Change `LEGAL_CHANGED` in `website/src/lib/site.ts` whenever the privacy, terms or licence page
+changes.
+
+## Write a guide
+
+A guide is an entry in one of the files in `website/src/content/guides`: its place in the side bar, what
+people type to find it, its sections and what helps next. The side bar, the search, "On this page", the
+sitemap and the facts for search engines follow from it. When its text changes, write the day into
+`changed`. The pieces for the text are in `website/src/components/guide-parts.tsx`:
+
+| Piece          | What it is for                                                           |
+| -------------- | ------------------------------------------------------------------------ |
+| `Press`        | The name of a button or line, exactly as in the app. A test compares it  |
+| `To`           | The way to a place in the settings, from `names.ts`                      |
+| `On`, `Only`   | What differs between the PC and the phone, and what only one of them has |
+| `If`           | A sentence that needs a function                                         |
+| `Know`         | What the reader has to know first, once or twice in a guide at most      |
+| `Permission`   | The rule about videos of other people                                    |
+| `Code`,`Table` | A command with Copy, and a small table                                   |
+
+A picture of the apps is one of `SHOTS` in `website/src/lib/shots.ts`. It is in `website/pictures/pc` and
+`website/pictures/phone`, in light and dark.
 
 The sitemap needs no work. Each build ends with `website/scripts/sitemap.ts`, which finds all finished
 pages that search engines may show, so a new page is in `sitemap.xml` and a removed one is not (GM-355).
 For the day of the last change, it compares the words of each page with the page that is online at that
 moment: if they are the same, the day stays, and if not, it is today. The legal pages name their day
 themselves. If the website does not answer, the day is left out and the build goes on.
+
+## The story on the start page
+
+The two lines of the logo tell what Grabmux does. `src/script/story.ts` moves the scene with the scrolling,
+and `src/script/scene.js` draws it in WebGL 1, by hand and without a library.
+
+- It loads after the words and only when it can be drawn, about 200 KB with its pictures. It draws only while
+  somebody scrolls or moves the mouse, and rests after 4.4 seconds. A slow device gets fewer pixels.
+- Without a script or WebGL, in a low window, and where less motion is wanted, still pictures of the same
+  scene stand beside the same words.
+- What lies on its surfaces is in `website/pictures/start`: `3d-*` for the scene, `still-*` for the pictures
+  in its place. After a change of the look of the apps, both are made again.
 
 ## Open in Grabmux
 
@@ -91,17 +132,19 @@ At the top of the repository, `npm run setup -- website` installs it, `npm run w
 `npm run check` checks it. In `website/` there are two more commands:
 
 - `npm run build` writes the finished pages to `out/`. `scripts/static-only.ts` takes out the
-  scripts that Next.js adds, so that `vercel.json` can forbid every script. Only two pages may
-  run one: the home page `open-in-app.js`, and `/connect` its
-  `connect.js`. The same program makes both from `src/script/`.
+  scripts that Next.js adds, and adds our own from `src/script/`: `home.js` on the start page, `docs.js` on
+  the pages with the side bar, and `connect.js` on `/connect`. `vercel.json` forbids every script elsewhere,
+  so a new page with the side bar needs its address there.
 - `npm run test:pages` opens the pages from `out/` with the headers of `vercel.json`. It checks
   each page at a width of 320 px, in light and dark, for accessibility, dead links and requests
   to other servers. It also uses each page with the keyboard alone, measures how fast it appears on
   a phone with a slow connection, and reads the security headers. It needs
   `npx playwright install chromium` once. GitHub repeats it with the engines of Firefox and Safari.
   `tests/search.spec.ts` checks what search engines read, see [search.md](search.md).
-- To build without GitHub, set `SAVED_RELEASES` to `tests/saved-releases.json`. Never publish
-  such a build.
+- To build without GitHub, set `SAVED_RELEASES` to
+  `tests/saved-windows-release.json,tests/saved-android-release.json`. Never publish such a build.
+- `LOOKS=1 npx playwright test looks` takes pictures of the main pages on a phone and a PC, in light and dark,
+  and puts them in `test-results/looks`.
 
 ## How it goes online
 
@@ -186,7 +229,7 @@ Before the website went online on 2026-12-24, and again on 2026-12-25 (GM-086):
 | WCAG 2.2 AA as far as a program can tell, in light and dark, at 320 px                                            | `npm run test:pages`, every page, in the engines of Chrome, Firefox and Safari |
 | Every link reached with Tab, in order and with a visible outline                                                  | The same, without Safari's engine                                              |
 | Largest Contentful Paint within 2.5 seconds and layout shift at most 0.1, on a slow phone                         | The same, only in Chrome's engine                                              |
-| No scripts but those of the field and of `/connect`, nothing from other servers, strict headers                   | The same                                                                       |
+| No scripts but our own three, nothing from other servers, strict headers                                          | The same                                                                       |
 | All pages open on https://grabmux.app, with the version, size, checksum and installer that GitHub has             | By hand                                                                        |
 | The installer from the download button has the checksum on the page                                               | By hand                                                                        |
 | Every name in quotes is written as in the app                                                                     | `npm test`                                                                     |

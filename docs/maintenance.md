@@ -684,9 +684,10 @@ Then look at the website:
 - The release notes page begins with the new version.
 - The texts are still true. Compare them with what is new: what Grabmux saves and leaves out, what
   the installer changes on the PC, the names of buttons, and which servers the app contacts.
-- The pictures still look like the app. New ones go into `docs/design/pictures`. The website
-  shows those of the new design (`docs/design/new`) by itself from the version in `SITES_SINCE` on.
-  README.md does not, so change its two pictures with that release.
+- The new functions are there, and nothing that this version lacks. If a function came with another version
+  than `website/src/lib/functions.ts` says, change the number there.
+- The pictures still look like the app. New ones go into `website/pictures`. README.md has two of its own
+  from `docs/design/pictures`.
 
 ### The number of downloads
 

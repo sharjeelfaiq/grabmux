@@ -186,24 +186,25 @@ The owner asked for the look of the apps on 2026-12-26 (GM-247). It replaces the
 https://grabmux.app belongs to the apps: the same logo, colours, typeface, corners and buttons
 without a border. It follows the light or dark setting of the visitor.
 
-- Both apps have the same place everywhere: both pictures on the first screen and in each step, one
-  half each on the download page, and a comparison line by line. Getting one app or the other is the
-  same action, so both buttons are yellow. Until an Android version is published, only Windows is shown.
+- The owner approved the look of the start page and the docs on 2026-12-27, from a mockup (GM-266, GM-337).
+  LocalSend's website was the model for the first and the docs of LM Studio for the second.
+- Both apps have the same place everywhere: both in the scene and in the three steps, and one half each on the
+  download page. Getting one app or the other is the same action, so both buttons are yellow.
 - Figtree is stored in `website/fonts` with its SIL Open Font License. Titles are large and bold.
-- The two joining lines of the logo are the main motif, as on the first screen of the apps. They come
-  from the top edge of each page. On the start page they run into the picture of the phone, and they
-  explain that picture and sound become one file.
-- The start page shows the three steps with the real screens of both apps. The visitor chooses one, as
-  between "Video" and "Audio only" in the apps. It needs no script.
-- Lists have a name on the left and its meaning on the right.
-- The pictures are the real ones of the published versions. Phones get a part of those of the PC.
-- No icon sets, no rows of equal cards, no badges and nothing that moves by itself.
-- Things change as calmly as in the apps (GM-259, GM-260), with the times of Windows on a computer and
-  those of Android on a touch screen. Colours take 83 or 100 ms. What appears takes 167 or 200 ms: the
-  chosen step on the start page, and the next page when a link is followed. What two pages share, like the
-  header, stays still.
-- Nothing flies in while scrolling. When the device asks for less motion, everything changes at once. All
-  of it is in `website/src/app/app.css` and needs no script.
+- The two joining lines of the logo are the main motif, as on the first screen of the apps. On the start page
+  they are a scene that follows the scrolling: from a link, picture and sound come apart, join, and run into
+  the real screens of both apps. From one kind of page to another, a yellow line crosses the top.
+- What can be saved is drawn as two bars, the picture and the sound. Yellow is what ends up in the file.
+- The docs are calm: the side bar with all guides on the left, one column of text, and "On this page" on the
+  right. On a phone the side bar is behind one line. A guide has at most a few pictures.
+- The pictures are the real ones of the apps. Phones get the same ones, smaller.
+- No icon sets, no rows of equal cards, no badges, no coloured words in titles, and nothing that moves
+  without end.
+- Things change as calmly as in the apps (GM-259, GM-260), with the times of Windows on a computer and those of
+  Android on a touch screen. Colours take 83 or 100 ms. What appears takes 167 or 200 ms, and the next page
+  or a panel up to 300 ms (`--motion-long`). What two pages share, like the header, stays still.
+- Only the scene moves with the scrolling. When the device asks for less motion, still pictures take its
+  place and everything changes at once. All of the rest is in the style sheets and needs no script.
 - One picture is missing: the real Windows warning about the installer, for the download page. It
   has to be taken on a PC with Windows 11, with nothing private in view. Until then the page
   describes the warning in words. No drawn or copied picture may stand in for it.
