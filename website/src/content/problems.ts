@@ -302,6 +302,15 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Choose “Continue download”.',
     ],
   },
+  'file-too-large': {
+    group: 'pc',
+    meaning:
+      'Drives, sticks and memory cards with the format FAT32 take no file over 4 GB, however much space is free. This video is larger. What was downloaded is kept.',
+    steps: [
+      'Choose “Change folder” and take a folder on another drive, then “Continue download”.',
+      'Or save the video in a lower quality, so that its file stays under 4 GB.',
+    ],
+  },
   folder: {
     group: 'pc',
     meaning: 'Grabmux could not write to the folder that you chose. What was downloaded is kept.',
@@ -363,7 +372,7 @@ const WITH_MORE_SITES: readonly FailureKind[] = [
   'wrong-password',
 ]
 /** Messages that no published version has yet. Take out what a new version brings. */
-const NOT_YET: readonly FailureKind[] = ['server', 'stuck']
+const NOT_YET: readonly FailureKind[] = ['server', 'stuck', 'file-too-large']
 /** The messages that a published version can show. Only they have a page. */
 export const PROBLEMS = (Object.keys(ANSWERS) as FailureKind[]).filter(
   (kind) => (hasMoreSites || !WITH_MORE_SITES.includes(kind)) && !NOT_YET.includes(kind),
