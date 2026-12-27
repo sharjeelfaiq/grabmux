@@ -78,16 +78,16 @@ phone runs the same shared code, but nobody has tried it on a phone. That counts
 | Fault                                                              | Windows                                                                                | Android                                                      |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | The internet is gone for 5 or 30 minutes                           | lost-internet.spec: waits for the internet                                             | connection-tests: waits for the internet                     |
-| The connection drops again and again for a moment                  | network-drops.test: goes on by itself after short drops                                | on Windows only                                              |
-| One site breaks off while others answer                            | network-drops.test: does not wait for a site                                           | on Windows only                                              |
+| The connection drops again and again for a moment                  | network-drops.test: goes on by itself after short drops                                | faults: goes on by itself after short drops                  |
+| One site breaks off while others answer                            | network-drops.test: does not wait for a site                                           | faults: does not wait for a site                             |
 | Wi-Fi is gone, and mobile data is not wanted                       | metered.spec: waits while the connection costs data                                    | connection-tests: waits for Wi-Fi                            |
 | The device sleeps or its screen goes off                           | lost-internet.spec: waits for the internet, and goes on by itself when the PC wakes up | app-tests: goes on behind other apps with the screen off     |
 | YouTube asks for proof (bot check)                                 | bot-check.test: asks YouTube nothing more                                              | bot-check.test: warns after a restart                        |
-| A program never answers while it downloads                         | hung-programs.test: names a video that could not be downloaded                         | on Windows only                                              |
-| A program never answers while it joins picture and sound           | hung-programs.test: keeps the streams                                                  | on Windows only                                              |
-| A program never answers while it converts                          | hung-programs.test: saves the original sound                                           | on Windows only                                              |
+| A program never answers while it downloads                         | hung-programs.test: names a video that could not be downloaded                         | faults: names a video that could not be downloaded           |
+| A program never answers while it joins picture and sound           | hung-programs.test: keeps the streams                                                  | faults.test: keeps the streams                               |
+| A program never answers while it converts                          | hung-programs.test: saves the original sound                                           | faults.test: saves the original sound                        |
 | Grabmux is ended by force during a download                        | cut-off.spec: says that it was stopped                                                 | connection-tests: goes on with one press                     |
-| Grabmux ends between the finished file and the history             | cut-off.test: lists a finished file                                                    | on Windows only                                              |
+| Grabmux ends between the finished file and the history             | cut-off.test: lists a finished file                                                    | faults.test: lists a finished file                           |
 | Grabmux is ended while it records a stream                         | live-streams.test: keeps a recording that was cut off                                  | live.test: saves a recording that Android ended              |
 | Grabmux is ended again and again while it starts                   | updates.spec: a new version that is ended again and again                              | update-tests: loses nothing                                  |
 | The app is swiped away or its window is closed                     | hidden.spec: the close button asks                                                     | app-tests: goes on after the app was swiped away             |
@@ -100,19 +100,19 @@ phone runs the same shared code, but nobody has tried it on a phone. That counts
 | The history is from a newer version                                | database.test: refuses a database from a newer version                                 | update-tests: says that the database is from a newer version |
 | yt-dlp is missing or damaged while Grabmux is open                 | broken-programs.test: repairs a damaged yt-dlp                                         | connection-tests: repairs yt-dlp                             |
 | Deno is missing                                                    | broken-programs.test: repairs yt-dlp and Deno                                          | cannot happen                                                |
-| A program cannot be repaired                                       | broken-programs.test: names the program                                                | on Windows only                                              |
+| A program cannot be repaired                                       | broken-programs.test: names the program                                                | faults.test: names the program                               |
 | The drive is full while a video is saved                           | folder-problems.test: continues in another folder                                      | function-tests: says that the phone is full                  |
-| The drive is full while the history is written                     | full-drive.test: says that a video is saved but not listed                             | on Windows only                                              |
+| The drive is full while the history is written                     | full-drive.test: says that a video is saved but not listed                             | faults.test: says that a video is saved but not listed       |
 | The drive or the chosen folder is gone                             | folder-problems.test: continues when a removed drive                                   | function-tests: saves in a folder that the person chose      |
 | The save folder is read-only                                       | folder-problems.test: continues when a read-only folder                                | cannot happen                                                |
 | The drive or card takes no file over 4 GB                          | save-folder.test: asks the drive only about a large file                               | saved-files: knows a memory card                             |
-| Logs fill the drive                                                | log-files.test: keeps no more than 50 MB                                               | on Windows only                                              |
-| A partial file is damaged                                          | resume.test: finds damage                                                              | on Windows only                                              |
+| Logs fill the drive                                                | log-files.test: keeps no more than 50 MB                                               | faults.test: keeps no more than 200 logs                     |
+| A partial file is damaged                                          | resume.test: finds damage                                                              | faults: finds damage                                         |
 | The device was off at the chosen start time or restarted before it | schedule.spec: says that the queue did not start                                       | function-tests: still knows the chosen time                  |
 | Android ends the work after its limit for a day                    | cannot happen                                                                          | list-tests: waits when Android ends the work                 |
 | Work ends as soon as it has begun, 200 times                       | cannot happen                                                                          | quick-work: is not closed by Android                         |
 | 3,000 videos wait and 5,000 are saved                              | large.spec: opens quickly                                                              | many-videos: reads a queue of 3,000                          |
-| Eight hours with an accident every few minutes                     | long-run.test: loses no video in eight hours                                           | on Windows only                                              |
+| Eight hours with an accident every few minutes                     | long-run.test: loses no video in eight hours                                           | long-run.test: loses no video in eight hours                 |
 
 ### In the terminal and for AI apps
 
@@ -135,7 +135,7 @@ comes out only when no number got worse. The versions before this table were not
 
 | Version | Windows  | Android  | Terminal and AI apps |
 | ------- | -------- | -------- | -------------------- |
-| next    | 33 of 33 | 22 of 33 | 9 of 9               |
+| next    | 33 of 33 | 33 of 33 | 9 of 9               |
 
 ## Videos
 

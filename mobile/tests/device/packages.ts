@@ -1,3 +1,4 @@
+import { classifyFailure } from '@shared/backend/video/classify-failure'
 import engine from '../../modules/grabmux-engine'
 import { runProgram } from '../../src/platform/run-program'
 import { check, same, test } from './harness'
@@ -29,6 +30,18 @@ test('gives yt-dlp its optional packages, also after yt-dlp was replaced', async
   const usable = text.split('\n').filter((line) => /curl_cffi\s*$/.test(line))
   check(usable.length > 10 && !text.includes('unavailable'), text)
   console.log(`DEVICE-INFO yt-dlp can look like ${usable.length} browsers`)
+})
+
+test('understands how yt-dlp says on Android that it cannot connect', async () => {
+  const { ytDlp } = await engine.prepare(false)
+  // The first way is Python's own, and the second one is that of curl.
+  for (const way of [[], ['--extractor-args', 'generic:impersonate']]) {
+    for (const place of ['no-such-place.invalid', '127.0.0.1:9']) {
+      const args = ['--ignore-config', '--no-cache-dir', '--simulate', ...way]
+      const { text } = await python([ytDlp, ...args, `http://${place}/clip.mp4`])
+      same(classifyFailure(text), 'network', text)
+    }
+  }
 })
 
 test('uses the packages for what yt-dlp needs them', async () => {
