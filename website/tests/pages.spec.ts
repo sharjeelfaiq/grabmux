@@ -48,6 +48,10 @@ for (const address of pages) {
       `https://grabmux.app${address === '/' ? '' : address}`,
     )
     await expect(page.locator('footer')).toContainText('not made, approved or sponsored by YouTube')
+    await expect(page.locator('footer').getByText('Made by Sharjeel Faiq')).toBeVisible()
+    await expect(
+      page.locator('footer').getByRole('link', { name: 'Sharjeel Faiq', exact: true }),
+    ).toHaveAttribute('href', 'https://github.com/sharjeelfaiq')
     const scripts = page.locator('script:not([type="application/ld+json"])')
     await expect(scripts).toHaveCount(
       (address === '/' && hasField) || address === '/connect' ? 1 : 0,
