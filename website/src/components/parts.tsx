@@ -1,16 +1,10 @@
 import type { ReactNode } from 'react'
-import { LinesFromAbove } from '@/components/joining-lines'
-import { outage } from '@/lib/outage'
 
 /** A page of text: one heading, a first paragraph and the rest. */
 export function TextPage(props: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
-    <div className="relative mx-auto max-w-[1180px] px-5 pt-12 pb-24 md:pt-20">
-      {/* Beside the title, down to the first row. */}
-      <LinesFromAbove
-        className={`absolute right-5 h-[250px] max-lg:hidden ${outage ? 'top-0' : '-top-[72px]'}`}
-      />
-      <h1 className="relative max-w-[18ch] title-page lg:max-w-[14ch]">{props.title}</h1>
+    <div className="wide pt-12 pb-24 md:pt-20">
+      <h1 className="max-w-[18ch] title-page">{props.title}</h1>
       {props.intro && (
         <div className="mt-5 max-w-[56ch] text-[20px] leading-normal text-muted-foreground">
           {props.intro}

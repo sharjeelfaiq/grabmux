@@ -97,6 +97,10 @@
 
 @layer components {
   /* ---- The top of every page ---- */
+  /* The content stands under the logo, on every page. */
+  .wide {
+    padding-inline: var(--side);
+  }
   .top {
     position: relative;
     z-index: 5;

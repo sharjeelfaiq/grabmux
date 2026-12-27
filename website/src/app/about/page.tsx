@@ -79,7 +79,7 @@ function Story() {
 export default function AboutPage() {
   return (
     <Page {...PAGE}>
-      <div className="mx-auto max-w-[1180px] px-5 pt-12 pb-24 md:pt-20">
+      <div className="wide pt-12 pb-24 md:pt-20">
         <Story />
         <Rows>
           <Row name="How it is made">

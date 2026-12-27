@@ -40,7 +40,7 @@
     height: auto;
     max-height: 100vh;
     margin: 0;
-    padding: 28px 6px 48px 4px;
+    padding: 16px 6px 48px 4px;
     overflow: hidden auto;
     border: 0;
     background: none;
@@ -51,9 +51,14 @@
   .fold-up {
     display: none;
   }
+  /* It stays when the list below it scrolls. */
   .find {
-    position: relative;
-    margin-bottom: 22px;
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    margin-bottom: 10px;
+    padding-block: 12px;
+    background: var(--color-background);
   }
   .find[hidden] {
     display: none;
@@ -72,7 +77,7 @@
   }
   .find kbd {
     position: absolute;
-    top: 10px;
+    top: 22px;
     right: 10px;
     padding: 1px 9px;
     border-radius: 5px;
@@ -214,8 +219,9 @@
     margin-top: 7px;
   }
   .docs article ol {
-    padding: 0;
-    list-style: none;
+    padding: 0 !important;
+    /* The numbers are drawn below, and the class of the list would add its own. */
+    list-style: none !important;
     counter-reset: step;
   }
   .docs article ol > li {
@@ -329,12 +335,15 @@
 
   /* ---- What can be copied, and tables ---- */
   .docs .code {
-    position: relative;
+    display: flex;
+    align-items: flex-start;
     border-radius: 12px;
     background: var(--color-muted);
   }
   .docs .code pre {
-    padding: 16px 92px 16px 18px;
+    flex: 1;
+    min-width: 0;
+    padding: 16px 18px;
     border-radius: 12px;
     overflow-x: auto;
     font-size: 15.5px;
@@ -344,9 +353,7 @@
     white-space: pre-wrap;
   }
   .docs .code button {
-    position: absolute;
-    top: 8px;
-    right: 8px;
+    margin: 8px 8px 8px 0;
     padding: 7px 12px;
     border-radius: 7px;
     background: var(--color-background);

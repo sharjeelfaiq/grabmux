@@ -111,7 +111,7 @@ export function Page({
 function Footer({ current }: { current: (page: string) => 'page' | 'true' | undefined }) {
   return (
     <footer className="bg-muted">
-      <div className="mx-auto max-w-[1180px] px-5 py-12 text-[15px]">
+      <div className="wide py-12 text-[15px]">
         <p className="mb-6 flex items-center gap-3 text-[19px] font-bold tracking-[-0.02em]">
           <Logo className="size-8" />
           {APP_NAME}
