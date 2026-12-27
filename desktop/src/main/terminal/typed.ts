@@ -17,6 +17,7 @@ const OPTIONS = {
   text: { type: 'boolean', short: 't' },
   language: { type: 'string', short: 'l' },
   'untested-site': { type: 'boolean' },
+  timeout: { type: 'string' },
   json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
@@ -36,10 +37,12 @@ type Command =
   | { name: 'save'; wish: Wish; isJson: boolean }
   | { name: 'wrong'; message: string; isJson: boolean }
 
+export const isForPrograms = (args: readonly string[]): boolean => args.includes('--json')
+
 /** These options are all there are. Nothing that is typed is passed on to another program. */
 export function readTyped({ args, folder }: Typed, presets: readonly Preset[]): Command {
   if (args.length === 1 && args[0] === 'mcp') return { name: 'mcp' }
-  const isJson = args.includes('--json')
+  const isJson = isForPrograms(args)
   const wrong = (message: string): Command => ({ name: 'wrong', message, isJson })
   let parsed
   try {
@@ -52,6 +55,10 @@ export function readTyped({ args, folder }: Typed, presets: readonly Preset[]): 
   const { values, positionals } = parsed
   if (values.help) return { name: 'help' }
   if (values.version) return { name: 'version' }
+  // grabmux.exe watches the clock, because Grabmux itself may not start in time.
+  if (values.timeout !== undefined && !/^[1-9]\d{0,5}$/.test(values.timeout)) {
+    return wrong('--timeout needs a number of seconds, like 600.')
+  }
   const [link, ...others] = positionals
   if (link === undefined) return wrong('The link of a video is missing.')
   if (others.length > 0) {
@@ -129,6 +136,7 @@ Without options it does what your settings in Grabmux say. It prints the path of
   -t, --text               print what is said in the video, from its subtitles, and save nothing
   -l, --language <l>       the language of that text, like en or German
       --untested-site      also try a website that nobody has tested with Grabmux
+      --timeout <seconds>  stop after so long, if it is not finished
       --json               print an answer for other programs
   -h, --help               show this
   -v, --version            show the version

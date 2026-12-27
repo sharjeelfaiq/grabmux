@@ -1,11 +1,11 @@
 import { formatBytes } from '@shared/format-bytes'
 import { formatDuration } from '@shared/format-duration'
 import type { Outside } from '../outside/outside'
-import { readOutside, type Problem } from '../outside/read-outside'
+import { readOutside } from '../outside/read-outside'
 import { videoFacts, type VideoFacts } from '../outside/video-facts'
 import type { Terminal } from './connection'
 import { plain, toJson } from './plain'
-import { NOT_SAVED, SAVED, STOPPED } from './save'
+import { refuse, SAVED } from './refuse'
 
 /** Says what a link leads to, and saves nothing. */
 export async function infoFor(
@@ -15,12 +15,7 @@ export async function infoFor(
 ): Promise<number> {
   terminal.showProgress('Reading the video')
   const read = await readOutside(around, link, { mayTryUntested, signal: terminal.closed })
-  if (!read.ok) {
-    const { kind, message }: Problem = read.problem
-    if (isJson) terminal.print(toJson({ ok: false, videos: [], problem: kind, message }))
-    terminal.say(plain(message))
-    return terminal.closed.aborted ? STOPPED : NOT_SAVED
-  }
+  if (!read.ok) return refuse(terminal, read.problem, { isJson })
   const videos = read.videos.map(videoFacts)
   if (isJson) terminal.print(toJson({ ok: true, videos }))
   else terminal.print(videos.map(textOf).join('\n\n'))

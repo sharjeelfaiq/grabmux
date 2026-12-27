@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { APP_NAME } from '@shared/app-info'
+import { errorText } from '@shared/backend/error-text'
 import { AiSaves } from '../ai/ai-saves'
 import { AiTexts } from '../ai/ai-texts'
 import type { Ai } from '../ai/serve-ai'
@@ -7,15 +8,23 @@ import type { Outside } from '../outside/outside'
 import { Terminal } from './connection'
 import { infoFor } from './info'
 import { toJson } from './plain'
-import { saveFor, SAVED, WRONG } from './save'
+import { refuse, SAVED, WRONG } from './refuse'
+import { saveFor } from './save'
 import { textFor } from './text'
-import { HELP, readTyped } from './typed'
+import { HELP, isForPrograms, readTyped } from './typed'
 
 interface Host {
   version: string
   hasWindow: () => boolean
   /** Ends Grabmux. Only when there is no window. */
   quit: () => void
+}
+
+/** Grabmux cannot start. Whoever typed something hears it at once, and nobody has to press a button. */
+export async function refuseTerminal(id: string, message: string): Promise<void> {
+  const terminal = await Terminal.open(id)
+  const isJson = isForPrograms(terminal.typed.args)
+  await terminal.end(refuse(terminal, { kind: 'cannot-start', message }, { isJson }))
 }
 
 /** Answers every terminal in which somebody types grabmux. */
@@ -38,7 +47,7 @@ export class Terminals {
     this.open++
     try {
       const terminal = await Terminal.open(id)
-      await terminal.end(await this.run(terminal))
+      await terminal.end(await this.tryTo(terminal))
     } catch {
       // It was closed before it said anything, or another Grabmux answers it.
     } finally {
@@ -48,6 +57,19 @@ export class Terminals {
     const { outside } = this
     while (outside.isSaving || outside.around.backend.isDownloading) await sleep(500)
     if (this.open === 0 && !this.host.hasWindow()) this.host.quit()
+  }
+
+  /** An error in Grabmux is an answer too. Otherwise the terminal would wait for ever. */
+  private tryTo(terminal: Terminal): Promise<number> {
+    return this.run(terminal).catch((error: unknown) => {
+      void this.outside.around.backend['crash:note']({ text: errorText(error) })
+      const message = 'Something went wrong in Grabmux. Try it again.'
+      return refuse(
+        terminal,
+        { kind: 'unknown', message },
+        { isJson: isForPrograms(terminal.typed.args) },
+      )
+    })
   }
 
   private async run(terminal: Terminal): Promise<number> {

@@ -9,6 +9,8 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: 'http://localhost:4180',
+    // Rarely, a page does not open on GitHub. This shows which request it waited for.
+    trace: 'retain-on-failure',
     launchOptions: browser
       ? { executablePath: browser, args: ['--no-sandbox', '--headless=shell'] }
       : {},

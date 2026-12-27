@@ -60,6 +60,10 @@ This changes only the list of folders of this Windows user. Uninstalling Grabmux
   Without success `ok` is `false`, `problem` is a short word such as `bot-check`, `private` or `network`, and
   `message` says it in a sentence. `videos` has what was saved before that.
 
+- There is always exactly one line with `--json`, also when Grabmux is missing, cannot start or is closed in the middle.
+  Then `problem` is `not-there`, `no-answer`, `cannot-start` or `closed`.
+- `--timeout 600` stops after 600 seconds, if the video is not finished, and deletes its unfinished files. Then `problem`
+  is `too-long`. Without it Grabmux waits as long as it takes, also for the videos before this one.
 - It ends with 0 when everything was saved, 1 when something was not, 2 when the command was wrong, and 130
   after Ctrl+C.
 
@@ -73,8 +77,9 @@ for it, read its answer or press Ctrl+C. So there is a second, very small progra
 2. If Grabmux is open, the new one hands this over to it and ends, as it does for a `grabmux://` address.
    Otherwise the new one does the work without a window, and ends afterwards. So there is always only one
    Grabmux that writes to the database and the save folder.
+   If the settings are damaged, Grabmux asks nothing in a window that nobody may see. It tells the terminal and ends.
 3. `desktop/src/main/terminal/` reads the options and writes the answers. `desktop/src/main/outside/` reads
    the video and puts it into the queue, with the same code as for the window.
 
 `npm run command` builds `grabmux.exe` with the C# compiler of the .NET Framework, which is a part of
-Windows. So it needs no other tools, and has about 15 KB. `npm run pack` and `npm run installer` do it too.
+Windows. So it needs no other tools, and has about 30 KB. `npm run pack` and `npm run installer` do it too.

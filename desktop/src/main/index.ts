@@ -3,7 +3,6 @@ import {
   app,
   type BrowserWindow,
   clipboard,
-  dialog,
   nativeTheme,
   Notification,
   powerMonitor,
@@ -288,25 +287,16 @@ app.on('second-instance', (_event, args) => {
   if (link) mainWindow.webContents.send(LINK_EVENT)
 })
 
-void app.whenReady().then(() => {
+void app.whenReady().then(async () => {
   if (!isOnlyCopy) return
-  try {
-    const database = openOrAsk()
-    if (database) startBackend(database)
-    else return app.exit()
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error)
-    dialog.showErrorBox('Grabmux could not open its settings', reason)
-    app.exit(1)
-    return
-  }
+  const terminal = terminalIn(process.argv)
+  if (!(await openOrAsk(startBackend, terminal))) return app.exit(1)
 
   const policy = contentSecurityPolicy(devServerUrl)
   denyPermissions(session.defaultSession)
   disableSpellChecker(session.defaultSession)
   if (devServerUrl) applyContentSecurityPolicy(session.defaultSession, policy)
   else serveApp(join(import.meta.dirname, '../renderer'), policy)
-  const terminal = terminalIn(process.argv)
   if (terminal) void terminals?.answer(terminal)
   else showWindow()
 })

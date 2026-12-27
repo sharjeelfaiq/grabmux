@@ -39,3 +39,9 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:pages
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: website-traces-${{ strategy.job-index }}
+          path: website/test-results
+          if-no-files-found: ignore

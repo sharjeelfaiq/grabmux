@@ -90,6 +90,8 @@ for (const [kind, make] of [
 
 test('says that a proxy is not there, and has a choice for IPv4', async () => {
   await use('127.0.0.1:1', '', '')
+  // Written in full once it is saved. Before that, the test would go another way.
+  await expect(field('Address and port')).toHaveValue('http://127.0.0.1:1')
   await button(page, 'Test the connection').click()
   await expect(result()).toContainText('The proxy does not answer')
   await page.getByRole('switch', { name: 'Only IPv4' }).click()

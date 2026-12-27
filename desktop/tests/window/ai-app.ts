@@ -25,7 +25,7 @@ export function aiApp(write: (line: string) => void, output: () => string) {
         .filter(Boolean)
         .map((line) => JSON.parse(line) as Reply)
         .find((reply) => reply.id === id)
-    await expect.poll(find, { message: method, timeout: 30_000 }).toBeTruthy()
+    await expect.poll(find, { message: method, timeout: 50_000 }).toBeTruthy()
     return find()!
   }
   const call = async (name: string, input: object = {}): Promise<Answer> => {

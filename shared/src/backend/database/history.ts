@@ -183,7 +183,11 @@ export class HistoryStore {
       remember(this.database, rows)
     })()
     letGoOfCopy(this.database)
-    if (id === undefined) clearGoodCopies(this.database)
+    if (id === undefined) {
+      clearGoodCopies(this.database)
+      // Their titles and files are a history too.
+      this.database.prepare("DELETE FROM settings WHERE key = 'aiSaves'").run()
+    }
     return rows
   }
 

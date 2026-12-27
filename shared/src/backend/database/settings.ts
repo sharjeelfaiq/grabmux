@@ -1,3 +1,4 @@
+import { keptAiSavesSchema, type KeptAiSaves } from './ai-saves'
 import { z } from 'zod'
 import { queueScheduleSchema, settingsSchema, type QueueSchedule, type Settings } from '@shared/api'
 import { cutOffSchema, type CutOff } from '@shared/messages/cut-off'
@@ -17,6 +18,7 @@ const BOT_CHECKS = 'botChecks'
 const SCHEDULE = 'schedule'
 const PLANNED = 'planned'
 const AI_REQUESTS = 'aiRequests'
+const AI_SAVES = 'aiSaves'
 const WORK = 'work'
 const CUT_OFF = 'cutOff'
 const PLACED = 'placed'
@@ -142,6 +144,15 @@ export class SettingsStore {
 
   set aiRequests(times: number[]) {
     this.save({ [AI_REQUESTS]: times })
+  }
+
+  /** What AI apps have saved lately, so that they can still ask after a new start. */
+  get aiSaves(): KeptAiSaves {
+    return keptAiSavesSchema.safeParse(parseJson(this.read(AI_SAVES) ?? '[]')).data ?? []
+  }
+
+  set aiSaves(saves: KeptAiSaves) {
+    this.save({ [AI_SAVES]: saves })
   }
 
   /** What is being saved now, see queue/cut-off.ts. */

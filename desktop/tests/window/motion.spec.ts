@@ -291,7 +291,8 @@ test('lets a switch slide and a choice change its colours', async () => {
   expect(await changing(track)).toContain('translate')
   // What is pointed at changes its colour and nothing else.
   await button(page, 'Lists').hover()
-  expect(await changing(button(page, 'Lists'))).toEqual(['color'])
+  // It begins with the next picture of the window.
+  await expect.poll(() => changing(button(page, 'Lists'))).toEqual(['color'])
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await control.click({ force: true })
   await expect(control).toBeChecked({ checked: wasOn })

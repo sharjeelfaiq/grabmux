@@ -135,7 +135,7 @@ export class VideoQueue {
       this.queue,
       readings,
       this.details,
-      () => downloads.current !== undefined,
+      () => downloads.isBusy,
       (id, reading) => void this.describeWhenRead(id, reading),
     )
     this.planned = new PlannedDownloads(options, readings, downloads, guard, {
