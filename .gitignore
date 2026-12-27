@@ -12,6 +12,11 @@ playwright-report/
 vendor/
 .dev/
 
+# Databases that a test or a trial leaves behind
+*.db
+*.db-shm
+*.db-wal
+
 # graphify files that only suit one PC
 graphify-out/cache/
 graphify-out/.graphify_python
