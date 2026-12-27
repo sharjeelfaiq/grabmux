@@ -76,9 +76,19 @@ for (const address of pages) {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
       // The colours change softly, and it is about those that stay.
-      await page.evaluate(() =>
-        Promise.allSettled(document.getAnimations().map((one) => one.finished)),
-      )
+      const endless = await page.evaluate(async () => {
+        const all = document.getAnimations()
+        const ends = Promise.allSettled(all.map((one) => one.finished))
+        await Promise.race([ends, new Promise((resolve) => setTimeout(resolve, 5000))])
+        return all
+          .filter(({ playState }) => playState !== 'finished' && playState !== 'idle')
+          .map((one) => {
+            const target = one.effect instanceof KeyframeEffect ? one.effect.target : null
+            const name = one instanceof CSSTransition ? one.transitionProperty : one.id
+            return `${name} of ${target?.tagName} ${target?.className}, ${one.playState}`
+          })
+      })
+      expect(endless, 'nothing moves without end').toEqual([])
       const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
         .analyze()
