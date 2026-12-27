@@ -16,8 +16,6 @@ import {
 
 const out = path.join(import.meta.dirname, '../out')
 const AT_ONCE = 8
-/** Until 2026-12-27 the sitemap had no days. The builds of each day before show this one for every page. */
-const BEFORE_DAYS = '2026-12-26'
 
 /** Null if there is no such page, undefined if nobody knows. */
 async function ask(address: string): Promise<string | null | undefined> {
@@ -44,13 +42,12 @@ const isTest = process.env.SAVED_RELEASES !== undefined
 const sitemap =
   isTest || !pages[0] ? undefined : await ask(new URL('/sitemap.xml', pages[0].address).href)
 const days = daysIn(sitemap ?? '')
-const hasDays = [...days.values()].some(Boolean)
 const today = new Date().toISOString().slice(0, 10)
 
 async function onlineNow(address: string): Promise<Online | undefined> {
   if (!sitemap) return undefined
   const html = await ask(address)
-  return html === undefined ? undefined : { html, day: hasDays ? days.get(address) : BEFORE_DAYS }
+  return html === undefined ? undefined : { html, day: days.get(address) }
 }
 
 const entries: { address: string; day: string | undefined }[] = []

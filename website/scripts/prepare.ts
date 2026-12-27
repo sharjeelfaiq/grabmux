@@ -4,7 +4,7 @@
  */
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import sharp from 'sharp'
+import sharp, { type Region } from 'sharp'
 import { INDEX_NOW_FILE, INDEX_NOW_KEY } from '../src/lib/index-now.ts'
 import { phonePicture, picturesOf, type Screen } from '../src/lib/pictures.ts'
 import { readReleases } from '../src/lib/releases.ts'
@@ -113,25 +113,23 @@ await logoAt(180)
 
 const shown = picturesOf(releases.newest.version)
 const design = path.join(project, 'docs/design')
-for (const [screen, { file, small }] of Object.entries(shown)) {
-  for (const theme of ['light', 'dark']) {
-    const picture = path.join(design, file(theme))
-    await copyFile(picture, path.join(pictures, `${theme}-${screen}.webp`))
-    await sharp(picture)
-      .extract(small)
-      .webp({ quality: 88 })
-      .toFile(path.join(pictures, `${theme}-${screen}-small.webp`))
-  }
+/** As WebP, and as AVIF for the browsers that know it, which is a third smaller (GM-368). */
+async function save(name: string, file: string, part?: Region) {
+  const picture = part ? sharp(file).extract(part) : sharp(file)
+  const as = (type: string) => path.join(pictures, `${name}.${type}`)
+  await picture.clone().avif({ quality: 65 }).toFile(as('avif'))
+  if (part) await picture.clone().webp({ quality: 88 }).toFile(as('webp'))
+  else await copyFile(file, as('webp'))
 }
-
-if (releases.android) {
-  for (const screen of Object.keys(shown) as Screen[]) {
-    for (const theme of ['light', 'dark']) {
-      await copyFile(
-        path.join(design, phonePicture(theme, screen)),
-        path.join(pictures, `${theme}-${screen}-phone.webp`),
+for (const theme of ['light', 'dark']) {
+  for (const [screen, { file, small }] of Object.entries(shown)) {
+    await save(`${theme}-${screen}`, path.join(design, file(theme)))
+    await save(`${theme}-${screen}-small`, path.join(design, file(theme)), small)
+    if (releases.android)
+      await save(
+        `${theme}-${screen}-phone`,
+        path.join(design, phonePicture(theme, screen as Screen)),
       )
-    }
   }
 }
 
