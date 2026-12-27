@@ -119,7 +119,9 @@ The functions are the same as [on Windows](../requirements.md#listening-to-saved
 The functions are the same as [on Windows](../requirements.md#a-name-of-its-own-for-a-video).
 
 - In Downloads the address of a file stays the same. In a chosen folder it is made of the name, so the history gets the new one.
-- Android itself adds the number if a name is taken, like `(1)`.
+- Android itself adds the number if a name is taken, like `(1)`. Android 10 forgets it in its list of files, so Grabmux
+  writes it there.
+- Every panel and question stays above the keyboard.
 
 ## Things that Android does not have
 

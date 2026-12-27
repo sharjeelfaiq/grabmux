@@ -220,14 +220,16 @@ export function freezePrograms() {
 }
 
 /** In the panel of a video. Its button also says how large the file is. */
-export async function pressDownload() {
+/** For words that stand somewhere else too, like in the title of the panel. */
+export async function touchButton(wanted) {
   const isIt = ({ words, type }) =>
-    type === 'android.widget.Button' && words.some((text) => /^Download(,|$)/.test(text))
-  await until(() => look().some(isIt), 'a Download button', 15)
+    type === 'android.widget.Button' && words.some((text) => wanted.test(text))
+  await until(() => look().some(isIt), `the button ${wanted}`, 15)
   const { box } = look().find(isIt)
   press(box)
   await sleep(600)
 }
+export const pressDownload = () => touchButton(/^Download(,|$)/)
 
 /**
  * Ends the app and starts it again with what the test needs, see tests/device/index.tsx. A panel that
@@ -296,6 +298,30 @@ export async function openSettings(line) {
   await goHome()
   await touch('Settings')
   if (line) await touchBelow(line)
+}
+/** The two last buttons of Android's own picker for folders. */
+export async function allowFolder() {
+  const use = /^(use this folder|allow access to[^]*)$/i
+  if (find(use)) await touch(use)
+  else {
+    // Android 10 does not always describe this wide button at the bottom.
+    const { width, height } = size()
+    shell(`input tap ${width >> 1} ${Math.round(height * 0.92)}`)
+    await sleep(1000)
+  }
+  await touch(/^allow$/i, 20)
+}
+/** Makes Grabmux save in a folder inside Download from now on. */
+export async function saveToFolder(name) {
+  await openSettings(/^Save to/)
+  await touch('Change folder')
+  // Newer versions begin above it.
+  await sleep(2500)
+  if (!find(name)) await touch('Download', 10)
+  await touch(name, 20)
+  picture(`folder-${name.toLowerCase()}`)
+  await allowFolder()
+  await waitFor(new RegExp(`${name}$`), 20)
 }
 /** Shows the panel of the clip, ready to choose. */
 export async function showClip() {

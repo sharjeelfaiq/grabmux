@@ -22,11 +22,11 @@ import {
   restart,
   runTests,
   saved,
+  saveToFolder,
   scroll,
   share,
   shell,
   showClip,
-  size,
   sleep,
   test,
   touch,
@@ -134,23 +134,7 @@ test('saves in a folder that the person chose, and says when it is gone', async 
   shell(`rm -rf ${folder}; mkdir -p ${folder}`)
   const files = () => shell(`ls ${folder} 2>/dev/null || true`).split(/\r?\n/).filter(Boolean)
   await restart()
-  await openSettings(/^Save to/)
-  await touch('Change folder')
-  // Newer versions begin above it.
-  await sleep(2500)
-  if (!find('Chosen')) await touch('Download', 10)
-  await touch('Chosen', 20)
-  picture('folder-chosen')
-  const allow = /^(use this folder|allow access to[^]*)$/i
-  if (find(allow)) await touch(allow)
-  else {
-    // Android 10 does not always describe this wide button at the bottom.
-    const { width, height } = size()
-    shell(`input tap ${width >> 1} ${Math.round(height * 0.92)}`)
-    await sleep(1000)
-  }
-  await touch(/^allow$/i, 20)
-  await waitFor(/Chosen$/, 20)
+  await saveToFolder('Chosen')
   const before = saved().length
   await showClip()
   await openOption(/^Subtitles: /)

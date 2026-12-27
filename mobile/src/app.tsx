@@ -9,15 +9,8 @@ import { useSendStore } from '@shared/ui/send-store'
 import { useVideoStore } from '@shared/ui/video-store'
 import { StatusBar } from 'expo-status-bar'
 import { setBackgroundColorAsync } from 'expo-system-ui'
-import { useEffect, useState, type ComponentType } from 'react'
-import {
-  AppState,
-  BackHandler,
-  Keyboard,
-  KeyboardAvoidingView,
-  useColorScheme,
-  View,
-} from 'react-native'
+import { useEffect, type ComponentType } from 'react'
+import { AppState, BackHandler, KeyboardAvoidingView, useColorScheme, View } from 'react-native'
 import {
   initialWindowMetrics,
   SafeAreaProvider,
@@ -59,6 +52,7 @@ import { followPlayer, soundOutput } from './store/sound-output'
 import { useStatusStore } from './store/status-store'
 import { useTextStore } from './store/text-store'
 import { useColours } from './ui/colours'
+import { useIsTyping } from './ui/keyboard'
 import { watchMotion } from './ui/motion'
 import { MovingPage, useWay, WayContext } from './ui/moving-page'
 
@@ -232,17 +226,4 @@ function OtherPage({ place }: { place: keyof typeof PAGES }) {
       <Page />
     </MovingPage>
   )
-}
-
-function useIsTyping(): boolean {
-  const [isTyping, setIsTyping] = useState(false)
-  useEffect(() => {
-    const shown = Keyboard.addListener('keyboardDidShow', () => setIsTyping(true))
-    const hidden = Keyboard.addListener('keyboardDidHide', () => setIsTyping(false))
-    return () => {
-      shown.remove()
-      hidden.remove()
-    }
-  }, [])
-  return isTyping
 }
