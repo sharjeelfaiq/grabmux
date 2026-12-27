@@ -2,6 +2,7 @@
 import {
   APP,
   MAIN_PAGE,
+  api,
   check,
   find,
   goHome,
@@ -26,8 +27,12 @@ const WORDS = ['Paste', 'Statuses', 'Downloading']
 const NOTES_PRESS = `${APP}/app.grabmux.engine.ShortcutActivity`
 const isWatching = /WhatsApp is not on this phone|needs your permission/
 
-/** With a finger on the icon in the list of all apps, as a user does it. */
-async function press(word) {
+/**
+ * With a finger on the icon in the list of all apps, as a user does it. While the app has a
+ * notification, Android 10 shows it there in place of the third line.
+ */
+async function press(word, isNotifying = false) {
+  const lines = isNotifying && api === 29 ? WORDS.slice(0, 2) : WORDS
   shell('input keyevent KEYCODE_HOME')
   await sleep(1500)
   const { width, height } = size()
@@ -41,14 +46,12 @@ async function press(word) {
   await sleep(700)
   picture(`icon-held-${word.toLowerCase()}`)
   const screen = look()
-  const heights = WORDS.map((one) => screen.find(({ words }) => words.includes(one))?.box.top)
+  const heights = lines.map((one) => screen.find(({ words }) => words.includes(one))?.box.top)
   check(!heights.includes(undefined), `Only some lines are there: ${heights.join()}`)
   // Above the icon, the first one is the nearest to the finger.
-  const [first, second, third] = heights
-  check(
-    (first < second && second < third) || (first > second && second > third),
-    `In another order: ${heights.join()}`,
-  )
+  const downwards = heights.toSorted((a, b) => a - b).join()
+  const upwards = heights.toSorted((a, b) => b - a).join()
+  check([downwards, upwards].includes(heights.join()), `In another order: ${heights.join()}`)
   const { box } = screen.find(({ words }) => words.includes(word))
   shell(`input tap ${(box.left + box.right) >> 1} ${(box.top + box.bottom) >> 1}`)
 }
@@ -121,17 +124,21 @@ test('loses no download, also when the phone is turned', async () => {
   const before = saved().length
   await showClip()
   await pressDownload()
-  await press('Statuses')
+  await press('Statuses', true)
   await waitFor(isWatching, 30)
+  await goHome()
   shell('settings put system accelerometer_rotation 0')
   shell('settings put system user_rotation 1')
   await sleep(3000)
-  await press('Downloading')
-  await until(isOnDownloading, 'the page Downloading', 30)
+  // The third line is missing on Android 10 now.
+  const [word, isThere] =
+    api === 29 ? ['Statuses', () => find(isWatching)] : ['Downloading', isOnDownloading]
+  await press(word, true)
+  await until(isThere, `the page ${word}`, 30)
   picture('from-icon-turned')
   shell('settings put system user_rotation 0')
   await sleep(2000)
-  check(isOnDownloading(), 'Turning the phone has left the page')
+  check(isThere(), 'Turning the phone has left the page')
   await until(() => saved().length === before + 1, 'the saved video', 90)
 })
 

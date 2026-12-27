@@ -129,6 +129,7 @@ Holding the icon of Grabmux shows Paste, Statuses and Downloading. They do the s
 
 - The app gives the lines to Android at each start, so they are there after the first one. Some home screens do not show
   such a menu.
+- While a download runs, Android 10 shows its notification there with only the first two lines.
 - Paste waits until the window has the focus, because Android lets no app read earlier what was copied. A video that is open
   stays, and a short message says so.
 - Until the notice about permission was read, all three lead to the first page.
