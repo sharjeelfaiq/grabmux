@@ -84,8 +84,12 @@ export function Tour() {
         ))}
       </fieldset>
       <div className="mt-8">
-        {STEPS.map(({ screen, text, pc, phone }) => (
+        {STEPS.map(({ screen, name, text, pc, phone }, index) => (
           <div key={screen} className="tour-screen">
+            {/* The chosen button says it to the eye. */}
+            <h3 className="sr-only">
+              Step {index + 1}: {name}
+            </h3>
             <p className="max-w-[60ch] text-[20px] leading-normal">{text}</p>
             <div
               className={`mt-8 grid gap-x-10 gap-y-10 ${android ? 'md:grid-cols-[minmax(0,1fr)_minmax(0,290px)]' : ''}`}
@@ -109,7 +113,7 @@ export function Tour() {
 function Shown({ name, text, children }: { name: string; text: string; children: ReactNode }) {
   return (
     <div>
-      <h3 className="text-[21px] leading-snug font-bold tracking-[-0.01em]">{name}</h3>
+      <h4 className="text-[21px] leading-snug font-bold tracking-[-0.01em]">{name}</h4>
       <p className="mt-1 mb-4 max-w-[56ch] text-muted-foreground md:min-h-[4.7em]">{text}</p>
       {children}
     </div>
