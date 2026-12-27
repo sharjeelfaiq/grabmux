@@ -113,7 +113,8 @@ export function Tour() {
 function Shown({ name, text, children }: { name: string; text: string; children: ReactNode }) {
   return (
     <div>
-      <h4 className="text-[21px] leading-snug font-bold tracking-[-0.01em]">{name}</h4>
+      {/* No heading: it stands above each step again. */}
+      <p className="text-[21px] leading-snug font-bold tracking-[-0.01em]">{name}</p>
       <p className="mt-1 mb-4 max-w-[56ch] text-muted-foreground md:min-h-[4.7em]">{text}</p>
       {children}
     </div>
