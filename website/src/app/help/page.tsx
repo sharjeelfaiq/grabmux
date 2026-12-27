@@ -41,8 +41,11 @@ const PHONE: Guide = {
         far it is, and you can cancel it there.
       </li>
       <li>
-        Android 15 and newer allow about 6 hours of this a day while Grabmux is not on the screen.
-        After that, open Grabmux and choose “Continue”.
+        Android 15 and newer allow{' '}
+        <TextLink href="https://developer.android.com/develop/background-work/services/fgs/timeout">
+          about 6 hours of this a day
+        </TextLink>{' '}
+        while Grabmux is not on the screen. After that, open Grabmux and choose “Continue”.
       </li>
     </Bullets>
   ),

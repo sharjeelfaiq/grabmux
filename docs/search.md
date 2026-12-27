@@ -46,6 +46,13 @@ seconds is good.
 - The 92 come from 0.36 seconds in which the PC was busy with other work. That page has no script.
 - INP, the time until a page answers a press, can only be measured with real visitors.
 
+### Styles
+
+Looked at on 2026-12-27 for GM-371: of the 254 rules for classes, eight are used by no page of the present
+versions. Four of them belong to other states of the website: no published Android app, and a notice about
+a known problem. One comes with the typeface, and three have 57 bytes together. Packed, the one style file
+has 5 KB, so nothing was changed.
+
 ### Pictures on the home page
 
 Measured on 2026-12-27 for GM-368, in the browser, for the six pictures of the three steps:
@@ -214,6 +221,13 @@ the title of the message. People come to them from the app, so their addresses n
 | The video cannot be had           | `private`, `removed`, `unavailable`, `members-only`, `purchase`, `drm`, `not-public`, `live`, `not-live`, `upcoming`, `elsewhere`, `refused-site`, `story`, `no-video`, `no-files`, `preview` | Seldom, and often to get what Grabmux never saves. The answer stays honest |
 | Something on the device           | `disk-full`, `folder`, `merge`, `check`, `engine`, `extraction`, `network`, `proxy`, `proxy-kind`, `home-address`, `password`, `wrong-password`, `unknown`                                    | Hardly. They make sense only with the app open                             |
 
+All 36 stay in search (GM-361). A real search was found for five: `bot-check`, `refused`, `rate-limit`,
+`merge` and `removed`, with the words in "When something goes wrong". For the other 31 none was found. They
+do no harm: each has its own message and answer, and the two that are most alike, `rate-limit` with
+`sign-in` and `disk-full` with `folder`, share 18% of their runs of three words. Somebody who has closed
+the app finds the message again by its name. To be looked at again with the numbers of Search Console
+(GM-426).
+
 Planned pages. The questions above marked "New" belong to them:
 
 | Page                              | The one question                                               | Must be published before                      | Must not repeat it |
@@ -226,3 +240,39 @@ Planned pages. The questions above marked "New" belong to them:
 The questions marked "New (GM-337)" become these guides: saving your own videos, quality and format,
 subtitles, playlists and channels, a part or chapters, only the sound, Shorts on PC and phone, a file
 without picture or sound, and where the files are on a phone.
+
+### The order of the planned pages
+
+For GM-393. First come questions for which search shows pages like ours, and pages that can go online with
+the versions that are published today. No page goes online before the owner has read its text.
+
+| Order | Page                                                                            | Why here                                                                        | Ticket |
+| ----- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------ |
+| 1     | yt-dlp with a window                                                            | Small projects and lists stand in the results, so a small website can too       | GM-288 |
+| 2     | Saving your own videos                                                          | Many ask for it, it fits our rule, and YouTube itself gives no more than 720p   | GM-337 |
+| 3     | Without ads, open source                                                        | Search shows lists there. Ours has to compare fairly, so it takes the most work | GM-288 |
+| 4     | Quality and format, with MKV or MP4                                             | Mostly makers of paid programs answer it                                        | GM-337 |
+| 5     | A file without picture or sound                                                 | People with a problem look for exactly these words                              | GM-337 |
+| 6     | Only the sound                                                                  | Many ask, but large websites hold the words                                     | GM-337 |
+| 7     | Subtitles, playlists and channels, a part or chapters, Shorts, files on a phone | One after the other, as the numbers of GM-290 show                              | GM-337 |
+| 8     | AI apps and terminal                                                            | Waits for the published Windows version that has both                           | GM-288 |
+
+Pages 2 and 4 to 7 also wait for GM-266, because they show the new layout. The pace is what the owner can
+read: proposed are two texts a week, so the first six pages take three weeks. There is no blog, unless the
+owner decides otherwise (GM-391).
+
+### Ten addresses to look at first
+
+For GM-426. In this order in "URL Inspection" of Search Console, because these pages answer what people
+search for. The numbers of Search Console stay out of this file.
+
+1. https://grabmux.app/
+2. https://grabmux.app/download
+3. https://grabmux.app/help
+4. https://grabmux.app/sites
+5. https://grabmux.app/reliability
+6. https://grabmux.app/privacy
+7. https://grabmux.app/help/bot-check
+8. https://grabmux.app/help/refused
+9. https://grabmux.app/help/rate-limit
+10. https://grabmux.app/releases

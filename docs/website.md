@@ -126,6 +126,9 @@ npm run dev
 6. Vercel also shows `main` at `grabmux.vercel.app`. `redirects` in `vercel.json` leads every page
    from there to the same page of https://grabmux.app, so that no second copy appears in search
    (GM-350). The rule needs `/:path(.*)`: with `/:path*`, Vercel leaves out the start page.
+   An address that is wrong in several ways needs one redirect for each: first to `https`, then from
+   `www` to `grabmux.app`, then without the slash at the end. The first two are done before
+   `vercel.json` is read, and the slash goes before our own rules, so they cannot be joined (GM-351).
 7. Once a day, `.github/workflows/tell-search.yml` compares the sitemap that is online with the one it
    sent last, and tells Bing and the other search engines of [IndexNow](https://www.indexnow.org) which
    pages are new, changed or gone (GM-417). Google does not take part. Nothing is sent when nothing
@@ -159,6 +162,19 @@ The plan is under Settings, Billing, in Vercel. As read on 2026-12-25:
 A first visit to the home page needs about 8 files and 0.2 MB, so requests are the limit that is
 reached first, after roughly 100,000 such visits in a month. GitHub delivers the installers, so they
 do not count.
+
+## How fast it answers
+
+Measured on 2026-12-27 on six continents, about three times on each, for GM-367. The first byte of the
+start page came 0.02 to 0.52 seconds after the connection stood, that of a picture after 0.03 to 0.53.
+Vercel keeps the files near the visitor, and fetches them from further away for the first visitor of a
+place. With the name lookup and the connection, the slowest was Lagos with 1.2 seconds, half of it for the
+name.
+
+- **Pages, pictures and icons** are kept by the browser, which asks each time whether they are still the
+  same. The answer is empty then. Pictures keep their name when they change, so any longer time would show
+  old pictures after a new version. They are only on the start page, so little would be won.
+- **Style and typeface** have a new name after each change, and are kept for a year.
 
 ## Last check
 

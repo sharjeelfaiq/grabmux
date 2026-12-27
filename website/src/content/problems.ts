@@ -1,6 +1,7 @@
 import { REPORT_PAGE } from '@app/app-info'
-import { FAILURES, type FailureKind } from '@app/failures'
-import { hasMoreSites } from '@/lib/site'
+import { explain, type FailureKind } from '@app/failures'
+import type { KnownSite } from '@app/sites'
+import { hasMoreSites, isPcAhead } from '@/lib/site'
 
 export interface Answer {
   group: 'video' | 'youtube' | 'pc'
@@ -16,14 +17,29 @@ export const GROUPS = {
   pc: 'Your PC or the finished file',
 } as const
 
+/** A site that these messages are about. YouTube never shows them. */
+const SITE_OF: Partial<Record<FailureKind, KnownSite>> = {
+  preview: 'soundcloud',
+  story: 'instagram',
+  'story-ended': 'instagram',
+  'account-check': 'instagram',
+  elsewhere: 'reddit',
+}
+
 /** What the published versions say. */
-export const textOf = (kind: FailureKind) =>
-  kind === 'bot-check' && !hasMoreSites
-    ? {
-        title: 'YouTube asked for proof that you are not a bot',
-        message: 'Wait a while before you try again. If you use a VPN, turn it off first.',
-      }
-    : FAILURES[kind]
+export function textOf(kind: FailureKind) {
+  if (kind === 'bot-check' && !hasMoreSites) {
+    return {
+      title: 'YouTube asked for proof that you are not a bot',
+      message: 'Wait a while before you try again. If you use a VPN, turn it off first.',
+    }
+  }
+  const { title, message } = explain(kind, SITE_OF[kind])
+  // The app names the website of the link here.
+  return kind === 'refused-site'
+    ? { title: title.replace('YouTube', 'this website'), message }
+    : { title, message }
+}
 
 /** One answer for each problem that the app can show. A missing one stops the type check. */
 export const ANSWERS: Record<FailureKind, Answer> = {
@@ -131,7 +147,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
   live: {
     group: 'video',
     meaning: hasMoreSites
-      ? 'Grabmux could not record this stream, or it has just ended. After that, its site can need some hours to make a video of it.'
+      ? `Grabmux could not record this stream, or it has just ended. After that, its site can need some hours to make a video of it.${isPcAhead ? ' The app for Android cannot record streams yet.' : ''}`
       : 'The link opens a live stream. Grabmux saves finished videos, and after a stream has ended, its site can need some hours to make one of it.',
     steps: [
       'Wait until the stream has ended and can be watched from start to end on its site.',
@@ -220,7 +236,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'YouTube sometimes wants proof that a person is asking. It decides this on its own servers. Grabmux cannot prevent it, and on some connections it happens with every video.',
     steps: hasMoreSites
       ? [
-          'Choose “Keep it and remind me later”. The video waits in your queue, and some hours later Grabmux tells you that you can try again. It asks YouTube nothing before you want it.',
+          `${isPcAhead ? 'On Windows, choose' : 'Choose'} “Keep it and remind me later”. The video waits in your queue, and some hours later Grabmux tells you that you can try again. It asks YouTube nothing before you want it.`,
           'To try now, use another connection first, like the hotspot of your phone. This uses mobile data.',
           'If you use a VPN, turn it off.',
           'Then choose “Try again”. None of these steps is sure to help.',
