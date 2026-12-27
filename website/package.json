@@ -19,6 +19,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:pages": "playwright test",
+    "count-visits": "node scripts/count-visits.ts",
     "deploy": "npm run prepare-files && npm run typecheck && npm run lint && npm test && npm run build"
   },
   "dependencies": {

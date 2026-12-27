@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import visits from '../src/content/visits.json' with { type: 'json' }
 
 /** The finished pages in out/, opened with the headers of vercel.json. Nothing contacts YouTube. */
 const out = path.join(import.meta.dirname, '../out')
@@ -16,6 +17,8 @@ const { newest, android } = JSON.parse(
 
 /** From the version that understands the address on, see hasSites in src/lib/site.ts. */
 const hasField = files.includes('open-in-app.js')
+/** The question about counting visits, see visits.spec.ts. */
+const hasVisits = files.includes('visits.js')
 
 /** What the camera of a phone reads. Without it, the button of that page is hidden. */
 const CODE = `192.168.0.5,10.0.0.5/47653/${'0a'.repeat(32)}`
@@ -50,8 +53,11 @@ for (const address of pages) {
     await expect(page.locator('footer')).toContainText('not made, approved or sponsored by YouTube')
     const scripts = page.locator('script:not([type="application/ld+json"])')
     await expect(scripts).toHaveCount(
-      (address === '/' && hasField) || address === '/connect' ? 1 : 0,
+      address === '/connect' ? 1 : Number(address === '/' && hasField) + Number(hasVisits),
     )
+    if (hasVisits && address !== '/connect') {
+      await expect(page.getByRole('region', { name: 'Counting visits' })).toBeInViewport()
+    }
     const width = await page.evaluate(() => document.documentElement.scrollWidth)
     expect(width, 'fits the smallest phone').toBeLessThanOrEqual(320)
 
@@ -146,11 +152,20 @@ test('every answer forbids scripts, frames and other servers', async ({ request 
     expect(policy).toContain("frame-ancestors 'none'")
     expect(policy).toContain("form-action 'none'")
     expect(policy).toContain("base-uri 'none'")
-    // Only two pages allow a script of their own. No part names another server or an exception.
+    // Only two pages allow a script of their own. No part names another server or an exception, except
+    // the ones of Google Analytics where visits may be counted.
+    const isCounted = (visits.id || process.env.VISITS_TEST_ID) && address !== '/connect'
+    const google = isCounted
+      ? ' https://www.googletagmanager.com https://*.google-analytics.com'
+      : ''
+    const script = isCounted ? ' https://www.googletagmanager.com/gtag/' : ''
     expect(policy.filter((part) => part.startsWith('script'))).toEqual(
-      ['/', '/connect'].includes(address) ? ["script-src 'self'"] : [],
+      isCounted || ['/', '/connect'].includes(address) ? [`script-src 'self'${script}`] : [],
     )
-    expect(policy.join(' ')).not.toMatch(/unsafe|https?:|\*/)
+    expect(policy).toContain(`img-src 'self'${google}`)
+    expect(policy).toContain(`connect-src ${address === '/connect' ? "'none'" : `'self'${google}`}`)
+    const rest = policy.filter((part) => !/^(script|img|connect)-src/.test(part))
+    expect(rest.join(' ')).not.toMatch(/unsafe|https?:|\*/)
     expect(sent).toMatchObject({
       'x-content-type-options': 'nosniff',
       'x-frame-options': 'DENY',
