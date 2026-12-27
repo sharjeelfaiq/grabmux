@@ -4,6 +4,7 @@ const browser = process.env.BROWSER_FILE
 export default defineConfig({
   testDir: 'tests',
   testMatch: '*.spec.ts',
+  testIgnore: process.env.LOOKS ? [] : ['looks.spec.ts'],
   fullyParallel: true,
   workers: 3,
   reporter: 'list',

@@ -1,0 +1,44 @@
+name: Pictures of the new website
+
+# Only while GM-266 is being built: it takes pictures of the new pages and puts them, with the answers
+# of the tests, on a branch of their own. Take this file and that branch out before the merge.
+on:
+  push:
+    branches: [gm-266-new-website]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: looks
+  cancel-in-progress: true
+
+jobs:
+  looks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: website
+    env:
+      SAVED_RELEASES: tests/saved-windows-release.json,tests/saved-android-release.json
+      SHOW_ALL: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: mkdir -p ../answers && (LOOKS=1 CI= npx playwright test looks 2>&1 || true) | tee ../answers/looks.txt
+      - run: cp -r test-results/looks ../answers/ || true
+      - run: (npx playwright test 2>&1 || true) | tee ../answers/tests.txt
+      - run: |
+          cd ../answers
+          git init -q -b gm-266-pictures
+          git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Pictures of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" gm-266-pictures
