@@ -110,13 +110,16 @@ test('plays fast beside the buttons, and loses a favourite whose file is deleted
     watch()
       .locator('video:not([aria-hidden=true])')
       .evaluate((video: HTMLVideoElement) => video.playbackRate)
-  const { x, y, width, height } = (await heart().boundingBox())!
-  await page.mouse.move(x - 20, y + height / 2)
+  // The page still slides in for a moment, and its buttons with it.
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0)
+  const options = (await button(page, 'Options').boundingBox())!
+  await page.mouse.move(options.x + options.width + 10, options.y + options.height / 2)
   await page.mouse.down()
   await expect.poll(rate).toBe(2)
   await page.mouse.up()
   await expect.poll(rate).toBe(1)
   // A button keeps its own touch.
+  const { x, y, width, height } = (await heart().boundingBox())!
   await page.mouse.move(x + width / 2, y + height / 2)
   await page.mouse.down()
   await page.waitForTimeout(800)
