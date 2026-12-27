@@ -6,6 +6,8 @@ module.exports = {
   roots: ['<rootDir>/src', '<rootDir>/tests'],
   setupFiles: ['<rootDir>/tests/native/setup.ts'],
   testMatch: ['<rootDir>/tests/unit/**/*.test.ts?(x)'],
+  // The first test of a file waits until everything is loaded, and Windows takes longer for that.
+  testTimeout: process.platform === 'win32' ? 20_000 : 5_000,
   moduleNameMapper: {
     '^@shared/(.*)$': '<rootDir>/../shared/src/$1',
     '^@platform/(.*)$': '<rootDir>/src/platform/$1',

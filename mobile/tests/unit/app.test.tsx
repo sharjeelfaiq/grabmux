@@ -240,7 +240,8 @@ it('gives every control a name for screen readers and enough room for a finger',
     /^Inside/,
     /^Connection/,
     /^Sign-ins/,
-    /^Versions/,
+    // It reads the programs, and this computer may have none.
+    ...(phone.hasEngine ? [/^Versions/] : []),
     undefined,
   ]
   for (const page of ['home', 'downloading', 'search', ...lines] as const) {
