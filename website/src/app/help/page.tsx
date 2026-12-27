@@ -1,4 +1,5 @@
 import { MAX_LINKS } from '@app/video-link'
+import { FileTypes } from '@/components/file-types'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, Steps, TextLink, TextPage } from '@/components/parts'
 import { TellUs } from '@/components/tell-us'
@@ -8,7 +9,7 @@ import { android, hasSites, isAndroidAhead, pageMetadata } from '@/lib/site'
 
 const PAGE = {
   path: '/help',
-  title: 'Help with Grabmux',
+  title: 'Grabmux help: save a video, queue, subtitles and messages',
   description:
     'How to save your first video, choose the quality, use the queue and subtitles, continue a download, and what each message of Grabmux means.',
 }
@@ -67,17 +68,24 @@ const GUIDES: Guide[] = [
           <li>Look at the title and the picture, and choose the quality.</li>
           <li>Choose “Download”.</li>
         </Steps>
-        <p>
-          Files go to your Downloads folder unless you choose another one with “Change”, beside{' '}
-          {named('“Save to”', '“Goes to”')}. Save only videos that you own or have permission to
-          save.
-        </p>
+        <p>Save only videos that you own or have permission to save.</p>
       </>
     ),
   },
   {
+    id: 'where',
+    name: 'Where is the saved file?',
+    content: (
+      <p>
+        In your Downloads folder{android && ', on a phone in the folder Grabmux there'}. You can
+        choose another one with “Change”, beside {named('“Save to”', '“Goes to”')}. For a video that
+        is saved, “Show in folder” opens the place.
+      </p>
+    ),
+  },
+  {
     id: 'which-videos',
-    name: 'Know which videos you may save',
+    name: 'Which videos may I save?',
     content: (
       <>
         <Bullets>
@@ -128,9 +136,10 @@ const GUIDES: Guide[] = [
             {isAndroidAhead && ' On a phone also as MP3, which is converted.'}
           </li>
         </Bullets>
+        {hasSites && <FileTypes />}
         <p>
-          MP4 and MKV hold the same picture and sound. If your player cannot open the file, changing
-          between them seldom helps. Choose “Plays anywhere” instead.
+          MP4 and MKV are two kinds of files for the same picture and sound. If your player cannot
+          open the file, changing between them seldom helps. Choose “Plays anywhere” instead.
         </p>
         <p>You can set your usual quality and format in Settings.</p>
       </>
@@ -195,6 +204,24 @@ const GUIDES: Guide[] = [
   },
   ...NEW_GUIDES,
   ...(android ? [PHONE] : []),
+  {
+    id: 'website',
+    name: 'How is Grabmux different from a website that saves videos?',
+    content: (
+      <>
+        <p>
+          A website needs no installation and works on a Mac or an iPhone too. For one video now and
+          then, that is easier.
+        </p>
+        <p>
+          Grabmux has to be installed. The video goes from its site straight to your device, and we
+          see neither the link nor the file, because Grabmux has no server. It checks the picture,
+          the sound and the length of each file, and goes on where it stopped after a lost
+          connection.
+        </p>
+      </>
+    ),
+  },
   {
     id: 'install',
     name: 'Install, update or remove it',

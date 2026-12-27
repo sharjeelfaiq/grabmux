@@ -14,7 +14,7 @@ import {
 
 const PAGE = {
   path: '/privacy',
-  title: 'Privacy - Grabmux',
+  title: 'Privacy: what Grabmux sends, and to whom',
   description:
     'What this website and the Grabmux app do with data: no accounts, no cookies, no statistics and no telemetry, and which servers are contacted.',
 }
