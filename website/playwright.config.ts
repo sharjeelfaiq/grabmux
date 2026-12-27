@@ -6,7 +6,7 @@ export default defineConfig({
   testMatch: '*.spec.ts',
   testIgnore: process.env.LOOKS ? [] : ['looks.spec.ts'],
   fullyParallel: true,
-  workers: 3,
+  workers: process.env.CI ? 4 : 3,
   reporter: 'list',
   use: {
     baseURL: 'http://localhost:4180',
