@@ -5,12 +5,13 @@ import { TestResultFacts } from '@/components/test-result'
 import { RESULTS } from '@/lib/results'
 import { android, dayText, newest, pageMetadata } from '@/lib/site'
 
-export const metadata = pageMetadata({
+const PAGE = {
   path: '/reliability',
   title: 'Does Grabmux save videos reliably? Our test results',
   description:
     'The results of our own download tests, good and bad: the date, the versions, how many of the videos were saved, what failed and why.',
-})
+}
+export const metadata = pageMetadata(PAGE)
 
 const today = new Date()
 const latest = (app: 'Windows' | 'Android') => RESULTS.find((result) => result.app === app)
@@ -22,7 +23,7 @@ const older = RESULTS.filter(
 
 export default function ReliabilityPage() {
   return (
-    <Page path="/reliability">
+    <Page {...PAGE}>
       <TextPage
         title="Test results"
         intro={

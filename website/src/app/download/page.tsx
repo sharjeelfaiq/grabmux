@@ -4,19 +4,20 @@ import { Page } from '@/components/page'
 import { Copied, PermissionRule, Row, Rows, Steps, TextLink, TextPage } from '@/components/parts'
 import { ALL_VERSIONS, android, newest, pageMetadata, PROJECT } from '@/lib/site'
 
-export const metadata = pageMetadata({
+const PAGE = {
   path: '/download',
   title: android
     ? 'Download Grabmux for Windows 11 and Android'
     : 'Download Grabmux for Windows 11',
   description: `Get Grabmux ${newest.version} for 64-bit Windows 11, free. Why Windows warns about the installer, how to check the file, and how to remove Grabmux again.`,
-})
+}
+export const metadata = pageMetadata(PAGE)
 
 const command = `Get-FileHash .\\${newest.name}`
 
 export default function DownloadPage() {
   return (
-    <Page path="/download">
+    <Page {...PAGE}>
       <TextPage
         title="Download Grabmux"
         intro={

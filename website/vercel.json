@@ -7,6 +7,14 @@
   "ignoreCommand": "node scripts/needs-build.ts",
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "grabmux.vercel.app" }],
+      "destination": "https://grabmux.app/:path*",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
