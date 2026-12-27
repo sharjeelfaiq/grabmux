@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GrabmuxApi, HistoryList } from '@shared/api'
+import type { Watched } from '@shared/ui/watch-store'
 
 type Item = HistoryList[number]
 const saved = (id: number, change: Partial<Item> = {}): Item => ({
@@ -102,7 +103,8 @@ describe('what can be watched', () => {
     ]
     has(saved(1, { files }), saved(2))
     watch().open(onDisk[0]!)
-    expect(watch().list?.map(({ title, index }) => [title, index])).toEqual([
+    const parts = watch().list as Watched[]
+    expect(parts.map(({ title, index }) => [title, index])).toEqual([
       ['Landing', 1],
       ['End', 2],
       ['Video 2', 0],

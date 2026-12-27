@@ -1,5 +1,5 @@
 import { useIsHeld } from '@shared/ui/video-text-store'
-import { hasOptions, useWatched, useWatchStore, type Shown } from '@shared/ui/watch-store'
+import { useWatched, useWatchStore, type Shown } from '@shared/ui/watch-store'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect, useRef, useState } from 'react'
 import { FlatList, View } from 'react-native'
@@ -12,6 +12,7 @@ import type { Size } from '../components/watch/size'
 import { WatchControls } from '../components/watch/watch-controls'
 import { useWatchKeys } from '../components/watch/watch-keys'
 import { WatchOptions } from '../components/watch/watch-options'
+import { hasOptions } from '../store/open-status'
 import { hasMotion } from '../ui/motion'
 
 /** One saved video, photo or status at a time. A swipe goes to the one before or after it. */

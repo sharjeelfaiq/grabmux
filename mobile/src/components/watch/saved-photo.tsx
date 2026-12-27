@@ -1,7 +1,8 @@
-import { hasOptions, useWatchStore, type Shown } from '@shared/ui/watch-store'
+import { useWatchStore, type Shown } from '@shared/ui/watch-store'
 import { useEffect, useState } from 'react'
 import { Image, Pressable } from 'react-native'
 import { savedFile } from '../../platform/saving'
+import { hasOptions } from '../../store/open-status'
 import { FILL } from '../picture'
 
 /** Shows one photo whole. It stays until the user swipes. */

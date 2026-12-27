@@ -1,15 +1,10 @@
-import {
-  hasOptions,
-  isFromHistory,
-  useWatched,
-  useWatchStore,
-  type Shown,
-} from '@shared/ui/watch-store'
+import { isFromHistory, useWatched, useWatchStore, type Shown } from '@shared/ui/watch-store'
 import { useEventListener } from 'expo'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { hasOptions } from '../../store/open-status'
 import { goBack } from '../../store/place-store'
 import { ON_PICTURE, TAG } from '../../ui/colours'
 import { IconButton } from '../../ui/icon'

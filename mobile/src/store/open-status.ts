@@ -8,7 +8,10 @@ import { isVideo, useStatusStore, wantedStatuses } from './status-store'
 export const statusName = (status: StatusFile): string =>
   `${isVideo(status) ? 'Video' : 'Photo'}, ${dateInSentence(status.changedAt)}`
 
-const shownOf = (status: StatusFile): Shown => ({
+/** A photo that is not saved has none. */
+export const hasOptions = (one: Shown): boolean => isFromHistory(one) || one.kind === 'video'
+
+const toShow = (status: StatusFile): Shown => ({
   key: status.uri,
   kind: isVideo(status) ? 'video' : 'photo',
   title: statusName(status),
@@ -17,7 +20,7 @@ const shownOf = (status: StatusFile): Shown => ({
 
 /** Shows a status on the whole screen, among those that the filter lets through. Nothing is copied. */
 export function openStatus({ uri }: StatusFile): void {
-  const list = wantedStatuses(useStatusStore.getState()).map(shownOf)
+  const list = wantedStatuses(useStatusStore.getState()).map(toShow)
   useWatchStore.getState().openOthers(list, uri, whyNot)
 }
 

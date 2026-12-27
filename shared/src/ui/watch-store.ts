@@ -24,8 +24,6 @@ export interface Watched extends Shown {
 }
 /** Otherwise it is a status that WhatsApp keeps on the phone. */
 export const isFromHistory = (one: Shown): one is Watched => 'item' in one
-/** A photo that is not saved has none. */
-export const hasOptions = (one: Shown): boolean => isFromHistory(one) || one.kind === 'video'
 
 export const SPEEDS = [
   { value: 0.5, label: '0.5x' },
