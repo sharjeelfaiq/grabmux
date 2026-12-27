@@ -3,6 +3,9 @@ import { explain, type FailureKind } from '@app/failures'
 import type { KnownSite } from '@app/sites'
 import { hasMoreSites, isPcAhead } from '@/lib/site'
 
+/** Each of these pages links it at its end. Its button in the app has another name in older versions. */
+const FORM = REPORT_PAGE ? 'our form' : 'the feedback form'
+
 export interface Answer {
   group: 'video' | 'youtube' | 'pc'
   /** What the message means, beyond what the app already says. */
@@ -97,7 +100,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'The website answered with a number and no reason. TikTok does this for some episodes of short dramas, and for videos that are gone.',
     steps: [
       'Open the link in a private window of your browser. If the video does not play there, Grabmux cannot save it either.',
-      'If it plays there, choose “Open the feedback form” and tell us, without the link if you want to keep it to yourself.',
+      `If it plays there, tell us in ${FORM}, without the link if you want to keep it to yourself.`,
     ],
   },
   'members-only': {
@@ -360,7 +363,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     steps: [
       'Check that the drive has free space.',
       'Choose “Merge again”. Nothing is downloaded a second time.',
-      'If it fails again, start the download again. If that fails too, copy the log and tell us in the feedback form.',
+      `If it fails again, start the download again. If that fails too, copy the log and tell us in ${FORM}.`,
     ],
   },
   check: {
@@ -386,7 +389,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     meaning: 'This is a problem that Grabmux has no better words for yet.',
     steps: [
       'Choose “Try again”.',
-      `If it returns, choose “Copy log” and tell us about it in the feedback form. Read the log first, because it names the video${REPORT_PAGE ? '' : ' and the form is public'}.`,
+      `If it returns, choose “Copy log” and tell us about it in ${FORM}. Read the log first, because it names the video${REPORT_PAGE ? '' : ' and the form is public'}.`,
     ],
   },
 }
