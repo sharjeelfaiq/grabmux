@@ -44,14 +44,29 @@ export function look() {
       .replace(/&lt;/g, '<')
       .replace(/&gt;/g, '>')
       .replace(/&amp;/g, '&')
-  return [...xml.matchAll(/<node [^>]*>/g)].map(([node]) => {
+  // Android also names what a list or panel hides, for example behind the buttons below it. So the box
+  // is only what can be seen of it, and it is upside down when that is nothing.
+  const areas = [{ left: 0, top: 0, right: Infinity, bottom: Infinity }]
+  return [...xml.matchAll(/<node [^>]*>|<\/node>/g)].flatMap(([node]) => {
+    if (node === '</node>') {
+      areas.pop()
+      return []
+    }
     const value = (name) => decode(new RegExp(` ${name}="([^"]*)"`).exec(node)?.[1] ?? '')
-    const [left, top, right, bottom] = value('bounds').match(/\d+/g)?.map(Number) ?? []
+    const [left, top, right, bottom] = value('bounds').match(/-?\d+/g)?.map(Number) ?? []
+    const area = areas.at(-1)
+    const box = {
+      left: Math.max(left, area.left),
+      top: Math.max(top, area.top),
+      right: Math.min(right, area.right),
+      bottom: Math.min(bottom, area.bottom),
+    }
+    if (!node.endsWith('/>')) areas.push(value('class').endsWith('ScrollView') ? box : area)
     return {
       words: [value('text'), value('content-desc')].filter(Boolean),
       isOn: value('selected') === 'true' || value('checked') === 'true',
       type: value('class'),
-      box: { left, top, right, bottom },
+      box,
     }
   })
 }
@@ -59,6 +74,7 @@ export const matches = (wanted) => (words) =>
   wanted instanceof RegExp ? wanted.test(words) : wanted === words
 export const find = (wanted) => look().find(({ words }) => words.some(matches(wanted)))
 
+const isHidden = ({ left, top, right, bottom }) => right <= left || bottom <= top
 const press = ({ left, top, right, bottom }) =>
   shell(`input tap ${(left + right) >> 1} ${(top + bottom) >> 1}`)
 /**
@@ -87,7 +103,12 @@ export async function waitFor(wanted, seconds = 30) {
   throw new Error(`Not on the screen: ${wanted}\nThere is: ${words.join(' | ')}`)
 }
 export async function touch(wanted, seconds) {
-  const { box } = await waitFor(wanted, seconds)
+  let { box } = await waitFor(wanted, seconds)
+  if (isHidden(box)) {
+    await scrollTo(wanted)
+    ;({ box } = await waitFor(wanted, seconds))
+    check(!isHidden(box), `Behind something else: ${wanted}`)
+  }
   press(box)
   await sleep(600)
 }
@@ -124,7 +145,9 @@ export function scroll(way = 'down') {
 export const check = (is, text) => {
   if (!is) throw new Error(text)
 }
-export const control = (query) => fetch(`http://127.0.0.1:8787/control?${query}`)
+/** Node would use a connection again that the server has closed while a command of adb was running. */
+export const control = (query) =>
+  fetch(`http://127.0.0.1:8787/control?${query}`, { headers: { connection: 'close' } })
 export const share = (text) =>
   shell(
     `am start -W -n ${APP}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '${text}'`,
