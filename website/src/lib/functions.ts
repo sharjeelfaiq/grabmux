@@ -89,7 +89,7 @@ export const FUNCTIONS = {
   goOnWatching: planned('GM-341'),
   keepWorking: planned('GM-342'),
   giveGrabmux: planned('GM-343'),
-  iconMenu: planned('GM-344', onlyAndroid(NEXT)),
+  iconMenu: onlyAndroid(NEXT),
 } satisfies Record<string, Since>
 
 export type FunctionName = keyof typeof FUNCTIONS
