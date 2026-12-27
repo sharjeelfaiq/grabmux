@@ -25,6 +25,24 @@ test('the sitemap has exactly the pages that may be found, and no wrong day', ()
   }
 })
 
+test('the file for AI tools leads to pages that exist, and says what they say', async ({
+  request,
+}) => {
+  const answer = await request.get('/llms.txt')
+  expect(answer.headers()['content-type']).toContain('text/plain')
+  const text = await answer.text()
+  expect(text).toMatch(/^# Grabmux\n\n> Grabmux is a free, open-source app for /)
+  const links = [...text.matchAll(/^- \[.+\]\((\S+)\): (.+)$/gm)]
+  expect(links).toHaveLength(10)
+  for (const [, address, description] of links.filter(([, address]) => !/github/.test(address!))) {
+    const { pathname } = new URL(address!)
+    const html = await (await request.get(pathname)).text()
+    expect(addressForSearch(html)).toBe(address)
+    const said = /<meta name="description" content="([^"]*)"/.exec(html)![1]!
+    expect(said.replaceAll('&#x27;', "'").replaceAll('&amp;', '&')).toBe(description)
+  }
+})
+
 test('the key for messages to search engines is on the website', () => {
   expect(read(INDEX_NOW_FILE)).toBe(INDEX_NOW_KEY)
 })
