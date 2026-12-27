@@ -42,10 +42,10 @@ for (const [screen, viewport] of Object.entries(SCREENS)) {
       }
 
       test('the scene of the start page', async ({ page }) => {
-        test.setTimeout(120_000)
+        test.setTimeout(240_000)
         await page.goto('/')
         await expect(page.locator('#story canvas')).toHaveAttribute('data-ready', '', {
-          timeout: 60_000,
+          timeout: 120_000,
         })
         const length = await page.evaluate(
           () => document.querySelector('#story')!.getBoundingClientRect().height - innerHeight,

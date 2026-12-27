@@ -41,7 +41,7 @@ jobs:
       - run: |
           mkdir -p ../answer
           if [ "$WHAT" = look ]; then
-            (LOOKS=1 CI= npx playwright test looks --workers 4 2>&1 || true) | tee ../answer/look.txt
+            (LOOKS=1 CI= npx playwright test looks --workers 3 2>&1 || true) | tee ../answer/look.txt
             cp test-results/looks/* ../answer/ || true
           else
             (npx playwright test --project "$WHAT" --workers 4 2>&1 || true) | tee "../answer/$WHAT.txt"
