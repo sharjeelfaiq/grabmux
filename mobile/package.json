@@ -11,6 +11,7 @@
   },
   "scripts": {
     "start": "expo start",
+    "preview": "node ../desktop/node_modules/vite/bin/vite.js --config tests/preview/vite.config.mjs",
     "licences": "node scripts/licences.mjs",
     "prebuild": "npm run licences && expo prebuild --platform android --clean --no-install",
     "typecheck": "tsc --noEmit",
