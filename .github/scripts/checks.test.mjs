@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, test } from 'node:test'
@@ -133,6 +133,35 @@ test('a release comes only from main', { skip: process.platform === 'win32' }, (
   const { status, stdout } = run()
   assert.equal(status, 1)
   assert.match(stdout, /is not on main/)
+
+  // The signing job is on main itself and names the commit of the tag.
+  const other = git('rev-parse', 'HEAD')
+  git('checkout', '-q', 'main')
+  const named = (name) =>
+    spawnSync('bash', [join(here, 'on-main.sh'), name], { cwd, encoding: 'utf8' }).status
+  assert.equal(named('main~1'), 0)
+  assert.equal(named(other), 1)
+  assert.notEqual(named('0'.repeat(40)), 0)
+})
+
+test('only one job gets the key of the Android app, after the yes of the owner', () => {
+  const folder = join(root, '.github/workflows')
+  const withKey = readdirSync(folder).flatMap((file) => {
+    const [, ...jobs] = readFileSync(join(folder, file), 'utf8').split(/^ {2}(?=[\w-]+:\n)/m)
+    return jobs
+      .filter((job) => /secrets\.ANDROID_KEY|secrets: inherit|toJSON\(secrets/.test(job))
+      .map((job) => ({ file, job }))
+  })
+  assert.deepEqual(
+    withKey.map(({ file, job }) => `${file} ${job.split(':')[0]}`),
+    ['android-release.yml sign'],
+  )
+  const { job } = withKey[0]
+  assert.match(job, /^ {4}environment: release$/m)
+  assert.match(job, /ref: main/)
+  assert.match(job, /on-main\.sh "\$GITHUB_SHA"/)
+  // Nothing that comes from the tag or from npm runs beside the key.
+  assert.doesNotMatch(job, /npm |node |setup-/)
 })
 
 test('both releases look whether their commit is on main', () => {

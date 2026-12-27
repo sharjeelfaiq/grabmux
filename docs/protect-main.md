@@ -64,6 +64,24 @@ To see that it works, open a pull request. Until "All checks" is green, it canno
 "Up to date" means that a branch first takes in the newest `main`, with the button "Update branch" on
 its page. This is what makes sure that the tested files are the ones that reach `main`.
 
+## Protect the published versions
+
+Also only the owner, once, under **Settings** of the repository:
+
+1. **Rulesets**, **New ruleset**, **New tag ruleset**. Name: `Protect releases`. Enforcement status: **Active**. Bypass
+   list: **Repository admin** and nobody else. Under "Target tags" include by pattern `[0-9]*` and `android-[0-9]*`.
+   Switch on **Restrict creations**, **Restrict updates**, **Restrict deletions** and **Block force pushes**. Then only an
+   admin can make the tag that starts a release.
+2. **Environments**, `release`: [android/signing.md](android/signing.md#give-it-to-github-once) has the steps.
+3. **General**, "Releases": switch on **Enable release immutability**. From then on, the files and the tag of a published
+   version can never be changed, by nobody. Older versions stay as they are.
+4. **Actions**, **General**: require approval for all outside contributors, set "Workflow permissions" to **Read**, and
+   leave "Allow GitHub Actions to create and approve pull requests" off.
+5. **Collaborators** and **GitHub Apps**: remove whoever does not need to write. Nobody but the owner is an admin.
+
+To see that it works: the next Android release waits for your yes, the page of the next published version says
+"Immutable", and a pull request with a red "All checks" has no usable merge button.
+
 ## The usual way of a change
 
 1. Make a branch, commit there and push it.
