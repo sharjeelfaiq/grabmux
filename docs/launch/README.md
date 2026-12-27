@@ -10,6 +10,7 @@
 > **Only the owner posts, from their own accounts.** No AI agent posts, registers or writes to anyone.
 
 This is the list of GM-226. [texts.md](texts.md) has a text for each place.
+[ai-answers.md](ai-answers.md) says what AI tools answer, and which websites they use.
 
 ## Rules for every text
 
@@ -37,11 +38,14 @@ table. **Open the page again on the day you post**, because rules change.
 | 3     | FileHorse              | Windows          | Authors send their program with its contact form: name, version, website, direct link and licence. It is tested and scanned for viruses, and may be refused. You allow them to use the name, the icon and the pictures, and to keep a copy of the installer                             | [Submit](https://www.filehorse.com/submit/), copy of 2026-12-24                                                                                                                                                                                                                                              |
 | 4     | Product Hunt           | Windows, Android | Posting your own product is recommended. It needs a personal account with your real name and photo, and a logo, a tagline and pictures. Asking for votes, paying for them and praising yourself in other people's comments are forbidden                                                | [How to post](https://help.producthunt.com/posting/how-to-post-a-product), copy of 2026-12-24. [Community guidelines](https://help.producthunt.com/en/articles/3615694-community-guidelines), 2026-12-23. [Removed posts](https://help.producthunt.com/en/articles/484940-why-are-posts-removed), 2026-12-25 |
 | 5     | Hacker News, "Show HN" | Windows, Android | For something that you made yourself, that people can try without signing up, and that you will discuss. No quickly generated one-offs. No text that was written or edited by AI. Do not ask friends to vote or comment                                                                 | [Show HN](https://news.ycombinator.com/showhn.html), copy of 2026-12-24. [Guidelines](https://news.ycombinator.com/newsguidelines.html), 2026-12-24                                                                                                                                                          |
+| 6     | SourceForge            | Windows, Android | It can take over a project from GitHub. The code needs an open licence and no advertising. Programs of others inside it, here yt-dlp, Deno and FFmpeg, have to be named to them by email first. You have to be 18 or older. Nothing is said about AI, and no price was found            | [Terms](https://slashdotmedia.com/terms-of-use/) and [import](https://sourceforge.net/p/import_project/github/), read 2026-12-27                                                                                                                                                                             |
 
 winget is its own ticket (GM-219), see [maintenance.md](../maintenance.md#winget).
 
-### Notes on two of them
+### Notes on three of them
 
+- **SourceForge** shows advertising around the download, and its copy has to be renewed after each release.
+  Link to GitHub from there. texts.md has no text for it yet.
 - **FileHorse** keeps its own copy of the installer. Ask in the form that it links to GitHub instead, or check
   after each release that it does not offer an old version.
 - **Hacker News** forbids texts by AI, so [texts.md](texts.md) has only facts for it. Much of Grabmux's code was
