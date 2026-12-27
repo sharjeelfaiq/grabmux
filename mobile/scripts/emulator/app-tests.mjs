@@ -320,6 +320,8 @@ test('deletes the file that was chosen in Android’s own picker, and no other',
   await waitFor('It is gone')
   check(!isThere(files[0]) && isThere(files[1]), 'Android deleted something else')
   shell(`rm ${files[1]}`)
+  // From the page of this test, the Back button leaves the app.
+  await restart()
 })
 
 test('opens Android’s own folder picker and keeps Downloads when nothing is chosen', async () => {
@@ -343,8 +345,6 @@ test('keeps the history after Android has ended the app', async () => {
   }, 'the saved video in the list')
   picture('history-after-restart')
 })
-
-await runTests('app')
 
 test('plays its sounds in Settings, never on Do not disturb, and leads to those of Android', async () => {
   await openSettings()
@@ -374,3 +374,5 @@ test('plays its sounds in Settings, never on Do not disturb, and leads to those 
   await waitFor('Play "Saved"', 20)
   await touch('Close')
 })
+
+await runTests('app')
