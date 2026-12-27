@@ -8,6 +8,7 @@ import sharp, { type Region } from 'sharp'
 import { INDEX_NOW_FILE, INDEX_NOW_KEY } from '../src/lib/index-now.ts'
 import { phonePicture, picturesOf, type Screen } from '../src/lib/pictures.ts'
 import { readReleases } from '../src/lib/releases.ts'
+import { askForReleases } from './ask-releases.ts'
 
 const website = path.join(import.meta.dirname, '..')
 const project = path.join(website, '..')
@@ -17,25 +18,6 @@ const pictures = path.join(website, 'public/pictures')
 await Promise.all([generated, pictures].map((folder) => mkdir(folder, { recursive: true })))
 
 // ---- Releases
-
-const API = 'https://api.github.com/repos/sharjeelfaiq/grabmux/releases'
-
-async function ask(address: string): Promise<unknown> {
-  const token = process.env.GITHUB_TOKEN
-  for (let attempt = 1; ; attempt++) {
-    const answer = await fetch(address, {
-      headers: {
-        accept: 'application/vnd.github+json',
-        'user-agent': 'grabmux-website',
-        ...(token && { authorization: `Bearer ${token}` }),
-      },
-    }).catch((error: unknown) => error as Error)
-    if (answer instanceof Response && answer.ok) return answer.json()
-    const reason = answer instanceof Response ? `status ${answer.status}` : answer.message
-    if (attempt === 4) throw new Error(`GitHub did not answer ${address}: ${reason}`)
-    await new Promise((resolve) => setTimeout(resolve, attempt * 3000))
-  }
-}
 
 /** Tests use saved answers, so that they never depend on GitHub. A second file adds a release. */
 async function readSaved(files: string): Promise<unknown> {
@@ -48,16 +30,15 @@ async function readSaved(files: string): Promise<unknown> {
   )
   return more ? { ...answers, all: [more, ...(answers as { all: object[] }).all] } : answers
 }
+const today = new Date().toISOString().slice(0, 10)
 const saved = process.env.SAVED_RELEASES
-const answers: unknown = saved
-  ? await readSaved(saved)
-  : { latest: await ask(`${API}/latest`), all: await ask(`${API}?per_page=100`) }
-const releases = readReleases(answers)
-const countedOn = new Date().toISOString().slice(0, 10)
-await writeFile(
-  path.join(generated, 'releases.json'),
-  JSON.stringify({ ...releases, countedOn }, null, 2),
-)
+const releases = saved
+  ? { ...readReleases(await readSaved(saved)), countedOn: today }
+  : await askForReleases(today)
+const versions = JSON.stringify(releases, null, 2)
+await writeFile(path.join(generated, 'releases.json'), versions)
+// The next build reads it from the website if GitHub refuses to answer.
+await writeFile(path.join(website, 'public/releases.json'), versions)
 
 // ---- Colours
 
