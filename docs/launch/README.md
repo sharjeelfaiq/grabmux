@@ -106,7 +106,7 @@ the condition is met. Nobody writes to anyone before the owner has said yes to t
 
 On https://github.com/sharjeelfaiq/grabmux, press the wheel beside "About":
 
-- **Description:** `Free, open-source app for Windows 11 and Android that saves public videos you own or may save. No ads, no account, no tracking.`
+- **Description:** `Free, open-source app for Windows 11 and Android that saves public videos you own or have permission to save. No ads, no account, no tracking.`
 - **Website:** `https://grabmux.app`. On 2026-12-25 it was still `https://grabmux.vercel.app`.
 - **Topics:** `video-downloader`, `yt-dlp`, `yt-dlp-gui`, `ffmpeg`, `windows`, `windows-11`, `android`,
   `android-app`, `desktop-app`, `electron`, `react-native`, `expo`, `typescript`, `subtitles`,

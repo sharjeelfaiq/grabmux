@@ -4,7 +4,7 @@ import { CONTACT, pageMetadata } from '@/lib/site'
 
 const PAGE = {
   path: '/terms',
-  title: 'Terms - Grabmux',
+  title: 'Terms: which videos you may save with Grabmux',
   description:
     'What you may use Grabmux for: only videos you own or have permission to save. No warranty, and no connection with YouTube or Google.',
 }
