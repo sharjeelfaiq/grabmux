@@ -52,6 +52,12 @@ The rest of the text is written only once, in the page that shows it: `website/s
 to the messages. The owner approved the whole text on 2026-12-24. Change `LEGAL_CHANGED` in
 `website/src/lib/site.ts` whenever the privacy, terms or licence page changes.
 
+After changing any text, run `npm run page-dates` in `website/`. It notes the day of the change in
+`website/src/content/changed.json` for each page whose text is another one now, and the sitemap tells
+search engines this day (GM-355). A test fails when it was forgotten. The home page, `/download` and
+`/releases` also take the day of a new version, and the legal pages `LEGAL_CHANGED`. The day of the
+build is never used: Google ignores the days of a website once they were wrong.
+
 ## Open in Grabmux
 
 The field on the home page hands a link to the app on the same device.

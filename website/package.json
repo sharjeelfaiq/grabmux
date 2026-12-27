@@ -13,6 +13,7 @@
     "prepare-files": "node scripts/prepare.ts",
     "dev": "npm run prepare-files && next dev",
     "build": "npm run prepare-files && next build && node scripts/static-only.ts",
+    "page-dates": "node scripts/page-dates.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
