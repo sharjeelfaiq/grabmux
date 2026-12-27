@@ -40,7 +40,8 @@ for (const entry of (await readdir(out, { recursive: true })).sort()) {
 pages.sort((a, b) => (a.address < b.address ? -1 : 1))
 
 const project = FEEDBACK_PAGE.slice(0, FEEDBACK_PAGE.indexOf('/issues/'))
-await writeFile(path.join(out, 'llms.txt'), llmsOf(pages, project))
+// In a test version, every page is kept out of search, so there is nothing to name.
+if (pages.length > 0) await writeFile(path.join(out, 'llms.txt'), llmsOf(pages, project))
 
 // With saved releases the pages are made for a test and differ from those that are online.
 const isTest = process.env.SAVED_RELEASES !== undefined
