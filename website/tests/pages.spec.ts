@@ -79,13 +79,16 @@ for (const address of pages) {
       await page.emulateMedia({ colorScheme })
       // The colours change softly, and it is about those that stay.
       const endless = await page.evaluate(async () => {
-        const all = document.getAnimations()
+        const targetOf = ({ effect }: Animation) =>
+          effect instanceof KeyframeEffect ? effect.target : null
+        // Firefox lets those in a closed answer wait until somebody opens it.
+        const all = document.getAnimations().filter((one) => targetOf(one)?.checkVisibility())
         const ends = Promise.allSettled(all.map((one) => one.finished))
         await Promise.race([ends, new Promise((resolve) => setTimeout(resolve, 20_000))])
         return all
           .filter(({ playState }) => playState !== 'finished' && playState !== 'idle')
           .map((one) => {
-            const target = one.effect instanceof KeyframeEffect ? one.effect.target : null
+            const target = targetOf(one)
             const name = one instanceof CSSTransition ? one.transitionProperty : one.id
             return `${name} of ${target?.tagName} ${target?.className}, ${one.playState}`
           })
