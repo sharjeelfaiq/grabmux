@@ -20,29 +20,13 @@ import {
   waitFor,
   waitStill,
 } from './phone.mjs'
-import { isPlaying, isSilent, plays } from './playing.mjs'
+import { isPlaying, isSilent, plays, swipe } from './playing.mjs'
 
 /** Touches the picture at a part of its width, or holds it there. */
 function touchPicture(share = 0.5, ms = 60) {
   const { width, height } = size()
   const place = `${Math.round(width * share)} ${Math.round(height * 0.4)}`
   shell(`input swipe ${place} ${place} ${ms}`)
-}
-/**
- * A slow virtual phone may see no speed in it, and hears of the last part of it only when the finger is
- * gone. So it is much longer than the half of the screen that Android then wants. It stays between the
- * title and the position, where a finger does something else.
- */
-function swipe(way, share = 0.67, ms = 400) {
-  const { width, height } = size()
-  // On a phone held sideways, the position takes up more of the height. The way is shorter there, so the
-  // finger is slower, and less of it is missing at its end.
-  const isSideways = width > height
-  const start = isSideways ? 0.76 : 0.84
-  const end = Math.max(start - share, 0.17)
-  const [low, high] = [Math.round(height * start), Math.round(height * end)]
-  const [from, to] = way === 'up' ? [low, high] : [high, low]
-  shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} ${isSideways ? 3 * ms : ms}`)
 }
 /** A short, quick one. When the virtual phone sees no speed in it, it is made again. */
 async function flick(way) {
