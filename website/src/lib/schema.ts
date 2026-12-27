@@ -24,12 +24,15 @@ const the = (thing: string) => ({ '@id': nameOf(thing) })
 const idOn = (path: string, thing: string) => new URL(`${path}#${thing}`, addressOf('/')).href
 
 const ENGLISH = 'en'
+const LOGO = addressOf('/apple-icon.png')
 const website = {
   '@type': 'WebSite',
   '@id': nameOf('website'),
   name: APP_NAME,
   url: addressOf('/'),
   inLanguage: ENGLISH,
+  image: LOGO,
+  sameAs: [PROJECT],
   publisher: the('maker'),
 }
 const maker = {
@@ -46,7 +49,7 @@ const appFacts = (id: string, type: string, operatingSystem: string, app: AppFil
   name: APP_NAME,
   description: DESCRIPTION,
   url: addressOf('/download'),
-  image: addressOf('/apple-icon.png'),
+  image: LOGO,
   applicationCategory: 'MultimediaApplication',
   operatingSystem,
   softwareVersion: app.version,
