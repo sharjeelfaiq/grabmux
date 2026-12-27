@@ -9,6 +9,7 @@ import { Icon, IconButton } from '../ui/icon'
 import { Sheet, SHEET_PADDING, SheetTitle } from '../ui/sheet'
 import { Status, Text } from '../ui/text'
 import { WordTabs } from '../ui/word-tabs'
+import { FavouriteButton } from './favourite'
 import { SavedPicture } from './picture'
 import { PositionLine } from './watch/position-line'
 
@@ -80,8 +81,13 @@ function Large() {
     <Sheet label="Listening" onClose={close}>
       <SheetTitle title={now.title} onClose={close} />
       <SavedPicture videoId={now.item.videoId} style={{ borderRadius: RADIUS.large }} />
-      <View style={{ marginHorizontal: -12 }}>
-        <PositionLine now={seconds} all={all} onSeek={store.seek} />
+      <View
+        style={{ flexDirection: 'row', alignItems: 'center', marginLeft: -12, marginRight: -4 }}
+      >
+        <View style={{ flex: 1 }}>
+          <PositionLine now={seconds} all={all} onSeek={store.seek} />
+        </View>
+        <FavouriteButton id={now.item.id} onProblem={(note) => useListenStore.setState({ note })} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <IconButton

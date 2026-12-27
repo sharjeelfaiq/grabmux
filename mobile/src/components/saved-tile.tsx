@@ -4,6 +4,7 @@ import { qualityName } from '@shared/quality'
 import { COLLECTIONS, useCollectionStore } from '@shared/ui/collection-store'
 import { useCopyStore } from '@shared/ui/copy-store'
 import { dateText } from '@shared/ui/date-text'
+import { favouriteEntry, turnFavourite, useIsFavourite } from '@shared/ui/favourites'
 import {
   MISSING_FILE,
   savedFacts,
@@ -30,6 +31,7 @@ import { RADIUS } from '../ui/colours'
 import { MenuButton, MenuNote, MoreMenu } from '../ui/more-menu'
 import { Status, Text } from '../ui/text'
 import { LogButtons } from './failure-message'
+import { FavouriteMark } from './favourite'
 import { SavedFiles } from './saved-files'
 import { SavedPicture, Tag } from './picture'
 import { share } from './share'
@@ -47,6 +49,7 @@ interface SavedTileProps {
 export function SavedTile({ item, isLarge, isRow }: SavedTileProps) {
   const press = useOpenSaved(item)
   const note = useCopied(item)
+  const isFavourite = useIsFavourite(item.id)
   const { videoId, title, durationSeconds, bytes } = item
   const isMissing = bytes === null
   const shape = isLarge ? 'large' : isRow ? 'row' : 'tile'
@@ -59,7 +62,7 @@ export function SavedTile({ item, isLarge, isRow }: SavedTileProps) {
       picture={
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${press.name}: ${title}`}
+          accessibilityLabel={`${press.name}: ${title}${isFavourite ? ', favourite' : ''}`}
           accessibilityState={{ disabled: isMissing }}
           disabled={isMissing}
           onPress={press.run}
@@ -72,6 +75,7 @@ export function SavedTile({ item, isLarge, isRow }: SavedTileProps) {
                 {formatDuration(durationSeconds)}
               </Tag>
             )}
+            {isFavourite && <FavouriteMark />}
           </SavedPicture>
         </Pressable>
       }
@@ -91,6 +95,7 @@ export function SavedTile({ item, isLarge, isRow }: SavedTileProps) {
 function SavedMenu({ item }: { item: HistoryList[number] }) {
   const { open, remove, askToDelete } = useHistoryStore()
   const copyLink = useCopyStore((state) => state.copyLink)
+  const isFavourite = useIsFavourite(item.id)
   const { id, videoId, title, file, finishedAt, bytes } = item
   const isMissing = bytes === null
   const entry = (name: string, onPress: () => void) => (
@@ -114,6 +119,10 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
           {entry(sendName(), () => useSendStore.getState().show(id))}
           {entry(RENAME, () => useHistoryStore.getState().askForName(item))}
         </>
+      )}
+      {entry(
+        favouriteEntry(isFavourite),
+        () => void turnFavourite(id, (problem) => useHistoryStore.setState({ problem })),
       )}
       {entry(COLLECTIONS, () => useCollectionStore.getState().showFor(item))}
       {!isStatus(videoId) && (

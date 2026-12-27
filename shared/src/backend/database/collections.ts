@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { MOST_COLLECTIONS, type Collection, type CollectionChange } from '@shared/api'
+import { FAVOURITES, MOST_COLLECTIONS, type Collection, type CollectionChange } from '@shared/api'
 import type { Database } from './database'
 
 const rows = z.array(z.object({ id: z.number(), name: z.string() }))
@@ -67,7 +67,7 @@ export class CollectionStore {
 
   /** Videos that are not there any more are left out. */
   put(id: number | null, videos: readonly number[], takeOut: readonly number[] = []): void {
-    if (id === null || !this.list().some((one) => one.id === id)) return
+    if (id === null || !this.has(id)) return
     const read = this.database.prepare('SELECT collections FROM downloads WHERE id = ?').pluck()
     const write = this.database.prepare('UPDATE downloads SET collections = ? WHERE id = ?')
     const set = (video: number, isIn: boolean) => {
@@ -78,6 +78,11 @@ export class CollectionStore {
     }
     for (const video of videos) set(video, true)
     for (const video of takeOut) set(video, false)
+  }
+
+  /** The favourites are always there. They have no name to change and no place, and cannot be removed. */
+  has(id: number): boolean {
+    return id === FAVOURITES.id || this.list().some((one) => one.id === id)
   }
 
   /** Two with the same name could not be told apart. */

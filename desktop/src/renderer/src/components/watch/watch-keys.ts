@@ -1,5 +1,6 @@
 import { useEffect, type RefObject } from 'react'
-import { useWatchStore } from '@shared/ui/watch-store'
+import { turnFavourite } from '@shared/ui/favourites'
+import { isFromHistory, useWatchStore } from '@shared/ui/watch-store'
 
 /** How far an arrow to the side goes, in seconds. */
 const STEP = 5
@@ -21,7 +22,8 @@ export function useWatchKeys(video: RefObject<HTMLVideoElement | null>): void {
       if (isElsewhere) return
       const isOnControl = target instanceof HTMLButtonElement || target instanceof HTMLInputElement
       const { list, at, show, close, change, isPaused, isMuted, isBare } = useWatchStore.getState()
-      const isPhoto = list?.[at]?.kind === 'photo'
+      const now = list?.[at]
+      const isPhoto = now?.kind === 'photo'
       const run = {
         ArrowDown: () => show(at + 1),
         PageDown: () => show(at + 1),
@@ -32,6 +34,11 @@ export function useWatchKeys(video: RefObject<HTMLVideoElement | null>): void {
         // A button in use answers to the space bar itself.
         ' ': isOnControl || isPhoto ? undefined : () => change({ isPaused: !isPaused }),
         m: () => change({ isMuted: !isMuted }),
+        // Without the heart in view, nobody would see that it was turned.
+        h:
+          now && isFromHistory(now) && !isBare
+            ? () => void turnFavourite(now.item.id, (note) => change({ note }))
+            : undefined,
         Escape: () => (isBare ? change({ isBare: false, note: null }) : close()),
       }[key]
       if (!run) return

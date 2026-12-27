@@ -1,6 +1,6 @@
 import type { Database } from 'better-sqlite3'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { MOST_COLLECTIONS, requests } from '@shared/api'
+import { FAVOURITES, MOST_COLLECTIONS, requests } from '@shared/api'
 import { HistoryStore } from '@shared/backend/database/history'
 import { KeptListStore } from '@shared/backend/database/kept-lists'
 import { QueueStore } from '@shared/backend/queue/queue-store'
@@ -103,6 +103,42 @@ describe('collections', () => {
     save('Kites')
     database.prepare("UPDATE downloads SET collections = 'x'").run()
     expect(history.list()).toMatchObject([{ title: 'Kites', collections: [] }])
+  })
+})
+
+describe('favourites', () => {
+  const mark = (add: number[], takeOut: number[] = []) =>
+    history.collections.change({ do: 'put', id: FAVOURITES.id, add, takeOut })
+
+  it('are there from the beginning, and are no collection of the user', () => {
+    const [kites, boats] = ['Kites', 'Boats'].map(save) as [number, number]
+    mark([kites, boats])
+    mark([], [boats])
+    expect(inIt(FAVOURITES.id)).toEqual(['Kites'])
+    expect(names()).toEqual([])
+    // They come back with a video that was taken out of the history.
+    history.restore(history.remove(kites))
+    expect(inIt(FAVOURITES.id)).toEqual(['Kites'])
+  })
+
+  it('cannot be renamed, moved or removed', () => {
+    mark([save('Kites')])
+    const { id } = FAVOURITES
+    make('Study')
+    history.collections.change({ do: 'rename', id, name: 'Other' })
+    history.collections.change({ do: 'move', id, by: 1 })
+    history.collections.change({ do: 'remove', id })
+    expect(names()).toEqual(['Study'])
+    expect(inIt(id)).toEqual(['Kites'])
+  })
+
+  it('leave a collection of the user with the same name as it is', () => {
+    const [kites, boats] = ['Kites', 'Boats'].map(save) as [number, number]
+    const own = make(FAVOURITES.name, kites)
+    mark([boats])
+    expect(own).not.toBe(FAVOURITES.id)
+    expect(inIt(own)).toEqual(['Kites'])
+    expect(inIt(FAVOURITES.id)).toEqual(['Boats'])
   })
 })
 

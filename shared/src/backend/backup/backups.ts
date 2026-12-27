@@ -1,6 +1,11 @@
 import { addressesOf, placeOf, savedSizes } from '@platform/saving'
 import { SYSTEM } from '@platform/system'
-import type { BackupAddReply, BackupOpenReply, BackupSaveReply } from '@shared/api'
+import {
+  FAVOURITES,
+  type BackupAddReply,
+  type BackupOpenReply,
+  type BackupSaveReply,
+} from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import type { BackendOptions, PickedText } from '../options'
 import { isSafeName, isSafePart } from '../safe-name'
@@ -32,6 +37,7 @@ export class Backups {
         files: item.files.map(({ title, file }) => ({ title, place: inFolder(file) })),
       }),
       ...(item.collections.length > 0 && { collections: namesOf(item.collections) }),
+      ...(item.collections.includes(FAVOURITES.id) && { isFavourite: true as const }),
     }))
     const remembered = list
       .remembered()
@@ -100,14 +106,17 @@ export class Backups {
   /** Also the videos that were in the history already. */
   private sort({ history: videos, collections: names }: Backup): void {
     const { history } = this.options
-    if (names.length === 0) return
     const numbers = history.numbersOf(videos)
+    const those = (isWanted: (video: Backup['history'][number]) => boolean | undefined) =>
+      videos.flatMap((video, index) => (isWanted(video) ? (numbers[index] ?? []) : []))
     for (const name of names) {
-      const wanted = videos.flatMap(({ collections }, index) =>
-        collections?.includes(name) ? (numbers[index] ?? []) : [],
-      )
+      const wanted = those(({ collections }) => collections?.includes(name))
       history.collections.change({ do: 'add', name, videos: wanted })
     }
+    history.collections.put(
+      FAVOURITES.id,
+      those(({ isFavourite }) => isFavourite),
+    )
   }
 
   /**

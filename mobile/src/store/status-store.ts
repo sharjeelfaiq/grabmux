@@ -143,9 +143,9 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
 
 export const isVideo = ({ type }: StatusFile): boolean => type.startsWith('video/')
 
-/** It is in the history, and its file is still there. */
-export const isSavedStatus = (saved: HistoryList | null, name = ''): boolean =>
-  saved?.some(({ videoId, bytes }) => videoId === statusId(name) && bytes !== null) ?? false
+/** The one in the history with this name, if its file is still there. */
+export const savedStatus = (saved: HistoryList | null, name: string) =>
+  saved?.find(({ videoId, bytes }) => videoId === statusId(name) && bytes !== null)
 
 /** Otherwise there is nothing to filter. */
 export const hasBothKinds = (found: Found | null): boolean =>
@@ -166,5 +166,5 @@ export function hiddenTicks(
   return state.ticked.filter((uri) => !drawn.some((status) => status.uri === uri)).length
 }
 
-const savedText = (count: number) =>
+export const savedText = (count: number) =>
   count === 1 ? 'Saved 1 file. It is under Saved.' : `Saved ${count} files. They are under Saved.`
