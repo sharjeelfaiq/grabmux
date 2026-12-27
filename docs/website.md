@@ -110,15 +110,20 @@ npm run dev
 ## How it goes online
 
 1. Vercel builds every change on `main` with `npm run deploy`, which runs the checks first. If a
-   check fails, or GitHub gives no usable answer, the website that is online stays as it was.
+   check fails, or GitHub gives a wrong answer, the website that is online stays as it was. The daily
+   build of point 4 then tries that change again.
+   GitHub answers only 60 questions an hour from one address, and Vercel shares its addresses with
+   many others. If it refuses, the build takes the versions from https://grabmux.app/releases.json,
+   which each build writes (`website/scripts/ask-releases.ts`, GM-434). So no version gets older.
    Vercel does not run `npm run test:pages`, because it has no browser. GitHub runs it for every
    branch, but does not hold Vercel back. So push a change to its own branch first, and bring it to
    `main` only when "Website checks" is green.
 2. Vercel skips changes that touch only the apps (`website/scripts/needs-build.ts`).
 3. When a release is published, `.github/workflows/website-release.yml` asks Vercel to build
    again, and waits until the download page offers the new version. The secret address for this is
-   the GitHub secret `WEBSITE_BUILD_HOOK`. If it is missing, or the version does not appear within
-   15 minutes, the workflow fails and GitHub tells the owner by email.
+   the GitHub secret `WEBSITE_BUILD_HOOK`. It asks again after 5 and 10 minutes. If the secret is
+   missing, or the version does not appear within 15 minutes, the workflow fails and GitHub tells the
+   owner by email.
 4. Once a day the same workflow asks Vercel to look again, because a finished page cannot change by
    itself: a notice ends, or a test result becomes old. Vercel builds only if that happened.
 5. Other branches get a test address that asks for a sign-in at Vercel, and that search engines are

@@ -189,3 +189,11 @@ test('every page tells search engines what they need', async ({ page }) => {
   // GitHub also builds the pages with older releases, where not all of KNOWN can be found.
   expect(found.filter((problem) => !KNOWN.includes(problem))).toEqual([])
 })
+
+test('the versions are there for the next build, and search engines leave them out', async ({
+  request,
+}) => {
+  const answer = await request.get('/releases.json')
+  expect(answer.headers()).toMatchObject({ 'x-robots-tag': 'noindex' })
+  expect(await answer.json()).toMatchObject({ newest, android })
+})

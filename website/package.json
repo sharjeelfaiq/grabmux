@@ -12,14 +12,15 @@
   "scripts": {
     "prepare-files": "node scripts/prepare.ts",
     "dev": "npm run prepare-files && next dev",
-    "build": "npm run prepare-files && next build && node scripts/static-only.ts && node scripts/sitemap.ts",
+    "build": "npm run prepare-files && npm run build:pages",
+    "build:pages": "next build && node scripts/static-only.ts && node scripts/sitemap.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:pages": "playwright test",
-    "deploy": "npm run prepare-files && npm run typecheck && npm run lint && npm test && npm run build"
+    "deploy": "npm run prepare-files && npm run typecheck && npm run lint && npm test && npm run build:pages"
   },
   "dependencies": {
     "next": "^16.5.3",
