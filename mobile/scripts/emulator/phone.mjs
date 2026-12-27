@@ -78,12 +78,14 @@ const isHidden = ({ left, top, right, bottom }) => right <= left || bottom <= to
 const press = ({ left, top, right, bottom }) =>
   shell(`input tap ${(left + right) >> 1} ${(top + bottom) >> 1}`)
 /**
- * Another app of the phone can crash, for example Messages when the phone is full, and Android then
- * asks about it above everything. A crash of Grabmux itself stays and fails the test.
+ * Another app of the phone can crash or hang, for example Messages when the phone is full, and Android
+ * then asks about it above everything. A crash of Grabmux itself stays and fails the test.
  */
 function closeOtherCrash(screen) {
   const isAsked = screen.some(({ words }) =>
-    words.some((text) => /^(?!Grabmux\b).+ (keeps stopping|has stopped)$/.test(text)),
+    words.some((text) =>
+      /^(?!Grabmux\b).+ (keeps stopping|has stopped|isn['’]t responding)$/.test(text),
+    ),
   )
   const close = isAsked && screen.find(({ words }) => words.includes('Close app'))
   if (close) press(close.box)
