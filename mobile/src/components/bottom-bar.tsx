@@ -6,7 +6,7 @@ import { useWaitingCount } from '@shared/ui/home'
 import { useRunningNow } from '@shared/ui/running-now'
 import type { ReactNode } from 'react'
 import { Pressable, useWindowDimensions, View } from 'react-native'
-import { paste, showPart, showStatuses, type Place } from '../store/place-store'
+import { BAR_WORDS, paste, showPart, showStatuses, type Place } from '../store/place-store'
 import { useStatusStore } from '../store/status-store'
 import { RADIUS, useColours } from '../ui/colours'
 import { Icon } from '../ui/icon'
@@ -63,14 +63,14 @@ export function BottomBar({ place }: { place: Place }) {
           >
             <Tab
               icon="saved"
-              name="Saved"
+              name={BAR_WORDS.saved}
               isOn={place === 'saved'}
               onPress={() => showPart('saved')}
             />
             {hasStatuses && (
               <Tab
                 icon="statuses"
-                name="Statuses"
+                name={BAR_WORDS.statuses}
                 label={STATUS_NAME}
                 isOn={place === 'statuses'}
                 onPress={showStatuses}
@@ -156,7 +156,7 @@ function DownloadingTab({ isOn }: { isOn: boolean }) {
     return (
       <Tab
         icon="downloading"
-        name="Downloading"
+        name={BAR_WORDS.downloading}
         label={`Downloading, ${amountText(progress)}`}
         isOn={isOn}
         onPress={open}
@@ -180,7 +180,7 @@ function DownloadingTab({ isOn }: { isOn: boolean }) {
   return (
     <Tab
       icon="downloading"
-      name="Downloading"
+      name={BAR_WORDS.downloading}
       label={waiting > 0 ? `Downloading, ${waiting} in the list` : 'Downloading'}
       isOn={isOn}
       onPress={open}
@@ -226,7 +226,7 @@ function PasteButton() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Paste"
+      accessibilityLabel={BAR_WORDS.paste}
       accessibilityHint="Reads the link that you copied. Without one, you can type or search."
       onPress={() => void paste()}
       style={({ pressed }) => ({
@@ -243,7 +243,7 @@ function PasteButton() {
     >
       <Icon name="paste" size={20} colour="primary-foreground" />
       <Text isBold tone="onSignal" numberOfLines={1} maxFontSizeMultiplier={LARGEST}>
-        Paste
+        {BAR_WORDS.paste}
       </Text>
     </Pressable>
   )
