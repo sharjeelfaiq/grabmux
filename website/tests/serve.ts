@@ -12,10 +12,12 @@ const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml',
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
+  '.avif': 'image/avif',
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
@@ -37,7 +39,10 @@ const server = createServer(async (request, response) => {
   const isInside = file.startsWith(out + path.sep)
   const found = isInside ? await readFile(file).catch(() => null) : null
   response.statusCode = found ? 200 : 404
-  response.setHeader('Content-Type', (found && TYPES[path.extname(file)]) || TYPES['.html']!)
+  const type = found ? TYPES[path.extname(file)] : TYPES['.html']
+  // A kind of file that is missing above fails the test of the page that uses it (GM-431).
+  if (!type) response.statusCode = 500
+  response.setHeader('Content-Type', type ?? 'application/octet-stream')
   response.end(found ?? (await readFile(path.join(out, '404.html'))))
 })
 // Node closes a quiet connection after five seconds, maybe just when a browser sends its next request on it.

@@ -193,4 +193,8 @@ Before the website went online on 2026-12-24, and again on 2026-12-25 (GM-086):
 
 Lighthouse has tried eight kinds of pages on 2026-12-27, see [search.md](search.md).
 
+On 2026-12-27 twelve kinds of pages were measured at 320, 360 and 412 px (GM-364): nothing scrolls sideways,
+no text is smaller than 14 px, nothing covers a button, and links lower than 24 px have enough room around
+them. The tests check the first two and the last one at 320 px.
+
 Still to be done by a person: a screen reader, the real Safari, Edge and Firefox, and a real phone.
