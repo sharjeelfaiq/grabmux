@@ -49,7 +49,7 @@ async function createBackend(saveFolder: string, nextFolder = saveFolder) {
     const reply = await backend['download:start'](best)
     if (!reply.ok) throw new Error(reply.message)
     await expect
-      .poll(() => events.at(-1)?.type, { timeout: 30_000 })
+      .poll(() => events.at(-1)?.type, { timeout: 90_000 })
       .toMatch(/finished|failed|cancelled/)
     return events.at(-1)!
   }

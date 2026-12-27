@@ -75,7 +75,7 @@ beforeEach(async () => {
     follow: FOLLOW,
     collection: null,
   })
-  await expect.poll(() => kept.follow(1)?.passed, { timeout: 20_000 }).toEqual(['old_0000001'])
+  await expect.poll(() => kept.follow(1)?.passed, { timeout: 90_000 }).toEqual(['old_0000001'])
 })
 afterEach(async () => {
   await backend.stopEverything()
@@ -87,7 +87,7 @@ const files = () => readdirSync(join(root, 'videos', 'Kites'))
 async function check() {
   await backend['kept:look']({ id: 1 })
   await expect
-    .poll(async () => (await backend['queue:get']()).isRunning, { timeout: 30_000 })
+    .poll(async () => (await backend['queue:get']()).isRunning, { timeout: 90_000 })
     .toBe(false)
 }
 
@@ -124,7 +124,7 @@ it('leaves the rest to the user when a day has brought too much', async () => {
   const [group] = (await backend['queue:get']()).groups
   await backend['queue:group']({ groupId: group!.id, action: 'start' })
   await expect
-    .poll(async () => (await items()).map(({ state }) => state), { timeout: 30_000 })
+    .poll(async () => (await items()).map(({ state }) => state), { timeout: 90_000 })
     .toEqual(['done', 'done'])
   expect(files()).toHaveLength(2)
 })

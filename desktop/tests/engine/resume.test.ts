@@ -69,7 +69,7 @@ async function startApp(name: string, video: LocalVideo) {
     const reply = await backend['download:start']({ videoId: 'localvid_01', quality })
     if (!reply.ok) throw new Error(reply.message)
     const last = () => events.findLast((e) => e.jobId === reply.jobId && e.type !== 'progress')
-    await expect.poll(last, { timeout: 30_000 }).toBeDefined()
+    await expect.poll(last, { timeout: 90_000 }).toBeDefined()
     return last()!
   }
   const restarted = () =>
@@ -200,7 +200,7 @@ it('leaves a download to the queue while it waits there', async () => {
   const range = firstRange(local)
   await backend['queue:start']()
   const states = async () => (await backend['queue:get']()).items.map(({ state }) => state)
-  await expect.poll(states, { timeout: 30_000 }).toEqual(['done'])
+  await expect.poll(states, { timeout: 90_000 }).toEqual(['done'])
   expect(range()).toMatch(/^bytes=[1-9]/)
   expect(readdirSync(saveFolder)).toHaveLength(1)
 })

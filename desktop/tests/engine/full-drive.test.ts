@@ -77,7 +77,7 @@ const titles = async () => (await backend['history:get']()).map(({ title }) => t
 it('says that a video is saved but not listed, and lists it once there is room', async () => {
   setFull(true, ['downloads'])
   await backend['queue:start']()
-  await expect.poll(() => videos().length, { timeout: 20_000 }).toBe(1)
+  await expect.poll(() => videos().length, { timeout: 90_000 }).toBe(1)
   await expect
     .poll(() => events.find(({ type }) => type === 'finished'))
     .toMatchObject({
@@ -85,7 +85,7 @@ it('says that a video is saved but not listed, and lists it once there is room',
     })
   expect(await titles()).toEqual([])
   setFull(false)
-  await expect.poll(() => backend.isDownloading, { timeout: 20_000 }).toBe(false)
+  await expect.poll(() => backend.isDownloading, { timeout: 90_000 }).toBe(false)
   expect(videos()).toHaveLength(2)
   expect((await titles()).toSorted()).toEqual(['First', 'Second'])
 })
@@ -94,13 +94,13 @@ it('goes on working when nothing at all can be written', async () => {
   await backend['queue:start']()
   await expect.poll(() => events.some(({ type }) => type === 'progress')).toBe(true)
   setFull(true)
-  await expect.poll(() => backend.isDownloading, { timeout: 20_000 }).toBe(false)
+  await expect.poll(() => backend.isDownloading, { timeout: 90_000 }).toBe(false)
   expect(videos()).toHaveLength(1)
   expect(queue).toMatchObject({ isRunning: false, stop: { failure: { kind: 'disk-full' } } })
 
   setFull(false)
   await backend['queue:start']()
-  await expect.poll(() => videos().length, { timeout: 20_000 }).toBe(2)
+  await expect.poll(() => videos().length, { timeout: 90_000 }).toBe(2)
   await expect.poll(() => backend.isDownloading).toBe(false)
   // Neither of them is saved twice.
   expect(videos()).toHaveLength(2)

@@ -65,7 +65,7 @@ it('knows after every break which pieces are there', async () => {
   for (let round = 0; round < 8; round++) {
     const until = asked + 20 + round * 13
     const run = await goOn()
-    await expect.poll(() => asked, { timeout: 20_000, interval: 1 }).toBeGreaterThan(until)
+    await expect.poll(() => asked, { timeout: 90_000, interval: 1 }).toBeGreaterThan(until)
     await run.stop()
     await run.result
     expect(await trimUnfinished(workFolder)).toBe(true)

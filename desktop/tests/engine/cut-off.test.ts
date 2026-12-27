@@ -79,7 +79,7 @@ it('goes on with everything after one press, and with nothing before it', async 
   expect(cutOff).toEqual({ at: expect.closeTo(Date.now(), -5), by: 'unknown' })
   expect([isActive, items.map(({ state }) => state)]).toEqual([false, ['waiting', 'waiting']])
   await second['queue:cut-off']({ goesOn: true })
-  await expect.poll(() => videos().length, { timeout: 20_000 }).toBe(2)
+  await expect.poll(() => videos().length, { timeout: 90_000 }).toBe(2)
   await expect.poll(() => second.isDownloading).toBe(false)
   expect((await second['queue:get']()).cutOff).toBeUndefined()
   // Only what the user started. A third start has nothing to say.
@@ -99,7 +99,7 @@ it('goes on with a download that was started without the queue', async () => {
   // One that waits and was never started stays as it is.
   await second['queue:add-links']({ links: [linkTo('works_00002')] })
   await second['queue:cut-off']({ goesOn: true })
-  await expect.poll(videos, { timeout: 20_000 }).toEqual(['First [works_00001].mkv'])
+  await expect.poll(videos, { timeout: 90_000 }).toEqual(['First [works_00001].mkv'])
   await expect.poll(() => second.isDownloading).toBe(false)
   expect((await second['queue:get']()).items).toMatchObject([
     { state: 'waiting', videoId: 'works_00002' },

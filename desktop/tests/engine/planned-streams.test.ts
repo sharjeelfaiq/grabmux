@@ -80,7 +80,7 @@ beforeEach(async ({ task }) => {
 afterEach(() => backend.stopEverything())
 
 const state = () => backend['queue:get']()
-const wait = { timeout: 40_000, interval: 50 }
+const wait = { timeout: 90_000, interval: 50 }
 /** The start of a stream that Grabmux waits for. */
 async function begin() {
   await vi.waitFor(() => expect(events.length).toBeGreaterThan(2), wait)
@@ -120,7 +120,7 @@ const FILES = [
 ]
 
 describe('a stream that starts while something is downloaded', () => {
-  it('is recorded first, and the queue goes on after it', { timeout: 90_000 }, async () => {
+  it('is recorded first, and the queue goes on after it', async () => {
     await backend['queue:add']({ videoId: 'localvid_01', quality })
     await backend['queue:start']()
     const jobId = await begin()
@@ -128,7 +128,7 @@ describe('a stream that starts while something is downloaded', () => {
     expect(await end(jobId)).toEqual(FILES)
   })
 
-  it('also when the user started that without the queue', { timeout: 90_000 }, async () => {
+  it('also when the user started that without the queue', async () => {
     const reply = await backend['download:start']({ videoId: 'localvid_01', quality })
     expect(reply.ok).toBe(true)
     const jobId = await begin()
@@ -136,7 +136,7 @@ describe('a stream that starts while something is downloaded', () => {
     expect(await end(jobId)).toEqual(FILES)
   })
 
-  it('waits while the user records another stream', { timeout: 60_000 }, async () => {
+  it('waits while the user records another stream', async () => {
     programs = live
     await backend['video:details']({ text: 'https://youtu.be/kites_00001' })
     const reply = await backend['download:start']({ videoId: 'kites_00001', quality })

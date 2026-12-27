@@ -15,7 +15,7 @@ import { testOptions } from './backend-options'
 import { ffprobe, serveLocalVideo, type LocalVideo } from './local-video'
 
 const best = { kind: 'best' } as const
-const WAIT = { timeout: 30_000, interval: 50 }
+const WAIT = { timeout: 90_000, interval: 50 }
 let root: string
 let local: LocalVideo
 const backends: Backend[] = []

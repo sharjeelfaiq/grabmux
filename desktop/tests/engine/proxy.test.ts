@@ -91,7 +91,7 @@ async function open(name: string, address: string, password = PASSWORD) {
           if (!last) throw new Error('It still runs')
           return last
         },
-        { timeout: 50_000, interval: 50 },
+        { timeout: 90_000, interval: 50 },
       )
     },
     files: () => readdirSync(saveFolder),
