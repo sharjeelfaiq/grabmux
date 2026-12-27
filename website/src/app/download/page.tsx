@@ -1,7 +1,16 @@
 import { AndroidDownload } from '@/components/android-download'
 import { AppOffer } from '@/components/app-offer'
 import { Page } from '@/components/page'
-import { Copied, PermissionRule, Row, Rows, Steps, TextLink, TextPage } from '@/components/parts'
+import {
+  Bullets,
+  Copied,
+  PermissionRule,
+  Row,
+  Rows,
+  Steps,
+  TextLink,
+  TextPage,
+} from '@/components/parts'
 import { ALL_VERSIONS, android, newest, pageMetadata, PROJECT } from '@/lib/site'
 
 const PAGE = {
@@ -22,7 +31,8 @@ export default function DownloadPage() {
         title="Download Grabmux"
         intro={
           <p>
-            Free, from GitHub, where the source code is too.
+            Grabmux is free. The {android ? 'files come' : 'file comes'} from GitHub, where the
+            source code is too.
             {!android && ' For PCs with 64-bit Windows 11. It has not been tested on Windows 10.'}
           </p>
         }
@@ -53,9 +63,29 @@ export default function DownloadPage() {
           </p>
         </div>
 
+        <div className="mb-14">
+          <Rows>
+            <Row id="safe" name="Is Grabmux safe?">
+              <p>
+                You can check it yourself. The source code is open, and this page has a checksum for
+                each file, so you can see that yours is the published one. Grabmux has no
+                advertising, no account and no telemetry, and installs no other software.{' '}
+                <TextLink href="/privacy">What it contacts, and why</TextLink>
+              </p>
+              <p>No independent company has checked it, and the installer is not signed.</p>
+            </Row>
+            <Row id="free" name="Is it really free?">
+              <p>
+                Yes{android && ', on Windows and on Android'}. There is no paid version and no test
+                period, and no function costs extra.
+              </p>
+            </Row>
+          </Rows>
+        </div>
+
         {android && <h2 className="mb-8 title-part">On Windows</h2>}
         <Rows>
-          <Row level={android ? 3 : 2} id="warning" name="Windows will warn you">
+          <Row level={android ? 3 : 2} id="warning" name="Why does Windows warn me?">
             <p>
               The installer is not signed, so Windows does not know who made it. That is why you see
               “Windows protected your PC”. Your browser may warn you as well.
@@ -76,10 +106,11 @@ export default function DownloadPage() {
             </p>
           </Row>
 
-          <Row level={android ? 3 : 2} id="check" name="Check the file">
+          <Row level={android ? 3 : 2} id="check" name="How do I check the file?">
             <p>
-              This shows whether your file is the one that was published. Open PowerShell in the
-              folder with the download and run:
+              Compare its checksum. A checksum is a long number worked out from a file, and any
+              change in the file gives another one. So it shows whether yours is the file that was
+              published. Open PowerShell in the folder with the download and run:
             </p>
             <Copied>{command}</Copied>
             <p>The result under “Hash” must be the same as this, in small or capital letters:</p>
@@ -91,9 +122,20 @@ export default function DownloadPage() {
             <p>
               Grabmux and the programs it uses:{' '}
               <TextLink href="/licences">yt-dlp, Deno and FFmpeg</TextLink>. It is installed for
-              your Windows user only and needs no administrator. You find it in the Start menu.
+              your Windows user only and needs no administrator. You find it in the Start menu. No
+              other software is added.
             </p>
-            <p>No other software is added.</p>
+            <Bullets>
+              <li>
+                yt-dlp is a free program by other people that finds and downloads the streams of a
+                video.
+              </li>
+              <li>Deno is a program that runs the scripts yt-dlp needs for YouTube.</li>
+              <li>
+                FFmpeg is a free set of programs by other people for picture and sound. It joins the
+                two and checks the file.
+              </li>
+            </Bullets>
           </Row>
 
           <Row level={android ? 3 : 2} id="updates" name="Updates">

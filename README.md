@@ -1,8 +1,8 @@
 # Grabmux
 
-Grabmux is a free app for Windows 11 (64-bit) and for phones with Android 10 or newer. You paste the
-link of a public video, choose a quality, and it saves the file at up to the best quality that the
-site offers for that video.
+Grabmux is a free, open-source app for Windows 11 and Android that saves public videos you own or have permission to save.
+You paste a link and choose a quality, and it saves the file at up to the best quality that the site
+offers for that video. It needs 64-bit Windows 11, or a phone with Android 10 or newer.
 
 On Windows it works with YouTube, TikTok, Facebook, Instagram and 13 more sites. On a phone it knows
 the first four for now. The page [Which sites work](https://grabmux.app/sites) says what it can save

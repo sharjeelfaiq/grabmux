@@ -7,7 +7,16 @@ import { KnownProblem } from '@/components/known-problem'
 import { Notes } from '@/components/notes'
 import { TestResultFacts } from '@/components/test-result'
 import { ANSWERS, PROBLEMS, textOf } from '@/content/problems'
-import { ADDRESS, android, FEEDBACK_PAGE, hasSites, isPcAhead, newest, PROJECT } from '@/lib/site'
+import {
+  ADDRESS,
+  android,
+  FEEDBACK_PAGE,
+  hasSites,
+  isPcAhead,
+  newest,
+  PROJECT,
+  SENTENCE,
+} from '@/lib/site'
 import { isSinceMoreSites } from '@/lib/releases'
 import { HELP_PAGE } from '@app/app-info'
 import { factsOf } from '@/lib/site-facts'
@@ -80,6 +89,18 @@ test('never promises to avoid the bot check', () => {
   expect(text).toContain('Grabmux cannot prevent it')
   expect(text).toContain('It does not always get past the check')
   expect(text).toContain('may ban an account')
+})
+
+test('describes Grabmux with the same words everywhere', () => {
+  const read = (file: string) =>
+    readFileSync(path.join(import.meta.dirname, '../..', file), 'utf8').replace(/\s+(> )?/g, ' ')
+  const words =
+    'pen-source app for Windows 11 and Android that saves public videos you own or have permission to save.'
+  for (const file of ['README.md', 'docs/launch/README.md', 'docs/launch/texts.md']) {
+    expect(read(file)).toContain(words)
+  }
+  if (android && hasSites) expect(SENTENCE).toContain(words)
+  expect(renderToStaticMarkup(<HomePage />)).toContain(SENTENCE)
 })
 
 test("takes the project's address from the app", () => {

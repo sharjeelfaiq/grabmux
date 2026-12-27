@@ -24,7 +24,7 @@ const device = android ? 'PC or phone' : 'PC'
 
 const PAGE = {
   path: '/',
-  title: `Grabmux for ${systems}: save ${hasSites ? 'public videos as files' : 'your YouTube videos'}`,
+  title: `Grabmux: save ${hasSites ? 'public' : 'your YouTube'} videos on ${systems}`,
   description: DESCRIPTION,
 }
 export const metadata = pageMetadata(PAGE)
@@ -179,6 +179,15 @@ export default function HomePage() {
               Grabmux is free software under the GNU General Public License. Anyone can{' '}
               <TextLink href={PROJECT}>read its source code</TextLink>, check what it does and
               change it.
+            </p>
+            <p className="mt-4 max-w-[58ch]">
+              {android ? 'Both apps are' : 'The app is'} free. There is no paid version and no test
+              period, and no function costs extra.
+            </p>
+            <p className="mt-4 max-w-[58ch]">
+              Grabmux saves public videos only. It runs on 64-bit Windows 11
+              {android && ' and on Android 10 or newer'}, and it cannot promise that every video
+              works.
             </p>
             <p className="mt-4 max-w-[58ch]">
               We test it with a list of real videos and publish what comes out, good or bad.{' '}

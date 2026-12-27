@@ -233,7 +233,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
   'bot-check': {
     group: 'youtube',
     meaning:
-      'YouTube sometimes wants proof that a person is asking. It decides this on its own servers. Grabmux cannot prevent it, and on some connections it happens with every video.',
+      'A bot check is the question of a site whether a person or a program is asking. YouTube decides on its own servers when it asks. Grabmux cannot prevent it, and on some connections it happens with every video.',
     steps: hasMoreSites
       ? [
           `${isPcAhead ? 'On Windows, choose' : 'Choose'} “Keep it and remind me later”. The video waits in your queue, and some hours later Grabmux tells you that you can try again. It asks YouTube nothing before you want it.`,
