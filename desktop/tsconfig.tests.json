@@ -27,7 +27,9 @@
     "src/renderer/src/lib",
 
     "../shared/src",
+    "../shared/tests/long-run.ts",
     "../shared/tests/made-up-content.ts",
+    "../shared/tests/made-up-programs.ts",
     "../shared/tests/old-databases.ts",
     "../shared/tests/pretend-internet.ts"
   ]

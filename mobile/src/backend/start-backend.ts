@@ -63,6 +63,8 @@ interface StartOptions {
   isRelease: boolean
   /** Used by tests that replace YouTube with a server on the same computer. */
   changePrograms?: (programs: Programs) => Programs
+  /** Replaces the waiting times after a lost connection in tests. */
+  retrySleep?: string
   databaseName?: string
   web?: Web
 }
@@ -215,6 +217,7 @@ export function startBackend(options: StartOptions) {
     pickFolder: () => engine.pickFolder(),
     // Tests bring their own programs, and ask no site.
     ...(options.changePrograms && { queuePauseMs: 0 }),
+    ...(options.retrySleep && { retrySleep: options.retrySleep }),
     watchConnection: (tell) => {
       const listener = engine.addListener('onConnection', ({ connection }) => tell(connection))
       void engine.watchConnection(true).catch(() => tell('unknown'))
