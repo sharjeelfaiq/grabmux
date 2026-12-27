@@ -24,7 +24,7 @@ const device = android ? 'PC or phone' : 'PC'
 
 const PAGE = {
   path: '/',
-  title: `Grabmux for ${systems}: save ${hasSites ? 'public' : 'your YouTube'} videos as files`,
+  title: `Grabmux for ${systems}: save ${hasSites ? 'public videos as files' : 'your YouTube videos'}`,
   description: DESCRIPTION,
 }
 export const metadata = pageMetadata(PAGE)
