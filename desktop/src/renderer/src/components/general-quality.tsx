@@ -1,3 +1,4 @@
+import { Named } from '@/components/ui/named'
 import { NativeSelect } from '@/components/ui/native-select'
 import { RadioChoices } from '@/components/ui/radio-choices'
 import { qualityName } from '@shared/quality'
@@ -11,43 +12,49 @@ export function GeneralQuality(choices: GeneralQualityProps) {
   const { general, sound, note, hasContainer, hasLimit } = generalQuality(choices)
   return (
     <>
-      <NativeSelect
-        aria-label="Quality"
-        value={qualityValue(quality)}
-        onChange={({ target }) => {
-          const picked = general.find((one) => qualityValue(one) === target.value)
-          if (picked) chooseQuality(picked)
-        }}
-      >
-        {general.map((one) => (
-          <option key={qualityValue(one)} value={qualityValue(one)}>
-            {qualityName(one)}
-          </option>
-        ))}
-      </NativeSelect>
-      {!isOnlySound && (
+      <Named name="Quality">
         <NativeSelect
-          aria-label="Language of the sound"
-          value={sound.value}
-          onChange={({ target }) => sound.choose(target.value)}
+          aria-label="Quality"
+          value={qualityValue(quality)}
+          onChange={({ target }) => {
+            const picked = general.find((one) => qualityValue(one) === target.value)
+            if (picked) chooseQuality(picked)
+          }}
         >
-          {sound.options.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
+          {general.map((one) => (
+            <option key={qualityValue(one)} value={qualityValue(one)}>
+              {qualityName(one)}
             </option>
           ))}
         </NativeSelect>
+      </Named>
+      {!isOnlySound && (
+        <Named name="Language of the sound">
+          <NativeSelect
+            aria-label="Language of the sound"
+            value={sound.value}
+            onChange={({ target }) => sound.choose(target.value)}
+          >
+            {sound.options.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </NativeSelect>
+        </Named>
       )}
       {hasContainer && (
-        <RadioChoices
-          label="File type"
-          choices={CONTAINER_CHOICES}
-          chosen={container}
-          onChange={chooseContainer}
-        />
+        <Named name="File type">
+          <RadioChoices
+            label="File type"
+            choices={CONTAINER_CHOICES}
+            chosen={container}
+            onChange={chooseContainer}
+          />
+        </Named>
       )}
-      {hasLimit && <SizeLimit {...choices} />}
-      {note && <p className="basis-full text-sm text-muted-foreground">{note}</p>}
+      {hasLimit && <SizeLimit {...choices} isNamed />}
+      {note && <p className="text-sm text-muted-foreground">{note}</p>}
     </>
   )
 }

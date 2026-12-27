@@ -3,6 +3,8 @@ import { join } from 'node:path'
 import { Sessions } from '@shared/backend/session/sessions'
 import { AppUpdates } from '@shared/backend/app-updates'
 import type { BackendOptions } from '@shared/backend/backend'
+import { Crashes } from '@shared/backend/crashes'
+import { DeviceStore } from '@shared/backend/database/devices'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
 import { KeptListStore } from '@shared/backend/database/kept-lists'
@@ -13,12 +15,14 @@ import { PictureStore } from '@shared/backend/database/pictures'
 import { OutageNotice } from '@shared/backend/outage-notice'
 import { SponsorBlock } from '@shared/backend/sponsor-block'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
+import { PcSide } from '@shared/backend/send/pc-side'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import { engineInfo } from '../../src/main/engines/info'
 import { UPDATABLE_ENGINES } from '../../src/main/engines/store'
 import { EngineUpdates } from '@shared/backend/engines/updates'
 
 const unused = () => Promise.reject(new Error('Not used in this test'))
+const nothing = openDatabase(':memory:')
 
 /** Windows features that a backend test does not need. */
 export const testOptions = {
@@ -47,11 +51,14 @@ export const testOptions = {
   saveText: unused,
   pickText: unused,
   deleteFile: unused,
+  renameFile: unused,
+  filesBeside: unused,
   // A new one each time, because many tests download the same video.
   get unfinished() {
     return new UnfinishedStore(openDatabase(':memory:'))
   },
   engines: engineInfo,
+  crashes: new Crashes('C:\\nowhere\\crashes.jsonl', '1.2.3'),
   licenceFiles: {
     grabmux: 'grabmux.txt',
     'yt-dlp': 'yt-dlp.txt',
@@ -70,6 +77,17 @@ export const testOptions = {
     useStable: unused,
   }),
   sessions: new Sessions(join(tmpdir(), 'grabmux-no-session'), { write: unused, read: unused }),
+  sending: new PcSide(
+    {
+      history: new HistoryStore(nothing),
+      pictures: new PictureStore(nothing, unused),
+      settings: new SettingsStore(nothing, 'C:\\Videos'),
+      devices: new DeviceStore(nothing),
+      ...{ ownFolders: [], name: 'PC', sumOf: unused },
+      ...{ keepAwake: () => undefined, changed: () => undefined },
+    },
+    unused,
+  ),
   outage: new OutageNotice({
     system: 'windows',
     fetch: unused,

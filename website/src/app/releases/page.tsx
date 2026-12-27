@@ -3,15 +3,16 @@ import { Page } from '@/components/page'
 import { Row, Rows, TextLink, TextPage } from '@/components/parts'
 import { ALL_VERSIONS, android, dayText, pageMetadata, versions } from '@/lib/site'
 
-export const metadata = pageMetadata({
+const PAGE = {
   path: '/releases',
-  title: 'Grabmux release notes',
-  description: `What is new in each published version of Grabmux for Windows 11${android ? ' and for Android' : ''}, newest first.`,
-})
+  title: 'What is new in Grabmux, version by version',
+  description: `What is new in each published version of Grabmux for Windows 11${android ? ' and for Android' : ''}, newest first, with the day it came out and a link to it on GitHub.`,
+}
+export const metadata = pageMetadata(PAGE)
 
 export default function ReleasesPage() {
   return (
-    <Page path="/releases">
+    <Page {...PAGE}>
       <TextPage
         title="Release notes"
         intro={

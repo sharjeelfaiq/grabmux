@@ -72,7 +72,7 @@ test('says that nobody tested the site, and opens it only when the user wants th
   await expect(panel(page)).toContainText('films.example')
   await downloadButton(page).click()
   await expect(lastDownload(page)).toContainText('Saved and checked')
-  await expect(savedTiles(page)).toHaveCount(1)
+  await expect(await savedTiles(page)).toHaveCount(1)
   expect(readdirSync(folder)).toEqual(['Red kites [red].mp4'])
 
   // Another page of the same site is another decision.

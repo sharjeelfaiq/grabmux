@@ -65,6 +65,8 @@ export class Readings {
   /** The video that the page asked for last. */
   latestVideo: string | undefined
   private readonly known = new Map<string, KnownVideo>()
+  /** Read without a sign-in, so they are read again without one. */
+  private readonly asGuest = new Set<string>()
 
   constructor(
     private readonly options: Pick<
@@ -81,6 +83,8 @@ export class Readings {
       isPlanned?: boolean
     },
   ): Reading {
+    if (how?.withoutSignIn) this.asGuest.add(id)
+    else this.asGuest.delete(id)
     const log = this.logs.open(id)
     const reading: Reading = {
       videoId: id,
@@ -154,20 +158,42 @@ export class Readings {
 
   /** Reads a video once more, and answers with nothing if the site does not want that. */
   async again(videoId: string): Promise<string | undefined> {
-    if (this.warning(videoId)) return undefined
-    const reading = this.start({ id: videoId, url: linkTo(videoId) })
-    this.secondReading = reading
+    const found = await this.readAgain(videoId, (reading) => (this.secondReading = reading))
+    return found && 'infoJson' in found ? found.infoJson : undefined
+  }
+
+  /** What is known about a video, or why it cannot be read. Nothing if that is not wanted any more. */
+  async lookUp(
+    videoId: string,
+    wanted: AbortSignal,
+  ): Promise<KnownVideo | { failure: Failure } | undefined> {
+    let stop = () => {}
+    const found =
+      this.fresh(videoId) ??
+      (await this.readAgain(videoId, (reading) => {
+        stop = () => void stopReading(reading)
+        if (wanted.aborted) stop()
+        wanted.addEventListener('abort', stop, { once: true })
+      }))
+    wanted.removeEventListener('abort', stop)
+    return wanted.aborted ? undefined : found
+  }
+
+  private async readAgain(videoId: string, onStart: (reading: Reading) => void) {
+    const known = this.warning(videoId)
+    if (known) return { failure: known }
+    const withoutSignIn = this.asGuest.has(videoId)
+    const reading = this.start({ id: videoId, url: linkTo(videoId) }, { withoutSignIn })
+    onStart(reading)
     const read = await reading.read
     if (!read) return undefined
     const { result, usedSession } = read
-    if (result.status !== 'ok') {
-      // Remembers a bot check, so that nobody asks once more.
-      await this.failure(read, reading)
-      return undefined
-    }
+    // Remembers a bot check, so that nobody asks once more.
+    if (result.status !== 'ok') return { failure: await this.failure(read, reading) }
     const { details, infoJson } = result
-    this.remember({ details, infoJson, usedSession, readAt: Date.now() })
-    return infoJson
+    const video: KnownVideo = { details, infoJson, usedSession, readAt: Date.now() }
+    this.remember(video)
+    return video
   }
 
   /** What to show instead of reading this video, until the user wants to try it. */

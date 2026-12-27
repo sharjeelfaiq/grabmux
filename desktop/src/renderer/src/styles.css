@@ -30,6 +30,8 @@
   /* Words on a picture. */
   --color-tag: rgb(10 12 11 / 86%);
   --color-tag-foreground: #ffffff;
+  /* Around a video that plays, in both designs. */
+  --color-stage: #000000;
   --color-backdrop: light-dark(rgb(12 15 13 / 46%), rgb(0 0 0 / 62%));
 
   --font-sans: 'Figtree Variable', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
@@ -46,6 +48,10 @@
   /* Follows Windows, or the choice in Settings, which the backend applies. */
   :root {
     color-scheme: light dark;
+    /* So much room Windows takes for its three buttons, at the right end of the title bar. */
+    --window-buttons: calc(
+      100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px))
+    );
     scrollbar-color: var(--color-input) transparent;
   }
   * {

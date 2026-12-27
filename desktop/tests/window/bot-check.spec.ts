@@ -5,9 +5,18 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import type { GrabmuxApi } from '../../../shared/src/api'
 import { linkOf } from './fake-details'
 import { fakeEngine, sampleText } from './fake-engine'
+import { listen } from './heard'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { button, closePanel, downloadButton, savedTiles, saveTo } from './screen'
+import {
+  button,
+  closePanel,
+  downloadButton,
+  savedTiles,
+  saveTo,
+  queueButton,
+  openPart,
+} from './screen'
 
 // The real window and backend. Only yt-dlp is replaced, so YouTube is never contacted.
 let app: ElectronApplication
@@ -68,7 +77,7 @@ test('says what can be done after the bot check, and warns before the next reque
 
 test('starts the queue after a bot check only when the user wants to try it', async () => {
   await pasteLink(page, linkOf('works_00001'))
-  await button(page, 'Add to queue').click()
+  await queueButton(page).click()
   const links = [linkOf('works_00002'), linkOf('blocked_001')]
   await page.evaluate(
     (links) => (window as unknown as { grabmux: GrabmuxApi }).grabmux.addLinksToQueue({ links }),
@@ -78,15 +87,17 @@ test('starts the queue after a bot check only when the user wants to try it', as
   await expect(button(page, 'Try again')).toBeVisible()
   await closePanel(page)
 
-  await button(page, 'Start queue').click()
+  await button(page, 'Start all').click()
   await expect(problem()).toContainText('Grabmux has not asked YouTube again since then')
   await expect(problem()).toContainText('The queue stopped')
-  await expect(savedTiles(page)).toHaveCount(0)
+  await expect(await savedTiles(page)).toHaveCount(0)
   const before = ['read works_00001', 'read blocked_001']
   expect(asked()).toEqual(before)
 
+  await openPart(page, 'Downloading')
   await problem().getByRole('button', { name: 'Try again' }).click()
-  await expect(savedTiles(page)).toHaveCount(2)
+  await expect(await savedTiles(page)).toHaveCount(2)
+  await openPart(page, 'Downloading')
   // The check came back, and the queue stopped by itself. The first video was not read twice.
   await expect(problem()).toContainText('The queue stopped')
   await expect(problem()).not.toContainText('has not asked')
@@ -113,10 +124,15 @@ test('keeps the video and reminds of it, without asking YouTube anything', async
     .run(JSON.stringify(checks))
   database.close()
   await open()
+  const heard = await listen(page)
+  await openPart(page, 'Downloading')
   const due = page.getByRole('region', { name: 'Try 1 video from YouTube again?' })
   await expect(due.getByRole('button', { name: 'Remind me later' })).toBeVisible()
   await expect(due.getByRole('button', { name: 'Not now' })).toBeVisible()
   expect(asked()).toEqual(['read blocked_001'])
+
+  // It became due while Grabmux was closed.
+  await expect.poll(heard, { timeout: 20_000 }).toEqual(['needs_you'])
 
   await due.getByRole('button', { name: 'Try again' }).click()
   // YouTube refuses again, so the queue stops and offers the reminder once more.

@@ -8,7 +8,9 @@ Object.assign(globalThis, {
   grabmux: {
     onDownloadEvent: () => () => undefined,
     onQueueChange: () => () => undefined,
+    onSending: () => () => undefined,
     getPicture: () => Promise.resolve(null),
+    getCollections: () => Promise.resolve([]),
     getHistory: () => Promise.resolve(items),
     getFailed: () => Promise.resolve([]),
     getRemembered: () => Promise.resolve([]),
@@ -33,32 +35,50 @@ async function show(all: HistoryList) {
   useHistoryStore.setState({ items: all, view: WHOLE_HISTORY })
   await render(<Saved />)
 }
-const titles = () => screen.queryAllByLabelText(/^Open file: /).length
-async function choose(list: RegExp, option: string) {
-  await fireEvent.press(screen.getByRole('combobox', { name: list }))
+const titles = () => screen.queryAllByLabelText(/^Watch: /).length
+async function choose(option: string) {
+  await fireEvent.press(screen.getByRole('button', { name: /^Order and site/ }))
   await fireEvent.press(screen.getByRole('radio', { name: option }))
+  await fireEvent.press(screen.getByRole('button', { name: 'Done' }))
 }
 
-it('searches, filters and sorts a long history', async () => {
+it('filters and sorts a long history', async () => {
   const many = Array.from({ length: 12 }, (_, index) => saved(12 - index))
   await show([...many, saved(20, { videoId: 'vimeo:20', bytes: 1 })])
-  await fireEvent.changeText(screen.getByLabelText('Search saved videos'), 'kites 1')
-  expect(titles()).toBe(4)
-  await fireEvent.changeText(screen.getByLabelText('Search saved videos'), '')
-  await choose(/^Site/, 'Vimeo')
+  await choose('Vimeo')
   expect(titles()).toBe(1)
-  await choose(/^Site/, 'All sites')
-  await choose(/^Order/, 'Largest first')
-  expect(screen.getAllByLabelText(/^Open file: /)[0]).toHaveProp(
+  await choose('All sites')
+  await choose('Largest first')
+  expect(screen.getAllByLabelText(/^Watch: /)[0]).toHaveProp(
     'accessibilityLabel',
-    'Open file: Kites 12',
+    'Watch: Kites 12',
   )
+})
+
+it('finds saved videos by the words in the field for links', async () => {
+  const { useVideoStore } =
+    jest.requireActual<typeof import('@shared/ui/video-store')>('@shared/ui/video-store')
+  const { SearchPage } =
+    jest.requireActual<typeof import('@/pages/search-page')>('@/pages/search-page')
+  useHistoryStore.setState({ items: Array.from({ length: 12 }, (_, index) => saved(12 - index)) })
+  await render(<SearchPage />)
+  const field = screen.getByLabelText('Video link')
+  expect(titles()).toBe(0)
+  await fireEvent.changeText(field, 'kites 1')
+  expect(titles()).toBe(4)
+  expect(screen.getByRole('button', { name: 'More: Kites 12' })).toBeOnTheScreen()
+  await fireEvent.changeText(field, 'boats 1')
+  expect(titles()).toBe(0)
+  expect(screen.getByRole('button', { name: 'Search YouTube' })).toBeOnTheScreen()
+  await fireEvent.press(screen.getByRole('button', { name: 'Empty the field' }))
+  expect(useVideoStore.getState().link).toBe('')
+  expect(screen.getByRole('button', { name: 'Links from a text file' })).toBeOnTheScreen()
 })
 
 it('deletes a file only after a question that says what happens', async () => {
   words.deletedFile = 'It is deleted from this phone, and you cannot bring it back.'
   await show([saved(1), saved(2)])
-  expect(screen.queryByLabelText('Search saved videos')).toBeNull()
+  expect(screen.queryByRole('button', { name: /^Order and site/ })).toBeNull()
   const ask = async () => {
     await fireEvent.press(screen.getByRole('button', { name: 'More: Kites 1' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Delete file: Kites 1' }))
@@ -78,7 +98,7 @@ it('deletes a file only after a question that says what happens', async () => {
   await ask()
   items = [saved(2)]
   await fireEvent.press(screen.getByRole('button', { name: 'Delete the file' }))
-  await screen.findByLabelText('Open file: Kites 2')
+  await screen.findByLabelText('Watch: Kites 2')
   expect(deleteSavedFiles).toHaveBeenLastCalledWith({ id: 1 })
   expect(titles()).toBe(1)
   expect(within(screen.root!).queryByText('Kites 1')).toBeNull()

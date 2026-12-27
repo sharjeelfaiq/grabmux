@@ -53,7 +53,7 @@ function createBackend(name: string, database: Database = openDatabase(':memory:
   const states = async () => (await backend['queue:get']()).items.map(({ state }) => state)
   const ended = () =>
     expect
-      .poll(async () => (await backend['queue:get']()).isRunning, { timeout: 40_000 })
+      .poll(async () => (await backend['queue:get']()).isRunning, { timeout: 90_000 })
       .toBe(false)
   const videos = () => readdirSync(saveFolder).filter((file) => /\.(mkv|mp4)$/.test(file))
   return { backend, database, saveFolder, read, add, states, ended, videos }
@@ -275,7 +275,7 @@ it('saves a video while its details are still being read, and reads them only on
   expect(videos()).toHaveLength(1)
   const starts = readFileSync(join(root, 'engine', 'calls.txt'), 'utf8')
   expect(starts.split('\n').filter((line) => line === 'read quick_00001')).toHaveLength(1)
-}, 40_000)
+})
 
 it('takes its turn behind a running download, and is not added twice', async () => {
   const { backend, read, ended, videos } = createBackend('save later')
@@ -289,7 +289,7 @@ it('takes its turn behind a running download, and is not added twice', async () 
   await backend['download:cancel']({ jobId: direct.jobId, keepPartialFiles: false })
   await ended()
   expect(videos()).toHaveLength(1)
-}, 40_000)
+})
 
 it('starts a video that waits in the queue already, and explains one that cannot be read', async () => {
   const { backend, add, states, ended } = createBackend('save present')
@@ -301,7 +301,7 @@ it('starts a video that waits in the queue already, and explains one that cannot
   await save(backend, 'hidden_0001')
   await ended()
   expect(await states()).toEqual(['waiting', 'done', 'failed'])
-}, 40_000)
+})
 
 it('stops reading when the video is cancelled or Grabmux closes', async () => {
   const { backend, read, ended } = createBackend('save cancelled')

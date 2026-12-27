@@ -1,6 +1,7 @@
 import type { HistoryList, OpenAction, RememberedList, RequestInput } from '@shared/api'
 import { savedBytes, savedSizes } from '@platform/saving'
 import { SYSTEM } from '@platform/system'
+import { withShownTitle } from '@shared/video-name'
 import { toBase64 } from './base64'
 import type { HistoryStore } from './database/history'
 import type { RemovedRow } from './database/removed-rows'
@@ -12,7 +13,7 @@ type SavedOptions = Pick<
   'history' | 'pictures' | 'openFile' | 'showInFolder' | 'dragFile' | 'deleteFile'
 >
 
-const NOT_THERE = 'The file was moved, renamed or deleted.'
+export const NOT_THERE = 'The file was moved, renamed or deleted.'
 const NOT_FROM_HERE =
   'This entry came from another device, so Grabmux does not delete its file. Use Show in folder and delete it there.'
 const WHY_NOT: Record<Exclude<DeleteAnswer, 'deleted'>, string> = {
@@ -32,7 +33,8 @@ type Saved = ReturnType<HistoryStore['list']>[number]
 const filesOf = (item: Saved): { file: string }[] => item.files ?? [item]
 
 /** A video that was split is there as long as one of its files is. */
-async function withSizes(items: Saved[]): Promise<HistoryList> {
+async function withSizes(saved: Saved[]): Promise<HistoryList> {
+  const items = saved.map(withShownTitle)
   const sizes = await savedSizes(items.flatMap((item) => filesOf(item).map(({ file }) => file)))
   let next = 0
   return items.map((item) => {

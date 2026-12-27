@@ -30,7 +30,7 @@ export interface ShownList {
   entries: readonly ListEntry[]
 }
 
-/** Looks for new videos in the lists that the user keeps. Never by itself. */
+/** Looks for new videos in the lists that the user keeps. followed-lists.ts decides when. */
 export class KeptLists {
   /** Ends the look that is running. */
   private stopLook: RunningProgram['stop'] = () => Promise.resolve()
@@ -54,8 +54,8 @@ export class KeptLists {
     return this.list()
   }
 
-  change({ id, quality, folder }: RequestInput<'kept:change'>): KeptList[] {
-    this.options.kept.change(id, quality, folder)
+  change(wish: Omit<RequestInput<'kept:change'>, 'follow'>): KeptList[] {
+    this.options.kept.change(wish)
     return this.list()
   }
 

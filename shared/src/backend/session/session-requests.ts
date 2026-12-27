@@ -1,6 +1,6 @@
 import type { SessionReply } from '@shared/api'
 import type { SignInSite } from '@shared/sites'
-import type { BackendOptions } from '../options'
+import type { BackendOptions, ChosenFile } from '../options'
 
 type SessionOptions = Pick<BackendOptions, 'sessions'>
 
@@ -14,11 +14,18 @@ export const sessionState = async ({ sessions }: SessionOptions): Promise<Sessio
 export async function addSession(
   { sessions, pickSessionFile }: SessionOptions & Pick<BackendOptions, 'pickSessionFile'>,
   site: SignInSite,
-): Promise<SessionReply> {
+): Promise<{ reply: SessionReply; file: ChosenFile | null }> {
   const file = await pickSessionFile()
-  const problem = file ? await sessions.of(site).add(file) : null
+  const problem = file ? await sessions.of(site).add(file.path) : null
   const isAdded = file !== null && problem === null
-  return { saved: await sessions.saved(), isAdded, problem }
+  const reply = { saved: await sessions.saved(), isAdded, problem }
+  return isAdded ? { reply: { ...reply, file: file.name }, file } : { reply, file: null }
+}
+
+/** Answers with a problem or null. */
+export async function deleteChosenFile(file: ChosenFile | null): Promise<string | null> {
+  if (!file || (await file.delete().catch(() => false))) return null
+  return `Grabmux could not delete "${file.name}". ${file.byHand}`
 }
 
 export async function deleteSession(

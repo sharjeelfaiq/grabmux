@@ -20,6 +20,7 @@ import { migrations } from '@shared/backend/database/migrations'
 import { fillRows, type Places } from '../../../shared/tests/made-up-content'
 import { contentOf, expectedContent } from '../../../shared/tests/old-databases'
 import { startUpdateServer } from '../update-server'
+import { unfold } from '../window/screen'
 import {
   answerPicker,
   chooseFolder,
@@ -32,8 +33,10 @@ import {
   program,
   setup,
   uninstaller,
+  expectNoUpdate,
   updateFrom,
   updateItself,
+  wantsSignature,
 } from './installed'
 
 // Practises the update from one published version, with content like that of a user. The workflow
@@ -77,7 +80,7 @@ async function startAgain() {
 async function expectEverything() {
   const { app, page, version } = await openApp()
   expect(version).toBe(NEXT)
-  const unfinished = page.getByRole('region', { name: 'Unfinished downloads' })
+  const unfinished = await unfold(page, 'Unfinished downloads')
   await expect(unfinished).toContainText('Title of fff')
   await expect(unfinished.getByRole('button', { name: /^Continue/ })).toBeEnabled()
   const { history, session } = await page.evaluate(async () => {
@@ -155,7 +158,13 @@ test(`${FROM} updates itself, and everything is still there`, async () => {
   try {
     updateFrom(server.url)
     const { app, page } = await openApp()
-    await updateItself(app, page, NEXT)
+    if (wantsSignature()) {
+      await expectNoUpdate(page)
+      await app.close()
+      install(NEXT)
+    } else {
+      await updateItself(app, page, NEXT)
+    }
   } finally {
     server.close()
   }

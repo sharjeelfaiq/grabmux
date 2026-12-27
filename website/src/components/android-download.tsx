@@ -1,6 +1,6 @@
-import { Copied, Row, Rows, Steps, TextLink } from '@/components/parts'
+import { Copied, Row, Rows, Steps } from '@/components/parts'
+import { TellUs } from '@/components/tell-us'
 import type { AppFile } from '@/lib/releases'
-import { FEEDBACK_PAGE } from '@/lib/site'
 
 /** What to know about the Android app. Shown once its first version is published. */
 export function AndroidDownload({ app }: { app: AppFile }) {
@@ -12,8 +12,7 @@ export function AndroidDownload({ app }: { app: AppFile }) {
           <p>
             It was tested on virtual phones with test videos,{' '}
             <strong className="font-semibold">but on only one real phone so far</strong>. Some
-            things may not work on yours. Please{' '}
-            <TextLink href={FEEDBACK_PAGE}>say what happened</TextLink>.
+            things may not work on yours. <TellUs verb="Tell us" />
           </p>
         </Row>
         <Row level={3} id="android-install" name="Install it">

@@ -9,6 +9,9 @@ import { deleteWorkFolder, type MergedVideo } from './finish-video'
 import { placeOf } from './list-folder'
 import { fetchSubtitles, longestSuffix, saveSubtitles, subtitleResult } from './subtitles'
 
+/** For classify-failure.ts. */
+const NO_PHOTO = 'The site did not send the photo'
+
 /** Saves only what the user wants to have beside a video, and not the video itself. */
 export function saveFiles(request: DownloadRequest): DownloadRun {
   let stopped = false
@@ -40,6 +43,7 @@ export function saveFiles(request: DownloadRequest): DownloadRun {
         ...(await moveExtras({ request, extras }, place)),
       ]
       const [first, ...others] = files
+      if (!first && request.video.isPhoto) output ||= NO_PHOTO
       if (!first)
         return {
           status: 'failed',

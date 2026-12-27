@@ -1,5 +1,7 @@
+import { dirname } from 'node:path'
 import { z } from 'zod'
 import { runProgram } from '@platform/run-program'
+import { runWatched } from '../run-watched'
 import { openFile } from '../engines/file-formats'
 import type { JobLog } from '@platform/job-log'
 
@@ -108,7 +110,8 @@ export async function isDamagedInside(
 ): Promise<boolean> {
   for (const file of files) {
     let hasError = false
-    const program = runProgram({
+    const program = runWatched({
+      folder: dirname(file),
       file: ffmpeg,
       args: [
         ...['-nostdin', '-hide_banner', '-v', 'error', ...openFile(file)],

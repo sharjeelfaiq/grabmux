@@ -1,7 +1,9 @@
 import { PRESET_NAME_LENGTH } from '@shared/preset'
 import type { Choices } from '@shared/ui/choices'
 import { usePresets, type ChoicesFor, type NameForm } from '@shared/ui/preset-choices'
+import { View } from 'react-native'
 import { Button } from '../ui/button'
+import { Choice } from '../ui/choice'
 import { Stack, Wrap } from '../ui/layout'
 import { Alert, Status, Text } from '../ui/text'
 import { TextField } from '../ui/text-field'
@@ -37,6 +39,32 @@ export function PresetBar({ choices, ...about }: ChoicesFor & { choices: Choices
         <Status key={note}>{note}</Status>
       ))}
     </Stack>
+  )
+}
+
+/** The same behind Options, one line each. */
+export function PresetPicker({ choices, ...about }: ChoicesFor & { choices: Choices }) {
+  const { rows, none, notes, canSave, beginNaming, form } = usePresets(choices, about)
+  return (
+    <>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Preset">
+        {none && (
+          <Choice isChosen={none.isChosen} onChoose={none.choose}>
+            <Text>None</Text>
+          </Choice>
+        )}
+        {rows.map(({ id, name, isChosen, choose }) => (
+          <Choice key={id} isChosen={isChosen} onChoose={choose}>
+            <Text style={{ flex: 1 }}>{name}</Text>
+          </Choice>
+        ))}
+      </View>
+      {canSave && <Button onPress={beginNaming}>Save as preset</Button>}
+      {form && <Naming form={form} />}
+      {notes.map((note) => (
+        <Status key={note}>{note}</Status>
+      ))}
+    </>
   )
 }
 

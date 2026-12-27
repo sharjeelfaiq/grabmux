@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Video } from '../src/api'
-import { asOne, restText, postTitle } from '../src/ui/post'
+import { asOne, countItems, postTitle, restText } from '../src/ui/post'
 
 const size = (resolution: number, estimatedBytes: number | null) => ({
   resolution,
@@ -38,6 +38,24 @@ it('gives no size when one of them is not known, and no sound that one lacks', (
   const both = asOne([video({}), silent])
   expect(both.qualities[0]).toEqual(size(1080, null))
   expect(both).toMatchObject({ audio: null, audioM4a: { estimatedBytes: 8 } })
+})
+
+it('names the photos of a story, which have no quality', () => {
+  const photo = video({
+    id: 'instagram:stories/kites/2',
+    isPhoto: true,
+    qualities: [],
+    compatible: null,
+    audio: null,
+  })
+  const clip = video({ id: 'instagram:stories/kites/1' })
+  const story = { videos: [photo, clip, clip], photos: 0 }
+  expect(postTitle(story)).toBe('2 videos and 1 photo in this story')
+  expect(restText(story)).toBeNull()
+  expect(countItems([photo, photo])).toBe('2 photos')
+  // Those beside a photo keep their choices, also when the photo is the first one.
+  expect(asOne([photo, clip])).toBe(clip)
+  expect(asOne([photo, photo])).toBe(photo)
 })
 
 it('says that photos are left out', () => {

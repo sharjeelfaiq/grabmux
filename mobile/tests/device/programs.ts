@@ -91,6 +91,17 @@ test('stops a program and everything it started', async () => {
   check(Date.now() - start < 2000, 'It took longer than 2 seconds')
 })
 
+test('lets the player of YouTube reach no file, program or network', async () => {
+  const { qjs, ytDlp } = await engine.prepare(false)
+  const code = `
+    const outside = Object.getOwnPropertyNames(globalThis).filter((name) => /^(std|os|require|fetch|bjson)$/.test(name))
+    const tries = ['std', 'os', 'bjson', ${JSON.stringify(ytDlp)}].map((name) =>
+      import(name).then(() => 'yes', (error) => /could not load module/.test(error) ? 'no' : String(error)))
+    Promise.all(tries).then((answers) => console.log([...outside, ...answers].join()))`
+  const { lines } = await run({ file: qjs, args: ['-e', code] })
+  same(lines, ['no,no,no,no'], 'What it reached')
+})
+
 test('ends a program after its time limit', async () => {
   const { qjs } = await engine.prepare(false)
   const { reason, code } = await run({ file: qjs, args: ['-e', 'while (1) {}'], timeLimitMs: 300 })

@@ -10,6 +10,8 @@ export { APP_NAME, FEEDBACK_PAGE, REPORT_PAGE }
 export const ADDRESS = WEBSITE
 export const PROJECT = FEEDBACK_PAGE.slice(0, FEEDBACK_PAGE.indexOf('/issues/'))
 export const ALL_VERSIONS = `${PROJECT}/releases`
+/** Who made Grabmux. The footer of every page leads there. */
+export const MAKER = { name: 'Sharjeel Faiq', address: 'https://github.com/sharjeelfaiq' }
 /** Where questions about privacy and copyright go. The owner chose it in GM-075. */
 export const CONTACT = `${PROJECT}/issues`
 
@@ -57,11 +59,20 @@ export const ONLY_PC = isPcAhead ? ' For now, only on Windows.' : ''
 export const dayText = (date: string) =>
   new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date))
 
-interface PageFacts {
+/** What Grabmux is. The README and docs/launch use the same words (GM-414). */
+export const SENTENCE = `Grabmux is a free, open-source app for ${systems} that saves public ${hasMoreSites ? '' : 'YouTube '}videos you own or have permission to save.`
+export const DESCRIPTION = `${SENTENCE} No account and no ads.`
+
+/** The full address of a page, in the form that search engines shall use: without a slash at the end. */
+export const addressOf = (path: string) => (path === '/' ? ADDRESS : ADDRESS + path)
+
+export interface PageFacts {
   /** Without a slash at the end. The home page is "/". */
   path: string
   title: string
   description: string
+  /** The heading, for a page below another one. */
+  heading?: string
 }
 
 export function pageMetadata({ path, title, description }: PageFacts): Metadata {

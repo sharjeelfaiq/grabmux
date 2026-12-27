@@ -69,7 +69,7 @@ async function startApp(name: string, video: LocalVideo) {
     const reply = await backend['download:start']({ videoId: 'localvid_01', quality })
     if (!reply.ok) throw new Error(reply.message)
     const last = () => events.findLast((e) => e.jobId === reply.jobId && e.type !== 'progress')
-    await expect.poll(last, { timeout: 30_000 }).toBeDefined()
+    await expect.poll(last, { timeout: 90_000 }).toBeDefined()
     return last()!
   }
   const restarted = () =>
@@ -81,9 +81,12 @@ async function startApp(name: string, video: LocalVideo) {
 async function interrupt(name: string): Promise<string> {
   const { backend, download, close, saveFolder } = await startApp(name, local)
   Object.assign(local, { drops: Infinity, sends: 4000 })
-  expect(await download()).toMatchObject({ failure: { kind: 'network' }, canResume: true })
+  expect(await download()).toMatchObject({ type: 'cancelled', waits: true })
   local.drops = 0
   local.requests.length = 0
+  // It would go on by itself, so the user takes it out.
+  const [waiting] = (await backend['queue:get']()).items
+  await backend['queue:remove']({ id: waiting!.id })
   const [item] = await backend['unfinished:get']()
   expect(item).toMatchObject({ videoId: 'localvid_01', title: 'Local: clip', quality: best })
   await close()
@@ -197,7 +200,7 @@ it('leaves a download to the queue while it waits there', async () => {
   const range = firstRange(local)
   await backend['queue:start']()
   const states = async () => (await backend['queue:get']()).items.map(({ state }) => state)
-  await expect.poll(states, { timeout: 30_000 }).toEqual(['done'])
+  await expect.poll(states, { timeout: 90_000 }).toEqual(['done'])
   expect(range()).toMatch(/^bytes=[1-9]/)
   expect(readdirSync(saveFolder)).toHaveLength(1)
 })

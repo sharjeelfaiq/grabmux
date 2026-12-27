@@ -14,13 +14,14 @@ import {
   REPORT_PAGE,
 } from '@/lib/site'
 
-export const metadata = pageMetadata({
+const PAGE = {
   path: '/privacy',
-  title: 'Privacy - Grabmux',
+  title: 'Privacy: what Grabmux sends, and to whom',
   description: visitsId
     ? 'What this website and the Grabmux app do with data: no accounts, no telemetry, visits counted only if you allow it, and which servers are contacted.'
     : 'What this website and the Grabmux app do with data: no accounts, no cookies, no statistics and no telemetry, and which servers are contacted.',
-})
+}
+export const metadata = pageMetadata(PAGE)
 
 /** docs/security.md, Network contacts. */
 const SERVERS = [
@@ -53,7 +54,7 @@ const withSites = hasSites ? 'Grabmux' : isAndroidAhead ? 'the Android app' : nu
 export default function PrivacyPage() {
   return (
     <LegalPage
-      path="/privacy"
+      page={PAGE}
       title="Privacy"
       intro={
         visitsId

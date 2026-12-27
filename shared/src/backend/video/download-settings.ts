@@ -198,6 +198,7 @@ function settingsFor(
       }
     }
     case 'files':
+    case 'photo':
       return { args: [], container: null, expects: { video: false, audio: false } }
     case 'compatible':
       return {

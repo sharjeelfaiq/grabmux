@@ -176,6 +176,31 @@ FFmpeg changes only with a new version of Grabmux.
 6. Read the release notes of yt-dlp for changed options, a changed licence or new web
    addresses. Update [licences.md](licences.md) and [security.md](security.md) if needed.
 
+### What runs YouTube's player after Deno
+
+Its makers [said in 2026](https://deno.com/blog/cloudflare) that they repair Deno for one more year and then stop.
+yt-dlp [wants to decide](https://github.com/yt-dlp/yt-dlp/issues/17799) shortly before October 2027. It also accepts
+Node and QuickJS, and people are continuing Deno under other names. Grabmux has to choose before 07/01/2027.
+
+Tried on 12/27/2026 on Windows with yt-dlp's solver 0.9.0 and the real player of that day (2.8 MB). All gave the same
+answers:
+
+|                                               | Deno 2.9.9 | QuickJS-ng 0.19.0                      |
+| --------------------------------------------- | ---------- | -------------------------------------- |
+| Size of the program                           | 101 MB     | 2 MB                                   |
+| A player that it sees for the first time      | 1.0 s      | 6.3 s                                  |
+| A player that Grabmux has kept                | 0.4 s      | 0.4 s                                  |
+| Can the script reach files, programs, network | No         | Files and programs, as it is published |
+
+- **QuickJS is the plan**, because the phone uses it already and it is 50 times smaller. It is slower only for the first
+  video after YouTube has changed its player.
+- It must be built by us without the parts for files and programs, as `mobile/scripts/engine/build.sh` does. The
+  published program may not be used.
+- **Node** can be started with `--permission`, but yt-dlp's makers say that this blocks less than Deno does.
+- **Nothing changes yet.** Deno still gets repairs, and is what yt-dlp recommends. If yt-dlp chooses something with a
+  better protection, that comes first.
+- Whatever is chosen has to pass `desktop/tests/engine/player-walls.test.ts`.
+
 ### The kept player of YouTube
 
 `shared/src/backend/engines/keep-player.ts` holds a small plugin for yt-dlp, which Grabmux writes
@@ -234,6 +259,16 @@ changes `YoutubeClipIE._real_extract`, so that Grabmux gets the whole video and 
 `shared/src/backend/engines/age-limit.ts` stops yt-dlp from asking YouTube again as players that do not check the
 age. `mobile/tests/unit/age-limit.test.ts` runs the real yt-dlp with made-up answers. If it fails after an update, look
 for `_is_agegated` in yt-dlp's `extractor/youtube/_video.py`. The function must have no other use there.
+
+### Stories of Instagram
+
+`shared/src/backend/engines/read-stories.ts` stands in for yt-dlp's own reader (GM-324), because the request of that one
+fails: https://github.com/yt-dlp/yt-dlp/issues/17755. After each update of yt-dlp:
+
+1. Look whether `_real_extract` of `InstagramStoryIE` in `yt_dlp/extractor/instagram.py` still has
+   `/feed/reels_media/?reel_ids=`. Without it, the file does nothing, and yt-dlp's own reader is used again.
+2. Then try the story and the highlight of a public account with a sign-in. If both work, delete the file and its line in
+   `keep-player.ts`. The photos come from `say-public.ts`, so they stay.
 
 ### FFmpeg
 
@@ -442,11 +477,19 @@ added to `CHECKED`, and only add one that uses Python's own sockets.
 
 1. Choose the number. A fix changes the last part (1.3.1), a new feature the middle part
    (1.4.0). A number that was published is never used again.
-2. Set it: `npm version 1.4.0 --no-git-tag-version`.
-3. Update `.github/release-notes.md`. It becomes the text of the release page.
-4. Run every check in rule 16 of `AGENTS.md`, commit it on a branch, open a pull request and merge
+2. Go through [in-step.md](in-step.md). Every new function needs its place there, and a gap needs a ticket or a
+   reason. Both apps get a new function at nearly the same time: publish the Windows app and the Android
+   app within a few days of each other. If one has to wait, the release notes and the website name the
+   function only for the other one.
+3. Go through [the table in security.md](security.md#what-is-protected-and-how) for everything that changed since the
+   last version. A new way into Grabmux needs its line and its test. The checks in step 7 run these tests.
+4. In [reliability.md](reliability.md#survived), write the number of the version in place of "next". No count may be
+   smaller than that of the version before. The first change after the release adds a new line "next".
+5. Set it: `npm version 1.4.0 --no-git-tag-version`.
+6. Update `.github/release-notes.md`. It becomes the text of the release page.
+7. Run every check in rule 16 of `AGENTS.md`, commit it on a branch, open a pull request and merge
    it when "All checks" has passed.
-5. Get the new `main` and tag it:
+8. Get the new `main` and tag it:
 
    ```
    git switch main
@@ -460,14 +503,15 @@ added to `CHECKED`, and only add one that uses Python's own sockets.
    `gh run watch`. If it fails, nothing is published. Correct the fault, delete the tag with
    `git push --delete origin 1.4.0` and `git tag -d 1.4.0`, and tag again.
 
-6. Download the installer from the draft, compare its checksum with `SHA256SUMS.txt`, install
+9. Download the installer from the draft, compare its checksum with `SHA256SUMS.txt`, install
    it and save one video.
-7. On the draft's page, choose "Publish release" with "Set as the latest release" on.
-   Installed copies offer the new version the next time they start.
-8. Open Grabmux in the version before it, and check in Settings that it finds the new one.
-9. Check the website, as described [below](#after-each-release).
-
-10. Once Grabmux is in winget, [send the new version there](#winget) too.
+10. Sign it with `npm run sign-release -- 1.4.0`, as [windows-updates.md](windows-updates.md#sign-each-version) explains. While
+    the title of the draft says "NOT SIGNED YET", do not publish it.
+11. On the draft's page, choose "Publish release" with "Set as the latest release" on.
+    Installed copies offer the new version the next time they start.
+12. Open Grabmux in the version before it, and check in Settings that it finds the new one.
+13. Check the website, as described [below](#after-each-release).
+14. Once Grabmux is in winget, [send the new version there](#winget) too.
 
 Never change or delete the files of a published release. Installed copies need `latest.yml`
 and the installer, and the licences require the source files to stay there.
@@ -541,6 +585,7 @@ The first time, make the signing key as [android/signing.md](android/signing.md)
 1. Put the new number into `version` of `mobile/package.json` and run `npm install` there. Each part can
    go up to 99.
 2. Write what is new in `mobile/release-notes.md`, under "New in" and the number.
+   Write the number into [reliability.md](reliability.md#survived) as well, as for Windows.
 3. When everything is on `main`, get it and make the tag:
 
    ```
@@ -550,8 +595,9 @@ The first time, make the signing key as [android/signing.md](android/signing.md)
    git push origin android-1.0.0
    ```
 
-4. GitHub looks whether the commit is on `main`, runs all tests, builds and signs the app, looks into
-   it and makes a draft. This takes about half an hour.
+4. GitHub looks whether the commit is on `main`, runs all tests and builds the app. Then it waits for your yes, because
+   only then does it get the key. [android/signing.md](android/signing.md#say-yes-to-a-release) says what to look at first.
+   After that it signs the app, looks into it and makes a draft.
 5. Install the draft's `.apk` file on a phone over the version before it. Save one video.
 6. Publish the draft. **"Set as the latest release" stays off.**
 7. The website shows the new version a few minutes later. Look at https://grabmux.app/download.
@@ -567,9 +613,31 @@ repair the PCs that have it.
 
 1. If there is an earlier published release, edit it and turn on "Set as the latest release".
    New users then get that one, and installed copies are no longer offered the faulty one.
-2. Correct the fault and publish it with a higher number.
+2. Correct the fault and publish it with a higher number. Never put other files into a published version: GitHub refuses
+   it for [immutable ones](protect-main.md#protect-the-published-versions), and people could not tell what they have.
+
+## The first hour after a theft
+
+If somebody else may have been in the owner's GitHub account, or may have seen the Android key:
+
+1. **Lock them out.** On GitHub, under the settings of your own account: change the password, end all other sessions, and
+   delete every access token, SSH key and connected app that you do not need this minute. Make new recovery codes.
+2. **Stop releases.** In the repository under **Settings**, **Actions**, **General**, choose **Disable actions**. Delete
+   the secrets of the environment `release`.
+3. **Look what happened.** The security log of your account, the releases with their dates and files, the tags, the newest
+   commits on `main`, and the runs of "Release" and "Android release". Write down what is not yours before you change it.
+4. **Take a false version away.** Delete that release and its tag, and turn on "Set as the latest release" for the last
+   good Windows version. Compare the installer of that one with `SHA256SUMS.txt`.
+5. **Tell people.** [notice.json](#tell-everyone-about-a-problem) reaches both apps and the website. Say which version is
+   false, since when, and what to do. Say only what you know.
+6. **Then the rest**, the same day: the password of the mail account behind GitHub, and Vercel. If the Android key was
+   seen, [its page](android/signing.md#if-something-happens-to-it) says what follows, and
+   [the page of the Windows updates](windows-updates.md#if-something-happens-to-a-key) the same for those keys.
 
 ## Signing
+
+This is about the certificate that Windows knows. The signature of the updates is in
+[windows-updates.md](windows-updates.md).
 
 The installer is not signed, so there is nothing to renew. The owner decided on 2026-12-24 to
 leave it so for now (GM-054). Windows therefore warns about it, and the release page explains
@@ -658,11 +726,18 @@ false installer.
 ### Search engines
 
 Once, the owner adds `grabmux.app` to [Google Search Console](https://search.google.com/search-console)
-and [Bing Webmaster Tools](https://www.bing.com/webmasters), and gives both the address
-https://grabmux.app/sitemap.xml. Not done yet on 2026-12-25.
+(done on 2026-12-26) and [Bing Webmaster Tools](https://www.bing.com/webmasters), and gives both the
+address https://grabmux.app/sitemap.xml (open, GM-088).
 
 After that, look there once a month: at the pages that were left out, and in Google's
 [Security issues](https://support.google.com/webmasters/answer/9044101) report.
+
+If pages disappear from search or from AI answers, look first at what may keep their robots out:
+
+- https://grabmux.app/robots.txt lets everybody in.
+- In Vercel, the project has no firewall rules and no "Attack Mode". Looked at on 2026-12-27 with
+  `vercel api /v1/security/firewall/config/active` (GM-411). A rule against bots or AI bots there would
+  keep search out too.
 
 ## When a browser or search engine warns
 

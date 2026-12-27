@@ -14,7 +14,7 @@ export const LargeLines = ({ width }: { width: number }) => (
     width={width}
     height="100%"
     viewBox="58 0 284 420"
-    preserveAspectRatio="xMinYMax slice"
+    preserveAspectRatio="xMinYMax meet"
     style={{ position: 'absolute', bottom: 0 }}
   >
     <Path

@@ -12,7 +12,7 @@ import { create } from 'zustand'
 import { countVideos } from '@shared/count-videos'
 import type { Part } from '@shared/part'
 import { usualSubtitlesIn } from './choices'
-import { isDownloadRunning, useDownloadStore } from './download-store'
+import { isDownloadRunning, titleOf, useDownloadStore } from './download-store'
 import { useHistoryStore } from './history-store'
 import { countParts } from './part-choices'
 import { useUndoStore } from './undo-store'
@@ -44,6 +44,8 @@ interface QueueStore {
   /** Saves a video with the usual choices, without waiting until it was read. */
   saveLink: (link: string) => Promise<void>
   start: () => Promise<void>
+  /** Goes on with what was cut off, or only closes the message. */
+  endCutOff: (goesOn: boolean) => Promise<void>
   /** Downloads one that waits, although the connection can cost data. */
   allowData: (id: number) => Promise<void>
   move: (input: RequestInput<'queue:move'>) => Promise<void>
@@ -142,15 +144,19 @@ export const useQueueStore = create<QueueStore>((set) => {
     problem: null,
     load: () => change(() => grabmux.getQueue()),
     start,
+    endCutOff: (goesOn) => change(() => grabmux.endCutOff({ goesOn })),
 
     add: async (video, choice) => {
       const ask = () => grabmux.addToQueue({ videoId: video.id, ...choice })
-      if (await addKnown(ask, video.title)) await goOn()
+      if (await addKnown(ask, titleOf({ video, choice }))) await goOn()
     },
 
     addParts: async (video, choice, parts, start) => {
       const ask = () => grabmux.addToQueue({ videoId: video.id, ...choice, parts, start })
-      if ((await addKnown(ask, `${countParts(parts.length)} of ${video.title}`)) && !start) {
+      if (
+        (await addKnown(ask, `${countParts(parts.length)} of ${titleOf({ video, choice })}`)) &&
+        !start
+      ) {
         await goOn()
       }
     },

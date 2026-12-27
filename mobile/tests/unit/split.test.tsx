@@ -2,7 +2,7 @@ import type { HistoryList, Video } from '@shared/api'
 import { chosenIn } from '@shared/ui/choices'
 import { useVideoStore } from '@shared/ui/video-store'
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { MoreChoices } from '@/components/more-choices'
+import { SplitPicker } from '@/components/split-picker'
 
 // How a video is split is tested in desktop/tests/engine/split.test.ts, and the choice in desktop/tests/unit.
 const quality = { resolution: 1080, label: '1080p', estimatedBytes: null }
@@ -16,7 +16,7 @@ const video: Video = {
   ],
 }
 const Step = ({ of = video }: { of?: Video }) => (
-  <MoreChoices video={of} choices={useVideoStore()} />
+  <SplitPicker video={of} choices={useVideoStore()} />
 )
 const press = (role: 'switch' | 'checkbox' | 'button', name: string | RegExp) =>
   fireEvent.press(screen.getByRole(role, { name }))

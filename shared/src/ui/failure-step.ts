@@ -1,8 +1,10 @@
 import './grabmux'
 import type { RequestInput } from '@shared/api'
-import { asksForPassword, FAILURES, type Failure } from '@shared/failures'
+import { asksForPassword, explain, FAILURES, type Failure } from '@shared/failures'
+import { hasSignIn } from '@shared/sites'
 import { create } from 'zustand'
 import { keepAndRemind, tryAgain, type NextStep } from './bot-check'
+import { signInOf } from './sign-in'
 import { startText, usePlannedStore, waitLabel } from './planned-store'
 
 /** What the button of a failure can do. */
@@ -13,6 +15,39 @@ interface FailureActions {
   onUpdate: () => void
   /** Present when both streams were kept. */
   onMergeAgain?: () => void
+}
+
+/** Opens the log and the ways to tell about a problem. */
+export const LOG_AND_REPORT = 'Log and report'
+
+/** What both apps show about a problem. More buttons can follow. */
+export interface FailureReportProps {
+  failure: Failure
+  message: string
+  note?: string
+  step?: NextStep
+  /** Beside a main step that waits. */
+  again?: NextStep
+  onSignedIn: () => void
+}
+
+/** What stands in it besides the message. */
+export function reportParts(failure: Failure) {
+  const { title, next } = explain(failure.kind, failure.site)
+  const site = failure.site ?? 'youtube'
+  const canSignIn = failure.signIn && hasSignIn(site)
+  return {
+    title,
+    /** Another folder may help. */
+    asksForFolder: next === 'continue',
+    isBotCheck: failure.kind === 'bot-check',
+    signIn: canSignIn
+      ? {
+          site,
+          label: failure.signIn === 'none' ? `Use ${signInOf(site)}` : 'Replace the sign-in',
+        }
+      : null,
+  }
 }
 
 export type { NextStep } from './bot-check'

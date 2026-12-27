@@ -32,9 +32,9 @@ describe('the address of a proxy', () => {
     const proxy = { ...readProxy('socks5://office:1080')!, user: 'eva', password: 'a@b:c/d "e"' }
     const url = proxyUrl(proxy)
     expect(url).toBe('socks5h://eva:a%40b%3Ac%2Fd%20%22e%22@office:1080')
-    const line = `[debug] Proxy map: {'all': '${url}'} for https://www.tiktok.com/@name/video/1`
+    const line = `[debug] Proxy map: {'all': '${url}'} for https://www.tiktok.com/@name/video/7300000000000000001`
     expect(hidePrivateText(line)).toBe(
-      "[debug] Proxy map: {'all': 'socks5h://...@office:1080'} for https://www.tiktok.com/@name/video/1",
+      "[debug] Proxy map: {'all': 'socks5h://...@office:1080'} for https://www.tiktok.com/@/video/7300000000000000001",
     )
   })
 })

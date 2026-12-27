@@ -2,18 +2,22 @@ import type { AppUpdateStatus, DownloadEvent, QueueState, StartReply } from '@sh
 import type { Handlers } from './answer-request'
 import { ConnectionGuard } from './connection'
 import { Downloads } from './downloads/downloads'
+import type { Job } from './downloads/job'
 import { deleteUnfinished, listUnfinished } from './downloads/unfinished-files'
 import { Logs } from './logs'
 import { FailedVideos } from './failed-videos'
-import { downloadNotice, holdNotice, queueNotice, type Notice } from './notices'
+import { downloadNotice, holdNotice, queueNotice } from './notices'
 import type { BackendOptions } from './options'
 import type { QueueRun } from './queue/queue-parts'
+import { QueueRequests } from './queue/queue-requests'
 import { VideoQueue } from './queue/video-queue'
-import { ListRequests } from './reading/list-requests'
+import { FollowedLists } from './reading/followed-lists'
 import { Readings } from './reading/readings'
 import { VideoLists } from './reading/video-lists'
+import { VideoTexts } from './reading/video-texts'
 import { SavedVideos } from './saved-videos'
 import { StayAwake } from './stay-awake'
+import { Teller } from './teller'
 import { changeSettings, takeCopiedLink } from './user-settings'
 
 export type { BackendOptions } from './options'
@@ -24,28 +28,41 @@ type Answer<N extends keyof Handlers> = Handlers[N]
  * Joins the parts that do the work, and answers every request with one of them. A new request needs
  * one line here. What it does belongs into a part.
  */
-export class Backend extends ListRequests implements Handlers {
+export class Backend extends QueueRequests implements Handlers {
   /** Aborted when Grabmux closes. Nothing starts after that. */
   private readonly closing = new AbortController()
   private readonly logs: Logs
   readonly readings: Readings
+  readonly texts: VideoTexts
   protected readonly lists: VideoLists
-  private readonly downloads: Downloads
+  protected readonly followed: FollowedLists
+  protected readonly downloads: Downloads
   private readonly guard: ConnectionGuard
   private readonly awake: StayAwake
   readonly queue: VideoQueue
   private readonly saved: SavedVideos
   private readonly failed: FailedVideos
+  private readonly teller: Teller
 
   constructor(options: BackendOptions) {
     super(options)
     const { signal } = this.closing
     this.failed = new FailedVideos(options)
+    this.teller = new Teller(options)
     this.logs = new Logs(options, (log) => this.failed.logFile(log))
     this.awake = new StayAwake(options.keepAwake)
     this.guard = new ConnectionGuard(options, () => void this.connectionChanged())
     this.readings = new Readings(options, this.logs, signal)
+    this.texts = new VideoTexts(options, this.logs, this.readings)
     this.lists = new VideoLists(options, this.logs, this.readings, signal)
+    this.followed = new FollowedLists(
+      options,
+      this.lists.kept,
+      () => this.queue,
+      this.guard,
+      this.teller.tell,
+      () => this.queueChanged(this.queue.state()),
+    )
     this.downloads = new Downloads(
       options,
       this.logs,
@@ -54,6 +71,7 @@ export class Backend extends ListRequests implements Handlers {
       (videoId) => this.readings.again(videoId),
       () => this.updateAwake(),
       (title, event) => this.downloadEnded(title, event),
+      (job, isQueued) => this.internetLost(job, isQueued),
     )
     this.queue = new VideoQueue(
       options,
@@ -64,14 +82,22 @@ export class Backend extends ListRequests implements Handlers {
       signal,
       (state) => this.queueChanged(state),
       (run) => this.queueEnded(run),
-      () => this.notify(holdNotice(this.guard.isTimeOver)),
-      (notice) => this.notify(notice),
+      () => this.teller.tell(holdNotice(this.guard)),
+      this.teller.tell,
     )
     this.saved = new SavedVideos(options, this.failed)
     options.pictures.prune()
   }
 
   'video:details': Answer<'video:details'> = (input) => this.readings.readForPage(input)
+
+  'text:get': Answer<'text:get'> = (input) => this.texts.getForPage(input)
+  'text:stop': Answer<'text:stop'> = async () => {
+    this.texts.stop()
+    return null
+  }
+  'text:copy': Answer<'text:copy'> = (input) => this.texts.copy(input)
+  'text:save': Answer<'text:save'> = (input) => this.texts.save(input)
 
   'download:start': Answer<'download:start'> = async (input): Promise<StartReply> => {
     const known = this.readings.find(input.videoId)
@@ -113,30 +139,6 @@ export class Backend extends ListRequests implements Handlers {
     return this['unfinished:get']()
   }
 
-  'queue:get': Answer<'queue:get'> = async () => this.queue.state()
-  'queue:add': Answer<'queue:add'> = async (input) => this.queue.additions.add(input)
-  'queue:add-links': Answer<'queue:add-links'> = async (input) =>
-    this.queue.additions.addLinks(input)
-  'queue:add-list': Answer<'queue:add-list'> = async (input) => this.queue.additions.addList(input)
-  'queue:add-post': Answer<'queue:add-post'> = async (input) => this.queue.additions.addPost(input)
-  'queue:save-link': Answer<'queue:save-link'> = async (input) =>
-    this.queue.additions.saveLink(input)
-  'queue:start': Answer<'queue:start'> = async () => this.queue.start()
-  'queue:schedule': Answer<'queue:schedule'> = async (input) => this.queue.plan(input)
-  'queue:remind': Answer<'queue:remind'> = async (input) => this.queue.remind(input)
-  'planned:add': Answer<'planned:add'> = async (input) => this.queue.planned.wait(input)
-  'planned:remove': Answer<'planned:remove'> = async ({ videoId }) =>
-    this.queue.planned.remove(videoId)
-  'queue:allow-data': Answer<'queue:allow-data'> = async (input) => this.queue.allowData(input)
-  'queue:move': Answer<'queue:move'> = async (input) => this.queue.move(input)
-  'queue:group': Answer<'queue:group'> = (input) => this.queue.changeGroup(input)
-  'queue:video': Answer<'queue:video'> = async ({ id }) => this.queue.video(id)
-  'queue:change': Answer<'queue:change'> = async (input) => this.queue.change(input)
-  'queue:restore': Answer<'queue:restore'> = async () => this.queue.restore()
-  'queue:remove': Answer<'queue:remove'> = async (input) => this.queue.remove(input)
-  'queue:retry': Answer<'queue:retry'> = async (input) => this.queue.retry(input)
-  'queue:cancel': Answer<'queue:cancel'> = (input) => this.queue.cancel(input)
-
   'history:get': Answer<'history:get'> = () => this.saved.list()
   'history:open': Answer<'history:open'> = (input) => this.saved.openFromList(input)
   'history:remove': Answer<'history:remove'> = ({ id }) => this.saved.remove(id)
@@ -172,6 +174,10 @@ export class Backend extends ListRequests implements Handlers {
       const problem = 'A video is downloading. Install the new version when it has finished.'
       return { ...appUpdates.status(), problem }
     }
+    if (this.options.sending.isMoving) {
+      const problem = 'A video is being sent. Install the new version when it has arrived.'
+      return { ...appUpdates.status(), problem }
+    }
     if (appUpdates.status().isReady) {
       // Nothing can start any more, so the restart cannot stop a download.
       if (!this.options.systemEndsApp) await this.stopEverything()
@@ -190,7 +196,7 @@ export class Backend extends ListRequests implements Handlers {
     return this.downloads.isRecording
   }
 
-  /** Of the video that is being saved now. */
+  /** Of what is being saved. */
   get currentTitle(): string | undefined {
     return this.downloads.current?.title ?? this.queue.runningTitle
   }
@@ -212,15 +218,26 @@ export class Backend extends ListRequests implements Handlers {
     this.guard.setTimeOver(isOver)
   }
 
+  /** The user is back, or the device has slept. So the internet may be back too. */
+  lookForInternet(): void {
+    this.guard.lookNow()
+  }
+
   /** When Grabmux looks again for a stream that has not started yet. */
   get nextLook(): number | undefined {
     return this.queue.planned.nextLook
   }
 
+  /** When Grabmux looks for new videos in the lists of the user. */
+  get nextCheck(): number | undefined {
+    return this.followed.nextLook
+  }
+
   /** Android has called Grabmux because it is time. Answers whether there is work. */
   startPlanned(): boolean {
     this.queue.look()
-    return this.isDownloading || this.queue.planned.needsDevice
+    this.followed.look(true)
+    return this.isDownloading || this.queue.planned.needsDevice || this.followed.isLooking
   }
 
   /** Stops every outside program for good. Partial files stay for later. */
@@ -228,12 +245,15 @@ export class Backend extends ListRequests implements Handlers {
     this.closing.abort()
     this.guard.close()
     this.queue.close()
+    this.followed.close()
+    this.texts.stop()
     await Promise.all([
       this.readings.close(),
       this.lists.close(),
       this.lists.kept.stop(),
       this.queue.stopReading(),
       this.downloads.stopForLater(),
+      this.options.sending.close(),
     ])
     this.updateAwake()
     await this.options.sessions.cleanUp().catch(() => undefined)
@@ -251,30 +271,36 @@ export class Backend extends ListRequests implements Handlers {
     this.queue.goOn()
   }
 
+  /** Answers whether this one waits for the internet. The queue takes one that was started without it. */
+  private internetLost(job: Job, isQueued: boolean): boolean {
+    if (!this.guard.lose(job.details.id)) return false
+    if (!isQueued) this.queue.additions.wait({ ...job, readAt: Date.now() }, job)
+    return true
+  }
+
   private queueChanged(state: QueueState): void {
     this.updateAwake()
-    this.options.sendQueue(state)
+    this.options.sendQueue({ ...state, follow: this.followed.state })
   }
 
   private queueEnded(run: QueueRun): void {
-    this.notify(queueNotice(run))
+    this.teller.tell(this.followed.notice(run) ?? queueNotice(run), run.isQuiet)
   }
 
   private downloadEnded(title: string, event: DownloadEvent): void {
     // The queue has one notification for all its videos.
-    if (event.jobId !== this.queue.jobId) this.notify(downloadNotice(title, event))
+    if (event.jobId !== this.queue.jobId) this.teller.tell(downloadNotice(title, event))
   }
 
-  private notify(notice: Notice | undefined): void {
-    if (notice && this.options.settings.get().notifications) this.options.notify(notice)
-  }
-
-  /** After everything that can start or end a download. */
+  /** After each start and end. */
   private updateAwake(): void {
     const isOpen = !this.closing.signal.aborted
+    if (isOpen) this.queue.cutOff.note()
     this.awake.update({
-      isWorking: isOpen && (this.isDownloading || this.queue.needsDevice),
+      isWorking:
+        isOpen && (this.isDownloading || this.queue.needsDevice || this.followed.isLooking),
       isWaiting: isOpen && this.queue.isWaiting,
+      isLost: this.guard.isLost,
     })
   }
 }

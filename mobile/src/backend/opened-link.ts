@@ -1,3 +1,4 @@
+import { targetIn } from '@shared/send-address'
 import { cleanLink, linkFromAddress } from '@shared/video-link'
 
 /**
@@ -5,6 +6,8 @@ import { cleanLink, linkFromAddress } from '@shared/video-link'
  * can have words around the link, such as the title.
  */
 export function linkIn(text: string): string | undefined {
+  // The camera has read the code on the PC. The page asks the user before anything is sent.
+  if (targetIn(text)) return text
   const named = linkFromAddress(text)
   if (named) return named
   if (/^grabmux:/i.test(text)) return undefined

@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import type { ComponentType } from 'react'
 import { startBackend } from '@/backend/start-backend'
 import '../native/engine'
+import { linkField } from './screens'
 
 // The rules are the same in both apps, see desktop/tests/unit/video-sites.test.ts. This is about the
 // field on the phone.
@@ -26,7 +27,7 @@ it('asks for the password of a video, and again when it was wrong', async () => 
   const read = jest.spyOn(grabmux, 'readDetails').mockResolvedValue(failed('password'))
   await render(<App />)
   const link = 'https://vimeo.com/900000001'
-  const paste = screen.getByLabelText('Video link')
+  const paste = await linkField()
   await act(async () => void (await fireEvent.changeText(paste, link)))
   expect(await screen.findByText('This video has a password')).toBeOnTheScreen()
   const send = () => screen.getByRole('button', { name: 'Read the video' })

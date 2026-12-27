@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { contentSecurityPolicy, secureWebPreferences } from '../../src/main/security'
+import type { Session } from 'electron'
+import {
+  contentSecurityPolicy,
+  denyPermissions,
+  secureWebPreferences,
+} from '../../src/main/security'
 
 describe('window safety settings', () => {
   it('isolates and sandboxes the page', () => {
@@ -16,7 +21,29 @@ describe('window safety settings', () => {
     expect(policy).toContain("default-src 'none'")
     expect(policy).toContain("script-src 'self';")
     expect(policy).toContain("connect-src 'none'")
+    // Only the videos of the history, see saved-files.test.ts.
+    expect(policy).toContain("media-src 'self' saved:;")
     expect(policy).not.toContain('unsafe')
+  })
+
+  it('lets the page list the loudspeakers, and use nothing else', () => {
+    type Check = Parameters<Session['setPermissionCheckHandler']>[0]
+    type Request = Parameters<Session['setPermissionRequestHandler']>[0]
+    let check: Check = null
+    let request: Request = null
+    denyPermissions({
+      setPermissionCheckHandler: (handler: Check) => void (check = handler),
+      setPermissionRequestHandler: (handler: Request) => void (request = handler),
+    } as Session)
+    const may = (permission: string, mediaType?: string) =>
+      check!(null, permission as 'media', '', { mediaType } as never)
+    expect(may('media', 'audio')).toBe(true)
+    expect(may('media', 'video')).toBe(false)
+    expect(may('geolocation')).toBe(false)
+    // Without a yes to this, no page hears anything through a microphone.
+    const answers: boolean[] = []
+    request!(null as never, 'media', (isAllowed) => answers.push(isAllowed), {} as never)
+    expect(answers).toEqual([false])
   })
 
   it('opens only the development server socket during development', () => {

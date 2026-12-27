@@ -1,25 +1,48 @@
 import type { BrowserWindow } from 'electron'
+import type { WhenClosed } from '@shared/api'
 
 interface Work {
   readonly isDownloading: boolean
   stopEverything(): Promise<void>
 }
 
-/** Asks before a download is lost, and stops all programs before the window closes. */
+/** 'stay' goes back to the window, as if nothing had been pressed. */
+export type CloseAnswer = 'hide' | 'exit' | 'stay'
+
+interface Wishes {
+  /** What Settings say about the close button. */
+  whenClosed: () => WhenClosed
+  ask: () => Promise<CloseAnswer>
+}
+
+/**
+ * Asks what the close button means, unless the user has said it for good, and stops all programs
+ * before the window closes. Answers with a function that ends Grabmux without this question. A
+ * running download is always asked about.
+ */
 export function askBeforeClosing(
-  window: Pick<BrowserWindow, 'on' | 'close'>,
+  window: Pick<BrowserWindow, 'on' | 'close' | 'hide'>,
   work: Work,
-  confirm: () => Promise<boolean>,
-): void {
+  { whenClosed, ask }: Wishes,
+): () => void {
   let state: 'open' | 'asking' | 'ready' = 'open'
+  let isLeaving = false
+  const answer = async (): Promise<CloseAnswer> => {
+    const wish = isLeaving ? 'exit' : whenClosed()
+    if (wish === 'hide') return wish
+    return wish === 'ask' || work.isDownloading ? ask() : wish
+  }
   window.on('close', (event) => {
     if (state === 'ready') return
     event.preventDefault()
     if (state === 'asking') return
     state = 'asking'
     void (async () => {
-      if (work.isDownloading && !(await confirm())) {
+      const wish = await answer().catch(() => 'stay' as const)
+      if (wish !== 'exit') {
         state = 'open'
+        isLeaving = false
+        if (wish === 'hide') window.hide()
         return
       }
       await work.stopEverything().catch(() => undefined)
@@ -27,19 +50,32 @@ export function askBeforeClosing(
       window.close()
     })()
   })
+  return () => (isLeaving = true)
 }
 
-/** What the user is asked then. */
-export const closeQuestion = (isRecording: boolean) =>
-  isRecording
-    ? {
-        message: 'A live stream is being recorded.',
-        detail:
-          'If you close Grabmux now, the recording ends and Grabmux saves it before it closes.',
-        buttons: ['Keep recording', 'Save and close'],
-      }
-    : {
-        message: 'A download is still running.',
-        detail: 'If you close Grabmux now, the download stops. You can continue it next time.',
-        buttons: ['Keep downloading', 'Stop and close'],
-      }
+const ANSWERS: CloseAnswer[] = ['hide', 'exit', 'stay']
+export const answerOf = (button: number): CloseAnswer => ANSWERS[button] ?? 'stay'
+
+/** What the user is asked then. The buttons stand in the order of the answers. */
+export const closeQuestion = (work: 'none' | 'download' | 'recording') => ({
+  ...{
+    none: {
+      message: 'Keep Grabmux running?',
+      detail:
+        'In the background it can still record a planned stream or start downloads at the time that you chose. You find it with the hidden icons beside the clock.',
+    },
+    download: {
+      message: 'A download is still running.',
+      detail:
+        'In the background it goes on. If you exit, it stops, and you can continue it next time.',
+    },
+    recording: {
+      message: 'A live stream is being recorded.',
+      detail:
+        'In the background the recording goes on. If you exit, it ends, and Grabmux saves it first.',
+    },
+  }[work],
+  buttons: ['Keep running', 'Exit', 'Cancel'],
+  defaultId: 0,
+  cancelId: 2,
+})

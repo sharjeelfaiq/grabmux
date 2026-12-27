@@ -21,6 +21,7 @@ const api = {
   startDownload: vi.fn<GrabmuxApi['startDownload']>(),
   addLinksToQueue: vi.fn(() => Promise.resolve({ queue, added: 1, repeated: 0 })),
   startQueue: vi.fn(() => Promise.resolve(queue)),
+  getCollections: () => Promise.resolve([]),
   getHistory: vi.fn<GrabmuxApi['getHistory']>(),
   getFailed: vi.fn<GrabmuxApi['getFailed']>(),
   removeFailed: vi.fn<GrabmuxApi['removeFailed']>(() => Promise.resolve([])),

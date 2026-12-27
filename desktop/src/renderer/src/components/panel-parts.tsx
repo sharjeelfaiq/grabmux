@@ -33,9 +33,7 @@ interface SimpleProps {
 export function Simple({ title, isWaiting, children, footer }: SimpleProps) {
   return (
     <Panel label={title} onClose={closePanel} footer={footer}>
-      <PanelTitle title={title}>
-        <Button onClick={closePanel}>Close</Button>
-      </PanelTitle>
+      <PanelTitle title={title} onClose={closePanel} />
       {isWaiting && <WaitingLine />}
       <BackToResults />
       {children}
@@ -54,9 +52,9 @@ export function Footer({ note, children }: { note?: ReactNode; children: ReactNo
           {problem}
         </p>
       )}
-      <SaveFolderLine />
       {note}
-      <div className="flex flex-wrap gap-2">{children}</div>
+      <div className="flex flex-wrap items-center gap-2">{children}</div>
+      <SaveFolderLine />
     </>
   )
 }

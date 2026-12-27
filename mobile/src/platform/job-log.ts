@@ -10,7 +10,7 @@ export class JobLog {
   private timer: ReturnType<typeof setTimeout> | undefined
   /** Each write waits for the one before, so that the lines keep their order. */
   private written: Promise<void>
-  private isClosed = false
+  isOpen = true
 
   constructor(
     readonly path: string,
@@ -25,13 +25,13 @@ export class JobLog {
   }
 
   write(line: string): void {
-    if (this.isClosed) return
+    if (!this.isOpen) return
     this.waiting += `${hidePrivateText(line, this.words)}\n`
     this.timer ??= setTimeout(() => this.save(), WRITE_EVERY_MS)
   }
 
   close(): Promise<void> {
-    this.isClosed = true
+    this.isOpen = false
     clearTimeout(this.timer)
     this.save()
     return this.written

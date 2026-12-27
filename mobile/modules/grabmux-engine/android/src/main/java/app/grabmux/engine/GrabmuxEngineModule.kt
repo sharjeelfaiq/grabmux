@@ -40,6 +40,7 @@ class GrabmuxEngineModule : Module() {
     )
   }
   private val connections by lazy { Connections(context) { sendEvent("onConnection", mapOf("connection" to it)) } }
+  private val headphones by lazy { Headphones(context) { sendEvent("onHeadphonesOut") } }
   private val picking by lazy { Picking(context) }
 
   private suspend fun <T> inBackground(work: () -> T): T = withContext(Dispatchers.IO) { work() }
@@ -48,15 +49,19 @@ class GrabmuxEngineModule : Module() {
     Name("GrabmuxEngine")
     Events(
       "onOutput", "onExit", "onCancelWork", "onWorkTimeOver", "onOpened", "onDownloadBytes", "onInstallProblem",
-      "onConnection", "onAlarm", "onReminder",
+      "onConnection", "onAlarm", "onReminder", "onHeadphonesOut",
     )
 
     OnCreate {
+      Crashes.watch(context)
       WorkService.onCancel = { sendEvent("onCancelWork") }
       WorkService.onTimeOver = { sendEvent("onWorkTimeOver") }
       QueueAlarm.onAlarm = { mayStart -> sendEvent("onAlarm", mapOf("mayStart" to mayStart)) }
       QueueAlarm.onReminder = { sendEvent("onReminder") }
     }
+
+    // Work that began behind another app could not be handed over then.
+    OnActivityEntersForeground { if (WorkService.isWanted) TransferJob.offer(context) }
 
     // Programs
     AsyncFunction("prepare") Coroutine { repair: Boolean -> inBackground { engine.prepare(repair) } }
@@ -88,6 +93,11 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("makeFolder") Coroutine { path: String -> inBackground { Files.makeFolder(path) } }
     AsyncFunction("move") Coroutine { from: String, to: String -> inBackground { Files.move(from, to) } }
     AsyncFunction("copy") Coroutine { from: String, to: String -> inBackground { Files.copy(from, to) } }
+    // The database is opened before anything can wait.
+    Function("sizeNow") { path: String -> File(path).takeIf { it.isFile }?.length()?.toDouble() }
+    Function("moveNow") { from: String, to: String -> Files.move(from, to) }
+    Function("copyNow") { from: String, to: String -> Files.copy(from, to) }
+    Function("removeNow") { path: String -> if (File(path).exists()) Files.remove(path) }
     AsyncFunction("remove") Coroutine { path: String -> inBackground { Files.remove(path) } }
     AsyncFunction("cut") Coroutine { path: String, bytes: Double ->
       inBackground { Files.cut(path, bytes.toLong()) }
@@ -126,6 +136,12 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("deleteSaved") Coroutine { uri: String, savedAt: Double ->
       inBackground { savedFiles.delete(uri, savedAt) }
     }
+    AsyncFunction("renameSaved") Coroutine { uri: String, savedAt: Double, name: String ->
+      inBackground { savedFiles.rename(uri, savedAt, name) }
+    }
+    AsyncFunction("savedBeside") Coroutine { uri: String, start: String ->
+      inBackground { savedFiles.beside(uri, start) }
+    }
     AsyncFunction("describeFolder") Coroutine { tree: String -> inBackground { saving.folder(tree) } }
     AsyncFunction("openVideo") { uri: String, type: String -> saving.open(uri, type) }.runOnQueue(Queues.MAIN)
     AsyncFunction("shareVideo") { uri: String, type: String -> saving.share(uri, type) }.runOnQueue(Queues.MAIN)
@@ -146,7 +162,7 @@ class GrabmuxEngineModule : Module() {
       picking.ask(appContext.throwingActivity, Picking.FOLDER, promise, saving::keep)
     }.runOnQueue(Queues.MAIN)
     AsyncFunction("pickFile") { promise: Promise ->
-      picking.ask(appContext.throwingActivity, Picking.FILE, promise) { picking.copy(it) }
+      picking.ask(appContext.throwingActivity, Picking.FILE, promise, picking::chosen)
     }.runOnQueue(Queues.MAIN)
     AsyncFunction("pickText") { most: Int, promise: Promise ->
       picking.ask(appContext.throwingActivity, Picking.FILE, promise) { picking.text(it, most) }
@@ -179,22 +195,28 @@ class GrabmuxEngineModule : Module() {
       QueueAlarm.isOpening = false
       WorkService.stop(context)
     }
-    AsyncFunction("setAlarm") { at: Double?, title: String, reminder: String, body: String ->
-      QueueAlarm.set(context, at, title, reminder, body)
+    AsyncFunction("setAlarm") { at: Double?, title: String, reminder: String, body: String, sound: String? ->
+      QueueAlarm.set(context, at, title, reminder, body, sound)
     }
-    AsyncFunction("setReminder") { at: Double?, title: String, body: String ->
-      QueueAlarm.setReminder(context, at, title, body)
+    AsyncFunction("setReminder") { at: Double?, title: String, body: String, sound: String? ->
+      QueueAlarm.setReminder(context, at, title, body, sound)
     }
     AsyncFunction("showWaiting") { text: String? -> Notices.showWaiting(context, text) }
     Function("isWoken") { QueueAlarm.isOpening }
+    AsyncFunction("lastEnd") Coroutine { -> inBackground { LastEnd.read(context) } }
     AsyncFunction("canStartOnTime") { QueueAlarm.canBeExact(context) }
     AsyncFunction("askToStartOnTime") { QueueAlarm.askForExact(context) }.runOnQueue(Queues.MAIN)
-    AsyncFunction("notify") { title: String, body: String, page: String ->
-      Notices.show(context, title, body, page)
+    AsyncFunction("notify") { title: String, body: String, page: String, sound: String? ->
+      Notices.show(context, title, body, page, sound)
     }
+    AsyncFunction("playSound") { sound: String -> Sounds.play(context, sound) }
+    AsyncFunction("openNoticeSettings") { Notices.openSettings(context) }.runOnQueue(Queues.MAIN)
 
     // Whether the connection costs data, only while the user wants downloads to wait
     AsyncFunction("watchConnection") { isWanted: Boolean -> connections.watch(isWanted) }.runOnQueue(Queues.MAIN)
+
+    // Only while a saved video is watched
+    AsyncFunction("watchHeadphones") { isWanted: Boolean -> headphones.watch(isWanted) }.runOnQueue(Queues.MAIN)
 
     // The proxy and IPv4 that the user chose
     AsyncFunction("setConnection") Coroutine {
@@ -235,6 +257,7 @@ class GrabmuxEngineModule : Module() {
     OnDestroy {
       programs.stopAll()
       connections.watch(false)
+      headphones.watch(false)
       WorkService.stop(context)
       QueueAlarm.onAlarm = null
       QueueAlarm.onReminder = null

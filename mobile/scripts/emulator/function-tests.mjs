@@ -4,28 +4,34 @@ import {
   APP,
   LINK,
   adb,
+  addToQueue,
   api,
   check,
+  closeOptions,
   control,
+  emptyQueue,
   find,
-  goHome,
+  alarms,
   isWorking,
   open,
+  openDownloads,
+  openOption,
   openSettings,
   picture,
   pressDownload,
   restart,
   runTests,
   saved,
+  saveToFolder,
   scroll,
   share,
   shell,
-  size,
   showClip,
   sleep,
   test,
   touch,
   touchBelow,
+  touchInMenu,
   until,
   waitFor,
 } from './phone.mjs'
@@ -75,21 +81,22 @@ test('opens and shares the saved video, and opens its folder and the feedback fo
   }
   await press('Open file', /act=android\.intent\.action\.VIEW .*typ=(audio|video)\//)
   await press('Share', /act=android\.intent\.action\.CHOOSER/)
+  await touch('More: Local: clip')
   await press(
     'Show in folder',
     /act=android\.intent\.action\.VIEW .*typ=vnd\.android\.document\/directory/,
   )
-  await openSettings('App')
+  await openSettings(/^Feedback/)
   await press(GITHUB_FORM, /act=android\.intent\.action\.VIEW dat=https:\/\/github\.com/)
 })
 
 test('saves subtitles beside the video', async () => {
   const before = saved()
   await showClip()
-  await touchBelow(/^Subtitles: /)
+  await openOption(/^Subtitles: /)
   await touchBelow('English')
   picture('subtitles')
-  await touch('Use these subtitles')
+  await closeOptions()
   await pressDownload()
   await waitFor('Saved and checked', 90)
   await waitFor(/^Subtitles beside the video: English/)
@@ -106,15 +113,15 @@ test('saves an MKV file in the best quality with subtitles inside', async () => 
   await restart()
   const before = saved()
   await showClip()
-  await touch(/^\S+ Best, /)
-  await touchBelow(/^More choices: /)
-  await touchBelow('MKV')
-  await touch('Use these choices')
+  await touch(/^Best, /)
+  await openOption(/^File type: /)
+  await touch('MKV')
+  await touch('Done')
   await touchBelow(/^Subtitles: /)
   await touchBelow('English')
   picture('subtitles-mkv')
   await touchBelow('Inside the video')
-  await touch('Use these subtitles')
+  await closeOptions()
   await pressDownload()
   await waitFor('Saved and checked', 90)
   await waitFor(/^Subtitles inside the video: English/)
@@ -127,28 +134,12 @@ test('saves in a folder that the person chose, and says when it is gone', async 
   shell(`rm -rf ${folder}; mkdir -p ${folder}`)
   const files = () => shell(`ls ${folder} 2>/dev/null || true`).split(/\r?\n/).filter(Boolean)
   await restart()
-  await openSettings('Saving')
-  await touch('Change folder')
-  // Newer versions begin above it.
-  await sleep(2500)
-  if (!find('Chosen')) await touch('Download', 10)
-  await touch('Chosen', 20)
-  picture('folder-chosen')
-  const allow = /^(use this folder|allow access to[^]*)$/i
-  if (find(allow)) await touch(allow)
-  else {
-    // Android 10 does not always describe this wide button at the bottom.
-    const { width, height } = size()
-    shell(`input tap ${width >> 1} ${Math.round(height * 0.92)}`)
-    await sleep(1000)
-  }
-  await touch(/^allow$/i, 20)
-  await waitFor(/Chosen$/, 20)
+  await saveToFolder('Chosen')
   const before = saved().length
   await showClip()
-  await touchBelow(/^Subtitles: /)
+  await openOption(/^Subtitles: /)
   await touchBelow('English')
-  await touch('Use these subtitles')
+  await closeOptions()
   await pressDownload()
   await waitFor('Saved and checked', 90)
   check(
@@ -163,7 +154,7 @@ test('saves in a folder that the person chose, and says when it is gone', async 
 
   shell(`rm -rf ${folder}`)
   await restart()
-  await openSettings('Saving')
+  await openSettings(/^Save to/)
   await waitFor('This folder was not found. Choose another one.', 20)
   picture('folder-gone')
   await touch('Use Downloads')
@@ -176,10 +167,12 @@ test('stops a download, keeps its files and goes on from them after a restart', 
   await control('stalls=1')
   await pressDownload()
   await waitFor(/^[1-9]\d?%$/, 60)
-  await touchBelow('Cancel')
+  await touchBelow(/^Cancel(:|$)/)
   picture('stop-question')
   await touch('Stop and keep files')
   await restart()
+  await openDownloads()
+  await touchBelow(/^Unfinished downloads/)
   await touchBelow(/^Continue: Local: clip/)
   await waitFor('Saved and checked', 90)
   check(saved().length === before + 1, 'The video was not saved')
@@ -199,7 +192,7 @@ test('fills in a video link that was copied, once, and saves nothing by itself',
   await restart('?copied', /^This is the link that you copied/)
   await waitFor('Audio only', 60)
   picture('copied-link')
-  await goHome()
+  await openDownloads()
   check(!find('Next'), 'A copied link is in the queue')
   check(saved().length === before, 'A copied link was downloaded')
   check(!isWorking(), 'Something is being saved')
@@ -221,9 +214,9 @@ test('lists several pasted links and leaves out the wrong one', async () => {
 
 test('saves the queue one after the other, also when one video fails', async () => {
   const before = saved().length
-  await touchBelow('Start queue')
-  // The clip has another number than the first link, so that one counts as not available.
-  await waitFor(/not saved: /, 90)
+  await touchBelow('Start all')
+  // The clip has another number than the first link. YouTube answers so when a video is for sale.
+  await waitFor('This video has to be paid for', 90)
   await until(() => saved().length === before + 1, 'the second video', 90)
   picture('queue-after')
   check(saved().length === before + 1, 'The second video was not saved')
@@ -231,20 +224,22 @@ test('saves the queue one after the other, also when one video fails', async () 
 })
 
 test('adds a video to the queue, changes the order and removes one', async () => {
-  for (const quality of ['Audio only', /^Plays anywhere /]) {
+  await restart()
+  await emptyQueue()
+  for (const quality of ['Audio only', /^Plays anywhere, /]) {
     await showClip()
     await touch(quality)
-    await touch('Add to queue')
+    await addToQueue()
     await waitFor(/^Added to the queue: /)
   }
   await waitFor(/^Audio only.*next$/)
   // This message goes away by itself after some seconds, and then everything below it moves up.
   await until(() => find('Next') && !find(/^Added to the queue: /), 'the end of the message', 20)
-  await touchBelow('Change list')
-  await touchBelow(/^Move down: /)
+  await touchInMenu('Local: clip', /^Move down: /)
+  // The menu stays open, for more than one step.
+  await touch('Close')
   await waitFor(/^Plays anywhere.*next$/)
-  for (let i = 0; i < 6 && find('Done changing'); i++) await touch(/^Remove: /)
-  check(!find('Done changing'), 'Something is still waiting')
+  await emptyQueue()
 })
 
 test('starts the queue at a chosen time, although Android has ended the app', async () => {
@@ -253,8 +248,8 @@ test('starts the queue at a chosen time, although Android has ended the app', as
   await restart()
   const before = saved().length
   await showClip()
-  await touch('Add to queue')
-  await touchBelow('Start later')
+  await addToQueue()
+  await touchInMenu('All waiting videos', 'Start later')
   // The next time that the list offers. Android needs a moment to end the app before.
   const [hour, minute, second] = shell('date +%H:%M:%S').trim().split(':').map(Number)
   const now = hour * 60 + minute + second / 60
@@ -275,6 +270,27 @@ test('starts the queue at a chosen time, although Android has ended the app', as
   await until(() => saved().length === before + 1, 'the video', (at - now) * 60 + 90)
   await until(() => !isWorking(), 'the end of the work', 30)
   check(!/ERROR/.test(shell(`dumpsys activity services ${APP}`)), 'The service has an error')
+})
+
+test('still knows the chosen time after the phone was restarted', async () => {
+  await restart()
+  await showClip()
+  await addToQueue()
+  await touchInMenu('All waiting videos', 'Start later')
+  await touch('Set time')
+  await waitFor(/^The queue starts /)
+  await until(() => alarms() > 0, 'the alarm', 15)
+  // Like a restart, this makes Android forget the alarms of the app.
+  shell(`am force-stop ${APP}`)
+  await until(() => alarms() === 0, 'the end of the alarm', 15)
+  // Only Android itself may say this. The other number reaches an app that was stopped.
+  shell(`su 0 am broadcast -a android.intent.action.BOOT_COMPLETED -p ${APP} -f 32`)
+  await until(() => alarms() > 0, 'the alarm after the restart', 30)
+  await restart()
+  await openDownloads()
+  await touch('Do not start by itself')
+  await until(() => alarms() === 0, 'the end of the alarm', 15)
+  await emptyQueue()
 })
 
 test('warns before an untested site, and refuses a video that does not fit', async () => {
@@ -339,7 +355,7 @@ test('downloads also when the person refuses notifications, and says so in Setti
   await touch(/^Don.t allow$/, 20)
   await waitFor('Saved and checked', 90)
   check(saved().length === before + 1, 'The video was not saved')
-  await openSettings('Saving')
+  await openSettings()
   await touchBelow("Open Android's settings")
   await sleep(1500)
   shell('input keyevent KEYCODE_BACK')
@@ -361,11 +377,13 @@ test('installs a new version over this one and keeps the history', async () => {
   picture('update-question')
   await touch(/^(update|install)$/i, 30)
   await until(() => version() === '99.0.0', 'the new version', 60)
-  // Android still ends the old one for a moment.
+  // Android still ends the old one for a moment, and on a slow computer also the new one.
   await sleep(6000)
-  open()
+  const isInFront = () =>
+    /ResumedActivity[:=].*app\.grabmux/.test(shell('dumpsys activity activities'))
   await until(async () => {
-    if (find(/^Open file: Local: clip/)) return true
+    if (!isInFront()) open()
+    if (find(/^Watch: Local: clip/)) return true
     scroll()
   }, 'the saved video in the list')
 })

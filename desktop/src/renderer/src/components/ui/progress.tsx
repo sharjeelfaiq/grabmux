@@ -15,16 +15,6 @@ export function useGlide(percent: number): { cover: CSSProperties; content: CSSP
   }
 }
 
-/** How far a download is, as a thin bar. */
-export function ProgressBar({ percent }: { percent: number }) {
-  const { cover } = useGlide(percent)
-  return (
-    <span aria-hidden className="block h-1 overflow-hidden rounded-sm bg-muted">
-      <span className="block h-full bg-primary" style={cover} />
-    </span>
-  )
-}
-
 /** Grabmux waits for an answer. Without motion, the words beside it say so alone. */
 export const WaitingLine = () => (
   <div

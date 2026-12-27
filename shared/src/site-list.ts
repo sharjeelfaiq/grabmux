@@ -53,7 +53,7 @@ export const SITE_FACTS: Record<KnownSite, SiteFacts> = {
       'Stories and highlights of public accounts, with a sign-in',
       SOUND,
     ],
-    not: ['Profiles', 'Live streams', 'Photos', 'Private accounts'],
+    not: ['Profiles', 'Live streams', 'Photos in posts', 'Private accounts'],
     signIn: 'Often needed. Instagram asks for it after a few videos, and always for stories.',
     tried: { windows: '2026-12-26', android: '2026-12-25' },
   },

@@ -9,13 +9,14 @@ import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { build } from 'vite'
 import { WEBSITE } from '../../shared/src/app-info.ts'
+import { INDEX_NOW_FILE } from '../src/lib/index-now.ts'
 import { visitsId } from '../src/lib/visits.ts'
 
 const out = path.join(import.meta.dirname, '../out')
 const FIELD_SCRIPT = /<script type="module" src="\/open-in-app\.js" async=""><\/script>/
 const CONNECT_TAG = '<script type="module" src="/connect.js"></script>'
 const VISITS_TAG = '<script type="module" src="/visits.js"></script>'
-const KEPT_TEXT = new Set(['robots.txt', 'Figtree-licence.txt'])
+const KEPT_TEXT = new Set(['robots.txt', 'Figtree-licence.txt', INDEX_NOW_FILE])
 const TAG = '<script type="module" src="/open-in-app.js"></script>'
 let pages = 0
 let needsScript = false

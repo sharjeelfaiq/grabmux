@@ -46,6 +46,7 @@ export function useMemory() {
   const { remembered, forgetRemembered, load, problem } = useHistoryStore()
   const count = remembered.length
   return {
+    count,
     note: `When you take a video out of the history, Grabmux still knows that you saved it and marks it when you see it again. ${
       count === 0 ? 'No such video is known now.' : `Known now: ${countVideos(count)}.`
     } The history and your files stay as they are.`,

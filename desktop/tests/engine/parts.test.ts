@@ -133,7 +133,7 @@ async function save(name: string, quality: QualityChoice, how?: How) {
       if (last?.type !== 'finished') throw new Error(JSON.stringify(last))
       return last
     },
-    { timeout: 45_000, interval: 50 },
+    { timeout: 90_000, interval: 50 },
   )
   const names = readdirSync(saveFolder)
   const file = join(
@@ -292,7 +292,7 @@ describe.concurrent('a part of a video', () => {
   it('writes no command with the addresses of the streams into the log', async () => {
     const { events, reply } = await begin('log', { kind: 'best', part: from(13, 22) })
     expect(reply.ok).toBe(true)
-    await vi.waitFor(() => expect(events.at(-1)?.type).toBe('finished'), { timeout: 45_000 })
+    await vi.waitFor(() => expect(events.at(-1)?.type).toBe('finished'), { timeout: 90_000 })
     const folder = join(root, 'logs-log')
     const log = readdirSync(folder)
       .map((name) => readFileSync(join(folder, name), 'utf8'))

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { View, type ViewProps } from 'react-native'
 import { RADIUS, useColours } from './colours'
+import { Text } from './text'
 
 /** Things below each other with the same distance. */
 export const Stack = ({ gap = 12, style, ...props }: ViewProps & { gap?: number }) => (
@@ -15,16 +16,28 @@ export const Wrap = ({ gap = 8, style, ...props }: ViewProps & { gap?: number })
   />
 )
 
-/** Rows with a line between them, and above and below all of them. */
+interface NamedProps {
+  name: string
+  children: ReactNode
+}
+
+/** A control, and above it what is chosen with it. The control has a label itself. */
+export const Named = ({ name, children }: NamedProps) => (
+  <Stack gap={6}>
+    <Text isBold size="small" aria-hidden>
+      {name}
+    </Text>
+    {children}
+  </Stack>
+)
+
+/** Rows with a line between them. */
 export function Lines({ children, style, ...props }: ViewProps & { children: ReactNode[] }) {
   const colours = useColours()
   const rows = children.flat().filter(Boolean)
   if (rows.length === 0) return null
   return (
-    <View
-      style={[{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colours.border }, style]}
-      {...props}
-    >
+    <View style={style} {...props}>
       {rows.map((row, index) => (
         <View
           key={index}

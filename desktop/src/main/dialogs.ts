@@ -1,9 +1,11 @@
-import { readFile, stat, writeFile } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { basename, dirname, join } from 'node:path'
 import { app, dialog, type BrowserWindow, type OpenDialogOptions } from 'electron'
 import { APP_NAME } from '@shared/app-info'
 import { decodeText } from '@shared/link-file'
-import { closeQuestion } from './close-guard'
+import type { SettingsStore } from '@shared/backend/database/settings'
+import type { ChosenFile } from '@shared/backend/options'
+import { answerOf, closeQuestion, type CloseAnswer } from './close-guard'
 
 const KINDS = {
   json: { title: 'Choose a copy from Grabmux', filter: 'Copy from Grabmux' },
@@ -27,12 +29,20 @@ export function createDialogs(window: () => BrowserWindow | undefined) {
         defaultPath: current,
         properties: ['openDirectory'],
       }),
-    pickSessionFile: () =>
-      pick({
+    pickSessionFile: async (): Promise<ChosenFile | null> => {
+      const path = await pick({
         title: 'Choose the cookies.txt file of your spare account',
         filters: [{ name: 'Cookie file', extensions: ['txt'] }],
         properties: ['openFile', 'dontAddToRecent'],
-      }),
+      })
+      if (path === null) return null
+      return {
+        path,
+        name: basename(path),
+        delete: () => rm(path, { force: true, maxRetries: 3 }).then(() => true),
+        byHand: `It is in ${dirname(path)}. Delete it there, and empty the Recycle Bin.`,
+      }
+    },
     pickText: async (ending: TextEnding, most: number) => {
       const { title, filter } = KINDS[ending]
       const file = await pick({
@@ -63,14 +73,22 @@ export function createDialogs(window: () => BrowserWindow | undefined) {
   }
 }
 
-/** Asks whether what is running may be stopped. */
-export async function askToClose(window: BrowserWindow, isRecording: boolean): Promise<boolean> {
-  const { response } = await dialog.showMessageBox(window, {
+/** Asks what the close button means. The answer can count for every next time. */
+export async function askToClose(
+  window: BrowserWindow,
+  work: Parameters<typeof closeQuestion>[0],
+  settings: Pick<SettingsStore, 'get' | 'set'>,
+): Promise<CloseAnswer> {
+  // Who has chosen to exit is asked only because of a download.
+  const canRemember = settings.get().whenClosed === 'ask'
+  const { response, checkboxChecked } = await dialog.showMessageBox(window, {
     type: 'question',
     title: APP_NAME,
-    ...closeQuestion(isRecording),
-    defaultId: 0,
-    cancelId: 0,
+    ...closeQuestion(work),
+    ...(canRemember && { checkboxLabel: 'Do the same next time' }),
+    noLink: true,
   })
-  return response === 1
+  const answer = answerOf(response)
+  if (canRemember && checkboxChecked && answer !== 'stay') settings.set({ whenClosed: answer })
+  return answer
 }

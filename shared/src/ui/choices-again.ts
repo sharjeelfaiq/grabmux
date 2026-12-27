@@ -1,6 +1,7 @@
 import type { Video } from '@shared/api'
 import { useAppStore } from './app-store'
-import { startingChoices, toChoices } from './choices'
+import { usualContainerSchema } from '@shared/quality'
+import { defaultContainer, startingChoices, toChoices } from './choices'
 import { qualityValue } from './settings-choices'
 import type { DownloadChoice } from './video-store'
 
@@ -23,4 +24,20 @@ export function choicesAgain(choice: DownloadChoice, video: Video) {
     .map((preset) => startingChoices(preset, { video }))
     .find((start) => gist(start) === gist({ ...start, ...choices }))
   return same ? { ...choices, preset: same.preset, isChanged: false } : choices
+}
+
+/** For several videos, only what every one of them can have. */
+export function toGeneralChoices(choice: DownloadChoice) {
+  const choices = toChoices(choice)
+  const { success } = usualContainerSchema.safeParse(choices.container)
+  const whole = { pieces: [], isExact: false, split: null, keepsSponsors: false }
+  return {
+    ...choices,
+    ...whole,
+    limit: null,
+    song: null,
+    ownName: null,
+    picture: {},
+    ...(!success && { container: defaultContainer() }),
+  }
 }

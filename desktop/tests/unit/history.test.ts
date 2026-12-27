@@ -90,3 +90,17 @@ it('still knows the newest file of a video that is not in the list any more', ()
   history.forgetRemembered()
   expect(history.remembered()).toEqual([])
 })
+
+it('remembers where the user stopped listening, and forgets it', () => {
+  const id = add('a')
+  const place = () => history.list()[0]!.place
+  expect(place()).toBeUndefined()
+  history.setPlace(id, { index: 0, seconds: 407 })
+  expect(place()).toEqual({ index: 0, seconds: 407 })
+  history.setPlace(id, null)
+  expect(place()).toBeUndefined()
+  // Someone else has changed the file.
+  database.prepare('UPDATE downloads SET place = ?').run('{"index"')
+  expect(place()).toBeUndefined()
+  expect(titles()).toEqual(['Title a'])
+})

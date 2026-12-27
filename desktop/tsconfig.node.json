@@ -16,6 +16,7 @@
     "../shared/src",
     "electron.vite.config.ts",
     "engines.json",
+    "update-keys.json",
     "scripts/licences.ts"
   ]
 }

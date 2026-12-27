@@ -1,0 +1,4 @@
+<resources>
+  <!-- A category in Android's page about the notifications of Grabmux. -->
+  <string name="grabmux_listening" translatable="false">Listening</string>
+</resources>

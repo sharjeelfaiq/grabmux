@@ -195,3 +195,15 @@
     transition: none !important;
   }
 }
+
+/* The page Watch goes to another video by a short way up or down. */
+.watched {
+  &[data-way='next'] {
+    --from: 0 64px;
+    animation: steps var(--motion-long) var(--ease-comes);
+  }
+  &[data-way='before'] {
+    --from: 0 -64px;
+    animation: steps var(--motion-long) var(--ease-comes);
+  }
+}

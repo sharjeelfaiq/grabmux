@@ -3,16 +3,18 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  rmSync,
   unlinkSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs'
 import { join } from 'node:path'
 import type { ComponentType } from 'react'
-import { AppState, BackHandler } from 'react-native'
+import { AccessibilityInfo, AppState, BackHandler } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import { phone } from '../native/engine'
 import { whatsapp } from '../native/statuses'
+import { players } from '../native/video'
 
 // The real screen with the real history. WhatsApp's folder is a made-up one on this computer.
 const FOLDER = join(phone.root, 'statuses')
@@ -21,6 +23,15 @@ const SAVED = join(phone.downloads, 'Grabmux')
 const TIME = new Date(2026, 11, 25, 18, 4)
 
 let App: ComponentType
+/** Loaded late like the app itself, because it needs the backend. */
+const statusStore = () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  (require('@/store/status-store') as typeof import('@/store/status-store')).useStatusStore
+const shownKinds = () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  (require('@shared/ui/watch-store') as typeof import('@shared/ui/watch-store')).useWatchStore
+    .getState()
+    .list?.map(({ kind }) => kind)
 let goBack: () => unknown
 let comeBack: () => unknown
 
@@ -70,22 +81,27 @@ const press = (name: string | RegExp, role = 'button') =>
   act(async () => void (await fireEvent.press(screen.getByRole(role as 'button', { name }))))
 async function open() {
   await render(<App />)
-  await waitFor(() => expect(screen.getByRole('button', { name: 'WhatsApp Status' })).toBeTruthy())
-  await press('WhatsApp Status')
+  await waitFor(() => expect(screen.getByRole('tab', { name: 'WhatsApp Status' })).toBeTruthy())
+  await press('WhatsApp Status', 'tab')
   await waitFor(() => expect(screen.queryByText('Looking for statuses...')).toBeNull())
 }
 const names = () =>
   screen
     .queryAllByRole('checkbox')
-    .map((tile) => String((tile.props as { accessibilityLabel: string }).accessibilityLabel))
+    .map((tile) =>
+      String((tile.props as { accessibilityLabel: string }).accessibilityLabel).replace(
+        'Choose: ',
+        '',
+      ),
+    )
 const history = async () =>
   (await grabmux.getHistory()).filter(({ title }) => title.includes('Status'))
 
 it('has no button for it on a phone without WhatsApp', async () => {
   whatsapp.installed = []
   await render(<App />)
-  await waitFor(() => expect(screen.getByLabelText('Video link')).toBeOnTheScreen())
-  expect(screen.queryByRole('button', { name: 'WhatsApp Status' })).toBeNull()
+  expect(await screen.findByRole('tab', { name: 'Saved' })).toBeOnTheScreen()
+  expect(screen.queryByRole('tab', { name: 'WhatsApp Status' })).toBeNull()
 })
 
 it('asks once for the folder, and explains what it does with it', async () => {
@@ -93,7 +109,7 @@ it('asks once for the folder, and explains what it does with it', async () => {
   await open()
   expect(screen.getByText(/needs your permission/)).toBeOnTheScreen()
   expect(screen.getByText(/changes nothing in the folder and sends nothing/)).toBeOnTheScreen()
-  expect(screen.getByText(/only text or a voice message are not here/)).toBeOnTheScreen()
+  expect(screen.getByText(/only text or a voice message/)).toBeOnTheScreen()
   await press('Choose the folder')
   expect(screen.queryByRole('alert')).toBeNull()
   await press('Choose the folder')
@@ -114,7 +130,7 @@ it('asks once for the folder, and explains what it does with it', async () => {
   expect(screen.getByRole('alert')).toHaveTextContent(/This was not the folder of WhatsApp/)
   whatsapp.folders.set('com.whatsapp', FOLDER)
   await act(async () => void goBack())
-  await press('WhatsApp Status')
+  await press('WhatsApp Status', 'tab')
   await waitFor(() => expect(names()).toHaveLength(2))
 })
 
@@ -138,9 +154,9 @@ it.each([
 
 it('says that WhatsApp is gone when it was removed in the meantime', async () => {
   await render(<App />)
-  await waitFor(() => expect(screen.getByRole('button', { name: 'WhatsApp Status' })).toBeTruthy())
+  await waitFor(() => expect(screen.getByRole('tab', { name: 'WhatsApp Status' })).toBeTruthy())
   whatsapp.installed = []
-  await press('WhatsApp Status')
+  await press('WhatsApp Status', 'tab')
   expect(await screen.findByText(/WhatsApp is not on this phone/)).toBeOnTheScreen()
 })
 
@@ -161,10 +177,11 @@ it('has WhatsApp Business beside it, with a folder of its own', async () => {
 it('saves those with a tick unchanged, marks them, and keeps no link and no person', async () => {
   whatsapp.folders.set('com.whatsapp', FOLDER)
   await open()
+  expect(screen.queryByRole('button', { name: /^Save \d/ })).toBeNull()
+  await press(/^Choose: Video/, 'checkbox')
+  expect(screen.getByText('1 chosen')).toBeOnTheScreen()
   expect(screen.getByText(/Ask the person who posted it/)).toBeOnTheScreen()
-  expect(screen.getByRole('button', { name: 'Tick what you want to save' })).toBeDisabled()
-  await press(/^Video/, 'checkbox')
-  await press(/^Photo/, 'checkbox')
+  await press(/^Choose: Photo/, 'checkbox')
   await press('Save 2')
   expect(await screen.findByText('Saved 2 files. They are under Saved.')).toBeOnTheScreen()
   await waitFor(() => expect(names().every((name) => name.endsWith(', saved'))).toBe(true))
@@ -198,7 +215,7 @@ it('never overwrites a file, also when the same status is saved again', async ()
   const first = join(SAVED, 'WhatsApp Status 2026-12-25 18.04.jpg')
   writeFileSync(first, 'saved before')
   await open()
-  await press(/^Photo/, 'checkbox')
+  await press(/^Choose: Photo/, 'checkbox')
   await press('Save 1')
   expect(await screen.findByText('Saved 1 file. It is under Saved.')).toBeOnTheScreen()
   expect(readdirSync(SAVED)).toContain('WhatsApp Status 2026-12-25 18.04 (1).jpg')
@@ -230,11 +247,244 @@ it.each([
   await open()
   const before = (await history()).length
   phone.savingFails = reason
-  await press(/^Photo/, 'checkbox')
+  await press(/^Choose: Photo/, 'checkbox')
   await press('Save 1')
   expect(await screen.findByRole('alert')).toHaveTextContent(message)
   phone.savingFails = null
   expect(await history()).toHaveLength(before)
   // It keeps its tick, to try again.
   expect(screen.getByRole('button', { name: 'Save 1' })).toBeEnabled()
+})
+
+describe('with videos and photos', () => {
+  const MIXED = join(phone.root, 'mixed')
+  const kinds = () => names().map((name) => name.split(',')[0])
+  const filter = (name: string) => screen.queryByRole('button', { name })
+  beforeEach(() => {
+    rmSync(MIXED, { recursive: true, force: true })
+    put(MIXED, 'one.jpg')
+    put(MIXED, 'two.mp4', 1)
+    put(MIXED, 'three.jpg', 2)
+    whatsapp.folders.set('com.whatsapp', MIXED)
+  })
+  // The choice outlives the page, so every test ends with the usual one.
+  afterEach(() => act(async () => statusStore().setState({ kind: 'all' })))
+
+  it('shows only one kind, and says how many there are', async () => {
+    const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility')
+    await open()
+    expect(filter('All')).toBeSelected()
+    await press('Videos')
+    expect(kinds()).toEqual(['Video'])
+    expect(filter('Videos')).toBeSelected()
+    expect(said).toHaveBeenLastCalledWith('1 status is shown')
+    await press('Photos')
+    expect(kinds()).toEqual(['Photo', 'Photo'])
+    expect(said).toHaveBeenLastCalledWith('2 statuses are shown')
+    // It stays when the user has been elsewhere.
+    await act(async () => void goBack())
+    await press('WhatsApp Status', 'tab')
+    await waitFor(() => expect(kinds()).toEqual(['Photo', 'Photo']))
+  })
+
+  it.each([['two.mp4'], ['one.jpg', 'three.jpg']])('has no filters without %s', async (...gone) => {
+    for (const name of gone) unlinkSync(join(MIXED, name))
+    await open()
+    expect(names().length).toBeGreaterThan(0)
+    expect(filter('All')).toBeNull()
+  })
+
+  it('shows all again when the chosen kind is gone, and does not go back to it', async () => {
+    await open()
+    await press('Videos')
+    unlinkSync(join(MIXED, 'two.mp4'))
+    await act(async () => void (await comeBack()))
+    expect(kinds()).toEqual(['Photo', 'Photo'])
+    expect(filter('Videos')).toBeNull()
+    put(MIXED, 'four.mp4', 3)
+    await act(async () => void (await comeBack()))
+    expect(kinds()).toEqual(['Video', 'Photo', 'Photo'])
+    expect(filter('All')).toBeSelected()
+  })
+
+  it('keeps ticks that the filter hides, says so, and saves all of them', async () => {
+    await open()
+    await press(/^Choose: Video/, 'checkbox')
+    await press('Photos')
+    await act(async () => void (await fireEvent.press(screen.getAllByRole('checkbox')[0]!)))
+    expect(screen.getByText('2 chosen, 1 not in view')).toBeOnTheScreen()
+    await press('Save 2')
+    expect(await screen.findByText('Saved 2 files. They are under Saved.')).toBeOnTheScreen()
+    expect(filter('Photos')).toBeSelected()
+  })
+
+  it('counts Show more for the chosen kind, and a tick behind it as not in view', async () => {
+    for (let number = 0; number < 31; number++) put(MIXED, `more-${number}.jpg`, 10 + number)
+    await open()
+    await press('Show more')
+    expect(names()).toHaveLength(34)
+    await act(async () => void (await fireEvent.press(screen.getAllByRole('checkbox').at(-1)!)))
+    await press('Photos')
+    expect(names()).toHaveLength(30)
+    expect(screen.getByText('1 chosen, 1 not in view')).toBeOnTheScreen()
+    await press('Show more')
+    expect(names()).toHaveLength(33)
+    expect(screen.getByText('1 chosen')).toBeOnTheScreen()
+    await press('Videos')
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+  })
+
+  it('stays between WhatsApp and WhatsApp Business, also when one has a single kind', async () => {
+    whatsapp.installed = ['com.whatsapp', 'com.whatsapp.w4b']
+    whatsapp.folders.set('com.whatsapp.w4b', BUSINESS)
+    await open()
+    await press('Videos')
+    await press('WhatsApp Business', 'radio')
+    await waitFor(() => expect(kinds()).toEqual(['Photo']))
+    expect(filter('Videos')).toBeNull()
+    await press('WhatsApp', 'radio')
+    await waitFor(() => expect(kinds()).toEqual(['Video']))
+  })
+})
+
+describe('a tap on a status', () => {
+  const OPENED = join(phone.root, 'opened')
+  const SCREEN = { width: 400, height: 800 }
+  const pages = () => screen.container.queryAll((node) => 'pagingEnabled' in node.props).at(-1)!
+  /** From here on, a file that was saved before counts as another one. */
+  let round = 0
+  const file = (name: string) => `${round}-${name}`
+  const title = () => screen.queryAllByText(/^(Video|Photo), /).at(-1)?.props['children'] as string
+  const saveButton = () => screen.getByRole('button', { name: /^(Save|Saving\.\.\.|Saved)$/ })
+
+  beforeEach(() => {
+    round++
+    rmSync(OPENED, { recursive: true, force: true })
+    put(OPENED, file('one.jpg'))
+    put(OPENED, file('two.mp4'), 1)
+    put(OPENED, file('three.jpg'), 2)
+    whatsapp.folders.set('com.whatsapp', OPENED)
+  })
+  afterEach(() =>
+    act(async () => {
+      statusStore().setState({ kind: 'all' })
+      void goBack()
+    }),
+  )
+
+  async function layOut() {
+    const page = pages()
+    if (page) return
+    const [root] = screen.container.queryAll(
+      (node) =>
+        (node.props['style'] as { backgroundColor?: string })?.backgroundColor === '#000000',
+    )
+    await fireEvent(root!, 'layout', { nativeEvent: { layout: SCREEN } })
+  }
+  /** The newest of this kind. */
+  async function openOne(name: RegExp) {
+    await act(async () => void (await fireEvent.press(screen.getAllByRole('button', { name })[0]!)))
+    await layOut()
+    await fireEvent(pages(), 'layout', { nativeEvent: { layout: SCREEN } })
+    await fireEvent(pages(), 'contentSizeChange', 400, 2400)
+  }
+  async function swipeTo(at: number) {
+    const nativeEvent = {
+      contentOffset: { x: 0, y: at * SCREEN.height },
+      contentSize: { width: SCREEN.width, height: 3 * SCREEN.height },
+      layoutMeasurement: SCREEN,
+    }
+    await fireEvent.scroll(pages(), { nativeEvent })
+    await fireEvent(pages(), 'momentumScrollEnd', { nativeEvent })
+  }
+
+  it('opens it among the others, and copies nothing by that', async () => {
+    const before = [readdirSync(SAVED).length, (await history()).length]
+    await open()
+    await openOne(/^Video, /)
+    expect(title()).toMatch(/^Video, /)
+    expect(players.find(({ playing }) => playing)?.source).toBe(join(OPENED, file('two.mp4')))
+    expect(screen.getByText('Ask the person who posted it before you share it.')).toBeOnTheScreen()
+    await swipeTo(2)
+    expect(title()).toMatch(/^Photo, /)
+    expect([readdirSync(SAVED).length, (await history()).length]).toEqual(before)
+    // Nothing was chosen, and Back leads to the same page.
+    await act(async () => void goBack())
+    expect(names()).toHaveLength(3)
+    expect(screen.queryByText(/chosen/)).toBeNull()
+  })
+
+  it('follows the filter of the page', async () => {
+    await open()
+    await press('Photos')
+    await openOne(/^Photo, /)
+    expect(shownKinds()).toEqual(['photo', 'photo'])
+    await act(async () => void goBack())
+    expect(screen.getByRole('button', { name: 'Photos' })).toBeSelected()
+    expect(names()).toHaveLength(2)
+  })
+
+  it('saves it there once, and the user stays', async () => {
+    await open()
+    await openOne(/^Video, /)
+    const before = (await history()).length
+    await act(async () => void (await fireEvent.press(saveButton())))
+    await waitFor(() => expect(saveButton()).toHaveTextContent('Saved'))
+    expect(saveButton()).toBeDisabled()
+    expect(title()).toMatch(/^Video, /)
+    expect(await history()).toHaveLength(before + 1)
+    await swipeTo(2)
+    expect(saveButton()).toHaveTextContent('Save')
+    expect(saveButton()).toBeEnabled()
+  })
+
+  it('says why it could not be saved, and lets the user try again', async () => {
+    await open()
+    await openOne(/^Video, /)
+    phone.savingFails = 'ENOSPC: no space left on device'
+    await act(async () => void (await fireEvent.press(saveButton())))
+    phone.savingFails = null
+    expect(await screen.findByText(/The phone is full/)).toBeOnTheScreen()
+    expect(saveButton()).toBeEnabled()
+  })
+
+  it('goes on when WhatsApp removes it, and back to the page after the last one', async () => {
+    await open()
+    await openOne(/^Video, /)
+    unlinkSync(join(OPENED, file('two.mp4')))
+    await act(async () => void (await comeBack()))
+    expect(await screen.findByText(/^This status is not there any more/)).toBeOnTheScreen()
+    expect(title()).toMatch(/^Photo, /)
+    for (const name of ['one.jpg', 'three.jpg']) unlinkSync(join(OPENED, file(name)))
+    await act(async () => void (await comeBack()))
+    expect(await screen.findByText(/There is nothing here yet/)).toBeOnTheScreen()
+    expect(screen.getByText(/^This status is not there any more/)).toBeOnTheScreen()
+  })
+
+  it('says that it cannot play one, which can still be saved', async () => {
+    await open()
+    await openOne(/^Video, /)
+    await act(async () => players[0]!.load({ isSupported: false, size: { width: 1, height: 1 } }))
+    expect(
+      await screen.findByText('This phone cannot play this video. You can still save it.'),
+    ).toBeOnTheScreen()
+    expect(saveButton()).toBeEnabled()
+  })
+
+  it('chooses once one is chosen, and Back takes the ticks away first', async () => {
+    await open()
+    await act(
+      async () =>
+        void (await fireEvent(screen.getByRole('button', { name: /^Video, / }), 'longPress')),
+    )
+    expect(screen.getByText('1 chosen')).toBeOnTheScreen()
+    await act(
+      async () =>
+        void (await fireEvent.press(screen.getAllByRole('button', { name: /^Photo, / })[0]!)),
+    )
+    expect(screen.getByText('2 chosen')).toBeOnTheScreen()
+    await act(async () => void goBack())
+    expect(screen.queryByText(/chosen/)).toBeNull()
+    expect(names()).toHaveLength(3)
+  })
 })

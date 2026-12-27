@@ -21,6 +21,10 @@ export type CopiedLinks = z.infer<typeof copiedLinksSchema>
 const soundCoverSchema = z.enum(['whole', 'square', 'none'])
 export type SoundCover = z.infer<typeof soundCoverSchema>
 
+/** What the close button of the window does. Android has no such button. */
+const whenClosedSchema = z.enum(['ask', 'hide', 'exit'])
+export type WhenClosed = z.infer<typeof whenClosedSchema>
+
 const fileNameSchema = z.enum(['title', 'channel', 'date'])
 const fileDateSchema = z.enum(['saved', 'published'])
 
@@ -36,9 +40,14 @@ export const settingsSchema = z.object({
   noticeRead: z.boolean(),
   /** The same for the notice about who sees that a story was opened. */
   storyNoticeRead: z.boolean(),
+  /** True once Windows has said where a minimised Grabmux is. A phone has no such place. */
+  hiddenNoticeRead: z.boolean(),
+  whenClosed: whenClosedSchema,
   theme: themeSchema,
   /** Windows notifications when a download or the queue ends. */
   notifications: z.boolean(),
+  /** The two sounds of Grabmux, see sounds.ts. */
+  sounds: z.boolean(),
   copiedLinks: copiedLinksSchema,
   /** Downloads wait while the connection can cost data. */
   onlyFreeConnection: z.boolean(),

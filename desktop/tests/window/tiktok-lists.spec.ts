@@ -4,7 +4,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { button, panel, savedTiles, saveTo } from './screen'
+import { button, panel, savedTiles, saveTo, unfold } from './screen'
 
 // The real window and backend. Only yt-dlp is replaced, so TikTok is never contacted.
 const PROFILE = 'https://www.tiktok.com/@kites'
@@ -43,7 +43,7 @@ test('saves the chosen videos of a profile, and marks them', async () => {
   await expect(rows()).toHaveCount(3)
   await rows().nth(1).getByRole('checkbox').click()
   await button(page, 'Download 2 videos').click()
-  await expect(savedTiles(page)).toHaveCount(2)
+  await expect(await savedTiles(page)).toHaveCount(2)
   expect(readdirSync(join(folder, 'kites'))).toHaveLength(2)
 
   await pasteLink(page, PROFILE)
@@ -51,6 +51,7 @@ test('saves the chosen videos of a profile, and marks them', async () => {
   await expect(button(page, 'Download 1 video')).toBeEnabled()
   await button(page, 'Keep this list').click()
   await button(page, 'Close').click()
+  await unfold(page, 'Lists you keep')
   await button(page, 'Look for new videos: kites').click()
   await expect(page.getByRole('region', { name: 'Lists you keep' })).toContainText('Nothing new')
 })

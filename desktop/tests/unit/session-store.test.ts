@@ -34,6 +34,7 @@ let folder: string
 let file: string
 let sessions: Sessions
 let session: SessionStore
+let isLocked: boolean
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'grabmux-sign-in-'))
   folder = join(root, 'youtube-session')
@@ -41,6 +42,7 @@ beforeEach(() => {
   writeFileSync(file, cookies('secret-value'))
   sessions = new Sessions(root, encryptedFiles(encryption))
   session = sessions.of('youtube')
+  isLocked = false
 })
 afterEach(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }))
 
@@ -63,7 +65,17 @@ function createBackend(script: string, picked: string | null = file) {
   const backend = new Backend({
     ...testOptions,
     sessions,
-    pickSessionFile: () => Promise.resolve(picked),
+    pickSessionFile: () =>
+      Promise.resolve(
+        picked === null
+          ? null
+          : {
+              path: picked,
+              name: 'cookies.txt',
+              delete: () => Promise.resolve(!isLocked && (rmSync(picked), true)),
+              byHand: 'Delete it there.',
+            },
+      ),
     programs: () => Promise.resolve({ ytDlp, js: program, ffmpeg: program, ffprobe: program }),
     settings: new SettingsStore(openDatabase(':memory:'), root),
     logFolder: join(root, 'logs'),
@@ -83,7 +95,12 @@ it('uses an accepted sign-in, and keeps it encrypted and out of logs and answers
      console.error('WARNING: skipping cookie file entry due to invalid length: "secret-value"')`,
   )
   const added = await backend['session:add']({ site: 'youtube' })
-  expect(added).toEqual({ saved: ['youtube'], isAdded: true, problem: null })
+  expect(added).toEqual({
+    saved: ['youtube'],
+    isAdded: true,
+    problem: null,
+    file: 'cookies.txt',
+  })
   expect(readFileSync(join(folder, 'session.bin'), 'utf8')).not.toContain('secret-value')
 
   const reply = await read()
@@ -94,6 +111,32 @@ it('uses an accepted sign-in, and keeps it encrypted and out of logs and answers
   expect(logs().join()).not.toContain('secret-value')
   // The readable copy is gone as soon as the run is over.
   expect(readdirSync(folder)).toEqual(['session.bin'])
+})
+
+it('deletes only the file that was just added, and only when it is told to', async () => {
+  const other = join(root, 'other.txt')
+  writeFileSync(other, 'x')
+  const { backend } = createBackend(works)
+  // Nothing was chosen yet.
+  expect(await backend['session:delete-file']()).toBeNull()
+  await backend['session:add']({ site: 'youtube' })
+  expect(existsSync(file)).toBe(true)
+  isLocked = true
+  expect(await backend['session:delete-file']()).toBe(
+    'Grabmux could not delete "cookies.txt". Delete it there.',
+  )
+  isLocked = false
+  // The same file, chosen again.
+  await backend['session:add']({ site: 'youtube' })
+  expect(await backend['session:delete-file']()).toBeNull()
+  expect([existsSync(file), existsSync(other)]).toEqual([false, true])
+  expect(await session.isSaved()).toBe(true)
+
+  // One that could not be used is not offered, and an earlier one is forgotten.
+  writeFileSync(file, 'something else')
+  expect(await backend['session:add']({ site: 'youtube' })).not.toHaveProperty('file')
+  expect(await backend['session:delete-file']()).toBeNull()
+  expect(existsSync(file)).toBe(true)
 })
 
 it('works signed out when the user declines', async () => {

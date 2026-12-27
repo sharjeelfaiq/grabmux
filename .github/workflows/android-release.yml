@@ -16,7 +16,7 @@ defaults:
     working-directory: mobile
 
 jobs:
-  # First, so that a missing key is known at once.
+  # First, so that a wrong tag is known at once.
   ready:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -29,11 +29,6 @@ jobs:
         working-directory: .
       - name: The tag must be the version in package.json
         run: test "android-$(jq -r .version package.json)" = "$GITHUB_REF_NAME"
-      - name: The owner's key must be there
-        run: test -n "$KEY" && test -n "$PASSWORD" || { echo '::error::Add ANDROID_KEY and ANDROID_KEY_PASSWORD, see docs/android/signing.md'; exit 1; }
-        env:
-          KEY: ${{ secrets.ANDROID_KEY }}
-          PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
   checks:
     needs: ready
@@ -76,13 +71,22 @@ jobs:
           compression-level: 0
           retention-days: 5
 
-  # Apart from the build, so that no package of the build can read the key.
+  # The only job with the key. GitHub gives it out only for the environment "release", after the
+  # owner's yes. Its scripts come from main, and no package of the build is here.
   sign:
     needs: [checks, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment: release
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - run: bash .github/scripts/on-main.sh "$GITHUB_SHA"
+        working-directory: .
       - uses: actions/download-artifact@v8
         with:
           name: unsigned
@@ -91,6 +95,29 @@ jobs:
         env:
           ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: signed
+          path: mobile/dist/signed.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+
+  # Looks into the signed app and collects the files of the release, without the key.
+  files:
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: unsigned
+          path: mobile
+      - uses: actions/download-artifact@v8
+        with:
+          name: signed
+          path: mobile/dist
       - run: bash scripts/release/check-app.sh dist/signed.apk "${GITHUB_REF_NAME#android-}"
       - run: node scripts/release/release-files.mjs dist/signed.apk
       - uses: actions/upload-artifact@v7
@@ -102,7 +129,7 @@ jobs:
           retention-days: 5
 
   draft:
-    needs: sign
+    needs: files
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

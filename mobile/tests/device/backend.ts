@@ -11,7 +11,7 @@ import { check, same, test, until } from './harness'
 import { control, SERVER, useLocalVideo } from './local-video'
 
 // The whole backend on Android. The streams come from scripts/emulator/video-server.mjs.
-const LINK = 'https://youtu.be/localvid_01'
+export const LINK = 'https://youtu.be/localvid_01'
 
 // YouTube has no picture of the clip, so the video server gives one.
 const usualFetch = globalThis.fetch
@@ -21,18 +21,19 @@ globalThis.fetch = (address, init) =>
     : usualFetch(address, init)
 
 let count = 0
-async function start(isTikTok = false) {
+export async function start({ isTikTok = false, retrySleep = '' } = {}) {
   await control('')
   return startBackend({
     version: '1.0.0',
     isRelease: false,
     databaseName: `test-${Date.now()}-${count++}.db`,
     changePrograms: await useLocalVideo({ isTikTok }),
+    retrySleep,
   })
 }
 type Started = Awaited<ReturnType<typeof start>>
 
-async function download({ client }: Started, quality: QualityChoice) {
+export async function download({ client }: Started, quality: QualityChoice) {
   const events: DownloadEvent[] = []
   const stop = client.onDownloadEvent((event) => void events.push(event))
   const reply = await client.startDownload({ videoId: 'localvid_01', quality })
@@ -128,7 +129,7 @@ for (const quality of [
 
 for (const quality of [{ kind: 'compatible' }, { kind: 'audio' }] satisfies QualityChoice[]) {
   test(`saves a video in the form of TikTok: ${JSON.stringify(quality)}`, async () => {
-    const { client } = await start(true)
+    const { client } = await start({ isTikTok: true })
     const videoId = 'tiktok:7300000000000000001'
     const reply = await client.readDetails(
       'https://www.tiktok.com/@maker/video/7300000000000000001',

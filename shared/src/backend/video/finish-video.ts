@@ -100,8 +100,10 @@ export async function moveVideo(
   { request, merged }: MergedVideo,
   { file: finished, found }: AddedSubtitles,
   { folder, name }: { folder: string; name: string },
+  onPlaced?: (file: string) => void,
 ): Promise<{ file: string; tracks: SubtitleTrack[]; beside: SubtitleFile[] }> {
   const file = await moveWithoutOverwriting(finished, folder, name, extname(finished))
+  onPlaced?.(file)
   const date = dateOf(request)
   if (date) {
     await setFileDate(file, date).catch((error: unknown) => {
@@ -123,7 +125,7 @@ export async function saveVideo(
   // Copying needs room, and the separate streams have done their work.
   if (workBase(saveFolder) !== saveFolder) await deleteParts(parts)
   const place = await placeOf(request, longestSuffix(wanted?.tracks ?? []))
-  const { file, tracks } = await moveVideo(video, added, place)
+  const { file, tracks } = await moveVideo(video, added, place, request.onPlaced)
   const others = await moveExtras(video, { folder: place.folder, name: savedName(file) })
   const title = request.settings.expects.video ? 'Video' : 'Sound'
   await deleteWorkFolder(workFolder)

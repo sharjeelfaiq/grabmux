@@ -51,6 +51,10 @@ for (const address of pages) {
       `https://grabmux.app${address === '/' ? '' : address}`,
     )
     await expect(page.locator('footer')).toContainText('not made, approved or sponsored by YouTube')
+    await expect(page.locator('footer').getByText('Made by Sharjeel Faiq')).toBeVisible()
+    await expect(
+      page.locator('footer').getByRole('link', { name: 'Sharjeel Faiq', exact: true }),
+    ).toHaveAttribute('href', 'https://github.com/sharjeelfaiq')
     const scripts = page.locator('script:not([type="application/ld+json"])')
     await expect(scripts).toHaveCount(
       address === '/connect' ? 1 : Number(address === '/' && hasField) + Number(hasVisits),
@@ -60,6 +64,16 @@ for (const address of pages) {
     }
     const width = await page.evaluate(() => document.documentElement.scrollWidth)
     expect(width, 'fits the smallest phone').toBeLessThanOrEqual(320)
+    // axe looks at the size of links and buttons below, but not at the size of the text.
+    const small = await page.evaluate(() =>
+      [...document.body.querySelectorAll('*')]
+        .filter((one) =>
+          [...one.childNodes].some((node) => node.nodeType === 3 && node.nodeValue?.trim()),
+        )
+        .filter((one) => one.checkVisibility() && parseFloat(getComputedStyle(one).fontSize) < 14)
+        .map((one) => one.textContent),
+    )
+    expect(small, 'text that is too small to read').toEqual([])
 
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
@@ -184,6 +198,8 @@ test('titles and descriptions are different on every page', async ({ request }) 
 })
 
 test('no link inside the website is dead, and the sitemap has every page', async ({ page }) => {
+  // It opens every page twice. That alone takes Firefox 20 to 30 seconds on GitHub.
+  test.setTimeout(90_000)
   const targets = new Set<string>()
   for (const address of pages) {
     await page.goto(address)

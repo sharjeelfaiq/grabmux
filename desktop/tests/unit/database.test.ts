@@ -43,14 +43,18 @@ describe('openDatabase', () => {
   it('creates a new database with every table', () => {
     const database = start(file)
     expect(tables(database)).toEqual([
+      'collections',
       'downloads',
       'failed_downloads',
+      'followed_days',
       'kept_lists',
+      'paired_devices',
       'pictures',
       'queue_groups',
       'queue_items',
       'remembered_videos',
       'settings',
+      'sqlite_sequence',
       'unfinished_downloads',
     ])
     expect(version(database)).toBe(migrations.at(-1)?.version)
@@ -90,6 +94,7 @@ describe('openDatabase', () => {
       defaultContainer: 'mp4',
       theme: 'system',
       notifications: true,
+      sounds: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
       proxy: 'system',
@@ -109,6 +114,8 @@ describe('openDatabase', () => {
       ...USUAL_NAMING,
       storyNoticeRead: false,
       aiApps: false,
+      hiddenNoticeRead: false,
+      whenClosed: 'ask',
       ...USUAL_SPONSORS,
     })
     expect(new HistoryStore(upgraded).list()).toEqual([])

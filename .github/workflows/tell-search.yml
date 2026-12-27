@@ -1,0 +1,38 @@
+name: Tell search engines what changed
+
+# Once a day, Bing and the other search engines of IndexNow hear which pages of the website have
+# changed since the last message (GM-417). The sitemap of that message is kept in the cache. If a message
+# does not arrive, the website is not affected, and the next day tries again.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 4 * * *'
+
+permissions:
+  contents: read
+
+concurrency: tell-search
+
+jobs:
+  tell:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/cache/restore@v6
+        with:
+          path: website/told.xml
+          key: told-search-${{ github.run_id }}
+          restore-keys: told-search-
+      - run: node scripts/tell-search.ts told.xml
+      - uses: actions/cache/save@v6
+        with:
+          path: website/told.xml
+          key: told-search-${{ github.run_id }}

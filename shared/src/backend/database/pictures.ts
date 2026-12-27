@@ -49,6 +49,13 @@ export class PictureStore {
     return work
   }
 
+  /** One that came together with a video from another device. It never replaces an own one. */
+  put(videoId: string, picture: Uint8Array): void {
+    const jpeg = this.read(videoId) ?? this.latest.get(videoId) ?? picture
+    remember(this.latest, MOST_PICTURES, videoId, jpeg)
+    this.keep(videoId, jpeg)
+  }
+
   /** Waits for a picture that is on its way. */
   async get(videoId: string): Promise<Uint8Array | null> {
     await this.pending.get(videoId)
@@ -71,7 +78,11 @@ export class PictureStore {
       this.latest.get(videoId) ?? (await this.fetchPicture(videoId, this.addresses.get(videoId)))
     if (!jpeg) return
     remember(this.latest, MOST_PICTURES, videoId, jpeg)
-    // The video may have been removed from the lists in the meantime.
+    this.keep(videoId, jpeg)
+  }
+
+  /** The video may have been removed from the lists in the meantime. */
+  private keep(videoId: string, jpeg: Uint8Array): void {
     this.database
       .prepare(
         `INSERT OR REPLACE INTO pictures SELECT @videoId, @jpeg WHERE @videoId IN (${LISTED})`,

@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, open, rename, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { basename, extname, isAbsolute, join, relative } from 'node:path'
-import { folderExists, freeBytesIn, type FolderCheck } from '@shared/backend/video/folders'
+import {
+  FAT_LIMIT,
+  folderExists,
+  freeBytesIn,
+  type FolderCheck,
+} from '@shared/backend/video/folders'
 import { checkSpace } from '@shared/backend/video/space'
 
 /** Partial files are in the save folder itself, so both are on one drive. */
@@ -52,6 +57,28 @@ export async function checkSaveFolder(
   }
 
   return checkSpace(neededBytes, () => freeBytes(folder), folder)
+}
+
+/**
+ * Windows does not tell programs like this one how a drive is formatted. So a file gets the size
+ * without any content, which takes no time. Only a drive with FAT32 refuses just the larger one.
+ */
+export async function takesLargeFiles(folder: string): Promise<boolean> {
+  const testFile = join(folder, `.grabmux-${randomUUID()}`)
+  const file = await open(testFile, 'wx')
+  const accepts = (bytes: number) =>
+    file.truncate(bytes).then(
+      () => true,
+      () => false,
+    )
+  try {
+    return (await accepts(FAT_LIMIT + 1)) || !(await accepts(FAT_LIMIT))
+  } finally {
+    // Otherwise Windows would fill it with zeros now.
+    await accepts(0)
+    await file.close()
+    await rm(testFile, { force: true, maxRetries: 5, retryDelay: 100 })
+  }
 }
 
 /** A folder of this name in the save folder, which is made if it is not there. */

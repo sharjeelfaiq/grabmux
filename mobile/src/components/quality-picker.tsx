@@ -7,18 +7,20 @@ import {
   missingResolution,
   pictureAgain,
   pictureTiles,
+  shortList,
   soundTiles,
   type QualityTile,
 } from '@shared/ui/quality-tiles'
 import { MP3_LEVELS, soundChoices, withMp3Level } from '@shared/ui/settings-choices'
 import { useVideoStore } from '@shared/ui/video-store'
-import { Pressable, useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 import { Button } from '../ui/button'
-import { RadioChoices } from '../ui/choice'
-import { RADIUS, useColours } from '../ui/colours'
+import { Choice, RadioChoices } from '../ui/choice'
 import { Stack } from '../ui/layout'
-import { Released } from '../ui/released'
+import { SHEET_PADDING } from '../ui/sheet'
 import { Status, Text } from '../ui/text'
+import { useUnfolded } from '../ui/unfolded'
+import { WordTabs } from '../ui/word-tabs'
 
 interface QualityPickerProps {
   video: Video
@@ -43,16 +45,19 @@ export function QualityPicker({ video, choice, onChange, hasWishes }: QualityPic
   return (
     <Stack>
       {hasPicture && audio && (
-        <RadioChoices
-          label="What to save"
-          choices={KINDS}
-          chosen={isSound}
-          onChange={(wantsSound) =>
-            onChange(wantsSound ? { kind: 'audio' } : pictureAgain(settings))
-          }
-        />
+        <View style={{ marginHorizontal: -SHEET_PADDING }}>
+          <WordTabs
+            role="radio"
+            label="What to save"
+            choices={KINDS}
+            chosen={isSound}
+            onChange={(wantsSound) =>
+              onChange(wantsSound ? { kind: 'audio' } : pictureAgain(settings))
+            }
+          />
+        </View>
       )}
-      <Tiles
+      <Qualities
         label={isSound ? 'Sound format' : 'Resolution'}
         tiles={isSound ? soundTiles(video, choice) : pictureTiles(video, choice)}
         onChange={onChange}
@@ -91,69 +96,41 @@ const Note = ({ children }: { children: string }) => (
   </Text>
 )
 
-interface TilesProps {
+interface QualitiesProps {
   label: string
   tiles: QualityTile[]
   onChange: (choice: QualityChoice) => void
 }
 
-const GAP = 8
-
-function Tiles({ label, tiles, onChange }: TilesProps) {
-  const colours = useColours()
-  // Large letters need more room.
-  const columns = useWindowDimensions().fontScale > 1.3 ? 2 : 3
+/** One line each: its name, what else is known, and how large the file gets. */
+function Qualities({ label, tiles, onChange }: QualitiesProps) {
+  const [isOpen, setIsOpen] = useUnfolded()
+  const { shown, hidden } = shortList(tiles)
   return (
-    <View
-      accessibilityRole="radiogroup"
-      accessibilityLabel={label}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -GAP / 2 }}
-    >
-      {tiles.map(({ key, label, note, choice, isChosen }) => (
-        <View key={key} style={{ width: `${100 / columns}%`, padding: GAP / 2 }}>
-          <Pressable
-            accessibilityRole="radio"
-            accessibilityState={{ checked: isChosen }}
-            accessibilityLabel={`${label} ${note}`}
-            onPress={() => onChange(choice)}
-            style={({ pressed }) => ({
-              flexGrow: 1,
-              minHeight: 58,
-              justifyContent: 'center',
-              paddingHorizontal: 12,
-              paddingVertical: 8,
-              borderRadius: RADIUS.medium,
-              backgroundColor: isChosen
-                ? colours.foreground
-                : pressed
-                  ? colours['muted-hover']
-                  : colours.muted,
-            })}
+    <View>
+      <View accessibilityRole="radiogroup" accessibilityLabel={label}>
+        {(isOpen ? tiles : shown).map(({ key, name, facts, size, choice, isChosen }) => (
+          <Choice
+            key={key}
+            isChosen={isChosen}
+            label={[name, facts, size].filter(Boolean).join(', ')}
+            onChoose={() => onChange(choice)}
           >
-            {({ pressed }) => (
-              <>
-                {!isChosen && (
-                  <Released
-                    isPressed={pressed}
-                    colour={colours['muted-hover']}
-                    radius={RADIUS.medium}
-                  />
-                )}
-                <Text isBold tone={isChosen ? 'onChosen' : 'normal'} style={{ lineHeight: 20 }}>
-                  {label}
-                </Text>
-                <Text
-                  size="small"
-                  tone={isChosen ? 'onChosen' : 'muted'}
-                  style={{ fontSize: 13, lineHeight: 17 }}
-                >
-                  {note}
-                </Text>
-              </>
-            )}
-          </Pressable>
-        </View>
-      ))}
+            <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 }}>
+              <Text isBold>{name}</Text>
+              {facts !== '' && <Text tone="muted">{facts}</Text>}
+            </View>
+            <Text tone="muted" style={{ fontVariant: ['tabular-nums'] }}>
+              {size}
+            </Text>
+          </Choice>
+        ))}
+      </View>
+      {hidden > 0 && !isOpen && (
+        <Button variant="link" style={{ alignSelf: 'flex-start' }} onPress={() => setIsOpen(true)}>
+          Show smaller ones
+        </Button>
+      )}
     </View>
   )
 }

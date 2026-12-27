@@ -1,11 +1,15 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { open } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { estimateSpaceNeeded } from '@shared/backend/video/qualities'
 import type { VideoDetails, VideoFormat } from '@shared/backend/video/parse-details'
-import { checkSaveFolder } from '../../src/main/platform/saving'
+import { classifyFailure } from '@shared/backend/video/classify-failure'
+import { FAT_LIMIT, isAtFatLimit } from '@shared/backend/video/folders'
+import { checkFileSize } from '@shared/backend/video/space'
+import { checkSaveFolder, takesLargeFiles } from '../../src/main/platform/saving'
 import { formatBytes } from '../../../shared/src/format-bytes'
 
 const GB = 1024 ** 3
@@ -16,6 +20,54 @@ beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 'grabmux-folder-'))
 })
 afterEach(() => rmSync(folder, { recursive: true, force: true }))
+
+describe('files over 4 GB', () => {
+  it('asks the drive only about a large file, and names the reason', async () => {
+    const no = () => Promise.resolve(false)
+    const unused = () => Promise.reject(new Error('Not used'))
+    for (const bytes of [null, 1, FAT_LIMIT]) {
+      expect(await checkFileSize(bytes, no)).toEqual({ ok: true })
+    }
+    expect(await checkFileSize(5 * GB, () => Promise.resolve(true))).toEqual({ ok: true })
+    // Whoever cannot find out lets the download try it.
+    expect(await checkFileSize(5 * GB, unused)).toEqual({ ok: true })
+    expect(await checkFileSize(4.1 * GB, no)).toMatchObject({
+      problem: 'file-too-large',
+      message: expect.stringContaining('takes no file over 4 GB'),
+    })
+  })
+
+  it('leaves nothing behind when it asks a drive, and takes no time', async () => {
+    const before = Date.now()
+    expect(await takesLargeFiles(folder)).toBe(true)
+    expect(Date.now() - before).toBeLessThan(2000)
+    expect(readdirSync(folder)).toEqual([])
+  })
+
+  // GitHub makes such a drive for this test, see checks.yml.
+  const fatDrive = process.env['GRABMUX_TEST_FAT']
+  it.skipIf(!fatDrive)(
+    'knows a drive with FAT32',
+    async () => {
+      const onDrive = mkdtempSync(join(fatDrive!, 'grabmux-'))
+      const before = Date.now()
+      expect(await takesLargeFiles(onDrive)).toBe(false)
+      expect(Date.now() - before).toBeLessThan(5000)
+      expect(readdirSync(onDrive)).toEqual([])
+
+      // What happens if the site was wrong about the size.
+      const file = await open(join(onDrive, 'large.bin'), 'w')
+      await file.truncate(FAT_LIMIT)
+      const error: unknown = await file.write('x', FAT_LIMIT).catch((error: unknown) => error)
+      expect(classifyFailure(String(error))).toMatch(/^(disk-full|file-too-large)$/)
+      expect(await isAtFatLimit(onDrive)).toBe(true)
+      await file.truncate(0)
+      await file.close()
+      rmSync(onDrive, { recursive: true })
+    },
+    120_000,
+  )
+})
 
 describe('checkSaveFolder', () => {
   it('accepts a folder with enough room and leaves nothing behind', async () => {

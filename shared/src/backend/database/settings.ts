@@ -1,5 +1,9 @@
+import { keptAiSavesSchema, type KeptAiSaves } from './ai-saves'
 import { z } from 'zod'
 import { queueScheduleSchema, settingsSchema, type QueueSchedule, type Settings } from '@shared/api'
+import { cutOffSchema, type CutOff } from '@shared/messages/cut-off'
+import { FAILURES } from '@shared/failures'
+import { COUNTED, type Ended } from '@shared/health'
 import { USUAL_NAMING } from '@shared/naming'
 import { plannedSchema, type Planned } from '@shared/planned'
 import { FIRST_PRESETS } from '@shared/preset'
@@ -7,6 +11,7 @@ import { DEFAULT_CONTAINER } from '@shared/quality'
 import { siteSchema } from '@shared/site-schema'
 import { USUAL_SPONSORS } from '@shared/sponsors'
 import { DEFAULT_THEME } from '@shared/theme'
+import { placedSchema } from '../downloads/placed'
 import type { Database } from './database'
 
 /** Beside the settings of the user, who never sees them. */
@@ -15,6 +20,11 @@ const BOT_CHECKS = 'botChecks'
 const SCHEDULE = 'schedule'
 const PLANNED = 'planned'
 const AI_REQUESTS = 'aiRequests'
+const AI_SAVES = 'aiSaves'
+const WORK = 'work'
+const CUT_OFF = 'cutOff'
+const PLACED = 'placed'
+const ENDS = 'ends'
 
 const botChecksSchema = z.partialRecord(
   siteSchema,
@@ -27,6 +37,9 @@ const botChecksSchema = z.partialRecord(
     remindAt: z.number().optional(),
     isReminded: z.literal(true).optional(),
   }),
+)
+const endedSchema = z.custom<Ended>(
+  (ended) => ended === 'saved' || (typeof ended === 'string' && Object.hasOwn(FAILURES, ended)),
 )
 type BotChecks = z.infer<typeof botChecksSchema>
 
@@ -57,6 +70,7 @@ export class SettingsStore {
       storyNoticeRead: false,
       theme: DEFAULT_THEME,
       notifications: true,
+      sounds: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
       proxy: 'system',
@@ -64,6 +78,8 @@ export class SettingsStore {
       severalPieces: true,
       untestedSites: true,
       aiApps: false,
+      hiddenNoticeRead: false,
+      whenClosed: 'ask',
       speedLimit: null,
       fileDetails: true,
       chapters: true,
@@ -134,6 +150,52 @@ export class SettingsStore {
 
   set aiRequests(times: number[]) {
     this.save({ [AI_REQUESTS]: times })
+  }
+
+  /** What AI apps have saved lately, so that they can still ask after a new start. */
+  get aiSaves(): KeptAiSaves {
+    return keptAiSavesSchema.safeParse(parseJson(this.read(AI_SAVES) ?? '[]')).data ?? []
+  }
+
+  set aiSaves(saves: KeptAiSaves) {
+    this.save({ [AI_SAVES]: saves })
+  }
+
+  /** What is being saved now, see queue/cut-off.ts. */
+  get work(): CutOff | null {
+    return cutOffSchema.safeParse(parseJson(this.read(WORK) ?? 'null')).data ?? null
+  }
+
+  set work(work: CutOff | null) {
+    this.save({ [WORK]: work })
+  }
+
+  /** The same from before Grabmux was cut off. */
+  get cutOff(): CutOff | null {
+    return cutOffSchema.safeParse(parseJson(this.read(CUT_OFF) ?? 'null')).data ?? null
+  }
+
+  set cutOff(work: CutOff | null) {
+    this.save({ [CUT_OFF]: work })
+  }
+
+  /** A file that is not in the history yet, see downloads/placed.ts. */
+  get placed(): z.infer<typeof placedSchema> | null {
+    return placedSchema.safeParse(parseJson(this.read(PLACED) ?? 'null')).data ?? null
+  }
+
+  set placed(placed: z.infer<typeof placedSchema> | null) {
+    this.save({ [PLACED]: placed })
+  }
+
+  /** How the last downloads ended, the newest last, see health.ts. */
+  get ends(): Ended[] {
+    const parsed = z.array(endedSchema).safeParse(parseJson(this.read(ENDS) ?? '[]'))
+    return parsed.success ? parsed.data : []
+  }
+
+  addEnd(ended: Ended): void {
+    this.save({ [ENDS]: [...this.ends, ended].slice(-COUNTED) })
   }
 
   set(changes: Partial<Settings>): Settings {

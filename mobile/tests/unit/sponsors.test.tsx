@@ -5,7 +5,14 @@ import { chosenIn } from '@shared/ui/choices'
 import { useVideoStore } from '@shared/ui/video-store'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { SponsorSettings } from '@/components/settings/sponsor-settings'
-import { VideoOffers } from '@/components/video-offers'
+
+// The stores listen to it as soon as they are loaded.
+Object.assign(globalThis, {
+  grabmux: { onDownloadEvent: () => () => undefined, onQueueChange: () => () => undefined },
+})
+const { VideoOffers } = jest.requireActual<typeof import('@/components/video-offers')>(
+  '@/components/video-offers',
+)
 
 // How parts are left out is tested in desktop/tests/engine/sponsors.test.ts.
 const video: Video = {
@@ -41,6 +48,7 @@ const Settings = () => {
 it('says who is asked before the first time, and lets the user choose what counts', async () => {
   begin()
   await render(<Settings />)
+  await press('Sponsor parts: Leave them in')
   await fireEvent.press(screen.getByRole('combobox', { name: 'Sponsor parts: Leave them in' }))
   await fireEvent.press(screen.getByRole('radio', { name: 'Remove' }))
   expect(screen.getByText(/the first four characters/)).toBeOnTheScreen()

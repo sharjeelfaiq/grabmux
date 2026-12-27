@@ -4,10 +4,17 @@ import { describeApp, openLicence } from './about'
 import type { Handlers } from './answer-request'
 import { Backups } from './backup/backups'
 import { forgetBotCheck } from './bot-checks'
+import { getHealth, healthReport } from './health'
 import { openLinkFile, saveLinks, takeLinkFile } from './link-files'
 import { openPage } from './open-page'
-import type { BackendOptions } from './options'
-import { addSession, deleteSession, sessionState } from './session/session-requests'
+import type { BackendOptions, ChosenFile } from './options'
+import { renameSaved } from './rename-saved'
+import {
+  addSession,
+  deleteChosenFile,
+  deleteSession,
+  sessionState,
+} from './session/session-requests'
 import {
   chooseSaveFolder,
   copyLink,
@@ -21,6 +28,8 @@ type Answer<N extends keyof Handlers> = Handlers[N]
 /** Answers the requests that need nothing of what is being read or saved. */
 export class AppRequests {
   private readonly backups: Backups
+  /** The file with the sign-in that was just added, until it is deleted. */
+  private signInFile: ChosenFile | null = null
 
   constructor(protected readonly options: BackendOptions) {
     this.backups = new Backups(options)
@@ -53,9 +62,15 @@ export class AppRequests {
 
   'session:get': Answer<'session:get'> = () => sessionState(this.options)
   'session:add': Answer<'session:add'> = async ({ site }) => {
-    const reply = await addSession(this.options, site)
+    const { reply, file } = await addSession(this.options, site)
+    this.signInFile = file
     if (reply.isAdded) forgetBotCheck(this.options, site)
     return reply
+  }
+  'session:delete-file': Answer<'session:delete-file'> = () => {
+    const file = this.signInFile
+    this.signInFile = null
+    return deleteChosenFile(file)
   }
   'session:delete': Answer<'session:delete'> = ({ site }) => deleteSession(this.options, site)
   'session:open-extension': Answer<'session:open-extension'> = ({ browser }) =>
@@ -74,15 +89,52 @@ export class AppRequests {
   'sponsors:find': Answer<'sponsors:find'> = (video) =>
     this.options.sponsorBlock.find(this.options.settings.get(), video)
 
+  'history:rename': Answer<'history:rename'> = (input) => renameSaved(this.options, input)
+  'history:place': Answer<'history:place'> = async ({ id, place }) => {
+    this.options.history.setPlace(id, place)
+    return null
+  }
+  'collections:get': Answer<'collections:get'> = async () => this.options.history.collections.list()
+  'collections:change': Answer<'collections:change'> = async (wish) =>
+    this.options.history.collections.change(wish)
+
   'backup:save': Answer<'backup:save'> = () => this.backups.save()
   'backup:open': Answer<'backup:open'> = () => this.backups.open()
   'backup:add-videos': Answer<'backup:add-videos'> = () => this.backups.addVideos()
+
+  'ai:setup': Answer<'ai:setup'> = async () => this.options.aiSetup ?? null
+  'ai:copy-setup': Answer<'ai:copy-setup'> = async ({ app }) => {
+    const { aiSetup, writeClipboard } = this.options
+    if (aiSetup) await writeClipboard(aiSetup[app])
+    return null
+  }
+
+  'send:open': Answer<'send:open'> = (input) => this.options.sending.open(input)
+  'send:answer': Answer<'send:answer'> = async ({ yes, question }) => {
+    this.options.sending.answer(yes, question)
+    return null
+  }
+  'send:close': Answer<'send:close'> = async () => {
+    await this.options.sending.close()
+    return null
+  }
+  'send:devices': Answer<'send:devices'> = async () => this.options.sending.devices.list()
+  'send:forget': Answer<'send:forget'> = async ({ id }) => this.options.sending.forget(id)
 
   'about:get': Answer<'about:get'> = () => describeApp(this.options)
   'licence:open': Answer<'licence:open'> = ({ name }) => openLicence(this.options, name)
   'feedback:open': Answer<'feedback:open'> = () => openPage(this.options, 'feedback')
   'website:open': Answer<'website:open'> = ({ page }) => openPage(this.options, page)
   'report:open': Answer<'report:open'> = () => openPage(this.options, 'report')
+  'crash:note': Answer<'crash:note'> = async ({ text }) => {
+    await this.options.crashes.note('page', text)
+    return null
+  }
+  'health:get': Answer<'health:get'> = () => getHealth(this.options)
+  'crash:copy': Answer<'crash:copy'> = async () => {
+    await this.options.writeClipboard(await healthReport(this.options))
+    return null
+  }
   'outage:get': Answer<'outage:get'> = () => this.options.outage.get()
   'outage:close': Answer<'outage:close'> = async ({ id }) => {
     this.options.outage.close(id)

@@ -6,21 +6,21 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
 
 /** Tells the user outside the app that something has ended. */
 internal object Notices {
   const val PAGE = "app.grabmux.PAGE"
-  private const val CHANNEL = "ended"
   private const val WAITING_CHANNEL = "waiting"
   private const val WAITING = 2
   private var lastId = 2
 
-  fun show(context: Context, title: String, body: String, page: String) {
+  /** The sound is a name of Sounds, or null for a silent one. */
+  fun show(context: Context, title: String, body: String, page: String, sound: String?) {
     val manager = context.getSystemService(NotificationManager::class.java)
-    manager.createNotificationChannel(
-      NotificationChannel(CHANNEL, "Ended downloads", NotificationManager.IMPORTANCE_DEFAULT),
-    )
-    val notice = Notification.Builder(context, CHANNEL)
+    // A sound would disturb what is heard now.
+    val heard = sound.takeUnless { Listening.isHeard }
+    val notice = Notification.Builder(context, Sounds.category(context, heard))
       .setSmallIcon(R.drawable.grabmux_notice)
       .setContentTitle(title)
       .setContentText(body)
@@ -51,10 +51,19 @@ internal object Notices {
     manager.notify(WAITING, notice)
   }
 
-  fun openApp(context: Context, page: String): PendingIntent {
+  /** Where the user chooses the sound of each category, or none. */
+  fun openSettings(context: Context) = context.startActivity(
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+      .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+  )
+
+  /** Without a page, the app comes back as it was. */
+  fun openApp(context: Context, page: String?): PendingIntent {
     val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent()
     // The flags of a start from the home screen bring back the app as the user left it.
-    intent.putExtra(PAGE, page).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    page?.let { intent.putExtra(PAGE, it) }
+    intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
     return PendingIntent.getActivity(
       context,
       page.hashCode(),

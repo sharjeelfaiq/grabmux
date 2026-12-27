@@ -1,3 +1,4 @@
+import { classifyFailure } from '@shared/backend/video/classify-failure'
 import engine from '../../modules/grabmux-engine'
 import { runProgram } from '../../src/platform/run-program'
 import { check, same, test } from './harness'
@@ -31,8 +32,20 @@ test('gives yt-dlp its optional packages, also after yt-dlp was replaced', async
   console.log(`DEVICE-INFO yt-dlp can look like ${usable.length} browsers`)
 })
 
+test('understands how yt-dlp says on Android that it cannot connect', async () => {
+  const { ytDlp } = await engine.prepare(false)
+  // The first way is Python's own, and the second one is that of curl.
+  for (const way of [[], ['--extractor-args', 'generic:impersonate']]) {
+    for (const place of ['no-such-place.invalid', '127.0.0.1:9']) {
+      const args = ['--ignore-config', '--no-cache-dir', '--simulate', ...way]
+      const { text } = await python([ytDlp, ...args, `http://${place}/clip.mp4`])
+      same(classifyFailure(text), 'network', text)
+    }
+  }
+})
+
 test('uses the packages for what yt-dlp needs them', async () => {
-  const code = `import os, sys
+  const code = `import os, sys, time
 from Cryptodome.Cipher import AES, Blowfish, PKCS1_OAEP, PKCS1_v1_5
 from Cryptodome.Hash import CMAC, SHA1
 from Cryptodome.PublicKey import RSA
@@ -49,8 +62,15 @@ assert PKCS1_v1_5.new(pair).decrypt(PKCS1_v1_5.new(pair).encrypt(b"x"), None) ==
 assert PKCS1_OAEP.new(pair).decrypt(PKCS1_OAEP.new(pair).encrypt(b"x")) == b"x"
 import mutagen.flac, mutagen.id3, mutagen.mp4, mutagen.oggopus, mutagen.oggvorbis
 from curl_cffi import requests
-site = "https://raw.githubusercontent.com/sharjeelfaiq/grabmux/main/README.md"
-print(requests.get(site, impersonate="chrome").status_code)
+sites = ("https://raw.githubusercontent.com/sharjeelfaiq/grabmux/main/README.md", "https://grabmux.app/")
+for i in range(8):
+    site = sites[i % 2]
+    status = requests.get(site, impersonate="chrome").status_code
+    # A server itself has a fault for a moment. Everything else counts at once.
+    if status < 500:
+        break
+    time.sleep(5 * i)
+print(status)
 try:
     requests.get(site, impersonate="chrome", verify=sys.argv[1])
     print("trusts everybody")
@@ -78,6 +98,7 @@ test('starts yt-dlp hardly slower with the packages', async () => {
     }
   }
   console.log(`DEVICE-INFO ms to start yt-dlp: ${JSON.stringify(times)}`)
-  const best = (kind: string) => Math.min(...(times[kind] ?? []))
-  check(best('with') < best('without') * 2, JSON.stringify(times))
+  // All of them together, because a single start can be quick by chance.
+  const all = (kind: string) => (times[kind] ?? []).reduce((sum, time) => sum + time, 0)
+  check(all('with') < all('without') * 2, JSON.stringify(times))
 })

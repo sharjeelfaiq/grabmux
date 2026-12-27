@@ -1,18 +1,18 @@
 import type { ReactNode } from 'react'
 import { Page } from '@/components/page'
 import { Rows, TextPage } from '@/components/parts'
-import { dayText, LEGAL_CHANGED } from '@/lib/site'
+import { dayText, LEGAL_CHANGED, type PageFacts } from '@/lib/site'
 
 interface LegalPageProps {
-  path: string
+  page: PageFacts
   title: string
   intro: string
   children: ReactNode
 }
 
-export function LegalPage({ path, title, intro, children }: LegalPageProps) {
+export function LegalPage({ page, title, intro, children }: LegalPageProps) {
   return (
-    <Page path={path}>
+    <Page {...page} changed={LEGAL_CHANGED}>
       <TextPage title={title} intro={<p>{intro}</p>}>
         <Rows>{children}</Rows>
         <p className="mt-6 text-muted-foreground">

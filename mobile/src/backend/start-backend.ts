@@ -3,7 +3,7 @@ import {
   LINK_EVENT,
   PAGE_EVENT,
   QUEUE_EVENT,
-  type LicenceName,
+  SOUND_EVENT,
   type NoticePage,
   type RequestName,
 } from '@shared/api'
@@ -11,6 +11,8 @@ import { answerRequest } from '@shared/backend/answer-request'
 import { AppUpdates } from '@shared/backend/app-updates'
 import { Backend } from '@shared/backend/backend'
 import { FailedStore } from '@shared/backend/database/failed'
+import { Crashes } from '@shared/backend/crashes'
+import { GoodCopies } from '@shared/backend/database/good-copies'
 import { HistoryStore } from '@shared/backend/database/history'
 import { KeptListStore } from '@shared/backend/database/kept-lists'
 import { PictureStore } from '@shared/backend/database/pictures'
@@ -19,9 +21,9 @@ import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { keepPrograms, type Programs } from '@shared/backend/engines/programs'
 import { latestRelease, previewOf, type Fetch } from '@shared/backend/engines/releases'
 import { EngineUpdates } from '@shared/backend/engines/updates'
-import type { EngineInfo } from '@shared/backend/options'
 import { OutageNotice } from '@shared/backend/outage-notice'
 import { OwnConnection } from '@shared/backend/proxy/own-connection'
+import type { ChosenFile } from '@shared/backend/options'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import type { SecretFiles } from '@shared/backend/session/session-store'
 import { Sessions } from '@shared/backend/session/sessions'
@@ -32,46 +34,28 @@ import { isStatus } from '@shared/status'
 import * as Clipboard from 'expo-clipboard'
 import { join } from 'node:path'
 import { Appearance, AppState, Linking } from 'react-native'
-import engines from '../../engines.json'
 import engine, { type Opened } from '../../modules/grabmux-engine'
-import { openDatabase } from '../database/open-database'
+import { databaseFiles, openDatabase } from '../database/open-database'
 import { EngineStore, YT_DLP } from '../engines/engine-store'
 import { selfTest } from '../engines/self-test'
-import { DOWNLOADS, savedFile } from '../platform/saving'
+import { DOWNLOADS, filesBeside, renameFile, savedFile } from '../platform/saving'
 import { showText } from '../store/text-store'
 import { createUpdater, type Web } from './app-updater'
+import { pickSessionFile } from './chosen-file'
 import { connectionPort } from './connection'
 import { Events } from './events'
 import { linkIn } from './opened-link'
+import { engineInfo, LICENCES } from './own-programs'
+import { createPhoneSending } from './phone-sending'
 import { PlannedNotice } from './planned-notice'
 import { QueueAlarm } from './queue-alarm'
 import { createSaveStatus, statusPicture } from './save-status'
 import { WorkNotice } from './work-notice'
 
-const engineInfo: EngineInfo[] = [
-  { name: 'yt-dlp', title: 'yt-dlp', program: 'ytDlp', ...pick('yt-dlp') },
-  { name: 'python', title: 'Python', ...pick('python') },
-  { name: 'quickjs', title: 'QuickJS', program: 'js', ...pick('quickjs') },
-  { name: 'ffmpeg', title: 'FFmpeg', program: 'ffmpeg', ...pick('ffmpeg') },
-]
-
-function pick(name: keyof typeof engines) {
-  const { version, licence } = engines[name]
-  return { version, licence }
-}
-
-/** They are in the app as assets, see scripts/licences.mjs. */
-const LICENCES: Partial<Record<LicenceName, string>> = {
-  grabmux: 'licence:grabmux.txt',
-  'yt-dlp': 'licence:yt-dlp.txt',
-  python: 'licence:python.txt',
-  quickjs: 'licence:quickjs.txt',
-  ffmpeg: 'licence:ffmpeg.txt',
-  packages: 'licence:packages.txt',
-}
-
 /** Any app can open Grabmux and write something here. */
 const isNoticePage = (page: string): page is NoticePage => page === 'download' || page === 'queue'
+
+export const DATABASE_NAME = 'grabmux.db'
 
 interface StartOptions {
   version: string
@@ -79,6 +63,8 @@ interface StartOptions {
   isRelease: boolean
   /** Used by tests that replace YouTube with a server on the same computer. */
   changePrograms?: (programs: Programs) => Programs
+  /** Replaces the waiting times after a lost connection in tests. */
+  retrySleep?: string
   databaseName?: string
   web?: Web
 }
@@ -87,7 +73,9 @@ interface StartOptions {
 export function startBackend(options: StartOptions) {
   const { files } = engine.folders()
   const events = new Events()
-  const database = openDatabase(options.databaseName ?? 'grabmux.db', files)
+  const name = options.databaseName ?? DATABASE_NAME
+  const database = openDatabase(name, files)
+  new GoodCopies(database, databaseFiles, `${files}/${name}`).start()
   const store = new EngineStore()
   const settings = new SettingsStore(database, DOWNLOADS, {
     // Many phones cannot play the best formats of YouTube smoothly, or at all.
@@ -129,7 +117,7 @@ export function startBackend(options: StartOptions) {
   let waitingLink: string | undefined
   let waitingFile: string | undefined
   /** A copy of the cookie file that the user chose. It must not stay. */
-  let pickedFile: string | null = null
+  let pickedFile: ChosenFile | null = null
   const work = new WorkNotice(
     () => backend.currentTitle,
     () => void backend.cancelCurrent(),
@@ -144,11 +132,13 @@ export function startBackend(options: StartOptions) {
     work.goOn()
     alarm.setAgain()
     backend.setTimeOver(false)
+    backend.lookForInternet()
   })
   const alarm = new QueueAlarm(
     () => backend.startPlanned(),
     () => backend.nextLook,
-    () => settings.get().notifications,
+    () => backend.nextCheck,
+    () => settings.get(),
   )
   const planned = new PlannedNotice()
   const isWoken = engine.isWoken()
@@ -184,7 +174,7 @@ export function startBackend(options: StartOptions) {
       waitingFile = undefined
       return file ? engine.readShared(file, most) : null
     },
-    pickSessionFile: async () => (pickedFile = await engine.pickFile()),
+    pickSessionFile: async () => (pickedFile = await pickSessionFile()),
     programs: () => connection.programs(loadPrograms),
     settings,
     connection,
@@ -195,6 +185,7 @@ export function startBackend(options: StartOptions) {
     failed: new FailedStore(database),
     kept: new KeptListStore(database),
     pictures,
+    sending: createPhoneSending({ history, pictures, settings }, database, events),
     sponsorBlock: new SponsorBlock({ fetch: request }),
     fetchCover: (id, addresses) => fetchCover(id, addresses, request),
     openFile: async (file) => {
@@ -209,6 +200,8 @@ export function startBackend(options: StartOptions) {
       return ''
     },
     deleteFile: (file, savedAt) => engine.deleteSaved(savedFile(file).address, savedAt),
+    renameFile,
+    filesBeside,
     openPage: async (address) => void (await Linking.openURL(address)),
     showInFolder: (file) => {
       const [folder] = savedFile(file).address.split('/document/')
@@ -226,6 +219,7 @@ export function startBackend(options: StartOptions) {
     pickFolder: () => engine.pickFolder(),
     // Tests bring their own programs, and ask no site.
     ...(options.changePrograms && { queuePauseMs: 0 }),
+    ...(options.retrySleep && { retrySleep: options.retrySleep }),
     watchConnection: (tell) => {
       const listener = engine.addListener('onConnection', ({ connection }) => tell(connection))
       void engine.watchConnection(true).catch(() => tell('unknown'))
@@ -235,27 +229,32 @@ export function startBackend(options: StartOptions) {
       }
     },
     logFolder: join(files, 'logs'),
+    crashes: new Crashes(join(files, 'crashes.jsonl'), options.version),
     ownFolders: [],
     send: (event) => {
       work.show(event)
       events.send(DOWNLOAD_EVENT, event)
     },
     isWoken,
+    howEnded: () => engine.lastEnd(),
+    remindsWhenClosed: true,
     mayStartQueue: () => AppState.currentState === 'active',
     sendQueue: (queue) => {
       alarm.update(queue)
       planned.update(queue, work.isShown)
       if (queue.hold) work.wait('Downloads wait', queue.hold.message)
-      else if (!backend.isDownloading)
-        work.wait('Grabmux waits', 'It looks whether a stream has started.')
+      else if (!backend.isDownloading) {
+        const isInLists = typeof queue.follow?.checking === 'number'
+        const what = isInLists ? 'for new videos in your lists' : 'whether a stream has started'
+        work.wait(isInLists ? 'Grabmux looks' : 'Grabmux waits', `It looks ${what}.`)
+      }
       events.send(QUEUE_EVENT, queue)
     },
     keepAwake: work.keepAwake,
-    notify: ({ title, body, page }) => {
+    notify: ({ title, body, page }, { sound, mayShow }) => {
       // The page itself tells the user when Grabmux is in front.
-      if (AppState.currentState !== 'active') {
-        void engine.notify(title, body, page).catch(() => undefined)
-      }
+      if (AppState.currentState === 'active') return sound && events.send(SOUND_EVENT, sound)
+      if (mayShow) void engine.notify(title, body, page, sound).catch(() => undefined)
     },
   })
 
@@ -280,7 +279,8 @@ export function startBackend(options: StartOptions) {
     try {
       return await answerRequest(backend, name, input)
     } finally {
-      if (name === 'session:add' && pickedFile) await engine.remove(pickedFile)
+      if (name === 'session:add' && pickedFile) await engine.remove(pickedFile.path)
+      if (name === 'settings:set') alarm.setAgain()
     }
   }
   const client = createClient(ask, events.listen)

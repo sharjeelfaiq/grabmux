@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { useAppStore } from '@shared/ui/app-store'
 import { extraChoices, generalSubtitles, type ExtrasFor } from '@shared/ui/extra-choices'
 import { Button } from '@/components/ui/button'
+import { Named } from '@/components/ui/named'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Tick } from '@/components/ui/tick'
 
@@ -60,30 +61,34 @@ function Subtitles({ choices }: ExtrasFor) {
   if (!subtitles) return null
   const { language, format, isAsked } = subtitles
   return (
-    <div className="flex flex-wrap gap-2">
-      <NativeSelect
-        aria-label="Language of the subtitles"
-        value={language.value}
-        onChange={({ target }) => language.choose(target.value)}
-      >
-        {language.options.map(({ value, label }) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </NativeSelect>
-      {isAsked && (
+    <div className="space-y-3">
+      <Named name="Language of the subtitles">
         <NativeSelect
-          aria-label="Type of the subtitles"
-          value={format.value}
-          onChange={({ target }) => format.choose(target.value as typeof format.value)}
+          aria-label="Language of the subtitles"
+          value={language.value}
+          onChange={({ target }) => language.choose(target.value)}
         >
-          {format.options.map(({ value, label }) => (
+          {language.options.map(({ value, label }) => (
             <option key={value} value={value}>
               {label}
             </option>
           ))}
         </NativeSelect>
+      </Named>
+      {isAsked && (
+        <Named name="Type of the subtitles">
+          <NativeSelect
+            aria-label="Type of the subtitles"
+            value={format.value}
+            onChange={({ target }) => format.choose(target.value as typeof format.value)}
+          >
+            {format.options.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </NativeSelect>
+        </Named>
       )}
     </div>
   )

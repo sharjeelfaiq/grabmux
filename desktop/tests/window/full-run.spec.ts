@@ -22,6 +22,7 @@ import {
   savedTiles,
   saveTo,
   stop,
+  openReport,
 } from './screen'
 
 // The real window and backend. Only yt-dlp is replaced, so YouTube is never contacted.
@@ -36,7 +37,7 @@ const downloading = (kind: FailureKind): Behaviour => ({ download: { error: reco
 
 /** How to cause each error. A new error type does not compile until it is added here. */
 const CAUSES: Record<
-  Exclude<FailureKind, 'engine' | 'not-public' | 'story' | 'preview' | 'no-files'>,
+  Exclude<FailureKind, 'engine' | 'stuck' | 'not-public' | 'story' | 'preview' | 'no-files'>,
   Behaviour
 > = {
   private: reading('private'),
@@ -54,6 +55,8 @@ const CAUSES: Record<
   drm: reading('drm'),
   'age-check': reading('age-check'),
   'sign-in': reading('sign-in'),
+  'story-ended': reading('story-ended'),
+  'account-check': reading('account-check'),
   'no-video': reading('no-video'),
   elsewhere: reading('elsewhere'),
   'refused-site': reading('refused-site'),
@@ -62,10 +65,12 @@ const CAUSES: Record<
   'rate-limit': reading('rate-limit'),
   extraction: reading('extraction'),
   unknown: { readError: 'ERROR: something that nobody has seen before' },
-  network: downloading('network'),
+  network: reading('network'),
+  server: downloading('server'),
   proxy: downloading('proxy'),
   'proxy-kind': downloading('proxy-kind'),
   refused: downloading('refused'),
+  'file-too-large': { download: { error: 'OSError: [Errno 27] File too large' } },
   'disk-full': downloading('disk-full'),
   folder: {
     download: { error: "ERROR: unable to open for writing: [Errno 13] Permission denied: 'x'" },
@@ -106,9 +111,9 @@ test.afterEach(() => app.close())
 test('saves a video, and then only the sound of another one', async () => {
   await pasteLink(page, linkOf('works_00001'))
   const quality = (name: RegExp) => panel(page).getByRole('radio', { name })
-  await expect(quality(/ Best,/)).toBeChecked()
+  await expect(quality(/^Best,/)).toBeChecked()
   await quality(/^Plays anywhere/).check()
-  await quality(/ Best,/).check()
+  await quality(/^Best,/).check()
   await downloadButton(page).click()
   await expect(lastDownload(page)).toContainText('Saved and checked')
   await button(page, 'Close').click()
@@ -118,7 +123,7 @@ test('saves a video, and then only the sound of another one', async () => {
   await downloadButton(page).click()
   await expect(lastDownload(page)).toContainText('Saved and checked')
   await expect(lastDownload(page)).toContainText('.m4a')
-  await expect(savedTiles(page)).toHaveCount(2)
+  await expect(await savedTiles(page)).toHaveCount(2)
   const files = readdirSync(folder)
   expect(files.map((name) => name.split('.').at(-1)).sort()).toEqual(['m4a', 'mp4'])
 })
@@ -157,6 +162,7 @@ for (const kind of kinds) {
     const usual = asksForPassword(kind) ? 'Read the video' : NEXT_STEP[FAILURES[kind].next]
     const step = kind === 'bot-check' ? 'Keep it and remind me later' : usual
     if (step) await expect(problem.getByRole('button', { name: step })).toBeVisible()
+    await openReport(page)
     await expect(problem.getByRole('button', { name: 'Open log' })).toBeVisible()
     // Nothing that looks like a finished video may be left behind.
     expect(readdirSync(folder).filter((name) => !name.startsWith('.grabmux-'))).toEqual([])

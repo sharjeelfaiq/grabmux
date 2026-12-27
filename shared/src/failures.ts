@@ -24,7 +24,7 @@ export const asksForPassword = (kind: FailureKind): boolean =>
 
 /** Then the next video of the same site would fail too, or make a block worse. */
 export const isAboutSite = (kind: FailureKind): boolean =>
-  kind === 'bot-check' || kind === 'rate-limit'
+  kind === 'bot-check' || kind === 'rate-limit' || kind === 'account-check'
 
 const ABOUT_DEVICE: ReadonlySet<FailureKind> = new Set<FailureKind>([
   'network',
@@ -61,6 +61,8 @@ export const failureSchema = z.object({
    * preview version, and 'preview-known' only mentions it, because it was offered before.
    */
   engineUpdate: z.enum(['available', 'none', 'unknown', 'preview', 'preview-known']).optional(),
+  /** The program of Grabmux that is missing or damaged. */
+  program: z.string().optional(),
   /** Set when a sign-in may help: whether one was in use. */
   signIn: z.enum(['none', 'not-accepted']).optional(),
   /** The site was not asked now, because it asked for proof at this time, in milliseconds. */
@@ -108,18 +110,25 @@ function botCheckMessage({ kind, site = 'youtube', signIn, askedAt }: Failure) {
     .join('\n')
 }
 
+/** Everything about one failure on one line, where nothing can be pressed. */
+export function failureInWords(failure: Failure, message = failureMessage(failure)): string {
+  const { title } = explain(failure.kind, failure.site)
+  return `${title}. ${message.replaceAll('\n', ' ')}`
+}
+
 /** The message for one failure, with what is known about engine updates. */
 export function failureMessage(failure: Failure): string {
-  const { kind, site, engineUpdate, signIn } = failure
+  const { kind, site, engineUpdate, signIn, program } = failure
   if (kind === 'bot-check') return botCheckMessage(failure)
   if (kind === 'age-check') return ageMessage(failure)
   const { message } = explain(kind, site)
   if (kind === 'story' && signIn === 'not-accepted') {
-    return 'Grabmux asked for it with your sign-in. The story may have ended, its account may be private, or the sign-in may have expired.'
+    return 'Instagram did not accept the saved sign-in, which has probably expired. Add a new one to open stories.'
   }
   if (signIn === 'not-accepted') {
     return `${nameOfSite(site ?? 'youtube')} did not accept the saved sign-in, which may have expired. ${message}`
   }
+  if (program) return `The program ${program} is missing or was changed. ${message}`
   return kind === 'extraction' && engineUpdate
     ? `${message} ${ENGINE_UPDATE[engineUpdate]}`
     : message

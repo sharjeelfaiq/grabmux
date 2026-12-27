@@ -4,17 +4,18 @@ import { LegalPage } from '@/components/legal-page'
 import { Row, TextLink } from '@/components/parts'
 import { android, newest, pageMetadata, PROJECT } from '@/lib/site'
 
-export const metadata = pageMetadata({
+const PAGE = {
   path: '/licences',
-  title: 'Licences - Grabmux',
+  title: 'Licences: what Grabmux is made of, and its source code',
   description:
-    'Grabmux is free software under the GPL. The licences and sources of yt-dlp, Deno, FFmpeg and the typefaces of this website.',
-})
+    'Grabmux is free software under the GPL. Here are the licences and the source code of yt-dlp, Deno, FFmpeg and the typeface of this website.',
+}
+export const metadata = pageMetadata(PAGE)
 
 export default function LicencesPage() {
   return (
     <LegalPage
-      path="/licences"
+      page={PAGE}
       title="Licences"
       intro="Grabmux is free software, and it builds on the work of other free projects."
     >

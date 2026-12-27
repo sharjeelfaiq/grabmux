@@ -35,6 +35,15 @@ it('finds titles by parts of words, in any order and without accents', () => {
   expect(titles({ words: 'kites' }, 'failed')).toEqual(['Kites again'])
 })
 
+it('also finds a video with another name by its title on the site', () => {
+  const [first, ...others] = items
+  const renamed = [{ ...first!, title: 'Our trip', siteTitle: 'Red kites at dawn' }, ...others]
+  const found = (words: string) =>
+    historyEntries(renamed, [], 'all', { ...WHOLE_HISTORY, words }).map(({ item }) => item.title)
+  expect(found('trip')).toEqual(['Our trip'])
+  expect(found('dawn')).toEqual(['Our trip'])
+})
+
 it('shows one site, and offers only those that are there', () => {
   expect(placesIn([...items, ...failed]).map(({ label }) => label)).toEqual([
     'All sites',
@@ -46,6 +55,19 @@ it('shows one site, and offers only those that are there', () => {
   expect(titles({ place: 'youtube' })).toEqual(['Kites, the song', 'Crème brûlée'])
   expect(titles({ place: 'status' })).toEqual(['Kites'])
   expect(placesIn(items.slice(1, 3))).toEqual([])
+})
+
+it('shows one collection, in which nothing is that was not saved', () => {
+  const sorted = items.map((item) => ({ ...item, collections: item.id > 2 ? [7, 9] : [9] }))
+  const inIt = (view: Partial<HistoryView>, filter: 'all' | 'failed' = 'all') =>
+    historyEntries(sorted, failed, filter, { ...WHOLE_HISTORY, collection: 7, ...view }).map(
+      ({ item }) => item.title,
+    )
+  expect(inIt({})).toEqual(['Red kites at dawn', 'Kites, the song'])
+  expect(inIt({ words: 'song' })).toEqual(['Kites, the song'])
+  expect(inIt({ words: 'brulee' })).toEqual([])
+  expect(inIt({}, 'failed')).toEqual([])
+  expect(inIt({ collection: 8 })).toEqual([])
 })
 
 it('sorts by size, with what has none at the end', () => {

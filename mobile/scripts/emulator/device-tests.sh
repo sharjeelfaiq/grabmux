@@ -7,12 +7,17 @@ log=test-results/device-tests.txt
 node scripts/emulator/video-server.mjs > test-results/video-server.txt 2>&1 &
 server=$!
 trap 'kill $server' EXIT
-adb shell am force-stop "$app"
-adb logcat -c
-adb shell am start -W -n "$app/.MainActivity" -a android.intent.action.VIEW -d grabmux://device-tests > /dev/null
-for _ in $(seq 300); do
+start() {
+  adb shell am force-stop "$app"
+  adb logcat -c
+  adb shell am start -W -n "$app/.MainActivity" -a android.intent.action.VIEW -d grabmux://device-tests > /dev/null
+}
+start
+for i in $(seq 300); do
   adb logcat -d -v raw -s ReactNativeJS:V > "$log" || true
   grep -q 'DEVICE-TEST {"end":true' "$log" && break
+  # Android 10 sometimes writes nothing more after its log was emptied. Then nobody sees the results.
+  if [ "$i" = 40 ] && ! grep -q 'DEVICE-TEST' "$log"; then start; fi
   # Without the app there will be no more results.
   adb shell pidof "$app" > /dev/null || break
   sleep 2

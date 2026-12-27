@@ -14,6 +14,7 @@ import {
   fillOldDatabase,
   publishedVersions,
 } from '../../../shared/tests/old-databases'
+import { closeAll } from '../native/sqlite'
 
 // The same updates as in desktop/tests/unit/updates.test.ts, through the database of the phone.
 let folder: string
@@ -22,7 +23,10 @@ beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 'grabmux-updates-'))
   file = join(folder, 'grabmux.db')
 })
-afterEach(() => rmSync(folder, { recursive: true, force: true }))
+afterEach(() => {
+  closeAll()
+  rmSync(folder, { recursive: true, force: true })
+})
 
 const latest = migrations.at(-1)!.version
 const copyOf = (version: number) => join(folder, `grabmux-before-update-${version}.db`)
@@ -69,10 +73,13 @@ each('an update from the database of $tag keeps everything', ({ migrations: old 
 
 it('makes the copy again when an interrupted update left one behind', () => {
   earlier(migrations.slice(0, 1))
-  new DatabaseSync(copyOf(1)).exec('CREATE TABLE half (a)')
+  const half = new DatabaseSync(copyOf(1))
+  half.exec('CREATE TABLE half (a)')
+  half.close()
   expect(contentOf(openDatabase('grabmux.db', folder))).toEqual(expectedContent(1))
   const copy = new DatabaseSync(copyOf(1))
   expect(copy.prepare('SELECT count(*) AS count FROM downloads').get()).toEqual({ count: 3 })
+  copy.close()
 })
 
 it('changes nothing in the database of a newer version, and says so', async () => {

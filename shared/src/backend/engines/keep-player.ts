@@ -10,6 +10,7 @@ import { NAME_LISTS } from './name-lists'
 import { ONLY_PUBLIC } from './only-public'
 import { PLAIN_PROXY } from './plain-proxy'
 import { POST_SITES } from './post-sites'
+import { READ_STORIES } from './read-stories'
 import { RECORD_LIVE } from './record-live'
 import { SAY_PUBLIC } from './say-public'
 import { SHORT_LINKS } from './short-links'
@@ -124,6 +125,8 @@ export async function keepPlayers(folders: KeptPlayers): Promise<KeptPlayers | u
   }
   try {
     await put('keep_player.py', KEEP_PLAYER)
+    // yt-dlp loads them in the order of their names, and the next one looks at what this one reads.
+    await put('read_stories.py', READ_STORIES)
     await put('say_public.py', SAY_PUBLIC)
     await put('name_lists.py', NAME_LISTS)
     await put('post_sites.py', POST_SITES)
@@ -134,7 +137,7 @@ export async function keepPlayers(folders: KeptPlayers): Promise<KeptPlayers | u
     await put('keep_pieces.py', KEEP_PIECES)
     await put('clips.py', CLIPS)
     await put('age_limit.py', AGE_LIMIT)
-    // yt-dlp loads them in the order of their names, and the recorder does not need FFmpeg.
+    // It comes before the recorder, which does not need FFmpeg.
     await put('plain_proxy.py', PLAIN_PROXY)
     await put('record_live.py', RECORD_LIVE)
     await put('only_public.py', ONLY_PUBLIC, 'postprocessor')

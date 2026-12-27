@@ -23,6 +23,12 @@ interface HistoryStore {
   deleting: HistoryList[number] | null
   askToDelete: (item: HistoryList[number] | null) => void
   deleteFiles: () => Promise<void>
+  /** The one that gets another name, until the user is done. */
+  renaming: HistoryList[number] | null
+  /** Why it still has its old name. */
+  renameProblem: string | null
+  askForName: (item: HistoryList[number] | null) => void
+  rename: (name: string) => Promise<void>
   problem: string | null
   load: () => Promise<void>
   /** The number is that of one file, for a video that was split. */
@@ -114,6 +120,16 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
       const problem = await grabmux.deleteSavedFiles({ id: deleting.id }).catch(() => FAILED)
       await load()
       if (problem) set({ problem })
+    },
+    renaming: null,
+    renameProblem: null,
+    askForName: (renaming) => set({ renaming, renameProblem: null }),
+    rename: async (name) => {
+      const { renaming } = get()
+      if (!renaming) return
+      const renameProblem = await grabmux.renameSaved({ id: renaming.id, name }).catch(() => FAILED)
+      await load()
+      set(renameProblem === null ? { renaming: null, renameProblem } : { renameProblem })
     },
     problem: null,
     load,

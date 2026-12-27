@@ -11,6 +11,7 @@ import { openFile } from '../engines/file-formats'
 import type { Programs } from '../engines/programs'
 import type { JobLog } from '@platform/job-log'
 import { runProgram } from '@platform/run-program'
+import { runWatched } from '../run-watched'
 import { moveWithoutOverwriting, savedName } from '@platform/saving'
 import { COPY_ALL } from './ffmpeg-args'
 import { checkFile, type Expected } from './check-file'
@@ -163,7 +164,8 @@ export async function embedSubtitles(
 ): Promise<string | undefined> {
   const isMp4 = /^\.(mp4|mov)$/.test(extname(video))
   const output = join(workFolder, `with-subtitles${extname(video)}`)
-  const program = runProgram({
+  const program = runWatched({
+    folder: workFolder,
     file: programs.ffmpeg.path,
     args: [
       ...['-nostdin', '-hide_banner', '-v', 'warning', '-y', ...openFile(video)],

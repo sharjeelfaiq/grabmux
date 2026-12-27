@@ -5,7 +5,17 @@ import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { button, downloadButton, lastDownload, panel, savedTiles, saveTo } from './screen'
+import {
+  button,
+  downloadButton,
+  lastDownload,
+  leaveOptions,
+  option,
+  panel,
+  savedTiles,
+  saveTo,
+  useMenu,
+} from './screen'
 
 // The real window, backend and FFmpeg, with a video of three seconds. More is in tests/engine/split.test.ts.
 let programs: string
@@ -33,29 +43,29 @@ test.beforeEach(async () => {
 })
 test.afterEach(() => app.close())
 
-const more = () => panel(page).getByRole('button', { name: /^More choices/ })
+const line = () => option(page, 'One file for each chapter')
 const split = () => panel(page).getByRole('switch', { name: 'One file for each chapter' })
 const tick = (name: string) => panel(page).getByRole('checkbox', { name: new RegExp(`^${name}`) })
 const FOLDER = 'Kites [split_00001]'
 
 test('saves one file for each chosen chapter, as one entry in the history', async () => {
   await pasteLink(page, linkOf('split_00001'))
-  await more().click()
+  await (await line()).click()
   await split().click()
   await expect(panel(page)).toContainText('Saves 3 files.')
   for (const name of ['Take-off', 'Flight', 'Landing']) await tick(name).click()
   await expect(panel(page).getByRole('alert')).toHaveText('Choose at least one chapter.')
   await tick('Take-off').click()
   await tick('Landing').click()
-  await button(page, 'Use these choices').click()
-  await expect(more()).toContainText('2 files, one for each chapter')
+  await expect(await line()).toContainText('2 files')
+  await leaveOptions(page)
   await expect(downloadButton(page)).toContainText('Download 2 files')
   await downloadButton(page).click()
   await expect(lastDownload(page)).toContainText('2 files')
   expect(readdirSync(folder)).toEqual([FOLDER])
   expect(readdirSync(join(folder, FOLDER))).toEqual(['01 - Take-off.mp4', '03 - Landing.mp4'])
 
-  const tile = savedTiles(page)
+  const tile = await savedTiles(page)
   await expect(tile).toHaveCount(1)
   await expect(tile).toContainText('one file for each chapter, 2 files')
   rmSync(join(folder, FOLDER, '01 - Take-off.mp4'))
@@ -68,7 +78,7 @@ test('saves one file for each chosen chapter, as one entry in the history', asyn
     }
   })
   // The first one that is still there.
-  await button(page, 'Open file: Kites').click()
+  await useMenu(page, 'Kites', 'Open in another app')
   await button(page, 'Show files: Kites').click()
   await expect(tile.first()).toContainText('Take-off (missing)')
   await button(page, 'Open file: Landing').click()
@@ -81,12 +91,12 @@ test('saves one file for each chosen chapter, as one entry in the history', asyn
 test('splits only the sound, and keeps the whole of it', async () => {
   await pasteLink(page, linkOf('split_00001'))
   await panel(page).getByText('Audio only', { exact: true }).click()
-  await expect(more()).toContainText('One file')
-  await more().click()
+  await expect(await line()).toContainText('Off')
+  await (await line()).click()
   await expect(panel(page).getByRole('radio')).toHaveCount(0)
   await split().click()
   await tick('Keep the whole video too').click()
-  await button(page, 'Use these choices').click()
+  await leaveOptions(page)
   await downloadButton(page).click()
   await expect(lastDownload(page)).toContainText('4 files')
   expect(readdirSync(join(folder, FOLDER))).toHaveLength(4)
@@ -94,6 +104,6 @@ test('splits only the sound, and keeps the whole of it', async () => {
 
 test('is not there for a video without chapters', async () => {
   await pasteLink(page, linkOf('plain_00001'))
-  await more().click()
-  await expect(split()).toHaveCount(0)
+  await expect(await option(page, 'Part')).toBeVisible()
+  await expect(await line()).toHaveCount(0)
 })

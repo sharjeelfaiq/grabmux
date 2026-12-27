@@ -2,6 +2,7 @@ import type { Video } from '@shared/api'
 import { linkOffer } from '@shared/ui/link-offer'
 import { useSponsorLine } from '@shared/ui/sponsor-store'
 import { useVideoStore } from '@shared/ui/video-store'
+import { READ_TEXT, TEXT_OFFER, useVideoTextStore } from '@shared/ui/video-text-store'
 import { useEffect } from 'react'
 import { Button } from '../ui/button'
 import { Wrap } from '../ui/layout'
@@ -14,8 +15,8 @@ function OfferPart({ video }: { video: Video }) {
   if (!offer) return null
   return (
     <Wrap>
-      <Text style={{ flexGrow: 1 }}>{offer.text}</Text>
-      <Button isSmall onPress={offer.choose}>
+      <Text style={{ flex: 1 }}>{offer.text}</Text>
+      <Button variant="plain" onPress={offer.choose}>
         {offer.action}
       </Button>
     </Wrap>
@@ -29,12 +30,26 @@ function OfferSponsors({ video }: { video: Video }) {
   if (!line) return null
   return (
     <Wrap>
-      <Status style={{ flexGrow: 1 }}>{line.text}</Status>
+      <Status style={{ flex: 1 }}>{line.text}</Status>
       {line.action && (
-        <Button isSmall onPress={line.choose}>
+        <Button variant="plain" onPress={line.choose}>
           {line.action}
         </Button>
       )}
+    </Wrap>
+  )
+}
+
+/** What is said can be read without saving anything. */
+function OfferText({ video: { id, title, subtitles } }: { video: Video }) {
+  const show = useVideoTextStore((state) => state.show)
+  if (subtitles.length === 0) return null
+  return (
+    <Wrap>
+      <Text style={{ flex: 1 }}>{TEXT_OFFER}</Text>
+      <Button variant="plain" onPress={() => show({ videoId: id, title })}>
+        {READ_TEXT}
+      </Button>
     </Wrap>
   )
 }
@@ -44,5 +59,6 @@ export const VideoOffers = ({ video }: { video: Video }) => (
   <>
     <OfferPart video={video} />
     <OfferSponsors video={video} />
+    <OfferText video={video} />
   </>
 )

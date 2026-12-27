@@ -3,6 +3,7 @@ import { SYSTEM } from '@platform/system'
 import type { BackupAddReply, BackupOpenReply, BackupSaveReply } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import type { BackendOptions, PickedText } from '../options'
+import { isSafeName, isSafePart } from '../safe-name'
 import { readBackup, writeBackup, type Backup } from './backup-file'
 
 /** A copy of the longest history has a few megabytes, and any file can be chosen. */
@@ -20,6 +21,9 @@ export class Backups {
   async save(): Promise<BackupSaveReply> {
     const { settings: store, history: list, saveText } = this.options
     const settings = store.get()
+    const collections = list.collections.list()
+    const namesOf = (ids: number[]) =>
+      collections.flatMap(({ id, name }) => (ids.includes(id) ? name : []))
     const inFolder = (file: string) => placeOf(file, settings.saveFolder)
     const history = list.list().map(({ videoId, title, quality, finishedAt, ...item }) => ({
       ...{ videoId, title, quality, finishedAt, durationSeconds: item.durationSeconds },
@@ -27,12 +31,16 @@ export class Backups {
       ...(item.files && {
         files: item.files.map(({ title, file }) => ({ title, place: inFolder(file) })),
       }),
+      ...(item.collections.length > 0 && { collections: namesOf(item.collections) }),
     }))
     const remembered = list
       .remembered()
       .map(({ file, ...video }) => ({ ...video, place: inFolder(file) }))
     const madeAt = Date.now()
-    const text = await writeBackup({ madeAt, system: SYSTEM, settings, history, remembered })
+    const text = await writeBackup({
+      ...{ madeAt, system: SYSTEM, settings, history, remembered },
+      collections: collections.map(({ name }) => name),
+    })
     const day = new Date(madeAt).toISOString().slice(0, 10)
     try {
       const isSaved = await saveText(`${APP_NAME} copy ${day}.json`, text)
@@ -56,9 +64,12 @@ export class Backups {
     const backup = await readBackup(file.text)
     if (typeof backup === 'string') return { status: 'refused', message: backup }
     this.opened = backup
-    const { madeAt, system, history, settings } = backup
+    const { madeAt, system, history, settings, collections } = backup
     const known = history.length - this.options.history.newOnes(history).length
-    return { status: 'ok', madeAt, system, videos: history.length, known, settings }
+    return {
+      ...{ status: 'ok', madeAt, system, videos: history.length, known, settings },
+      collections: collections.length,
+    }
   }
 
   async addVideos(): Promise<BackupAddReply> {
@@ -80,9 +91,23 @@ export class Backups {
       videos,
       opened.remembered.map(({ place, ...video }) => ({ ...video, file: fileFor(place) })),
     )
+    this.sort(opened)
     const isMissing = ({ place, files }: Backup['history'][number]) =>
       !(files ?? [{ place }]).some((one) => isThere(one.place))
     return { added: fresh.length, missing: fresh.filter(isMissing).length }
+  }
+
+  /** Also the videos that were in the history already. */
+  private sort({ history: videos, collections: names }: Backup): void {
+    const { history } = this.options
+    if (names.length === 0) return
+    const numbers = history.numbersOf(videos)
+    for (const name of names) {
+      const wanted = videos.flatMap(({ collections }, index) =>
+        collections?.includes(name) ? (numbers[index] ?? []) : [],
+      )
+      history.collections.change({ do: 'add', name, videos: wanted })
+    }
   }
 
   /**
@@ -106,10 +131,7 @@ export class Backups {
 
 const nameOf = (place: string): string => place.split('/').at(-1) ?? place
 
-const ENDINGS =
-  /\.(mp4|mkv|webm|mov|3gp|mp3|m4a|opus|ogg|flac|wav|aac|aiff|mka|jpe?g|png|webp|gif|heic)$/i
-const PART = /^(?!\.{1,2}$)[^<>:"|?*\\/\p{Cc}]{1,255}$/u
 const isSafe = (place: string): boolean => {
   const parts = place.split('/')
-  return parts.length <= 6 && parts.every((part) => PART.test(part)) && ENDINGS.test(place)
+  return parts.length <= 6 && parts.every(isSafePart) && isSafeName(nameOf(place))
 }

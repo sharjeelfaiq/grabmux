@@ -8,6 +8,7 @@ import type {
   QueueState,
   SettingsReply,
   SponsorReply,
+  VideoTextReply,
   Video,
 } from '@shared/api'
 import { rewordFailures } from '@shared/failures'
@@ -33,8 +34,11 @@ const settings: SettingsReply = {
   noticeRead: !is('first'),
   storyNoticeRead: true,
   aiApps: false,
+  hiddenNoticeRead: false,
+  whenClosed: 'ask',
   theme: 'system',
   notifications: true,
+  sounds: true,
   copiedLinks: 'fill',
   onlyFreeConnection: false,
   proxy: is('proxy') ? 'own' : 'system',
@@ -129,18 +133,18 @@ const saved = (
 const history = is('first')
   ? []
   : [
-      saved(1, 'A walk through Jezero crater', 3_600_000),
-      saved(2, 'Jupiter from pole to pole', day),
-      saved(3, 'How a spacesuit is put on', day + 9_000_000, null),
-      saved(4, 'Aurora below the space station', 2 * day),
-      saved(5, 'Neptune, the last giant', 3 * day),
+      saved(1, 'Riding the coast road at dawn', 3_600_000),
+      saved(2, 'The moon through a small telescope', day),
+      saved(3, 'How to teach an old cat new tricks', day + 9_000_000, null),
+      saved(4, 'What Hubble saw in one patch of sky', 2 * day),
+      saved(5, 'A morning at the old temple', 3 * day),
       ...(is('long')
         ? [6, 7, 8, 9, 10].map((id) => ({
             ...saved(id, `Night sky ${id}`, id * day),
             videoId: `vimeo:${id}`,
           }))
         : []),
-    ]
+    ].map((item) => (is('sorted') ? { ...item, collections: [(item.id % 2) + 1] } : item))
 const queued = (id: number, title: string, state: QueueState['items'][number]['state']) =>
   ({
     id,
@@ -166,17 +170,17 @@ const queue: QueueState = {
   items: is('group')
     ? [
         inGroup(9, 'Building the Webb telescope', is('paused') ? 'waiting' : 'running'),
-        inGroup(4, 'Aurora below the space station', 'waiting'),
-        inGroup(5, 'Neptune, the last giant', 'waiting'),
+        inGroup(4, 'What Hubble saw in one patch of sky', 'waiting'),
+        inGroup(5, 'A morning at the old temple', 'waiting'),
         inGroup(8, 'An unlisted test', 'failed'),
-        queued(6, 'Loops of fire on the sun', 'waiting'),
+        queued(6, 'Coffee without a machine, three ways', 'waiting'),
       ]
     : is('queue') || is('settings')
       ? [
-          queued(1, 'A walk through Jezero crater', 'done'),
+          queued(1, 'Riding the coast road at dawn', 'done'),
           queued(9, 'Building the Webb telescope', 'running'),
-          queued(6, 'Loops of fire on the sun', 'waiting'),
-          queued(7, 'Lightning at the launch pad', 'waiting'),
+          queued(6, 'Coffee without a machine, three ways', 'waiting'),
+          queued(7, 'Launch day, filmed from the beach', 'waiting'),
           queued(8, 'An unlisted test', 'failed'),
         ]
       : [],
@@ -200,6 +204,10 @@ const queue: QueueState = {
         ...{ startsAt: Date.now() - 9e7, phase: 'over' as const, end: 'missed' as const },
       },
     ],
+  }),
+  ...(is('cut-off') && {
+    ...{ isRunning: false },
+    cutOff: { at: new Date().setHours(4, 5), by: 'system' as const },
   }),
   ...(is('planned') && {
     ...{ isRunning: false },
@@ -242,6 +250,13 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
       ]
     : [],
   getHistory: history,
+  getCollections: is('sorted')
+    ? [
+        { id: 1, name: 'Astronomy' },
+        { id: 2, name: 'For the weekend' },
+        { id: 3, name: 'Recipes' },
+      ]
+    : [],
   getRemembered: is('marks') ? marks : [],
   getFailed: [],
   getProxy: {
@@ -325,11 +340,26 @@ if (is('kept')) {
     lookedAt: Date.now() - 3e6,
     isGone: false,
     found: 0,
+    follow: null,
+    collection: null,
+  } as const
+  const follow = {
+    every: 'day',
+    at: '18:00',
+    isPaused: false,
+    waits: null,
+    hasBegun: true,
   } as const
   const at = (path: string) => `https://www.youtube.com/${path}`
   answers.getKeptLists = [
     { ...kept, id: 1, link: at('@NASA/videos'), title: 'NASA', found: 3 },
-    { ...kept, id: 2, link: at('@NASA/shorts'), title: 'NASA' },
+    {
+      ...kept,
+      id: 2,
+      link: at('@NASA/shorts'),
+      title: 'NASA',
+      follow: { ...follow, nextAt: Date.now() + 9e7 },
+    },
     {
       ...kept,
       id: 3,
@@ -367,6 +397,23 @@ globalThis.grabmux = new Proxy({} as GrabmuxApi, {
     return () => Promise.resolve(answers[name] ?? null)
   },
 })
+const said = [
+  'The mirror of this telescope was too large for any rocket, so it had to be folded. It has eighteen parts, and each of them moves by itself.',
+  'Behind it is a shield against the light of the sun. It is as large as a tennis court, and each of its five layers is thinner than a hair.',
+  'After the launch it took two weeks until everything had unfolded. Nobody could have repaired it out there.',
+  'Then the first pictures came. They show galaxies that are more than thirteen billion years old.',
+]
+answers.getText = is('none')
+  ? { status: 'none' }
+  : ({
+      status: 'ok',
+      text: {
+        title: video.title,
+        tracks: video.subtitles,
+        track: video.subtitles[is('automatic') ? 1 : 0]!,
+        paragraphs: said.map((text, index) => ({ seconds: index * 47.3, text })),
+      },
+    } satisfies VideoTextReply)
 answers.findSponsors = {
   status: 'found',
   parts: [
@@ -383,12 +430,21 @@ const { useDownloadStore } = await import('@shared/ui/download-store')
 const { useQueueStore } = await import('@shared/ui/queue-store')
 const { SETTINGS_GROUPS } = await import('@shared/ui/settings-choices')
 const { useStatusStore } = await import('../../src/store/status-store')
+const { openStatus } = await import('../../src/store/open-status')
 const { showText } = await import('../../src/store/text-store')
+const { openExtra, showPart } = await import('../../src/store/place-store')
 
 const link = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 for (const page of ['settings', 'sites', 'about'] as const) {
   if (is(page)) useAppStore.setState({ page })
 }
+if (['queue', 'group', 'streams', 'planned', 'unfinished', 'kept', 'downloading'].some(is)) {
+  showPart('downloading')
+}
+for (const extra of ['planned', 'unfinished', 'lists'] as const) {
+  if (is(`only-${extra}`)) openExtra(extra)
+}
+if (is('find') || is('words')) openExtra('search')
 if (is('later')) {
   const { useScheduleStore } = await import('@shared/ui/schedule-store')
   useScheduleStore.setState({ isOpen: true, pause: '07:00' })
@@ -401,6 +457,7 @@ if (is('backup')) {
     system: 'Windows',
     videos: 41,
     known: 3,
+    collections: 2,
   } as const
   useBackupStore.setState({ opened: { ...opened, settings: { theme: 'dark' } } })
 }
@@ -447,6 +504,62 @@ if (is('channel')) {
     .getState()
     .changeLink(`https://www.youtube.com/@NASA${is('lists') ? '/playlists' : ''}`, true)
 }
+if (is('send')) {
+  const { useSendStore } = await import('@shared/ui/send-store')
+  const { words } = await import('@shared/ui/words')
+  Object.assign(words, { otherDevice: 'PC', thisDevice: 'phone' })
+  const state = {
+    ...{
+      step: 'code',
+      address: null,
+      digits: '482 913',
+      device: 'Desk',
+      sent: 1,
+      received: 2,
+      question: 1,
+    },
+    going: [{ title: 'Birds of prey', bytes: 48e6 }],
+    coming: [
+      { title: 'Spacewalk outside the station', bytes: 734e6 },
+      { title: 'A year on Mars', bytes: 61e6 },
+    ],
+    moving: { title: 'A year on Mars', bytes: 22e6, total: 61e6, isComing: true },
+    problem: is('failed')
+      ? 'The PC does not answer. Both devices have to be in one network.'
+      : null,
+  }
+  const step = ['code', 'connect', 'compare', 'ask', 'wait', 'moving', 'done', 'failed'].find(is)
+  setTimeout(() => {
+    useSendStore.getState().show(1)
+    if (step) useSendStore.setState({ state: { ...state, step } as never })
+  }, 300)
+}
+if (is('sorted')) {
+  const { useCollectionStore } = await import('@shared/ui/collection-store')
+  setTimeout(() => {
+    const { showFor, showOne, showCollections } = useCollectionStore.getState()
+    if (is('of')) showFor({ ...saved(2, 'The moon through a small telescope', day) })
+    if (is('all')) showCollections()
+    if (is('one')) showOne(1)
+  }, 300)
+}
+if (is('heard')) {
+  const { hearNews, useListenStore } = await import('@shared/ui/listen-store')
+  setTimeout(() => {
+    useListenStore.getState().open(saved(1, 'Riding the coast road at dawn', 3_600_000))
+    const { list, showLarge } = useListenStore.getState()
+    hearNews({ key: list![0]!.key, seconds: 62, all: 151, isPaused: false })
+    if (is('large')) showLarge(true)
+  }, 300)
+}
+if (is('says')) {
+  const { showTextOf, useVideoTextStore } = await import('@shared/ui/video-text-store')
+  setTimeout(() => {
+    if (is('video')) useVideoTextStore.getState().show({ videoId: video.id, title: video.title })
+    else showTextOf({ ...saved(9, video.title, 0), quality: { kind: 'best' } })
+    if (is('kite')) useVideoTextStore.getState().search('telescope')
+  }, 300)
+}
 if (is('new') || is('change')) {
   const { useKeptStore } = await import('@shared/ui/kept-store')
   setTimeout(() => {
@@ -454,6 +567,7 @@ if (is('new') || is('change')) {
     if (!first) return
     if (is('new')) useVideoStore.getState().showNew(first)
     else useKeptStore.getState().change(first)
+    if (is('follow')) useKeptStore.getState().chooseFollow({})
   }, 300)
 }
 if (is('many')) {
@@ -463,19 +577,37 @@ if (is('many')) {
     void useListStore.getState().save(true)
   }, 300)
 }
-if (is('opened')) {
-  setTimeout(() => {
-    const buttons = document.querySelectorAll<HTMLElement>('[role="button"]')
-    const names = [
-      'Filter and order',
-      ...(is('texts') ? ['Subtitles'] : []),
-      ...(is('more') ? ['More choices'] : []),
-      'Also save',
-    ]
-    for (const name of names)
-      [...buttons].find(({ innerText }) => innerText.startsWith(name))?.click()
-  }, 500)
+/** Opens one step after the other, as in "video+options+subtitles". */
+const presses = [
+  'line',
+  'options',
+  'preset',
+  'subtitles',
+  'sound',
+  'part',
+  'song',
+  'type',
+  'size',
+  'extras',
+]
+const wanted = scene.find((name) => name.startsWith('open-line-'))?.slice(10)
+const NAMES: Record<string, string> = {
+  line: wanted ?? '',
+  ...{ sound: 'Language of the sound', song: 'Title and artist', type: 'File type' },
+  ...{ size: 'Largest size', extras: 'Also save' },
 }
+presses
+  .filter((name) => is(`open-${name}`) || (name === 'line' && wanted))
+  .forEach((name, index) => {
+    setTimeout(
+      () => {
+        const label =
+          NAMES[name]?.replaceAll('_', ' ') ?? name.charAt(0).toUpperCase() + name.slice(1)
+        document.querySelector<HTMLElement>(`[role="button"][aria-label^="${label}"]`)?.click()
+      },
+      500 + index * 300,
+    )
+  })
 if (is('filter')) {
   const { useListStore } = await import('@shared/ui/list-store')
   setTimeout(() => useListStore.getState().changeFilter({ words: 'the', period: '2025' }), 300)
@@ -539,7 +671,7 @@ if (is('queue') || is('group'))
   useQueueStore.setState({ progress: { jobId: 'job', report: progress } as never })
 if (is('statuses')) {
   const items = [1, 2, 4, 5, 6, 7, 8, 9].map((id) => ({
-    uri: `${id}`,
+    uri: photo(`${id}`) ?? `${id}`,
     name: `${id}.jpg`,
     type: id % 3 === 1 ? 'video/mp4' : 'image/jpeg',
     changedAt: Date.now() - id * 3_600_000,
@@ -550,9 +682,11 @@ if (is('statuses')) {
     isOpen: true,
     apps: ['com.whatsapp', 'com.whatsapp.w4b'],
     found: state ? { state } : { state: 'found', items },
-    ticked: is('ticked') ? ['1', '4'] : [],
+    ticked: is('ticked') ? [items[0]!.uri, items[2]!.uri] : [],
     note: is('ticked') ? null : 'Saved 1 file. It is under Saved.',
   })
+  // The first one is a video, and the second one a photo.
+  if (is('open')) openStatus(items[is('photo') ? 1 : 0]!)
 }
 if (is('text')) showText({ title: 'Log', text: 'Grabmux 1.0.0\nyt-dlp 2026.12.12\n\nReady.' })
 

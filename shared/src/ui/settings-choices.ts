@@ -1,4 +1,4 @@
-import type { SoundCover, Video } from '@shared/api'
+import type { Settings, SoundCover, Video } from '@shared/api'
 import { inWordsOf } from '@shared/count-videos'
 import {
   CONTAINER_NAMES,
@@ -14,6 +14,7 @@ import {
   type Mp3Level,
   type SoundFormat,
 } from '@shared/sound-format'
+import type { Sound } from '@shared/sounds'
 import type { Theme } from '@shared/theme'
 
 /** The choices on the page Settings that both apps have. */
@@ -136,6 +137,14 @@ export const FILE_DETAILS_NOTE =
 export const CHAPTERS_NOTE =
   'If a video has chapters, they are written into its file, so that players can jump to them.'
 
+/** Both can be heard before anything has happened. */
+export const SOUND_CHOICES: { sound: Sound; label: string }[] = [
+  { sound: 'saved', label: 'Play "Saved"' },
+  { sound: 'needs-you', label: 'Play "Needs you"' },
+]
+export const SOUNDS_NOTE =
+  'A short sound says that something was saved, and another one that Grabmux needs you. Neither is heard on Do not disturb, in a call, or while you watch a video here.'
+
 export const SOUND_COVERS: { value: SoundCover; label: string }[] = [
   { value: 'whole', label: 'Whole picture' },
   { value: 'square', label: 'Cut to a square' },
@@ -144,6 +153,17 @@ export const SOUND_COVERS: { value: SoundCover; label: string }[] = [
 export const COVER_NOTE =
   'Players show the picture of the video as the cover of the file. WebM files have no place for one, and YouTube often sends the original sound as WebM.'
 
+/** What is written into each file, in one line. */
+export function insideText({ fileDetails, chapters, soundCover, videoCover }: Settings): string {
+  const names = [
+    fileDetails && 'details',
+    chapters && 'chapters',
+    (videoCover || soundCover !== 'none') && 'cover',
+  ].filter((name) => name !== false)
+  const text = names.join(', ') || 'nothing'
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 /** The parts of the page Settings, in their order. */
-export const SETTINGS_GROUPS = ['Saving', 'Files', 'Internet', 'Sign-ins', 'App'] as const
+export const SETTINGS_GROUPS = ['Saving', 'Internet', 'App', 'Lists', 'Help'] as const
 export type SettingsGroup = (typeof SETTINGS_GROUPS)[number]
