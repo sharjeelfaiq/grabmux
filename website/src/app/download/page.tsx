@@ -85,8 +85,9 @@ export default function DownloadPage() {
 
           <Row level={android ? 3 : 2} id="install" name="What is installed">
             <p>
-              Grabmux and the programs it uses: yt-dlp, Deno and FFmpeg. It is installed for your
-              Windows user only and needs no administrator. You find it in the Start menu.
+              Grabmux and the programs it uses:{' '}
+              <TextLink href="/licences">yt-dlp, Deno and FFmpeg</TextLink>. It is installed for
+              your Windows user only and needs no administrator. You find it in the Start menu.
             </p>
             <p>No other software is added.</p>
           </Row>

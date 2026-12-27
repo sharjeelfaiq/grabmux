@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import type { FailureKind } from '@app/failures'
 import { Page } from '@/components/page'
-import { Steps } from '@/components/parts'
+import { Bullets, Steps, TextLink } from '@/components/parts'
 import { TellUs } from '@/components/tell-us'
 import { Way } from '@/components/way'
 import { DESCRIPTIONS } from '@/content/descriptions'
 import { ANSWERS, PROBLEMS, textOf } from '@/content/problems'
+import { relatedTo } from '@/content/related'
 import { pageMetadata } from '@/lib/site'
 
 interface Props {
@@ -48,6 +49,14 @@ export default async function ProblemPage({ params }: Props) {
             ))}
           </Steps>
           {more && <p className="mt-5">{more}</p>}
+          <h2 className={HEADING}>See also</h2>
+          <Bullets>
+            {relatedTo(problem).map(({ name, path }) => (
+              <li key={path}>
+                <TextLink href={path}>{name}</TextLink>
+              </li>
+            ))}
+          </Bullets>
           <p className="mt-10 border-t border-border pt-5 text-muted-foreground">
             Did this not help? <TellUs verb="Tell us" /> Read a log before you share it, because it
             names the video.

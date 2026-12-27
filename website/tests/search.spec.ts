@@ -24,15 +24,7 @@ const pages = readdirSync(out, { recursive: true, encoding: 'utf8' })
 
 const KNOWN = [
   '/help/not-public: its title has 68 characters', // GM-375
-  '/licences: fewer than two other pages name it in their text', // GM-382
-  '/privacy: fewer than two other pages name it in their text', // GM-382
-  '/releases: fewer than two other pages name it in their text', // GM-382
-  '/reliability: fewer than two other pages name it in their text', // GM-382
-  '/sites: fewer than two other pages name it in their text', // GM-382
-  '/terms: fewer than two other pages name it in their text', // GM-382
 ]
-/** Until GM-382, most messages are named only by the list of all messages. */
-const mayHaveFewLinks = (address: string) => address.startsWith('/help/')
 
 type Thing = { '@type': string; '@id': string } & Record<string, unknown>
 interface Shown {
@@ -189,8 +181,7 @@ test('every page tells search engines what they need', async ({ page }) => {
     const sources = read.filter(
       (other) => other !== one && other.links.includes(one.address),
     ).length
-    if (one.address !== '/' && sources < 2 && !mayHaveFewLinks(one.address))
-      say('fewer than two other pages name it in their text')
+    if (one.address !== '/' && sources < 2) say('fewer than two other pages name it in their text')
 
     if (one.facts.length === 1) found.push(...problemsOf(one.facts[0]!, one, address))
     else say(`it has ${one.facts.length} lists of facts`)
