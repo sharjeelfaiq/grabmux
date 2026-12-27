@@ -550,8 +550,9 @@ The first time, make the signing key as [android/signing.md](android/signing.md)
    git push origin android-1.0.0
    ```
 
-4. GitHub looks whether the commit is on `main`, runs all tests, builds and signs the app, looks into
-   it and makes a draft. This takes about half an hour.
+4. GitHub looks whether the commit is on `main`, runs all tests and builds the app. Then it waits for your yes, because
+   only then does it get the key. [android/signing.md](android/signing.md#say-yes-to-a-release) says what to look at first.
+   After that it signs the app, looks into it and makes a draft.
 5. Install the draft's `.apk` file on a phone over the version before it. Save one video.
 6. Publish the draft. **"Set as the latest release" stays off.**
 7. The website shows the new version a few minutes later. Look at https://grabmux.app/download.
@@ -567,7 +568,25 @@ repair the PCs that have it.
 
 1. If there is an earlier published release, edit it and turn on "Set as the latest release".
    New users then get that one, and installed copies are no longer offered the faulty one.
-2. Correct the fault and publish it with a higher number.
+2. Correct the fault and publish it with a higher number. Never put other files into a published version: GitHub refuses
+   it for [immutable ones](protect-main.md#protect-the-published-versions), and people could not tell what they have.
+
+## The first hour after a theft
+
+If somebody else may have been in the owner's GitHub account, or may have seen the Android key:
+
+1. **Lock them out.** On GitHub, under the settings of your own account: change the password, end all other sessions, and
+   delete every access token, SSH key and connected app that you do not need this minute. Make new recovery codes.
+2. **Stop releases.** In the repository under **Settings**, **Actions**, **General**, choose **Disable actions**. Delete
+   the secrets of the environment `release`.
+3. **Look what happened.** The security log of your account, the releases with their dates and files, the tags, the newest
+   commits on `main`, and the runs of "Release" and "Android release". Write down what is not yours before you change it.
+4. **Take a false version away.** Delete that release and its tag, and turn on "Set as the latest release" for the last
+   good Windows version. Compare the installer of that one with `SHA256SUMS.txt`.
+5. **Tell people.** [notice.json](#tell-everyone-about-a-problem) reaches both apps and the website. Say which version is
+   false, since when, and what to do. Say only what you know.
+6. **Then the rest**, the same day: the password of the mail account behind GitHub, and Vercel. If the Android key was
+   seen, [its page](android/signing.md#if-something-happens-to-it) says what follows.
 
 ## Signing
 
