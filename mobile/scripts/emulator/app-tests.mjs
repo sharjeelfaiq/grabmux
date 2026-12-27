@@ -300,17 +300,29 @@ test('shows About and a licence, and goes back with the Back button', async () =
   }
 })
 
-test('deletes the file that was chosen in Android’s own picker, and no other', async () => {
-  const files = ['kites-one.txt', 'kites-two.txt'].map((name) => `/sdcard/Download/${name}`)
-  for (const file of files) shell(`echo kite > ${file}`)
+/** Android's picker sometimes never fills its list. Then it is closed and opened again, as a person would. */
+async function openPicker(wanted, triesLeft = 3) {
   await restart('?chosen', 'Nothing chosen')
   await touch('Choose a file')
   await sleep(2500)
   // The picker begins with the newest files or with the folder that was open last.
-  if (!find(/^kites-one\.txt/)) {
-    await touch(/^show roots$/i)
-    await touch(/^downloads$/i)
+  if (find(wanted)) return
+  await touch(/^show roots$/i)
+  await touch(/^downloads$/i)
+  try {
+    await waitFor(wanted, 15)
+  } catch (error) {
+    if (triesLeft === 1) throw error
+    for (const picker of ['com.google.android.documentsui', 'com.android.documentsui'])
+      shell(`am force-stop ${picker}`)
+    await openPicker(wanted, triesLeft - 1)
   }
+}
+
+test('deletes the file that was chosen in Android’s own picker, and no other', async () => {
+  const files = ['kites-one.txt', 'kites-two.txt'].map((name) => `/sdcard/Download/${name}`)
+  for (const file of files) shell(`echo kite > ${file}`)
+  await openPicker(/^kites-one\.txt/)
   picture('file-picker')
   await touch(/^kites-one\.txt/)
   await waitFor(/^Chosen: kites-one\.txt\. Open the Files app/)
