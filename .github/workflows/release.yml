@@ -64,6 +64,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -72,8 +74,14 @@ jobs:
           path: release
       - run: sha256sum --check SHA256SUMS.txt
         working-directory: release
-      - run: >
-          gh release create "$GITHUB_REF_NAME" release/* --draft --verify-tag
-          --title "Grabmux $GITHUB_REF_NAME" --notes-file .github/release-notes.md
+      # GitHub's proof that this workflow made the installer from this commit. The owner's own
+      # signature comes after it, on their PC, and is no secret of GitHub: docs/windows-updates.md
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: release/Grabmux-Setup-*.exe
+      - run: |
+          signed=$(jq -r 'if .first == "" then "" else ", NOT SIGNED YET" end' desktop/update-keys.json)
+          gh release create "$GITHUB_REF_NAME" release/* --draft --verify-tag \
+            --title "Grabmux $GITHUB_REF_NAME$signed" --notes-file .github/release-notes.md
         env:
           GH_TOKEN: ${{ github.token }}

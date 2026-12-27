@@ -17,6 +17,7 @@
     "tests",
     "scripts",
     "engines.json",
+    "update-keys.json",
     "vitest.config.ts",
     "playwright.config.ts",
     "playwright.packaged.config.ts",

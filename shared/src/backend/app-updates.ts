@@ -8,6 +8,9 @@ export interface Updater {
   on(event: 'download-progress', listener: (progress: { percent: number }) => void): unknown
 }
 
+/** It is not certain that the file comes from the makers of Grabmux. */
+export class UncheckedUpdate extends Error {}
+
 /** Finds newer versions of Grabmux itself. Every step waits for the user, except the check. */
 export class AppUpdates {
   private updater: Promise<Updater> | undefined
@@ -52,8 +55,11 @@ export class AppUpdates {
     try {
       await (await this.start()).downloadUpdate()
       this.isReady = true
-    } catch {
-      this.problem = `Version ${this.newest} could not be downloaded. You can try again. Grabmux keeps working as it is.`
+    } catch (error) {
+      this.problem =
+        error instanceof UncheckedUpdate
+          ? `Grabmux could not make sure that version ${this.newest} is really its own, so it was not installed. Your version keeps working.`
+          : `Version ${this.newest} could not be downloaded. You can try again. Grabmux keeps working as it is.`
     } finally {
       this.progress = null
     }

@@ -462,12 +462,13 @@ added to `CHECKED`, and only add one that uses Python's own sockets.
 
 6. Download the installer from the draft, compare its checksum with `SHA256SUMS.txt`, install
    it and save one video.
-7. On the draft's page, choose "Publish release" with "Set as the latest release" on.
+7. Sign it with `npm run sign-release -- 1.4.0`, as [windows-updates.md](windows-updates.md#sign-each-version) explains. While
+   the title of the draft says "NOT SIGNED YET", do not publish it.
+8. On the draft's page, choose "Publish release" with "Set as the latest release" on.
    Installed copies offer the new version the next time they start.
-8. Open Grabmux in the version before it, and check in Settings that it finds the new one.
-9. Check the website, as described [below](#after-each-release).
-
-10. Once Grabmux is in winget, [send the new version there](#winget) too.
+9. Open Grabmux in the version before it, and check in Settings that it finds the new one.
+10. Check the website, as described [below](#after-each-release).
+11. Once Grabmux is in winget, [send the new version there](#winget) too.
 
 Never change or delete the files of a published release. Installed copies need `latest.yml`
 and the installer, and the licences require the source files to stay there.
@@ -586,9 +587,13 @@ If somebody else may have been in the owner's GitHub account, or may have seen t
 5. **Tell people.** [notice.json](#tell-everyone-about-a-problem) reaches both apps and the website. Say which version is
    false, since when, and what to do. Say only what you know.
 6. **Then the rest**, the same day: the password of the mail account behind GitHub, and Vercel. If the Android key was
-   seen, [its page](android/signing.md#if-something-happens-to-it) says what follows.
+   seen, [its page](android/signing.md#if-something-happens-to-it) says what follows, and
+   [the page of the Windows updates](windows-updates.md#if-something-happens-to-a-key) the same for those keys.
 
 ## Signing
+
+This is about the certificate that Windows knows. The signature of the updates is in
+[windows-updates.md](windows-updates.md).
 
 The installer is not signed, so there is nothing to renew. The owner decided on 2026-12-24 to
 leave it so for now (GM-054). Windows therefore warns about it, and the release page explains
