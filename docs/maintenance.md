@@ -447,12 +447,14 @@ added to `CHECKED`, and only add one that uses Python's own sockets.
    app within a few days of each other. If one has to wait, the release notes and the website name the
    function only for the other one.
 3. Go through [the table in security.md](security.md#what-is-protected-and-how) for everything that changed since the
-   last version. A new way into Grabmux needs its line and its test. The checks in step 6 run these tests.
-4. Set it: `npm version 1.4.0 --no-git-tag-version`.
-5. Update `.github/release-notes.md`. It becomes the text of the release page.
-6. Run every check in rule 16 of `AGENTS.md`, commit it on a branch, open a pull request and merge
+   last version. A new way into Grabmux needs its line and its test. The checks in step 7 run these tests.
+4. In [reliability.md](reliability.md#survived), write the number of the version in place of "next". No count may be
+   smaller than that of the version before. The first change after the release adds a new line "next".
+5. Set it: `npm version 1.4.0 --no-git-tag-version`.
+6. Update `.github/release-notes.md`. It becomes the text of the release page.
+7. Run every check in rule 16 of `AGENTS.md`, commit it on a branch, open a pull request and merge
    it when "All checks" has passed.
-7. Get the new `main` and tag it:
+8. Get the new `main` and tag it:
 
    ```
    git switch main
@@ -466,14 +468,14 @@ added to `CHECKED`, and only add one that uses Python's own sockets.
    `gh run watch`. If it fails, nothing is published. Correct the fault, delete the tag with
    `git push --delete origin 1.4.0` and `git tag -d 1.4.0`, and tag again.
 
-8. Download the installer from the draft, compare its checksum with `SHA256SUMS.txt`, install
+9. Download the installer from the draft, compare its checksum with `SHA256SUMS.txt`, install
    it and save one video.
-9. On the draft's page, choose "Publish release" with "Set as the latest release" on.
-   Installed copies offer the new version the next time they start.
-10. Open Grabmux in the version before it, and check in Settings that it finds the new one.
-11. Check the website, as described [below](#after-each-release).
+10. On the draft's page, choose "Publish release" with "Set as the latest release" on.
+    Installed copies offer the new version the next time they start.
+11. Open Grabmux in the version before it, and check in Settings that it finds the new one.
+12. Check the website, as described [below](#after-each-release).
 
-12. Once Grabmux is in winget, [send the new version there](#winget) too.
+13. Once Grabmux is in winget, [send the new version there](#winget) too.
 
 Never change or delete the files of a published release. Installed copies need `latest.yml`
 and the installer, and the licences require the source files to stay there.
@@ -547,6 +549,7 @@ The first time, make the signing key as [android/signing.md](android/signing.md)
 1. Put the new number into `version` of `mobile/package.json` and run `npm install` there. Each part can
    go up to 99.
 2. Write what is new in `mobile/release-notes.md`, under "New in" and the number.
+   Write the number into [reliability.md](reliability.md#survived) as well, as for Windows.
 3. When everything is on `main`, get it and make the tag:
 
    ```
