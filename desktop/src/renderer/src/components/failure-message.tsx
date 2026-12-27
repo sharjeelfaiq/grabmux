@@ -1,15 +1,15 @@
 import { useState, type ReactNode } from 'react'
-import { asksForPassword, failureMessage, explain, type Failure } from '@shared/failures'
+import { asksForPassword, failureMessage } from '@shared/failures'
 import {
+  LOG_AND_REPORT,
+  reportParts,
   showLog,
   useNextStep,
   type FailureMessageProps,
+  type FailureReportProps,
   type LogButtonsProps,
-  type NextStep,
 } from '@shared/ui/failure-step'
 import { reportWords } from '@shared/reports'
-import { hasSignIn } from '@shared/sites'
-import { signInOf } from '@shared/ui/sign-in'
 import { BotCheckHelp } from '@/components/bot-check'
 import { FeedbackButton } from '@/components/feedback-button'
 import { OutageNote } from '@/components/outage'
@@ -35,35 +35,17 @@ export function FailureMessage(props: FailureMessageProps) {
   )
 }
 
-interface FailureReportProps {
-  failure: Failure
-  message: string
-  note?: string
-  step?: NextStep
-  /** Beside a main step that waits. */
-  again?: NextStep
-  onSignedIn: () => void
-  /** More buttons. */
-  children?: ReactNode
-}
-
 /** One plain message, one next step, and the log. */
-export function FailureReport(props: FailureReportProps) {
+export function FailureReport(props: FailureReportProps & { children?: ReactNode }) {
   const { failure, message, note, step, again, onSignedIn, children } = props
-  const { title, next } = explain(failure.kind, failure.site)
-  const site = failure.site ?? 'youtube'
+  const { title, asksForFolder, isBotCheck, signIn: offer } = reportParts(failure)
   const [isSigningIn, setIsSigningIn] = useState(false)
-  const isBotCheck = failure.kind === 'bot-check'
-  const signIn = failure.signIn && hasSignIn(site) && (
-    <Button onClick={() => setIsSigningIn(true)}>
-      {failure.signIn === 'none' ? `Use ${signInOf(site)}` : 'Replace the sign-in'}
-    </Button>
-  )
+  const signIn = offer && <Button onClick={() => setIsSigningIn(true)}>{offer.label}</Button>
   return (
     <Problem
       title={title}
       message={message}
-      extra={failure.log && <LogButtons key={failure.log} log={failure.log} />}
+      extra={failure.log && <LogAndReport key={failure.log} log={failure.log} />}
     >
       <OutageNote kind={failure.kind} />
       {note && (
@@ -71,7 +53,7 @@ export function FailureReport(props: FailureReportProps) {
           <p className="max-w-[62ch]">{note}</p>
         </div>
       )}
-      {next === 'continue' && (
+      {asksForFolder && (
         <div className="w-full min-w-0 pb-3">
           <p className="text-[13px] text-muted-foreground">Save to</p>
           <SaveFolderPath />
@@ -82,7 +64,7 @@ export function FailureReport(props: FailureReportProps) {
           {step.label}
         </Button>
       )}
-      {next === 'continue' && <ChangeFolderButton />}
+      {asksForFolder && <ChangeFolderButton />}
       {children}
       {isBotCheck ? (
         <BotCheckHelp failure={failure} again={again}>
@@ -91,9 +73,9 @@ export function FailureReport(props: FailureReportProps) {
       ) : (
         signIn
       )}
-      {isSigningIn && hasSignIn(site) && (
+      {isSigningIn && offer && (
         <SignInDialog
-          site={site}
+          site={offer.site}
           onClose={() => setIsSigningIn(false)}
           onAdded={() => {
             setIsSigningIn(false)
@@ -105,27 +87,53 @@ export function FailureReport(props: FailureReportProps) {
   )
 }
 
+/** Behind one word, because the message above it is enough for most people. */
+function LogAndReport({ log }: { log: string }) {
+  const [isOpen, setIsOpen] = useState(false)
+  return (
+    <div className="mt-2 -ml-2">
+      <Button variant="plain" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+        {LOG_AND_REPORT}
+      </Button>
+      {isOpen && (
+        <div className="unfolds">
+          <LogButtons log={log} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** With the title of a video they are two more entries of its menu. */
 export function LogButtons({ log, title }: LogButtonsProps) {
   const [note, setNote] = useState<string | null>(null)
   const use = async (action: 'open' | 'copy') => setNote(await showLog({ log, action }))
-  const labelOf = (name: string) => title && `${name}: ${title}`
+  const button = (name: string, action: 'open' | 'copy') => (
+    <Button
+      variant="plain"
+      className="text-left"
+      aria-label={title && `${name}: ${title}`}
+      onClick={() => void use(action)}
+    >
+      {name}
+    </Button>
+  )
   return (
     <>
-      {!title && <p className="text-muted-foreground">For a problem report:</p>}
-      <Button variant="link" aria-label={labelOf('Open log')} onClick={() => void use('open')}>
-        Open log
-      </Button>
-      <Button variant="link" aria-label={labelOf('Copy log')} onClick={() => void use('copy')}>
-        Copy log
-      </Button>
-      {!title && <FeedbackButton variant="link" />}
+      <div className={title ? 'grid' : 'flex flex-wrap'}>
+        {button('Open log', 'open')}
+        {button('Copy log', 'copy')}
+        {!title && <FeedbackButton variant="plain" />}
+      </div>
       {note && (
-        <p role="status" className="w-full text-muted-foreground">
+        <p role="status" className="px-2 text-sm text-muted-foreground">
           {note}
         </p>
       )}
       {!title && (
-        <p className="w-full max-w-[62ch] text-sm text-muted-foreground">{reportWords.besideLog}</p>
+        <p className="mt-1 max-w-[62ch] px-2 text-sm text-muted-foreground">
+          {reportWords.besideLog}
+        </p>
       )}
     </>
   )

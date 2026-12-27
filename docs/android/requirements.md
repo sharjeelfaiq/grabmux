@@ -10,57 +10,57 @@ is no server and no Grabmux account.
 
 ## Functions
 
-| ID  | Function                    | On Android                                                                                                                                                                                                                                                     | Ticket         |
-| --- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| F1  | Accept a pasted link        | The same                                                                                                                                                                                                                                                       | GM-107         |
-| F2  | Show what it points to      | The same                                                                                                                                                                                                                                                       | GM-107         |
-| F3  | Offer quality choices       | The same                                                                                                                                                                                                                                                       | GM-108         |
-| F4  | Default to best quality     | "Plays anywhere" is the default, because it opens in almost every player on a phone. Best quality is one tap away                                                                                                                                              | GM-108         |
-| F5  | Merge into one file         | The same                                                                                                                                                                                                                                                       | GM-098, GM-104 |
-| F6  | Show progress               | The same                                                                                                                                                                                                                                                       | GM-109         |
-| F7  | Cancel a download           | The same, also from the notification                                                                                                                                                                                                                           | GM-102, GM-109 |
-| F8  | Choose the save folder      | The default is `Download/Grabmux`. Another folder is chosen with Android's own picker                                                                                                                                                                          | GM-101, GM-110 |
-| F9  | Update the download engine  | yt-dlp is replaced inside the app. Android runs programs only from an installed app, so Python, QuickJS and FFmpeg come with a new version of Grabmux                                                                                                          | GM-100, GM-119 |
-| F10 | Queue several links         | The same                                                                                                                                                                                                                                                       | GM-113         |
-| F11 | Resume after interruption   | The same                                                                                                                                                                                                                                                       | GM-112         |
-| F12 | Save audio only             | The same                                                                                                                                                                                                                                                       | GM-108         |
-| F13 | Save subtitles              | The same                                                                                                                                                                                                                                                       | GM-115         |
-| F14 | Keep a local history        | The same. "Show in folder" opens Android's Files app, and a video can also be shared with another app                                                                                                                                                          | GM-116         |
-| F15 | Light and dark themes       | It follows the phone                                                                                                                                                                                                                                           | GM-106         |
-| F16 | Keep the PC awake           | A foreground service keeps the work going with the screen off and in other apps. Android 15 and newer allow about 6 hours a day while the app is not on screen. After that the queue waits with its files, a notification says so, and opening Grabmux goes on | GM-102         |
-| F17 | Tell when it ends           | A notification shows the progress, because Android has no taskbar. Another one tells when a download or the queue ends                                                                                                                                         | GM-102, GM-117 |
-| F18 | Paste several links         | The same                                                                                                                                                                                                                                                       | GM-114         |
-| F19 | Try again in the queue      | The same                                                                                                                                                                                                                                                       | GM-113         |
-| F20 | Audio as M4A                | The same                                                                                                                                                                                                                                                       | GM-108         |
-| F21 | Feedback form               | The same                                                                                                                                                                                                                                                       | GM-121         |
-| F22 | Open a video from a link    | `grabmux://video/<video ID>` and `grabmux://open/<encoded link>` work, and Grabmux is in the share menu of other apps. Neither starts a download                                                                                                               | GM-118         |
-| F23 | Save without waiting        | The same, also after a link was shared from another app                                                                                                                                                                                                        | GM-220         |
-| F24 | Use a copied link           | The same, when Grabmux comes to the screen. Android lets no app read the clipboard from behind other apps, so there is no notification. The share menu does that job                                                                                           | GM-223         |
-| -   | Move to another device      | The same file. Android's own picker chooses where it goes. An entry of the copy finds its file in Downloads only if this installation saved it, because Android hides the files of others                                                                      | GM-217         |
-| -   | Links in a text file        | Android's own picker chooses it, or another app shares it to Grabmux as a text file. There is no window to drop it on                                                                                                                                          | GM-204         |
-| -   | Websites that nobody tested | The same, with the same notice and the same checks of every connection. A link that another app shares counts as pasted                                                                                                                                        |
-| -   | Optional YouTube sign-in    | The same rules. The cookie file is chosen with Android's file picker, and the key that protects it stays in Android's Keystore                                                                                                                                 | GM-120         |
-| -   | Updates of Grabmux itself   | It finds a newer Android version on GitHub, checks it and gives it to Android's installer, which asks the user                                                                                                                                                 | GM-123         |
-| -   | Installer                   | One signed APK file. Android installs, updates and removes it                                                                                                                                                                                                  | GM-128         |
+| ID  | Function                    | On Android                                                                                                                                                                                                                                                                                                                             | Ticket         |
+| --- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| F1  | Accept a pasted link        | The same                                                                                                                                                                                                                                                                                                                               | GM-107         |
+| F2  | Show what it points to      | The same                                                                                                                                                                                                                                                                                                                               | GM-107         |
+| F3  | Offer quality choices       | The same                                                                                                                                                                                                                                                                                                                               | GM-108         |
+| F4  | Default to best quality     | "Plays anywhere" is the default, because it opens in almost every player on a phone. Best quality is one tap away                                                                                                                                                                                                                      | GM-108         |
+| F5  | Merge into one file         | The same                                                                                                                                                                                                                                                                                                                               | GM-098, GM-104 |
+| F6  | Show progress               | The same                                                                                                                                                                                                                                                                                                                               | GM-109         |
+| F7  | Cancel a download           | The same, also from the notification                                                                                                                                                                                                                                                                                                   | GM-102, GM-109 |
+| F8  | Choose the save folder      | The default is `Download/Grabmux`. Another folder is chosen with Android's own picker                                                                                                                                                                                                                                                  | GM-101, GM-110 |
+| F9  | Update the download engine  | yt-dlp is replaced inside the app. Android runs programs only from an installed app, so Python, QuickJS and FFmpeg come with a new version of Grabmux                                                                                                                                                                                  | GM-100, GM-119 |
+| F10 | Queue several links         | The same                                                                                                                                                                                                                                                                                                                               | GM-113         |
+| F11 | Resume after interruption   | The same                                                                                                                                                                                                                                                                                                                               | GM-112         |
+| F12 | Save audio only             | The same                                                                                                                                                                                                                                                                                                                               | GM-108         |
+| F13 | Save subtitles              | The same                                                                                                                                                                                                                                                                                                                               | GM-115         |
+| F14 | Keep a local history        | The same. "Show in folder" opens Android's Files app, and a video can also be shared with another app                                                                                                                                                                                                                                  | GM-116         |
+| F15 | Light and dark themes       | It follows the phone                                                                                                                                                                                                                                                                                                                   | GM-106         |
+| F16 | Keep the PC awake           | A foreground service keeps the work going with the screen off and in other apps. Android 14 and newer let such work go on without a limit of hours if it began on the screen. Otherwise Android 15 and newer allow about 6 hours a day. After that the queue waits with its files, a notification says so, and opening Grabmux goes on | GM-102         |
+| F17 | Tell when it ends           | A notification shows the progress, because Android has no taskbar. Another one tells when a download or the queue ends                                                                                                                                                                                                                 | GM-102, GM-117 |
+| F18 | Paste several links         | The same                                                                                                                                                                                                                                                                                                                               | GM-114         |
+| F19 | Try again in the queue      | The same                                                                                                                                                                                                                                                                                                                               | GM-113         |
+| F20 | Audio as M4A                | The same                                                                                                                                                                                                                                                                                                                               | GM-108         |
+| F21 | Feedback form               | The same                                                                                                                                                                                                                                                                                                                               | GM-121         |
+| F22 | Open a video from a link    | `grabmux://video/<video ID>` and `grabmux://open/<encoded link>` work, and Grabmux is in the share menu of other apps. Neither starts a download                                                                                                                                                                                       | GM-118         |
+| F23 | Save without waiting        | The same, also after a link was shared from another app                                                                                                                                                                                                                                                                                | GM-220         |
+| F24 | Use a copied link           | The same, when Grabmux comes to the screen. Android lets no app read the clipboard from behind other apps, so there is no notification. The share menu does that job                                                                                                                                                                   | GM-223         |
+| -   | Move to another device      | The same file. Android's own picker chooses where it goes. An entry of the copy finds its file in Downloads only if this installation saved it, because Android hides the files of others                                                                                                                                              | GM-217         |
+| -   | Links in a text file        | Android's own picker chooses it, or another app shares it to Grabmux as a text file. There is no window to drop it on                                                                                                                                                                                                                  | GM-204         |
+| -   | Websites that nobody tested | The same, with the same notice and the same checks of every connection. A link that another app shares counts as pasted                                                                                                                                                                                                                |
+| -   | Optional YouTube sign-in    | The same rules. The cookie file is chosen with Android's file picker, and the key that protects it stays in Android's Keystore. Not every app behind the picker lets Grabmux delete the exported file; then Grabmux says how to do it                                                                                                  | GM-120         |
+| -   | Updates of Grabmux itself   | It finds a newer Android version on GitHub, checks it and gives it to Android's installer, which asks the user                                                                                                                                                                                                                         | GM-123         |
+| -   | Installer                   | One signed APK file. Android installs, updates and removes it                                                                                                                                                                                                                                                                          | GM-128         |
 
 ## More sites and functions
 
 [The desktop document](../requirements.md#more-sites-and-functions) lists what comes next, F25 to F44,
 with its rules (GM-135). The Android app gets the same. Differences known so far:
 
-| ID  | Difference on Android                                                                                                                                                                  |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F25 | Android says whether a connection costs data. Windows says whether a connection is metered                                                                                             |
-| F26 | A preview that needs a newer Python than the one in the app is refused                                                                                                                 |
-| F38 | An exact cut uses the video encoder of the phone. Some phones with Android 10 cannot read AV1 there. Then the normal cut is saved, and a note says so                                  |
-| F39 | Android 15 and newer limit work in the background to about 6 hours a day. The app says so before a recording, and saves it when the time is over. The notification has "Stop and save" |
-| F41 | A start at a chosen time needs a permission for exact alarms, which is asked for only when it is used                                                                                  |
-| F43 | Android only. No open folder with WhatsApp statuses is known on Windows                                                                                                                |
+| ID  | Difference on Android                                                                                                                                 |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F25 | Android says whether a connection costs data. Windows says whether a connection is metered                                                            |
+| F26 | A preview that needs a newer Python than the one in the app is refused                                                                                |
+| F38 | An exact cut uses the video encoder of the phone. Some phones with Android 10 cannot read AV1 there. Then the normal cut is saved, and a note says so |
+| F39 | Android can end very long work behind other apps. The app says so before a recording, and saves what is there. The notification has "Stop and save"   |
+| F41 | A start at a chosen time needs a permission for exact alarms, which is asked for only when it is used                                                 |
+| F43 | Android only. No open folder with WhatsApp statuses is known on Windows                                                                               |
 
 ### WhatsApp statuses (F43)
 
 WhatsApp keeps the photos and videos of statuses that the user has watched in a folder on the phone,
-for about 24 hours. Grabmux shows them on a page of its own and copies what the user ticks.
+for about 24 hours. Grabmux shows them on a page of its own and copies what the user chooses.
 
 - The button for it is there only when WhatsApp or WhatsApp Business is installed.
 - The user gives the folder once in Android's own picker. Grabmux gets the right to read it, not to
@@ -68,17 +68,71 @@ for about 24 hours. Grabmux shows them on a page of its own and copies what the 
 - A copy is the same file, byte for byte. It goes to the save folder and never replaces another file.
 - The history keeps the name of WhatsApp's file, to mark what was saved. It keeps no link and does not
   say who posted the status.
+- With both photos and videos, All, Videos and Photos stand above them, as under Saved (GM-326). Ticks
+  stay when this changes, and the dark line says how many of them are not in view.
+- A tap opens a status on the whole screen, on the page that also plays saved videos (GM-327). A swipe goes to
+  the next one, in the order and with the filter of the page. Save stands at the bottom, and the user stays there.
+- Looking copies nothing: the player and the picture read WhatsApp's own file. If it disappears meanwhile, a short
+  line says so and the next one follows.
+- The circle on a tile, or holding the tile, chooses it. While one is chosen, a tap chooses too, and Back first
+  takes all ticks away.
 - Statuses with only text or a voice message are left out, because there is no photo or video of them.
+
+### Watching saved videos (F50)
+
+A press on the picture of a saved video plays it, and one on a saved photo shows it whole. One fills the screen at a time, and an upright
+one fills all of it when at most a quarter of its picture is lost.
+
+A photo stays until the user goes on. It has only the options Collections, Share or Show in folder, Open in another
+app and Delete file.
+
+| What to do                     | On Windows                            | On Android                                    |
+| ------------------------------ | ------------------------------------- | --------------------------------------------- |
+| Go to the next one or the last | Wheel, arrow keys, two buttons        | Swipe, arrow keys, buttons of a screen reader |
+| Pause and play                 | Click, space bar, button              | Tap, button of a headset or keyboard          |
+| Play at 2x                     | Hold the mouse at an edge, or Options | Hold an edge, or Options                      |
+| Options                        | Right click, or the three dots        | Hold the middle, or the three dots            |
+| Move in the video              | The line, or arrows to the side       | The same                                      |
+| Bring the buttons back         | Right click, Escape                   | Hold the middle, Back                         |
+
+- The list is the one of the page Saved, with its order and filter, so videos and photos follow each other. It ends after the last video, and
+  nothing is suggested or noted.
+- Sound files are left out. A file that is gone or that the device cannot play is passed with a line
+  that says so. If the user has pressed exactly this one, it opens in another app.
+- Playing stops when the app is left. On Android it also stops for a call, for another app that plays
+  something and when headphones are pulled out. It goes on only when the user wants it.
+- Only the one in view and the next one are loaded, however long the list is.
+
+### Listening to saved sound (F57)
+
+The functions are the same as [on Windows](../requirements.md#listening-to-saved-sound).
+
+- `ListenService.kt` keeps the sound going behind other apps. It is a service for playing media, which has no limit of six
+  hours a day as the one for downloads has. Android shows its notification with the buttons, also on the lock screen.
+- It uses Media3, which is in the app already because expo-video plays the videos with it. The background mode of expo-video
+  itself is not used: it takes away the other notifications of the app, has no button for the next one, and a press on its
+  notification opens nothing.
+- After a pause of some minutes, Android ends the player. Its place is remembered before that.
+
+### A name of its own for a video (F58)
+
+The functions are the same as [on Windows](../requirements.md#a-name-of-its-own-for-a-video).
+
+- In Downloads the address of a file stays the same. In a chosen folder it is made of the name, so the history gets the new one.
+- Android itself adds the number if a name is taken, like `(1)`. Android 10 forgets it in its list of files, so Grabmux
+  writes it there.
+- Every panel and question stays above the keyboard.
 
 ## Things that Android does not have
 
-| On Windows                                  | On Android                                                                                         |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Progress on the taskbar button              | The progress is in a notification                                                                  |
-| A question before closing during a download | Not needed. The download goes on when Grabmux is closed or swiped away, and can be cancelled there |
-| Sizes of the window                         | The screens fit from 320 dp width to a tablet, upright and sideways                                |
-| Any folder on any drive                     | Android's own folder picker does not offer every folder, for example not the top of the storage    |
-| Replacing every program of the engine       | Only yt-dlp can be replaced by itself, see F9                                                      |
+| On Windows                                     | On Android                                                                                                        |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Progress on the taskbar button                 | The progress is in a notification                                                                                 |
+| A question when closing                        | Not needed. The download goes on when Grabmux is closed or swiped away, and can be cancelled there                |
+| An icon beside the clock for the hidden window | Its notification is there while something is being saved, recorded or converted. Without work, nothing has to run |
+| Sizes of the window                            | The screens fit from 320 dp width to a tablet, upright and sideways                                               |
+| Any folder on any drive                        | Android's own folder picker does not offer every folder, for example not the top of the storage                   |
+| Replacing every program of the engine          | Only yt-dlp can be replaced by itself, see F9                                                                     |
 
 ## The queue at a chosen time (GM-218)
 
@@ -88,9 +142,19 @@ for about 24 hours. Grabmux shows them on a page of its own and copies what the 
 - Without the permission, Android may not start such work behind other apps
   ([source](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start)). A notification at
   about that time then offers to start.
-- Android forgets alarms when the phone is restarted or Grabmux is ended in Android's settings. Grabmux then says when it is
-  opened that the queue did not start.
-- Android 15 and newer end the work after about 6 hours a day, and the app says so beside the time.
+- Android forgets alarms when the phone is restarted. Grabmux keeps its next alarm and its next reminder, and sets them again
+  after a restart (GM-287). If the time has passed meanwhile, a notification offers to start.
+- After Grabmux was ended in Android's settings, nothing can wake it until it is opened. It then says that the queue did not start.
+- Android 15 and newer end work that an alarm began after about 6 hours a day, and the app says so beside the time.
+
+## Long downloads (GM-287)
+
+- On Android 14 and newer, work that begins while Grabmux is on the screen is handed over to a "user-initiated data transfer job".
+  It has no limit of hours ([source](https://developer.android.com/develop/background-work/background-tasks/uidt)).
+- Android begins such a job only while the app can be seen and only with a network. So the foreground service always begins, and
+  the job takes over. Without a network, the service comes back if Android allows it, and the job returns with the network.
+- Work that an alarm began stays with the service and its 6 hours, until Grabmux is opened.
+- Android may still end a job when the phone gets too hot or the memory runs out. The queue then goes on as after every stop.
 
 ## Planned streams (GM-198)
 
@@ -98,6 +162,25 @@ for about 24 hours. Grabmux shows them on a page of its own and copies what the 
   the start. While it looks every few minutes, Android shows that it works.
 - Android may still end Grabmux, or stop its work after about 6 hours a day. The app says so beside the list.
 - Without the permission for exact alarms, a notification at about that time asks the user to open Grabmux.
+
+## New videos that are saved by themselves (GM-282)
+
+- The same exact alarm wakes Grabmux at the time of the next look, also when it was closed. Android shows that it works while it
+  looks and saves.
+- Android can delay this or end the work, so the app says beside the time that a look can come late. What was missed is made up
+  for when Grabmux is opened.
+- Without the permission for exact alarms, a notification at about that time asks the user to open Grabmux.
+
+## Sending between the phone and the PC (GM-283)
+
+- The phone always calls the PC and never listens itself. So Android needs no further permission, and nothing on the phone can be
+  reached from the network.
+- The camera app of the phone reads the code. It opens `https://grabmux.app/connect`, and Android gives that address to Grabmux,
+  because the website names the app ([Android App Links](https://developer.android.com/training/app-links/about)). A test
+  version of Grabmux has another signature. There the page opens, and its button leads to the app.
+- The key that the PC knows the phone by is in Android's Keystore and cannot be read, not even by Grabmux.
+- The screen stays on while videos are moving, because Android soon stops the network of an app behind a dark screen. When the
+  user leaves Grabmux, it can end, and goes on when it is opened again in time.
 
 ## A proxy (GM-202)
 

@@ -1,13 +1,30 @@
 import { z } from 'zod'
+import { placeSchema } from '@shared/messages/saved-videos'
 import type { QualityChoice } from '@shared/quality'
+import { withoutName } from '@shared/video-name'
+import { CollectionStore, collectionsColumn } from './collections'
 import type { Database } from './database'
-import { readVideoRows, videoColumns } from './video-rows'
+import { videoColumns, videoRowReader } from './video-rows'
+import { clearGoodCopies } from './good-copies'
 import { letGoOfCopy } from './migrate'
 import { forgetRemembered, remember, remembered, type RememberedVideo } from './remembered'
 import { putBack, takeOut, type RemovedRow } from './removed-rows'
 
+/** Where the user stopped listening. One that cannot be read is none. */
+const placeColumn = z
+  .string()
+  .nullable()
+  .transform((text) => {
+    try {
+      return text === null ? undefined : placeSchema.parse(JSON.parse(text))
+    } catch {
+      return undefined
+    }
+  })
+
 const pieces = z.array(z.object({ title: z.string(), file: z.string() }))
 type Pieces = z.infer<typeof pieces>
+type Place = z.infer<typeof placeSchema>
 
 const rowSchema = z.object({
   ...videoColumns,
@@ -15,6 +32,8 @@ const rowSchema = z.object({
   finished_at: z.string().transform((text) => Date.parse(text)),
   duration_seconds: z.number().nullable(),
   is_copied: z.number(),
+  collections: collectionsColumn,
+  place: placeColumn,
   files: z
     .string()
     .nullable()
@@ -35,6 +54,10 @@ interface SavedVideo {
   files?: Pieces
   /** It came with the history of another device. */
   isCopied: boolean
+  /** The numbers of its collections. */
+  collections: number[]
+  /** Where the user stopped listening to a long recording. It stays on this device. */
+  place?: Place | undefined
 }
 
 /** The same video, saved in the same way at the same time. */
@@ -43,7 +66,8 @@ const keyOf = ({
   finishedAt,
   quality,
 }: Pick<SavedVideo, 'videoId' | 'finishedAt' | 'quality'>) =>
-  JSON.stringify([videoId, finishedAt, quality])
+  // The user may have changed its name on one of the devices.
+  JSON.stringify([videoId, finishedAt, withoutName(quality)])
 
 interface NewVideo {
   id: string
@@ -53,19 +77,44 @@ interface NewVideo {
 
 /** The list of saved videos. It never touches the videos themselves. */
 export class HistoryStore {
-  constructor(private readonly database: Database) {}
+  private readonly read = videoRowReader(rowSchema)
+  readonly collections: CollectionStore
+  /** Those that could not be written, because the drive was full. */
+  private waiting: (() => void)[] = []
+
+  constructor(private readonly database: Database) {
+    this.collections = new CollectionStore(database)
+  }
+
+  /** Tries it again each time somebody looks at the list. */
+  addLater(add: () => void): void {
+    this.waiting.push(add)
+  }
+
+  private addWaiting(): void {
+    for (const add of this.waiting.splice(0)) {
+      try {
+        add()
+      } catch {
+        this.waiting.push(add)
+      }
+    }
+  }
 
   /** The newest one first. */
   list(): SavedVideo[] {
+    this.addWaiting()
     const rows = this.database
       .prepare('SELECT * FROM downloads ORDER BY finished_at DESC, id DESC')
       .all()
-    return readVideoRows(rowSchema, rows).map(
+    const known = new Set(this.collections.list().map(({ id }) => id))
+    return this.read(rows).map(
       ({
         file_path: file,
         finished_at: finishedAt,
         duration_seconds: durationSeconds,
         is_copied: isCopied,
+        collections,
         ...item
       }) => ({
         ...item,
@@ -73,12 +122,20 @@ export class HistoryStore {
         finishedAt,
         durationSeconds,
         isCopied: isCopied === 1,
+        collections: collections.filter((id) => known.has(id)),
       }),
     )
   }
 
-  add(video: NewVideo, quality: QualityChoice, file: string, files?: Pieces): void {
-    this.database
+  /** Answers with its number. */
+  add(
+    video: NewVideo,
+    quality: QualityChoice,
+    file: string,
+    files?: Pieces,
+    finishedAt = new Date(),
+  ): number {
+    const { lastInsertRowid } = this.database
       .prepare(
         `INSERT INTO downloads (video_id, title, quality, file_path, finished_at, duration_seconds, files)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -88,10 +145,24 @@ export class HistoryStore {
         video.title,
         JSON.stringify(quality),
         file,
-        new Date().toISOString(),
+        finishedAt.toISOString(),
         video.durationSeconds,
         files ? JSON.stringify(files) : null,
       )
+    return Number(lastInsertRowid)
+  }
+
+  /** The user calls it something else now, which is a part of its quality. */
+  rename(id: number, { quality, file, files }: Pick<SavedVideo, 'quality' | 'file' | 'files'>) {
+    this.database
+      .prepare('UPDATE downloads SET quality = ?, file_path = ?, files = ? WHERE id = ?')
+      .run(JSON.stringify(quality), file, files ? JSON.stringify(files) : null, id)
+  }
+
+  setPlace(id: number, place: Place | null): void {
+    this.database
+      .prepare('UPDATE downloads SET place = ? WHERE id = ?')
+      .run(place && JSON.stringify(place), id)
   }
 
   /** Those from another device that this list does not have. */
@@ -103,8 +174,17 @@ export class HistoryStore {
     })
   }
 
+  /** The numbers that these have here. Undefined for one that this list does not have. */
+  numbersOf(videos: Parameters<typeof keyOf>[0][]): (number | undefined)[] {
+    const numbers = new Map(this.list().map((video) => [keyOf(video), video.id]))
+    return videos.map((video) => numbers.get(keyOf(video)))
+  }
+
   /** Adds all of them or none. */
-  addFromCopy(videos: Omit<SavedVideo, 'id' | 'isCopied'>[], taken: RememberedVideo[]): void {
+  addFromCopy(
+    videos: Omit<SavedVideo, 'id' | 'isCopied' | 'collections' | 'place'>[],
+    taken: RememberedVideo[],
+  ): void {
     const rowOf = ({ videoId, quality, file, finishedAt }: RememberedVideo) => ({
       video_id: videoId,
       quality: JSON.stringify(quality),
@@ -137,6 +217,12 @@ export class HistoryStore {
       remember(this.database, rows)
     })()
     letGoOfCopy(this.database)
+    if (id === undefined) {
+      this.waiting = []
+      clearGoodCopies(this.database)
+      // Their titles and files are a history too.
+      this.database.prepare("DELETE FROM settings WHERE key = 'aiSaves'").run()
+    }
     return rows
   }
 
@@ -148,6 +234,7 @@ export class HistoryStore {
   forgetRemembered(): void {
     forgetRemembered(this.database)
     letGoOfCopy(this.database)
+    clearGoodCopies(this.database)
   }
 
   /** Each one comes back to its place, which is the time when it was saved. */

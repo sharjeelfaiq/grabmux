@@ -25,9 +25,9 @@ InfoExtractor._request_webpage = ask_this_pc
 
 /**
  * A player with the parts that yt-dlp looks for. It turns the "n" of a stream around.
- * The filler makes it as large as wanted.
+ * The filler makes it as large as wanted, and other code can take the place of the turning.
  */
-export function playerScript(filler = 0): string {
+export function playerScript(filler = 0, turn = 'a.split("").reverse().join("")'): string {
   const unused: string[] = []
   for (let i = 0, size = 0; size < filler; i++) {
     const code = `function u${i}(a,b){var c=a.length>>>${i % 7},d=[];for(var e=0;e<b.k${i};e++){if(a[e]&&a[e].q===c)d.push({x:a[e],y:"s${i}",z:b[e]||null});else switch(c){case ${i}:c^=e;break;default:c=(c+${i})%b.w}}return d.map(function(f){return f.x+f.y})}`
@@ -37,7 +37,7 @@ export function playerScript(filler = 0): string {
   return `var _yt_player={};(function(g){var window=this;
 var config={signatureTimestamp:20800};
 class Address{constructor(){this.all=new Map()}get(a){return this.all.get(a)}set(a,b){this.all.set(a,b)}clone(){return this}
-turn(){var a=this.get("n");a&&this.set("n",a.split("").reverse().join(""))}}
+turn(){var a=this.get("n");a&&this.set("n",${turn})}}
 function start(a,b,c){var d=new Address(a);d.set("alr","yes");c&&d.set(b,encodeURIComponent(decodeURIComponent(c).split("").reverse().join("")));return d}
 ${unused.join('\n')}
 })(_yt_player);`

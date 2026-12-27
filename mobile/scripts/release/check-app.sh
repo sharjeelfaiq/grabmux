@@ -16,9 +16,12 @@ has "native-code: 'arm64-v8a'"
 expected="android.permission.ACCESS_NETWORK_STATE
 android.permission.FOREGROUND_SERVICE
 android.permission.FOREGROUND_SERVICE_DATA_SYNC
+android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
 android.permission.INTERNET
 android.permission.POST_NOTIFICATIONS
+android.permission.RECEIVE_BOOT_COMPLETED
 android.permission.REQUEST_INSTALL_PACKAGES
+android.permission.RUN_USER_INITIATED_JOBS
 android.permission.SCHEDULE_EXACT_ALARM
 android.permission.WAKE_LOCK
 $app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"

@@ -70,3 +70,10 @@ it('writes a file that it can read again', () => {
     refused: [],
   })
 })
+
+it('shows nothing of a file with sign-ins, which somebody took for a list', () => {
+  const text = '# Netscape HTTP Cookie File\n.kites.example\tTRUE\t/\tTRUE\t0\tSID\tk3y\n'
+  const answer = readLinkFile('cookies.txt', text)
+  expect(answer).toMatch(/^This file has sign-ins in it and no links/)
+  expect(answer).not.toContain('k3y')
+})

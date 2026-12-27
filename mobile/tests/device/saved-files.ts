@@ -1,9 +1,9 @@
 import engine from '../../modules/grabmux-engine'
-import { savedFile } from '../../src/platform/saving'
+import { DOWNLOADS, filesBeside, savedFile, takesLargeFiles } from '../../src/platform/saving'
 import { check, same, test } from './harness'
 import { saveClip } from './save-clip'
 
-// The questions and answers around it are tested in desktop/tests/unit/delete-file.test.ts.
+// The questions and answers around it are tested in desktop/tests/unit/saved-file.test.ts and names.test.ts.
 test('knows the sizes of many files at once, and deletes a saved one for good', async () => {
   const { event, client } = await saveClip({ kind: 'best', container: 'mp4' })
   const { address } = savedFile(event.file)
@@ -24,4 +24,60 @@ test('knows the sizes of many files at once, and deletes a saved one for good', 
   same(await engine.savedBytes(address), null, 'The size of the deleted file')
   same(await client.getHistory(), [], 'The history')
   same(await engine.deleteSaved(address, Date.now()), 'missing', 'Deleting it again')
+})
+
+test('gives a saved video and its subtitles another name', async () => {
+  const wanted = { languages: ['en'], embed: false }
+  const quality = { kind: 'best', container: 'mp4', name: 'Our trip: day 1' } as const
+  const { event, client, saved } = await saveClip(quality, undefined, {}, wanted)
+  const nameOf = (file: string) => savedFile(file).name
+  same(saved.title, 'Our trip: day 1', 'The title in the list')
+  same(saved.siteTitle, 'Local: clip', 'The title of the site')
+  const stem = /^(Our trip day 1 \[localvid_01\](?: \(\d+\))?)\.mp4$/.exec(nameOf(event.file))?.[1]
+  check(stem !== undefined, nameOf(event.file))
+
+  // Somebody else's file has the name already, so this one gets a number and its subtitles too.
+  const source = `${engine.folders().cache}/kites-${Date.now()}.mp4`
+  await engine.writeText(source, 'kites', false)
+  const wish = 'Kites \u067e\u062a\u0646\u06af [localvid_01].mp4'
+  const taken = await engine.saveVideo(source, null, null, wish, 'video/mp4')
+  const rename = (name: string) => client.renameSaved({ id: saved.id, name })
+  same(await rename('Kites? \u067e\u062a\u0646\u06af'), null, 'The problem')
+  const [item] = await client.getHistory()
+  const now = nameOf(item!.file)
+  check(/^Kites \u067e\u062a\u0646\u06af \[localvid_01\].*\.mp4$/.test(now), now)
+  check(now !== taken.name, 'Two files have one name')
+  same(item!.bytes, event.bytes, 'The size of the file')
+  const beside = await filesBeside(item!.file)
+  same(
+    beside.map(({ name }) => name),
+    [now.replace(/mp4$/, 'en.srt')],
+    'The subtitles beside it',
+  )
+  // The same name again changes nothing.
+  same(
+    await rename('Kites \u067e\u062a\u0646\u06af'),
+    null,
+    'The problem with nearly the same name',
+  )
+  same(nameOf((await client.getHistory())[0]!.file).startsWith('Kites'), true, 'The name')
+  same(await client.deleteSavedFiles({ id: saved.id }), null, 'The deletion after that')
+  await engine.takeBack(taken.uri)
+  for (const { file } of beside) await engine.takeBack(savedFile(file).address)
+})
+
+test('knows a memory card that takes no file over 4 GB', async () => {
+  const drives = (await engine.readText('/proc/self/mounts')).split('\n')
+  const cards = drives.flatMap(
+    (line) => / \S+\/([\dA-F]{4}-[\dA-F]{4}) (\S+) /.exec(line)?.slice(1) ?? [],
+  )
+  console.log(`DEVICE-INFO The memory card is ${cards.join(' ')}`)
+  const folder = (id: string) =>
+    `content://com.android.externalstorage.documents/tree/${encodeURIComponent(`${id}:Videos`)}`
+  // GitHub gives this phone a card, see android-checks.yml. Android formats it with FAT32.
+  const card = cards[0]
+  check(card !== undefined, drives.filter((line) => /storage|media_rw/.test(line)).join('\n'))
+  same(await takesLargeFiles(folder(card!)), false, 'The card')
+  same(await takesLargeFiles(folder('primary')), true, "The phone's own storage")
+  same(await takesLargeFiles(DOWNLOADS), true, 'Downloads')
 })

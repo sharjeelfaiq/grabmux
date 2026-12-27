@@ -26,6 +26,7 @@ const { DownloadingNow } = jest.requireActual<typeof import('@/components/now')>
 it('keeps only a speed that makes sense', async () => {
   useAppStore.setState({ settings: { speedLimit: 3 } as SettingsReply })
   await render(<InternetSettings />)
+  await fireEvent.press(screen.getByRole('button', { name: 'Speed limit: 3 MB per second' }))
   const field = screen.getByLabelText('Speed limit, in MB per second')
   expect(field).toHaveDisplayValue('3')
   await fireEvent.changeText(field, '0,5')
@@ -41,6 +42,7 @@ it('keeps only a speed that makes sense', async () => {
 it('lets the user turn off several pieces at once', async () => {
   useAppStore.setState({ settings: { speedLimit: null, severalPieces: true } as SettingsReply })
   await render(<InternetSettings />)
+  await fireEvent.press(screen.getByRole('button', { name: /^Connection: / }))
   await fireEvent.press(screen.getByRole('switch', { name: 'Several pieces at once' }))
   expect(setSettings).toHaveBeenLastCalledWith({ severalPieces: false })
 })

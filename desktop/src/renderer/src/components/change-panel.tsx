@@ -13,11 +13,7 @@ export function ChangePanel() {
   const { target, problem, save, close } = choices
   if (!target) return null
   const title = changeTitle(target)
-  const head = (
-    <PanelTitle title={title}>
-      <Button onClick={close}>Close</Button>
-    </PanelTitle>
-  )
+  const head = <PanelTitle title={title} onClose={close} />
   const footer = (
     <>
       {problem && (
@@ -37,6 +33,7 @@ export function ChangePanel() {
         video={target.video}
         choices={choices}
         hasSubtitles
+        hasSeveralParts={false}
         onClose={close}
         head={head}
         footer={footer}

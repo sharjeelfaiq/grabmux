@@ -2,17 +2,18 @@ import { LegalPage } from '@/components/legal-page'
 import { Bullets, Row, TextLink } from '@/components/parts'
 import { CONTACT, pageMetadata } from '@/lib/site'
 
-export const metadata = pageMetadata({
+const PAGE = {
   path: '/terms',
   title: 'Terms - Grabmux',
   description:
     'What you may use Grabmux for: only videos you own or have permission to save. No warranty, and no connection with YouTube or Google.',
-})
+}
+export const metadata = pageMetadata(PAGE)
 
 export default function TermsPage() {
   return (
     <LegalPage
-      path="/terms"
+      page={PAGE}
       title="Terms"
       intro="They apply to this website and to the Grabmux app that it offers."
     >

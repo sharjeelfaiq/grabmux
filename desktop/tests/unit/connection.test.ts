@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConnectionGuard, type Connection } from '@shared/backend/connection'
+import type { OwnConnection } from '@shared/backend/proxy/own-connection'
 import { DownloadQueue } from '@shared/backend/queue/download-queue'
 import { QueueStore, type SavedQueueItem } from '@shared/backend/queue/queue-store'
 import { StayAwake } from '@shared/backend/stay-awake'
@@ -7,6 +8,9 @@ import { openDatabase } from '../../src/main/database/open-database'
 import { SettingsStore } from '../../../shared/src/backend/database/settings'
 
 const best = { kind: 'best' } as const
+/** Whether a site answers now. */
+const isThere = vi.fn(() => Promise.resolve(false))
+const connection = { isThere } as unknown as OwnConnection
 
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
@@ -21,7 +25,7 @@ describe('the connection', () => {
       return () => (say = undefined)
     })
     const onChange = vi.fn()
-    const guard = new ConnectionGuard({ settings, watchConnection }, onChange)
+    const guard = new ConnectionGuard({ settings, watchConnection, connection }, onChange)
     return { settings, guard, onChange, watchConnection, say: (now: Connection) => say?.(now) }
   }
 
@@ -69,7 +73,7 @@ describe('work behind other apps that Android ended', () => {
     const settings = new SettingsStore(openDatabase(':memory:'), 'D:\\Videos')
     const onChange = vi.fn()
     const guard = new ConnectionGuard(
-      { settings, watchConnection: () => () => undefined },
+      { settings, connection, watchConnection: () => () => undefined },
       onChange,
     )
     guard.setTimeOver(true)

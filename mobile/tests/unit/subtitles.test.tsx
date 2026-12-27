@@ -5,7 +5,7 @@ import type { ComponentType } from 'react'
 // Which track is taken is tested in shared/tests/subtitles.test.ts, and the files in desktop/tests.
 let App: ComponentType
 let show: (video: Video) => void
-let openFiles: () => void
+let openSettings: () => void
 beforeAll(async () => {
   globalThis.fetch = () => Promise.reject(new Error('No internet in tests'))
   /* eslint-disable @typescript-eslint/no-require-imports */
@@ -23,9 +23,9 @@ beforeAll(async () => {
     jest.spyOn(grabmux, 'readDetails').mockResolvedValue({ status: 'ok', video })
     useVideoStore.getState().changeLink(`https://youtu.be/${video.id}`, true)
   }
-  openFiles = () => {
+  openSettings = () => {
     useAppStore.getState().openPage('settings')
-    useAppStore.getState().openGroup('Files')
+    useAppStore.getState().openGroup('Saving')
   }
   await grabmux.setSettings({ noticeRead: true })
 })
@@ -57,7 +57,8 @@ const video: Video = {
 it('finds a machine translation and the type of its file', async () => {
   await render(<App />)
   await act(async () => show(video))
-  await press(/^Subtitles: None/)
+  await press('Options: No subtitles, whole video')
+  await press('Subtitles: None')
   expect(screen.queryByText(/Hindi/)).toBeNull()
   await press('Show machine translations')
   const field = screen.getByLabelText('Find a language')
@@ -68,7 +69,7 @@ it('finds a machine translation and the type of its file', async () => {
   })
   await act(async () => void (await fireEvent.press(screen.getByRole('radio', { name: 'LRC' }))))
   expect(screen.getByText(/^LRC is for music players/)).toBeOnTheScreen()
-  await press('Use these subtitles')
+  await press('Done')
   expect(
     screen.getByRole('button', { name: /^Subtitles: Hindi \(machine translation\)/ }),
   ).toBeOnTheScreen()
@@ -76,7 +77,8 @@ it('finds a machine translation and the type of its file', async () => {
 
 it('chooses the languages from Settings, and names one that is missing', async () => {
   await render(<App />)
-  await act(async () => openFiles())
+  await act(async () => openSettings())
+  await press('Subtitles: Choose each time')
   for (const name of ['English', 'Tamil']) {
     const list = screen.getByRole('combobox', { name: /^Add a subtitle language/ })
     await act(async () => void (await fireEvent.press(list)))
@@ -90,6 +92,8 @@ it('chooses the languages from Settings, and names one that is missing', async (
   await act(() => useAppStore.getState().loadSettings())
   await act(async () => show({ ...video, id: 'kites_00002' }))
   expect(
-    screen.getByRole('button', { name: /^Subtitles: English \(automatic\), no Tamil/ }),
+    screen.getByRole('button', {
+      name: 'Options: English (automatic) subtitles, no Tamil subtitles, whole video',
+    }),
   ).toBeOnTheScreen()
 })

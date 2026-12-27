@@ -4,17 +4,21 @@ import { join } from 'node:path'
 import {
   APP,
   LINK,
-  LINK_FIELD,
+  MAIN_PAGE,
   api,
   check,
+  clearLog,
   control,
   find,
   freezePrograms,
   goHome,
+  heard,
+  hasTransferJob,
   isWorking,
   look,
   notices,
   open,
+  openDownloads,
   openSettings,
   picture,
   pressDownload,
@@ -28,6 +32,7 @@ import {
   showClip,
   size,
   sleep,
+  soundsPlayed,
   test,
   touch,
   touchBelow,
@@ -58,6 +63,8 @@ test('asks for notifications once, saves the video and opens it', async () => {
   await pressDownload()
   if (api >= 33) await touch('Allow', 20)
   await waitFor('Saved and checked', 90)
+  // The page says it, so there is only the sound.
+  await heard(1)
   picture('saved')
   check(saved().length === before + 1, `In the folder: ${saved().join(', ')}`)
   // Android's own players and galleries take the title and the artist from here.
@@ -78,6 +85,8 @@ test('goes on behind other apps with the screen off, and tells when it ends', as
   shell('input keyevent KEYCODE_SLEEP')
   await sleep(4000)
   check(isWorking(), 'The service has ended behind other apps')
+  // Without it, a long download would end after six hours.
+  if (api >= 34) check(hasTransferJob(), 'Android has not taken it over as a transfer')
   check(/Local: clip/.test(notices()), 'There is no notification with the progress')
   const end = Date.now() + 120_000
   while (saved().length === before && Date.now() < end) await sleep(1000)
@@ -85,25 +94,68 @@ test('goes on behind other apps with the screen off, and tells when it ends', as
   await sleep(1500)
   check(!isWorking(), 'The service is still there after the end')
   const shown = notices()
-  check(/ended/.test(shown), 'There is no notification about the end')
+  check(/Saved and checked/.test(shown), 'There is no notification about the end')
+  const [, channel] =
+    new RegExp(`NotificationRecord\\(.*pkg=${APP} .*channel=(\\S+)`).exec(shown) ?? []
+  check(channel === 'saved', `The notification has the category ${channel}`)
+  check(shown.includes(`${APP}/raw/grabmux_saved`), 'It does not have the sound of Grabmux')
+  // The notification plays it, and the app stays silent.
+  check(soundsPlayed() <= 1, 'The sound was played twice')
   writeFileSync(join(results, 'notifications.txt'), shown)
   shell('input keyevent KEYCODE_WAKEUP')
   shell('wm dismiss-keyguard')
   await control('')
 })
 
-test('goes on after the app was swiped away, and shows the result when it is opened again', async () => {
-  const before = saved().length
-  open()
-  await showClip()
-  await control('slow=1')
-  await pressDownload()
-  await waitFor(/^\d+%$/, 30)
+const isOpen = () =>
+  waitFor(MAIN_PAGE, 15).then(
+    () => true,
+    () => false,
+  )
+
+/**
+ * Takes the app out of the list of recent ones, as a finger does. A card springs back when the way is
+ * shorter than half of the screen, and a slow virtual phone sees no speed in it. So the way is long, and
+ * Android is asked whether the app is really gone.
+ */
+async function swipeAway() {
+  const listed = () =>
+    shell('dumpsys activity recents').match(
+      new RegExp(`Recent #\\d+: Task\\S* #(\\d+) .*[=:]${APP}\\b`),
+    )?.[1]
   shell('input keyevent KEYCODE_APP_SWITCH')
   await sleep(2500)
   picture('recent-apps')
   const { width, height } = size()
-  shell(`input swipe ${width >> 1} ${height >> 1} ${width >> 1} 50 150`)
+  const [from, to] = [0.64, 0.02].map((share) => Math.round(height * share))
+  for (let i = 0; i < 2 && listed(); i++) {
+    shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} 400`)
+    for (const end = Date.now() + 5000; listed() && Date.now() < end;) await sleep(500)
+  }
+  // On the virtual phones with Android 15 and 16 the launcher notices the swipe, but leaves the card where it
+  // is. When it takes one, it asks Android to remove the task. So this asks for the same, and Grabmux is
+  // closed in the same way.
+  const task = listed()
+  if (task) {
+    console.log('The launcher did not take the swipe, so Android is asked to remove the app')
+    shell('input keyevent KEYCODE_HOME')
+    await sleep(1000)
+    shell(`am stack remove ${task}`)
+  }
+  // The launcher of a busy one can be a minute late, and would then close what was opened again.
+  await until(() => !listed(), 'the app leaves the list of recent ones', 60)
+}
+
+test('goes on after the app was swiped away, and shows the result when it is opened again', async () => {
+  const before = saved().length
+  open()
+  await showClip()
+  await control('slow=512')
+  await pressDownload()
+  await waitFor(/^\d+%$/, 30)
+  const program = () => shell(`pidof ${APP} || true`).trim()
+  const first = program()
+  await swipeAway()
   await sleep(2000)
   check(isWorking(), 'The download ended when the app was swiped away')
   const end = Date.now() + 120_000
@@ -111,7 +163,39 @@ test('goes on after the app was swiped away, and shows the result when it is ope
   check(saved().length === before + 1, 'The video was not saved')
   await control('')
   open()
-  await waitFor('Saved and checked', 30)
+  // Android ends an app that was swiped away soon after its work, sometimes just as it is opened again.
+  // Then a person opens it once more. If it ended for another reason, that is a fault.
+  if (!(await isOpen())) {
+    const [last] = shell(`dumpsys activity exit-info ${APP}`).split('ApplicationExitInfo #1')
+    check(/remove task/i.test(last), `Grabmux is not open. How it ended:\n${last.slice(0, 900)}`)
+    open()
+    await waitFor(MAIN_PAGE, 30)
+  }
+  if (program() === first) {
+    await openDownloads()
+    await waitFor('Saved and checked', 30)
+  } else {
+    // It has begun anew, so the video is only in the list.
+    const listed = () => look().filter(({ words }) => words.includes('Watch: Local: clip')).length
+    await until(() => listed() === before + 1, 'the video in the list', 30)
+  }
+})
+
+test('opens about as quickly with thousands of videos', async () => {
+  // The first start fills the database, and all of them take the time to look at the screen.
+  await restart('?many')
+  const timed = async (wants) => {
+    const start = Date.now()
+    await restart(wants)
+    return Date.now() - start
+  }
+  const [usual, many] = [await timed(''), await timed('?many')]
+  console.log(`Opening took ${usual} ms, and ${many} ms with 3,000 waiting and 5,000 saved videos`)
+  check(many - usual < 3000, 'Many videos make it slow')
+  await openDownloads()
+  await waitFor('Video 5001')
+  picture('many-videos')
+  await restart()
 })
 
 test('is stopped from its notification', async () => {
@@ -160,6 +244,23 @@ test('is stopped from its notification', async () => {
   await control('')
 })
 
+test('keeps a crash on the phone for a report', async () => {
+  await restart()
+  // An error in Android's own code in the app, as Android can make it for tests.
+  shell(`am crash ${APP}`)
+  await until(() => shell(`pidof ${APP} || true`).trim() === '', 'the end of the app', 15)
+  await sleep(1000)
+  // It was wanted, so it is no fault of this run.
+  await clearLog()
+  await restart()
+  await openSettings('Downloads and errors')
+  await touch('Copy report')
+  await waitFor(/^The report was copied/)
+  picture('crash-report')
+  const kept = shell(`su 0 cat /data/data/${APP}/files/crashes.jsonl`)
+  check(/"where":"system"/.test(kept) && /android\.app\./.test(kept), `It has only: ${kept}`)
+})
+
 test('starts quickly', async () => {
   const times = []
   for (let i = 0; i < 5; i++) {
@@ -169,7 +270,7 @@ test('starts quickly', async () => {
     times.push(Number(/TotalTime: (\d+)/.exec(answer)?.[1]))
   }
   console.log(`     First picture after ${times.join(', ')} ms`)
-  await waitFor(LINK_FIELD, 20)
+  await waitFor(MAIN_PAGE, 20)
   const memory = /TOTAL PSS:\s+(\d+)|TOTAL\s+(\d+)/.exec(shell(`dumpsys meminfo ${APP}`))
   console.log(`     Memory: ${Math.round(Number(memory?.[1] ?? memory?.[2]) / 1024)} MB`)
 })
@@ -177,8 +278,8 @@ test('starts quickly', async () => {
 // The older one does not let a test change the phone, so the choice in the app is used there.
 const isOld = api < 30
 const chooseTheme = async (name) => {
-  await openSettings('App')
-  await touchBelow(name)
+  await openSettings(/^Theme/)
+  await touch(name)
 }
 // One test for each, so that a failure in one does not hide the results of the next.
 const LOOKS = {
@@ -217,10 +318,13 @@ for (const [name, { begin, end }] of Object.entries(LOOKS)) {
       await sleep(2500)
       await goHome()
       picture(`${name}-home`)
-      for (const group of ['Saving', 'Files', 'Internet', 'Sign-ins', 'App']) {
-        await touch(group === 'Saving' ? 'Settings' : group, 20)
-        if (group === 'Saving') await touch(group)
-        picture(`${name}-${group.toLowerCase()}`)
+      await openSettings()
+      picture(`${name}-settings`)
+      for (const line of ['Quality', 'Names and folders', 'Connection', 'Versions']) {
+        await touchBelow(new RegExp(`^${line}`))
+        await waitFor('Close')
+        picture(`${name}-${line.split(' ')[0].toLowerCase()}`)
+        await touch('Close')
       }
       await showClip()
       picture(`${name}-video`)
@@ -233,26 +337,62 @@ for (const [name, { begin, end }] of Object.entries(LOOKS)) {
 }
 
 test('shows About and a licence, and goes back with the Back button', async () => {
-  await openSettings('App')
+  await openSettings()
   await touchBelow('About and licences')
   await waitFor(/^Python 3/)
   picture('about')
-  await touchBelow('Read the Python licence')
+  await touchBelow(/^Read the Python licence/)
   await waitFor('Copy all')
   picture('licence')
-  for (const wanted of ['Included programs', 'Theme', LINK_FIELD]) {
+  for (const wanted of ['Included programs', /^Save to/, MAIN_PAGE]) {
     shell('input keyevent KEYCODE_BACK')
     await waitFor(wanted, 10)
   }
 })
 
+/** Android's picker sometimes never fills its list. Then it is closed and opened again, as a person would. */
+async function openPicker(wanted, triesLeft = 3) {
+  await restart('?chosen', 'Nothing chosen')
+  await touch('Choose a file')
+  await sleep(2500)
+  // The picker begins with the newest files or with the folder that was open last.
+  if (find(wanted)) return
+  await touch(/^show roots$/i)
+  await touch(/^downloads$/i)
+  try {
+    await waitFor(wanted, 15)
+  } catch (error) {
+    if (triesLeft === 1) throw error
+    for (const picker of ['com.google.android.documentsui', 'com.android.documentsui'])
+      shell(`am force-stop ${picker}`)
+    await openPicker(wanted, triesLeft - 1)
+  }
+}
+
+test('deletes the file that was chosen in Android’s own picker, and no other', async () => {
+  const files = ['kites-one.txt', 'kites-two.txt'].map((name) => `/sdcard/Download/${name}`)
+  for (const file of files) shell(`echo kite > ${file}`)
+  await openPicker(/^kites-one\.txt/)
+  picture('file-picker')
+  await touch(/^kites-one\.txt/)
+  await waitFor(/^Chosen: kites-one\.txt\. Open the Files app/)
+  const isThere = (file) => shell(`[ -e ${file} ] && echo yes || true`).trim() === 'yes'
+  check(files.every(isThere), 'A file is gone before the press')
+  await touch('Delete what was chosen')
+  await waitFor('It is gone')
+  check(!isThere(files[0]) && isThere(files[1]), 'Android deleted something else')
+  shell(`rm ${files[1]}`)
+  // From the page of this test, the Back button leaves the app.
+  await restart()
+})
+
 test('opens Android’s own folder picker and keeps Downloads when nothing is chosen', async () => {
-  await openSettings('Saving')
+  await openSettings(/^Save to/)
   await touch('Change folder')
   await sleep(2500)
   picture('folder-picker')
-  check(!find('Default quality'), 'The picker did not open')
-  for (let i = 0; i < 6 && !find('Default quality'); i++) {
+  check(!find('Change folder'), 'The picker did not open')
+  for (let i = 0; i < 6 && !find('Change folder'); i++) {
     shell('input keyevent KEYCODE_BACK')
     await sleep(1000)
   }
@@ -262,10 +402,58 @@ test('opens Android’s own folder picker and keeps Downloads when nothing is ch
 test('keeps the history after Android has ended the app', async () => {
   await restart()
   await until(async () => {
-    if (find(/^Open file: Local: clip/)) return true
+    if (find(/^Watch: Local: clip/)) return true
     scroll()
   }, 'the saved video in the list')
   picture('history-after-restart')
+})
+
+const isQuiet = () => shell('settings get global zen_mode').trim() === '1'
+/** Do not disturb. Android 10 has no command for it, so there its own button is pressed. */
+async function setQuiet(wanted) {
+  if (isQuiet() === wanted) return
+  if (api < 30) {
+    shell('cmd statusbar expand-settings')
+    await touch(/^do not disturb/i, 20)
+    shell('cmd statusbar collapse')
+  } else shell(`cmd notification set_dnd ${wanted ? 'priority' : 'all'}`)
+  await until(() => isQuiet() === wanted, `Do not disturb is ${wanted ? 'on' : 'off'}`, 10)
+}
+
+test('plays its sounds in Settings, never on Do not disturb, and leads to those of Android', async () => {
+  await openSettings()
+  await touchBelow('What it means: Sounds')
+  await waitFor('Play "Needs you"')
+  picture('sounds')
+  const before = soundsPlayed()
+  await touch('Play "Needs you"')
+  await heard(before + 1)
+  try {
+    await setQuiet(true)
+    await touch('Play "Saved"')
+    await sleep(1500)
+    check(soundsPlayed() === before + 1, 'A sound was played on Do not disturb')
+  } finally {
+    await setQuiet(false)
+  }
+  await touch('Choose others in Android')
+  const front = () => shell('dumpsys activity activities')
+  const isThere = () => /ResumedActivity[:=].*com\.android\.settings/.test(front())
+  await until(isThere, 'the settings of Android are there', 20)
+  await waitFor(/^Grabmux/, 20)
+  picture('sounds-in-android')
+  // Each Android shows its list in another way, and some leave out what was not used yet.
+  const known = shell('dumpsys notification')
+  for (const [id, sound] of [
+    ['saved', 'grabmux_saved'],
+    ['needs-you', 'grabmux_needs_you'],
+  ]) {
+    const category = new RegExp(`NotificationChannel\\{mId='${id}'.*mSound=\\S*/${sound},`)
+    check(category.test(known), `Android does not have the category ${id} with its sound`)
+  }
+  shell('input keyevent KEYCODE_BACK')
+  await waitFor('Play "Saved"', 20)
+  await touch('Close')
 })
 
 await runTests('app')

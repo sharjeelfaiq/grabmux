@@ -8,7 +8,10 @@ import { create } from 'zustand'
 import type { SettingsGroup } from './settings-choices'
 
 /** The downloads, what waits and what was saved are all on the page Home. */
-export type Page = 'home' | 'settings' | 'sites' | 'about'
+export type Page = 'home' | 'watch' | 'settings' | 'sites' | 'about'
+
+/** The parts of Home: what was saved, and what is being saved or waits. */
+export type HomePart = 'saved' | 'downloading'
 
 /** Some pages are a part of Settings. */
 export const pageAbove = (page: Page): Page =>
@@ -22,11 +25,13 @@ type SponsorSettings = Pick<Settings, 'sponsorParts' | 'sponsorKinds' | 'sponsor
 
 interface AppState {
   page: Page
+  part: HomePart
   /** Which part of Settings is open, also after its other pages. */
   settingsGroup: SettingsGroup
   /** Null until the backend has answered. */
   settings: SettingsReply | null
   openPage: (page: Page) => void
+  openPart: (part: HomePart) => void
   openGroup: (settingsGroup: SettingsGroup) => void
   loadSettings: () => Promise<void>
   chooseSaveFolder: () => Promise<void>
@@ -40,12 +45,15 @@ interface AppState {
   useCopy: (settings: MovedSettings) => Promise<void>
   setTheme: (theme: Theme) => Promise<void>
   setNotifications: (notifications: boolean) => Promise<void>
+  setSounds: (sounds: boolean) => Promise<void>
   setCopiedLinks: (copiedLinks: CopiedLinks) => Promise<void>
   setOnlyFreeConnection: (onlyFreeConnection: boolean) => Promise<void>
   setConnection: (change: Partial<Pick<Settings, 'proxy' | 'onlyIPv4'>>) => Promise<void>
   setSpeedLimit: (speedLimit: number | null) => Promise<void>
   setSeveralPieces: (severalPieces: boolean) => Promise<void>
   setUntestedSites: (untestedSites: boolean) => Promise<void>
+  setAiApps: (aiApps: boolean) => Promise<void>
+  setWhenClosed: (whenClosed: Settings['whenClosed']) => Promise<void>
   setFileDetails: (fileDetails: boolean) => Promise<void>
   setChapters: (chapters: boolean) => Promise<void>
   setCover: (cover: Partial<Pick<Settings, 'soundCover' | 'videoCover'>>) => Promise<void>
@@ -58,9 +66,11 @@ interface AppState {
 
 export const useAppStore = create<AppState>((set) => ({
   page: 'home',
+  part: 'saved',
   settingsGroup: 'Saving',
   settings: null,
   openPage: (page) => set({ page }),
+  openPart: (part) => set({ page: 'home', part }),
   openGroup: (settingsGroup) => set({ settingsGroup }),
   loadSettings: async () => set({ settings: await grabmux.getSettings() }),
   chooseSaveFolder: async () => set({ settings: await grabmux.chooseSaveFolder() }),
@@ -82,6 +92,7 @@ export const useAppStore = create<AppState>((set) => ({
   setTheme: async (theme) => set({ settings: await grabmux.setSettings({ theme }) }),
   setNotifications: async (notifications) =>
     set({ settings: await grabmux.setSettings({ notifications }) }),
+  setSounds: async (sounds) => set({ settings: await grabmux.setSettings({ sounds }) }),
   setCopiedLinks: async (copiedLinks) =>
     set({ settings: await grabmux.setSettings({ copiedLinks }) }),
   setOnlyFreeConnection: async (onlyFreeConnection) =>
@@ -90,6 +101,8 @@ export const useAppStore = create<AppState>((set) => ({
   setSpeedLimit: async (speedLimit) => set({ settings: await grabmux.setSettings({ speedLimit }) }),
   setUntestedSites: async (untestedSites) =>
     set({ settings: await grabmux.setSettings({ untestedSites }) }),
+  setAiApps: async (aiApps) => set({ settings: await grabmux.setSettings({ aiApps }) }),
+  setWhenClosed: async (whenClosed) => set({ settings: await grabmux.setSettings({ whenClosed }) }),
   setSeveralPieces: async (severalPieces) =>
     set({ settings: await grabmux.setSettings({ severalPieces }) }),
   setFileDetails: async (fileDetails) =>

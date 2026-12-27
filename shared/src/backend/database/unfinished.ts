@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import type { QualityChoice } from '@shared/quality'
 import type { SubtitleChoice } from '@shared/subtitles'
+import { withoutName } from '@shared/video-name'
 import { savedSubtitles, toColumn } from './saved-subtitles'
 import type { Database } from './database'
-import { readVideoRows, videoColumns } from './video-rows'
+import { videoColumns, videoRowReader } from './video-rows'
 
 const rowSchema = z.object({
   ...videoColumns,
@@ -26,23 +27,29 @@ export interface UnfinishedDownload {
  * download starts, so that it is still there after a crash.
  */
 export class UnfinishedStore {
+  private readonly read = videoRowReader(rowSchema)
   constructor(private readonly database: Database) {}
 
   /** The newest one first. */
   list(): UnfinishedDownload[] {
     const rows = this.database.prepare('SELECT * FROM unfinished_downloads ORDER BY id DESC').all()
-    return readVideoRows(rowSchema, rows)
+    return this.read(rows)
   }
 
+  /** Another name for the video needs no other files. */
   find(videoId: string, quality: QualityChoice): UnfinishedDownload | undefined {
-    const wanted = JSON.stringify(quality)
-    return this.list().find(
-      (item) => item.videoId === videoId && JSON.stringify(item.quality) === wanted,
-    )
+    const keyOf = (one: QualityChoice) => JSON.stringify(withoutName(one))
+    const wanted = keyOf(quality)
+    return this.list().find((item) => item.videoId === videoId && keyOf(item.quality) === wanted)
   }
 
   /** There is one entry for each video and quality. */
   save({ videoId, title, quality, folder, subtitles }: Omit<UnfinishedDownload, 'id'>): void {
+    const column = JSON.stringify(quality)
+    // It may have had another name before.
+    this.database
+      .prepare('DELETE FROM unfinished_downloads WHERE folder = ? AND quality <> ?')
+      .run(folder, column)
     this.database
       .prepare(
         `INSERT INTO unfinished_downloads (video_id, title, quality, folder, started_at, subtitles)
@@ -51,14 +58,7 @@ export class UnfinishedStore {
          DO UPDATE SET title = excluded.title, folder = excluded.folder,
            subtitles = excluded.subtitles`,
       )
-      .run(
-        videoId,
-        title,
-        JSON.stringify(quality),
-        folder,
-        new Date().toISOString(),
-        toColumn(subtitles),
-      )
+      .run(videoId, title, column, folder, new Date().toISOString(), toColumn(subtitles))
   }
 
   forget(folder: string): void {

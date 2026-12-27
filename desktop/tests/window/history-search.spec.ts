@@ -4,7 +4,8 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import type { HistoryList } from '../../../shared/src/api'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
-import { button, download, lastDownload, savedTiles, saveTo, useMenu } from './screen'
+import { linkField } from './paste'
+import { button, download, lastDownload, openPart, savedTiles, saveTo, useMenu } from './screen'
 
 // The real window and backend. Only yt-dlp and the Recycle Bin are replaced.
 let programs: string
@@ -26,7 +27,17 @@ test.beforeEach(async () => {
 test.afterEach(() => app.close())
 
 const tiles = () => savedTiles(page)
-const search = () => page.getByRole('searchbox', { name: 'Search saved videos' })
+/** The one field of the app looks through the saved videos first. */
+async function search(words: string) {
+  await linkField(page).fill(words)
+  await page.getByRole('button', { name: /in Saved$/ }).click()
+}
+/** One press away, because most people never need it. */
+async function choose(name: string) {
+  await page.getByRole('button', { name: /^Order and site/ }).click()
+  await page.getByRole('radio', { name }).check()
+  await page.keyboard.press('Escape')
+}
 
 test('searches, filters and sorts a long history', async () => {
   const items = Array.from({ length: 30 }, (_, index) => ({
@@ -39,21 +50,27 @@ test('searches, filters and sorts a long history', async () => {
     ipcMain.handle('history:get', () => items)
   }, items)
   await page.reload()
-  await expect(tiles().first()).toContainText('Kites 30')
+  await expect((await tiles()).first()).toContainText('Kites 30')
   await expect(page.getByText('30 files, 465 MB')).toBeVisible()
 
   // Kites 2, 12 and 20 to 29, because each word may stand anywhere.
-  await search().fill('kites 2')
-  await expect(tiles()).toHaveCount(12)
-  await page.getByRole('combobox', { name: 'Site' }).selectOption('Vimeo')
-  await expect(tiles()).toContainText(['Kites 2'])
+  await search('kites 2')
+  await expect(linkField(page)).toHaveValue('')
+  await expect(page.getByText('Titles with “kites 2”')).toBeVisible()
+  await expect(await tiles()).toHaveCount(12)
+  await choose('Vimeo')
+  await expect(await tiles()).toContainText(['Kites 2'])
   await expect(page.getByText('1 file, 29 MB')).toBeVisible()
-  await search().fill('boats')
-  await expect(page.getByText('Nothing that you saved matches this search.')).toBeVisible()
-  await search().fill('')
-  await page.getByRole('combobox', { name: 'Site' }).selectOption('All sites')
-  await page.getByRole('combobox', { name: 'Order' }).selectOption('Largest first')
-  await expect(tiles().first()).toContainText('Kites 1')
+  // Nothing that was saved has these words, so only YouTube is left.
+  await linkField(page).fill('boats')
+  await expect(button(page, 'Search YouTube')).toBeVisible()
+  await expect(page.getByRole('button', { name: /in Saved$/ })).toHaveCount(0)
+  await linkField(page).fill('')
+  await button(page, 'Show all').click()
+  await choose('All sites')
+  await expect(await tiles()).toHaveCount(24)
+  await choose('Largest first')
+  await expect((await tiles()).first()).toContainText('Kites 1')
 })
 
 test('deletes a file only after a question, and explains what it cannot delete', async () => {
@@ -66,8 +83,9 @@ test('deletes a file only after a question, and explains what it cannot delete',
     await expect(lastDownload(page)).toContainText('Saved and checked')
     await button(page, 'Close').click()
   }
-  // A few videos need no search.
-  await expect(search()).toHaveCount(0)
+  await openPart(page, 'Saved')
+  // A few videos need no order.
+  await expect(page.getByRole('button', { name: /^Order and site/ })).toHaveCount(0)
   const file = join(folder, 'First video [works_00001].mp4')
   await useMenu(page, 'First video', 'Delete file')
   const dialog = page.getByRole('dialog', { name: 'Delete this file?' })
@@ -82,11 +100,11 @@ test('deletes a file only after a question, and explains what it cannot delete',
   renameSync(file, `${file}.moved`)
   await dialog.getByRole('button', { name: 'Delete the file' }).click()
   await expect(page.getByRole('alert')).toHaveText('The file was moved, renamed or deleted.')
-  await expect(tiles()).toHaveCount(2)
+  await expect(await tiles()).toHaveCount(2)
 
   await useMenu(page, 'Second video', 'Delete file')
   await dialog.getByRole('button', { name: 'Delete the file' }).click()
-  await expect(tiles()).toContainText(['First video'])
-  await expect(tiles()).toHaveCount(1)
+  await expect(await tiles()).toContainText(['First video'])
+  await expect(await tiles()).toHaveCount(1)
   expect(readdirSync(folder)).toEqual(['First video [works_00001].mp4.moved'])
 })

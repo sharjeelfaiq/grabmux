@@ -1,0 +1,50 @@
+interface Drawing {
+  /** Drawn as a line. */
+  line?: string
+  /** Filled. */
+  solid?: string
+}
+
+const dot = (x: number, y: number) => `M${x - 1.7} ${y}a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0z`
+
+/** The icons of both apps, on a square of 24 by 24. Each one is Grabmux's own drawing. */
+export const ICONS = {
+  saved: {
+    line: 'M6 5h12a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5v-9A2.5 2.5 0 0 1 6 5z',
+    solid: 'm10.3 9 5 3-5 3z',
+  },
+  statuses: {
+    line: 'M8.6 12a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0zM12 3.5a8.5 8.5 0 0 1 7.4 4.3M20.5 12a8.5 8.5 0 0 1-4.3 7.4M12 20.5A8.5 8.5 0 0 1 3.5 12M4.6 7.8A8.5 8.5 0 0 1 8 4.6',
+  },
+  downloading: { line: 'M12 4v11M7.5 11 12 15.5l4.5-4.5M5 20h14' },
+  paste: {
+    line: 'M8 5h8a2.5 2.5 0 0 1 2.5 2.5v11A2.5 2.5 0 0 1 16 21H8a2.5 2.5 0 0 1-2.5-2.5v-11A2.5 2.5 0 0 1 8 5zM9.5 5V3.5h5V5',
+  },
+  search: { line: 'M4.5 11a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0zM16 16l4.5 4.5' },
+  settings: {
+    line: 'M4 7h9.4M18.6 7H20M13.4 7a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0zM4 17h1.4M10.6 17H20M5.4 17a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0z',
+  },
+  order: { line: 'M4 7h16M7 12h10M10 17h4' },
+  more: { solid: dot(12, 5) + dot(12, 12) + dot(12, 19) },
+  close: { line: 'M6 6l12 12M18 6 6 18' },
+  back: { line: 'm15 5-7 7 7 7' },
+  next: { line: 'm9 5 7 7-7 7' },
+  up: { line: 'm5 15 7-7 7 7' },
+  down: { line: 'm5 9 7 7 7-7' },
+  play: { solid: 'M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7z' },
+  pause: { solid: 'M7.5 5h2.6v14H7.5zM13.9 5h2.6v14h-2.6z' },
+  sound: {
+    line: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9.2a4 4 0 0 1 0 5.6M18 6.7a7.5 7.5 0 0 1 0 10.6',
+  },
+  before: {
+    line: 'M6 5v14',
+    solid: 'M18.8 5.9v12.2a.7.7 0 0 1-1.1.6l-9.2-6.1a.7.7 0 0 1 0-1.2l9.2-6.1a.7.7 0 0 1 1.1.6z',
+  },
+  after: {
+    line: 'M18 5v14',
+    solid: 'M5.2 5.9v12.2a.7.7 0 0 0 1.1.6l9.2-6.1a.7.7 0 0 0 0-1.2L6.3 5.3a.7.7 0 0 0-1.1.6z',
+  },
+  muted: { line: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.7l4.6 4.6M20.6 9.7 16 14.3' },
+} satisfies Record<string, Drawing>
+
+export type IconName = keyof typeof ICONS

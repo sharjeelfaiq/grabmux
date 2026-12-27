@@ -1,14 +1,24 @@
 import { z } from 'zod'
 import { failureSchema } from '../failures'
 import { qualityChoiceSchema } from '../quality'
+import { MAX_VIDEO_NAME } from '../video-name'
 import { videoIdSchema } from './video-id'
 
 const historyId = z.number().int().positive()
+/** Where the user stopped listening to a long recording. */
+export const placeSchema = z.strictObject({
+  /** Which of its files, if it was split. */
+  index: z.number().int().min(0).max(100_000),
+  seconds: z.number().int().min(0).max(1e9),
+})
+
 const historyList = z.array(
   z.object({
     id: historyId,
     videoId: z.string(),
     title: z.string(),
+    /** Only if the user has changed the title. */
+    siteTitle: z.string().optional(),
     quality: qualityChoiceSchema,
     file: z.string(),
     /** In milliseconds. */
@@ -21,6 +31,9 @@ const historyList = z.array(
     files: z
       .array(z.object({ title: z.string(), file: z.string(), bytes: z.number().nullable() }))
       .optional(),
+    /** The numbers of its collections. */
+    collections: z.array(z.number()).optional(),
+    place: placeSchema.optional(),
   }),
 )
 export type HistoryList = z.infer<typeof historyList>
@@ -70,6 +83,11 @@ export const savedVideoRequests = {
     }),
     output: z.string().nullable(),
   },
+  /** Remembers this place for the next time, or none. */
+  'history:place': {
+    input: z.strictObject({ id: historyId, place: placeSchema.nullable() }),
+    output: z.null(),
+  },
   /** Saved videos that the user took out of the history. */
   'remembered:get': { input: z.undefined(), output: rememberedList },
   /** Answers with a problem or null. */
@@ -87,6 +105,14 @@ export const savedVideoRequests = {
   /** Deletes the files of a video, and takes it out of the list. Answers with a problem or null. */
   'history:delete-files': {
     input: z.strictObject({ id: historyId }),
+    output: z.string().nullable(),
+  },
+  /**
+   * Changes the name of a video and of its files, or nothing. An empty one brings back the title of the site.
+   * Answers with a problem or null.
+   */
+  'history:rename': {
+    input: z.strictObject({ id: historyId, name: z.string().max(MAX_VIDEO_NAME) }),
     output: z.string().nullable(),
   },
   /** These two change only the list. No video is deleted. Clearing also takes out the failed ones. */

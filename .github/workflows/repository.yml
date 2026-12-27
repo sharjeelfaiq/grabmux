@@ -18,5 +18,5 @@ jobs:
           cache: npm
           cache-dependency-path: shared/package-lock.json
       - run: npm ci --prefix shared
-      - run: shared/node_modules/.bin/prettier --check '*.md' docs .github
-      - run: node --test '.github/scripts/*.test.mjs'
+      - run: shared/node_modules/.bin/prettier --check '*.md' package.json docs .github scripts
+      - run: node --test '.github/scripts/*.test.mjs' 'scripts/*.test.mjs'

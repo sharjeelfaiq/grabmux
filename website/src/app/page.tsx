@@ -6,17 +6,14 @@ import { Page } from '@/components/page'
 import { Bullets, Row, Rows, TextLink } from '@/components/parts'
 import { SiteTiles } from '@/components/site-tiles'
 import { Tour } from '@/components/tour'
-import { formatBytes } from '@app/format-bytes'
 import {
-  ADDRESS,
   android,
-  APP_NAME,
+  DESCRIPTION,
   hasMoreSites,
   hasSites,
   isAndroidAhead,
   isPcAhead,
   ONLY_PC,
-  newest,
   pageMetadata,
   PROJECT,
   shownSites,
@@ -25,40 +22,18 @@ import {
 
 const device = android ? 'PC or phone' : 'PC'
 
-const description = `Grabmux is a free app for ${systems}. Paste the link of a public ${hasMoreSites ? 'video from YouTube, TikTok or another site' : 'YouTube video'} that you own or may save, choose the quality, and it saves the file to your ${device}.`
-
-export const metadata = pageMetadata({
+const PAGE = {
   path: '/',
-  title: `Grabmux for ${systems}: save ${hasSites ? 'public' : 'your YouTube'} videos as files`,
-  description,
-})
-
-/** Tells search engines what the page is about. It has no rating, because there are no reviews. */
-const FACTS = {
-  '@context': 'https://schema.org',
-  '@type': 'SoftwareApplication',
-  name: APP_NAME,
-  description,
-  url: ADDRESS,
-  applicationCategory: 'MultimediaApplication',
-  operatingSystem: android ? 'Windows 11, Android 10 or newer' : 'Windows 11',
-  softwareVersion: newest.version,
-  downloadUrl: newest.url,
-  fileSize: formatBytes(newest.bytes),
-  license: 'https://www.gnu.org/licenses/gpl-3.0.html',
-  offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+  title: `Grabmux for ${systems}: save ${hasSites ? 'public videos as files' : 'your YouTube videos'}`,
+  description: DESCRIPTION,
 }
+export const metadata = pageMetadata(PAGE)
 
 const WIDTH = 'mx-auto max-w-[1180px] px-5'
 
 export default function HomePage() {
   return (
-    <Page path="/">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(FACTS).replace(/</g, '\\u003c') }}
-      />
-
+    <Page {...PAGE}>
       <Hero />
 
       <section className="bg-muted">

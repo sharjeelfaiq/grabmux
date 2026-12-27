@@ -1,7 +1,6 @@
 import type { QueueChangeReply, QueueState, RequestInput, Video } from '@shared/api'
 import { withPart, type QualityChoice } from '@shared/quality'
 import { isClip } from '@shared/sites'
-import { linkTo } from '@shared/video-link'
 import { earlierBotCheck } from '../bot-checks'
 import type { ConnectionGuard } from '../connection'
 import type { Downloads } from '../downloads/downloads'
@@ -11,10 +10,12 @@ import type { BackendOptions } from '../options'
 import { PlannedDownloads } from '../planned/look-for-planned'
 import { videoForPage } from '../reading/video-for-page'
 import type { Reading, Readings } from '../reading/readings'
-import { canFetchParts, detailsOfPart } from '../video/cut-part'
-import { estimateDownload, usableQuality } from '../video/qualities'
+import type { Tell } from '../teller'
+import { usableQuality } from '../video/qualities'
 import type { VideoDetails } from '../video/parse-details'
 import { changedChoice, idsToChange } from './change-queued'
+import { CutOffWork } from './cut-off'
+import { describeHold } from './describe-hold'
 import { DownloadQueue } from './download-queue'
 import { QueueAdditions } from './queue-additions'
 import { QueueGroups } from './queue-groups'
@@ -27,7 +28,16 @@ import { Schedule } from './schedule'
 
 type QueueOptions = Pick<
   BackendOptions,
-  'queue' | 'settings' | 'pictures' | 'kept' | 'queuePauseMs' | 'mayStartQueue' | 'isWoken'
+  | 'queue'
+  | 'unfinished'
+  | 'howEnded'
+  | 'settings'
+  | 'pictures'
+  | 'kept'
+  | 'queuePauseMs'
+  | 'mayStartQueue'
+  | 'isWoken'
+  | 'remindsWhenClosed'
 >
 
 /** Between two videos of one site. */
@@ -36,13 +46,14 @@ const PAUSE_MS = 2000
 /** Answers every request about the queue. DownloadQueue decides what runs when. */
 export class VideoQueue {
   private readonly queue: DownloadQueue
-  private readonly details = new QueuedDetails()
+  readonly details = new QueuedDetails()
   private readonly download: QueuedDownload
   private readonly groups: QueueGroups
   /** Everything that puts videos into the queue. */
   readonly additions: QueueAdditions
   readonly schedule: Schedule
   readonly planned: PlannedDownloads
+  readonly cutOff: CutOffWork
   private readonly reminders: Reminders
 
   constructor(
@@ -54,42 +65,54 @@ export class VideoQueue {
     closing: AbortSignal,
     onChange: (state: QueueState) => void,
     onEnd: (run: QueueRun) => void,
-    /** Called when the downloads begin to wait for the connection. */
+    /** The downloads begin to wait for the connection. */
     onHold: () => void,
-    /** Tells what became of a stream that Grabmux waited for. */
-    notify: BackendOptions['notify'],
+    /** Tells what became of a planned stream. */
+    notify: Tell,
   ) {
     this.download = new QueuedDownload(
+      options,
       readings,
       downloads,
       this.details,
       (item, details) => this.describe(item, details),
       closing,
+      (videoId) => guard.lose(videoId),
     )
     this.queue = new DownloadQueue(options.queue, {
-      run: (item, onJob) => this.download.run(item, options.queue.groups.placeOf(item), onJob),
+      run: (item, onJob) => this.download.run(item, onJob),
       pauseMs: options.queuePauseMs ?? PAUSE_MS,
       earlierBlock: (site) => earlierBotCheck(options, site),
       onChange,
-      onFailed: ({ videoId: id, title, quality, subtitles }, failure) =>
-        failed.add({ id, title }, { quality, subtitles }, failure),
+      onFailed: (item, failure) => failed.addQueued(item, failure),
       onEnd: (run) => {
         this.schedule.queueEnded()
-        onEnd(run)
+        onEnd({ ...run, isQuiet: this.details.endRun() })
       },
       plans: () => ({
         schedule: this.schedule.state ?? undefined,
         planned: this.planned.items,
         recording: this.planned.recording,
         reminders: this.reminders.list(),
+        cutOff: this.cutOff.shown,
       }),
       mayDownload: () => guard.mayDownload(),
-      describeHold: (id) => this.describeHold(id),
+      isMissing: () => guard.isMissing,
+      describeHold: (id) =>
+        describeHold(
+          id,
+          options.queue.list().find((item) => item.id === id),
+          this.details,
+          guard,
+        ),
       onHold: (item, isNew) => {
+        // The connection came back in this moment.
+        if (!guard.hasToWait) return this.queue.goOn()
         void this.readHeld(item)
         if (isNew) onHold()
       },
     })
+    this.cutOff = new CutOffWork(options, this.queue, downloads, () => this.queue.report())
     this.schedule = new Schedule({
       settings: options.settings,
       start: () => this.queue.start(),
@@ -111,7 +134,7 @@ export class VideoQueue {
       this.queue,
       readings,
       this.details,
-      () => downloads.current !== undefined,
+      () => downloads.isBusy,
       (id, reading) => void this.describeWhenRead(id, reading),
     )
     this.planned = new PlannedDownloads(options, readings, downloads, guard, {
@@ -121,7 +144,7 @@ export class VideoQueue {
       notify,
     })
     this.reminders = new Reminders({
-      settings: options.settings,
+      ...options,
       items: () => options.queue.list(),
       onChange: () => this.queue.report(),
       notify,
@@ -146,7 +169,7 @@ export class VideoQueue {
     return this.queue.state().items.find(({ state }) => state === 'running')?.title
   }
 
-  /** The job of the queued download that is running, or was the last. */
+  /** The job of the download that runs, or was the last. */
   get jobId(): string | undefined {
     return this.download.jobId
   }
@@ -194,6 +217,7 @@ export class VideoQueue {
 
   start(): QueueState {
     this.schedule.startedByHand()
+    this.guard.lookNow()
     this.queue.start()
     return this.queue.state()
   }
@@ -267,6 +291,7 @@ export class VideoQueue {
 
   /** Nothing starts any more. */
   close(): void {
+    this.cutOff.close()
     this.schedule.close()
     this.planned.close()
     this.reminders.close()
@@ -277,21 +302,12 @@ export class VideoQueue {
     await Promise.all([this.details.close(), this.download.stopReading()])
   }
 
-  private describeHold(id: number): QueueState['hold'] {
-    const { guard } = this
-    const item = this.options.queue.list().find((item) => item.id === id)
-    const known = this.details.find(id)
-    const part = known && canFetchParts(known.details) ? item?.quality.part : undefined
-    const bytes =
-      item && known ? estimateDownload(detailsOfPart(known.details, part), item.quality) : null
-    return { message: guard.reason, id, bytes, canAllow: !guard.isMissing }
-  }
-
   /** The user sees the size before allowing it. Reading the details costs little data. */
-  private async readHeld({ id, videoId }: SavedQueueItem): Promise<void> {
+  private async readHeld(item: SavedQueueItem): Promise<void> {
+    const { id, videoId } = item
     if (this.guard.isMissing || this.details.has(id) || this.details.isBeingRead(id)) return
     if (this.readings.warning(videoId)) return
-    const reading = this.readings.start({ id: videoId, url: linkTo(videoId) })
+    const reading = this.download.read(item)
     this.details.keepReading(id, reading)
     await this.describeWhenRead(id, reading)
     // Its turn may come much later, and then it is read again.

@@ -1,6 +1,7 @@
 import { SPONSOR_NAMES, sponsorKindSchema, type SponsorWish } from '@shared/sponsors'
 import { create } from 'zustand'
 import { useAppStore } from './app-store'
+import { changeInTurn } from './settings-in-turn'
 
 export const SPONSOR_WISHES: { value: SponsorWish; label: string }[] = [
   { value: 'off', label: 'Leave them in' },
@@ -54,10 +55,13 @@ export function useSponsorKinds() {
   const chosen = settings.sponsorKinds
   return sponsorKindSchema.options.map((kind) => {
     const isChosen = chosen.includes(kind)
-    const others = chosen.filter((one) => one !== kind)
     return {
       ...{ kind, name: SPONSOR_NAMES[kind], isChosen },
-      toggle: () => void setSponsors({ sponsorKinds: isChosen ? others : [...others, kind] }),
+      toggle: () =>
+        void changeInTurn(({ sponsorKinds }) => {
+          const others = sponsorKinds.filter((one) => one !== kind)
+          return setSponsors({ sponsorKinds: isChosen ? others : [...others, kind] })
+        }),
     }
   })
 }

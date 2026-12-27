@@ -69,8 +69,6 @@ function Result({ entry }: { entry: ListEntry }) {
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        borderTopWidth: 1,
-        borderTopColor: colours.border,
       }}
     >
       {canBeSaved(entry) ? (
@@ -99,7 +97,7 @@ function Result({ entry }: { entry: ListEntry }) {
             <Released isPressed={pressed} colour={colours.muted} />
             <View
               style={{
-                width: 96,
+                width: 120,
                 aspectRatio: 16 / 9,
                 borderRadius: RADIUS.small,
                 overflow: 'hidden',

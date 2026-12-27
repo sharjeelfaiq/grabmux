@@ -1,4 +1,14 @@
-import type { About, CopiedLinks, DownloadEvent, LicenceName, QueueState } from '@shared/api'
+import type {
+  About,
+  AiSetup,
+  CopiedLinks,
+  DownloadEvent,
+  LicenceName,
+  QueueState,
+} from '@shared/api'
+import type { Crashes } from './crashes'
+import type { CutOff } from '@shared/messages/cut-off'
+import type { Sound } from '@shared/sounds'
 import type { Theme } from '@shared/theme'
 import type { AppUpdates } from './app-updates'
 import type { WatchConnection } from './connection'
@@ -15,6 +25,7 @@ import type { Notice } from './notices'
 import type { OutageNotice } from './outage-notice'
 import type { OwnConnection } from './proxy/own-connection'
 import type { QueueStore } from './queue/queue-store'
+import type { Sending } from './send/sending'
 import type { Sessions } from './session/sessions'
 import type { SponsorBlock } from './sponsor-block'
 
@@ -30,12 +41,30 @@ export interface EngineInfo {
 
 /** Another file means that this one is not the one that Grabmux saved there. */
 export type DeleteAnswer = 'deleted' | 'missing' | 'another' | 'refused'
+/** Where it is now, or why it still has its old name. */
+export type RenameAnswer = { file: string } | Exclude<DeleteAnswer, 'deleted'>
 
 /** What each app gives to the backend. */
 export interface PickedText {
   /** Of the file, with its ending. */
   name: string
   text: string
+}
+
+export interface HowToTell {
+  sound: Sound | null
+  /** Whether the user wants notifications. */
+  mayShow: boolean
+}
+
+/** A file of the user, which Grabmux deletes only when they say so. */
+export interface ChosenFile {
+  path: string
+  name: string
+  /** Answers whether the file is gone. It never goes to the Recycle Bin, where others could find it. */
+  delete: () => Promise<boolean>
+  /** What the user can do if that does not work. */
+  byHand: string
 }
 
 export interface BackendOptions {
@@ -65,10 +94,12 @@ export interface BackendOptions {
   licenceFiles: Partial<Record<LicenceName, string>>
   updates: EngineUpdates
   sessions: Sessions
+  /** To and from another device. The PC and the phone have different sides of it. */
+  sending: Sending
   outage: OutageNotice
   sponsorBlock: SponsorBlock
   /** Shows the file picker of the system for a cookie file. Null when the user closes it. */
-  pickSessionFile: () => Promise<string | null>
+  pickSessionFile: () => Promise<ChosenFile | null>
   /** Writes a text where the user chooses. False when the user closes the picker. */
   saveText: (name: string, text: string) => Promise<boolean>
   /** Reads the text file that the user chooses. It fails with "too large" beyond this many bytes. */
@@ -82,10 +113,18 @@ export interface BackendOptions {
    * its alarm can start work. It calls startPlanned.
    */
   mayStartQueue?: () => boolean
+  /** Android reminds the user by itself when Grabmux is closed. */
+  remindsWhenClosed?: boolean
+  /** How Grabmux ended the last time, as far as the system tells it. */
+  howEnded?: () => Promise<Pick<CutOff, 'at' | 'by'> | null>
   /** Android has opened Grabmux only for this. */
   isWoken?: boolean
   /** Deletes a file that Grabmux saved at this time. On Windows it goes to the Recycle Bin. */
   deleteFile: (file: string, savedAt: number) => Promise<DeleteAnswer>
+  /** Gives such a file another name in its folder, and never one that another file has. */
+  renameFile: (file: string, savedAt: number, name: string) => Promise<RenameAnswer>
+  /** The files in the same folder whose names begin like the one of this file, without its ending. */
+  filesBeside: (file: string) => Promise<{ file: string; name: string }[]>
   /** Opens a web page in the user's browser. Only for addresses in Grabmux's own code. */
   openPage: (address: string) => Promise<void>
   showInFolder: (file: string) => void
@@ -99,7 +138,10 @@ export interface BackendOptions {
   writeClipboard: (text: string) => Promise<void>
   /** Shows the folder picker of the system. Null when the user closes it. */
   pickFolder: (current: string) => Promise<string | null>
+  /** What an AI app needs to start Grabmux. Only on Windows. */
+  aiSetup?: AiSetup
   logFolder: string
+  crashes: Crashes
   /** Folders that are deleted together with Grabmux, so no video may go there. */
   ownFolders: readonly string[]
   /** Used only while the user wants downloads to wait for a connection that costs no data. */
@@ -112,6 +154,9 @@ export interface BackendOptions {
   sendQueue: (queue: QueueState) => void
   /** Hears whether there is work that the system must not interrupt by going to sleep. */
   keepAwake: (hasWork: boolean) => void
-  /** Tells the user outside the window that something has ended. */
-  notify: (notice: Notice) => void
+  /**
+   * Tells the user outside the window that something has ended. While Grabmux is in front, the page says
+   * it, and only the sound is played.
+   */
+  notify: (notice: Notice, how: HowToTell) => void
 }

@@ -23,7 +23,7 @@ test.beforeAll(async () => {
 test.afterAll(() => app.close())
 
 const note = () => page.getByText('Some versions of this video are copy-protected.')
-const best = () => panel(page).getByRole('radio', { name: / Best,/ })
+const best = () => panel(page).getByRole('radio', { name: /^Best,/ })
 
 test('explains a video that is protected completely', async () => {
   await pasteLink(page, linkOf('fully_00001'))
@@ -39,7 +39,7 @@ test('offers only the unprotected qualities, and says so', async () => {
   await expect(note()).toBeVisible()
   await expect(best()).toHaveAccessibleName(/1080p/)
   const tiles = panel(page).getByRole('radiogroup', { name: 'Resolution' }).locator('label')
-  await expect(tiles).toHaveText([/^1080p/, /^720p/, /^360p/, /^Plays anywhere/])
+  await expect(tiles).toHaveText([/^Best.*1080p/, /^720p/, /^360p/, /^Plays anywhere/])
 })
 
 test('says nothing about protection for other videos', async () => {

@@ -22,9 +22,12 @@ it('starts with defaults and remembers changes', () => {
     noticeRead: false,
     storyNoticeRead: false,
     aiApps: false,
+    hiddenNoticeRead: false,
+    whenClosed: 'ask',
     ...USUAL_SPONSORS,
     theme: 'system',
     notifications: true,
+    sounds: true,
     copiedLinks: 'fill',
     onlyFreeConnection: false,
     proxy: 'system',
@@ -45,7 +48,8 @@ it('starts with defaults and remembers changes', () => {
   })
   store.set({ saveFolder: 'D:\\Videos' })
   store.set({ defaultQuality: { kind: 'resolution', resolution: 720 }, noticeRead: true })
-  store.set({ defaultContainer: 'mkv', theme: 'dark', notifications: false, copiedLinks: 'off' })
+  store.set({ defaultContainer: 'mkv', theme: 'dark', sounds: false })
+  store.set({ notifications: false, copiedLinks: 'off' })
   expect(new SettingsStore(database, DOWNLOADS).get()).toEqual({
     saveFolder: 'D:\\Videos',
     defaultQuality: { kind: 'resolution', resolution: 720 },
@@ -53,9 +57,12 @@ it('starts with defaults and remembers changes', () => {
     noticeRead: true,
     storyNoticeRead: false,
     aiApps: false,
+    hiddenNoticeRead: false,
+    whenClosed: 'ask',
     ...USUAL_SPONSORS,
     theme: 'dark',
     notifications: false,
+    sounds: false,
     copiedLinks: 'off',
     onlyFreeConnection: false,
     proxy: 'system',
@@ -83,6 +90,7 @@ it('uses the default for a damaged value', () => {
   save.run('defaultContainer', '"avi"')
   save.run('theme', '"blue"')
   save.run('notifications', '"yes"')
+  save.run('sounds', '1')
   save.run('copiedLinks', '"always"')
   save.run('old', '1')
   expect(new SettingsStore(database, DOWNLOADS).get()).toEqual({
@@ -92,9 +100,12 @@ it('uses the default for a damaged value', () => {
     noticeRead: false,
     storyNoticeRead: false,
     aiApps: false,
+    hiddenNoticeRead: false,
+    whenClosed: 'ask',
     ...USUAL_SPONSORS,
     theme: 'system',
     notifications: true,
+    sounds: true,
     copiedLinks: 'fill',
     onlyFreeConnection: false,
     proxy: 'system',

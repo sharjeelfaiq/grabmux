@@ -8,6 +8,8 @@ const sessionReply = z.object({
   /** True when this request saved a new sign-in. */
   isAdded: z.boolean(),
   problem: z.string().nullable(),
+  /** The name of the file with the new sign-in, which is still where the user has put it. */
+  file: z.string().optional(),
 })
 export type SessionReply = z.infer<typeof sessionReply>
 
@@ -21,6 +23,8 @@ export const sessionRequests = {
   'session:get': { input: z.undefined(), output: sessionReply },
   /** Opens the file picker of the system. */
   'session:add': { input: ofSite, output: sessionReply },
+  /** Deletes that file, when the user says so. Answers with a problem or null. */
+  'session:delete-file': { input: z.undefined(), output: z.string().nullable() },
   'session:delete': { input: ofSite, output: sessionReply },
   /** The user wants to ask a site again that asked for proof that they are not a bot. */
   'bot-check:forget': { input: z.strictObject({ site: siteSchema }), output: z.null() },

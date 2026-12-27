@@ -9,7 +9,9 @@ export function PostVideos({ post }: { post: Post }) {
   const { parts, choosePart } = useVideoStore()
   return (
     <ul
-      aria-label="Videos in this post"
+      aria-label={
+        post.videos.some(({ isPhoto }) => isPhoto) ? 'Videos and photos' : 'Videos in this post'
+      }
       className="max-h-[38vh] shrink-0 divide-y divide-border overflow-auto border-y border-border"
     >
       {post.videos.map(({ id, title, durationSeconds, thumbnailUrl }, index) => (

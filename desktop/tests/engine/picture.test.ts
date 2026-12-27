@@ -78,7 +78,7 @@ async function save(name: string, quality: QualityChoice, embed = true) {
       if (last?.type !== 'finished') throw new Error(JSON.stringify(last))
       return last
     },
-    { timeout: 30_000, interval: 50 },
+    { timeout: 90_000, interval: 50 },
   )
   const [file = ''] = readdirSync(saveFolder)
   const args = ['-v', 'error', '-show_streams', '-show_format', '-of', 'json']

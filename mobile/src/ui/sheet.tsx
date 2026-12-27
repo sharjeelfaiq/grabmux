@@ -14,8 +14,13 @@ import { Animated, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { RADIUS, useColours } from './colours'
 import { AboveWindow, Backdrop } from './dialog'
+import { IconButton } from './icon'
 import { hasMotion, sideOf, timing } from './motion'
 import { Heading } from './text'
+
+/** A picture goes over it, from edge to edge. */
+export const SHEET_PADDING = 20
+export const SHEET_WIDTH = 640
 
 interface SheetProps {
   /** Names it for screen readers. */
@@ -23,6 +28,8 @@ interface SheetProps {
   onClose: () => void
   /** What the back button of the phone does, when that is not closing. */
   onBack?: () => void
+  /** How many steps lead to it from the first sheet. */
+  depth?: number
   children?: ReactNode
   /** Scrolls by itself, in place of the children. For a list that can be very long. */
   list?: ReactElement
@@ -30,7 +37,7 @@ interface SheetProps {
   footer?: ReactNode
 }
 
-type Leave = Pick<SheetProps, 'onClose' | 'onBack'>
+type Leave = Pick<SheetProps, 'onClose' | 'onBack' | 'depth'>
 
 /** The window of a sheet. It knows the sheet that is in it now, and how high the last one was. */
 class Room {
@@ -44,7 +51,7 @@ class Room {
   readonly back = () => (this.now?.onBack ?? this.close)()
 }
 /** A sheet that goes back to another one is a step. */
-const depthOf = ({ onBack }: Leave) => (onBack ? 1 : 0)
+const depthOf = ({ onBack, depth = onBack ? 1 : 0 }: Leave) => depth
 const RoomContext = createContext<Room | null>(null)
 
 /** Keeps one window open while the sheets in it take each other's place. */
@@ -89,10 +96,11 @@ interface SheetMotion {
  * The first sheet comes up from the edge. The next ones start as high as the one before, so that only
  * the height and the content seem to change.
  */
-function useSheetMotion(room: Room, { onClose, onBack }: Leave) {
+function useSheetMotion(room: Room, leave: Leave) {
+  const { onClose, onBack } = leave
   const sheet = useRef<ComponentRef<typeof View>>(null)
   const [motion, setMotion] = useState<SheetMotion | null>(null)
-  const depth = depthOf({ onClose, onBack })
+  const depth = depthOf(leave)
   // Before anything is drawn, so that it is never seen at its end first.
   useLayoutEffect(() => {
     const last = room.last()
@@ -106,7 +114,7 @@ function useSheetMotion(room: Room, { onClose, onBack }: Leave) {
       })
     })
   }, [room, depth])
-  useLayoutEffect(() => room.enter({ onClose, onBack }), [room, onClose, onBack])
+  useLayoutEffect(() => room.enter({ onClose, onBack, depth }), [room, onClose, onBack, depth])
   useEffect(() => {
     if (!motion) return
     Animated.timing(motion.translateY, { toValue: 0, ...timing('long', 'comes') }).start()
@@ -135,13 +143,21 @@ function SheetInRoom(props: SheetProps) {
   const insets = useSafeAreaInsets()
   const room = use(RoomContext)!
   const { sheet, translateY, content } = useSheetMotion(room, props)
+  // The line above the footer is there only while something is behind it.
+  const [sizes, setSizes] = useState({ content: 0, shown: 0 })
+  const isLong = sizes.content > sizes.shown + 1
   return (
     <Animated.View
       ref={sheet}
       accessibilityViewIsModal
       accessibilityLabel={label}
       onLayout={({ nativeEvent }) => room.keepHeight(nativeEvent.layout.height)}
-      style={{ width: '100%', maxWidth: 640, maxHeight: '100%', transform: [{ translateY }] }}
+      style={{
+        width: '100%',
+        maxWidth: SHEET_WIDTH,
+        maxHeight: '100%',
+        transform: [{ translateY }],
+      }}
     >
       {/* Its colour goes on below the edge, for a moment in which the last sheet was higher. */}
       <View
@@ -170,9 +186,17 @@ function SheetInRoom(props: SheetProps) {
             {list ?? (
               <ScrollView
                 style={{ flexGrow: 0, flexShrink: 1 }}
+                onLayout={({ nativeEvent }) => {
+                  const shown = nativeEvent.layout.height
+                  setSizes((before) => ({ ...before, shown }))
+                }}
+                onContentSizeChange={(_width, content) =>
+                  setSizes((before) => ({ ...before, content }))
+                }
                 contentContainerStyle={{
-                  padding: 16,
-                  paddingBottom: footer ? 16 : insets.bottom + 20,
+                  padding: SHEET_PADDING,
+                  paddingTop: 12,
+                  paddingBottom: footer ? 12 : insets.bottom + 20,
                   gap: 16,
                 }}
                 keyboardShouldPersistTaps="handled"
@@ -183,12 +207,12 @@ function SheetInRoom(props: SheetProps) {
             {footer && (
               <View
                 style={{
-                  gap: 10,
-                  padding: 16,
-                  paddingTop: 10,
+                  gap: 8,
+                  paddingHorizontal: SHEET_PADDING,
+                  paddingTop: 8,
                   paddingBottom: insets.bottom + 12,
                   borderTopWidth: 1,
-                  borderTopColor: colours.border,
+                  borderTopColor: isLong ? colours.border : 'transparent',
                 }}
               >
                 {footer}
@@ -201,10 +225,20 @@ function SheetInRoom(props: SheetProps) {
   )
 }
 
-/** The first line of a sheet, with the button that closes it. */
-export const SheetTitle = ({ title, children }: { title: string; children: ReactNode }) => (
-  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+interface SheetTitleProps {
+  title: string
+  /** For a step: goes to the one before. */
+  onBack?: () => void
+  onClose?: () => void
+}
+
+/** The first line of a sheet, with the button that goes back or closes it. */
+export const SheetTitle = ({ title, onBack, onClose }: SheetTitleProps) => (
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48 }}>
+    {onBack && <IconButton name="back" label="Back" onPress={onBack} style={{ marginLeft: -14 }} />}
     <Heading style={{ flex: 1 }}>{title}</Heading>
-    {children}
+    {onClose && (
+      <IconButton name="close" label="Close" onPress={onClose} style={{ marginRight: -12 }} />
+    )}
   </View>
 )

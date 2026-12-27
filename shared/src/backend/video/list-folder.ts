@@ -14,6 +14,8 @@ export interface ListPlace {
   number: string | null
   /** Only for an album. The number is there even if the files have none in their names. */
   album?: { name: string; track: number | null }
+  /** The collection for new videos of a list that the user keeps. */
+  collection?: number
 }
 
 /** A long name of a channel must leave room for the title, most of all in a deep folder. */
@@ -21,27 +23,41 @@ const roomForChannel = (folder: string) => Math.min(60, Math.floor(nameRoom(fold
 
 /** The folder and the name for a video, as the user wants them. Missing folders are made. */
 export async function placeOf(
-  { saveFolder, video, place, part, naming = USUAL_NAMING }: DownloadRequest,
+  request: DownloadRequest,
   /** For files with the same name and a longer ending. */
   extraRoom: number,
 ): Promise<{ folder: string; name: string }> {
+  const { saveFolder, video, place, naming = USUAL_NAMING } = request
   let folder = saveFolder
   for (const name of foldersFor(video, naming, place?.list)) {
     folder = await folderInside(folder, safeFolderName(name, folder))
   }
+  return { folder, name: nameIn(folder, request, extraRoom) }
+}
+
+type NameRequest = Pick<DownloadRequest, 'place' | 'part' | 'naming'> & {
+  video: Pick<DownloadRequest['video'], 'id' | 'title' | 'channel' | 'publishedOn' | 'song'>
+}
+
+/** The name of the file in this folder, without its ending. */
+export function nameIn(
+  folder: string,
+  { video, place, part, naming = USUAL_NAMING }: NameRequest,
+  extraRoom = 0,
+): string {
   const chapter = shortName(part?.title ?? '', roomForChannel(folder))
   const times = part && ` (${chapter ? `${chapter}, ` : ''}${partInName(part)})`
   const track = place?.album && naming.shortAlbumNames ? trackOf(video.song, place) : null
   if (track !== null) {
     const song = `${`${track}`.padStart(2, '0')} ${video.song?.title ?? video.title}`
-    return { folder, name: safeFileName(song, video.id, folder, extraRoom, times ?? '') }
+    return safeFileName(song, video.id, folder, extraRoom, times ?? '')
   }
   const channel = shortName(video.channel ?? '', roomForChannel(folder))
   const title = nameOf({ ...video, channel }, naming.fileName)
   const id = idForName(video.id)
   const numbered = place?.number ? `${place.number} - ${title}` : title
   const ending = `${times ?? ''}${naming.idInName ? ` [${id}]` : ''}`
-  return { folder, name: safeFileName(numbered, id, folder, extraRoom, ending) }
+  return safeFileName(numbered, id, folder, extraRoom, ending)
 }
 
 /** The folder for the files of a video that is split. It stands where its one file would be. */

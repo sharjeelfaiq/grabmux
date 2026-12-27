@@ -5,16 +5,17 @@ import { useUnfinishedStore } from '@shared/ui/unfinished-store'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { Lines, Stack, Wrap } from '../ui/layout'
-import { Alert, Heading, Text } from '../ui/text'
+import { Alert, Text } from '../ui/text'
 
 /** Downloads that a restart, a crash or a lost connection stopped before the end. */
 export function UnfinishedDownloads() {
   const { items, problem, goOn, saveRecording, remove } = useUnfinishedStore()
   const isBusy = useIsDownloading()
-  if (items.length === 0 && !problem) return null
+  if (items.length === 0 && !problem) {
+    return <Text tone="muted">Every download is finished.</Text>
+  }
   return (
     <Stack gap={8}>
-      <Heading>Unfinished downloads</Heading>
       {isBusy && (
         <Text tone="muted">You can continue these when the current download has ended.</Text>
       )}
@@ -22,7 +23,7 @@ export function UnfinishedDownloads() {
       {items.length > 0 && (
         <Lines>
           {items.map((item) => (
-            <View key={item.id} style={{ paddingVertical: 12, gap: 10 }}>
+            <View key={item.id} style={{ paddingVertical: 12, gap: 4 }}>
               <View>
                 <Text isBold numberOfLines={2}>
                   {item.title}
@@ -31,8 +32,9 @@ export function UnfinishedDownloads() {
                   {qualityName(item.quality)}, {formatBytes(item.bytes)} on this phone
                 </Text>
               </View>
-              <Wrap>
+              <Wrap style={{ marginLeft: -8 }}>
                 <Button
+                  variant="plain"
                   accessibilityLabel={`${item.isRecording ? 'Save recording' : 'Continue'}: ${item.title}`}
                   disabled={isBusy}
                   onPress={() => void (item.isRecording ? saveRecording(item) : goOn(item))}
@@ -40,6 +42,7 @@ export function UnfinishedDownloads() {
                   {item.isRecording ? 'Save recording' : 'Continue'}
                 </Button>
                 <Button
+                  variant="plain"
                   accessibilityLabel={`Delete files: ${item.title}`}
                   onPress={() => void remove(item.id)}
                 >

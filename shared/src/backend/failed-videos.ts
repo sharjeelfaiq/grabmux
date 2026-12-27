@@ -2,14 +2,21 @@ import { rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { FailedList } from '@shared/api'
 import type { Failure } from '@shared/failures'
+import { withShownTitle } from '@shared/video-name'
 import type { FailedVideo } from './database/failed'
 import type { RemovedRow } from './database/removed-rows'
 import type { DownloadChoice } from './downloads/job'
 import type { BackendOptions } from './options'
 
-type FailedOptions = Pick<BackendOptions, 'failed' | 'logFolder' | 'pictures'>
+type FailedOptions = Pick<BackendOptions, 'failed' | 'logFolder' | 'pictures' | 'settings'>
 
 /** The failed downloads in the history. The log of each one goes together with its entry. */
+interface Queued {
+  videoId: string
+  title: string
+  siteTitle?: string | undefined
+}
+
 export class FailedVideos {
   private readonly removed: RemovedRow[] = []
 
@@ -20,7 +27,7 @@ export class FailedVideos {
       this.options.failed.list().map(async (item) => {
         const { log } = item
         const hasLog = log !== null && (await stat(this.fileOf(log)).catch(() => null)) !== null
-        return { ...item, log: hasLog ? log : null }
+        return { ...withShownTitle(item), log: hasLog ? log : null }
       }),
     )
   }
@@ -41,6 +48,7 @@ export class FailedVideos {
     try {
       const before = this.of(video.id)
       this.options.failed.add(video, choice, failure)
+      this.options.settings.addEnd(failure.kind)
       if (before?.log !== failure.log) this.deleteLog(before?.log)
       void this.options.pictures.save(video.id)
     } catch {
@@ -48,7 +56,22 @@ export class FailedVideos {
     }
   }
 
-  /** The video was saved after all. */
+  /** Its title in the queue can be the name that the user gave it. */
+  addQueued(item: DownloadChoice & Queued, failure: Failure): void {
+    const { videoId: id, title, siteTitle = title, quality, subtitles } = item
+    this.add({ id, title: siteTitle }, { quality, subtitles }, failure)
+  }
+
+  saved(videoId: string): void {
+    this.solve(videoId)
+    try {
+      this.options.settings.addEnd('saved')
+    } catch {
+      // The database could not be written.
+    }
+  }
+
+  /** The video was saved after all, or is known by another name now. */
   solve(videoId: string): void {
     try {
       const found = this.of(videoId)

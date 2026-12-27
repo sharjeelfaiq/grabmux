@@ -136,7 +136,7 @@ describe('runProgram', () => {
 it('hides the home folder, stream addresses and searches in logs', () => {
   const search = 'https://www.youtube.com/results?search_query=red%20kites'
   expect(hidePrivateText(`GET "${search}" for red kites`, 'red kites')).toBe(
-    'GET "https://www.youtube.com/results?search_query=..." for ...',
+    'GET "https://www.youtube.com/..." for ...',
   )
   const file = join(homedir(), 'Videos', 'a.mkv')
   const hidden = '%USERPROFILE%'

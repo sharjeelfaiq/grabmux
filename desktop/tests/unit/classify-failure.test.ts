@@ -30,6 +30,29 @@ it.each([
   expect(classifyFailure(output)).toBe(kind)
 })
 
+// Python and curl on Android have other words for it than yt-dlp.exe.
+it.each([
+  '<urlopen error [Errno 7] No address associated with hostname>',
+  '[Errno 8] hostname nor servname provided, or not known',
+  '[Errno -3] Temporary failure in name resolution',
+  '[Errno 101] Network is unreachable',
+  '[Errno 113] No route to host',
+  '[Errno 103] Software caused connection abort',
+  '[Errno 104] Connection reset by peer',
+  '[Errno 111] Connection refused',
+  'Downloaded 2048 bytes, expected 22408 bytes',
+  'Remote end closed connection without response',
+  'Failed to perform, curl: (6) Could not resolve host: www.tiktok.com.',
+  'Failed to perform, curl: (7) Failed to connect to www.tiktok.com port 443 after 20 ms: Could not connect to server.',
+  'Failed to perform, curl: (18) transfer closed with 2000 bytes remaining to read.',
+  'Failed to perform, curl: (52) Empty reply from server.',
+  'Failed to perform, curl: (56) Recv failure: Software caused connection abort.',
+])('recognises that the connection is the problem: %s', (reason) => {
+  const read = `ERROR: [youtube] x: Unable to download API page: ${reason}; please report this issue on`
+  const fetched = `ERROR: [download] Got error: ${reason}. Giving up after 3 retries`
+  expect([read, fetched].map(classifyFailure)).toEqual(['network', 'network'])
+})
+
 it('falls back to a general message', () => {
   expect(classifyFailure('ERROR: something new')).toBe('unknown')
   expect(classifyFailure('')).toBe('unknown')

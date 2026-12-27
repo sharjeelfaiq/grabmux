@@ -39,9 +39,15 @@ it('reads the options', () => {
   })
   expect(wishOf('-p', ' music')).toMatchObject({ preset: 'music' })
   expect(wishOf('-f', 'here')).toMatchObject({ folder: resolve('/videos/here') })
+  expect(wishOf('-n', ' Red kites ')).toMatchObject({ name: 'Red kites' })
   expect(read(link, '--json')).toMatchObject({ name: 'save', isJson: true })
+  expect(read(link, '--timeout', '600')).toMatchObject({ name: 'save' })
   expect(read('--help', '--json')).toEqual({ name: 'help' })
   expect(read('-v')).toEqual({ name: 'version' })
+  expect(read(link, '-i')).toEqual({ name: 'info', link, mayTryUntested: false, isJson: false })
+  expect(read(link, '-t', '-l', 'de', '--json')).toEqual({
+    ...{ name: 'text', link, language: 'de', mayTryUntested: false, isJson: true },
+  })
 })
 
 it('explains what is wrong', () => {
@@ -52,15 +58,36 @@ it('explains what is wrong', () => {
   expect(wrong()).toContain('link of a video is missing')
   expect(wrong(link, link)).toContain('quotation marks')
   expect(wrong(link, '--format', 'best')).toMatch(/^Unknown option '--format'\.$/)
+  expect(wrong(link, '--timeout', '0')).toContain('number of seconds')
+  expect(wrong(link, '--timeout=soon')).toContain('number of seconds')
   expect(wrong(link, '-q', '0')).toContain('Unknown quality "0"')
   expect(wrong(link, '--sound-format', 'exe')).toContain('m4a, mp3')
   expect(wrong(link, '-p', 'x')).toContain('"Best video", "Music", "Small file"')
   expect(wrong(link, '-s', '-p', 'Music')).toContain('Use only one of')
+  expect(wrong(link, '--name', ' ')).toContain('--name needs a name with up to 300 characters')
+  expect(wrong(link, '--name', 'k'.repeat(301))).toContain('up to 300 characters')
+  expect(wrong(link, '--info', '-q', 'best')).toContain('saves nothing')
+  expect(wrong(link, '--info', '-n', 'Kites')).toContain('saves nothing')
+  expect(wrong(link, '--text', '-f', 'here')).toContain('--text saves nothing')
+  expect(wrong(link, '--text', '--info')).toContain('Use only one of')
+  expect(wrong(link, '--language', 'de')).toContain('belongs to --text')
   expect(read('--json', '--nothing')).toMatchObject({ name: 'wrong', isJson: true })
 })
 
 it('names every option in the help', () => {
-  const options = ['quality', 'sound', 'sound-format', 'preset', 'folder', 'untested-site', 'json']
+  const options = [
+    'quality',
+    'sound',
+    'sound-format',
+    'preset',
+    'folder',
+    'name',
+    'info',
+    'text',
+    'language',
+    'untested-site',
+    'json',
+  ]
   for (const name of [...options, 'help', 'version']) expect(HELP).toContain(`--${name}`)
   expect(Math.max(...HELP.split('\n').map((line) => line.length))).toBeLessThanOrEqual(100)
 })

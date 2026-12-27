@@ -5,4 +5,6 @@ export declare class JobLog {
   readonly path: string
   write(line: string): void
   close(): Promise<void>
+  /** False from the moment in which it is closed. */
+  readonly isOpen: boolean
 }

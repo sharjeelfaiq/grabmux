@@ -1,17 +1,28 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { Outside } from '../../src/main/outside/outside'
 import type { OutsideSave, SaveResult } from '../../src/main/outside/outside-save'
+import type { KeptAiSaves } from '@shared/backend/database/ai-saves'
 import { AiSaves } from '../../src/main/ai/ai-saves'
 
 const HOUR = 60 * 60 * 1000
 const link = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'
-let settings: { aiApps: boolean; aiRequests: number[]; get: () => { aiApps: boolean } }
+let settings: {
+  aiApps: boolean
+  aiRequests: number[]
+  aiSaves: KeptAiSaves
+  get: () => { aiApps: boolean }
+}
+let outside: Outside
+let history: { videoId: string; finishedAt: number; file: string }[]
 let now: number
 let started: OutsideSave[]
 let saves: AiSaves
 
 beforeEach(() => {
-  settings = { aiApps: true, aiRequests: [], get: () => ({ aiApps: settings.aiApps }) }
+  settings = {
+    ...{ aiApps: true, aiRequests: [], aiSaves: [] },
+    get: () => ({ aiApps: settings.aiApps }),
+  }
   now = 10 * HOUR
   started = []
   const save = vi.fn((_wish: unknown, onChange: () => void) => {
@@ -20,7 +31,9 @@ beforeEach(() => {
     queueMicrotask(onChange)
     return one
   })
-  const outside = { around: { settings }, save } as unknown as Outside
+  history = []
+  const backend = { 'history:get': () => Promise.resolve(history) }
+  outside = { around: { settings, backend }, save } as unknown as Outside
   saves = new AiSaves(outside, () => now)
 })
 const end = (one: OutsideSave, result: Partial<SaveResult> = {}) =>
@@ -58,8 +71,8 @@ it('does not lock somebody out when the clock of the PC was wrong', async () => 
 
 it('says what became of a video', async () => {
   const one = await saves.start(link, { kind: 'audio' })
-  expect(saves.find(one.id)).toBe(one)
-  expect(() => saves.find('00000000')).toThrow('does not know')
+  expect(await saves.look(one.id)).toEqual(saves.describe(one))
+  await expect(saves.look('00000000')).rejects.toThrow('does not know')
   expect(saves.describe(one)).toMatchObject({ state: 'saving', title: 'A video', files: [] })
   end(one.save, { problem: { kind: 'bot-check', message: 'YouTube asks for a bot check.' } })
   expect(saves.describe(one)).toMatchObject({
@@ -74,10 +87,47 @@ it('says what became of a video', async () => {
 
 it('forgets the oldest ones that are over', async () => {
   const first = await saves.start(link, undefined)
+  const early = now
   for (let count = 0; count < 50; count++) {
     end(started.at(-1)!)
     now += HOUR
     await saves.start(link, undefined)
   }
-  expect(() => saves.find(first.id)).toThrow('does not know')
+  await expect(saves.look(first.id)).rejects.toThrow('does not know')
+  expect(settings.aiSaves.length).toBeLessThanOrEqual(50)
+  expect(settings.aiSaves.every(({ at }) => at > early + 24 * HOUR)).toBe(true)
+})
+
+it('knows its videos for a day, also after a new start', async () => {
+  let finish: (result: SaveResult) => void = () => undefined
+  outside.save = vi.fn(() => {
+    const one = { title: 'A video', progress: null } as unknown as OutsideSave
+    const done = new Promise<SaveResult>((done) => (finish = done))
+    return Object.assign(one, { done: done.then((result) => (one.result = result)) })
+  })
+  const saved = saves.start(link, undefined)
+  const file = '/videos/A video.mp4'
+  finish({ saved: [{ title: 'A video', link, file, bytes: 1, notes: [] }] })
+  const { id } = await saved
+  await vi.waitFor(() => expect(settings.aiSaves[0]?.save.state).toBe('saved'))
+
+  settings.aiSaves = [
+    ...settings.aiSaves,
+    {
+      at: now,
+      videoId: 'aqz-KE-bpKQ',
+      save: { ...settings.aiSaves[0]!.save, id: '0badc0de', state: 'saving', files: [] },
+    },
+  ]
+  const next = new AiSaves(outside, () => now)
+  expect(await next.look(id)).toMatchObject({ state: 'saved', files: [file] })
+  expect(await next.look('0badc0de')).toMatchObject({
+    ...{ state: 'not saved', message: expect.stringContaining('was closed before') },
+  })
+  expect(await next.stop(id)).toMatchObject({ state: 'saved' })
+  // The user has continued it in the window.
+  history = [{ videoId: 'aqz-KE-bpKQ', finishedAt: now + 1000, file }]
+  expect(await next.look('0badc0de')).toMatchObject({ state: 'saved', files: [file] })
+  now += 24 * HOUR + 1
+  await expect(next.look(id)).rejects.toThrow('does not know')
 })

@@ -30,7 +30,7 @@ export function SearchPanel() {
           <p className="text-muted-foreground">
             Press a result to open it, or tick videos for the queue.
           </p>
-          <ul aria-label="Results" className="divide-y divide-border border-y border-border">
+          <ul aria-label="Results" className="divide-y divide-border">
             {results.map((entry) => (
               <Result key={entry.id} entry={entry} />
             ))}

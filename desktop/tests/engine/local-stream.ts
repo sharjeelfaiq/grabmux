@@ -21,6 +21,8 @@ interface Stream {
   outage?: { after: number; ms: number }
   /** The stream ends after so many pieces. */
   endsAfter?: number
+  /** So many pieces are still listed. More of them forgive a PC that is busy for some seconds. */
+  listed?: number
 }
 
 export interface LocalStreams {
@@ -63,7 +65,7 @@ export async function serveStreams(folder: string): Promise<LocalStreams> {
     const stream = streams.get(name)
     if (!stream) return response.writeHead(404).end()
     stream.openedAt ??= Date.now()
-    const { begins, everyMs, outage, endsAfter = Infinity, openedAt } = stream
+    const { begins, everyMs, outage, endsAfter = Infinity, listed = WINDOW, openedAt } = stream
     const isGone = (now: number) =>
       outage !== undefined &&
       now > outage.after * everyMs &&
@@ -74,7 +76,7 @@ export async function serveStreams(folder: string): Promise<LocalStreams> {
     if (!track) return response.end(readFileSync(join(folder, file)))
     const count = begins + Math.floor(now / everyMs)
     const last = Math.min(count, endsAfter, PIECES)
-    const first = Math.max(0, last - WINDOW)
+    const first = Math.max(0, last - listed)
     response.end(
       [
         ...['#EXTM3U', '#EXT-X-VERSION:7', `#EXT-X-TARGETDURATION:${PIECE_SECONDS}`],

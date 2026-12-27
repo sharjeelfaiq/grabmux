@@ -2,10 +2,10 @@
 # The tests on the running emulator. A failure in one group does not hide the results of the next.
 # Each part has an emulator of its own on GitHub, so that they run side by side:
 #   run-all.sh app         the tests inside the app, then the app as a whole
-#   run-all.sh functions   its functions, one by one
-#   run-all.sh others      lists, motion, the connection and the statuses of WhatsApp
-#   run-all.sh updates     updates from earlier versions
-#   run-all.sh             all of them except the updates, one after the other
+#   run-all.sh functions   its functions, one by one, and the names of videos
+#   run-all.sh others      lists, motion, watching, listening, the connection and the statuses of WhatsApp
+#   run-all.sh updates     updates from earlier versions, then sending between the phone and a PC
+#   run-all.sh             all of them except this last part, one after the other
 failed=0
 part="${1:-all}"
 case "$part" in
@@ -18,7 +18,12 @@ esac
 has() { [ "$part" = "$1" ] || [ "$part" = all ]; }
 
 bash scripts/emulator/open-app.sh || exit 1
-if [ "$part" = updates ]; then exec node scripts/emulator/update-tests.mjs; fi
+if [ "$part" = updates ]; then
+  node scripts/emulator/update-tests.mjs || failed=1
+  node scripts/emulator/first-start.mjs || exit 1
+  node scripts/emulator/send-tests.mjs || failed=1
+  exit $failed
+fi
 if has app; then
   bash scripts/emulator/device-tests.sh || failed=1
   node scripts/emulator/app-tests.mjs || failed=1
@@ -28,10 +33,13 @@ else
 fi
 if has functions; then
   node scripts/emulator/function-tests.mjs || failed=1
+  node scripts/emulator/name-tests.mjs || failed=1
 fi
 if has others; then
   node scripts/emulator/list-tests.mjs || failed=1
   node scripts/emulator/motion-tests.mjs || failed=1
+  node scripts/emulator/watch-tests.mjs || failed=1
+  node scripts/emulator/listen-tests.mjs || failed=1
   node scripts/emulator/connection-tests.mjs || failed=1
   node scripts/emulator/status-tests.mjs || failed=1
   # Only when somebody asks for it in the message of a commit. It does not count as a failure, because

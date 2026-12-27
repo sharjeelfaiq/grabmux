@@ -48,6 +48,9 @@ export const SAVED_NOTES: Record<SavedNote, string> = {
   'live-full': 'The recording ended early, because the drive was almost full.',
   'no-extras':
     'Not every file that you wanted beside the video could be saved. The video itself is complete.',
+  'not-listed': 'The video is saved, but it could not be added to your list.',
+  'not-listed-full':
+    'The video is saved, but the drive is too full to add it to your list. Free some space.',
   'no-cover':
     'The picture of the video could not be added as cover. Nothing else is missing from the file.',
 }
@@ -75,6 +78,17 @@ export function progressText(progress: Progress | null): string {
   ]
     .filter(Boolean)
     .join(', ')
+}
+
+/** The one thing about it that most people want to know. */
+export function timeText(progress: Progress | null): string {
+  if (!progress || progress.retry || progress.recorded || progress.secondsLeft === null) {
+    return progress && !progress.retry && !progress.recorded
+      ? STEP_NAMES[progress.step]
+      : progressText(progress)
+  }
+  const left = formatTimeLeft(progress.secondsLeft)
+  return left.charAt(0).toUpperCase() + left.slice(1)
 }
 
 /** On the picture: how much is done, or how much of a stream was recorded. */

@@ -1,3 +1,4 @@
+import type { Sound } from '@shared/sounds'
 import { requireNativeModule, type NativeModule } from 'expo'
 
 interface FileState {
@@ -58,6 +59,8 @@ type Events = {
   onAlarm: (event: { mayStart: boolean }) => void
   /** It is time for a reminder, and Grabmux decides what to show. */
   onReminder: () => void
+  /** Only after watchHeadphones. */
+  onHeadphonesOut: () => void
 }
 
 declare class GrabmuxEngine extends NativeModule<Events> {
@@ -88,6 +91,11 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   move(from: string, to: string): Promise<void>
   copy(from: string, to: string): Promise<void>
   remove(path: string): Promise<void>
+  /** The same at once, for the database. It is opened before anything can wait. */
+  sizeNow(path: string): number | null
+  moveNow(from: string, to: string): void
+  copyNow(from: string, to: string): void
+  removeNow(path: string): void
   cut(path: string, bytes: number): Promise<void>
   freeBytes(path: string): Promise<number>
   sha256(path: string): Promise<string>
@@ -118,6 +126,16 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   savedSizes(uris: string[]): Promise<(number | null)[]>
   /** Deletes a file that was saved at this time in milliseconds, unless it is another one now. */
   deleteSaved(uri: string, savedAt: number): Promise<'deleted' | 'missing' | 'another' | 'refused'>
+  /** Gives such a file another name in its folder. It gets a number if another file is called so. */
+  renameSaved(
+    uri: string,
+    savedAt: number,
+    name: string,
+  ): Promise<
+    { state: 'renamed'; uri: string; name: string } | { state: 'missing' | 'another' | 'refused' }
+  >
+  /** The other files in the same folder whose names begin like this. */
+  savedBeside(uri: string, start: string): Promise<{ uri: string; name: string }[]>
   /** In milliseconds. Only for files in Downloads. False elsewhere. */
   setFileDate(uri: string, date: number): Promise<boolean>
   /** Null if the folder is gone, or may not be used any more. */
@@ -151,8 +169,8 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   ): Promise<{ uri: string; name: string }>
   /** False for a folder that is not of this app, and null when the user chose none. */
   pickStatusFolder(app: StatusApp): Promise<boolean | null>
-  /** Answers with the path of a copy. */
-  pickFile(): Promise<string | null>
+  /** "path" is a copy, and "uri" is the file itself. */
+  pickFile(): Promise<{ path: string; uri: string; name: string } | null>
   /** The text of a file that the user chooses. It fails with "too large" beyond this many bytes. */
   pickText(most: number): Promise<PickedText | null>
   /** The same for a file that another app shared. */
@@ -177,23 +195,38 @@ declare class GrabmuxEngine extends NativeModule<Events> {
    * Calls onAlarm at this time in milliseconds, and opens the app for it. Null takes it back. The title is
    * shown while Grabmux works, and the reminder if Android does not let it.
    */
-  setAlarm(at: number | null, title: string, reminder: string, body: string): Promise<void>
+  setAlarm(
+    at: number | null,
+    title: string,
+    reminder: string,
+    body: string,
+    sound: Sound | null,
+  ): Promise<void>
   /**
    * Shows this notification at that time if Grabmux is closed, and calls onReminder otherwise. Null takes
    * it back.
    */
-  setReminder(at: number | null, title: string, body: string): Promise<void>
+  setReminder(at: number | null, title: string, body: string, sound: Sound | null): Promise<void>
   /** A notification that stays while Grabmux waits for something. Null takes it away. */
   showWaiting(text: string | null): Promise<void>
   /** Whether an alarm has opened the app just now. */
   isWoken(): boolean
+  /** How the app ended the last time. Null before Android 11, or if Android does not know. */
+  lastEnd(): Promise<{ at: number; by: 'system' | 'crash' | 'unknown' } | null>
   /** Without the user's permission, Android is late and only reminds. */
   canStartOnTime(): Promise<boolean>
   /** Opens the page of Android that has this permission. */
   askToStartOnTime(): Promise<void>
-  notify(title: string, body: string, page: string): Promise<void>
+  /** The sound belongs to a category of notifications, for which the user can choose another one. */
+  notify(title: string, body: string, page: string, sound: Sound | null): Promise<void>
+  /** Plays what the category has, without a notification. */
+  playSound(sound: Sound): Promise<void>
+  /** Android's page with the categories of the notifications and their sounds. */
+  openNoticeSettings(): Promise<void>
   /** Tells the first state soon, and then each change, until it is called with false. */
   watchConnection(isWanted: boolean): Promise<void>
+  /** Tells when headphones are pulled out, until it is called with false. */
+  watchHeadphones(isWanted: boolean): Promise<void>
   /** The mode is "system", "none" or the kind of an own proxy: "http", "https" or "socks5". */
   setConnection(
     mode: string,

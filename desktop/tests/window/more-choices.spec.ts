@@ -4,7 +4,7 @@ import { fakeStart, linkOf, startedDownloads } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { button, downloadButton, panel, saveTo } from './screen'
+import { button, downloadButton, leaveOptions, option, panel, saveTo } from './screen'
 
 // The real window and backend. The versions are those of a real 4K video.
 let programs: string
@@ -22,18 +22,18 @@ test.beforeEach(async () => {
 })
 test.afterEach(() => app.close())
 
-const wish = () => panel(page).getByRole('button', { name: /^More choices/ })
+const wish = () => option(page, 'File type')
 const type = () => panel(page).getByRole('combobox', { name: 'Type of the picture' })
 const radio = (name: string | RegExp) => panel(page).getByRole('radio', { name })
-const use = () => button(page, 'Use these choices').click()
+const use = () => leaveOptions(page)
 const started = async () => {
   const [first] = (await startedDownloads(app)) as { quality: object }[]
   return first?.quality
 }
 
 test('changes nothing until the user does', async () => {
-  await expect(wish()).toContainText('MP4')
-  await wish().click()
+  await expect(await wish()).toContainText('MP4')
+  await (await wish()).click()
   await expect(type()).toHaveValue('')
   await use()
   await downloadButton(page).click()
@@ -41,15 +41,17 @@ test('changes nothing until the user does', async () => {
 })
 
 test('prefers a type of the picture, and shows only its resolutions', async () => {
-  await expect(radio(/^2160p/)).toBeVisible()
-  await wish().click()
+  await expect(radio(/^Best, 2160p/)).toBeVisible()
+  await (await wish()).click()
   await type().selectOption('H.264')
   await expect(panel(page)).toContainText('Saves 1080p, H.264, 60 fps')
   await panel(page).getByRole('checkbox', { name: 'At most 30 pictures a second' }).check()
   await expect(panel(page).getByRole('status').first()).toContainText('30 fps')
   await use()
-  await expect(wish()).toContainText('MP4, H.264, 30 fps')
-  await expect(radio(/^2160p/)).toHaveCount(0)
+  await expect(await wish()).toContainText('MP4, H.264, 30 fps')
+  await use()
+  await expect(panel(page)).toContainText('MP4, H.264, 30 fps')
+  await expect(radio(/^Best, 2160p/)).toHaveCount(0)
   await downloadButton(page).click()
   await expect
     .poll(started)
@@ -57,7 +59,7 @@ test('prefers a type of the picture, and shows only its resolutions', async () =
 })
 
 test('offers WebM and MOV only for a picture that fits', async () => {
-  await wish().click()
+  await (await wish()).click()
   await expect(radio('MOV')).toHaveCount(0)
   await radio('WebM').check()
   await type().selectOption('H.264')
@@ -68,7 +70,7 @@ test('offers WebM and MOV only for a picture that fits', async () => {
 })
 
 test('saves one exact version, until another resolution is chosen', async () => {
-  await wish().click()
+  await (await wish()).click()
   await button(page, 'Show all versions').click()
   const versions = panel(page).getByRole('list', { name: 'All versions' })
   await versions
@@ -76,11 +78,12 @@ test('saves one exact version, until another resolution is chosen', async () => 
     .first()
     .check()
   await use()
-  await expect(wish()).toContainText('MP4, 1080p, AV1')
+  await expect(await wish()).toContainText('MP4, 1080p, AV1')
+  await use()
   await expect(radio(/^1080p/)).toBeChecked()
   await downloadButton(page).click()
   await expect.poll(started).toMatchObject({ kind: 'resolution', resolution: 1080 })
   expect(await started()).toHaveProperty('picture.version')
   await radio(/^720p/).check()
-  await expect(wish()).toHaveText(/MP4$/)
+  await expect(await wish()).toHaveText(/MP4$/)
 })

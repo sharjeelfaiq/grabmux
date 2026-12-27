@@ -71,6 +71,7 @@ export async function cutSubtitles(
   const converted = output.replace(/srt$/, type)
   const program = runProgram({
     file: ffmpeg,
+    timeLimitMs: 60_000,
     args: ['-nostdin', '-hide_banner', '-v', 'warning', '-y', ...openFile(output), converted],
     log,
   })

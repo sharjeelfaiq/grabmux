@@ -1,4 +1,3 @@
-import type { MouseEvent } from 'react'
 import type { QueueState } from '@shared/api'
 import { canTryAgain, explain } from '@shared/failures'
 import { nameWithSubtitles } from '@shared/quality'
@@ -12,124 +11,89 @@ import type { VideoRow } from '@shared/ui/queue-view'
 import { LogButtons } from '@/components/failure-message'
 import { SavedPicture } from '@/components/picture'
 import { Button } from '@/components/ui/button'
-import { MenuButton, MoreMenu } from '@/components/ui/more-menu'
+import { MenuButton, MoreMenu, StayingButton } from '@/components/ui/more-menu'
 
 type Item = QueueState['items'][number]
 
-interface NextRowProps extends VideoRow {
-  /** The user has asked for the buttons that change the list. */
-  isChanging: boolean
-}
-
-export function NextRow({ item, isChanging, isFirst, isLast, isNext }: NextRowProps) {
+/** A video in the list, with everything that can be done with it in its menu. */
+export function NextRow({ item, isFirst, isLast, isNext }: VideoRow) {
   const { videoId, title, quality, subtitles, state, missingSubtitles } = item
-  const cancel = useQueueStore((store) => store.cancel)
   return (
-    <li className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
+    <li className="flex items-center gap-3.5">
       {/* A video from a list has its title and its picture only after it was read. */}
       <SavedPicture key={title} videoId={videoId} className="w-28 shrink-0 rounded-md" />
-      <div className="min-w-0 flex-1 basis-40">
-        <p className="line-clamp-2 leading-5 font-semibold wrap-anywhere">{title}</p>
-        <p className="text-sm text-muted-foreground">
-          {nameWithSubtitles(quality, subtitles !== undefined)},{' '}
-          <ItemState item={item} isNext={isNext} />
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="line-clamp-2 text-[15px] leading-5 font-semibold wrap-anywhere">{title}</p>
+        <p className="text-muted-foreground">
+          {nameWithSubtitles(quality, subtitles !== undefined)}
+          {state === 'done' ? ', saved and checked' : isNext && ', next'}
         </p>
-        {missingSubtitles.length > 0 && (
-          <p className="text-sm">{missingSubtitlesMessage(missingSubtitles)}</p>
-        )}
-        {item.isHeldBack && <p className="text-sm">{SAVED_LOW}</p>}
-        {item.notes.map((note) => (
-          <p key={note} className="text-sm">
-            {SAVED_NOTES[note]}
+        {state === 'failed' && (
+          <p className="text-destructive">
+            {explain(item.failure ?? 'unknown', siteOf(videoId)).title}
           </p>
+        )}
+        {missingSubtitles.length > 0 && <p>{missingSubtitlesMessage(missingSubtitles)}</p>}
+        {item.isHeldBack && <p>{SAVED_LOW}</p>}
+        {item.notes.map((note) => (
+          <p key={note}>{SAVED_NOTES[note]}</p>
         ))}
+        {state === 'failed' && <TryAgain item={item} />}
       </div>
-      {state === 'waiting' && isChanging && (
-        <WaitingButtons item={item} isFirst={isFirst} isLast={isLast} />
-      )}
-      {state === 'running' && (
-        <Button
-          aria-label={`Cancel: ${title}`}
-          onClick={() => void cancel({ id: item.id, keepPartialFiles: false })}
-        >
-          Cancel
-        </Button>
-      )}
-      {(state === 'done' || state === 'failed') && <EndedButtons item={item} />}
+      <ItemMenu item={item} isFirst={isFirst} isLast={isLast} />
     </li>
   )
 }
 
-function ItemState({ item: { state, failure, videoId }, isNext }: { item: Item; isNext: boolean }) {
-  if (state === 'waiting' || state === 'running') return isNext ? 'next' : 'waiting'
-  if (state !== 'failed') return <span className="text-success">saved and checked</span>
+function TryAgain({ item: { id, title, failure } }: { item: Item }) {
+  const retry = useQueueStore((store) => store.retry)
+  if (!canTryAgain(failure ?? 'unknown')) return null
   return (
-    <span className="text-destructive">
-      not saved: {explain(failure ?? 'unknown', siteOf(videoId)).title}
-    </span>
+    <Button
+      variant="plain"
+      className="-ml-2"
+      aria-label={`Try again: ${title}`}
+      onClick={() => void retry(id)}
+    >
+      Try again
+    </Button>
   )
 }
 
-function WaitingButtons({ item, ...place }: { item: Item; isFirst: boolean; isLast: boolean }) {
-  const { id, title } = item
-  const { move, remove } = useQueueStore()
+function ItemMenu({ item, ...place }: { item: Item; isFirst: boolean; isLast: boolean }) {
+  const { id, title, state, log } = item
+  const { move, remove, cancel } = useQueueStore()
   const change = useChangeStore((store) => store.open)
-  /** A row that moves would otherwise lose the keyboard's place. */
-  const moveTo = async ({ currentTarget }: MouseEvent<HTMLButtonElement>, to: 'up' | 'down') => {
-    const buttons = [...currentTarget.parentElement!.querySelectorAll('button')]
-    await move({ id, to })
-    requestAnimationFrame(() =>
-      (currentTarget.disabled ? buttons.find(({ disabled }) => !disabled) : currentTarget)?.focus(),
-    )
-  }
-  return (
-    <div className="flex w-full flex-wrap gap-2">
-      <Button
-        aria-label={`Move up: ${title}`}
-        disabled={place.isFirst}
-        onClick={(event) => void moveTo(event, 'up')}
-      >
-        Move up
-      </Button>
-      <Button
-        aria-label={`Move down: ${title}`}
-        disabled={place.isLast}
-        onClick={(event) => void moveTo(event, 'down')}
-      >
-        Move down
-      </Button>
-      <Button aria-label={`Change: ${title}`} onClick={() => void change(item)}>
-        Change
-      </Button>
-      <Button aria-label={`Remove: ${title}`} onClick={() => void remove(id)}>
-        Remove
-      </Button>
-    </div>
+  const entry = (name: string, run: () => Promise<unknown>) => (
+    <MenuButton aria-label={`${name}: ${title}`} onClick={() => void run()}>
+      {name}
+    </MenuButton>
   )
-}
-
-function EndedButtons({ item }: { item: Item }) {
-  const { id, title, state, failure, log } = item
-  const { remove, retry } = useQueueStore()
-  const change = useChangeStore((store) => store.open)
   return (
-    <div className="flex gap-2">
-      {state === 'failed' && canTryAgain(failure ?? 'unknown') && (
-        <Button aria-label={`Try again: ${title}`} onClick={() => void retry(id)}>
-          Try again
-        </Button>
+    <MoreMenu title={title} className="-mr-2">
+      {state === 'waiting' && (
+        <>
+          <StayingButton
+            aria-label={`Move up: ${title}`}
+            disabled={place.isFirst}
+            run={() => move({ id, to: 'up' })}
+          >
+            Move up
+          </StayingButton>
+          <StayingButton
+            aria-label={`Move down: ${title}`}
+            disabled={place.isLast}
+            run={() => move({ id, to: 'down' })}
+          >
+            Move down
+          </StayingButton>
+        </>
       )}
-      <MoreMenu title={title}>
-        {canChange(item) && (
-          <MenuButton aria-label={`Change: ${title}`} onClick={() => void change(item)}>
-            Change quality
-          </MenuButton>
-        )}
-        <MenuButton aria-label={`Remove: ${title}`} onClick={() => void remove(id)}>
-          Remove
-        </MenuButton>
-        {log && <LogButtons key={log} log={log} title={title} />}
-      </MoreMenu>
-    </div>
+      {canChange(item) && entry('Change quality', () => change(item))}
+      {state === 'running'
+        ? entry('Cancel', () => cancel({ id, keepPartialFiles: false }))
+        : entry('Remove', () => remove(id))}
+      {log && <LogButtons key={log} log={log} title={title} />}
+    </MoreMenu>
   )
 }

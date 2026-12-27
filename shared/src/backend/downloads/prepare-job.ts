@@ -1,7 +1,7 @@
 import type { SponsorReply, StartReply } from '@shared/api'
-import { checkSaveFolder } from '@platform/saving'
+import { checkSaveFolder, takesLargeFiles, workBase } from '@platform/saving'
 import { timeText } from '@shared/time-text'
-import type { QualityChoice } from '@shared/quality'
+import { isWithoutStreams, type QualityChoice } from '@shared/quality'
 import type { SponsorWish } from '@shared/sponsors'
 import type { BackendOptions } from '../options'
 import type { KnownVideo } from '../reading/readings'
@@ -12,7 +12,7 @@ import { downloadSettings } from '../video/download-settings'
 import type { VideoDetails } from '../video/parse-details'
 import { planSplit, shareOf, type SplitPlan } from '../video/split-video'
 import type { SponsorPlan } from '../video/sponsor-parts'
-import { fileDetailsOf, songDetailsOf } from '../video/file-details'
+import { fileDetailsOf, songDetailsOf, titled } from '../video/file-details'
 import { folderExists, sizeOf } from '../video/folders'
 import {
   estimateDownload,
@@ -23,6 +23,7 @@ import {
   soundOf,
   soundsOf,
 } from '../video/qualities'
+import { checkFileSize } from '../video/space'
 import { isInside } from '../video/work-folder'
 import type { DownloadChoice, Job } from './job'
 
@@ -37,12 +38,13 @@ type Prepared =
 export async function prepareJob(
   options: JobOptions,
   { details, infoJson }: KnownVideo,
-  { quality, subtitles, place, folder }: DownloadChoice,
+  { quality: wanted, subtitles, place, folder }: DownloadChoice,
 ): Promise<Prepared> {
+  const quality = details.isPhoto ? { kind: 'photo' as const } : wanted
   const { programs, settings: store, unfinished, ownFolders, sponsorBlock } = options
   const { part } = quality
   const { durationSeconds, isLive } = details
-  if (quality.kind === 'files')
+  if (isWithoutStreams(quality))
     return prepareFiles(options, { details, infoJson }, { quality, subtitles, place, folder })
   if (part && durationSeconds !== null && part.start >= durationSeconds) {
     const message = `This video ends at ${timeText(durationSeconds)}, before the part that you chose.`
@@ -68,11 +70,12 @@ export async function prepareJob(
     quality.keepsSponsors || isLive
       ? undefined
       : planSponsors(saved.sponsorParts, await sponsorBlock.find(saved, details))
+  const called = quality.name ? titled(details, quality.name) : details
   const fileDetails = !saved.fileDetails
     ? undefined
     : settings.expects.video
-      ? fileDetailsOf(details)
-      : songDetailsOf(details, quality.song, place)
+      ? fileDetailsOf(called)
+      : songDetailsOf(called, quality.song, place)
   const earlier = unfinished.find(details.id, quality)?.folder
   // A finished file cannot move from there to a folder on another drive.
   const isNear = earlier !== undefined && (!folder || isInside(earlier, folder))
@@ -90,6 +93,11 @@ export async function prepareJob(
     ownFolders,
   )
   if (!check.ok) return { ok: false, reply: check }
+  // A phone makes the files of the chapters in its own storage, and only they go to the card.
+  const isWhole = !split || workBase(saveFolder) === saveFolder
+  const size = isLive || !isWhole ? null : estimateDownload(canFetch ? ofPart : details, quality)
+  const fits = await checkFileSize(size, () => takesLargeFiles(saveFolder))
+  if (!fits.ok) return { ok: false, reply: fits }
   const getPicture = pictureOf(options, details)
   return {
     ok: true,
@@ -156,10 +164,14 @@ export function coverOf(
 }
 
 const extrasOf = (
-  { extras: kinds }: QualityChoice,
+  { kind, extras }: QualityChoice,
   { details, infoJson }: Pick<KnownVideo, 'details' | 'infoJson'>,
   getPicture: GetPicture,
-): Job['extras'] => kinds && { kinds, getPicture, getFacts: () => factsOf(details, infoJson) }
+): Job['extras'] => {
+  // A photo is fetched like the picture of a video.
+  const kinds = kind === 'photo' ? (['picture'] as const) : extras
+  return kinds && { kinds, getPicture, getFacts: () => factsOf(details, infoJson) }
+}
 
 /** Without the video, a job needs little of the rest. */
 async function prepareFiles(

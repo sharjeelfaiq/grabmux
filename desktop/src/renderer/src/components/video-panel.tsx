@@ -14,19 +14,21 @@ import { SearchPanel } from '@/components/search-panel'
 import { AddLinksButton, SeveralLinks } from '@/components/several-links'
 import { Notice } from '@/components/notice'
 import { VideoOffers } from '@/components/video-offers'
+import { TextStep } from '@/components/video-text'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon'
 import { PanelTitle } from '@/components/ui/panel'
 import { useAppStore } from '@shared/ui/app-store'
 import { canKeep, keepLink } from '@shared/ui/bot-check'
 import { useIsCopiedLink } from '@shared/ui/copied-link'
 import { useDownloadButtons, useReadVideo } from '@shared/ui/download-page'
 import { useDownloadStore } from '@shared/ui/download-store'
-import { postTitle } from '@shared/ui/post'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { STORY_NOTICE } from '@shared/ui/story-notice'
 import { canSaveAtOnce, UNTESTED_NOTICE } from '@shared/ui/untested'
 import { videoFacts } from '@shared/ui/video-facts'
 import { useVideoStore } from '@shared/ui/video-store'
+import { useIsTextStep } from '@shared/ui/video-text-store'
 
 /** Everything about a pasted link, above the page that stays as it is. */
 export function VideoPanel() {
@@ -40,6 +42,7 @@ export function VideoPanel() {
     openStory,
     tryUntested,
   } = useVideoStore()
+  if (useIsTextStep()) return <TextStep />
   switch (state.status) {
     case 'empty':
     case 'rejected':
@@ -160,17 +163,19 @@ function PlaylistBeside() {
   return (
     <div className="flex items-center justify-between gap-3">
       <p>This video is part of a playlist.</p>
-      <Button onClick={() => changeLink(list.url, true)}>Show the playlist</Button>
+      <Button variant="plain" className="-mr-2" onClick={() => changeLink(list.url, true)}>
+        Show the playlist
+      </Button>
     </div>
   )
 }
 
 function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
-  const { several, isLive, isFinished, rest, chosen } = useReadVideo(video, post)
+  const { several, isLive, isFinished, label, rest, chosen } = useReadVideo(video, post)
   const choices = useVideoStore()
   return (
     <ChoicePanel
-      label={several ? postTitle(several) : 'Video'}
+      label={label}
       video={chosen}
       choices={choices}
       isGeneral={several !== null}
@@ -181,9 +186,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
         <>
           {several ? (
             <>
-              <PanelTitle title={postTitle(several)}>
-                <Button onClick={closePanel}>Close</Button>
-              </PanelTitle>
+              <PanelTitle title={label} onClose={closePanel} />
               <PostVideos post={several} />
             </>
           ) : (
@@ -191,7 +194,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
           )}
           <BackToResults />
           <PlaylistBeside />
-          {isFinished && <VideoOffers video={video} />}
+          {isFinished && !video.isPhoto && <VideoOffers video={video} />}
           <CopiedNote />
           {isFinished && <SavedBefore />}
           {rest && <p className="text-muted-foreground">{rest}</p>}
@@ -225,25 +228,33 @@ function VideoHead({ video }: { video: Video }) {
   return (
     <section
       aria-label="Video"
-      className="relative space-y-3 short:flex short:gap-3 short:space-y-0 short:pr-20"
+      className="relative space-y-3 short:flex short:gap-3 short:space-y-0 short:pr-9"
     >
-      <Frame
-        hasPicture={picture.url !== null}
-        className="max-h-[32vh] w-full short:w-28 short:shrink-0 short:self-start"
-      >
-        <LargeImage picture={picture} />
-        {durationSeconds !== null && (
-          <Tag className="right-2 bottom-2">{formatDuration(durationSeconds)}</Tag>
-        )}
-        {isLive && <Tag className="right-2 bottom-2">Live now</Tag>}
-      </Frame>
+      {/* From edge to edge, except where a small one stands beside the title. */}
+      <div className="shrink-0 not-short:-mx-5 not-short:-mt-5">
+        <Frame
+          hasPicture={picture.url !== null}
+          className="max-h-[27vh] w-full rounded-none short:w-32 short:rounded-md"
+        >
+          <LargeImage picture={picture} />
+          {durationSeconds !== null && (
+            <Tag className="right-3 bottom-3 short:right-1.5 short:bottom-1.5">
+              {formatDuration(durationSeconds)}
+            </Tag>
+          )}
+          {isLive && <Tag className="right-3 bottom-3">Live now</Tag>}
+        </Frame>
+      </div>
       <div className="min-w-0">
         <h2 className="line-clamp-3 text-xl leading-tight font-bold wrap-anywhere">{title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{videoFacts(video)}</p>
       </div>
-      <Button className="absolute top-3 right-3 short:top-0 short:right-0" onClick={closePanel}>
-        Close
-      </Button>
+      <IconButton
+        name="close"
+        label="Close"
+        onClick={closePanel}
+        className="absolute -top-2 -right-2 size-10 rounded-full not-short:bg-tag not-short:text-tag-foreground not-short:hover:bg-tag/70 short:-top-1.5"
+      />
     </section>
   )
 }
@@ -260,14 +271,20 @@ function DownloadButtons() {
   }
   return (
     <>
-      {addLabel && (
-        <Button className="min-h-13" disabled={isOff} onClick={() => void add()}>
-          {addLabel}
-        </Button>
-      )}
       <Button variant="default" size="large" disabled={isOff} onClick={() => void start()}>
         {startLabel}
       </Button>
+      {addLabel && (
+        <Button
+          variant="plain"
+          className="min-h-11 px-3"
+          aria-label={`Later: ${addLabel}`}
+          disabled={isOff}
+          onClick={() => void add()}
+        >
+          Later
+        </Button>
+      )}
     </>
   )
 }

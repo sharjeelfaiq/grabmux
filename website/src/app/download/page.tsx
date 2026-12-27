@@ -4,19 +4,20 @@ import { Page } from '@/components/page'
 import { Copied, PermissionRule, Row, Rows, Steps, TextLink, TextPage } from '@/components/parts'
 import { ALL_VERSIONS, android, newest, pageMetadata, PROJECT } from '@/lib/site'
 
-export const metadata = pageMetadata({
+const PAGE = {
   path: '/download',
   title: android
     ? 'Download Grabmux for Windows 11 and Android'
     : 'Download Grabmux for Windows 11',
   description: `Get Grabmux ${newest.version} for 64-bit Windows 11, free. Why Windows warns about the installer, how to check the file, and how to remove Grabmux again.`,
-})
+}
+export const metadata = pageMetadata(PAGE)
 
 const command = `Get-FileHash .\\${newest.name}`
 
 export default function DownloadPage() {
   return (
-    <Page path="/download">
+    <Page {...PAGE}>
       <TextPage
         title="Download Grabmux"
         intro={
@@ -66,8 +67,12 @@ export default function DownloadPage() {
               <li>Choose “Run anyway”.</li>
             </Steps>
             <p>
-              If Smart App Control is on, Windows may block the installer completely. Then Grabmux
-              cannot be installed on that PC for now. Please do not turn off any protection for it.
+              If{' '}
+              <TextLink href="https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003">
+                Smart App Control
+              </TextLink>{' '}
+              is on, Windows may block the installer completely. Then Grabmux cannot be installed on
+              that PC for now. Please do not turn off any protection for it.
             </p>
           </Row>
 
@@ -84,8 +89,9 @@ export default function DownloadPage() {
 
           <Row level={android ? 3 : 2} id="install" name="What is installed">
             <p>
-              Grabmux and the programs it uses: yt-dlp, Deno and FFmpeg. It is installed for your
-              Windows user only and needs no administrator. You find it in the Start menu.
+              Grabmux and the programs it uses:{' '}
+              <TextLink href="/licences">yt-dlp, Deno and FFmpeg</TextLink>. It is installed for
+              your Windows user only and needs no administrator. You find it in the Start menu.
             </p>
             <p>No other software is added.</p>
           </Row>

@@ -98,7 +98,13 @@ describe('a video of Instagram', () => {
     const backend = new Backend({
       ...testOptions,
       sessions,
-      pickSessionFile: () => Promise.resolve(file),
+      pickSessionFile: () =>
+        Promise.resolve({
+          path: file,
+          name: 'cookies.txt',
+          delete: () => Promise.resolve(true),
+          byHand: '',
+        }),
       programs: () => Promise.resolve({ ytDlp, js: program, ffmpeg: program, ffprobe: program }),
       settings: new SettingsStore(openDatabase(':memory:'), root),
       logFolder: join(root, 'logs'),
@@ -190,7 +196,22 @@ describe('a video of Instagram', () => {
     await add()
     const { failure } = await read(false, story)
     expect(failure).toMatchObject({ kind: 'story', signIn: 'not-accepted' })
-    expect(failureMessage(failure!)).toContain('The story may have ended')
+    expect(failureMessage(failure!)).toContain('did not accept the saved sign-in')
+  })
+
+  it.each([
+    ['This story has ended', 'story-ended'],
+    ['Instagram wants a check of this account', 'account-check'],
+    ['This account is private', 'private'],
+  ])('offers no other sign-in when that is not the reason: %s', async (reason, kind) => {
+    const story = 'https://www.instagram.com/stories/kites/'
+    const { add, read } = open(ASKS, `ERROR: [instagram:story] kites: ${reason}`)
+    await add()
+    const { asked, failure } = await read(false, story)
+    // The site is asked once with the sign-in, and not again.
+    expect(asked).toEqual(['guest', 'member of-instagram'])
+    expect(failure).toMatchObject({ kind })
+    expect(failure).not.toHaveProperty('signIn')
   })
 
   it('says so when the site does not accept the sign-in any more', async () => {

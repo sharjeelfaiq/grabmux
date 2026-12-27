@@ -1,13 +1,28 @@
 import { FOLDER_LENGTH, type KeptList } from '@shared/api'
-import { FOLDER_NOTE, REMOVE_NOTE, useKeptChange } from '@shared/ui/kept-lists'
+import {
+  COLLECTION_FOR_NEW,
+  FOLDER_NOTE,
+  FOLLOW_NOTE,
+  FOLLOW_TIMES,
+  REMOVE_NOTE,
+  useKeptChange,
+} from '@shared/ui/kept-lists'
 import { useKeptStore } from '@shared/ui/kept-store'
+import { words } from '@shared/ui/words'
 import { useState } from 'react'
+import { View } from 'react-native'
+import { askForNotifications } from '../store/notification-permission'
 import { Button } from '../ui/button'
 import { Stack, Wrap } from '../ui/layout'
+import { Select } from '../ui/select'
 import { Sheet, SheetTitle } from '../ui/sheet'
+import { Switch } from '../ui/switch'
 import { Alert, Text } from '../ui/text'
 import { TextField } from '../ui/text-field'
+import { WordTabs } from '../ui/word-tabs'
+import { AllowExactStart } from './exact-start'
 import { GeneralQuality } from './general-quality'
+import { Time } from './time'
 
 /** The quality and the folder of a list that the user keeps. */
 export function KeptPanel() {
@@ -19,6 +34,9 @@ function Change({ list }: { list: KeptList }) {
   const kept = useKeptChange(list)
   const { title, folder, problem, close } = kept
   const [isAsked, setIsAsked] = useState(false)
+  // What is saved by itself is told in a notification.
+  const save = () =>
+    void (kept.follow ? askForNotifications().then(kept.saveChange) : kept.saveChange())
   return (
     <Sheet
       label={title}
@@ -26,17 +44,13 @@ function Change({ list }: { list: KeptList }) {
       footer={
         <>
           {problem && <Alert>{problem}</Alert>}
-          <Button variant="default" disabled={!kept.canSave} onPress={() => void kept.saveChange()}>
+          <Button variant="default" disabled={!kept.canSave} onPress={save}>
             Save choice
           </Button>
         </>
       }
     >
-      <SheetTitle title={title}>
-        <Button isSmall onPress={close}>
-          Close
-        </Button>
-      </SheetTitle>
+      <SheetTitle title={title} onClose={close} />
       <GeneralQuality {...kept} />
       {kept.hasFolder && (
         <>
@@ -56,6 +70,20 @@ function Change({ list }: { list: KeptList }) {
           </Text>
         </>
       )}
+      {kept.collections.length > 0 && (
+        <Stack gap={4}>
+          <Text size="small" tone="muted">
+            {COLLECTION_FOR_NEW}
+          </Text>
+          <Select
+            label={COLLECTION_FOR_NEW}
+            options={kept.collections}
+            value={kept.inCollection}
+            onChange={kept.putInCollection}
+          />
+        </Stack>
+      )}
+      <FollowChoice />
       {isAsked ? (
         <Stack>
           <Alert>{REMOVE_NOTE}</Alert>
@@ -71,5 +99,45 @@ function Change({ list }: { list: KeptList }) {
         </Wrap>
       )}
     </Sheet>
+  )
+}
+
+/** Whether and when the new videos of the list are saved by themselves. */
+function FollowChoice() {
+  const { follow, chooseFollow } = useKeptStore()
+  return (
+    <Stack gap={8}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+        <Text isBold style={{ flex: 1 }}>
+          Save new videos by itself
+        </Text>
+        <Switch
+          label="Save new videos by itself"
+          isOn={follow !== null}
+          onChange={(isOn) => chooseFollow(isOn ? {} : null)}
+        />
+      </View>
+      <Text size="small" tone="muted">
+        {FOLLOW_NOTE}
+      </Text>
+      {follow && (
+        <>
+          <View style={{ marginHorizontal: -20 }}>
+            <WordTabs
+              label="How often Grabmux looks"
+              role="radio"
+              choices={FOLLOW_TIMES}
+              chosen={follow.every}
+              onChange={(every) => chooseFollow({ every })}
+            />
+          </View>
+          <Time name="Look at" time={follow.at} onChange={(at) => chooseFollow({ at })} />
+          <Text size="small" tone="muted">
+            {words.untilFollowed}
+          </Text>
+          <AllowExactStart />
+        </>
+      )}
+    </Stack>
   )
 }

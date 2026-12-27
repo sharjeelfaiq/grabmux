@@ -2,10 +2,10 @@ import { z } from 'zod'
 import { sha256 } from '@platform/system'
 import type { Settings } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
+import { collectionNameSchema, MOST_COLLECTIONS } from '@shared/messages/collections'
 import { movedSettingsSchema, type MovedSettings } from '@shared/messages/backup'
-import { videoIdSchema } from '@shared/messages/video-id'
 import { qualityChoiceSchema } from '@shared/quality'
-import { isStatus } from '@shared/status'
+import { savedIdSchema } from '@shared/saved-id'
 
 /** Goes up when an older version of Grabmux could misunderstand the file. */
 const FORMAT = 1
@@ -13,10 +13,8 @@ const FORMAT = 1
 /** A file inside the save folder, as folders and a name with "/" between them. */
 const place = z.string().max(1000)
 const title = z.string().max(500)
-/** The file can come from anybody. No site has such characters in the name of a video. */
-const knownId = videoIdSchema.refine((id) => isStatus(id) || !/[\s"'<>\\]/.test(id))
 const memorySchema = z.object({
-  videoId: knownId,
+  videoId: savedIdSchema,
   quality: qualityChoiceSchema,
   /** In milliseconds. */
   finishedAt: z.number().int().min(0),
@@ -27,6 +25,8 @@ const videoSchema = memorySchema.extend({
   durationSeconds: z.number().min(0).nullable(),
   /** Those of its chapters, if it was split. */
   files: z.array(z.object({ title, place })).min(1).max(1000).optional(),
+  /** The names of its collections. */
+  collections: z.array(z.string()).max(MOST_COLLECTIONS).optional().catch(undefined),
 })
 
 const aboutSchema = z.object({
@@ -38,6 +38,8 @@ const contentSchema = aboutSchema.extend({
   settings: z.record(z.string(), z.unknown()),
   history: z.array(z.unknown()),
   remembered: z.array(z.unknown()),
+  /** Older versions did not have them. */
+  collections: z.array(z.unknown()).default([]),
 })
 const fileSchema = z.object({
   app: z.literal(APP_NAME),
@@ -52,6 +54,8 @@ export interface Backup extends z.infer<typeof aboutSchema> {
   history: z.infer<typeof videoSchema>[]
   /** Saved videos that the history does not show any more. */
   remembered: z.infer<typeof memorySchema>[]
+  /** Their names, in the order of the user. */
+  collections: string[]
 }
 
 /** Sign-ins, logs and pictures are not in it, because nothing here reads them. */
@@ -74,12 +78,13 @@ export async function readBackup(text: string): Promise<Backup | string> {
   const content = contentSchema.safeParse(file.data.content)
   const sum = await sha256(JSON.stringify(file.data.content))
   if (!content.success || sum !== file.data.sha256) return DAMAGED
-  const { settings, history, remembered, ...about } = content.data
+  const { settings, history, remembered, collections, ...about } = content.data
   return {
     ...about,
     settings: usableSettings(settings),
     history: usable(videoSchema, history),
     remembered: usable(memorySchema, remembered),
+    collections: usable(collectionNameSchema, collections).slice(0, MOST_COLLECTIONS),
   }
 }
 

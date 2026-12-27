@@ -55,7 +55,7 @@ it('brings the history and the settings to another device, and deletes nothing t
   old.history.add(video('gone_000001', 'Gone'), best, 'E:\\Elsewhere\\Gone.mkv')
   old.history.add(video('removed_001', 'Removed'), best, join(old.saveFolder, 'Removed.mp4'))
   old.history.remove(old.history.list().find(({ title }) => title === 'Removed')!.id)
-  old.settings.set({ theme: 'dark', noticeRead: true, idInName: false })
+  old.settings.set({ theme: 'dark', noticeRead: true, idInName: false, sounds: false })
   expect(await old.backups.save()).toEqual({ status: 'ok', videos: 3 })
   expect(file).not.toContain(JSON.stringify(old.saveFolder).slice(1, -1))
   expect(file).not.toContain('Elsewhere')
@@ -70,13 +70,15 @@ it('brings the history and the settings to another device, and deletes nothing t
   expect(reply).toMatchObject({ status: 'ok', system: 'Windows', videos: 3, known: 0 })
   expect(requests['backup:open'].output.parse(reply)).toEqual(reply)
   if (reply.status !== 'ok') throw new Error()
-  expect(reply.settings).toMatchObject({ theme: 'dark', idInName: false })
+  expect(reply.settings).toMatchObject({ theme: 'dark', idInName: false, sounds: false })
   for (const own of [
     'saveFolder',
     'noticeRead',
     'storyNoticeRead',
     'sponsorNoticeRead',
     'aiApps',
+    'hiddenNoticeRead',
+    'whenClosed',
   ]) {
     expect(reply.settings).not.toHaveProperty(own)
   }
@@ -230,4 +232,42 @@ it('puts the presets of two devices together', () => {
     ...{ id: `many-${index}`, name: `Preset ${index}` },
   }))
   expect(withOthers(mine, { presets: many }).presets).toHaveLength(20)
+})
+
+it('brings the collections along, also for videos that are there already', async () => {
+  const old = device('sorted')
+  const kites = old.history.add(video('kites_00001', 'Kites'), best, join(old.saveFolder, NAME))
+  await old.backups.save()
+  const fresh = device('sorted-too')
+  await fresh.backups.open()
+  await fresh.backups.addVideos()
+  const own = fresh.history.add(video('mine_000001', 'Mine'), best, 'C:\\Mine.mp4')
+  fresh.history.collections.change({ do: 'add', name: 'study', videos: [own] })
+
+  const boats = old.history.add(video('boats_00001', 'Boats'), best, 'C:\\Boats.mp4')
+  old.history.collections.change({ do: 'add', name: 'Recipes', videos: [] })
+  old.history.collections.change({ do: 'add', name: 'Study', videos: [kites, boats] })
+  await old.backups.save()
+  expect(await fresh.backups.open()).toMatchObject({ videos: 2, known: 1, collections: 2 })
+  expect(await fresh.backups.addVideos()).toMatchObject({ added: 1 })
+  const all = fresh.history.collections.list()
+  expect(all.map(({ name }) => name)).toEqual(['study', 'Recipes'])
+  const study = fresh.history.list().filter(({ collections }) => collections.includes(all[0]!.id))
+  expect(study.map(({ title }) => title).sort()).toEqual(['Boats', 'Kites', 'Mine'])
+})
+
+it('reads a copy of an older version, and leaves out names that make no sense', async () => {
+  const old = device('older')
+  old.history.add(video('kites_00001', 'Kites'), best, join(old.saveFolder, NAME))
+  await old.backups.save()
+  forge((content) => delete content['collections'])
+  const pc = device('newer')
+  expect(await pc.backups.open()).toMatchObject({ status: 'ok', videos: 1, collections: 0 })
+  forge((content) => {
+    content['collections'] = ['', 5, 'a'.repeat(200), 'Good']
+    Object.assign((content['history'] as object[])[0]!, { collections: 'no list' })
+  })
+  expect(await pc.backups.open()).toMatchObject({ videos: 1, collections: 1 })
+  expect(await pc.backups.addVideos()).toEqual({ added: 1, missing: 1 })
+  expect(pc.history.collections.list()).toMatchObject([{ name: 'Good' }])
 })

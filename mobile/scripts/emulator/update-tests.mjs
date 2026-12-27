@@ -10,13 +10,14 @@ import { migrations } from '../../../shared/src/backend/database/migrations.ts'
 import { fillRows } from '../../../shared/tests/made-up-content.ts'
 import {
   APP,
-  LINK_FIELD,
+  MAIN_PAGE,
   adb,
   check,
   clearLog,
   control,
   find,
   goHome,
+  openDownloads,
   picture,
   pressDownload,
   restart,
@@ -102,13 +103,16 @@ function oldDatabase() {
   return database
 }
 const startNormally = () => shell(`am start -n ${APP}/.MainActivity`)
-/** Scrolls until it is there, also while the app still starts. */
-const seeBelow = async (wanted) => {
-  await waitFor(LINK_FIELD, 60)
-  await until(async () => {
+const scrollTo = (wanted) =>
+  until(async () => {
     if (find(wanted)) return true
     scroll()
   }, `on the page: ${wanted}`)
+/** Looks for it on the page Saved, also while the app still starts. */
+const seeBelow = async (wanted) => {
+  await waitFor(MAIN_PAGE, 60)
+  await goHome()
+  await scrollTo(wanted)
 }
 async function expectOldContent() {
   await seeBelow(/^Title of aaa/)
@@ -154,10 +158,12 @@ for (const start of starts) {
     await clearLog()
     await restart('?signin')
     check(adb('logcat', '-d').includes('MADE-UP SIGN-IN: still there'), 'The sign-in is lost')
-    await seeBelow(/Title of ddd/)
+    await openDownloads()
+    await scrollTo(/Title of ddd/)
     await seeBelow(/^Title of aaa/)
     picture('updated-history')
-    await goHome()
+    await openDownloads()
+    await touchBelow(/^Unfinished downloads/)
     await touchBelow('Continue: Local: clip')
     await waitFor('Saved and checked', 120)
     picture('updated-download')
@@ -204,14 +210,37 @@ test('says that the database is from a newer version, and changes nothing', asyn
   await expectOldContent()
 })
 
+test('goes back to the good copy when the history is damaged', async () => {
+  const file = `${files}/grabmux.db`
+  const copy = `${files}/grabmux-good-1.db`
+  writeDatabase((database) =>
+    database
+      .prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
+      .run('goodCopyAt', String(Date.now() - 86_400_000)),
+  )
+  const before = titles(readDatabase())
+  asRoot(`cp -a ${file} ${copy} && restorecon ${copy}`)
+  // Zeros in the middle of the file, as after a sudden end.
+  asRoot(`dd if=/dev/zero of=${file} bs=4096 seek=1 count=20 conv=notrunc 2>/dev/null`)
+  startNormally()
+  await waitFor(/your history and settings is damaged/, 60)
+  picture('damaged-history')
+  await touch(/^Use the copy from/)
+  await waitFor(MAIN_PAGE, 60)
+  endApp()
+  check(titles(readDatabase()) === before, 'The copy is not complete')
+  const kept = asRoot(`ls ${files}`)
+  check(kept.includes('grabmux-damaged.db'), `The damaged file is gone: ${kept}`)
+})
+
 test('explains a full phone, and goes on when there is room', async () => {
   const filler = '/data/local/tmp/grabmux-filler'
   writeDatabase(() => undefined, oldDatabase())
   // The app deletes the copy of an earlier test first, and that would be room enough for a new one.
   asRoot(`rm -f ${files}/grabmux-before-update-*`)
   const before = titles(readDatabase())
-  const free = Number(/\s(\d+)\s+\d+%/.exec(shell('df -k /data'))?.[1])
-  shell(`fallocate -l ${(free - 1_000_000) * 1024} ${filler}0`)
+  const free = () => Number(/\s(\d+)\s+\d+%/.exec(shell('df -k /data'))?.[1])
+  shell(`fallocate -l ${(free() - 1_000_000) * 1024} ${filler}0`)
   // Too little for the copy, but enough for Android to describe the screen in a file later.
   shell(`fallocate -l 5000000 ${filler}-screen`)
   // Leaves nothing. The error at the end of each file is expected.
@@ -220,8 +249,14 @@ test('explains a full phone, and goes on when there is room', async () => {
     shell(`dd if=/dev/zero of=${filler}${++fillers} bs=${bytes} 2>/dev/null; true`)
   try {
     fill(1048576)
+    // Android itself makes room when there is none, by emptying the caches of apps. A start in the
+    // middle of that would find enough for the copy.
+    for (let looks = 0, full = 0; looks < 40 && full < 6; looks++) {
+      full = free() < 2000 ? full + 1 : 0
+      fill(4096)
+      await sleep(1000)
+    }
     startNormally()
-    // Android itself makes room when there is none, by emptying the caches of apps.
     for (const end = Date.now() + 25_000; Date.now() < end; await sleep(1000)) fill(4096)
     shell(`rm -f ${filler}-screen`)
     await waitFor(/free space/, 30)

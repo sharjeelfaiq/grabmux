@@ -2,7 +2,7 @@ import { fromBase64 } from '@shared/backend/base64'
 import type { HistoryStore } from '@shared/backend/database/history'
 import type { PictureStore } from '@shared/backend/database/pictures'
 import { errorText } from '@shared/backend/error-text'
-import { STATUS_NAME, statusId } from '@shared/status'
+import { STATUS_FAILED, STATUS_GONE, STATUS_NAME, statusId } from '@shared/status'
 import engine, { type StatusFile } from '../../modules/grabmux-engine'
 import { copyToFolder } from '../platform/saving'
 
@@ -45,12 +45,10 @@ export const createSaveStatus =
   }
 
 function explain(reason: string): string {
-  if (reason.includes('ENOENT')) {
-    return 'This status is not there any more. WhatsApp removes each one after about 24 hours.'
-  }
+  if (reason.includes('ENOENT')) return STATUS_GONE
   if (reason.includes('ENOSPC')) return 'The phone is full. Free some space, then save again.'
   if (reason.includes('EACCES')) {
     return 'The save folder was not found, or Grabmux may not use it any more. Choose another one in Settings.'
   }
-  return 'This status could not be copied. Try again.'
+  return STATUS_FAILED
 }

@@ -6,9 +6,15 @@ import { SERVER } from './local-video'
 const QUIET = ['-v', 'error', '-nostdin', '-y']
 const PORT = 8799
 const LOCAL = `http://127.0.0.1:${PORT}`
-/** A small file of this repository, because only a real server has a certificate that counts. */
-const HTTPS =
-  'https://raw.githubusercontent.com/sharjeelfaiq/grabmux/1339277e7cca557cbb4170419c2e34e4627a50b3/mobile/tests/device/media/aac.m4a'
+/** Small files of our own, because only a real server has a certificate that counts. One can be down. */
+const ON_SERVERS = [
+  {
+    address:
+      'https://raw.githubusercontent.com/sharjeelfaiq/grabmux/1339277e7cca557cbb4170419c2e34e4627a50b3/mobile/tests/device/media/aac.m4a',
+    codec: 'aac',
+  },
+  { address: 'https://grabmux.app/apple-icon.png', codec: 'png' },
+] as const
 
 const KEY = '000102030405060708090a0b0c0d0e0f'
 const IV = '00000000000000000000000000000001'
@@ -99,18 +105,20 @@ test('reads HTTP, encrypted HLS and DASH streams with FFmpeg', async () => {
 test('reads HTTPS only from a server whose certificate the phone trusts', async () => {
   const { python, ffprobe } = await engine.prepare(false)
   await engine.makeFolder(engine.folders().work)
-  const readFromGitHub = async (triesLeft = 5): Promise<string[]> => {
+  const readFromServer = async (tries = 0): Promise<string> => {
+    const { address, codec } = ON_SERVERS[tries % 2 === 0 ? 0 : 1]
     try {
-      return (await look(HTTPS, engine.folders().work)).codecs
+      same((await look(address, engine.folders().work)).codecs, [codec], address)
+      return address
     } catch (error) {
-      // GitHub itself has a fault for a moment. Everything else counts at once.
-      if (triesLeft <= 1 || !/Server returned 5XX/.test(String(error))) throw error
-      await pause(5000)
-      return readFromGitHub(triesLeft - 1)
+      // A server itself has a fault for a moment or some minutes. Everything else counts at once.
+      if (tries >= 7 || !/Server returned 5XX/.test(String(error))) throw error
+      if (tries % 2 === 1) await pause(5000 * 2 ** (tries >> 1))
+      return readFromServer(tries + 1)
     }
   }
-  same(await readFromGitHub(), ['aac'], 'The file on GitHub')
-  // One authority that has nothing to do with GitHub.
+  const address = await readFromServer()
+  // One authority that has nothing to do with these servers.
   const other = `${engine.folders().work}/other.pem`
   const code = `import re, ssl, sys
 trust = ssl.create_default_context()
@@ -119,7 +127,7 @@ der = next(d for c, d in pairs if not re.search("USERTrust|Sectigo|COMODO|DigiCe
 open(sys.argv[1], "w").write(ssl.DER_cert_to_PEM_cert(der))`
   const made = await run(python, ['-c', code, other], engine.folders().work)
   check(made.code === 0, made.text)
-  const args = ['-v', 'error', '-ca_file', other, HTTPS]
+  const args = ['-v', 'error', '-ca_file', other, address]
   const answer = await run(ffprobe, args, engine.folders().work)
   check(answer.code !== 0 && /certificate verify failed/.test(answer.text), answer.text)
   await engine.remove(other)

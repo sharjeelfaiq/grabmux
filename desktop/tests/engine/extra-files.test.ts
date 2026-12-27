@@ -8,11 +8,8 @@ import type { QualityChoice } from '@shared/quality'
 import { factsOf } from '@shared/backend/video/about-files'
 import { parseDetails } from '@shared/backend/video/parse-details'
 import { downloadSettings } from '@shared/backend/video/download-settings'
-import {
-  downloadVideo,
-  failureKind,
-  type DownloadRequest,
-} from '@shared/backend/video/download-video'
+import { downloadVideo, type DownloadRequest } from '@shared/backend/video/download-video'
+import { failureKind } from '@shared/backend/video/failure-kind'
 import type { Picture } from '@shared/backend/video/fetch-picture'
 import { saveFiles } from '@shared/backend/video/save-files'
 import { ffprobe, makeMedia, serveLocalVideo, type LocalVideo } from './local-video'
@@ -144,6 +141,30 @@ describe('what the page of the video says', () => {
     const wanted = request('about-alone', none, quality, quality.extras)
     expect(await saveFiles(wanted).result).toMatchObject({ status: 'saved', notes: ['no-extras'] })
     expect(readdirSync(wanted.saveFolder).sort()).toEqual(names)
+  })
+})
+
+describe('a photo of a story', () => {
+  const photo = (name: string, getPicture: () => Promise<Picture | null>) => {
+    const wanted = request(name, getPicture, { kind: 'photo' })
+    return { ...wanted, video: { ...wanted.video, isPhoto: true as const } }
+  }
+
+  it.each([
+    ['jpeg', 'jpg'],
+    ['webp', 'webp'],
+  ] as const)('is saved exactly as the site sends it: %s', async (type, ending) => {
+    const wanted = photo(`photo-${type}`, of(type))
+    const file = join(wanted.saveFolder, `${NAME}.${ending}`)
+    expect(await saveFiles(wanted).result).toEqual({ status: 'saved', file, notes: [] })
+    expect(readFileSync(file).equals(pictures.get(type)!.bytes)).toBe(true)
+    expect(readdirSync(wanted.saveFolder)).toHaveLength(1)
+  })
+
+  it('says that the site refused it when it does not come', async () => {
+    const result = await saveFiles(photo('photo-none', () => Promise.resolve(null))).result
+    if (result.status !== 'failed') throw new Error(JSON.stringify(result))
+    expect(await failureKind(result)).toBe('refused')
   })
 })
 

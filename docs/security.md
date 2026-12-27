@@ -3,6 +3,35 @@
 Checked on 2026-12-22 for GM-038, by reading the code, running the tests and watching
 the packaged app. Repeat it when a program, a request or a web address is added.
 
+## What is protected, and how
+
+Every new function that opens a way into Grabmux adds its line here (GM-297). Before a version is published, this table is
+gone through for everything that changed. `npm test` in `shared/` checks that the tests in it exist.
+
+| Worth protecting                 | Who could attack, and by which way                              | What stops them                                                                                                    | Test                                                                                                                                                     |
+| -------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The computer or phone            | A video or website, with a title or link that acts as a command | Programs start without a shell, links stand after `--`, the options of yt-dlp are fixed                            | `desktop/tests/unit/source-safety.test.ts`, `desktop/tests/unit/run-program.test.ts`, `mobile/tests/unit/rules.test.ts`                                  |
+| The computer or phone            | Someone who changes a program on its way                        | Fixed addresses, HTTPS, size and checksum. The phone also checks the owner's signature                             | `desktop/tests/unit/engine-install.test.ts`, `desktop/tests/unit/app-updates.test.ts`, `mobile/tests/unit/backend.test.ts`                               |
+| The computer or phone            | YouTube's player, a script of strangers that yt-dlp has to run  | It may only compute: Deno gets no permission, and the phone's QuickJS is built without files, programs and modules | `desktop/tests/engine/player-walls.test.ts`, `mobile/tests/device/programs.ts`                                                                           |
+| The files of the user            | A title such as `../../x`, or a file from somebody else         | Names are cleaned, places outside the save folder are refused, nothing is replaced                                 | `desktop/tests/unit/file-name.test.ts`, `desktop/tests/unit/backup.test.ts`, `desktop/tests/unit/saved-file.test.ts`, `desktop/tests/unit/names.test.ts` |
+| The files of the user            | A web page that wants to play or read other files               | The window plays only files of the history, by their number                                                        | `desktop/tests/unit/saved-files.test.ts`                                                                                                                 |
+| The optional sign-ins            | Another site, another program, a log that is shared             | One encrypted session for each site, sent only there, never logged                                                 | `desktop/tests/unit/session-store.test.ts`, `desktop/tests/unit/private-text.test.ts`                                                                    |
+| Videos that are not for everyone | The user's own session, which may see more                      | What a site does not call public is refused                                                                        | `mobile/tests/unit/say-public.test.ts`, `desktop/tests/unit/site-sessions.test.ts`                                                                       |
+| Other devices at home            | A page of a website that nobody tested                          | Every connection is checked at the last moment and has to be public                                                | `desktop/tests/engine/untested-sites.test.ts`, `mobile/tests/unit/only-public.test.ts`                                                                   |
+| The decisions of the user        | A website that opens a `grabmux://` address                     | It can only show one video. Saving always needs a press                                                            | `desktop/tests/window/open-link.spec.ts`, `shared/tests/video-link.test.ts`                                                                              |
+| The decisions of the user        | A title that gives orders to an AI app                          | Off at first, five small tools, limits for each hour, titles marked as words of strangers                          | `desktop/tests/unit/ai-saves.test.ts`, `desktop/tests/window/ai.spec.ts`                                                                                 |
+| The decisions of the user        | A video whose words give orders to an AI app                    | The words are marked as those of strangers, come in small parts, and the tools stay the same few                   | `desktop/tests/unit/ai-texts.test.ts`, `desktop/tests/window/ai.spec.ts`                                                                                 |
+| The terminal                     | A title with characters that command it                         | They are taken out before a title is shown                                                                         | `desktop/tests/unit/terminal.test.ts`, `desktop/tests/window/terminal.spec.ts`                                                                           |
+| The window                       | A page or text that wants more than it may                      | Sandbox, strict content policy, every message is checked, no raw HTML                                              | `desktop/tests/unit/security.test.ts`, `desktop/tests/unit/answer-request.test.ts`                                                                       |
+| The disk and the connection      | A channel that is followed and publishes far too much           | 30 videos and 20 GB a day, no sign-in, only the lists that the user added                                          | `desktop/tests/engine/followed.test.ts`, `desktop/tests/unit/followed-lists.test.ts`                                                                     |
+| The files of the user            | Somebody in the same network, while sending is open             | Nothing listens otherwise. TLS 1.3, six digits on both devices, three tries, a yes for each transfer               | `desktop/tests/unit/send/door.test.ts`, `desktop/tests/unit/send/strangers.test.ts`, `desktop/tests/unit/send/sending.test.ts`                           |
+| The files of the user            | A paired device that was taken over                             | It sees only what was chosen now. Names, sizes and checksums are checked, and nothing is replaced                  | `desktop/tests/unit/send/strangers.test.ts`, `desktop/tests/unit/send/certificate.test.ts`                                                               |
+| The decisions of the user        | A website or a code that opens the phone app with a false PC    | It only asks. Without the same digits on both devices nothing is sent                                              | `desktop/tests/unit/send/false-pc.test.ts`, `mobile/tests/unit/send.test.tsx`, `website/tests/pages.spec.ts`                                             |
+| What people read about faults    | Someone who took over the GitHub account                        | Short plain text without addresses, which starts nothing                                                           | `shared/tests/outage.test.ts`, `desktop/tests/unit/outage-notice.test.ts`                                                                                |
+
+What does not stop them: whoever takes over the GitHub account of Grabmux, yt-dlp or Deno can publish a bad version
+with a right checksum. Another program that already runs as the same Windows user can do what that user can.
+
 ## Programs are started safely
 
 - `desktop/src/main/platform/run-program.ts` starts yt-dlp, FFmpeg and FFprobe directly, with
@@ -10,11 +39,16 @@ the packaged app. Repeat it when a program, a request or a web address is added.
   after `--`, so a link can never be read as an option. Each program gets a folder of its own for
   temporary files, which is deleted when it ends or is stopped.
 - `desktop/src/main/engines/install.ts` runs Windows' own `tar.exe` on a checked zip file.
-- `desktop/src/main/metered.ts` runs the PowerShell of Windows with one fixed script, only while the
-  user wants downloads to wait for a connection without a data limit (GM-215). The script asks Windows
-  whether the connection is metered, and gets nothing from links or videos.
+- `desktop/src/main/powershell.ts` runs the PowerShell of Windows. It gets one of two fixed scripts, and
+  nothing from links or videos:
+  - `desktop/src/main/metered.ts` asks whether the connection is metered, only while the user wants
+    downloads to wait for one without a data limit (GM-215).
+  - `desktop/src/main/quiet.ts` asks before a sound whether Do not disturb is on and whether a program
+    is using the microphone, as in a call (GM-280). It does not learn or keep which program, and never
+    listens. The answer is one word that stays in Grabmux.
 - yt-dlp ignores its settings files, plugins and shared cache on the PC. It starts Deno
-  itself, without access to files or the network.
+  itself, without access to files or the network. The QuickJS of the phone has no such switch. As its makers publish it, a
+  script can read files and start programs, so `mobile/scripts/engine/build.sh` leaves these parts out (GM-297).
 - The only plugin is Grabmux's own, from `shared/src/backend/engines/keep-player.ts` (GM-227). While a
   video is read, it keeps YouTube's player script in a folder of Grabmux. It keeps no sign-in, cookie,
   link or video address, and refuses to keep anything for other sites, where it could be a token.
@@ -97,16 +131,65 @@ An AI app does what it reads, and a title on YouTube can be an order to it. So i
   another device leaves it out, so a file from somebody else cannot switch it on.
 - The server speaks only through the input and output of `grabmux.exe`, and through the same pipe as the terminal. It opens
   no port, so no website and no other device can reach it.
-- There are four tools, for reading, saving, the progress and stopping. Their input is checked with Zod, and an extra field, like
+- There are five tools, for reading what a video is, reading its text, saving, the progress and stopping. Their input is checked with Zod, and an extra field, like
   a folder, is refused. None deletes a saved file, changes a setting, chooses a folder or says anything about sign-ins.
   An AI app can stop only what an AI app has started.
 - Titles and channel names are cut to 200 characters, without characters that hide or turn text. Each answer says that strangers
   wrote them. Descriptions of videos are not passed on at all. This makes an order in a title less likely to work, but nobody can
   promise that an AI app ignores it. What it could reach here is another public video in the save folder, within the limits.
+- The text of a video is passed on in parts of 12,000 characters, only when the AI app asks for it (GM-284). It has the same note
+  and no hidden characters. A long text gives more room for an order, so the tools allow nothing more because of it.
 - All AI apps together may read or save 40 videos in an hour, and save 5 at once. Only the times of the last hour are kept.
 - A bot check stops the site as in the window. An AI app cannot try again, and cannot open a website that nobody tested.
 - Grabmux sends nothing to the AI app that it did not ask for. What it asks for, like a title and the path of a file, goes to the
   company behind the AI app, as everything in that chat does.
+
+## Lists that are followed
+
+Grabmux reads and saves here while nobody is looking (GM-282), and whoever owns the channel decides what appears in it.
+
+- It is off until the user switches it on for a list. It reads only these lists, once a day or once a week.
+- An optional sign-in is never sent for it, neither for the list nor for a video (`queue/queued-download.ts`). So a video that is
+  only for some people cannot be saved this way.
+- `reading/follow-limits.ts` lets all lists together save 30 videos and 20 GB a day, also after a restart. A video without a
+  known size counts as 1 GB. More than 10 new ones in a list at once are left to the user.
+- A new title of a channel or video is only text. The folder is the one that the user has chosen, and nothing in a list can change
+  it or a setting.
+- After a bot check nothing is asked on that site until the user does it.
+- `engine/followed.test.ts` and `unit/followed-lists.test.ts` check this.
+
+## Sending between the phone and the PC
+
+This is the only function that lets another device reach Grabmux (GM-283). The PC listens and the phone calls.
+
+- **When:** the PC listens only while its window for sending is open. Closing it or ending Grabmux closes the port at once. After the
+  end of the transfer nobody is answered any more, and the port closes within some seconds. Grabmux never opens anything in the router, and it
+  answers only addresses of a home network.
+- **Encryption:** TLS 1.3, and nothing older. Each device has a key of its own on the curve P-256 with a certificate that it signed
+  itself. The PC keeps its key encrypted by Windows, the phone in Android's Keystore. No certificate authority is
+  involved, so each device is known by the SHA-256 fingerprint of its certificate. The phone has the one of the PC from the code.
+- **Pairing:** the phone binds itself to a random number before it learns the one of the PC. The six digits are made from both numbers and
+  both fingerprints. A device in between would have to guess them, and gets three tries until the user opens sending again. Each
+  side decides by itself whether it knows the other one, and stores it only after its own user said yes. It never believes the other side.
+  A device can be removed in Settings.
+- **Strangers:** without pairing, a device can only say its name and ask for pairing. It learns the name of the PC, which Windows also
+  tells every device in the network. Its messages are at most 2,000 characters long and have to be there within five seconds. There are at
+  most 24 connections, six from one address. While somebody fills these up, a paired phone may have to wait.
+- **Paired devices** can ask only for the files that were chosen for this transfer, by their number and never by a path. What they offer is
+  checked with Zod: names without folders, only endings of videos, sounds and pictures, sizes, and IDs of videos. An offer cannot be changed
+  while the user reads it, and a yes counts only for the question that was on the screen. A file that is larger than announced is cut off,
+  and one with another checksum is deleted.
+- **Saving:** pieces go into the folder `.grabmux-received` first, which is in the save folder on Windows and in the app's own folder on
+  Android. A finished file is moved from there without replacing another one. Only text and numbers of the entry are taken, never a place or a
+  setting. The small picture is kept as it came, at most 300 KB, and only ever shown as a picture. It never replaces one that is there.
+- **The code:** its address stands behind `#`, which no browser sends to a website. The page `/connect` may not contact anybody.
+  Whoever sees the code can ask for pairing in the same network, and nothing more. Any website can open such an address with a false PC. So
+  the phone first asks whether to connect to a PC that it does not know, and until then that PC hears nothing of the phone. Such an address
+  cannot end a transfer that is running.
+- **What stays:** the name, the fingerprint and the last address of a paired device, in the database of Grabmux. Nothing of it is in a
+  backup, a report or a log.
+- **What is not stopped:** two people who say yes although the digits differ. Another program that runs as the same user can read the videos
+  anyway.
 
 ## Pages of untested websites
 
@@ -142,10 +225,20 @@ device at home or to a program on this device.
   the clipboard every second, as long as it is open. The last text stays in its memory, so
   that it can tell when there is another one.
 
+## Saved videos that are played
+
+The window may play videos and sound only from addresses that start with `saved://` (GM-267). Such an address has
+two numbers, an entry of the history and one of its files, and never a path. `watch/saved-files.ts`
+looks them up and answers only with a video or sound file of the history. The page still cannot read files or
+connect to anything. No other program can open such an address, and playing needs no internet.
+`desktop/tests/unit/saved-files.test.ts` tries addresses for other files.
+
 ## Electron settings
 
 - The settings from GM-003 still hold: context isolation, sandbox, no Node.js in the
   page, no navigation, no new windows, no permissions and a strict content policy.
+  One question of the page is answered since GM-286: which loudspeakers there are, to pause when headphones
+  are pulled out. A microphone, a camera and everything else stay refused.
   Tests cover them.
 - `Grabmux.exe` cannot be used as plain Node.js, ignores `NODE_OPTIONS` and refuses
   changed app code (`electronFuses` in `desktop/electron-builder.yml`).
@@ -175,7 +268,9 @@ device at home or to a program on this device.
 
 ## Privacy
 
-- There is no telemetry, no crash reporting and no Grabmux account or server.
+- There is no telemetry, no crash reporting and no Grabmux account or server. The last 10 errors of Grabmux itself are kept
+  in a file on the device (`shared/src/backend/crashes.ts`), without links, folders or anything in quotation marks. Only the user can copy them.
+  How the last 100 downloads ended is counted in the settings, with nothing about the videos.
 - electron-updater makes a random number for each PC and normally sends it with every
   request. Grabmux sends the word `none` instead. A test checks this.
 - Settings, the queue, the list of unfinished downloads, the history and logs stay in
@@ -183,7 +278,7 @@ device at home or to a program on this device.
   delete the file of one entry (GM-216). It sends only the number of the entry, never a path, and the app deletes
   no folder and no file that is newer than the download.
 - A copy for another device (GM-217) is written only after a press, to a place that the user chooses, and is sent nowhere. It has
-  no sign-in, no log and no path of this device, only the place inside the save folder. It is not encrypted, so
+  no sign-in, no log and no path of this device, only the place inside the save folder and the names of the collections. It is not encrypted, so
   whoever has the file can read the history, and the text beside the button says so.
 - Such a file can come from anybody. It is at most 32 MB long, each value is checked, a place outside the save folder is refused,
   and Grabmux deletes no file of an entry that came with it.
@@ -191,6 +286,8 @@ device at home or to a program on this device.
   pasted links. The app gives the page the name and the text of the file, never its path. A saved one has only links and titles.
 - After a bot check, Grabmux keeps the name of the site and the time, to warn before the next request
   (GM-242). It is deleted when the site answers again.
+- For a recording of 10 minutes or more, the history keeps where the user stopped listening (GM-286). It goes with the entry and is
+  not in the copy for another device. What was played, and when, is written nowhere.
 - For a video that the user takes out of the history, Grabmux keeps its ID, quality, file and time, to
   mark it when it is seen again (GM-160). It keeps neither its title nor its picture. "Forget these
   videos" in Settings deletes them.
@@ -210,8 +307,10 @@ device at home or to a program on this device.
 - For a cover, Grabmux fetches the large picture from the same place when a download has ended (GM-179).
   Only JPEG, WebP and PNG are accepted, and FFmpeg is told which of them it gets, so a file that only
   pretends to be a picture cannot lead it to another address. It is not kept outside the saved file.
-- Logs leave out stream addresses,
-  which contain the user's IP address, and the name of the home folder.
+- Logs keep of every web address only the name of its site, whichever site it is (`shared/src/backend/private-text.ts`, GM-300).
+  The rest can hold the user's internet address or a key. Only the plain link of a public video or list on a known site stays.
+  Cookies, sign-in headers, keys, long random texts, internet addresses and the name of the home folder are hidden wherever they
+  stand. The kept errors go through the same filter. Logs of versions without it are deleted once.
 - The files with the description, the link and the details of a video (GM-188) are written by Grabmux from a short list of
   public facts. The link is the clean one. yt-dlp's own details file is never saved for the user, because it has stream
   addresses and headers in it.
@@ -220,6 +319,9 @@ device at home or to a program on this device.
   encrypted, never logged, and can be deleted. Cookies of other sites in the chosen file
   are left out before anything is saved. While yt-dlp reads a video there is a
   readable copy in Grabmux's data folder, which is deleted straight after.
+- The exported file is a key to the account, and it is outside of Grabmux. So after a sign-in was added, Grabmux offers to delete
+  exactly that file (GM-300). It does so only after a press and past the Recycle Bin. The page never learns its path unless
+  it could not be deleted.
 - The same holds for the optional sign-ins of the other sites (GM-149). Each one is a
   file of its own, so yt-dlp never gets the cookies of two sites together. A guest asks first, and the
   sign-in is sent only when the site wants one, also because of an age limit. What the site then does not call public is refused.
@@ -263,6 +365,9 @@ failed download. This is read from the code and was not measured again.
 - With an own proxy or "Only IPv4", the app's own requests go through `desktop/src/main/connection/` and not through
   Chromium, which knows no password for SOCKS5. It checks certificates against the same lists: those of Node.js and those of
   Windows. A test refuses one that nobody signed.
+- After a lost connection, Grabmux asks `github.com` for its `robots.txt` to see whether the internet is back, and
+  `www.youtube.com` for an empty page only if GitHub does not answer. It sends no sign-in and nothing about the user or the video, and it stops
+  when one of them answers (GM-287).
 - "Test the connection" asks `www.youtube.com` and `github.com`, only after a press.
 - yt-dlp chooses its own YouTube addresses, so a new version can use others.
   `desktop/tests/unit/source-safety.test.ts` checks only the addresses in Grabmux's own code.
@@ -276,18 +381,24 @@ here too, because the same code in `shared/` does it. This is different:
 - **Programs:** `Programs.kt` is the only place that starts programs, never through a shell. It runs
   only files that Android itself unpacked from the installed app and that no app can change. yt-dlp is
   a script that this Python runs. The programs get an environment of their own, not the app's.
-- **Permissions:** the internet, a notification and a service while a video is being saved, and asking
+- **Permissions:** the internet, a notification, a service while a video is being saved and one while saved
+  sound is played, and asking
   Android to install a new version. No access to photos, videos, contacts, the place or other files.
   `mobile/scripts/release/check-app.sh` stops a release that asks for anything else.
 - **Files:** it writes to Downloads through Android's media store and to a chosen folder through
   Android's picker, so it never sees other files. Work files, logs and the database are in the app's own
   folders. Android's backup is off, so they do not leave the phone.
+- **Playing saved videos** (GM-267): the player of Expo reads the file at its own address in Android's
+  storage. It asks for no more permissions, and nothing about what was watched is kept.
+- **Playing saved sound** (GM-286): the player reads the same files. Its notification and the lock screen show the title and the
+  picture, as every music player does. Android lets other apps with access to notifications and Bluetooth devices see them too.
 - **Other apps** can open Grabmux with a text, a `grabmux://` address or a page name. From a text it
   takes only a link, which then has to be a video of a supported site. A page name must be one of two. Nothing
   starts by itself. A shared text file (GM-204) is read only from the other app, so nobody can make Grabmux open a file of
   its own.
 - **The optional sign-in** is encrypted with a key that never leaves Android's Keystore. The copy of
-  the chosen file is deleted straight after reading.
+  the chosen file is deleted straight after reading. The file itself goes only when the user says so, and if Android does not allow
+  that, Grabmux says where it is.
 - **New versions** of Grabmux are found on GitHub and must match the published checksum. Android asks
   the user and refuses an app that was not signed with the owner's key
   ([android/signing.md](android/signing.md)).

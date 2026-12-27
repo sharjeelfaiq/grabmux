@@ -5,6 +5,7 @@ import { settingsSchema } from './settings'
 export const movedSettingsSchema = settingsSchema
   .omit({
     ...{ saveFolder: true, noticeRead: true, storyNoticeRead: true, sponsorNoticeRead: true },
+    ...{ hiddenNoticeRead: true, whenClosed: true },
     ...{ proxy: true, onlyIPv4: true, aiApps: true },
   })
   .partial()
@@ -21,6 +22,7 @@ const openReply = z.discriminatedUnion('status', [
     videos: z.number(),
     /** Those that the history of this device has already. */
     known: z.number(),
+    collections: z.number(),
     settings: movedSettingsSchema,
   }),
 ])

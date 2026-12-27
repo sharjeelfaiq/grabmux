@@ -52,6 +52,12 @@ The rest of the text is written only once, in the page that shows it: `website/s
 to the messages. The owner approved the whole text on 2026-12-24. Change `LEGAL_CHANGED` in
 `website/src/lib/site.ts` whenever the privacy, terms or licence page changes.
 
+The sitemap needs no work. Each build ends with `website/scripts/sitemap.ts`, which finds all finished
+pages that search engines may show, so a new page is in `sitemap.xml` and a removed one is not (GM-355).
+For the day of the last change, it compares the words of each page with the page that is online at that
+moment: if they are the same, the day stays, and if not, it is today. The legal pages name their day
+themselves. If the website does not answer, the day is left out and the build goes on.
+
 ## Open in Grabmux
 
 The field on the home page hands a link to the app on the same device.
@@ -81,12 +87,8 @@ and the camera of the phone opens it.
 
 ## Work on it
 
-It needs Node.js 22.18 or newer. In `website/`:
-
-```
-npm install
-npm run dev
-```
+At the top of the repository, `npm run setup -- website` installs it, `npm run website` starts it and
+`npm run check` checks it. In `website/` there are two more commands:
 
 - `npm run build` writes the finished pages to `out/`. `scripts/static-only.ts` takes out the
   scripts that Next.js adds, so that `vercel.json` can forbid every script. Only two pages may
@@ -97,24 +99,43 @@ npm run dev
   to other servers. It also uses each page with the keyboard alone, measures how fast it appears on
   a phone with a slow connection, and reads the security headers. It needs
   `npx playwright install chromium` once. GitHub repeats it with the engines of Firefox and Safari.
+  `tests/search.spec.ts` checks what search engines read, see [search.md](search.md).
 - To build without GitHub, set `SAVED_RELEASES` to `tests/saved-releases.json`. Never publish
   such a build.
 
 ## How it goes online
 
 1. Vercel builds every change on `main` with `npm run deploy`, which runs the checks first. If a
-   check fails, or GitHub gives no usable answer, the website that is online stays as it was.
+   check fails, or GitHub gives a wrong answer, the website that is online stays as it was. The daily
+   build of point 4 then tries that change again.
+   GitHub answers only 60 questions an hour from one address, and Vercel shares its addresses with
+   many others. If it refuses, the build takes the versions from https://grabmux.app/releases.json,
+   which each build writes (`website/scripts/ask-releases.ts`, GM-434). So no version gets older.
    Vercel does not run `npm run test:pages`, because it has no browser. GitHub runs it for every
    branch, but does not hold Vercel back. So push a change to its own branch first, and bring it to
    `main` only when "Website checks" is green.
 2. Vercel skips changes that touch only the apps (`website/scripts/needs-build.ts`).
 3. When a release is published, `.github/workflows/website-release.yml` asks Vercel to build
    again, and waits until the download page offers the new version. The secret address for this is
-   the GitHub secret `WEBSITE_BUILD_HOOK`. If it is missing, or the version does not appear within
-   15 minutes, the workflow fails and GitHub tells the owner by email.
+   the GitHub secret `WEBSITE_BUILD_HOOK`. It asks again after 5 and 10 minutes. If the secret is
+   missing, or the version does not appear within 15 minutes, the workflow fails and GitHub tells the
+   owner by email.
 4. Once a day the same workflow asks Vercel to look again, because a finished page cannot change by
    itself: a notice ends, or a test result becomes old. Vercel builds only if that happened.
-5. Other branches get a test address that search engines are told to leave out.
+5. Other branches get a test address that asks for a sign-in at Vercel, and that search engines are
+   told to leave out.
+6. Vercel also shows `main` at `grabmux.vercel.app`. `redirects` in `vercel.json` leads every page
+   from there to the same page of https://grabmux.app, so that no second copy appears in search
+   (GM-350). The rule needs `/:path(.*)`: with `/:path*`, Vercel leaves out the start page.
+   An address that is wrong in several ways needs one redirect for each: first to `https`, then from
+   `www` to `grabmux.app`, then without the slash at the end. The first two are done before
+   `vercel.json` is read, and the slash goes before our own rules, so they cannot be joined (GM-351).
+7. Once a day, `.github/workflows/tell-search.yml` compares the sitemap that is online with the one it
+   sent last, and tells Bing and the other search engines of [IndexNow](https://www.indexnow.org) which
+   pages are new, changed or gone (GM-417). Google does not take part. Nothing is sent when nothing
+   changed, and nothing from a visitor's browser. If the service does not answer, the website is not
+   affected, and the next day tries again. The key in `website/src/lib/index-now.ts` is public and is
+   no password: it only shows that the message comes from this website.
 
 ## Go back to an earlier website
 
@@ -143,6 +164,19 @@ A first visit to the home page needs about 8 files and 0.2 MB, so requests are t
 reached first, after roughly 100,000 such visits in a month. GitHub delivers the installers, so they
 do not count.
 
+## How fast it answers
+
+Measured on 2026-12-27 on six continents, about three times on each, for GM-367. The first byte of the
+start page came 0.02 to 0.52 seconds after the connection stood, that of a picture after 0.03 to 0.53.
+Vercel keeps the files near the visitor, and fetches them from further away for the first visitor of a
+place. With the name lookup and the connection, the slowest was Lagos with 1.2 seconds, half of it for the
+name.
+
+- **Pages, pictures and icons** are kept by the browser, which asks each time whether they are still the
+  same. The answer is empty then. Pictures keep their name when they change, so any longer time would show
+  old pictures after a new version. They are only on the start page, so little would be won.
+- **Style and typeface** have a new name after each change, and are kept for a year.
+
 ## Last check
 
 Before the website went online on 2026-12-24, and again on 2026-12-25 (GM-086):
@@ -153,11 +187,15 @@ Before the website went online on 2026-12-24, and again on 2026-12-25 (GM-086):
 | Every link reached with Tab, in order and with a visible outline                                                  | The same, without Safari's engine                                              |
 | Largest Contentful Paint within 2.5 seconds and layout shift at most 0.1, on a slow phone                         | The same, only in Chrome's engine                                              |
 | No scripts but those of the field and of `/connect`, nothing from other servers, strict headers                   | The same                                                                       |
-| Lighthouse for phones: 100 in all four parts                                                                      | By hand, only the home page                                                    |
 | All pages open on https://grabmux.app, with the version, size, checksum and installer that GitHub has             | By hand                                                                        |
 | The installer from the download button has the checksum on the page                                               | By hand                                                                        |
 | Every name in quotes is written as in the app                                                                     | `npm test`                                                                     |
 | Every number and limit is the one in the app: 100 links, three more attempts, servers, the uninstaller's question | By hand                                                                        |
 
-Still to be done by a person: a screen reader, the real Safari, Edge and Firefox, a real phone, and
-Lighthouse for the other pages.
+Lighthouse has tried eight kinds of pages on 2026-12-27, see [search.md](search.md).
+
+On 2026-12-27 twelve kinds of pages were measured at 320, 360 and 412 px (GM-364): nothing scrolls sideways,
+no text is smaller than 14 px, nothing covers a button, and links lower than 24 px have enough room around
+them. The tests check the first two and the last one at 320 px.
+
+Still to be done by a person: a screen reader, the real Safari, Edge and Firefox, and a real phone.

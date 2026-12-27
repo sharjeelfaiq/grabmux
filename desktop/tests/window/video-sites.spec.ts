@@ -78,14 +78,14 @@ test('saves from lists of both sites, with their own words', async () => {
   await expect(rows.locator('.aspect-video')).toHaveCount(0)
   await rows.nth(2).getByRole('checkbox').click()
   await button(page, 'Download 2 videos').click()
-  await expect(savedTiles(page)).toHaveCount(2)
+  await expect(await savedTiles(page)).toHaveCount(2)
   expect(readdirSync(join(folder, 'Kites of the week'))).toHaveLength(2)
 
   await pasteLink(page, 'https://www.dailymotion.com/kites')
   await expect(panel(page).getByRole('heading', { name: 'Kite Club' })).toBeVisible()
   await rows.nth(1).getByRole('checkbox').click()
   await button(page, 'Download 1 video').click()
-  await expect(savedTiles(page)).toHaveCount(3)
+  await expect(await savedTiles(page)).toHaveCount(3)
 })
 
 test('gives the reason for what stays out', async () => {

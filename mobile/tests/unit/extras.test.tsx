@@ -2,8 +2,7 @@ import type { Video } from '@shared/api'
 import { chosenIn } from '@shared/ui/choices'
 import { useVideoStore } from '@shared/ui/video-store'
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { OnlyExtras } from '@/components/extra-picker'
-import { MoreChoices } from '@/components/more-choices'
+import { ExtraPicker, OnlyExtras } from '@/components/extra-picker'
 
 // How the files are saved is tested in desktop/tests/engine/extra-files.test.ts and tests/device/extras.ts.
 const quality = { resolution: 1080, label: '1080p', estimatedBytes: null }
@@ -13,7 +12,7 @@ const video: Video = {
   ...{ isPartlyProtected: false, heldBack: null, chapters: [], subtitles: [] },
   ...{ audio: null, audioM4a: null },
 }
-const Step = () => <MoreChoices video={video} choices={useVideoStore()} />
+const Step = () => <ExtraPicker video={video} choices={useVideoStore()} />
 const Alone = () => <OnlyExtras video={video} choices={useVideoStore()} />
 const press = (role: 'checkbox' | 'button', name: string) =>
   fireEvent.press(screen.getByRole(role, { name }))
@@ -24,10 +23,8 @@ it('saves the preview picture beside the video, or without it', async () => {
   expect(screen.queryByRole('checkbox', { name: 'Only these files, without the video' })).toBeNull()
   await press('checkbox', 'Preview picture')
   expect(chosen()).toMatchObject({ kind: 'best', extras: ['picture'] })
-  expect(screen.getByText('File type')).toBeOnTheScreen()
   await press('checkbox', 'Only these files, without the video')
   expect(chosen()).toEqual({ kind: 'files', extras: ['picture'] })
-  expect(screen.queryByText('File type')).toBeNull()
 })
 
 it('brings the video back with one button', async () => {
@@ -43,7 +40,7 @@ it('brings the video back with one button', async () => {
 it('saves only the subtitles of the video', async () => {
   const subtitles = [{ id: 'en', name: 'English', isAutomatic: false }]
   const spoken = { ...video, subtitles }
-  const Spoken = () => <MoreChoices video={spoken} choices={useVideoStore()} />
+  const Spoken = () => <ExtraPicker video={spoken} choices={useVideoStore()} />
   useVideoStore.setState({ extras: [], languages: [], isWithoutVideo: false })
   await render(<Spoken />)
   await press('checkbox', 'Subtitles')

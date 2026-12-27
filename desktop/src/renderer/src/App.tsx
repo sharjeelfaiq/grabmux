@@ -1,18 +1,28 @@
 import { useEffect, useState } from 'react'
+import { CollectionPanel } from '@/components/collections'
 import { KeptPanel } from '@/components/kept-panel'
 import { BackupDialog } from '@/components/settings/backup'
 import { PresetPanel } from '@/components/settings/preset-settings'
 import { ChangePanel } from '@/components/change-panel'
+import { ListenLine, ListenPanel } from '@/components/listening'
 import { DropFile } from '@/components/drop-file'
+import { openList } from '@/components/other-lists'
+import { SendPanel } from '@/components/send-panel'
 import { TopBar } from '@/components/top-bar'
 import { UndoBar } from '@/components/undo-bar'
 import { VideoPanel } from '@/components/video-panel'
+import { SavedText } from '@/components/video-text'
 import { AboutPage } from '@/pages/about-page'
 import { HomePage } from '@/pages/home-page'
 import { SettingsPage } from '@/pages/settings-page'
 import { SitesPage } from '@/pages/sites-page'
+import { WatchPage } from '@/pages/watch-page'
+import { tellBySound } from '@/lib/play-sound'
+import { createSoundOutput } from '@/lib/sound-output'
 import { useAppStore } from '@shared/ui/app-store'
 import { offerCopiedLink } from '@shared/ui/copied-link'
+import { onStarted, partWithNews } from '@shared/ui/home'
+import { plugSound } from '@shared/ui/listen-store'
 import { loadAtStart } from '@shared/ui/load-at-start'
 import { useVideoStore } from '@shared/ui/video-store'
 import { depthOf, wayFrom, type Way } from '@shared/ui/way'
@@ -20,19 +30,36 @@ import { depthOf, wayFrom, type Way } from '@shared/ui/way'
 export function App() {
   const page = useAppStore((state) => state.page)
   const loadSettings = useAppStore((state) => state.loadSettings)
-  const openPage = useAppStore((state) => state.openPage)
+  const openPart = useAppStore((state) => state.openPart)
   useEffect(() => {
     void loadSettings()
     // The folder may have been moved or restored while another app was in front.
     const reload = () => void loadSettings()
+    // The question of the close button may have changed a setting before it hid the window.
+    const reloadHidden = () => document.hidden && reload()
     window.addEventListener('focus', reload)
-    return () => window.removeEventListener('focus', reload)
+    document.addEventListener('visibilitychange', reloadHidden)
+    return () => {
+      window.removeEventListener('focus', reload)
+      document.removeEventListener('visibilitychange', reloadHidden)
+    }
   }, [loadSettings])
 
   useEffect(loadAtStart, [])
+  useEffect(() => plugSound(createSoundOutput()), [])
 
   // The user clicked a notification.
-  useEffect(() => grabmux.onOpenPage(() => openPage('home')), [openPage])
+  useEffect(() => grabmux.onOpenPage(() => openPart(partWithNews())), [openPart])
+  useEffect(() => grabmux.onSound(tellBySound), [])
+  // What the user starts is shown, wherever they are.
+  useEffect(
+    () =>
+      onStarted((where) => {
+        openPart('downloading')
+        if (where === 'planned') openList('planned')
+      }),
+    [openPart],
+  )
 
   // Another program asked for a video, before or after this page was loaded.
   useEffect(() => {
@@ -65,23 +92,22 @@ export function App() {
       // Only a change of the page moves it, and not what is drawn anew on it later.
       onAnimationEnd={({ animationName }) => animationName === 'steps' && setWay(undefined)}
     >
-      {/* The title bar. Windows draws its three buttons on the right end. */}
-      <div className="h-8 shrink-0 [app-region:drag]" />
-      {page === 'home' ? (
-        <HomePage />
-      ) : (
-        <>
-          <TopBar />
-          {page === 'settings' && <SettingsPage />}
-          {page === 'sites' && <SitesPage />}
-          {page === 'about' && <AboutPage />}
-        </>
-      )}
+      <TopBar />
+      {page === 'home' && <HomePage />}
+      {page === 'watch' && <WatchPage />}
+      {page === 'settings' && <SettingsPage />}
+      {page === 'sites' && <SitesPage />}
+      {page === 'about' && <AboutPage />}
       <UndoBar />
+      <ListenLine />
       <DropFile />
       <VideoPanel />
       <ChangePanel />
       <KeptPanel />
+      <SendPanel />
+      <SavedText />
+      <CollectionPanel />
+      <ListenPanel />
       <PresetPanel />
       <BackupDialog />
     </div>

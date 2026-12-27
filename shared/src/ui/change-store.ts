@@ -2,15 +2,8 @@ import './grabmux'
 import type { QueueState, Video } from '@shared/api'
 import { canTryAgain } from '@shared/failures'
 import { create } from 'zustand'
-import { choicesAgain } from './choices-again'
-import {
-  chosenIn,
-  createChoices,
-  toChoices,
-  toGeneralChoices,
-  usualSubtitlesIn,
-  type Choices,
-} from './choices'
+import { choicesAgain, toGeneralChoices } from './choices-again'
+import { chosenIn, createChoices, toChoices, usualSubtitlesIn, type Choices } from './choices'
 import { hasNothing, isAlone } from './extra-choices'
 import { partsIn } from './part-choices'
 import { splitIn } from './split-choices'
@@ -78,6 +71,8 @@ export const useChangeStore = create<ChangeStore>((set, get) => ({
     const { item, group } = target
     const { isReplaced } = get()
     const choice = chosenIn(get(), video)
+    // Without the details, the name of the video cannot be changed, and stays.
+    if (item?.quality.name && !video) choice.quality.name = item.quality.name
     const input = {
       id: item?.id ?? null,
       ...(group && { groupId: group.id }),

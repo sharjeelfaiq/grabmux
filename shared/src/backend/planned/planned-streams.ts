@@ -1,6 +1,7 @@
 import type { Failure } from '@shared/failures'
 import { explain } from '@shared/failures'
 import { MAX_PLANNED, type Planned, type PlannedFacts } from '@shared/planned'
+import type { Moment } from '@shared/sounds'
 import { AWAKE_BEFORE_MS } from '@platform/system'
 import type { SettingsStore } from '../database/settings'
 import type { Notice } from '../notices'
@@ -154,7 +155,7 @@ export class PlannedStreams {
         if (isPremiere) return this.later(item)
         const problem = await this.parts.record(found.video)
         if (problem !== undefined) return this.end(item, 'failed', problem)
-        this.tell('Recording a stream', item)
+        this.tell('Recording a stream', item, 'A recording begins')
         this.remove(videoId)
         return
       }
@@ -185,11 +186,11 @@ export class PlannedStreams {
   private end(item: Planned, end: Planned['end'], message?: string): void {
     this.due.delete(item.videoId)
     this.change({ ...item, phase: 'over', end, message })
-    this.tell('A stream was not recorded', item)
+    this.tell('A stream was not recorded', item, 'A planned stream was not recorded')
   }
 
-  private tell(title: string, { title: body }: Planned): void {
-    if (this.isReady) this.parts.notify({ title, body, page: 'download' })
+  private tell(title: string, { title: body }: Planned, moment: Moment): void {
+    if (this.isReady) this.parts.notify({ title, body, page: 'download', moment })
   }
 
   /** While Grabmux was closed or the device was asleep, nobody looked. */

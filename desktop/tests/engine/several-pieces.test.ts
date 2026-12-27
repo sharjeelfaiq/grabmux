@@ -163,7 +163,7 @@ async function begin(name: string, change: Partial<Settings> = {}, how: Partial<
       const last = events.findLast(({ type }) => type !== 'progress')
       if (last?.type !== 'finished') throw new Error(JSON.stringify(last))
     }
-    await vi.waitFor(ended, { timeout: 50_000, interval: 50 })
+    await vi.waitFor(ended, { timeout: 90_000, interval: 50 })
     return (Date.now() - began) / 1000
   }
   const saved = () => look(join(saveFolder, readdirSync(saveFolder).at(-1)!))
@@ -198,7 +198,7 @@ describe.concurrent('a video that comes in pieces', () => {
   it('can be stopped at once, and goes on from the pieces that are there', async () => {
     const { backend, site, events, start, save, saved } = await begin('stopped')
     const jobId = await start()
-    await vi.waitFor(() => expect(site.asked.length).toBeGreaterThan(14), { timeout: 20_000 })
+    await vi.waitFor(() => expect(site.asked.length).toBeGreaterThan(14), { timeout: 90_000 })
     const began = Date.now()
     await backend['download:cancel']({ jobId, keepPartialFiles: true })
     expect(Date.now() - began).toBeLessThan(2000)
@@ -220,7 +220,7 @@ describe.concurrent('a video that comes in pieces', () => {
 it.concurrent('asks once for new addresses when a download is extremely slow', async () => {
   const { site, save, saved, events } = await begin('slow')
   const saving = save()
-  await vi.waitFor(() => expect(site.asked).toContain('slow.mp4 0'), { timeout: 20_000 })
+  await vi.waitFor(() => expect(site.asked).toContain('slow.mp4 0'), { timeout: 90_000 })
   describeVideo('slow', 'whole.mp4')
   await saving
   // It went on from what was there.

@@ -178,9 +178,9 @@ it('can be stopped, changed and removed', async () => {
   expect(await look).toMatchObject({ failure: null, lists: [{ found: 0, lookedAt: null }] })
 
   const sound = { kind: 'audio' } as const
-  expect(lists.kept.change({ id, quality: sound, folder: 'My kites' })).toMatchObject([
-    { quality: sound, folder: 'My kites' },
-  ])
+  expect(
+    lists.kept.change({ id, quality: sound, folder: 'My kites', collection: null }),
+  ).toMatchObject([{ quality: sound, folder: 'My kites' }])
   // Keeping it once more changes nothing.
   site(KNOWN)
   expect(await keep(PLAYLIST)).toBe(id)

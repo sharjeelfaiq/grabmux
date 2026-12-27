@@ -39,7 +39,10 @@ export class QueueAdditions {
     if (!known) return { ok: false, message: 'Paste the link again.' }
     if (known.details.isLive)
       return { ok: false, message: 'A live stream cannot wait in the queue.' }
-    const qualities = parts?.map((part) => withPart(quality, part)) ?? [quality]
+    const { isPhoto } = known.details
+    const qualities = isPhoto
+      ? [{ kind: 'photo' as const }]
+      : (parts?.map((part) => withPart(quality, part)) ?? [quality])
     const ids = qualities.map((one) => this.queue.add(known.details, one, subtitles))
     for (const id of ids) this.details.keep(id, known)
     void this.options.pictures.save(videoId)
@@ -63,8 +66,11 @@ export class QueueAdditions {
       subtitles,
       start,
       folder,
+      isFromOutside = false,
     }: Omit<RequestInput<'queue:add-post'>, 'videoIds'> & {
       folder?: string | undefined
+      /** For a terminal or an AI app. */
+      isFromOutside?: boolean
     },
   ): number[] {
     const container = this.options.settings.get().defaultContainer
@@ -76,6 +82,7 @@ export class QueueAdditions {
       )
       this.details.keep(id, video)
       if (folder !== undefined) this.details.folders.set(id, folder)
+      if (isFromOutside) this.details.fromOutside.add(id)
       void this.options.pictures.save(video.details.id)
       return id
     })
@@ -96,26 +103,34 @@ export class QueueAdditions {
 
   /** Adds the chosen videos of a list as one group. */
   addList(input: RequestInput<'queue:add-list'>): QueueAddLinksReply {
-    const { videos, repeated } = newVideos(input.videos, this.queue.state().items)
+    const ids = this.addNew(input)
+    const wanted = new Set(input.videos.map(({ id }) => id)).size
+    return { queue: this.queue.state(), added: ids.length, repeated: wanted - ids.length }
+  }
+
+  /** The same, and answers with their numbers in the queue. Followed lists add videos without the user. */
+  addNew(input: RequestInput<'queue:add-list'>, isFollowed = false): number[] {
+    const { videos } = newVideos(input.videos, this.queue.state().items)
     const [first] = videos
     if (input.keptId !== undefined) {
       const added = input.videos.map(({ id }) => id)
       this.options.kept.skip(input.keptId, added)
     }
-    if (first) {
-      const longest = Math.max(...input.videos.map(({ place }) => place))
-      const digits = input.isNumbered ? `${longest}`.length : 0
-      const group = this.options.queue.groups.add(input.name, digits, input.isAlbum)
-      const ids = this.queue.addAll(
-        this.withSubtitles(videos, input.subtitles),
-        input.quality,
-        group,
-      )
-      // The list in the window shows this one.
-      void this.options.pictures.save(first.id)
-      if (input.start) this.queue.startOnly(...ids)
-    }
-    return { queue: this.queue.state(), added: videos.length, repeated }
+    if (!first) return []
+    const longest = Math.max(...input.videos.map(({ place }) => place))
+    const digits = input.isNumbered ? `${longest}`.length : 0
+    const { groups } = this.options.queue
+    const { isAlbum, keptId } = input
+    const group = groups.add(input.name, digits, {
+      isAlbum,
+      followedList: isFollowed ? keptId : undefined,
+      collection: keptId === undefined ? null : this.options.kept.collection(keptId),
+    })
+    const ids = this.queue.addAll(this.withSubtitles(videos, input.subtitles), input.quality, group)
+    // The list in the window shows this one.
+    void this.options.pictures.save(first.id)
+    if (input.start) this.queue.startOnly(...ids)
+    return ids
   }
 
   /** Saves one video that may still be being read. */

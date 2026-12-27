@@ -10,7 +10,7 @@ import { downloadSettings } from '@shared/backend/video/download-settings'
 import { downloadVideo } from '@shared/backend/video/download-video'
 import { listQualities, soundOf } from '@shared/backend/video/qualities'
 import { readDetails } from '@shared/backend/video/read-details'
-import { nearestResolution, type QualityChoice } from '../../shared/src/quality'
+import { isWithoutStreams, nearestResolution, type QualityChoice } from '../../shared/src/quality'
 import { checkVideoLink } from '../../shared/src/video-link'
 import { developmentPrograms } from './try-download'
 
@@ -103,7 +103,7 @@ export function findMismatch(
     const codecs = `${video?.codec_name} and ${audio?.codec_name}`
     return codecs === 'h264 and aac' ? undefined : `It has ${codecs} instead of h264 and aac`
   }
-  if (quality.kind === 'files') return 'It has a video, but only the files beside it were asked for'
+  if (isWithoutStreams(quality)) return 'It has a video, but only files were asked for'
   const wanted =
     quality.kind === 'best'
       ? Math.max(...available)

@@ -3,8 +3,9 @@ import { basename, join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { linkOf } from './fake-details'
 import { fakeEngine, sampleText } from './fake-engine'
+import { listen } from './heard'
 import { launchApp, newProfile } from './launch'
-import { download, now, savedTiles, stop } from './screen'
+import { download, now, openPart, savedTiles, stop } from './screen'
 import { openAgain, type, usedBefore, type TypedCommand } from './typed'
 
 // The real window and backend, and what somebody types in a terminal. Only yt-dlp is replaced.
@@ -19,6 +20,11 @@ test.beforeAll(() => {
     slow_000001: { title: 'Slow video', readDelayMs: 1500 },
     hangs_00001: { title: 'Endless video', download: 'hang' },
     broken_0001: { title: 'Broken video', download: { error: 'ERROR: nobody knows this one' } },
+    says_000001: {
+      title: 'Kites',
+      subtitles: { de: 'Gr\u00fc\u00dfe\u001b[2J' },
+      automaticCaptions: { 'en-orig': 'hello there' },
+    },
     private_001: { readError: 'ERROR: [youtube] x: Private video. Sign in if you are invited' },
     blocked_001: { readError: sampleText('bot-check.txt') },
   })
@@ -48,7 +54,7 @@ test('saves a video without a window, and the window knows it later', async () =
   await command.gone
 
   const app = await launchApp(profile, [], programs)
-  await expect(savedTiles(await app.firstWindow())).toHaveCount(1)
+  await expect(await savedTiles(await app.firstWindow())).toHaveCount(1)
   await app.close()
 })
 
@@ -73,6 +79,57 @@ test('saves only the sound into another folder, and answers another program', as
   ])
   expect(readdirSync(other)).toEqual([basename(videos[0]!['file'] as string)])
   expect(readdirSync(other)[0]).toMatch(/\.m4a$/)
+  expect(files()).toEqual([])
+})
+
+test('saves a video under another name', async () => {
+  const { code, output, errors } = await run(linkOf('works_00001'), '--name', 'Our trip: day 1')
+    .ended
+  expect({ code, errors }).toEqual({ code: 0, errors: 'Our trip: day 1\n' })
+  expect(basename(output.trimEnd())).toMatch(/^Our trip day 1 \[works_00001\]\.\w+$/)
+  expect(files()).toEqual([basename(output.trimEnd())])
+})
+
+test('says what a link leads to, and saves nothing', async () => {
+  const link = linkOf('works_00002')
+  const { code, output, errors } = await run(link, '--info').ended
+  expect({ code, errors }).toEqual({ code: 0, errors: '' })
+  const [title, , ...qualities] = output.trimEnd().split('\n')
+  expect(title).toMatch(/^Second/)
+  // A title cannot command the terminal here either.
+  for (const sign of ['\u001b', '\u0007', '\u202e']) expect(output).not.toContain(sign)
+  expect(qualities[0]).toMatch(/^ {2}\d+p {2}[\d.]+ [KMG]B$/)
+
+  const answer = await run(link, '-i', '--json').ended
+  const { ok, videos } = JSON.parse(answer.output) as { ok: boolean; videos: object[] }
+  expect(ok).toBe(true)
+  expect(videos).toEqual([expect.objectContaining({ seconds: 3, hasPicture: true })])
+  const refused = await run(linkOf('private_001'), '--info', '--json').ended
+  expect(refused.code).toBe(1)
+  expect(JSON.parse(refused.output)).toMatchObject({ ok: false, problem: 'private' })
+  expect(files()).toEqual([])
+})
+
+test('prints what is said in a video, and saves nothing', async () => {
+  const link = linkOf('says_000001')
+  const { code, output, errors } = await run(link, '--text').ended
+  expect({ code, output }).toEqual({ code: 0, output: 'hello there\n' })
+  expect(errors).toContain('can have mistakes')
+  const answer = await run(link, '-t', '-l', 'German', '--json').ended
+  expect(JSON.parse(answer.output)).toEqual({
+    ok: true,
+    videos: [
+      {
+        ...{ title: 'Kites', language: 'German', isAutomatic: false },
+        languages: ['German', 'English (automatic)'],
+        paragraphs: [{ seconds: 0.5, text: 'Gr\u00fc\u00dfe\u001b[2J' }],
+      },
+    ],
+  })
+  expect((await run(link, '-t', '-l', 'de').ended).output).toBe('Gr\u00fc\u00dfe [2J\n')
+  const none = await run(linkOf('works_00001'), '--text', '--json').ended
+  expect(none.code).toBe(1)
+  expect(JSON.parse(none.output)).toMatchObject({ ok: false, problem: 'no-text' })
   expect(files()).toEqual([])
 })
 
@@ -151,6 +208,7 @@ test('stops within two seconds and leaves nothing behind', async () => {
 test('takes its turn beside the window, which shows what is being saved', async () => {
   const app = await launchApp(profile, [], programs)
   const page = await app.firstWindow()
+  const heard = await listen(page)
   await download(page, 'hangs_00001')
   await expect(now(page)).toContainText('Endless video')
   const command = run(linkOf('works_00001'))
@@ -158,13 +216,17 @@ test('takes its turn beside the window, which shows what is being saved', async 
   await expect.poll(() => command.said.progress.at(-1)).toContain('Waiting for another download')
   await stop(page, 'Endless video')
   expect(await command.ended).toMatchObject({ code: 0 })
-  await expect(savedTiles(page)).toHaveCount(1)
+  await expect(await savedTiles(page)).toHaveCount(1)
 
   const second = run(linkOf('hangs_00001'))
+  await openPart(page, 'Downloading')
   await expect(now(page)).toContainText('Endless video')
   await stop(page, 'Endless video')
   expect(await second.ended).toMatchObject({ code: 1, errors: expect.stringMatching(/stopped/) })
   expect(app.windows()).toHaveLength(1)
+  // The terminal says itself what became of both. What the window saves is heard.
+  await download(page, 'works_00002')
+  await expect.poll(heard).toEqual(['saved'])
   await app.close()
 })
 

@@ -1,4 +1,5 @@
 import type { z } from 'zod'
+import type { Health } from './health'
 import { videoRequests, type DetailsReply, type Video } from './messages/videos'
 import { keptListRequests, type KeptList, type LookReply } from './messages/kept-lists'
 import { listRequests, type ListPart, type ListReply, type ListVideoReply } from './messages/lists'
@@ -17,12 +18,7 @@ import {
   type QueueSaveReply,
   type QueueState,
 } from './messages/queue'
-import {
-  savedVideoRequests,
-  type FailedList,
-  type HistoryList,
-  type RememberedList,
-} from './messages/saved-videos'
+import { savedVideoRequests } from './messages/saved-videos'
 import {
   backupRequests,
   type BackupAddReply,
@@ -36,12 +32,18 @@ import { updateRequests, type AppUpdateStatus, type EngineStatus } from './messa
 import { sessionRequests, type SessionReply } from './messages/session'
 import { sponsorRequests, type SponsorReply } from './messages/sponsors'
 import { aboutRequests, type About } from './messages/about'
+import { aiRequests, type AiSetup } from './messages/ai-apps'
+import { collectionRequests } from './messages/collections'
+import { sendRequests, type SendDevices, type SendState } from './messages/send'
+import { videoTextRequests, type TextOutcome, type VideoTextReply } from './messages/video-text'
 import type { ChannelTab } from './list-link'
 import type { OutageNews } from './outage'
+import type { SavedApi } from './saved-api'
+import type { Sound } from './sounds'
 
-// Everything the window and the backend say to each other. Each subject has a file in messages/.
+// What the window and the backend say to each other. Each subject has a file in messages/.
 
-export { DOWNLOAD_EVENT, QUEUE_EVENT, LINK_EVENT, PAGE_EVENT } from './events'
+export * from './events'
 export * from './messages/videos'
 export * from './messages/lists'
 export * from './messages/kept-lists'
@@ -57,8 +59,12 @@ export * from './messages/updates'
 export * from './messages/session'
 export * from './messages/sponsors'
 export * from './messages/about'
+export * from './messages/ai-apps'
+export * from './messages/send'
+export * from './messages/collections'
+export * from './messages/video-text'
 
-/** Each request with the message it accepts and the answer it gives. */
+/** Each request with its message and its answer. */
 export const requests = {
   ...videoRequests,
   ...listRequests,
@@ -70,11 +76,15 @@ export const requests = {
   ...settingsRequests,
   ...backupRequests,
   ...linkFileRequests,
+  ...sendRequests,
+  ...collectionRequests,
+  ...videoTextRequests,
   ...connectionRequests,
   ...updateRequests,
   ...sessionRequests,
   ...sponsorRequests,
   ...aboutRequests,
+  ...aiRequests,
 } as const
 
 export type RequestName = keyof typeof requests
@@ -83,8 +93,8 @@ export type RequestOutput<N extends RequestName> = z.infer<(typeof requests)[N][
 
 export type NoticePage = 'download' | 'queue'
 
-/** What the preload script puts on window.grabmux. */
-export interface GrabmuxApi {
+/** What is on window.grabmux. */
+export interface GrabmuxApi extends SavedApi {
   checkLink(text: string): Promise<RequestOutput<'link:check'>>
   takeLink(): Promise<string | null>
   copyLink(input: RequestInput<'link:copy'>): Promise<string | null>
@@ -95,8 +105,16 @@ export interface GrabmuxApi {
     text: string,
     how?: Omit<RequestInput<'video:details'>, 'text'>,
   ): Promise<DetailsReply>
+  /** How the file of a video would be called. */
+  fileNameOf(input: RequestInput<'video:file-name'>): Promise<string | null>
+  /** What is said in a video. */
+  getText(input: RequestInput<'text:get'>): Promise<VideoTextReply>
+  stopText(): Promise<null>
+  copyText(input: RequestInput<'text:copy'>): Promise<TextOutcome>
+  saveText(input: RequestInput<'text:save'>): Promise<TextOutcome>
   forgetBotCheck(input: RequestInput<'bot-check:forget'>): Promise<null>
   remindOfQueue(input: RequestInput<'queue:remind'>): Promise<QueueState>
+  endCutOff(input: RequestInput<'queue:cut-off'>): Promise<QueueState>
   openList(input: RequestInput<'list:open'>): Promise<ListReply>
   channelTabs(input: RequestInput<'list:tabs'>): Promise<ChannelTab[]>
   moreOfList(input: RequestInput<'list:more'>): Promise<ListPart>
@@ -106,6 +124,7 @@ export interface GrabmuxApi {
   getKeptLists(): Promise<KeptList[]>
   keepList(input: RequestInput<'kept:add'>): Promise<KeptList[]>
   changeKeptList(input: RequestInput<'kept:change'>): Promise<KeptList[]>
+  pauseKeptList(input: RequestInput<'kept:pause'>): Promise<KeptList[]>
   removeKeptList(input: RequestInput<'kept:remove'>): Promise<KeptList[]>
   lookForNew(input: RequestInput<'kept:look'>): Promise<LookReply>
   stopLooking(): Promise<null>
@@ -142,20 +161,6 @@ export interface GrabmuxApi {
   getUnfinished(): Promise<UnfinishedList>
   saveRecording(input: RequestInput<'unfinished:save'>): Promise<StartReply>
   deleteUnfinished(input: RequestInput<'unfinished:delete'>): Promise<UnfinishedList>
-  getHistory(): Promise<HistoryList>
-  openFromHistory(input: RequestInput<'history:open'>): Promise<string | null>
-  removeFromHistory(input: RequestInput<'history:remove'>): Promise<HistoryList>
-  /** Answers with a problem or null. */
-  deleteSavedFiles(input: RequestInput<'history:delete-files'>): Promise<string | null>
-  clearHistory(): Promise<HistoryList>
-  getRemembered(): Promise<RememberedList>
-  openRemembered(input: RequestInput<'remembered:open'>): Promise<string | null>
-  clearRemembered(): Promise<RememberedList>
-  getFailed(): Promise<FailedList>
-  removeFailed(input: RequestInput<'failed:remove'>): Promise<FailedList>
-  retryFailed(input: RequestInput<'failed:retry'>): Promise<boolean>
-  restoreHistory(): Promise<HistoryList>
-  forgetRemoved(input: RequestInput<'removed:forget'>): Promise<null>
   getPicture(input: RequestInput<'picture:get'>): Promise<string | null>
   openDownload(input: RequestInput<'download:open'>): Promise<string | null>
   showLog(input: RequestInput<'log:show'>): Promise<string | null>
@@ -163,6 +168,8 @@ export interface GrabmuxApi {
   takeCopiedLink(): Promise<string | null>
   getSettings(): Promise<SettingsReply>
   setSettings(input: RequestInput<'settings:set'>): Promise<SettingsReply>
+  getAiSetup(): Promise<AiSetup | null>
+  copyAiSetup(input: RequestInput<'ai:copy-setup'>): Promise<null>
   getAbout(): Promise<About>
   openLicence(input: RequestInput<'licence:open'>): Promise<string | null>
   getAppUpdate(): Promise<AppUpdateStatus>
@@ -180,6 +187,7 @@ export interface GrabmuxApi {
   testConnection(): Promise<RequestOutput<'connection:test'>>
   getSession(): Promise<SessionReply>
   addSession(input: RequestInput<'session:add'>): Promise<SessionReply>
+  deleteSignInFile(): Promise<string | null>
   deleteSession(input: RequestInput<'session:delete'>): Promise<SessionReply>
   findSponsors(input: RequestInput<'sponsors:find'>): Promise<SponsorReply>
   getOutage(): Promise<OutageNews | null>
@@ -187,6 +195,9 @@ export interface GrabmuxApi {
   openFeedback(): Promise<string | null>
   openWebsite(input: RequestInput<'website:open'>): Promise<string | null>
   openReport(): Promise<string | null>
+  noteCrash(input: RequestInput<'crash:note'>): Promise<null>
+  getHealth(): Promise<Health>
+  copyCrashes(): Promise<null>
   openExtension(input: RequestInput<'session:open-extension'>): Promise<string | null>
   saveBackup(): Promise<BackupSaveReply>
   openBackup(): Promise<BackupOpenReply>
@@ -195,10 +206,20 @@ export interface GrabmuxApi {
   resetSaveFolder(): Promise<SettingsReply>
   /** Returns a function that stops listening. */
   onDownloadEvent(listener: (event: DownloadEvent) => void): () => void
-  /** Reports the whole queue after every change. Returns a function that stops listening. */
+  /** Reports the whole queue. Returns a function that stops listening. */
   onQueueChange(listener: (queue: QueueState) => void): () => void
   /** Says that takeLink has a new link. Returns a function that stops listening. */
   onLinkWaiting(listener: () => void): () => void
   /** Names the page to show. Returns a function that stops listening. */
   onOpenPage(listener: (page: NoticePage) => void): () => void
+  /** Starts to listen on a PC, and to look for the PC on a phone. */
+  openSending(input: RequestInput<'send:open'>): Promise<SendState>
+  answerSending(input: RequestInput<'send:answer'>): Promise<null>
+  closeSending(): Promise<null>
+  getDevices(): Promise<SendDevices>
+  forgetDevice(input: RequestInput<'send:forget'>): Promise<SendDevices>
+  /** Reports each step. Answers with a function that stops it. */
+  onSending(listener: (state: SendState) => void): () => void
+  /** On Windows the page plays the sounds. */
+  onSound(listener: (sound: Sound) => void): () => void
 }

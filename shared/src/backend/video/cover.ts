@@ -1,7 +1,7 @@
 import { rename, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { readBytes, writeBytes } from '@platform/files'
-import { runProgram } from '@platform/run-program'
+import { runWatched } from '../run-watched'
 import { toBase64 } from '../base64'
 import { openFile } from '../engines/file-formats'
 import { errorText } from '../error-text'
@@ -66,7 +66,8 @@ export async function toJpeg(
   const original = join(workFolder, `picture.${type}`)
   const jpeg = join(workFolder, name)
   await writeBytes(original, bytes)
-  const program = runProgram({
+  const program = runWatched({
+    folder: workFolder,
     file: programs.ffmpeg.path,
     args: [
       ...['-nostdin', '-hide_banner', '-v', 'warning', '-y'],

@@ -1,6 +1,10 @@
 import { REPORT_PAGE } from '@app/app-info'
-import { FAILURES, type FailureKind } from '@app/failures'
-import { hasMoreSites } from '@/lib/site'
+import { explain, type FailureKind } from '@app/failures'
+import type { KnownSite } from '@app/sites'
+import { hasMoreSites, isPcAhead } from '@/lib/site'
+
+/** Each of these pages links it at its end. Its button in the app has another name in older versions. */
+const FORM = REPORT_PAGE ? 'our form' : 'the feedback form'
 
 export interface Answer {
   group: 'video' | 'youtube' | 'pc'
@@ -16,14 +20,29 @@ export const GROUPS = {
   pc: 'Your PC or the finished file',
 } as const
 
+/** A site that these messages are about. YouTube never shows them. */
+const SITE_OF: Partial<Record<FailureKind, KnownSite>> = {
+  preview: 'soundcloud',
+  story: 'instagram',
+  'story-ended': 'instagram',
+  'account-check': 'instagram',
+  elsewhere: 'reddit',
+}
+
 /** What the published versions say. */
-export const textOf = (kind: FailureKind) =>
-  kind === 'bot-check' && !hasMoreSites
-    ? {
-        title: 'YouTube asked for proof that you are not a bot',
-        message: 'Wait a while before you try again. If you use a VPN, turn it off first.',
-      }
-    : FAILURES[kind]
+export function textOf(kind: FailureKind) {
+  if (kind === 'bot-check' && !hasMoreSites) {
+    return {
+      title: 'YouTube asked for proof that you are not a bot',
+      message: 'Wait a while before you try again. If you use a VPN, turn it off first.',
+    }
+  }
+  const { title, message } = explain(kind, SITE_OF[kind])
+  // The app names the website of the link here.
+  return kind === 'refused-site'
+    ? { title: title.replace('YouTube', 'this website'), message }
+    : { title, message }
+}
 
 /** One answer for each problem that the app can show. A missing one stops the type check. */
 export const ANSWERS: Record<FailureKind, Answer> = {
@@ -81,7 +100,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'The website answered with a number and no reason. TikTok does this for some episodes of short dramas, and for videos that are gone.',
     steps: [
       'Open the link in a private window of your browser. If the video does not play there, Grabmux cannot save it either.',
-      'If it plays there, choose “Open the feedback form” and tell us, without the link if you want to keep it to yourself.',
+      `If it plays there, tell us in ${FORM}, without the link if you want to keep it to yourself.`,
     ],
   },
   'members-only': {
@@ -131,7 +150,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
   live: {
     group: 'video',
     meaning: hasMoreSites
-      ? 'Grabmux could not record this stream, or it has just ended. After that, its site can need some hours to make a video of it.'
+      ? `Grabmux could not record this stream, or it has just ended. After that, its site can need some hours to make a video of it.${isPcAhead ? ' The app for Android cannot record streams yet.' : ''}`
       : 'The link opens a live stream. Grabmux saves finished videos, and after a stream has ended, its site can need some hours to make one of it.',
     steps: [
       'Wait until the stream has ended and can be watched from start to end on its site.',
@@ -183,6 +202,23 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Then choose “Read the video again”.',
     ],
   },
+  'story-ended': {
+    group: 'video',
+    meaning:
+      'Your sign-in works, but Instagram has nothing at this link any more. Most stories end after a day, and their owners can remove them sooner.',
+    steps: [
+      'Open the profile in your browser. Its owner may keep the story as a highlight, which has a link of its own.',
+    ],
+  },
+  'account-check': {
+    group: 'youtube',
+    meaning:
+      'Instagram doubts the account whose sign-in Grabmux uses. Grabmux stops then, and does not look for a way around it.',
+    steps: [
+      'Open Instagram in your browser with this account and read what it says.',
+      'Open no more stories with this account for a while.',
+    ],
+  },
   'no-video': {
     group: 'video',
     meaning: 'The post has only photos or text. Grabmux saves videos and their sound.',
@@ -203,7 +239,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'YouTube sometimes wants proof that a person is asking. It decides this on its own servers. Grabmux cannot prevent it, and on some connections it happens with every video.',
     steps: hasMoreSites
       ? [
-          'Choose “Keep it and remind me later”. The video waits in your queue, and some hours later Grabmux tells you that you can try again. It asks YouTube nothing before you want it.',
+          `${isPcAhead ? 'On Windows, choose' : 'Choose'} “Keep it and remind me later”. The video waits in your queue, and some hours later Grabmux tells you that you can try again. It asks YouTube nothing before you want it.`,
           'To try now, use another connection first, like the hotspot of your phone. This uses mobile data.',
           'If you use a VPN, turn it off.',
           'Then choose “Try again”. None of these steps is sure to help.',
@@ -237,6 +273,26 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Open youtube.com in your browser to check your connection.',
       'If you use a VPN, a proxy or a firewall, check that it lets Grabmux through.',
       'Choose “Try again”.',
+    ],
+  },
+  server: {
+    group: 'youtube',
+    meaning:
+      'Other websites can be reached, but YouTube answers with an error or breaks off again and again. Grabmux keeps the unfinished file and goes on with the other videos of the queue. After three such videos in a row it stops asking.',
+    steps: [
+      'Open the video in your browser. If it does not play there either, wait some hours.',
+      'If you use a VPN, a proxy or a firewall, check that it lets Grabmux through.',
+      'Choose “Try again”.',
+    ],
+  },
+  stuck: {
+    group: 'pc',
+    meaning:
+      'Grabmux works with yt-dlp and FFmpeg. If one of them does nothing for ten minutes, or the system ends it, Grabmux tries once more. Here that did not help either. The other videos of the queue go on.',
+    steps: [
+      'Choose “Try again”.',
+      'If it returns, restart your device and try once more.',
+      'If the save folder is on a stick, a card or a network drive, choose a folder on the device itself.',
     ],
   },
   proxy: {
@@ -282,6 +338,15 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Choose “Continue download”.',
     ],
   },
+  'file-too-large': {
+    group: 'pc',
+    meaning:
+      'Drives, sticks and memory cards with the format FAT32 take no file over 4 GB, however much space is free. This video is larger. What was downloaded is kept.',
+    steps: [
+      'Choose “Change folder” and take a folder on another drive, then “Continue download”.',
+      'Or save the video in a lower quality, so that its file stays under 4 GB.',
+    ],
+  },
   folder: {
     group: 'pc',
     meaning: 'Grabmux could not write to the folder that you chose. What was downloaded is kept.',
@@ -298,7 +363,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     steps: [
       'Check that the drive has free space.',
       'Choose “Merge again”. Nothing is downloaded a second time.',
-      'If it fails again, start the download again. If that fails too, copy the log and tell us in the feedback form.',
+      `If it fails again, start the download again. If that fails too, copy the log and tell us in ${FORM}.`,
     ],
   },
   check: {
@@ -324,7 +389,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     meaning: 'This is a problem that Grabmux has no better words for yet.',
     steps: [
       'Choose “Try again”.',
-      `If it returns, choose “Copy log” and tell us about it in the feedback form. Read the log first, because it names the video${REPORT_PAGE ? '' : ' and the form is public'}.`,
+      `If it returns, choose “Copy log” and tell us about it in ${FORM}. Read the log first, because it names the video${REPORT_PAGE ? '' : ' and the form is public'}.`,
     ],
   },
 }
@@ -342,7 +407,15 @@ const WITH_MORE_SITES: readonly FailureKind[] = [
   'refused-site',
   'wrong-password',
 ]
+/** Messages that no published version has yet. Take out what a new version brings. */
+const NOT_YET: readonly FailureKind[] = [
+  'server',
+  'stuck',
+  'file-too-large',
+  'story-ended',
+  'account-check',
+]
 /** The messages that a published version can show. Only they have a page. */
 export const PROBLEMS = (Object.keys(ANSWERS) as FailureKind[]).filter(
-  (kind) => hasMoreSites || !WITH_MORE_SITES.includes(kind),
+  (kind) => (hasMoreSites || !WITH_MORE_SITES.includes(kind)) && !NOT_YET.includes(kind),
 )

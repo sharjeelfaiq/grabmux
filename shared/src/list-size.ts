@@ -1,5 +1,5 @@
 import { limitBytes } from './choose-version'
-import { isVideoChoice, type QualityChoice } from './quality'
+import { isVideoChoice, isWithoutStreams, type QualityChoice } from './quality'
 import { bytesOfMade, madeSoundOf } from './sound-format'
 
 /**
@@ -35,7 +35,7 @@ export function roughSize(
   lengths: readonly (number | null)[],
   choice: QualityChoice,
 ): number | null {
-  if (choice.kind === 'files') return null
+  if (isWithoutStreams(choice)) return null
   const known = lengths.filter((seconds) => seconds !== null)
   if (known.length === 0) return null
   const made = madeSoundOf(choice)

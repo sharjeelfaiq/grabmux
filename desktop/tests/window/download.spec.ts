@@ -2,7 +2,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import type { DownloadEvent, Progress } from '../../../shared/src/api'
 import { fakeDetails, fakeStart, sampleVideo, startedDownloads } from './fake-details'
 import { launchApp } from './launch'
-import { button, download, downloadButton, now, openSettings, stop } from './screen'
+import { button, download, downloadButton, now, openSettings, stop, partButton } from './screen'
 
 let app: ElectronApplication
 let page: Page
@@ -46,6 +46,7 @@ const asked = () => app.evaluate(() => (globalThis as { asked?: unknown[] }).ask
 test('shows percent, speed, time left and the current step', async () => {
   const bar = page.getByRole('progressbar')
   await expect(bar).toHaveAttribute('aria-valuenow', '0')
+  await button(page, 'Details').click()
   const bytesPerSecond = 6.2 * 1024 ** 2
   await report({ step: 'video', percent: 42.7, bytesPerSecond, secondsLeft: 65 })
   await expect(bar).toHaveAttribute('aria-valuenow', '42')
@@ -73,8 +74,11 @@ test('opens the finished file, and says when it is gone', async () => {
   await send({ type: 'finished', jobId: 'job', file: 'D:\\Videos\\A sample video.mkv', bytes: 5e8 })
   const result = page.getByRole('status')
   await expect(result).toContainText('Saved and checked')
-  await expect(result).toContainText('D:\\Videos\\A sample video.mkv')
+  await button(page, 'More: A sample video').click()
+  await expect(page.getByText('D:\\Videos\\A sample video.mkv')).toBeVisible()
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Open file' }).click()
+  await button(page, 'More: A sample video').click()
   await page.getByRole('button', { name: 'Show in folder' }).click()
   await expect(page.getByRole('alert')).toHaveText('The file was moved, renamed or deleted.')
   expect(await asked()).toEqual([
@@ -146,10 +150,11 @@ test('pauses for a full drive and continues in another folder', async () => {
 test('keeps following the download from other pages', async () => {
   await openSettings(page, 'App')
   await report({ step: 'audio', percent: 80, bytesPerSecond: null, secondsLeft: 65 })
-  const running = page.getByRole('button', { name: /^Now downloading: A sample video/ })
-  await expect(running).toContainText('80%, about 2 min left')
+  const running = partButton(page, 'Downloading')
+  await expect(running).toHaveAccessibleName('Downloading, 80%, about 2 min left')
+  await expect(running).toContainText('80%')
   await running.click()
-  await expect(running).toHaveCount(0)
+  await expect(running).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '80')
   await send({
     type: 'failed',

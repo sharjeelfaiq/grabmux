@@ -1,14 +1,13 @@
 import { dirname, join } from 'node:path'
 import {
   app,
-  BrowserWindow,
+  type BrowserWindow,
   clipboard,
-  dialog,
   nativeTheme,
   Notification,
+  powerMonitor,
   powerSaveBlocker,
   safeStorage,
-  screen,
   session,
   shell,
 } from 'electron'
@@ -17,18 +16,22 @@ import {
   LINK_EVENT,
   PAGE_EVENT,
   QUEUE_EVENT,
+  SEND_EVENT,
   type DownloadEvent,
 } from '@shared/api'
-import { APP_ID, APP_NAME } from '@shared/app-info'
+import { APP_ID } from '@shared/app-info'
 import { linkFromAddress } from '@shared/video-link'
-import { APP_URL, registerAppScheme, serveApp } from './app-protocol'
+import { aiSetup } from './ai/ai-setup'
+import { APP_URL, registerSchemes, serveApp } from './app-protocol'
 import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './backend/connect'
+import { watchCrashes } from './crash-watch'
 import { Connection } from './connection/connection'
-import { askBeforeClosing } from './close-guard'
-import { deleteFile } from './delete-file'
-import { askToClose, createDialogs } from './dialogs'
-import { openDatabase } from './database/open-database'
+import { deleteFile, filesBeside, renameFile } from './saved-file'
+import { createDialogs } from './dialogs'
+import type { Database } from 'better-sqlite3'
+import { openOrAsk } from './database/open-or-ask'
+import { DeviceStore } from '@shared/backend/database/devices'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
 import { KeptListStore } from '@shared/backend/database/kept-lists'
@@ -49,41 +52,44 @@ import { encryptedFiles } from './encrypted-files'
 import { createKeepAwake } from './keep-awake'
 import { licenceFiles } from './licences'
 import { createCopyWatch, newCopies } from './copied-links'
-import { watchFile, watchMetered } from './metered'
+import { watchConnection } from './metered'
 import { createNotifier } from './notifications'
+import { askQuiet } from './quiet'
 import { removeOldProgramFolders } from './platform/program-folder'
 import { OwnConnection } from '@shared/backend/proxy/own-connection'
 import { Sessions } from '@shared/backend/session/sessions'
 import {
   applyContentSecurityPolicy,
-  blockNavigation,
   contentSecurityPolicy,
   denyPermissions,
   disableSpellChecker,
-  secureWebPreferences,
 } from './security'
+import { createPcSending } from './send/pc-sending'
 import { showOnTaskbar } from './taskbar'
 import { Outside } from './outside/outside'
 import { terminalIn } from './terminal/connection'
 import { Terminals } from './terminal/terminals'
 import { SponsorBlock } from '@shared/backend/sponsor-block'
 import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
-import { windowColours } from './window-colours'
-import { MIN_SIZE, startSize } from './window-size'
+import { serveSavedFiles } from './watch/saved-files'
+import { bringBack } from './window/bring-back'
+import type { HiddenIcon } from './window/hidden-icon'
+import { openMainWindow, type Running } from './window/main-window'
 
 const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
 
 // Without it Windows does not show notifications. A development copy has no Start menu entry.
 app.setAppUserModelId(app.isPackaged ? APP_ID : process.execPath)
 
-registerAppScheme()
+registerSchemes()
 
 // A second copy would share the database and the save folder with the first one.
 const isOnlyCopy = app.requestSingleInstanceLock()
 if (!isOnlyCopy) app.quit()
 
 let mainWindow: BrowserWindow | undefined
-let backend: Backend | undefined
+let hiddenIcon: HiddenIcon | undefined
+let running: Running | undefined
 let terminals: Terminals | undefined
 /** Nothing can be opened any more. */
 let isEnding = false
@@ -95,52 +101,23 @@ const linkIn = (args: string[]) => args.map(linkFromAddress).find((link) => link
 /** Waits until the page asks for it, because the page may still be loading. */
 let waitingLink = linkIn(process.argv)
 
-function createWindow(): void {
-  const window = new BrowserWindow({
-    title: APP_NAME,
-    ...startSize(screen.getPrimaryDisplay().workAreaSize),
-    minWidth: MIN_SIZE.width,
-    minHeight: MIN_SIZE.height,
-    show: false,
-    autoHideMenuBar: true,
-    // The page fills the whole window, and Windows draws its three buttons on top.
-    titleBarStyle: 'hidden',
-    ...windowColours(nativeTheme.shouldUseDarkColors),
-    webPreferences: {
-      ...secureWebPreferences,
-      preload: join(import.meta.dirname, '../preload/index.cjs'),
-    },
-  })
+function showWindow(): void {
+  if (!running) return
+  const { window, icon } = openMainWindow(devServerUrl ?? APP_URL, running)
   mainWindow = window
-  const recolour = () => {
-    const { backgroundColor, titleBarOverlay } = windowColours(nativeTheme.shouldUseDarkColors)
-    window.setBackgroundColor(backgroundColor)
-    window.setTitleBarOverlay(titleBarOverlay)
-  }
-  nativeTheme.on('updated', recolour)
+  hiddenIcon = icon
   window.once('closed', () => {
-    nativeTheme.off('updated', recolour)
+    hiddenIcon = undefined
     mainWindow = undefined
   })
-  const work = backend
-  if (work) {
-    askBeforeClosing(window, work, () => askToClose(window, work.isRecording))
-  }
-  blockNavigation(window.webContents)
-  window.once('ready-to-show', () => {
-    window.show()
-    checkForUpdates()
-  })
-  void window.loadURL(devServerUrl ?? APP_URL)
+  window.once('ready-to-show', () => checkForUpdates())
 }
 
 const dialogs = createDialogs(() => mainWindow)
+const crashes = watchCrashes(() => mainWindow)
 
-function startBackend(): void {
+function startBackend(database: Database): void {
   const data = app.getPath('userData')
-  const database = openDatabase(join(data, 'grabmux.db'))
-  app.once('quit', () => database.close())
-
   const engines = new EngineStore(engineFolders())
   // Window tests bring their own engine. The packaged app ignores this.
   const testPrograms = app.isPackaged ? undefined : process.env['GRABMUX_TEST_PROGRAMS']
@@ -173,7 +150,8 @@ function startBackend(): void {
   nativeTheme.themeSource = settings.get().theme
   const showNotification = createNotifier(
     () => mainWindow,
-    (text) => new Notification(text),
+    (options) => new Notification(options),
+    askQuiet(app.isPackaged),
   )
   const readClipboard = () => clipboard.readText()
   const readNewCopy = newCopies(readClipboard)
@@ -182,7 +160,11 @@ function startBackend(): void {
     () => mainWindow?.isFocused() ?? false,
     (link) =>
       showNotification(
-        { title: 'You copied a video link', body: 'Click here to save the video with Grabmux.' },
+        {
+          title: 'You copied a video link',
+          body: 'Click here to save the video with Grabmux.',
+          moment: 'A video link was copied',
+        },
         (window) => {
           waitingLink = link
           window.webContents.send(LINK_EVENT)
@@ -190,9 +172,12 @@ function startBackend(): void {
       ),
   )
   watchCopies(settings.get().copiedLinks)
-  // Window tests say themselves what the connection costs.
-  const testConnection = app.isPackaged ? undefined : process.env['GRABMUX_TEST_CONNECTION']
   const ownFolders = app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data]
+  const history = new HistoryStore(database)
+  serveSavedFiles(history)
+  const pictures = new PictureStore(database, (videoId, address) =>
+    fetchPicture(videoId, address, fetch),
+  )
   const work = new Backend({
     version: app.getVersion(),
     appUpdates: new AppUpdates(app.getVersion(), () => {
@@ -222,16 +207,25 @@ function startBackend(): void {
     applyCopiedLinks: watchCopies,
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
-    history: new HistoryStore(database),
+    history,
     failed: new FailedStore(database),
     kept: new KeptListStore(database),
-    pictures: new PictureStore(database, (videoId, address) =>
-      fetchPicture(videoId, address, fetch),
+    pictures,
+    sending: createPcSending(
+      {
+        ...{ history, pictures, settings, ownFolders, devices: new DeviceStore(database) },
+        keepAwake: createKeepAwake(powerSaveBlocker),
+        changed: (state) => mainWindow?.webContents.send(SEND_EVENT, state),
+      },
+      secrets,
+      join(data, 'sending.bin'),
     ),
     sponsorBlock: new SponsorBlock({ fetch }),
     fetchCover: (videoId, addresses) => fetchCover(videoId, addresses, fetch),
     openFile: (file) => shell.openPath(file),
     deleteFile: (file, savedAt) => deleteFile(file, savedAt, (file) => shell.trashItem(file)),
+    renameFile,
+    filesBeside,
     openPage: (address) => shell.openExternal(address),
     showInFolder: (file) => shell.showItemInFolder(file),
     dragFile: async (file) => {
@@ -247,27 +241,32 @@ function startBackend(): void {
     readNewCopy,
     writeClipboard: (text) => clipboard.writeText(text),
     ...(testPrograms && { queuePauseMs: 0 }),
-    watchConnection: testConnection ? watchFile(testConnection) : watchMetered(),
+    watchConnection: watchConnection(app.isPackaged),
+    aiSetup: aiSetup(app.isPackaged),
     logFolder: join(data, 'logs'),
+    crashes,
     ownFolders,
     send: (event: DownloadEvent) => {
       terminals?.outside.hear(event)
+      hiddenIcon?.hear(event)
       if (!mainWindow) return
       showOnTaskbar(mainWindow, event)
       mainWindow.webContents.send(DOWNLOAD_EVENT, event)
     },
     sendQueue: (queue) => {
       terminals?.outside.hearQueue(queue)
+      hiddenIcon?.hearQueue(queue)
       mainWindow?.webContents.send(QUEUE_EVENT, queue)
     },
     // Without a window nobody would see it.
     mayStartQueue: () => mainWindow !== undefined,
     keepAwake: createKeepAwake(powerSaveBlocker),
-    notify: (notice) =>
-      showNotification(notice, (window) => window.webContents.send(PAGE_EVENT, notice.page)),
+    notify: (notice, how) =>
+      showNotification(notice, (window) => window.webContents.send(PAGE_EVENT, notice.page), how),
   })
-  backend = work
-  terminals = new Terminals(new Outside({ backend, settings, ownFolders }), {
+  running = { work, crashes, settings, notify: showNotification }
+  powerMonitor.on('resume', () => work.lookForInternet())
+  terminals = new Terminals(new Outside({ backend: work, settings, ownFolders }), {
     version: app.getVersion(),
     hasWindow: () => mainWindow !== undefined,
     quit: () => {
@@ -275,7 +274,7 @@ function startBackend(): void {
       void work.stopEverything().finally(() => app.quit())
     },
   })
-  connectBackend(backend, devServerUrl ?? APP_URL)
+  connectBackend(work, devServerUrl ?? APP_URL)
 }
 
 app.on('second-instance', (_event, args) => {
@@ -285,31 +284,23 @@ app.on('second-instance', (_event, args) => {
   if (terminal) return void app.whenReady().then(() => terminals?.answer(terminal))
   const link = linkIn(args)
   if (link) waitingLink = link
-  if (!mainWindow) return void app.whenReady().then(() => mainWindow ?? createWindow())
-  if (mainWindow.isMinimized()) mainWindow.restore()
-  mainWindow.focus()
+  if (!mainWindow) return void app.whenReady().then(() => mainWindow ?? showWindow())
+  bringBack(mainWindow)
   if (link) mainWindow.webContents.send(LINK_EVENT)
 })
 
-void app.whenReady().then(() => {
+void app.whenReady().then(async () => {
   if (!isOnlyCopy) return
-  try {
-    startBackend()
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error)
-    dialog.showErrorBox('Grabmux could not open its settings', reason)
-    app.exit(1)
-    return
-  }
+  const terminal = terminalIn(process.argv)
+  if (!(await openOrAsk(startBackend, terminal))) return app.exit(1)
 
   const policy = contentSecurityPolicy(devServerUrl)
   denyPermissions(session.defaultSession)
   disableSpellChecker(session.defaultSession)
   if (devServerUrl) applyContentSecurityPolicy(session.defaultSession, policy)
   else serveApp(join(import.meta.dirname, '../renderer'), policy)
-  const terminal = terminalIn(process.argv)
   if (terminal) void terminals?.answer(terminal)
-  else createWindow()
+  else showWindow()
 })
 
 app.on('window-all-closed', () => app.quit())

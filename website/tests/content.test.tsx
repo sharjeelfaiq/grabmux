@@ -6,7 +6,7 @@ import { FAILURES } from '@app/failures'
 import { KnownProblem } from '@/components/known-problem'
 import { Notes } from '@/components/notes'
 import { TestResultFacts } from '@/components/test-result'
-import { ANSWERS, PROBLEMS } from '@/content/problems'
+import { ANSWERS, PROBLEMS, textOf } from '@/content/problems'
 import { ADDRESS, android, FEEDBACK_PAGE, hasSites, isPcAhead, newest, PROJECT } from '@/lib/site'
 import { isSinceMoreSites } from '@/lib/releases'
 import { HELP_PAGE } from '@app/app-info'
@@ -30,6 +30,20 @@ test('explains only messages that a published version can show', () => {
     expect(PROBLEMS.includes(kind)).toBe(hasMoreSites)
   }
   expect(PROBLEMS).toEqual(expect.arrayContaining(['bot-check', 'private', 'story']))
+})
+
+test('names the site or website that a message is about', () => {
+  expect(textOf('refused-site').title).toBe('Grabmux does not save from this website')
+  expect(textOf('story').title).toBe('Instagram did not show this story')
+  expect(textOf('preview').title).toBe('SoundCloud plays only a short part of this track')
+  expect(textOf('elsewhere').title).toBe('There is no video of Reddit in this post')
+  expect(textOf('refused').title).toBe('YouTube refused to send the video')
+})
+
+test('says which steps against a message the published Android app does not have', () => {
+  const text = JSON.stringify(ANSWERS)
+  expect(text.includes('On Windows, choose “Keep it')).toBe(isPcAhead)
+  expect(text.includes('The app for Android cannot record streams yet.')).toBe(isPcAhead)
 })
 
 test('lists the sites as the apps do, but only those of the published versions', () => {
@@ -95,7 +109,7 @@ test('names buttons and headings in quotes as the app does', () => {
     .join()
   const website = textIn('../src/app') + textIn('../src/content')
   /** Of the version before the new design. The pages use them only until the next one is published. */
-  const before = ['Paste link', 'Choose subtitles']
+  const before = ['Paste link', 'Choose subtitles', 'Change list', 'Save only a part']
   /** With the number of videos in the middle, if there are several. */
   const made = ['Add to queue']
   /** A button of the website itself. */

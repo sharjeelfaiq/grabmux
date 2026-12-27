@@ -1,0 +1,228 @@
+import './grabmux'
+import {
+  COLLECTION_NAME_LENGTH,
+  MOST_COLLECTIONS,
+  type Collection,
+  type CollectionChange,
+} from '@shared/api'
+import { countVideos } from '@shared/count-videos'
+import { titleHas } from '@shared/list-filter'
+import { create } from 'zustand'
+import { useHistoryStore } from './history-store'
+import type { SavedVideo } from './history-view'
+
+/** What is open: the collections of one video, all collections, or one of them. */
+type Shown = { step: 'video'; item: SavedVideo } | { step: 'all' } | { step: 'one'; id: number }
+
+interface CollectionStore {
+  list: Collection[]
+  problem: string | null
+  load: () => Promise<void>
+  shown: Shown | null
+  /** The name for a new one, or for the one that is open. */
+  name: string
+  /** Which videos are in the one that is open, before the user has saved that. */
+  chosen: ReadonlySet<number>
+  /** Only videos with these words are listed there. */
+  words: string
+  showFor: (item: SavedVideo) => void
+  showCollections: () => void
+  showOne: (id: number) => void
+  closeCollections: () => void
+  type: (change: { name?: string; words?: string }) => void
+  /** Puts a video in, or takes it out again. */
+  toggle: (videoId: number) => void
+  /** Makes one with the name that was typed. */
+  make: () => Promise<void>
+  move: (by: -1 | 1) => Promise<void>
+  removeCollection: () => Promise<void>
+  saveCollection: () => Promise<void>
+}
+
+export const COLLECTIONS = 'Collections'
+export const COLLECTIONS_NOTE =
+  'A collection is a list in Grabmux. The files stay where they are, and a video can be in several.'
+export const REMOVE_COLLECTION_NOTE = 'Only the collection goes away. Its videos and files stay.'
+
+const NAME_TAKEN = 'You have a collection with this name already.'
+const FAILED = 'The collections could not be changed. Close Grabmux, open it and try again.'
+const plain = (name: string) => name.trim().toLocaleLowerCase()
+const isIn = (item: SavedVideo, id: number) => item.collections?.includes(id) === true
+
+export const useCollectionStore = create<CollectionStore>((set, get) => {
+  /** Answers whether it worked. */
+  const change = async (wish: CollectionChange): Promise<boolean> => {
+    try {
+      set({ list: await grabmux.changeCollections(wish), problem: null })
+    } catch {
+      set({ problem: FAILED })
+      return false
+    }
+    await useHistoryStore.getState().load()
+    return true
+  }
+  const withOne = async (run: (id: number) => Promise<void>) => {
+    const { shown } = get()
+    if (shown?.step === 'one') await run(shown.id)
+  }
+  const open = (shown: Shown | null) => set({ shown, name: '', words: '', problem: null })
+
+  return {
+    list: [],
+    problem: null,
+    load: async () => {
+      // An extra beside the videos, so a failure is not worth a message.
+      const list = await grabmux.getCollections().catch(() => null)
+      if (list) set({ list })
+    },
+    shown: null,
+    name: '',
+    chosen: new Set(),
+    words: '',
+    showFor: (item) => open({ step: 'video', item }),
+    showCollections: () => open({ step: 'all' }),
+    showOne: (id) => {
+      const { items } = useHistoryStore.getState()
+      const chosen = new Set(items?.flatMap((item) => (isIn(item, id) ? item.id : [])))
+      open({ step: 'one', id })
+      set({ chosen, name: get().list.find((one) => one.id === id)?.name ?? '' })
+    },
+    closeCollections: () => open(null),
+    type: (change) => set(change),
+    toggle: (videoId) => {
+      const chosen = new Set(get().chosen)
+      if (!chosen.delete(videoId)) chosen.add(videoId)
+      set({ chosen })
+    },
+    make: async () => {
+      const { name, shown } = get()
+      if (name.trim() === '' || !shown) return
+      const videos = shown.step === 'video' ? [shown.item.id] : []
+      if (!(await change({ do: 'add', name, videos })) || get().shown !== shown) return
+      set({ name: '' })
+      // The next thing is to choose what is in it.
+      const made = get().list.find((one) => plain(one.name) === plain(name))
+      if (made && shown.step === 'all') get().showOne(made.id)
+    },
+    move: (by) => withOne(async (id) => void (await change({ do: 'move', id, by }))),
+    removeCollection: () =>
+      withOne(async (id) => {
+        if (!(await change({ do: 'remove', id }))) return
+        const { view, changeView } = useHistoryStore.getState()
+        if (view.collection === id) changeView({ collection: null })
+        open(get().list.length > 0 ? { step: 'all' } : null)
+      }),
+    saveCollection: () =>
+      withOne(async (id) => {
+        const { name, chosen, list } = get()
+        const items = useHistoryStore.getState().items ?? []
+        const add = items.flatMap((item) => (chosen.has(item.id) && !isIn(item, id) ? item.id : []))
+        const takeOut = items.flatMap((item) =>
+          !chosen.has(item.id) && isIn(item, id) ? item.id : [],
+        )
+        const isRenamed = list.some((one) => one.id === id && one.name !== name.trim())
+        if (isRenamed && !(await change({ do: 'rename', id, name }))) return
+        if (add.length + takeOut.length > 0 && !(await change({ do: 'put', id, add, takeOut }))) {
+          return
+        }
+        open(null)
+      }),
+  }
+})
+
+// They come and go with the saved videos, also when a copy of another device was added.
+useHistoryStore.subscribe(({ items }, before) => {
+  if (items && items !== before.items) void useCollectionStore.getState().load()
+})
+
+/** Puts a video into a collection, or takes it out. */
+async function put(item: SavedVideo, id: number, isWanted: boolean): Promise<void> {
+  const [add, takeOut] = isWanted ? [[item.id], []] : [[], [item.id]]
+  // Seen at once, because the answer can take a moment with many files.
+  const others = item.collections?.filter((one) => one !== id) ?? []
+  const collections = isWanted ? [...others, id] : others
+  useHistoryStore.setState(({ items }) => ({
+    items: items && items.map((one) => (one.id === item.id ? { ...one, collections } : one)),
+  }))
+  try {
+    await grabmux.changeCollections({ do: 'put', id, add, takeOut })
+    await useHistoryStore.getState().load()
+  } catch {
+    await useHistoryStore.getState().load()
+    useCollectionStore.setState({ problem: FAILED })
+  }
+}
+
+/** The line above the saved videos. Null before there is a collection. */
+export function useCollectionLine() {
+  const { list, showCollections } = useCollectionStore()
+  const { view, changeView } = useHistoryStore()
+  if (list.length === 0) return null
+  return {
+    choices: [
+      { value: 'all', label: 'Everything' },
+      ...list.map(({ id, name }) => ({ value: `${id}`, label: name })),
+    ],
+    chosen: `${view.collection ?? 'all'}`,
+    choose: (value: string) =>
+      changeView({ collection: value === 'all' ? null : Number(value), place: 'all' }),
+    edit: showCollections,
+  }
+}
+
+const inIt = (items: readonly SavedVideo[], id: number) => items.filter((item) => isIn(item, id))
+
+/** The collections with how many videos they have, and which of them have the video that is open. */
+export function useCollectionList() {
+  const { list, name, shown, problem, type, make } = useCollectionStore()
+  const items = useHistoryStore((state) => state.items) ?? []
+  const asked = shown?.step === 'video' ? shown.item.id : null
+  const item = items.find(({ id }) => id === asked)
+  return {
+    rows: list.map((one) => {
+      const isChosen = item !== undefined && isIn(item, one.id)
+      return {
+        ...one,
+        count: countVideos(inIt(items, one.id).length),
+        isChosen,
+        toggle: () => void (item && put(item, one.id, !isChosen)),
+      }
+    }),
+    name,
+    nameLength: COLLECTION_NAME_LENGTH,
+    typeName: (name: string) => type({ name }),
+    /** Null when there is room for no more. */
+    make: list.length < MOST_COLLECTIONS ? () => void make() : null,
+    canMake: name.trim() !== '',
+    full: `You have ${MOST_COLLECTIONS} collections. That is the most.`,
+    problem,
+  }
+}
+
+/** One collection: its name, its place and its videos. */
+export function useCollection(id: number) {
+  const { list, name, chosen, words, problem, type, toggle, move, ...store } = useCollectionStore()
+  const items = useHistoryStore((state) => state.items) ?? []
+  const hasWords = titleHas(words)
+  const place = list.findIndex((one) => one.id === id)
+  const isTaken = list.some((one) => one.id !== id && plain(one.name) === plain(name))
+  return {
+    title: list[place]?.name ?? '',
+    name,
+    nameLength: COLLECTION_NAME_LENGTH,
+    typeName: (name: string) => type({ name }),
+    words,
+    typeWords: (words: string) => type({ words }),
+    videos: items.filter(({ title }) => hasWords(title)),
+    hasVideos: items.length > 0,
+    chosen,
+    toggle,
+    problem: isTaken ? NAME_TAKEN : problem,
+    canSave: name.trim() !== '' && !isTaken,
+    save: () => void store.saveCollection(),
+    size: `${countVideos(chosen.size)} chosen`,
+    up: place > 0 ? () => void move(-1) : null,
+    down: place < list.length - 1 ? () => void move(1) : null,
+    remove: () => void store.removeCollection(),
+  }
+}

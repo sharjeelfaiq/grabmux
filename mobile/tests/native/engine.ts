@@ -22,10 +22,15 @@ export const phone = {
   /** Chosen folders by address. */
   folders: new Map<string, { path: string; name: string; freeBytes: number | null }>(),
   freeBytes: 50e9,
-  notices: [] as { title: string; body: string; page: string }[],
+  notices: [] as { title: string; body: string; page: string; sound: string | null }[],
+  /** Those without a notification, because the app was in front. */
+  sounds: [] as string[],
+  isInNoticeSettings: false,
+  alarmSound: null as string | null,
   /** Whether the connection costs data. Told only while the app watches it. */
   connection: 'free' as 'free' | 'costs-data' | 'none',
   isWatchingConnection: false,
+  isWatchingHeadphones: false,
   connect(connection: 'free' | 'costs-data' | 'none') {
     phone.connection = connection
     if (phone.isWatchingConnection) events.emit('onConnection', { connection })
@@ -38,8 +43,9 @@ export const phone = {
   waiting: null as string | null,
   /** Which way the app goes to the internet, and what a site answers. */
   way: null as object | null,
-  reached: 'yes' as 'yes' | 'proxy-login',
+  reached: 'yes' as 'yes' | 'no' | 'proxy-login',
   isWoken: false,
+  lastEnd: null as { at: number; by: 'system' | 'crash' | 'unknown' } | null,
   canStartOnTime: true,
   opened: [] as string[],
   shared: [] as string[],
@@ -54,6 +60,10 @@ export const phone = {
   savingFails: null as string | null,
   hasEngine: fs.existsSync(join(host, 'libgrabmux_ffmpeg.so')),
   send: (event: string, message?: unknown) => events.emit(event, message),
+  /** Android has ended the app, so nobody listens any more. */
+  endApp: () => void events.removeAllListeners(),
+  /** Where a saved file is on this computer. */
+  pathOf: (uri: string): string => saved.get(uri) ?? uri,
 }
 
 const fail = (code: string, path: string) => new Error(`${code} (${path})`)
@@ -162,6 +172,10 @@ const engine = {
   move: async (from: string, to: string) => fs.renameSync(from, to),
   copy: async (from: string, to: string) => fs.copyFileSync(from, to),
   remove: async (path: string) => fs.rmSync(path, { recursive: true, force: true }),
+  sizeNow: (path: string) => fs.statSync(path, { throwIfNoEntry: false })?.size ?? null,
+  moveNow: (from: string, to: string) => fs.renameSync(from, to),
+  copyNow: (from: string, to: string) => fs.copyFileSync(from, to),
+  removeNow: (path: string) => fs.rmSync(path, { force: true }),
   cut: async (path: string, bytes: number) => fs.truncateSync(path, bytes),
   freeBytes: () => Promise.resolve(phone.freeBytes),
   sha256: async (path: string) => createHash('sha256').update(fs.readFileSync(path)).digest('hex'),
@@ -219,6 +233,26 @@ const engine = {
     await this.takeBack(uri)
     return 'deleted'
   },
+  async renameSaved(uri: string, _savedAt: number, name: string) {
+    const file = saved.get(uri)
+    if (!file || !fs.existsSync(file)) return { state: 'missing' }
+    if (phone.savingFails) return { state: 'refused' }
+    const [stem, ending] = [basename(name, extname(name)), extname(name)]
+    let target = join(dirname(file), name)
+    for (let i = 1; fs.existsSync(target); i++) {
+      target = join(dirname(file), `${stem} (${i})${ending}`)
+    }
+    fs.renameSync(file, target)
+    saved.set(uri, target)
+    return { state: 'renamed', uri, name: basename(target) }
+  },
+  savedBeside: async (uri: string, start: string) => {
+    const folder = dirname(saved.get(uri) ?? '')
+    return [...saved.entries()]
+      .filter(([other, path]) => other !== uri && dirname(path) === folder)
+      .map(([uri, path]) => ({ uri, name: basename(path) }))
+      .filter(({ name }) => name.startsWith(start))
+  },
   async describeFolder(folder: string) {
     const found = phone.folders.get(folder)
     return found
@@ -229,7 +263,15 @@ const engine = {
   shareVideo: async (uri: string, type: string) => void phone.shared.push(`${uri} ${type}`),
   showFolder: async (folder: string | null) => void phone.opened.push(folder ?? 'Downloads'),
   pickFolder: async () => phone.picks.shift() ?? null,
-  pickFile: async () => phone.picks.shift() ?? null,
+  pickFile: async () => {
+    const file = phone.picks.shift()
+    if (!file) return null
+    const path = `${file}-copy`
+    fs.copyFileSync(file, path)
+    const uri = `content://com.android.externalstorage.documents/document/primary%3ADownload%2F${basename(file)}`
+    saved.set(uri, file)
+    return { path, uri, name: basename(file) }
+  },
   pickText: async () => {
     const text = phone.picks.shift()
     return text ? { name: 'kites.txt', text } : null
@@ -252,7 +294,12 @@ const engine = {
   updateWork: async (title: string, text: string, percent: number | null) =>
     void phone.work.push({ title, text, percent }),
   endWork: async () => void (phone.isWorking = false),
-  setAlarm: async (at: number | null) => void (phone.alarmAt = at),
+  setAlarm: async (
+    ...[at, , , , sound]: [number | null, string, string, string, string | null]
+  ) => {
+    phone.alarmAt = at
+    phone.alarmSound = sound
+  },
   setReminder: async (at: number | null, title: string) =>
     void (phone.reminder = at === null ? null : { at, title }),
   showWaiting: async (text: string | null) => void (phone.waiting = text),
@@ -269,10 +316,16 @@ const engine = {
   systemProxy: async () => null,
   reach: async () => phone.reached,
   isWoken: () => phone.isWoken,
+  lastEnd: async () => phone.lastEnd,
   canStartOnTime: async () => phone.canStartOnTime,
   askToStartOnTime: async () => void (phone.canStartOnTime = true),
-  notify: async (title: string, body: string, page: string) =>
-    void phone.notices.push({ title, body, page }),
+  notify: async (title: string, body: string, page: string, sound: string | null) =>
+    void phone.notices.push({ title, body, page, sound }),
+  openNoticeSettings: async () => void (phone.isInNoticeSettings = true),
+  playSound: async (sound: string) => void phone.sounds.push(sound),
+  async watchHeadphones(isWanted: boolean) {
+    phone.isWatchingHeadphones = isWanted
+  },
   async watchConnection(isWanted: boolean) {
     phone.isWatchingConnection = isWanted
     if (isWanted) events.emit('onConnection', { connection: phone.connection })

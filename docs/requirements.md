@@ -87,6 +87,14 @@ is left out.
 | F47 | Failed downloads stay in the history with their reason and log, until the video is saved or the entry removed | GM-239                                     |
 | F48 | Save a video from a terminal, on Windows                                                                      | GM-268                                     |
 | F49 | Let an AI app read, save and stop videos through MCP, on Windows and only if the user allows it               | GM-269                                     |
+| F50 | Watch the saved videos one after the other inside Grabmux                                                     | GM-267                                     |
+| F51 | Keep working in the background, on Windows with an icon beside the clock and a question when closing          | GM-273 to GM-275                           |
+| F53 | Save the new videos of a kept playlist or channel by itself, once a day or once a week                        | GM-282                                     |
+| F54 | Send saved videos between the phone and the PC, in both directions                                            | GM-283                                     |
+| F55 | Read what is said in a video, search it, copy it and save it as a text                                        | GM-284                                     |
+| F56 | Sort saved videos into collections of one's own, and see, search and watch only one of them                   | GM-285                                     |
+| F57 | Play saved sound inside Grabmux, also with the screen off                                                     | GM-286                                     |
+| F58 | Give a video a name of its own, before it is saved and afterwards                                             | GM-334                                     |
 
 These rules hold for all of them:
 
@@ -98,7 +106,7 @@ These rules hold for all of them:
 
 What stays out: copy-protected (DRM), private, members-only, rented and purchased videos, ways around
 a bot check or a country block, cookies read from browsers, passwords of accounts, telemetry and
-accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which yt-dlp does not save.
+accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, except those of stories (GM-324).
 
 ### The terminal
 
@@ -153,6 +161,33 @@ start a program there. They are off at first, and the user allows them in Settin
   language counts. In the queue and in lists, each video is looked at when its turn comes.
 - A language that is missing never stops a video. The app names it, and says whether the video does not have it or the
   site was asked too often. Grabmux does not try again by itself.
+
+### The text of a video
+
+- What is said can be read before a video is saved, and later in its menu under Saved and while watching it. It is made from the
+  subtitles or automatic captions that the site has. Nothing is recognised from the sound.
+- It stands in paragraphs with their times. A new one begins after a silence of four seconds, or with the next sentence once there
+  are enough words. Automatic captions often have no sentences, so there a paragraph also ends by its length.
+- It begins with a language from Settings, or else with the one that is spoken, where real subtitles come before automatic
+  captions. The other languages can be chosen, and automatic captions are marked.
+- A search shows only the paragraphs with these words. Copying and saving take what is shown then.
+- A press on a time plays the saved video from there. A part, a video that was split and one without its sponsor parts have other
+  times, so there the times are only shown.
+- The text stays in memory until Grabmux is closed or six others were read. It goes nowhere unless the user copies or saves it, or
+  asks for it in an AI app.
+- The terminal prints it with `--text`, and AI apps have the tool `read_text`.
+
+### Collections
+
+- A collection is a list with a name in Grabmux. The files stay where they are, and a video can be in several.
+- A video goes into one from its menu, and many go at once from the collection itself. The first one is made there too, so nobody
+  who does not want collections sees more than one entry in a menu.
+- Once there is one, their names stand on one line above the saved videos. A press shows only that one, also while searching and
+  watching.
+- They can be renamed and moved. Removing one keeps its videos and files. Two cannot have the same name, and 100 is the most.
+- A list that the user keeps can put its new videos into one. That counts for videos that join the queue after it was chosen.
+- They move to another device in the copy, and join those with the same name there. A video that was taken out of the list and
+  comes back is in its collections again.
 
 ### Languages of the sound
 
@@ -316,12 +351,28 @@ start a program there. They are off at first, and the user allows them in Settin
 - If a video lacks something, the panel says what is used instead. For a video that is read later, the entry in the
   history says it.
 
+### In the background
+
+- While its window is open or hidden, the Windows app has an icon in the notification area. Windows 11 puts it with the hidden
+  icons, and the user can move it out of there.
+- Minimising takes the window off the taskbar, and only the icon is left. The first time, a notification says where it is.
+- A click on the icon, starting Grabmux again, a link from another program and a click on a notification bring the window back
+  as it was. The icon says what is being saved, how far it is and what waits. Its menu opens Grabmux, starts what waits and exits.
+- The close button asks: Keep running, Exit or Cancel. The answer can count for every next time, and Settings, App, Close button
+  changes it. Exit always asks while something is being saved, in the same question.
+- The hidden app does everything that the open one does: downloads, the queue, recordings, planned streams and a chosen start
+  time. The PC stays awake only while there is work. A saved video that is being watched is paused.
+- Shutting down Windows, an update and the menu of the icon do not bring up the question, unless a download would be lost.
+- Grabmux does not start with Windows by itself.
+- On Android a service with a notification does the same since GM-102, see
+  [android/requirements.md](android/requirements.md). There is no close button to ask about.
+
 ### A time for the queue
 
 - "Start later" beside "Start queue" sets a time at which all waiting videos start, within the next 24 hours, and if wanted another
   one at which the queue pauses. Page Home shows it, and it can be changed or taken back.
 - It counts once. The user sets a new time for the next night.
-- On Windows, Grabmux must stay open and the PC switched on, and the app says so. The PC is kept awake until then only if the user
+- On Windows, Grabmux must keep running, also with a hidden window, and the PC must be on. The app says so. The PC is kept awake until then only if the user
   ticks that.
 - If the PC was asleep or Grabmux was closed at that time, nothing starts by itself later. Grabmux says so and offers to
   start now. A delay of up to five minutes is accepted.
@@ -425,7 +476,22 @@ start a program there. They are off at first, and the user allows them in Settin
 - The date of a file is the day of the download, or the day the video was published if the user wants
   that. What a site does not tell is left out.
 - Names are cut to what Windows and Android accept, and a second file with the same name gets a number.
-  Files that were saved before are never renamed or moved.
+  A change here never renames or moves files that were saved before.
+
+### A name of its own for a video
+
+- For one video, Options has Name with a field that begins with the title of the site. For sound, "Title and artist" is
+  this field. A list, a preset and a post with several videos have none.
+- The name is used for the file, for the entry in Saved and the queue, and for the title inside the file. The pattern of Settings for channel,
+  date and ID still counts, and the finished name of the file stands below the field.
+- What Windows or Android refuse in a name is left out, and a long one is shortened. An empty field means the title of the site.
+- Saved has "Change name". It changes the entry, the file and the files that Grabmux saved beside it, or nothing at all. If a
+  name is taken, the file gets a number, and those beside it get the same one. A video in several files by chapter keeps the
+  names of the chapters, and only its entry changes.
+- Only a file that Grabmux saved is changed, with the same check as before it is deleted. If it is missing, open in
+  another program or in a folder that cannot be changed, the message says so.
+- Grabmux knows a video by its site and its ID, so "saved before", kept lists and "Download again" do not depend on the
+  name. The search finds it by both.
 
 ### Filter and order
 
@@ -510,19 +576,80 @@ replaced whenever YouTube changes.
 
 Every failure shows a plain message, one next step and the log.
 
-| Problem                                           | What Grabmux does                                                                                                                  |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| YouTube asks for proof that the user is not a bot | Stops, also the queue, and looks for an engine update. It never retries by itself. What it suggests is [below](#after-a-bot-check) |
-| Private, removed, members-only, paid or blocked   | Says which. The queue goes on with the next video                                                                                  |
-| Copy-protected (DRM)                              | Says that Grabmux does not save it, and never tries to                                                                             |
-| A video cannot be read after a change at YouTube  | Offers the engine update, then tries once more                                                                                     |
-| The network drops                                 | Retries 3 times with growing delays, then keeps the partial file                                                                   |
-| The proxy does not answer or refuses the password | Says so, and names the place in Settings. It never tries without the proxy                                                         |
-| The drive is full or the folder cannot be used    | Pauses, and asks for free space or another folder                                                                                  |
-| The merge or the check fails                      | Keeps both streams and offers to merge again without downloading                                                                   |
+| Problem                                                                      | What Grabmux does                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| YouTube asks for proof that the user is not a bot                            | Stops, also the queue, and looks for an engine update. It never retries by itself. What it suggests is [below](#after-a-bot-check)                                                                                                                    |
+| Private, removed, members-only, paid or blocked                              | Says which. The queue goes on with the next video                                                                                                                                                                                                     |
+| Copy-protected (DRM)                                                         | Says that Grabmux does not save it, and never tries to                                                                                                                                                                                                |
+| A video cannot be read after a change at YouTube                             | Offers the engine update, then tries once more                                                                                                                                                                                                        |
+| The internet is lost                                                         | Retries 3 times with growing delays. Then the download waits in the queue and goes on by itself, see [below](#while-the-internet-is-gone)                                                                                                             |
+| The site answers with an error of its own, or breaks off while others answer | Keeps the partial file and goes on with the next video. After three in a row it asks that site nothing more until the user starts the queue again                                                                                                     |
+| The proxy does not answer or refuses the password                            | Says so, and names the place in Settings. It never tries without the proxy                                                                                                                                                                            |
+| yt-dlp or FFmpeg hangs, or Android ends it                                   | Ends it after ten minutes without a word and without a growing file, longer if the files are large, and tries once more. After the second time it names the video as not saved, and the queue goes on. A recording of a live stream has its own rules |
+| The drive is full or the folder cannot be used                               | Pauses, and asks for free space or another folder                                                                                                                                                                                                     |
+| The merge or the check fails                                                 | Keeps both streams and offers to merge again without downloading                                                                                                                                                                                      |
 
 Grabmux must never claim to avoid the bot check, because YouTube applies it on its own
 servers.
+
+### While the internet is gone
+
+Since GM-287, a lost connection is no failure of a video:
+
+- The download keeps its partial file and waits in the queue, also one that was started outside the queue. One notice
+  says that the downloads wait. Nothing else is started.
+- Grabmux looks at once whether the internet is there, then after 5, 10, 20, 30 and 60 seconds and after that once a minute. It
+  also looks when the PC wakes up and when the phone app comes to the front. It asks GitHub for a tiny page, and YouTube
+  only if GitHub does not answer.
+- When the internet is back, the download goes on where it stopped. The user has to do nothing.
+- If a video fails three times in a row although the internet is there, it counts as failed, and the next one follows.
+- The device is kept awake for at most an hour for this. Then it may sleep.
+- A live recording does not wait, because later the stream would be another one. What was recorded is kept.
+- A bot check is something else. It still stops the queue, and nothing is tried again by itself.
+
+### When Grabmux was stopped
+
+Since GM-287, Grabmux says so when it did not end in the usual way while it was saving something, for example
+after a power cut, a crash or because Android needed the memory:
+
+- One notice says when it was stopped. "Continue all" goes on with the download, the queue and a recording that was
+  cut off. Nothing starts before that. Videos that only waited in the queue stay there.
+- Android 11 and later tell who ended the app. If it was the system, the notice has short steps for the maker
+  of this phone and opens the settings for Grabmux. The steps follow
+  [Don't kill my app](https://dontkillmyapp.com), read on 2026-12-27.
+- A finished file that was not in the history yet is added to it, so it is not saved a second time.
+- After Grabmux was closed in the usual way, there is no notice.
+
+### Errors that nobody expected
+
+Since GM-287, an error in Grabmux itself does not leave an empty window or close the app without a word:
+
+- A page with an error is replaced by a calm one with "Open again", "Copy report" and the form for reports. Downloads
+  go on behind it. On Windows, a window that crashed comes back by itself, up to three times within a minute.
+- An error in the code behind the window on Windows asks once whether to open Grabmux again.
+- The last 10 errors stay in a small file on the device: the time, the version, the kind of error and the places in the
+  code, also those of Android's part of the app. Links, folders and everything in quotation marks are left out, and
+  nothing is sent. "Downloads and errors" in Settings, under Help, copies them.
+- The same place says how the last 100 downloads ended: saved, refused by the site, stopped by the connection or the
+  device, or failed because of Grabmux. Only the kind of end is kept, nothing about the video, and it goes into the copied
+  report. A reason that nobody has sorted counts as a fault of Grabmux.
+
+### When the history and settings are damaged
+
+Since GM-287, Grabmux checks the file with the history, the queue and the settings at each start:
+
+- Once a week it makes a good copy beside it and keeps the newest two. "Clear history" clears the copies too. A single
+  video that was taken off the list can stay in them for up to two weeks.
+- If the file is damaged, empty or of another program, Grabmux asks whether to use the last good copy, with its date and
+  its number of videos, or to start with empty lists. At most seven days are missing in a copy.
+- The damaged file stays beside the new one as `grabmux-damaged.db` until the history is cleared. Saved videos are never touched.
+
+### When a helper program is missing or damaged
+
+Since GM-287, Grabmux looks before each video whether yt-dlp, Deno (QuickJS on the phone) and FFmpeg are still as it left
+them. A missing or damaged yt-dlp or Deno is put back from the copy that came with the app, without a new start. If it
+goes away in the middle of a video, that video is tried once more after the repair. What cannot be repaired is named,
+like "The program ffmpeg is missing or was changed", with the likely reason.
 
 ### After a bot check
 
@@ -534,7 +661,7 @@ and their video safe (GM-249):
 - The main button is "Keep it and remind me later". The video waits in the queue, and Grabmux tells the
   user four hours later, or at 9 in the morning in place of the night. If the queue stopped, the button
   is "Remind me later". The site is asked nothing before the user presses "Try again". On Windows,
-  Grabmux has to be open for the notification. Otherwise the page shows it at the next start.
+  Grabmux has to be open for the notification. Otherwise it comes at the next start, once.
 - To try now, it names one step: another connection like the hotspot of a phone, with a word about
   mobile data. A VPN and the optional sign-in with a spare account are under "Other things to try".
   Lists have no sign-in there, because they are always read as a guest. It says that nothing of this is
@@ -653,7 +780,7 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 - "Keep this list" puts a playlist or a part of a channel on the page Home, with its quality and the
   name of its folder inside the save folder. What the list has at that moment does not count as new.
 - "Look for new videos" asks YouTube for one list or for all, one after the other. Grabmux never looks
-  by itself, because more requests make a block more likely.
+  by itself, unless the user wants that for a list. More requests make a block more likely.
 - What was found is shown with ticks and without asking again. Nothing is saved without a press. A new
   video counts as new until it is saved, goes to the queue or is left out with "Do not show these
   again".
@@ -663,6 +790,68 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 - A bot check, a lost connection or a full drive ends the look, and the user can go on from there. A
   list that has another problem is marked, and the look goes on with the next one.
 - Changing or removing a list touches no files.
+
+### New videos that are saved by themselves
+
+- Each kept list has a switch "Save new videos by itself", which is off at first. Grabmux then looks once a day or
+  once a week at the chosen time, and "Check now" looks at once. The quality and the folder are those of the list.
+- Switching it on makes one look, which finds out what is old. Only what comes after that is saved by itself.
+- With more than 10 new videos at once, nothing is saved. Grabmux tells the user, and does not look into this list again until they
+  were saved or left out.
+- All followed lists together save at most 30 videos and 20 GB a day. What does not fit any more waits in the queue
+  for the user, or is found again the next day.
+- An optional sign-in is never used for this, so only videos that everyone can see are saved.
+- The new videos go through the queue, so its rules for the connection, the free space, the speed and the time of its
+  start count.
+- After a bot check, Grabmux stops looking on that site, says so, and never tries again by itself. It goes on after
+  the user has checked one of its lists and the site has answered.
+- Without a connection that may be used, it looks again after an hour. A list that cannot be read has to wait for its
+  next time.
+- On Windows, Grabmux has to be open, also with a hidden window. A look that was missed is made up for once, when
+  Grabmux is opened. It does not keep the PC awake for this.
+- One notification says how many new videos were saved. Pausing keeps the place in the list, so what came meanwhile
+  is saved later. Nothing is deleted because it is gone from the list.
+
+### Listening to saved sound
+
+- A press on a saved sound file plays it in Grabmux. A line at the bottom has its title, pause and close. A press on it opens
+  the large view with the cover, the position, back and forward by 15 seconds, the speed and the ones before and after.
+- "Listen only" in the menu of a saved video and in the options while watching plays it without its picture. While watching, it
+  goes on from the same moment.
+- All saved sound plays one after the other in the order of the page Saved, or mixed. While a collection is open, only what is
+  in it plays, with the sound of its videos. A video outside a collection is heard alone.
+- It goes on in other apps, with the window hidden and with the screen of the phone off. The lock screen, headphones and the
+  media keys of a keyboard control it.
+- Grabmux remembers the place in a recording of 10 minutes or more, every 15 seconds and when it is paused. In the first and
+  last 30 seconds there is nothing to remember. The place stays on this device and is not in the copy for another one. Grabmux
+  does not record what was heard, when or how often.
+- It pauses by itself after 15, 30 or 60 minutes, or when the one that plays ends.
+- It pauses when headphones are pulled out, and when a saved video is watched. On Android it also pauses for a call and for
+  another app that plays something, and goes on after the call. Windows tells no app about calls or other players. It makes
+  other programs quieter during a call itself, as its sound settings say.
+- Downloads go on meanwhile. The sounds of Grabmux are left out while something is heard, and its messages come without one.
+- A file that is gone or cannot be played is left out, and the large view says so. If the user has pressed exactly this one, it
+  opens in another app.
+
+### Sending between the phone and the PC
+
+- "Send to phone" on Windows and "Send to PC" on the phone stand under Saved and in the menu of each saved video. Up to
+  100 videos go together, and both devices can send at the same time. "Only receive" sends nothing.
+- The videos go straight from one device to the other in the home network. No server and no account is involved, and no
+  other video of the user is offered.
+- The PC shows a code, and the camera app of the phone opens it in Grabmux. So Grabmux needs no permission for the camera.
+- The phone asks before it connects to a PC that it does not know, because any website can open such an address.
+- The first time, both devices show the same six digits, and both users have to say that they are the same. After that the two
+  know each other, and the phone finds the PC without the code while sending is open on both.
+- Whoever gets videos sees their names and sizes first, and nothing is saved without a yes.
+- It shows the progress and can be stopped. After a lost connection it goes on where it was. At the end the checksum of each
+  file has to be the same on both sides. If not, nothing is saved.
+- With a video come its picture and its entry in the history, and every video, sound or picture that this entry has.
+  Separate files with subtitles or a description stay where they are.
+- What arrives goes into the save folder and never replaces a file.
+- Settings, Lists (on the phone: App) shows the paired devices and can remove each one.
+- If the other device does not answer, one sentence names what may be the reason: another network, a guest network, or the
+  firewall of Windows.
 
 ## Acceptance tests
 

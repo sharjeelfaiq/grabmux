@@ -19,8 +19,11 @@ export class JobLog {
   }
 
   write(line: string): void {
-    if (!this.failed && !this.stream.writableEnded)
-      this.stream.write(`${hidePrivateText(line, this.words)}\n`)
+    if (this.isOpen) this.stream.write(`${hidePrivateText(line, this.words)}\n`)
+  }
+
+  get isOpen(): boolean {
+    return !this.failed && !this.stream.writableEnded
   }
 
   close(): Promise<void> {

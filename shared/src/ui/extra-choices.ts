@@ -9,8 +9,8 @@ import { SUBTITLE_FORMATS } from './subtitle-choices'
 /** Only small files are saved. A stream that runs is always recorded. */
 export const isAlone = (
   { isWithoutVideo }: Pick<Choices, 'isWithoutVideo'>,
-  video?: Pick<Video, 'isLive'> | null,
-): boolean => isWithoutVideo && !video?.isLive
+  video?: Pick<Video, 'isLive' | 'isPhoto'> | null,
+): boolean => isWithoutVideo && !video?.isLive && !video?.isPhoto
 
 /** No small file is chosen, or the video does not have it. */
 export const hasNothing = ({ extras, languages }: Pick<Choices, 'extras' | 'languages'>): boolean =>
@@ -68,8 +68,8 @@ export function extraChoices({ choices, video, isOnlySound, isPhone }: ExtrasFor
       ? null
       : names.length === 0
         ? video && !hasSubtitles
-          ? `This ${main} has no subtitles. Choose something else under More choices, or save the ${main}.`
-          : `Nothing is chosen yet. Choose something under ${video ? 'Subtitles or More choices' : 'Also save'}, or save the ${main}.`
+          ? `This ${main} has no subtitles. Choose something else under Options, or save the ${main}.`
+          : `Nothing is chosen yet. Choose something under ${video ? 'Options' : 'Also save'}, or save the ${main}.`
         : `Grabmux saves only the ${listed(names)}, without the ${main}.`,
     /** Back from there. */
     withVideo: { name: `Save the ${main} too`, choose: () => chooseWithoutVideo(false) },

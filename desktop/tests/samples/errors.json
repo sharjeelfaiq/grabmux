@@ -116,8 +116,18 @@
   },
   {
     "kind": "network",
+    "source": "how yt-dlp's own source says it on Android, where Python itself makes the connection",
+    "output": "ERROR: [download] Got error: Downloaded 2048 bytes, expected 22408 bytes. Giving up after 3 retries"
+  },
+  {
+    "kind": "network",
     "source": "recorded with a local server",
     "output": "ERROR: [download] Got error: HTTPConnection(host='127.0.0.1', port=9): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it. Giving up after 1 retries"
+  },
+  {
+    "kind": "server",
+    "source": "recorded with a local server, 2026-12-27",
+    "output": "ERROR: [download] Got error: HTTP Error 503: Service Unavailable. Giving up after 1 retries"
   },
   {
     "kind": "refused",
@@ -148,6 +158,36 @@
     "kind": "sign-in",
     "source": "yt-dlp code",
     "output": "ERROR: [instagram:story] kites: You need to log in to access this content. Use --cookies-from-browser or --cookies for the authentication"
+  },
+  {
+    "kind": "story-ended",
+    "source": "engines/read-stories.ts",
+    "output": "ERROR: [instagram:story] kites: This story has ended"
+  },
+  {
+    "kind": "account-check",
+    "source": "engines/read-stories.ts",
+    "output": "ERROR: [instagram:story] kites: Instagram wants a check of this account"
+  },
+  {
+    "kind": "private",
+    "source": "engines/read-stories.ts",
+    "output": "ERROR: [instagram:story] kites: This account is private"
+  },
+  {
+    "kind": "extraction",
+    "source": "engines/read-stories.ts",
+    "output": "ERROR: [instagram:story] kites: Unable to extract the stories from their page"
+  },
+  {
+    "kind": "server",
+    "source": "yt-dlp issue 17918",
+    "output": "ERROR: [instagram:story] kites: Unable to download webpage: HTTP Error 500: Internal Server Error"
+  },
+  {
+    "kind": "refused",
+    "source": "video/save-files.ts",
+    "output": "The site did not send the photo"
   },
   {
     "kind": "sign-in",

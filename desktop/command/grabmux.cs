@@ -19,6 +19,7 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 using System.Threading;
+using System.Web.Script.Serialization;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Grabmux for the terminal")]
@@ -32,6 +33,10 @@ static class Program {
   const int StartMs = 40000;
   /** Another Grabmux may be closing just now, so it is started again after this. */
   const int AgainMs = 8000;
+  /** A script allows no more than this. Without a wish, there is no end. */
+  static int longestMs = Int32.MaxValue;
+  /** Grabmux may clean up this long after that. */
+  const int LateMs = 5000;
   /** So long an AI app may ask nothing before this lets Grabmux go. */
   const int QuietMs = 5 * 60 * 1000;
 
@@ -40,7 +45,14 @@ static class Program {
   static Stream pipe;
   static Encoding usualEncoding;
   static bool isStopping;
+  static bool isTooLate;
+  /** There is one line of JSON, whatever happens. */
+  static bool isForPrograms;
+  static bool hasAnswered;
   static int progressLength;
+  static bool isForAi;
+  /** What Grabmux said beside its answers, like why it cannot start. */
+  static string lastSaid;
   /** Of an AI app. */
   static readonly object Asking = new object();
   static DateTime lastAsked;
@@ -54,10 +66,16 @@ static class Program {
       Stop();
     };
     try {
-      return args.Length == 1 && args[0] == "mcp" ? PassOn(args) : Ask(args);
+      if (args.Length == 1 && args[0] == "mcp") return PassOn(args);
+      isForPrograms = Array.IndexOf(args, "--json") >= 0;
+      WatchTheClock(args);
+      return Ask(args);
+    } catch (FileNotFoundException error) {
+      return Fail("not-there", error.Message);
+    } catch (TimeoutException error) {
+      return Fail("no-answer", error.Message);
     } catch (Exception error) {
-      if (!(error is IOException || error is UnauthorizedAccessException || error is TimeoutException)) throw;
-      return Fail(error.Message);
+      return isTooLate ? FailLate() : Fail("unknown", error.Message);
     } finally {
       Restore();
     }
@@ -70,11 +88,42 @@ static class Program {
   static int Ask(string[] args) {
     using (var connection = Connect()) {
       if (isStopping) return Stopped;
+      if (isTooLate) return FailLate();
       SayWhatWasTyped(connection, args);
       var code = Listen(connection);
       if (code >= 0) return code;
     }
-    return isStopping ? Stopped : Fail("Grabmux was closed before it was ready.");
+    if (isTooLate) return FailLate();
+    return isStopping ? Stopped : Fail("closed", "Grabmux was closed before it was ready.");
+  }
+
+  /** Grabmux says itself that a wrong number is wrong. */
+  static void WatchTheClock(string[] args) {
+    for (var place = 0; place < args.Length; place++) {
+      var text = args[place].StartsWith("--timeout=") ? args[place].Substring(10)
+        : args[place] == "--timeout" && place + 1 < args.Length ? args[place + 1] : "";
+      int seconds;
+      if (Int32.TryParse(text, out seconds) && seconds > 0 && seconds < 1000000) longestMs = seconds * 1000;
+    }
+    if (longestMs == Int32.MaxValue) return;
+    new Thread(delegate() {
+      Thread.Sleep(longestMs);
+      isTooLate = true;
+      try {
+        if (pipe != null) Send('t', "");
+      } catch (Exception) {
+        // It has just ended.
+      }
+      Thread.Sleep(LateMs);
+      // Grabmux does not answer any more.
+      var code = FailLate();
+      Restore();
+      Environment.Exit(code);
+    }) { IsBackground = true }.Start();
+  }
+
+  static int FailLate() {
+    return Fail("too-long", "It took longer than --timeout allows, so Grabmux has stopped it.");
   }
 
   static void SayWhatWasTyped(Stream connection, string[] args) {
@@ -104,8 +153,10 @@ static class Program {
    * started for a question, and may be closed between two of them.
    */
   static int PassOn(string[] args) {
-    if (!Console.IsInputRedirected) return Fail("AI apps start this by themselves. The help of Grabmux says how.");
+    if (!Console.IsInputRedirected) return Fail("wrong-use", "AI apps start this by themselves. The help of Grabmux says how.");
+    isForAi = true;
     new Thread(LetGoWhenQuiet) { IsBackground = true }.Start();
+    new Thread(Questions.Watch) { IsBackground = true }.Start();
     using (var questions = new StreamReader(Console.OpenStandardInput(), Utf8)) {
       string line;
       while ((line = questions.ReadLine()) != null) {
@@ -113,8 +164,16 @@ static class Program {
         lock (Asking) {
           lastAsked = DateTime.UtcNow;
           if (IsSent(line)) continue;
-          StartListening(args);
-          Send('i', line);
+          try {
+            StartListening(args);
+          } catch (Exception error) {
+            // The AI app hears it as the answer, and may ask again.
+            Questions.Add(line, null);
+            Questions.GiveUp(null, error.Message);
+            continue;
+          }
+          // If Grabmux closes at once, the other thread hears why, and answers with that.
+          IsSent(line);
         }
       }
     }
@@ -124,6 +183,7 @@ static class Program {
   static bool IsSent(string line) {
     if (pipe == null) return false;
     try {
+      Questions.Add(line, pipe);
       Send('i', line);
       return true;
     } catch (IOException) {
@@ -143,7 +203,11 @@ static class Program {
       } catch (Exception) {
         // Grabmux was closed, or it was let go here. The next question starts it again.
       }
-      lock (Asking) if (pipe == connection) pipe = null;
+      lock (Asking) {
+        if (pipe == connection) pipe = null;
+        Questions.GiveUp(connection, lastSaid ?? "Grabmux was closed before it had an answer. Ask again.");
+        lastSaid = null;
+      }
     }) { IsBackground = true }.Start();
   }
 
@@ -170,17 +234,17 @@ static class Program {
     var server = new NamedPipeServerStream("grabmux-" + id, PipeDirection.InOut, 1,
       PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, onlyMe);
     var waiting = server.BeginWaitForConnection(null, null);
-    for (var waited = 0; waited < StartMs && !isStopping; waited += AgainMs) {
+    for (var waited = 0; waited < StartMs && !isStopping && !isTooLate; waited += AgainMs) {
       Start("--terminal=" + id);
-      for (var part = 0; part < AgainMs && !isStopping; part += 100) {
+      for (var part = 0; part < AgainMs && !isStopping && !isTooLate; part += 100) {
         if (!waiting.AsyncWaitHandle.WaitOne(100)) continue;
         server.EndWaitForConnection(waiting);
         return server;
       }
     }
-    if (isStopping) return server;
+    if (isStopping || isTooLate) return server;
     throw new TimeoutException(
-      "Grabmux did not answer. If this terminal runs as administrator, use a normal one.");
+      "Grabmux did not answer. Look whether its window asks something. If this terminal runs as administrator, use a normal one.");
   }
 
   static void Start(string argument) {
@@ -232,6 +296,10 @@ static class Program {
         return;
       }
       ShowProgress("");
+      if (kind == 'o') hasAnswered = true;
+      if (kind == 'e' && isForAi) lastSaid = Utf8.GetString(text).Trim();
+      // An answer that comes too late was given already.
+      if (kind == 'o' && isForAi && !Questions.IsWanted(Utf8.GetString(text))) return;
       try {
         using (var output = kind == 'o' ? Console.OpenStandardOutput() : Console.OpenStandardError()) {
           output.Write(text, 0, text.Length);
@@ -259,9 +327,32 @@ static class Program {
     }
   }
 
-  static int Fail(string message) {
-    Show('e', Utf8.GetBytes(message + "\n"));
+  /** The kind is a short word for programs, and the message is for people. */
+  static int Fail(string kind, string message) {
+    lock (Writing) {
+      if (isForPrograms && !hasAnswered) {
+        var answer = new Dictionary<string, object> {
+          { "ok", false }, { "videos", new object[0] }, { "problem", kind }, { "message", message },
+        };
+        Print(ToJson(answer));
+      }
+      Show('e', Utf8.GetBytes(message + "\n"));
+    }
     return NotSaved;
+  }
+
+  /** Only plain letters, whatever Windows uses for text. */
+  public static string ToJson(object value) {
+    var text = new StringBuilder();
+    foreach (var one in new JavaScriptSerializer().Serialize(value)) {
+      if (one < 127) text.Append(one);
+      else text.Append("\\u").Append(((int)one).ToString("x4"));
+    }
+    return text.ToString();
+  }
+
+  public static void Print(string line) {
+    Show('o', Utf8.GetBytes(line + "\n"));
   }
 
   /** The terminal of Windows shows many letters only in this way. Another program gets the same. */
@@ -280,6 +371,88 @@ static class Program {
       if (usualEncoding != null) Console.OutputEncoding = usualEncoding;
     } catch (IOException) {
       // As above.
+    }
+  }
+}
+
+/**
+ * What an AI app has asked and not heard about yet. AI apps give up after about a minute and then
+ * wait for nothing any more, so each question gets an answer before that, also when Grabmux ends.
+ */
+static class Questions {
+  const int LongestMs = 49000;
+
+  class Question {
+    public object Id;
+    public string Method;
+    public DateTime At;
+    /** The Grabmux that was asked. */
+    public object Asked;
+  }
+
+  static readonly Dictionary<string, Question> Open = new Dictionary<string, Question>();
+
+  static Dictionary<string, object> Read(string line) {
+    try {
+      return new JavaScriptSerializer { MaxJsonLength = Int32.MaxValue }.DeserializeObject(line) as Dictionary<string, object>;
+    } catch (ArgumentException) {
+      return null;
+    } catch (InvalidOperationException) {
+      return null;
+    }
+  }
+
+  static string KeyOf(Dictionary<string, object> message) {
+    object id;
+    return message != null && message.TryGetValue("id", out id) && id != null ? Program.ToJson(id) : null;
+  }
+
+  public static void Add(string line, object asked) {
+    var message = Read(line);
+    var key = KeyOf(message);
+    if (key == null || !message.ContainsKey("method")) return;
+    var one = new Question {
+      Id = message["id"], Method = message["method"] as string, At = DateTime.UtcNow, Asked = asked,
+    };
+    lock (Open) Open[key] = one;
+  }
+
+  /** False for the answer to a question that has one already. */
+  public static bool IsWanted(string line) {
+    var message = Read(line);
+    var key = KeyOf(message);
+    if (key == null || message.ContainsKey("method")) return true;
+    lock (Open) return Open.Remove(key);
+  }
+
+  /** Answers everything that this Grabmux was asked. */
+  public static void GiveUp(object asked, string why) {
+    Answer(delegate(Question one) { return one.Asked == asked; }, why);
+  }
+
+  public static void Watch() {
+    while (true) {
+      Thread.Sleep(500);
+      var before = DateTime.UtcNow.AddMilliseconds(-LongestMs);
+      Answer(delegate(Question one) { return one.At < before; },
+        "Grabmux is still working on this. Ask again in a moment.");
+    }
+  }
+
+  static void Answer(Predicate<Question> isMeant, string why) {
+    var meant = new List<Question>();
+    lock (Open) foreach (var one in Open.Values) if (isMeant(one)) meant.Add(one);
+    foreach (var one in meant) {
+      var answer = new Dictionary<string, object> { { "jsonrpc", "2.0" }, { "id", one.Id } };
+      if (one.Method == "tools/call") {
+        var text = new Dictionary<string, object> { { "type", "text" }, { "text", why } };
+        answer["result"] = new Dictionary<string, object> {
+          { "resultType", "complete" }, { "content", new object[] { text } }, { "isError", true },
+        };
+      } else {
+        answer["error"] = new Dictionary<string, object> { { "code", -32000 }, { "message", why } };
+      }
+      Program.Print(Program.ToJson(answer));
     }
   }
 }

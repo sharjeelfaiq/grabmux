@@ -8,7 +8,22 @@ grabmux "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
 
 It does what the settings of Grabmux say, shows the title and the progress, and prints the path of the
 saved file. Put the link into quotation marks, because `&` means something else in a terminal.
-`grabmux --help` lists the options: a quality, only the sound, a preset and a folder.
+`grabmux --help` lists the options: a quality, only the sound, a preset, a folder and a name.
+
+`--name` gives the video another name than its title (GM-334). It is for one video, so a link to a post with several is refused:
+
+```powershell
+grabmux "https://www.youtube.com/watch?v=aqz-KE-bpKQ" --name "Rabbit for the talk"
+```
+
+With `--info` it says the title, the channel, the length and the qualities, and saves nothing (GM-281).
+
+With `--text` it prints what is said in the video, from its subtitles or automatic captions, and saves nothing (GM-284).
+`--language de` or `--language German` chooses another language than the one that is spoken:
+
+```powershell
+grabmux "https://www.youtube.com/watch?v=aqz-KE-bpKQ" --text > text.txt
+```
 
 ## Switching it on
 
@@ -30,7 +45,7 @@ This changes only the list of folders of this Windows user. Uninstalling Grabmux
 - A website that nobody tested needs the option `--untested-site`, and must not be switched off in Settings.
 - A video takes its turn after what is being saved already. If the window is open, it shows the video, and
   the user can stop it there. Videos that wait there without having been started keep waiting.
-- Lists, streams that are running and videos with a password need the window.
+- Lists, streams that are running and videos with a password need the window. [in-step.md](in-step.md) says why.
 
 ## For other programs
 
@@ -45,9 +60,16 @@ This changes only the list of folders of this Windows user. Uninstalling Grabmux
   }
   ```
 
+  With `--info`, each video has `title`, `channel`, `seconds`, `hasPicture`, `qualities` and `note` instead. With `--text`, it has
+  `title`, `language`, `isAutomatic`, `languages` and `paragraphs`, and each of those has `seconds` and `text`.
+
   Without success `ok` is `false`, `problem` is a short word such as `bot-check`, `private` or `network`, and
   `message` says it in a sentence. `videos` has what was saved before that.
 
+- There is always exactly one line with `--json`, also when Grabmux is missing, cannot start or is closed in the middle.
+  Then `problem` is `not-there`, `no-answer`, `cannot-start` or `closed`.
+- `--timeout 600` stops after 600 seconds, if the video is not finished, and deletes its unfinished files. Then `problem`
+  is `too-long`. Without it Grabmux waits as long as it takes, also for the videos before this one.
 - It ends with 0 when everything was saved, 1 when something was not, 2 when the command was wrong, and 130
   after Ctrl+C.
 
@@ -61,8 +83,9 @@ for it, read its answer or press Ctrl+C. So there is a second, very small progra
 2. If Grabmux is open, the new one hands this over to it and ends, as it does for a `grabmux://` address.
    Otherwise the new one does the work without a window, and ends afterwards. So there is always only one
    Grabmux that writes to the database and the save folder.
+   If the settings are damaged, Grabmux asks nothing in a window that nobody may see. It tells the terminal and ends.
 3. `desktop/src/main/terminal/` reads the options and writes the answers. `desktop/src/main/outside/` reads
    the video and puts it into the queue, with the same code as for the window.
 
 `npm run command` builds `grabmux.exe` with the C# compiler of the .NET Framework, which is a part of
-Windows. So it needs no other tools, and has about 15 KB. `npm run pack` and `npm run installer` do it too.
+Windows. So it needs no other tools, and has about 30 KB. `npm run pack` and `npm run installer` do it too.

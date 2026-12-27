@@ -2,6 +2,7 @@ import type { DetailsReply, Video } from '@shared/api'
 import { linkIn } from '@/backend/opened-link'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import type { ComponentType } from 'react'
+import { linkField } from './screens'
 
 // What such a page may do is tested in only-public.test.ts, and the rest in desktop/tests.
 let App: ComponentType
@@ -28,7 +29,7 @@ const video: Video = {
 }
 const TITLE = 'Grabmux has not been tested with films.example'
 const paste = async (link: string) => {
-  const field = screen.getByLabelText('Video link')
+  const field = await linkField()
   await act(async () => void (await fireEvent.changeText(field, link)))
   await act(async () => void (await fireEvent(field, 'submitEditing')))
 }

@@ -6,12 +6,13 @@ import { NEW_GUIDES, type Guide } from '@/content/new-guides'
 import { ANSWERS, GROUPS, PROBLEMS, textOf } from '@/content/problems'
 import { android, hasSites, isAndroidAhead, pageMetadata } from '@/lib/site'
 
-export const metadata = pageMetadata({
+const PAGE = {
   path: '/help',
   title: 'Help with Grabmux',
   description:
     'How to save your first video, choose the quality, use the queue and subtitles, continue a download, and what each message of Grabmux means.',
-})
+}
+export const metadata = pageMetadata(PAGE)
 
 /** What the published versions call a button or part, before and since GM-139. */
 const named = (before: string, since: string) =>
@@ -40,8 +41,11 @@ const PHONE: Guide = {
         far it is, and you can cancel it there.
       </li>
       <li>
-        Android 15 and newer allow about 6 hours of this a day while Grabmux is not on the screen.
-        After that, open Grabmux and choose “Continue”.
+        Android 15 and newer allow{' '}
+        <TextLink href="https://developer.android.com/develop/background-work/services/fgs/timeout">
+          about 6 hours of this a day
+        </TextLink>{' '}
+        while Grabmux is not on the screen. After that, open Grabmux and choose “Continue”.
       </li>
     </Bullets>
   ),
@@ -215,7 +219,7 @@ const GUIDES: Guide[] = [
 
 export default function HelpPage() {
   return (
-    <Page path="/help">
+    <Page {...PAGE}>
       <TextPage
         title="Help"
         intro={

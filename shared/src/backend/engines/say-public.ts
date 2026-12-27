@@ -26,7 +26,7 @@ def add_answer(owner, name, answer):
 
 
 def instagram():
-    from yt_dlp.extractor.instagram import InstagramBaseIE, InstagramStoryIE
+    from yt_dlp.extractor.instagram import InstagramBaseIE, InstagramStoryIE, _pk_to_id
 
     def answer(product):
         product = product[0] if isinstance(product, list) else product
@@ -37,26 +37,33 @@ def instagram():
         return not is_private if isinstance(is_private, bool) else None
     add_answer(InstagramBaseIE, '_extract_product', answer)
 
-    # Photos are left out of a story without a word, so they are counted here.
+    # yt-dlp leaves out the photos of a story without a word. This gives them back, each at its place.
     before = InstagramStoryIE._real_extract
 
     @functools.wraps(before)
     def wrapped(self, url):
-        photos = []
+        seen = []
         extract = self._extract_product
 
-        def count(*args, **kwargs):
+        def keep(*args, **kwargs):
             info = extract(*args, **kwargs)
-            if not info.get('formats'):
-                photos.append(info)
+            if not info.get('formats') and info.get('thumbnails'):
+                info['grabmux_photo'] = True
+                info['title'] = re.sub('^Video by ', 'Photo by ', info.get('title') or 'Photo')
+            seen.append(info)
             return info
-        self._extract_product = count
+        self._extract_product = keep
         try:
             info = before(self, url)
         finally:
             del self._extract_product
-        if isinstance(info, dict):
-            info['grabmux_photos'] = len(photos)
+        if info is None:
+            number = _pk_to_id(url.rstrip('/').rpartition('/')[2])
+            return next((one for one in seen if one.get('grabmux_photo') and one['id'] == number), None)
+        if info.get('_type') == 'playlist':
+            videos = {one['id']: one for one in info.get('entries') or []}
+            info['entries'] = [videos.get(one['id'], one) for one in seen
+                               if one['id'] in videos or one.get('grabmux_photo')]
         return info
     InstagramStoryIE._real_extract = wrapped
 

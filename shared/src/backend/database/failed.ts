@@ -2,10 +2,11 @@ import { z } from 'zod'
 import { failureSchema, type FailureKind } from '@shared/failures'
 import type { DownloadChoice } from '../downloads/job'
 import type { Database } from './database'
+import { clearGoodCopies } from './good-copies'
 import { letGoOfCopy } from './migrate'
 import { putBack, takeOut, type RemovedRow } from './removed-rows'
 import { savedSubtitles, toColumn } from './saved-subtitles'
-import { readVideoRows, videoColumns } from './video-rows'
+import { videoColumns, videoRowReader } from './video-rows'
 
 const rowSchema = z.object({
   ...videoColumns,
@@ -28,6 +29,7 @@ export interface FailedVideo extends DownloadChoice {
 
 /** Downloads that failed for good, each video once, with its last reason. */
 export class FailedStore {
+  private readonly read = videoRowReader(rowSchema)
   constructor(private readonly database: Database) {}
 
   /** The newest one first. */
@@ -35,7 +37,7 @@ export class FailedStore {
     const rows = this.database
       .prepare('SELECT * FROM failed_downloads ORDER BY failed_at DESC, id DESC')
       .all()
-    return readVideoRows(rowSchema, rows).map(({ failed_at: failedAt, ...item }) => ({
+    return this.read(rows).map(({ failed_at: failedAt, ...item }) => ({
       ...item,
       failedAt,
     }))
@@ -66,6 +68,7 @@ export class FailedStore {
   remove(id?: number): RemovedRow[] {
     const rows = takeOut(this.database, 'failed_downloads', id)
     letGoOfCopy(this.database)
+    if (id === undefined) clearGoodCopies(this.database)
     return rows
   }
 

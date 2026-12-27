@@ -11,6 +11,19 @@ interface AppPictureProps {
 const PHONE = '(max-width: 767px)'
 const DARK = '(prefers-color-scheme: dark)'
 
+interface SourceProps {
+  file: string
+  media?: string
+  size?: { width: number; height: number }
+}
+/** The browser takes the first line that fits. AVIF is a third smaller and looks the same (GM-368). */
+const Source = ({ file, media, size }: SourceProps) => (
+  <>
+    <source type="image/avif" media={media} srcSet={`${file}.avif`} {...size} />
+    {media && <source media={media} srcSet={`${file}.webp`} {...size} />}
+  </>
+)
+
 /**
  * A real picture of the app in the theme of the visitor. Phones get a part of it,
  * because the whole window would be too small to read.
@@ -21,9 +34,10 @@ export function AppPicture({ screen, alt, isFirst }: AppPictureProps) {
   const part = { width: small.width, height: small.height }
   return (
     <picture>
-      <source media={`${PHONE} and ${DARK}`} srcSet={`${file('dark')}-small.webp`} {...part} />
-      <source media={PHONE} srcSet={`${file('light')}-small.webp`} {...part} />
-      <source media={DARK} srcSet={`${file('dark')}.webp`} {...size} />
+      <Source media={`${PHONE} and ${DARK}`} file={`${file('dark')}-small`} size={part} />
+      <Source media={PHONE} file={`${file('light')}-small`} size={part} />
+      <Source media={DARK} file={file('dark')} size={size} />
+      <Source file={file('light')} size={size} />
       <img
         src={`${file('light')}.webp`}
         {...size}
@@ -40,7 +54,8 @@ export function AppPicture({ screen, alt, isFirst }: AppPictureProps) {
 export function PhonePicture({ screen, alt, isFirst }: AppPictureProps) {
   return (
     <picture>
-      <source media={DARK} srcSet={`/pictures/dark-${screen}-phone.webp`} />
+      <Source media={DARK} file={`/pictures/dark-${screen}-phone`} />
+      <Source file={`/pictures/light-${screen}-phone`} />
       <img
         src={`/pictures/light-${screen}-phone.webp`}
         {...PHONE_SIZE}

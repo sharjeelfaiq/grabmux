@@ -3,7 +3,9 @@ import { parseArgs } from 'node:util'
 import type { Preset } from '@shared/preset'
 import type { QualityChoice } from '@shared/quality'
 import { soundFormatSchema } from '@shared/sound-format'
+import { MAX_VIDEO_NAME, videoNameSchema } from '@shared/video-name'
 import type { Wish } from '../outside/outside-save'
+import { presetNamed } from '../outside/video-facts'
 import type { Typed } from './connection'
 
 const OPTIONS = {
@@ -12,7 +14,12 @@ const OPTIONS = {
   'sound-format': { type: 'string' },
   preset: { type: 'string', short: 'p' },
   folder: { type: 'string', short: 'f' },
+  name: { type: 'string', short: 'n' },
+  info: { type: 'boolean', short: 'i' },
+  text: { type: 'boolean', short: 't' },
+  language: { type: 'string', short: 'l' },
   'untested-site': { type: 'boolean' },
+  timeout: { type: 'string' },
   json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
@@ -21,13 +28,23 @@ const OPTIONS = {
 /** What somebody wants from the command. */
 type Command =
   | { name: 'help' | 'version' | 'mcp' }
+  | { name: 'info'; link: string; mayTryUntested: boolean; isJson: boolean }
+  | {
+      name: 'text'
+      link: string
+      language?: string | undefined
+      mayTryUntested: boolean
+      isJson: boolean
+    }
   | { name: 'save'; wish: Wish; isJson: boolean }
   | { name: 'wrong'; message: string; isJson: boolean }
+
+export const isForPrograms = (args: readonly string[]): boolean => args.includes('--json')
 
 /** These options are all there are. Nothing that is typed is passed on to another program. */
 export function readTyped({ args, folder }: Typed, presets: readonly Preset[]): Command {
   if (args.length === 1 && args[0] === 'mcp') return { name: 'mcp' }
-  const isJson = args.includes('--json')
+  const isJson = isForPrograms(args)
   const wrong = (message: string): Command => ({ name: 'wrong', message, isJson })
   let parsed
   try {
@@ -40,14 +57,38 @@ export function readTyped({ args, folder }: Typed, presets: readonly Preset[]): 
   const { values, positionals } = parsed
   if (values.help) return { name: 'help' }
   if (values.version) return { name: 'version' }
+  // grabmux.exe watches the clock, because Grabmux itself may not start in time.
+  if (values.timeout !== undefined && !/^[1-9]\d{0,5}$/.test(values.timeout)) {
+    return wrong('--timeout needs a number of seconds, like 600.')
+  }
   const [link, ...others] = positionals
   if (link === undefined) return wrong('The link of a video is missing.')
   if (others.length > 0) {
     return wrong('Give one link. If it has a & in it, put it into quotation marks.')
   }
 
-  const wish: Wish = { link, mayTryUntested: values['untested-site'] === true }
+  const mayTryUntested = values['untested-site'] === true
+  const { language } = values
+  if (language !== undefined && !values.text) return wrong('--language belongs to --text.')
+  if (values.info && values.text) return wrong('Use only one of --info and --text.')
+  if (values.info || values.text) {
+    const { quality, sound, preset, folder, name: ownName } = values
+    const isAlone = !(quality ?? sound ?? values['sound-format'] ?? preset ?? folder ?? ownName)
+    if (!isAlone) {
+      const name = values.info ? '--info' : '--text'
+      return wrong(`${name} saves nothing, so leave out what is about the file.`)
+    }
+    if (values.text) return { name: 'text', link, language, mayTryUntested, isJson }
+    return { name: 'info', link, mayTryUntested, isJson }
+  }
+
+  const wish: Wish = { link, mayTryUntested }
   if (values.folder !== undefined) wish.folder = resolve(folder, values.folder)
+  if (values.name !== undefined) {
+    const name = videoNameSchema.safeParse(values.name)
+    if (!name.success) return wrong(`--name needs a name with up to ${MAX_VIDEO_NAME} characters.`)
+    wish.name = name.data
+  }
   const wantsSound = values.sound || values['sound-format'] !== undefined
   const ways = [values.quality !== undefined, wantsSound, values.preset !== undefined]
   if (ways.filter(Boolean).length > 1) {
@@ -69,8 +110,7 @@ export function readTyped({ args, folder }: Typed, presets: readonly Preset[]): 
     wish.quality = { kind: 'audio', format: format.data }
   }
   if (values.preset !== undefined) {
-    const name = values.preset.trim().toLowerCase()
-    const preset = presets.find((preset) => preset.name.trim().toLowerCase() === name)
+    const preset = presetNamed(presets, values.preset)
     if (!preset) {
       const names = presets.map(({ name }) => `"${name}"`).join(', ')
       return wrong(`There is no preset "${values.preset}". Yours are: ${names || 'none'}.`)
@@ -99,7 +139,12 @@ Without options it does what your settings in Grabmux say. It prints the path of
       --sound-format <f>   only the sound, as ${soundFormatSchema.options.join(', ')}
   -p, --preset <name>      one of your presets, like "Music"
   -f, --folder <folder>    where the file goes
+  -n, --name <name>        what the video is called, in place of its title
+  -i, --info               say what the video is and which qualities it has, and save nothing
+  -t, --text               print what is said in the video, from its subtitles, and save nothing
+  -l, --language <l>       the language of that text, like en or German
       --untested-site      also try a website that nobody has tested with Grabmux
+      --timeout <seconds>  stop after so long, if it is not finished
       --json               print an answer for other programs
   -h, --help               show this
   -v, --version            show the version

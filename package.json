@@ -1,0 +1,16 @@
+{
+  "name": "grabmux-repository",
+  "private": true,
+  "description": "Commands for the whole repository. Each folder has its own packages, and this one has none",
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "desktop": "node scripts/start.mjs desktop",
+    "mobile": "node scripts/start.mjs mobile",
+    "website": "node scripts/start.mjs website",
+    "check": "node scripts/check.mjs"
+  }
+}

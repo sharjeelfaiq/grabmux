@@ -2,10 +2,13 @@ import type { DownloadEvent, Progress, QueueState } from '@shared/api'
 import { choiceOf, findPreset } from '@shared/preset'
 import { withContainer, type QualityChoice } from '@shared/quality'
 import { siteOf } from '@shared/sites'
+import { SAVED_LOW } from '@shared/ui/held-back'
 import { SAVED_NOTES } from '@shared/ui/progress-text'
 import { linkTo } from '@shared/video-link'
 import type { Backend } from '@shared/backend/backend'
 import type { SettingsStore } from '@shared/backend/database/settings'
+import { errorText } from '@shared/backend/error-text'
+import { hidePrivateText } from '@shared/backend/private-text'
 import type { KnownVideo } from '@shared/backend/reading/readings'
 import { estimateSpaceNeeded } from '@shared/backend/video/qualities'
 import { checkSaveFolder } from '../platform/saving'
@@ -20,6 +23,8 @@ export interface Wish {
   /** In place of the save folder from Settings. */
   folder?: string | undefined
   mayTryUntested?: boolean
+  /** In place of the title. Only for one video, and never from an AI app. */
+  name?: string | undefined
 }
 
 interface SavedVideo {
@@ -41,6 +46,11 @@ export interface Around {
   backend: Backend
   settings: SettingsStore
   ownFolders: readonly string[]
+}
+
+const SEVERAL_VIDEOS: Problem = {
+  kind: 'wrong-command',
+  message: 'This link has several videos, and --name is for only one.',
 }
 
 type Item = QueueState['items'][number]
@@ -72,7 +82,7 @@ export class OutsideSave {
   ) {
     this.done = this.run()
       .catch((error: unknown): SaveResult => {
-        const message = error instanceof Error ? error.message : String(error)
+        const message = hidePrivateText(errorText(error))
         return { saved: this.saved, problem: { kind: 'unknown', message } }
       })
       .then((result) => (this.result = result))
@@ -110,18 +120,20 @@ export class OutsideSave {
 
   private async run(): Promise<SaveResult> {
     const { backend, settings, ownFolders } = this.around
-    const { link, folder, mayTryUntested = false } = this.wish
+    const { link, folder, name, mayTryUntested = false } = this.wish
     const { signal } = this.stopping
     const failed = (problem: Problem): SaveResult => ({ saved: [], problem })
     const read = await readOutside(this.around, link, { mayTryUntested, signal })
     if (!read.ok) return failed(read.problem)
     const { videos, note } = read
     this.note = note
+    if (name && videos.length > 1) return failed(SEVERAL_VIDEOS)
     const saved = settings.get()
     const usual = choiceOf(saved, findPreset(saved, this.wish.preset ?? saved.defaultPreset))
-    const quality = this.wish.quality
+    const chosen = this.wish.quality
       ? withContainer(this.wish.quality, saved.defaultContainer)
       : usual.quality
+    const quality = name ? { ...chosen, name } : chosen
     if (folder !== undefined) {
       // Later a wrong folder would stop the whole queue, also what the user is saving in the window.
       const sizes = videos.map(({ details }) => estimateSpaceNeeded(details, quality) ?? 0)
@@ -134,9 +146,10 @@ export class OutsideSave {
     const { queue } = backend
     const { subtitles } = usual
     const isBusy = backend.isDownloading
-    const ids = queue.additions.addRead(videos, { quality, subtitles, folder, start: true })
+    const wish = { quality, subtitles, folder, start: true, isFromOutside: true }
+    const ids = queue.additions.addRead(videos, wish)
     ids.forEach((id, place) => this.open.set(id, videos[place]!))
-    this.title = videos[0]!.details.title
+    this.title = name ?? videos[0]!.details.title
     if (isBusy) this.waitsFor = 'Waiting for another download.'
     this.onChange(this)
     const ended = new Promise<void>((done) => (this.end = done))
@@ -156,7 +169,7 @@ export class OutsideSave {
       return this.giveUp(id, problemOf({ kind, site: siteOf(item.videoId), log: item.log }))
     }
     if (item.state === 'running') {
-      const { title } = video.details
+      const { title } = item
       if (item.jobId === this.jobId && this.title === title) return
       this.jobId = item.jobId
       this.progress = null
@@ -176,17 +189,22 @@ export class OutsideSave {
     }
   }
 
-  private keep({ id, jobId, notes, missingSubtitles }: Item, { details }: KnownVideo): void {
+  private keep(item: Item, { details }: KnownVideo): void {
+    const { id, jobId, notes, missingSubtitles, isHeldBack } = item
     this.open.delete(id)
     const found = this.files.get(jobId ?? '')
     if (!found) return this.giveUp(id, { kind: 'unknown', message: 'Its file was not found.' })
     const missing = missingSubtitles.length > 0 && 'Not all of its subtitles could be saved.'
     this.saved.push({
-      title: details.title,
+      title: item.title,
       link: linkTo(details.id),
       file: found.file,
       bytes: found.bytes,
-      notes: [...notes.map((note) => SAVED_NOTES[note]), ...(missing ? [missing] : [])],
+      notes: [
+        ...notes.map((note) => SAVED_NOTES[note]),
+        ...(missing ? [missing] : []),
+        ...(isHeldBack ? [SAVED_LOW] : []),
+      ],
     })
     this.onChange(this)
   }

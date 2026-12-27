@@ -1,8 +1,7 @@
 import { removalText, showUndoFor, useUndoStore } from '@shared/ui/undo-store'
 import { useEffect } from 'react'
-import { AccessibilityInfo, View } from 'react-native'
-import { Button } from '../ui/button'
-import { useColours } from '../ui/colours'
+import { AccessibilityInfo } from 'react-native'
+import { DarkButton, DarkLine } from '../ui/dark-line'
 import { Text } from '../ui/text'
 
 const USUAL_MS = 10_000
@@ -11,7 +10,6 @@ const WITH_SCREEN_READER_MS = 30_000
 
 /** Says for some seconds what was removed, and brings it back. */
 export function UndoBar() {
-  const colours = useColours()
   const { removal, undo, hold, release } = useUndoStore()
   useEffect(() => {
     const setTime = async (hasReader: boolean) => {
@@ -29,25 +27,13 @@ export function UndoBar() {
   }, [])
   if (!removal) return null
   return (
-    <View
-      accessibilityLiveRegion="polite"
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        paddingHorizontal: 16,
-        paddingVertical: 8,
-        borderTopWidth: 1,
-        borderTopColor: colours.border,
-        backgroundColor: colours.muted,
-      }}
-    >
-      <Text style={{ flex: 1 }} numberOfLines={2}>
+    <DarkLine>
+      <Text tone="onChosen" style={{ flex: 1 }} numberOfLines={2}>
         {removalText(removal)}
       </Text>
-      <Button onPress={() => void undo()} onFocus={hold} onBlur={release}>
+      <DarkButton onPress={() => void undo()} onFocus={hold} onBlur={release}>
         Undo
-      </Button>
-    </View>
+      </DarkButton>
+    </DarkLine>
   )
 }

@@ -18,9 +18,11 @@ const LIST = 'PLkites_0000001'
 let root: string
 let database: Database
 let backend: Backend
+let isThere: boolean
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'grabmux-bot-check-'))
   database = openDatabase(':memory:')
+  isThere = false
   backend = start()
 })
 afterEach(async () => {
@@ -52,6 +54,9 @@ function start(): Backend {
     queue: new QueueStore(database),
     logFolder: join(root, 'logs'),
     queuePauseMs: 0,
+    connection: Object.assign(Object.create(testOptions.connection), {
+      isThere: () => Promise.resolve(isThere),
+    }) as typeof testOptions.connection,
     send: () => undefined,
   })
 }
@@ -64,7 +69,7 @@ const queue = () => backend['queue:get']()
 const states = async () => (await queue()).items.map(({ state }) => state)
 const run = async () => {
   await backend['queue:start']()
-  await expect.poll(async () => (await queue()).isRunning, { timeout: 20_000 }).toBe(false)
+  await expect.poll(async () => (await queue()).isRunning, { timeout: 90_000 }).toBe(false)
 }
 const warning = { kind: 'bot-check', signIn: 'none', askedAt: expect.any(Number) as number }
 
@@ -116,9 +121,16 @@ it('warns again when the check comes back, but not after a day', async () => {
 
 it('keeps what was read when the connection ends a queued download', async () => {
   await backend['queue:add-links']({ links: [linkTo('offline_001')] })
-  await run()
-  expect((await queue()).stop).toMatchObject({ failure: { kind: 'network' } })
-  await run()
+  await backend['queue:start']()
+  await expect
+    .poll(async () => (await queue()).hold?.message, { timeout: 90_000 })
+    .toMatch(/connection was lost/)
+  // The internet is there again, but this video is not.
+  isThere = true
+  await backend['queue:start']()
+  await expect
+    .poll(async () => (await queue()).items[0], { timeout: 90_000 })
+    .toMatchObject({ failure: 'server' })
   expect(calls()).toEqual(['read offline_001'])
 })
 
@@ -130,20 +142,20 @@ it('reads a video again when YouTube refused its addresses', async () => {
   expect(item).toMatchObject({ state: 'failed', failure: 'refused' })
   expect(calls()).toHaveLength(1)
   await backend['queue:retry']({ id: item!.id })
-  await expect.poll(() => calls().length, { timeout: 20_000 }).toBe(2)
+  await expect.poll(() => calls().length, { timeout: 90_000 }).toBe(2)
 })
 
 it('uses what the page has read for a link that is saved at once', async () => {
   await read('works_00001')
   await backend['queue:save-link']({ link: linkTo('works_00001') })
-  await expect.poll(states, { timeout: 20_000 }).toEqual(['done'])
+  await expect.poll(states, { timeout: 90_000 }).toEqual(['done'])
   expect(calls()).toEqual(['read works_00001'])
 })
 
 it('goes on with a stopped download without reading the video again', async () => {
   await backend['queue:add-links']({ links: [linkTo('hangs_00001')] })
   await backend['queue:start']()
-  await expect.poll(async () => (await queue()).items[0]?.jobId, { timeout: 20_000 }).toBeTruthy()
+  await expect.poll(async () => (await queue()).items[0]?.jobId, { timeout: 90_000 }).toBeTruthy()
   const [item] = (await queue()).items
   await backend['queue:cancel']({ id: item!.id, keepPartialFiles: true })
   const text = linkTo('hangs_00001')

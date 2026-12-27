@@ -1,49 +1,71 @@
-import { pageAbove, useAppStore, type Page } from '@shared/ui/app-store'
+import { targetIn } from '@shared/send-address'
+import { useAppStore, type HomePart } from '@shared/ui/app-store'
 import { offerCopiedLink } from '@shared/ui/copied-link'
+import { onStarted, partWithNews } from '@shared/ui/home'
 import { useLinkFileStore } from '@shared/ui/link-file-store'
+import { plugSound } from '@shared/ui/listen-store'
 import { loadAtStart } from '@shared/ui/load-at-start'
+import { useSendStore } from '@shared/ui/send-store'
 import { useVideoStore } from '@shared/ui/video-store'
-import { depthOf } from '@shared/ui/way'
 import { StatusBar } from 'expo-status-bar'
 import { setBackgroundColorAsync } from 'expo-system-ui'
-import { useEffect, useState, type ComponentType } from 'react'
-import {
-  AppState,
-  BackHandler,
-  Keyboard,
-  KeyboardAvoidingView,
-  useColorScheme,
-  View,
-} from 'react-native'
+import { useEffect, type ComponentType } from 'react'
+import { AppState, BackHandler, KeyboardAvoidingView, useColorScheme, View } from 'react-native'
 import {
   initialWindowMetrics,
   SafeAreaProvider,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context'
 import engine from '../modules/grabmux-engine'
+import { BottomBar } from './components/bottom-bar'
 import { ChangePanel } from './components/change-panel'
+import { CollectionPanel } from './components/collections'
 import { KeptPanel } from './components/kept-panel'
+import { ListenLine, ListenPanel } from './components/listening'
 import { BackupDialog } from './components/settings/backup'
 import { PresetPanel } from './components/settings/preset-settings'
 import { RunningNow } from './components/top-bar'
+import { SendPanel } from './components/send-panel'
 import { VideoPanel } from './components/video-panel'
+import { SavedText } from './components/video-text'
 import { AboutPage } from './pages/about-page'
+import { ListsPage, PlannedPage, UnfinishedPage } from './pages/extra-pages'
 import { HomePage } from './pages/home-page'
+import { SearchPage } from './pages/search-page'
 import { SettingsPage } from './pages/settings-page'
 import { SitesPage } from './pages/sites-page'
 import { StatusPage } from './pages/status-page'
 import { TextPage } from './pages/text-page'
+import { WatchPage } from './pages/watch-page'
+import {
+  depthOfPlace,
+  goBack,
+  isInBar,
+  openExtra,
+  showHome,
+  showPart,
+  usePlace,
+  type Place,
+} from './store/place-store'
+import { tellBySound } from './store/play-sound'
+import { followPlayer, soundOutput } from './store/sound-output'
 import { useStatusStore } from './store/status-store'
-import { showText, useTextStore } from './store/text-store'
+import { useTextStore } from './store/text-store'
 import { useColours } from './ui/colours'
+import { useIsTyping } from './ui/keyboard'
 import { watchMotion } from './ui/motion'
 import { MovingPage, useWay, WayContext } from './ui/moving-page'
 
-const PAGES: Record<Exclude<Page, 'home'> | 'status', ComponentType> = {
-  status: StatusPage,
+const PAGES: Record<Exclude<Place, HomePart>, ComponentType> = {
+  statuses: StatusPage,
+  search: SearchPage,
+  planned: PlannedPage,
+  unfinished: UnfinishedPage,
+  lists: ListsPage,
   settings: SettingsPage,
   sites: SitesPage,
   about: AboutPage,
+  watch: WatchPage,
 }
 
 /** A log or a licence can be opened from every page. */
@@ -57,32 +79,8 @@ export function App() {
   )
 }
 
-/** Goes one step back inside the app. False when there is no such step. */
-function goBack(): boolean {
-  if (useTextStore.getState().shown) {
-    showText(null)
-    return true
-  }
-  const { isOpen, close } = useStatusStore.getState()
-  if (isOpen) {
-    close()
-    return true
-  }
-  const { page, openPage } = useAppStore.getState()
-  if (page === 'home') return false
-  openPage(pageAbove(page))
-  return true
-}
-
-/** Closes what is above the pages. */
-function showHome(): void {
-  showText(null)
-  useStatusStore.getState().close()
-}
-
 function useConnections(): void {
   const loadSettings = useAppStore((state) => state.loadSettings)
-  const openPage = useAppStore((state) => state.openPage)
   useEffect(() => {
     void loadSettings()
     void useStatusStore.getState().lookForApps()
@@ -95,15 +93,21 @@ function useConnections(): void {
 
   useEffect(loadAtStart, [])
   useEffect(watchMotion, [])
+  useEffect(() => {
+    plugSound(soundOutput)
+    return followPlayer()
+  }, [])
 
+  useEffect(() => grabmux.onSound(tellBySound), [])
   // The user tapped a notification.
+  useEffect(() => grabmux.onOpenPage(() => showPart(partWithNews())), [])
   useEffect(
     () =>
-      grabmux.onOpenPage(() => {
-        showHome()
-        openPage('home')
+      onStarted((where) => {
+        showPart('downloading')
+        if (where === 'planned') openExtra('planned')
       }),
-    [openPage],
+    [],
   )
 
   // Another app asked for a video, before or after this page was there.
@@ -115,6 +119,7 @@ function useConnections(): void {
         if (await useLinkFileStore.getState().take()) showHome()
         return
       }
+      if (targetIn(link)) return void useSendStore.getState().start(link)
       showHome()
       useVideoStore.getState().changeLink(link, true)
     }
@@ -145,19 +150,17 @@ function Frame() {
   const colours = useColours()
   const insets = useSafeAreaInsets()
   const isTyping = useIsTyping()
-  const page = useAppStore((state) => state.page)
+  const place = usePlace()
   const shown = useTextStore((state) => state.shown)
-  const isStatus = useStatusStore((state) => state.isOpen)
-  const isDark = useColorScheme() === 'dark'
+  // A video fills the whole screen, on black.
+  const isWatching = place === 'watch' && !shown
+  const isDark = useColorScheme() === 'dark' || isWatching
   useEffect(() => {
     void setBackgroundColorAsync(colours.background)
     void engine.setButtonsForDark(isDark)
   }, [colours.background, isDark])
-  const name = isStatus ? 'status' : page
-  const way = useWay(
-    shown ? 'text' : name,
-    shown ? TEXT_DEPTH : name === 'status' ? 1 : depthOf(name),
-  )
+  const hasBar = !shown && isInBar(place)
+  const way = useWay(shown ? 'text' : place, shown ? TEXT_DEPTH : depthOfPlace(place))
 
   return (
     <KeyboardAvoidingView
@@ -172,50 +175,55 @@ function Frame() {
           paddingRight: insets.right,
           // The keyboard covers the buttons of Android.
           paddingBottom: isTyping ? 0 : insets.bottom,
+          ...(isWatching && { paddingTop: 0, paddingLeft: 0, paddingRight: 0, paddingBottom: 0 }),
         }}
       >
-        <StatusBar style="auto" />
-        <WayContext value={way}>
-          {shown ? (
-            <MovingPage key="text">
-              <TextPage shown={shown} />
-            </MovingPage>
-          ) : name === 'home' ? (
-            <HomePage />
+        <StatusBar style={isWatching ? 'light' : 'auto'} />
+        {/* The bar has its place in here, so it stays above the buttons of Android. */}
+        <View style={{ flex: 1 }}>
+          <WayContext value={way}>
+            {shown ? (
+              <MovingPage key="text">
+                <TextPage shown={shown} />
+              </MovingPage>
+            ) : place === 'saved' || place === 'downloading' ? (
+              <HomePage key={place} part={place} />
+            ) : (
+              <OtherPage key={place} place={place} />
+            )}
+          </WayContext>
+          {hasBar ? (
+            <BottomBar place={place} />
           ) : (
-            <OtherPage key={name} name={name} />
+            place !== 'search' &&
+            !isWatching && (
+              <>
+                <RunningNow />
+                <ListenLine />
+              </>
+            )
           )}
-        </WayContext>
-        {(page !== 'home' || isStatus) && <RunningNow />}
+        </View>
       </View>
       {/* A log or a licence that was opened from one of these is above it. */}
       {!shown && <VideoPanel />}
       {!shown && <ChangePanel />}
       {!shown && <KeptPanel />}
+      {!shown && <SendPanel />}
+      {!shown && <SavedText />}
+      {!shown && <CollectionPanel />}
+      {!shown && <ListenPanel />}
       {!shown && <PresetPanel />}
       {!shown && <BackupDialog />}
     </KeyboardAvoidingView>
   )
 }
 
-function OtherPage({ name }: { name: keyof typeof PAGES }) {
-  const Page = PAGES[name]
+function OtherPage({ place }: { place: keyof typeof PAGES }) {
+  const Page = PAGES[place]
   return (
     <MovingPage>
       <Page />
     </MovingPage>
   )
-}
-
-function useIsTyping(): boolean {
-  const [isTyping, setIsTyping] = useState(false)
-  useEffect(() => {
-    const shown = Keyboard.addListener('keyboardDidShow', () => setIsTyping(true))
-    const hidden = Keyboard.addListener('keyboardDidHide', () => setIsTyping(false))
-    return () => {
-      shown.remove()
-      hidden.remove()
-    }
-  }, [])
-  return isTyping
 }

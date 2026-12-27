@@ -18,36 +18,42 @@ export function SaveFolderPath() {
 export function ChangeFolderButton() {
   const { settings, chooseSaveFolder, resetSaveFolder } = useAppStore()
   return (
-    <>
+    <div className="flex flex-wrap gap-2">
       <Button onClick={() => void chooseSaveFolder()}>Change folder</Button>
       {settings?.saveFolderIsUsual === false && (
         <Button onClick={() => void resetSaveFolder()}>Use Downloads</Button>
       )}
-    </>
+    </div>
   )
 }
 
-/** The folder and the button to change it, on one line. */
+/** Below the main button: where the file goes. A press on the folder chooses another one. */
 export function SaveFolderLine() {
   const { settings, chooseSaveFolder } = useAppStore()
   if (!settings) return null
+  const { saveFolder } = settings
   return (
-    <div role="group" aria-label="Save folder" className="min-w-0">
-      <div className="flex items-center gap-1.5">
-        <p className="shrink-0 text-muted-foreground">Goes to</p>
-        <p className="min-w-0 flex-1 truncate font-semibold" title={settings.saveFolder}>
-          {settings.saveFolder}
-        </p>
-        <Button aria-label="Change folder" onClick={() => void chooseSaveFolder()}>
-          Change
-        </Button>
-      </div>
+    <div role="group" aria-label="Save folder" className="min-w-0 text-sm">
+      <button
+        type="button"
+        aria-label={`Goes to ${saveFolder}. Change folder`}
+        onClick={() => void chooseSaveFolder()}
+        className="group flex h-8 max-w-full items-center gap-1 rounded-sm"
+      >
+        <span className="shrink-0 text-muted-foreground">Goes to</span>
+        <span
+          className="truncate underline underline-offset-3 group-hover:text-muted-foreground"
+          title={saveFolder}
+        >
+          {saveFolder}
+        </span>
+      </button>
       <FolderWarning />
     </div>
   )
 }
 
-function FolderWarning() {
+export function FolderWarning() {
   const isFound = useAppStore((state) => state.settings?.saveFolderFound !== false)
   if (isFound) return null
   return (
