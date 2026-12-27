@@ -260,8 +260,18 @@ export async function openSettings(line) {
 export async function showClip() {
   await goHome()
   share(LINK)
-  // Only the panel has this choice.
-  await waitFor('Audio only', 60)
+  // Only the panel has this choice. A touch while the panel still moves would hit something else.
+  let last
+  let { box } = await waitFor('Audio only', 60)
+  await until(
+    () => {
+      last = box
+      box = find('Audio only')?.box
+      return box && last && box.top === last.top && box.left === last.left
+    },
+    'the panel stands still',
+    20,
+  )
 }
 export async function until(is, text, seconds = 60) {
   const end = Date.now() + seconds * 1000
@@ -324,6 +334,8 @@ export async function runTests(title) {
     const log = await readLog()
     writeFileSync(join(results, `${title}-logcat.txt`), log)
     const crashes = log
+      // A test makes this one. Emptying the log is not enough, because Android can keep it.
+      .replace(/^.*Process: app\.grabmux.*\n.*shell-induced crash/gm, '')
       .split('\n')
       .filter((line) =>
         /Process: app\.grabmux|ANR in app\.grabmux|ReactNativeJS.*(Error|Warning)/.test(line),
