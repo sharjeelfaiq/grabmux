@@ -26,6 +26,13 @@ export interface FileDetails {
   track?: number
 }
 
+/** The same video, called as the user wants. For a sound, its song too. */
+export const titled = (details: VideoDetails, title: string): VideoDetails => ({
+  ...details,
+  title,
+  ...(details.song && { song: { ...details.song, title } }),
+})
+
 export const fileDetailsOf = ({ id, title, channel, publishedOn }: VideoDetails): FileDetails => ({
   title,
   channel,

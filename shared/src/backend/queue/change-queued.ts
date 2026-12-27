@@ -22,11 +22,11 @@ export function changedChoice(
   usable: QualityChoice,
 ) {
   if (id !== null) return { quality: usable, subtitles }
-  const { part } = item.quality
+  const { part, name } = item.quality
   if (replacesAll) {
     const isWithout = isMusic(siteOf(item.videoId))
     return {
-      quality: part ? withOwnPieces(usable, { part }) : usable,
+      quality: part || name ? withOwnPieces(usable, { part, name }) : usable,
       subtitles: isWithout ? undefined : subtitles,
     }
   }

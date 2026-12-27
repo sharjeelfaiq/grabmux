@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { placeSchema } from '@shared/messages/saved-videos'
 import type { QualityChoice } from '@shared/quality'
+import { withoutName } from '@shared/video-name'
 import { CollectionStore, collectionsColumn } from './collections'
 import type { Database } from './database'
 import { videoColumns, videoRowReader } from './video-rows'
@@ -65,7 +66,8 @@ const keyOf = ({
   finishedAt,
   quality,
 }: Pick<SavedVideo, 'videoId' | 'finishedAt' | 'quality'>) =>
-  JSON.stringify([videoId, finishedAt, quality])
+  // The user may have changed its name on one of the devices.
+  JSON.stringify([videoId, finishedAt, withoutName(quality)])
 
 interface NewVideo {
   id: string
@@ -148,6 +150,13 @@ export class HistoryStore {
         files ? JSON.stringify(files) : null,
       )
     return Number(lastInsertRowid)
+  }
+
+  /** The user calls it something else now, which is a part of its quality. */
+  rename(id: number, { quality, file, files }: Pick<SavedVideo, 'quality' | 'file' | 'files'>) {
+    this.database
+      .prepare('UPDATE downloads SET quality = ?, file_path = ?, files = ? WHERE id = ?')
+      .run(JSON.stringify(quality), file, files ? JSON.stringify(files) : null, id)
   }
 
   setPlace(id: number, place: Place | null): void {

@@ -6,6 +6,7 @@ import { moreChoices } from '@shared/ui/picture-choices'
 import type { ChoicesFor } from '@shared/ui/preset-choices'
 import { OPTION_TITLES, type OptionStep, type videoOptions } from '@shared/ui/video-options'
 import { ExtraPicker } from '@/components/extra-picker'
+import { NameForm } from '@/components/name-form'
 import { PartPicker } from '@/components/part-picker'
 import { PresetPicker } from '@/components/preset-bar'
 import { SizeLimit } from '@/components/size-limit'
@@ -95,6 +96,7 @@ export function OptionStepPage(props: OptionStepPageProps) {
     subtitles: <SubtitlePicker {...about} />,
     sound: <SoundPicker {...about} />,
     part: <PartPicker {...about} hasSeveral={hasSeveralParts} />,
+    name: <NameForm {...about} />,
     song: <SongForm {...about} />,
     type: <TypePicker {...about} />,
     size: (

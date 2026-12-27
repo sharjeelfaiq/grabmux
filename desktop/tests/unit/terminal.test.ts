@@ -39,6 +39,7 @@ it('reads the options', () => {
   })
   expect(wishOf('-p', ' music')).toMatchObject({ preset: 'music' })
   expect(wishOf('-f', 'here')).toMatchObject({ folder: resolve('/videos/here') })
+  expect(wishOf('-n', ' Red kites ')).toMatchObject({ name: 'Red kites' })
   expect(read(link, '--json')).toMatchObject({ name: 'save', isJson: true })
   expect(read(link, '--timeout', '600')).toMatchObject({ name: 'save' })
   expect(read('--help', '--json')).toEqual({ name: 'help' })
@@ -63,7 +64,10 @@ it('explains what is wrong', () => {
   expect(wrong(link, '--sound-format', 'exe')).toContain('m4a, mp3')
   expect(wrong(link, '-p', 'x')).toContain('"Best video", "Music", "Small file"')
   expect(wrong(link, '-s', '-p', 'Music')).toContain('Use only one of')
+  expect(wrong(link, '--name', ' ')).toContain('--name needs a name with up to 300 characters')
+  expect(wrong(link, '--name', 'k'.repeat(301))).toContain('up to 300 characters')
   expect(wrong(link, '--info', '-q', 'best')).toContain('saves nothing')
+  expect(wrong(link, '--info', '-n', 'Kites')).toContain('saves nothing')
   expect(wrong(link, '--text', '-f', 'here')).toContain('--text saves nothing')
   expect(wrong(link, '--text', '--info')).toContain('Use only one of')
   expect(wrong(link, '--language', 'de')).toContain('belongs to --text')
@@ -77,6 +81,7 @@ it('names every option in the help', () => {
     'sound-format',
     'preset',
     'folder',
+    'name',
     'info',
     'text',
     'language',

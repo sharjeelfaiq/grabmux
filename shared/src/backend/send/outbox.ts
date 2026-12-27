@@ -3,6 +3,7 @@ import { toBase64 } from '../base64'
 import { isSafeName } from '../safe-name'
 import type { SendOptions } from './sending'
 import { MOST_PICTURES, type Offered } from './wire'
+import { shownTitle } from '@shared/video-name'
 
 interface Going {
   offered: Offered
@@ -65,6 +66,6 @@ export class Outbox {
     const path = going?.files[file]
     const about = going?.offered.files[file]
     if (!going || !path || !about) return undefined
-    return { file: path, bytes: about.bytes, title: going.offered.title }
+    return { file: path, bytes: about.bytes, title: shownTitle(going.offered) }
   }
 }

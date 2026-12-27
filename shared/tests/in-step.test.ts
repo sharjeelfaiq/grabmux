@@ -27,7 +27,9 @@ const functions = table('What each one offers')
 const names = table('Names in the code')
 const website = table('What the website names')
 const inCode = {
-  actions: all(read('shared/src/api.ts').split('interface GrabmuxApi')[1]!, /^ {2}(\w+)\(/gm),
+  actions: ['api.ts', 'saved-api.ts'].flatMap((file) =>
+    all(read(`shared/src/${file}`).split(/interface \w+Api\b/)[1]!, /^ {2}(\w+)\(/gm),
+  ),
   settings: all(
     read('shared/src/messages/settings.ts')
       .split('settingsSchema = z.object(')[1]!
@@ -43,6 +45,7 @@ const inCode = {
 
 it('finds what the code has', () => {
   expect(inCode.actions).toContain('startDownload')
+  expect(inCode.actions).toContain('getHistory')
   expect(inCode.settings).toContain('saveFolder')
   expect(inCode.options).toContain('--sound-format')
   expect(inCode.tools).toContain('save_video')

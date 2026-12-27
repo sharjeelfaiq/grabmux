@@ -8,6 +8,7 @@ import { sendName } from '@shared/ui/send-view'
 import { CollectionLine } from '@/components/collections'
 import { DeleteDialog } from '@/components/delete-dialog'
 import { OrderMenu } from '@/components/history-order'
+import { RenameDialog } from '@/components/rename-dialog'
 import { FailedTile, SavedTile } from '@/components/saved-tile'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
@@ -88,6 +89,7 @@ export function Saved() {
         {sendName()}
       </Button>
       <DeleteDialog />
+      <RenameDialog />
       {isAsking && <ClearDialog onClose={() => setIsAsking(false)} />}
     </section>
   )

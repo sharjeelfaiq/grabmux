@@ -8,7 +8,7 @@ import { Frame, LargeImage, Tag, useLargePicture, useSavedPicture } from '@/comp
 import { DiscardDialog, StopDialog } from '@/components/stop-dialog'
 import { Button } from '@/components/ui/button'
 import { useGlide } from '@/components/ui/progress'
-import { useDownloadStore, type RunningDownload } from '@shared/ui/download-store'
+import { titleOf, useDownloadStore, type RunningDownload } from '@shared/ui/download-store'
 import { amountText, percentOf, progressText, RESTARTED, timeText } from '@shared/ui/progress-text'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { canFinish, liftSpeedLimit, useRunningNow, type RunningCard } from '@shared/ui/running-now'
@@ -38,7 +38,7 @@ function OwnDownload({ download }: { download: RunningDownload }) {
       jobId={download.jobId}
       videoId={video.id}
       small={video.thumbnailUrl ?? saved}
-      title={video.title}
+      title={titleOf(download)}
       about={qualityName(choice.quality)}
       seconds={video.durationSeconds}
       progress={progress}

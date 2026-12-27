@@ -3,6 +3,7 @@ import type { LinkFileReply, SaveLinksReply } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { MAX_LINK_FILE, NOT_READ, TOO_LARGE, writeLinkFile } from '@shared/link-file'
 import { linkTo } from '@shared/video-link'
+import { withShownTitle } from '@shared/video-name'
 import type { BackendOptions, PickedText } from './options'
 
 /** What a picker or another app gives, as an answer for the page. */
@@ -29,7 +30,9 @@ export async function saveLinks(
   from: 'queue' | 'history',
 ): Promise<SaveLinksReply> {
   const videos =
-    from === 'queue' ? queue.list().filter(({ state }) => state !== 'done') : history.list()
+    from === 'queue'
+      ? queue.list().filter(({ state }) => state !== 'done')
+      : history.list().map(withShownTitle)
   const links = new Map(
     videos.map(({ videoId, title }) => [linkTo(videoId), title] as const).reverse(),
   )

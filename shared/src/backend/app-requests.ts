@@ -8,6 +8,7 @@ import { getHealth, healthReport } from './health'
 import { openLinkFile, saveLinks, takeLinkFile } from './link-files'
 import { openPage } from './open-page'
 import type { BackendOptions, ChosenFile } from './options'
+import { renameSaved } from './rename-saved'
 import {
   addSession,
   deleteChosenFile,
@@ -88,6 +89,7 @@ export class AppRequests {
   'sponsors:find': Answer<'sponsors:find'> = (video) =>
     this.options.sponsorBlock.find(this.options.settings.get(), video)
 
+  'history:rename': Answer<'history:rename'> = (input) => renameSaved(this.options, input)
   'history:place': Answer<'history:place'> = async ({ id, place }) => {
     this.options.history.setPlace(id, place)
     return null

@@ -82,6 +82,14 @@ test('saves only the sound into another folder, and answers another program', as
   expect(files()).toEqual([])
 })
 
+test('saves a video under another name', async () => {
+  const { code, output, errors } = await run(linkOf('works_00001'), '--name', 'Our trip: day 1')
+    .ended
+  expect({ code, errors }).toEqual({ code: 0, errors: 'Our trip: day 1\n' })
+  expect(basename(output.trimEnd())).toMatch(/^Our trip day 1 \[works_00001\]\.\w+$/)
+  expect(files()).toEqual([basename(output.trimEnd())])
+})
+
 test('says what a link leads to, and saves nothing', async () => {
   const link = linkOf('works_00002')
   const { code, output, errors } = await run(link, '--info').ended

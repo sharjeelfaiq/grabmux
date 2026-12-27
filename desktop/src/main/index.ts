@@ -27,7 +27,7 @@ import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './backend/connect'
 import { watchCrashes } from './crash-watch'
 import { Connection } from './connection/connection'
-import { deleteFile } from './delete-file'
+import { deleteFile, filesBeside, renameFile } from './saved-file'
 import { createDialogs } from './dialogs'
 import type { Database } from 'better-sqlite3'
 import { openOrAsk } from './database/open-or-ask'
@@ -224,6 +224,8 @@ function startBackend(database: Database): void {
     fetchCover: (videoId, addresses) => fetchCover(videoId, addresses, fetch),
     openFile: (file) => shell.openPath(file),
     deleteFile: (file, savedAt) => deleteFile(file, savedAt, (file) => shell.trashItem(file)),
+    renameFile,
+    filesBeside,
     openPage: (address) => shell.openExternal(address),
     showInFolder: (file) => shell.showItemInFolder(file),
     dragFile: async (file) => {

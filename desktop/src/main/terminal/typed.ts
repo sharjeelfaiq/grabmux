@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util'
 import type { Preset } from '@shared/preset'
 import type { QualityChoice } from '@shared/quality'
 import { soundFormatSchema } from '@shared/sound-format'
+import { MAX_VIDEO_NAME, videoNameSchema } from '@shared/video-name'
 import type { Wish } from '../outside/outside-save'
 import { presetNamed } from '../outside/video-facts'
 import type { Typed } from './connection'
@@ -13,6 +14,7 @@ const OPTIONS = {
   'sound-format': { type: 'string' },
   preset: { type: 'string', short: 'p' },
   folder: { type: 'string', short: 'f' },
+  name: { type: 'string', short: 'n' },
   info: { type: 'boolean', short: 'i' },
   text: { type: 'boolean', short: 't' },
   language: { type: 'string', short: 'l' },
@@ -70,8 +72,8 @@ export function readTyped({ args, folder }: Typed, presets: readonly Preset[]): 
   if (language !== undefined && !values.text) return wrong('--language belongs to --text.')
   if (values.info && values.text) return wrong('Use only one of --info and --text.')
   if (values.info || values.text) {
-    const { quality, sound, preset, folder } = values
-    const isAlone = !(quality ?? sound ?? values['sound-format'] ?? preset ?? folder)
+    const { quality, sound, preset, folder, name: ownName } = values
+    const isAlone = !(quality ?? sound ?? values['sound-format'] ?? preset ?? folder ?? ownName)
     if (!isAlone) {
       const name = values.info ? '--info' : '--text'
       return wrong(`${name} saves nothing, so leave out what is about the file.`)
@@ -82,6 +84,11 @@ export function readTyped({ args, folder }: Typed, presets: readonly Preset[]): 
 
   const wish: Wish = { link, mayTryUntested }
   if (values.folder !== undefined) wish.folder = resolve(folder, values.folder)
+  if (values.name !== undefined) {
+    const name = videoNameSchema.safeParse(values.name)
+    if (!name.success) return wrong(`--name needs a name with up to ${MAX_VIDEO_NAME} characters.`)
+    wish.name = name.data
+  }
   const wantsSound = values.sound || values['sound-format'] !== undefined
   const ways = [values.quality !== undefined, wantsSound, values.preset !== undefined]
   if (ways.filter(Boolean).length > 1) {
@@ -132,6 +139,7 @@ Without options it does what your settings in Grabmux say. It prints the path of
       --sound-format <f>   only the sound, as ${soundFormatSchema.options.join(', ')}
   -p, --preset <name>      one of your presets, like "Music"
   -f, --folder <folder>    where the file goes
+  -n, --name <name>        what the video is called, in place of its title
   -i, --info               say what the video is and which qualities it has, and save nothing
   -t, --text               print what is said in the video, from its subtitles, and save nothing
   -l, --language <l>       the language of that text, like en or German

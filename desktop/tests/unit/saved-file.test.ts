@@ -6,7 +6,7 @@ import type { BackendOptions, DeleteAnswer } from '@shared/backend/options'
 import { HistoryStore } from '@shared/backend/database/history'
 import { SavedVideos } from '@shared/backend/saved-videos'
 import { openDatabase } from '../../src/main/database/open-database'
-import { deleteFile } from '../../src/main/delete-file'
+import { deleteFile } from '../../src/main/saved-file'
 
 let folder: string
 let history: HistoryStore

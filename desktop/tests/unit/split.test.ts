@@ -10,7 +10,8 @@ vi.stubGlobal('grabmux', {
   onQueueChange: () => undefined,
   onSettingsChange: () => undefined,
 })
-const { chosenIn, toChoices, toGeneralChoices } = await import('@shared/ui/choices')
+const { chosenIn, toChoices } = await import('@shared/ui/choices')
+const { toGeneralChoices } = await import('@shared/ui/choices-again')
 const { useVideoStore } = await import('@shared/ui/video-store')
 const { splitChoices, splitIn } = await import('@shared/ui/split-choices')
 const { videoOptions } = await import('@shared/ui/video-options')

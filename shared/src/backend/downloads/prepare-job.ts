@@ -12,7 +12,7 @@ import { downloadSettings } from '../video/download-settings'
 import type { VideoDetails } from '../video/parse-details'
 import { planSplit, shareOf, type SplitPlan } from '../video/split-video'
 import type { SponsorPlan } from '../video/sponsor-parts'
-import { fileDetailsOf, songDetailsOf } from '../video/file-details'
+import { fileDetailsOf, songDetailsOf, titled } from '../video/file-details'
 import { folderExists, sizeOf } from '../video/folders'
 import {
   estimateDownload,
@@ -70,11 +70,12 @@ export async function prepareJob(
     quality.keepsSponsors || isLive
       ? undefined
       : planSponsors(saved.sponsorParts, await sponsorBlock.find(saved, details))
+  const called = quality.name ? titled(details, quality.name) : details
   const fileDetails = !saved.fileDetails
     ? undefined
     : settings.expects.video
-      ? fileDetailsOf(details)
-      : songDetailsOf(details, quality.song, place)
+      ? fileDetailsOf(called)
+      : songDetailsOf(called, quality.song, place)
   const earlier = unfinished.find(details.id, quality)?.folder
   // A finished file cannot move from there to a folder on another drive.
   const isNear = earlier !== undefined && (!folder || isInside(earlier, folder))

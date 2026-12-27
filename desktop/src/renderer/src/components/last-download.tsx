@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { MenuButton, MenuNote, MoreMenu } from '@/components/ui/more-menu'
 import { NOTICE } from '@/components/ui/notice'
 import {
+  titleOf,
   useDownloadStore,
   type FailedDownload,
   type FinishedDownload,
@@ -64,7 +65,7 @@ function Finished({ download }: { download: FinishedDownload }) {
       <div className="flex items-start gap-2">
         <div role="status" className="min-w-0 flex-1">
           <h2 className="line-clamp-2 text-lg leading-snug font-bold wrap-anywhere">
-            {video.title}
+            {titleOf(download)}
           </h2>
           <p className="text-success">Saved and checked</p>
           {notes?.map((note) => (
@@ -74,7 +75,7 @@ function Finished({ download }: { download: FinishedDownload }) {
           ))}
           {subtitles && <Subtitles result={subtitles} />}
         </div>
-        <MoreMenu title={video.title}>
+        <MoreMenu title={titleOf(download)}>
           <MenuButton onClick={() => void open('show')}>Show in folder</MenuButton>
           <MenuNote>
             <p>
@@ -119,7 +120,7 @@ function Failed({ download }: { download: FailedDownload }) {
   const { video, failure, canMergeAgain, canResume } = download
   return (
     <Ended video={video}>
-      <p className="mb-1.5 line-clamp-2 font-semibold wrap-anywhere">{video.title}</p>
+      <p className="mb-1.5 line-clamp-2 font-semibold wrap-anywhere">{titleOf(download)}</p>
       <FailureMessage
         failure={failure}
         onUpdate={() => {

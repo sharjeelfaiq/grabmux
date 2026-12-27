@@ -18,12 +18,7 @@ import {
   type QueueSaveReply,
   type QueueState,
 } from './messages/queue'
-import {
-  savedVideoRequests,
-  type FailedList,
-  type HistoryList,
-  type RememberedList,
-} from './messages/saved-videos'
+import { savedVideoRequests } from './messages/saved-videos'
 import {
   backupRequests,
   type BackupAddReply,
@@ -38,11 +33,12 @@ import { sessionRequests, type SessionReply } from './messages/session'
 import { sponsorRequests, type SponsorReply } from './messages/sponsors'
 import { aboutRequests, type About } from './messages/about'
 import { aiRequests, type AiSetup } from './messages/ai-apps'
-import { collectionRequests, type Collection } from './messages/collections'
+import { collectionRequests } from './messages/collections'
 import { sendRequests, type SendDevices, type SendState } from './messages/send'
 import { videoTextRequests, type TextOutcome, type VideoTextReply } from './messages/video-text'
 import type { ChannelTab } from './list-link'
 import type { OutageNews } from './outage'
+import type { SavedApi } from './saved-api'
 import type { Sound } from './sounds'
 
 // What the window and the backend say to each other. Each subject has a file in messages/.
@@ -98,7 +94,7 @@ export type RequestOutput<N extends RequestName> = z.infer<(typeof requests)[N][
 export type NoticePage = 'download' | 'queue'
 
 /** What is on window.grabmux. */
-export interface GrabmuxApi {
+export interface GrabmuxApi extends SavedApi {
   checkLink(text: string): Promise<RequestOutput<'link:check'>>
   takeLink(): Promise<string | null>
   copyLink(input: RequestInput<'link:copy'>): Promise<string | null>
@@ -109,6 +105,8 @@ export interface GrabmuxApi {
     text: string,
     how?: Omit<RequestInput<'video:details'>, 'text'>,
   ): Promise<DetailsReply>
+  /** How the file of a video would be called. */
+  fileNameOf(input: RequestInput<'video:file-name'>): Promise<string | null>
   /** What is said in a video. */
   getText(input: RequestInput<'text:get'>): Promise<VideoTextReply>
   stopText(): Promise<null>
@@ -163,23 +161,6 @@ export interface GrabmuxApi {
   getUnfinished(): Promise<UnfinishedList>
   saveRecording(input: RequestInput<'unfinished:save'>): Promise<StartReply>
   deleteUnfinished(input: RequestInput<'unfinished:delete'>): Promise<UnfinishedList>
-  getHistory(): Promise<HistoryList>
-  openFromHistory(input: RequestInput<'history:open'>): Promise<string | null>
-  removeFromHistory(input: RequestInput<'history:remove'>): Promise<HistoryList>
-  /** Answers with a problem or null. */
-  deleteSavedFiles(input: RequestInput<'history:delete-files'>): Promise<string | null>
-  clearHistory(): Promise<HistoryList>
-  keepPlace(input: RequestInput<'history:place'>): Promise<null>
-  getCollections(): Promise<Collection[]>
-  changeCollections(input: RequestInput<'collections:change'>): Promise<Collection[]>
-  getRemembered(): Promise<RememberedList>
-  openRemembered(input: RequestInput<'remembered:open'>): Promise<string | null>
-  clearRemembered(): Promise<RememberedList>
-  getFailed(): Promise<FailedList>
-  removeFailed(input: RequestInput<'failed:remove'>): Promise<FailedList>
-  retryFailed(input: RequestInput<'failed:retry'>): Promise<boolean>
-  restoreHistory(): Promise<HistoryList>
-  forgetRemoved(input: RequestInput<'removed:forget'>): Promise<null>
   getPicture(input: RequestInput<'picture:get'>): Promise<string | null>
   openDownload(input: RequestInput<'download:open'>): Promise<string | null>
   showLog(input: RequestInput<'log:show'>): Promise<string | null>

@@ -1,4 +1,5 @@
 import type { RequestInput, SendDevices, SendItem, SendState } from '@shared/api'
+import { shownTitle } from '@shared/video-name'
 import type { DeviceStore } from '../database/devices'
 import type { HistoryStore } from '../database/history'
 import type { PictureStore } from '../database/pictures'
@@ -29,9 +30,9 @@ const CLOSED: SendState = {
 }
 
 export const itemsOf = (items: readonly Offered[]): SendItem[] =>
-  items.map(({ title, files }) => ({
-    title,
-    bytes: files.reduce((sum, { bytes }) => sum + bytes, 0),
+  items.map((item) => ({
+    title: shownTitle(item),
+    bytes: item.files.reduce((sum, { bytes }) => sum + bytes, 0),
   }))
 
 /** How often the window hears about a file that moves. */

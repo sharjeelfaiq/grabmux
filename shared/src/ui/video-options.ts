@@ -7,6 +7,7 @@ import { canSplit, countFiles } from '@shared/split'
 import { useAppStore } from './app-store'
 import type { Choices } from './choices'
 import { isAlone } from './extra-choices'
+import { nameChoices, nameFor } from './name-choices'
 import { partChoices } from './part-choices'
 import { hasWishes, moreChoices } from './picture-choices'
 import { songChoices } from './song-choices'
@@ -20,6 +21,7 @@ export const OPTION_TITLES = {
   subtitles: 'Subtitles',
   sound: 'Language of the sound',
   part: 'Part',
+  name: 'Name',
   song: 'Title and artist',
   type: 'File type',
   size: 'Largest size',
@@ -61,6 +63,7 @@ export function videoOptions(
     subtitles: hasSubtitles && !isMusic(siteOf(video.id)) && subtitlesText(video, choices),
     sound: !isOnlyFiles && video.sounds && soundList(video, choices).text,
     part: hasSubtitles && !isOnlyFiles && part.text,
+    name: hasSubtitles && !video.isPhoto && nameChoices(video, choices)?.text,
     song: song?.text,
     type: hasPicture && more.typeText,
     size: hasPicture && (choices.maxMb === null ? 'Any size' : upTo(choices.maxMb)),
@@ -84,6 +87,7 @@ export function videoOptions(
     found.subtitles && subtitleWords(video, choices),
     found.part && (part.problem ?? part.text),
     found.sound && choices.sounds.length > 0 && found.sound,
+    found.name && nameFor(choices, video) !== undefined && 'Own name',
     found.type && isOwnType(choices) && more.typeText,
     found.size && choices.maxMb !== null && found.size,
     split && found.split,

@@ -126,6 +126,16 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   savedSizes(uris: string[]): Promise<(number | null)[]>
   /** Deletes a file that was saved at this time in milliseconds, unless it is another one now. */
   deleteSaved(uri: string, savedAt: number): Promise<'deleted' | 'missing' | 'another' | 'refused'>
+  /** Gives such a file another name in its folder. It gets a number if another file is called so. */
+  renameSaved(
+    uri: string,
+    savedAt: number,
+    name: string,
+  ): Promise<
+    { state: 'renamed'; uri: string; name: string } | { state: 'missing' | 'another' | 'refused' }
+  >
+  /** The other files in the same folder whose names begin like this. */
+  savedBeside(uri: string, start: string): Promise<{ uri: string; name: string }[]>
   /** In milliseconds. Only for files in Downloads. False elsewhere. */
   setFileDate(uri: string, date: number): Promise<boolean>
   /** Null if the folder is gone, or may not be used any more. */

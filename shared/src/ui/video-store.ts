@@ -278,7 +278,9 @@ export function currentChoice(): DownloadChoice {
   const [first, ...others] = videos
   // The photos of a story have no choices.
   const choice = chosenIn(store, videos.find(({ isPhoto }) => !isPhoto) ?? first)
-  // Several videos have no subtitles in common, only languages.
-  const subtitles = others.length > 0 ? usualSubtitlesIn(choice) : null
-  return subtitles ? { ...choice, subtitles } : choice
+  if (others.length === 0) return choice
+  // Several videos have no name and no subtitles in common, only languages.
+  const subtitles = usualSubtitlesIn(choice)
+  const quality = { ...choice.quality, name: undefined }
+  return { ...choice, quality, ...(subtitles && { subtitles }) }
 }

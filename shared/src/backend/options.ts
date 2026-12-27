@@ -41,6 +41,8 @@ export interface EngineInfo {
 
 /** Another file means that this one is not the one that Grabmux saved there. */
 export type DeleteAnswer = 'deleted' | 'missing' | 'another' | 'refused'
+/** Where it is now, or why it still has its old name. */
+export type RenameAnswer = { file: string } | Exclude<DeleteAnswer, 'deleted'>
 
 /** What each app gives to the backend. */
 export interface PickedText {
@@ -119,6 +121,10 @@ export interface BackendOptions {
   isWoken?: boolean
   /** Deletes a file that Grabmux saved at this time. On Windows it goes to the Recycle Bin. */
   deleteFile: (file: string, savedAt: number) => Promise<DeleteAnswer>
+  /** Gives such a file another name in its folder, and never one that another file has. */
+  renameFile: (file: string, savedAt: number, name: string) => Promise<RenameAnswer>
+  /** The files in the same folder whose names begin like the one of this file, without its ending. */
+  filesBeside: (file: string) => Promise<{ file: string; name: string }[]>
   /** Opens a web page in the user's browser. Only for addresses in Grabmux's own code. */
   openPage: (address: string) => Promise<void>
   showInFolder: (file: string) => void

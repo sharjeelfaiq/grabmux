@@ -35,6 +35,15 @@ it('finds titles by parts of words, in any order and without accents', () => {
   expect(titles({ words: 'kites' }, 'failed')).toEqual(['Kites again'])
 })
 
+it('also finds a video with another name by its title on the site', () => {
+  const [first, ...others] = items
+  const renamed = [{ ...first!, title: 'Our trip', siteTitle: 'Red kites at dawn' }, ...others]
+  const found = (words: string) =>
+    historyEntries(renamed, [], 'all', { ...WHOLE_HISTORY, words }).map(({ item }) => item.title)
+  expect(found('trip')).toEqual(['Our trip'])
+  expect(found('dawn')).toEqual(['Our trip'])
+})
+
 it('shows one site, and offers only those that are there', () => {
   expect(placesIn([...items, ...failed]).map(({ label }) => label)).toEqual([
     'All sites',

@@ -1,7 +1,10 @@
 import type { Handlers } from '../answer-request'
 import type { Downloads } from '../downloads/downloads'
 import { ListRequests } from '../reading/list-requests'
+import type { Readings } from '../reading/readings'
 import { videoForPage } from '../reading/video-for-page'
+import { titled } from '../video/file-details'
+import { nameIn } from '../video/list-folder'
 import type { VideoQueue } from './video-queue'
 
 type Answer<N extends keyof Handlers> = Handlers[N]
@@ -10,6 +13,18 @@ type Answer<N extends keyof Handlers> = Handlers[N]
 export abstract class QueueRequests extends ListRequests {
   abstract readonly queue: VideoQueue
   protected abstract readonly downloads: Downloads
+  abstract readonly readings: Readings
+
+  'video:file-name': Answer<'video:file-name'> = async ({ videoId, name }) => {
+    const known = this.readings.find(videoId) ?? this.queue.details.ofVideo(videoId)
+    if (!known) return null
+    const { details } = known
+    const naming = this.options.settings.get()
+    return nameIn(naming.saveFolder, {
+      video: titled(details, name.trim() || details.title),
+      naming,
+    })
+  }
 
   'queue:get': Answer<'queue:get'> = async () => {
     const state = this.queue.state()

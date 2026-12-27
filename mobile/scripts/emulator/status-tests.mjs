@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import {
+  allowFolder,
   APP,
   adb,
   api,
@@ -64,15 +65,7 @@ async function allow(button = 'Choose the folder') {
   await touch(button, 20)
   await sleep(3000)
   picture('status-picker')
-  const use = /^(use this folder|allow access to[^]*)$/i
-  if (find(use)) await touch(use)
-  else {
-    // Android 10 does not always describe this wide button at the bottom.
-    const { width, height } = size()
-    shell(`input tap ${width >> 1} ${Math.round(height * 0.92)}`)
-    await sleep(1000)
-  }
-  await touch(/^allow$/i, 20)
+  await allowFolder()
 }
 
 test('shows no button without WhatsApp', async () => {

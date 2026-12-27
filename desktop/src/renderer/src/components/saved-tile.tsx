@@ -15,6 +15,7 @@ import {
   useFailedRow,
 } from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
+import { RENAME } from '@shared/ui/name-choices'
 import { useSendStore } from '@shared/ui/send-store'
 import { sendName } from '@shared/ui/send-view'
 import { useVideoStore } from '@shared/ui/video-store'
@@ -91,7 +92,7 @@ export function SavedTile({ item, isLead }: SavedTileProps) {
 
 /** Everything that can be done with it besides opening it. */
 function SavedMenu({ item }: { item: HistoryList[number] }) {
-  const { open, remove, askToDelete } = useHistoryStore()
+  const { open, remove, askToDelete, askForName } = useHistoryStore()
   const copyLink = useCopyStore((state) => state.copyLink)
   const { id, videoId, title, file, finishedAt, bytes } = item
   const isMissing = bytes === null
@@ -106,6 +107,7 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
       {(canListen(item) || isPhoto(item)) && entry('Open in another app', () => open(item, 'open'))}
       {!isMissing && entry('Show in folder', () => open(item, 'show'))}
       {!isMissing && entry(sendName(), () => useSendStore.getState().show(id))}
+      {!isMissing && entry(RENAME, () => askForName(item))}
       {entry(COLLECTIONS, () => useCollectionStore.getState().showFor(item))}
       {!isStatus(videoId) && entry(READ_TEXT, () => showTextOf(item))}
       {/* A status that a phone has sent has no address. */}
