@@ -221,23 +221,39 @@ test('titles and descriptions are different on every page', async ({ request }) 
 })
 
 test('no link inside the website is dead, and the sitemap has every page', async ({ page }) => {
-  // It opens every page twice. That alone takes Firefox 20 to 30 seconds on GitHub.
-  test.setTimeout(90_000)
+  // It reads the files alone, because drawing each page again and again only takes time.
+  const read = async (address: string) => {
+    const answer = await page.request.get(address)
+    expect(answer.status(), address).toBe(200)
+    return page.evaluate(
+      (html) => {
+        const all = new DOMParser().parseFromString(html, 'text/html')
+        return {
+          links: [...all.querySelectorAll('a[href]')].map((link) => link.getAttribute('href')!),
+          ids: [...all.querySelectorAll('[id]')].map(({ id }) => id),
+        }
+      },
+      await answer.text(),
+    )
+  }
   const targets = new Set<string>()
   for (const address of pages) {
-    await page.goto(address)
-    for (const href of await page
-      .locator('a')
-      .evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href))) {
+    const { links } = await read(address)
+    expect(links.length, address).toBeGreaterThan(0)
+    for (const link of links) {
+      const { href } = new URL(link, `http://localhost:4180${address}`)
       if (href.startsWith('http://localhost:4180')) targets.add(href)
       else expect(href).toMatch(/^https:\/\//)
     }
   }
   for (const target of targets) {
-    const { hash } = new URL(target)
-    const answer = await page.goto(target)
-    expect(answer?.status() ?? 200, target).toBe(200)
-    if (hash) await expect(page.locator(hash)).toHaveCount(1)
+    const { ids } = await read(target)
+    const id = decodeURIComponent(new URL(target).hash.slice(1))
+    if (id)
+      expect(
+        ids.filter((one) => one === id),
+        target,
+      ).toHaveLength(1)
   }
   const sitemap = await (await page.request.get('/sitemap.xml')).text()
   const listed = [...sitemap.matchAll(/<loc>https:\/\/grabmux\.app(.*?)<\/loc>/g)].map(

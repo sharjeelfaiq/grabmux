@@ -127,10 +127,12 @@ function run(story: HTMLElement, canvas: HTMLCanvasElement, calm: MediaQueryList
   function tick(now: number) {
     frame = 0
     if (!scene || !isSeen()) return
-    const passed = Math.min(0.05, (now - last) / 1000 || 0.016)
+    const between = Math.min(0.5, (now - last) / 1000 || 0.016)
+    const passed = Math.min(0.05, between)
     last = now
     const to = goal()
-    const step = (to - place) * (1 - Math.exp(-passed * 10))
+    // On a slow device it comes to rest just as soon, in fewer pictures.
+    const step = (to - place) * (1 - Math.exp(-between * 10))
     place = Math.abs(to - place - step) < 0.0004 ? to : place + step
     if (Math.abs(step) > 0.0002) woken = now
     const awake = clamp((AWAKE - (now - woken)) / 1200, 0, 1)
