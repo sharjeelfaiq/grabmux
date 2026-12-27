@@ -14,12 +14,27 @@ export const PARTS = {
   shared: [
     'shared',
     'notice.json',
-    // The tests compare its tables with the code.
+    // The tests compare their tables with the code.
     'docs/design/README.md',
+    'docs/in-step.md',
     'docs/reliability.md',
+    'docs/requirements.md',
+    'docs/security.md',
+    // The limits for the code, and all code that they hold for or that uses it.
+    'AGENTS.md',
+    'desktop/electron.vite.config.ts',
+    'desktop/scripts',
+    'desktop/src',
     'desktop/tests',
-    'mobile/tests',
+    'mobile/app.config.ts',
+    'mobile/index.ts',
+    'mobile/modules',
     'mobile/scripts/emulator',
+    'mobile/src',
+    'mobile/tests',
+    'website/src',
+    // The table of dangers names tests that have to exist.
+    'website/tests',
     '.prettierrc.json',
     '.github/workflows/shared.yml',
   ],
