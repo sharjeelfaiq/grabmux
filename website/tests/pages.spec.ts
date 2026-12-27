@@ -58,6 +58,16 @@ for (const address of pages) {
     )
     const width = await page.evaluate(() => document.documentElement.scrollWidth)
     expect(width, 'fits the smallest phone').toBeLessThanOrEqual(320)
+    // axe looks at the size of links and buttons below, but not at the size of the text.
+    const small = await page.evaluate(() =>
+      [...document.body.querySelectorAll('*')]
+        .filter((one) =>
+          [...one.childNodes].some((node) => node.nodeType === 3 && node.nodeValue?.trim()),
+        )
+        .filter((one) => one.checkVisibility() && parseFloat(getComputedStyle(one).fontSize) < 14)
+        .map((one) => one.textContent),
+    )
+    expect(small, 'text that is too small to read').toEqual([])
 
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
