@@ -55,8 +55,9 @@ export const ONLY_PC = isPcAhead ? ' For now, only on Windows.' : ''
 export const dayText = (date: string) =>
   new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date))
 
-/** What Grabmux is, in one sentence for search engines, and what it costs. */
-export const DESCRIPTION = `Grabmux is a free, open-source app for ${systems} that saves public ${hasMoreSites ? '' : 'YouTube '}videos you own or have permission to save. No account and no ads.`
+/** What Grabmux is. The README and docs/launch use the same words (GM-414). */
+export const SENTENCE = `Grabmux is a free, open-source app for ${systems} that saves public ${hasMoreSites ? '' : 'YouTube '}videos you own or have permission to save.`
+export const DESCRIPTION = `${SENTENCE} No account and no ads.`
 
 /** The full address of a page, in the form that search engines shall use: without a slash at the end. */
 export const addressOf = (path: string) => (path === '/' ? ADDRESS : ADDRESS + path)

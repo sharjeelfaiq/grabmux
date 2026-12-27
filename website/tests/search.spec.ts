@@ -22,9 +22,7 @@ const pages = readdirSync(out, { recursive: true, encoding: 'utf8' })
     html: readFileSync(path.join(out, file), 'utf8'),
   }))
 
-const KNOWN = [
-  '/help/not-public: its title has 68 characters', // GM-375
-]
+const KNOWN: string[] = []
 
 type Thing = { '@type': string; '@id': string } & Record<string, unknown>
 interface Shown {
