@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
@@ -42,11 +42,13 @@ interface Shown {
   text: string
   way: string
   heading: string
+  day: string
+  addresses: string[]
 }
 
 /** The facts in the code of a page have to be the ones that it shows. */
 function problemsOf(facts: string, shown: Shown, url: string) {
-  const { address, title, description, text, way: shownWay, heading } = shown
+  const { address, title, description, text, way: shownWay, heading, day, addresses } = shown
   const problems: string[] = []
   const say = (problem: string) => problems.push(`${address}: ${problem}`)
   const graph = (JSON.parse(facts) as { '@graph': Thing[] })['@graph']
@@ -62,12 +64,19 @@ function problemsOf(facts: string, shown: Shown, url: string) {
   for (const [, name] of facts.matchAll(/\{"@id":"(.*?)"\}/g))
     if (!names.includes(name!)) say(`its facts lead to ${name}, which is not there`)
 
-  if (of('WebSite').length !== 1 || of('Person').length !== 1)
+  const [website, maker] = [...of('WebSite'), ...of('Person')]
+  if (website?.name !== 'Grabmux' || !text.includes(`Made by ${String(maker?.name)}`))
     say('its facts do not name the website and its maker')
+  for (const thing of graph.filter(({ sameAs }) => sameAs))
+    for (const other of thing.sameAs as string[])
+      if (!addresses.includes(other)) say(`its facts name ${other}, and no link leads there`)
+  for (const { image } of graph.filter((thing) => thing.image))
+    if (!existsSync(path.join(out, String(image).replace(ADDRESS, ''))))
+      say(`the picture ${String(image)} in its facts is missing`)
   const [page] = of('WebPage')
   if (page?.url !== url || page.name !== title || page.description !== description)
     say('its facts describe another page')
-  if (page?.dateModified && !text.includes('Last changed on')) say('it shows no day of a change')
+  if ((page?.dateModified ?? '') !== day) say(`its facts say another day than the page, ${day}`)
 
   const [way] = of('BreadcrumbList') as unknown as { itemListElement: { name: string }[] }[]
   if (Boolean(way) !== address.startsWith('/help/')) say('its facts show another way than the page')
@@ -81,6 +90,7 @@ function problemsOf(facts: string, shown: Shown, url: string) {
     const { version, url: file } = published[place] ?? {}
     if (app.softwareVersion !== version || app.downloadUrl !== file)
       say(`its facts name version ${String(app.softwareVersion)}`)
+    if ((app.offers as { price: number }).price !== 0) say('its facts name a price')
     for (const fact of [app.fileSize, app.operatingSystem, app.name])
       if (!text.includes(String(fact))) say(`its facts say "${String(fact)}", its text does not`)
   }
@@ -96,6 +106,12 @@ test('every page tells search engines what they need', async ({ page }) => {
           site
             .querySelector(`meta[name="${name}"], meta[property="${name}"]`)
             ?.getAttribute('content') ?? ''
+        const facts = [...site.querySelectorAll('script[type="application/ld+json"]')].map(
+          (script) => script.textContent,
+        )
+        // The facts are code in the page, so they would always find themselves in its text.
+        for (const code of site.querySelectorAll('script, style')) code.remove()
+        const shownText = site.body.textContent
         return {
           address,
           language: site.documentElement.lang,
@@ -117,12 +133,16 @@ test('every page tells search engines what they need', async ({ page }) => {
           links: [...site.querySelectorAll('main a[href^="/"]')].map(
             (link) => link.getAttribute('href')!.replace(/#.*/, '') || '/',
           ),
-          text: site.body.textContent,
+          text: shownText,
+          day: /Last changed on/.test(shownText)
+            ? (site.querySelector('main time')?.getAttribute('datetime') ?? 'none')
+            : '',
+          addresses: [...site.querySelectorAll('a[href^="https:"]')].map((link) =>
+            link.getAttribute('href')!,
+          ),
           way: site.querySelector('main nav')?.textContent ?? '',
           heading: site.querySelector('h1')?.textContent ?? '',
-          facts: [...site.querySelectorAll('script[type="application/ld+json"]')].map(
-            (script) => script.textContent,
-          ),
+          facts,
         }
       }),
     pages,
