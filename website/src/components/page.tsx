@@ -26,7 +26,7 @@ interface PageProps extends Partial<PageFacts> {
 }
 
 /** Every page: the header, the content and the footer. Search engines read it if it has a title. */
-export function Page({ path, title, description, changed, children }: PageProps) {
+export function Page({ path, title, description, heading, changed, children }: PageProps) {
   /** Pages below Help keep Help marked. */
   const current = (page: string) =>
     path === page ? 'page' : path.startsWith(`${page}/`) ? 'true' : undefined
@@ -37,7 +37,13 @@ export function Page({ path, title, description, changed, children }: PageProps)
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify(
-              factsOfPage({ path, title, description, ...(changed && { changed }) }),
+              factsOfPage({
+                path,
+                title,
+                description,
+                ...(heading && { heading }),
+                ...(changed && { changed }),
+              }),
             ).replace(/</g, '\\u003c'),
           }}
         />

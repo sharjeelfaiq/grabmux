@@ -40,10 +40,13 @@ interface Shown {
   title: string
   description: string
   text: string
+  way: string
+  heading: string
 }
 
 /** The facts in the code of a page have to be the ones that it shows. */
-function problemsOf(facts: string, { address, title, description, text }: Shown, url: string) {
+function problemsOf(facts: string, shown: Shown, url: string) {
+  const { address, title, description, text, way: shownWay, heading } = shown
   const problems: string[] = []
   const say = (problem: string) => problems.push(`${address}: ${problem}`)
   const graph = (JSON.parse(facts) as { '@graph': Thing[] })['@graph']
@@ -65,6 +68,11 @@ function problemsOf(facts: string, { address, title, description, text }: Shown,
   if (page?.url !== url || page.name !== title || page.description !== description)
     say('its facts describe another page')
   if (page?.dateModified && !text.includes('Last changed on')) say('it shows no day of a change')
+
+  const [way] = of('BreadcrumbList') as unknown as { itemListElement: { name: string }[] }[]
+  if (Boolean(way) !== address.startsWith('/help/')) say('its facts show another way than the page')
+  for (const { name } of way?.itemListElement ?? [])
+    if (!(shownWay + heading).includes(name)) say(`the page does not show "${name}" on the way`)
 
   const apps = of('SoftwareApplication', 'MobileApplication')
   const published = ['/', '/download'].includes(address) ? [newest, android].filter(Boolean) : []
@@ -110,6 +118,8 @@ test('every page tells search engines what they need', async ({ page }) => {
             (link) => link.getAttribute('href')!.replace(/#.*/, '') || '/',
           ),
           text: site.body.textContent,
+          way: site.querySelector('main nav')?.textContent ?? '',
+          heading: site.querySelector('h1')?.textContent ?? '',
           facts: [...site.querySelectorAll('script[type="application/ld+json"]')].map(
             (script) => script.textContent,
           ),

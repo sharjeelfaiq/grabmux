@@ -66,6 +66,8 @@ export interface PageFacts {
   path: string
   title: string
   description: string
+  /** The heading, for a page below another one. */
+  heading?: string
 }
 
 export function pageMetadata({ path, title, description }: PageFacts): Metadata {

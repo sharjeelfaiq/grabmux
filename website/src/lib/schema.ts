@@ -10,6 +10,7 @@ import {
   PROJECT,
   type PageFacts,
 } from '@/lib/site'
+import { wayTo } from '@/lib/way'
 
 /**
  * What a page tells search engines about itself, in the words of schema.org (GM-385 to GM-389). It
@@ -20,6 +21,7 @@ import {
 /** The same thing has the same name on every page. That joins what the pages say about it. */
 const nameOf = (thing: string) => `${addressOf('/')}/#${thing}`
 const the = (thing: string) => ({ '@id': nameOf(thing) })
+const idOn = (path: string, thing: string) => new URL(`${path}#${thing}`, addressOf('/')).href
 
 const ENGLISH = 'en'
 const website = {
@@ -61,6 +63,16 @@ const apps = [
   ...(android ? [appFacts('android', 'MobileApplication', 'Android 10 or newer', android)] : []),
 ]
 
+/** The way that components/way.tsx shows above the heading. */
+const breadcrumbs = (path: string, heading: string) => ({
+  '@type': 'BreadcrumbList',
+  '@id': idOn(path, 'way'),
+  itemListElement: [
+    ...wayTo(path).map((above) => ({ name: above.name, item: addressOf(above.path) })),
+    { name: heading },
+  ].map((place, index) => ({ '@type': 'ListItem', position: index + 1, ...place })),
+})
+
 /** These pages offer both apps, so they describe them. */
 const WITH_APPS = ['/', '/download']
 
@@ -69,18 +81,26 @@ interface Changed {
   changed?: string
 }
 
-export function factsOfPage({ path, title, description, changed }: PageFacts & Changed) {
+export function factsOfPage({
+  path,
+  title,
+  description,
+  heading = title,
+  changed,
+}: PageFacts & Changed) {
   const shown = WITH_APPS.includes(path) ? apps : []
+  const way = wayTo(path).length > 0 ? [breadcrumbs(path, heading)] : []
   const page = {
     '@type': 'WebPage',
-    '@id': new URL(`${path}#page`, addressOf('/')).href,
+    '@id': idOn(path, 'page'),
     url: addressOf(path),
     name: title,
     description,
     inLanguage: ENGLISH,
     isPartOf: the('website'),
     ...(changed && { dateModified: changed }),
+    ...(way[0] && { breadcrumb: { '@id': way[0]['@id'] } }),
     ...(shown.length > 0 && { about: shown.map((app) => ({ '@id': app['@id'] })) }),
   }
-  return { '@context': 'https://schema.org', '@graph': [website, maker, page, ...shown] }
+  return { '@context': 'https://schema.org', '@graph': [website, maker, page, ...way, ...shown] }
 }
