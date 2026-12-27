@@ -320,6 +320,8 @@ test('deletes the file that was chosen in Android’s own picker, and no other',
   await waitFor('It is gone')
   check(!isThere(files[0]) && isThere(files[1]), 'Android deleted something else')
   shell(`rm ${files[1]}`)
+  // From the page of this test, the Back button leaves the app.
+  await restart()
 })
 
 test('opens Android’s own folder picker and keeps Downloads when nothing is chosen', async () => {
