@@ -1,7 +1,8 @@
 # What is no longer used
 
-The list of GM-320, made on 2026-12-27 from `main` with pull request 48. Nothing is deleted yet. After the
-owner's yes, GM-321 to GM-323 do it, and GM-323 deletes this page.
+The list of GM-320, made on 2026-12-27 from `main` with pull request 48. The owner agreed to all of it. GM-321
+has deleted the pictures, the old sentences, `graph.html` and the branches. The package is left for GM-323,
+which also deletes this page.
 
 **In short:** little is left over. No code, no setting, no text and no sample without a use was found in the two
 apps. What can go are pictures, one package, a test database and old branches.
