@@ -141,6 +141,38 @@ of Grabmux". It names the failed tests and the run.
    the reason is known.
 5. Close the issue when Grabmux works with that version, or when a newer one has replaced it.
 
+## When a program has a known fault
+
+The same workflow compares every program in `desktop/engines.json` and `mobile/engines.json`, and the curl inside
+curl-impersonate, with public lists of security faults: [osv.dev](https://osv.dev), the American list NVD, the makers' own
+notices on GitHub, and CISA's list of faults that are being used. If the job "faults" fails, GitHub sends the owner a mail.
+The packages of npm are not in it, because Dependabot watches them.
+
+1. Open the run and read the lines "Look at". Each names the program, the fault, and what somebody can do with it. "Not
+   checked" means that a list could not be read or no longer knows the program: run it again, then repair `PLACES` in
+   `.github/scripts/known-faults.mjs`.
+2. Read about the fault. Can a video, a link or a site reach that part in Grabmux? Filters of FFmpeg that Grabmux never
+   calls are left out by the check itself.
+3. **If not**, add it to `.github/known-faults.json` with the reason and the day. The check then leaves it out.
+4. **If so**, act this fast, counted from the day of the mail:
+
+   | The fault                                                      | A new version of Grabmux |
+   | -------------------------------------------------------------- | ------------------------ |
+   | A video or a link can use it, and it is being used             | Within 3 days            |
+   | A video or a link can use it to read, change or run something  | Within 14 days           |
+   | Everything else, for example a video that only stops a program | With the next version    |
+
+   yt-dlp and Deno for Windows reach users without a new version of Grabmux, but new users still get the old one.
+
+5. Write nothing about it in a public issue before the repair is out. Use a private notice under "Security" on GitHub.
+
+New versions of programs and packages go into Grabmux only 3 days after they came out, because most that somebody has
+tampered with are found by then. The trial says from which day on, and Dependabot waits by itself. Only a repair of a fault
+in the first two rows does not wait.
+
+This check cannot see what is inside yt-dlp.exe and Deno, for example their own Python. Their makers renew these, so take
+their new versions soon.
+
 ## Update yt-dlp, Deno and FFmpeg
 
 The weekly trial says whether a new version works. The run of "New engines" also has the finished

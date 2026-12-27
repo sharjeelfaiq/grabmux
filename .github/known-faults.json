@@ -1,0 +1,85 @@
+[
+  {
+    "program": "ffmpeg",
+    "ids": ["CVE-2026-151031"],
+    "why": "In the filter drawtext, which writes text into a picture. Grabmux never calls it, and the phone app is built without it.",
+    "seen": "2026-12-27"
+  },
+  {
+    "program": "ffmpeg",
+    "ids": ["CVE-2026-151033"],
+    "why": "In the filter hflip, but only for raw pictures of a camera (Bayer). Grabmux turns only pictures of a finished video, which are never of this kind.",
+    "seen": "2026-12-27"
+  },
+  {
+    "program": "python",
+    "ids": ["PSF-2026-54"],
+    "why": "Matters where one connection is shared by several people behind a proxy. Grabmux asks for one person only.",
+    "seen": "2026-12-27"
+  },
+  {
+    "program": "python",
+    "ids": ["PSF-2026-56"],
+    "why": "In ssl.get_server_certificate(), which neither yt-dlp nor curl_cffi calls.",
+    "seen": "2026-12-27"
+  },
+  {
+    "program": "libxml2",
+    "ids": ["OSV-2021-777"],
+    "why": "In XInclude. FFmpeg uses libxml2 only to read the list of a stream (DASH), without it.",
+    "seen": "2026-12-27"
+  },
+  {
+    "program": "libxml2",
+    "ids": ["OSV-2024-698"],
+    "why": "In writing HTML. FFmpeg uses libxml2 only to read the list of a stream (DASH).",
+    "seen": "2026-12-27"
+  },
+  {
+    "program": "curl",
+    "ids": ["CURL-CVE-2026-111480", "CURL-CVE-2026-125700"],
+    "why": "The program that uses curl has to pause inside a callback, or to send mail. curl_cffi in Grabmux does neither.",
+    "seen": "2026-12-27"
+  },
+  {
+    "program": "curl",
+    "ids": ["CURL-CVE-2026-111481", "CURL-CVE-2026-111951", "CURL-CVE-2026-124334"],
+    "why": "In cookie files, the command line of curl, or SCP. Grabmux uses none of them: yt-dlp keeps the cookies itself.",
+    "seen": "2026-12-27"
+  },
+  {
+    "program": "curl",
+    "ids": [
+      "CURL-CVE-2026-111482",
+      "CURL-CVE-2026-111483",
+      "CURL-CVE-2026-111484",
+      "CURL-CVE-2026-111878",
+      "CURL-CVE-2026-111952",
+      "CURL-CVE-2026-111953",
+      "CURL-CVE-2026-115528",
+      "CURL-CVE-2026-115529",
+      "CURL-CVE-2026-124332",
+      "CURL-CVE-2026-124335"
+    ],
+    "why": "In libssh2, GnuTLS, wolfSSL, Schannel, SecTrust or the providers of OpenSSL 3. This curl is built with BoringSSL and has none of them.",
+    "seen": "2026-12-27"
+  },
+  {
+    "program": "curl",
+    "ids": ["CURL-CVE-2026-111950", "CURL-CVE-2026-111954"],
+    "why": "Needs a connection that changes to another protocol. Grabmux asks with HTTP and HTTPS only.",
+    "seen": "2026-12-27"
+  },
+  {
+    "program": "curl",
+    "ids": ["CURL-CVE-2026-124333", "CURL-CVE-2026-125701"],
+    "why": "Needs pinned keys with early data, or a proxy with HTTP/2 together with HTTP/3. Grabmux sets none of them.",
+    "seen": "2026-12-27"
+  },
+  {
+    "program": "quickjs",
+    "ids": ["CVE-2026-88378"],
+    "why": "In reading scripts that were compiled before. Grabmux gives QuickJS only the text of a script.",
+    "seen": "2026-12-27"
+  }
+]

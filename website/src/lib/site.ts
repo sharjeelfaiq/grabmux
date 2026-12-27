@@ -11,6 +11,8 @@ export const PROJECT = FEEDBACK_PAGE.slice(0, FEEDBACK_PAGE.indexOf('/issues/'))
 export const ALL_VERSIONS = `${PROJECT}/releases`
 /** Where questions about privacy and copyright go. The owner chose it in GM-075. */
 export const CONTACT = `${PROJECT}/issues`
+/** GitHub shows SECURITY.md there, with its private form. */
+export const SECURITY_PAGE = `${PROJECT}/security/policy`
 
 const releases = saved as unknown as Releases & { countedOn: string }
 export const { newest, android, versions, downloads, countedOn } = releases

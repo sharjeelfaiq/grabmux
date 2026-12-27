@@ -302,6 +302,31 @@ here too, because the same code in `shared/` does it. This is different:
 Found and fixed: on Android 10 to 12, another app could have sent the answer of Android's installer
 and opened a window through Grabmux. That answer now needs a permission that only Grabmux has.
 
+## What FFmpeg may read
+
+FFmpeg opens files from strangers, so the one of the Android app is built with the parts that Grabmux uses and no others
+(`mobile/scripts/engine/ffmpeg-options.sh`). On Windows it is a finished build with everything. There, and on the phone
+too, each command names the formats that it may open (`shared/src/backend/engines/file-formats.ts`). A test compares the
+two lists. Some parts can lead FFmpeg to other files or addresses, so each has a reason:
+
+| Part                          | Why it is there                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| `concat`                      | Joins pieces. Only for a list that Grabmux wrote itself                               |
+| `hls`                         | Live streams and parts of videos, on sites that send them in small pieces             |
+| `dash`, with libxml2          | Parts of videos on sites that describe the pieces in this way                         |
+| `http`, `https`, `tls`, `tcp` | The pieces of these two. The addresses come from yt-dlp                               |
+| `httpproxy`                   | The same through the proxy that the user has set                                      |
+| `crypto`                      | Pieces of `hls` that the site sends encrypted, with the key that it gives to everyone |
+| `file`, `pipe`                | The files of the download, and answers to Grabmux                                     |
+
+A saved or downloaded file is always opened with `file` alone, so nothing in it can make FFmpeg use the internet.
+
+## Known faults in the programs
+
+Each week a workflow compares the programs with public lists of security faults (GM-299). What it found and does not touch
+Grabmux stands with its reason in `.github/known-faults.json`. [maintenance.md](maintenance.md#when-a-program-has-a-known-fault)
+says how fast to act on the others, and [SECURITY.md](../SECURITY.md) how people can report a problem.
+
 ## Dependency warnings
 
 `npm audit --omit=dev` reports nothing for the Windows app. These warnings are left on purpose:

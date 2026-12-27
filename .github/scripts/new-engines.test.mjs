@@ -3,7 +3,14 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { failedTests, findNew, issues, lastBuildOfAMonth, openIssues } from './new-engines.mjs'
+import {
+  failedTests,
+  findNew,
+  issues,
+  lastBuildOfAMonth,
+  openIssues,
+  waitFor,
+} from './new-engines.mjs'
 
 const root = join(import.meta.dirname, '../..')
 const engines = Object.fromEntries(
@@ -66,7 +73,11 @@ const present = {
 const NEW_FFMPEG = { ...present.ffmpeg, tag: 'autobuild-2026-12-01-12-00' }
 
 test('finds nothing while everything is up to date', async () => {
-  assert.deepEqual(await findNew(engines, web(present)), { found: [], problems: [] })
+  assert.deepEqual(await findNew(engines, web(present)), {
+    found: [],
+    problems: [],
+    young: [],
+  })
 })
 
 test('describes each new version with its published checksum', async () => {
@@ -116,6 +127,13 @@ test('refuses a program whose checksums differ, and goes on with the next one', 
     found.map(({ engine }) => engine),
     ['deno'],
   )
+})
+
+test('says from which day on a new version may be taken', () => {
+  const now = Date.parse('2026-12-27T12:00:00Z')
+  assert.equal(waitFor('2026-12-26T12:00:00Z', now), '2026-12-29')
+  assert.equal(waitFor('2026-12-24T11:00:00Z', now), null)
+  assert.equal(waitFor(undefined, now), null)
 })
 
 test('uses only the last build of a month that is over', () => {
