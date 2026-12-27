@@ -166,8 +166,12 @@ device at home or to a program on this device.
   account on GitHub is taken over.
 - Grabmux finds its own new versions with electron-updater. It downloads and installs
   nothing until the user chooses to, and the SHA-512 checksum must match the release.
-- The installer is not signed (GM-054). Until it is, the checksum has the same limit
-  as above: it does not help if Grabmux's own GitHub account is taken over.
+- An update is installed only with the signature of the owner (GM-296), whose key is not on GitHub. It covers the number
+  and the file, and an older version is refused. [windows-updates.md](windows-updates.md) explains it. This begins with
+  the version after the one that first knows the keys. Until then, the checksum has the same limit as above: it does not
+  help if Grabmux's own GitHub account is taken over.
+- The installer has no certificate that Windows knows (GM-054), so Windows warns at the first installation, and whoever
+  downloads it by hand has only the checksum.
 
 ## Privacy
 

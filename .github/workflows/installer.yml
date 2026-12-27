@@ -32,9 +32,12 @@ jobs:
           path: desktop/vendor
           key: engines-${{ hashFiles('desktop/engines.json') }}
       - run: npm run engines
+      # With keys of its own, because only the owner has the real ones.
+      - run: node scripts/run-script.mjs test-update-keys.ts make
       # Two versions, so that an upgrade can be tested. Compressing would only cost time.
       - run: npm run installer -- -c.compression=store -c.extraMetadata.version=0.1.0
       - run: npx electron-builder --win nsis --x64 --publish never -c.compression=store -c.extraMetadata.version=0.1.1
+      - run: node scripts/run-script.mjs test-update-keys.ts sign 0.1.1
       - run: npx playwright test --config playwright.installer.config.ts installer.spec
 
   # The page of releases is the list, so each new version is added by itself.

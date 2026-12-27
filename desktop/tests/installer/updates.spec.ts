@@ -32,8 +32,10 @@ import {
   program,
   setup,
   uninstaller,
+  expectNoUpdate,
   updateFrom,
   updateItself,
+  wantsSignature,
 } from './installed'
 
 // Practises the update from one published version, with content like that of a user. The workflow
@@ -155,7 +157,13 @@ test(`${FROM} updates itself, and everything is still there`, async () => {
   try {
     updateFrom(server.url)
     const { app, page } = await openApp()
-    await updateItself(app, page, NEXT)
+    if (wantsSignature()) {
+      await expectNoUpdate(page)
+      await app.close()
+      install(NEXT)
+    } else {
+      await updateItself(app, page, NEXT)
+    }
   } finally {
     server.close()
   }

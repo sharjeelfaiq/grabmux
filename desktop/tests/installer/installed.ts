@@ -3,6 +3,7 @@ import { once } from 'node:events'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { _electron, expect, type ElectronApplication, type Page } from '@playwright/test'
+import updateKeys from '../../update-keys.json' with { type: 'json' }
 
 // The installed Grabmux and its data, for the tests of this folder. They install and remove it for
 // this Windows user, so they run only on GitHub's own machines, never on somebody's PC.
@@ -72,6 +73,20 @@ export const updateFrom = (url: string) => {
   expect(readFileSync(config, 'utf8')).toContain('provider: github')
   writeFileSync(config, `provider: generic\nurl: ${url}\nupdaterCacheDirName: grabmux-updater\n`)
 }
+
+/** What is offered has no signature of a key that this version knows. */
+export async function expectNoUpdate(page: Page) {
+  const notice = page.getByRole('region', { name: 'New version' })
+  await notice.getByRole('button', { name: 'Download new version' }).click()
+  await expect(notice).toContainText('could not make sure', { timeout: 120_000 })
+  await expect(notice.getByRole('button', { name: 'Restart and install' })).toHaveCount(0)
+}
+
+/** Published versions since the first one with the keys of the owner, which no test has. */
+export const wantsSignature = () =>
+  Object.values(updateKeys).some(
+    (key) => key !== '' && readFileSync(join(program, 'resources', 'app.asar')).includes(key),
+  )
 
 /** Presses the buttons of the notice about a new version, and waits for the installer. */
 export async function updateItself(app: ElectronApplication, page: Page, version: string) {

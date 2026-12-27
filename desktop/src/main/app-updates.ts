@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs'
+import { app } from 'electron'
 import type { Updater } from '@shared/backend/app-updates'
+import updateKeys from '../../update-keys.json' with { type: 'json' }
 import type { Connection } from './connection/connection'
+import { downloadChecked, type OfferedUpdate, type UpdateKeys } from './update-signature'
 
 type Request = Connection['request']
 /** The part of electron-updater that asks GitHub. Its types leave it out. */
@@ -23,5 +27,22 @@ export async function loadUpdater(request: Request, testConfig?: string): Promis
     autoUpdater.forceDevUpdateConfig = true
     autoUpdater.updateConfigPath = testConfig
   }
-  return autoUpdater
+  const testKeys = testConfig && process.env['GRABMUX_TEST_UPDATE_KEYS']
+  const keys = testKeys ? (JSON.parse(readFileSync(testKeys, 'utf8')) as UpdateKeys) : updateKeys
+  let offered: OfferedUpdate | undefined
+  return {
+    async checkForUpdates() {
+      const answer = await autoUpdater.checkForUpdates()
+      // Anything else in latest.yml is passed on as it is.
+      offered = answer?.updateInfo as OfferedUpdate | undefined
+      return answer
+    },
+    async downloadUpdate() {
+      if (!offered) throw new Error('Nothing was found')
+      const facts = { installed: app.getVersion(), keys }
+      await downloadChecked(offered, () => autoUpdater.downloadUpdate(), facts)
+    },
+    quitAndInstall: (...options) => autoUpdater.quitAndInstall(...options),
+    on: (event, listener) => autoUpdater.on(event, listener),
+  }
 }

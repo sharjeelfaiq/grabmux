@@ -21,6 +21,7 @@ import {
   setup,
   uninstaller,
   updateFrom,
+  expectNoUpdate,
   updateItself,
 } from './installed'
 
@@ -198,19 +199,27 @@ test('adds the command for the terminal only if the user agrees', async () => {
   expect(userPath()).toBe(before)
 })
 
-test('updates itself to a newer version, opens again and keeps the settings', async () => {
+test('updates itself only with a signature, opens again and keeps the settings', async () => {
   const name = 'Grabmux-Setup-0.1.1.exe'
-  const server = await startUpdateServer(
-    new Map([
-      ['latest.yml', { data: readFileSync(join(import.meta.dirname, '../../dist/latest.yml')) }],
-      [name, { data: readFileSync(setup('0.1.1')) }],
-    ]),
-  )
+  const signed = readFileSync(join(import.meta.dirname, '../../dist/latest.yml'), 'utf8')
+  const unsigned = signed.replace(/^grabmuxSignature: .*\n/m, '')
+  expect(unsigned).not.toBe(signed)
+  const files = new Map([
+    ['latest.yml', { data: Buffer.from(unsigned) }],
+    [name, { data: readFileSync(setup('0.1.1')) }],
+  ])
+  const server = await startUpdateServer(files)
   try {
     install('0.1.0')
     updateFrom(server.url)
-    const { app, page, version } = await openApp()
-    expect(version).toBe('0.1.0')
+    const first = await openApp()
+    expect(first.version).toBe('0.1.0')
+    await expectNoUpdate(first.page)
+    expect(server.seen.some(({ path }) => path === name)).toBe(false)
+    await first.app.close()
+
+    files.set('latest.yml', { data: Buffer.from(signed) })
+    const { app, page } = await openApp()
     await chooseFolder(app, page, videos)
     await updateItself(app, page, '0.1.1')
   } finally {

@@ -1,8 +1,9 @@
-import { randomBytes, randomUUID } from 'node:crypto'
+import { generateKeyPairSync, randomBytes, randomUUID, sign } from 'node:crypto'
 import { once } from 'node:events'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { signedText } from '../../src/main/update-signature'
 import { describeVersion, startUpdateServer, type Files } from '../update-server'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
@@ -34,14 +35,16 @@ test.afterEach(async () => {
   rmSync(join(process.env['LOCALAPPDATA']!, cache), { recursive: true, force: true })
 })
 
-async function open(programs?: string) {
+async function open(programs?: string, keys?: string) {
   const config = join(newProfile(), 'app-update.yml')
   writeFileSync(config, `provider: generic\nurl: ${server.url}\nupdaterCacheDirName: ${cache}\n`)
   process.env['GRABMUX_TEST_APP_UPDATE'] = config
+  if (keys) process.env['GRABMUX_TEST_UPDATE_KEYS'] = keys
   try {
     app = await launchApp(newProfile(), [ONLY_THIS_PC], programs)
   } finally {
     delete process.env['GRABMUX_TEST_APP_UPDATE']
+    delete process.env['GRABMUX_TEST_UPDATE_KEYS']
   }
   page = await app.firstWindow()
 }
@@ -98,6 +101,30 @@ test('refuses a damaged file', async () => {
   await expect(page.getByRole('main')).toContainText('Version 9.9.9 could not be downloaded.')
   await expect(inSettings('Restart and install')).toHaveCount(0)
 })
+
+for (const signed of ['9.9.9', '9.9.8']) {
+  const isRight = signed === '9.9.9'
+  test(`${isRight ? 'takes' : 'refuses'} version 9.9.9 with a signature for ${signed}`, async () => {
+    const [first, spare] = [generateKeyPairSync('ed25519'), generateKeyPairSync('ed25519')]
+    const text = ({ publicKey }: typeof first) =>
+      publicKey.export({ type: 'spki', format: 'der' }).toString('base64')
+    const keys = join(newProfile(), 'keys.json')
+    writeFileSync(keys, JSON.stringify({ first: text(first), spare: text(spare) }))
+    const usual = files.get('latest.yml')!.data.toString()
+    const sha512 = /^sha512: (.*)$/m.exec(usual)![1]!
+    const signature = sign(null, signedText({ version: signed, sha512 }), first.privateKey)
+    const line = `grabmuxSignature: ${signature.toString('base64')}\n`
+    files.set('latest.yml', { data: Buffer.from(usual + line) })
+
+    await open(undefined, keys)
+    await openSettings(page, 'App')
+    await inSettings('Download new version').click()
+    if (isRight) return expect(inSettings('Restart and install')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('main')).toContainText('could not make sure that version 9.9.9')
+    await expect(inSettings('Restart and install')).toHaveCount(0)
+    expect(server.seen.some(({ path }) => path === NAME)).toBe(false)
+  })
+}
 
 test('mentions a failed check only in Settings, and can check again', async () => {
   const saved = files.get('latest.yml')!
