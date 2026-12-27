@@ -59,12 +59,16 @@ internal class Picking(private val context: Context) {
     return target.path
   }
 
+  /** A copy to read, and the file itself, in case the user wants it deleted. */
+  fun chosen(uri: Uri): Map<String, String> =
+    mapOf("path" to copy(uri), "uri" to uri.toString(), "name" to (nameOf(uri) ?: "cookies.txt"))
+
   /** The name and the text of a file. */
   fun text(uri: Uri, most: Int): Map<String, String> {
     val file = File(copy(uri, most))
     try {
       if (file.length() > most) throw IOException("The file is too large")
-      return mapOf("name" to nameOf(uri), "text" to decode(file.readBytes()))
+      return mapOf("name" to (nameOf(uri) ?: "Links.txt"), "text" to decode(file.readBytes()))
     } finally {
       file.delete()
     }
@@ -78,11 +82,11 @@ internal class Picking(private val context: Context) {
     return text(uri, most)
   }
 
-  private fun nameOf(uri: Uri): String {
+  private fun nameOf(uri: Uri): String? {
     val columns = arrayOf(OpenableColumns.DISPLAY_NAME)
     return context.contentResolver.query(uri, columns, null, null, null)?.use {
       if (it.moveToFirst()) it.getString(0) else null
-    } ?: "Links.txt"
+    }
   }
 
   /** The same as decodeText in shared/src/link-file.ts, because Hermes knows only UTF-8. */

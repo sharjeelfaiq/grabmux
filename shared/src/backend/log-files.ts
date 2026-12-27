@@ -1,8 +1,10 @@
-import { readdir, rm, stat } from 'node:fs/promises'
+import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { JobLog } from '@platform/job-log'
 
 const MOST_FILES = 200
+/** Has a new name whenever logs of earlier versions may hold more than they should. */
+const CLEANED = 'cleaned-1'
 const MOST_BYTES = 50 * 1024 ** 2
 
 /** The folder with the logs. Only the newest ones stay, so that they never fill the drive. */
@@ -11,9 +13,12 @@ export class LogFiles {
   /** Of the finished ones, which do not change any more. */
   private readonly sizes = new Map<string, number>()
   private isTidying = false
-  private isNew = false
+  private isNew = true
+  private readonly start = Date.now()
 
-  constructor(private readonly folder: string) {}
+  constructor(private readonly folder: string) {
+    void this.tidyAll()
+  }
 
   open(name: string, words?: string): JobLog {
     const log = new JobLog(join(this.folder, `${Date.now()}-${name}.log`), words)
@@ -34,8 +39,18 @@ export class LogFiles {
   }
 
   private async tidy(): Promise<void> {
+    await mkdir(this.folder, { recursive: true })
+    const found = await readdir(this.folder)
     // Their names begin with the time.
-    const names = (await readdir(this.folder)).filter((name) => /^\d+-.*\.log$/.test(name))
+    let names = found.filter((name) => /^\d+-.*\.log$/.test(name))
+    if (!found.includes(CLEANED)) {
+      const [old, own] = [true, false].map((isOld) =>
+        names.filter((name) => parseInt(name, 10) < this.start === isOld),
+      )
+      for (const name of old!) await rm(join(this.folder, name), { force: true })
+      await writeFile(join(this.folder, CLEANED), '')
+      names = own!
+    }
     const used = new Set(this.running.map(({ path }) => path))
     let bytes = 0
     for (const [place, name] of names.sort().reverse().entries()) {

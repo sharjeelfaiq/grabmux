@@ -97,7 +97,7 @@ export type RequestOutput<N extends RequestName> = z.infer<(typeof requests)[N][
 
 export type NoticePage = 'download' | 'queue'
 
-/** What the preload script puts on window.grabmux. */
+/** What is on window.grabmux. */
 export interface GrabmuxApi {
   checkLink(text: string): Promise<RequestOutput<'link:check'>>
   takeLink(): Promise<string | null>
@@ -206,6 +206,7 @@ export interface GrabmuxApi {
   testConnection(): Promise<RequestOutput<'connection:test'>>
   getSession(): Promise<SessionReply>
   addSession(input: RequestInput<'session:add'>): Promise<SessionReply>
+  deleteSignInFile(): Promise<string | null>
   deleteSession(input: RequestInput<'session:delete'>): Promise<SessionReply>
   findSponsors(input: RequestInput<'sponsors:find'>): Promise<SponsorReply>
   getOutage(): Promise<OutageNews | null>
@@ -224,7 +225,7 @@ export interface GrabmuxApi {
   resetSaveFolder(): Promise<SettingsReply>
   /** Returns a function that stops listening. */
   onDownloadEvent(listener: (event: DownloadEvent) => void): () => void
-  /** Reports the whole queue after every change. Returns a function that stops listening. */
+  /** Reports the whole queue. Returns a function that stops listening. */
   onQueueChange(listener: (queue: QueueState) => void): () => void
   /** Says that takeLink has a new link. Returns a function that stops listening. */
   onLinkWaiting(listener: () => void): () => void
@@ -236,7 +237,7 @@ export interface GrabmuxApi {
   closeSending(): Promise<null>
   getDevices(): Promise<SendDevices>
   forgetDevice(input: RequestInput<'send:forget'>): Promise<SendDevices>
-  /** Reports each step. Returns a function that stops listening. */
+  /** Reports each step. Answers with a function that stops it. */
   onSending(listener: (state: SendState) => void): () => void
   /** On Windows the page plays the sounds. */
   onSound(listener: (sound: Sound) => void): () => void

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fakeDetails, linkOf, readCount } from './fake-details'
@@ -92,6 +92,14 @@ test('saves the sign-in encrypted, reads the video once more, and can delete it'
     writeFileSync(file, `# Netscape HTTP Cookie File\n${cookie}`)
     await choose.click()
     await expect(dialog).toHaveCount(0)
+    const question = page.getByRole('dialog', { name: 'Delete the exported file?' })
+    await expect(question).toContainText('"cookies.txt" is still on this PC, and anyone who has it')
+    // Nothing goes without a press, and the video waits for the answer.
+    expect(existsSync(file)).toBe(true)
+    expect(await readCount(app)).toBe(1)
+    await question.getByRole('button', { name: 'Delete the file' }).click()
+    await expect(question).toHaveCount(0)
+    expect(existsSync(file)).toBe(false)
     await expect.poll(() => readCount(app)).toBe(2)
     // Windows itself did the encryption here.
     expect(readFileSync(saved(profile)).includes('secret-value')).toBe(false)
@@ -106,6 +114,44 @@ test('saves the sign-in encrypted, reads the video once more, and can delete it'
     await page.getByRole('button', { name: 'Delete sign-in: YouTube' }).click()
     await expect(page.getByText('YouTube sign-in')).toHaveCount(0)
     expect(existsSync(saved(profile))).toBe(false)
+  } finally {
+    await app.close()
+  }
+})
+
+test('keeps the exported file when the user wants that, and says where it is if it cannot go', async () => {
+  const profile = newProfile()
+  const folder = join(profile, 'exported')
+  const file = join(folder, 'cookies.txt')
+  const text =
+    '# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1900000000\tLOGIN_INFO\tvalue\n'
+  const app = await launchApp(profile)
+  try {
+    const page = await app.firstWindow()
+    await app.evaluate(({ dialog }, file) => {
+      dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [file] })
+    }, file)
+    mkdirSync(folder)
+    writeFileSync(file, text)
+    const question = page.getByRole('dialog', { name: 'Delete the exported file?' })
+    const choose = async () => {
+      const dialog = await openDialog(app, page)
+      await dialog.getByRole('button', { name: 'Choose the file' }).click()
+      await expect(question).toBeVisible()
+    }
+    await choose()
+    await question.getByRole('button', { name: 'Keep the file' }).click()
+    await expect(question).toHaveCount(0)
+    expect(existsSync(file)).toBe(true)
+
+    // A folder in its place cannot be deleted like a file.
+    await choose()
+    rmSync(file)
+    mkdirSync(file)
+    await question.getByRole('button', { name: 'Delete the file' }).click()
+    await expect(question.getByRole('alert')).toContainText(`It is in ${folder}.`)
+    await question.getByRole('button', { name: 'Close' }).click()
+    await expect(question).toHaveCount(0)
   } finally {
     await app.close()
   }

@@ -35,6 +35,7 @@ test('says that YouTube may hold back better versions, and reads once without th
     await button(page, 'Use a YouTube sign-in').click()
     await button(page, 'Choose the file').click()
     await expect(page.getByRole('dialog', { name: /sign-in/ })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Keep the file' }).click()
     // It is read once more, now with the sign-in.
     await expect(panel(page).getByText('First video')).toBeVisible()
 

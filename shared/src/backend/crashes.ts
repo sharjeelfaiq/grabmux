@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { SYSTEM } from '@platform/system'
 import { APP_NAME } from '@shared/app-info'
 import { z } from 'zod'
+import { hidePrivateText } from './private-text'
 
 const KEPT = 10
 const MOST_FRAMES = 12
@@ -83,7 +84,9 @@ export function crashText(error: unknown): string {
   const first = lines.findIndex(isFrame)
   const message = lines.slice(0, first < 0 ? undefined : first).join(' ')
   const frames = lines.filter(isFrame).slice(0, MOST_FRAMES)
-  return [hideNames(message).slice(0, MOST_LETTERS), ...frames.map(placeOf)].join('\n')
+  return [hideNames(hidePrivateText(message)).slice(0, MOST_LETTERS), ...frames.map(placeOf)].join(
+    '\n',
+  )
 }
 
 const hideNames = (text: string): string =>

@@ -4,6 +4,7 @@ import { Linking, Text } from 'react-native'
 import engine from '../../modules/grabmux-engine'
 import type { Web } from '../../src/backend/app-updater'
 import { loadApp } from '../../src/load-app'
+import { ChosenFile } from './chosen-file'
 import { useMadeUpSignIn } from './sign-in'
 import { runAll } from './harness'
 import { SERVER, useLocalVideo } from './local-video'
@@ -62,6 +63,7 @@ export function AppOrTests() {
       if (address === SPEED) return Speed
       if (address?.startsWith(APP_WITH_CLIP)) {
         const wants = (what: string) => address.includes(what)
+        if (wants('chosen')) return ChosenFile
         // Nothing outside the app can fill Android's clipboard, so the test asks for it here.
         if (wants('clipboard')) await Clipboard.setStringAsync(SEVERAL_LINKS)
         if (wants('copied')) await Clipboard.setStringAsync('https://youtu.be/localvid_01')
