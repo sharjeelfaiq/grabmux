@@ -15,11 +15,11 @@ const { url, mirror, sha256 } =
 const sum = (data) => createHash('sha256').update(data).digest('hex')
 if (existsSync(target) && sum(await readFile(target)) === sha256) process.exit(0)
 
-async function download(address, tries = 4) {
+async function download(address, tries = 5) {
   const response = await fetch(address)
   if (response.status >= 500 && tries > 1) {
-    // The server is busy for a moment.
-    await new Promise((done) => setTimeout(done, 5000))
+    // The server is busy for a moment, or for some minutes: 5, 15, 45 and 135 seconds.
+    await new Promise((done) => setTimeout(done, 5000 * 3 ** (5 - tries)))
     return download(address, tries - 1)
   }
   if (!response.ok) throw new Error(`${address} answered ${response.status}`)
