@@ -6,12 +6,13 @@ import { NEW_GUIDES, type Guide } from '@/content/new-guides'
 import { ANSWERS, GROUPS, PROBLEMS, textOf } from '@/content/problems'
 import { android, hasSites, isAndroidAhead, pageMetadata } from '@/lib/site'
 
-export const metadata = pageMetadata({
+const PAGE = {
   path: '/help',
   title: 'Help with Grabmux',
   description:
     'How to save your first video, choose the quality, use the queue and subtitles, continue a download, and what each message of Grabmux means.',
-})
+}
+export const metadata = pageMetadata(PAGE)
 
 /** What the published versions call a button or part, before and since GM-139. */
 const named = (before: string, since: string) =>
@@ -215,7 +216,7 @@ const GUIDES: Guide[] = [
 
 export default function HelpPage() {
   return (
-    <Page path="/help">
+    <Page {...PAGE}>
       <TextPage
         title="Help"
         intro={

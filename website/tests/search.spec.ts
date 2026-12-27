@@ -9,9 +9,10 @@ import sharp from 'sharp'
  */
 const out = path.join(import.meta.dirname, '../out')
 const ADDRESS = 'https://grabmux.app'
+type AppFile = { version: string; url: string }
 const { newest, android } = JSON.parse(
   readFileSync(path.join(import.meta.dirname, '../src/generated/releases.json'), 'utf8'),
-) as { newest: { version: string }; android: { version: string } | null }
+) as { newest: AppFile; android: AppFile | null }
 
 /** The error page and the page for a camera are kept out of search. */
 const pages = readdirSync(out, { recursive: true, encoding: 'utf8' })
@@ -32,6 +33,51 @@ const KNOWN = [
 ]
 /** Until GM-382, most messages are named only by the list of all messages. */
 const mayHaveFewLinks = (address: string) => address.startsWith('/help/')
+
+type Thing = { '@type': string; '@id': string } & Record<string, unknown>
+interface Shown {
+  address: string
+  title: string
+  description: string
+  text: string
+}
+
+/** The facts in the code of a page have to be the ones that it shows. */
+function problemsOf(facts: string, { address, title, description, text }: Shown, url: string) {
+  const problems: string[] = []
+  const say = (problem: string) => problems.push(`${address}: ${problem}`)
+  const graph = (JSON.parse(facts) as { '@graph': Thing[] })['@graph']
+  const of = (...types: string[]) => graph.filter((thing) => types.includes(thing['@type']))
+
+  // Nobody has rated Grabmux, so nothing may look like it. The owner's address is private.
+  const never = /"(aggregateRating|review\w*|interactionStatistic|address|email|telephone)"/
+  const forbidden = never.exec(facts) ?? /runtimeguru/i.exec(facts)
+  if (forbidden) say(`its facts have ${forbidden[0]}`)
+
+  const names = graph.map((thing) => thing['@id'])
+  if (new Set(names).size !== names.length) say('two things have the same @id')
+  for (const [, name] of facts.matchAll(/\{"@id":"(.*?)"\}/g))
+    if (!names.includes(name!)) say(`its facts lead to ${name}, which is not there`)
+
+  if (of('WebSite').length !== 1 || of('Person').length !== 1)
+    say('its facts do not name the website and its maker')
+  const [page] = of('WebPage')
+  if (page?.url !== url || page.name !== title || page.description !== description)
+    say('its facts describe another page')
+  if (page?.dateModified && !text.includes('Last changed on')) say('it shows no day of a change')
+
+  const apps = of('SoftwareApplication', 'MobileApplication')
+  const published = ['/', '/download'].includes(address) ? [newest, android].filter(Boolean) : []
+  if (apps.length !== published.length) say(`its facts describe ${apps.length} apps`)
+  for (const [place, app] of apps.entries()) {
+    const { version, url: file } = published[place] ?? {}
+    if (app.softwareVersion !== version || app.downloadUrl !== file)
+      say(`its facts name version ${String(app.softwareVersion)}`)
+    for (const fact of [app.fileSize, app.operatingSystem, app.name])
+      if (!text.includes(String(fact))) say(`its facts say "${String(fact)}", its text does not`)
+  }
+  return problems
+}
 
 test('every page tells search engines what they need', async ({ page }) => {
   const read = await page.evaluate(
@@ -63,6 +109,7 @@ test('every page tells search engines what they need', async ({ page }) => {
           links: [...site.querySelectorAll('main a[href^="/"]')].map(
             (link) => link.getAttribute('href')!.replace(/#.*/, '') || '/',
           ),
+          text: site.body.textContent,
           facts: [...site.querySelectorAll('script[type="application/ld+json"]')].map(
             (script) => script.textContent,
           ),
@@ -115,13 +162,8 @@ test('every page tells search engines what they need', async ({ page }) => {
     if (one.address !== '/' && sources < 2 && !mayHaveFewLinks(one.address))
       say('fewer than two other pages name it in their text')
 
-    // Nobody has rated Grabmux, so nothing may look like it.
-    if (/"(aggregateRating|review\w*|interactionStatistic)"/.test(one.facts.join('')))
-      say('its facts have a rating, a review or a number of users')
-    for (const [, version] of one.facts.join('').matchAll(/"softwareVersion":"(.*?)"/g))
-      if (![newest.version, android?.version].includes(version))
-        say(`its facts name version ${version}`)
-    for (const facts of one.facts) expect(() => JSON.parse(facts), one.address).not.toThrow()
+    if (one.facts.length === 1) found.push(...problemsOf(one.facts[0]!, one, address))
+    else say(`it has ${one.facts.length} lists of facts`)
   }
   // GitHub also builds the pages with older releases, where not all of KNOWN can be found.
   expect(found.filter((problem) => !KNOWN.includes(problem))).toEqual([])

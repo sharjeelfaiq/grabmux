@@ -6,12 +6,13 @@ import { SiteTiles } from '@/components/site-tiles'
 import { android, newest, pageMetadata, PUBLISHED_SITES, shownSites } from '@/lib/site'
 import { factsOf, missingOnPhone } from '@/lib/site-facts'
 
-export const metadata = pageMetadata({
+const PAGE = {
   path: '/sites',
   title: 'Which sites Grabmux works with, and what it saves there',
   description:
     'What Grabmux can save from each site and what it cannot, whether a sign-in is needed, and when it was last tried on a PC and on a phone.',
-})
+}
+export const metadata = pageMetadata(PAGE)
 
 const stateOn = (system: 'windows' | 'android', site: KnownSite, version: string) => {
   const sites: readonly KnownSite[] = PUBLISHED_SITES[system]
@@ -20,7 +21,7 @@ const stateOn = (system: 'windows' | 'android', site: KnownSite, version: string
 
 export default function SitesPage() {
   return (
-    <Page path="/sites">
+    <Page {...PAGE}>
       <TextPage
         title="Which sites work"
         intro={

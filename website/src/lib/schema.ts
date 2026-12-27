@@ -1,0 +1,86 @@
+import { formatBytes } from '@app/format-bytes'
+import type { AppFile } from '@/lib/releases'
+import {
+  addressOf,
+  android,
+  APP_NAME,
+  DESCRIPTION,
+  MAKER,
+  newest,
+  PROJECT,
+  type PageFacts,
+} from '@/lib/site'
+
+/**
+ * What a page tells search engines about itself, in the words of schema.org (GM-385 to GM-389). It
+ * says nothing that the website does not show. There is no rating, because there are no reviews, and
+ * no company, because one person makes Grabmux.
+ */
+
+/** The same thing has the same name on every page. That joins what the pages say about it. */
+const nameOf = (thing: string) => `${addressOf('/')}/#${thing}`
+const the = (thing: string) => ({ '@id': nameOf(thing) })
+
+const ENGLISH = 'en'
+const website = {
+  '@type': 'WebSite',
+  '@id': nameOf('website'),
+  name: APP_NAME,
+  url: addressOf('/'),
+  inLanguage: ENGLISH,
+  publisher: the('maker'),
+}
+const maker = {
+  '@type': 'Person',
+  '@id': nameOf('maker'),
+  name: MAKER.name,
+  url: MAKER.address,
+  sameAs: [MAKER.address],
+}
+
+const appFacts = (id: string, type: string, operatingSystem: string, app: AppFile) => ({
+  '@type': type,
+  '@id': nameOf(id),
+  name: APP_NAME,
+  description: DESCRIPTION,
+  url: addressOf('/download'),
+  image: addressOf('/apple-icon.png'),
+  applicationCategory: 'MultimediaApplication',
+  operatingSystem,
+  softwareVersion: app.version,
+  fileSize: formatBytes(app.bytes),
+  downloadUrl: app.url,
+  license: 'https://www.gnu.org/licenses/gpl-3.0.html',
+  offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+  author: the('maker'),
+  sameAs: [PROJECT],
+})
+/** Each published app has its own version and file. */
+const apps = [
+  appFacts('windows', 'SoftwareApplication', 'Windows 11', newest),
+  ...(android ? [appFacts('android', 'MobileApplication', 'Android 10 or newer', android)] : []),
+]
+
+/** These pages offer both apps, so they describe them. */
+const WITH_APPS = ['/', '/download']
+
+interface Changed {
+  /** The day of the last change, only where the page shows it. */
+  changed?: string
+}
+
+export function factsOfPage({ path, title, description, changed }: PageFacts & Changed) {
+  const shown = WITH_APPS.includes(path) ? apps : []
+  const page = {
+    '@type': 'WebPage',
+    '@id': new URL(`${path}#page`, addressOf('/')).href,
+    url: addressOf(path),
+    name: title,
+    description,
+    inLanguage: ENGLISH,
+    isPartOf: the('website'),
+    ...(changed && { dateModified: changed }),
+    ...(shown.length > 0 && { about: shown.map((app) => ({ '@id': app['@id'] })) }),
+  }
+  return { '@context': 'https://schema.org', '@graph': [website, maker, page, ...shown] }
+}

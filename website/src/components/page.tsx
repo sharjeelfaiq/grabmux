@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { KnownProblem } from '@/components/known-problem'
 import { Logo } from '@/components/logo'
 import { outage } from '@/lib/outage'
-import { APP_NAME, FEEDBACK_PAGE, MAKER, PROJECT, REPORT_PAGE } from '@/lib/site'
+import { factsOfPage } from '@/lib/schema'
+import { APP_NAME, FEEDBACK_PAGE, MAKER, PROJECT, REPORT_PAGE, type PageFacts } from '@/lib/site'
 
 const PAGES = [
   { path: '/download', name: 'Download' },
@@ -17,13 +18,30 @@ const MORE = [
   { path: '/licences', name: 'Licences' },
 ]
 
-/** Every page: the header, the content and the footer. */
-export function Page({ path, children }: { path: string; children: ReactNode }) {
+interface PageProps extends Partial<PageFacts> {
+  path: string
+  /** The day that the page itself names as its last change. */
+  changed?: string
+  children: ReactNode
+}
+
+/** Every page: the header, the content and the footer. Search engines read it if it has a title. */
+export function Page({ path, title, description, changed, children }: PageProps) {
   /** Pages below Help keep Help marked. */
   const current = (page: string) =>
     path === page ? 'page' : path.startsWith(`${page}/`) ? 'true' : undefined
   return (
     <>
+      {title && description && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(
+              factsOfPage({ path, title, description, ...(changed && { changed }) }),
+            ).replace(/</g, '\\u003c'),
+          }}
+        />
+      )}
       <a
         href="#content"
         className="absolute top-2 left-2 z-10 -translate-y-20 rounded-md bg-foreground px-4 py-2 text-background focus:translate-y-0"
