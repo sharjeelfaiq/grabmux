@@ -16,6 +16,7 @@ import {
   sleep,
   test,
   touch,
+  touchField,
   waitFor,
   waitStill,
 } from './phone.mjs'
@@ -34,12 +35,14 @@ function touchPicture(share = 0.5, ms = 60) {
  */
 function swipe(way, share = 0.67, ms = 400) {
   const { width, height } = size()
-  // On a phone held sideways, the position takes up more of the height.
-  const start = width > height ? 0.76 : 0.84
+  // On a phone held sideways, the position takes up more of the height. The way is shorter there, so the
+  // finger is slower, and less of it is missing at its end.
+  const isSideways = width > height
+  const start = isSideways ? 0.76 : 0.84
   const end = Math.max(start - share, 0.17)
   const [low, high] = [Math.round(height * start), Math.round(height * end)]
   const [from, to] = way === 'up' ? [low, high] : [high, low]
-  shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} ${ms}`)
+  shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} ${isSideways ? 3 * ms : ms}`)
 }
 /** A short, quick one. When the virtual phone sees no speed in it, it is made again. */
 async function flick(way) {
@@ -86,7 +89,7 @@ test('sorts a saved video into a collection, and shows only that one', async () 
   await touch('More: Local: second clip')
   await touch('Collections: Local: second clip')
   await waitStill('Name of a new collection')
-  await touch('Name of a new collection')
+  await touchField('Name of a new collection')
   shell('input text Study')
   shell('input keyevent KEYCODE_ENTER')
   await waitFor('1 video')
