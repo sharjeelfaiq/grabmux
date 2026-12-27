@@ -22,7 +22,7 @@ if (!releases.android) throw new Error('GitHub has no Android version')
 export const android = releases.android
 
 /** The day the privacy, terms and licence pages were last changed. */
-export const LEGAL_CHANGED = '2026-12-28'
+export const LEGAL_CHANGED = '2026-12-27'
 
 const published = { windows: newest.version, android: android.version }
 const isAllShown = process.env.SHOW_ALL === '1'

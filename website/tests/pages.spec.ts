@@ -49,10 +49,12 @@ for (const address of pages) {
       'href',
       `https://grabmux.app${address === '/' ? '' : address}`,
     )
-    await expect(page.locator('footer')).toContainText('not made, approved or sponsored by YouTube')
-    await expect(page.locator('footer').getByText('Made by Sharjeel Faiq')).toBeVisible()
+    await expect(page.getByRole('contentinfo')).toContainText(
+      'not made, approved or sponsored by YouTube',
+    )
+    await expect(page.getByRole('contentinfo').getByText('Made by Sharjeel Faiq')).toBeVisible()
     await expect(
-      page.locator('footer').getByRole('link', { name: 'Sharjeel Faiq', exact: true }),
+      page.getByRole('contentinfo').getByRole('link', { name: 'Sharjeel Faiq', exact: true }),
     ).toHaveAttribute('href', '/about')
     const scripts = page.locator('script:not([type="application/ld+json"])')
     await expect(scripts).toHaveCount(hasScript(address) ? 1 : 0)
@@ -85,6 +87,8 @@ for (const address of pages) {
 
   test(`${address} can be used with the keyboard alone`, async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'Safari reaches links with Tab only when the user says so')
+    // Without a graphics card, the scene of the start page makes every key slow.
+    if (address === '/') test.slow()
     await page.goto(opened)
     // Tab reaches the chosen one of several choices, and the arrow keys reach the others.
     await page.evaluate(() => {
@@ -286,6 +290,7 @@ test('the start page shows the chosen step in the chosen app', async ({ page }) 
 test.describe('the story of the start page', () => {
   test('is a scene that moves only while somebody scrolls', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'The others have no WebGL on GitHub')
+    test.slow()
     await page.goto('/')
     const canvas = page.locator('#story canvas')
     await expect(canvas).toHaveAttribute('data-ready', '', { timeout: 20_000 })
@@ -424,6 +429,8 @@ test('one page leads softly to the next, but only where motion is wanted', async
     await expect(page.locator('h1')).toBeVisible()
   }
   const html = page.locator('html')
+  // In a low window without the scene, which GitHub draws too slowly for a change of page.
+  await page.setViewportSize({ width: 1280, height: 540 })
   await page.goto('/')
   await follow('Docs', '/docs')
   // The page says it when it is first drawn, a moment after its text is there. Some versions of the

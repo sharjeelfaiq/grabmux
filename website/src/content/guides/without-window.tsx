@@ -4,7 +4,7 @@ import { Shot } from '@/components/shot'
 import type { Guide } from '@/content/guide'
 import { has } from '@/lib/site'
 
-const written = '2026-12-28'
+const written = '2026-12-27'
 /** A film with a free licence, so everyone may try it. */
 const FILM = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'
 const PROGRAM = '$env:LOCALAPPDATA\\Programs\\grabmux\\resources\\command\\grabmux.exe'

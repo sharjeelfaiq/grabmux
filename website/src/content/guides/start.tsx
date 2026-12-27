@@ -5,7 +5,7 @@ import { TellUs } from '@/components/tell-us'
 import type { Guide } from '@/content/guide'
 import { hasOn, isPcAhead, newest, android } from '@/lib/site'
 
-const written = '2026-12-28'
+const written = '2026-12-27'
 const hasNoWindow = hasOn('windows', 'terminal')
 
 const COMPARED = [

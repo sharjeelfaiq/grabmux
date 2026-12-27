@@ -40,8 +40,10 @@ const maker = {
   '@id': nameOf('maker'),
   name: MAKER.name,
   url: addressOf('/about'),
-  sameAs: [MAKER.address],
 }
+/** Only the page about the maker leads to GitHub, so only that one names it. */
+const makerOn = (path: string) =>
+  path === '/about' ? { ...maker, sameAs: [MAKER.address] } : maker
 
 const appFacts = (id: string, type: string, operatingSystem: string, app: AppFile) => ({
   '@type': type,
@@ -123,6 +125,6 @@ export function factsOfPage({
   }
   return {
     '@context': 'https://schema.org',
-    '@graph': [website, maker, page, ...(guide ? [guide] : []), ...way, ...shown],
+    '@graph': [website, makerOn(path), page, ...(guide ? [guide] : []), ...way, ...shown],
   }
 }

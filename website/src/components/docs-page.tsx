@@ -32,7 +32,8 @@ function SideBar({ path }: { path: string }) {
           )}
         </span>
       </button>
-      <div className="menu" id="all-guides" popover="auto">
+      {/* Firefox would stop at the list itself with Tab, because it scrolls. */}
+      <div className="menu" id="all-guides" popover="auto" tabIndex={-1}>
         <button
           type="button"
           className="fold-up"

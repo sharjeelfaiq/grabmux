@@ -5,7 +5,7 @@ import { Shot } from '@/components/shot'
 import type { Guide } from '@/content/guide'
 import { hasOn } from '@/lib/site'
 
-const written = '2026-12-28'
+const written = '2026-12-27'
 const isNew = hasOn('windows', 'look') || hasOn('android', 'look')
 
 export const DOWNLOADING: Guide[] = [

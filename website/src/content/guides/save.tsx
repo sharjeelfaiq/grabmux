@@ -7,7 +7,7 @@ import { Shot } from '@/components/shot'
 import type { Guide } from '@/content/guide'
 import { hasOn, onlyOn } from '@/lib/site'
 
-const written = '2026-12-28'
+const written = '2026-12-27'
 const isNew = hasOn('windows', 'look') || hasOn('android', 'look')
 
 export const SAVE: Guide[] = [
@@ -89,7 +89,7 @@ export const SAVE: Guide[] = [
     id: 'only-the-sound',
     group: 'save',
     name: 'Save only the sound',
-    title: 'Save only the sound of a video, as MP3 or without converting',
+    title: 'Save only the sound of a video, as MP3 or unchanged',
     description:
       'Save music, a talk or a podcast without the picture in Grabmux. When the original format is best, when to take MP3, and how to correct the artist.',
     lead: 'Choose Audio only. The original format is the best one, and MP3 plays almost everywhere.',
@@ -216,7 +216,7 @@ export const SAVE: Guide[] = [
     group: 'save',
     name: 'Get the new videos of a channel',
     short: 'Follow a channel',
-    title: 'Follow a channel or playlist and get only its new videos',
+    title: 'Follow a channel or playlist to get its new videos',
     description:
       'Follow a channel, playlist or profile in Grabmux, look for its new videos when you like, or let Grabmux save them by itself once a day or week.',
     lead: (
@@ -670,7 +670,7 @@ export const SAVE: Guide[] = [
     group: 'save',
     name: 'Save Instagram stories',
     short: 'Instagram stories',
-    title: 'Save stories and highlights of public Instagram accounts',
+    title: 'Save stories and highlights of public Instagram pages',
     description:
       'Grabmux can save stories and highlights of public Instagram accounts with your sign-in. How it works, and why a spare account is the better choice.',
     lead: 'Stories and highlights of public accounts, with a sign-in for Instagram.',

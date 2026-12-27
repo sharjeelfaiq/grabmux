@@ -3,11 +3,11 @@ import { DocsPage, placeName, SeeAlso } from '@/components/docs-page'
 import { TellUs } from '@/components/tell-us'
 import type { Guide } from '@/content/guide'
 import { pathOf, relatedOf, sectionsOf } from '@/content/guides'
-import { dayText, MAKER } from '@/lib/site'
+import { APP_NAME, dayText, MAKER } from '@/lib/site'
 
 export const factsOfGuide = ({ id, title, description, name, written, changed }: Guide) => ({
   path: pathOf(id),
-  title,
+  title: title.includes(APP_NAME) ? title : `${title} | ${APP_NAME}`,
   description,
   heading: name,
   written,
