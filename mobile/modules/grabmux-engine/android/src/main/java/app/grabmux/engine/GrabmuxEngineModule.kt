@@ -49,7 +49,7 @@ class GrabmuxEngineModule : Module() {
     Name("GrabmuxEngine")
     Events(
       "onOutput", "onExit", "onCancelWork", "onWorkTimeOver", "onOpened", "onDownloadBytes", "onInstallProblem",
-      "onConnection", "onAlarm", "onReminder", "onHeadphonesOut",
+      "onConnection", "onAlarm", "onReminder", "onHeadphonesOut", "onShortcut",
     )
 
     OnCreate {
@@ -58,6 +58,7 @@ class GrabmuxEngineModule : Module() {
       WorkService.onTimeOver = { sendEvent("onWorkTimeOver") }
       QueueAlarm.onAlarm = { mayStart -> sendEvent("onAlarm", mapOf("mayStart" to mayStart)) }
       QueueAlarm.onReminder = { sendEvent("onReminder") }
+      Shortcuts.onPress = { sendEvent("onShortcut") }
     }
 
     // Work that began behind another app could not be handed over then.
@@ -231,6 +232,11 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("takeOpened") { appContext.currentActivity?.intent?.let(::readOpened) }
     OnNewIntent { intent -> readOpened(intent)?.let { sendEvent("onOpened", it) } }
 
+    AsyncFunction("showShortcuts") { words: Map<String, String> -> Shortcuts.show(context, words) }
+    AsyncFunction("takeShortcut") { Shortcuts.take() }.runOnQueue(Queues.MAIN)
+    // Only then does Android let the app read what was copied.
+    AsyncFunction("hasFocus") { appContext.currentActivity?.hasWindowFocus() == true }.runOnQueue(Queues.MAIN)
+
     // Android's own Back, Home and Recent buttons. It does not colour them for the page behind them.
     AsyncFunction("setButtonsForDark") { isDark: Boolean ->
       appContext.currentActivity?.window?.let { window ->
@@ -261,6 +267,7 @@ class GrabmuxEngineModule : Module() {
       WorkService.stop(context)
       QueueAlarm.onAlarm = null
       QueueAlarm.onReminder = null
+      Shortcuts.onPress = null
     }
   }
 

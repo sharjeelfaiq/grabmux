@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, test } from 'node:test'
@@ -48,13 +56,36 @@ test('each change is tested where it matters', () => {
   }
   assert.deepEqual(parts('shared/src/api.ts'), ['shared', 'desktop', 'mobile', 'website'])
   assert.deepEqual(parts('desktop/build/icon.ico'), ['desktop', 'installer', 'website'])
-  assert.deepEqual(parts('desktop/src/renderer/src/app.tsx'), ['desktop'])
-  assert.deepEqual(parts('mobile/src/app.tsx'), ['mobile'])
+  assert.deepEqual(parts('desktop/src/renderer/src/app.tsx'), ['shared', 'desktop'])
+  assert.deepEqual(parts('mobile/src/app.tsx'), ['shared', 'mobile'])
   assert.deepEqual(parts('website/a.ts'), ['website'])
+  assert.deepEqual(parts('website/src/app/help/page.tsx'), ['shared', 'website'])
   assert.deepEqual(parts('docs/a.md'), ['repository'])
   assert.deepEqual(parts('desktop/winget/a.yaml'), ['desktop', 'winget'])
   assert.deepEqual(parts('graphify-out/graph.json'), [])
   assert.deepEqual(wanted(cwd, first), Object.keys(PARTS))
+})
+
+// Otherwise a change there can break them, and nobody hears of it before the next change of shared/.
+test('shared/ is tested with each change of a file that its tests and checks read', () => {
+  const read = ['shared/tests', 'shared/scripts'].flatMap((folder) =>
+    readdirSync(join(root, folder), { recursive: true })
+      .filter((name) => name.endsWith('.ts'))
+      .flatMap((name) => [
+        ...readFileSync(join(root, folder, name), 'utf8').matchAll(
+          /'(?:(?:\.\.\/)+)?((?:docs|desktop|mobile|website)\/[^']+|\w+\.(?:md|json))'/g,
+        ),
+      ])
+      .map(([, path]) => path)
+      .filter((path) => existsSync(join(root, path))),
+  )
+  assert.ok(read.includes('website/src/app/help/page.tsx'))
+  const isCovered = (path) =>
+    PARTS.shared.some((part) => path === part || path.startsWith(`${part}/`))
+  assert.deepEqual(
+    [...new Set(read)].filter((path) => !isCovered(path)),
+    [],
+  )
 })
 
 test('without a known commit everything is tested', () => {

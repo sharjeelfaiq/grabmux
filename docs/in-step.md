@@ -64,6 +64,7 @@ is not there yet.
 | F21         | Report a problem                                     | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | -           | Help, About and licences                             | yes     | yes    | yes, the help          | no (b)                         | yes     |
 | F43         | WhatsApp statuses                                    | no (g)  | yes    | no (g)                 | no (g)                         | yes     |
+| F59         | Three pages from the icon of the app                 | no (h)  | yes    | no (h)                 | no (h)                         | no (d)  |
 | F48         | The command for the terminal                         | yes     | no (c) | yes                    | use the same program           | GM-266  |
 | F49         | AI apps                                              | yes     | no (c) | starts the server      | yes                            | GM-266  |
 
@@ -79,6 +80,7 @@ is not there yet.
 - **(f)** The command and the AI app say themselves what became of the video.
 - **(g)** WhatsApp on a PC keeps statuses where no other program can read them. So the filters
   above them (GM-326) and opening one with a tap (GM-327) are on the phone only too.
+- **(h)** The icon beside the clock of Windows has a menu already. A command and an AI app have no icon.
 
 ## The same everywhere
 
@@ -148,6 +150,7 @@ The words are those of the website: a guide on the page Help, or a line under "W
 | Where      | Name                                  | Function                                  |
 | ---------- | ------------------------------------- | ----------------------------------------- |
 | Help       | first-video                           | Paste a link and see what it leads to     |
+| Help       | where                                 | The save folder                           |
 | Help       | which-videos                          | Save, see the progress and check the file |
 | Help       | quality                               | Quality, plays anywhere, only the sound   |
 | Help       | queue                                 | Several links, also from a text file      |
@@ -158,6 +161,7 @@ The words are those of the website: a guide on the page Help, or a line under "W
 | Help       | streams                               | Record a stream, also a planned one       |
 | Help       | statuses                              | WhatsApp statuses                         |
 | Help       | phone                                 | Open a link from another program          |
+| Help       | website                               | Save, see the progress and check the file |
 | Help       | install                               | Updates of Grabmux and of the engine      |
 | First page | The best quality, or the one you pick | Quality, plays anywhere, only the sound   |
 | First page | Only the sound                        | Quality, plays anywhere, only the sound   |

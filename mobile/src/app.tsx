@@ -49,6 +49,7 @@ import {
 } from './store/place-store'
 import { tellBySound } from './store/play-sound'
 import { followPlayer, soundOutput } from './store/sound-output'
+import { followShortcuts } from './store/shortcuts'
 import { useStatusStore } from './store/status-store'
 import { useTextStore } from './store/text-store'
 import { useColours } from './ui/colours'
@@ -109,6 +110,8 @@ function useConnections(): void {
       }),
     [],
   )
+
+  useEffect(followShortcuts, [])
 
   // Another app asked for a video, before or after this page was there.
   useEffect(() => {
