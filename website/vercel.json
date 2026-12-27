@@ -9,9 +9,9 @@
   "trailingSlash": false,
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/:path(.*)",
       "has": [{ "type": "host", "value": "grabmux.vercel.app" }],
-      "destination": "https://grabmux.app/:path*",
+      "destination": "https://grabmux.app/:path",
       "permanent": true
     }
   ],

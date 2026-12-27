@@ -119,7 +119,7 @@ npm run dev
    told to leave out.
 6. Vercel also shows `main` at `grabmux.vercel.app`. `redirects` in `vercel.json` leads every page
    from there to the same page of https://grabmux.app, so that no second copy appears in search
-   (GM-350).
+   (GM-350). The rule needs `/:path(.*)`: with `/:path*`, Vercel leaves out the start page.
 
 ## Go back to an earlier website
 
