@@ -67,8 +67,12 @@ export default function DownloadPage() {
               <li>Choose “Run anyway”.</li>
             </Steps>
             <p>
-              If Smart App Control is on, Windows may block the installer completely. Then Grabmux
-              cannot be installed on that PC for now. Please do not turn off any protection for it.
+              If{' '}
+              <TextLink href="https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003">
+                Smart App Control
+              </TextLink>{' '}
+              is on, Windows may block the installer completely. Then Grabmux cannot be installed on
+              that PC for now. Please do not turn off any protection for it.
             </p>
           </Row>
 
