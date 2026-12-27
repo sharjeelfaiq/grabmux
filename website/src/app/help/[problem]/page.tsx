@@ -3,6 +3,7 @@ import type { FailureKind } from '@app/failures'
 import { Page } from '@/components/page'
 import { Steps } from '@/components/parts'
 import { TellUs } from '@/components/tell-us'
+import { Way } from '@/components/way'
 import { DESCRIPTIONS } from '@/content/descriptions'
 import { ANSWERS, PROBLEMS, textOf } from '@/content/problems'
 import { pageMetadata } from '@/lib/site'
@@ -18,6 +19,7 @@ const pageOf = (problem: FailureKind) => ({
   path: `/help/${problem}`,
   title: `${textOf(problem).title} - Grabmux help`,
   description: DESCRIPTIONS[problem],
+  heading: textOf(problem).title,
 })
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -33,11 +35,7 @@ export default async function ProblemPage({ params }: Props) {
   return (
     <Page {...pageOf(problem)}>
       <article className="mx-auto max-w-[1180px] px-5 pt-10 pb-24 md:pt-14">
-        <p>
-          <a href="/help#messages" className="inline-block py-1 text-link">
-            All messages
-          </a>
-        </p>
+        <Way path={`/help/${problem}`} />
         <h1 className="mt-4 max-w-[22ch] title-part">{title}</h1>
         <div className="max-w-[66ch]">
           <p className="mt-5 text-[20px] leading-normal">{message}</p>

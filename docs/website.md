@@ -52,6 +52,12 @@ The rest of the text is written only once, in the page that shows it: `website/s
 to the messages. The owner approved the whole text on 2026-12-24. Change `LEGAL_CHANGED` in
 `website/src/lib/site.ts` whenever the privacy, terms or licence page changes.
 
+The sitemap needs no work. Each build ends with `website/scripts/sitemap.ts`, which finds all finished
+pages that search engines may show, so a new page is in `sitemap.xml` and a removed one is not (GM-355).
+For the day of the last change, it compares the words of each page with the page that is online at that
+moment: if they are the same, the day stays, and if not, it is today. The legal pages name their day
+themselves. If the website does not answer, the day is left out and the build goes on.
+
 ## Open in Grabmux
 
 The field on the home page hands a link to the app on the same device.
@@ -119,7 +125,13 @@ npm run dev
    told to leave out.
 6. Vercel also shows `main` at `grabmux.vercel.app`. `redirects` in `vercel.json` leads every page
    from there to the same page of https://grabmux.app, so that no second copy appears in search
-   (GM-350).
+   (GM-350). The rule needs `/:path(.*)`: with `/:path*`, Vercel leaves out the start page.
+7. Once a day, `.github/workflows/tell-search.yml` compares the sitemap that is online with the one it
+   sent last, and tells Bing and the other search engines of [IndexNow](https://www.indexnow.org) which
+   pages are new, changed or gone (GM-417). Google does not take part. Nothing is sent when nothing
+   changed, and nothing from a visitor's browser. If the service does not answer, the website is not
+   affected, and the next day tries again. The key in `website/src/lib/index-now.ts` is public and is
+   no password: it only shows that the message comes from this website.
 
 ## Go back to an earlier website
 

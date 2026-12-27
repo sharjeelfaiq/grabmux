@@ -5,6 +5,7 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import sharp from 'sharp'
+import { INDEX_NOW_FILE, INDEX_NOW_KEY } from '../src/lib/index-now.ts'
 import { phonePicture, picturesOf, type Screen } from '../src/lib/pictures.ts'
 import { readReleases } from '../src/lib/releases.ts'
 
@@ -71,6 +72,10 @@ await copyFile(
   path.join(website, 'fonts/Figtree-licence.txt'),
   path.join(website, 'public/Figtree-licence.txt'),
 )
+
+// ---- What tells search engines that a message about changed pages comes from us
+
+await writeFile(path.join(website, 'public', INDEX_NOW_FILE), INDEX_NOW_KEY)
 
 // ---- What tells Android that the app belongs to this address
 
