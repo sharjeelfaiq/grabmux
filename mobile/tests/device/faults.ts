@@ -57,7 +57,8 @@ test('finds damage inside the partial file, says so and starts again', async () 
   const { client, backend } = started
   await client.readDetails(LINK)
   const before = await workFolders()
-  await control('stalls=9000')
+  // yt-dlp asks for more each time, and Python writes only what fills 8 KB. So 9,000 would not be enough.
+  await control('stalls=16000')
   const first = await download(started, best)
   let part = ''
   await until(async () => {

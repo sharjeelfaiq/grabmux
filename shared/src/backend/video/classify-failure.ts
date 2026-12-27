@@ -13,7 +13,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ['proxy-kind', /FFmpeg cannot use this kind of proxy/],
   [
     'proxy',
-    /(connect|connection) to proxy|Tunnel connection failed|Proxy Authentication Required|HTTP Error 407|SOCKS[45]?(Auth)?Error|SocksHTTPS?Connection\(.*Failed to establish|authentication methods? (were|was) rejected|invalid username or password/i,
+    /(connect|connection) to proxy|Could not resolve proxy|Tunnel connection failed|Proxy Authentication Required|HTTP Error 407|SOCKS[45]?(Auth)?Error|SocksHTTPS?Connection\(.*Failed to establish|authentication methods? (were|was) rejected|invalid username or password/i,
   ],
   ['wrong-password', /wrong (video )?password|incorrect password/i],
   // Bandcamp plays such a track only to those who bought it, and Mixcloud to subscribers of a person.
@@ -68,9 +68,18 @@ const PATTERNS: [FailureKind, RegExp][] = [
     /unable to (write data|open for writing|rename file|create directory)|Permission denied|No such file or directory|\[WinError (3|5|21|32|1167)\]|\b(EACCES|EPERM|ENOENT|ENOTDIR|EROFS|EBUSY|EIO|UNKNOWN)\b/,
   ],
   ['merge', /Postprocessing:/],
+  // Windows, Android, Python and curl each have words of their own for it.
   [
     'network',
-    /getaddrinfo|Failed to (resolve|establish)|Unable to connect|Connection (aborted|reset|refused)|timed out|took too long|more expected|bytes missing|not get any data|EOF occurred/i,
+    /getaddrinfo|(Failed to|Could not) (resolve|establish|connect)|Unable to connect|Connection (abort|aborted|reset|refused)\b|timed out|took too long|bytes missing|not get any data|EOF occurred/i,
+  ],
+  [
+    'network',
+    /No address associated|name resolution|Name or service not known|servname provided|Network is unreachable|No route to host/i,
+  ],
+  [
+    'network',
+    /more expected|bytes, expected \d+ bytes|transfer closed|closed connection without|Empty reply/i,
   ],
   ['server', /HTTP Error 5\d\d/i],
   // Vimeo says no more about a video that may be shown only on some pages, or that is not there.
