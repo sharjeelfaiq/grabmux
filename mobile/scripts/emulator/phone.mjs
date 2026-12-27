@@ -201,7 +201,11 @@ export const alarms = () =>
     .filter((line) => /#\d+: Alarm\{/.test(line) && line.includes(`${APP}}`)).length
 
 const tests = []
-export const test = (name, run) => tests.push({ name, run })
+let hasBegun = false
+export function test(name, run) {
+  if (hasBegun) throw new Error(`"${name}" stands below runTests, so it would never run`)
+  tests.push({ name, run })
+}
 
 /** Holds yt-dlp as it is. Notifications are described only while nothing on them changes. */
 export function freezePrograms() {
@@ -345,6 +349,7 @@ async function readLog(triesLeft = 5) {
 
 /** Runs what was given to test(), one after the other. A test returns why it does not suit this phone. */
 export async function runTests(title) {
+  hasBegun = true
   const server = spawn('node', [join(import.meta.dirname, 'video-server.mjs')], { stdio: 'ignore' })
   await clearLog()
   let failed = 0
