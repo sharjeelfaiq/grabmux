@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { reportWords } from '@app/reports'
 import { KnownProblem } from '@/components/known-problem'
 import { Logo } from '@/components/logo'
 import { outage } from '@/lib/outage'
@@ -104,13 +105,13 @@ export function Page({ path, title, description, heading, changed, children }: P
             {REPORT_PAGE && (
               <li>
                 <a href={REPORT_PAGE} className="inline-block py-1 text-link">
-                  Report a problem
+                  {reportWords.report}
                 </a>
               </li>
             )}
             <li>
               <a href={FEEDBACK_PAGE} className="inline-block py-1 text-link">
-                {REPORT_PAGE ? 'Feedback on GitHub' : 'Give feedback'}
+                {reportWords.github}
               </a>
             </li>
           </ul>
