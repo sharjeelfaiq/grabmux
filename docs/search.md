@@ -46,6 +46,13 @@ seconds is good.
 - The 92 come from 0.36 seconds in which the PC was busy with other work. That page has no script.
 - INP, the time until a page answers a press, can only be measured with real visitors.
 
+### Styles
+
+Looked at on 2026-12-27 for GM-371: of the 254 rules for classes, eight are used by no page of the present
+versions. Four of them belong to other states of the website: no published Android app, and a notice about
+a known problem. One comes with the typeface, and three have 57 bytes together. Packed, the one style file
+has 5 KB, so nothing was changed.
+
 ### Pictures on the home page
 
 Measured on 2026-12-27 for GM-368, in the browser, for the six pictures of the three steps:
@@ -213,6 +220,13 @@ the title of the message. People come to them from the app, so their addresses n
 | YouTube or the connection says no | `bot-check`, `rate-limit`, `refused`, `sign-in`, `region`, `age-check`, `withheld`                                                                                                            | Yes, with the words of YouTube or yt-dlp                                   |
 | The video cannot be had           | `private`, `removed`, `unavailable`, `members-only`, `purchase`, `drm`, `not-public`, `live`, `not-live`, `upcoming`, `elsewhere`, `refused-site`, `story`, `no-video`, `no-files`, `preview` | Seldom, and often to get what Grabmux never saves. The answer stays honest |
 | Something on the device           | `disk-full`, `folder`, `merge`, `check`, `engine`, `extraction`, `network`, `proxy`, `proxy-kind`, `home-address`, `password`, `wrong-password`, `unknown`                                    | Hardly. They make sense only with the app open                             |
+
+All 36 stay in search (GM-361). A real search was found for five: `bot-check`, `refused`, `rate-limit`,
+`merge` and `removed`, with the words in "When something goes wrong". For the other 31 none was found. They
+do no harm: each has its own message and answer, and the two that are most alike, `rate-limit` with
+`sign-in` and `disk-full` with `folder`, share 18% of their runs of three words. Somebody who has closed
+the app finds the message again by its name. To be looked at again with the numbers of Search Console
+(GM-426).
 
 Planned pages. The questions above marked "New" belong to them:
 
