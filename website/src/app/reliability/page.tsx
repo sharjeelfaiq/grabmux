@@ -1,9 +1,10 @@
 import { OLD_AFTER_DAYS } from '@app/reliability/age'
+import { triedOf } from '@app/reliability/result'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, TextLink, TextPage } from '@/components/parts'
 import { TestResultFacts } from '@/components/test-result'
 import { RESULTS } from '@/lib/results'
-import { android, dayText, newest, pageMetadata } from '@/lib/site'
+import { android, dayText, newest, pageMetadata, PROJECT } from '@/lib/site'
 
 const PAGE = {
   path: '/reliability',
@@ -28,8 +29,10 @@ export default function ReliabilityPage() {
         title="Test results"
         intro={
           <p>
-            We test Grabmux with a list of real videos and write down what comes out, good or bad. A
-            result older than {OLD_AFTER_DAYS} days is marked.
+            {windows &&
+              `On ${dayText(windows.date)}, Grabmux ${windows.appVersion} for Windows${windows.appVersion.startsWith('0.') ? ', from before the first published version,' : ''} saved ${windows.saved} of ${triedOf(windows)} videos in our own test, on ${windows.connection === 'home' ? 'a home' : 'a mobile'} internet connection and ${windows.signedIn ? 'signed in to YouTube with a test account' : 'without a sign-in'}. `}
+            We write down every result, good or bad, and mark one that is older than{' '}
+            {OLD_AFTER_DAYS} days.
           </p>
         }
       >
@@ -66,6 +69,16 @@ export default function ReliabilityPage() {
               </li>
               <li>The maker of Grabmux runs the test at home. Nobody else has checked it.</li>
             </Bullets>
+          </Row>
+          <Row name="Quote a result">
+            <p>
+              You may quote these numbers with a link to this page. Please name the day, the version
+              and the connection with them. How we choose the videos and count is in the{' '}
+              <TextLink href={`${PROJECT}/blob/main/docs/reliability.md`}>
+                description of the test on GitHub
+              </TextLink>
+              .
+            </p>
           </Row>
           <Row name="What it cannot tell you">
             <p>

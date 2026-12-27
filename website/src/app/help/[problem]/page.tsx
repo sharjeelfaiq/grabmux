@@ -7,7 +7,7 @@ import { Way } from '@/components/way'
 import { DESCRIPTIONS } from '@/content/descriptions'
 import { ANSWERS, PROBLEMS, textOf } from '@/content/problems'
 import { relatedTo } from '@/content/related'
-import { pageMetadata } from '@/lib/site'
+import { pageMetadata, systems } from '@/lib/site'
 
 interface Props {
   params: Promise<{ problem: FailureKind }>
@@ -16,9 +16,15 @@ interface Props {
 export const dynamicParams = false
 export const generateStaticParams = () => PROBLEMS.map((problem) => ({ problem }))
 
+/** Search engines cut titles that are much longer than 60 characters. */
+const titleOf = (message: string) => {
+  const title = `${message} - Grabmux help`
+  return title.length > 60 ? `${message} - Grabmux` : title
+}
+
 const pageOf = (problem: FailureKind) => ({
   path: `/help/${problem}`,
-  title: `${textOf(problem).title} - Grabmux help`,
+  title: titleOf(textOf(problem).title),
   description: DESCRIPTIONS[problem],
   heading: textOf(problem).title,
 })
@@ -60,6 +66,10 @@ export default async function ProblemPage({ params }: Props) {
           <p className="mt-10 border-t border-border pt-5 text-muted-foreground">
             Did this not help? <TellUs verb="Tell us" /> Read a log before you share it, because it
             names the video.
+          </p>
+          <p className="mt-4 text-muted-foreground">
+            This page belongs to Grabmux, a free app for {systems} that saves public videos you own
+            or have permission to save. <TextLink href="/download">See the download page</TextLink>
           </p>
         </div>
       </article>
