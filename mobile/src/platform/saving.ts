@@ -68,6 +68,19 @@ export async function checkSaveFolder(
   return card.ok ? work : card
 }
 
+/** Android tells only in the list of its drives how a memory card or a stick is formatted. */
+export async function takesLargeFiles(folder: string): Promise<boolean> {
+  if (!folder.startsWith(STORAGE)) return true
+  const [volume = ''] = decodeURIComponent(folder.slice(STORAGE.length)).split(':')
+  const drives = await engine.readText('/proc/self/mounts')
+  return !drives
+    .split('\n')
+    .map((line) => line.split(' '))
+    .some(
+      ([, place, format]) => place?.endsWith(`/${volume}`) && /^(vfat|msdos)$/.test(format ?? ''),
+    )
+}
+
 /** Android makes it together with the first file in it. A folder can be inside another one. */
 export function folderInside(folder: string, name: string): Promise<string> {
   const { address, name: outer } = splitFile(folder)

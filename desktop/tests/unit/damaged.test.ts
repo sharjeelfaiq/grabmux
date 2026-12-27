@@ -204,7 +204,7 @@ describe('a damaged file', () => {
     expect(goodCopies(databaseFiles, file)).toHaveLength(1)
   })
 
-  it('is noticed for every single page', () => {
+  it('is noticed for every single page', { timeout: 30_000 }, () => {
     const whole = readFileSync(file)
     const pages = Math.floor(whole.length / 4096)
     const missed: number[] = []

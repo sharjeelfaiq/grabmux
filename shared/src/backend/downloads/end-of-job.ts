@@ -83,25 +83,34 @@ async function saved(
   { file, files, subtitles, notes, recordedSeconds }: Result<'saved'>,
 ): Promise<DownloadEvent> {
   savedFiles.set(jobId, file)
-  try {
-    const isOriginal = notes.includes('original-sound')
-    const quality = isOriginal ? withOwnPieces({ kind: 'audio' }, job.quality) : job.quality
-    // A picture alone has no length.
-    const details =
-      job.details.isLive || job.quality.kind === 'files'
-        ? { ...job.details, durationSeconds: recordedSeconds ?? null }
-        : job.details
-    const isSplit = job.split !== undefined && !notes.includes('not-split')
-    const usedQuality = isSplit ? quality : withSplit(quality, undefined)
-    const id = history.add(details, usedQuality, file, files)
+  const finishedAt = new Date()
+  const isOriginal = notes.includes('original-sound')
+  const quality = isOriginal ? withOwnPieces({ kind: 'audio' }, job.quality) : job.quality
+  // A picture alone has no length.
+  const details =
+    job.details.isLive || job.quality.kind === 'files'
+      ? { ...job.details, durationSeconds: recordedSeconds ?? null }
+      : job.details
+  const isSplit = job.split !== undefined && !notes.includes('not-split')
+  const usedQuality = isSplit ? quality : withSplit(quality, undefined)
+  const list = () => {
+    const id = history.add(details, usedQuality, file, files, finishedAt)
     history.collections.put(job.place?.collection ?? null, [id])
     void pictures.save(job.details.id)
-  } catch (error) {
-    // The video is saved, and that matters more than the list.
-    log.write(`History: ${errorText(error)}`)
   }
-  if (workFolder) unfinished.forget(workFolder)
-  settings.placed = null
+  try {
+    list()
+    if (workFolder) unfinished.forget(workFolder)
+    settings.placed = null
+  } catch (error) {
+    // The video is saved, and that matters more than the list. See placed.ts for the next start.
+    const reason = errorText(error)
+    log.write(`History: ${reason}`)
+    if (!isListed(history, file)) {
+      history.addLater(list)
+      notes.push(classifyFailure(reason) === 'disk-full' ? 'not-listed-full' : 'not-listed')
+    }
+  }
   const missing = (job.quality.extras ?? []).filter(
     (one) => !files?.some(({ title }) => title === EXTRA_NAMES[one]),
   )
@@ -109,6 +118,14 @@ async function saved(
   const sizes = await Promise.all((files ?? [{ file }]).map((one) => savedBytes(one.file)))
   const bytes = sizes.reduce<number>((sum, size) => sum + (size ?? 0), 0)
   return { type: 'finished', jobId, file, bytes, files: files?.length, subtitles, notes }
+}
+
+const isListed = (history: EndOptions['history'], file: string): boolean => {
+  try {
+    return history.list().some((one) => one.file === file)
+  } catch {
+    return false
+  }
 }
 
 async function failed(

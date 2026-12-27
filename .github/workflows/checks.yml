@@ -29,6 +29,22 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
+      # Such drives take no file over 4 GB. The file behind it grows only as far as it is used.
+      - name: Make a drive with FAT32 for the tests
+        shell: pwsh
+        run: |
+          $file = "$env:RUNNER_TEMP\fat.vhdx"
+          @"
+          create vdisk file="$file" maximum=6000 type=expandable
+          select vdisk file="$file"
+          attach vdisk
+          create partition primary
+          format fs=fat32 quick label=FAT
+          assign letter=T
+          "@ | Set-Content "$env:RUNNER_TEMP\fat.txt"
+          diskpart /s "$env:RUNNER_TEMP\fat.txt"
+          if (-not (Test-Path 'T:\')) { throw 'The drive is not there' }
+          'GRABMUX_TEST_FAT=T:\' >> $env:GITHUB_ENV
       - run: npm test
       - uses: actions/cache@v6
         with:

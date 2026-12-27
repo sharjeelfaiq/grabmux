@@ -68,6 +68,7 @@ const CAUSES: Record<
   proxy: downloading('proxy'),
   'proxy-kind': downloading('proxy-kind'),
   refused: downloading('refused'),
+  'file-too-large': { download: { error: 'OSError: [Errno 27] File too large' } },
   'disk-full': downloading('disk-full'),
   folder: {
     download: { error: "ERROR: unable to open for writing: [Errno 13] Permission denied: 'x'" },

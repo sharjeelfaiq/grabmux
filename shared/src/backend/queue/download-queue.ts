@@ -1,6 +1,6 @@
 import type { QueueState } from '@shared/api'
 import { isSamePart } from '@shared/part'
-import { canTryAgain, failureMessage, isAboutDevice, type Failure } from '@shared/failures'
+import { canTryAgain, failureMessage, isAboutDevice } from '@shared/failures'
 import { BlockedSites } from './blocked-sites'
 import type { DownloadChoice } from '../downloads/job'
 import { ItemFacts } from './item-facts'
@@ -8,11 +8,9 @@ import { newOrder, type Direction } from './new-order'
 import { Pause } from './pause'
 import { whoseTurn } from './next-item'
 import type { QueueOutcome, QueueParts } from './queue-parts'
-import { siteOf } from '@shared/sites'
+import { stopAfter } from './stop-after'
 import { RemovedItems } from './removed-items'
 import type { QueueStore, SavedQueueItem } from './queue-store'
-
-const UNKNOWN: Failure = { kind: 'unknown', log: null }
 
 /** Runs the waiting downloads in order, one at a time, after the user starts it. */
 export class DownloadQueue {
@@ -34,6 +32,7 @@ export class DownloadQueue {
   /** Nothing more is started in this run. */
   private isEnding = false
   private readonly facts = new ItemFacts()
+  private ended: { item: SavedQueueItem; outcome: QueueOutcome } | null = null
   private readonly removed: RemovedItems
 
   constructor(
@@ -258,9 +257,9 @@ export class DownloadQueue {
     const wasWaiting = this.isWaiting
     this.running = true
     void this.runAll()
-      .catch(() => {
+      .catch((error: unknown) => {
         // The database could not be read or written.
-        this.stop = { failure: UNKNOWN, message: failureMessage(UNKNOWN) }
+        this.stop = stopAfter(error)
       })
       .then((held) => {
         this.running = false
@@ -282,6 +281,7 @@ export class DownloadQueue {
 
   /** Answers with the first that has to wait for the connection. */
   private async runAll(): Promise<SavedQueueItem | undefined> {
+    this.finishEnded()
     while (!this.closed && !this.stop && !this.isEnding) {
       const answer = this.parts.mayDownload?.() ?? true
       const isFree = typeof answer === 'boolean' ? answer : await answer
@@ -292,7 +292,7 @@ export class DownloadQueue {
         (videoId) => this.sites.has(videoId),
       )
       if (!item) {
-        if (!held) this.stopIfBlocked()
+        if (!held) this.stop = this.sites.firstOf(this.store.list())
         return held
       }
       this.held = null
@@ -309,27 +309,27 @@ export class DownloadQueue {
           this.facts.setJob(item.id, jobId)
           this.report()
         })
-        .catch((): QueueOutcome => ({ result: 'failed', failure: UNKNOWN }))
+        .catch((error): QueueOutcome => ({ result: 'failed', ...stopAfter(error) }))
       if (this.closed) return
       this.sites.asked(item.videoId, outcome.result)
-      this.finish(item, outcome)
+      this.ended = { item, outcome }
+      this.finishEnded()
       this.report()
     }
   }
 
-  /** Only videos of sites that refused are left. The user may have removed those too. */
-  private stopIfBlocked(): void {
-    const isLeft = (id: string) =>
-      this.store.list().some(({ state, videoId }) => state === 'waiting' && siteOf(videoId) === id)
-    this.stop = this.sites.list().find(({ site }) => isLeft(site)) ?? null
+  /** If the drive was full, it is done when the user goes on. */
+  private finishEnded(): void {
+    if (this.ended) this.finish(this.ended.item, this.ended.outcome)
+    this.ended = null
   }
 
   private finish({ id, videoId, groupId }: SavedQueueItem, outcome: QueueOutcome): void {
     if (outcome.result === 'saved') {
-      this.saved++
-      this.facts.saved(id, outcome)
+      this.store.setState(id, 'done')
       if (groupId !== null) this.store.groups.countSaved(groupId)
-      return this.store.setState(id, 'done')
+      this.saved++
+      return this.facts.saved(id, outcome)
     }
     this.facts.setJob(id, null)
     if (outcome.result === 'cancelled') {

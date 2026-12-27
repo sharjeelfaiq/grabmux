@@ -76,13 +76,31 @@ interface NewVideo {
 /** The list of saved videos. It never touches the videos themselves. */
 export class HistoryStore {
   readonly collections: CollectionStore
+  /** Those that could not be written, because the drive was full. */
+  private waiting: (() => void)[] = []
 
   constructor(private readonly database: Database) {
     this.collections = new CollectionStore(database)
   }
 
+  /** Tries it again each time somebody looks at the list. */
+  addLater(add: () => void): void {
+    this.waiting.push(add)
+  }
+
+  private addWaiting(): void {
+    for (const add of this.waiting.splice(0)) {
+      try {
+        add()
+      } catch {
+        this.waiting.push(add)
+      }
+    }
+  }
+
   /** The newest one first. */
   list(): SavedVideo[] {
+    this.addWaiting()
     const rows = this.database
       .prepare('SELECT * FROM downloads ORDER BY finished_at DESC, id DESC')
       .all()
@@ -107,7 +125,13 @@ export class HistoryStore {
   }
 
   /** Answers with its number. */
-  add(video: NewVideo, quality: QualityChoice, file: string, files?: Pieces): number {
+  add(
+    video: NewVideo,
+    quality: QualityChoice,
+    file: string,
+    files?: Pieces,
+    finishedAt = new Date(),
+  ): number {
     const { lastInsertRowid } = this.database
       .prepare(
         `INSERT INTO downloads (video_id, title, quality, file_path, finished_at, duration_seconds, files)
@@ -118,7 +142,7 @@ export class HistoryStore {
         video.title,
         JSON.stringify(quality),
         file,
-        new Date().toISOString(),
+        finishedAt.toISOString(),
         video.durationSeconds,
         files ? JSON.stringify(files) : null,
       )
@@ -184,6 +208,7 @@ export class HistoryStore {
     })()
     letGoOfCopy(this.database)
     if (id === undefined) {
+      this.waiting = []
       clearGoodCopies(this.database)
       // Their titles and files are a history too.
       this.database.prepare("DELETE FROM settings WHERE key = 'aiSaves'").run()

@@ -195,6 +195,12 @@ export const FAILURE_TEXTS = {
     message: 'The download is paused. Free some space or choose another folder, then continue.',
     next: 'continue',
   },
+  'file-too-large': {
+    title: 'The file is too large for this drive',
+    message:
+      'Drives and memory cards with the format FAT32 take no file over 4 GB. Choose another folder, then continue. Or download the video in a lower quality.',
+    next: 'continue',
+  },
   folder: {
     title: 'The save folder cannot be used',
     message:

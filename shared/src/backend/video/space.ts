@@ -1,5 +1,5 @@
 import { formatBytes } from '@shared/format-bytes'
-import type { FolderCheck } from './folders'
+import { FAT_LIMIT, type FolderCheck } from './folders'
 
 /** Compares what a download needs with what is free. */
 export async function checkSpace(
@@ -23,4 +23,18 @@ export async function checkSpace(
     }
   }
   return { ok: true }
+}
+
+/** Finds out before the download whether the drive or card takes a file of this size. */
+export async function checkFileSize(
+  bytes: number | null,
+  takesLargeFiles: () => Promise<boolean>,
+): Promise<FolderCheck> {
+  if (bytes === null || bytes <= FAT_LIMIT) return { ok: true }
+  if (await takesLargeFiles().catch(() => true)) return { ok: true }
+  return {
+    ok: false,
+    problem: 'file-too-large',
+    message: `The file would have about ${formatBytes(bytes)}, but the drive or card with your save folder takes no file over 4 GB. Choose another folder or a lower quality.`,
+  }
 }

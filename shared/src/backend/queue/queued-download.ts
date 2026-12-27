@@ -89,6 +89,7 @@ export class QueuedDownload {
       this.details.keep(item.id, found.video)
       const kinds = {
         'not-enough-space': 'disk-full',
+        'file-too-large': 'file-too-large',
         'wrong-part': 'unknown',
         'cannot-record': 'live',
       } as const

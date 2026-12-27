@@ -45,6 +45,14 @@ export class CutOffWork {
 
   /** After everything that can start or end a download, and once a minute for the time. */
   note(isTime = false): void {
+    try {
+      this.write(isTime)
+    } catch {
+      // The drive may be full. The work itself goes on.
+    }
+  }
+
+  private write(isTime: boolean): void {
     const { settings } = this.options
     const items = this.queue
       .state()

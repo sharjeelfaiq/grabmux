@@ -261,6 +261,8 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
+          # A memory card, for the tests inside the app.
+          sdcard-path-or-size: ${{ matrix.part == 'app' && '512M' || '' }}
           working-directory: mobile
           script: bash scripts/emulator/run-all.sh ${{ matrix.part }}
       - uses: actions/upload-artifact@v7

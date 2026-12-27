@@ -18,6 +18,7 @@ const startReply = z.discriminatedUnion('ok', [
       'folder-not-writable',
       'folder-of-app',
       'not-enough-space',
+      'file-too-large',
       /** The video is shorter than it was. */
       'wrong-part',
       /** The queue takes no running streams, and one recording has to be saved before the next. */
@@ -42,6 +43,7 @@ export const savedNotes = z.array(
     ...['original-sound', 'other-language', 'other-picture', 'over-limit', 'not-exact'],
     ...['no-details', 'no-chapters', 'no-cover', 'no-extras', 'not-split'],
     ...['no-sponsors', 'sponsors-unknown', 'sponsors-left'],
+    ...['not-listed', 'not-listed-full'],
     ...['live-lost', 'live-gap', 'live-limit', 'live-full'],
   ] as const),
 )

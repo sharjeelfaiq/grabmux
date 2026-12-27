@@ -57,7 +57,12 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ],
   // TikTok names only a number, such as 203009 for a short drama, and yt-dlp asks to report each.
   ['withheld', /not available, status code \d+/i],
-  ['disk-full', /No space left on device|WinError 112\b|ENOSPC/],
+  ['file-too-large', /File too large|WinError 223\b|EFBIG/],
+  // The last two are about the history.
+  [
+    'disk-full',
+    /No space left on device|WinError 112\b|ENOSPC|database or disk is full|SQLITE_FULL/,
+  ],
   [
     'folder',
     /unable to (write data|open for writing|rename file|create directory)|Permission denied|No such file or directory|\[WinError (3|5|21|32|1167)\]|\b(EACCES|EPERM|ENOENT|ENOTDIR|EROFS|EBUSY|EIO|UNKNOWN)\b/,

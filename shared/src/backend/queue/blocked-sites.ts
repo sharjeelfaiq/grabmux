@@ -2,6 +2,7 @@ import type { QueueState } from '@shared/api'
 import { failureMessage, isAboutSite, type Failure } from '@shared/failures'
 import { siteOf, type Site } from '@shared/sites'
 import type { QueueOutcome } from './queue-parts'
+import type { SavedQueueItem } from './queue-store'
 
 /** Then the site itself has a problem, and the others would fail too. */
 const MOST_ERRORS = 3
@@ -25,6 +26,13 @@ export class BlockedSites {
   /** In the order in which they refused. */
   list(): Block[] {
     return [...this.blocks.values()]
+  }
+
+  /** Why these do not go on, when only videos of such sites are left. The user may remove those too. */
+  firstOf(items: SavedQueueItem[]): Block | null {
+    const isLeft = (site: Site) =>
+      items.some(({ state, videoId }) => state === 'waiting' && siteOf(videoId) === site)
+    return this.list().find(({ site }) => isLeft(site)) ?? null
   }
 
   has(videoId: string): boolean {
