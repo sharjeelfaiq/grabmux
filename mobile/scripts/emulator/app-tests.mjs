@@ -322,6 +322,18 @@ test('keeps the history after Android has ended the app', async () => {
   picture('history-after-restart')
 })
 
+const isQuiet = () => shell('settings get global zen_mode').trim() === '1'
+/** Do not disturb. Android 10 has no command for it, so there its own button is pressed. */
+async function setQuiet(wanted) {
+  if (isQuiet() === wanted) return
+  if (api < 30) {
+    shell('cmd statusbar expand-settings')
+    await touch(/^do not disturb/i, 20)
+    shell('cmd statusbar collapse')
+  } else shell(`cmd notification set_dnd ${wanted ? 'priority' : 'all'}`)
+  await until(() => isQuiet() === wanted, `Do not disturb is ${wanted ? 'on' : 'off'}`, 10)
+}
+
 test('plays its sounds in Settings, never on Do not disturb, and leads to those of Android', async () => {
   await openSettings()
   await touchBelow('What it means: Sounds')
@@ -330,15 +342,13 @@ test('plays its sounds in Settings, never on Do not disturb, and leads to those 
   const before = soundsPlayed()
   await touch('Play "Needs you"')
   await heard(before + 1)
-  shell('cmd notification set_dnd priority')
   try {
-    const isOn = () => shell('settings get global zen_mode').trim() === '1'
-    await until(isOn, 'Do not disturb is on', 10)
+    await setQuiet(true)
     await touch('Play "Saved"')
     await sleep(1500)
     check(soundsPlayed() === before + 1, 'A sound was played on Do not disturb')
   } finally {
-    shell('cmd notification set_dnd all')
+    await setQuiet(false)
   }
   await touch('Choose others in Android')
   const front = () => shell('dumpsys activity activities')
