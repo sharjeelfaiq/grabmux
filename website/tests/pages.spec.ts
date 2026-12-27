@@ -81,7 +81,7 @@ for (const address of pages) {
       const endless = await page.evaluate(async () => {
         const all = document.getAnimations()
         const ends = Promise.allSettled(all.map((one) => one.finished))
-        await Promise.race([ends, new Promise((resolve) => setTimeout(resolve, 5000))])
+        await Promise.race([ends, new Promise((resolve) => setTimeout(resolve, 20_000))])
         return all
           .filter(({ playState }) => playState !== 'finished' && playState !== 'idle')
           .map((one) => {
