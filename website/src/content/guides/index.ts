@@ -1,4 +1,4 @@
-import { textOf } from '@/content/problems'
+import { PROBLEMS, textOf } from '@/content/problems'
 import { GROUPS, type GroupId, type Guide } from '@/content/guide'
 import { DOWNLOADING } from '@/content/guides/downloading'
 import { SAVE } from '@/content/guides/save'
@@ -112,7 +112,7 @@ export function relatedOf({ related }: Guide): { path: string; name: string }[] 
     const path = pathOf(id)
     if (path.startsWith('/help/')) {
       const kind = path.slice('/help/'.length) as Parameters<typeof textOf>[0]
-      return [{ path, name: textOf(kind).title }]
+      return PROBLEMS.includes(kind) ? [{ path, name: textOf(kind).title }] : []
     }
     const guide = guides.find((one) => pathOf(one.id) === path)
     if (guide) return [{ path, name: guide.name }]

@@ -717,7 +717,12 @@ export const SAVE: Guide[] = [
         ),
       },
     ],
-    related: ['sign-in-to-a-site', '/sites', 'videos-you-may-save'],
+    related: [
+      'sign-in-to-a-site',
+      '/help/story-ended',
+      '/help/account-check',
+      'videos-you-may-save',
+    ],
     written,
   },
   {

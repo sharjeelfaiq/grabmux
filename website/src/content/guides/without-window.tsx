@@ -16,7 +16,9 @@ const OPTIONS = [
   [code('--sound-format'), 'Only the sound, in the format you name'],
   [code('-p, --preset'), 'One of your presets, like Music'],
   [code('-f, --folder'), 'Where the file goes'],
-  ...(has('rename') ? [[code('-n, --name'), 'A name of your own for the file, for one video']] : []),
+  ...(has('rename')
+    ? [[code('-n, --name'), 'A name of your own for the file, for one video']]
+    : []),
   ...(has('aiSearch') ? [[code('--file'), 'A text file with one link on each line']] : []),
   [code('-i, --info'), 'Say what the video is and which qualities it has, and save nothing'],
   [code('-t, --text'), 'Print what is said in the video, and save nothing'],
