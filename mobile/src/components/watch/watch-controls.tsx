@@ -1,4 +1,10 @@
-import { useWatched, useWatchStore, type Watched } from '@shared/ui/watch-store'
+import {
+  hasOptions,
+  isFromHistory,
+  useWatched,
+  useWatchStore,
+  type Shown,
+} from '@shared/ui/watch-store'
 import { useEventListener } from 'expo'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect, useState } from 'react'
@@ -10,16 +16,18 @@ import { IconButton } from '../../ui/icon'
 import { Status, Text } from '../../ui/text'
 import { Tag } from '../picture'
 import { PositionLine } from './position-line'
+import { StatusSave } from './status-save'
 
 interface WatchControlsProps {
-  now: Watched
+  now: Shown
   player: VideoPlayer | null
 }
 
 /** What lies above the picture. Only its buttons take a touch, and all others reach the picture. */
 export function WatchControls({ now, player }: WatchControlsProps) {
   const { at, show, change, isMuted, isBare, isFast, note } = useWatchStore()
-  const { hasBefore, hasNext } = useWatched()
+  const { hasBefore, hasNext, beforeLabel, nextLabel } = useWatched()
+  const isVideo = now.kind === 'video'
   const insets = useSafeAreaInsets()
   const hasReader = useScreenReader()
   const sides = { paddingLeft: insets.left + 8, paddingRight: insets.right + 8 }
@@ -43,18 +51,22 @@ export function WatchControls({ now, player }: WatchControlsProps) {
           <Text isBold numberOfLines={1} style={{ flex: 1, color: ON_PICTURE }}>
             {now.title}
           </Text>
-          <IconButton
-            name={isMuted ? 'muted' : 'sound'}
-            label={isMuted ? 'Sound on' : 'Sound off'}
-            colour={ON_PICTURE}
-            onPress={() => change({ isMuted: !isMuted })}
-          />
-          <IconButton
-            name="more"
-            label="Options"
-            colour={ON_PICTURE}
-            onPress={() => change({ areOptionsOpen: true })}
-          />
+          {isVideo && (
+            <IconButton
+              name={isMuted ? 'muted' : 'sound'}
+              label={isMuted ? 'Sound on' : 'Sound off'}
+              colour={ON_PICTURE}
+              onPress={() => change({ isMuted: !isMuted })}
+            />
+          )}
+          {hasOptions(now) && (
+            <IconButton
+              name="more"
+              label="Options"
+              colour={ON_PICTURE}
+              onPress={() => change({ areOptionsOpen: true })}
+            />
+          )}
         </View>
       )}
       <View pointerEvents="box-none" style={{ flex: 1, alignItems: 'flex-end' }}>
@@ -66,7 +78,7 @@ export function WatchControls({ now, player }: WatchControlsProps) {
           >
             <IconButton
               name="up"
-              label="Video before this one"
+              label={beforeLabel}
               colour={ON_PICTURE}
               disabled={!hasBefore}
               accessibilityState={{ disabled: !hasBefore }}
@@ -75,7 +87,7 @@ export function WatchControls({ now, player }: WatchControlsProps) {
             />
             <IconButton
               name="down"
-              label="Next video"
+              label={nextLabel}
               colour={ON_PICTURE}
               disabled={!hasNext}
               accessibilityState={{ disabled: !hasNext }}
@@ -99,9 +111,10 @@ export function WatchControls({ now, player }: WatchControlsProps) {
           <Status style={{ color: ON_PICTURE }}>{note}</Status>
         </View>
       )}
-      {!isBare && (
+      {!isBare && (isVideo || !isFromHistory(now)) && (
         <View style={{ paddingBottom: insets.bottom + 4, backgroundColor: SHADE, ...sides }}>
-          <Position player={player} />
+          {isVideo && <Position player={player} />}
+          {!isFromHistory(now) && <StatusSave now={now} />}
         </View>
       )}
     </View>

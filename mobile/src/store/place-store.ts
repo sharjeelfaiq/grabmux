@@ -95,7 +95,12 @@ export function goBack(): boolean {
     openExtra(null)
     return true
   }
-  if (part === 'saved' && !useStatusStore.getState().isOpen) return false
+  const statuses = useStatusStore.getState()
+  if (statuses.isOpen && statuses.ticked.length > 0) {
+    statuses.clearTicks()
+    return true
+  }
+  if (part === 'saved' && !statuses.isOpen) return false
   showPart('saved')
   return true
 }

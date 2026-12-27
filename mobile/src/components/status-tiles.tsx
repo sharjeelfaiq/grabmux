@@ -1,10 +1,9 @@
-import { statusId } from '@shared/status'
-import { dateInSentence } from '@shared/ui/date-text'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { useEffect, useState } from 'react'
 import { Pressable, useWindowDimensions, View } from 'react-native'
 import engine, { type StatusFile } from '../../modules/grabmux-engine'
-import { isVideo, useStatusStore, wantedStatuses } from '../store/status-store'
+import { openStatus, statusName } from '../store/open-status'
+import { isSavedStatus, isVideo, useStatusStore, wantedStatuses } from '../store/status-store'
 import { Button } from '../ui/button'
 import { PictureMark } from '../ui/choice'
 import { useColours } from '../ui/colours'
@@ -16,7 +15,7 @@ import { FILL, Frame, Tag } from './picture'
 /** Only a thin line stands between the pictures. */
 const GAP = 3
 
-/** One tick for each photo and video, with the newest first. */
+/** Each photo and video, with the newest first. A tap opens it, and its circle or holding it chooses it. */
 export function StatusTiles() {
   const status = useStatusStore()
   const { found, count, ticked, tick, showMore } = status
@@ -28,8 +27,6 @@ export function StatusTiles() {
   const columns = Math.max(3, Math.floor(useWindowDimensions().width / 150))
   if (found?.state !== 'found') return null
   const wanted = wantedStatuses(status)
-  const isSaved = (name: string) =>
-    saved?.some(({ videoId }) => videoId === statusId(name)) ?? false
   return (
     <Stack>
       <View
@@ -46,8 +43,10 @@ export function StatusTiles() {
             <StatusTile
               status={status}
               isTicked={ticked.includes(status.uri)}
-              isSaved={isSaved(status.name)}
-              onPress={() => tick(status.uri)}
+              isSaved={isSavedStatus(saved, status.name)}
+              // Once one is chosen, the whole picture chooses.
+              onPress={() => (ticked.length > 0 ? tick(status.uri) : openStatus(status))}
+              onChoose={() => tick(status.uri)}
             />
           </View>
         ))}
@@ -66,30 +65,41 @@ interface StatusTileProps {
   isTicked: boolean
   isSaved: boolean
   onPress: () => void
+  onChoose: () => void
 }
 
-function StatusTile({ status, isTicked, isSaved, onPress }: StatusTileProps) {
+function StatusTile({ status, isTicked, isSaved, onPress, onChoose }: StatusTileProps) {
   const colours = useColours()
   const picture = useStatusPicture(status.uri)
-  const kind = isVideo(status) ? 'Video' : 'Photo'
+  const name = `${statusName(status)}${isSaved ? ', saved' : ''}`
   return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: isTicked }}
-      accessibilityLabel={`${kind}, ${dateInSentence(status.changedAt)}${isSaved ? ', saved' : ''}`}
-      onPress={onPress}
-      style={{ minHeight: 48 }}
-    >
-      <Frame hasPicture={picture !== null} style={{ aspectRatio: 3 / 4, borderRadius: 0 }}>
-        {picture && <SoftPicture source={{ uri: picture }} resizeMode="cover" />}
-        {isTicked && <View style={{ ...FILL, borderWidth: 4, borderColor: colours.primary }} />}
-        <View style={{ position: 'absolute', top: 8, left: 8 }}>
-          <PictureMark isChosen={isTicked} />
-        </View>
-        {isSaved && <Tag style={{ top: 6, right: 6 }}>Saved</Tag>}
-        {kind === 'Video' && <Tag style={{ right: 6, bottom: 6 }}>{kind}</Tag>}
-      </Frame>
-    </Pressable>
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={name}
+        accessibilityHint="Opens it on the whole screen"
+        onPress={onPress}
+        onLongPress={onChoose}
+        style={{ minHeight: 48 }}
+      >
+        <Frame hasPicture={picture !== null} style={{ aspectRatio: 3 / 4, borderRadius: 0 }}>
+          {picture && <SoftPicture source={{ uri: picture }} resizeMode="cover" />}
+          {isTicked && <View style={{ ...FILL, borderWidth: 4, borderColor: colours.primary }} />}
+          {isSaved && <Tag style={{ top: 6, right: 6 }}>Saved</Tag>}
+          {isVideo(status) && <Tag style={{ right: 6, bottom: 6 }}>Video</Tag>}
+        </Frame>
+      </Pressable>
+      {/* Beside the picture and not in it, so that a screen reader finds both. */}
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: isTicked }}
+        accessibilityLabel={`Choose: ${name}`}
+        onPress={onChoose}
+        style={{ position: 'absolute', top: 0, left: 0, width: 48, height: 48, padding: 8 }}
+      >
+        <PictureMark isChosen={isTicked} />
+      </Pressable>
+    </View>
   )
 }
 

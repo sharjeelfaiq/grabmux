@@ -32,7 +32,7 @@ const { useDownloadStore } = await import('@shared/ui/download-store')
 const { useHistoryStore } = await import('@shared/ui/history-store')
 const { WHOLE_HISTORY } = await import('@shared/ui/history-view')
 const { onStarted } = await import('@shared/ui/home')
-const { canWatch, isEdge, useWatchStore } = await import('@shared/ui/watch-store')
+const { canWatch, isEdge, isWatching, useWatchStore } = await import('@shared/ui/watch-store')
 
 const has = (...items: Item[]) => {
   onDisk = items
@@ -64,6 +64,34 @@ describe('what can be watched', () => {
     expect(watch().list?.map(({ title }) => title)).toEqual(['Video 1', 'Video 3'])
     expect(now()).toBe('Video 3')
     expect(useAppStore.getState().page).toBe('watch')
+  })
+
+  it('shows photos and videos mixed as in the open list, and a photo of its own filter', () => {
+    has(saved(1), saved(2, { file: 'C:/photos/2.jpg' }), saved(3), saved(4, { quality: sound }))
+    watch().open(onDisk[1]!)
+    expect(watch().list?.map(({ title, kind }) => [title, kind])).toEqual([
+      ['Video 1', 'video'],
+      ['Video 2', 'photo'],
+      ['Video 3', 'video'],
+    ])
+    expect(isWatching()).toBe(false)
+    watch().show(2)
+    expect(isWatching()).toBe(true)
+    useHistoryStore.setState({ filter: 'photo' })
+    watch().open(onDisk[1]!)
+    expect(watch().list?.map(({ title }) => title)).toEqual(['Video 2'])
+    useHistoryStore.setState({ filter: 'all' })
+  })
+
+  it('leaves out the text beside a saved picture', () => {
+    const files = [
+      { title: 'Preview picture', file: 'a.jpg', bytes: 5 },
+      { title: 'Description', file: 'a.txt', bytes: 5 },
+    ]
+    const quality = { kind: 'files' } as unknown as Item['quality']
+    has(saved(1, { file: 'a.jpg', files, quality }))
+    watch().open(onDisk[0]!)
+    expect(watch().list?.map(({ title }) => title)).toEqual(['Preview picture'])
   })
 
   it('has each part of a video that was split', () => {
@@ -117,6 +145,14 @@ describe('going on', () => {
     expect(now()).toBe('Video 1')
     expect(watch().note).toBe('Left out, because it cannot be played here: Video 2')
     expect(openFromHistory).not.toHaveBeenCalled()
+  })
+
+  it('says of a photo that it cannot be shown', async () => {
+    has(saved(1), saved(2, { file: 'C:/photos/2.png' }), saved(3))
+    watch().open(onDisk[0]!)
+    watch().show(1)
+    await watch().fail()
+    expect(watch().note).toBe('Left out, because it cannot be shown here: Video 2')
   })
 
   it('gives the one that the user has pressed to another app', async () => {

@@ -1,3 +1,5 @@
+import type { HistoryList } from '@shared/api'
+import { STATUS_FAILED, statusId } from '@shared/status'
 import type { STATUS_FILTERS } from '@shared/ui/history-list'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { create } from 'zustand'
@@ -26,6 +28,8 @@ interface StatusStore {
   /** The addresses of those with a tick, also of those that the filter leaves out. */
   ticked: string[]
   isSaving: boolean
+  /** The one that is open on the whole screen and is being copied. */
+  savingOne: string | null
   /** What was saved, and what went wrong. */
   note: string | null
   problem: string | null
@@ -39,10 +43,15 @@ interface StatusStore {
   chooseKind: (kind: Kind) => void
   showMore: () => void
   tick: (uri: string) => void
+  clearTicks: () => void
   saveTicked: () => Promise<void>
+  /** Saves only this one, whatever is ticked. Answers with a problem or null. */
+  saveOne: (uri: string) => Promise<string | null>
 }
 
 const NOTHING = { ticked: [], note: null, problem: null, isWrongFolder: false, count: STEP }
+/** How far down the user was before they opened a status. */
+export const statusPlace = { y: 0 }
 /** Counts the reads, so that an older listing that ends later cannot overwrite a newer one. */
 let readsSent = 0
 
@@ -53,18 +62,21 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
   found: null,
   kind: 'all',
   isSaving: false,
+  savingOne: null,
   ...NOTHING,
   lookForApps: async () => {
     const apps = await engine.statusApps().catch((): StatusApp[] => [])
     set({ apps, app: apps.includes(get().app) ? get().app : (apps[0] ?? 'com.whatsapp') })
   },
   open: async () => {
+    statusPlace.y = 0
     set({ isOpen: true, found: null, ...NOTHING })
     await get().lookForApps()
     await get().read()
   },
   close: () => set({ isOpen: false, found: null, ...NOTHING }),
   show: async (app) => {
+    statusPlace.y = 0
     set({ app, found: null, ...NOTHING })
     await get().read()
   },
@@ -89,6 +101,7 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
   },
   chooseKind: (kind) => set({ kind, count: STEP }),
   showMore: () => set({ count: get().count + STEP }),
+  clearTicks: () => set({ ticked: [] }),
   tick: (uri) => {
     const { ticked } = get()
     set({
@@ -113,9 +126,26 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
     set({ isSaving: false, problem, note: count > 0 ? savedText(count) : null })
     await Promise.all([useHistoryStore.getState().load(), get().read()])
   },
+  saveOne: async (uri) => {
+    const { found, isSaving } = get()
+    const status = found?.state === 'found' && found.items.find((one) => one.uri === uri)
+    if (isSaving) return null
+    // The folder could not be read the last time.
+    if (!status) return STATUS_FAILED
+    set({ isSaving: true, savingOne: uri })
+    const problem = await saveStatus(status)
+    await Promise.all([useHistoryStore.getState().load(), get().read()])
+    // Only now is it known as saved, so that nobody can save it twice by accident.
+    set({ isSaving: false, savingOne: null })
+    return problem
+  },
 }))
 
 export const isVideo = ({ type }: StatusFile): boolean => type.startsWith('video/')
+
+/** It is in the history, and its file is still there. */
+export const isSavedStatus = (saved: HistoryList | null, name = ''): boolean =>
+  saved?.some(({ videoId, bytes }) => videoId === statusId(name) && bytes !== null) ?? false
 
 /** Otherwise there is nothing to filter. */
 export const hasBothKinds = (found: Found | null): boolean =>

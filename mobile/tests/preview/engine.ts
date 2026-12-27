@@ -10,10 +10,12 @@ export default {
   setSpeed: () => Promise.resolve(),
   setPicture: () => Promise.resolve(),
   statusApps: () => Promise.resolve(['com.whatsapp', 'com.whatsapp.w4b']),
+  // As when the folder cannot be read for a moment. What the scene has set stays open.
+  listStatuses: () => Promise.resolve({ state: 'failed' }),
+  watchHeadphones: () => Promise.resolve(),
   statusPicture: async (uri: string) => {
-    const photos = new URLSearchParams(location.search).get('photos')
-    if (!photos) return null
-    const picture = await (await fetch(`${photos}/${uri}.jpg`)).arrayBuffer()
+    if (!uri.endsWith('.jpg')) return null
+    const picture = await (await fetch(uri)).arrayBuffer()
     return btoa([...new Uint8Array(picture)].map((byte) => String.fromCharCode(byte)).join(''))
   },
 }

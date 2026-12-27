@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type WheelEvent } from 'react'
 import { useIsHeld } from '@shared/ui/video-text-store'
-import { isEdge, useWatched, useWatchStore } from '@shared/ui/watch-store'
+import { isEdge, isFromHistory, useWatched, useWatchStore } from '@shared/ui/watch-store'
 import { DeleteDialog } from '@/components/delete-dialog'
 import { Tag } from '@/components/picture'
 import { Icon, IconButton } from '@/components/ui/icon'
 import { Position } from '@/components/ui/position'
+import { SavedPhoto } from '@/components/watch/saved-photo'
 import { SavedVideo } from '@/components/watch/saved-video'
 import { WatchOptions } from '@/components/watch/watch-options'
 import { useWatchKeys } from '@/components/watch/watch-keys'
@@ -14,10 +15,11 @@ const HOLD_MS = 300
 /** The wheel has to rest so long before it goes on to another video. */
 const WHEEL_REST_MS = 150
 
-/** One saved video at a time. The wheel, the arrow keys and two buttons go to the others. */
+/** One saved video or photo at a time. The wheel, the arrow keys and two buttons go to the others. */
 export function WatchPage() {
   const { list, at, show, close, change, isPaused, isMuted, isFast, isBare, note } = useWatchStore()
-  const { now, hasBefore, hasNext } = useWatched()
+  const { now, hasBefore, hasNext, beforeLabel, nextLabel } = useWatched()
+  const isPhoto = now?.kind === 'photo'
   const isHeld = useIsHeld()
   const page = useRef<HTMLElement>(null)
   const video = useRef<HTMLVideoElement>(null)
@@ -27,49 +29,54 @@ export function WatchPage() {
   usePauses()
   const turn = useWheel((by) => show(at + by))
   const press = useHold()
-  if (!list || !now) return null
+  // Everything on a PC is from the history.
+  if (!list || !now || !isFromHistory(now)) return null
   const buttons = (
     <>
       <div className="absolute inset-x-0 top-0 flex items-center gap-2 bg-linear-to-b from-tag to-transparent px-4 pt-3 pb-8 md:px-7">
         <IconButton name="back" label="Back" onClick={close} />
         <h1 className="min-w-0 flex-1 truncate font-semibold">{now.title}</h1>
-        <IconButton
-          name={isMuted ? 'muted' : 'sound'}
-          label={isMuted ? 'Sound on' : 'Sound off'}
-          onClick={() => change({ isMuted: !isMuted })}
-        />
+        {!isPhoto && (
+          <IconButton
+            name={isMuted ? 'muted' : 'sound'}
+            label={isMuted ? 'Sound on' : 'Sound off'}
+            onClick={() => change({ isMuted: !isMuted })}
+          />
+        )}
         <WatchOptions now={now} seconds={time.now} />
       </div>
       <div className="absolute top-1/2 right-4 grid -translate-y-1/2 gap-2 md:right-7">
         <IconButton
           name="up"
-          label="Video before this one"
+          label={beforeLabel}
           disabled={!hasBefore}
           onClick={() => show(at - 1)}
           className="rounded-full bg-tag disabled:opacity-40"
         />
         <IconButton
           name="down"
-          label="Next video"
+          label={nextLabel}
           disabled={!hasNext}
           onClick={() => show(at + 1)}
           className="rounded-full bg-tag disabled:opacity-40"
         />
       </div>
-      <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 bg-linear-to-t from-tag to-transparent px-4 pt-8 pb-4 md:px-7">
-        <IconButton
-          name={isPaused ? 'play' : 'pause'}
-          label={isPaused ? 'Play' : 'Pause'}
-          onClick={() => change({ isPaused: !isPaused })}
-        />
-        <Position
-          {...time}
-          onSeek={(now) => {
-            if (video.current) video.current.currentTime = now
-            setTime({ ...time, now })
-          }}
-        />
-      </div>
+      {!isPhoto && (
+        <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 bg-linear-to-t from-tag to-transparent px-4 pt-8 pb-4 md:px-7">
+          <IconButton
+            name={isPaused ? 'play' : 'pause'}
+            label={isPaused ? 'Play' : 'Pause'}
+            onClick={() => change({ isPaused: !isPaused })}
+          />
+          <Position
+            {...time}
+            onSeek={(now) => {
+              if (video.current) video.current.currentTime = now
+              setTime({ ...time, now })
+            }}
+          />
+        </div>
+      )}
     </>
   )
   return (
@@ -90,17 +97,24 @@ export function WatchPage() {
             change({ isBare: false, areOptionsOpen: true })
           }}
         >
-          {list.slice(at, at + 2).map((one) => (
-            <SavedVideo
-              key={one.key}
-              one={one}
-              ref={one === now ? video : undefined}
-              isShown={one === now}
-              isHeld={isHeld}
-              onTime={(now, all) => setTime({ now, all })}
-            />
-          ))}
-          {isPaused && (
+          {list
+            .slice(at, at + 2)
+            .filter(isFromHistory)
+            .map((one) =>
+              one.kind === 'photo' ? (
+                <SavedPhoto key={one.key} one={one} isShown={one === now} />
+              ) : (
+                <SavedVideo
+                  key={one.key}
+                  one={one}
+                  ref={one === now ? video : undefined}
+                  isShown={one === now}
+                  isHeld={isHeld}
+                  onTime={(now, all) => setTime({ now, all })}
+                />
+              ),
+            )}
+          {isPaused && !isPhoto && (
             <span className="pointer-events-none absolute inset-0 m-auto grid size-18 place-items-center rounded-full bg-tag">
               <Icon name="play" className="size-9" />
             </span>
@@ -132,6 +146,11 @@ function useWheel(move: (by: 1 | -1) => void) {
   }
 }
 
+const isPhotoNow = () => {
+  const { list, at } = useWatchStore.getState()
+  return list?.[at]?.kind === 'photo'
+}
+
 /** A short press pauses. Holding one of the edges plays fast until it is let go. */
 function useHold() {
   const { change } = useWatchStore()
@@ -146,6 +165,8 @@ function useHold() {
     onPointerDown: ({ button, clientX, currentTarget }: React.PointerEvent<HTMLElement>) => {
       if (button !== 0) return
       isDown.current = true
+      // A photo has nothing to pause or to play faster.
+      if (isPhotoNow()) return
       const { left, width } = currentTarget.getBoundingClientRect()
       if (!isEdge(clientX - left, width)) return
       timer.current = setTimeout(() => change({ isFast: true, isPaused: false }), HOLD_MS)
@@ -153,6 +174,7 @@ function useHold() {
     onPointerUp: () => {
       if (!isDown.current) return
       stop()
+      if (isPhotoNow()) return
       const { isFast, isPaused } = useWatchStore.getState()
       change(isFast ? { isFast: false } : { isPaused: !isPaused })
     },

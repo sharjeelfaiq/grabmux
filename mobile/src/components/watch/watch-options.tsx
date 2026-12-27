@@ -3,7 +3,7 @@ import { useHistoryStore } from '@shared/ui/history-store'
 import { LISTEN_ONLY, useListenStore } from '@shared/ui/listen-store'
 import { READ_TEXT, showTextOf } from '@shared/ui/video-text-store'
 import { isStatus } from '@shared/status'
-import { AFTER, SPEEDS, useWatchStore, type Watched } from '@shared/ui/watch-store'
+import { AFTER, isFromHistory, SPEEDS, useWatchStore, type Shown } from '@shared/ui/watch-store'
 import type { VideoPlayer } from 'expo-video'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
@@ -13,10 +13,12 @@ import { WordTabs } from '../../ui/word-tabs'
 import { share } from '../share'
 
 /** Everything that is seldom needed while watching. Holding the middle of the picture opens it too. */
-export function WatchOptions({ now, player }: { now: Watched; player: VideoPlayer | null }) {
+export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer | null }) {
   const { speed, after, change, openElsewhere } = useWatchStore()
   const askToDelete = useHistoryStore((state) => state.askToDelete)
   const listen = useListenStore((state) => state.open)
+  const isVideo = now.kind === 'video'
+  const saved = isFromHistory(now) ? now : null
   const close = () => change({ areOptionsOpen: false })
   const entry = (name: string, run: () => void) => (
     <Button
@@ -32,44 +34,57 @@ export function WatchOptions({ now, player }: { now: Watched; player: VideoPlaye
   return (
     <Sheet label="Options" onClose={close}>
       <SheetTitle title="Options" onClose={close} />
-      <View style={{ marginHorizontal: -SHEET_PADDING }}>
-        <Text size="small" tone="muted" style={{ paddingHorizontal: SHEET_PADDING }}>
-          Speed
-        </Text>
-        <WordTabs
-          label="Speed"
-          role="radio"
-          choices={SPEEDS}
-          chosen={speed}
-          onChange={(speed) => change({ speed })}
-        />
-        <Text size="small" tone="muted" style={{ paddingHorizontal: SHEET_PADDING, paddingTop: 8 }}>
-          After the video
-        </Text>
-        <WordTabs
-          label="After the video"
-          role="radio"
-          choices={AFTER}
-          chosen={after}
-          onChange={(after) => change({ after })}
-        />
-      </View>
+      {isVideo && (
+        <View style={{ marginHorizontal: -SHEET_PADDING }}>
+          <Text size="small" tone="muted" style={{ paddingHorizontal: SHEET_PADDING }}>
+            Speed
+          </Text>
+          <WordTabs
+            label="Speed"
+            role="radio"
+            choices={SPEEDS}
+            chosen={speed}
+            onChange={(speed) => change({ speed })}
+          />
+          <Text
+            size="small"
+            tone="muted"
+            style={{ paddingHorizontal: SHEET_PADDING, paddingTop: 8 }}
+          >
+            After the video
+          </Text>
+          <WordTabs
+            label="After the video"
+            role="radio"
+            choices={AFTER}
+            chosen={after}
+            onChange={(after) => change({ after })}
+          />
+        </View>
+      )}
       <View style={{ marginHorizontal: -8 }}>
-        {entry(LISTEN_ONLY, () => listen(now.item, player?.currentTime ?? 0, now.index))}
-        {entry(COLLECTIONS, () => useCollectionStore.getState().showFor(now.item))}
-        {!isStatus(now.item.videoId) && entry(READ_TEXT, () => showTextOf(now.item))}
-        {entry('Share', () => {
-          change({ isPaused: true })
-          void share(now.file).then((problem) => problem && change({ note: problem }))
-        })}
-        {entry('Only the video', () =>
-          change({
-            isBare: true,
-            note: 'Hold the middle of the picture to bring the buttons back.',
-          }),
-        )}
-        {entry('Open in another app', () => void openElsewhere('open'))}
-        {entry('Delete file', () => askToDelete(now.item))}
+        {saved &&
+          isVideo &&
+          entry(LISTEN_ONLY, () => listen(saved.item, player?.currentTime ?? 0, saved.index))}
+        {saved && entry(COLLECTIONS, () => useCollectionStore.getState().showFor(saved.item))}
+        {saved &&
+          isVideo &&
+          !isStatus(saved.item.videoId) &&
+          entry(READ_TEXT, () => showTextOf(saved.item))}
+        {saved &&
+          entry('Share', () => {
+            change({ isPaused: true })
+            void share(saved.file).then((problem) => problem && change({ note: problem }))
+          })}
+        {isVideo &&
+          entry('Only the video', () =>
+            change({
+              isBare: true,
+              note: 'Hold the middle of the picture to bring the buttons back.',
+            }),
+          )}
+        {saved && entry('Open in another app', () => void openElsewhere('open'))}
+        {saved && entry('Delete file', () => askToDelete(saved.item))}
       </View>
     </Sheet>
   )

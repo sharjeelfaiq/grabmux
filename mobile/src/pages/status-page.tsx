@@ -5,7 +5,7 @@ import { StatusFilters } from '../components/status-filters'
 import { StatusTiles } from '../components/status-tiles'
 import { useBarSpace } from '../components/bottom-bar'
 import { PartTitle } from '../components/top-bar'
-import { useStatusStore } from '../store/status-store'
+import { statusPlace, useStatusStore } from '../store/status-store'
 import { Button } from '../ui/button'
 import { Notice, Stack } from '../ui/layout'
 import { hasMotion } from '../ui/motion'
@@ -22,6 +22,7 @@ export function StatusPage() {
   const barSpace = useBarSpace()
   const page = useRef<ComponentRef<typeof ScrollView>>(null)
   const { apps, app, isWrongFolder, show, read } = useStatusStore()
+  useEffect(() => page.current?.scrollTo({ y: statusPlace.y, animated: false }), [])
   useEffect(() => {
     // The user may have watched more of them in the meantime. Beside WhatsApp on a split screen, only
     // the focus changes.
@@ -32,6 +33,8 @@ export function StatusPage() {
     <>
       <ScrollView
         ref={page}
+        onScroll={({ nativeEvent }) => void (statusPlace.y = nativeEvent.contentOffset.y)}
+        scrollEventThrottle={100}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: barSpace, gap: 12 }}
       >

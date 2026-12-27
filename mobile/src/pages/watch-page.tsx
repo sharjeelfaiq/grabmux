@@ -1,11 +1,12 @@
 import { useIsHeld } from '@shared/ui/video-text-store'
-import { useWatched, useWatchStore, type Watched } from '@shared/ui/watch-store'
+import { hasOptions, useWatched, useWatchStore, type Shown } from '@shared/ui/watch-store'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect, useRef, useState } from 'react'
 import { FlatList, View } from 'react-native'
 import engine from '../../modules/grabmux-engine'
 import { DeleteDialog } from '../components/delete-dialog'
 import { watchReturn } from '../components/watch/own-doing'
+import { SavedPhoto } from '../components/watch/saved-photo'
 import { SavedVideo } from '../components/watch/saved-video'
 import type { Size } from '../components/watch/size'
 import { WatchControls } from '../components/watch/watch-controls'
@@ -13,13 +14,15 @@ import { useWatchKeys } from '../components/watch/watch-keys'
 import { WatchOptions } from '../components/watch/watch-options'
 import { hasMotion } from '../ui/motion'
 
-/** One saved video at a time. A swipe goes to the one before or after it. */
+/** One saved video, photo or status at a time. A swipe goes to the one before or after it. */
 export function WatchPage() {
   const { list, isFast, areOptionsOpen } = useWatchStore()
   const { now } = useWatched()
   const isBelow = useIsHeld()
   const [screen, setScreen] = useState<Size | null>(null)
-  const [player, setPlayer] = useState<VideoPlayer | null>(null)
+  const [lastPlayer, setPlayer] = useState<VideoPlayer | null>(null)
+  // Beside a photo, the player of the video before it is on its way out.
+  const player = now?.kind === 'video' ? lastPlayer : null
   useWatchKeys(player)
   useEffect(pauseWithPhone, [])
   if (!list || !now) return null
@@ -34,21 +37,21 @@ export function WatchPage() {
         <Pages list={list} screen={screen} isHeld={isBelow || isFast} onPlayer={setPlayer} />
       )}
       <WatchControls key={now.key} now={now} player={player} />
-      {areOptionsOpen && <WatchOptions now={now} player={player} />}
+      {areOptionsOpen && hasOptions(now) && <WatchOptions now={now} player={player} />}
       <DeleteDialog />
     </View>
   )
 }
 
 interface PagesProps {
-  list: Watched[]
+  list: Shown[]
   screen: Size
   /** Only one finger holds the picture, or a question lies above it. */
   isHeld: boolean
   onPlayer: (player: VideoPlayer) => void
 }
 
-/** The videos below each other. Only the one in view and the next one have a player. */
+/** All below each other. Only the one in view and the next one are loaded. */
 function Pages({ list, screen, isHeld, onPlayer }: PagesProps) {
   const { at, show } = useWatchStore()
   const pages = useRef<FlatList>(null)
@@ -87,9 +90,12 @@ function Pages({ list, screen, isHeld, onPlayer }: PagesProps) {
       }}
       renderItem={({ item, index }) => (
         <View style={screen}>
-          {(index === at || index === at + 1) && (
-            <SavedVideo one={item} screen={screen} isShown={index === at} onPlayer={onPlayer} />
-          )}
+          {(index === at || index === at + 1) &&
+            (item.kind === 'photo' ? (
+              <SavedPhoto one={item} isShown={index === at} />
+            ) : (
+              <SavedVideo one={item} screen={screen} isShown={index === at} onPlayer={onPlayer} />
+            ))}
         </View>
       )}
     />
