@@ -216,7 +216,7 @@ jobs:
           compression-level: 0
           retention-days: 1
 
-  # The oldest and the newest Android that Grabmux is for.
+  # The oldest and the newest Android that Grabmux is for, and the most important part on two between them.
   emulator:
     needs: [build, earlier]
     # There are no earlier ones before the first version is published.
@@ -229,6 +229,10 @@ jobs:
         api: [29, 36]
         # Side by side, because an emulator is slow. run-all.sh says what is in each part.
         part: [app, functions, others, updates]
+        include:
+          - { api: 31, part: app }
+          # A phone with little memory.
+          - { api: 35, part: app, memory: 2048M }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -261,6 +265,9 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
+          ram-size: ${{ matrix.memory || '' }}
+          # A memory card, for the tests inside the app.
+          sdcard-path-or-size: ${{ matrix.part == 'app' && '512M' || '' }}
           working-directory: mobile
           script: bash scripts/emulator/run-all.sh ${{ matrix.part }}
       - uses: actions/upload-artifact@v7

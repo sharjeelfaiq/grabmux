@@ -4,6 +4,7 @@ import { describeApp, openLicence } from './about'
 import type { Handlers } from './answer-request'
 import { Backups } from './backup/backups'
 import { forgetBotCheck } from './bot-checks'
+import { getHealth, healthReport } from './health'
 import { openLinkFile, saveLinks, takeLinkFile } from './link-files'
 import { openPage } from './open-page'
 import type { BackendOptions } from './options'
@@ -110,6 +111,15 @@ export class AppRequests {
   'feedback:open': Answer<'feedback:open'> = () => openPage(this.options, 'feedback')
   'website:open': Answer<'website:open'> = ({ page }) => openPage(this.options, page)
   'report:open': Answer<'report:open'> = () => openPage(this.options, 'report')
+  'crash:note': Answer<'crash:note'> = async ({ text }) => {
+    await this.options.crashes.note('page', text)
+    return null
+  }
+  'health:get': Answer<'health:get'> = () => getHealth(this.options)
+  'crash:copy': Answer<'crash:copy'> = async () => {
+    await this.options.writeClipboard(await healthReport(this.options))
+    return null
+  }
   'outage:get': Answer<'outage:get'> = () => this.options.outage.get()
   'outage:close': Answer<'outage:close'> = async ({ id }) => {
     this.options.outage.close(id)

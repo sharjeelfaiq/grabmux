@@ -120,6 +120,11 @@
     "output": "ERROR: [download] Got error: HTTPConnection(host='127.0.0.1', port=9): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it. Giving up after 1 retries"
   },
   {
+    "kind": "server",
+    "source": "recorded with a local server, 2026-12-27",
+    "output": "ERROR: [download] Got error: HTTP Error 503: Service Unavailable. Giving up after 1 retries"
+  },
+  {
     "kind": "refused",
     "source": "recorded with a local server",
     "output": "ERROR: unable to download video data: HTTP Error 403: Forbidden"

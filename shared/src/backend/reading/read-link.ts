@@ -1,6 +1,6 @@
 import type { JobLog } from '@platform/job-log'
 import { hasSignIn, type Site } from '@shared/sites'
-import type { Programs } from '../engines/programs'
+import { repairedSince, type Programs } from '../engines/programs'
 import { engineLine } from '../engines/version'
 import { errorText } from '../error-text'
 import type { BackendOptions } from '../options'
@@ -31,41 +31,56 @@ export async function readLink(
   { url, site, withoutSignIn, password, isPlanned, log, isWanted, onRun }: ReadLinkRequest,
 ): Promise<ReadLink | undefined> {
   let usedSession = false
-  try {
-    const programs = await loadPrograms()
-    if (!isWanted()) return undefined
-    log.write(engineLine(programs.ytDlp.version))
-    const read = async (cookieFile?: string) => {
-      // Another link may have arrived while the sign-in was being read.
-      if (!isWanted()) return undefined
-      usedSession = cookieFile !== undefined
-      const run = readDetails(cookieFile ? signedIn(programs, cookieFile) : programs, url, {
-        log,
-        password,
-        isPlanned,
-      })
-      onRun(run)
-      const result = await run.result
-      // The download itself comes from media servers that never see the sign-in.
-      return cookieFile && result.status === 'ok'
-        ? { usedSession, result: withoutCookies(result) }
-        : { usedSession, result }
-    }
-    if (!hasSignIn(site)) return await read()
-    const session = sessions.of(site)
-    if (site === 'youtube' && !withoutSignIn) return await session.use(read)
-    // What everyone can see is read as a guest. So the sign-in is sent only when the site asks for it,
-    // and never for a video that the site calls private.
-    const asGuest = await read()
-    if (withoutSignIn || !asGuest || !asksForSignIn(asGuest.result)) return asGuest
-    return await session.use(async (cookieFile) => {
-      const answer = cookieFile ? await read(cookieFile) : asGuest
-      return answer && answer.usedSession ? onlyPublic(answer) : answer
-    })
-  } catch (error) {
+  let programs: Programs
+  const failed = (error: unknown): ReadLink => {
     const output = errorText(error)
     log.write(output)
     return { usedSession, result: { status: 'failed', output } }
+  }
+  /** If a program was damaged meanwhile, it is repaired by now, and the video is read once more. */
+  const patiently = async (cookieFile?: string) => {
+    // A program that is not there gives an error in place of an answer.
+    const first = await read(cookieFile).catch(failed)
+    if (first?.result.status !== 'failed') return first
+    const repaired = await repairedSince(programs, first.result.output, loadPrograms)
+    if (!repaired) return first
+    log.write('A program of Grabmux was damaged. It is repaired, and the video is read again')
+    programs = repaired
+    return read(cookieFile)
+  }
+  const read = async (cookieFile?: string) => {
+    // Another link may have arrived while the sign-in was being read.
+    if (!isWanted()) return undefined
+    usedSession = cookieFile !== undefined
+    const run = readDetails(cookieFile ? signedIn(programs, cookieFile) : programs, url, {
+      log,
+      password,
+      isPlanned,
+    })
+    onRun(run)
+    const result = await run.result
+    // The download itself comes from media servers that never see the sign-in.
+    return cookieFile && result.status === 'ok'
+      ? { usedSession, result: withoutCookies(result) }
+      : { usedSession, result }
+  }
+  try {
+    programs = await loadPrograms()
+    if (!isWanted()) return undefined
+    log.write(engineLine(programs.ytDlp.version))
+    if (!hasSignIn(site)) return await patiently()
+    const session = sessions.of(site)
+    if (site === 'youtube' && !withoutSignIn) return await session.use(patiently)
+    // What everyone can see is read as a guest. So the sign-in is sent only when the site asks for it,
+    // and never for a video that the site calls private.
+    const asGuest = await patiently()
+    if (withoutSignIn || !asGuest || !asksForSignIn(asGuest.result)) return asGuest
+    return await session.use(async (cookieFile) => {
+      const answer = cookieFile ? await patiently(cookieFile) : asGuest
+      return answer && answer.usedSession ? onlyPublic(answer) : answer
+    })
+  } catch (error) {
+    return failed(error)
   }
 }
 

@@ -2,7 +2,7 @@ import { mkdtemp, readdir, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import type { Programs } from '../engines/programs'
 import type { JobLog } from '@platform/job-log'
-import { runProgram } from '@platform/run-program'
+import { runWatched } from '../run-watched'
 import { workBase } from '@platform/saving'
 import type { SavedNote } from '@shared/api'
 import type { Part } from '@shared/part'
@@ -146,7 +146,9 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
     // The limit is for each piece, so there must be only one.
     // Several at once need the record of engines/keep-pieces.ts.
     const atOnce = isLimited() || !programs.ytDlp.keep ? 1 : pieces
-    return runProgram({
+    return runWatched({
+      folder: workFolder,
+      beforeAgain: () => trimUnfinished(workFolder),
       ...ytDlp(programs),
       args: [
         ...commonArgs(programs, video.id, programs.ytDlp.keep),

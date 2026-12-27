@@ -3,10 +3,12 @@ import { McpServer, type CallToolResult } from '@modelcontextprotocol/server'
 import { serveStdio, StdioServerTransport } from '@modelcontextprotocol/server/stdio'
 import { z } from 'zod'
 import { APP_NAME, WEBSITE } from '@shared/app-info'
+import { aiSaveSchema } from '@shared/backend/database/ai-saves'
 import type { QualityChoice } from '@shared/quality'
 import type { Terminal } from '../terminal/connection'
-import { Refusal, type AiSaves } from './ai-saves'
+import type { AiSaves } from './ai-saves'
 import type { AiTexts } from './ai-texts'
+import { Refusal } from './refusal'
 
 /** Longer than every message that an AI app needs here. */
 const LONGEST_MESSAGE = 100_000
@@ -39,14 +41,6 @@ const text = z.object({
   part: z.number(),
   parts: z.number().describe('Ask for the next part until this one'),
   text: z.string().describe('Paragraphs that begin with their time in the video'),
-})
-const saving = z.object({
-  id: z.string(),
-  title: z.string().nullable(),
-  state: z.enum(['reading', 'waiting', 'saving', 'saved', 'not saved', 'stopped']),
-  percent: z.number().nullable(),
-  files: z.array(z.string()).describe('The paths of the saved files'),
-  message: z.string().nullable(),
 })
 
 /** One of each for all AI apps. */
@@ -158,7 +152,7 @@ function createServer({ saves, texts }: Ai, version: string): McpServer {
           .optional()
           .describe('The name of a preset, only if the user has named one. Not with the other two'),
       }),
-      outputSchema: saving,
+      outputSchema: aiSaveSchema,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
     answer(saves, async ({ link, preset, ...input }: SaveInput) => {
@@ -175,10 +169,10 @@ function createServer({ saves, texts }: Ai, version: string): McpServer {
       title: 'Progress of a video',
       description: `Says how far a video is that save_video has started, and where its file is. ${STRANGERS}`,
       inputSchema: z.strictObject({ id }),
-      outputSchema: saving,
+      outputSchema: aiSaveSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    answer(saves, async ({ id }: { id: string }) => saves.describe(saves.find(id))),
+    answer(saves, ({ id }: { id: string }) => saves.look(id)),
   )
   server.registerTool(
     'stop_saving',
@@ -187,10 +181,10 @@ function createServer({ saves, texts }: Ai, version: string): McpServer {
       description:
         'Stops a video that save_video has started, and deletes its unfinished files. A file that was saved already stays.',
       inputSchema: z.strictObject({ id }),
-      outputSchema: saving,
+      outputSchema: aiSaveSchema,
       annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     },
-    answer(saves, async ({ id }: { id: string }) => saves.describe(await saves.stop(id))),
+    answer(saves, ({ id }: { id: string }) => saves.stop(id)),
   )
   return server
 }

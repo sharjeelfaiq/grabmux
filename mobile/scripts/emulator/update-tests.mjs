@@ -210,6 +210,29 @@ test('says that the database is from a newer version, and changes nothing', asyn
   await expectOldContent()
 })
 
+test('goes back to the good copy when the history is damaged', async () => {
+  const file = `${files}/grabmux.db`
+  const copy = `${files}/grabmux-good-1.db`
+  writeDatabase((database) =>
+    database
+      .prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
+      .run('goodCopyAt', String(Date.now() - 86_400_000)),
+  )
+  const before = titles(readDatabase())
+  asRoot(`cp -a ${file} ${copy} && restorecon ${copy}`)
+  // Zeros in the middle of the file, as after a sudden end.
+  asRoot(`dd if=/dev/zero of=${file} bs=4096 seek=1 count=20 conv=notrunc 2>/dev/null`)
+  startNormally()
+  await waitFor(/your history and settings is damaged/, 60)
+  picture('damaged-history')
+  await touch(/^Use the copy from/)
+  await waitFor(MAIN_PAGE, 60)
+  endApp()
+  check(titles(readDatabase()) === before, 'The copy is not complete')
+  const kept = asRoot(`ls ${files}`)
+  check(kept.includes('grabmux-damaged.db'), `The damaged file is gone: ${kept}`)
+})
+
 test('explains a full phone, and goes on when there is room', async () => {
   const filler = '/data/local/tmp/grabmux-filler'
   writeDatabase(() => undefined, oldDatabase())

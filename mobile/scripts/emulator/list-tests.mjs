@@ -7,6 +7,7 @@ import {
   control,
   find,
   goHome,
+  hasTransferJob,
   isWorking,
   look,
   notices,
@@ -75,20 +76,28 @@ test('saves a playlist into its own folder, with a number', async () => {
 
 test('waits when Android ends the work of this day, and goes on when it is opened', async () => {
   if (api < 35) return 'This Android has no such limit'
+  // A long transfer has no limit, but Android stops it while the phone is hot and another app is in
+  // front. Then Grabmux goes on with the kind of work that has one.
+  shell('cmd thermalservice override-status 3')
   const limit = 'activity_manager data_sync_fgs_timeout_duration'
   await showList()
   await control('slow=300')
+  // Otherwise Google's services bring back the usual six hours whenever they look for settings.
+  shell('device_config set_sync_disabled_for_tests until_reboot')
   shell(`device_config put ${limit} 15000`)
   try {
     await touch('All')
     await touch('Download 1 video')
     await until(isWorking, 'the start of the work')
     shell('input keyevent KEYCODE_HOME')
+    await until(() => !hasTransferJob(), 'the end of the long transfer', 30)
     await until(() => !isWorking(), 'the end that Android sets', 90)
     await until(() => /Open Grabmux to go on/.test(notices()), 'what the notification says', 20)
     picture('time-is-over')
   } finally {
     shell(`device_config delete ${limit}`)
+    shell('device_config set_sync_disabled_for_tests none')
+    shell('cmd thermalservice reset')
   }
   await control('')
   open()

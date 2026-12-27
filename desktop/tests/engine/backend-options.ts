@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { Sessions } from '@shared/backend/session/sessions'
 import { AppUpdates } from '@shared/backend/app-updates'
 import type { BackendOptions } from '@shared/backend/backend'
+import { Crashes } from '@shared/backend/crashes'
 import { DeviceStore } from '@shared/backend/database/devices'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
@@ -55,6 +56,7 @@ export const testOptions = {
     return new UnfinishedStore(openDatabase(':memory:'))
   },
   engines: engineInfo,
+  crashes: new Crashes('C:\\nowhere\\crashes.jsonl', '1.2.3'),
   licenceFiles: {
     grabmux: 'grabmux.txt',
     'yt-dlp': 'yt-dlp.txt',

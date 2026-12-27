@@ -5,7 +5,7 @@ import { migrations as allMigrations, type Migration } from './migrations'
 /** Why the settings and lists cannot be used, in words for the user. Nothing was changed. */
 export class DatabaseProblem extends Error {
   constructor(
-    readonly kind: 'newer' | 'full' | 'failed',
+    readonly kind: 'newer' | 'full' | 'failed' | 'damaged',
     message: string,
     options?: ErrorOptions,
   ) {
@@ -14,7 +14,7 @@ export class DatabaseProblem extends Error {
 }
 
 /** Copies of the database from before an update. They are beside the database. */
-export interface Copies {
+interface Copies {
   /** The whole name of the copy of this version of the database. */
   fileFor: (version: number) => string
   /** Does nothing when it is not there. */
@@ -34,7 +34,7 @@ export function openingProblem(error: unknown): DatabaseProblem {
 const COPY = 'databaseCopy'
 const KEEP_COPY_MS = 30 * 24 * 60 * 60 * 1000
 const whatFailed = (error: unknown) => (error instanceof Error ? error.message : String(error))
-const versionOf = (database: Database, name = 'main') =>
+export const versionOf = (database: Database, name = 'main') =>
   database.prepare(`PRAGMA ${name}.user_version`).pluck().get() as number
 
 /** Stops before anything is written if a newer version of the app made this database. */

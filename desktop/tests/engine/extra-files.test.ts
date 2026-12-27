@@ -8,11 +8,8 @@ import type { QualityChoice } from '@shared/quality'
 import { factsOf } from '@shared/backend/video/about-files'
 import { parseDetails } from '@shared/backend/video/parse-details'
 import { downloadSettings } from '@shared/backend/video/download-settings'
-import {
-  downloadVideo,
-  failureKind,
-  type DownloadRequest,
-} from '@shared/backend/video/download-video'
+import { downloadVideo, type DownloadRequest } from '@shared/backend/video/download-video'
+import { failureKind } from '@shared/backend/video/failure-kind'
 import type { Picture } from '@shared/backend/video/fetch-picture'
 import { saveFiles } from '@shared/backend/video/save-files'
 import { ffprobe, makeMedia, serveLocalVideo, type LocalVideo } from './local-video'

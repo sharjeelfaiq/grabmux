@@ -18,9 +18,11 @@ const LIST = 'PLkites_0000001'
 let root: string
 let database: Database
 let backend: Backend
+let isThere: boolean
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'grabmux-bot-check-'))
   database = openDatabase(':memory:')
+  isThere = false
   backend = start()
 })
 afterEach(async () => {
@@ -52,6 +54,9 @@ function start(): Backend {
     queue: new QueueStore(database),
     logFolder: join(root, 'logs'),
     queuePauseMs: 0,
+    connection: Object.assign(Object.create(testOptions.connection), {
+      isThere: () => Promise.resolve(isThere),
+    }) as typeof testOptions.connection,
     send: () => undefined,
   })
 }
@@ -116,9 +121,12 @@ it('warns again when the check comes back, but not after a day', async () => {
 
 it('keeps what was read when the connection ends a queued download', async () => {
   await backend['queue:add-links']({ links: [linkTo('offline_001')] })
-  await run()
-  expect((await queue()).stop).toMatchObject({ failure: { kind: 'network' } })
-  await run()
+  await backend['queue:start']()
+  await expect.poll(async () => (await queue()).hold?.message).toMatch(/connection was lost/)
+  // The internet is there again, but this video is not.
+  isThere = true
+  await backend['queue:start']()
+  await expect.poll(async () => (await queue()).items[0]).toMatchObject({ failure: 'server' })
   expect(calls()).toEqual(['read offline_001'])
 })
 

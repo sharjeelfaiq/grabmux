@@ -18,6 +18,7 @@ export function terminalIn(args: readonly string[]): string | undefined {
 /** A person can type no more, and an AI app has no reason to send more. */
 const LONGEST_LINE = 1_000_000
 const PATIENCE_MS = 10_000
+const TOO_LATE = 'too late'
 
 /** What was typed, and where. */
 export interface Typed {
@@ -40,7 +41,7 @@ export class Terminal {
     readonly typed: Typed,
     /** What another program writes to grabmux.exe, line by line. */
     readonly input: Readable,
-    stopping: AbortController,
+    private readonly stopping: AbortController,
   ) {
     this.closed = stopping.signal
   }
@@ -79,6 +80,8 @@ export class Terminal {
             return done()
           case 's':
             return stopping.abort()
+          case 't':
+            return stopping.abort(TOO_LATE)
           case 'i':
             return void input.write(`${text}\n`)
         }
@@ -86,6 +89,11 @@ export class Terminal {
     })
     await isReady
     return new Terminal(socket, typed, input, stopping)
+  }
+
+  /** Stopped, because the time is over that a script allows. */
+  get isTooLate(): boolean {
+    return this.stopping.signal.reason === TOO_LATE
   }
 
   /** The answer, which another program may read. */

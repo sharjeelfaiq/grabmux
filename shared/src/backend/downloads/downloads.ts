@@ -9,8 +9,9 @@ import type { Logs } from '../logs'
 import type { BackendOptions } from '../options'
 import type { KnownVideo } from '../reading/readings'
 import type { DownloadRun } from '../video/download-video'
-import { endOfJob, type EndedJobs, type RunningJob } from './end-of-job'
+import { afterLoss, endOfJob, type EndedJobs, type RunningJob } from './end-of-job'
 import { busy, refused, type DownloadChoice, type Job, type Launched } from './job'
+import { listPlaced, notePlaced } from './placed'
 import { coverOf, prepareJob, prepareMerge } from './prepare-job'
 import { noteRecording, readRecording } from './recordings'
 import { runJob } from './run-job'
@@ -21,6 +22,7 @@ type DownloadOptions = Pick<
   | 'programs'
   | 'settings'
   | 'history'
+  | 'queue'
   | 'pictures'
   | 'fetchCover'
   | 'sponsorBlock'
@@ -69,12 +71,21 @@ export class Downloads {
     private readonly onChange: () => void,
     /** Called after the window has heard about the end. */
     private readonly onEnd: (title: string, event: DownloadEvent) => void,
-  ) {}
+    /** The internet was lost. Answers whether this one waits until it is back. */
+    private readonly mayWait: (job: Job, isQueued: boolean) => boolean,
+  ) {
+    listPlaced(options)
+  }
 
   get current(): { jobId: string; title: string; workFolder?: string } | undefined {
     if (!this.active) return undefined
     const { jobId, job, workFolder } = this.active
     return { jobId, title: job.details.title, workFolder }
+  }
+
+  /** What is being saved without the queue. */
+  get runningAlone(): Pick<RunningJob, 'jobId' | 'job'> | undefined {
+    return this.active?.isQueued ? undefined : this.active
   }
 
   /** Also while a download is getting ready. */
@@ -254,13 +265,14 @@ export class Downloads {
     const hasLimit = megabytes !== null && !this.withoutLimit.has(job.workFolder ?? '')
     const { run, stopReports } = runJob(job, {
       programs,
+      options: this.options,
       log,
-      retrySleep: this.options.retrySleep,
       speedLimit: hasLimit ? { megabytes, lifted: lifting.signal } : undefined,
       pieces: severalPieces && !this.inSinglePieces.has(id) ? PIECES : 1,
       onRefused: () => this.inSinglePieces.add(id),
       readAgain: () => this.readAgain(id),
       onProgress: (progress) => this.options.send({ type: 'progress', jobId, progress }),
+      onPlaced: (file) => notePlaced(this.options, job, running.workFolder ?? '', file),
       onWorkFolder: (folder) => {
         running.workFolder = folder
         const { quality, subtitles } = job
@@ -282,7 +294,8 @@ export class Downloads {
     run: DownloadRun,
     stopReports: () => void,
   ): Promise<DownloadEvent> {
-    const event = await endOfJob(this.options, running, run.result, this.ended, this.logs)
+    const ended = await endOfJob(this.options, running, run.result, this.ended, this.logs)
+    const event = this.closing.aborted ? ended : afterLoss(ended, running, this.mayWait)
     stopReports()
     await running.log.close()
     this.noteEnd(running, event)
@@ -295,7 +308,7 @@ export class Downloads {
 
   /** Keeps the list of failed downloads true, before the window asks for it. */
   private noteEnd({ job, isQueued }: RunningJob, event: DownloadEvent): void {
-    if (event.type === 'finished') this.failed.solve(job.details.id)
+    if (event.type === 'finished') this.failed.saved(job.details.id)
     // A stream can only be recorded while it runs, so there is nothing to try again later.
     if (event.type !== 'failed' || isQueued || job.details.isLive) return
     // Such a download is only paused, and is listed with the unfinished ones.

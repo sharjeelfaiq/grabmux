@@ -37,7 +37,7 @@ const downloading = (kind: FailureKind): Behaviour => ({ download: { error: reco
 
 /** How to cause each error. A new error type does not compile until it is added here. */
 const CAUSES: Record<
-  Exclude<FailureKind, 'engine' | 'not-public' | 'story' | 'preview' | 'no-files'>,
+  Exclude<FailureKind, 'engine' | 'stuck' | 'not-public' | 'story' | 'preview' | 'no-files'>,
   Behaviour
 > = {
   private: reading('private'),
@@ -63,10 +63,12 @@ const CAUSES: Record<
   'rate-limit': reading('rate-limit'),
   extraction: reading('extraction'),
   unknown: { readError: 'ERROR: something that nobody has seen before' },
-  network: downloading('network'),
+  network: reading('network'),
+  server: downloading('server'),
   proxy: downloading('proxy'),
   'proxy-kind': downloading('proxy-kind'),
   refused: downloading('refused'),
+  'file-too-large': { download: { error: 'OSError: [Errno 27] File too large' } },
   'disk-full': downloading('disk-full'),
   folder: {
     download: { error: "ERROR: unable to open for writing: [Errno 13] Permission denied: 'x'" },

@@ -91,6 +91,11 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   move(from: string, to: string): Promise<void>
   copy(from: string, to: string): Promise<void>
   remove(path: string): Promise<void>
+  /** The same at once, for the database. It is opened before anything can wait. */
+  sizeNow(path: string): number | null
+  moveNow(from: string, to: string): void
+  copyNow(from: string, to: string): void
+  removeNow(path: string): void
   cut(path: string, bytes: number): Promise<void>
   freeBytes(path: string): Promise<number>
   sha256(path: string): Promise<string>
@@ -196,6 +201,8 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   showWaiting(text: string | null): Promise<void>
   /** Whether an alarm has opened the app just now. */
   isWoken(): boolean
+  /** How the app ended the last time. Null before Android 11, or if Android does not know. */
+  lastEnd(): Promise<{ at: number; by: 'system' | 'crash' | 'unknown' } | null>
   /** Without the user's permission, Android is late and only reminds. */
   canStartOnTime(): Promise<boolean>
   /** Opens the page of Android that has this permission. */

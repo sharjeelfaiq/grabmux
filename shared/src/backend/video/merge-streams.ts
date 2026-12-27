@@ -1,5 +1,5 @@
 import { basename, join } from 'node:path'
-import { runProgram } from '@platform/run-program'
+import { runWatched } from '../run-watched'
 import { openFile } from '../engines/file-formats'
 import { argsForEnding } from './ffmpeg-args'
 import { findWorkFiles, type FetchOptions, type FetchRun } from './fetch-streams'
@@ -18,7 +18,8 @@ export async function mergeStreams(
   streams.sort((a, b) => placeOf(a) - placeOf(b))
   const container = settings.container ?? 'mkv'
   const messages: string[] = []
-  const program = runProgram({
+  const program = runWatched({
+    folder: workFolder,
     file: programs.ffmpeg.path,
     args: [
       ...['-nostdin', '-hide_banner', '-v', 'warning', '-y'],

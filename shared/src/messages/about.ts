@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { healthSchema } from '../health'
 import { outageNewsSchema } from '../outage'
 
 const licenceName = z.enum([
@@ -44,6 +45,12 @@ export const aboutRequests = {
   },
   /** The same for the form without an account. The page offers it only when there is one. */
   'report:open': { input: z.undefined(), output: z.string().nullable() },
+  /** An error of the page that nobody expected. It stays on the device. */
+  'crash:note': { input: z.strictObject({ text: z.string().max(10_000) }), output: z.null() },
+  /** How the last downloads ended. It is counted on the device and sent nowhere. */
+  'health:get': { input: z.undefined(), output: healthSchema },
+  /** Puts the last ones into the clipboard, without links and names. */
+  'crash:copy': { input: z.undefined(), output: z.null() },
   /** A problem that everyone has at the moment. Asked at the start and after a failure. */
   'outage:get': { input: z.undefined(), output: outageNewsSchema.nullable() },
   /** Does not show this one at the top again. */

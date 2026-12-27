@@ -1,5 +1,7 @@
 import type { Handlers } from '../answer-request'
+import type { Downloads } from '../downloads/downloads'
 import { ListRequests } from '../reading/list-requests'
+import { videoForPage } from '../reading/video-for-page'
 import type { VideoQueue } from './video-queue'
 
 type Answer<N extends keyof Handlers> = Handlers[N]
@@ -7,8 +9,17 @@ type Answer<N extends keyof Handlers> = Handlers[N]
 /** Answers the requests about the queue and about what is planned beside it. */
 export abstract class QueueRequests extends ListRequests {
   abstract readonly queue: VideoQueue
+  protected abstract readonly downloads: Downloads
 
-  'queue:get': Answer<'queue:get'> = async () => this.queue.state()
+  'queue:get': Answer<'queue:get'> = async () => {
+    const state = this.queue.state()
+    const alone = this.downloads.runningAlone
+    if (!alone || state.recording) return state
+    // A page that comes back after an error does not know about it any more.
+    const { jobId, job } = alone
+    const video = videoForPage(job.details, false)
+    return { ...state, recording: { jobId, video, quality: job.quality } }
+  }
   'queue:add': Answer<'queue:add'> = async (input) => this.queue.additions.add(input)
   'queue:add-links': Answer<'queue:add-links'> = async (input) =>
     this.queue.additions.addLinks(input)
@@ -18,6 +29,10 @@ export abstract class QueueRequests extends ListRequests {
     this.queue.additions.saveLink(input)
   'queue:start': Answer<'queue:start'> = async () => this.queue.start()
   'queue:schedule': Answer<'queue:schedule'> = async (input) => this.queue.plan(input)
+  'queue:cut-off': Answer<'queue:cut-off'> = async ({ goesOn }) => {
+    await this.queue.cutOff.end(goesOn)
+    return this.queue.state()
+  }
   'queue:remind': Answer<'queue:remind'> = async (input) => this.queue.remind(input)
   'planned:add': Answer<'planned:add'> = async (input) => this.queue.planned.wait(input)
   'planned:remove': Answer<'planned:remove'> = async ({ videoId }) =>

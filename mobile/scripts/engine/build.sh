@@ -53,6 +53,13 @@ if [ ! -f "$libs/libgrabmux_qjs.so" ]; then
   unpack quickjs
   (
     cd "$build/quickjs"
+    # The player of YouTube is code of strangers. Without these two modules and the loader of others, it can
+    # reach no file, program or network.
+    sed -i -e '/js_init_module_\(std\|os\)(ctx/d' -e '/JS_SetModuleLoaderFunc2(rt/d' qjs.c
+    if grep -E 'js_init_module_(std|os)\(|JS_SetModuleLoaderFunc2\(' qjs.c; then
+      echo "QuickJS has changed, so its script could reach files"
+      exit 1
+    fi
     # This file is made by a program that runs on this computer.
     make -j"$jobs" qjsc repl.c > make.log 2>&1 || { tail -30 make.log; exit 1; }
     "$CC" -O2 -flto -fPIE -pie -fwrapv -funsigned-char -D_GNU_SOURCE \

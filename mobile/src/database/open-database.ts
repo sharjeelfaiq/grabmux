@@ -1,11 +1,8 @@
 import type { Database, Statement } from '@shared/backend/database/database'
-import { migrate, openingProblem, refuseNewer, type Copies } from '@shared/backend/database/migrate'
-import {
-  deleteDatabaseSync,
-  openDatabaseSync,
-  type SQLiteBindParams,
-  type SQLiteDatabase,
-} from 'expo-sqlite'
+import type { DatabaseFiles } from '@shared/backend/database/good-copies'
+import { openSafely } from '@shared/backend/database/open-safely'
+import { openDatabaseSync, type SQLiteBindParams, type SQLiteDatabase } from 'expo-sqlite'
+import engine from '../../modules/grabmux-engine'
 
 /** Values in order, or one object whose names stand after "@" in the statement. */
 function parametersOf(values: unknown[]): SQLiteBindParams {
@@ -38,32 +35,27 @@ function adapt(database: SQLiteDatabase): Database {
   }
 }
 
-/** Copies are named like "grabmux-before-update-5.db", with the version of the database. */
-const copiesOf = (name: string, folder: string): Copies => ({
-  fileFor: (version) => `${folder}/${name.replace(/\.db$/, '')}-before-update-${version}.db`,
-  remove: (copy) => {
-    try {
-      deleteDatabaseSync(copy.slice(copy.lastIndexOf('/') + 1), folder)
-    } catch {
-      // Expo also complains when it is not there. If it could not be deleted, SQLite says so later,
-      // because it never writes over another file.
-    }
+type PhoneDatabase = Database & { close: () => void }
+
+const placeOf = (file: string) => {
+  const slash = file.lastIndexOf('/')
+  return { folder: file.slice(0, slash), name: file.slice(slash + 1) }
+}
+
+export const databaseFiles: DatabaseFiles<PhoneDatabase> = {
+  open: (file) => {
+    const { folder, name } = placeOf(file)
+    const database = openDatabaseSync(name, { useNewConnection: true }, folder)
+    return { ...adapt(database), close: () => database.closeSync() }
   },
-})
+  close: (database) => database.close(),
+  sizeOf: (file) => engine.sizeNow(file),
+  move: (from, to) => engine.moveNow(from, to),
+  copy: (from, to) => engine.copyNow(from, to),
+  remove: (file) =>
+    ['', '-wal', '-shm', '-journal'].forEach((part) => engine.removeNow(file + part)),
+}
 
 /** Opens the database file, creating or upgrading it first if needed. */
-export function openDatabase(name: string, folder?: string): Database {
-  let file: SQLiteDatabase | undefined
-  try {
-    file = openDatabaseSync(name, { useNewConnection: true }, folder)
-    const database = adapt(file)
-    // Before anything that could write to it.
-    refuseNewer(database)
-    file.execSync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON')
-    migrate(database, undefined, folder === undefined ? undefined : copiesOf(name, folder))
-    return database
-  } catch (error) {
-    file?.closeSync()
-    throw openingProblem(error)
-  }
-}
+export const openDatabase = (name: string, folder: string): Database =>
+  openSafely(databaseFiles, `${folder}/${name}`)

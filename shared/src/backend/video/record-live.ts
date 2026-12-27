@@ -2,6 +2,7 @@ import { readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { runProgram } from '@platform/run-program'
+import { runWatched } from '../run-watched'
 import type { SavedNote } from '@shared/api'
 import type { RecordingLimit } from '@shared/recording-limit'
 import { openFile } from '../engines/file-formats'
@@ -155,7 +156,8 @@ function joinTracks({ programs, settings, workFolder, log }: FetchOptions, track
   const lines: string[] = []
   const { container, expects } = settings
   const ending = expects.video ? `.${container ?? 'mkv'}` : '.m4a'
-  const program = runProgram({
+  const program = runWatched({
+    folder: workFolder,
     file: programs.ffmpeg.path,
     args: [
       ...['-nostdin', '-hide_banner', '-v', 'warning', '-y'],

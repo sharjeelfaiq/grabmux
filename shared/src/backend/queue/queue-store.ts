@@ -5,7 +5,7 @@ import type { SubtitleChoice } from '@shared/subtitles'
 import { savedSubtitles, toColumn } from '../database/saved-subtitles'
 import type { Database } from '../database/database'
 import { putBack, takeOut, type RemovedRow } from '../database/removed-rows'
-import { readVideoRows, videoColumns } from '../database/video-rows'
+import { videoColumns, videoRowReader } from '../database/video-rows'
 import { GroupStore } from './group-store'
 
 const stateSchema = z.enum(['waiting', 'running', 'failed', 'done'])
@@ -47,6 +47,7 @@ export const isInQueue = ({ state }: { state: QueueItemState }): boolean =>
 
 /** Keeps the queue in the database, so it is still there after a restart. */
 export class QueueStore {
+  private readonly read = videoRowReader(rowSchema)
   readonly groups: GroupStore
 
   constructor(private readonly database: Database) {
@@ -56,7 +57,7 @@ export class QueueStore {
   /** In the order in which they are downloaded. */
   list(): SavedQueueItem[] {
     const rows = this.database.prepare('SELECT * FROM queue_items ORDER BY position, id').all()
-    return readVideoRows(rowSchema, rows).map((row) => {
+    return this.read(rows).map((row) => {
       const { group_id: groupId, place: numberInList, ...item } = row
       return { ...item, groupId, numberInList }
     })

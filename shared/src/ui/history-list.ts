@@ -43,10 +43,10 @@ export function useHistoryList() {
   const { collection } = wantedView
   const queue = useQueueStore((state) => state.queue)
   // Those that are tried again, or can be, have their place in the queue.
-  const isFailed = all.filter(
-    ({ videoId }) =>
-      !queue?.items.some((item) => item.videoId === videoId && item.state !== 'done'),
+  const queued = new Set(
+    queue?.items.flatMap(({ videoId, state }) => (state === 'done' ? [] : videoId)),
   )
+  const isFailed = all.filter(({ videoId }) => !queued.has(videoId))
   const failed = collection === null ? isFailed : []
   const saved = inCollection(items ?? [], collection)
   const hasFailed = failed.length > 0

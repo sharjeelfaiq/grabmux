@@ -44,14 +44,30 @@ export function look() {
       .replace(/&lt;/g, '<')
       .replace(/&gt;/g, '>')
       .replace(/&amp;/g, '&')
-  return [...xml.matchAll(/<node [^>]*>/g)].map(([node]) => {
-    const value = (name) => decode(new RegExp(` ${name}="([^"]*)"`).exec(node)?.[1] ?? '')
-    const [left, top, right, bottom] = value('bounds').match(/\d+/g)?.map(Number) ?? []
+  // Android also names what a list or panel hides, for example behind the buttons below it. So the box
+  // is only what can be seen of it, and it is upside down when that is nothing.
+  const areas = [{ left: 0, top: 0, right: Infinity, bottom: Infinity }]
+  return [...xml.matchAll(/<node [^>]*>|<\/node>/g)].flatMap(([node]) => {
+    if (node === '</node>') {
+      areas.pop()
+      return []
+    }
+    // Android writes words that have double quotes in them between single ones.
+    const value = (name) => decode(new RegExp(` ${name}=(["'])([^]*?)\\1`).exec(node)?.[2] ?? '')
+    const [left, top, right, bottom] = value('bounds').match(/-?\d+/g)?.map(Number) ?? []
+    const area = areas.at(-1)
+    const box = {
+      left: Math.max(left, area.left),
+      top: Math.max(top, area.top),
+      right: Math.min(right, area.right),
+      bottom: Math.min(bottom, area.bottom),
+    }
+    if (!node.endsWith('/>')) areas.push(value('class').endsWith('ScrollView') ? box : area)
     return {
       words: [value('text'), value('content-desc')].filter(Boolean),
       isOn: value('selected') === 'true' || value('checked') === 'true',
       type: value('class'),
-      box: { left, top, right, bottom },
+      box,
     }
   })
 }
@@ -59,15 +75,18 @@ export const matches = (wanted) => (words) =>
   wanted instanceof RegExp ? wanted.test(words) : wanted === words
 export const find = (wanted) => look().find(({ words }) => words.some(matches(wanted)))
 
+const isHidden = ({ left, top, right, bottom }) => right <= left || bottom <= top
 const press = ({ left, top, right, bottom }) =>
   shell(`input tap ${(left + right) >> 1} ${(top + bottom) >> 1}`)
 /**
- * Another app of the phone can crash, for example Messages when the phone is full, and Android then
- * asks about it above everything. A crash of Grabmux itself stays and fails the test.
+ * Another app of the phone can crash or hang, for example Messages when the phone is full, and Android
+ * then asks about it above everything. A crash of Grabmux itself stays and fails the test.
  */
 function closeOtherCrash(screen) {
   const isAsked = screen.some(({ words }) =>
-    words.some((text) => /^(?!Grabmux\b).+ (keeps stopping|has stopped)$/.test(text)),
+    words.some((text) =>
+      /^(?!Grabmux\b).+ (keeps stopping|has stopped|isn['’]t responding)$/.test(text),
+    ),
   )
   const close = isAsked && screen.find(({ words }) => words.includes('Close app'))
   if (close) press(close.box)
@@ -87,8 +106,20 @@ export async function waitFor(wanted, seconds = 30) {
   throw new Error(`Not on the screen: ${wanted}\nThere is: ${words.join(' | ')}`)
 }
 export async function touch(wanted, seconds) {
-  const { box } = await waitFor(wanted, seconds)
+  let { box } = await waitFor(wanted, seconds)
+  if (isHidden(box)) {
+    await scrollTo(wanted)
+    ;({ box } = await waitFor(wanted, seconds))
+    check(!isHidden(box), `Behind something else: ${wanted}`)
+  }
   press(box)
+  await sleep(600)
+}
+/** A field to write in. The words above it can be the same, and a touch on them does nothing. */
+export async function touchField(name) {
+  const isIt = ({ words, type }) => type === 'android.widget.EditText' && words.includes(name)
+  await until(() => look().some(isIt), `the field ${name}`, 30)
+  press(look().find(isIt).box)
   await sleep(600)
 }
 /** Scrolls down until it is there. */
@@ -124,7 +155,9 @@ export function scroll(way = 'down') {
 export const check = (is, text) => {
   if (!is) throw new Error(text)
 }
-export const control = (query) => fetch(`http://127.0.0.1:8787/control?${query}`)
+/** Node would use a connection again that the server has closed while a command of adb was running. */
+export const control = (query) =>
+  fetch(`http://127.0.0.1:8787/control?${query}`, { headers: { connection: 'close' } })
 export const share = (text) =>
   shell(
     `am start -W -n ${APP}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '${text}'`,
@@ -159,10 +192,23 @@ export async function heard(count) {
     })
   }
 }
-export const isWorking = () => /isForeground=true/.test(shell(`dumpsys activity services ${APP}`))
+/** Android 14 and newer: a kind of work without a limit of hours. */
+export const hasTransferJob = () =>
+  /ServiceRecord\{[^}]*TransferJob/.test(shell(`dumpsys activity services ${APP}`))
+export const isWorking = () =>
+  /isForeground=true/.test(shell(`dumpsys activity services ${APP}`)) || hasTransferJob()
+/** The alarms that Android will ring for the app. */
+export const alarms = () =>
+  shell('dumpsys alarm')
+    .split('\n')
+    .filter((line) => /#\d+: Alarm\{/.test(line) && line.includes(`${APP}}`)).length
 
 const tests = []
-export const test = (name, run) => tests.push({ name, run })
+let hasBegun = false
+export function test(name, run) {
+  if (hasBegun) throw new Error(`"${name}" stands below runTests, so it would never run`)
+  tests.push({ name, run })
+}
 
 /** Holds yt-dlp as it is. Notifications are described only while nothing on them changes. */
 export function freezePrograms() {
@@ -190,6 +236,10 @@ export async function pressDownload() {
 export async function restart(wants = '', first = MAIN_PAGE) {
   shell(`am force-stop ${APP}`)
   await control('')
+  await start(wants, first)
+}
+/** The same for an app that has ended already. Android would name a forced end as the last one. */
+export async function start(wants = '', first = MAIN_PAGE) {
   shell(
     `am start -W -n ${APP}/.MainActivity -a android.intent.action.VIEW -d 'grabmux://device-app${wants}'`,
   )
@@ -252,7 +302,21 @@ export async function showClip() {
   await goHome()
   share(LINK)
   // Only the panel has this choice.
-  await waitFor('Audio only', 60)
+  await waitStill('Audio only', 60)
+}
+/**
+ * Waits for something in a panel that comes up from the bottom. A touch while the panel still moves
+ * would hit what is below it, for example the button that closes the panel.
+ */
+export async function waitStill(wanted, seconds) {
+  let last
+  let { box } = await waitFor(wanted, seconds)
+  const isStill = () => {
+    last = box
+    box = find(wanted)?.box
+    return box && last && box.top === last.top && box.left === last.left
+  }
+  await until(isStill, `${wanted} stands still`, 20)
 }
 export async function until(is, text, seconds = 60) {
   const end = Date.now() + seconds * 1000
@@ -288,6 +352,7 @@ async function readLog(triesLeft = 5) {
 
 /** Runs what was given to test(), one after the other. A test returns why it does not suit this phone. */
 export async function runTests(title) {
+  hasBegun = true
   const server = spawn('node', [join(import.meta.dirname, 'video-server.mjs')], { stdio: 'ignore' })
   await clearLog()
   let failed = 0
@@ -315,6 +380,8 @@ export async function runTests(title) {
     const log = await readLog()
     writeFileSync(join(results, `${title}-logcat.txt`), log)
     const crashes = log
+      // A test makes this one. Emptying the log is not enough, because Android can keep it.
+      .replace(/^.*Process: app\.grabmux.*\n.*shell-induced crash/gm, '')
       .split('\n')
       .filter((line) =>
         /Process: app\.grabmux|ANR in app\.grabmux|ReactNativeJS.*(Error|Warning)/.test(line),

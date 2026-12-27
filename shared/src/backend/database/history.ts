@@ -3,7 +3,8 @@ import { placeSchema } from '@shared/messages/saved-videos'
 import type { QualityChoice } from '@shared/quality'
 import { CollectionStore, collectionsColumn } from './collections'
 import type { Database } from './database'
-import { readVideoRows, videoColumns } from './video-rows'
+import { videoColumns, videoRowReader } from './video-rows'
+import { clearGoodCopies } from './good-copies'
 import { letGoOfCopy } from './migrate'
 import { forgetRemembered, remember, remembered, type RememberedVideo } from './remembered'
 import { putBack, takeOut, type RemovedRow } from './removed-rows'
@@ -74,19 +75,38 @@ interface NewVideo {
 
 /** The list of saved videos. It never touches the videos themselves. */
 export class HistoryStore {
+  private readonly read = videoRowReader(rowSchema)
   readonly collections: CollectionStore
+  /** Those that could not be written, because the drive was full. */
+  private waiting: (() => void)[] = []
 
   constructor(private readonly database: Database) {
     this.collections = new CollectionStore(database)
   }
 
+  /** Tries it again each time somebody looks at the list. */
+  addLater(add: () => void): void {
+    this.waiting.push(add)
+  }
+
+  private addWaiting(): void {
+    for (const add of this.waiting.splice(0)) {
+      try {
+        add()
+      } catch {
+        this.waiting.push(add)
+      }
+    }
+  }
+
   /** The newest one first. */
   list(): SavedVideo[] {
+    this.addWaiting()
     const rows = this.database
       .prepare('SELECT * FROM downloads ORDER BY finished_at DESC, id DESC')
       .all()
     const known = new Set(this.collections.list().map(({ id }) => id))
-    return readVideoRows(rowSchema, rows).map(
+    return this.read(rows).map(
       ({
         file_path: file,
         finished_at: finishedAt,
@@ -106,7 +126,13 @@ export class HistoryStore {
   }
 
   /** Answers with its number. */
-  add(video: NewVideo, quality: QualityChoice, file: string, files?: Pieces): number {
+  add(
+    video: NewVideo,
+    quality: QualityChoice,
+    file: string,
+    files?: Pieces,
+    finishedAt = new Date(),
+  ): number {
     const { lastInsertRowid } = this.database
       .prepare(
         `INSERT INTO downloads (video_id, title, quality, file_path, finished_at, duration_seconds, files)
@@ -117,7 +143,7 @@ export class HistoryStore {
         video.title,
         JSON.stringify(quality),
         file,
-        new Date().toISOString(),
+        finishedAt.toISOString(),
         video.durationSeconds,
         files ? JSON.stringify(files) : null,
       )
@@ -182,6 +208,12 @@ export class HistoryStore {
       remember(this.database, rows)
     })()
     letGoOfCopy(this.database)
+    if (id === undefined) {
+      this.waiting = []
+      clearGoodCopies(this.database)
+      // Their titles and files are a history too.
+      this.database.prepare("DELETE FROM settings WHERE key = 'aiSaves'").run()
+    }
     return rows
   }
 
@@ -193,6 +225,7 @@ export class HistoryStore {
   forgetRemembered(): void {
     forgetRemembered(this.database)
     letGoOfCopy(this.database)
+    clearGoodCopies(this.database)
   }
 
   /** Each one comes back to its place, which is the time when it was saved. */

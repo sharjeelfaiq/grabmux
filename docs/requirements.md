@@ -560,19 +560,80 @@ replaced whenever YouTube changes.
 
 Every failure shows a plain message, one next step and the log.
 
-| Problem                                           | What Grabmux does                                                                                                                  |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| YouTube asks for proof that the user is not a bot | Stops, also the queue, and looks for an engine update. It never retries by itself. What it suggests is [below](#after-a-bot-check) |
-| Private, removed, members-only, paid or blocked   | Says which. The queue goes on with the next video                                                                                  |
-| Copy-protected (DRM)                              | Says that Grabmux does not save it, and never tries to                                                                             |
-| A video cannot be read after a change at YouTube  | Offers the engine update, then tries once more                                                                                     |
-| The network drops                                 | Retries 3 times with growing delays, then keeps the partial file                                                                   |
-| The proxy does not answer or refuses the password | Says so, and names the place in Settings. It never tries without the proxy                                                         |
-| The drive is full or the folder cannot be used    | Pauses, and asks for free space or another folder                                                                                  |
-| The merge or the check fails                      | Keeps both streams and offers to merge again without downloading                                                                   |
+| Problem                                                                      | What Grabmux does                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| YouTube asks for proof that the user is not a bot                            | Stops, also the queue, and looks for an engine update. It never retries by itself. What it suggests is [below](#after-a-bot-check)                                                                                                                    |
+| Private, removed, members-only, paid or blocked                              | Says which. The queue goes on with the next video                                                                                                                                                                                                     |
+| Copy-protected (DRM)                                                         | Says that Grabmux does not save it, and never tries to                                                                                                                                                                                                |
+| A video cannot be read after a change at YouTube                             | Offers the engine update, then tries once more                                                                                                                                                                                                        |
+| The internet is lost                                                         | Retries 3 times with growing delays. Then the download waits in the queue and goes on by itself, see [below](#while-the-internet-is-gone)                                                                                                             |
+| The site answers with an error of its own, or breaks off while others answer | Keeps the partial file and goes on with the next video. After three in a row it asks that site nothing more until the user starts the queue again                                                                                                     |
+| The proxy does not answer or refuses the password                            | Says so, and names the place in Settings. It never tries without the proxy                                                                                                                                                                            |
+| yt-dlp or FFmpeg hangs, or Android ends it                                   | Ends it after ten minutes without a word and without a growing file, longer if the files are large, and tries once more. After the second time it names the video as not saved, and the queue goes on. A recording of a live stream has its own rules |
+| The drive is full or the folder cannot be used                               | Pauses, and asks for free space or another folder                                                                                                                                                                                                     |
+| The merge or the check fails                                                 | Keeps both streams and offers to merge again without downloading                                                                                                                                                                                      |
 
 Grabmux must never claim to avoid the bot check, because YouTube applies it on its own
 servers.
+
+### While the internet is gone
+
+Since GM-287, a lost connection is no failure of a video:
+
+- The download keeps its partial file and waits in the queue, also one that was started outside the queue. One notice
+  says that the downloads wait. Nothing else is started.
+- Grabmux looks at once whether the internet is there, then after 5, 10, 20, 30 and 60 seconds and after that once a minute. It
+  also looks when the PC wakes up and when the phone app comes to the front. It asks GitHub for a tiny page, and YouTube
+  only if GitHub does not answer.
+- When the internet is back, the download goes on where it stopped. The user has to do nothing.
+- If a video fails three times in a row although the internet is there, it counts as failed, and the next one follows.
+- The device is kept awake for at most an hour for this. Then it may sleep.
+- A live recording does not wait, because later the stream would be another one. What was recorded is kept.
+- A bot check is something else. It still stops the queue, and nothing is tried again by itself.
+
+### When Grabmux was stopped
+
+Since GM-287, Grabmux says so when it did not end in the usual way while it was saving something, for example
+after a power cut, a crash or because Android needed the memory:
+
+- One notice says when it was stopped. "Continue all" goes on with the download, the queue and a recording that was
+  cut off. Nothing starts before that. Videos that only waited in the queue stay there.
+- Android 11 and later tell who ended the app. If it was the system, the notice has short steps for the maker
+  of this phone and opens the settings for Grabmux. The steps follow
+  [Don't kill my app](https://dontkillmyapp.com), read on 2026-12-27.
+- A finished file that was not in the history yet is added to it, so it is not saved a second time.
+- After Grabmux was closed in the usual way, there is no notice.
+
+### Errors that nobody expected
+
+Since GM-287, an error in Grabmux itself does not leave an empty window or close the app without a word:
+
+- A page with an error is replaced by a calm one with "Open again", "Copy report" and the form for reports. Downloads
+  go on behind it. On Windows, a window that crashed comes back by itself, up to three times within a minute.
+- An error in the code behind the window on Windows asks once whether to open Grabmux again.
+- The last 10 errors stay in a small file on the device: the time, the version, the kind of error and the places in the
+  code, also those of Android's part of the app. Links, folders and everything in quotation marks are left out, and
+  nothing is sent. "Downloads and errors" in Settings, under Help, copies them.
+- The same place says how the last 100 downloads ended: saved, refused by the site, stopped by the connection or the
+  device, or failed because of Grabmux. Only the kind of end is kept, nothing about the video, and it goes into the copied
+  report. A reason that nobody has sorted counts as a fault of Grabmux.
+
+### When the history and settings are damaged
+
+Since GM-287, Grabmux checks the file with the history, the queue and the settings at each start:
+
+- Once a week it makes a good copy beside it and keeps the newest two. "Clear history" clears the copies too. A single
+  video that was taken off the list can stay in them for up to two weeks.
+- If the file is damaged, empty or of another program, Grabmux asks whether to use the last good copy, with its date and
+  its number of videos, or to start with empty lists. At most seven days are missing in a copy.
+- The damaged file stays beside the new one as `grabmux-damaged.db` until the history is cleared. Saved videos are never touched.
+
+### When a helper program is missing or damaged
+
+Since GM-287, Grabmux looks before each video whether yt-dlp, Deno (QuickJS on the phone) and FFmpeg are still as it left
+them. A missing or damaged yt-dlp or Deno is put back from the copy that came with the app, without a new start. If it
+goes away in the middle of a video, that video is tried once more after the repair. What cannot be repaired is named,
+like "The program ffmpeg is missing or was changed", with the likely reason.
 
 ### After a bot check
 

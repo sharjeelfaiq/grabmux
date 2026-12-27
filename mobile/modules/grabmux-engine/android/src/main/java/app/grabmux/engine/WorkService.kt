@@ -28,6 +28,7 @@ class WorkService : Service() {
       return START_NOT_STICKY
     }
     synchronized(Companion) {
+      asked = maxOf(0, asked - 1)
       try {
         startForeground(
           NOTICE,
@@ -36,7 +37,13 @@ class WorkService : Service() {
         )
       } catch (_: IllegalStateException) {
         // The hours of this day are used up already. It can happen when an alarm starts the work.
-        onTimeOver?.invoke()
+        if (!TransferJob.isComing(this)) giveUp()
+        stopSelf()
+        return START_NOT_STICKY
+      }
+      // The work was over before Android began with this.
+      if (asked == 0 && !isNeeded) {
+        stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         return START_NOT_STICKY
       }
@@ -55,7 +62,8 @@ class WorkService : Service() {
 
   /** Android 15 and newer end such work after six hours in a day. */
   override fun onTimeout(startId: Int, fgsType: Int) {
-    onTimeOver?.invoke()
+    TransferJob.end(this)
+    giveUp()
     stopSelf()
   }
 
@@ -68,7 +76,7 @@ class WorkService : Service() {
   internal companion object {
     private const val CANCEL = "app.grabmux.CANCEL"
     private const val CHANNEL = "work"
-    private const val NOTICE = 1
+    const val NOTICE = 1
     private const val LONGEST_MS = 12 * 60 * 60 * 1000L
 
     /**
@@ -77,23 +85,79 @@ class WorkService : Service() {
      */
     private var newest: Bundle = Bundle.EMPTY
 
+    /** Whether there is work that has to go on behind other apps. */
+    var isWanted = false
+      private set
+
+    /** How often Android was asked for this service and has not begun with it yet. */
+    private var asked = 0
+
+    /** The transfer job does the same without a limit of hours, once Android has begun it. */
+    private val isNeeded get() = isWanted && !TransferJob.isRunning
+
     var onCancel: (() -> Unit)? = null
     var onTimeOver: (() -> Unit)? = null
 
     fun start(context: Context, title: String, text: String, percent: Double?, cancel: String?) {
-      synchronized(this) { newest = extras(title, text, percent, cancel) }
-      context.startForegroundService(Intent(context, WorkService::class.java))
+      synchronized(this) {
+        newest = extras(title, text, percent, cancel)
+        isWanted = true
+        if (TransferJob.isRunning) return show(context)
+      }
+      val refusal = try {
+        begin(context)
+        null
+      } catch (error: IllegalStateException) {
+        error
+      }
+      if (TransferJob.offer(context) || refusal == null) return
+      synchronized(this) { isWanted = false }
+      throw refusal
+    }
+
+    private fun giveUp() {
+      synchronized(this) { isWanted = false }
+      onTimeOver?.invoke()
+    }
+
+    /** Throws when Android does not let the app begin this now. */
+    fun begin(context: Context) {
+      synchronized(this) {
+        asked++
+        try {
+          context.startForegroundService(Intent(context, WorkService::class.java))
+        } catch (error: IllegalStateException) {
+          asked--
+          throw error
+        }
+      }
     }
 
     fun update(context: Context, title: String, text: String, percent: Double?, cancel: String?) =
       synchronized(this) {
         newest = extras(title, text, percent, cancel)
-        context.getSystemService(NotificationManager::class.java)
-          .notify(NOTICE, createNotification(context, newest))
+        show(context)
       }
 
+    private fun show(context: Context) =
+      context.getSystemService(NotificationManager::class.java).notify(NOTICE, notification(context))
+
+    fun notification(context: Context) = createNotification(context, newest)
+
     fun stop(context: Context) {
-      context.stopService(Intent(context, WorkService::class.java))
+      synchronized(this) { isWanted = false }
+      TransferJob.end(context)
+      end(context)
+    }
+
+    /**
+     * Android closes an app that stops such a service before it has begun. Then onStartCommand ends it,
+     * which comes a moment later.
+     */
+    fun end(context: Context) {
+      synchronized(this) {
+        if (asked == 0) context.stopService(Intent(context, WorkService::class.java))
+      }
     }
 
     private fun extras(title: String, text: String, percent: Double?, cancel: String?) = Bundle().apply {

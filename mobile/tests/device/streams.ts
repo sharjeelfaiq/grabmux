@@ -103,9 +103,9 @@ test('reads HTTPS only from a server whose certificate the phone trusts', async 
     try {
       return (await look(HTTPS, engine.folders().work)).codecs
     } catch (error) {
-      // GitHub itself has a fault for a moment. Everything else counts at once.
+      // GitHub itself has a fault for a moment or some minutes. Everything else counts at once.
       if (triesLeft <= 1 || !/Server returned 5XX/.test(String(error))) throw error
-      await pause(5000)
+      await pause(5000 * 2 ** (5 - triesLeft))
       return readFromGitHub(triesLeft - 1)
     }
   }

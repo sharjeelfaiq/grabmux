@@ -81,9 +81,12 @@ async function startApp(name: string, video: LocalVideo) {
 async function interrupt(name: string): Promise<string> {
   const { backend, download, close, saveFolder } = await startApp(name, local)
   Object.assign(local, { drops: Infinity, sends: 4000 })
-  expect(await download()).toMatchObject({ failure: { kind: 'network' }, canResume: true })
+  expect(await download()).toMatchObject({ type: 'cancelled', waits: true })
   local.drops = 0
   local.requests.length = 0
+  // It would go on by itself, so the user takes it out.
+  const [waiting] = (await backend['queue:get']()).items
+  await backend['queue:remove']({ id: waiting!.id })
   const [item] = await backend['unfinished:get']()
   expect(item).toMatchObject({ videoId: 'localvid_01', title: 'Local: clip', quality: best })
   await close()

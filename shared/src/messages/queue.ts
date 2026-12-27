@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { failureSchema } from '../failures'
 import { MAX_PARTS, partSchema } from '../part'
 import { plannedFactsSchema, plannedSchema } from '../planned'
+import { cutOffSchema } from './cut-off'
 import { qualityChoiceSchema } from '../quality'
 import { siteSchema } from '../site-schema'
 import { videoIdSchema } from './video-id'
@@ -83,7 +84,9 @@ const queueState = z.object({
   planned: z.array(plannedSchema).optional(),
   /** Sites that asked for proof, and when the user wants to hear about their videos again. */
   reminders: z.array(z.object({ site: siteSchema, at: z.number(), isDue: z.boolean() })).optional(),
-  /** One of them that Grabmux began to record by itself, and that is still running. */
+  /** Downloads that were cut off, because Grabmux did not end in the usual way. */
+  cutOff: cutOffSchema.pick({ at: true, by: true }).optional(),
+  /** One of them that Grabmux records by itself. A new page also hears here what the last one started. */
   recording: z.object({ jobId, video: videoSchema, quality: qualityChoiceSchema }).optional(),
   /** The kept list in which Grabmux looks for new videos by itself, and how often the lists changed. */
   follow: z.object({ checking: z.number().nullable(), changes: z.number() }).optional(),
@@ -190,6 +193,8 @@ export const queueRequests = {
   },
   /** Starts the waiting downloads, or goes on after the queue stopped. */
   'queue:start': { input: z.undefined(), output: queueState },
+  /** Goes on with what was cut off, or closes what is said about it. */
+  'queue:cut-off': { input: z.strictObject({ goesOn: z.boolean() }), output: queueState },
   /** Reminds the user some hours later that videos of this site wait, or takes that back. */
   'queue:remind': {
     input: z.strictObject({ site: siteSchema, isWanted: z.boolean() }),

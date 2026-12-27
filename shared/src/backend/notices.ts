@@ -1,4 +1,4 @@
-import { TIME_OVER } from '@shared/backend/connection'
+import { LOST, TIME_OVER, type ConnectionGuard } from '@shared/backend/connection'
 import type { DownloadEvent, NoticePage } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
 import { explain, type FailureKind } from '@shared/failures'
@@ -37,8 +37,18 @@ export function downloadNotice(title: string, event: DownloadEvent): Notice | un
 }
 
 /** Shown once when downloads begin to wait. */
-export const holdNotice = (isTimeOver: boolean): Notice =>
-  isTimeOver
+export function holdNotice({
+  isTimeOver,
+  isLost,
+}: Pick<ConnectionGuard, 'isTimeOver' | 'isLost'>): Notice {
+  if (isLost)
+    return {
+      title: 'Downloads wait for the internet',
+      body: `${LOST} They go on by themselves when it is back.`,
+      page: 'queue',
+      moment: 'Downloads wait, and go on by themselves',
+    }
+  return isTimeOver
     ? {
         title: 'Downloads are paused',
         body: TIME_OVER,
@@ -51,6 +61,7 @@ export const holdNotice = (isTimeOver: boolean): Notice =>
         page: 'queue',
         moment: 'Downloads wait, and go on by themselves',
       }
+}
 
 /** One message for the whole queue. Silent when the user removed everything. */
 export function queueNotice({ saved, failed, stop, isPaused }: QueueRun): Notice | undefined {

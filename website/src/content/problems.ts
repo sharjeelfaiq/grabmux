@@ -239,6 +239,26 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Choose “Try again”.',
     ],
   },
+  server: {
+    group: 'youtube',
+    meaning:
+      'Other websites can be reached, but YouTube answers with an error or breaks off again and again. Grabmux keeps the unfinished file and goes on with the other videos of the queue. After three such videos in a row it stops asking.',
+    steps: [
+      'Open the video in your browser. If it does not play there either, wait some hours.',
+      'If you use a VPN, a proxy or a firewall, check that it lets Grabmux through.',
+      'Choose “Try again”.',
+    ],
+  },
+  stuck: {
+    group: 'pc',
+    meaning:
+      'Grabmux works with yt-dlp and FFmpeg. If one of them does nothing for ten minutes, or the system ends it, Grabmux tries once more. Here that did not help either. The other videos of the queue go on.',
+    steps: [
+      'Choose “Try again”.',
+      'If it returns, restart your device and try once more.',
+      'If the save folder is on a stick, a card or a network drive, choose a folder on the device itself.',
+    ],
+  },
   proxy: {
     group: 'youtube',
     meaning:
@@ -280,6 +300,15 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     steps: [
       'Free some space, or choose “Change folder” to save to another drive.',
       'Choose “Continue download”.',
+    ],
+  },
+  'file-too-large': {
+    group: 'pc',
+    meaning:
+      'Drives, sticks and memory cards with the format FAT32 take no file over 4 GB, however much space is free. This video is larger. What was downloaded is kept.',
+    steps: [
+      'Choose “Change folder” and take a folder on another drive, then “Continue download”.',
+      'Or save the video in a lower quality, so that its file stays under 4 GB.',
     ],
   },
   folder: {
@@ -342,7 +371,9 @@ const WITH_MORE_SITES: readonly FailureKind[] = [
   'refused-site',
   'wrong-password',
 ]
+/** Messages that no published version has yet. Take out what a new version brings. */
+const NOT_YET: readonly FailureKind[] = ['server', 'stuck', 'file-too-large']
 /** The messages that a published version can show. Only they have a page. */
 export const PROBLEMS = (Object.keys(ANSWERS) as FailureKind[]).filter(
-  (kind) => hasMoreSites || !WITH_MORE_SITES.includes(kind),
+  (kind) => (hasMoreSites || !WITH_MORE_SITES.includes(kind)) && !NOT_YET.includes(kind),
 )

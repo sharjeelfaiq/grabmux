@@ -1,5 +1,5 @@
 import type { SponsorReply, StartReply } from '@shared/api'
-import { checkSaveFolder } from '@platform/saving'
+import { checkSaveFolder, takesLargeFiles, workBase } from '@platform/saving'
 import { timeText } from '@shared/time-text'
 import type { QualityChoice } from '@shared/quality'
 import type { SponsorWish } from '@shared/sponsors'
@@ -23,6 +23,7 @@ import {
   soundOf,
   soundsOf,
 } from '../video/qualities'
+import { checkFileSize } from '../video/space'
 import { isInside } from '../video/work-folder'
 import type { DownloadChoice, Job } from './job'
 
@@ -90,6 +91,11 @@ export async function prepareJob(
     ownFolders,
   )
   if (!check.ok) return { ok: false, reply: check }
+  // A phone makes the files of the chapters in its own storage, and only they go to the card.
+  const isWhole = !split || workBase(saveFolder) === saveFolder
+  const size = isLive || !isWhole ? null : estimateDownload(canFetch ? ofPart : details, quality)
+  const fits = await checkFileSize(size, () => takesLargeFiles(saveFolder))
+  if (!fits.ok) return { ok: false, reply: fits }
   const getPicture = pictureOf(options, details)
   return {
     ok: true,

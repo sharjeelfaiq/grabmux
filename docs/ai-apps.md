@@ -53,6 +53,10 @@ or learn whether there is a sign-in.
 - All AI apps together may read or save 40 videos in an hour, and save 5 at once. More parts of the same text do not count. Closing Grabmux does not begin a new
   hour.
 - If the window is open, it shows the videos, and the user can stop them there.
+- The number of a video is known for a day, also after Grabmux was closed or has crashed. Then the AI app hears where the
+  file is, or that the video was not finished. "Clear history" forgets this too.
+- Every question gets an answer within 50 seconds, because AI apps give up after about a minute. If a site is slow, the
+  answer says that Grabmux is still reading, and the next question gets the details without asking the site again.
 
 ## How it works
 
@@ -60,8 +64,9 @@ or learn whether there is a sign-in.
    line on its output. Nothing listens on a port.
 2. `grabmux.exe` starts Grabmux for the first question, in the same way as for the terminal, and passes the lines on. After five
    minutes without a question it lets Grabmux go, which then ends if it has no window and nothing left to save. The next question starts it again.
-3. `desktop/src/main/ai/serve-ai.ts` describes the tools and answers. `desktop/src/main/ai/ai-saves.ts` has the limits,
-   and hands the work to `desktop/src/main/outside/`, like the terminal.
+   If Grabmux ends before it has answered, or does not answer in time, `grabmux.exe` answers in its place.
+3. `desktop/src/main/ai/serve-ai.ts` describes the tools and answers. `desktop/src/main/ai/ai-saves.ts` has the limits
+   and remembers the videos, and hands the work to `desktop/src/main/outside/`, like the terminal.
 
 It uses the official package `@modelcontextprotocol/server` (Apache-2.0), which speaks the versions of MCP before and since
 2026-07-28. It brings `@opentelemetry/api` (Apache-2.0) along. That one only describes an interface: without

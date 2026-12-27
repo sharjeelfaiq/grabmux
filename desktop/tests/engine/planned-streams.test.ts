@@ -90,7 +90,8 @@ async function begin() {
   backend.startPlanned()
   const { jobId, video } = await vi.waitFor(async () => {
     const { recording } = await state()
-    if (!recording) throw new Error('It does not record')
+    // Before that, it can be the download that the user started without the queue.
+    if (recording?.video.id !== 'kites_00001') throw new Error('It does not record')
     return recording
   }, wait)
   expect(video).toMatchObject({ id: 'kites_00001', isLive: true })
