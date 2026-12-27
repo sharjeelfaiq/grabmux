@@ -6,11 +6,14 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 
 type Values = SQLInputValue[] | Record<string, SQLInputValue>
 
+const open = new Set<FakeDatabase>()
+
 class FakeDatabase {
   private readonly database: DatabaseSync
   constructor(file: string) {
     if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true })
     this.database = new DatabaseSync(file)
+    open.add(this)
   }
   private ask<T>(sql: string, values: Values, how: 'run' | 'get' | 'all'): T {
     const statement = this.database.prepare(sql)
@@ -43,9 +46,13 @@ class FakeDatabase {
     }
   }
   closeSync() {
+    open.delete(this)
     this.database.close()
   }
 }
+
+/** For the end of a test. Windows does not delete a file that is still open. */
+export const closeAll = () => open.forEach((database) => database.closeSync())
 
 export const openDatabaseSync = (name: string, _options?: object, folder = '') =>
   new FakeDatabase(name === ':memory:' ? name : join(folder, name))
