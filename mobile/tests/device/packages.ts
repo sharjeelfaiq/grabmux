@@ -32,7 +32,7 @@ test('gives yt-dlp its optional packages, also after yt-dlp was replaced', async
 })
 
 test('uses the packages for what yt-dlp needs them', async () => {
-  const code = `import os, sys
+  const code = `import os, sys, time
 from Cryptodome.Cipher import AES, Blowfish, PKCS1_OAEP, PKCS1_v1_5
 from Cryptodome.Hash import CMAC, SHA1
 from Cryptodome.PublicKey import RSA
@@ -50,7 +50,13 @@ assert PKCS1_OAEP.new(pair).decrypt(PKCS1_OAEP.new(pair).encrypt(b"x")) == b"x"
 import mutagen.flac, mutagen.id3, mutagen.mp4, mutagen.oggopus, mutagen.oggvorbis
 from curl_cffi import requests
 site = "https://raw.githubusercontent.com/sharjeelfaiq/grabmux/main/README.md"
-print(requests.get(site, impersonate="chrome").status_code)
+for wait in (5, 10, 20, 40, 0):
+    status = requests.get(site, impersonate="chrome").status_code
+    # GitHub itself has a fault for a moment. Everything else counts at once.
+    if status < 500:
+        break
+    time.sleep(wait)
+print(status)
 try:
     requests.get(site, impersonate="chrome", verify=sys.argv[1])
     print("trusts everybody")

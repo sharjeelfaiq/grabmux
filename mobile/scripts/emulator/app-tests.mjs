@@ -344,8 +344,6 @@ test('keeps the history after Android has ended the app', async () => {
   picture('history-after-restart')
 })
 
-await runTests('app')
-
 test('plays its sounds in Settings, never on Do not disturb, and leads to those of Android', async () => {
   await openSettings()
   await touchBelow('What it means: Sounds')
@@ -374,3 +372,5 @@ test('plays its sounds in Settings, never on Do not disturb, and leads to those 
   await waitFor('Play "Saved"', 20)
   await touch('Close')
 })
+
+await runTests('app')
