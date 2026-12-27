@@ -320,12 +320,13 @@ export async function saveToFolder(name) {
   await openSettings(/^Save to/)
   await touch('Change folder')
   await sleep(2500)
-  // Newer versions begin above it, and Android 10 in the folder that was chosen last.
-  if (!find(name) && find('Download')) await touch('Download')
-  else if (!find(name)) {
+  // Newer versions begin above it, and Android 10 in the folder that was chosen last, which is empty.
+  const isEmpty = 'No items'
+  await until(() => [name, 'Download', isEmpty].some(find), 'the folders in the picker', 20)
+  if (find(isEmpty)) {
     await touch(/^show roots$/i)
     await touch('Downloads')
-  }
+  } else if (!find(name)) await touch('Download')
   await touch(name, 20)
   picture(`folder-${name.toLowerCase()}`)
   await allowFolder()
