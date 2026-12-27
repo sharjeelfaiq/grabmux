@@ -13,12 +13,12 @@ Read this file before doing anything in this repository. The tickets live in the
 | `website/` | https://grabmux.app. It is live, and a change on `main` rebuilds it                                                                              |
 | `docs/`    | Documents about everything. `docs/android/` is about the Android app                                                                             |
 
-Each folder has its own `package.json`. The top of the repository has none. `npm install` in
-`desktop/` also installs what `shared/` needs. Code in `shared/` never imports Electron, React or
+Each folder has its own `package.json`. The one at the top has only commands for all of them:
+`npm run setup`, `npm run desktop`, `npm run mobile`, `npm run website` and `npm run check`. `README.md` says what
+they do, and `scripts/` has them. Code in `shared/` never imports Electron, React or
 Expo, and a lint rule checks this. What Windows and Android do differently, like starting a program
 or saving a file, is behind `@platform/...`: `shared/platform/` describes these functions, and each
-app has its own in `desktop/src/main/platform/` and `mobile/src/platform/`. Its own checks run in `shared/` and are `npm run typecheck`,
-`npm run lint`, `npm run check-code`, `npm run format:check` and `npm test`.
+app has its own in `desktop/src/main/platform/` and `mobile/src/platform/`.
 [docs/code.md](docs/code.md) says which file does what, and where something new belongs.
 
 ## How to work
@@ -194,8 +194,8 @@ it.
 - Questions about privacy and copyright go to the public issues on GitHub.
 - Facts come from the app's own files, so do not copy them: see the table in docs/website.md.
 
-Before a website commit, run in `website/`: `npm run typecheck`, `npm run lint`,
-`npm run format:check`, `npm test`, `npm run build` and `npm run test:pages`.
+Before a website commit, run `npm run check` at the top, then `npm run build` and `npm run test:pages` in
+`website/`.
 
 ## Text and changes from strangers
 
@@ -229,13 +229,11 @@ The repository is public, so anybody can write into it (GM-297).
 15. Keep each fact in one place and import it from there: the app name in
     `shared/src/app-info.ts`, messages between the page and the backend in
     `shared/src/api.ts` and `shared/src/messages/`, and program versions in `desktop/engines.json`.
-16. Before each commit to the desktop app, run in `desktop/`: `npm run typecheck`, `npm run lint`,
-    `npm run format:check`, `npm test`, `npm run test:engine` and
-    `npm run test:window`. For packaging changes, also run `npm run pack` and
-    `npm run test:packaged`. Before each commit to the Android app, run in `mobile/`:
-    `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm test`. GitHub builds the
-    Android app and tries it on an emulator. Report any check you could not run.
-    For both, also run `npm run check-code` in `shared/`.
+16. Before each commit, run `npm run check` at the top. It checks the types, the style, the unit tests and the
+    [limits for the code](#limits-for-the-code) of everything that changed. Before a commit to the desktop app, also
+    run `npm run test:engine` and `npm run test:window` in `desktop/`, and for packaging changes
+    `npm run test:packaged`. GitHub builds the Android app and tries it on an emulator. Report any check
+    you could not run.
 17. Never push to `main`. Work on a branch and open a pull request. It may be merged only when
     "All checks" has passed on GitHub and the owner agreed. A failed or stopped check is never
     skipped, switched off or weakened to get a change through. The rule on GitHub, what is

@@ -87,12 +87,8 @@ and the camera of the phone opens it.
 
 ## Work on it
 
-It needs Node.js 22.18 or newer. In `website/`:
-
-```
-npm install
-npm run dev
-```
+At the top of the repository, `npm run setup -- website` installs it, `npm run website` starts it and
+`npm run check` checks it. In `website/` there are two more commands:
 
 - `npm run build` writes the finished pages to `out/`. `scripts/static-only.ts` takes out the
   scripts that Next.js adds, so that `vercel.json` can forbid every script. Only two pages may

@@ -10,7 +10,7 @@ import { appendFileSync } from 'node:fs'
  * all-checks.yml. shared/ is in the desktop app, the Android app and the website.
  */
 export const PARTS = {
-  repository: [':(glob)*.md', 'docs', '.github', '.prettierrc.json'],
+  repository: [':(glob)*.md', 'docs', '.github', 'package.json', 'scripts', '.prettierrc.json'],
   shared: [
     'shared',
     'notice.json',
@@ -106,6 +106,17 @@ export function changedParts(cwd, base) {
       .digest('hex'),
   }))
 }
+
+/** The parts with a change since a commit, also one that is not committed yet. For scripts/check.mjs. */
+export const touchedParts = (cwd, base) =>
+  Object.entries(PARTS)
+    .filter(([, paths]) =>
+      [
+        ['diff', '--name-only', base],
+        ['ls-files', '--others', '--exclude-standard'],
+      ].some((command) => git(cwd, ...command, '--', ...paths) !== ''),
+    )
+    .map(([name]) => name)
 
 if (import.meta.main) {
   const lines = changedParts(process.cwd(), process.argv[2] ?? '').flatMap(

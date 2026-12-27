@@ -113,23 +113,30 @@ videos only to people who are signed in, and then Grabmux offers the same for th
 
 ## Run it for development
 
-You need 64-bit Windows 11, Git, and Node.js 22.18 or newer.
+You need Git and Node.js 22.18 or newer, and 64-bit Windows 11 for the desktop app.
 
 ```
 git clone https://github.com/sharjeelfaiq/grabmux.git
-cd grabmux/desktop
-npm install
-npm run engines
-npm run dev
+cd grabmux
+npm run setup -- desktop
+npm run desktop
 ```
 
-`npm run engines` downloads yt-dlp, Deno and FFmpeg into `desktop/vendor/`. It takes the
-versions, checksums and source links from [desktop/engines.json](desktop/engines.json).
+The first start also downloads yt-dlp, Deno and FFmpeg into `desktop/vendor/`. The versions, checksums and
+source links are in [desktop/engines.json](desktop/engines.json).
+
+| Command           | What it does                                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------- |
+| `npm run setup`   | Installs everything. `npm run setup -- website` installs only that folder                                  |
+| `npm run desktop` | Starts the Windows app                                                                                     |
+| `npm run mobile`  | Shows the screens of the phone app in a browser, with sample data. Needs `npm run setup -- desktop mobile` |
+| `npm run website` | Starts the website                                                                                         |
+| `npm run check`   | Checks what you changed: types, style and unit tests. `npm run check -- all` checks everything             |
+
+Every other command runs in the folder of its part, which [AGENTS.md](AGENTS.md) explains. Those below run in `desktop/`.
 
 To build the installer, run `npm run installer`. It is written to `desktop/dist/` and is not
 signed, so Windows warns about it.
-
-All commands run in `desktop/`. The other folders are explained in [AGENTS.md](AGENTS.md).
 
 To run one real download without the window, use a video you own or may download:
 
@@ -140,18 +147,8 @@ npm run try -- "<link>" <best, compatible, audio or a resolution> "<folder>"
 ### The Android app
 
 It is in `mobile/`. Its programs are built from source with `mobile/scripts/engine/build.sh`, which needs
-Linux and the Android NDK, so GitHub does this for every change. On any Linux computer you can run the
-tests, which use the real screens, yt-dlp and FFmpeg:
-
-```
-cd grabmux/mobile
-npm install
-scripts/engine/build.sh host
-npm test
-```
-
-To see the screens in a browser with sample data, build the page of `mobile/tests/preview/` with
-`../desktop/node_modules/.bin/vite build --config tests/preview/vite.config.mjs`.
+Linux and the Android NDK, so GitHub does this for every change. Some of its tests use the real yt-dlp and
+FFmpeg. They run only on Linux, after `scripts/engine/build.sh host` in `mobile/`.
 
 Contributors and AI agents should read [AGENTS.md](AGENTS.md) first. What Grabmux has to
 do is in [docs/requirements.md](docs/requirements.md). How to update it and make a release is

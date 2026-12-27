@@ -24,7 +24,7 @@ out which parts changed, runs the tests of these parts, and ends with one check 
 | `repository` | A change to documents, or to the workflows and their own tests | `repository.yml`     |
 
 So a change in `shared/` always runs the tests of both apps. `.github/scripts/parts.mjs` has the exact
-list. "Changed" means changed since the branch left `main`, so a fault cannot hide behind a later push.
+list, and `npm run check` at the top of the repository uses the same one. "Changed" means changed since the branch left `main`, so a fault cannot hide behind a later push.
 A part whose files are exactly the same as in a run that passed is not tested again.
 
 A pull request from this repository needs no second run, because its branch was tested when it was
