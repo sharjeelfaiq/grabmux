@@ -173,6 +173,8 @@ test('titles and descriptions are different on every page', async ({ request }) 
 })
 
 test('no link inside the website is dead, and the sitemap has every page', async ({ page }) => {
+  // It opens every page twice. That alone takes Firefox 20 to 30 seconds on GitHub.
+  test.setTimeout(90_000)
   const targets = new Set<string>()
   for (const address of pages) {
     await page.goto(address)
