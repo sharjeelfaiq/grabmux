@@ -377,10 +377,12 @@ test('installs a new version over this one and keeps the history', async () => {
   picture('update-question')
   await touch(/^(update|install)$/i, 30)
   await until(() => version() === '99.0.0', 'the new version', 60)
-  // Android still ends the old one for a moment.
+  // Android still ends the old one for a moment, and on a slow computer also the new one.
   await sleep(6000)
-  open()
+  const isInFront = () =>
+    /ResumedActivity[:=].*app\.grabmux/.test(shell('dumpsys activity activities'))
   await until(async () => {
+    if (!isInFront()) open()
     if (find(/^Watch: Local: clip/)) return true
     scroll()
   }, 'the saved video in the list')

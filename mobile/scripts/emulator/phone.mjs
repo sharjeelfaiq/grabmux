@@ -319,9 +319,13 @@ export async function allowFolder() {
 export async function saveToFolder(name) {
   await openSettings(/^Save to/)
   await touch('Change folder')
-  // Newer versions begin above it.
   await sleep(2500)
-  if (!find(name)) await touch('Download', 10)
+  // Newer versions begin above it, and Android 10 in the folder that was chosen last.
+  if (!find(name) && find('Download')) await touch('Download')
+  else if (!find(name)) {
+    await touch(/^show roots$/i)
+    await touch('Downloads')
+  }
   await touch(name, 20)
   picture(`folder-${name.toLowerCase()}`)
   await allowFolder()
