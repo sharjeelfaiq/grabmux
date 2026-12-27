@@ -308,7 +308,7 @@ export class Downloads {
 
   /** Keeps the list of failed downloads true, before the window asks for it. */
   private noteEnd({ job, isQueued }: RunningJob, event: DownloadEvent): void {
-    if (event.type === 'finished') this.failed.solve(job.details.id)
+    if (event.type === 'finished') this.failed.saved(job.details.id)
     // A stream can only be recorded while it runs, so there is nothing to try again later.
     if (event.type !== 'failed' || isQueued || job.details.isLive) return
     // Such a download is only paused, and is listed with the unfinished ones.

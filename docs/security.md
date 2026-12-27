@@ -264,6 +264,7 @@ connect to anything. No other program can open such an address, and playing need
 
 - There is no telemetry, no crash reporting and no Grabmux account or server. The last 10 errors of Grabmux itself are kept
   in a file on the device (`shared/src/backend/crashes.ts`), without links, folders or anything in quotation marks. Only the user can copy them.
+  How the last 100 downloads ended is counted in the settings, with nothing about the videos.
 - electron-updater makes a random number for each PC and normally sends it with every
   request. Grabmux sends the word `none` instead. A test checks this.
 - Settings, the queue, the list of unfinished downloads, the history and logs stay in

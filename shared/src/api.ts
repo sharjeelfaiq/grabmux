@@ -1,4 +1,5 @@
 import type { z } from 'zod'
+import type { Health } from './health'
 import { videoRequests, type DetailsReply, type Video } from './messages/videos'
 import { keptListRequests, type KeptList, type LookReply } from './messages/kept-lists'
 import { listRequests, type ListPart, type ListReply, type ListVideoReply } from './messages/lists'
@@ -44,7 +45,7 @@ import type { ChannelTab } from './list-link'
 import type { OutageNews } from './outage'
 import type { Sound } from './sounds'
 
-// Everything the window and the backend say to each other. Each subject has a file in messages/.
+// What the window and the backend say to each other. Each subject has a file in messages/.
 
 export * from './events'
 export * from './messages/videos'
@@ -67,7 +68,7 @@ export * from './messages/send'
 export * from './messages/collections'
 export * from './messages/video-text'
 
-/** Each request with the message it accepts and the answer it gives. */
+/** Each request with its message and its answer. */
 export const requests = {
   ...videoRequests,
   ...listRequests,
@@ -213,7 +214,7 @@ export interface GrabmuxApi {
   openWebsite(input: RequestInput<'website:open'>): Promise<string | null>
   openReport(): Promise<string | null>
   noteCrash(input: RequestInput<'crash:note'>): Promise<null>
-  countCrashes(): Promise<number>
+  getHealth(): Promise<Health>
   copyCrashes(): Promise<null>
   openExtension(input: RequestInput<'session:open-extension'>): Promise<string | null>
   saveBackup(): Promise<BackupSaveReply>

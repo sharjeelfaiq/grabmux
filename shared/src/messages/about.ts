@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { healthSchema } from '../health'
 import { outageNewsSchema } from '../outage'
 
 const licenceName = z.enum([
@@ -46,7 +47,8 @@ export const aboutRequests = {
   'report:open': { input: z.undefined(), output: z.string().nullable() },
   /** An error of the page that nobody expected. It stays on the device. */
   'crash:note': { input: z.strictObject({ text: z.string().max(10_000) }), output: z.null() },
-  'crash:count': { input: z.undefined(), output: z.number() },
+  /** How the last downloads ended. It is counted on the device and sent nowhere. */
+  'health:get': { input: z.undefined(), output: healthSchema },
   /** Puts the last ones into the clipboard, without links and names. */
   'crash:copy': { input: z.undefined(), output: z.null() },
   /** A problem that everyone has at the moment. Asked at the start and after a failure. */

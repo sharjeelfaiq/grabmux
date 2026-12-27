@@ -4,6 +4,7 @@ import { describeApp, openLicence } from './about'
 import type { Handlers } from './answer-request'
 import { Backups } from './backup/backups'
 import { forgetBotCheck } from './bot-checks'
+import { getHealth, healthReport } from './health'
 import { openLinkFile, saveLinks, takeLinkFile } from './link-files'
 import { openPage } from './open-page'
 import type { BackendOptions } from './options'
@@ -114,9 +115,9 @@ export class AppRequests {
     await this.options.crashes.note('page', text)
     return null
   }
-  'crash:count': Answer<'crash:count'> = () => this.options.crashes.count()
+  'health:get': Answer<'health:get'> = () => getHealth(this.options)
   'crash:copy': Answer<'crash:copy'> = async () => {
-    await this.options.writeClipboard(await this.options.crashes.report())
+    await this.options.writeClipboard(await healthReport(this.options))
     return null
   }
   'outage:get': Answer<'outage:get'> = () => this.options.outage.get()

@@ -613,7 +613,10 @@ Since GM-287, an error in Grabmux itself does not leave an empty window or close
 - An error in the code behind the window on Windows asks once whether to open Grabmux again.
 - The last 10 errors stay in a small file on the device: the time, the version, the kind of error and the places in the
   code, also those of Android's part of the app. Links, folders and everything in quotation marks are left out, and
-  nothing is sent. "Errors of Grabmux" in Settings, under Help, copies them. It is only there once there is one.
+  nothing is sent. "Downloads and errors" in Settings, under Help, copies them.
+- The same place says how the last 100 downloads ended: saved, refused by the site, stopped by the connection or the
+  device, or failed because of Grabmux. Only the kind of end is kept, nothing about the video, and it goes into the copied
+  report. A reason that nobody has sorted counts as a fault of Grabmux.
 
 ### When the history and settings are damaged
 

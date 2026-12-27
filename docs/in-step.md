@@ -134,7 +134,7 @@ A new action, setting, option or tool needs a place here.
 | Notifications and sounds                        | `notifications`, `sounds`, `onSound`                                                                                                                               |
 | Keep working in the background                  | `hiddenNoticeRead`, `whenClosed`                                                                                                                                   |
 | Which sites work, and a fault for everyone      | `getOutage`, `closeOutage`                                                                                                                                         |
-| Report a problem                                | `openFeedback`, `openReport`, `noteCrash`, `countCrashes`, `copyCrashes`                                                                                           |
+| Report a problem                                | `openFeedback`, `openReport`, `noteCrash`, `getHealth`, `copyCrashes`                                                                                              |
 | Help, About and licences                        | `getAbout`, `openLicence`, `openWebsite`, `copyLink`, `getSettings`, `setSettings`, `--help`, `--version`                                                          |
 | AI apps                                         | `aiApps`, `getAiSetup`, `copyAiSetup`                                                                                                                              |
 

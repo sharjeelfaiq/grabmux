@@ -57,7 +57,7 @@ it('stays open after an error outside the screens', async () => {
     await fail(true)
     expect(screen.getByText('Something went wrong')).toBeOnTheScreen()
     expect(earlier).not.toHaveBeenCalled()
-    expect(await grabmux.countCrashes()).toBe(3)
+    expect((await grabmux.getHealth()).crashes).toBe(3)
   } finally {
     Object.assign(globalThis, { __DEV__: isDev })
   }

@@ -135,7 +135,7 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     openWebsite: (input) => ask('website:open', input),
     openReport: () => ask('report:open', undefined),
     noteCrash: (input) => ask('crash:note', input),
-    countCrashes: () => ask('crash:count', undefined),
+    getHealth: () => ask('health:get', undefined),
     copyCrashes: () => ask('crash:copy', undefined),
     openExtension: (input) => ask('session:open-extension', input),
     saveBackup: () => ask('backup:save', undefined),

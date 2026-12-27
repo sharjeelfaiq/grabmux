@@ -2,6 +2,8 @@ import { keptAiSavesSchema, type KeptAiSaves } from './ai-saves'
 import { z } from 'zod'
 import { queueScheduleSchema, settingsSchema, type QueueSchedule, type Settings } from '@shared/api'
 import { cutOffSchema, type CutOff } from '@shared/messages/cut-off'
+import { FAILURES } from '@shared/failures'
+import { COUNTED, type Ended } from '@shared/health'
 import { USUAL_NAMING } from '@shared/naming'
 import { plannedSchema, type Planned } from '@shared/planned'
 import { FIRST_PRESETS } from '@shared/preset'
@@ -22,6 +24,7 @@ const AI_SAVES = 'aiSaves'
 const WORK = 'work'
 const CUT_OFF = 'cutOff'
 const PLACED = 'placed'
+const ENDS = 'ends'
 
 const botChecksSchema = z.partialRecord(
   siteSchema,
@@ -34,6 +37,9 @@ const botChecksSchema = z.partialRecord(
     remindAt: z.number().optional(),
     isReminded: z.literal(true).optional(),
   }),
+)
+const endedSchema = z.custom<Ended>(
+  (ended) => ended === 'saved' || (typeof ended === 'string' && Object.hasOwn(FAILURES, ended)),
 )
 type BotChecks = z.infer<typeof botChecksSchema>
 
@@ -180,6 +186,16 @@ export class SettingsStore {
 
   set placed(placed: z.infer<typeof placedSchema> | null) {
     this.save({ [PLACED]: placed })
+  }
+
+  /** How the last downloads ended, the newest last, see health.ts. */
+  get ends(): Ended[] {
+    const parsed = z.array(endedSchema).safeParse(parseJson(this.read(ENDS) ?? '[]'))
+    return parsed.success ? parsed.data : []
+  }
+
+  addEnd(ended: Ended): void {
+    this.save({ [ENDS]: [...this.ends, ended].slice(-COUNTED) })
   }
 
   set(changes: Partial<Settings>): Settings {

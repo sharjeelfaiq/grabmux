@@ -55,7 +55,7 @@ test('shows a calm page in place of one with an error, and downloads go on', asy
   expect(report).not.toMatch(/holiday|Kites|Users|:\/\//)
   await button(page, 'Open again').click()
   await expect(now(page)).toContainText('Kites')
-  await openSettings(page, 'Help', 'Errors of Grabmux')
+  await openSettings(page, 'Help', 'Downloads and errors')
   await button(page, 'Copy report').click()
   expect(await copied()).toBe(report)
 })
@@ -70,7 +70,7 @@ test('asks once after an error behind the window, and offers the report', async 
   await fail()
   // Something that nobody waited for is only noted.
   await app.evaluate(() => void Promise.reject(new Error('Forgotten')))
-  await expect.poll(() => page.evaluate(() => grabmux.countCrashes())).toBe(3)
+  await expect.poll(() => page.evaluate(async () => (await grabmux.getHealth()).crashes)).toBe(3)
   expect((await seen()).asked).toBe(2)
 })
 
@@ -94,7 +94,7 @@ test('brings a crashed window back while a download goes on', async () => {
     await expect.poll(text, { timeout: 15_000 }).toMatch(/Downloading/)
     const title = 'grabmux.getQueue().then(({ recording }) => recording?.video.title)'
     expect(await inPage(title)).toBe('Kites')
-    expect(await inPage('grabmux.countCrashes()')).toBe(count)
+    expect(await inPage('grabmux.getHealth().then(({ crashes }) => crashes)')).toBe(count)
   }
   expect((await seen()).asked).toBe(0)
   // Now it does not help any more.

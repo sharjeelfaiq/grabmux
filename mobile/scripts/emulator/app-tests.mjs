@@ -203,7 +203,7 @@ test('keeps a crash on the phone for a report', async () => {
   // It was wanted, so it is no fault of this run.
   await clearLog()
   await restart()
-  await openSettings('Errors of Grabmux')
+  await openSettings('Downloads and errors')
   await touch('Copy report')
   await waitFor(/^The report was copied/)
   picture('crash-report')

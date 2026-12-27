@@ -1,19 +1,22 @@
-import { CRASH, CRASH_REPORT } from '@shared/ui/crash'
+import { askHealthLines, CRASH, HEALTH } from '@shared/ui/crash'
 import { useEffect, useState } from 'react'
 import { Button } from '../../ui/button'
 import { Wrap } from '../../ui/layout'
 import { Status, Text } from '../../ui/text'
 import { SettingLine } from './line'
 
-/** Only there after an error that nobody expected. */
-export function CrashReport() {
-  const [count, setCount] = useState(0)
+/** How the last downloads ended, and the errors that nobody expected. */
+export function HealthReport() {
+  const [lines, setLines] = useState<string[]>([])
   const [isCopied, setIsCopied] = useState(false)
-  useEffect(() => void grabmux.countCrashes().then(setCount), [])
-  if (count === 0) return null
+  useEffect(() => void askHealthLines().then(setLines), [])
+  if (lines.length === 0) return null
   return (
-    <SettingLine name={CRASH_REPORT.name}>
-      <Text>{CRASH_REPORT.note}</Text>
+    <SettingLine name={HEALTH.name}>
+      {lines.map((line) => (
+        <Text key={line}>{line}</Text>
+      ))}
+      <Text>{HEALTH.note}</Text>
       <Wrap>
         <Button
           variant="quiet"

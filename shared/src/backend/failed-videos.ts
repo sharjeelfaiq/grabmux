@@ -7,7 +7,7 @@ import type { RemovedRow } from './database/removed-rows'
 import type { DownloadChoice } from './downloads/job'
 import type { BackendOptions } from './options'
 
-type FailedOptions = Pick<BackendOptions, 'failed' | 'logFolder' | 'pictures'>
+type FailedOptions = Pick<BackendOptions, 'failed' | 'logFolder' | 'pictures' | 'settings'>
 
 /** The failed downloads in the history. The log of each one goes together with its entry. */
 export class FailedVideos {
@@ -41,6 +41,7 @@ export class FailedVideos {
     try {
       const before = this.of(video.id)
       this.options.failed.add(video, choice, failure)
+      this.options.settings.addEnd(failure.kind)
       if (before?.log !== failure.log) this.deleteLog(before?.log)
       void this.options.pictures.save(video.id)
     } catch {
@@ -48,7 +49,16 @@ export class FailedVideos {
     }
   }
 
-  /** The video was saved after all. */
+  saved(videoId: string): void {
+    this.solve(videoId)
+    try {
+      this.options.settings.addEnd('saved')
+    } catch {
+      // The database could not be written.
+    }
+  }
+
+  /** The video was saved after all, or is known by another name now. */
   solve(videoId: string): void {
     try {
       const found = this.of(videoId)
