@@ -349,6 +349,9 @@
     font-size: 15.5px;
     line-height: 1.7;
   }
+  .docs .code pre code {
+    font-size: inherit;
+  }
   .docs .code pre.long {
     white-space: pre-wrap;
   }

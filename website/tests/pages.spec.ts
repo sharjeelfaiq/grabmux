@@ -28,6 +28,8 @@ for (const address of pages) {
     page,
     browserName,
   }) => {
+    // Without a graphics card, the scene of the start page takes most of the time.
+    if (address === '/') test.slow()
     const problems: string[] = []
     page.on('console', (message) => {
       // Firefox and Safari also write remarks about headers that they do not know.
@@ -87,7 +89,6 @@ for (const address of pages) {
 
   test(`${address} can be used with the keyboard alone`, async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'Safari reaches links with Tab only when the user says so')
-    // Without a graphics card, the scene of the start page makes every key slow.
     if (address === '/') test.slow()
     await page.goto(opened)
     // Tab reaches the chosen one of several choices, and the arrow keys reach the others.
