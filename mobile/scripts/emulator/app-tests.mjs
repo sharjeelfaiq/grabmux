@@ -133,6 +133,10 @@ test('goes on after the app was swiped away, and shows the result when it is ope
   while (saved().length === before && Date.now() < end) await sleep(1000)
   check(saved().length === before + 1, 'The video was not saved')
   await control('')
+  // The launcher of a busy emulator can be a minute late, and would then close what was opened again.
+  const isRecent = () =>
+    new RegExp(`Recent #\\d+: Task.*[=:]${APP}\\b`).test(shell('dumpsys activity recents'))
+  await until(() => !isRecent(), 'the end of the swipe', 90)
   open()
   // Android ends an app that was swiped away soon after its work, sometimes just as it is opened again.
   // Then a person opens it once more. If it ended for another reason, that is a fault.
