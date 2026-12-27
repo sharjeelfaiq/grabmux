@@ -1,6 +1,6 @@
 // Playlists, and the folders of files. The list of tests/video-info.ts has one video, the clip.
 import {
-  APP,
+  allowNotifications,
   addToQueue,
   api,
   check,
@@ -27,8 +27,7 @@ import {
   waitFor,
 } from './phone.mjs'
 
-// The tests before refused notifications, and Android would ask again over the app.
-if (api >= 33) shell(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`)
+allowNotifications()
 
 const FOLDER = "'/sdcard/Download/Grabmux/Local list'"
 const inFolder = () => shell(`ls ${FOLDER} 2>/dev/null || true`).split(/\r?\n/).filter(Boolean)

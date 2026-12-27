@@ -210,6 +210,10 @@ export function test(name, run) {
   tests.push({ name, run })
 }
 
+/** A test before may have refused them, and Android would ask again over the app. */
+export function allowNotifications() {
+  if (api >= 33) shell(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`)
+}
 /** Holds yt-dlp as it is. Notifications are described only while nothing on them changes. */
 export function freezePrograms() {
   const ids = shell('ps -A -o PID,NAME')

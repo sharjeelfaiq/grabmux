@@ -1,5 +1,6 @@
 // Names that the user gives to videos, in Downloads and in a folder of their own (GM-334).
 import {
+  allowNotifications,
   check,
   closeOptions,
   find,
@@ -23,6 +24,7 @@ import {
   waitFor,
 } from './phone.mjs'
 
+allowNotifications()
 const FOLDER = '/sdcard/Download/Kites'
 const inFolder = () => shell(`ls ${FOLDER} 2>/dev/null || true`).split(/\r?\n/).filter(Boolean)
 /** At the end of what stands in the field already. */
