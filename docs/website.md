@@ -52,11 +52,11 @@ The rest of the text is written only once, in the page that shows it: `website/s
 to the messages. The owner approved the whole text on 2026-12-24. Change `LEGAL_CHANGED` in
 `website/src/lib/site.ts` whenever the privacy, terms or licence page changes.
 
-After changing any text, run `npm run page-dates` in `website/`. It notes the day of the change in
-`website/src/content/changed.json` for each page whose text is another one now, and the sitemap tells
-search engines this day (GM-355). A test fails when it was forgotten. The home page, `/download` and
-`/releases` also take the day of a new version, and the legal pages `LEGAL_CHANGED`. The day of the
-build is never used: Google ignores the days of a website once they were wrong.
+The sitemap needs no work. Each build ends with `website/scripts/sitemap.ts`, which finds all finished
+pages that search engines may show, so a new page is in `sitemap.xml` and a removed one is not (GM-355).
+For the day of the last change, it compares the words of each page with the page that is online at that
+moment: if they are the same, the day stays, and if not, it is today. The legal pages name their day
+themselves. If the website does not answer, the day is left out and the build goes on.
 
 ## Open in Grabmux
 
