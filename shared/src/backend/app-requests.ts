@@ -7,8 +7,13 @@ import { forgetBotCheck } from './bot-checks'
 import { getHealth, healthReport } from './health'
 import { openLinkFile, saveLinks, takeLinkFile } from './link-files'
 import { openPage } from './open-page'
-import type { BackendOptions } from './options'
-import { addSession, deleteSession, sessionState } from './session/session-requests'
+import type { BackendOptions, ChosenFile } from './options'
+import {
+  addSession,
+  deleteChosenFile,
+  deleteSession,
+  sessionState,
+} from './session/session-requests'
 import {
   chooseSaveFolder,
   copyLink,
@@ -22,6 +27,8 @@ type Answer<N extends keyof Handlers> = Handlers[N]
 /** Answers the requests that need nothing of what is being read or saved. */
 export class AppRequests {
   private readonly backups: Backups
+  /** The file with the sign-in that was just added, until it is deleted. */
+  private signInFile: ChosenFile | null = null
 
   constructor(protected readonly options: BackendOptions) {
     this.backups = new Backups(options)
@@ -54,9 +61,15 @@ export class AppRequests {
 
   'session:get': Answer<'session:get'> = () => sessionState(this.options)
   'session:add': Answer<'session:add'> = async ({ site }) => {
-    const reply = await addSession(this.options, site)
+    const { reply, file } = await addSession(this.options, site)
+    this.signInFile = file
     if (reply.isAdded) forgetBotCheck(this.options, site)
     return reply
+  }
+  'session:delete-file': Answer<'session:delete-file'> = () => {
+    const file = this.signInFile
+    this.signInFile = null
+    return deleteChosenFile(file)
   }
   'session:delete': Answer<'session:delete'> = ({ site }) => deleteSession(this.options, site)
   'session:open-extension': Answer<'session:open-extension'> = ({ browser }) =>

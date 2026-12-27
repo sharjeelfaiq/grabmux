@@ -156,7 +156,7 @@ class GrabmuxEngineModule : Module() {
       picking.ask(appContext.throwingActivity, Picking.FOLDER, promise, saving::keep)
     }.runOnQueue(Queues.MAIN)
     AsyncFunction("pickFile") { promise: Promise ->
-      picking.ask(appContext.throwingActivity, Picking.FILE, promise) { picking.copy(it) }
+      picking.ask(appContext.throwingActivity, Picking.FILE, promise, picking::chosen)
     }.runOnQueue(Queues.MAIN)
     AsyncFunction("pickText") { most: Int, promise: Promise ->
       picking.ask(appContext.throwingActivity, Picking.FILE, promise) { picking.text(it, most) }

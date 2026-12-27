@@ -27,6 +27,18 @@ export function signInTexts(site: SignInSite) {
   }
 }
 
+export const LAST_STEP =
+  'Choose that file here. Grabmux then offers to delete it, because anyone who has it can use the account.'
+
+/** After the sign-in was added. The file is a key to the account. */
+export const LEFT_FILE = {
+  title: 'Delete the exported file?',
+  text: (name: string, device: 'PC' | 'phone') =>
+    `The sign-in is saved. The file "${name}" is still on this ${device}, and anyone who has it can use the account.`,
+  delete: 'Delete the file',
+  keep: 'Keep the file',
+}
+
 export const SIGN_INS_NOTE =
   'Grabmux works without an account. It offers a sign-in only after a site has asked for one.'
 
@@ -55,3 +67,7 @@ export const createSavedSessions = () =>
 
 export const addSignIn = (site: SignInSite): Promise<SessionReply | null> =>
   grabmux.addSession({ site }).catch(() => null)
+
+/** Answers with a problem or null. */
+export const deleteSignInFile = (): Promise<string | null> =>
+  grabmux.deleteSignInFile().catch(() => 'The file could not be deleted. Delete it yourself.')

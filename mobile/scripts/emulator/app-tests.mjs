@@ -308,6 +308,42 @@ test('shows About and a licence, and goes back with the Back button', async () =
   }
 })
 
+/** Android's picker sometimes never fills its list. Then it is closed and opened again, as a person would. */
+async function openPicker(wanted, triesLeft = 3) {
+  await restart('?chosen', 'Nothing chosen')
+  await touch('Choose a file')
+  await sleep(2500)
+  // The picker begins with the newest files or with the folder that was open last.
+  if (find(wanted)) return
+  await touch(/^show roots$/i)
+  await touch(/^downloads$/i)
+  try {
+    await waitFor(wanted, 15)
+  } catch (error) {
+    if (triesLeft === 1) throw error
+    for (const picker of ['com.google.android.documentsui', 'com.android.documentsui'])
+      shell(`am force-stop ${picker}`)
+    await openPicker(wanted, triesLeft - 1)
+  }
+}
+
+test('deletes the file that was chosen in Android’s own picker, and no other', async () => {
+  const files = ['kites-one.txt', 'kites-two.txt'].map((name) => `/sdcard/Download/${name}`)
+  for (const file of files) shell(`echo kite > ${file}`)
+  await openPicker(/^kites-one\.txt/)
+  picture('file-picker')
+  await touch(/^kites-one\.txt/)
+  await waitFor(/^Chosen: kites-one\.txt\. Open the Files app/)
+  const isThere = (file) => shell(`[ -e ${file} ] && echo yes || true`).trim() === 'yes'
+  check(files.every(isThere), 'A file is gone before the press')
+  await touch('Delete what was chosen')
+  await waitFor('It is gone')
+  check(!isThere(files[0]) && isThere(files[1]), 'Android deleted something else')
+  shell(`rm ${files[1]}`)
+  // From the page of this test, the Back button leaves the app.
+  await restart()
+})
+
 test('opens Android’s own folder picker and keeps Downloads when nothing is chosen', async () => {
   await openSettings(/^Save to/)
   await touch('Change folder')

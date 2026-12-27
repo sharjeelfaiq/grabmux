@@ -5,6 +5,10 @@ export const MAX_LINK_FILE = 1024 * 1024
 export const TOO_LARGE = 'This file is too large for a list of links.'
 export const NOT_READ = 'This file could not be read.'
 const NOT_A_TEXT = 'This file is not a text. Choose a text file (.txt) with one link on each line.'
+/** The first line of a file with exported sign-ins. */
+export const COOKIE_FILE = /^# (Netscape )?HTTP Cookie File/
+const IS_A_SIGN_IN =
+  'This file has sign-ins in it and no links, so Grabmux did not use it. Anyone who has it can use the accounts. Delete it if you do not need it.'
 /** All but tabs and the ends of lines. A picture or a document has them, and a text never. */
 const NO_TEXT = /[^\P{Cc}\t-\r]/u
 
@@ -22,6 +26,7 @@ export function decodeText(bytes: Uint8Array): string {
  */
 export function readLinkFile(name: string, text: string): SeveralLinks | string {
   if (NO_TEXT.test(text)) return NOT_A_TEXT
+  if (COOKIE_FILE.test(text.replace(/^\uFEFF/, ''))) return IS_A_SIGN_IN
   const lines = text
     .replace(/^\uFEFF/, '')
     .split(/[\r\n]+/)

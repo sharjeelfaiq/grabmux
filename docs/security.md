@@ -15,7 +15,7 @@ gone through for everything that changed. `npm test` in `shared/` checks that th
 | The computer or phone            | YouTube's player, a script of strangers that yt-dlp has to run  | It may only compute: Deno gets no permission, and the phone's QuickJS is built without files, programs and modules | `desktop/tests/engine/player-walls.test.ts`, `mobile/tests/device/programs.ts`                                                 |
 | The files of the user            | A title such as `../../x`, or a file from somebody else         | Names are cleaned, places outside the save folder are refused, nothing is replaced                                 | `desktop/tests/unit/file-name.test.ts`, `desktop/tests/unit/backup.test.ts`, `desktop/tests/unit/delete-file.test.ts`          |
 | The files of the user            | A web page that wants to play or read other files               | The window plays only files of the history, by their number                                                        | `desktop/tests/unit/saved-files.test.ts`                                                                                       |
-| The optional sign-ins            | Another site, another program, a log that is shared             | One encrypted session for each site, sent only there, never logged                                                 | `desktop/tests/unit/session-store.test.ts`, `desktop/tests/unit/site-sessions.test.ts`                                         |
+| The optional sign-ins            | Another site, another program, a log that is shared             | One encrypted session for each site, sent only there, never logged                                                 | `desktop/tests/unit/session-store.test.ts`, `desktop/tests/unit/private-text.test.ts`                                          |
 | Videos that are not for everyone | The user's own session, which may see more                      | What a site does not call public is refused                                                                        | `mobile/tests/unit/say-public.test.ts`, `desktop/tests/unit/site-sessions.test.ts`                                             |
 | Other devices at home            | A page of a website that nobody tested                          | Every connection is checked at the last moment and has to be public                                                | `desktop/tests/engine/untested-sites.test.ts`, `mobile/tests/unit/only-public.test.ts`                                         |
 | The decisions of the user        | A website that opens a `grabmux://` address                     | It can only show one video. Saving always needs a press                                                            | `desktop/tests/window/open-link.spec.ts`, `shared/tests/video-link.test.ts`                                                    |
@@ -307,8 +307,10 @@ connect to anything. No other program can open such an address, and playing need
 - For a cover, Grabmux fetches the large picture from the same place when a download has ended (GM-179).
   Only JPEG, WebP and PNG are accepted, and FFmpeg is told which of them it gets, so a file that only
   pretends to be a picture cannot lead it to another address. It is not kept outside the saved file.
-- Logs leave out stream addresses,
-  which contain the user's IP address, and the name of the home folder.
+- Logs keep of every web address only the name of its site, whichever site it is (`shared/src/backend/private-text.ts`, GM-300).
+  The rest can hold the user's internet address or a key. Only the plain link of a public video or list on a known site stays.
+  Cookies, sign-in headers, keys, long random texts, internet addresses and the name of the home folder are hidden wherever they
+  stand. The kept errors go through the same filter. Logs of versions without it are deleted once.
 - The files with the description, the link and the details of a video (GM-188) are written by Grabmux from a short list of
   public facts. The link is the clean one. yt-dlp's own details file is never saved for the user, because it has stream
   addresses and headers in it.
@@ -317,6 +319,9 @@ connect to anything. No other program can open such an address, and playing need
   encrypted, never logged, and can be deleted. Cookies of other sites in the chosen file
   are left out before anything is saved. While yt-dlp reads a video there is a
   readable copy in Grabmux's data folder, which is deleted straight after.
+- The exported file is a key to the account, and it is outside of Grabmux. So after a sign-in was added, Grabmux offers to delete
+  exactly that file (GM-300). It does so only after a press and past the Recycle Bin. The page never learns its path unless
+  it could not be deleted.
 - The same holds for the optional sign-ins of the other sites (GM-149). Each one is a
   file of its own, so yt-dlp never gets the cookies of two sites together. A guest asks first, and the
   sign-in is sent only when the site wants one, also because of an age limit. What the site then does not call public is refused.
@@ -392,7 +397,8 @@ here too, because the same code in `shared/` does it. This is different:
   starts by itself. A shared text file (GM-204) is read only from the other app, so nobody can make Grabmux open a file of
   its own.
 - **The optional sign-in** is encrypted with a key that never leaves Android's Keystore. The copy of
-  the chosen file is deleted straight after reading.
+  the chosen file is deleted straight after reading. The file itself goes only when the user says so, and if Android does not allow
+  that, Grabmux says where it is.
 - **New versions** of Grabmux are found on GitHub and must match the published checksum. Android asks
   the user and refuses an app that was not signed with the owner's key
   ([android/signing.md](android/signing.md)).

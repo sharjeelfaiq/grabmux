@@ -514,7 +514,7 @@ case "$*" in *--plugin-dirs*) echo 'ValueError: Invalid plugin directory: plugin
     const { client } = start()
     const row = (site: string, name: string) =>
       [site, 'TRUE', '/', 'TRUE', '2000000000', name, 'secret-value'].join('\t')
-    const chosen = join(phone.root, 'cache', 'picked')
+    const chosen = join(phone.root, 'cache', 'cookies.txt')
     const cookies = ['LOGIN_INFO', '__Secure-3PAPISID', 'SAPISID', 'SID'].map((name) =>
       row('.youtube.com', name),
     )
@@ -527,7 +527,12 @@ case "$*" in *--plugin-dirs*) echo 'ValueError: Invalid plugin directory: plugin
       saved: ['youtube'],
       isAdded: true,
       problem: null,
+      file: 'cookies.txt',
     })
+    // The app's own copy is gone. The file of the user goes only when they say so.
+    expect(existsSync(`${chosen}-copy`)).toBe(false)
+    expect(existsSync(chosen)).toBe(true)
+    expect(await client.deleteSignInFile()).toBeNull()
     expect(existsSync(chosen)).toBe(false)
     const folder = join(phone.root, 'files/youtube-session')
     const files = readdirSync(folder).map((name) => readFileSync(join(folder, name), 'utf8'))

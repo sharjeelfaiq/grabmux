@@ -43,7 +43,7 @@ export const phone = {
   waiting: null as string | null,
   /** Which way the app goes to the internet, and what a site answers. */
   way: null as object | null,
-  reached: 'yes' as 'yes' | 'proxy-login',
+  reached: 'yes' as 'yes' | 'no' | 'proxy-login',
   isWoken: false,
   lastEnd: null as { at: number; by: 'system' | 'crash' | 'unknown' } | null,
   canStartOnTime: true,
@@ -60,6 +60,8 @@ export const phone = {
   savingFails: null as string | null,
   hasEngine: fs.existsSync(join(host, 'libgrabmux_ffmpeg.so')),
   send: (event: string, message?: unknown) => events.emit(event, message),
+  /** Android has ended the app, so nobody listens any more. */
+  endApp: () => void events.removeAllListeners(),
   /** Where a saved file is on this computer. */
   pathOf: (uri: string): string => saved.get(uri) ?? uri,
 }
@@ -241,7 +243,15 @@ const engine = {
   shareVideo: async (uri: string, type: string) => void phone.shared.push(`${uri} ${type}`),
   showFolder: async (folder: string | null) => void phone.opened.push(folder ?? 'Downloads'),
   pickFolder: async () => phone.picks.shift() ?? null,
-  pickFile: async () => phone.picks.shift() ?? null,
+  pickFile: async () => {
+    const file = phone.picks.shift()
+    if (!file) return null
+    const path = `${file}-copy`
+    fs.copyFileSync(file, path)
+    const uri = `content://com.android.externalstorage.documents/document/primary%3ADownload%2F${basename(file)}`
+    saved.set(uri, file)
+    return { path, uri, name: basename(file) }
+  },
   pickText: async () => {
     const text = phone.picks.shift()
     return text ? { name: 'kites.txt', text } : null

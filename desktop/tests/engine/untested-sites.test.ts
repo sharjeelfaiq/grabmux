@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
+import { hidePrivateText } from '@shared/backend/private-text'
 import { keepPlayers } from '@shared/backend/engines/keep-player'
 import { classifyFailure } from '@shared/backend/video/classify-failure'
 import { downloadSettings } from '@shared/backend/video/download-settings'
@@ -24,6 +25,8 @@ let proxy: string
 /** Where the device at home is. */
 let home: string
 const asked: string[] = []
+/** An address as such sites make them: with a key and with the internet address of the user. */
+const SECRET = 'k3y9/h264.mp4?ip=203.0.113.7&token=k3y9'
 
 const page = (address: string) =>
   `<html><title>Red kites</title><video src="${address}"></video></html>`
@@ -51,6 +54,7 @@ beforeAll(async () => {
     const forward = forwards[pathname]
     if (forward) return answer.writeHead(302, { location: forward }).end()
     if (pathname === '/shows-home') return answer.end(page(home))
+    if (pathname.endsWith('/k3y9-page')) return answer.end(page(`http://films.example/${SECRET}`))
     if (pathname === '/good') return answer.end(page('http://films.example/h264.mp4'))
     if (hostname !== 'films.example') return answer.writeHead(502).end()
     const { method, headers } = question
@@ -179,4 +183,24 @@ it('contacts nobody when the guard is missing', async () => {
   const read = await readDetails(programs, 'https://films.example/kites/red').result
   expect(read.status === 'failed' && classifyFailure(read.output)).toBe('engine')
   expect(asked).toEqual([])
+})
+
+it('leaves no key, cookie or internet address in a log, and still says what happened', async () => {
+  const more = ['--proxy', proxy, '--add-headers', 'Cookie:SID=k3y9']
+  const [good, bad] = await Promise.all(
+    ['k3y9-page', 'k3y9-gone'].map((name) =>
+      open(`http://films.example/k3y9/${name}?ip=203.0.113.7&key=k3y9`, more),
+    ),
+  )
+  const [read, failed] = [good!, bad!].map(({ debug, json }) => {
+    const lines = `${debug}\n${json}`.split(/\r?\n/)
+    return { raw: lines.join(), log: lines.map((line) => hidePrivateText(line)).join('\n') }
+  })
+  for (const { raw, log } of [read!, failed!]) {
+    expect(raw).toMatch(/k3y9[^]*203\.0\.113\.7|203\.0\.113\.7[^]*k3y9/)
+    expect(log).not.toMatch(/k3y9|203\.0\.113/)
+    expect(log).toContain('films.example')
+    expect(log).toContain('[debug] yt-dlp version')
+  }
+  expect(failed!.log).toContain('HTTP Error 404')
 })

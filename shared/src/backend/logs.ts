@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import type { RequestInput } from '@shared/api'
 import type { Failure, FailureKind } from '@shared/failures'
-import { siteOf } from '@shared/sites'
+import { isUntested, siteOf } from '@shared/sites'
 import type { JobLog } from '@platform/job-log'
 import { SYSTEM } from '@platform/system'
 import { noteBotCheck } from './bot-checks'
@@ -31,7 +31,9 @@ export class Logs {
 
   /** The words of a search are left out of its log. */
   open(name: string, words?: string): JobLog {
-    return this.files.open(name.replace(/[^\w-]+/g, '_').slice(0, 60), words)
+    // Such a video is named after its whole address.
+    const plain = isUntested(name) ? siteOf(name) : name
+    return this.files.open(plain.replace(/[^\w-]+/g, '_').slice(0, 60), words)
   }
 
   /** The window gets a name for the log. Where it is stays here. */
