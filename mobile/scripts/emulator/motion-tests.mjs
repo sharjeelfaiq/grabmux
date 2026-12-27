@@ -73,18 +73,22 @@ async function linesWhileReading() {
   for (let i = 0; i < 10; i++) starts.push(lineStart())
   picture(`reading-${starts.some((start) => start !== null) ? 'with' : 'without'}-motion`)
   await waitFor('Audio only', 60)
-  return new Set(starts.filter((start) => start !== null)).size
+  return starts.filter((start) => start !== null)
 }
 
 test('moves only when Android allows it, also when that changes', async () => {
   // A fast virtual phone would have read the details before the first look.
   await restart('/unhurried')
   setMotion(false)
-  check((await linesWhileReading()) === 0, 'A line runs although animations are off')
+  check((await linesWhileReading()).length === 0, 'A line runs although animations are off')
   setMotion(true)
-  let places = 0
-  for (let i = 0; i < 3 && places < 2; i++) places = await linesWhileReading()
-  check(places > 1, `The line was seen in ${places} places`)
+  // A slow virtual phone may take only one picture of it each time. A line that stands still would be in
+  // the same place in all of them.
+  const places = new Set()
+  for (let i = 0; i < 6 && places.size < 2; i++) {
+    for (const start of await linesWhileReading()) places.add(start)
+  }
+  check(places.size > 1, `The line was seen in ${places.size} places`)
 })
 
 test('goes through the steps of a panel, and is ready while the panel still goes', async () => {
