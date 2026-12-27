@@ -148,7 +148,6 @@ function One({ id }: { id: number }) {
   const { closeCollections: close, showCollections } = useCollectionStore()
   const one = useCollection(id)
   const [count, setCount] = useState(STEP)
-  const [isAsked, setIsAsked] = useState(false)
   const { videos, chosen } = one
   return (
     <Panel
@@ -173,32 +172,7 @@ function One({ id }: { id: number }) {
       }
     >
       <PanelTitle title={one.title} onBack={showCollections} onClose={close} />
-      <label className="grid gap-1">
-        <span className="text-sm text-muted-foreground">Name</span>
-        <TextField
-          value={one.name}
-          maxLength={one.nameLength}
-          onChange={({ target }) => one.typeName(target.value)}
-        />
-      </label>
-      <div className="flex flex-wrap gap-2">
-        <Button disabled={!one.up} onClick={() => one.up?.()}>
-          Move up
-        </Button>
-        <Button disabled={!one.down} onClick={() => one.down?.()}>
-          Move down
-        </Button>
-        {!isAsked && <Button onClick={() => setIsAsked(true)}>Remove collection</Button>}
-      </div>
-      {isAsked && (
-        <div role="alert" className="space-y-3">
-          <p>{REMOVE_COLLECTION_NOTE}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={one.remove}>Yes, remove collection</Button>
-            <Button onClick={() => setIsAsked(false)}>Keep it</Button>
-          </div>
-        </div>
-      )}
+      {!one.isFavourites && <Rename one={one} />}
       <label className="grid gap-1 border-t border-border pt-4">
         <span className="text-sm text-muted-foreground">Search your saved videos</span>
         <TextField
@@ -232,5 +206,40 @@ function One({ id }: { id: number }) {
         </Button>
       )}
     </Panel>
+  )
+}
+
+/** Its name and its place, and how to remove it. */
+function Rename({ one }: { one: ReturnType<typeof useCollection> }) {
+  const [isAsked, setIsAsked] = useState(false)
+  return (
+    <>
+      <label className="grid gap-1">
+        <span className="text-sm text-muted-foreground">Name</span>
+        <TextField
+          value={one.name}
+          maxLength={one.nameLength}
+          onChange={({ target }) => one.typeName(target.value)}
+        />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={!one.up} onClick={() => one.up?.()}>
+          Move up
+        </Button>
+        <Button disabled={!one.down} onClick={() => one.down?.()}>
+          Move down
+        </Button>
+        {!isAsked && <Button onClick={() => setIsAsked(true)}>Remove collection</Button>}
+      </div>
+      {isAsked && (
+        <div role="alert" className="space-y-3">
+          <p>{REMOVE_COLLECTION_NOTE}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={one.remove}>Yes, remove collection</Button>
+            <Button onClick={() => setIsAsked(false)}>Keep it</Button>
+          </div>
+        </div>
+      )}
+    </>
   )
 }

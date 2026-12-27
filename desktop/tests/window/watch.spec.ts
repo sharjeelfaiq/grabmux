@@ -159,13 +159,10 @@ test('shows a saved photo between two videos', async () => {
   for (const name of ['Pause', 'Play', 'Sound off']) await expect(button(page, name)).toHaveCount(0)
   await page.mouse.click(...(await middle()))
   await expect(title()).toHaveText('A photo')
+  await button(page, 'Favourite').click()
+  await expect(button(page, 'Favourite')).toHaveAttribute('aria-pressed', 'true')
   await button(page, 'Options').click()
-  await expect(options().getByRole('button')).toHaveText([
-    'Collections',
-    'Show in folder',
-    'Open in another app',
-    'Delete file',
-  ])
+  await expect(options().getByRole('button')).toHaveText(['Open in another app', 'Delete file'])
   await expect(options().getByRole('radio')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await button(page, 'Next video').click()
@@ -174,7 +171,7 @@ test('shows a saved photo between two videos', async () => {
   await button(page, 'Photo before this one').click()
   await expect(title()).toHaveText('A photo')
   await page.keyboard.press('Escape')
-  await button(page, 'Open photo: A photo').click()
+  await button(page, 'Open photo: A photo, favourite').click()
   await expect(shown).toBeVisible()
 })
 

@@ -4,14 +4,13 @@ import type { VideoPlayer } from 'expo-video'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { hasOptions } from '../../store/open-status'
 import { goBack } from '../../store/place-store'
 import { ON_PICTURE, TAG } from '../../ui/colours'
 import { IconButton } from '../../ui/icon'
 import { Status, Text } from '../../ui/text'
 import { Tag } from '../picture'
 import { PositionLine } from './position-line'
-import { StatusSave } from './status-save'
+import { SideButtons } from './side-buttons'
 
 interface WatchControlsProps {
   now: Shown
@@ -54,14 +53,6 @@ export function WatchControls({ now, player }: WatchControlsProps) {
               onPress={() => change({ isMuted: !isMuted })}
             />
           )}
-          {hasOptions(now) && (
-            <IconButton
-              name="more"
-              label="Options"
-              colour={ON_PICTURE}
-              onPress={() => change({ areOptionsOpen: true })}
-            />
-          )}
         </View>
       )}
       <View pointerEvents="box-none" style={{ flex: 1, alignItems: 'flex-end' }}>
@@ -92,12 +83,13 @@ export function WatchControls({ now, player }: WatchControlsProps) {
           </View>
         )}
       </View>
+      {!isBare && <SideButtons now={now} />}
       {note && (
         <View
           pointerEvents="none"
           style={{
             margin: 16,
-            marginBottom: isBare ? insets.bottom + 16 : 16,
+            marginTop: 0,
             padding: 12,
             borderRadius: 8,
             backgroundColor: TAG,
@@ -106,11 +98,20 @@ export function WatchControls({ now, player }: WatchControlsProps) {
           <Status style={{ color: ON_PICTURE }}>{note}</Status>
         </View>
       )}
-      {!isBare && (isVideo || !isFromHistory(now)) && (
+      {!isBare && (isVideo || !isFromHistory(now)) ? (
         <View style={{ paddingBottom: insets.bottom + 4, backgroundColor: SHADE, ...sides }}>
           {isVideo && <Position player={player} />}
-          {!isFromHistory(now) && <StatusSave now={now} />}
+          {!isFromHistory(now) && (
+            <Text
+              size="small"
+              style={{ paddingHorizontal: 12, paddingVertical: 8, color: ON_PICTURE }}
+            >
+              Ask the person who posted it before you share it.
+            </Text>
+          )}
         </View>
+      ) : (
+        <View pointerEvents="none" style={{ height: insets.bottom }} />
       )}
     </View>
   )

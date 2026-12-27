@@ -1,3 +1,4 @@
+import { FAVOURITES } from '@shared/api'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import {
   mkdirSync,
@@ -355,7 +356,7 @@ describe('a tap on a status', () => {
   let round = 0
   const file = (name: string) => `${round}-${name}`
   const title = () => screen.queryAllByText(/^(Video|Photo), /).at(-1)?.props['children'] as string
-  const saveButton = () => screen.getByRole('button', { name: /^(Save|Saving\.\.\.|Saved)$/ })
+  const saveButton = () => screen.getByRole('button', { name: /^(Save|Saving\.\.\.)$/ })
 
   beforeEach(() => {
     round++
@@ -429,13 +430,20 @@ describe('a tap on a status', () => {
     await openOne(/^Video, /)
     const before = (await history()).length
     await act(async () => void (await fireEvent.press(saveButton())))
-    await waitFor(() => expect(saveButton()).toHaveTextContent('Saved'))
-    expect(saveButton()).toBeDisabled()
+    // Then it can be marked, shared and sorted, like every saved video.
+    const heart = await screen.findByRole('togglebutton', { name: 'Favourite' })
+    expect(screen.getByText('Saved 1 file. It is under Saved.')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+    for (const name of ['Share', 'Collections', 'Options'])
+      expect(screen.getByRole('button', { name })).toBeOnTheScreen()
+    await act(async () => void (await fireEvent.press(heart)))
+    await waitFor(() => expect(heart).toHaveProp('accessibilityState', { checked: true }))
+    expect((await history())[0]!.collections).toEqual([FAVOURITES.id])
     expect(title()).toMatch(/^Video, /)
     expect(await history()).toHaveLength(before + 1)
     await swipeTo(2)
-    expect(saveButton()).toHaveTextContent('Save')
     expect(saveButton()).toBeEnabled()
+    expect(screen.queryByRole('togglebutton')).toBeNull()
   })
 
   it('says why it could not be saved, and lets the user try again', async () => {

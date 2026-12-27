@@ -68,6 +68,12 @@ it('plays saved sound in the order of the page, with a line and a large view', a
   await press('Show player: Talk')
   expect(screen.getByText('Order, 1 of 3')).toBeOnTheScreen()
   expect(button('The one before')).toBeDisabled()
+  const heart = screen.getByRole('togglebutton', { name: 'Favourite' })
+  for (const checked of [true, false]) {
+    await act(async () => void (await fireEvent.press(heart)))
+    await waitFor(() => expect(heart).toHaveProp('accessibilityState', { checked }))
+    expect(hears('Talk')).toBe(true)
+  }
 
   await tell({ seconds: 100 })
   await press('Forward 15 seconds')

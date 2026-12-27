@@ -7,6 +7,9 @@ interface Drawing {
 
 const dot = (x: number, y: number) => `M${x - 1.7} ${y}a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0z`
 
+const HEART =
+  'M12 19.6 5.2 12.9a4.4 4.4 0 0 1 0-6.2 4.4 4.4 0 0 1 6.2 0l.6.6.6-.6a4.4 4.4 0 0 1 6.2 0 4.4 4.4 0 0 1 0 6.2z'
+
 /** The icons of both apps, on a square of 24 by 24. Each one is Grabmux's own drawing. */
 export const ICONS = {
   saved: {
@@ -43,6 +46,17 @@ export const ICONS = {
   after: {
     line: 'M18 5v14',
     solid: 'M5.2 5.9v12.2a.7.7 0 0 0 1.1.6l9.2-6.1a.7.7 0 0 0 0-1.2L6.3 5.3a.7.7 0 0 0-1.1.6z',
+  },
+  heart: { line: HEART },
+  heartFull: { line: HEART, solid: HEART },
+  share: {
+    line: 'M12 15V4M7.5 8.3 12 3.8l4.5 4.5M5 12.5v5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-5',
+  },
+  collections: {
+    line: 'M6 10h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM6 7h12M8 4h8',
+  },
+  folder: {
+    line: 'M4 17V7a2 2 0 0 1 2-2h3.6l2 2.5H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z',
   },
   muted: { line: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.7l4.6 4.6M20.6 9.7 16 14.3' },
 } satisfies Record<string, Drawing>

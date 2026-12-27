@@ -95,6 +95,7 @@ is left out.
 | F56 | Sort saved videos into collections of one's own, and see, search and watch only one of them                   | GM-285                                     |
 | F57 | Play saved sound inside Grabmux, also with the screen off                                                     | GM-286                                     |
 | F58 | Give a video a name of its own, before it is saved and afterwards                                             | GM-334                                     |
+| F60 | Mark saved videos, photos and sound as favourites, and see and play only these                                | GM-328                                     |
 
 These rules hold for all of them:
 
@@ -811,6 +812,17 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
   Grabmux is opened. It does not keep the PC awake for this.
 - One notification says how many new videos were saved. Pausing keeps the place in the list, so what came meanwhile
   is saved later. Nothing is deleted because it is gone from the list.
+
+### Favourites
+
+- The heart on a video, a photo or the large view of what is heard marks it, and again takes the mark back. A filled heart means
+  that it is a favourite. The video goes on meanwhile.
+- Favourites is a collection that Grabmux brings along. It stands first in the line above the saved videos as soon as there is
+  one, and works like the others: with the search, while watching and while listening. It cannot be renamed, moved or removed.
+- Someone can have a collection of their own with this name already. That one stays as it is, and the other one is then called
+  "Favourites (heart)".
+- Taking the mark back deletes nothing. While the favourites are watched, the video stays in view until the user goes on.
+- The copy for another device has the favourites. An older version of Grabmux reads such a copy without them.
 
 ### Listening to saved sound
 

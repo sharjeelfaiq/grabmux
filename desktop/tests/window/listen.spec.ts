@@ -141,6 +141,11 @@ test('has steps, speed, another order and a time to stop', async () => {
   await page.waitForTimeout(1500)
   expect(await at()).toBeGreaterThan(from + 2)
 
+  const heart = large().getByRole('button', { name: 'Favourite', exact: true })
+  await heart.click()
+  await expect(heart).toHaveAttribute('aria-pressed', 'true')
+  expect(await state()).toBe('playing')
+
   // The same one goes on when the others change their places.
   await choice('Mixed').check()
   await expect(large()).toContainText('Order, 1 of 6')

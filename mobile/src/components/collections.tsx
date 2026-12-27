@@ -147,7 +147,6 @@ function One({ id }: { id: number }) {
   const { closeCollections: close, showCollections } = useCollectionStore()
   const one = useCollection(id)
   const [count, setCount] = useState(STEP)
-  const [isAsked, setIsAsked] = useState(false)
   const { videos, chosen } = one
   return (
     <Sheet
@@ -167,36 +166,7 @@ function One({ id }: { id: number }) {
       }
     >
       <SheetTitle title={one.title} onBack={showCollections} onClose={close} />
-      <Stack gap={4}>
-        <Text size="small" tone="muted">
-          Name
-        </Text>
-        <TextField
-          accessibilityLabel="Name"
-          value={one.name}
-          maxLength={one.nameLength}
-          onChangeText={one.typeName}
-        />
-      </Stack>
-      {isAsked ? (
-        <Stack>
-          <Alert>{REMOVE_COLLECTION_NOTE}</Alert>
-          <Wrap>
-            <Button onPress={one.remove}>Yes, remove collection</Button>
-            <Button onPress={() => setIsAsked(false)}>Keep it</Button>
-          </Wrap>
-        </Stack>
-      ) : (
-        <Wrap>
-          <Button disabled={!one.up} onPress={() => one.up?.()}>
-            Move up
-          </Button>
-          <Button disabled={!one.down} onPress={() => one.down?.()}>
-            Move down
-          </Button>
-          <Button onPress={() => setIsAsked(true)}>Remove collection</Button>
-        </Wrap>
-      )}
+      {!one.isFavourites && <Rename one={one} />}
       <Stack gap={4}>
         <Text size="small" tone="muted">
           Search your saved videos
@@ -235,5 +205,44 @@ function One({ id }: { id: number }) {
       </View>
       {videos.length > count && <Button onPress={() => setCount(count + STEP)}>Show more</Button>}
     </Sheet>
+  )
+}
+
+/** Its name and its place, and how to remove it. */
+function Rename({ one }: { one: ReturnType<typeof useCollection> }) {
+  const [isAsked, setIsAsked] = useState(false)
+  return (
+    <>
+      <Stack gap={4}>
+        <Text size="small" tone="muted">
+          Name
+        </Text>
+        <TextField
+          accessibilityLabel="Name"
+          value={one.name}
+          maxLength={one.nameLength}
+          onChangeText={one.typeName}
+        />
+      </Stack>
+      {isAsked ? (
+        <Stack>
+          <Alert>{REMOVE_COLLECTION_NOTE}</Alert>
+          <Wrap>
+            <Button onPress={one.remove}>Yes, remove collection</Button>
+            <Button onPress={() => setIsAsked(false)}>Keep it</Button>
+          </Wrap>
+        </Stack>
+      ) : (
+        <Wrap>
+          <Button disabled={!one.up} onPress={() => one.up?.()}>
+            Move up
+          </Button>
+          <Button disabled={!one.down} onPress={() => one.down?.()}>
+            Move down
+          </Button>
+          <Button onPress={() => setIsAsked(true)}>Remove collection</Button>
+        </Wrap>
+      )}
+    </>
   )
 }

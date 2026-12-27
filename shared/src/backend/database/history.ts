@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { FAVOURITES } from '@shared/messages/collections'
 import { placeSchema } from '@shared/messages/saved-videos'
 import type { QualityChoice } from '@shared/quality'
 import { withoutName } from '@shared/video-name'
@@ -107,7 +108,7 @@ export class HistoryStore {
     const rows = this.database
       .prepare('SELECT * FROM downloads ORDER BY finished_at DESC, id DESC')
       .all()
-    const known = new Set(this.collections.list().map(({ id }) => id))
+    const known = new Set([FAVOURITES.id, ...this.collections.list().map(({ id }) => id)])
     return this.read(rows).map(
       ({
         file_path: file,

@@ -6,7 +6,7 @@ import { afterAll, expect, it, vi } from 'vitest'
 import { HistoryStore } from '@shared/backend/database/history'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { Backups } from '@shared/backend/backup/backups'
-import { requests } from '@shared/api'
+import { FAVOURITES, requests } from '@shared/api'
 import { FIRST_PRESETS, withOthers } from '@shared/preset'
 import { openDatabase } from '../../src/main/database/open-database'
 
@@ -270,4 +270,22 @@ it('reads a copy of an older version, and leaves out names that make no sense', 
   expect(await pc.backups.open()).toMatchObject({ videos: 1, collections: 1 })
   expect(await pc.backups.addVideos()).toEqual({ added: 1, missing: 1 })
   expect(pc.history.collections.list()).toMatchObject([{ name: 'Good' }])
+})
+
+it('brings the favourites along, and keeps them apart from a collection with their name', async () => {
+  const old = device('loved')
+  const [kites, boats] = ['kites', 'boats'].map((name) =>
+    old.history.add(video(`${name}_00001`, name), best, `C:\\${name}.mp4`),
+  ) as [number, number]
+  old.history.collections.put(FAVOURITES.id, [kites])
+  old.history.collections.change({ do: 'add', name: FAVOURITES.name, videos: [boats] })
+  await old.backups.save()
+  const fresh = device('loved-too')
+  expect(await fresh.backups.open()).toMatchObject({ videos: 2, collections: 1 })
+  await fresh.backups.addVideos()
+  const [own] = fresh.history.collections.list()
+  const inIt = (id: number) =>
+    fresh.history.list().flatMap((one) => (one.collections.includes(id) ? one.title : []))
+  expect(inIt(FAVOURITES.id)).toEqual(['kites'])
+  expect(inIt(own!.id)).toEqual(['boats'])
 })

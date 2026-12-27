@@ -7,6 +7,7 @@ import { linkTo } from '@shared/video-link'
 import { COLLECTIONS, useCollectionStore } from '@shared/ui/collection-store'
 import { useCopyStore } from '@shared/ui/copy-store'
 import { dateText } from '@shared/ui/date-text'
+import { favouriteEntry, turnFavourite, useIsFavourite } from '@shared/ui/favourites'
 import {
   MISSING_FILE,
   savedFacts,
@@ -24,6 +25,7 @@ import { canListen, LISTEN_ONLY, useListenStore } from '@shared/ui/listen-store'
 import { useOpenSaved } from '@shared/ui/listen-view'
 import { canWatch, isPhoto } from '@shared/ui/watch-store'
 import { LogButtons } from '@/components/failure-message'
+import { FavouriteMark } from '@/components/favourite'
 import { SavedFiles } from '@/components/saved-files'
 import { SavedPicture, Tag } from '@/components/picture'
 import { Button } from '@/components/ui/button'
@@ -47,6 +49,7 @@ interface SavedTileProps {
 export function SavedTile({ item, isLead }: SavedTileProps) {
   const press = useOpenSaved(item)
   const note = useCopied(item)
+  const isFavourite = useIsFavourite(item.id)
   const { videoId, title, durationSeconds, bytes, files } = item
   const isMissing = bytes === null
   const picture = (
@@ -59,6 +62,7 @@ export function SavedTile({ item, isLead }: SavedTileProps) {
       {durationSeconds !== null && (
         <Tag className="right-2 bottom-2">{formatDuration(durationSeconds)}</Tag>
       )}
+      {isFavourite && <FavouriteMark />}
     </SavedPicture>
   )
   return (
@@ -68,7 +72,7 @@ export function SavedTile({ item, isLead }: SavedTileProps) {
       ) : (
         <button
           type="button"
-          aria-label={`${press.name}: ${title}`}
+          aria-label={`${press.name}: ${title}${isFavourite ? ', favourite' : ''}`}
           onClick={press.run}
           draggable
           onDragStart={(event) => void dragOut(event, item)}
@@ -93,6 +97,7 @@ export function SavedTile({ item, isLead }: SavedTileProps) {
 /** Everything that can be done with it besides opening it. */
 function SavedMenu({ item }: { item: HistoryList[number] }) {
   const { open, remove, askToDelete, askForName } = useHistoryStore()
+  const isFavourite = useIsFavourite(item.id)
   const copyLink = useCopyStore((state) => state.copyLink)
   const { id, videoId, title, file, finishedAt, bytes } = item
   const isMissing = bytes === null
@@ -108,6 +113,9 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
       {!isMissing && entry('Show in folder', () => open(item, 'show'))}
       {!isMissing && entry(sendName(), () => useSendStore.getState().show(id))}
       {!isMissing && entry(RENAME, () => askForName(item))}
+      {entry(favouriteEntry(isFavourite), () =>
+        turnFavourite(id, (problem) => useHistoryStore.setState({ problem })),
+      )}
       {entry(COLLECTIONS, () => useCollectionStore.getState().showFor(item))}
       {!isStatus(videoId) && entry(READ_TEXT, () => showTextOf(item))}
       {/* A status that a phone has sent has no address. */}
