@@ -118,7 +118,7 @@ for (const signed of ['9.9.9', '9.9.8']) {
     files.set('latest.yml', { data: Buffer.from(usual + line) })
 
     await open(undefined, keys)
-    await openSettings(page, 'App')
+    await openSettings(page, 'App', 'Versions')
     await inSettings('Download new version').click()
     if (isRight) return expect(inSettings('Restart and install')).toBeVisible({ timeout: 15_000 })
     await expect(page.getByRole('main')).toContainText('could not make sure that version 9.9.9')
