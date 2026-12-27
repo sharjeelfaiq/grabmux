@@ -32,6 +32,8 @@ for (const address of pages) {
     if (address === '/') test.slow()
     const problems: string[] = []
     page.on('console', (message) => {
+      // Without a graphics card, Chromium remarks that reading the picture of the scene is slow.
+      if (message.text().includes('GPU stall due to ReadPixels')) return
       // Firefox and Safari also write remarks about headers that they do not know.
       if (browserName === 'chromium' || message.type() === 'error') problems.push(message.text())
     })
