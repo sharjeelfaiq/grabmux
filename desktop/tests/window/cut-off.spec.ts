@@ -38,6 +38,12 @@ const files = () =>
     .filter((name) => !name.startsWith('.'))
     .sort()
 
+/** The first piece of the video is there. The folder alone comes a moment before Grabmux takes note of it. */
+const hasBegun = () =>
+  readdirSync(folder)
+    .flatMap((name) => readdirSync(join(folder, name)))
+    .some((name) => name.endsWith('.part'))
+
 /** As from the Task Manager. */
 async function kill() {
   const id = await app.evaluate(() => process.pid)
@@ -48,7 +54,7 @@ async function kill() {
 
 test('says that it was stopped, and saves everything after one press', async () => {
   await download(page, 'works_00001')
-  await expect.poll(() => readdirSync(folder).length).toBe(1)
+  await expect.poll(hasBegun).toBe(true)
   await addToQueue(page, 'works_00002')
   await kill()
 
@@ -68,7 +74,7 @@ test('says that it was stopped, and saves everything after one press', async () 
 
 test('leaves everything as it is when the user says no', async () => {
   await download(page, 'works_00001')
-  await expect.poll(() => readdirSync(folder).length).toBe(1)
+  await expect.poll(hasBegun).toBe(true)
   await kill()
   await open(fakeEngine(engine, known()))
   await notice().getByRole('button', { name: 'Not now' }).click()
