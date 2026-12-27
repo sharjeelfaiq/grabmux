@@ -28,14 +28,13 @@
       android:name=".WorkService"
       android:exported="false"
       android:foregroundServiceType="dataSync" />
+    <!-- Without the usual name of such a service, androidx.media3.session.MediaSessionService. With it, a
+         press on headphones would start it on Android 10 and 11 after the app has ended, and Android ends
+         an app whose service then has nothing to play. -->
     <service
       android:name=".ListenService"
       android:exported="false"
-      android:foregroundServiceType="mediaPlayback">
-      <intent-filter>
-        <action android:name="androidx.media3.session.MediaSessionService" />
-      </intent-filter>
-    </service>
+      android:foregroundServiceType="mediaPlayback" />
     <service
       android:name=".TransferJob"
       android:exported="false"
