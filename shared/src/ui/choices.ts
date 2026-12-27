@@ -1,6 +1,7 @@
 import {
   DEFAULT_CONTAINER,
   isVideoChoice,
+  isWithoutStreams,
   usualContainerSchema,
   withContainer,
   withMaxMb,
@@ -218,6 +219,7 @@ export function startingChoices(preset: Preset | null, { video, sound }: StartFo
 }
 
 export function chosenIn(choices: Choices, video?: Video | null): DownloadChoice {
+  if (video?.isPhoto) return { quality: { kind: 'photo' } }
   const { quality: wanted, container, picture, maxMb, sounds, languages } = choices
   const { embedSubtitles: embed, subtitleFormat: format } = choices
   const extras = !video?.isLive && choices.extras.length > 0 ? choices.extras : undefined
@@ -251,7 +253,7 @@ export function chosenIn(choices: Choices, video?: Video | null): DownloadChoice
 /** Shows a choice that was made before, for a video whose details can be known. */
 export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video | null) => ({
   // Without the video there is no quality, until the user wants the video after all.
-  quality: quality.kind === 'files' ? ({ kind: 'best' } as const) : quality,
+  quality: isWithoutStreams(quality) ? ({ kind: 'best' } as const) : quality,
   extras: quality.extras ?? [],
   isWithoutVideo: quality.kind === 'files',
   song: quality.song ?? null,

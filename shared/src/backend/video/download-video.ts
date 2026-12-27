@@ -33,6 +33,8 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
     channel?: string | null
     publishedOn?: string | null
     song?: { title: string; track: number | null }
+    /** Nothing else is saved, and the file stays as the site has it. */
+    isPhoto?: true
   }
   saveFolder: string
   /** As usual if it is missing. */

@@ -55,6 +55,8 @@ const CAUSES: Record<
   drm: reading('drm'),
   'age-check': reading('age-check'),
   'sign-in': reading('sign-in'),
+  'story-ended': reading('story-ended'),
+  'account-check': reading('account-check'),
   'no-video': reading('no-video'),
   elsewhere: reading('elsewhere'),
   'refused-site': reading('refused-site'),

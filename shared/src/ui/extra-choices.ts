@@ -9,8 +9,8 @@ import { SUBTITLE_FORMATS } from './subtitle-choices'
 /** Only small files are saved. A stream that runs is always recorded. */
 export const isAlone = (
   { isWithoutVideo }: Pick<Choices, 'isWithoutVideo'>,
-  video?: Pick<Video, 'isLive'> | null,
-): boolean => isWithoutVideo && !video?.isLive
+  video?: Pick<Video, 'isLive' | 'isPhoto'> | null,
+): boolean => isWithoutVideo && !video?.isLive && !video?.isPhoto
 
 /** No small file is chosen, or the video does not have it. */
 export const hasNothing = ({ extras, languages }: Pick<Choices, 'extras' | 'languages'>): boolean =>

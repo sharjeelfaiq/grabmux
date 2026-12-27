@@ -105,7 +105,7 @@ These rules hold for all of them:
 
 What stays out: copy-protected (DRM), private, members-only, rented and purchased videos, ways around
 a bot check or a country block, cookies read from browsers, passwords of accounts, telemetry and
-accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, which yt-dlp does not save.
+accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, except those of stories (GM-324).
 
 ### The terminal
 

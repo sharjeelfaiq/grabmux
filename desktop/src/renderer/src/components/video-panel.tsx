@@ -23,7 +23,6 @@ import { canKeep, keepLink } from '@shared/ui/bot-check'
 import { useIsCopiedLink } from '@shared/ui/copied-link'
 import { useDownloadButtons, useReadVideo } from '@shared/ui/download-page'
 import { useDownloadStore } from '@shared/ui/download-store'
-import { postTitle } from '@shared/ui/post'
 import { useQueueStore } from '@shared/ui/queue-store'
 import { STORY_NOTICE } from '@shared/ui/story-notice'
 import { canSaveAtOnce, UNTESTED_NOTICE } from '@shared/ui/untested'
@@ -172,11 +171,11 @@ function PlaylistBeside() {
 }
 
 function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
-  const { several, isLive, isFinished, rest, chosen } = useReadVideo(video, post)
+  const { several, isLive, isFinished, label, rest, chosen } = useReadVideo(video, post)
   const choices = useVideoStore()
   return (
     <ChoicePanel
-      label={several ? postTitle(several) : 'Video'}
+      label={label}
       video={chosen}
       choices={choices}
       isGeneral={several !== null}
@@ -187,7 +186,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
         <>
           {several ? (
             <>
-              <PanelTitle title={postTitle(several)} onClose={closePanel} />
+              <PanelTitle title={label} onClose={closePanel} />
               <PostVideos post={several} />
             </>
           ) : (
@@ -195,7 +194,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
           )}
           <BackToResults />
           <PlaylistBeside />
-          {isFinished && <VideoOffers video={video} />}
+          {isFinished && !video.isPhoto && <VideoOffers video={video} />}
           <CopiedNote />
           {isFinished && <SavedBefore />}
           {rest && <p className="text-muted-foreground">{rest}</p>}

@@ -27,11 +27,16 @@ const BEFORE: Partial<Record<KnownSite, { works: string[]; not: string[] }>> = {
   },
 }
 
+/** Photos of stories (GM-324) are in no published version yet. Take this out when one has them. */
+const withoutPhotos = (not: string[]) =>
+  not.map((text) => (text === 'Photos in posts' ? 'Photos' : text))
+
 /** What the published Android app lacks on this site, while Windows is ahead. */
 export const missingOnPhone = (site: KnownSite): string =>
   isPcAhead && BEFORE[site] ? ' It cannot open lists or record live streams yet.' : ''
 
 export const factsOf = (site: KnownSite) => ({
   ...SITE_FACTS[site],
+  not: withoutPhotos(SITE_FACTS[site].not),
   ...(hasMoreSites ? undefined : BEFORE[site]),
 })

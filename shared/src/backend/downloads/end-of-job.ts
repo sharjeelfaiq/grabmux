@@ -1,7 +1,7 @@
 import type { DownloadEvent } from '@shared/api'
 import { EXTRA_NAMES } from '@shared/extras'
 import { FAILURES } from '@shared/failures'
-import { withOwnPieces, withSplit } from '@shared/quality'
+import { isWithoutStreams, withOwnPieces, withSplit } from '@shared/quality'
 import type { JobLog } from '@platform/job-log'
 import { savedBytes } from '@platform/saving'
 import { errorText } from '../error-text'
@@ -88,7 +88,7 @@ async function saved(
   const quality = isOriginal ? withOwnPieces({ kind: 'audio' }, job.quality) : job.quality
   // A picture alone has no length.
   const details =
-    job.details.isLive || job.quality.kind === 'files'
+    job.details.isLive || isWithoutStreams(job.quality)
       ? { ...job.details, durationSeconds: recordedSeconds ?? null }
       : job.details
   const isSplit = job.split !== undefined && !notes.includes('not-split')
@@ -114,7 +114,7 @@ async function saved(
   const missing = (job.quality.extras ?? []).filter(
     (one) => !files?.some(({ title }) => title === EXTRA_NAMES[one]),
   )
-  if (job.quality.kind !== 'files' && missing.length > 0) notes.push('no-extras')
+  if (!isWithoutStreams(job.quality) && missing.length > 0) notes.push('no-extras')
   const sizes = await Promise.all((files ?? [{ file }]).map((one) => savedBytes(one.file)))
   const bytes = sizes.reduce<number>((sum, size) => sum + (size ?? 0), 0)
   return { type: 'finished', jobId, file, bytes, files: files?.length, subtitles, notes }
@@ -144,7 +144,7 @@ async function failed(
   const canMergeAgain = (isLive || isDamaged) && (await hasStreams(workFolder, isLive ? 1 : 2))
   if (canMergeAgain) mergeable.set(jobId, { ...job, workFolder })
   // Trying again cannot help or begins again, so the unfinished files have no use.
-  const isOnlyFiles = job.quality.kind === 'files'
+  const isOnlyFiles = isWithoutStreams(job.quality)
   const isUseless =
     FAILURES[kind].next === 'another-link' || job.fetchesPart || isLive || isOnlyFiles
   if (!canMergeAgain && (isUseless || isDamaged)) {

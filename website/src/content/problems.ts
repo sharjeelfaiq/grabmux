@@ -183,6 +183,23 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'Then choose “Read the video again”.',
     ],
   },
+  'story-ended': {
+    group: 'video',
+    meaning:
+      'Your sign-in works, but Instagram has nothing at this link any more. Most stories end after a day, and their owners can remove them sooner.',
+    steps: [
+      'Open the profile in your browser. Its owner may keep the story as a highlight, which has a link of its own.',
+    ],
+  },
+  'account-check': {
+    group: 'youtube',
+    meaning:
+      'Instagram doubts the account whose sign-in Grabmux uses. Grabmux stops then, and does not look for a way around it.',
+    steps: [
+      'Open Instagram in your browser with this account and read what it says.',
+      'Open no more stories with this account for a while.',
+    ],
+  },
   'no-video': {
     group: 'video',
     meaning: 'The post has only photos or text. Grabmux saves videos and their sound.',
@@ -372,7 +389,13 @@ const WITH_MORE_SITES: readonly FailureKind[] = [
   'wrong-password',
 ]
 /** Messages that no published version has yet. Take out what a new version brings. */
-const NOT_YET: readonly FailureKind[] = ['server', 'stuck', 'file-too-large']
+const NOT_YET: readonly FailureKind[] = [
+  'server',
+  'stuck',
+  'file-too-large',
+  'story-ended',
+  'account-check',
+]
 /** The messages that a published version can show. Only they have a page. */
 export const PROBLEMS = (Object.keys(ANSWERS) as FailureKind[]).filter(
   (kind) => (hasMoreSites || !WITH_MORE_SITES.includes(kind)) && !NOT_YET.includes(kind),

@@ -41,26 +41,32 @@ export function ChoicePanel(props: ChoicePanelProps) {
   return (
     <Panel key="all" label={label} onClose={onClose} footer={footer}>
       {head}
-      {isOnlyFiles ? (
-        <OnlyExtras video={video} choices={choices} />
-      ) : (
-        <QualityPicker
-          video={withWishes(video, choices)}
-          choice={quality}
-          onChange={chooseQuality}
-          hasWishes={hasWishes(choices)}
-        />
+      {!video.isPhoto && (
+        <>
+          {isOnlyFiles ? (
+            <OnlyExtras video={video} choices={choices} />
+          ) : (
+            <QualityPicker
+              video={withWishes(video, choices)}
+              choice={quality}
+              onChange={chooseQuality}
+              hasWishes={hasWishes(choices)}
+            />
+          )}
+          {!isOnlyFiles && quality.kind !== 'audio' && problem && <p role="status">{problem}</p>}
+          {notes.map((note) => (
+            <p key={note} role="status">
+              {note}
+            </p>
+          ))}
+        </>
       )}
-      {!isOnlyFiles && quality.kind !== 'audio' && problem && <p role="status">{problem}</p>}
-      {notes.map((note) => (
-        <p key={note} role="status">
-          {note}
-        </p>
-      ))}
       {children}
-      <div className="-mx-3 -mt-1">
-        <LineButton name="Options" value={text} onClick={() => setStep('options')} />
-      </div>
+      {!video.isPhoto && (
+        <div className="-mx-3 -mt-1">
+          <LineButton name="Options" value={text} onClick={() => setStep('options')} />
+        </div>
+      )}
     </Panel>
   )
 }

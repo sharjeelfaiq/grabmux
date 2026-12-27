@@ -1,5 +1,6 @@
 import type { Progress } from '@shared/api'
 import { usualTracks, type SubtitleChoice, type SubtitleTrack } from '@shared/subtitles'
+import { isWithoutStreams } from '@shared/quality'
 import type { JobLog } from '@platform/job-log'
 import { repairedSince, type Programs } from '../engines/programs'
 import { detailsOfPart } from '../video/cut-part'
@@ -60,7 +61,7 @@ export function runJob(
   }
   speedLimit?.lifted.addEventListener('abort', report, { once: true })
   const start = (programs: Programs, earlier?: { workFolder: string }) =>
-    (job.quality.kind === 'files' ? saveFiles : downloadVideo)({
+    (isWithoutStreams(job.quality) ? saveFiles : downloadVideo)({
       ...job,
       ...how,
       ...earlier,
@@ -123,7 +124,7 @@ export function runJob(
     return repaired
   })
   if (job.mergeOnly) tracker.merging()
-  if (job.quality.kind === 'files') tracker.savingFiles()
+  if (isWithoutStreams(job.quality)) tracker.savingFiles()
   const timer = setInterval(report, REPORT_EVERY_MS)
   return { run, stopReports: () => clearInterval(timer) }
 }

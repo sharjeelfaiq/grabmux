@@ -29,7 +29,8 @@ const describe = (details: VideoDetails, usedSession: boolean): Video => ({
   durationSeconds: details.durationSeconds,
   // Pictures of other sites can be shown only by the site itself, so the page asks for a copy.
   thumbnailUrl: siteOf(details.id) === 'youtube' ? details.thumbnailUrl : null,
-  hasPicture: details.formats.some(hasVideo),
+  hasPicture: details.isPhoto === true || details.formats.some(hasVideo),
+  ...(details.isPhoto && { isPhoto: true as const }),
   qualities: listQualities(details),
   isPartlyProtected: details.isPartlyProtected,
   heldBack: details.isHeldBack ? (usedSession ? 'signed-in' : 'signed-out') : null,

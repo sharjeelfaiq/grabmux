@@ -29,12 +29,15 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ],
   [
     'private',
-    /private video|video is private|permission to view this post|registered users who follow this account|protected tweet|limits who can view|Private subreddit/i,
+    /private video|(video|account) is private|permission to view this post|registered users who follow this account|protected tweet|limits who can view|Private subreddit/i,
   ],
   [
     'no-video',
     /There is no video in this post|This file has no format of a video|No video could be found in this post|Unsupported URL: https?:\/\/\S*instagram\.com\/p\//i,
   ],
+  // From engines/read-stories.ts.
+  ['account-check', /wants a check of this account/],
+  ['story-ended', /This story has ended/],
   // Facebook and Instagram often do not say whether a video is gone or only for people signed in.
   [
     'sign-in',
@@ -92,7 +95,8 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ['unavailable', /\[youtube:clip\] .*(Unable to find video ID|NoneType)/],
   ['unavailable', /\[mixcloud\] .*(Track not found|is restricted|play limit)/i],
   ['unavailable', /\[(twitch|kick)\S*\] .*(does not exist|not.found)/i],
-  ['refused', /HTTP Error 403/],
+  // The last one is from save-files.ts.
+  ['refused', /HTTP Error 403|did not send the photo/],
   [
     'extraction',
     /Requested format is not available|Unable to extract|Failed to extract|No video formats found|please report this issue|(unexpected|readable) video details/i,

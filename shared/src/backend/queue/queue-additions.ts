@@ -39,7 +39,10 @@ export class QueueAdditions {
     if (!known) return { ok: false, message: 'Paste the link again.' }
     if (known.details.isLive)
       return { ok: false, message: 'A live stream cannot wait in the queue.' }
-    const qualities = parts?.map((part) => withPart(quality, part)) ?? [quality]
+    const { isPhoto } = known.details
+    const qualities = isPhoto
+      ? [{ kind: 'photo' as const }]
+      : (parts?.map((part) => withPart(quality, part)) ?? [quality])
     const ids = qualities.map((one) => this.queue.add(known.details, one, subtitles))
     for (const id of ids) this.details.keep(id, known)
     void this.options.pictures.save(videoId)

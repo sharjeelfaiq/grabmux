@@ -10,7 +10,9 @@ import { complete, recordable, withLiveNames } from './live-streams'
 import { listBehind, problemOfTrack, withTrackFacts } from './music'
 import { coversOf, pictureOf } from './pictures'
 import { problemOfPost, withPostNames } from './post-names'
-import { photosIn, withStoryNames } from './stories'
+import { postSchema } from './post-schema'
+import { withStoryNames } from './stories'
+import { storyPhoto } from './story-photo'
 import { songIn, type SongFacts } from './song'
 import { withStreamNames } from './streams'
 import { isPostSite, withPostLink } from './social-posts'
@@ -49,7 +51,7 @@ const detailsSchema = z.object({
   upload_date: z.string().nullish().catch(null),
   thumbnail: z.string().nullish(),
   thumbnails: z
-    .array(z.object({ url: z.string(), width: z.number().nullish() }))
+    .array(z.object({ url: z.string(), width: z.number().nullish(), height: z.number().nullish() }))
     .nullish()
     .catch(null),
   live_status: z.string().nullish(),
@@ -63,6 +65,8 @@ const detailsSchema = z.object({
   automatic_captions: subtitlesSchema,
   /** From engines/clips.ts. */
   grabmux_clip: z.object({ id: z.string(), start: z.number(), end: z.number() }).nullish(),
+  /** From engines/say-public.ts. */
+  grabmux_photo: z.literal(true).nullish(),
 })
 
 export interface VideoDetails {
@@ -92,6 +96,8 @@ export interface VideoDetails {
   song?: SongFacts
   /** It is a stream that is still running. */
   isLive?: true
+  /** It is a photo of a story. coverUrls has its address, and it has no formats. */
+  isPhoto?: true
   /** The link was that of a clip, which is this part of this video. */
   clip?: { id: string; start: number; end: number }
 }
@@ -149,20 +155,6 @@ const RESTRICTED: Partial<Record<string, NotSupportedReason>> = {
   premium_only: 'purchase',
 }
 
-const postSchema = z.object({
-  _type: z.literal('playlist'),
-  id: z.string(),
-  availability: z.string().nullish(),
-  playlist_count: z.number().nullish().catch(null),
-  entries: z.array(
-    z
-      .object({ formats: z.array(z.unknown()).min(1) })
-      .loose()
-      .nullable()
-      .catch(null),
-  ),
-})
-
 /**
  * Reads the JSON that yt-dlp prints for one video, or for a post. A video of a site that nobody tested
  * is named by its link.
@@ -174,7 +166,7 @@ export function parseDetails(json: string, site: Site = 'youtube', name = ''): D
   } catch {
     return { status: 'failed', output: 'yt-dlp did not return readable video details.' }
   }
-  // A single story that is a photo.
+  // A single story that is neither a video nor a photo.
   if (value === null && site === 'instagram') return { status: 'not-supported', reason: 'no-video' }
   const list = isKnown(site) ? isMusic(site) && listBehind(value) : knownBehind(value)
   if (list) return { status: 'not-supported', reason: 'elsewhere', list }
@@ -183,7 +175,7 @@ export function parseDetails(json: string, site: Site = 'youtube', name = ''): D
   const named = isKnown(site) ? withOwnNames(value, site) : withPageName(value, name)
   const post = postSchema.safeParse(named)
   return post.success
-    ? parsePost(post.data, site, photosIn(named))
+    ? parsePost(post.data, site)
     : parseVideo(named, named === value ? json : undefined, site)
 }
 
@@ -201,7 +193,6 @@ function withOwnNames(value: unknown, site: Site): unknown {
 function parsePost(
   { id, entries, availability, playlist_count: all }: z.infer<typeof postSchema>,
   site: Site,
-  otherPhotos: number,
 ): DetailsResult {
   if (availability === 'private') return { status: 'not-supported', reason: 'private' }
   const isPublic = availability === 'public'
@@ -217,7 +208,7 @@ function parsePost(
   const [first] = videos
   if (!first) return read[0]!
   // What is empty on a page of another site can be anything.
-  const photos = isKnown(site) ? entries.length - count + otherPhotos : 0
+  const photos = isKnown(site) ? entries.length - count : 0
   if (videos.length === 1 && photos === 0) return { ...first, isPublic }
   const hasMore = !isKnown(site) && (all ?? 0) > entries.length
   return {
@@ -250,6 +241,8 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
   if (!isKnown(site) && (video.age_limit ?? 0) >= 18) {
     return { status: 'not-supported', reason: 'age-check' }
   }
+
+  if (video.grabmux_photo) return storyPhoto(value as object, video, site)
 
   if (video.live_status === 'is_upcoming') return { status: 'not-supported', reason: 'upcoming' }
 

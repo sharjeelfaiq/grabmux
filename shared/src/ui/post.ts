@@ -2,9 +2,21 @@ import type { Post, Video } from '@shared/api'
 import { countVideos } from '@shared/count-videos'
 import { isStory, isUntested, partOf } from '@shared/sites'
 
+/** Like "3 videos and 1 photo". Only a story has photos that are saved. */
+export function countItems(items: readonly Pick<Video, 'isPhoto'>[]): string {
+  const photos = items.filter(({ isPhoto }) => isPhoto).length
+  const videos = items.length - photos
+  return [
+    (videos > 0 || photos === 0) && countVideos(videos),
+    photos > 0 && (photos === 1 ? '1 photo' : `${photos} photos`),
+  ]
+    .filter((text) => text !== false)
+    .join(' and ')
+}
+
 /** Above the list of the videos in a post. */
 export const postTitle = ({ videos }: Post): string =>
-  `${countVideos(videos.length)} ${isPage(videos) ? 'on' : 'in'} this ${nameOf(videos)}`
+  `${countItems(videos)} ${isPage(videos) ? 'on' : 'in'} this ${nameOf(videos)}`
 
 const isPage = ([first]: Video[]): boolean => first !== undefined && isUntested(first.id)
 function nameOf(videos: Video[]): string {
@@ -26,16 +38,21 @@ export const restText = ({ photos, videos, hasMore }: Post): string | null =>
 const sum = (sizes: (number | null | undefined)[]): number | null =>
   sizes.reduce<number | null>((all, size) => (all === null || size == null ? null : all + size), 0)
 
-/** The videos of a post get one quality together, so the choices show the size of all of them. */
-export function asOne(videos: readonly Video[]): Video {
+/**
+ * The videos of a post get one quality together, so the choices show the size of all of them. Photos
+ * have no quality, so they count only when there is nothing else.
+ */
+export function asOne(all: readonly Video[]): Video {
+  const moving = all.filter(({ isPhoto }) => !isPhoto)
+  const videos = moving.length > 0 ? moving : all.slice(0, 1)
   const [first] = videos as [Video, ...Video[]]
   if (videos.length === 1) return first
   // These can be chosen only for one video.
   const base = { ...first, chapters: [] }
   delete base.versions
   delete base.sounds
-  const all = videos.flatMap(({ qualities }) => qualities)
-  const resolutions = [...new Set(all.map(({ resolution }) => resolution))].sort((a, b) => b - a)
+  const sizes = videos.flatMap(({ qualities }) => qualities)
+  const resolutions = [...new Set(sizes.map(({ resolution }) => resolution))].sort((a, b) => b - a)
   const sound = (of: (video: Video) => Video['audio']) => {
     const sounds = videos.map(of)
     return sounds.includes(null)
@@ -50,7 +67,7 @@ export function asOne(videos: readonly Video[]): Video {
     isPartlyProtected: videos.some(({ isPartlyProtected }) => isPartlyProtected),
     qualities: resolutions.map((resolution) => ({
       resolution,
-      label: all.find((one) => one.resolution === resolution)!.label,
+      label: sizes.find((one) => one.resolution === resolution)!.label,
       // A video without this one is saved with its next lower one.
       estimatedBytes: sum(
         videos.map(

@@ -144,6 +144,30 @@ describe('what the page of the video says', () => {
   })
 })
 
+describe('a photo of a story', () => {
+  const photo = (name: string, getPicture: () => Promise<Picture | null>) => {
+    const wanted = request(name, getPicture, { kind: 'photo' })
+    return { ...wanted, video: { ...wanted.video, isPhoto: true as const } }
+  }
+
+  it.each([
+    ['jpeg', 'jpg'],
+    ['webp', 'webp'],
+  ] as const)('is saved exactly as the site sends it: %s', async (type, ending) => {
+    const wanted = photo(`photo-${type}`, of(type))
+    const file = join(wanted.saveFolder, `${NAME}.${ending}`)
+    expect(await saveFiles(wanted).result).toEqual({ status: 'saved', file, notes: [] })
+    expect(readFileSync(file).equals(pictures.get(type)!.bytes)).toBe(true)
+    expect(readdirSync(wanted.saveFolder)).toHaveLength(1)
+  })
+
+  it('says that the site refused it when it does not come', async () => {
+    const result = await saveFiles(photo('photo-none', () => Promise.resolve(null))).result
+    if (result.status !== 'failed') throw new Error(JSON.stringify(result))
+    expect(await failureKind(result)).toBe('refused')
+  })
+})
+
 describe('the preview picture without the video', () => {
   const alone = { kind: 'files', extras: ['picture'] } satisfies QualityChoice
 

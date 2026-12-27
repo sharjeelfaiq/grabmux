@@ -1,6 +1,6 @@
-interface Pictures {
+export interface Pictures {
   thumbnail?: string | null
-  thumbnails?: { url: string; width?: number | null }[] | null
+  thumbnails?: { url: string; width?: number | null; height?: number | null }[] | null
 }
 
 /** Wide enough for the lists. */

@@ -1,7 +1,7 @@
 import type { SponsorReply, StartReply } from '@shared/api'
 import { checkSaveFolder, takesLargeFiles, workBase } from '@platform/saving'
 import { timeText } from '@shared/time-text'
-import type { QualityChoice } from '@shared/quality'
+import { isWithoutStreams, type QualityChoice } from '@shared/quality'
 import type { SponsorWish } from '@shared/sponsors'
 import type { BackendOptions } from '../options'
 import type { KnownVideo } from '../reading/readings'
@@ -38,12 +38,13 @@ type Prepared =
 export async function prepareJob(
   options: JobOptions,
   { details, infoJson }: KnownVideo,
-  { quality, subtitles, place, folder }: DownloadChoice,
+  { quality: wanted, subtitles, place, folder }: DownloadChoice,
 ): Promise<Prepared> {
+  const quality = details.isPhoto ? { kind: 'photo' as const } : wanted
   const { programs, settings: store, unfinished, ownFolders, sponsorBlock } = options
   const { part } = quality
   const { durationSeconds, isLive } = details
-  if (quality.kind === 'files')
+  if (isWithoutStreams(quality))
     return prepareFiles(options, { details, infoJson }, { quality, subtitles, place, folder })
   if (part && durationSeconds !== null && part.start >= durationSeconds) {
     const message = `This video ends at ${timeText(durationSeconds)}, before the part that you chose.`
@@ -162,10 +163,14 @@ export function coverOf(
 }
 
 const extrasOf = (
-  { extras: kinds }: QualityChoice,
+  { kind, extras }: QualityChoice,
   { details, infoJson }: Pick<KnownVideo, 'details' | 'infoJson'>,
   getPicture: GetPicture,
-): Job['extras'] => kinds && { kinds, getPicture, getFacts: () => factsOf(details, infoJson) }
+): Job['extras'] => {
+  // A photo is fetched like the picture of a video.
+  const kinds = kind === 'photo' ? (['picture'] as const) : extras
+  return kinds && { kinds, getPicture, getFacts: () => factsOf(details, infoJson) }
+}
 
 /** Without the video, a job needs little of the rest. */
 async function prepareFiles(

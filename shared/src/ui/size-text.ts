@@ -20,6 +20,7 @@ export function estimatedBytes(video: Video, choice: QualityChoice): number | nu
       return qualities.find(({ resolution }) => resolution === used)?.estimatedBytes
     }
     case 'files':
+    case 'photo':
       return null
     case 'compatible':
       return compatible?.estimatedBytes

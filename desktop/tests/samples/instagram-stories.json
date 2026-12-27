@@ -5,7 +5,6 @@
     "title": "Best kites",
     "extractor_key": "InstagramStory",
     "webpage_url": "https://www.instagram.com/stories/highlights/18090946048123978/",
-    "grabmux_photos": 1,
     "entries": [
       {
         "id": "DGN6XQ9TL0B",
@@ -43,6 +42,35 @@
             "height": 1280
           }
         ]
+      },
+      {
+        "id": "DGN6XQ9TL0C",
+        "title": "Photo by kites",
+        "extractor_key": "InstagramStory",
+        "webpage_url": "https://www.instagram.com/stories/highlights/18090946048123978/",
+        "availability": "public",
+        "channel": "kites",
+        "uploader": "Kites",
+        "timestamp": 1700000000,
+        "thumbnail": "https://scontent.example-cdn.com/story2.jpg",
+        "thumbnails": [
+          {
+            "url": "https://scontent.example-cdn.com/story2-small.jpg",
+            "width": 320,
+            "height": 568,
+            "id": "0",
+            "resolution": "320x568"
+          },
+          {
+            "url": "https://scontent.example-cdn.com/story2.jpg",
+            "width": 1080,
+            "height": 1920,
+            "id": "1",
+            "resolution": "1080x1920"
+          }
+        ],
+        "grabmux_photo": true,
+        "formats": []
       },
       {
         "id": "DGN6XQ9TL0D",
@@ -88,7 +116,6 @@
     "title": "Story by kites",
     "extractor_key": "InstagramStory",
     "webpage_url": "https://www.instagram.com/stories/kites/",
-    "grabmux_photos": 1,
     "entries": [
       {
         "id": "DGN6XQ9TL0B",
@@ -126,6 +153,35 @@
             "height": 1280
           }
         ]
+      },
+      {
+        "id": "DGN6XQ9TL0C",
+        "title": "Photo by kites",
+        "extractor_key": "InstagramStory",
+        "webpage_url": "https://www.instagram.com/stories/kites/",
+        "availability": "public",
+        "channel": "kites",
+        "uploader": "Kites",
+        "timestamp": 1700000000,
+        "thumbnail": "https://scontent.example-cdn.com/story2.jpg",
+        "thumbnails": [
+          {
+            "url": "https://scontent.example-cdn.com/story2-small.jpg",
+            "width": 320,
+            "height": 568,
+            "id": "0",
+            "resolution": "320x568"
+          },
+          {
+            "url": "https://scontent.example-cdn.com/story2.jpg",
+            "width": 1080,
+            "height": 1920,
+            "id": "1",
+            "resolution": "1080x1920"
+          }
+        ],
+        "grabmux_photo": true,
+        "formats": []
       },
       {
         "id": "DGN6XQ9TL0D",
@@ -173,7 +229,6 @@
     "extractor_key": "InstagramStory",
     "webpage_url": "https://www.instagram.com/stories/kites/3570766765028588803/",
     "availability": "public",
-    "grabmux_photos": 1,
     "channel": "kites",
     "uploader": "Kites",
     "timestamp": 1700000000,
@@ -211,7 +266,6 @@
     "title": "Story by kites",
     "extractor_key": "InstagramStory",
     "webpage_url": "https://www.instagram.com/stories/kites/",
-    "grabmux_photos": 0,
     "entries": [
       {
         "id": "DGN6XQ9TL0B",
@@ -252,12 +306,70 @@
       }
     ]
   },
-  "empty": {
+  "only photos": {
     "_type": "playlist",
     "title": "Story by kites",
     "extractor_key": "InstagramStory",
     "webpage_url": "https://www.instagram.com/stories/kites/",
-    "grabmux_photos": 1,
-    "entries": []
+    "entries": [
+      {
+        "id": "DGN6XQ9TL0C",
+        "title": "Photo by kites",
+        "extractor_key": "InstagramStory",
+        "webpage_url": "https://www.instagram.com/stories/kites/",
+        "availability": "public",
+        "channel": "kites",
+        "uploader": "Kites",
+        "timestamp": 1700000000,
+        "thumbnail": "https://scontent.example-cdn.com/story2.jpg",
+        "thumbnails": [
+          {
+            "url": "https://scontent.example-cdn.com/story2-small.jpg",
+            "width": 320,
+            "height": 568,
+            "id": "0",
+            "resolution": "320x568"
+          },
+          {
+            "url": "https://scontent.example-cdn.com/story2.jpg",
+            "width": 1080,
+            "height": 1920,
+            "id": "1",
+            "resolution": "1080x1920"
+          }
+        ],
+        "grabmux_photo": true,
+        "formats": []
+      }
+    ]
+  },
+  "one photo": {
+    "id": "DGN6XQ9TL0C",
+    "title": "Photo by kites",
+    "extractor_key": "InstagramStory",
+    "webpage_url": "https://www.instagram.com/stories/kites/3570766765028588802/",
+    "availability": "public",
+    "channel": "kites",
+    "uploader": "Kites",
+    "timestamp": 1700000000,
+    "thumbnail": "https://scontent.example-cdn.com/story2.jpg",
+    "thumbnails": [
+      {
+        "url": "https://scontent.example-cdn.com/story2-small.jpg",
+        "width": 320,
+        "height": 568,
+        "id": "0",
+        "resolution": "320x568"
+      },
+      {
+        "url": "https://scontent.example-cdn.com/story2.jpg",
+        "width": 1080,
+        "height": 1920,
+        "id": "1",
+        "resolution": "1080x1920"
+      }
+    ],
+    "grabmux_photo": true,
+    "formats": []
   }
 }
