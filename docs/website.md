@@ -58,6 +58,9 @@ For the day of the last change, it compares the words of each page with the page
 moment: if they are the same, the day stays, and if not, it is today. The legal pages name their day
 themselves. If the website does not answer, the day is left out and the build goes on.
 
+From the same pages, the build writes `llms.txt`, a short list for AI tools with the title and the
+description of each main page (GM-416). Google ignores such files, and nobody knows how many others read it.
+
 ## Open in Grabmux
 
 The field on the home page hands a link to the app on the same device.
