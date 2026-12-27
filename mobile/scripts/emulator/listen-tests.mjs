@@ -2,6 +2,7 @@
 // has it, and a call pauses it. The two sounds are silent ones of tests/device/talks.ts.
 import {
   adb,
+  api,
   check,
   find,
   goHome,
@@ -22,7 +23,9 @@ import { isPlaying, isSilent, plays } from './playing.mjs'
 const lockScreen = () => shell('dumpsys media_session')
 const hasOnLockScreen = (title) =>
   until(() => lockScreen().includes(`description=${title}`), `${title} on the lock screen`, 30)
-const media = (what) => shell(`cmd media_session dispatch ${what}`)
+/** The buttons of the lock screen and of headphones. Android 10 has another command for them. */
+const media = (what) =>
+  shell(api < 30 ? `media dispatch ${what}` : `cmd media_session dispatch ${what}`)
 
 test('plays saved sound, with a line at the bottom and a large view', async () => {
   await restart('/talks')
@@ -52,7 +55,6 @@ test('goes on with the screen off and behind other apps, from one to the next', 
     // The first one lasts twelve seconds. The page sleeps meanwhile, so the player has to go on by itself.
     await hasOnLockScreen('Long talk')
     await plays()
-    // The buttons of the lock screen and of headphones.
     media('pause')
     await isSilent()
     media('previous')
@@ -93,8 +95,12 @@ test('leaves out a file that is gone, and says so', async () => {
   shell("rm '/sdcard/Download/Grabmux/Short note.wav'")
   await touch('Show player: Long talk')
   await touch('The one before')
-  await until(() => find(/^Left out, because .*: Short note$/), 'a note about the file', 20)
   await hasOnLockScreen('Long talk')
+  await plays()
+  // Android 10 describes no screen on which the time goes on.
+  media('pause')
+  await isSilent()
+  await until(() => find(/^Left out, because .*: Short note$/), 'a note about the file', 20)
   picture('listen-left-out')
   await touch('Close')
   await touch('Stop listening')
