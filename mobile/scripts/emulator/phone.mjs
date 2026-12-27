@@ -112,6 +112,13 @@ export async function touch(wanted, seconds) {
   press(box)
   await sleep(600)
 }
+/** A field to write in. The words above it can be the same, and a touch on them does nothing. */
+export async function touchField(name) {
+  const isIt = ({ words, type }) => type === 'android.widget.EditText' && words.includes(name)
+  await until(() => look().some(isIt), `the field ${name}`, 30)
+  press(look().find(isIt).box)
+  await sleep(600)
+}
 /** Scrolls down until it is there. */
 export async function scrollTo(wanted) {
   // Also when only its edge can be seen.
