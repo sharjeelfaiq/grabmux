@@ -60,6 +60,9 @@ class GrabmuxEngineModule : Module() {
       QueueAlarm.onReminder = { sendEvent("onReminder") }
     }
 
+    // Work that began behind another app could not be handed over then.
+    OnActivityEntersForeground { if (WorkService.isWanted) TransferJob.offer(context) }
+
     // Programs
     AsyncFunction("prepare") Coroutine { repair: Boolean -> inBackground { engine.prepare(repair) } }
     AsyncFunction("start") Coroutine { id: Int, program: String, args: List<String>, folder: String?, extra: Map<String, String> ->

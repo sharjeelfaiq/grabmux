@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+  <!-- Long downloads on Android 14 and newer. Android grants it without asking. -->
+  <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
+  <!-- A chosen time and a reminder still count after the phone was restarted. -->
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <!-- Saved sound that goes on behind other apps. -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -32,8 +36,20 @@
         <action android:name="androidx.media3.session.MediaSessionService" />
       </intent-filter>
     </service>
+    <service
+      android:name=".TransferJob"
+      android:exported="false"
+      android:permission="android.permission.BIND_JOB_SERVICE" />
     <receiver
       android:name=".AlarmReceiver"
       android:exported="false" />
+    <receiver
+      android:name=".RestartReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
   </application>
 </manifest>

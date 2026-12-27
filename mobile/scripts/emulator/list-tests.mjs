@@ -75,9 +75,15 @@ test('saves a playlist into its own folder, with a number', async () => {
 
 test('waits when Android ends the work of this day, and goes on when it is opened', async () => {
   if (api < 35) return 'This Android has no such limit'
+  // Work that an alarm began has the limit, and so has all work if the user forbids long transfers.
+  const mayTransfer = (is) =>
+    shell(`appops set ${APP} RUN_USER_INITIATED_JOBS ${is ? 'default' : 'deny'}`)
+  mayTransfer(false)
   const limit = 'activity_manager data_sync_fgs_timeout_duration'
   await showList()
   await control('slow=300')
+  // Otherwise Google's services bring back the usual six hours whenever they look for settings.
+  shell('device_config set_sync_disabled_for_tests until_reboot')
   shell(`device_config put ${limit} 15000`)
   try {
     await touch('All')
@@ -89,6 +95,8 @@ test('waits when Android ends the work of this day, and goes on when it is opene
     picture('time-is-over')
   } finally {
     shell(`device_config delete ${limit}`)
+    shell('device_config set_sync_disabled_for_tests none')
+    mayTransfer(true)
   }
   await control('')
   open()

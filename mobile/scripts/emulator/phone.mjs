@@ -159,7 +159,16 @@ export async function heard(count) {
     })
   }
 }
-export const isWorking = () => /isForeground=true/.test(shell(`dumpsys activity services ${APP}`))
+/** Android 14 and newer: a kind of work without a limit of hours. */
+export const hasTransferJob = () =>
+  /ServiceRecord\{[^}]*TransferJob/.test(shell(`dumpsys activity services ${APP}`))
+export const isWorking = () =>
+  /isForeground=true/.test(shell(`dumpsys activity services ${APP}`)) || hasTransferJob()
+/** The alarms that Android will ring for the app. */
+export const alarms = () =>
+  shell('dumpsys alarm')
+    .split('\n')
+    .filter((line) => /#\d+: Alarm\{/.test(line) && line.includes(`${APP}}`)).length
 
 const tests = []
 export const test = (name, run) => tests.push({ name, run })

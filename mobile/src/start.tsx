@@ -14,7 +14,7 @@ function chooseWords(): void {
   words.deletedFile = 'It is deleted from this phone, and you cannot bring it back.'
   words.deletedFiles = 'They are deleted from this phone, and you cannot bring them back.'
   words.whileRecording =
-    ' You can use other apps meanwhile, but newer versions of Android allow that for only about six hours a day. Keep Grabmux on the screen for a longer recording.'
+    ' You can use other apps meanwhile. Android can end very long work behind other apps, and then what was recorded is kept.'
   words.systemProxy = 'Same as the phone'
   words.untilStart =
     'You can close Grabmux until then. Android lets apps work in the background for about 6 hours a day, so a long queue can stop before its end.'
@@ -22,8 +22,7 @@ function chooseWords(): void {
     'You can close Grabmux until then, and a notification shows that it waits. Android may still end it, or stop work in the background after about 6 hours a day.'
   words.untilFollowed =
     'Grabmux can be closed then. Android decides when an app may work in the background, so a look can come late.'
-  words.whyMissed =
-    'Android did not let Grabmux start by itself, or the phone was switched off or restarted.'
+  words.whyMissed = 'Android did not let Grabmux start by itself, or the phone was switched off.'
   words.otherConnection = 'switch between Wi-Fi and mobile data. Mobile data can cost money.'
   words.untilReminder = 'You can close Grabmux until then.'
   words.updateReady = '. Android asks you before it installs it.'

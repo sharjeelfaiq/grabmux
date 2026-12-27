@@ -13,6 +13,7 @@ import {
   freezePrograms,
   goHome,
   heard,
+  hasTransferJob,
   isWorking,
   look,
   notices,
@@ -84,6 +85,8 @@ test('goes on behind other apps with the screen off, and tells when it ends', as
   shell('input keyevent KEYCODE_SLEEP')
   await sleep(4000)
   check(isWorking(), 'The service has ended behind other apps')
+  // Without it, a long download would end after six hours.
+  if (api >= 34) check(hasTransferJob(), 'Android has not taken it over as a transfer')
   check(/Local: clip/.test(notices()), 'There is no notification with the progress')
   const end = Date.now() + 120_000
   while (saved().length === before && Date.now() < end) await sleep(1000)
