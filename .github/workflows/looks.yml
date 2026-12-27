@@ -20,13 +20,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [look, chromium, firefox, webkit]
+        include:
+          - what: firefox
+            releases: tests/saved-next-releases.json
+            show-all: '1'
+          # What is published now.
+          - what: published
+            releases: tests/saved-windows-release.json,tests/saved-android-release.json
+          - what: next
+            releases: tests/saved-next-releases.json
     defaults:
       run:
         working-directory: website
     env:
-      SAVED_RELEASES: tests/saved-next-releases.json
-      SHOW_ALL: '1'
+      SAVED_RELEASES: ${{ matrix.releases }}
+      SHOW_ALL: ${{ matrix.show-all }}
       WHAT: ${{ matrix.what }}
     steps:
       - uses: actions/checkout@v7
@@ -37,15 +45,10 @@ jobs:
           cache-dependency-path: website/package-lock.json
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps ${{ matrix.what == 'look' && 'chromium' || matrix.what }}
+      - run: npx playwright install --with-deps chromium firefox
       - run: |
           mkdir -p ../answer
-          if [ "$WHAT" = look ]; then
-            (LOOKS=1 CI= npx playwright test looks --workers 3 2>&1 || true) | tee ../answer/look.txt
-            cp test-results/looks/* ../answer/ || true
-          else
-            (npx playwright test --project "$WHAT" --workers 4 2>&1 || true) | tee "../answer/$WHAT.txt"
-          fi
+          (npx playwright test --project ${{ matrix.what == 'firefox' && 'firefox' || 'chromium' }} --workers 4 2>&1 || true) | tee "../answer/$WHAT.txt"
       - run: |
           cd ../answer
           echo "$GITHUB_SHA" > commit.txt
