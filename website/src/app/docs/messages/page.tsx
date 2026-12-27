@@ -20,7 +20,9 @@ export default function MessagesPage() {
     <DocsPage {...PAGE} headings={groups.map((group) => GROUPS[group])}>
       <article>
         <h1>{PAGE.heading}</h1>
-        <p className="lead">Look for the title that Grabmux shows. The page behind it says what to do.</p>
+        <p className="lead">
+          Look for the title that Grabmux shows. The page behind it says what to do.
+        </p>
         {groups.map((group) => (
           <section key={group}>
             <h2 id={placeName(GROUPS[group])}>{GROUPS[group]}</h2>

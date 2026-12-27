@@ -1,210 +1,278 @@
-import { BothApps } from '@/components/both-apps'
-import { DownloadButtons } from '@/components/download-buttons'
-import { Hero } from '@/components/hero'
-import { JoiningLines, LinesFromAbove } from '@/components/joining-lines'
+import { Fragment, type ReactNode } from 'react'
+import { formatBytes } from '@app/format-bytes'
+import { SITES } from '@app/sites'
+import { DownloadCount } from '@/components/download-count'
+import { OpenField } from '@/components/open-field'
 import { Page } from '@/components/page'
-import { Bullets, Row, Rows, TextLink } from '@/components/parts'
-import { SiteTiles } from '@/components/site-tiles'
-import { Tour } from '@/components/tour'
+import { TextLink } from '@/components/parts'
+import { ScreenPicture } from '@/components/shot'
+import { Story } from '@/components/story'
+import { ThreeSteps } from '@/components/three-steps'
+import { WhatItSaves } from '@/components/what-it-saves'
 import {
   android,
   DESCRIPTION,
-  hasMoreSites,
-  hasSites,
-  isAndroidAhead,
+  forNow,
+  has,
   isPcAhead,
-  ONLY_PC,
+  newest,
   pageMetadata,
   PROJECT,
   shownSites,
   systems,
 } from '@/lib/site'
-
-const device = android ? 'PC or phone' : 'PC'
+import './home.css'
 
 const PAGE = {
   path: '/',
-  title: `Grabmux: save ${hasSites ? 'public' : 'your YouTube'} videos on ${systems}`,
+  title: `Grabmux: save public videos on ${systems}`,
   description: DESCRIPTION,
 }
 export const metadata = pageMetadata(PAGE)
 
-const WIDTH = 'mx-auto max-w-[1180px] px-5'
+/** Both apps with what was saved, and the way to the guides. */
+function Kept() {
+  return (
+    <section className="kept wrap">
+      <h2>Then watch, listen and sort</h2>
+      <div className="both">
+        <div className="win pc">
+          <ScreenPicture
+            app="pc"
+            screen="saved"
+            alt="Saved videos in Grabmux on a PC, with the newest one large and the others beside it"
+          />
+        </div>
+        <div className="win phone">
+          <ScreenPicture
+            app="phone"
+            screen="listen"
+            alt="Grabmux on a phone while it plays only the sound of a saved video, with speed and a time to stop by itself"
+          />
+        </div>
+      </div>
+      <div className="said">
+        <p>
+          Everything you saved is in Grabmux, with the newest video first. Press a picture to{' '}
+          <TextLink href="/docs/watch">watch it</TextLink>, or{' '}
+          <TextLink href="/docs/listen">listen with the screen off</TextLink>.{forNow('watch')}
+        </p>
+        <p>
+          <TextLink href="/docs/collections">Sort the videos into collections</TextLink>, and{' '}
+          <TextLink href="/docs/send-between-phone-and-pc">
+            send them between your phone and PC
+          </TextLink>{' '}
+          without a cloud.
+        </p>
+      </div>
+    </section>
+  )
+}
+
+function Sites() {
+  return (
+    <section className="sites wrap">
+      <h2>It works with {shownSites.length} sites</h2>
+      <p className="names">
+        {shownSites.map((site, place) => (
+          <Fragment key={site}>
+            {place > 0 && (place === shownSites.length - 1 ? ' and ' : ', ')}
+            <a href={`/sites#${site}`}>{SITES[site]}</a>
+          </Fragment>
+        ))}
+      </p>
+      <p className="fine">
+        Press a name to see what works there. Grabmux does not belong to any of these sites, and
+        none has approved it.
+        {isPcAhead && ' On a phone, it knows the first four for now.'}
+      </p>
+    </section>
+  )
+}
+
+/** The same Windows app, used by typing a command or through an AI app. */
+function WithoutWindow() {
+  return (
+    <section className="without">
+      <div className="wrap">
+        <h2>On a PC, also without the window</h2>
+        <div className="two">
+          <div>
+            <h3>In a terminal</h3>
+            <p className="soft">One command saves one video and prints where the file is.</p>
+            <pre className="shell" tabIndex={0}>
+              <code>
+                {'> '}
+                <mark>grabmux &quot;https://www.youtube.com/watch?v=sample_0001&quot;</mark>
+                {'\n'}
+                <span className="out">Building the Webb telescope</span>
+                {'\nD:\\Videos\\Building the Webb telescope.mp4'}
+              </code>
+            </pre>
+            <a className="more" href="/docs/save-from-a-terminal">
+              Use the terminal
+            </a>
+          </div>
+          <div>
+            <h3>From an AI app</h3>
+            <p className="soft">
+              Claude and other apps that speak MCP can save a video for you, if you allow it.
+            </p>
+            <div className="talk">
+              <p className="me">Save this video for me: youtube.com/watch?v=sample_0001</p>
+              <p>“Building the Webb telescope” is saved. The file is in D:\Videos.</p>
+            </div>
+            <a className="more" href="/docs/set-up-claude">
+              Set up Claude
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+const QUESTIONS: { question: string; answer: ReactNode }[] = [
+  {
+    question: 'Which videos may I save?',
+    answer: (
+      <>
+        <p>
+          Your own, those with a free licence, and those whose owner said yes. That everyone can
+          watch a video is not a permission.
+        </p>
+        <p>
+          Grabmux leaves private, members-only, purchased and copy-protected videos alone.{' '}
+          <TextLink href="/docs/videos-you-may-save">Read more</TextLink>
+        </p>
+      </>
+    ),
+  },
+  {
+    question: 'Is it really free?',
+    answer: (
+      <p>
+        Yes, on Windows and on Android. There is no paid version and no test period, and no function
+        costs extra.
+      </p>
+    ),
+  },
+  {
+    question: 'Why does Windows warn me about the installer?',
+    answer: (
+      <p>
+        It is not signed, so Windows does not know who made it. The guide shows how to check that
+        your file is the one that was published.{' '}
+        <TextLink href="/docs/install-on-windows">Install on Windows</TextLink>
+      </p>
+    ),
+  },
+  {
+    question: 'What does Grabmux know about me?',
+    answer: (
+      <p>
+        We get nothing. Grabmux has no server, no account and no telemetry. Your settings, queue and
+        history stay on your PC or phone.{' '}
+        <TextLink href="/privacy">What it contacts, and why</TextLink>
+      </p>
+    ),
+  },
+  {
+    question: 'Why does YouTube ask whether I am a bot?',
+    answer: (
+      <p>
+        YouTube decides this on its own servers. Grabmux cannot prevent it, and on some connections
+        it can stop every video. <TextLink href="/help/bot-check">What you can do then</TextLink>
+      </p>
+    ),
+  },
+  {
+    question: 'How reliable is it?',
+    answer: (
+      <p>
+        We test it with a list of real videos and publish what comes out, good or bad.{' '}
+        <TextLink href="/reliability">See the test results</TextLink>
+      </p>
+    ),
+  },
+  {
+    question: 'Is there a version for iPhones or Macs?',
+    answer: (
+      <p>
+        No. Grabmux runs on 64-bit Windows 11, and on phones and tablets with Android 10 or newer.{' '}
+        <TextLink href="/docs/pc-and-phone">What differs between the two</TextLink>
+      </p>
+    ),
+  },
+  {
+    question: 'Can I read the source code?',
+    answer: (
+      <p>
+        Yes. Grabmux is free software under the GNU General Public License. Anyone can{' '}
+        <TextLink href={PROJECT}>read its source code</TextLink>, check what it does and change it.
+      </p>
+    ),
+  },
+]
+
+const Questions = () => (
+  <section className="asks wrap">
+    <h2>Common questions</h2>
+    <div>
+      {QUESTIONS.map(({ question, answer }) => (
+        <details key={question} className="fold">
+          <summary>
+            <h3>{question}</h3>
+          </summary>
+          <div>{answer}</div>
+        </details>
+      ))}
+    </div>
+  </section>
+)
+
+function End() {
+  return (
+    <section className="end">
+      <div className="wrap two">
+        <div>
+          <h2>Get Grabmux for both</h2>
+          <div className="btns">
+            <a className="on-yellow" href="/download">
+              For Windows
+            </a>
+            <a className="on-yellow" href="/download#android">
+              For Android
+            </a>
+          </div>
+          <p className="fine">
+            Windows: version {newest.version}, {formatBytes(newest.bytes)}, for 64-bit Windows 11.
+            Android: version {android.version}, {formatBytes(android.bytes)}, for Android 10 or
+            newer.
+          </p>
+          <p className="fine">
+            <strong>Download only videos you own or have permission to save.</strong> YouTube’s
+            terms generally prohibit downloading without permission, and copyright still applies.
+          </p>
+          <DownloadCount />
+        </div>
+        <OpenField systems={systems} />
+      </div>
+    </section>
+  )
+}
 
 export default function HomePage() {
   return (
-    <Page {...PAGE}>
-      <Hero />
-
-      <section className="bg-muted">
-        <div className={`${WIDTH} py-16 lg:py-24`}>
-          <h2 className="mb-10 title-part">Three steps, and you see each one</h2>
-          <Tour />
-        </div>
-      </section>
-
-      {android && <BothApps app={android} />}
-
-      <section className="bg-muted">
-        <div className={`${WIDTH} py-16 lg:py-24`}>
-          <div className="mb-12 grid gap-x-14 gap-y-5 lg:grid-cols-2 lg:items-end">
-            <h2 className="title-part">Picture and sound become one file</h2>
-            <p>
-              {hasSites ? 'YouTube and many other sites keep their' : 'YouTube keeps its'} best
-              picture and {hasSites ? 'their' : 'its'} best sound apart. Grabmux downloads both,
-              joins them and converts nothing, so the file holds exactly what the site sent. Then it
-              checks the file for picture, sound and length before it tells you that it is saved.
-            </p>
-          </div>
-          <JoiningLines />
-        </div>
-      </section>
-
-      <div className={`${WIDTH} grid gap-x-14 gap-y-16 py-16 lg:grid-cols-2 lg:py-24`}>
-        <section>
-          <h2 className="mb-8 title-part">What it saves</h2>
-          <Rows>
-            <Row isNarrow level={3} name="The best quality, or the one you pick">
-              <p>
-                As MP4 or MKV. If a player cannot open the file, choose “Plays anywhere” to get an
-                MP4 that most players can open.
-              </p>
-            </Row>
-            <Row isNarrow level={3} name="Only the sound">
-              <p>
-                In its original format or as M4A. Neither is converted.
-                {hasSites && ' You can also have it converted to MP3.'}
-                {isAndroidAhead && ' The Android app can also convert it to MP3.'}
-              </p>
-            </Row>
-            <Row isNarrow level={3} name="Subtitles">
-              <p>In the languages you choose, beside the video or inside it.</p>
-            </Row>
-            {hasSites && (
-              <>
-                <Row isNarrow level={3} name="Playlists and channels">
-                  <p>
-                    Choose the videos you want. They get a folder of their own, and the queue goes
-                    on where it was after a restart.{ONLY_PC}
-                  </p>
-                </Row>
-                <Row isNarrow level={3} name="A part of a video">
-                  <p>
-                    Set a start and an end, take single chapters, or save each chapter as a file.
-                    {ONLY_PC}
-                  </p>
-                </Row>
-                <Row isNarrow level={3} name="Streams that are still running">
-                  <p>
-                    Record from now on, from YouTube, Twitch, Kick, TikTok and Facebook. “Stop and
-                    save” ends it.{ONLY_PC}
-                  </p>
-                </Row>
-              </>
-            )}
-            <Row isNarrow level={3} name="Several videos in a row">
-              <p>
-                Paste up to 100 links at once. The queue saves them one after another, and one video
-                that fails does not hold up the rest.
-              </p>
-            </Row>
-            <Row isNarrow level={3} name="Downloads that were interrupted">
-              <p>
-                After a lost connection, a restart or a crash, a download goes on from where it
-                stopped.
-              </p>
-            </Row>
-          </Rows>
-        </section>
-
-        <div className="space-y-16">
-          {hasMoreSites && (
-            <section>
-              <h2 className="title-part">Works with {shownSites.length} sites</h2>
-              <p className="mt-5 mb-8 max-w-[56ch] text-muted-foreground">
-                Choose one to see what works there and when we last tried it. Grabmux does not
-                belong to any of them, and none has approved it.
-                {isPcAhead && ' On a phone, it knows the first four for now.'}
-              </p>
-              <SiteTiles />
-            </section>
-          )}
-          <section>
-            <h2 className="mb-8 title-part">What it does not do</h2>
-            <Rows>
-              <Row isNarrow level={3} name="Videos it leaves alone">
-                <Bullets>
-                  <li>Private, members-only and purchased videos</li>
-                  <li>Copy-protected (DRM) videos</li>
-                  {!hasSites && <li>Whole playlists, channels and live streams</li>}
-                  {isPcAhead && <li>On a phone for now: playlists, channels and live streams</li>}
-                  {!hasSites && (
-                    <li>
-                      {isAndroidAhead ? 'On Windows, videos' : 'Videos'} from sites other than
-                      YouTube
-                      {isAndroidAhead && (
-                        <>
-                          . The Android app saves from{' '}
-                          <TextLink href="/sites">TikTok, Facebook and Instagram</TextLink> too
-                        </>
-                      )}
-                    </li>
-                  )}
-                </Bullets>
-              </Row>
-              <Row isNarrow level={3} name="YouTube’s bot check">
-                <p>
-                  YouTube may ask for proof that you are not a bot. Grabmux cannot prevent this, and
-                  on some connections it can stop every video.{' '}
-                  <TextLink href="/help/bot-check">What you can do then</TextLink>
-                </p>
-              </Row>
-              <Row isNarrow level={3} name="Collecting data">
-                <p>
-                  Grabmux has no server, no account and no telemetry. Your settings, queue and
-                  history stay on your {device}.{' '}
-                  <TextLink href="/privacy">What it contacts, and why</TextLink>
-                </p>
-              </Row>
-            </Rows>
-          </section>
-        </div>
-      </div>
-
-      <section className="overflow-hidden bg-muted">
-        <div className={`${WIDTH} grid gap-x-14 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]`}>
-          <div className="py-16 lg:py-24">
-            <h2 className="title-part">Free, and open to read</h2>
-            <p className="mt-5 max-w-[58ch]">
-              Grabmux is free software under the GNU General Public License. Anyone can{' '}
-              <TextLink href={PROJECT}>read its source code</TextLink>, check what it does and
-              change it.
-            </p>
-            <p className="mt-4 max-w-[58ch]">
-              {android ? 'Both apps are' : 'The app is'} free. There is no paid version and no test
-              period, and no function costs extra.
-            </p>
-            <p className="mt-4 max-w-[58ch]">
-              Grabmux saves public videos only. It runs on 64-bit Windows 11
-              {android && ' and on Android 10 or newer'}, and it cannot promise that every video
-              works.
-            </p>
-            <p className="mt-4 max-w-[58ch]">
-              We test it with a list of real videos and publish what comes out, good or bad.{' '}
-              <TextLink href="/reliability">See the test results</TextLink>
-            </p>
-            <div className="mt-8">
-              <DownloadButtons />
-            </div>
-            <p className="mt-4 max-w-[58ch] text-[15px]">
-              Download only videos you own or have permission to save.
-            </p>
-          </div>
-          <div className="relative max-lg:hidden">
-            <LinesFromAbove className="absolute inset-x-0 top-0 mx-auto h-full min-h-[430px]" />
-          </div>
-        </div>
-      </section>
+    <Page {...PAGE} kind="home">
+      <Story />
+      <ThreeSteps />
+      {has('watch') && <Kept />}
+      <WhatItSaves />
+      <Sites />
+      {has('terminal') && has('aiApps') && <WithoutWindow />}
+      <Questions />
+      <End />
     </Page>
   )
 }

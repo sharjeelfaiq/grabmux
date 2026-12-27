@@ -27,9 +27,7 @@ export default function DownloadPage() {
     <Page {...PAGE}>
       <TextPage
         title="Download Grabmux"
-        intro={
-          <p>Grabmux is free. The files come from GitHub, where the source code is too.</p>
-        }
+        intro={<p>Grabmux is free. The files come from GitHub, where the source code is too.</p>}
       >
         <div className="offers">
           <AppOffer
@@ -72,8 +70,8 @@ export default function DownloadPage() {
             </Row>
             <Row id="free" name="Is it really free?">
               <p>
-                Yes, on Windows and on Android. There is no paid version and no test
-                period, and no function costs extra.
+                Yes, on Windows and on Android. There is no paid version and no test period, and no
+                function costs extra.
               </p>
             </Row>
           </Rows>

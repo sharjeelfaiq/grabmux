@@ -28,7 +28,8 @@ export const SAVED: Guide[] = [
       'On a PC, your videos go to Downloads, on a phone to the folder Grabmux there. How to choose another folder, find an old video, or delete a file.',
     lead: 'In your Downloads folder, on a phone in the folder Grabmux there.',
     functions: ['save'],
-    words: 'where file folder location path downloads gallery change folder history find search delete missing moved sd card',
+    words:
+      'where file folder location path downloads gallery change folder history find search delete missing moved sd card',
     sections: [
       {
         heading: 'Open its folder',
@@ -43,8 +44,8 @@ export const SAVED: Guide[] = [
         heading: 'Choose another folder',
         content: (
           <p>
-            Press the folder beside <Press>Goes to</Press>, below the Download button. It counts from
-            then on. <Press>Use Downloads</Press> brings the first one back.
+            Press the folder beside <Press>Goes to</Press>, below the Download button. It counts
+            from then on. <Press>Use Downloads</Press> brings the first one back.
           </p>
         ),
       },
@@ -95,7 +96,8 @@ export const SAVED: Guide[] = [
       </>
     ),
     functions: ['watch', 'subtitlesWhileWatching', 'goOnWatching'],
-    words: 'play player watch full screen swipe keys shortcuts speed repeat next subtitles favourite favorite resume',
+    words:
+      'play player watch full screen swipe keys shortcuts speed repeat next subtitles favourite favorite resume',
     sections: [
       {
         heading: 'Touches and keys',
@@ -127,8 +129,8 @@ export const SAVED: Guide[] = [
         needs: 'goOnWatching',
         content: (
           <p>
-            A video of 10 minutes or more goes on where you stopped. A thin line on its picture shows
-            how far you were. This stays on your device.
+            A video of 10 minutes or more goes on where you stopped. A thin line on its picture
+            shows how far you were. This stays on your device.
           </p>
         ),
       },
@@ -151,7 +153,8 @@ export const SAVED: Guide[] = [
       </>
     ),
     functions: ['listen'],
-    words: 'music player audio background sleep timer podcast headphones lock screen speed shuffle mixed play sound only',
+    words:
+      'music player audio background sleep timer podcast headphones lock screen speed shuffle mixed play sound only',
     sections: [
       {
         heading: 'Listen to a video',
@@ -246,7 +249,8 @@ export const SAVED: Guide[] = [
       </>
     ),
     functions: ['readText', 'searchText'],
-    words: 'transcript text captions read copy quote search inside spoken words lecture notes summary',
+    words:
+      'transcript text captions read copy quote search inside spoken words lecture notes summary',
     sections: [
       {
         heading: 'Open the text',
@@ -333,8 +337,8 @@ export const SAVED: Guide[] = [
         content: (
           <Bullets>
             <li>
-              Choose <Press>Send to PC</Press> on the phone or <Press>Send to phone</Press> on the PC.
-              They find each other without the code while both are open.
+              Choose <Press>Send to PC</Press> on the phone or <Press>Send to phone</Press> on the
+              PC. They find each other without the code while both are open.
             </li>
             <li>Up to 100 videos go together. After a lost connection it goes on.</li>
             <li>
@@ -348,7 +352,9 @@ export const SAVED: Guide[] = [
         heading: 'If they do not find each other',
         content: (
           <Bullets>
-            <li>Both have to be in the same home network. Guest networks often keep devices apart.</li>
+            <li>
+              Both have to be in the same home network. Guest networks often keep devices apart.
+            </li>
             <li>If Windows asks about its firewall, allow Grabmux in private networks.</li>
           </Bullets>
         ),
@@ -378,8 +384,8 @@ export const SAVED: Guide[] = [
               fits, WhatsApp opens, and you choose the person.
             </p>
             <p>
-              If it does not fit, Grabmux says why and offers to save a version that does. Your first
-              file stays as it is.
+              If it does not fit, Grabmux says why and offers to save a version that does. Your
+              first file stays as it is.
             </p>
           </>
         ),
@@ -388,8 +394,8 @@ export const SAVED: Guide[] = [
         heading: 'For your status',
         content: (
           <p>
-            <Press>For status</Press> cuts a longer video into numbered pieces of at most 90 seconds,
-            or takes one part that you choose.
+            <Press>For status</Press> cuts a longer video into numbered pieces of at most 90
+            seconds, or takes one part that you choose.
           </p>
         ),
       },
@@ -419,7 +425,8 @@ export const SAVED: Guide[] = [
       </>
     ),
     functions: ['backup'],
-    words: 'backup restore export import copy new computer transfer settings history migrate reinstall',
+    words:
+      'backup restore export import copy new computer transfer settings history migrate reinstall',
     sections: [
       {
         heading: 'Take it along',

@@ -2,11 +2,11 @@
  * Makes the files that the website takes from somewhere else, so that each fact has one source:
  * the newest release from GitHub, and the colours, the logo and the pictures from the app.
  */
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import sharp, { type Region } from 'sharp'
+import sharp from 'sharp'
 import { INDEX_NOW_FILE, INDEX_NOW_KEY } from '../src/lib/index-now.ts'
-import { phonePicture, picturesOf, type Screen } from '../src/lib/pictures.ts'
+import { shotFile, SHOTS, type ShotApp } from '../src/lib/shots.ts'
 import { readReleases } from '../src/lib/releases.ts'
 import { askForReleases } from './ask-releases.ts'
 
@@ -15,7 +15,9 @@ const project = path.join(website, '..')
 const generated = path.join(website, 'src/generated')
 const pages = path.join(website, 'src/app')
 const pictures = path.join(website, 'public/pictures')
-await Promise.all([generated, pictures].map((folder) => mkdir(folder, { recursive: true })))
+await Promise.all(
+  [generated, path.join(pictures, 'docs')].map((folder) => mkdir(folder, { recursive: true })),
+)
 
 // ---- Releases
 
@@ -45,7 +47,7 @@ await writeFile(path.join(website, 'public/releases.json'), versions)
 const appStyles = await readFile(path.join(project, 'desktop/src/renderer/src/styles.css'), 'utf8')
 const colours = appStyles.match(/^ {2}--color-.+;$/gm) ?? []
 if (colours.length < 15) throw new Error("The colours were not found in the app's styles.css")
-await writeFile(path.join(generated, 'colours.css'), `@theme {\n${colours.join('\n')}\n}\n`)
+await writeFile(path.join(generated, 'colours.css'), `@theme static {\n${colours.join('\n')}\n}\n`)
 
 // ---- Licence of the typeface
 
@@ -92,36 +94,44 @@ await logoAt(180)
 
 // ---- Pictures of the app
 
-const shown = picturesOf(releases.newest.version)
-const design = path.join(project, 'docs/design')
+const own = path.join(website, 'pictures')
 /** As WebP, and as AVIF for the browsers that know it, which is a third smaller (GM-368). */
-async function save(name: string, file: string, part?: Region) {
-  const picture = part ? sharp(file).extract(part) : sharp(file)
-  const as = (type: string) => path.join(pictures, `${name}.${type}`)
-  await picture.clone().avif({ quality: 65 }).toFile(as('avif'))
-  if (part) await picture.clone().webp({ quality: 88 }).toFile(as('webp'))
-  else await copyFile(file, as('webp'))
-}
-for (const theme of ['light', 'dark']) {
-  for (const [screen, { file, small }] of Object.entries(shown)) {
-    await save(`${theme}-${screen}`, path.join(design, file(theme)))
-    await save(`${theme}-${screen}-small`, path.join(design, file(theme)), small)
-    if (releases.android)
-      await save(
-        `${theme}-${screen}-phone`,
-        path.join(design, phonePicture(theme, screen as Screen)),
-      )
-  }
-}
+const isDone = (file: string) =>
+  stat(file).then(
+    () => true,
+    () => false,
+  )
+const shots = Object.entries(SHOTS).flatMap(([app, { screens }]) =>
+  screens.flatMap((screen) =>
+    (['light', 'dark'] as const).map((theme) => ({
+      file: path.join(own, app, `${screen}-${theme}.webp`),
+      as: path.join(website, 'public', shotFile(app as ShotApp, screen, theme)),
+    })),
+  ),
+)
+await Promise.all(
+  shots.map(async ({ file, as }) => {
+    const [before, now] = await Promise.all([
+      readFile(`${as}.webp`).catch(() => null),
+      readFile(file),
+    ])
+    // Making an AVIF takes seconds, so one of the same picture stays.
+    if (before?.equals(now) && (await isDone(`${as}.avif`))) return
+    await sharp(now).avif({ quality: 62 }).toFile(`${as}.avif`)
+    await copyFile(file, `${as}.webp`)
+  }),
+)
+// What the scene of the start page is made of, and the still pictures in its place.
+await cp(path.join(own, 'start'), path.join(pictures, 'start'), { recursive: true })
 
-/** The picture of a shared link: the logo and the real apps, without words to translate. */
+/** The picture of a shared link: the logo and both apps, without words to translate. */
 const framed = (file: string, width: number) =>
-  sharp(path.join(design, file))
+  sharp(path.join(own, file))
     .resize({ width })
     .extend({ top: 2, bottom: 2, left: 2, right: 2, background: '#121512' })
     .png()
     .toBuffer()
-const app = await framed(shown.downloading.file('light'), 840)
+const app = await framed('pc/downloading-light.webp', 840)
 await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#ffc629' } })
   .composite([
     { input: await logoAt(196).png().toBuffer(), left: 72, top: 217 },
@@ -130,12 +140,10 @@ await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#ffc
       left: 340,
       top: 60,
     },
-    ...(releases.android
-      ? [{ input: await framed(phonePicture('light', 'downloading'), 236), left: 910, top: 98 }]
-      : []),
+    { input: await framed('phone/downloading-light.webp', 230), left: 910, top: 74 },
   ])
   .jpeg({ quality: 88 })
   .toFile(path.join(website, 'public/share.jpg'))
 
 const { newest, android } = releases
-console.log(`Prepared for ${newest.version}${android ? ` and Android ${android.version}` : ''}`)
+console.log(`Prepared for ${newest.version} and Android ${android?.version}`)

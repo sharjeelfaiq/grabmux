@@ -1,13 +1,4 @@
-import {
-  Code,
-  If,
-  Know,
-  On,
-  Permission,
-  Press,
-  Table,
-  To,
-} from '@/components/guide-parts'
+import { Code, If, Know, On, Permission, Press, Table, To } from '@/components/guide-parts'
 import { Shot } from '@/components/shot'
 import { Bullets, Steps, TextLink } from '@/components/parts'
 import { TellUs } from '@/components/tell-us'
@@ -82,8 +73,8 @@ export const START: Guide[] = [
             <p>Grabmux is free and needs no account. Choose your device:</p>
             <Bullets>
               <li>
-                <TextLink href="/docs/install-on-windows">Install on Windows</TextLink>, for PCs with
-                64-bit Windows 11
+                <TextLink href="/docs/install-on-windows">Install on Windows</TextLink>, for PCs
+                with 64-bit Windows 11
               </li>
               <li>
                 <TextLink href="/docs/install-on-android">Install on Android</TextLink>, for phones
@@ -166,9 +157,9 @@ export const START: Guide[] = [
               <li>Open Grabmux from the Start menu.</li>
             </Steps>
             <p>
-              It is installed for your Windows user only and needs no administrator. With it come the
-              programs it uses: <TextLink href="/licences">yt-dlp, Deno and FFmpeg</TextLink>. No
-              other software is added.
+              It is installed for your Windows user only and needs no administrator. With it come
+              the programs it uses: <TextLink href="/licences">yt-dlp, Deno and FFmpeg</TextLink>.
+              No other software is added.
             </p>
           </>
         ),
@@ -267,8 +258,8 @@ export const START: Guide[] = [
         heading: 'It is new',
         content: (
           <p>
-            It was tested on virtual phones with test videos, but on only one real phone so far. Some
-            things may not work on yours. <TellUs verb="Tell us" />
+            It was tested on virtual phones with test videos, but on only one real phone so far.
+            Some things may not work on yours. <TellUs verb="Tell us" />
           </p>
         ),
       },
@@ -307,7 +298,8 @@ export const START: Guide[] = [
       'Two short ways into Grabmux: tap Share in the app where you watch a video on your phone, or copy its link and let Grabmux fill it in for you.',
     lead: 'On a phone, Share is the shortest way. On a PC and on a phone, a copied link is filled in by itself.',
     functions: ['share', 'copiedLink'],
-    words: 'share menu youtube app tiktok clipboard copied link shortcut icon hold panel open in grabmux',
+    words:
+      'share menu youtube app tiktok clipboard copied link shortcut icon hold panel open in grabmux',
     sections: [
       {
         heading: 'With Share, on a phone',
@@ -324,8 +316,8 @@ export const START: Guide[] = [
             </Steps>
             <If has="shareSheet">
               <p>
-                Grabmux opens as a small panel at the bottom, so the app where you watch stays behind
-                it. After Download the panel closes, and you go on watching.
+                Grabmux opens as a small panel at the bottom, so the app where you watch stays
+                behind it. After Download the panel closes, and you go on watching.
               </p>
             </If>
           </>
@@ -340,9 +332,7 @@ export const START: Guide[] = [
               is saved before you press <Press>Download</Press>. Anything else that you copied is
               ignored and never kept.
             </p>
-            <On system="Android">
-              Android may tell you that Grabmux read what you copied.
-            </On>
+            <On system="Android">Android may tell you that Grabmux read what you copied.</On>
             <p>
               You can switch this off in Settings, under{' '}
               <If has="look" otherwise={<Press>Copied links</Press>}>
@@ -387,12 +377,17 @@ export const START: Guide[] = [
       'Links, qualities, subtitles and the queue work the same way in Grabmux for Windows and for Android. This table shows what differs between them.',
     lead: 'Links, qualities, subtitles, the queue and the saved videos work the same way on both. This is what differs.',
     functions: ['save'],
-    words: 'difference compare windows android screen off background battery six hours iphone mac linux',
+    words:
+      'difference compare windows android screen off background battery six hours iphone mac linux',
     sections: [
       {
         content: (
           <>
-            <Table name="Windows and Android compared" head={['', 'Windows', 'Android']} rows={COMPARED} />
+            <Table
+              name="Windows and Android compared"
+              head={['', 'Windows', 'Android']}
+              rows={COMPARED}
+            />
             <Know>
               <p>There is no version for iPhones, Macs or Linux.</p>
             </Know>
@@ -426,7 +421,8 @@ export const START: Guide[] = [
       'A website needs no installation, and an app keeps the link and the file to itself. When each of them is the better choice for saving a video.',
     lead: 'A website needs no installation. Grabmux keeps the link and the file between you and the site of the video.',
     functions: ['save'],
-    words: 'online downloader website converter compare alternative safe virus ads mac iphone difference',
+    words:
+      'online downloader website converter compare alternative safe virus ads mac iphone difference',
     sections: [
       {
         heading: 'When a website is easier',
@@ -465,7 +461,8 @@ export const START: Guide[] = [
       'Video sites change often. How Grabmux tells you about new versions, why its download engine yt-dlp has updates of its own, and how to go back.',
     lead: 'Sites change often, so an old version can stop working. Grabmux looks for new ones when it starts and tells you.',
     functions: ['save'],
-    words: 'update upgrade new version yt-dlp deno engine preview nightly automatic old broken stopped working',
+    words:
+      'update upgrade new version yt-dlp deno engine preview nightly automatic old broken stopped working',
     sections: [
       {
         heading: 'Grabmux itself',
@@ -497,9 +494,9 @@ export const START: Guide[] = [
         needs: 'keepWorking',
         content: (
           <p>
-            Switch on <Press>Keep downloads working by itself</Press> in the same place. Grabmux then
-            renews the engine once a day when it is needed and nothing is being saved. Grabmux itself
-            still asks you first.
+            Switch on <Press>Keep downloads working by itself</Press> in the same place. Grabmux
+            then renews the engine once a day when it is needed and nothing is being saved. Grabmux
+            itself still asks you first.
           </p>
         ),
       },

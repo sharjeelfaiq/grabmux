@@ -93,8 +93,8 @@ export default function PrivacyPage() {
       )}
       <Row name="The app">
         <p>
-          Grabmux runs on your PC or phone. There is no Grabmux server, no account, no telemetry and no
-          crash reporting. These stay on your PC or phone:
+          Grabmux runs on your PC or phone. There is no Grabmux server, no account, no telemetry and
+          no crash reporting. These stay on your PC or phone:
         </p>
         <Bullets>
           <li>your settings, the queue and the list of unfinished downloads</li>
@@ -104,14 +104,15 @@ export default function PrivacyPage() {
         </Bullets>
         <p>
           You can delete all of this, except the videos, when you{' '}
-          <TextLink href="/download#remove">remove Grabmux</TextLink>. On Android, removing the app always deletes them.
+          <TextLink href="/download#remove">remove Grabmux</TextLink>. On Android, removing the app
+          always deletes them.
         </p>
         <p>
-          The Android app, and versions after 1.5 on Windows, can fill in
-          a video link that you copied. For that, the app looks at the clipboard when you go to it.
-          On Windows you can also choose to be told as soon as you copy a link, and then it looks
-          every second while it is open. Only a video link is used. Anything else is ignored and
-          never saved, logged or sent. You can switch this off in Settings.
+          The Android app, and versions after 1.5 on Windows, can fill in a video link that you
+          copied. For that, the app looks at the clipboard when you go to it. On Windows you can
+          also choose to be told as soon as you copy a link, and then it looks every second while it
+          is open. Only a video link is used. Anything else is ignored and never saved, logged or
+          sent. You can switch this off in Settings.
         </p>
         {has('statuses') && (
           <p>
@@ -138,9 +139,8 @@ export default function PrivacyPage() {
           <p>
             On a PC, you can let AI apps like Claude read and save videos. It is off at first. The
             titles, texts and file names that such an app asks for then go to the company behind it,
-            under its privacy policy. <TextLink href="/docs/what-an-ai-app-can-do">
-              What an AI app can do
-            </TextLink>
+            under its privacy policy.{' '}
+            <TextLink href="/docs/what-an-ai-app-can-do">What an AI app can do</TextLink>
           </p>
         )}
       </Row>
@@ -168,9 +168,9 @@ export default function PrivacyPage() {
       <Row name="The optional YouTube sign-in">
         <p>
           Grabmux works without it and offers it only after YouTube&apos;s bot check has stopped a
-          download. If you use it, Grabmux keeps an encrypted copy of the sign-in on your PC or phone{' '}
-          and sends it only to YouTube. While it reads a video there is a readable copy there, which
-          is deleted straight after. You can delete the sign-in in Settings.
+          download. If you use it, Grabmux keeps an encrypted copy of the sign-in on your PC or
+          phone and sends it only to YouTube. While it reads a video there is a readable copy there,
+          which is deleted straight after. You can delete the sign-in in Settings.
         </p>
         <p>
           When another site shows a video only to people who are signed in, Grabmux offers the same

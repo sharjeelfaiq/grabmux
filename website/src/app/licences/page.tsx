@@ -44,22 +44,22 @@ export default function LicencesPage() {
           <TextLink href={engines.deno.homepage}>Deno&apos;s website</TextLink>
         </p>
       </Row>
-              <Row name="Python and QuickJS">
-          <p>
-            They come only with the Android app. Python runs yt-dlp and is under the Python Software
-            Foundation licence. QuickJS does there what Deno does on Windows, and is under the MIT
-            licence.
-          </p>
-          <p>
-            <TextLink href={mobile.python.homepage}>Python&apos;s website</TextLink>,{' '}
-            <TextLink href={mobile.quickjs.homepage}>QuickJS&apos;s website</TextLink>
-          </p>
-        </Row>
+      <Row name="Python and QuickJS">
+        <p>
+          They come only with the Android app. Python runs yt-dlp and is under the Python Software
+          Foundation licence. QuickJS does there what Deno does on Windows, and is under the MIT
+          licence.
+        </p>
+        <p>
+          <TextLink href={mobile.python.homepage}>Python&apos;s website</TextLink>,{' '}
+          <TextLink href={mobile.quickjs.homepage}>QuickJS&apos;s website</TextLink>
+        </p>
+      </Row>
       <Row name="FFmpeg">
         <p>
           Joins picture and sound, and checks the file. Grabmux comes with a build under the GNU
-          Lesser General Public License, version 3 or later.
-          The build in the Android app is under version 2.1 or later.
+          Lesser General Public License, version 3 or later. The build in the Android app is under
+          version 2.1 or later.
         </p>
         <p>
           <TextLink href={engines.ffmpeg.homepage}>FFmpeg&apos;s website</TextLink>
@@ -68,9 +68,9 @@ export default function LicencesPage() {
       <Row name="Source files and licence texts">
         <p>
           The exact source of yt-dlp and FFmpeg and all licence texts are published with each
-          version, <TextLink href={newest.page}>also with version {newest.version}</TextLink>
-          {' '}
-              and <TextLink href={android.page}>with {android.version} for Android</TextLink>. The app shows the texts under “About and licences”.
+          version, <TextLink href={newest.page}>also with version {newest.version}</TextLink> and{' '}
+          <TextLink href={android.page}>with {android.version} for Android</TextLink>. The app shows
+          the texts under “About and licences”.
         </p>
       </Row>
       <Row name="Typeface of this website">

@@ -19,7 +19,8 @@ export const DOWNLOADING: Guide[] = [
       'Paste up to 100 links at once, and Grabmux saves the videos one after another. How to start the queue, change its order, and try a video again.',
     lead: `Paste up to ${MAX_LINKS} links at once, and the queue saves them one after another.`,
     functions: ['queue', 'twoAtOnce'],
-    words: 'queue list links batch many bulk 100 multiple order later start all pause retry parallel',
+    words:
+      'queue list links batch many bulk 100 multiple order later start all pause retry parallel',
     sections: [
       {
         heading: 'Fill the queue',
@@ -75,7 +76,8 @@ export const DOWNLOADING: Guide[] = [
         content: (
           <p>
             The next one follows. Where another attempt can help, the failed one has a{' '}
-            <Press>Try again</Press> button. <TextLink href="/docs/messages">What a message means</TextLink>
+            <Press>Try again</Press> button.{' '}
+            <TextLink href="/docs/messages">What a message means</TextLink>
           </p>
         ),
       },
@@ -105,8 +107,8 @@ export const DOWNLOADING: Guide[] = [
         content: (
           <>
             <p>
-              Open <To name="linkFile" /> and choose the file. Before anything is added, Grabmux says
-              how many links are new, saved before or cannot be used.
+              Open <To name="linkFile" /> and choose the file. Before anything is added, Grabmux
+              says how many links are new, saved before or cannot be used.
             </p>
             <On system="Windows">You can also drop the file on the window.</On>
             <On system="Android">You can also share the file to Grabmux from another app.</On>
@@ -162,7 +164,9 @@ export const DOWNLOADING: Guide[] = [
               {isNew ? 'Open the three dots beside Next and press ' : 'Beside Start queue, press '}
               <Press>Start later</Press>.
             </li>
-            <li>Choose a time within the next 24 hours, and another one for a pause if you want.</li>
+            <li>
+              Choose a time within the next 24 hours, and another one for a pause if you want.
+            </li>
             <li>
               Press <Press>Set time</Press>.
             </li>
@@ -174,7 +178,8 @@ export const DOWNLOADING: Guide[] = [
         content: (
           <>
             <On system="Windows">
-              Grabmux has to be running and the PC has to be on. A tick keeps the PC awake until then.
+              Grabmux has to be running and the PC has to be on. A tick keeps the PC awake until
+              then.
             </On>
             <On system="Android">
               You can close Grabmux until then. Android may ask once whether Grabmux may start by
@@ -197,7 +202,8 @@ export const DOWNLOADING: Guide[] = [
       'After a lost connection, a restart or a crash, Grabmux goes on with a download from where it stopped. Where to find it, and how to free the space.',
     lead: 'After a lost connection, a restart or a crash, a download goes on from where it stopped.',
     functions: ['continue'],
-    words: 'resume interrupted unfinished cancel stopped crash power cut internet lost delete partial files',
+    words:
+      'resume interrupted unfinished cancel stopped crash power cut internet lost delete partial files',
     sections: [
       {
         heading: 'Go on or delete',
@@ -241,7 +247,8 @@ export const DOWNLOADING: Guide[] = [
         content: (
           <Know>
             <p>
-              A part of a video that is read from the site cannot go on after a stop. It starts again.
+              A part of a video that is read from the site cannot go on after a stop. It starts
+              again.
             </p>
           </Know>
         ),
@@ -260,15 +267,16 @@ export const DOWNLOADING: Guide[] = [
       'Close the window on a PC or turn off the screen of your phone, and the downloads go on. How to choose this, and what the sounds and messages say.',
     lead: 'Downloads go on while you do something else, on a PC beside the clock and on a phone with the screen off.',
     functions: ['background', 'sounds'],
-    words: 'background tray hidden minimise close window notification sound screen off battery beside clock exit quit',
+    words:
+      'background tray hidden minimise close window notification sound screen off battery beside clock exit quit',
     sections: [
       {
         heading: 'On a PC',
         content: (
           <>
             <p>
-              Close the window, and Grabmux asks: <Press>Keep running</Press> or <Press>Exit</Press>.
-              When it keeps running, its icon is beside the clock, maybe behind the small arrow
+              Close the window, and Grabmux asks: <Press>Keep running</Press> or <Press>Exit</Press>
+              . When it keeps running, its icon is beside the clock, maybe behind the small arrow
               there. A click brings the window back.
             </p>
             <p>

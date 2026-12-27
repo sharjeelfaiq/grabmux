@@ -19,7 +19,8 @@ export const ALL_GUIDES: readonly Guide[] = [
 /** Those that a reader sees: a published version has what they explain. */
 export const guides = ALL_GUIDES.filter(({ functions }) => has(functions[0]))
 
-export const pathOf = (id: string) => (id === '' ? '/docs' : id.startsWith('/') ? id : `/docs/${id}`)
+export const pathOf = (id: string) =>
+  id === '' ? '/docs' : id.startsWith('/') ? id : `/docs/${id}`
 export const sectionsOf = ({ sections }: Guide) =>
   sections.filter(({ needs }) => needs === undefined || has(needs))
 
@@ -35,7 +36,8 @@ const PROBLEM_PAGES: Entry[] = [
   {
     path: '/docs/messages',
     name: 'What the messages mean',
-    words: 'error failed message problem private removed region full drive proxy network not saved why help',
+    words:
+      'error failed message problem private removed region full drive proxy network not saved why help',
   },
   {
     path: '/help/bot-check',

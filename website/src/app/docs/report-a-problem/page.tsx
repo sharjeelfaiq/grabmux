@@ -8,7 +8,7 @@ const PAGE = {
   path: '/docs/report-a-problem',
   title: 'Report a problem with Grabmux, or suggest something',
   description:
-    'Where to report a problem with Grabmux or suggest something, with or without a GitHub account, and what to leave out of a report.',
+    'Where to report a problem with Grabmux or suggest something, what helps us to find the cause, and what to leave out of a report.',
   heading: 'Report a problem',
 }
 export const metadata = pageMetadata(PAGE)
@@ -22,25 +22,25 @@ export default function ReportPage() {
       <article>
         <h1>{PAGE.heading}</h1>
         <p className="lead">
-          Something does not work, or you miss something? You can tell us with or without an account.
+          Something does not work, or you miss something? Tell us
+          {REPORT_PAGE ? ', with or without an account' : ' with a free GitHub account'}.
         </p>
         <section>
           <h2 id={placeName(HEADINGS[0]!)}>{HEADINGS[0]}</h2>
           <Bullets>
             {REPORT_PAGE && (
               <li>
-                <b>Without an account:</b>{' '}
-                <TextLink href={REPORT_PAGE}>{reportWords.report}</TextLink>. {REPORT_FACTS}
+                <TextLink href={REPORT_PAGE}>{reportWords.report}</TextLink>. It needs no account.{' '}
+                {REPORT_FACTS}
               </li>
             )}
             <li>
-              <b>With a free GitHub account:</b>{' '}
-              <TextLink href={FEEDBACK_PAGE}>{reportWords.github}</TextLink>. What you write there is
-              public.
+              <TextLink href={FEEDBACK_PAGE}>{reportWords.github}</TextLink>. It needs a free GitHub
+              account, and what you write there is public.
             </li>
           </Bullets>
           <p>
-            In the app, both are in <To name="feedback" />. Grabmux itself sends nothing.
+            In the app, you find it in <To name="feedback" />. Grabmux itself sends nothing.
           </p>
         </section>
         <section>

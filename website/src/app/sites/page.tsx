@@ -76,8 +76,8 @@ export default function SitesPage() {
           )}
           <Know>
             <p>
-              <b>Download only videos you own or have permission to save.</b> Grabmux does not belong
-              to any of these sites, and none of them has approved it.
+              <b>Download only videos you own or have permission to save.</b> Grabmux does not
+              belong to any of these sites, and none of them has approved it.
             </p>
           </Know>
         </section>

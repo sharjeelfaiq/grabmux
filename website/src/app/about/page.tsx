@@ -12,6 +12,39 @@ const PAGE = {
 }
 export const metadata = pageMetadata(PAGE)
 
+const ASKING = [
+  ...(REPORT_PAGE
+    ? [
+        {
+          what: 'A problem or a wish, without an account',
+          where: <TextLink href={REPORT_PAGE}>The form at Tally, a company in Belgium</TextLink>,
+        },
+      ]
+    : []),
+  {
+    what: 'A problem or a wish, with an account at GitHub',
+    where: (
+      <>
+        <TextLink href={FEEDBACK_PAGE}>The feedback form on GitHub</TextLink>. Everybody can read
+        it.
+      </>
+    ),
+  },
+  {
+    what: 'A question about privacy or copyright',
+    where: (
+      <>
+        <TextLink href={CONTACT}>An issue on GitHub</TextLink>. Everybody can read it, so leave
+        private things out.
+      </>
+    ),
+  },
+  {
+    what: 'The maker on GitHub',
+    where: <TextLink href={MAKER.address}>{MAKER.name}</TextLink>,
+  },
+]
+
 /**
  * The owner wrote and approved this story (GM-395). It stays word for word. Only the sentences about
  * the terminal and AI apps wait for a published version that has them.
@@ -53,7 +86,8 @@ export default function AboutPage() {
             <p>
               Much of the code was written with an AI assistant (Claude). Sharjeel decides what goes
               in. Every change is tested automatically before it becomes part of Grabmux, and{' '}
-              <TextLink href={PROJECT}>the source code and all changes</TextLink> are open on GitHub.
+              <TextLink href={PROJECT}>the source code and all changes</TextLink> are open on
+              GitHub.
             </p>
             <p>
               We also test the published versions with a list of real videos and publish what comes
@@ -62,9 +96,9 @@ export default function AboutPage() {
           </Row>
           <Row name="How the texts of this website are checked">
             <p>
-              An AI assistant helps to write these texts too. The names of buttons, the messages, the
-              sites and the version numbers are compared with the app by automatic tests. Statements
-              about other companies link to their own pages where that is possible.
+              An AI assistant helps to write these texts too. The names of buttons, the messages,
+              the sites and the version numbers are compared with the app by automatic tests.
+              Statements about other companies link to their own pages where that is possible.
             </p>
             <p>
               If you find a mistake, <TextLink href="/docs/report-a-problem">tell us</TextLink> and
@@ -73,44 +107,12 @@ export default function AboutPage() {
           </Row>
           <Row name="Where to ask">
             <dl className="divide-y divide-border border-y border-border">
-              {[
-                REPORT_PAGE && [
-                  'A problem or a wish, without an account',
-                  <TextLink key="form" href={REPORT_PAGE}>
-                    The form at Tally, a company in Belgium
-                  </TextLink>,
-                ],
-                [
-                  'A problem or a wish, with an account at GitHub',
-                  <>
-                    <TextLink href={FEEDBACK_PAGE}>The feedback form on GitHub</TextLink>. Everybody
-                    can read it.
-                  </>,
-                ],
-                [
-                  'A question about privacy or copyright',
-                  <>
-                    <TextLink href={CONTACT}>An issue on GitHub</TextLink>. Everybody can read it, so
-                    leave private things out.
-                  </>,
-                ],
-                [
-                  'Other work of the maker',
-                  <TextLink key="maker" href={MAKER.address}>
-                    {MAKER.name} on GitHub
-                  </TextLink>,
-                ],
-              ]
-                .filter((row) => row !== '' && row !== null && row !== false)
-                .map((row) => {
-                  const [what, where] = row as [string, React.ReactNode]
-                  return (
-                    <div key={what} className="grid gap-x-6 py-3 sm:grid-cols-2">
-                      <dt className="font-semibold">{what}</dt>
-                      <dd>{where}</dd>
-                    </div>
-                  )
-                })}
+              {ASKING.map(({ what, where }) => (
+                <div key={what} className="grid gap-x-6 py-3 sm:grid-cols-2">
+                  <dt className="font-semibold">{what}</dt>
+                  <dd>{where}</dd>
+                </div>
+              ))}
             </dl>
           </Row>
         </Rows>

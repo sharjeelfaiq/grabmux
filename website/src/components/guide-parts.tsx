@@ -27,7 +27,13 @@ export function To({ name }: { name: NameKey }) {
 }
 
 /** Something that only one of the two apps can have. */
-export const On = ({ system, children }: { system: 'Windows' | 'Android'; children: ReactNode }) => (
+export const On = ({
+  system,
+  children,
+}: {
+  system: 'Windows' | 'Android'
+  children: ReactNode
+}) => (
   <p>
     <b className="system">{system === 'Windows' ? 'On a PC' : 'On a phone'}</b> {children}
   </p>
@@ -53,7 +59,9 @@ export function If({
 }
 
 /** What a reader has to know, in the calm grey of the apps. */
-export const Know = ({ children }: { children: ReactNode }) => <div className="know">{children}</div>
+export const Know = ({ children }: { children: ReactNode }) => (
+  <div className="know">{children}</div>
+)
 
 /** Near the steps of each guide about saving. */
 export const Permission = () => (

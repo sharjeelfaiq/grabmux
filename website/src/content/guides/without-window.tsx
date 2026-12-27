@@ -56,8 +56,8 @@ export const TERMINAL: Guide[] = [
       'Grabmux for Windows brings the command grabmux. Type it with a link in PowerShell, and it saves the video and prints where the file is.',
     lead: (
       <>
-        The Windows app brings the command <code>grabmux</code>. It saves a video without opening the
-        window.
+        The Windows app brings the command <code>grabmux</code>. It saves a video without opening
+        the window.
       </>
     ),
     functions: ['terminal'],
@@ -81,8 +81,8 @@ export const TERMINAL: Guide[] = [
         content: (
           <>
             <p>
-              The installer asks whether to add the command. To add it later, run this once and open a
-              new terminal:
+              The installer asks whether to add the command. To add it later, run this once and open
+              a new terminal:
             </p>
             <Code>{`& "${PROGRAM}" --add-to-path`}</Code>
             <p>This takes it away again:</p>
@@ -108,8 +108,8 @@ export const TERMINAL: Guide[] = [
           <Bullets>
             <li>Before the first video, confirm the notice about permission in the window.</li>
             <li>
-              Public videos only. After a bot check, Grabmux asks that site nothing more until you try
-              it again in the window.
+              Public videos only. After a bot check, Grabmux asks that site nothing more until you
+              try it again in the window.
             </li>
             <li>A video takes its turn after what is being saved already.</li>
             <li>Playlists, running streams and videos with a password need the window.</li>
@@ -130,7 +130,8 @@ export const TERMINAL: Guide[] = [
       'Every option of the grabmux command on one page: quality, only the sound, presets, the folder, information about a video, its text and more.',
     lead: 'Without options, the command does what your settings in Grabmux say.',
     functions: ['terminal'],
-    words: 'flags parameters switches arguments help quality sound preset folder json timeout cli reference',
+    words:
+      'flags parameters switches arguments help quality sound preset folder json timeout cli reference',
     sections: [
       {
         content: <Table name="Options" head={['Option', 'What it does']} rows={OPTIONS} />,
@@ -166,7 +167,8 @@ export const TERMINAL: Guide[] = [
         content: (
           <>
             <p>
-              <code>--json</code> prints exactly one line in place of the path. With more space, it looks like this:
+              <code>--json</code> prints exactly one line in place of the path. With more space, it
+              looks like this:
             </p>
             <Code>
               {`{
@@ -175,9 +177,9 @@ export const TERMINAL: Guide[] = [
 }`}
             </Code>
             <p>
-              Without success, <code>ok</code> is <code>false</code>, <code>problem</code> is a short
-              word such as <code>bot-check</code> or <code>private</code>, and <code>message</code>{' '}
-              says it in a sentence.
+              Without success, <code>ok</code> is <code>false</code>, <code>problem</code> is a
+              short word such as <code>bot-check</code> or <code>private</code>, and{' '}
+              <code>message</code> says it in a sentence.
             </p>
           </>
         ),
@@ -214,8 +216,8 @@ export const TERMINAL: Guide[] = [
               <p>It saves one after the other and prints one line for each.</p>
             </If>
             <p>
-              <code>--timeout 600</code> gives up after 600 seconds and deletes the unfinished files.
-              Without it, Grabmux waits as long as it takes.
+              <code>--timeout 600</code> gives up after 600 seconds and deletes the unfinished
+              files. Without it, Grabmux waits as long as it takes.
             </p>
           </>
         ),
@@ -236,7 +238,8 @@ export const AI: Guide[] = [
       'Connect Claude Desktop or Claude Code with Grabmux on your PC. Paste a link in the chat, and Claude reads or saves the video for you.',
     lead: 'An AI app like Claude can save videos with the Windows app. You paste a link, and it does the rest.',
     functions: ['aiApps'],
-    words: 'mcp claude desktop code server model context protocol ai agent assistant connect config json',
+    words:
+      'mcp claude desktop code server model context protocol ai agent assistant connect config json',
     sections: [
       {
         heading: 'Switch it on in Grabmux',
@@ -266,8 +269,8 @@ export const AI: Guide[] = [
         content: (
           <>
             <p>
-              Open its settings, choose <Press>Developer</Press> and then <Press>Edit Config</Press>.
-              Add this with your own name in the path, and start Claude Desktop again:
+              Open its settings, choose <Press>Developer</Press> and then <Press>Edit Config</Press>
+              . Add this with your own name in the path, and start Claude Desktop again:
             </p>
             <Code>
               {`{
@@ -314,18 +317,21 @@ export const AI: Guide[] = [
       'Every AI app that can start an MCP server on your PC works with Grabmux. The program and the word it needs, and what to look at if it fails.',
     lead: 'It works with every AI app that can start an MCP server on your PC.',
     functions: ['aiApps'],
-    words: 'mcp cursor vs code vscode windsurf cline zed chatgpt gemini copilot stdio server config not working',
+    words:
+      'mcp cursor vs code vscode windsurf cline zed chatgpt gemini copilot stdio server config not working',
     sections: [
       {
         heading: 'What to enter',
         content: (
           <>
             <p>
-              First <TextLink href="/docs/set-up-claude">switch it on in Grabmux</TextLink>. Then give
-              the AI app this program, with your own name in the path:
+              First <TextLink href="/docs/set-up-claude">switch it on in Grabmux</TextLink>. Then
+              give the AI app this program, with your own name in the path:
             </p>
             <Code>
-              {'C:\\Users\\<name>\\AppData\\Local\\Programs\\grabmux\\resources\\command\\grabmux.exe'}
+              {
+                'C:\\Users\\<name>\\AppData\\Local\\Programs\\grabmux\\resources\\command\\grabmux.exe'
+              }
             </Code>
             <p>
               And this one word as its argument: <code>mcp</code>
@@ -358,16 +364,15 @@ export const AI: Guide[] = [
       'The tools that Grabmux gives to an AI app through MCP, what stays closed to it, the limits for each hour, and what leaves your PC.',
     lead: 'It can read and save one public video at a time, and nothing else on your PC.',
     functions: ['aiApps', 'aiSearch'],
-    words: 'mcp tools read_video read_text save_video saving_progress stop_saving limits security privacy permissions summary',
+    words:
+      'mcp tools read_video read_text save_video saving_progress stop_saving limits security privacy permissions summary',
     sections: [
       {
         heading: 'The tools',
         content: (
           <>
             <Table name="Tools for AI apps" head={['Tool', 'What it does']} rows={TOOLS} />
-            <p>
-              So you can also ask for a summary of a video, or where something is said in it.
-            </p>
+            <p>So you can also ask for a summary of a video, or where something is said in it.</p>
           </>
         ),
       },
@@ -376,7 +381,11 @@ export const AI: Guide[] = [
         needs: 'aiSearch',
         content: (
           <>
-            <Table name="Tools for finding videos" head={['Tool', 'What it does']} rows={MORE_TOOLS} />
+            <Table
+              name="Tools for finding videos"
+              head={['Tool', 'What it does']}
+              rows={MORE_TOOLS}
+            />
             <p>
               The last two look into your saved videos. They need a second switch,{' '}
               <Press>Let AI apps look into saved videos</Press>, which is off at first.
@@ -388,8 +397,9 @@ export const AI: Guide[] = [
         heading: 'What stays closed',
         content: (
           <p>
-            An AI app cannot choose a folder, delete a saved video, see or change a setting, or learn
-            whether there is a sign-in. Websites that nobody tested and streams need the window.
+            An AI app cannot choose a folder, delete a saved video, see or change a setting, or
+            learn whether there is a sign-in. Websites that nobody tested and streams need the
+            window.
           </p>
         ),
       },
@@ -400,8 +410,8 @@ export const AI: Guide[] = [
             <li>All AI apps together can read or save 40 videos in an hour, and save 5 at once.</li>
             <li>If the window is open, it shows the videos, and you can stop them there.</li>
             <li>
-              Titles and texts that the AI app asks for go to the company behind it. The server itself
-              runs only on your PC.
+              Titles and texts that the AI app asks for go to the company behind it. The server
+              itself runs only on your PC.
             </li>
           </Bullets>
         ),
@@ -410,8 +420,8 @@ export const AI: Guide[] = [
         content: (
           <Know>
             <p>
-              <b>Download only videos you own or have permission to save.</b> That counts for what an
-              AI app saves for you too.
+              <b>Download only videos you own or have permission to save.</b> That counts for what
+              an AI app saves for you too.
             </p>
           </Know>
         ),

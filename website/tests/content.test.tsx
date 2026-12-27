@@ -11,16 +11,16 @@ import {
   ADDRESS,
   android,
   FEEDBACK_PAGE,
-  hasSites,
+  has,
   isPcAhead,
   newest,
   PROJECT,
   SENTENCE,
 } from '@/lib/site'
-import { isSinceMoreSites } from '@/lib/releases'
 import { HELP_PAGE } from '@app/app-info'
 import { factsOf } from '@/lib/site-facts'
 import { SITE_IDS, SITES } from '@app/sites'
+import { allNames, NAMES_BEFORE, NAMES_TO_COME } from '@/lib/names'
 import HomePage from '@/app/page'
 import SitesPage from '@/app/sites/page'
 
@@ -32,13 +32,10 @@ test('has an answer for each message of the app, and for nothing else', () => {
   }
 })
 
-const hasMoreSites = hasSites || (android !== null && isSinceMoreSites(android.version))
-
 test('explains only messages that a published version can show', () => {
-  for (const kind of ['password', 'proxy', 'refused-site'] as const) {
-    expect(PROBLEMS.includes(kind)).toBe(hasMoreSites)
-  }
-  expect(PROBLEMS).toEqual(expect.arrayContaining(['bot-check', 'private', 'story']))
+  for (const kind of ['server', 'stuck', 'story-ended'] as const)
+    expect(PROBLEMS.includes(kind)).toBe(has('look'))
+  expect(PROBLEMS).toEqual(expect.arrayContaining(['bot-check', 'private', 'story', 'password']))
 })
 
 test('names the site or website that a message is about', () => {
@@ -55,33 +52,29 @@ test('says which steps against a message the published Android app does not have
   expect(text.includes('The app for Android cannot record streams yet.')).toBe(isPcAhead)
 })
 
-test('lists the sites as the apps do, but only those of the published versions', () => {
+test('lists the sites as the apps do, and says what the published version lacks', () => {
   const page = renderToStaticMarkup(<SitesPage />)
-  const first = ['youtube', 'tiktok', 'facebook', 'instagram']
+  const count = (text: string) => page.split(text).length - 1
   for (const site of SITE_IDS) {
-    const isShown = hasMoreSites || site === 'youtube' || (android !== null && first.includes(site))
     const { works, not } = factsOf(site)
-    expect(page.includes(`>${SITES[site]}</h2>`)).toBe(isShown)
-    if (isShown) for (const part of [...works, ...not]) expect(page).toContain(`<li>${part}</li>`)
+    expect(page).toContain(`>${SITES[site]}</h2>`)
+    for (const part of [...works, ...not]) expect(page).toContain(`<li>${part}</li>`)
   }
-  // Nobody may think that the Windows version before them has the other sites.
-  const notYet = `Windows: Not in version ${newest.version}.`
-  const shown = hasMoreSites ? SITE_IDS.length : first.length
-  expect(page.split(notYet).length - 1).toBe(android && !hasSites ? shown - 1 : 0)
+  expect(count(`Android: Not in version ${android.version}.`)).toBe(
+    isPcAhead ? SITE_IDS.length - 4 : 0,
+  )
+  expect(count('It cannot open lists or record live streams yet.')).toBe(isPcAhead ? 3 : 0)
   expect(page).not.toContain('<img')
+  expect(newest.version).toMatch(/^\d/)
 })
 
-test('says what only the newer one of the two apps can do', () => {
+test('says on the start page what only one of the two apps can do', () => {
   const home = renderToStaticMarkup(<HomePage />)
-  const sites = renderToStaticMarkup(<SitesPage />)
-  const count = (page: string, text: string) => page.split(text).length - 1
-  expect(count(home, 'For now, only on Windows.')).toBe(isPcAhead ? 3 : 0)
+  const lines = home.split('For now, only on Windows.').length - 1
+  expect(lines).toBe(isPcAhead ? 3 : 0)
   expect(home.includes('On a phone, it knows the first four for now.')).toBe(isPcAhead)
-  expect(home.includes('<li>Whole playlists, channels and live streams</li>')).toBe(!hasSites)
-  expect(home.includes('Playlists and channels</h3>')).toBe(hasSites)
-  expect(count(sites, 'It cannot open lists or record live streams yet.')).toBe(isPcAhead ? 3 : 0)
-  const missing = isPcAhead ? SITE_IDS.length - 4 : 0
-  expect(count(sites, `Android: Not in version ${android?.version}.`)).toBe(missing)
+  expect(home.includes('In a terminal')).toBe(has('terminal'))
+  expect(home.includes('Then watch, listen and sort')).toBe(has('watch'))
 })
 
 test('never promises to avoid the bot check', () => {
@@ -99,7 +92,7 @@ test('describes Grabmux with the same words everywhere', () => {
   for (const file of ['README.md', 'docs/launch/README.md', 'docs/launch/texts.md']) {
     expect(read(file)).toContain(words)
   }
-  if (android && hasSites) expect(SENTENCE).toContain(words)
+  expect(SENTENCE).toContain(words)
   expect(renderToStaticMarkup(<HomePage />)).toContain(SENTENCE)
 })
 
@@ -116,34 +109,53 @@ const textIn = (folder: string) =>
     .join('\n')
     .replace(/\s+/g, ' ')
 
+/** What stands on buttons and lines of Windows, Android, Claude and other programs. */
+const OF_OTHERS = [
+  'Apps',
+  'Developer',
+  'Edit Config',
+  'Hash',
+  'Install',
+  'Installed apps',
+  'More info',
+  'Run anyway',
+  'Uninstall',
+  'Windows protected your PC',
+]
+const app = ['shared/src', 'desktop/src', 'mobile/src']
+  .map((folder) => textIn(`../../${folder}`))
+  .join()
+
 test('names buttons and headings in quotes as the app does', () => {
-  const windows = [
-    'Apps',
-    'Installed apps',
-    'More info',
-    'Run anyway',
-    'Uninstall',
-    'Windows protected your PC',
-  ]
-  const app = ['shared/src', 'desktop/src', 'mobile/src']
-    .map((folder) => textIn(`../../${folder}`))
-    .join()
   const website = textIn('../src/app') + textIn('../src/content')
-  /** Of the version before the new design. The pages use them only until the next one is published. */
-  const before = ['Paste link', 'Choose subtitles', 'Change list', 'Save only a part']
   /** With the number of videos in the middle, if there are several. */
   const made = ['Add to queue']
   /** A button of the website itself. */
   const own = textIn('../src/components')
+  /** Not a name: a word of the app, a file, and the video of an example. */
+  const others = ['03 - Chapter', 'automatic', 'Building the Webb telescope']
   const names = new Set([...website.matchAll(/“([^”]+)”/g)].map(([, name]) => name!))
   expect(names.size).toBeGreaterThan(20)
   const unknown = [...names].filter(
     (name) =>
-      ![...windows, ...before, ...made].includes(name) &&
+      ![...OF_OTHERS, ...others, ...made].includes(name) &&
       !app.includes(name) &&
-      !own.includes(`> ${name} </button>`),
+      !own.includes(`>${name}</button>`),
   )
   expect(unknown).toEqual([])
+})
+
+test('names in the guides what stands in the apps', () => {
+  const used = [...textIn('../src/content/guides').matchAll(/<Press>\s*([^<{]+?)\s*<\/Press>/g)]
+  const names = new Set([...used.map(([, name]) => name!), ...allNames()])
+  expect(names.size).toBeGreaterThan(80)
+  const unknown = [...names].filter(
+    (name) =>
+      ![...OF_OTHERS, ...NAMES_TO_COME, ...NAMES_BEFORE].includes(name) && !app.includes(name),
+  )
+  expect(unknown).toEqual([])
+  // Once the apps have a name, it is no longer one to come.
+  expect(NAMES_TO_COME.filter((name) => app.includes(`'${name}'`))).toEqual([])
 })
 
 test('shows release notes as text and runs nothing in them', () => {
@@ -211,7 +223,7 @@ test('marks the last result once it is older than 60 days', () => {
 test('changes as calmly as docs/design says', () => {
   const read = (file: string) => readFileSync(path.join(import.meta.dirname, file), 'utf8')
   const styles = read('../src/app/app.css')
-  const [fade, short, touchFade, touchShort] = [...styles.matchAll(/--motion-\w+: (\d+)ms/g)].map(
+  const [fade, short, , touchFade, touchShort] = [...styles.matchAll(/--motion-\w+: (\d+)ms/g)].map(
     (match) => match[1],
   )
   const design = read('../../docs/design/README.md')

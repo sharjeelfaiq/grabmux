@@ -17,7 +17,7 @@ async function pages(address: string) {
     REPORT_PAGE: address,
   }))
   const text = (page: ReactElement) => renderToStaticMarkup(page)
-  const { default: Help } = await import('@/app/help/page')
+  const { default: Help } = await import('@/app/docs/report-a-problem/page')
   const { default: Privacy } = await import('@/app/privacy/page')
   const { default: Problem } = await import('@/app/help/[problem]/page')
   const { AndroidDownload } = await import('@/components/android-download')

@@ -14,6 +14,12 @@
 @layer base {
   :root {
     color-scheme: light dark;
+    /* The edge of the text, on a wide screen and on a narrow one. */
+    --side: max(20px, calc((100vw - 1180px) / 2));
+    /* A dark part of a light page, and one that is a little lighter on a dark page. */
+    --night: light-dark(#121512, #181b19);
+    --on-night: #f4f6f2;
+    --on-night-soft: #a9b1ab;
   }
   html {
     scroll-padding-top: 24px;
@@ -65,29 +71,241 @@
 :root {
   --motion-fade: 83ms;
   --motion-short: 167ms;
+  --motion-long: 250ms;
+  --comes: cubic-bezier(0, 0, 0, 1);
+  --moves: cubic-bezier(0.55, 0.55, 0, 1);
+  --turns: cubic-bezier(0.6, 0, 0.15, 1);
 }
 @media (pointer: coarse) {
   :root {
     --motion-fade: 100ms;
     --motion-short: 200ms;
+    --motion-long: 300ms;
+    --comes: cubic-bezier(0.05, 0.7, 0.1, 1);
+    --moves: cubic-bezier(0.2, 0, 0, 1);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   a,
   button,
-  .tour :is(input, label) {
+  label,
+  summary {
     transition: var(--motion-fade) linear;
     transition-property: color, background-color;
   }
-  /* Only after a choice, and not when the page opens. */
-  .tour:has(:user-valid) .tour-screen {
-    animation: appears var(--motion-short) linear;
+}
+
+@layer components {
+  /* ---- The top of every page ---- */
+  .top {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 72px;
+    padding-inline: var(--side);
+  }
+  .top .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-right: 18px;
+    border-radius: 8px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .top nav {
+    display: flex;
+    flex: 1;
+    gap: 2px;
+  }
+  .top nav a {
+    padding: 10px 13px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .top nav a:hover {
+    background: var(--color-muted);
+  }
+  .top nav a[aria-current] {
+    background: var(--color-foreground);
+    color: var(--color-background);
+  }
+  .top nav .todownload {
+    margin-left: auto;
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+  }
+  .top nav .todownload:hover {
+    background: var(--color-primary-hover);
+  }
+  @media (max-width: 640px) {
+    /* The footer has it too. */
+    .top .toreleases {
+      display: none;
+    }
+    .top .brand {
+      gap: 9px;
+      margin-right: 4px;
+      font-size: 20px;
+    }
+    .top .brand svg {
+      width: 32px;
+      height: 32px;
+    }
+  }
+
+  /* ---- On yellow, the button is dark ---- */
+  .on-yellow {
+    display: inline-block;
+    padding: 15px 22px;
+    border-radius: 8px;
+    background: #121512;
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+  }
+  .on-yellow:hover {
+    background: #333833;
+  }
+  .on-yellow:focus-visible {
+    outline-color: #121512;
+  }
+
+  /* ---- Both apps on the page Download ---- */
+  .offers {
+    display: grid;
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+  }
+  .offers section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: clamp(24px, 4vw, 48px);
+  }
+  .offers section + section {
+    border-top: 1px solid rgb(18 21 18 / 20%);
+  }
+  .offers h2 {
+    font-size: clamp(28px, 3.2vw, 40px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+  .offers p {
+    margin-top: 12px;
+    max-width: 38ch;
+  }
+  .offers .on-yellow {
+    margin-top: 28px;
+  }
+  .offers .small {
+    font-size: 16px;
+  }
+  .offers a:not(.on-yellow) {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .offers :focus-visible {
+    outline-color: #121512;
+  }
+  @media (min-width: 768px) {
+    .offers {
+      grid-template-columns: 1fr 1fr;
+    }
+    .offers section + section {
+      border-top: 0;
+      border-left: 1px solid rgb(18 21 18 / 20%);
+    }
+  }
+
+  /* ---- The story on the page About (GM-395): it begins as an error and ends as a saved file ---- */
+  .story-text {
+    max-width: 68ch;
+    margin-bottom: 88px;
+    font-size: 20px;
+    line-height: 1.6;
+  }
+  .story-text h1 {
+    margin-bottom: 20px;
+    color: var(--color-destructive);
+    font-family: 'Cascadia Mono', Consolas, ui-monospace, 'Roboto Mono', monospace;
+    font-size: clamp(25px, 5.6vw, 52px);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+  .story-text .hook {
+    font-size: clamp(26px, 3.6vw, 40px);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+  .story-text p + p {
+    margin-top: 20px;
+  }
+  .story-text .done {
+    margin-top: 32px;
+    margin-bottom: 24px;
+    color: var(--color-success);
+    font-size: clamp(26px, 3.6vw, 40px);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+  .story-text .rule {
+    margin-top: 16px;
+    color: var(--color-muted-foreground);
+    font-size: 16px;
   }
 }
-/* From page to page, in browsers that can do it. What is the same on both, like the header, stays. */
+
+/* ---- From page to page ----
+   A yellow line crosses the screen like the progress of a download, and behind it is the new page. That
+   is so between the start page, the docs and the other pages. From guide to guide the text only changes
+   softly. Browsers that cannot do it open the page at once. */
+.turn-page {
+  background: var(--color-background);
+}
+.turn-line {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 10px;
+  opacity: 0;
+  pointer-events: none;
+}
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
     navigation: auto;
+  }
+  .top {
+    view-transition-name: top;
+  }
+  .turn-page-home {
+    view-transition-name: page-home;
+  }
+  .turn-page-docs {
+    view-transition-name: page-docs;
+  }
+  .turn-page-text {
+    view-transition-name: page-text;
+  }
+  .turn-line-home {
+    view-transition-name: line-home;
+  }
+  .turn-line-docs {
+    view-transition-name: line-docs;
+  }
+  .turn-line-text {
+    view-transition-name: line-text;
   }
   ::view-transition-group(*),
   ::view-transition-old(*),
@@ -95,20 +313,82 @@
     animation-duration: var(--motion-short);
     animation-timing-function: linear;
   }
-}
+  ::view-transition-group(top) {
+    z-index: 3;
+  }
 
-@keyframes appears {
-  from {
-    opacity: 0;
+  /* The page before stays where it is until the new one has covered it. */
+  ::view-transition-old(page-home):only-child,
+  ::view-transition-old(page-docs):only-child,
+  ::view-transition-old(page-text):only-child {
+    animation: none;
+  }
+  ::view-transition-old(line-home):only-child,
+  ::view-transition-old(line-docs):only-child,
+  ::view-transition-old(line-text):only-child {
+    display: none;
+  }
+  ::view-transition-group(page-home),
+  ::view-transition-group(page-docs),
+  ::view-transition-group(page-text) {
+    z-index: 1;
+  }
+  ::view-transition-new(page-docs):only-child,
+  ::view-transition-new(page-text):only-child {
+    animation: page-comes 520ms var(--turns) both;
+  }
+  ::view-transition-new(line-docs):only-child,
+  ::view-transition-new(line-text):only-child {
+    width: 10px;
+    height: 100vh;
+    background: var(--color-primary);
+    animation: line-crosses 520ms var(--turns) both;
+  }
+  /* To the start page it goes the other way. */
+  ::view-transition-new(page-home):only-child {
+    animation: page-comes-back 520ms var(--turns) both;
+  }
+  ::view-transition-new(line-home):only-child {
+    width: 10px;
+    height: 100vh;
+    background: var(--color-primary);
+    animation: line-crosses-back 520ms var(--turns) both;
+  }
+  ::view-transition-group(line-home),
+  ::view-transition-group(line-docs),
+  ::view-transition-group(line-text) {
+    z-index: 2;
   }
 }
-
-/* The tour on the start page: the picture of the chosen step. Without a choice it is the first. */
-.tour-screen {
-  display: none;
+@keyframes page-comes {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
-.tour:has(#step-1:checked) .tour-screen:nth-child(1),
-.tour:has(#step-2:checked) .tour-screen:nth-child(2),
-.tour:has(#step-3:checked) .tour-screen:nth-child(3) {
-  display: block;
+@keyframes page-comes-back {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes line-crosses {
+  from {
+    translate: -10px;
+  }
+  to {
+    translate: 100vw;
+  }
+}
+@keyframes line-crosses-back {
+  from {
+    translate: 100vw;
+  }
+  to {
+    translate: -10px;
+  }
 }

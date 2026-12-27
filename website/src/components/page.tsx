@@ -110,49 +110,49 @@ export function Page({
 
 function Footer({ current }: { current: (page: string) => 'page' | 'true' | undefined }) {
   return (
-      <footer className="bg-muted">
-        <div className="mx-auto max-w-[1180px] px-5 py-12 text-[15px]">
-          <p className="mb-6 flex items-center gap-3 text-[19px] font-bold tracking-[-0.02em]">
-            <Logo className="size-8" />
-            {APP_NAME}
-          </p>
-          <ul className="flex flex-wrap gap-x-7 gap-y-1">
-            {MORE.map(({ path: page, name }) => (
-              <li key={page}>
-                <a href={page} aria-current={current(page)} className="inline-block py-1 text-link">
-                  {name}
-                </a>
-              </li>
-            ))}
-            <li>
-              <a href={PROJECT} className="inline-block py-1 text-link">
-                Source code on GitHub
+    <footer className="bg-muted">
+      <div className="mx-auto max-w-[1180px] px-5 py-12 text-[15px]">
+        <p className="mb-6 flex items-center gap-3 text-[19px] font-bold tracking-[-0.02em]">
+          <Logo className="size-8" />
+          {APP_NAME}
+        </p>
+        <ul className="flex flex-wrap gap-x-7 gap-y-1">
+          {MORE.map(({ path: page, name }) => (
+            <li key={page}>
+              <a href={page} aria-current={current(page)} className="inline-block py-1 text-link">
+                {name}
               </a>
             </li>
-            {REPORT_PAGE && (
-              <li>
-                <a href={REPORT_PAGE} className="inline-block py-1 text-link">
-                  {reportWords.report}
-                </a>
-              </li>
-            )}
-            <li>
-              <a href={FEEDBACK_PAGE} className="inline-block py-1 text-link">
-                {reportWords.github}
-              </a>
-            </li>
-          </ul>
-          <p className="mt-5 max-w-[68ch] text-muted-foreground">
-            Grabmux is an independent project. It is not made, approved or sponsored by YouTube or
-            Google. The videos in the pictures are by NASA, which does not endorse Grabmux.
-          </p>
-          <p className="mt-3 text-muted-foreground">
-            Made by{' '}
-            <a href="/about" className="inline-block py-1 text-foreground text-link">
-              {MAKER.name}
+          ))}
+          <li>
+            <a href={PROJECT} className="inline-block py-1 text-link">
+              Source code on GitHub
             </a>
-          </p>
-        </div>
-      </footer>
+          </li>
+          {REPORT_PAGE && (
+            <li>
+              <a href={REPORT_PAGE} data-form="" className="inline-block py-1 text-link">
+                {reportWords.report}
+              </a>
+            </li>
+          )}
+          <li>
+            <a href={FEEDBACK_PAGE} className="inline-block py-1 text-link">
+              {reportWords.github}
+            </a>
+          </li>
+        </ul>
+        <p className="mt-5 max-w-[68ch] text-muted-foreground">
+          Grabmux is an independent project. It is not made, approved or sponsored by YouTube or
+          Google. The videos in the pictures are by NASA, which does not endorse Grabmux.
+        </p>
+        <p className="mt-3 text-muted-foreground">
+          Made by{' '}
+          <a href="/about" className="inline-block py-1 text-foreground text-link">
+            {MAKER.name}
+          </a>
+        </p>
+      </div>
+    </footer>
   )
 }

@@ -19,10 +19,7 @@ export function GuidePage({ guide, children }: { guide: Guide; children?: ReactN
   const sections = sectionsOf(guide)
   const { written, changed } = guide
   return (
-    <DocsPage
-      {...factsOfGuide(guide)}
-      headings={sections.flatMap(({ heading }) => heading ?? [])}
-    >
+    <DocsPage {...factsOfGuide(guide)} headings={sections.flatMap(({ heading }) => heading ?? [])}>
       <article>
         <h1>{guide.name}</h1>
         <p className="lead">{guide.lead}</p>

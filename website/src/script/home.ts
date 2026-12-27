@@ -1,6 +1,13 @@
 import { deviceOf, openInApp } from './open-in-app'
+import { startStory } from './story'
 
-/** The only script of the home page. It belongs to the field in components/open-field.tsx. */
+/** The script of the start page: the scene, the phone in the three steps, and the field for a link. */
+startStory()
+
+const phone = document.querySelector<HTMLInputElement>('#app-phone')
+if (phone && matchMedia('(max-width: 899px)').matches) phone.checked = true
+
+// It belongs to components/open-field.tsx.
 const form = document.querySelector<HTMLFormElement>('form[data-open-in-app]')
 const field = form?.querySelector('input')
 const answer = form?.querySelector('[role=status]')

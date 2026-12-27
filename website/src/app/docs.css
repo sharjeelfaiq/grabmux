@@ -1,0 +1,588 @@
+@layer theme, base, components, utilities;
+
+/* The docs: a side bar with every guide, the text, and beside it what is on the page. */
+@layer components {
+  .docs {
+    display: grid;
+    grid-template-columns: 264px minmax(0, 1fr);
+    gap: 0 56px;
+    align-items: start;
+    padding-inline: var(--side);
+    border-top: 1px solid var(--color-border);
+  }
+  .docs > main {
+    min-width: 0;
+  }
+  .docs-main {
+    display: grid;
+    grid-template-columns: minmax(0, 700px) 180px;
+    gap: 56px;
+    justify-content: space-between;
+    padding-block: 44px 96px;
+  }
+  .docs-text {
+    min-width: 0;
+  }
+  .docs .soft {
+    color: var(--color-muted-foreground);
+  }
+
+  /* ---- The side bar ---- */
+  .side {
+    position: sticky;
+    top: 0;
+  }
+  .side .menu {
+    position: relative;
+    display: block;
+    inset: auto;
+    width: auto;
+    height: auto;
+    max-height: 100vh;
+    margin: 0;
+    padding: 28px 6px 48px 4px;
+    overflow: hidden auto;
+    border: 0;
+    background: none;
+    color: inherit;
+    scrollbar-width: thin;
+  }
+  .unfold,
+  .fold-up {
+    display: none;
+  }
+  .find {
+    position: relative;
+    margin-bottom: 22px;
+  }
+  .find[hidden] {
+    display: none;
+  }
+  .find input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid var(--color-input);
+    border-radius: 8px;
+    background: var(--color-background);
+    font-size: 16px;
+  }
+  .find input::placeholder {
+    color: var(--color-muted-foreground);
+    opacity: 1;
+  }
+  .find kbd {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 1px 9px;
+    border-radius: 5px;
+    background: var(--color-muted);
+    color: var(--color-muted-foreground);
+    font: inherit;
+    font-size: 14px;
+  }
+  .find input:focus + kbd,
+  .find input:not(:placeholder-shown) + kbd {
+    display: none;
+  }
+  .menu .group p {
+    margin: 22px 0 6px 12px;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .menu .find + .group p {
+    margin-top: 0;
+  }
+  .menu li a {
+    display: block;
+    padding: 7px 12px;
+    border-radius: 8px;
+    color: var(--color-muted-foreground);
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  .menu li a:hover {
+    background: var(--color-muted);
+    color: var(--color-foreground);
+  }
+  .menu li a[aria-current='page'],
+  .menu li a[aria-current='true'] {
+    background: var(--color-foreground);
+    color: var(--color-background);
+  }
+  .menu .none {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .menu .none.is-shown {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: 8px 12px;
+    clip-path: none;
+    font-size: 16px;
+  }
+  .menu .none a {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* ---- On this page ---- */
+  .toc {
+    position: sticky;
+    top: 44px;
+    align-self: start;
+    font-size: 15px;
+  }
+  .toc p {
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .toc a {
+    display: block;
+    padding: 5px 0 5px 14px;
+    border-left: 2px solid var(--color-border);
+    color: var(--color-muted-foreground);
+    line-height: 1.35;
+  }
+  .toc a:hover {
+    color: var(--color-foreground);
+  }
+  .toc a[aria-current] {
+    border-color: var(--color-primary);
+    color: var(--color-foreground);
+    font-weight: 600;
+  }
+
+  /* ---- The text of a guide ---- */
+  .docs article h1 {
+    font-size: clamp(36px, 4.4vw, 52px);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+  .docs article h2 {
+    margin-top: 52px;
+    scroll-margin-top: 32px;
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  .docs article h3 {
+    margin-top: 28px;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  .docs article .lead {
+    margin-top: 16px;
+    color: var(--color-muted-foreground);
+    font-size: 20px;
+    line-height: 1.5;
+  }
+  .docs article :is(p, ul, ol, figure, .code, .tablebox, .know) {
+    margin-top: 16px;
+  }
+  .docs article :is(a) {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  .docs article a:hover {
+    text-decoration-thickness: 2px;
+  }
+  .docs article :is(strong, b) {
+    font-weight: 600;
+  }
+  .docs article .system {
+    display: block;
+  }
+  .docs article ul {
+    padding-left: 20px;
+    list-style: disc;
+  }
+  .docs article ul li::marker {
+    color: var(--color-muted-foreground);
+  }
+  .docs article li + li {
+    margin-top: 7px;
+  }
+  .docs article ol {
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+  .docs article ol > li {
+    position: relative;
+    min-height: 30px;
+    padding-left: 44px;
+    counter-increment: step;
+  }
+  .docs article ol > li + li {
+    margin-top: 14px;
+  }
+  .docs article ol > li::before {
+    position: absolute;
+    top: -1px;
+    left: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--color-muted);
+    content: counter(step);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 28px;
+    text-align: center;
+  }
+  /* The way to a message, above its title. */
+  .docs article nav ol > li {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .docs article nav ol > li::before {
+    content: none;
+  }
+  .docs article nav[aria-label='Where you are'] {
+    margin-bottom: 14px;
+  }
+  .docs article .know {
+    padding: 18px 20px;
+    border-radius: 12px;
+    background: var(--color-muted);
+  }
+  .docs article .know > :first-child {
+    margin-top: 0;
+  }
+  .docs article section > .know:first-child {
+    margin-top: 28px;
+  }
+  .docs article code {
+    overflow-wrap: anywhere;
+    font-family: 'Cascadia Mono', Consolas, ui-monospace, 'Roboto Mono', monospace;
+    font-size: 0.9em;
+  }
+
+  /* ---- Pictures of the apps ---- */
+  .docs figure {
+    margin-block: 26px;
+  }
+  .docs figure > div {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+  }
+  .docs figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .docs figure.small {
+    max-width: 270px;
+  }
+  .docs figure.small > div {
+    border-radius: 20px;
+  }
+  .docs figcaption {
+    margin-top: 10px;
+    color: var(--color-muted-foreground);
+    font-size: 15px;
+  }
+  .docs .mark {
+    position: absolute;
+    border: 3px solid var(--color-primary);
+    border-radius: 10px;
+    outline: 1px solid rgb(18 21 18 / 40%);
+  }
+  .docs .mark-paste-pc {
+    top: 47.4%;
+    left: 40.1%;
+    width: 9.3%;
+    height: 8.4%;
+  }
+  .docs .mark-qualities {
+    top: 55.2%;
+    left: 61.6%;
+    width: 36.6%;
+    height: 23%;
+  }
+  .docs .mark-start-all {
+    top: 8.6%;
+    left: 88.4%;
+    width: 7%;
+    height: 5.4%;
+  }
+  .docs .mark-ai-switch {
+    top: 59.2%;
+    left: 75.6%;
+    width: 6.6%;
+    height: 6.2%;
+  }
+
+  /* ---- What can be copied, and tables ---- */
+  .docs .code {
+    position: relative;
+    border-radius: 12px;
+    background: var(--color-muted);
+  }
+  .docs .code pre {
+    padding: 16px 92px 16px 18px;
+    border-radius: 12px;
+    overflow-x: auto;
+    font-size: 15.5px;
+    line-height: 1.7;
+  }
+  .docs .code pre.long {
+    white-space: pre-wrap;
+  }
+  .docs .code button {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 7px 12px;
+    border-radius: 7px;
+    background: var(--color-background);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.55;
+  }
+  .docs .code button:hover {
+    background: var(--color-muted-hover);
+  }
+  .docs .tablebox {
+    overflow-x: auto;
+  }
+  .docs table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 16px;
+  }
+  .docs :is(th, td) {
+    padding: 12px 20px 12px 0;
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+    vertical-align: top;
+  }
+  .docs th {
+    font-weight: 600;
+  }
+  .docs thead th {
+    color: var(--color-muted-foreground);
+    font-size: 15px;
+  }
+  .docs th code {
+    white-space: nowrap;
+  }
+
+  /* ---- Which sites work ---- */
+  .docs nav[aria-label='Sites'] {
+    margin-top: 28px;
+  }
+  .docs nav[aria-label='Sites'] a {
+    text-decoration: none;
+  }
+  .docs .site {
+    scroll-margin-top: 0;
+  }
+  .docs .works {
+    display: grid;
+    gap: 0 40px;
+  }
+  .docs .works h3 {
+    margin-top: 16px;
+    font-size: 17px;
+  }
+  .docs .works ul {
+    margin-top: 6px;
+  }
+  .docs .works li + li {
+    margin-top: 3px;
+  }
+  @media (min-width: 600px) {
+    .docs .works {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  /* ---- The end of a guide ---- */
+  .docs .all-guides {
+    display: grid;
+    gap: 0 40px;
+  }
+  .docs .all-guides ul {
+    margin-top: 8px;
+    padding: 0;
+    list-style: none;
+  }
+  .docs .all-guides li + li {
+    margin-top: 0;
+  }
+  .docs .all-guides a {
+    display: inline-block;
+    padding-block: 4px;
+  }
+  @media (min-width: 600px) {
+    .docs .all-guides {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .docs .about-guide {
+    margin-top: 44px;
+    padding-top: 6px;
+    border-top: 1px solid var(--color-border);
+    color: var(--color-muted-foreground);
+    font-size: 15px;
+  }
+  .docs .turn {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 44px;
+  }
+  .docs .turn a {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--color-muted);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .docs .turn a:hover {
+    background: var(--color-muted-hover);
+  }
+  .docs .turn small {
+    display: block;
+    color: var(--color-muted-foreground);
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .docs .turn .next {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  @media (max-width: 1199px) {
+    .docs .toc {
+      display: none;
+    }
+    .docs-main {
+      grid-template-columns: minmax(0, 740px);
+    }
+  }
+
+  /* ---- On a phone, the side bar opens over the page ---- */
+  @media (max-width: 899px) {
+    .docs {
+      display: block;
+      border: 0;
+    }
+    .side {
+      z-index: 4;
+      margin-inline: calc(var(--side) * -1);
+      padding: 8px var(--side);
+      background: var(--color-background);
+    }
+    .unfold {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 10px;
+      background: var(--color-muted);
+      font-size: 16px;
+      font-weight: 600;
+      text-align: left;
+    }
+    .unfold > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .unfold .soft {
+      font-weight: 400;
+    }
+    .unfold::after {
+      flex: none;
+      width: 9px;
+      height: 9px;
+      margin-top: -4px;
+      border: solid;
+      border-width: 0 2px 2px 0;
+      content: '';
+      rotate: 45deg;
+    }
+    .side .menu:not(:popover-open) {
+      display: none;
+    }
+    .side .menu:popover-open {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      max-width: none;
+      height: 100dvh;
+      max-height: none;
+      padding: 8px 20px 40px;
+      background: var(--color-background);
+      overscroll-behavior: contain;
+    }
+    .fold-up {
+      display: block;
+      margin: 0 0 8px auto;
+      padding: 11px 16px;
+      border-radius: 10px;
+      background: var(--color-muted);
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .menu li a {
+      padding-block: 11px;
+    }
+    .find kbd {
+      display: none;
+    }
+    .docs-main {
+      padding-top: 28px;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .side .menu {
+        opacity: 0;
+        translate: 0 -12px;
+        transition:
+          opacity var(--motion-short) linear,
+          translate var(--motion-long) var(--comes),
+          display var(--motion-long) allow-discrete,
+          overlay var(--motion-long) allow-discrete;
+      }
+      .side .menu:popover-open {
+        opacity: 1;
+        translate: 0;
+      }
+      @starting-style {
+        .side .menu:popover-open {
+          opacity: 0;
+          translate: 0 -12px;
+        }
+      }
+    }
+  }
+}
+
+/* A browser from before 2023 does not know what opens over the page. It shows all guides at once. */
+@supports not selector(:popover-open) {
+  .unfold,
+  .fold-up {
+    display: none !important;
+  }
+  .side .menu {
+    display: block !important;
+  }
+}

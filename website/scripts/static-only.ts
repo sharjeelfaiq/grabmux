@@ -1,8 +1,7 @@
 /**
- * The pages have nothing to press that needs a program, except the field "Open in Grabmux" of the
- * home page and the button of /connect. Next.js always adds its scripts to an export. This takes them out again, which lets
- * vercel.json forbid every other script and makes the pages smaller. Then it makes the small
- * scripts of these two.
+ * Next.js always adds its scripts to an export. This takes them out again, which lets vercel.json
+ * forbid them and makes the pages smaller. Then it adds the few small scripts that are our own: one for
+ * the start page, one for the docs and one for /connect. Every other page has none.
  */
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -10,36 +9,42 @@ import { build } from 'vite'
 import { INDEX_NOW_FILE } from '../src/lib/index-now.ts'
 
 const out = path.join(import.meta.dirname, '../out')
-const FIELD_SCRIPT = /<script type="module" src="\/open-in-app\.js" async=""><\/script>/
-const CONNECT_TAG = '<script type="module" src="/connect.js"></script>'
 const KEPT_TEXT = new Set(['robots.txt', 'Figtree-licence.txt', INDEX_NOW_FILE])
-const TAG = '<script type="module" src="/open-in-app.js"></script>'
-let pages = 0
-let needsScript = false
+
+/** The script of a page, by what is on it. */
+const scriptOf = (entry: string, html: string) =>
+  entry === 'index.html'
+    ? 'home.js'
+    : entry === 'connect.html'
+      ? 'connect.js'
+      : html.includes('id="all-guides"')
+        ? 'docs.js'
+        : null
+
+const counts: Record<string, number> = {}
 for (const entry of await readdir(out, { recursive: true })) {
   const file = path.join(out, entry)
   if (entry.endsWith('.html')) {
     const html = await readFile(file, 'utf8')
-    const hasField = FIELD_SCRIPT.test(html)
     let clean = html
       // The description for search engines is data and stays.
       .replace(/<script\b(?![^>]*application\/ld\+json)[^>]*>[\s\S]*?<\/script>/g, '')
       .replace(/<link\b[^>]*\bas="script"[^>]*>/g, '')
     if (/<script(?![^>]*application\/ld\+json)/.test(clean))
       throw new Error(`${entry} has a script`)
-    if (hasField) {
-      if (entry !== 'index.html') throw new Error(`${entry} may not have the field`)
-      clean = clean.replace('</body>', `${TAG}</body>`)
-      needsScript = true
-    }
-    if (entry === 'connect.html') clean = clean.replace('</body>', `${CONNECT_TAG}</body>`)
+    // vercel.json forbids these too, so the browser would leave them out.
+    if (/<[^>]+ style="/.test(clean)) throw new Error(`${entry} has a style in its code`)
+    const script = scriptOf(entry, clean)
+    if (script)
+      clean = clean.replace('</body>', `<script type="module" src="/${script}"></script></body>`)
     await writeFile(file, clean)
-    pages++
+    counts[script ?? 'none'] = (counts[script ?? 'none'] ?? 0) + 1
   } else if (/\.(js|map|txt)$/.test(entry) && !KEPT_TEXT.has(entry)) {
     // The scripts, and the page data that only they read.
     await rm(file)
   }
 }
+
 const website = path.join(out, '..')
 const makeScript = (entry: string, name: string) =>
   build({
@@ -67,7 +72,8 @@ const makeScript = (entry: string, name: string) =>
     },
   })
 await makeScript('connect.ts', 'connect.js')
-if (needsScript) await makeScript('index.ts', 'open-in-app.js')
-console.log(
-  `${pages} pages, ${needsScript ? 'two of them with a script' : 'one of them with a script'}`,
-)
+await makeScript('docs.ts', 'docs.js')
+await makeScript('home.ts', 'home.js')
+// The start page loads it after the words, and only where it can be drawn.
+await makeScript('scene.js', 'scene.js')
+console.log('Pages by script:', counts)

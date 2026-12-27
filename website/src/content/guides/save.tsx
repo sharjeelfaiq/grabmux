@@ -1,15 +1,7 @@
 import { MOST_A_DAY, MOST_GB_A_DAY } from '@app/follow'
 import { MAX_PLANNED } from '@app/planned'
 import { FileTypes } from '@/components/file-types'
-import {
-  If,
-  Know,
-  On,
-  Only,
-  Permission,
-  Press,
-  To,
-} from '@/components/guide-parts'
+import { If, Know, On, Only, Permission, Press, To } from '@/components/guide-parts'
 import { Bullets, Steps, TextLink } from '@/components/parts'
 import { Shot } from '@/components/shot'
 import type { Guide } from '@/content/guide'
@@ -29,7 +21,8 @@ export const SAVE: Guide[] = [
       'Best quality, a smaller resolution or a file that plays anywhere: what each choice in Grabmux gives you, and whether MP4 or MKV makes a difference.',
     lead: 'The best quality is chosen on a PC, and “Plays anywhere” on a phone. Change it only if you want a smaller file or another kind.',
     functions: ['quality', 'moreTypes'],
-    words: 'mp4 mkv webm mov 4k 1080p 720p 8k resolution hdr codec h264 av1 vp9 best low size default',
+    words:
+      'mp4 mkv webm mov 4k 1080p 720p 8k resolution hdr codec h264 av1 vp9 best low size default',
     sections: [
       {
         heading: 'Choose a quality',
@@ -46,8 +39,8 @@ export const SAVE: Guide[] = [
                 <b>Plays anywhere</b> makes an MP4 that most players can open, usually up to 1080p.
               </li>
               <li>
-                <b>Audio only</b> saves <TextLink href="/docs/only-the-sound">just the sound</TextLink>
-                .
+                <b>Audio only</b> saves{' '}
+                <TextLink href="/docs/only-the-sound">just the sound</TextLink>.
               </li>
             </Bullets>
             <Shot
@@ -101,7 +94,8 @@ export const SAVE: Guide[] = [
       'Save music, a talk or a podcast without the picture in Grabmux. When the original format is best, when to take MP3, and how to correct the artist.',
     lead: 'Choose Audio only. The original format is the best one, and MP3 plays almost everywhere.',
     functions: ['quality', 'mp3', 'song'],
-    words: 'mp3 m4a opus flac wav audio music song podcast convert extract artist album cover soundcloud bandcamp mixcloud',
+    words:
+      'mp3 m4a opus flac wav audio music song podcast convert extract artist album cover soundcloud bandcamp mixcloud',
     sections: [
       {
         heading: 'Save the sound',
@@ -168,7 +162,8 @@ export const SAVE: Guide[] = [
       </>
     ),
     functions: ['lists'],
-    words: 'playlist channel profile all videos bulk batch album list many whole course series folder filter date',
+    words:
+      'playlist channel profile all videos bulk batch album list many whole course series folder filter date',
     sections: [
       {
         heading: 'Choose the videos',
@@ -207,8 +202,8 @@ export const SAVE: Guide[] = [
         content: (
           <p>
             A long list means many requests to YouTube, and that can lead to its{' '}
-            <TextLink href="/help/bot-check">bot check</TextLink>. The queue then stops and keeps the
-            videos that are left.
+            <TextLink href="/help/bot-check">bot check</TextLink>. The queue then stops and keeps
+            the videos that are left.
           </p>
         ),
       },
@@ -231,7 +226,8 @@ export const SAVE: Guide[] = [
       </>
     ),
     functions: ['follow', 'followAlone'],
-    words: 'subscribe auto download automatic new videos keep list watch schedule daily weekly archive',
+    words:
+      'subscribe auto download automatic new videos keep list watch schedule daily weekly archive',
     sections: [
       {
         heading: 'Follow it',
@@ -254,14 +250,14 @@ export const SAVE: Guide[] = [
           <>
             <p>
               Choose <Press>Once a day</Press> or <Press>Once a week</Press> and a time, and press{' '}
-              <Press>Follow</Press>. At first, <Press>Only when I ask</Press> is chosen, so nothing is
-              saved without your word.
+              <Press>Follow</Press>. At first, <Press>Only when I ask</Press> is chosen, so nothing
+              is saved without your word.
             </p>
             <Bullets>
               <li>What the channel has already does not count as new.</li>
               <li>
-                It saves at most {MOST_A_DAY} videos or {MOST_GB_A_DAY} GB a day, so it does not fill
-                your drive.
+                It saves at most {MOST_A_DAY} videos or {MOST_GB_A_DAY} GB a day, so it does not
+                fill your drive.
               </li>
               <li>After a bot check, or while the connection costs data, it waits and says so.</li>
             </Bullets>
@@ -302,7 +298,8 @@ export const SAVE: Guide[] = [
       </>
     ),
     functions: ['part'],
-    words: 'clip cut trim section start end time range chapter scene exact second crop several parts',
+    words:
+      'clip cut trim section start end time range chapter scene exact second crop several parts',
     sections: [
       {
         heading: 'Choose the part',
@@ -401,8 +398,8 @@ export const SAVE: Guide[] = [
         content: (
           <Know>
             <p>
-              Nothing is converted, so a video file can begin a few seconds before its chapter. Sound
-              begins at the right place.
+              Nothing is converted, so a video file can begin a few seconds before its chapter.
+              Sound begins at the right place.
             </p>
           </Know>
         ),
@@ -426,7 +423,8 @@ export const SAVE: Guide[] = [
       </>
     ),
     functions: ['streams'],
-    words: 'live stream record twitch kick tiktok facebook youtube premiere scheduled planned dvr vod broadcast',
+    words:
+      'live stream record twitch kick tiktok facebook youtube premiere scheduled planned dvr vod broadcast',
     sections: [
       {
         heading: 'Record a running stream',
@@ -443,8 +441,8 @@ export const SAVE: Guide[] = [
               </li>
             </Steps>
             <p>
-              It works with YouTube, Twitch, Kick, TikTok and Facebook. You can also choose a time or
-              a size at which the recording ends.
+              It works with YouTube, Twitch, Kick, TikTok and Facebook. You can also choose a time
+              or a size at which the recording ends.
             </p>
             <Permission />
           </>
@@ -455,9 +453,9 @@ export const SAVE: Guide[] = [
         content: (
           <>
             <p>
-              Paste the link of a planned stream on YouTube and press <Press>Wait and record</Press>.
-              For a premiere, the button is <Press>Save when it is published</Press>. Grabmux waits
-              for up to {MAX_PLANNED} of them.
+              Paste the link of a planned stream on YouTube and press <Press>Wait and record</Press>
+              . For a premiere, the button is <Press>Save when it is published</Press>. Grabmux
+              waits for up to {MAX_PLANNED} of them.
             </p>
             <On system="Windows">
               {hasOn('windows', 'background')
@@ -496,7 +494,8 @@ export const SAVE: Guide[] = [
       'Choose the languages of the subtitles in Grabmux, save them as a file or inside the video, and know which ones were made by speech recognition.',
     lead: 'In the languages you choose, as a file beside the video or inside it.',
     functions: ['subtitles', 'extras'],
-    words: 'captions srt vtt ass lrc txt language translate translation cc automatic closed captions transcript',
+    words:
+      'captions srt vtt ass lrc txt language translate translation cc automatic closed captions transcript',
     sections: [
       {
         heading: 'Choose the languages',
@@ -523,7 +522,10 @@ export const SAVE: Guide[] = [
         content: (
           <p>
             Languages marked “automatic” were made by YouTube with speech recognition, so they can
-            have mistakes. <If has="extras">Machine translations are made from these, behind a button of their own.</If>
+            have mistakes.{' '}
+            <If has="extras">
+              Machine translations are made from these, behind a button of their own.
+            </If>
           </p>
         ),
       },
@@ -575,8 +577,8 @@ export const SAVE: Guide[] = [
           <>
             <p>
               Open <To name="soundLanguage" />. The list says which one is the original, which are
-              dubbed, and which of these a machine has spoken. The line is there only if the video has
-              several.
+              dubbed, and which of these a machine has spoken. The line is there only if the video
+              has several.
             </p>
             <p>
               One video file can hold up to five of them. Players begin with the first one that you
@@ -589,8 +591,8 @@ export const SAVE: Guide[] = [
         heading: 'For a playlist',
         content: (
           <p>
-            Choose one language before you start. A video that does not have it gets its usual sound,
-            and Grabmux says so.
+            Choose one language before you start. A video that does not have it gets its usual
+            sound, and Grabmux says so.
           </p>
         ),
       },
@@ -652,9 +654,9 @@ export const SAVE: Guide[] = [
         content: (
           <Know>
             <p>
-              Ask the person who posted it before you share it with others. An update of WhatsApp can
-              move the folder, and then this stops until Grabmux has an update too. Grabmux does not
-              belong to WhatsApp, and WhatsApp has not approved it.
+              Ask the person who posted it before you share it with others. An update of WhatsApp
+              can move the folder, and then this stops until Grabmux has an update too. Grabmux does
+              not belong to WhatsApp, and WhatsApp has not approved it.
             </p>
           </Know>
         ),
@@ -728,7 +730,8 @@ export const SAVE: Guide[] = [
       'Many posts are photos, or mix photos and videos. Paste the link of a public post in Grabmux, tick what you want, and save it unchanged.',
     lead: 'Paste the link of a public post. Its photos and videos stand there together, and you tick what you want.',
     functions: ['photos'],
-    words: 'photo picture image jpg png webp slideshow carousel post instagram tiktok x twitter reddit',
+    words:
+      'photo picture image jpg png webp slideshow carousel post instagram tiktok x twitter reddit',
     sections: [
       {
         heading: 'Save them',
@@ -797,8 +800,9 @@ export const SAVE: Guide[] = [
         needs: 'look',
         content: (
           <p>
-            The same field also finds <TextLink href="/docs/find-your-files">what you saved</TextLink>
-            , before you ask YouTube.
+            The same field also finds{' '}
+            <TextLink href="/docs/find-your-files">what you saved</TextLink>, before you ask
+            YouTube.
           </p>
         ),
       },
@@ -918,7 +922,8 @@ export const SAVE: Guide[] = [
       'Some mail and chat programs take only small files. Set the largest size in Grabmux, and it chooses the best version of the video that fits.',
     lead: (
       <>
-        For a mail or a chat that takes only small files. Grabmux chooses the best version that fits.
+        For a mail or a chat that takes only small files. Grabmux chooses the best version that
+        fits.
         <Only of="sizeLimit" />
       </>
     ),
@@ -1001,8 +1006,8 @@ export const SAVE: Guide[] = [
         heading: 'Inside the file',
         content: (
           <p>
-            Title, channel, day, chapters and a cover can also go into the video file itself. That is
-            in <To name="insideFile" />.
+            Title, channel, day, chapters and a cover can also go into the video file itself. That
+            is in <To name="insideFile" />.
           </p>
         ),
       },
@@ -1089,8 +1094,8 @@ export const SAVE: Guide[] = [
         content: (
           <>
             <p>
-              Grabmux says that nobody has tested it with this site. Press <Press>Try it</Press>, and
-              it looks for public videos on the page. It may not work there.
+              Grabmux says that nobody has tested it with this site. Press <Press>Try it</Press>,
+              and it looks for public videos on the page. It may not work there.
             </p>
             <p>
               Copy-protected, paid and private videos stay out, and so do videos with an age limit.
@@ -1120,7 +1125,8 @@ export const SAVE: Guide[] = [
       'Some sites show certain public videos only to people who are signed in. When a sign-in helps in Grabmux, how to add it, and what can go wrong.',
     lead: 'You need one only when a message asks for it. It never opens private or paid videos.',
     functions: ['signIn'],
-    words: 'login sign in account cookies cookies.txt age restricted instagram facebook tiktok reddit x youtube password',
+    words:
+      'login sign in account cookies cookies.txt age restricted instagram facebook tiktok reddit x youtube password',
     sections: [
       {
         heading: 'Add it',
@@ -1128,8 +1134,8 @@ export const SAVE: Guide[] = [
           <>
             <p>
               The message in Grabmux leads you through it. In short: you sign in on the site in your
-              own browser, save its sign-in as a file, and choose that file in Grabmux. Grabmux never
-              asks for a password.
+              own browser, save its sign-in as a file, and choose that file in Grabmux. Grabmux
+              never asks for a password.
             </p>
             <Know>
               <p>
@@ -1172,14 +1178,15 @@ export const SAVE: Guide[] = [
       'Your own videos, videos with a free licence and videos whose owner said yes. That everyone can watch a video is not a permission to save it.',
     lead: 'That everyone can watch a video is not a permission. These three kinds are fine.',
     functions: ['save'],
-    words: 'legal law copyright allowed permission licence creative commons terms illegal fair use drm private',
+    words:
+      'legal law copyright allowed permission licence creative commons terms illegal fair use drm private',
     sections: [
       {
         content: (
           <Bullets>
             <li>
-              <b>Your own videos,</b> for example when you no longer have the original file. The video
-              has to be public.
+              <b>Your own videos,</b> for example when you no longer have the original file. The
+              video has to be public.
             </li>
             <li>
               <b>Videos with a free licence.</b> Some owners allow everyone to use their work. The

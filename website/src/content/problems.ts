@@ -230,10 +230,10 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     meaning:
       'A bot check is the question of a site whether a person or a program is asking. YouTube decides on its own servers when it asks. Grabmux cannot prevent it, and on some connections it happens with every video.',
     steps: [
-          `${isPcAhead ? 'On Windows, choose' : 'Choose'} “Keep it and remind me later”. The video waits in your queue, and some hours later Grabmux tells you that you can try again. It asks YouTube nothing before you want it.`,
-          'To try now, use another connection first, like the hotspot of your phone. This uses mobile data.',
-          'If you use a VPN, turn it off.',
-          'Then choose “Try again”. None of these steps is sure to help.',
+      `${isPcAhead ? 'On Windows, choose' : 'Choose'} “Keep it and remind me later”. The video waits in your queue, and some hours later Grabmux tells you that you can try again. It asks YouTube nothing before you want it.`,
+      'To try now, use another connection first, like the hotspot of your phone. This uses mobile data.',
+      'If you use a VPN, turn it off.',
+      'Then choose “Try again”. None of these steps is sure to help.',
     ],
     more: 'After this message, Grabmux also offers an optional YouTube sign-in. It does not always get past the check, and YouTube may ban an account that is used this way. If you try it, use a spare account and never your main one. Your answer can always be no.',
   },
