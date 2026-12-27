@@ -41,7 +41,7 @@ const files = () =>
 /** The first piece of the video is there. The folder alone comes a moment before Grabmux takes note of it. */
 const hasBegun = () =>
   // For a moment, there is also the file with which Grabmux tries whether it can save here.
-  readdirSync(folder, { recursive: true }).some((name) => name.endsWith('.part'))
+  readdirSync(folder, { encoding: 'utf8', recursive: true }).some((name) => name.endsWith('.part'))
 
 /** As from the Task Manager. */
 async function kill() {
