@@ -114,6 +114,8 @@ test('goes on after the app was swiped away, and shows the result when it is ope
   await control('slow=1')
   await pressDownload()
   await waitFor(/^\d+%$/, 30)
+  const program = () => shell(`pidof ${APP} || true`).trim()
+  const first = program()
   shell('input keyevent KEYCODE_APP_SWITCH')
   await sleep(2500)
   picture('recent-apps')
@@ -127,8 +129,14 @@ test('goes on after the app was swiped away, and shows the result when it is ope
   await control('')
   open()
   await waitFor(MAIN_PAGE, 30)
-  await openDownloads()
-  await waitFor('Saved and checked', 30)
+  if (program() === first) {
+    await openDownloads()
+    await waitFor('Saved and checked', 30)
+  } else {
+    // Android ends an app that was swiped away soon after its work. Then the video is only in the list.
+    const listed = () => look().filter(({ words }) => words.includes('Watch: Local: clip')).length
+    await until(() => listed() === before + 1, 'the video in the list', 30)
+  }
 })
 
 test('opens about as quickly with thousands of videos', async () => {
@@ -358,6 +366,18 @@ test('keeps the history after Android has ended the app', async () => {
   picture('history-after-restart')
 })
 
+const isQuiet = () => shell('settings get global zen_mode').trim() === '1'
+/** Do not disturb. Android 10 has no command for it, so there its own button is pressed. */
+async function setQuiet(wanted) {
+  if (isQuiet() === wanted) return
+  if (api < 30) {
+    shell('cmd statusbar expand-settings')
+    await touch(/^do not disturb/i, 20)
+    shell('cmd statusbar collapse')
+  } else shell(`cmd notification set_dnd ${wanted ? 'priority' : 'all'}`)
+  await until(() => isQuiet() === wanted, `Do not disturb is ${wanted ? 'on' : 'off'}`, 10)
+}
+
 test('plays its sounds in Settings, never on Do not disturb, and leads to those of Android', async () => {
   await openSettings()
   await touchBelow('What it means: Sounds')
@@ -366,22 +386,29 @@ test('plays its sounds in Settings, never on Do not disturb, and leads to those 
   const before = soundsPlayed()
   await touch('Play "Needs you"')
   await heard(before + 1)
-  shell('cmd notification set_dnd priority')
   try {
-    const isOn = () => shell('settings get global zen_mode').trim() === '1'
-    await until(isOn, 'Do not disturb is on', 10)
+    await setQuiet(true)
     await touch('Play "Saved"')
     await sleep(1500)
     check(soundsPlayed() === before + 1, 'A sound was played on Do not disturb')
   } finally {
-    shell('cmd notification set_dnd all')
+    await setQuiet(false)
   }
   await touch('Choose others in Android')
   const front = () => shell('dumpsys activity activities')
   const isThere = () => /ResumedActivity[:=].*com\.android\.settings/.test(front())
   await until(isThere, 'the settings of Android are there', 20)
+  await waitFor(/^Grabmux/, 20)
   picture('sounds-in-android')
-  await until(() => find('Needs you') || void scroll(), 'its categories are in the list', 30)
+  // Each Android shows its list in another way, and some leave out what was not used yet.
+  const known = shell('dumpsys notification')
+  for (const [id, sound] of [
+    ['saved', 'grabmux_saved'],
+    ['needs-you', 'grabmux_needs_you'],
+  ]) {
+    const category = new RegExp(`NotificationChannel\\{mId='${id}'.*mSound=\\S*/${sound},`)
+    check(category.test(known), `Android does not have the category ${id} with its sound`)
+  }
   shell('input keyevent KEYCODE_BACK')
   await waitFor('Play "Saved"', 20)
   await touch('Close')
