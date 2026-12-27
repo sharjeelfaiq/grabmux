@@ -726,11 +726,18 @@ false installer.
 ### Search engines
 
 Once, the owner adds `grabmux.app` to [Google Search Console](https://search.google.com/search-console)
-and [Bing Webmaster Tools](https://www.bing.com/webmasters), and gives both the address
-https://grabmux.app/sitemap.xml. Not done yet on 2026-12-25.
+(done on 2026-12-26) and [Bing Webmaster Tools](https://www.bing.com/webmasters), and gives both the
+address https://grabmux.app/sitemap.xml (open, GM-088).
 
 After that, look there once a month: at the pages that were left out, and in Google's
 [Security issues](https://support.google.com/webmasters/answer/9044101) report.
+
+If pages disappear from search or from AI answers, look first at what may keep their robots out:
+
+- https://grabmux.app/robots.txt lets everybody in.
+- In Vercel, the project has no firewall rules and no "Attack Mode". Looked at on 2026-12-27 with
+  `vercel api /v1/security/firewall/config/active` (GM-411). A rule against bots or AI bots there would
+  keep search out too.
 
 ## When a browser or search engine warns
 

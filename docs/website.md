@@ -97,6 +97,7 @@ npm run dev
   to other servers. It also uses each page with the keyboard alone, measures how fast it appears on
   a phone with a slow connection, and reads the security headers. It needs
   `npx playwright install chromium` once. GitHub repeats it with the engines of Firefox and Safari.
+  `tests/search.spec.ts` checks what search engines read, see [search.md](search.md).
 - To build without GitHub, set `SAVED_RELEASES` to `tests/saved-releases.json`. Never publish
   such a build.
 
@@ -114,7 +115,11 @@ npm run dev
    15 minutes, the workflow fails and GitHub tells the owner by email.
 4. Once a day the same workflow asks Vercel to look again, because a finished page cannot change by
    itself: a notice ends, or a test result becomes old. Vercel builds only if that happened.
-5. Other branches get a test address that search engines are told to leave out.
+5. Other branches get a test address that asks for a sign-in at Vercel, and that search engines are
+   told to leave out.
+6. Vercel also shows `main` at `grabmux.vercel.app`. `redirects` in `vercel.json` leads every page
+   from there to the same page of https://grabmux.app, so that no second copy appears in search
+   (GM-350).
 
 ## Go back to an earlier website
 
@@ -153,11 +158,11 @@ Before the website went online on 2026-12-24, and again on 2026-12-25 (GM-086):
 | Every link reached with Tab, in order and with a visible outline                                                  | The same, without Safari's engine                                              |
 | Largest Contentful Paint within 2.5 seconds and layout shift at most 0.1, on a slow phone                         | The same, only in Chrome's engine                                              |
 | No scripts but those of the field and of `/connect`, nothing from other servers, strict headers                   | The same                                                                       |
-| Lighthouse for phones: 100 in all four parts                                                                      | By hand, only the home page                                                    |
 | All pages open on https://grabmux.app, with the version, size, checksum and installer that GitHub has             | By hand                                                                        |
 | The installer from the download button has the checksum on the page                                               | By hand                                                                        |
 | Every name in quotes is written as in the app                                                                     | `npm test`                                                                     |
 | Every number and limit is the one in the app: 100 links, three more attempts, servers, the uninstaller's question | By hand                                                                        |
 
-Still to be done by a person: a screen reader, the real Safari, Edge and Firefox, a real phone, and
-Lighthouse for the other pages.
+Lighthouse has tried eight kinds of pages on 2026-12-27, see [search.md](search.md).
+
+Still to be done by a person: a screen reader, the real Safari, Edge and Firefox, and a real phone.
