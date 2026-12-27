@@ -5,6 +5,7 @@ import { versionSchema } from '../picture'
 import { songSchema } from '../song'
 import { soundTrackSchema } from '../sound-languages'
 import { subtitleTrackSchema } from '../subtitles'
+import { MAX_VIDEO_NAME } from '../video-name'
 
 const pastedText = z.string().max(4000)
 
@@ -105,6 +106,11 @@ export type DetailsReply = z.infer<typeof detailsReply>
 
 export const videoRequests = {
   'link:check': { input: z.strictObject({ text: pastedText }), output: linkReply },
+  /** How the file of a video would be called with this name, or without one with its title. */
+  'video:file-name': {
+    input: z.strictObject({ videoId: videoIdSchema, name: z.string().max(MAX_VIDEO_NAME) }),
+    output: z.string().nullable(),
+  },
   /** Copies the link of a video that Grabmux knows. Answers with a problem or null. */
   'link:copy': {
     input: z.strictObject({ videoId: videoIdSchema }),

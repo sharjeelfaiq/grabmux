@@ -117,7 +117,7 @@ internal class Saving(private val context: Context) {
     } finally {
       if (!isLeft) change { it - unfinished }
     }
-    return mapOf("uri" to uri.toString(), "name" to (ask(uri, OpenableColumns.DISPLAY_NAME) { getString(0) } ?: name))
+    return mapOf("uri" to uri.toString(), "name" to (nameOf(uri) ?: name))
   }
 
   /** The folder with this name in another one. It is made if it is not there. */
@@ -150,6 +150,15 @@ internal class Saving(private val context: Context) {
   } catch (_: Exception) {
     false
   }
+
+  /** The file itself moves too. */
+  fun renameInDownloads(uri: Uri, name: String): Boolean =
+    resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, name) }, null, null) > 0
+
+  fun nameOf(uri: Uri): String? = ask(uri, OpenableColumns.DISPLAY_NAME) { getString(0) }
+
+  /** Such as "Download/Grabmux/". */
+  fun folderInDownloads(uri: Uri): String? = ask(uri, MediaStore.Downloads.RELATIVE_PATH) { getString(0) }
 
   /** Null if the file is not there any more. */
   fun bytes(uri: String): Double? = ask(Uri.parse(uri), OpenableColumns.SIZE) { getLong(0).toDouble() }

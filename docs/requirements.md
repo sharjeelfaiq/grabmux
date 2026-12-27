@@ -94,6 +94,7 @@ is left out.
 | F55 | Read what is said in a video, search it, copy it and save it as a text                                        | GM-284                                     |
 | F56 | Sort saved videos into collections of one's own, and see, search and watch only one of them                   | GM-285                                     |
 | F57 | Play saved sound inside Grabmux, also with the screen off                                                     | GM-286                                     |
+| F58 | Give a video a name of its own, before it is saved and afterwards                                             | GM-334                                     |
 
 These rules hold for all of them:
 
@@ -475,7 +476,22 @@ start a program there. They are off at first, and the user allows them in Settin
 - The date of a file is the day of the download, or the day the video was published if the user wants
   that. What a site does not tell is left out.
 - Names are cut to what Windows and Android accept, and a second file with the same name gets a number.
-  Files that were saved before are never renamed or moved.
+  A change here never renames or moves files that were saved before.
+
+### A name of its own for a video
+
+- For one video, Options has Name with a field that begins with the title of the site. For sound, "Title and artist" is
+  this field. A list, a preset and a post with several videos have none.
+- The name is used for the file, for the entry in Saved and the queue, and for the title inside the file. The pattern of Settings for channel,
+  date and ID still counts, and the finished name of the file stands below the field.
+- What Windows or Android refuse in a name is left out, and a long one is shortened. An empty field means the title of the site.
+- Saved has "Change name". It changes the entry, the file and the files that Grabmux saved beside it, or nothing at all. If a
+  name is taken, the file gets a number, and those beside it get the same one. A video in several files by chapter keeps the
+  names of the chapters, and only its entry changes.
+- Only a file that Grabmux saved is changed, with the same check as before it is deleted. If it is missing, open in
+  another program or in a folder that cannot be changed, the message says so.
+- Grabmux knows a video by its site and its ID, so "saved before", kept lists and "Download again" do not depend on the
+  name. The search finds it by both.
 
 ### Filter and order
 

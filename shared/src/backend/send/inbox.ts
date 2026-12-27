@@ -13,6 +13,7 @@ import { fromBase64 } from '../base64'
 import { safeFolderName, shortName } from '../video/file-name'
 import type { SendOptions } from './sending'
 import type { Offered } from './wire'
+import { shownTitle } from '@shared/video-name'
 
 /** Room for " (99)" and the ending. */
 const REST_OF_NAME = 12
@@ -58,7 +59,7 @@ export class Inbox {
     return {
       path: join(this.folder, `${item}-${file}`),
       bytes: about.bytes,
-      title: coming.title,
+      title: shownTitle(coming),
     }
   }
 

@@ -9,6 +9,7 @@ import type {
   Video,
 } from '@shared/api'
 import type { Failure } from '@shared/failures'
+import { shownTitle } from '@shared/video-name'
 import { linkTo } from '@shared/video-link'
 import type { SubtitleResult } from '@shared/subtitles'
 import { create } from 'zustand'
@@ -66,6 +67,10 @@ export type DownloadState =
   | FinishedDownload
   | FailedDownload
 
+/** What people see as its title: that of the site, or the name that the user gave it. */
+export const titleOf = ({ video, choice }: { video: Video; choice: DownloadChoice }): string =>
+  shownTitle({ title: video.title, quality: choice.quality })
+
 interface DownloadStore {
   download: DownloadState
   start: (video: Video, choice: DownloadChoice) => Promise<void>
@@ -105,9 +110,9 @@ export const useDownloadStore = create<DownloadStore>((set, get) => {
   }
 
   /** The download can go on from its files. */
-  const offerUndo = ({ video, choice }: RunningDownload) => {
-    const undo = () => get().start(video, choice)
-    useUndoStore.getState().offer({ from: 'download', titles: [video.title], undo })
+  const offerUndo = (download: RunningDownload) => {
+    const undo = () => get().start(download.video, download.choice)
+    useUndoStore.getState().offer({ from: 'download', titles: [titleOf(download)], undo })
   }
 
   const begin = async (

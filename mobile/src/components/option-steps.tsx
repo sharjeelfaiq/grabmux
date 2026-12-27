@@ -10,6 +10,7 @@ import { LineButton } from '../ui/line-button'
 import { Sheet, SheetTitle } from '../ui/sheet'
 import { Status, Text } from '../ui/text'
 import { ExtraPicker } from './extra-picker'
+import { NameForm } from './name-form'
 import { PartPicker } from './part-picker'
 import { PresetPicker } from './preset-bar'
 import { LimitPicker } from './size-limit'
@@ -118,6 +119,7 @@ export function OptionStepPage(props: OptionStepPageProps) {
       {step === 'subtitles' && <SubtitlePicker {...about} />}
       {step === 'sound' && <SoundPicker {...about} />}
       {step === 'part' && <PartPicker {...about} hasSeveral={hasSeveralParts} />}
+      {step === 'name' && <NameForm {...about} />}
       {step === 'song' && <SongForm {...about} />}
       {step === 'type' && <TypePicker {...about} />}
       {step === 'size' && <LimitPicker {...about} />}

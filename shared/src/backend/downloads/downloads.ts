@@ -14,7 +14,7 @@ import { busy, refused, type DownloadChoice, type Job, type Launched } from './j
 import { listPlaced, notePlaced } from './placed'
 import { coverOf, prepareJob, prepareMerge } from './prepare-job'
 import { noteRecording, readRecording } from './recordings'
-import { runJob } from './run-job'
+import { runJob, titleOf } from './run-job'
 import { discard } from './unfinished-files'
 
 type DownloadOptions = Pick<
@@ -80,7 +80,7 @@ export class Downloads {
   get current(): { jobId: string; title: string; workFolder?: string } | undefined {
     if (!this.active) return undefined
     const { jobId, job, workFolder } = this.active
-    return { jobId, title: job.details.title, workFolder }
+    return { jobId, title: titleOf(job), workFolder }
   }
 
   /** What is being saved without the queue. */
@@ -302,7 +302,7 @@ export class Downloads {
     this.active = undefined
     this.onChange()
     this.options.send(event)
-    this.onEnd(running.job.details.title, event)
+    this.onEnd(titleOf(running.job), event)
     return event
   }
 

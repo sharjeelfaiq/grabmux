@@ -4,6 +4,7 @@ import { qualityName } from '@shared/quality'
 import { countFiles } from '@shared/split'
 import { subtitleTexts, type SubtitleResult } from '@shared/subtitles'
 import {
+  titleOf,
   useDownloadStore,
   type FailedDownload,
   type FinishedDownload,
@@ -51,7 +52,7 @@ function Finished({ download }: { download: FinishedDownload }) {
   const { jobId, video, choice, file, bytes, files, subtitles, notes } = download
   const open = async (action: 'open' | 'show') =>
     setProblem(await grabmux.openDownload({ jobId, action }).catch(() => CANNOT_OPEN))
-  const { title } = video
+  const title = titleOf(download)
   return (
     <Stack gap={4} accessibilityLabel="Last download">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginRight: -12 }}>
@@ -125,7 +126,7 @@ function Failed({ download }: { download: FailedDownload }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <SmallPicture video={video} />
         <Text isBold numberOfLines={2} style={{ flex: 1, fontSize: 15, lineHeight: 20 }}>
-          {video.title}
+          {titleOf(download)}
         </Text>
       </View>
       <FailureMessage

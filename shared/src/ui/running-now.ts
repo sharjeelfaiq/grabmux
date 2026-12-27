@@ -1,5 +1,5 @@
 import type { Progress, QueueState } from '@shared/api'
-import { useDownloadStore, type RunningDownload } from './download-store'
+import { titleOf, useDownloadStore, type RunningDownload } from './download-store'
 import { useQueueStore } from './queue-store'
 
 type RunningNow =
@@ -52,7 +52,7 @@ export function useRunningNow(): RunningNow | null {
   const { queue, progress: latest } = useQueueStore()
   if (download.status === 'running') {
     const { progress, video } = download
-    return { from: 'download', title: video.title, progress, download, isLive: video.isLive }
+    return { from: 'download', title: titleOf(download), progress, download, isLive: video.isLive }
   }
   const item = queue?.items.find(({ state }) => state === 'running')
   if (!item) return null

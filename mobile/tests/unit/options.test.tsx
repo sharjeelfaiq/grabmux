@@ -76,6 +76,7 @@ it('keeps everything else behind Options and says there what is chosen', async (
     'Preset: None',
     'Subtitles: None',
     'Part: Whole video',
+    'Name: Red kites',
     'File type: MP4',
     'Largest size: Any size',
     'One file for each chapter: Off',
@@ -106,5 +107,10 @@ it('leaves out what a video does not have, or what only small files do not need'
   await press('Preview picture', 'checkbox')
   await press('Only these files, without the video', 'checkbox')
   await press('Done')
-  expect(lines()).toEqual(['Preset: Own choices', 'Subtitles: None', 'Also save: preview picture'])
+  expect(lines()).toEqual([
+    'Preset: Own choices',
+    'Subtitles: None',
+    'Name: Red kites',
+    'Also save: preview picture',
+  ])
 })

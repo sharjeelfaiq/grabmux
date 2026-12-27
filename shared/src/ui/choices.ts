@@ -2,7 +2,6 @@ import {
   DEFAULT_CONTAINER,
   isVideoChoice,
   isWithoutStreams,
-  usualContainerSchema,
   withContainer,
   withMaxMb,
   withOwnPieces,
@@ -16,6 +15,7 @@ import {
 import type { Video } from '@shared/api'
 import type { Song } from '@shared/song'
 import { isAlone } from './extra-choices'
+import { nameFor } from './name-choices'
 import { songFor } from './song-choices'
 import type { Extra } from '@shared/extras'
 import type { RecordingLimit } from '@shared/recording-limit'
@@ -68,6 +68,9 @@ export interface Choices {
   /** Corrected by the user, for a sound file. */
   song: Song | null
   chooseSong: (song: Song | null) => void
+  /** What the user calls the video. Null for the title of the site. */
+  ownName: string | null
+  chooseOwnName: (ownName: string | null) => void
   /** The languages of the sound. Empty for the one that the site plays by itself. */
   sounds: string[]
   chooseSounds: (sounds: string[]) => void
@@ -118,6 +121,7 @@ type Change = Partial<
     | 'extras'
     | 'isWithoutVideo'
     | 'song'
+    | 'ownName'
     | 'sounds'
     | 'languages'
     | 'embedSubtitles'
@@ -169,6 +173,8 @@ export function createChoices(put: (change: Change) => void, get: () => Choices)
     chooseWithoutVideo: (isWithoutVideo) => set({ isWithoutVideo }),
     song: null,
     chooseSong: (song) => put({ song }),
+    ownName: null,
+    chooseOwnName: (ownName) => put({ ownName }),
     sounds: [],
     chooseSounds: (sounds) => set({ sounds }),
     languages: [],
@@ -185,9 +191,16 @@ export function createChoices(put: (change: Change) => void, get: () => Choices)
     isChanged: false,
     isReplaced: false,
     startWith: (preset, about) => {
-      const { pieces, isExact, limit, song } = get()
+      const { pieces, isExact, limit, song, ownName } = get()
       const next = startingChoices(preset, about)
-      put({ ...next, ...(!next.split && { pieces, isExact }), limit, song, isReplaced: true })
+      put({
+        ...next,
+        ...(!next.split && { pieces, isExact }),
+        limit,
+        song,
+        ownName,
+        isReplaced: true,
+      })
     },
     naming: null,
     nameChoices: (naming) => put({ naming }),
@@ -224,9 +237,11 @@ export function chosenIn(choices: Choices, video?: Video | null): DownloadChoice
   const { embedSubtitles: embed, subtitleFormat: format } = choices
   const extras = !video?.isLive && choices.extras.length > 0 ? choices.extras : undefined
   const hasSubtitles = languages.length > 0
+  const name = nameFor(choices, video)
   if (isAlone(choices, video)) {
     const quality = {
       kind: 'files',
+      ...(name && { name }),
       ...(extras && { extras }),
       ...(hasSubtitles && { hasSubtitles }),
     } as const
@@ -246,6 +261,7 @@ export function chosenIn(choices: Choices, video?: Video | null): DownloadChoice
     limit: (video?.isLive && choices.limit) || undefined,
     extras,
     song: wanted.kind === 'audio' ? songFor(choices, video) : undefined,
+    name,
   })
   return { quality, ...subtitles }
 }
@@ -257,6 +273,7 @@ export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video 
   extras: quality.extras ?? [],
   isWithoutVideo: quality.kind === 'files',
   song: quality.song ?? null,
+  ownName: quality.name ?? null,
   sounds: quality.sounds ?? [],
   pieces: toPieces(quality.part),
   isExact: quality.part?.isExact === true,
@@ -274,21 +291,6 @@ export const toChoices = ({ quality, subtitles }: DownloadChoice, video?: Video 
   ...{ preset: null, isChanged: true, isReplaced: false, naming: null },
 })
 
-/** For several videos, only what every one of them can have. */
-export function toGeneralChoices(choice: DownloadChoice) {
-  const choices = toChoices(choice)
-  const { success } = usualContainerSchema.safeParse(choices.container)
-  const whole = { pieces: [], isExact: false, split: null, keepsSponsors: false }
-  return {
-    ...choices,
-    ...whole,
-    limit: null,
-    song: null,
-    picture: {},
-    ...(!success && { container: defaultContainer() }),
-  }
-}
-
 function languagesOf(subtitles: SubtitleChoice | undefined, video?: Video | null): string[] {
   if (!subtitles) return []
   const { languages, isUsual } = subtitles
@@ -301,5 +303,5 @@ function languagesOf(subtitles: SubtitleChoice | undefined, video?: Video | null
 export const usualSubtitlesIn = ({ subtitles }: DownloadChoice): SubtitleChoice | null =>
   subtitles ? { ...subtitles, isUsual: true } : null
 
-const defaultContainer = () =>
+export const defaultContainer = () =>
   useAppStore.getState().settings?.defaultContainer ?? DEFAULT_CONTAINER

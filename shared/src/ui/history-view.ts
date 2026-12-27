@@ -84,8 +84,10 @@ export function historyEntries(
   { words, place, order, collection }: HistoryView,
 ): HistoryEntry[] {
   const hasWords = titleHas(words)
-  const isWanted = (item: { videoId: string; title: string }) =>
-    (place === 'all' || place === placeOf(item)) && hasWords(item.title)
+  // Also with the title of the site, if the user has changed it.
+  const isWanted = (item: { videoId: string; title: string; siteTitle?: string | undefined }) =>
+    (place === 'all' || place === placeOf(item)) &&
+    (hasWords(item.title) || hasWords(item.siteTitle ?? ''))
   const entries: HistoryEntry[] = []
   for (const item of inCollection(saved, collection)) {
     if ((filter !== 'all' && filter !== kindOf(item)) || !isWanted(item)) continue

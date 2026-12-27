@@ -1,3 +1,4 @@
+import type { RenameAnswer } from '@shared/backend/options'
 import type { FolderCheck } from '@shared/backend/video/folders'
 import { checkSpace } from '@shared/backend/video/space'
 import engine from '../../modules/grabmux-engine'
@@ -133,6 +134,24 @@ export function savedFile(file: string): { address: string; name: string; type: 
 
 export async function deleteSaved(file: string): Promise<void> {
   await engine.takeBack(splitFile(file).address)
+}
+
+/** The address of a file in a chosen folder is made of its name, so it can be another one then. */
+export async function renameFile(
+  file: string,
+  savedAt: number,
+  name: string,
+): Promise<RenameAnswer> {
+  const { address, name: before } = splitFile(file)
+  const ending = /\.[^.]*$/.exec(before)?.[0] ?? ''
+  const answer = await engine.renameSaved(address, savedAt, `${name}${ending}`)
+  return answer.state === 'renamed' ? { file: fileOf(answer) } : answer.state
+}
+
+/** The other files in its folder whose names begin with the name of this one. */
+export async function filesBeside(file: string): Promise<{ file: string; name: string }[]> {
+  const found = await engine.savedBeside(splitFile(file).address, `${savedName(file)}.`)
+  return found.map((one) => ({ file: fileOf(one), name: one.name }))
 }
 
 export async function setFileDate(file: string, date: Date): Promise<void> {

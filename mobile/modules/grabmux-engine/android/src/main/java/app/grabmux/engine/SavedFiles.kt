@@ -57,35 +57,84 @@ internal class SavedFiles(private val context: Context, private val saving: Savi
   }
 
   /**
-   * Deletes a file that Grabmux saved at this time. An address in Downloads always means the same file. In
-   * a chosen folder it is only a name, so a folder or a newer file there is another one, and stays.
+   * What is there in place of a file that Grabmux saved at this time. An address in Downloads always means
+   * the same file. In a chosen folder it is only a name, so a folder or a newer file there is another one.
    */
-  fun delete(uri: String, savedAt: Double): String {
+  private fun whatIsThere(uri: String, savedAt: Double): String {
     if (saving.bytes(uri) == null) return "missing"
     val file = Uri.parse(uri)
-    if (DocumentsContract.isDocumentUri(context, file)) {
-      val columns = arrayOf(
-        DocumentsContract.Document.COLUMN_MIME_TYPE,
-        DocumentsContract.Document.COLUMN_LAST_MODIFIED,
-      )
-      val isOurs = try {
-        resolver.query(file, columns, null, null, null)?.use { it.moveToFirst() && isFileFrom(it, savedAt) }
-      } catch (_: Exception) {
-        null
-      }
-      if (isOurs != true) return "another"
+    if (!DocumentsContract.isDocumentUri(context, file)) return OURS
+    val columns = arrayOf(
+      DocumentsContract.Document.COLUMN_MIME_TYPE,
+      DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+    )
+    val isOurs = try {
+      resolver.query(file, columns, null, null, null)?.use { it.moveToFirst() && isFileFrom(it, savedAt) }
+    } catch (_: Exception) {
+      null
     }
+    return if (isOurs == true) OURS else "another"
+  }
+
+  /** Everything but such a file stays. */
+  fun delete(uri: String, savedAt: Double): String {
+    val found = whatIsThere(uri, savedAt)
+    if (found != OURS) return found
     return if (saving.takeBack(uri)) "deleted" else "refused"
+  }
+
+  /** Android itself adds a number if there is a file with this name already. */
+  fun rename(uri: String, savedAt: Double, name: String): Map<String, String> {
+    val found = whatIsThere(uri, savedAt)
+    if (found != OURS) return mapOf("state" to found)
+    val file = Uri.parse(uri)
+    val renamed = try {
+      // Its own file would be in the way, and it would get a number.
+      if (saving.nameOf(file) == name) file
+      else if (DocumentsContract.isDocumentUri(context, file)) DocumentsContract.renameDocument(resolver, file, name)
+      else file.takeIf { saving.renameInDownloads(it, name) }
+    } catch (_: Exception) {
+      null
+    } ?: return mapOf("state" to "refused")
+    return mapOf("state" to "renamed", "uri" to renamed.toString(), "name" to (saving.nameOf(renamed) ?: name))
+  }
+
+  /** The other files in the same folder whose names begin like this. */
+  fun beside(uri: String, start: String): List<Map<String, String>> {
+    val file = Uri.parse(uri)
+    val all = if (isDocument(file)) documentsWith(file) else own(saving.folderInDownloads(file))
+    return all.filter { it.getValue("name").startsWith(start) && it["uri"] != uri }
+  }
+
+  private fun documentsWith(file: Uri): List<Map<String, String>> {
+    val list = listWith(file) ?: return emptyList()
+    val columns = arrayOf(
+      DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+      DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+    )
+    return try {
+      resolver.query(list, columns, null, null, null)?.use { rows ->
+        buildList {
+          while (rows.moveToNext()) {
+            val uri = DocumentsContract.buildDocumentUriUsingTree(file, rows.getString(0))
+            add(mapOf("uri" to uri.toString(), "name" to rows.getString(1)))
+          }
+        }
+      }
+    } catch (_: Exception) {
+      null
+    }.orEmpty()
   }
 
   private fun isFileFrom(row: Cursor, savedAt: Double) =
     row.getString(0) != DocumentsContract.Document.MIME_TYPE_DIR && row.getLong(1) <= savedAt + SPARE_MS
 
-  /** Those in Downloads that this installation saved. Android shows an app no others. */
-  fun own(): List<Map<String, String>> {
+  /** Those in Downloads that this installation saved, or only in one folder. Android shows an app no others. */
+  fun own(folder: String? = null): List<Map<String, String>> {
     val list = MediaStore.Downloads.EXTERNAL_CONTENT_URI
     val columns = arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME)
-    return resolver.query(list, columns, null, null, null)?.use { rows ->
+    val only = folder?.let { "${MediaStore.Downloads.RELATIVE_PATH} = ?" }
+    return resolver.query(list, columns, only, folder?.let { arrayOf(it) }, null)?.use { rows ->
       buildList {
         while (rows.moveToNext()) {
           val uri = ContentUris.withAppendedId(list, rows.getLong(0))
@@ -97,6 +146,7 @@ internal class SavedFiles(private val context: Context, private val saving: Savi
 
   private companion object {
     const val STORAGE = "com.android.externalstorage.documents"
+    const val OURS = "ours"
     const val FEW = 10
     /** Between the end of a download and its place in the history. */
     const val SPARE_MS = 60_000

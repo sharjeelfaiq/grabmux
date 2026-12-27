@@ -14,6 +14,7 @@ import {
 } from './sound-format'
 import { languagesText, soundLanguagesSchema } from './sound-languages'
 import { songSchema } from './song'
+import { videoNameSchema } from './video-name'
 
 /** The file types that can hold every video. They keep its picture and sound as they are. */
 export const usualContainerSchema = z.enum(['mp4', 'mkv'])
@@ -46,7 +47,9 @@ const limit = recordingLimitSchema.optional()
 const extras = extrasSchema.optional()
 /** Written into a sound file in place of what the site says. */
 const song = songSchema.optional()
-const common = { sounds, part, split, keepsSponsors, limit, extras, song }
+/** In place of the title on the site. */
+const name = videoNameSchema.optional()
+const common = { sounds, part, split, keepsSponsors, limit, extras, song, name }
 
 export const qualityChoiceSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('best'), container, picture, maxMb, ...common }),
@@ -119,7 +122,7 @@ export function withSounds(
   return wanted?.length ? { ...without, sounds: [...wanted] } : without
 }
 
-const OWN_PIECES = ['part', 'split', 'keepsSponsors', 'limit', 'extras', 'song'] as const
+const OWN_PIECES = ['part', 'split', 'keepsSponsors', 'limit', 'extras', 'song', 'name'] as const
 type OwnPieces = Pick<QualityChoice, (typeof OWN_PIECES)[number]>
 
 /** What does not depend on the quality, taken over from another choice. */

@@ -53,6 +53,15 @@ function fail(id: string, kind: FailureKind = 'refused', log = `${id}.log`) {
 const titles = async () => (await failed.list()).map(({ title }) => title)
 const logs = () => readdirSync(logFolder)
 
+it('keeps the title of the site beside the name that the user gave a video in the queue', async () => {
+  const quality = { kind: 'best', name: 'Our trip' } as const
+  const queued = { videoId: 'a', title: 'Our trip', siteTitle: 'Red kites', quality }
+  failed.addQueued(queued, { kind: 'refused', log: 'a.log' })
+  expect(await failed.list()).toMatchObject([{ title: 'Our trip', siteTitle: 'Red kites' }])
+  const [{ id } = { id: 0 }] = await failed.list()
+  expect(failed.find(id)).toMatchObject({ title: 'Red kites', quality })
+})
+
 it('keeps the reason, the choices and the log, also after a restart', async () => {
   fail('a')
   fail('b', 'removed')

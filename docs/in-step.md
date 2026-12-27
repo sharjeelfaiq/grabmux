@@ -50,6 +50,7 @@ is not there yet.
 | F55         | Read the text of a video                             | yes     | yes    | yes                    | yes                            | GM-266  |
 | F56         | Sort saved videos into collections                   | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F57         | Listen to saved sound, also with the screen off      | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
+| F58         | A name of its own for a video                        | yes     | yes    | yes, before saving     | no (b)                         | no (d)  |
 | F25         | Only on Wi-Fi or without a data limit                | yes     | yes    | from Settings          | from Settings                  | no (d)  |
 | F40         | Speed limit, several pieces, proxy, IPv4             | yes     | yes    | from Settings          | from Settings                  | no (d)  |
 | F30         | Websites that nobody tested                          | yes     | yes    | yes                    | no (b)                         | no (d)  |
@@ -71,7 +72,7 @@ is not there yet.
 - **(a)** One command saves one video and ends. A choice among several videos, or something to look at, needs the window. A script can
   run the command once for each link. Lists do not follow for now, because one short line could then send hundreds of requests.
 - **(b)** An AI app reads text that strangers wrote, so it gets only what is needed to save the video that the user named
-  (GM-269). It cannot open lists, change or delete anything, or choose a website that nobody tested.
+  (GM-269). A name for the file could come from such a text too (GM-334). It cannot open lists, change or delete anything, or choose a website that nobody tested.
 - **(c)** Phones have no terminal of this kind, and an AI app cannot start a program there.
 - **(d)** The website explains how to begin and what people ask most. The app explains this where it is used.
 - **(e)** They show no colours of their own.
@@ -125,6 +126,7 @@ A new action, setting, option or tool needs a place here.
 | Read the text of a video                        | `getText`, `stopText`, `copyText`, `saveText`, `--text`, `--language`, `read_text`                                                                                 |
 | Sort saved videos into collections              | `getCollections`, `changeCollections`                                                                                                                              |
 | Listen to saved sound, also with the screen off | `keepPlace`                                                                                                                                                        |
+| A name of its own for a video                   | `fileNameOf`, `renameSaved`, `--name`                                                                                                                              |
 | Only on Wi-Fi or without a data limit           | `onlyFreeConnection`, `allowData`                                                                                                                                  |
 | Speed limit, several pieces, proxy, IPv4        | `speedLimit`, `severalPieces`, `proxy`, `onlyIPv4`, `liftSpeedLimit`, `getProxy`, `saveProxy`, `deleteProxy`, `testConnection`                                     |
 | Websites that nobody tested                     | `untestedSites`, `--untested-site`                                                                                                                                 |

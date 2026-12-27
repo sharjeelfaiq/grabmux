@@ -1,10 +1,12 @@
 import type { Progress } from '@shared/api'
 import { usualTracks, type SubtitleChoice, type SubtitleTrack } from '@shared/subtitles'
 import { isWithoutStreams } from '@shared/quality'
+import { shownTitle } from '@shared/video-name'
 import type { JobLog } from '@platform/job-log'
 import { repairedSince, type Programs } from '../engines/programs'
 import { detailsOfPart } from '../video/cut-part'
 import { downloadVideo, type DownloadRequest, type DownloadRun } from '../video/download-video'
+import { titled } from '../video/file-details'
 import { saveFiles } from '../video/save-files'
 import { REPORT_EVERY_MS } from '@shared/pace'
 import type { SpeedLimit } from '../video/fetch-streams'
@@ -12,11 +14,17 @@ import { ProgressTracker } from '../video/progress'
 import type { VideoDetails } from '../video/parse-details'
 import type { Job } from './job'
 
+/** What the user sees as the title of what is saved. */
+export const titleOf = ({ details: { title }, quality }: Job): string =>
+  shownTitle({ title, quality })
+
 /** The file has the title that the user has written. What only the site says about a song is not a wish. */
-function withTitle({ details, quality: { song } }: Job): DownloadRequest['video'] {
+function withTitle({ details, quality }: Job): DownloadRequest['video'] {
+  const { song, name } = quality
+  if (name) return titled(details, name)
   const usual = details.song
   if (!song || !usual || song.title === usual.title) return details
-  return { ...details, title: song.title, song: { ...usual, title: song.title } }
+  return titled(details, song.title)
 }
 
 interface JobRun {
