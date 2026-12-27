@@ -21,13 +21,14 @@ globalThis.fetch = (address, init) =>
     : usualFetch(address, init)
 
 let count = 0
-export async function start(isTikTok = false) {
+export async function start({ isTikTok = false, retrySleep = '' } = {}) {
   await control('')
   return startBackend({
     version: '1.0.0',
     isRelease: false,
     databaseName: `test-${Date.now()}-${count++}.db`,
     changePrograms: await useLocalVideo({ isTikTok }),
+    retrySleep,
   })
 }
 type Started = Awaited<ReturnType<typeof start>>
@@ -128,7 +129,7 @@ for (const quality of [
 
 for (const quality of [{ kind: 'compatible' }, { kind: 'audio' }] satisfies QualityChoice[]) {
   test(`saves a video in the form of TikTok: ${JSON.stringify(quality)}`, async () => {
-    const { client } = await start(true)
+    const { client } = await start({ isTikTok: true })
     const videoId = 'tiktok:7300000000000000001'
     const reply = await client.readDetails(
       'https://www.tiktok.com/@maker/video/7300000000000000001',

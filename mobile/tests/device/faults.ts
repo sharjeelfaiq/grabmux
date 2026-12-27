@@ -33,7 +33,8 @@ test('goes on by itself after short drops', async () => {
 })
 
 test('does not wait for a site that breaks off while others answer', async () => {
-  const started = await start()
+  // The usual waits, for both tries and both streams, take minutes.
+  const started = await start({ retrySleep: '0.3' })
   const { client } = started
   await client.readDetails(LINK)
   await control('drops=1000')
