@@ -342,7 +342,7 @@ test('plays its sounds in Settings, never on Do not disturb, and leads to those 
   }
   await touch('Choose others in Android')
   const front = () => shell('dumpsys activity activities')
-  const isThere = () => /ResumedActivity: .*com\.android\.settings/.test(front())
+  const isThere = () => /ResumedActivity[:=].*com\.android\.settings/.test(front())
   await until(isThere, 'the settings of Android are there', 20)
   picture('sounds-in-android')
   await until(() => find('Needs you') || void scroll(), 'its categories are in the list', 30)

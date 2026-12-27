@@ -52,7 +52,8 @@ export function look() {
       areas.pop()
       return []
     }
-    const value = (name) => decode(new RegExp(` ${name}="([^"]*)"`).exec(node)?.[1] ?? '')
+    // Android writes words that have double quotes in them between single ones.
+    const value = (name) => decode(new RegExp(` ${name}=(["'])([^]*?)\\1`).exec(node)?.[2] ?? '')
     const [left, top, right, bottom] = value('bounds').match(/-?\d+/g)?.map(Number) ?? []
     const area = areas.at(-1)
     const box = {
