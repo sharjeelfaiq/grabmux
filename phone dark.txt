@@ -1,0 +1,22 @@
+
+Running 17 tests using 4 workers
+
+  ✓   1 [chromium] › tests/looks.spec.ts:38:9 › phone dark › guide (368ms)
+  ✓   3 [chromium] › tests/looks.spec.ts:38:9 › phone dark › terminal (573ms)
+  ✓   2 [chromium] › tests/looks.spec.ts:38:9 › phone dark › statuses (632ms)
+  ✓   4 [chromium] › tests/looks.spec.ts:38:9 › phone dark › docs (690ms)
+  ✓   5 [chromium] › tests/looks.spec.ts:38:9 › phone dark › claude (396ms)
+  ✓   7 [chromium] › tests/looks.spec.ts:38:9 › phone dark › messages (338ms)
+  ✓   6 [chromium] › tests/looks.spec.ts:38:9 › phone dark › windows (420ms)
+  ✓   8 [chromium] › tests/looks.spec.ts:38:9 › phone dark › problem (364ms)
+  ✓   9 [chromium] › tests/looks.spec.ts:38:9 › phone dark › sites (521ms)
+  ✓  10 [chromium] › tests/looks.spec.ts:38:9 › phone dark › about (312ms)
+  ✓  11 [chromium] › tests/looks.spec.ts:38:9 › phone dark › results (344ms)
+  ✓  12 [chromium] › tests/looks.spec.ts:38:9 › phone dark › download (393ms)
+  ✓  13 [chromium] › tests/looks.spec.ts:38:9 › phone dark › releases (271ms)
+  ✓  14 [chromium] › tests/looks.spec.ts:38:9 › phone dark › privacy (409ms)
+  ✓  17 [chromium] › tests/looks.spec.ts:84:7 › phone dark › the side bar (391ms)
+  ✓  16 [chromium] › tests/looks.spec.ts:60:7 › phone dark › the start page without motion (2.1s)
+  ✓  15 [chromium] › tests/looks.spec.ts:44:7 › phone dark › the scene of the start page (40.2s)
+
+  17 passed (42.7s)

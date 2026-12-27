@@ -1,0 +1,22 @@
+
+Running 17 tests using 4 workers
+
+  ✓   2 [chromium] › tests/looks.spec.ts:38:9 › pc light › guide (708ms)
+  ✓   4 [chromium] › tests/looks.spec.ts:38:9 › pc light › statuses (629ms)
+  ✓   3 [chromium] › tests/looks.spec.ts:38:9 › pc light › terminal (744ms)
+  ✓   1 [chromium] › tests/looks.spec.ts:38:9 › pc light › docs (713ms)
+  ✓   7 [chromium] › tests/looks.spec.ts:38:9 › pc light › messages (491ms)
+  ✓   8 [chromium] › tests/looks.spec.ts:38:9 › pc light › problem (502ms)
+  ✓   6 [chromium] › tests/looks.spec.ts:38:9 › pc light › windows (519ms)
+  ✓   5 [chromium] › tests/looks.spec.ts:38:9 › pc light › claude (598ms)
+  ✓  11 [chromium] › tests/looks.spec.ts:38:9 › pc light › results (485ms)
+  ✓  10 [chromium] › tests/looks.spec.ts:38:9 › pc light › about (500ms)
+  ✓  12 [chromium] › tests/looks.spec.ts:38:9 › pc light › download (670ms)
+  ✓   9 [chromium] › tests/looks.spec.ts:38:9 › pc light › sites (847ms)
+  ✓  13 [chromium] › tests/looks.spec.ts:38:9 › pc light › releases (400ms)
+  ✓  14 [chromium] › tests/looks.spec.ts:38:9 › pc light › privacy (548ms)
+  ✓  17 [chromium] › tests/looks.spec.ts:84:7 › pc light › the side bar (457ms)
+  ✓  16 [chromium] › tests/looks.spec.ts:60:7 › pc light › the start page without motion (2.5s)
+  ✓  15 [chromium] › tests/looks.spec.ts:44:7 › pc light › the scene of the start page (59.6s)
+
+  17 passed (1.0m)
