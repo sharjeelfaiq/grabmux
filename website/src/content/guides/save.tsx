@@ -1062,8 +1062,9 @@ export const SAVE: Guide[] = [
         content: (
           <p>
             Before saving, open <Press>Options</Press> and then <Press>Name</Press>. Afterwards,{' '}
-            <Press>Change name</Press> in the menu of a saved video changes the file and its entry
-            together, so Grabmux still finds it.
+            <Press>Change name</Press> in the menu of a saved video changes the file, its entry and
+            the files beside it together. If you leave the name empty, it is the title of the site
+            again.
           </p>
         ),
       },

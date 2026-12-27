@@ -12,17 +12,20 @@ jobs:
     timeout-minutes: 15
     strategy:
       matrix:
-        # Before and after the first Android version, and with more sites: first on Windows, then on both.
-        releases:
-          - tests/saved-releases.json
-          - tests/saved-releases.json,tests/saved-android-release.json
-          - tests/saved-windows-release.json,tests/saved-android-release.json
-          - tests/saved-next-releases.json
+        include:
+          # What is published now.
+          - releases: tests/saved-windows-release.json,tests/saved-android-release.json
+          # The versions that come next.
+          - releases: tests/saved-next-releases.json
+          # Everything that is written, also what no version has yet.
+          - releases: tests/saved-next-releases.json
+            show-all: '1'
     defaults:
       run:
         working-directory: website
     env:
       SAVED_RELEASES: ${{ matrix.releases }}
+      SHOW_ALL: ${{ matrix.show-all }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

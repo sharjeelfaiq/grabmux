@@ -32,13 +32,24 @@ interface Shown {
   text: string
   way: string
   heading: string
+  written: string
   day: string
   addresses: string[]
 }
 
 /** The facts in the code of a page have to be the ones that it shows. */
 function problemsOf(facts: string, shown: Shown, url: string) {
-  const { address, title, description, text, way: shownWay, heading, day, addresses } = shown
+  const {
+    address,
+    title,
+    description,
+    text,
+    way: shownWay,
+    heading,
+    written,
+    day,
+    addresses,
+  } = shown
   const problems: string[] = []
   const say = (problem: string) => problems.push(`${address}: ${problem}`)
   const graph = (JSON.parse(facts) as { '@graph': Thing[] })['@graph']
@@ -63,13 +74,17 @@ function problemsOf(facts: string, shown: Shown, url: string) {
   for (const { image } of graph.filter((thing) => thing.image))
     if (!existsSync(path.join(out, String(image).replace(ADDRESS, ''))))
       say(`the picture ${String(image)} in its facts is missing`)
-  const [page] = of('WebPage')
+  const [page] = of('WebPage', 'AboutPage')
   if (page?.url !== url || page.name !== title || page.description !== description)
     say('its facts describe another page')
   if ((page?.dateModified ?? '') !== day) say(`its facts say another day than the page, ${day}`)
 
   const [way] = of('BreadcrumbList') as unknown as { itemListElement: { name: string }[] }[]
-  if (Boolean(way) !== address.startsWith('/help/')) say('its facts show another way than the page')
+  const [guide] = of('TechArticle')
+  if (Boolean(guide) !== Boolean(written)) say('its facts and its text differ on its author')
+  if (guide && (guide.datePublished !== written || guide.dateModified !== day))
+    say(`its facts name other days than the page, ${written} and ${day}`)
+  if (Boolean(way) !== Boolean(shownWay)) say('its facts show another way than the page')
   for (const { name } of way?.itemListElement ?? [])
     if (!(shownWay + heading).includes(name)) say(`the page does not show "${name}" on the way`)
 
@@ -124,13 +139,14 @@ test('every page tells search engines what they need', async ({ page }) => {
             (link) => link.getAttribute('href')!.replace(/#.*/, '') || '/',
           ),
           text: shownText,
-          day: /Last changed on/.test(shownText)
-            ? (site.querySelector('main time')?.getAttribute('datetime') ?? 'none')
+          written: site.querySelector('.about-guide time')?.getAttribute('datetime') ?? '',
+          day: /Written by|Last changed on/.test(shownText)
+            ? ([...site.querySelectorAll('main time')].at(-1)?.getAttribute('datetime') ?? 'none')
             : '',
           addresses: [...site.querySelectorAll('a[href^="https:"]')].map((link) =>
             link.getAttribute('href')!,
           ),
-          way: site.querySelector('main nav')?.textContent ?? '',
+          way: site.querySelector('main nav[aria-label="Where you are"]')?.textContent ?? '',
           heading: site.querySelector('h1')?.textContent ?? '',
           facts,
         }

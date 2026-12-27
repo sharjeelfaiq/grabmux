@@ -5,7 +5,10 @@ import path from 'node:path'
 
 const website = path.join(import.meta.dirname, '..')
 const out = path.join(website, 'out')
-const { headers } = JSON.parse(await readFile(path.join(website, 'vercel.json'), 'utf8')) as {
+const { headers, redirects } = JSON.parse(
+  await readFile(path.join(website, 'vercel.json'), 'utf8'),
+) as {
+  redirects: { source: string; destination: string; has?: unknown }[]
   headers: { source: string; headers: { key: string; value: string }[] }[]
 }
 const TYPES: Record<string, string> = {
@@ -33,6 +36,11 @@ const server = createServer(async (request, response) => {
       if (key === 'Strict-Transport-Security') continue
       response.setHeader(key, value.replace('; upgrade-insecure-requests', ''))
     }
+  }
+  const moved = redirects.find(({ source, has }) => !has && source === pathname)
+  if (moved) {
+    response.writeHead(308, { Location: moved.destination }).end()
+    return
   }
   const name = pathname === '/' ? 'index.html' : pathname.slice(1)
   const file = path.join(out, path.extname(name) ? name : `${name}.html`)

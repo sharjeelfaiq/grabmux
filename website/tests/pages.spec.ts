@@ -12,10 +12,12 @@ const pages = files
 type AppFile = { version: string; url: string; sha256: string; name: string }
 const { newest, android } = JSON.parse(
   readFileSync(path.join(import.meta.dirname, '../src/generated/releases.json'), 'utf8'),
-) as { newest: AppFile; android: AppFile | null }
+) as { newest: AppFile; android: AppFile }
 
-/** From the version that understands the address on, see hasSites in src/lib/site.ts. */
-const hasField = files.includes('open-in-app.js')
+/** The pages with the side bar of the docs, and the few that have a script. */
+const isInDocs = (address: string) => /^\/(docs|help|sites|reliability)(\/|$)/.test(address)
+const hasScript = (address: string) => ['/', '/connect'].includes(address) || isInDocs(address)
+const hasGuide = (address: string) => pages.includes(address)
 
 /** What the camera of a phone reads. Without it, the button of that page is hidden. */
 const CODE = `192.168.0.5,10.0.0.5/47653/${'0a'.repeat(32)}`
@@ -51,11 +53,9 @@ for (const address of pages) {
     await expect(page.locator('footer').getByText('Made by Sharjeel Faiq')).toBeVisible()
     await expect(
       page.locator('footer').getByRole('link', { name: 'Sharjeel Faiq', exact: true }),
-    ).toHaveAttribute('href', 'https://github.com/sharjeelfaiq')
+    ).toHaveAttribute('href', '/about')
     const scripts = page.locator('script:not([type="application/ld+json"])')
-    await expect(scripts).toHaveCount(
-      (address === '/' && hasField) || address === '/connect' ? 1 : 0,
-    )
+    await expect(scripts).toHaveCount(hasScript(address) ? 1 : 0)
     const width = await page.evaluate(() => document.documentElement.scrollWidth)
     expect(width, 'fits the smallest phone').toBeLessThanOrEqual(320)
     // axe looks at the size of links and buttons below, but not at the size of the text.
@@ -87,7 +87,13 @@ for (const address of pages) {
     test.skip(browserName === 'webkit', 'Safari reaches links with Tab only when the user says so')
     await page.goto(opened)
     // Tab reaches the chosen one of several choices, and the arrow keys reach the others.
-    const stops = page.locator('a, input:not([type=radio]), input:checked, button, [tabindex="0"]')
+    await page.evaluate(() => {
+      const kinds =
+        'a, summary, input:not([type=radio]), input:checked, button, [tabindex="0"], pre[tabindex]'
+      for (const one of document.querySelectorAll<HTMLElement>(kinds))
+        if (one.checkVisibility({ visibilityProperty: true })) one.dataset.stop = ''
+    })
+    const stops = page.locator('[data-stop]')
     for (let place = 0; place < (await stops.count()); place++) {
       await page.keyboard.press('Tab')
       await expect(stops.nth(place)).toBeFocused()
@@ -152,7 +158,19 @@ test('every answer forbids scripts, frames and other servers', async ({ request 
   const transport = headers[0]!.headers.find(({ key }) => key === 'Strict-Transport-Security')
   expect(transport?.value).toBe('max-age=63072000')
 
-  const addresses = ['/', '/connect', '/download', '/help/bot-check', '/share.jpg', '/not-a-page']
+  const addresses = [
+    '/',
+    '/connect',
+    '/docs',
+    '/docs/only-the-sound',
+    '/help/bot-check',
+    '/sites',
+    '/reliability',
+    '/download',
+    '/about',
+    '/share.jpg',
+    '/not-a-page',
+  ]
   for (const address of addresses) {
     const sent = (await request.get(address)).headers()
     const policy = sent['content-security-policy']!.split('; ')
@@ -160,9 +178,9 @@ test('every answer forbids scripts, frames and other servers', async ({ request 
     expect(policy).toContain("frame-ancestors 'none'")
     expect(policy).toContain("form-action 'none'")
     expect(policy).toContain("base-uri 'none'")
-    // Only two pages allow a script of their own. No part names another server or an exception.
+    // Only pages with a script of their own allow it. No part names another server or an exception.
     expect(policy.filter((part) => part.startsWith('script'))).toEqual(
-      ['/', '/connect'].includes(address) ? ["script-src 'self'"] : [],
+      hasScript(address) ? ["script-src 'self'"] : [],
     )
     expect(policy.join(' ')).not.toMatch(/unsafe|https?:|\*/)
     expect(sent).toMatchObject({
@@ -226,8 +244,8 @@ test('the page that a camera opens hands a code to the app, and nothing else', a
 
 test('the download button leads to the installer of the newest version', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByText(new RegExp(`version ${newest.version}`, 'i'))).toBeVisible()
-  await page.getByRole('link', { name: 'Download for Windows 11' }).first().click()
+  await expect(page.getByText(`version ${newest.version}`).first()).toBeVisible()
+  await page.locator('#story').getByRole('link', { name: 'Download for Windows' }).click()
   await expect(page).toHaveURL(/\/download$/)
   const button = page.getByRole('link', { name: `Download Grabmux ${newest.version}`, exact: true })
   await expect(button).toHaveAttribute('href', newest.url)
@@ -236,43 +254,159 @@ test('the download button leads to the installer of the newest version', async (
   await expect(page.getByText('Download only videos you own')).toBeVisible()
 })
 
-test('the start page shows the screen of the chosen step', async ({ page }) => {
+test('the start page shows the chosen step in the chosen app', async ({ page }) => {
   await page.goto('/')
-  const steps = page.getByRole('radio')
-  const screens = page.locator('.tour-screen')
   const names = ['Paste the link', 'Choose the quality', 'Press Download']
+  const steps = page.getByRole('group', { name: 'Show the step' }).getByRole('radio')
   await expect(steps).toHaveCount(names.length)
-  await steps.first().focus()
-  for (const [chosen, name] of names.entries()) {
-    if (chosen > 0) await page.keyboard.press('ArrowDown')
-    await expect(page.getByRole('radio', { name: `${chosen + 1}. ${name}` })).toBeChecked()
-    for (const place of names.keys()) {
-      await expect(screens.nth(place)).toBeVisible({ visible: place === chosen })
+  const isShown = (app: string, place: number) => {
+    const screen = page.locator(`.stage .${app} .s${place + 1}`)
+    return screen.evaluate((one) => {
+      const { opacity, visibility } = getComputedStyle(one)
+      return one.checkVisibility() && opacity === '1' && visibility === 'visible'
+    })
+  }
+  for (const [app, other] of [
+    ['pc', 'phone'],
+    ['phone', 'pc'],
+  ] as const) {
+    await page.getByRole('radio', { name: app === 'pc' ? 'PC' : 'Phone', exact: true }).check()
+    await expect(page.locator(`.stage .${other}`)).toBeHidden()
+    await steps.first().focus()
+    await steps.first().check()
+    for (const [chosen, name] of names.entries()) {
+      if (chosen > 0) await page.keyboard.press('ArrowDown')
+      await expect(page.getByRole('radio', { name })).toBeChecked()
+      for (const place of names.keys())
+        await expect.poll(() => isShown(app, place)).toBe(place === chosen)
     }
   }
-  await steps.first().click()
-  await expect(screens.first()).toBeVisible()
 })
 
-test('a chosen step appears softly, but only where motion is wanted', async ({ page }) => {
-  const appearing = () =>
-    page.evaluate(() =>
-      document
-        .getAnimations()
-        .some((one) => one instanceof CSSAnimation && one.animationName === 'appears'),
+test.describe('the story of the start page', () => {
+  test('is a scene that moves only while somebody scrolls', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'The others have no WebGL on GitHub')
+    await page.goto('/')
+    const canvas = page.locator('#story canvas')
+    await expect(canvas).toHaveAttribute('data-ready', '', { timeout: 20_000 })
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    const last = page.getByRole('heading', { name: 'Then it is on your PC or phone' })
+    await expect(last).not.toBeInViewport()
+    await page.evaluate(() => {
+      const { height } = document.querySelector('#story')!.getBoundingClientRect()
+      scrollTo(0, height - innerHeight)
+    })
+    await expect(last.locator('xpath=../..')).toHaveAttribute('data-on', '', { timeout: 15_000 })
+    await expect(page.locator('.now b')).toHaveText('100%', { timeout: 15_000 })
+    await expect(page.locator('.now span')).toHaveText('Saved')
+  })
+
+  for (const [name, options] of Object.entries({
+    'less motion': { reducedMotion: 'reduce' },
+    'no script': { javaScriptEnabled: false },
+  } as const)) {
+    test(`is told by still pictures with ${name}`, async ({ browser }) => {
+      const context = await browser.newContext(options)
+      const page = await context.newPage()
+      const asked: string[] = []
+      page.on('request', (request) => asked.push(request.url()))
+      await page.goto('/')
+      await expect(page.locator('#story canvas')).toBeHidden()
+      await expect(page.locator('#story .still')).toHaveCount(5)
+      for (const still of await page.locator('#story .still').all())
+        await expect(still).toBeVisible()
+      expect(asked.filter((address) => /scene\.js|\/3d-/.test(address))).toEqual([])
+      await context.close()
+    })
+  }
+})
+
+test.describe('the docs', () => {
+  const phone = { viewport: { width: 390, height: 780 } }
+
+  test('find a guide by its name and by other words for it', async ({ page }) => {
+    await page.goto('/docs')
+    const field = page.getByLabel('Find a guide')
+    const side = page.getByRole('navigation', { name: 'Guides' })
+    const found = side.getByRole('listitem').getByRole('link').filter({ visible: true })
+    const all = await found.count()
+    expect(all).toBeGreaterThan(15)
+
+    await page.keyboard.press('/')
+    await expect(field).toBeFocused()
+    await expect(field).toHaveValue('')
+    await field.fill('MP3')
+    await expect(found.filter({ hasText: 'Only the sound' })).toBeVisible()
+    expect(await found.count()).toBeLessThan(all)
+    await expect(side.getByRole('status')).toHaveText(`${await found.count()} found`)
+
+    await field.fill('zzzz')
+    await expect(found).toHaveCount(0)
+    await expect(side.getByRole('status')).toContainText('Nothing found')
+    await field.press('Escape')
+    await expect(found).toHaveCount(all)
+    await field.fill('smartscreen')
+    await field.press('Enter')
+    await expect(page).toHaveURL('/docs/install-on-windows')
+  })
+
+  test('open their side bar on a phone, also without a script', async ({ browser }) => {
+    for (const javaScriptEnabled of [true, false]) {
+      const context = await browser.newContext({ ...phone, javaScriptEnabled })
+      const page = await context.newPage()
+      await page.goto('/docs/only-the-sound')
+      const menu = page.locator('#all-guides')
+      await expect(menu).toBeHidden()
+      await page.locator('.unfold').click()
+      await expect(menu).toBeVisible()
+      await expect(page.getByLabel('Find a guide')).toBeVisible({ visible: javaScriptEnabled })
+      await menu.getByRole('button', { name: 'Close' }).click()
+      await expect(menu).toBeHidden()
+      await page.locator('.unfold').click()
+      await menu.getByRole('link', { name: 'Subtitles' }).click()
+      await expect(page).toHaveURL('/docs/subtitles')
+      await expect(menu).toBeHidden()
+      await context.close()
+    }
+  })
+
+  test('mark the open page, and lead to the one before and after it', async ({ page }) => {
+    await page.goto('/docs')
+    const side = page.getByRole('navigation', { name: 'Guides' })
+    await expect(side.locator('[aria-current=page]')).toHaveText('Quick start')
+    const beside = page.getByRole('navigation', { name: 'The guides beside this one' })
+    await beside.getByRole('link', { name: 'Next' }).click()
+    await expect(page).toHaveURL('/docs/install-on-windows')
+    await expect(side.locator('[aria-current=page]')).toHaveText('Install on Windows')
+    await expect(beside.getByRole('link', { name: 'Before' })).toHaveAttribute('href', '/docs')
+  })
+
+  test('copy a command', async ({ page, browserName, context }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium lets a test read what was copied')
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.goto('/docs/install-on-windows')
+    const code = page.locator('.code').first()
+    await code.getByRole('button', { name: 'Copy' }).click()
+    await expect(code.getByRole('button')).toHaveText('Copied')
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      await code.locator('code').textContent(),
     )
-  await page.goto('/')
-  // Long enough to look at it.
-  await page.evaluate(() => document.documentElement.style.setProperty('--motion-short', '20s'))
-  const steps = page.getByRole('radio')
-  await steps.first().focus()
-  expect(await appearing(), 'nothing plays by itself').toBe(false)
-  await steps.nth(1).click()
-  expect(await appearing()).toBe(true)
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await steps.nth(2).click()
-  await expect(page.locator('.tour-screen').nth(2)).toHaveCSS('opacity', '1')
-  expect(await appearing()).toBe(false)
+  })
+
+  test('keep the addresses that the help had', async ({ page }) => {
+    await page.goto('/help')
+    await expect(page).toHaveURL('/docs')
+  })
+
+  test('hide what no published version has', async ({ page }) => {
+    // The guide of the terminal comes with Windows 1.7.0.
+    const isThere = hasGuide('/docs/save-from-a-terminal')
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: 'In a terminal' })).toHaveCount(isThere ? 1 : 0)
+    await page.goto('/docs')
+    const side = page.getByRole('navigation', { name: 'Guides' })
+    await expect(side.getByText('Terminal', { exact: true })).toHaveCount(isThere ? 1 : 0)
+  })
 })
 
 test('one page leads softly to the next, but only where motion is wanted', async ({
@@ -291,28 +425,23 @@ test('one page leads softly to the next, but only where motion is wanted', async
   }
   const html = page.locator('html')
   await page.goto('/')
-  await follow('Help', '/help')
+  await follow('Docs', '/docs')
   // The page says it when it is first drawn, a moment after its text is there. Some versions of the
   // other engines cannot do it, and change at once.
   if (browserName === 'chromium') await expect(html).toHaveAttribute('data-change', 'soft')
   // The page can be used as soon as it is there.
   await follow('Download', '/download')
   await page.goBack()
-  await expect(page).toHaveURL('/help')
+  await expect(page).toHaveURL('/docs')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await follow('Release notes', '/releases')
   if (browserName === 'chromium') await expect(html).toHaveAttribute('data-change', 'at once')
   else await expect(html).not.toHaveAttribute('data-change', 'soft')
 })
 
-test('the Android app is offered only when it is published', async ({ page }) => {
+test('the Android app is offered beside the one for Windows', async ({ page }) => {
   await page.goto('/')
   const button = page.getByRole('link', { name: 'Download for Android' })
-  if (!android) {
-    await expect(button).toHaveCount(0)
-    await expect(page.locator('body')).not.toContainText('Android')
-    return
-  }
   await button.first().click()
   await expect(page).toHaveURL(/\/download#android$/)
   const file = page.getByRole('link', { name: `Download Grabmux ${android.version} for Android` })
@@ -322,13 +451,6 @@ test('the Android app is offered only when it is published', async ({ page }) =>
 })
 
 test.describe('the field "Open in Grabmux"', () => {
-  test('is there only when the newest version can open its address', async ({ page }) => {
-    await page.goto('/')
-    await expect(page.getByRole('button', { name: 'Open in Grabmux' })).toHaveCount(
-      hasField ? 1 : 0,
-    )
-  })
-
   const devices = {
     Windows: ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', /^grabmux:\/\/open\/https%3A%2F%2F/],
     Android: ['Mozilla/5.0 (Linux; Android 16; K)', /^intent:\/\/open\/.+browser_fallback_url=/],
@@ -336,13 +458,13 @@ test.describe('the field "Open in Grabmux"', () => {
   } as const
   for (const [name, [userAgent, opens]] of Object.entries(devices)) {
     test(`works with the keyboard on ${name}`, async ({ browser }) => {
-      test.skip(!hasField, 'Not published yet')
-      const context = await browser.newContext({ userAgent })
+      // Without motion, so that no picture of the scene comes while this counts.
+      const context = await browser.newContext({ userAgent, reducedMotion: 'reduce' })
       const page = await context.newPage()
       // A test cannot see which program a browser opens, so it reads the script's own words.
       const sent: string[] = []
       page.on('request', (request) => sent.push(request.url()))
-      await page.route('**/open-in-app.js', async (route) => {
+      await page.route('**/home.js', async (route) => {
         const script = await (await route.fetch()).text()
         expect(script).toMatch(/location\.href\s*=/)
         const body = script.replace(/location\.href\s*=\s*(\w+)/, 'document.title=$1')
@@ -350,7 +472,7 @@ test.describe('the field "Open in Grabmux"', () => {
       })
       await page.goto('/')
       const field = page.getByLabel('Paste a video link')
-      const answer = page.getByRole('status')
+      const answer = page.locator('#open-answer')
       const title = await page.title()
 
       await field.press('Enter')

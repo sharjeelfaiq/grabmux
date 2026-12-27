@@ -120,11 +120,10 @@ export const NAMES_TO_COME: readonly string[] = [
   'Follow',
   'Following',
   'Only when I ask',
-  // GM-329, 333, 334, 338, 341, 342 and 343
+  // GM-329, 333, 338, 341, 342 and 343
   'Send in WhatsApp',
   'For status',
   'Let AI apps look into saved videos',
-  'Change name',
   'What Grabmux can do',
   'Keep downloads working by itself',
   'Send Grabmux to a friend',

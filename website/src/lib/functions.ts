@@ -82,7 +82,7 @@ export const FUNCTIONS = {
   searchText: planned('GM-331'),
   shareSheet: planned('GM-332', onlyAndroid(NEXT)),
   aiSearch: planned('GM-333', onlyWindows(NEXT)),
-  rename: planned('GM-334'),
+  rename: NEXT,
   twoAtOnce: planned('GM-335'),
   whatItCanDo: planned('GM-338'),
   subtitlesWhileWatching: planned('GM-341'),

@@ -1,44 +1,131 @@
 name: Pictures of the new website
 
 # Only while GM-266 is being built: it takes pictures of the new pages and puts them, with the answers
-# of the tests, on a branch of their own. Take this file and that branch out before the merge.
+# of the tests, on branches of their own. Take this file and those branches out before the merge.
 on:
   push:
     branches: [gm-266-new-website]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: looks
   cancel-in-progress: true
 
 jobs:
-  looks:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    defaults:
+    timeout-minutes: 10
+    defaults: &here
       run:
         working-directory: website
     env:
-      SAVED_RELEASES: tests/saved-windows-release.json,tests/saved-android-release.json
+      SAVED_RELEASES: tests/saved-next-releases.json
       SHOW_ALL: '1'
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - &checkout
+        uses: actions/checkout@v7
+      - &node
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: website/package-lock.json
-      - run: npm ci
+      - &install
+        run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - run: mkdir -p ../answers && (LOOKS=1 CI= npx playwright test looks 2>&1 || true) | tee ../answers/looks.txt
-      - run: cp -r test-results/looks ../answers/ || true
-      - run: (npx playwright test 2>&1 || true) | tee ../answers/tests.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: |
+            website/out
+            website/src/generated
+          include-hidden-files: true
+
+  look:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        screen: [pc light, pc dark, phone light, phone dark]
+    defaults: *here
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - &site
+        uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: website
+      - run: npx playwright install --with-deps chromium
       - run: |
-          cd ../answers
-          git init -q -b gm-266-pictures
+          mkdir -p answer
+          (LOOKS=1 CI= npx playwright test looks -g "${{ matrix.screen }}" --workers 4 2>&1 || true) | tee "answer/${{ matrix.screen }}.txt"
+          cp test-results/looks/* answer/ || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: look-${{ strategy.job-index }}
+          path: website/answer
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    defaults: *here
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - *site
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: |
+          mkdir -p answer
+          (npx playwright test --project ${{ matrix.browser }} --workers 4 2>&1 || true) | tee answer/${{ matrix.browser }}.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: test-${{ matrix.browser }}
+          path: website/answer
+
+  save-look:
+    needs: look
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      KIND: look
+      BRANCH: gm-266-pictures
+    steps: &save
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ env.KIND }}-*
+          path: answers
+          merge-multiple: true
+      - run: |
+          cd answers
+          echo "$GITHUB_SHA" > commit.txt
+          git init -q -b "$BRANCH"
           git add .
-          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Pictures of $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" gm-266-pictures
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "What GitHub saw of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" "$BRANCH"
+
+  save-test:
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      KIND: test
+      BRANCH: gm-266-answers
+    steps: *save
