@@ -148,6 +148,7 @@ The words are those of the website: a guide on the page Help, or a line under "W
 | Where      | Name                                  | Function                                  |
 | ---------- | ------------------------------------- | ----------------------------------------- |
 | Help       | first-video                           | Paste a link and see what it leads to     |
+| Help       | where                                 | The save folder                           |
 | Help       | which-videos                          | Save, see the progress and check the file |
 | Help       | quality                               | Quality, plays anywhere, only the sound   |
 | Help       | queue                                 | Several links, also from a text file      |
@@ -158,6 +159,7 @@ The words are those of the website: a guide on the page Help, or a line under "W
 | Help       | streams                               | Record a stream, also a planned one       |
 | Help       | statuses                              | WhatsApp statuses                         |
 | Help       | phone                                 | Open a link from another program          |
+| Help       | website                               | Save, see the progress and check the file |
 | Help       | install                               | Updates of Grabmux and of the engine      |
 | First page | The best quality, or the one you pick | Quality, plays anywhere, only the sound   |
 | First page | Only the sound                        | Quality, plays anywhere, only the sound   |
