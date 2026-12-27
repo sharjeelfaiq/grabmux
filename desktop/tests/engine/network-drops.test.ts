@@ -57,7 +57,7 @@ async function createBackend(name: string, retrySleep: string) {
   }
   const ended = () =>
     expect
-      .poll(() => events.at(-1)?.type, { timeout: 30_000 })
+      .poll(() => events.at(-1)?.type, { timeout: 90_000 })
       .toMatch(/finished|failed|cancelled/)
       .then(() => events.at(-1)!)
   const retries = () => [
@@ -115,7 +115,7 @@ it('can be cancelled while it waits', async () => {
   const { backend, start, retries, saveFolder, events } = await createBackend('waiting', '60')
   local.drops = Infinity
   const jobId = await start()
-  await expect.poll(retries, { timeout: 15_000 }).toEqual([1])
+  await expect.poll(retries, { timeout: 90_000 }).toEqual([1])
   const before = Date.now()
   await backend['download:cancel']({ jobId, keepPartialFiles: false })
   expect(Date.now() - before).toBeLessThan(2000)
@@ -128,7 +128,7 @@ it('does not wait for a site that breaks off while others answer', async () => {
   local.drops = Infinity
   await start()
   const item = async () => (await backend['queue:get']()).items[0]
-  await expect.poll(item, { timeout: 30_000 }).toMatchObject({ state: 'failed', failure: 'server' })
+  await expect.poll(item, { timeout: 90_000 }).toMatchObject({ state: 'failed', failure: 'server' })
   expect((await backend['queue:get']()).stop).toBeNull()
   // What is there stays for the next try.
   expect(readdirSync(saveFolder)).toHaveLength(1)

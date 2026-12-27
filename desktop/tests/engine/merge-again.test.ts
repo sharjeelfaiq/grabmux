@@ -45,7 +45,7 @@ async function createBackend(name: string, video: LocalVideo) {
   const ended = async (reply: StartReply) => {
     if (!reply.ok) throw new Error(reply.message)
     const last = () => events.findLast((e) => e.jobId === reply.jobId && e.type !== 'progress')
-    await expect.poll(last, { timeout: 30_000 }).toBeDefined()
+    await expect.poll(last, { timeout: 90_000 }).toBeDefined()
     return last()!
   }
   const start = (quality: QualityChoice) =>

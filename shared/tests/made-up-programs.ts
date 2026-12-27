@@ -9,7 +9,12 @@ const MINUTE = 60_000
 
 /** The same numbers in each run, so that a failure can be repeated. */
 let seed = 0
-export const beginWith = (number: number) => void (seed = number)
+/** How often it was decided whether something goes wrong. */
+let turns = 0
+export function beginWith(number: number): void {
+  seed = number
+  turns = 0
+}
 export function chance(): number {
   seed = (seed + 0x6d2b79f5) | 0
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
@@ -56,13 +61,25 @@ interface Plan {
 }
 const HANGS: Plan = { ms: Infinity, code: 0 }
 
+/** The rarest faults. Chance alone left one of them out in some runs, so each has a turn at the latest. */
+const LATEST = [
+  { turn: 200, what: 'drive full', luck: 0.085 },
+  { turn: 250, what: 'bot check', luck: 0.092 },
+  { turn: 300, what: 'stopped working', luck: 0.075 },
+]
+function nextLuck(): number {
+  const luck = chance()
+  turns++
+  return LATEST.find(({ turn, what }) => turn === turns && !world.happened[what])?.luck ?? luck
+}
+
 /** One thing in ten goes wrong. */
 function fault(): Plan | undefined {
   if (!world.isOnline) return { ms: 4000, code: 1, error: LOST }
   if (!world.hasRoom) return { ms: 500, code: 1, error: FULL }
   if (world.isBlocked) return { ms: 2000, code: 1, error: BOT }
   if (!world.hasFaults) return undefined
-  const luck = chance()
+  const luck = nextLuck()
   const ms = 1000 + chance() * 20_000
   if (luck < 0.04) {
     note('internet lost')

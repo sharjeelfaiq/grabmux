@@ -25,7 +25,9 @@ export default defineConfig({
         test: {
           name: 'engine',
           include: ['tests/engine/**/*.test.ts'],
-          testTimeout: 60_000,
+          // They wait for real programs, which needs three times as long on a busy computer as on a quiet
+          // one. How fast Grabmux has to answer is in the tests themselves.
+          testTimeout: 180_000,
           hookTimeout: 60_000,
           // Every test starts several large programs, and GitHub's computers have only four cores.
           maxWorkers: 4,

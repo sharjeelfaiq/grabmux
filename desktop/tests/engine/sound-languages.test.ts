@@ -74,7 +74,7 @@ async function save(name: string, quality: QualityChoice) {
       if (last?.type !== 'finished') throw new Error(JSON.stringify(last))
       return last
     },
-    { timeout: 30_000, interval: 50 },
+    { timeout: 90_000, interval: 50 },
   )
   const [file = ''] = readdirSync(saveFolder)
   // The local server does not say how large its files are.

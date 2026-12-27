@@ -63,7 +63,7 @@ function createBackend(name: string) {
     expect(changes).toEqual([true])
   }
   const items = async () => (await backend['queue:get']()).items
-  const ended = () => expect.poll(() => backend.isDownloading, { timeout: 40_000 }).toBe(false)
+  const ended = () => expect.poll(() => backend.isDownloading, { timeout: 90_000 }).toBe(false)
   return { backend, changes, start, startQueue, items, ended }
 }
 

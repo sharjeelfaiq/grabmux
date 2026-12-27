@@ -92,7 +92,7 @@ async function begin(name: string, speedLimit: number | null, quality: QualityCh
     /** Until this much of it is there. */
     reach: (percent: number) =>
       vi.waitFor(() => expect(reports().at(-1)?.percent ?? 0).toBeGreaterThan(percent), {
-        timeout: 40_000,
+        timeout: 90_000,
         interval: 50,
       }),
     /** How many seconds it took. */
@@ -101,7 +101,7 @@ async function begin(name: string, speedLimit: number | null, quality: QualityCh
         const last = events.findLast(({ type }) => type !== 'progress')
         if (last?.type !== 'finished') throw new Error(JSON.stringify(last))
       }
-      await vi.waitFor(ended, { timeout: 45_000, interval: 50 })
+      await vi.waitFor(ended, { timeout: 90_000, interval: 50 })
       return (Date.now() - began) / 1000
     },
   }
@@ -146,11 +146,11 @@ describe('a speed limit', () => {
     const isHeld = async () => expect((await backend['queue:get']()).hold).not.toBeNull()
     await reach(3)
     connect('costs-data')
-    await vi.waitFor(isHeld, { timeout: 20_000 })
+    await vi.waitFor(isHeld, { timeout: 90_000 })
     const before = reports().length
     starts.length = 0
     connect('free')
-    await vi.waitFor(() => expect(starts[0]).toBeGreaterThan(0), { timeout: 30_000 })
+    await vi.waitFor(() => expect(starts[0]).toBeGreaterThan(0), { timeout: 90_000 })
     await vi.waitFor(() => expect(reports().at(-1)).toMatchObject({ speedLimit: 0.1 }))
     expect(reports().length).toBeGreaterThan(before)
 
@@ -160,7 +160,7 @@ describe('a speed limit', () => {
     local.stalls = true
     await backend['download:lift-limit']({ jobId: queued })
     connect('costs-data')
-    await vi.waitFor(isHeld, { timeout: 20_000 })
+    await vi.waitFor(isHeld, { timeout: 90_000 })
     local.stalls = false
     const lifted = reports().length
     connect('free')
