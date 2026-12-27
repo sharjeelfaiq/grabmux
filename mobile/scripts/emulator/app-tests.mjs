@@ -107,6 +107,12 @@ test('goes on behind other apps with the screen off, and tells when it ends', as
   await control('')
 })
 
+const isOpen = () =>
+  waitFor(MAIN_PAGE, 15).then(
+    () => true,
+    () => false,
+  )
+
 test('goes on after the app was swiped away, and shows the result when it is opened again', async () => {
   const before = saved().length
   open()
@@ -128,12 +134,19 @@ test('goes on after the app was swiped away, and shows the result when it is ope
   check(saved().length === before + 1, 'The video was not saved')
   await control('')
   open()
-  await waitFor(MAIN_PAGE, 30)
+  // Android ends an app that was swiped away soon after its work, sometimes just as it is opened again.
+  // Then a person opens it once more. If it ended for another reason, that is a fault.
+  if (!(await isOpen())) {
+    const [last] = shell(`dumpsys activity exit-info ${APP}`).split('ApplicationExitInfo #1')
+    check(/remove task/i.test(last), `Grabmux is not open. How it ended:\n${last.slice(0, 900)}`)
+    open()
+    await waitFor(MAIN_PAGE, 30)
+  }
   if (program() === first) {
     await openDownloads()
     await waitFor('Saved and checked', 30)
   } else {
-    // Android ends an app that was swiped away soon after its work. Then the video is only in the list.
+    // It has begun anew, so the video is only in the list.
     const listed = () => look().filter(({ words }) => words.includes('Watch: Local: clip')).length
     await until(() => listed() === before + 1, 'the video in the list', 30)
   }

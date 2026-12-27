@@ -369,6 +369,8 @@ export async function runTests(title) {
         failed++
         console.log(`FAIL ${name}\n${error.message}`)
         picture(`${title}-failed-${failed}`)
+        // A later test may empty the log.
+        writeFileSync(join(results, `${title}-failed-${failed}.txt`), await readLog())
         // So that the next test does not find the notifications over the app or a slow video.
         shell('cmd statusbar collapse')
         shell(`am start -n ${APP}/.MainActivity`)
