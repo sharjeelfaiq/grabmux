@@ -61,6 +61,8 @@ export const failureSchema = z.object({
    * preview version, and 'preview-known' only mentions it, because it was offered before.
    */
   engineUpdate: z.enum(['available', 'none', 'unknown', 'preview', 'preview-known']).optional(),
+  /** The program of Grabmux that is missing or damaged. */
+  program: z.string().optional(),
   /** Set when a sign-in may help: whether one was in use. */
   signIn: z.enum(['none', 'not-accepted']).optional(),
   /** The site was not asked now, because it asked for proof at this time, in milliseconds. */
@@ -116,7 +118,7 @@ export function failureInWords(failure: Failure, message = failureMessage(failur
 
 /** The message for one failure, with what is known about engine updates. */
 export function failureMessage(failure: Failure): string {
-  const { kind, site, engineUpdate, signIn } = failure
+  const { kind, site, engineUpdate, signIn, program } = failure
   if (kind === 'bot-check') return botCheckMessage(failure)
   if (kind === 'age-check') return ageMessage(failure)
   const { message } = explain(kind, site)
@@ -126,6 +128,7 @@ export function failureMessage(failure: Failure): string {
   if (signIn === 'not-accepted') {
     return `${nameOfSite(site ?? 'youtube')} did not accept the saved sign-in, which may have expired. ${message}`
   }
+  if (program) return `The program ${program} is missing or was changed. ${message}`
   return kind === 'extraction' && engineUpdate
     ? `${message} ${ENGINE_UPDATE[engineUpdate]}`
     : message

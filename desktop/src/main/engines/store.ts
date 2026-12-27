@@ -4,7 +4,12 @@ import { installRelease } from './install'
 import { isIntact, readRecord, type EngineRecord } from './record'
 import type { EngineChannel } from '@shared/api'
 import { keepPlayers } from '@shared/backend/engines/keep-player'
-import type { Program, Programs, UpdatableEngine } from '@shared/backend/engines/programs'
+import {
+  BrokenProgram,
+  type Program,
+  type Programs,
+  type UpdatableEngine,
+} from '@shared/backend/engines/programs'
 import { previewOf, type Fetch, type Release, type Source } from '@shared/backend/engines/releases'
 import { compareVersions, isPreview } from '@shared/backend/engines/version'
 
@@ -182,7 +187,7 @@ export class EngineStore {
     await copyFile(join(source, 'installed.json'), join(partial, 'installed.json'))
     if (!(await isIntact(partial, record))) {
       await rm(partial, { recursive: true, force: true })
-      throw new Error(`The copy of ${name} that came with Grabmux is damaged. Reinstall Grabmux.`)
+      throw new BrokenProgram(name, `The copy of ${name} that came with Grabmux is damaged.`)
     }
     await rm(dir, { recursive: true, force: true })
     await rename(partial, dir)
@@ -190,7 +195,7 @@ export class EngineStore {
 
   private async bundledRecord(name: string): Promise<EngineRecord> {
     const record = await readRecord(join(this.folders.bundled, name))
-    if (!record) throw new Error(`Grabmux is missing ${name}. Reinstall Grabmux.`)
+    if (!record) throw new BrokenProgram(name)
     return record
   }
 

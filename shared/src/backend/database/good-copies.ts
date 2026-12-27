@@ -80,8 +80,8 @@ export class GoodCopies {
     const look = () => this.look()
     for (const timer of [setTimeout(look, FIRST_LOOK_MS), setInterval(look, LOOK_EVERY_MS)]) {
       // In Node, Grabmux must not stay open only for this. A phone answers with a number.
-      const unref = (timer as { unref?: () => void }).unref
-      unref?.call(timer)
+      const inNode = timer as { unref?: () => void } | undefined
+      inNode?.unref?.()
     }
   }
 

@@ -265,8 +265,8 @@ export class Downloads {
     const hasLimit = megabytes !== null && !this.withoutLimit.has(job.workFolder ?? '')
     const { run, stopReports } = runJob(job, {
       programs,
+      options: this.options,
       log,
-      retrySleep: this.options.retrySleep,
       speedLimit: hasLimit ? { megabytes, lifted: lifting.signal } : undefined,
       pieces: severalPieces && !this.inSinglePieces.has(id) ? PIECES : 1,
       onRefused: () => this.inSinglePieces.add(id),

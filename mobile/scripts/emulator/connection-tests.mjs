@@ -75,6 +75,29 @@ test('goes on with one press after the phone has stopped Grabmux', async () => {
   await until(() => !isWorking(), 'the end of the work', 30)
 })
 
+test('repairs yt-dlp when it was damaged while Grabmux is open', async () => {
+  await restart()
+  // The first video prepares the programs.
+  const saveClip = async () => {
+    const before = saved().length
+    await showClip()
+    await pressDownload()
+    await until(() => saved().length === before + 1, 'the saved video', 180)
+    await until(() => !isWorking(), 'the end of the work', 30)
+  }
+  await saveClip()
+  const engine = `/data/data/${APP}/files/engine`
+  const change = (command) => shell(`su 0 sh -c '${command}'`)
+  const size = () => change(`wc -c ${engine}/python-*/yt-dlp`).trim().split(' ')[0]
+  const whole = size()
+  // Also what was unpacked from it, or the damage would not be noticed.
+  change(`for file in ${engine}/python-*/yt-dlp; do echo damaged > $file; done`)
+  change(`rm -rf /data/data/${APP}/files/yt-dlp/unpacked`)
+  check(size() !== whole, 'It was not damaged')
+  await saveClip()
+  check(size() === whole, `yt-dlp has ${size()} bytes, not ${whole}`)
+})
+
 async function switchOnlyWifi() {
   await openSettings()
   // Its words are beside it. The switch has the same name, and is the last one with it.

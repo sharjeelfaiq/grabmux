@@ -1,7 +1,7 @@
 import type { Progress } from '@shared/api'
 import { usualTracks, type SubtitleChoice, type SubtitleTrack } from '@shared/subtitles'
 import type { JobLog } from '@platform/job-log'
-import type { Programs } from '../engines/programs'
+import { repairedSince, type Programs } from '../engines/programs'
 import { detailsOfPart } from '../video/cut-part'
 import { downloadVideo, type DownloadRequest, type DownloadRun } from '../video/download-video'
 import { saveFiles } from '../video/save-files'
@@ -20,9 +20,13 @@ function withTitle({ details, quality: { song } }: Job): DownloadRequest['video'
 
 interface JobRun {
   programs: Programs
+  options: {
+    /** Looks whether one of them is damaged, and repairs it. */
+    programs: () => Promise<Programs>
+    /** Replaces the waiting times after a lost connection in tests. */
+    retrySleep?: string
+  }
   log: JobLog
-  /** Replaces the waiting times after a lost connection in tests. */
-  retrySleep: string | undefined
   speedLimit: SpeedLimit | undefined
   pieces: number
   onRefused: () => void
@@ -36,7 +40,7 @@ interface JobRun {
 /** Starts a job and reports how far it is, until stopReports is called. */
 export function runJob(
   job: Job,
-  { programs, log, retrySleep, speedLimit, onProgress, onWorkFolder, ...how }: JobRun,
+  { programs, options, log, speedLimit, onProgress, onWorkFolder, ...how }: JobRun,
 ): { run: DownloadRun; stopReports: () => void } {
   const { details, part, fetchesPart, settings, split, sponsors } = job
   const isMadeAgain =
@@ -55,66 +59,101 @@ export function runJob(
     onProgress({ ...progress, ...(isLimited && { speedLimit: speedLimit.megabytes }) })
   }
   speedLimit?.lifted.addEventListener('abort', report, { once: true })
-  const run = (job.quality.kind === 'files' ? saveFiles : downloadVideo)({
-    ...job,
-    ...how,
-    programs,
-    video: withTitle(job),
-    live: isLive
-      ? {
-          limit: job.quality.limit,
-          onRecorded: (recorded) => {
-            tracker.recording(recorded)
-            report()
-          },
-          onJoining: () => {
-            tracker.merging()
-            report()
-          },
-        }
-      : undefined,
-    subtitles: job.subtitles && {
-      ...findTracks(job.details, job.subtitles),
-      format: job.subtitles.format,
-      // A file with only sound has no picture to show them on.
-      embed: job.subtitles.embed && job.quality.kind !== 'audio',
-    },
-    retrySleep,
-    speedLimit,
-    log,
-    onLine: (line) => {
-      if (tracker.read(line)) report()
-    },
-    onWorkFolder,
-    onRestart: (reason) => {
-      tracker.restart(reason)
-      report()
-    },
-    onChecking: () => {
-      tracker.checking()
-      report()
-    },
-    onConverting: (done) => {
-      if (tracker.converting(done)) report()
-    },
-    onCutting: (done) => {
-      if (tracker.converting(done, 'cutting')) report()
-    },
-    onRemoving: (done) => {
-      if (tracker.converting(done, 'removing')) report()
-    },
-    onSplitting: (done) => {
-      if (tracker.converting(done, 'splitting')) report()
-    },
-    onSubtitles: () => {
-      tracker.savingSubtitles()
-      report()
-    },
+  const start = (programs: Programs, earlier?: { workFolder: string }) =>
+    (job.quality.kind === 'files' ? saveFiles : downloadVideo)({
+      ...job,
+      ...how,
+      ...earlier,
+      programs,
+      video: withTitle(job),
+      live: isLive
+        ? {
+            limit: job.quality.limit,
+            onRecorded: (recorded) => {
+              tracker.recording(recorded)
+              report()
+            },
+            onJoining: () => {
+              tracker.merging()
+              report()
+            },
+          }
+        : undefined,
+      subtitles: job.subtitles && {
+        ...findTracks(job.details, job.subtitles),
+        format: job.subtitles.format,
+        // A file with only sound has no picture to show them on.
+        embed: job.subtitles.embed && job.quality.kind !== 'audio',
+      },
+      retrySleep: options.retrySleep,
+      speedLimit,
+      log,
+      onLine: (line) => {
+        if (tracker.read(line)) report()
+      },
+      onWorkFolder,
+      onRestart: (reason) => {
+        tracker.restart(reason)
+        report()
+      },
+      onChecking: () => {
+        tracker.checking()
+        report()
+      },
+      onConverting: (done) => {
+        if (tracker.converting(done)) report()
+      },
+      onCutting: (done) => {
+        if (tracker.converting(done, 'cutting')) report()
+      },
+      onRemoving: (done) => {
+        if (tracker.converting(done, 'removing')) report()
+      },
+      onSplitting: (done) => {
+        if (tracker.converting(done, 'splitting')) report()
+      },
+      onSubtitles: () => {
+        tracker.savingSubtitles()
+        report()
+      },
+    })
+  const run = runRepaired(start, programs, async (output) => {
+    const repaired = isLive ? undefined : await repairedSince(programs, output, options.programs)
+    if (repaired) log.write('A program of Grabmux was damaged. It is repaired, and this goes on')
+    return repaired
   })
   if (job.mergeOnly) tracker.merging()
   if (job.quality.kind === 'files') tracker.savingFiles()
   const timer = setInterval(report, REPORT_EVERY_MS)
   return { run, stopReports: () => clearInterval(timer) }
+}
+
+/** Goes on once more from its files if a program was damaged meanwhile. */
+function runRepaired(
+  start: (programs: Programs, earlier?: { workFolder: string }) => DownloadRun,
+  programs: Programs,
+  repaired: (output: string) => Promise<Programs | undefined>,
+): DownloadRun {
+  let isStopped = false
+  let run = start(programs)
+  const result = async () => {
+    const first = await run.result
+    if (first.status !== 'failed' || isStopped) return first
+    const now = await repaired(first.step === 'check' ? '' : first.output)
+    const { workFolder } = first
+    if (!now) return first
+    if (isStopped) return { status: 'stopped' as const, workFolder }
+    run = start(now, { workFolder })
+    return run.result
+  }
+  return {
+    result: result(),
+    stop: () => {
+      isStopped = true
+      return run.stop()
+    },
+    finish: () => run.finish(),
+  }
 }
 
 /** YouTube may have removed a language since it was chosen. Then it is reported as missing. */

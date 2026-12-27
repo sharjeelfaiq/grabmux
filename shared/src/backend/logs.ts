@@ -6,11 +6,12 @@ import { siteOf } from '@shared/sites'
 import { JobLog } from '@platform/job-log'
 import { SYSTEM } from '@platform/system'
 import { noteBotCheck } from './bot-checks'
+import { BrokenProgram } from './engines/programs'
 import type { BackendOptions } from './options'
 
 type LogOptions = Pick<
   BackendOptions,
-  'logFolder' | 'updates' | 'openFile' | 'writeClipboard' | 'settings' | 'sessions'
+  'logFolder' | 'programs' | 'updates' | 'openFile' | 'writeClipboard' | 'settings' | 'sessions'
 >
 
 /** Makes the logs, and names them in failures. */
@@ -40,11 +41,20 @@ export class Logs {
     const site = siteOf(videoId)
     const name = basename(log.path)
     this.named.set(name, log.path)
+    if (kind === 'engine') return { kind, site, log: name, program: await this.broken() }
     if (kind !== 'extraction' && kind !== 'bot-check') return { kind, site, log: name }
     // A preview has repairs for changed sites. It does not help with the bot check.
     const engineUpdate = await this.options.updates.lookForFix(kind === 'extraction')
     const failure = { kind, site, log: name, engineUpdate }
     return kind === 'bot-check' ? noteBotCheck(this.options, failure) : failure
+  }
+
+  /** Which program Grabmux could not repair, if it is one of its own. */
+  private broken(): Promise<string | undefined> {
+    return this.options.programs().then(
+      () => undefined,
+      (error: unknown) => (error instanceof BrokenProgram ? error.program : undefined),
+    )
   }
 
   /** Answers with a problem or null. */

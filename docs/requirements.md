@@ -625,6 +625,13 @@ Since GM-287, Grabmux checks the file with the history, the queue and the settin
   its number of videos, or to start with empty lists. At most seven days are missing in a copy.
 - The damaged file stays beside the new one as `grabmux-damaged.db` until the history is cleared. Saved videos are never touched.
 
+### When a helper program is missing or damaged
+
+Since GM-287, Grabmux looks before each video whether yt-dlp, Deno (QuickJS on the phone) and FFmpeg are still as it left
+them. A missing or damaged yt-dlp or Deno is put back from the copy that came with the app, without a new start. If it
+goes away in the middle of a video, that video is tried once more after the repair. What cannot be repaired is named,
+like "The program ffmpeg is missing or was changed", with the likely reason.
+
 ### After a bot check
 
 Nothing can prevent the check, so Grabmux makes it easier to deal with (GM-242), and keeps people calm

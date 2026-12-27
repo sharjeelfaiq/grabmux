@@ -1,5 +1,5 @@
 import { keepPlayers } from '@shared/backend/engines/keep-player'
-import type { Programs } from '@shared/backend/engines/programs'
+import { BrokenProgram, type Programs } from '@shared/backend/engines/programs'
 import type { Release, Source } from '@shared/backend/engines/releases'
 import { compareVersions, isPreview } from '@shared/backend/engines/version'
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
@@ -52,7 +52,7 @@ export class EngineStore {
       paths = await engine.prepare(true)
       await rm(join(this.folder, UNPACKED), REMOVE)
       if ((await engine.sha256(paths.ytDlp)) !== engines['yt-dlp'].sha256) {
-        throw new Error('The copy of yt-dlp that came with Grabmux is damaged. Reinstall Grabmux.')
+        throw new BrokenProgram('yt-dlp', 'The copy of yt-dlp that came with Grabmux is damaged.')
       }
     }
     await mkdir(this.folder, { recursive: true })
@@ -149,6 +149,7 @@ export class EngineStore {
       // yt-dlp is a Python program, so its file is the first thing that Python is told.
       ytDlp: {
         path: python,
+        file,
         version,
         leadingArgs: [join(this.folder, SCRIPT), file, join(this.folder, UNPACKED, version)],
         ...(keep && { keep }),
