@@ -68,8 +68,8 @@ export function extraChoices({ choices, video, isOnlySound, isPhone }: ExtrasFor
       ? null
       : names.length === 0
         ? video && !hasSubtitles
-          ? `This ${main} has no subtitles. Choose something else under More choices, or save the ${main}.`
-          : `Nothing is chosen yet. Choose something under ${video ? 'Subtitles or More choices' : 'Also save'}, or save the ${main}.`
+          ? `This ${main} has no subtitles. Choose something else under Options, or save the ${main}.`
+          : `Nothing is chosen yet. Choose something under ${video ? 'Options' : 'Also save'}, or save the ${main}.`
         : `Grabmux saves only the ${listed(names)}, without the ${main}.`,
     /** Back from there. */
     withVideo: { name: `Save the ${main} too`, choose: () => chooseWithoutVideo(false) },

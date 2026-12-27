@@ -104,7 +104,13 @@ it('saves only subtitles, in a language that the video has', () => {
   const row = () => extraChoices({ choices: store(), video: spoken }).rows[0]!
   expect(row()).toMatchObject({ name: 'Subtitles', isChosen: false })
   store().chooseWithoutVideo(true)
-  expect(extraChoices({ choices: store(), video: spoken }).aloneText).toContain('Nothing is chosen')
+  expect(extraChoices({ choices: store(), video: spoken }).aloneText).toBe(
+    'Nothing is chosen yet. Choose something under Options, or save the video.',
+  )
+  // Several videos have a button of their own for this.
+  expect(extraChoices({ choices: store() }).aloneText).toBe(
+    'Nothing is chosen yet. Choose something under Also save, or save the video.',
+  )
   row().toggle()
   store().chooseLanguage('de-DE', true)
   store().chooseFormat('txt')
@@ -132,7 +138,9 @@ it('says before anything starts that a video has no subtitles', () => {
   store().chooseExtras([])
   expect(rows()).not.toContain('Subtitles')
   expect(hasNothing(store())).toBe(true)
-  expect(choices().aloneText).toContain('This video has no subtitles.')
+  expect(choices().aloneText).toBe(
+    'This video has no subtitles. Choose something else under Options, or save the video.',
+  )
 })
 
 it('takes no subtitles from Settings for a preset of the picture alone', () => {
