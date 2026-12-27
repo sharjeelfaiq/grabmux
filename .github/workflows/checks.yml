@@ -52,9 +52,35 @@ jobs:
           key: engines-${{ hashFiles('desktop/engines.json') }}
       - run: npm run engines
       - run: npm run test:engine
-      - run: npm run test:window
+
+  # The tests of the window take the longest, so they run beside the others, in parts.
+  window:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - uses: actions/cache@v6
+        with:
+          path: desktop/vendor
+          key: engines-${{ hashFiles('desktop/engines.json') }}
+      - run: npm run engines
+      - run: npm run test:window -- --shard=${{ matrix.part }}/2
       - name: Show what the window had when a test failed
         if: failure()
         shell: bash
         run: cat test-results/*/error-context.md 2>/dev/null || true
-      - run: npm run test:packaged
+      - if: matrix.part == 1
+        run: npm run test:packaged
