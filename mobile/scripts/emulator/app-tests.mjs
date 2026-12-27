@@ -113,30 +113,43 @@ const isOpen = () =>
     () => false,
   )
 
-test('goes on after the app was swiped away, and shows the result when it is opened again', async () => {
-  const before = saved().length
-  open()
-  await showClip()
-  await control('slow=1')
-  await pressDownload()
-  await waitFor(/^\d+%$/, 30)
-  const program = () => shell(`pidof ${APP} || true`).trim()
-  const first = program()
+/**
+ * Takes the app out of the list of recent ones, as a finger does. A card springs back when the way is
+ * shorter than half of the screen, and a slow virtual phone sees no speed in it. So the way is long, and
+ * Android is asked whether the app is really gone.
+ */
+async function swipeAway() {
+  const isListed = () =>
+    new RegExp(`Recent #\\d+: Task.*[=:]${APP}\\b`).test(shell('dumpsys activity recents'))
   shell('input keyevent KEYCODE_APP_SWITCH')
   await sleep(2500)
   picture('recent-apps')
   const { width, height } = size()
-  shell(`input swipe ${width >> 1} ${height >> 1} ${width >> 1} 50 150`)
+  const [from, to] = [0.64, 0.02].map((share) => Math.round(height * share))
+  for (let i = 0; i < 4 && isListed(); i++) {
+    shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} 400`)
+    for (const end = Date.now() + 5000; isListed() && Date.now() < end;) await sleep(500)
+  }
+  // The launcher of a busy one can be a minute late, and would then close what was opened again.
+  await until(() => !isListed(), 'the app leaves the list of recent ones', 60)
+}
+
+test('goes on after the app was swiped away, and shows the result when it is opened again', async () => {
+  const before = saved().length
+  open()
+  await showClip()
+  await control('slow=512')
+  await pressDownload()
+  await waitFor(/^\d+%$/, 30)
+  const program = () => shell(`pidof ${APP} || true`).trim()
+  const first = program()
+  await swipeAway()
   await sleep(2000)
   check(isWorking(), 'The download ended when the app was swiped away')
   const end = Date.now() + 120_000
   while (saved().length === before && Date.now() < end) await sleep(1000)
   check(saved().length === before + 1, 'The video was not saved')
   await control('')
-  // The launcher of a busy emulator can be a minute late, and would then close what was opened again.
-  const isRecent = () =>
-    new RegExp(`Recent #\\d+: Task.*[=:]${APP}\\b`).test(shell('dumpsys activity recents'))
-  await until(() => !isRecent(), 'the end of the swipe', 90)
   open()
   // Android ends an app that was swiped away soon after its work, sometimes just as it is opened again.
   // Then a person opens it once more. If it ended for another reason, that is a fault.
