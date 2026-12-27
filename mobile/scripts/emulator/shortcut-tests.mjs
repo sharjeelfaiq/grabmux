@@ -2,6 +2,7 @@
 import {
   APP,
   MAIN_PAGE,
+  allowNotifications,
   api,
   check,
   find,
@@ -23,6 +24,7 @@ import {
   waitFor,
 } from './phone.mjs'
 
+allowNotifications()
 const WORDS = ['Paste', 'Statuses', 'Downloading']
 const NOTES_PRESS = `${APP}/app.grabmux.engine.ShortcutActivity`
 const isWatching = /WhatsApp is not on this phone|needs your permission/
