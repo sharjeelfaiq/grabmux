@@ -11,6 +11,7 @@ import { build } from 'vite'
 import { WEBSITE } from '../../shared/src/app-info.ts'
 import { INDEX_NOW_FILE } from '../src/lib/index-now.ts'
 import { visitsId } from '../src/lib/visits.ts'
+import { TEST_SERVER } from './test-server.ts'
 
 const out = path.join(import.meta.dirname, '../out')
 const FIELD_SCRIPT = /<script type="module" src="\/open-in-app\.js" async=""><\/script>/
@@ -79,7 +80,7 @@ await makeScript('connect.ts', 'connect.js')
 if (needsScript) await makeScript('index.ts', 'open-in-app.js')
 if (visitsId) {
   const isTest = visitsId === process.env.VISITS_TEST_ID
-  const facts = { id: visitsId, origin: isTest ? 'http://localhost:4180' : WEBSITE }
+  const facts = { id: visitsId, origin: isTest ? TEST_SERVER : WEBSITE }
   await makeScript('visits.ts', 'visits.js', { VISITS: JSON.stringify(facts) })
 }
 console.log(

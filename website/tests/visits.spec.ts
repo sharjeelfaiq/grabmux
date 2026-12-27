@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { TEST_SERVER } from '../scripts/test-server'
 
 /**
  * Counting visits, with a stand-in for Google's script. It does what matters here: it sets the two cookies
@@ -248,7 +249,7 @@ test('the website works with a blocker and without JavaScript', async ({ page, b
 
   const context = await browser.newContext({ javaScriptEnabled: false })
   const plain = await context.newPage()
-  await plain.goto('http://localhost:4180/')
+  await plain.goto(TEST_SERVER)
   await expect(plain.locator('h1')).toBeVisible()
   await expect(question(plain)).toHaveCount(0)
   await expect(plain.getByText('Cookie choice')).toHaveCount(0)
