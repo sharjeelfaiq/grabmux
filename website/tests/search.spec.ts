@@ -23,12 +23,12 @@ const pages = readdirSync(out, { recursive: true, encoding: 'utf8' })
 
 const KNOWN = [
   '/help/not-public: its title has 68 characters', // GM-375
-  '/licences: only 1 other page names it in its text', // GM-382
-  '/privacy: only 1 other page names it in its text', // GM-382
-  '/releases: only 1 other page names it in its text', // GM-382
-  '/reliability: only 1 other page names it in its text', // GM-382
-  '/sites: only 1 other page names it in its text', // GM-382
-  '/terms: only 1 other page names it in its text', // GM-382
+  '/licences: fewer than two other pages name it in their text', // GM-382
+  '/privacy: fewer than two other pages name it in their text', // GM-382
+  '/releases: fewer than two other pages name it in their text', // GM-382
+  '/reliability: fewer than two other pages name it in their text', // GM-382
+  '/sites: fewer than two other pages name it in their text', // GM-382
+  '/terms: fewer than two other pages name it in their text', // GM-382
 ]
 /** Until GM-382, most messages are named only by the list of all messages. */
 const mayHaveFewLinks = (address: string) => address.startsWith('/help/')
@@ -113,7 +113,7 @@ test('every page tells search engines what they need', async ({ page }) => {
       (other) => other !== one && other.links.includes(one.address),
     ).length
     if (one.address !== '/' && sources < 2 && !mayHaveFewLinks(one.address))
-      say(`only ${sources} other page names it in its text`)
+      say('fewer than two other pages name it in their text')
 
     // Nobody has rated Grabmux, so nothing may look like it.
     if (/"(aggregateRating|review\w*|interactionStatistic)"/.test(one.facts.join('')))
