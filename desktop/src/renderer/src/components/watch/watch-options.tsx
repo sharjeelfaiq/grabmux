@@ -14,6 +14,7 @@ export function WatchOptions({ now, seconds }: { now: Watched; seconds: number }
   const id = useId()
   const menu = useRef<HTMLDivElement>(null)
   const { speed, after, areOptionsOpen, change, openElsewhere } = useWatchStore()
+  const isVideo = now.kind === 'video'
   const askToDelete = useHistoryStore((state) => state.askToDelete)
   const listen = useListenStore((state) => state.open)
   useEffect(() => {
@@ -44,36 +45,41 @@ export function WatchOptions({ now, seconds }: { now: Watched; seconds: number }
         onToggle={({ newState }) => change({ areOptionsOpen: newState === 'open' })}
         className="menu m-0 mt-1 max-h-screen w-80 overflow-auto space-y-3 rounded-lg border border-border bg-card p-3 text-foreground [app-region:no-drag] [position-area:block-end_span-inline-start]"
       >
-        <div className="space-y-1">
-          <p aria-hidden className="text-sm text-muted-foreground">
-            Speed
-          </p>
-          <RadioChoices
-            label="Speed"
-            choices={SPEEDS}
-            chosen={speed}
-            onChange={(speed) => change({ speed })}
-          />
-        </div>
-        <div className="space-y-1">
-          <p aria-hidden className="text-sm text-muted-foreground">
-            After the video
-          </p>
-          <RadioChoices
-            label="After the video"
-            choices={AFTER}
-            chosen={after}
-            onChange={(after) => change({ after })}
-          />
-        </div>
+        {isVideo && (
+          <>
+            <div className="space-y-1">
+              <p aria-hidden className="text-sm text-muted-foreground">
+                Speed
+              </p>
+              <RadioChoices
+                label="Speed"
+                choices={SPEEDS}
+                chosen={speed}
+                onChange={(speed) => change({ speed })}
+              />
+            </div>
+            <div className="space-y-1">
+              <p aria-hidden className="text-sm text-muted-foreground">
+                After the video
+              </p>
+              <RadioChoices
+                label="After the video"
+                choices={AFTER}
+                chosen={after}
+                onChange={(after) => change({ after })}
+              />
+            </div>
+          </>
+        )}
         <div className="-mx-1.5">
-          {entry(LISTEN_ONLY, () => listen(now.item, seconds, now.index))}
+          {isVideo && entry(LISTEN_ONLY, () => listen(now.item, seconds, now.index))}
           {entry(COLLECTIONS, () => useCollectionStore.getState().showFor(now.item))}
-          {!isStatus(now.item.videoId) && entry(READ_TEXT, () => showTextOf(now.item))}
+          {isVideo && !isStatus(now.item.videoId) && entry(READ_TEXT, () => showTextOf(now.item))}
           {entry('Show in folder', () => void openElsewhere('show'))}
-          {entry('Only the video', () =>
-            change({ isBare: true, note: 'A right click brings the buttons back.' }),
-          )}
+          {isVideo &&
+            entry('Only the video', () =>
+              change({ isBare: true, note: 'A right click brings the buttons back.' }),
+            )}
           {entry('Open in another app', () => void openElsewhere('open'))}
           {entry('Delete file', () => askToDelete(now.item))}
         </div>

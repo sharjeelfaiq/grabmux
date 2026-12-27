@@ -11,7 +11,7 @@ Grabmux saves public videos from YouTube, TikTok, Facebook, Instagram and other 
 - Open playlists and channels, choose their videos by date, length or words, and save them together. Grabmux marks what you saved before. You can keep a list and later get only its new videos.
 - Type words into the link field to search YouTube.
 - Record running live streams, or let Grabmux wait for a planned one on YouTube.
-- Save the photos and videos of WhatsApp statuses that you have already watched. You give Grabmux the right to read that one folder. Save only what you may save. Grabmux does not belong to WhatsApp, and an update of WhatsApp can stop this.
+- Save the photos and videos of WhatsApp statuses that you have already watched. Tap a status to see it large, or tap its circle to choose several. You give Grabmux the right to read that one folder. Save only what you may save. Grabmux does not belong to WhatsApp, and an update of WhatsApp can stop this.
 
 **More choices**
 
@@ -23,6 +23,7 @@ Grabmux saves public videos from YouTube, TikTok, Facebook, Instagram and other 
 
 - A speed limit, several pieces of a file at once, a proxy, and IPv4 only.
 - Start the queue at a time you choose.
+- Saved photos open in Grabmux, between your videos.
 - Search and tidy the history. Export your settings and history, and take them to another phone or a PC.
 
 **A calmer way through YouTube's bot check**

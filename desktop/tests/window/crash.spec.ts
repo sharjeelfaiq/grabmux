@@ -90,7 +90,12 @@ test('brings a crashed window back while a download goes on', async () => {
     )
   for (let count = 1; count <= 3; count++) {
     await crash()
-    const text = () => inPage('document.body.innerText').catch(() => '')
+    // A question asked while the window is changing can stay without an answer, so it is asked again.
+    const text = () =>
+      Promise.race([
+        inPage('document.body.innerText').catch(() => ''),
+        new Promise((done) => setTimeout(done, 1000, '')),
+      ])
     await expect.poll(text, { timeout: 15_000 }).toMatch(/Downloading/)
     const title = 'grabmux.getQueue().then(({ recording }) => recording?.video.title)'
     expect(await inPage(title)).toBe('Kites')

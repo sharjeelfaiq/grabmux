@@ -21,7 +21,7 @@ import { useVideoStore } from '@shared/ui/video-store'
 import { READ_TEXT, showTextOf } from '@shared/ui/video-text-store'
 import { canListen, LISTEN_ONLY, useListenStore } from '@shared/ui/listen-store'
 import { useOpenSaved } from '@shared/ui/listen-view'
-import { canWatch } from '@shared/ui/watch-store'
+import { canWatch, isPhoto } from '@shared/ui/watch-store'
 import { LogButtons } from '@/components/failure-message'
 import { SavedFiles } from '@/components/saved-files'
 import { SavedPicture, Tag } from '@/components/picture'
@@ -103,7 +103,7 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
   return (
     <MoreMenu title={title}>
       {canWatch(item) && entry(LISTEN_ONLY, () => useListenStore.getState().open(item))}
-      {canListen(item) && entry('Open in another app', () => open(item, 'open'))}
+      {(canListen(item) || isPhoto(item)) && entry('Open in another app', () => open(item, 'open'))}
       {!isMissing && entry('Show in folder', () => open(item, 'show'))}
       {!isMissing && entry(sendName(), () => useSendStore.getState().show(id))}
       {entry(COLLECTIONS, () => useCollectionStore.getState().showFor(item))}

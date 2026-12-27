@@ -87,7 +87,10 @@ const STATUSES: Guide = {
           The first time, press “Choose the folder”. Android opens the right one. Allow Grabmux to
           read it.
         </li>
-        <li>Tick what you want and save it.</li>
+        <li>
+          Tap a status to see it large, and press “Save” there. To save several, tap their circles
+          or hold one of them, then press “Save”.
+        </li>
       </Steps>
       <p>
         Ask the person who posted it before you share it with others. An update of WhatsApp can move

@@ -22,7 +22,7 @@ export function contentSecurityPolicy(devServerUrl?: string): string {
     devOrigin ? "script-src 'self' 'unsafe-inline'" : "script-src 'self'",
     devOrigin ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'",
     // YouTube's picture server, for the thumbnail of the pasted video.
-    "img-src 'self' data: https://i.ytimg.com",
+    `img-src 'self' data: https://i.ytimg.com ${WATCH_SCHEME}:`,
     "font-src 'self'",
     // The two sounds, and the videos of the history, see watch/saved-files.ts.
     `media-src 'self' ${WATCH_SCHEME}:`,

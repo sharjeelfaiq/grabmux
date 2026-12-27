@@ -1,12 +1,15 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { ffmpeg } from '../engine/local-video'
 import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { listen } from './heard'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { button, download, panel, savedTiles, saveTo, useMenu } from './screen'
+import { button, download, openPart, panel, savedTiles, saveTo, useMenu } from './screen'
 
 // The real page with real files. Nothing is asked from the internet.
 
@@ -14,13 +17,19 @@ const TITLES = ['First video', 'Second video', 'Third video']
 let app: ElectronApplication
 let page: Page
 let folder: string
+let restart: () => Promise<void>
+let profile: string
 
 test.beforeEach(async () => {
-  const profile = newProfile()
+  profile = newProfile()
   folder = newProfile()
   const videos = TITLES.map((title, index) => [`works_0000${index + 1}`, { title }] as const)
-  app = await launchApp(profile, [], fakeEngine(join(profile, 'fake'), Object.fromEntries(videos)))
-  page = await app.firstWindow()
+  const engine = fakeEngine(join(profile, 'fake'), Object.fromEntries(videos))
+  restart = async () => {
+    app = await launchApp(profile, [], engine)
+    page = await app.firstWindow()
+  }
+  await restart()
   await saveTo(app, page, folder)
   for (const [index, [id]] of videos.entries()) {
     await download(page, id)
@@ -124,6 +133,49 @@ test('has the options behind a button and a right click', async () => {
   await expect.poll(() => read((video) => video.ended), { timeout: 10_000 }).toBe(true)
   await page.keyboard.press('Escape')
   await expect(title()).toHaveText('Second video')
+})
+
+test('shows a saved photo between two videos', async () => {
+  await app.close()
+  const photo = join(folder, 'photo.jpg')
+  execFileSync(ffmpeg, ['-f', 'lavfi', '-i', 'color=s=64x36', '-frames:v', '1', photo], {
+    stdio: 'ignore',
+  })
+  const database = new DatabaseSync(join(profile, 'grabmux.db'))
+  database
+    .prepare('UPDATE downloads SET file_path = ?, title = ? WHERE title = ?')
+    .run(photo, 'A photo', 'Second video')
+  database.close()
+  await restart()
+  await openPart(page, 'Saved')
+  await opened('Third video')
+  await page.keyboard.press('ArrowDown')
+  await expect(title()).toHaveText('A photo')
+  const shown = watch().getByRole('img', { name: 'A photo' })
+  await expect
+    .poll(() => shown.evaluate((image) => (image as HTMLImageElement).naturalWidth))
+    .toBe(64)
+  // It has nothing to play, to pause or to silence.
+  for (const name of ['Pause', 'Play', 'Sound off']) await expect(button(page, name)).toHaveCount(0)
+  await page.mouse.click(...(await middle()))
+  await expect(title()).toHaveText('A photo')
+  await button(page, 'Options').click()
+  await expect(options().getByRole('button')).toHaveText([
+    'Collections',
+    'Show in folder',
+    'Open in another app',
+    'Delete file',
+  ])
+  await expect(options().getByRole('radio')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await button(page, 'Next video').click()
+  await expect(title()).toHaveText('First video')
+  await expect.poll(isPlaying).toBe(true)
+  await button(page, 'Photo before this one').click()
+  await expect(title()).toHaveText('A photo')
+  await page.keyboard.press('Escape')
+  await button(page, 'Open photo: A photo').click()
+  await expect(shown).toBeVisible()
 })
 
 test('leaves out what is gone or broken, and asks before it deletes', async () => {

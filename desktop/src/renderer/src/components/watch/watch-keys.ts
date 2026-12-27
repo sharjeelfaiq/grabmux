@@ -20,7 +20,8 @@ export function useWatchKeys(video: RefObject<HTMLVideoElement | null>): void {
         (target instanceof HTMLInputElement && target.type !== 'range')
       if (isElsewhere) return
       const isOnControl = target instanceof HTMLButtonElement || target instanceof HTMLInputElement
-      const { at, show, close, change, isPaused, isMuted, isBare } = useWatchStore.getState()
+      const { list, at, show, close, change, isPaused, isMuted, isBare } = useWatchStore.getState()
+      const isPhoto = list?.[at]?.kind === 'photo'
       const run = {
         ArrowDown: () => show(at + 1),
         PageDown: () => show(at + 1),
@@ -29,7 +30,7 @@ export function useWatchKeys(video: RefObject<HTMLVideoElement | null>): void {
         ArrowRight: () => seek(STEP),
         ArrowLeft: () => seek(-STEP),
         // A button in use answers to the space bar itself.
-        ' ': isOnControl ? undefined : () => change({ isPaused: !isPaused }),
+        ' ': isOnControl || isPhoto ? undefined : () => change({ isPaused: !isPaused }),
         m: () => change({ isMuted: !isMuted }),
         Escape: () => (isBare ? change({ isBare: false, note: null }) : close()),
       }[key]

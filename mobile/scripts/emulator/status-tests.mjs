@@ -20,6 +20,7 @@ import {
   until,
   waitFor,
 } from './phone.mjs'
+import { isSilent, plays, swipe } from './playing.mjs'
 
 // These tests delete the folder of WhatsApp and saved statuses, which could be real on a phone.
 if (!adb('get-serialno').startsWith('emulator-')) throw new Error('Only for an emulator')
@@ -31,7 +32,7 @@ const place = (app, name) =>
 const WHATSAPP = place('com.whatsapp', 'WhatsApp')
 const BUSINESS = place('com.whatsapp.w4b', 'WhatsApp Business')
 const STATUSES = `${WHATSAPP}/Media/.Statuses`
-const VIDEO = join(here, '../../tests/device/media/h264.mp4')
+const VIDEO = join(here, '../../tests/device/media/whole.mp4')
 const PHOTO = join(here, 'status-photo.jpg')
 const DOWNLOADS = '/sdcard/Download/Grabmux'
 const LARGE_MB = 700
@@ -53,6 +54,7 @@ const files = () =>
     .sort()
 const ours = () => saved().filter((name) => name.startsWith('WhatsApp Status'))
 
+const choose = (name) => touch(`Choose: ${name}`)
 async function openStatuses() {
   await restart()
   await touch('WhatsApp Status', 20)
@@ -108,10 +110,54 @@ test('asks once for the folder, and shows photos and videos with the newest firs
   await until(() => tiles().length === 3, 'the statuses without another question', 30)
 })
 
+test('shows only the videos or only the photos', async () => {
+  const kinds = () =>
+    tiles()
+      .map((text) => text.split(',')[0])
+      .join()
+  await touch('Videos')
+  await until(() => kinds() === 'Video', 'only the video', 20)
+  picture('statuses-videos')
+  await touch('Photos')
+  await until(() => kinds() === 'Photo,Photo', 'only the photos', 20)
+  await touch('All')
+  await until(() => tiles().length === 3, 'all statuses again', 20)
+})
+
+test('opens a status with a tap, plays it from the folder of WhatsApp, and copies nothing', async () => {
+  const [photo, video] = tiles()
+  const before = files().join()
+  await touch(photo)
+  await waitFor('Ask the person who posted it before you share it.', 20)
+  await waitFor('Save')
+  picture('status-photo-open')
+  swipe('up')
+  // The player reads the file of WhatsApp itself, which no other test shows.
+  await plays()
+  picture('status-video-open')
+  const { width, height } = size()
+  shell(`input tap ${width >> 1} ${Math.round(height * 0.4)}`)
+  await isSilent()
+  await waitFor(video.replace(/, saved$/, ''))
+  check(!find('This phone cannot play this video. You can still save it.'), 'It was not played')
+  check(files().join() === before, 'Looking at it has copied a file')
+  shell('input keyevent KEYCODE_BACK')
+  await until(() => tiles().length === 3, 'the statuses again', 20)
+})
+
+test('leaves the choosing with Back before it leaves the page', async () => {
+  await choose(tiles()[0])
+  await waitFor('1 chosen')
+  shell('input keyevent KEYCODE_BACK')
+  await until(() => !find('1 chosen'), 'the end of choosing', 20)
+  check(tiles().length === 3, tiles().join())
+})
+
 test('saves two of them unchanged and marks them', async () => {
   const before = sums(STATUSES)
   const all = tiles()
-  await touch(all[1])
+  await choose(all[1])
+  // Once one is chosen, a tap on the picture chooses too.
   await touch(all[2])
   await touch('Save 2')
   await waitFor('Saved 2 files. They are under Saved.', 30)
@@ -126,13 +172,23 @@ test('saves two of them unchanged and marks them', async () => {
   shell('input keyevent KEYCODE_BACK')
   await waitFor(/^WhatsApp Status 2/, 20)
   picture('statuses-in-history')
+  // A saved photo opens in the same place, and the saved video follows it.
+  await touch(/^Open photo: WhatsApp Status/)
+  await waitFor('Options')
+  check(!find(/^0:0\d \/ /), 'A photo has no position')
+  picture('saved-photo-open')
+  swipe('up')
+  await plays()
+  shell('input keyevent KEYCODE_BACK')
+  await isSilent()
+  await waitFor(/^Open photo: WhatsApp Status/, 20)
 })
 
 test('never overwrites a file, and explains a status that has disappeared', async () => {
   await openStatuses()
   await until(() => tiles().length === 3, 'the statuses', 30)
   const [, video, photo] = tiles()
-  await touch(video)
+  await choose(video)
   await touch(photo)
   shell(`rm ${STATUSES}/video.mp4`)
   await touch('Save 2')
@@ -153,7 +209,7 @@ test('explains a full phone, and leaves no broken file', async () => {
   await until(() => tiles().length === 3, 'the large video', 30)
   try {
     shell(`fallocate -l ${(free() - 400_000) * 1024} ${filler}`)
-    await touch(/^Video, /)
+    await choose(tiles().find((text) => text.startsWith('Video')))
     await touch('Save 1')
     await waitFor('The phone is full. Free some space, then save again.', 90)
     picture('status-phone-is-full')

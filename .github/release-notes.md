@@ -26,6 +26,7 @@ The website https://grabmux.app shows how Grabmux works, and https://grabmux.app
 
 - A speed limit, several pieces of a file at once, a proxy, and IPv4 only.
 - Start the queue at a time you choose, and change what waits in it.
+- Saved photos open in Grabmux, between your videos.
 - Search and tidy the history. Export your settings and history, and take them to another PC or phone.
 - "Save now" saves a video without waiting for its details.
 

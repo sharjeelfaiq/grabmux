@@ -61,8 +61,8 @@ const hold = async (x: number) => {
   await fireEvent(button('Pause'), 'longPress', { nativeEvent: { locationX: x } })
 }
 
-async function open(at = 1) {
-  items = [1, 2, 3, 4].map(saved)
+async function open(at = 1, change: (items: HistoryList) => HistoryList = (items) => items) {
+  items = change([1, 2, 3, 4].map(saved))
   useHistoryStore.setState({ items, view: WHOLE_HISTORY, problem: null, deleting: null })
   await act(() => watch().open(items[at]!))
   await render(<WatchPage />)
@@ -71,7 +71,8 @@ async function open(at = 1) {
   await fireEvent(pages(), 'layout', { nativeEvent: { layout: SCREEN } })
   await fireEvent(pages(), 'contentSizeChange', 400, 3200)
   await swipeTo(at)
-  await waitFor(() => expect(players).toHaveLength(2))
+  const ready = items.slice(at, at + 2).filter(({ file }) => file.endsWith('mp4'))
+  await waitFor(() => expect(players).toHaveLength(ready.length))
   await act(() => players.forEach((one) => one.load()))
 }
 /** What happens then is not the answer to what the app has just done. */
@@ -178,6 +179,41 @@ it('leaves out what it cannot play, with a short message', async () => {
   await swipeTo(1)
   expect(await screen.findByText(/cannot be played here: Kites 2$/)).toBeOnTheScreen()
   expect(screen.getByText('Kites 3')).toBeOnTheScreen()
+})
+
+it('shows a saved photo between two videos, with only what a photo needs', async () => {
+  await open(0, (items) =>
+    items.map((one) => (one.id === 2 ? { ...one, file: 'content://2#2.jpg' } : one)),
+  )
+  expect(sources()).toEqual(['content://1'])
+  await swipeTo(1)
+  const photo = await screen.findByRole('image', { name: 'Kites 2' })
+  expect(photo).toBeOnTheScreen()
+  expect(player()).toBeUndefined()
+  expect(screen.queryByRole('button', { name: 'Sound off' })).toBeNull()
+  expect(screen.queryByLabelText('Position')).toBeNull()
+  await fireEvent.press(photo)
+  expect(screen.getByText('Kites 2')).toBeOnTheScreen()
+  await fireEvent(photo, 'longPress')
+  for (const name of ['Collections', 'Share', 'Open in another app', 'Delete file'])
+    expect(button(name)).toBeOnTheScreen()
+  for (const name of ['Listen only', 'Read the text', 'Only the video'])
+    expect(screen.queryByRole('button', { name })).toBeNull()
+  expect(screen.queryByRole('radio')).toBeNull()
+  await press('Close')
+  await swipeTo(2)
+  await waitFor(() => expect(player()?.source).toBe('content://3'))
+})
+
+it('leaves out a photo that the phone cannot show', async () => {
+  await open(0, (items) =>
+    items.map((one) => (one.id === 2 ? { ...one, file: 'content://2#2.jpg' } : one)),
+  )
+  await swipeTo(1)
+  await screen.findByRole('image', { name: 'Kites 2' })
+  const [picture] = screen.container.queryAll((node) => node.props['resizeMode'] === 'contain')
+  await fireEvent(picture!, 'error')
+  expect(await screen.findByText(/cannot be shown here: Kites 2$/)).toBeOnTheScreen()
 })
 
 it('stops for a call, without headphones and behind another app', async () => {

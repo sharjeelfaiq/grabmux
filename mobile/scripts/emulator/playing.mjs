@@ -1,4 +1,4 @@
-import { APP, shell, until } from './phone.mjs'
+import { APP, shell, size, until } from './phone.mjs'
 
 /** Android's own list of what can be heard now. The screen itself changes all the time meanwhile. */
 export function isPlaying() {
@@ -8,3 +8,20 @@ export function isPlaying() {
 }
 export const plays = () => until(isPlaying, 'something is heard', 20)
 export const isSilent = () => until(() => !isPlaying(), 'nothing is heard', 20)
+
+/**
+ * A slow virtual phone may see no speed in it, and hears of the last part of it only when the finger is
+ * gone. So it is much longer than the half of the screen that Android then wants. It stays between the
+ * title and the position, where a finger does something else.
+ */
+export function swipe(way, share = 0.67, ms = 400) {
+  const { width, height } = size()
+  // On a phone held sideways, the position takes up more of the height. The way is shorter there, so the
+  // finger is slower, and less of it is missing at its end.
+  const isSideways = width > height
+  const start = isSideways ? 0.76 : 0.84
+  const end = Math.max(start - share, 0.17)
+  const [low, high] = [Math.round(height * start), Math.round(height * end)]
+  const [from, to] = way === 'up' ? [low, high] : [high, low]
+  shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} ${isSideways ? 3 * ms : ms}`)
+}

@@ -22,6 +22,11 @@ const TYPES: Record<string, string> = {
   '.aac': 'audio/aac',
   '.flac': 'audio/flac',
   '.wav': 'audio/wav',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
 }
 
 const none = () => new Response(null, { status: 404 })
@@ -37,8 +42,8 @@ export function partOf(range: string | null, size: number): { start: number; end
 }
 
 /**
- * Gives the page the videos and the sound of the history to play, and nothing else on this PC. The address names an
- * entry and one of its files by number, never a path.
+ * Gives the page the videos, the sound and the photos of the history, and nothing else on this PC. The address names
+ * an entry and one of its files by number, never a path.
  */
 export function savedFileAnswer(saved: SavedFiles) {
   return async ({ url, headers }: Pick<Request, 'url' | 'headers'>): Promise<Response> => {

@@ -44,7 +44,7 @@ is not there yet.
 | F14, F42    | Saved videos: open, search, remove, delete           | yes     | yes    | shown in Saved         | shown in Saved                 | no (d)  |
 | F45         | Say what was saved before                            | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F47         | Failed downloads with their reason and log           | yes     | yes    | yes, the reason        | yes, the reason                | yes     |
-| F50         | Watch the saved videos                               | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
+| F50         | Watch saved videos, see photos                       | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F42         | Move to another device                               | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F54         | Send between phone and PC                            | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F55         | Read the text of a video                             | yes     | yes    | yes                    | yes                            | GM-266  |
@@ -76,7 +76,8 @@ is not there yet.
 - **(d)** The website explains how to begin and what people ask most. The app explains this where it is used.
 - **(e)** They show no colours of their own.
 - **(f)** The command and the AI app say themselves what became of the video.
-- **(g)** WhatsApp on a PC keeps statuses where no other program can read them.
+- **(g)** WhatsApp on a PC keeps statuses where no other program can read them. So the filters
+  above them (GM-326) and opening one with a tap (GM-327) are on the phone only too.
 
 ## The same everywhere
 

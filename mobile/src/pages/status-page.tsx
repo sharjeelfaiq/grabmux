@@ -1,12 +1,14 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, type ComponentRef } from 'react'
 import { AppState, ScrollView } from 'react-native'
 import type { StatusApp } from '../../modules/grabmux-engine'
+import { StatusFilters } from '../components/status-filters'
 import { StatusTiles } from '../components/status-tiles'
 import { useBarSpace } from '../components/bottom-bar'
 import { PartTitle } from '../components/top-bar'
-import { useStatusStore } from '../store/status-store'
+import { statusPlace, useStatusStore } from '../store/status-store'
 import { Button } from '../ui/button'
 import { Notice, Stack } from '../ui/layout'
+import { hasMotion } from '../ui/motion'
 import { Alert, Status, Text } from '../ui/text'
 import { WordTabs } from '../ui/word-tabs'
 
@@ -18,7 +20,9 @@ const NAMES: Record<StatusApp, string> = {
 /** The photos and videos that WhatsApp keeps of the statuses that the user has watched. */
 export function StatusPage() {
   const barSpace = useBarSpace()
+  const page = useRef<ComponentRef<typeof ScrollView>>(null)
   const { apps, app, isWrongFolder, show, read } = useStatusStore()
+  useEffect(() => page.current?.scrollTo({ y: statusPlace.y, animated: false }), [])
   useEffect(() => {
     // The user may have watched more of them in the meantime. Beside WhatsApp on a split screen, only
     // the focus changes.
@@ -27,7 +31,13 @@ export function StatusPage() {
   }, [read])
   return (
     <>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: barSpace, gap: 12 }}>
+      <ScrollView
+        ref={page}
+        onScroll={({ nativeEvent }) => void (statusPlace.y = nativeEvent.contentOffset.y)}
+        scrollEventThrottle={100}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: barSpace, gap: 12 }}
+      >
         <PartTitle title="Statuses" />
         {apps.length > 1 && (
           <WordTabs
@@ -38,6 +48,7 @@ export function StatusPage() {
             onChange={(value) => void show(value)}
           />
         )}
+        <StatusFilters onChosen={() => page.current?.scrollTo({ y: 0, animated: hasMotion() })} />
         <Stack style={{ width: '100%', maxWidth: 640, paddingHorizontal: 20 }}>
           {apps.length === 0 ? (
             <Text>WhatsApp is not on this phone. Without it there are no statuses to show.</Text>

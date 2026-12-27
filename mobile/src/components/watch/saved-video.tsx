@@ -1,5 +1,5 @@
 import { useIsHeld } from '@shared/ui/video-text-store'
-import { FAST, isEdge, useWatchStore, type Watched } from '@shared/ui/watch-store'
+import { FAST, isEdge, useWatchStore, type Shown } from '@shared/ui/watch-store'
 import { useEventListener } from 'expo'
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video'
 import { useEffect, useState } from 'react'
@@ -24,14 +24,14 @@ function prepare(player: VideoPlayer): void {
 }
 
 interface SavedVideoProps {
-  one: Watched
+  one: Shown
   screen: Size
   /** The next one is only made ready. */
   isShown: boolean
   onPlayer: (player: VideoPlayer) => void
 }
 
-/** Plays one saved file, and knows the touches on its picture. */
+/** Plays one file, and knows the touches on its picture. */
 export function SavedVideo({ one, screen, isShown, onPlayer }: SavedVideoProps) {
   const player = useVideoPlayer(savedFile(one.file).address, prepare)
   const isHeld = useIsHeld()

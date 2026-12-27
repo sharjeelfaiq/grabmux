@@ -18,7 +18,7 @@ import { useVideoStore } from '@shared/ui/video-store'
 import { READ_TEXT, showTextOf } from '@shared/ui/video-text-store'
 import { canListen, LISTEN_ONLY, useListenStore } from '@shared/ui/listen-store'
 import { useOpenSaved } from '@shared/ui/listen-view'
-import { canWatch } from '@shared/ui/watch-store'
+import { canWatch, isPhoto } from '@shared/ui/watch-store'
 import { isStatus } from '@shared/status'
 import { linkTo } from '@shared/video-link'
 import type { ReactNode } from 'react'
@@ -107,7 +107,8 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
               () => void share(file).then((problem) => useHistoryStore.setState({ problem })),
             )}
           {canWatch(item) && entry(LISTEN_ONLY, () => useListenStore.getState().open(item))}
-          {canListen(item) && entry('Open in another app', () => void open(item, 'open'))}
+          {(canListen(item) || isPhoto(item)) &&
+            entry('Open in another app', () => void open(item, 'open'))}
           {entry('Show in folder', () => void open(item, 'show'))}
           {entry(sendName(), () => useSendStore.getState().show(id))}
         </>

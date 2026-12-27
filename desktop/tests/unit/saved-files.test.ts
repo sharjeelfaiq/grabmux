@@ -19,6 +19,7 @@ const answer = savedFileAnswer({
     { id: 2, file: folder, files: [{ file: file('a.mkv') }, { file: file('b.webm', 'second') }] },
     { id: 3, file: file('text.txt') },
     { id: 4, file: join(folder, 'gone.mp4') },
+    { id: 5, file: file('photo.JPG') },
     ...['m4a', 'mp3', 'opus', 'ogg', 'aac', 'flac', 'wav'].map((ending, i) => ({
       ...{ id: 10 + i, file: file(`sound.${ending}`) },
     })),
@@ -27,7 +28,7 @@ const answer = savedFileAnswer({
 const ask = (path: string, range?: string) =>
   answer({ url: `saved://grabmux/${path}`, headers: new Headers(range ? { range } : {}) })
 
-describe('the files that the page may play', () => {
+describe('the files that the page may show', () => {
   it('gives the whole file or the part that is asked for', async () => {
     const whole = await ask('1/0')
     expect([whole.status, whole.headers.get('content-type')]).toEqual([200, 'video/mp4'])
@@ -45,6 +46,11 @@ describe('the files that the page may play', () => {
         ...[200, expect.stringMatching(/^audio\//)],
       ])
     }
+  })
+
+  it('gives a saved photo', async () => {
+    const { status, headers } = await ask('5/0')
+    expect([status, headers.get('content-type')]).toEqual([200, 'image/jpeg'])
   })
 
   it('gives nothing else on this PC', async () => {
