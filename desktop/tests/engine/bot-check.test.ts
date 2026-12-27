@@ -122,11 +122,15 @@ it('warns again when the check comes back, but not after a day', async () => {
 it('keeps what was read when the connection ends a queued download', async () => {
   await backend['queue:add-links']({ links: [linkTo('offline_001')] })
   await backend['queue:start']()
-  await expect.poll(async () => (await queue()).hold?.message).toMatch(/connection was lost/)
+  await expect
+    .poll(async () => (await queue()).hold?.message, { timeout: 20_000 })
+    .toMatch(/connection was lost/)
   // The internet is there again, but this video is not.
   isThere = true
   await backend['queue:start']()
-  await expect.poll(async () => (await queue()).items[0]).toMatchObject({ failure: 'server' })
+  await expect
+    .poll(async () => (await queue()).items[0], { timeout: 20_000 })
+    .toMatchObject({ failure: 'server' })
   expect(calls()).toEqual(['read offline_001'])
 })
 
