@@ -6,6 +6,7 @@ import {
   find,
   goHome,
   openOption,
+  openSettings,
   picture,
   pressDownload,
   restart,
@@ -91,6 +92,10 @@ test('gives a video in a folder of the user another name, and does not take one 
   await touchInMenu('Local: clip three', 'Delete file: Local: clip three')
   await touch('Delete the file')
   await until(() => inFolder().length === 1, 'the deletion', 20)
+  // The next tests save in Downloads.
+  await openSettings(/^Save to/)
+  await touch('Use Downloads')
+  await waitFor('Downloads/Grabmux', 10)
   shell(`rm -rf ${FOLDER}`)
 })
 
