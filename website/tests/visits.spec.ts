@@ -12,7 +12,12 @@ test.skip(!isBuilt, 'This build has no ID for counting visits')
 
 const STAND_IN = `{
   const send = (told) => window['ga-disable-${ID}'] ||
-    fetch('https://region1.google-analytics.com/g/collect', { method: 'POST', body: JSON.stringify([...told]) })
+    fetch('https://region1.google-analytics.com/g/collect', {
+      method: 'POST',
+      body: JSON.stringify([...told]),
+      // Like Google's own messages, it is sent even if the page is left at that moment.
+      keepalive: true,
+    })
   document.cookie = '_ga=GA1.1.1.1; path=/; max-age=1000'
   document.cookie = '_ga_TEST000000=GS2.1; path=/; max-age=1000'
   dataLayer.forEach(send)
