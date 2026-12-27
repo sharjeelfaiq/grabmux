@@ -49,13 +49,14 @@ assert PKCS1_v1_5.new(pair).decrypt(PKCS1_v1_5.new(pair).encrypt(b"x"), None) ==
 assert PKCS1_OAEP.new(pair).decrypt(PKCS1_OAEP.new(pair).encrypt(b"x")) == b"x"
 import mutagen.flac, mutagen.id3, mutagen.mp4, mutagen.oggopus, mutagen.oggvorbis
 from curl_cffi import requests
-site = "https://raw.githubusercontent.com/sharjeelfaiq/grabmux/main/README.md"
-for wait in (5, 10, 20, 40, 0):
+sites = ("https://raw.githubusercontent.com/sharjeelfaiq/grabmux/main/README.md", "https://grabmux.app/")
+for i in range(8):
+    site = sites[i % 2]
     status = requests.get(site, impersonate="chrome").status_code
-    # GitHub itself has a fault for a moment. Everything else counts at once.
+    # A server itself has a fault for a moment. Everything else counts at once.
     if status < 500:
         break
-    time.sleep(wait)
+    time.sleep(5 * i)
 print(status)
 try:
     requests.get(site, impersonate="chrome", verify=sys.argv[1])
