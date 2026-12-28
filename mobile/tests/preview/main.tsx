@@ -673,6 +673,15 @@ if (is('heard')) {
     hearNews({ key: list![0]!.key, seconds: 62, all: 151, isPaused: false })
     if (is('large')) showLarge(true)
   }, 300)
+  if (is('pulled')) {
+    const { pullUp } = await import('../../src/features/listen/player-way')
+    // The first step draws the large view below the edge, and the next one can move it.
+    for (const [ms, by] of [
+      [400, 20],
+      [550, 330],
+    ] as const)
+      setTimeout(() => pullUp(by), ms)
+  }
 }
 if (is('says')) {
   const { showTextOf, useVideoTextStore } = await import('@shared/ui/text/video-text-store')

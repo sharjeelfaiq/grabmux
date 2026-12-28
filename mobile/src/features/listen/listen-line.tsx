@@ -164,6 +164,13 @@ function useLineTouches(key: string) {
     side: pageX - start.x,
     up: start.y - pageY,
   })
+  /** True once letting go would go to another one. */
+  const swipe = (side: number): boolean => {
+    const hasOther = Boolean(list?.[side < 0 ? at + 1 : at - 1])
+    const gives = Math.sign(side) * Math.min(Math.abs(side) / 4, GIVES)
+    x.setValue(rest + (hasOther ? side : gives))
+    return hasOther && Math.abs(side) > PULL.far * width
+  }
   const move = (event: GestureResponderEvent) => {
     const now = finger.current
     if (!now) return
@@ -173,14 +180,7 @@ function useLineTouches(key: string) {
       { x: pageX, y: pageY, time },
     ]
     const { side, up } = wayOf(event, now)
-    let isPast = false
-    if (now.isUp) isPast = pullUp(Math.max(up, 0))
-    else {
-      const hasOther = Boolean(list?.[side < 0 ? at + 1 : at - 1])
-      const gives = Math.sign(side) * Math.min(Math.abs(side) / 4, GIVES)
-      x.setValue(rest + (hasOther ? side : gives))
-      isPast = hasOther && Math.abs(side) > PULL.far * width
-    }
+    const isPast = now.isUp ? pullUp(Math.max(up, 0)) : swipe(side)
     if (isPast && !now.isPast) engine.feel('pass')
     now.isPast = isPast
   }

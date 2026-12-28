@@ -53,7 +53,7 @@ const isLargeShown = () => screen.queryByRole('radio', { name: 'Mixed' }) !== nu
 const aside = () => {
   const moved = screen
     .getByRole('button', { name: /^Show player/ })
-    .children.map((child) => (child as { props: { style: object } }).props.style)
+    .children.map((child) => (child as ReturnType<typeof line>).props['style'] as object)
   const { transform } = StyleSheet.flatten(moved[0]) as { transform: [{ translateX: number }] }
   return transform[0].translateX
 }

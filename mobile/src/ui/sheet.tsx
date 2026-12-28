@@ -11,7 +11,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react'
-import { Animated, ScrollView, StyleSheet, View } from 'react-native'
+import { Animated, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { SwipeAway } from '../../modules/grabmux-engine/swipe-away'
 import { RADIUS, useColours } from './colours'
@@ -41,7 +41,7 @@ interface SheetProps {
 }
 
 /** For a sheet that comes up under a finger. Its page says how far. */
-export interface SheetRise {
+interface SheetRise {
   /** From 0 below the edge to 1 at its place. */
   way: Animated.Value
   /** The way counts. Without it, the sheet is at its place. */
@@ -50,7 +50,7 @@ export interface SheetRise {
   onRest: (box: { x: number; y: number; width: number; height: number }) => void
   /** Android moves it down under a finger, or back. So much of it has gone. */
   onPull: (gone: number) => void
-  /** Lies over the sheet and goes along with it. */
+  /** Lies over the sheet and goes along with it. What is in the sheet comes only in the second half of the way. */
   cover?: ReactNode
 }
 
@@ -148,16 +148,17 @@ function useSheetMotion(room: Room, leave: Leave, rise: SheetRise | undefined) {
   const depth = depthOf(leave)
   const [height, setHeight] = useState(0)
   const isRising = rise !== undefined
-  const onRest = useEffectEvent((box: Parameters<SheetRise['onRest']>[0]) => rise?.onRest(box))
+  const rest = (box: Parameters<SheetRise['onRest']>[0]) => {
+    setHeight(box.height)
+    rise?.onRest(box)
+  }
+  const onRest = useEffectEvent(rest)
   // Before anything is drawn, so that it is never seen at its end first.
   useLayoutEffect(() => {
     const last = room.last()
     sheet.current?.measure((_x, _y, width, height, x, y) => {
       room.keepHeight(height)
-      if (isRising && height) {
-        setHeight(height)
-        return onRest({ x, y, width, height })
-      }
+      if (isRising && height) return onRest({ x, y, width, height })
       if (!height || !hasMotion()) return
       setMotion({
         translateY: new Animated.Value(last ? height - last.height : height),
@@ -174,21 +175,31 @@ function useSheetMotion(room: Room, leave: Leave, rise: SheetRise | undefined) {
   }, [motion])
   return {
     sheet,
+    /** The phone was turned, or Android had no answer before. On its way it is not at its place. */
+    onLayout: ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+      room.keepHeight(layout.height)
+      if (!rise || (rise.isMoving && height)) return
+      sheet.current?.measure(
+        (_x, _y, width, height, x, y) => height && rest({ x, y, width, height }),
+      )
+    },
     translateY:
       rise?.isMoving && height
         ? rise.way.interpolate({ inputRange: [0, 1], outputRange: [height, 0] })
         : (motion?.translateY ?? 0),
-    content: motion && {
-      opacity: motion.progress,
-      transform: [
-        {
-          translateX: motion.progress.interpolate({
-            inputRange: [0, 1],
-            outputRange: [motion.from, 0],
-          }),
+    content: rise
+      ? { opacity: rise.way.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0, 1] }) }
+      : motion && {
+          opacity: motion.progress,
+          transform: [
+            {
+              translateX: motion.progress.interpolate({
+                inputRange: [0, 1],
+                outputRange: [motion.from, 0],
+              }),
+            },
+          ],
         },
-      ],
-    },
   }
 }
 
@@ -197,7 +208,7 @@ function SheetInRoom(props: SheetProps) {
   const colours = useColours()
   const insets = useSafeAreaInsets()
   const room = use(RoomContext)!
-  const { sheet, translateY, content } = useSheetMotion(room, props, rise)
+  const { sheet, onLayout, translateY, content } = useSheetMotion(room, props, rise)
   // The line above the footer is there only while something is behind it.
   const [sizes, setSizes] = useState({ content: 0, shown: 0 })
   const isLong = sizes.content > sizes.shown + 1
@@ -206,7 +217,7 @@ function SheetInRoom(props: SheetProps) {
       ref={sheet}
       accessibilityViewIsModal
       accessibilityLabel={label}
-      onLayout={({ nativeEvent }) => room.keepHeight(nativeEvent.layout.height)}
+      onLayout={onLayout}
       style={{
         width: '100%',
         maxWidth: SHEET_WIDTH,
