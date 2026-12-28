@@ -145,6 +145,13 @@ export const AFTER_SAVING = {
     covers: ['Read the text of a video'],
     ...both(LOOK, ['Saved', 'Read the text']),
   },
+  searchTexts: {
+    name: 'Search what is said',
+    text: 'Type words that you remember, and find the place in your saved videos.',
+    group: 'saved',
+    covers: ['Search in what is said in saved videos'],
+    ...both(LOOK, ['Paste a link or search'], ['Search']),
+  },
   send: {
     name: 'Send between phone and PC',
     text: 'Send saved videos over your own Wi-Fi.',

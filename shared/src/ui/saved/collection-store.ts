@@ -8,7 +8,7 @@ import {
   type HistoryList,
 } from '@shared/api'
 import { countVideos } from '@shared/common/count-videos'
-import { titleHas } from '@shared/facts/lists/list-filter'
+import { textHas } from '@shared/facts/search/find-words'
 import { create } from 'zustand'
 import { useHistoryStore } from './history-store'
 import type { SavedVideo } from './history-view'
@@ -242,7 +242,7 @@ export function useCollectionList() {
 export function useCollection(id: number) {
   const { name, chosen, words, problem, type, toggle, move, ...store } = useCollectionStore()
   const items = useHistoryStore((state) => state.items) ?? []
-  const hasWords = titleHas(words)
+  const hasWords = textHas(words)
   const list = withFavourites(store.list)
   const place = list.findIndex((one) => one.id === id)
   const isFavourites = id === FAVOURITES.id

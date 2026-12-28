@@ -83,6 +83,8 @@ export const settingsSchema = z.object({
   showSubtitles: z.boolean(),
   watchLanguage: z.string().max(120).nullable(),
   subtitleSize: subtitleSizeSchema,
+  /** What is said in the saved videos is kept, to search in it. */
+  keepTexts: z.boolean(),
   /** Inside the video in place of a file beside it. */
   embedSubtitles: z.boolean(),
   /** What happens with the parts that viewers have marked in videos of YouTube. */

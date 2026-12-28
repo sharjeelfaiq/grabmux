@@ -35,6 +35,7 @@ import { openOrAsk } from './database/open-or-ask'
 import { DeviceStore } from '@shared/backend/database/devices'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
+import { openTexts } from './database/open-texts'
 import { KeptListStore } from '@shared/backend/database/kept-lists'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
@@ -171,9 +172,7 @@ function startBackend(database: Database): void {
   const ownFolders = app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data]
   const history = new HistoryStore(database)
   serveSavedFiles(history)
-  const pictures = new PictureStore(database, (videoId, address) =>
-    fetchPicture(videoId, address, fetch),
-  )
+  const pictures = new PictureStore(database, (id, url) => fetchPicture(id, url, fetch))
   const work = new Backend({
     version: app.getVersion(),
     appUpdates: new AppUpdates(app.getVersion(), () => {
@@ -205,6 +204,7 @@ function startBackend(database: Database): void {
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
     history,
+    texts: openTexts(data),
     failed: new FailedStore(database),
     kept: new KeptListStore(database),
     pictures,
@@ -218,13 +218,13 @@ function startBackend(database: Database): void {
       join(data, 'sending.bin'),
     ),
     sponsorBlock: new SponsorBlock({ fetch }),
-    fetchCover: (videoId, addresses) => fetchCover(videoId, addresses, fetch),
+    fetchCover: (id, urls) => fetchCover(id, urls, fetch),
     openFile: (file) => shell.openPath(file),
     deleteFile: (file, savedAt) => deleteFile(file, savedAt, (file) => shell.trashItem(file)),
     renameFile,
     filesBeside,
     readBeside,
-    openPage: (address) => shell.openExternal(address),
+    openPage: (url) => shell.openExternal(url),
     showInFolder: (file) => shell.showItemInFolder(file),
     dragFiles: async (files) => {
       const [file = ''] = files

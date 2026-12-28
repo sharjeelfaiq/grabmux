@@ -7,11 +7,13 @@ import { useGuideStore } from '@shared/ui/guide/guide-store'
 import { useCollectionMatches, useMatches } from '@shared/ui/saved/history-list'
 import { useLinkFileStore } from '@shared/ui/saved/link-file-store'
 import { SEARCH_NOTE, useSearchOffer } from '@shared/ui/search/search-store'
+import { IN_THE_TEXT, useTextMatches } from '@shared/ui/text/text-search'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import type { ReactNode } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { LinkField } from '../features/sites/link-field'
 import { FailedTile, SavedTile } from '../features/saved/saved-tile'
+import { TextMatches } from '../features/text/text-matches'
 import { closeSearch } from '../features/app/place-store'
 import { RADIUS, useColours } from '../ui/colours'
 import { Icon, IconButton } from '../ui/icon'
@@ -29,6 +31,7 @@ export function SearchPage() {
   const showFunctions = useGuideStore((guide) => guide.show)
   const { open, message, problem } = useLinkFileStore()
   const words = wordsIn(link)
+  const inTexts = useTextMatches()
   return (
     <>
       <View
@@ -49,6 +52,11 @@ export function SearchPage() {
       >
         {state.status === 'rejected' && <Alert>{state.message}</Alert>}
         {words && <Matches words={words} />}
+        {words && inTexts.length > 0 && (
+          <Part title={IN_THE_TEXT}>
+            <TextMatches matches={inTexts} />
+          </Part>
+        )}
         {words && <OnYouTube words={words} />}
         {!words && (
           <Part title="Other ways to add videos">

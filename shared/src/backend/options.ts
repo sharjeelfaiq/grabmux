@@ -19,6 +19,7 @@ import type { KeptListStore } from './database/kept-lists'
 import type { PictureStore } from './database/pictures'
 import type { Picture } from '@shared/backend/files/fetch-picture'
 import type { SettingsStore } from './database/settings'
+import type { TextStore } from './database/texts'
 import type { UnfinishedStore } from './database/unfinished'
 import type { Programs } from './engines/programs'
 import type { Renewal } from './engines/renewal'
@@ -77,6 +78,8 @@ export interface BackendOptions {
   queue: QueueStore
   unfinished: UnfinishedStore
   history: HistoryStore
+  /** What is said in the saved videos. */
+  texts: TextStore
   failed: FailedStore
   /** Playlists and channels that the user keeps. */
   kept: KeptListStore

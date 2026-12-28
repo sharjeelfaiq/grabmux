@@ -49,7 +49,7 @@ const ELSEWHERE = [
   /^(engines|licences|extractor|yt_dlp)\//,
   /^(\/?\.well-known|\.dev)\//,
   /^(connect|open-in-app|visits)\.js$/,
-  /^grabmux(-[\w-]+)?\.db$/,
+  /^(grabmux|texts)(-[\w-]+)?\.db$/,
   /^(SHA256SUMS|SOURCES|ANDROID_KEY|robots)\.txt$/,
   /^(latest\.yml|(out\/)?(sitemap\.xml|llms\.txt)|sponsorblock\.py|scripts\/build\.py|\.\w+)$/,
   /^((active|installed)\.json|start\.py|p[01]\.ts|(Next|Node)\.js)$/,

@@ -12,12 +12,14 @@ interface BackupStore {
   opened: BackupContent | null
   withVideos: boolean
   withSettings: boolean
+  /** In the copy that is saved here. */
+  withTexts: boolean
   /** What happened. */
   message: string | null
   problem: string | null
   save: () => Promise<void>
   open: () => Promise<void>
-  choose: (change: Partial<Pick<BackupStore, 'withVideos' | 'withSettings'>>) => void
+  choose: (change: Partial<Pick<BackupStore, 'withVideos' | 'withSettings' | 'withTexts'>>) => void
   add: () => Promise<void>
   close: () => void
 }
@@ -26,6 +28,7 @@ const NOT_DONE = 'This did not work. Try again.'
 
 const countText = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
 const videosText = (count: number) => countText(count, 'saved video')
+const textsText = (count: number) => `The text of ${countText(count, 'video')}`
 
 export const useBackupStore = create<BackupStore>((set, get) => {
   const work = async (ask: () => Promise<Partial<BackupStore>>) => {
@@ -38,11 +41,12 @@ export const useBackupStore = create<BackupStore>((set, get) => {
     opened: null,
     withVideos: true,
     withSettings: true,
+    withTexts: false,
     message: null,
     problem: null,
     save: () =>
       work(async () => {
-        const reply = await grabmux.saveBackup()
+        const reply = await grabmux.saveBackup({ withTexts: get().withTexts })
         if (reply.status === 'failed') return { problem: reply.message }
         if (reply.status === 'closed') return {}
         return {
@@ -64,11 +68,12 @@ export const useBackupStore = create<BackupStore>((set, get) => {
         const messages: string[] = []
         if (withVideos) {
           const { collections } = opened
-          const { added, missing } = await grabmux.addBackupVideos()
+          const { added, missing, texts } = await grabmux.addBackupVideos()
           await useHistoryStore.getState().load()
           messages.push(
             `${videosText(added)} added.`,
             collections > 0 ? `Your list has its ${countText(collections, 'collection')} now.` : '',
+            texts > 0 ? `${textsText(texts)} added too.` : '',
             missing > 0
               ? `${missing} ${missing === 1 ? 'file is' : 'files are'} not in the save folder yet.`
               : '',
@@ -92,18 +97,23 @@ export function backupTexts({
   videos,
   known,
   collections,
+  texts,
   settings,
 }: BackupContent) {
   const presets = settings.presets?.length ?? 0
   const nothingNew = videos > 0 && known === videos
+  const others = [
+    ...(collections > 0 ? [countText(collections, 'collection')] : []),
+    ...(texts > 0 ? [`the text of ${countText(texts, 'video')}`] : []),
+  ]
   return {
     about: `This copy was made on ${system}, ${dateInSentence(madeAt)}.`,
-    canAddVideos: videos > known || collections > 0,
+    canAddVideos: videos > known || others.length > 0,
     videos: nothingNew
-      ? collections > 0
-        ? `Add its ${countText(collections, 'collection')}`
+      ? others.length > 0
+        ? `Add ${collections > 0 ? 'its ' : ''}${others.join(' and ')}`
         : 'Its saved videos are all in your list already'
-      : `Add ${videosText(videos - known)}${collections > 0 ? ` and ${countText(collections, 'collection')}` : ''} to your list`,
+      : `Add ${[videosText(videos - known), ...others].join(' and ')} to your list`,
     videosNote:
       known > 0 && !nothingNew
         ? `${known} more ${known === 1 ? 'is' : 'are'} in your list already.`

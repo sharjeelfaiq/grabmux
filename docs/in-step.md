@@ -49,6 +49,7 @@ is not there yet.
 | F42         | Move to another device                            | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F54         | Send between phone and PC                         | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F55         | Read the text of a video                          | yes     | yes    | yes                    | yes                            | GM-266  |
+| F68         | Search in what is said in saved videos            | yes     | yes    | yes                    | GM-333                         | no (d)  |
 | F56         | Sort saved videos into collections                | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F57         | Listen to saved sound, also with the screen off   | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F58         | A name of its own for a video                     | yes     | yes    | yes, before saving     | no (b)                         | no (d)  |
@@ -146,6 +147,7 @@ A new action, setting, option or tool needs a place here.
 | Move to another device                           | `saveBackup`, `openBackup`, `addBackupVideos`                                                                                                                      |
 | Send between phone and PC                        | `openSending`, `answerSending`, `closeSending`, `onSending`, `getDevices`, `forgetDevice`                                                                          |
 | Read the text of a video                         | `getText`, `stopText`, `copyText`, `saveText`, `--text`, `--language`, `read_text`                                                                                 |
+| Search in what is said in saved videos           | `keepTexts`, `findInTexts`, `getKeptTexts`, `addTexts`, `stopTexts`, `deleteTexts`, `--find`                                                                       |
 | Sort saved videos into collections               | `getCollections`, `changeCollections`                                                                                                                              |
 | Show subtitles while watching                    | `getSavedSubtitles`, `getSubtitleLines`, `showSubtitles`, `watchLanguage`, `subtitleSize`                                                                          |
 | Go on where a long video was stopped             | `keepPlace`                                                                                                                                                        |

@@ -5,17 +5,22 @@ import {
   type BackupAddReply,
   type BackupOpenReply,
   type BackupSaveReply,
+  type RequestInput,
 } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import type { BackendOptions, PickedText } from '@shared/backend/options'
 import { endHints } from '@shared/backend/guide/guide-state'
 import { isSafeName, isSafePart } from '@shared/backend/send/safe-name'
+import { addTexts, newTexts, textsForCopy } from './copied-texts'
 import { readBackup, writeBackup, type Backup } from './backup-file'
 
 /** A copy of the longest history has a few megabytes, and any file can be chosen. */
 const MOST_BYTES = 32 * 1024 * 1024
 
-type BackupOptions = Pick<BackendOptions, 'settings' | 'history' | 'saveText' | 'pickText'>
+type BackupOptions = Pick<
+  BackendOptions,
+  'settings' | 'history' | 'texts' | 'saveText' | 'pickText'
+>
 
 /** Moves the history and the settings to another device, in a file that the user keeps. */
 export class Backups {
@@ -24,7 +29,7 @@ export class Backups {
 
   constructor(private readonly options: BackupOptions) {}
 
-  async save(): Promise<BackupSaveReply> {
+  async save({ withTexts }: RequestInput<'backup:save'>): Promise<BackupSaveReply> {
     const { settings: store, history: list, saveText } = this.options
     const settings = store.get()
     const collections = list.collections.list()
@@ -39,6 +44,7 @@ export class Backups {
       }),
       ...(item.collections.length > 0 && { collections: namesOf(item.collections) }),
       ...(item.collections.includes(FAVOURITES.id) && { isFavourite: true as const }),
+      cuts: item.cuts,
     }))
     const remembered = list
       .remembered()
@@ -48,6 +54,7 @@ export class Backups {
       ...{ madeAt, system: SYSTEM, settings, history, remembered },
       collections: collections.map(({ name }) => name),
       endedHints: store.guide.ended,
+      texts: withTexts ? textsForCopy(this.options.texts) : [],
     })
     const day = new Date(madeAt).toISOString().slice(0, 10)
     try {
@@ -75,16 +82,18 @@ export class Backups {
     endHints(this.options.settings, backup.endedHints)
     const { madeAt, system, history, settings, collections } = backup
     const known = history.length - this.options.history.newOnes(history).length
+    const listed = new Set([...this.options.history.list(), ...history].map((one) => one.videoId))
     return {
       ...{ status: 'ok', madeAt, system, videos: history.length, known, settings },
       collections: collections.length,
+      texts: newTexts(this.options.texts, backup.texts, listed).length,
     }
   }
 
   async addVideos(): Promise<BackupAddReply> {
     const { opened } = this
     this.opened = null
-    if (!opened) return { added: 0, missing: 0 }
+    if (!opened) return { added: 0, missing: 0, texts: 0 }
     const { history } = this.options
     const fresh = history.newOnes(opened.history)
     const places = [
@@ -103,7 +112,9 @@ export class Backups {
     this.sort(opened)
     const isMissing = ({ place, files }: Backup['history'][number]) =>
       !(files ?? [{ place }]).some((one) => isThere(one.place))
-    return { added: fresh.length, missing: fresh.filter(isMissing).length }
+    const saved = new Set(history.list().map(({ videoId }) => videoId))
+    const texts = await addTexts(this.options.texts, opened.texts, saved)
+    return { added: fresh.length, missing: fresh.filter(isMissing).length, texts }
   }
 
   /** Also the videos that were in the history already. */

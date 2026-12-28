@@ -3,7 +3,6 @@ import type { RestartReason, SavedNote } from '@shared/api'
 import { isOverLimit } from '@shared/facts/video/choose-version'
 import type { Naming } from '@shared/facts/files/naming'
 import type { Part } from '@shared/facts/parts/part'
-import type { SubtitleResult } from '@shared/facts/text/subtitles'
 import { errorText } from '@shared/backend/common/error-text'
 import type { FileProblem } from '@shared/backend/engines/check-file'
 import { classifyFailure } from '@shared/backend/engines/classify-failure'
@@ -15,18 +14,19 @@ import type { Cover } from '@shared/backend/files/cover'
 import type { FileDetails } from '@shared/backend/files/file-details'
 import { fetchStreams, findWorkFiles, type FetchOptions } from './fetch-streams'
 import { createWorkFolder } from '@shared/backend/files/folders'
-import { checkMerged, deleteParts, saveVideo, type MergedVideo } from './finish-video'
+import {
+  checkMerged,
+  deleteParts,
+  saveVideo,
+  type MergedVideo,
+  type SavedFiles,
+} from './finish-video'
 import { addFacts, addRest, convert } from './improve-video'
 import { mergeStreams } from './merge-streams'
 import { recordLive, type RecordOptions } from './record-live'
 import type { ListPlace } from '@shared/backend/files/list-folder'
 import type { SponsorPlan } from '@shared/backend/parts/sponsor-parts'
-import {
-  saveSplit,
-  splitVideo,
-  type SavedPiece,
-  type SplitPlan,
-} from '@shared/backend/parts/split-video'
+import { saveSplit, splitVideo, type SplitPlan } from '@shared/backend/parts/split-video'
 import type { WantedSubtitles } from '@shared/backend/text/subtitles'
 import { failureKind } from './failure-kind'
 import { checkEarlierFiles, emptyWorkFolder, isInside, moveWorkFolder } from './work-folder'
@@ -92,17 +92,13 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
 }
 
 export type DownloadResult =
-  | {
+  | (SavedFiles & {
       status: 'saved'
-      file: string
-      /** All of them, if the video was split. */
-      files?: SavedPiece[]
       /** How long the recording of a stream is, as far as that is known. */
       recordedSeconds?: number
-      subtitles?: SubtitleResult
       /** What did not work, although the file is good. */
       notes: SavedNote[]
-    }
+    })
   | { status: 'stopped'; workFolder: string }
   | { status: 'failed'; step: 'download' | 'merge' | 'files'; output: string; workFolder: string }
   | { status: 'failed'; step: 'check'; problem: FileProblem; workFolder: string }

@@ -10,7 +10,10 @@ import { openLinkFile, saveLinks, takeLinkFile } from '@shared/backend/saved/lin
 import { openPage } from '@shared/backend/app/open-page'
 import type { BackendOptions, ChosenFile } from './options'
 import { renameSaved } from '@shared/backend/saved/rename-saved'
+import type { KeepTexts } from '@shared/backend/text/keep-texts'
 import { SavedSubtitles } from '@shared/backend/text/saved-subtitles'
+import { searchSaved, searchTexts, type FoundVideo } from '@shared/backend/text/search-texts'
+import type { VideoTexts } from '@shared/backend/text/video-texts'
 import {
   addSession,
   deleteChosenFile,
@@ -27,8 +30,10 @@ import {
 
 type Answer<N extends keyof Handlers> = Handlers[N]
 
-/** Answers the requests that need nothing of what is being read or saved. */
-export class AppRequests {
+/** Answers the requests that need nothing or little of what is being read or saved. */
+export abstract class AppRequests {
+  abstract readonly texts: VideoTexts
+  abstract readonly keeping: KeepTexts
   private readonly backups: Backups
   private readonly guide: Guide
   private readonly subtitles: SavedSubtitles
@@ -108,11 +113,33 @@ export class AppRequests {
   }
   'subtitles:saved': Answer<'subtitles:saved'> = (input) => this.subtitles.list(input)
   'subtitles:lines': Answer<'subtitles:lines'> = (input) => this.subtitles.lines(input)
+  'text:get': Answer<'text:get'> = (input) => this.texts.getForPage(input)
+  'text:stop': Answer<'text:stop'> = async () => {
+    this.texts.stop()
+    return null
+  }
+  'text:copy': Answer<'text:copy'> = (input) => this.texts.copy(input)
+  'text:save': Answer<'text:save'> = (input) => this.texts.save(input)
+  findSaved = (words: string): FoundVideo[] => searchSaved(this.options, words)
+  'texts:find': Answer<'texts:find'> = async ({ words }) => searchTexts(this.options, words)
+  'texts:state': Answer<'texts:state'> = async () => this.keeping.state()
+  'texts:add': Answer<'texts:add'> = async () => {
+    this.keeping.add()
+    return this.keeping.state()
+  }
+  'texts:stop': Answer<'texts:stop'> = async () => {
+    this.keeping.stop()
+    return this.keeping.state()
+  }
+  'texts:delete': Answer<'texts:delete'> = async () => {
+    this.keeping.delete()
+    return this.keeping.state()
+  }
   'collections:get': Answer<'collections:get'> = async () => this.options.history.collections.list()
   'collections:change': Answer<'collections:change'> = async (wish) =>
     this.options.history.collections.change(wish)
 
-  'backup:save': Answer<'backup:save'> = () => this.backups.save()
+  'backup:save': Answer<'backup:save'> = (input) => this.backups.save(input)
   'backup:open': Answer<'backup:open'> = () => this.backups.open()
   'backup:add-videos': Answer<'backup:add-videos'> = () => this.backups.addVideos()
 

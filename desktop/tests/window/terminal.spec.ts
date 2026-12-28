@@ -58,6 +58,34 @@ test('saves a video without a window, and the window knows it later', async () =
   await app.close()
 })
 
+test('finds words in the saved videos, and changes nothing', async () => {
+  const saved = run(linkOf('says_000001'))
+  const file = (await saved.ended).output.trim()
+  // Grabmux ends only when the text is there too.
+  await saved.gone
+  const found = await run('--find', 'HELLO there').ended
+  expect(found).toMatchObject({ code: 0, errors: '' })
+  expect(found.output).toBe(`Kites\n  ${file}\n  0:00  hello there\n`)
+  const { output } = await run('--find', 'kite', '--json').ended
+  expect(output).toMatch(/^[\x20-\x7e]+\n$/)
+  expect(JSON.parse(output)).toEqual({
+    ok: true,
+    videos: [
+      {
+        title: 'Kites',
+        link: linkOf('says_000001'),
+        file,
+        isAutomatic: false,
+        places: [],
+        more: 0,
+      },
+    ],
+  })
+  const nothing = await run('--find', 'owl').ended
+  expect(nothing).toMatchObject({ code: 0, output: '' })
+  expect(nothing.errors).toContain('None of your saved videos')
+})
+
 test('saves only the sound into another folder, and answers another program', async () => {
   const other = newProfile()
   const link = linkOf('works_00002')

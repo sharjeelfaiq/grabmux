@@ -49,6 +49,7 @@ it('starts with defaults and remembers changes', () => {
     subtitleLanguages: [],
     subtitleFormat: 'srt',
     embedSubtitles: false,
+    keepTexts: true,
     ...USUAL_NAMING,
   })
   store.set({ saveFolder: 'D:\\Videos' })
@@ -89,6 +90,7 @@ it('starts with defaults and remembers changes', () => {
     subtitleLanguages: [],
     subtitleFormat: 'srt',
     embedSubtitles: false,
+    keepTexts: true,
     ...USUAL_NAMING,
   })
 })
@@ -137,6 +139,7 @@ it('uses the default for a damaged value', () => {
     subtitleLanguages: [],
     subtitleFormat: 'srt',
     embedSubtitles: false,
+    keepTexts: true,
     ...USUAL_NAMING,
   })
 })

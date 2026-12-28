@@ -15,6 +15,7 @@ import { VideoQueue } from './queue/video-queue'
 import { FollowedLists } from '@shared/backend/lists/followed-lists'
 import { Readings } from '@shared/backend/video/readings'
 import { VideoLists } from '@shared/backend/lists/video-lists'
+import { KeepTexts } from '@shared/backend/text/keep-texts'
 import { VideoTexts } from '@shared/backend/text/video-texts'
 import { SavedVideos } from '@shared/backend/saved/saved-videos'
 import { StayAwake } from '@shared/backend/app/stay-awake'
@@ -35,6 +36,7 @@ export class Backend extends QueueRequests implements Handlers {
   private readonly logs: Logs
   readonly readings: Readings
   readonly texts: VideoTexts
+  readonly keeping: KeepTexts
   protected readonly lists: VideoLists
   protected readonly followed: FollowedLists
   protected readonly downloads: Downloads
@@ -58,7 +60,10 @@ export class Backend extends QueueRequests implements Handlers {
       mayDownload: () => this.guard.mayDownload(),
     })
     this.readings = new Readings(options, this.logs, signal)
-    this.texts = new VideoTexts(options, this.logs, this.readings)
+    this.keeping = new KeepTexts(options, () => this.texts, signal)
+    this.texts = new VideoTexts(options, this.logs, this.readings, (videoId, text) =>
+      this.keeping.loaded(videoId, text),
+    )
     this.lists = new VideoLists(options, this.logs, this.readings, signal)
     this.followed = new FollowedLists(
       options,
@@ -69,7 +74,7 @@ export class Backend extends QueueRequests implements Handlers {
       () => this.queueChanged(this.queue.state()),
     )
     this.downloads = new Downloads(
-      options,
+      { ...options, keeping: this.keeping },
       this.logs,
       this.failed,
       signal,
@@ -95,14 +100,6 @@ export class Backend extends QueueRequests implements Handlers {
   }
 
   'video:details': Answer<'video:details'> = (input) => this.readings.readForPage(input)
-
-  'text:get': Answer<'text:get'> = (input) => this.texts.getForPage(input)
-  'text:stop': Answer<'text:stop'> = async () => {
-    this.texts.stop()
-    return null
-  }
-  'text:copy': Answer<'text:copy'> = (input) => this.texts.copy(input)
-  'text:save': Answer<'text:save'> = (input) => this.texts.save(input)
 
   'download:start': Answer<'download:start'> = async (input): Promise<StartReply> => {
     const known = this.readings.find(input.videoId)
@@ -147,7 +144,8 @@ export class Backend extends QueueRequests implements Handlers {
   'history:get': Answer<'history:get'> = () => this.saved.list()
   'history:open': Answer<'history:open'> = (input) => this.saved.openFromList(input)
   'history:remove': Answer<'history:remove'> = ({ ids }) => this.saved.remove(ids)
-  'history:delete-files': Answer<'history:delete-files'> = ({ ids }) => this.saved.deleteFiles(ids)
+  'history:delete-files': Answer<'history:delete-files'> = ({ ids }) =>
+    this.saved.deleteFiles(ids).finally(() => this.keeping.tidy())
   'history:open-several': Answer<'history:open-several'> = (input) => this.saved.openSeveral(input)
   'history:clear': Answer<'history:clear'> = () => this.saved.remove()
   'remembered:get': Answer<'remembered:get'> = () => this.saved.remembered()
@@ -159,8 +157,10 @@ export class Backend extends QueueRequests implements Handlers {
   'failed:retry': Answer<'failed:retry'> = async ({ id }) =>
     this.queue.saveAgain(this.failed.find(id))
   'removed:forget': Answer<'removed:forget'> = async ({ from }) => {
-    if (from === 'history') this.saved.forgetRemoved()
-    else this.queue.forgetRemoved()
+    if (from === 'history') {
+      this.saved.forgetRemoved()
+      this.keeping.tidy()
+    } else this.queue.forgetRemoved()
     this.options.pictures.prune()
     return null
   }
@@ -245,6 +245,7 @@ export class Backend extends QueueRequests implements Handlers {
     await Promise.all([
       this.readings.close(),
       this.lists.close(),
+      this.keeping.close(),
       this.lists.kept.stop(),
       this.queue.stopReading(),
       this.downloads.stopForLater(),

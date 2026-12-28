@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { BACKUP_NOTE, backupTexts, useBackupStore } from '@shared/ui/settings/backup-store'
+import { useTextsForCopy, watchKeptTexts } from '@shared/ui/text/kept-texts'
 import { Buttons, Note, Problem, SettingLine } from '../../ui/line'
 import { Button } from '@/ui/button'
 import { Dialog } from '@/ui/dialog'
@@ -6,10 +8,19 @@ import { Tick } from '@/ui/tick'
 
 /** One file with the history and the settings, for another PC or phone. */
 export function BackupLine() {
-  const { isBusy, message, problem, save, open } = useBackupStore()
+  const { isBusy, message, problem, withTexts, choose, save, open } = useBackupStore()
+  const texts = useTextsForCopy()
+  useEffect(watchKeptTexts, [])
   return (
     <SettingLine name="Move to another device">
       <Note>{BACKUP_NOTE}</Note>
+      {texts && (
+        <TickLine
+          name={texts}
+          checked={withTexts}
+          onChange={(withTexts) => choose({ withTexts })}
+        />
+      )}
       <Buttons>
         <Button disabled={isBusy} onClick={() => void save()}>
           Save a copy

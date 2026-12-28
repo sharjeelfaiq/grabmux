@@ -1,4 +1,4 @@
-import { Fragment, useId } from 'react'
+import { useId } from 'react'
 import { useVideoText, useVideoTextStore } from '@shared/ui/text/video-text-store'
 import { closePanel } from '@/features/video/panel-parts'
 import { Button } from '@/ui/button'
@@ -6,6 +6,7 @@ import { NativeSelect } from '@/ui/native-select'
 import { Panel, PanelTitle } from '@/ui/panel'
 import { WaitingLine } from '@/ui/progress'
 import { TextField } from '@/ui/text-field'
+import { Marked } from './marked'
 
 /** The text of a saved video, above the page or the player. */
 export function SavedText() {
@@ -32,7 +33,7 @@ function VideoText({ onBack, onClose, depth = 0 }: VideoTextProps) {
   const { load, search, words, copy, save } = useVideoTextStore()
   const id = useId()
   if (!text) return null
-  const { title, problem, languages, about, found, status, jump } = text
+  const { title, problem, languages, about, found, status } = text
   const leave = { onClose, ...(onBack && { onBack }) }
   return (
     <Panel
@@ -100,14 +101,14 @@ function VideoText({ onBack, onClose, depth = 0 }: VideoTextProps) {
             onChange={({ target }) => search(target.value)}
           />
           <ol aria-label="Text" className="space-y-3 leading-relaxed select-text">
-            {found.map(({ seconds, time, parts }) => (
+            {found.map(({ seconds, time, parts, jump }) => (
               <li key={seconds} className="flex items-baseline gap-3">
                 <span className="w-13 shrink-0 text-sm tabular-nums">
                   {jump ? (
                     <button
                       type="button"
                       aria-label={`Watch from ${time}`}
-                      onClick={() => jump(seconds)}
+                      onClick={jump}
                       className="rounded-sm font-semibold underline underline-offset-4 hover:text-muted-foreground"
                     >
                       {time}
@@ -117,15 +118,7 @@ function VideoText({ onBack, onClose, depth = 0 }: VideoTextProps) {
                   )}
                 </span>
                 <p className="min-w-0 flex-1 wrap-anywhere" dir="auto">
-                  {parts.map((part, index) => (
-                    <Fragment key={index}>
-                      {index % 2 ? (
-                        <mark className="bg-muted font-bold text-foreground">{part}</mark>
-                      ) : (
-                        part
-                      )}
-                    </Fragment>
-                  ))}
+                  <Marked parts={parts} />
                 </p>
               </li>
             ))}

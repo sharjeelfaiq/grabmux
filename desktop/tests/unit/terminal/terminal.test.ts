@@ -50,6 +50,27 @@ it('reads the options', () => {
   })
 })
 
+it('takes words to find in the saved videos, and nothing else with them', () => {
+  expect(read('--find', ' red  kites ')).toEqual({
+    name: 'find',
+    words: 'red kites',
+    isJson: false,
+  })
+  expect(read('--find', '"red kites"', '--json')).toMatchObject({
+    words: '"red kites"',
+    isJson: true,
+  })
+  for (const args of [[link], ['kites'], ['-q', 'best'], ['--info']]) {
+    expect(read('--find', 'red', ...args)).toMatchObject({
+      name: 'wrong',
+      message: expect.stringContaining('needs only the words') as string,
+    })
+  }
+  for (const words of ['', '  ', link, 'k'.repeat(201)]) {
+    expect(read('--find', words)).toMatchObject({ name: 'wrong' })
+  }
+})
+
 it('explains what is wrong', () => {
   const wrong = (...args: string[]) => {
     const command = read(...args)
@@ -85,6 +106,7 @@ it('names every option in the help', () => {
     'info',
     'text',
     'language',
+    'find',
     'untested-site',
     'json',
   ]

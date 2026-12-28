@@ -37,12 +37,14 @@ import { terminalRequests, type TerminalSetup } from './messages/terminal'
 import { guideRequests } from './messages/guide'
 import { collectionRequests } from './messages/collections'
 import { sendRequests, type SendDevices, type SendState } from './messages/send'
-import { videoTextRequests, type TextOutcome, type VideoTextReply } from './messages/video-text'
+import { keptTextRequests } from './messages/kept-texts'
+import { videoTextRequests } from './messages/video-text'
 import type { FunctionId } from '@shared/facts/app/functions'
 import type { Hint } from '@shared/facts/guide/hints'
 import type { ChannelTab } from '@shared/facts/lists/list-link'
 import type { OutageNews } from '@shared/facts/problems/outage'
 import type { SavedApi } from './saved-api'
+import type { TextApi } from './text-api'
 import type { Sound } from '@shared/facts/app/sounds'
 
 // What the window and the backend say to each other. Each subject has a file in messages/.
@@ -68,6 +70,7 @@ export * from './messages/terminal'
 export * from './messages/send'
 export * from './messages/collections'
 export * from './messages/video-text'
+export * from './messages/kept-texts'
 
 /** Each request with its message and its answer. */
 export const requests = {
@@ -84,6 +87,7 @@ export const requests = {
   ...sendRequests,
   ...collectionRequests,
   ...videoTextRequests,
+  ...keptTextRequests,
   ...connectionRequests,
   ...updateRequests,
   ...sessionRequests,
@@ -101,7 +105,7 @@ export type RequestOutput<N extends RequestName> = z.infer<(typeof requests)[N][
 export type NoticePage = 'download' | 'queue'
 
 /** What is on window.grabmux. */
-export interface GrabmuxApi extends SavedApi {
+export interface GrabmuxApi extends SavedApi, TextApi {
   takeLink(): Promise<string | null>
   copyLink(input: RequestInput<'link:copy'>): Promise<string | null>
   openLinkFile(): Promise<LinkFileReply>
@@ -113,11 +117,6 @@ export interface GrabmuxApi extends SavedApi {
   ): Promise<DetailsReply>
   /** How the file of a video would be called. */
   fileNameOf(input: RequestInput<'video:file-name'>): Promise<string | null>
-  /** What is said in a video. */
-  getText(input: RequestInput<'text:get'>): Promise<VideoTextReply>
-  stopText(): Promise<null>
-  copyText(input: RequestInput<'text:copy'>): Promise<TextOutcome>
-  saveText(input: RequestInput<'text:save'>): Promise<TextOutcome>
   forgetBotCheck(input: RequestInput<'bot-check:forget'>): Promise<null>
   remindOfQueue(input: RequestInput<'queue:remind'>): Promise<QueueState>
   endCutOff(input: RequestInput<'queue:cut-off'>): Promise<QueueState>
@@ -215,7 +214,7 @@ export interface GrabmuxApi extends SavedApi {
   copyCrashes(): Promise<null>
   copyForFriend(): Promise<null>
   openExtension(input: RequestInput<'session:open-extension'>): Promise<string | null>
-  saveBackup(): Promise<BackupSaveReply>
+  saveBackup(input: RequestInput<'backup:save'>): Promise<BackupSaveReply>
   openBackup(): Promise<BackupOpenReply>
   addBackupVideos(): Promise<BackupAddReply>
   chooseSaveFolder(): Promise<SettingsReply>

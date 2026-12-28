@@ -733,6 +733,11 @@ Then look at the website:
   - Privacy page, in the list of what stays on the device: "for a long video or recording, the place where you stopped".
   - Help page: subtitles while watching are under Options, and a video of 10 minutes or more goes on where it was stopped.
   - Release notes: both functions, by their names in `functions-after.ts`.
+- With the first version that searches in what is said (GM-331), change these, and then delete this point:
+  - Privacy page, in the list of what stays on the device: "the text of saved videos that have subtitles, unless you switch that
+    off". In the list of what is contacted: "Asks the site for the subtitles of a video that you save, once, to keep its text".
+  - Help page: words that are said are found with the field for links, and `grabmux --find "words"` does it in a terminal.
+  - Release notes: "Search what is said".
 - The pictures still look like the app. New ones go into `docs/design/new`. The website and README.md
   show them.
 
