@@ -106,8 +106,9 @@ function ask(before: Answer | null, isRefused: boolean, whenDone?: () => void) {
   close()
   question = document.createElement('section')
   question.setAttribute('aria-label', 'Counting visits')
+  // Not quite solid: without a graphics card, Chromium otherwise leaves out as much at the top of the scene.
   question.className =
-    'fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background print:hidden'
+    'fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background/98 print:hidden'
   const buttons: [string, Answer | null][] = isRefused
     ? [['Close', null]]
     : [
