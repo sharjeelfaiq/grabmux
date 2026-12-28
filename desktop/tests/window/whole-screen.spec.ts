@@ -95,7 +95,8 @@ test('hides the buttons and the pointer while nobody moves it', async () => {
   await expect.poll(isWhole).toBe(true)
   await expect(buttons).toHaveCSS('opacity', '0', { timeout: 10_000 })
   await expect(watch()).toHaveCSS('cursor', 'none')
-  await page.mouse.move(...(await middle(0.4)))
+  // As a hand does it. The first event after the screen has changed can tell of no way at all.
+  await page.mouse.move(...(await middle(0.4)), { steps: 5 })
   await expect(buttons).toHaveCSS('opacity', '1')
   await expect(watch()).toHaveCSS('cursor', 'auto')
 
