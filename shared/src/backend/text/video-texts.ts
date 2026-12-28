@@ -12,7 +12,7 @@ import type { KeptText } from '@shared/backend/database/texts'
 import { errorText } from '@shared/backend/common/error-text'
 import type { Logs } from '@shared/backend/problems/logs'
 import type { BackendOptions } from '@shared/backend/options'
-import { createWorkFolder } from '@shared/backend/files/folders'
+import { createTempFolder } from '@shared/backend/files/folders'
 import { INFO_FILE } from '@shared/backend/engines/yt-dlp'
 import { shortName } from '@shared/backend/files/file-name'
 import { paragraphsIn, type TimedParagraph } from './paragraphs'
@@ -175,7 +175,7 @@ export class VideoTexts {
     let stop: (() => void) | undefined
     try {
       const programs = await this.options.programs()
-      folder = await createWorkFolder(this.options.settings.get().saveFolder)
+      folder = await createTempFolder()
       await writeFile(join(folder, INFO_FILE), infoJson)
       if (signal.aborted) return NOT_LOADED
       const how = {

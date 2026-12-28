@@ -6,6 +6,9 @@ import type { FolderCheck } from '@shared/backend/files/folders'
  */
 export declare function workBase(saveFolder: string): string
 
+/** For what is read once and then deleted. The user never sees it in the save folder. */
+export declare function tempBase(): string
+
 /** Checks that a download can be saved, before any of it is downloaded. */
 export declare function checkSaveFolder(
   folder: string,

@@ -109,7 +109,8 @@ export class TextStore {
       if (!isDamage(error)) throw error
       this.repair()
     }
-    return database
+    // A file that nothing can repair was begun again.
+    return this.database ?? this.prepare()
   }
 
   close(): void {

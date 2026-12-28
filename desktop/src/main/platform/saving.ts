@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, open, rename, rm, stat, utimes, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { basename, extname, isAbsolute, join, relative } from 'node:path'
 import {
   FAT_LIMIT,
@@ -12,6 +13,7 @@ import { openFile } from '@shared/backend/engines/file-formats'
 
 /** Partial files are in the save folder itself, so both are on one drive. */
 export const workBase = (saveFolder: string): string => saveFolder
+export const tempBase = tmpdir
 
 export const saveFolderExists = folderExists
 

@@ -53,7 +53,7 @@ export class KeepTexts {
     return this.isLoading
   }
 
-  /** Afterwards nothing of a text that was being loaded is left in the save folder. */
+  /** Afterwards nothing of a text that was being loaded is left on the drive. */
   async close(): Promise<void> {
     await Promise.all([this.loads, this.adds])
   }
