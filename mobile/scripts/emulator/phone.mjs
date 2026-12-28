@@ -259,6 +259,13 @@ export async function start(wants = '', first = MAIN_PAGE) {
   )
   await waitFor(first, 60)
 }
+/** As just installed, with nothing saved or waiting. The files that it saved stay on the phone. */
+export async function startOver() {
+  shell(`pm clear ${APP}`)
+  allowNotifications()
+  await restart()
+  await touch('I understand')
+}
 /** The page Saved, from its top, without a panel. */
 export async function goHome() {
   for (let i = 0; i < 6; i++) {
