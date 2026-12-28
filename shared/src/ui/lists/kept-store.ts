@@ -2,6 +2,7 @@ import '@shared/ui/common/grabmux'
 import { FOLDER_LENGTH, type KeptList } from '@shared/api'
 import { isAboutDevice, isAboutSite, type Failure } from '@shared/facts/problems/failures'
 import type { FollowTimes } from '@shared/facts/lists/follow'
+import { readListLink } from '@shared/facts/lists/list-link'
 import { create } from 'zustand'
 import { chosenIn, createChoices, toChoices, type Choices } from '@shared/ui/video/choices'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
@@ -189,10 +190,14 @@ export const useKeptStore = create<KeptStore>((set, get) => {
   }
 })
 
+/** A channel opens at one of its parts, like its Shorts. */
+const isSameList = (link: string, wanted: string) =>
+  link === wanted || (readListLink(link)?.id ?? link) === readListLink(wanted)?.id
+
 // Another list, or none, is open now.
 useListStore.subscribe(({ link, facts, entries }) => {
   const { following, wanted, begin, leave } = useKeptStore.getState()
-  if (wanted !== null && link === wanted && facts && entries.length > 0) {
+  if (wanted !== null && isSameList(link, wanted) && facts && entries.length > 0) {
     useKeptStore.setState({ wanted: null })
     begin()
     return

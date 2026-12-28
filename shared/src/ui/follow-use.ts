@@ -54,7 +54,7 @@ export function followUse(): () => void {
       if (list.length !== before.list.length) lookAgain()
     }),
     useAppStore.subscribe(({ settings }, before) => {
-      if (settings?.presets.length !== before.settings?.presets.length) lookAgain()
+      if (settings?.presets !== before.settings?.presets) lookAgain()
     }),
   ]
   return () => ends.forEach((end) => end())

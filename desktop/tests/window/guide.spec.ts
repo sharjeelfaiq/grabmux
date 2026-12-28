@@ -7,7 +7,16 @@ import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { button, goHome, openPart, openSettings, panel } from './screen'
+import {
+  button,
+  download,
+  goHome,
+  lastDownload,
+  openPart,
+  openSettings,
+  panel,
+  saveTo,
+} from './screen'
 
 // The real window and backend. Only yt-dlp is replaced.
 let profile: string
@@ -208,4 +217,60 @@ test('says what a message means on its page of the website', async () => {
   await pasteLink(page, linkOf('private_001'))
   await button(page, 'What this means, opens in your browser').click()
   await expect.poll(opened).toEqual(['https://grabmux.app/help/private'])
+})
+
+test('offers to follow a channel after its third video, and asks how', async () => {
+  test.slow()
+  const ids = ['works_00001', 'works_00002', 'works_00003']
+  const videos = ids.map((id, index) => [id, { title: `Kites ${index}`, by: 'kites' }])
+  const channel = { title: 'Kites - Videos', channel: 'Kites', listOf: 3, firstIds: ids }
+  const engine = { ...Object.fromEntries(videos), '@kites/videos': channel } as Parameters<
+    typeof fakeEngine
+  >[1]
+  app = await launchApp(newProfile(), [], fakeEngine(join(newProfile(), 'engine'), engine))
+  page = await app.firstWindow()
+  await button(page, 'I understand').click()
+  await saveTo(app, page, newProfile())
+  for (const [index, id] of ids.entries()) {
+    await download(page, id)
+    await expect(lastDownload(page)).toContainText('Saved and checked')
+    await button(page, 'Close').click()
+    await openPart(page, 'Saved')
+    const text = 'You saved three videos from kites. Follow it, and Grabmux finds new ones.'
+    if (index === 2) await expect(hint()).toContainText(text)
+    else await expect(hint()).toHaveCount(0)
+  }
+  await hint().getByRole('button', { name: 'Follow' }).click()
+  // Nothing is followed before the user has chosen how often.
+  await expect(panel(page)).toContainText('Once a day')
+  await expect(panel(page)).not.toContainText('You follow this channel.')
+  await button(page, 'Follow').click()
+  await expect(panel(page)).toContainText('You follow this channel.')
+})
+
+test('opens the collections from their hint', async () => {
+  await start(30)
+  await button(page, 'Watch: Kites 29').click()
+  await button(page, 'Back').click()
+  await button(page, 'Make a collection').click()
+  await expect(panel(page)).toBeVisible()
+  await expect(panel(page).getByLabel('Name of a new collection')).toBeVisible()
+})
+
+test('fits at 200%, also with a function unfolded', async () => {
+  await start(1)
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0]!.webContents.setZoomFactor(2),
+  )
+  await openList()
+  await line('Follow a channel').click()
+  await expect(button(page, 'Open Following')).toBeVisible()
+  const beyond = () =>
+    page.locator('main').evaluate((main) => {
+      const width = document.documentElement.clientWidth
+      return [...main.querySelectorAll('*')].filter(
+        (one) => one.getBoundingClientRect().right > width + 1,
+      ).length
+    })
+  expect(await beyond()).toBe(0)
 })

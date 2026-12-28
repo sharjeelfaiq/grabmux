@@ -24,6 +24,23 @@ describe('parseDetails', () => {
   })
 
   it.each([
+    // The address that stays when the channel changes its name.
+    [
+      { channel_url: 'https://www.youtube.com/channel/UCLA_DiR1FfKNvjuUpBHmylQ' },
+      '/channel/UCLA_DiR1FfKNvjuUpBHmylQ',
+    ],
+    [{ uploader_url: 'https://www.youtube.com/@NASA' }, '/@NASA'],
+    [{ channel_url: 'https://films.example/nasa' }, undefined],
+    [{ channel_url: null }, undefined],
+  ])('knows where the channel is, if Grabmux can read it: %j', (addresses, end) => {
+    const answer = JSON.parse(sample('4k.json')) as object
+    const result = parseDetails(JSON.stringify({ ...answer, ...addresses }))
+    const link = result.status === 'ok' ? result.details.channelLink : null
+    if (end === undefined) expect(link).toBeUndefined()
+    else expect(link).toContain(end)
+  })
+
+  it.each([
     ['20261225', '2026-12-25'],
     ['soon', null],
     [undefined, null],

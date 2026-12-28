@@ -101,7 +101,9 @@ function Where({ row: { id, steps, where, place, open }, goTo }: WhereProps) {
     <View style={{ gap: 10, paddingTop: 4, paddingBottom: 16 }}>
       {steps?.map((step, index) => (
         <View key={step} accessible style={{ flexDirection: 'row', gap: 14 }}>
-          <Text isBold>{index + 1}</Text>
+          <Text isBold style={{ fontVariant: ['tabular-nums'] }}>
+            {index + 1}
+          </Text>
           <Text style={{ flex: 1 }}>{step}</Text>
         </View>
       )) ?? <Text>{where}</Text>}
