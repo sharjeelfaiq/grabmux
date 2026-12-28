@@ -288,6 +288,12 @@ connect to anything. No other program can open such an address, and playing need
   (GM-242). It is deleted when the site answers again.
 - For a recording of 10 minutes or more, the history keeps where the user stopped listening (GM-286). It goes with the entry and is
   not in the copy for another device. What was played, and when, is written nowhere.
+- What a hint needs is counted on the device and sent nowhere (GM-338): how many links were pasted, whether they were single
+  ones within ten minutes, the last choices if they were the user's own, whether a saved video was watched, and the days on which a hint was shown
+  (`shared/src/backend/guide/guide-state.ts`). No link, title or time of watching is in it. The history keeps the name and address of the
+  channel of a video, which go with the entry. The copy for another device names only the hints that are answered.
+- "What this means" and "How it works" open addresses that are fixed in the code. Nothing about the user, a video or a link
+  is added to them.
 - For a video that the user takes out of the history, Grabmux keeps its ID, quality, file and time, to
   mark it when it is seen again (GM-160). It keeps neither its title nor its picture. "Forget these
   videos" in Settings deletes them.

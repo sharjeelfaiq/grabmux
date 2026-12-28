@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { failureSchema } from '@shared/facts/problems/failures'
 import { healthSchema } from '@shared/facts/problems/health'
 import { outageNewsSchema } from '@shared/facts/problems/outage'
 
@@ -38,9 +39,12 @@ export const aboutRequests = {
   },
   /** Opens the feedback form in the user's browser. Answers with a problem or null. */
   'feedback:open': { input: z.undefined(), output: z.string().nullable() },
-  /** Opens the website or its help in the user's browser. Answers with a problem or null. */
+  /** Opens the website, its help or its page about a problem in the user's browser. Answers with a problem or null. */
   'website:open': {
-    input: z.strictObject({ page: z.enum(['home', 'help']) }),
+    input: z.strictObject({
+      page: z.enum(['home', 'help']),
+      problem: failureSchema.shape.kind.optional(),
+    }),
     output: z.string().nullable(),
   },
   /** The same for the form without an account. The page offers it only when there is one. */

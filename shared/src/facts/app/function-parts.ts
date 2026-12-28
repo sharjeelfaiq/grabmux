@@ -9,6 +9,8 @@ export const FUNCTION_GROUPS = {
   problems: 'Problems',
 } as const
 
+export type AppName = 'windows' | 'phone'
+
 type Steps = readonly [string, ...string[]]
 interface Place {
   /** What to press, one after the other, as the app calls it. */

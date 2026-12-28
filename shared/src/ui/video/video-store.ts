@@ -34,6 +34,8 @@ interface VideoStore extends Choices {
   /** The user left the field, so an unfinished link is now a wrong one. */
   leaveLink: () => void
   pasteLink: () => Promise<void>
+  /** What the user has pasted last. */
+  pasted: { links: 'one' | 'several' } | null
   /** Takes over pasted text with several links. False for everything else. */
   pasteSeveral: (text: string) => boolean
   /** Shows the links of a file, or a sentence about what is wrong with it. */
@@ -118,6 +120,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
   return {
     link: '',
     state: { status: 'empty' },
+    pasted: null,
     ...createChoices(set, get),
     parts: [],
     choosePart: (id, isWanted) => {
@@ -174,7 +177,10 @@ export const useVideoStore = create<VideoStore>((set, get) => {
 
     pasteSeveral: (text) => {
       const found = readSeveralLinks(text)
-      if (!found) return false
+      if (!found) {
+        if (checkPasted(text.trim()).ok) set({ pasted: { links: 'one' } })
+        return false
+      }
       const [only, ...others] = found.links
       if (only && others.length === 0 && found.refused.length === 0) {
         // The same link twice is one link.
@@ -192,6 +198,7 @@ export const useVideoStore = create<VideoStore>((set, get) => {
       if (typeof found === 'string') return set({ state: { status: 'rejected', message: found } })
       set({
         state: { status: 'several', found },
+        pasted: { links: 'several' },
         // Someone who keeps a list in a file wants only what is new in it.
         leavesOutSaved: found.file !== undefined,
         ...startingChoices(null),

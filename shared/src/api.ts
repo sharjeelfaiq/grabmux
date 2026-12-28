@@ -34,9 +34,12 @@ import { sponsorRequests, type SponsorReply } from './messages/sponsors'
 import { aboutRequests, type About } from './messages/about'
 import { aiRequests, type AiSetup } from './messages/ai-apps'
 import { terminalRequests, type TerminalSetup } from './messages/terminal'
+import { guideRequests } from './messages/guide'
 import { collectionRequests } from './messages/collections'
 import { sendRequests, type SendDevices, type SendState } from './messages/send'
 import { videoTextRequests, type TextOutcome, type VideoTextReply } from './messages/video-text'
+import type { FunctionId } from '@shared/facts/app/functions'
+import type { Hint } from '@shared/facts/guide/hints'
 import type { ChannelTab } from '@shared/facts/lists/list-link'
 import type { OutageNews } from '@shared/facts/problems/outage'
 import type { SavedApi } from './saved-api'
@@ -88,6 +91,7 @@ export const requests = {
   ...aboutRequests,
   ...aiRequests,
   ...terminalRequests,
+  ...guideRequests,
 } as const
 
 export type RequestName = keyof typeof requests
@@ -174,6 +178,13 @@ export interface GrabmuxApi extends SavedApi {
   copyAiSetup(input: RequestInput<'ai:copy-setup'>): Promise<null>
   getTerminalSetup(): Promise<TerminalSetup | null>
   copyTerminalLine(input: RequestInput<'terminal:copy'>): Promise<null>
+  /** Says what the user did, as far as a hint depends on it. Answers with the hint that fits now. */
+  noteForHints(input: RequestInput<'guide:note'>): Promise<Hint | null>
+  getHint(): Promise<Hint | null>
+  hintShown(input: RequestInput<'guide:shown'>): Promise<null>
+  endHint(input: RequestInput<'guide:end'>): Promise<null>
+  getNews(): Promise<FunctionId[]>
+  newsSeen(): Promise<null>
   getAbout(): Promise<About>
   openLicence(input: RequestInput<'licence:open'>): Promise<string | null>
   getAppUpdate(): Promise<AppUpdateStatus>

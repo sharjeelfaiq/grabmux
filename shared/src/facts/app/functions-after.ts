@@ -180,7 +180,7 @@ export const AFTER_SAVING = {
     name: 'Help',
     text: 'Answers, the licences and the version.',
     group: 'problems',
-    covers: ['Help, About and licences'],
+    covers: ['Help, About and licences', 'What Grabmux can do, short hints, what is new'],
     ...both(FIRST, ['Settings', 'Help', 'Help']),
   },
 } satisfies Record<string, AppFunction>

@@ -7,6 +7,7 @@ import { AFTER, SPEEDS, useWatchStore, type Watched } from '@shared/ui/watch/wat
 import { KEYS_AND_MOUSE } from '@shared/ui/watch/watch-ways'
 import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
+import { WaysList } from './ways-list'
 import { RadioChoices } from '@/ui/radio-choices'
 
 interface WatchOptionsProps {
@@ -100,28 +101,23 @@ export function WatchOptions({ now, seconds, className }: WatchOptionsProps) {
 function Ways() {
   const [isOpen, setIsOpen] = useState(false)
   const id = useId()
-  const { name, ways } = KEYS_AND_MOUSE
+  const { name } = KEYS_AND_MOUSE
+  const change = useWatchStore((state) => state.change)
   return (
     <>
       <Button
         variant="link"
         aria-expanded={isOpen}
         aria-controls={id}
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => {
+          setIsOpen(!isOpen)
+          change({ hasSeenWays: true })
+        }}
         className={ENTRY}
       >
         {name}
       </Button>
-      {isOpen && (
-        <dl id={id} aria-label={name} className="unfolds space-y-1.5 px-2 pt-1 pb-2 text-sm">
-          {ways.map(({ how, does }) => (
-            <div key={how} className="flex justify-between gap-4">
-              <dt>{how}</dt>
-              <dd className="text-right text-muted-foreground">{does}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      {isOpen && <WaysList id={id} className="unfolds px-2 pt-1 pb-2" />}
     </>
   )
 }

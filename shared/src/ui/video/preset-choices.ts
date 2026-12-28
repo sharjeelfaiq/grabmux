@@ -28,10 +28,13 @@ import {
 } from '@shared/ui/settings/settings-choices'
 
 const NOT_SAVED = 'The preset could not be saved. Try again.'
-const TOO_MANY = `Grabmux keeps up to ${MAX_PRESETS} presets. Delete one in Settings first.`
+export const TOO_MANY = `Grabmux keeps up to ${MAX_PRESETS} presets. Delete one in Settings first.`
 
 const sameName = (one: string, other: string) =>
   one.trim().toLowerCase() === other.trim().toLowerCase()
+
+/** For a preset that the user has made. */
+export const newPresetId = () => `own-${Date.now().toString(36)}`
 
 /** Replaces the presets. Answers with a problem or null. */
 export const setPresets = (presets: Preset[]): Promise<string | null> => {
@@ -44,7 +47,7 @@ export const setPresets = (presets: Preset[]): Promise<string | null> => {
 }
 
 /** What of these choices is of use for other videos too. */
-function generalOf(choices: Choices): Omit<Preset, 'id' | 'name'> {
+export function generalOf(choices: Choices): Omit<Preset, 'id' | 'name'> {
   const { quality, subtitles } = chosenIn(choices)
   const { split, keepsSponsors } = quality
   const picture = { ...choices.picture }
@@ -92,7 +95,7 @@ export async function savePreset(choices: Choices, typed: string): Promise<strin
   const presets = useAppStore.getState().settings?.presets ?? []
   const present = presets.find((one) => sameName(one.name, name))
   if (!present && presets.length >= MAX_PRESETS) return TOO_MANY
-  const id = present?.id ?? `own-${Date.now().toString(36)}`
+  const id = present?.id ?? newPresetId()
   const saved = { ...generalOf(choices), id, name }
   const problem = await setPresets(
     present ? presets.map((one) => (one === present ? saved : one)) : [...presets, saved],

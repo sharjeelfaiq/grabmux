@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { createContext, useContext, useId, useState, type ReactNode } from 'react'
 import { Icon } from './icon'
 import { LINE, LineButton } from './line-button'
 import { Switch } from './switch'
@@ -13,6 +13,9 @@ const Unfolded = ({ id, children }: { id: string; children: ReactNode }) => (
   </div>
 )
 
+/** The name of the line that is open at first, because the user was led to it. */
+export const OpenedLine = createContext<string | null>(null)
+
 interface SettingLineProps {
   name: string
   /** What is chosen now. */
@@ -22,7 +25,7 @@ interface SettingLineProps {
 
 /** One setting. Its choices and what they mean unfold below it. */
 export function SettingLine({ name, value, children }: SettingLineProps) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(useContext(OpenedLine) === name)
   const id = useId()
   return (
     <section aria-label={name}>
@@ -50,7 +53,7 @@ interface SwitchLineProps {
 
 /** A setting that is on or off, with its switch in the line itself. */
 export function SwitchLine({ name, note, isOn, onChange, children }: SwitchLineProps) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(useContext(OpenedLine) === name)
   const id = useId()
   return (
     <section aria-label={name}>

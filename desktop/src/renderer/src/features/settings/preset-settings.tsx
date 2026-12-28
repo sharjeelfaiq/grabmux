@@ -37,11 +37,12 @@ export function PresetsLine() {
 
 export function PresetPanel() {
   const store = usePresetStore()
-  const { changing, name, rename, problem, close, save, remove } = store
+  const { changing, isNew, name, rename, problem, close, save, remove } = store
   if (!changing) return null
+  const title = isNew ? 'New preset' : changing.name
   return (
     <Panel
-      label={changing.name}
+      label={title}
       onClose={close}
       footer={
         <>
@@ -61,7 +62,7 @@ export function PresetPanel() {
         </>
       }
     >
-      <PanelTitle title={changing.name} onClose={close} />
+      <PanelTitle title={title} onClose={close} />
       <label className="grid gap-1">
         <span className="text-sm text-muted-foreground">Name of the preset</span>
         <TextField
@@ -71,9 +72,11 @@ export function PresetPanel() {
         />
       </label>
       <GeneralQuality {...store} />
-      <div>
-        <Button onClick={() => void remove()}>Delete preset</Button>
-      </div>
+      {!isNew && (
+        <div>
+          <Button onClick={() => void remove()}>Delete preset</Button>
+        </div>
+      )}
     </Panel>
   )
 }

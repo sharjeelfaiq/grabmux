@@ -1,4 +1,5 @@
 import { depthOf, pageAbove, useAppStore, type HomePart, type Page } from '@shared/ui/app/app-store'
+import { useGuideStore } from '@shared/ui/guide/guide-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { useWatchStore } from '@shared/ui/watch/watch-store'
 import { create } from 'zustand'
@@ -32,7 +33,9 @@ export const isInBar = (place: Place): place is HomePart | 'statuses' =>
 /** For the direction from which a place comes in. */
 export function depthOfPlace(place: Place): number {
   if (isInBar(place)) return 0
-  return place === 'settings' || place === 'sites' || place === 'about' ? depthOf(place) : 1
+  const isExtra =
+    place === 'search' || place === 'planned' || place === 'unfinished' || place === 'lists'
+  return isExtra ? 1 : depthOf(place)
 }
 
 /** As they are called in the bar and in the menu of the icon. */
@@ -75,10 +78,13 @@ export async function paste(): Promise<void> {
   if (status === 'empty') openExtra('search')
 }
 
-/** From Settings and the pages below it. The list of sites can also be opened from the search. */
+/** From Settings and the pages below it. Some can also be opened from the search or by a hint. */
 export function leavePage(): void {
   const { page, openPage } = useAppStore.getState()
-  openPage(usePlaceStore.getState().extra ? 'home' : pageAbove(page))
+  const isBelowVideos =
+    usePlaceStore.getState().extra !== null ||
+    (page === 'functions' && useGuideStore.getState().isFromVideos)
+  openPage(isBelowVideos ? 'home' : pageAbove(page))
 }
 
 /** Goes one step back inside the app. False when there is no such step. */

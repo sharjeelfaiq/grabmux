@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Notices } from '@/features/app/notices'
+import { GuideLine } from '@/features/guide/hint-line'
 import { Saved } from '@/features/saved/saved'
 import { Moving } from '@/ui/moving'
 import { PAGE } from '@/ui/page'
@@ -20,6 +21,7 @@ export function SavedPage() {
     >
       <h1 className="sr-only">Saved</h1>
       <Notices />
+      <GuideLine />
       <Saved />
     </Moving>
   )

@@ -4,6 +4,7 @@ import { HelpSettings } from '@/features/settings/help-settings'
 import { InternetSettings } from '@/features/settings/internet-settings'
 import { ListSettings } from '@/features/settings/list-settings'
 import { SavingSettings } from '@/features/settings/saving-settings'
+import { OpenedLine } from '@/ui/line'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { SETTINGS_GROUPS, type SettingsGroup } from '@shared/ui/settings/settings-choices'
 
@@ -17,7 +18,7 @@ const GROUPS: Record<SettingsGroup, ComponentType> = {
 
 /** One group at a time, with the names of all of them beside it. Each setting is one line. */
 export function SettingsPage() {
-  const { settings, settingsGroup: open, openGroup } = useAppStore()
+  const { settings, settingsGroup: open, settingsLine, openGroup } = useAppStore()
   const Group = GROUPS[open]
   return (
     <main className="min-h-0 flex-1 overflow-auto px-4 pt-3 pb-8 md:px-7">
@@ -40,7 +41,7 @@ export function SettingsPage() {
           ))}
         </nav>
         <section key={open} aria-label={open} className="beside -mt-1.5 max-w-170 min-w-0 flex-1">
-          {settings && <Group />}
+          <OpenedLine value={settingsLine}>{settings && <Group />}</OpenedLine>
         </section>
       </div>
     </main>

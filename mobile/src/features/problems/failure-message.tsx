@@ -1,6 +1,8 @@
-import { asksForPassword, failureMessage } from '@shared/facts/problems/failures'
+import { asksForPassword, failureMessage, type Failure } from '@shared/facts/problems/failures'
 import {
   LOG_AND_REPORT,
+  WHAT_IT_MEANS,
+  WHAT_IT_MEANS_LABEL,
   reportParts,
   showLog,
   useNextStep,
@@ -13,7 +15,7 @@ import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Stack, Wrap } from '../../ui/layout'
-import { Heading, Status, Text } from '../../ui/text'
+import { Alert, Heading, Status, Text } from '../../ui/text'
 import { useUnfolded } from '../../ui/unfolded'
 import { BotCheckHelp } from '../sign-in/bot-check'
 import { FeedbackButton } from './feedback-button'
@@ -75,6 +77,7 @@ export function FailureReport(props: FailureReportProps & { children?: ReactNode
           {signIn}
         </BotCheckHelp>
       )}
+      <WhatItMeans kind={failure.kind} />
       {failure.log && <LogButtons key={failure.log} log={failure.log} />}
       {isSigningIn && offer && (
         <SignInDialog
@@ -87,6 +90,25 @@ export function FailureReport(props: FailureReportProps & { children?: ReactNode
         />
       )}
     </Stack>
+  )
+}
+
+/** The page of the website about this message. */
+function WhatItMeans({ kind }: Pick<Failure, 'kind'>) {
+  const [problem, setProblem] = useState<string | null>(null)
+  const explain = async () => setProblem(await grabmux.openWebsite({ page: 'help', problem: kind }))
+  return (
+    <>
+      <Button
+        variant="plain"
+        style={{ alignSelf: 'flex-start', marginLeft: -8 }}
+        accessibilityLabel={WHAT_IT_MEANS_LABEL}
+        onPress={() => void explain()}
+      >
+        {WHAT_IT_MEANS}
+      </Button>
+      {problem && <Alert>{problem}</Alert>}
+    </>
   )
 }
 

@@ -14,6 +14,7 @@ import type { VideoPlayer } from 'expo-video'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
+import { WaysList } from './ways-list'
 import { Sheet, SHEET_PADDING, SheetTitle } from '../../ui/sheet'
 import { Text } from '../../ui/text'
 import { WordTabs } from '../../ui/word-tabs'
@@ -94,30 +95,21 @@ export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer 
 /** The touches that no button shows. */
 function Ways() {
   const [isOpen, setIsOpen] = useState(false)
-  const { name, ways } = TOUCHES
+  const { name } = TOUCHES
+  const change = useWatchStore((state) => state.change)
   return (
     <>
       <Button
         variant="row"
         accessibilityState={{ expanded: isOpen }}
-        onPress={() => setIsOpen(!isOpen)}
+        onPress={() => {
+          setIsOpen(!isOpen)
+          change({ hasSeenWays: true })
+        }}
       >
         {name}
       </Button>
-      {isOpen && (
-        <View accessibilityLabel={name} style={{ gap: 8, paddingHorizontal: 8, paddingBottom: 8 }}>
-          {ways.map(({ how, does }) => (
-            <View key={how} accessible style={{ flexDirection: 'row', gap: 16 }}>
-              <Text size="small" style={{ flex: 1 }}>
-                {how}
-              </Text>
-              <Text size="small" tone="muted" style={{ flex: 1, textAlign: 'right' }}>
-                {does}
-              </Text>
-            </View>
-          ))}
-        </View>
-      )}
+      {isOpen && <WaysList style={{ paddingHorizontal: 8, paddingBottom: 8 }} />}
     </>
   )
 }

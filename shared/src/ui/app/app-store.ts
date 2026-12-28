@@ -8,14 +8,14 @@ import { create } from 'zustand'
 import type { SettingsGroup } from '@shared/ui/settings/settings-choices'
 
 /** The downloads, what waits and what was saved are all on the page Home. */
-export type Page = 'home' | 'watch' | 'settings' | 'sites' | 'about'
+export type Page = 'home' | 'watch' | 'settings' | 'functions' | 'sites' | 'about'
 
 /** The parts of Home: what was saved, and what is being saved or waits. */
 export type HomePart = 'saved' | 'downloading'
 
 /** Some pages are a part of Settings. */
 export const pageAbove = (page: Page): Page =>
-  page === 'about' || page === 'sites' ? 'settings' : 'home'
+  page === 'about' || page === 'sites' || page === 'functions' ? 'settings' : 'home'
 
 /** The first page has 0, Settings 1, and the pages below Settings 2. */
 export const depthOf = (page: Page): number => (page === 'home' ? 0 : 1 + depthOf(pageAbove(page)))
@@ -31,11 +31,14 @@ interface AppState {
   part: HomePart
   /** Which part of Settings is open, also after its other pages. */
   settingsGroup: SettingsGroup
+  /** The line there that is unfolded at once, because the user was led to it. */
+  settingsLine: string | null
   /** Null until the backend has answered. */
   settings: SettingsReply | null
   openPage: (page: Page) => void
   openPart: (part: HomePart) => void
   openGroup: (settingsGroup: SettingsGroup) => void
+  openSetting: (settingsGroup: SettingsGroup, settingsLine: string) => void
   loadSettings: () => Promise<void>
   chooseSaveFolder: () => Promise<void>
   resetSaveFolder: () => Promise<void>
@@ -71,10 +74,13 @@ export const useAppStore = create<AppState>((set) => ({
   page: 'home',
   part: 'saved',
   settingsGroup: 'Saving',
+  settingsLine: null,
   settings: null,
-  openPage: (page) => set({ page }),
+  openPage: (page) => set({ page, settingsLine: null }),
   openPart: (part) => set({ page: 'home', part }),
-  openGroup: (settingsGroup) => set({ settingsGroup }),
+  openGroup: (settingsGroup) => set({ settingsGroup, settingsLine: null }),
+  openSetting: (settingsGroup, settingsLine) =>
+    set({ page: 'settings', settingsGroup, settingsLine }),
   loadSettings: async () => set({ settings: await grabmux.getSettings() }),
   chooseSaveFolder: async () => set({ settings: await grabmux.chooseSaveFolder() }),
   resetSaveFolder: async () => set({ settings: await grabmux.resetSaveFolder() }),

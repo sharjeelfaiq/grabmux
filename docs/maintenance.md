@@ -513,6 +513,9 @@ added to `CHECKED`, and only add one that uses Python's own sockets.
    reason. Both apps get a new function at nearly the same time: publish the Windows app and the Android
    app within a few days of each other. If one has to wait, the release notes and the website name the
    function only for the other one.
+   In `shared/src/facts/app/functions-*.ts`, give each new function the number of the version that brings it. The line after
+   an update and the top of "What Grabmux can do" come from there. Take the new messages out of
+   `shared/src/facts/problems/help-pages.ts`, so that the website gets their pages.
 3. Go through [the table in security.md](security.md#what-is-protected-and-how) for everything that changed since the
    last version. A new way into Grabmux needs its line and its test. The checks in step 7 run these tests.
 4. In [reliability.md](reliability.md#survived), write the number of the version in place of "next". No count may be

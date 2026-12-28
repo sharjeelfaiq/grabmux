@@ -20,6 +20,10 @@ interface FailureActions {
 /** Opens the log and the ways to tell about a problem. */
 export const LOG_AND_REPORT = 'Log and report'
 
+/** Opens the page of the website about this problem. */
+export const WHAT_IT_MEANS = 'What this means'
+export const WHAT_IT_MEANS_LABEL = `${WHAT_IT_MEANS}, opens in your browser`
+
 /** What both apps show about a problem. More buttons can follow. */
 export interface FailureReportProps {
   failure: Failure

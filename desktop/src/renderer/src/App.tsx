@@ -14,6 +14,7 @@ import { UndoBar } from '@/features/app/undo-bar'
 import { VideoPanel } from '@/pages/video-panel'
 import { SavedText } from '@/features/text/video-text'
 import { AboutPage } from '@/pages/about-page'
+import { FunctionsPage } from '@/pages/functions-page'
 import { HomePage } from '@/pages/home-page'
 import { SettingsPage } from '@/pages/settings-page'
 import { SitesPage } from '@/pages/sites-page'
@@ -24,6 +25,7 @@ import { depthOf, useAppStore } from '@shared/ui/app/app-store'
 import { offerCopiedLink } from '@shared/ui/sites/copied-link'
 import { onStarted, partWithNews } from '@shared/ui/home'
 import { plugSound } from '@shared/ui/listen/listen-store'
+import { followUse } from '@shared/ui/follow-use'
 import { loadAtStart } from '@shared/ui/load-at-start'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { wayFrom, type Way } from '@shared/ui/common/way'
@@ -47,6 +49,7 @@ export function App() {
   }, [loadSettings])
 
   useEffect(loadAtStart, [])
+  useEffect(followUse, [])
   useEffect(() => plugSound(createSoundOutput()), [])
 
   // The user clicked a notification.
@@ -97,6 +100,7 @@ export function App() {
       {page === 'home' && <HomePage />}
       {page === 'watch' && <WatchPage />}
       {page === 'settings' && <SettingsPage />}
+      {page === 'functions' && <FunctionsPage />}
       {page === 'sites' && <SitesPage />}
       {page === 'about' && <AboutPage />}
       <UndoBar />

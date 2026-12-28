@@ -55,6 +55,8 @@ interface WatchStore {
   /** Only the picture is in view. */
   isBare: boolean
   areOptionsOpen: boolean
+  /** The user has opened the list of the keys or the touches. */
+  hasSeenWays: boolean
   after: After
   /** Where the player has to go. A new one each time, also to the same place. */
   goTo: { seconds: number } | null
@@ -82,7 +84,15 @@ interface WatchStore {
 /** Null if it has left the list already. */
 type WhyNot = (one: Shown) => Promise<string | null>
 type Changeable =
-  'isPaused' | 'isMuted' | 'speed' | 'isFast' | 'isBare' | 'areOptionsOpen' | 'after' | 'note'
+  | 'isPaused'
+  | 'isMuted'
+  | 'speed'
+  | 'isFast'
+  | 'isBare'
+  | 'areOptionsOpen'
+  | 'hasSeenWays'
+  | 'after'
+  | 'note'
 
 const START = {
   list: null,
@@ -94,6 +104,7 @@ const START = {
   isFast: false,
   isBare: false,
   areOptionsOpen: false,
+  hasSeenWays: false,
   after: 'repeat',
   goTo: null,
   note: null,

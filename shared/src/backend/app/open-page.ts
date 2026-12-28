@@ -1,4 +1,6 @@
 import { FEEDBACK_PAGE, HELP_PAGE, REPORT_PAGE, WEBSITE } from '@shared/app-info'
+import type { FailureKind } from '@shared/facts/problems/failures'
+import { WITHOUT_PAGE } from '@shared/facts/problems/help-pages'
 import { SYSTEM } from '@platform/system'
 import type { BackendOptions } from '@shared/backend/options'
 import { EXTENSION_PAGES } from '@shared/backend/sign-in/extensions'
@@ -15,9 +17,12 @@ const PAGES = {
 export async function openPage(
   options: Pick<BackendOptions, 'openPage'>,
   name: keyof typeof PAGES,
+  /** One of the messages in failures.ts, which has a page of its own in the help. */
+  problem?: FailureKind,
 ): Promise<string | null> {
   if (!PAGES[name]) return 'There is no such form yet.'
-  return options.openPage(PAGES[name]).then(
+  const hasPage = problem !== undefined && !WITHOUT_PAGE.includes(problem)
+  return options.openPage(hasPage ? `${HELP_PAGE}/${problem}` : PAGES[name]).then(
     () => null,
     () => `${SYSTEM} could not open your browser.`,
   )

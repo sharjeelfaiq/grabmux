@@ -1,5 +1,7 @@
 import { FUNCTIONS } from '@shared/facts/app/functions'
 import { reportWords } from '@shared/facts/problems/reports'
+import { WHAT_IT_CAN_DO } from '@shared/ui/guide/function-list'
+import { useGuideStore } from '@shared/ui/guide/guide-store'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { themeChoices } from '@shared/ui/settings/settings-choices'
 import { useMemory } from '@shared/ui/saved/saved-before'
@@ -131,10 +133,12 @@ function Memory() {
 
 export function HelpSettings() {
   const openPage = useAppStore((state) => state.openPage)
+  const showFunctions = useGuideStore((state) => state.show)
   const [problem, setProblem] = useState<string | null>(null)
   const openHelp = async () => setProblem(await grabmux.openWebsite({ page: 'help' }))
   return (
     <Group title="Help">
+      <LineButton name={WHAT_IT_CAN_DO} onPress={() => showFunctions('settings')} />
       <LineButton name="Which sites work" onPress={() => openPage('sites')} />
       <LineButton
         name="Help"

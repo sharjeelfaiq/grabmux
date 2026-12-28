@@ -14,6 +14,7 @@ const fromWindows = async () => {
   const entry = { quality: best, finishedAt: 1e12, durationSeconds: 60 }
   return writeBackup({
     ...{ madeAt: 1e12, system: 'Windows', settings, remembered: [], collections: ['Study'] },
+    endedHints: [],
     history: [
       { ...entry, videoId: 'kites_00001', title: 'Kites', place: 'YouTube/Kites.mp4' },
       {

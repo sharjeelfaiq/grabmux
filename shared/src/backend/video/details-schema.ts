@@ -31,6 +31,8 @@ export const detailsSchema = z.object({
   title: z.string().min(1),
   channel: z.string().nullish(),
   uploader: z.string().nullish(),
+  channel_url: z.string().nullish().catch(null),
+  uploader_url: z.string().nullish().catch(null),
   duration: z.number().nullish(),
   upload_date: z.string().nullish().catch(null),
   thumbnail: z.string().nullish(),
