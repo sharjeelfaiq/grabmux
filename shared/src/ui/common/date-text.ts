@@ -25,6 +25,12 @@ export const dateText = (time: number): string => `${dayText(time)}, ${timeText(
 export const dateInSentence = (time: number): string =>
   dateText(time).replace(/^(Today|Yesterday)/, (word) => word.toLowerCase())
 
+/** Like "today" or "on Dec 27, 2026". */
+export const dayInSentence = (time: number): string => {
+  const day = dayText(time)
+  return /^[TY]\w+day$/.test(day) ? day.toLowerCase() : `on ${day}`
+}
+
 /** When something happens or has happened, for the end of a sentence. */
 export function clockText(time: number, now = new Date()): string {
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toDateString()

@@ -21,7 +21,7 @@ const DAY = 24 * HOUR
 /** A timer for a whole day would stand still while the device sleeps. */
 const TICK_MS = 10_000
 
-type Options = Pick<BackendOptions, 'kept' | 'settings' | 'mayStartQueue'>
+type Options = Pick<BackendOptions, 'kept' | 'settings' | 'mayStartQueue' | 'renewal'>
 
 /** The next time that the user chose. */
 function regular({ every, at }: FollowTimes, now: number): number {
@@ -149,6 +149,8 @@ export class FollowedLists {
   }
 
   private async lookIntoAll(): Promise<void> {
+    // At night nobody else would do it.
+    await this.options.renewal.look()
     const seen = new Set<number>()
     for (;;) {
       // An answer about one list can be the end for others of its site.

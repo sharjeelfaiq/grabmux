@@ -72,7 +72,7 @@ see whether YouTube's own player offers more.
 ## Faults that Grabmux has to survive
 
 Each line is something that goes wrong on real devices, with the test that makes it happen. A fault counts as
-survived when it has such a test, because nothing is published while a test fails. "On Windows only" means that the
+survived when it has such a test, because nothing is published while a test fails. The tests in "renewal-scenes" run in both apps. "On Windows only" means that the
 phone runs the same shared code, but nobody has tried it on a phone. That counts as not survived there.
 
 | Fault                                                              | Windows                                                                                | Android                                                      |
@@ -100,6 +100,9 @@ phone runs the same shared code, but nobody has tried it on a phone. That counts
 | The history is from a newer version                                | database.test: refuses a database from a newer version                                 | update-tests: says that the database is from a newer version |
 | yt-dlp is missing or damaged while Grabmux is open                 | broken-programs.test: repairs a damaged yt-dlp                                         | connection-tests: repairs yt-dlp                             |
 | Deno is missing                                                    | broken-programs.test: repairs yt-dlp and Deno                                          | cannot happen                                                |
+| A new yt-dlp fails its test or was changed on the way              | renewal-scenes: keeps the old version if the new one                                   | renewal-scenes: keeps the old version if the new one         |
+| A site changes, and only a newer yt-dlp can read it                | renewal.test: renews when a video cannot be read                                       | renewal-scenes: waits a day with a new version, but not      |
+| A site fails after yt-dlp was renewed                              | renewal.test: goes back when only the new version                                      | renewal-scenes: goes back once                               |
 | A program cannot be repaired                                       | broken-programs.test: names the program                                                | faults.test: names the program                               |
 | The drive is full while a video is saved                           | folder-problems.test: continues in another folder                                      | function-tests: says that the phone is full                  |
 | The drive is full while the history is written                     | full-drive.test: says that a video is saved but not listed                             | faults.test: says that a video is saved but not listed       |
@@ -135,7 +138,7 @@ comes out only when no number got worse. The versions before this table were not
 
 | Version | Windows  | Android  | Terminal and AI apps |
 | ------- | -------- | -------- | -------------------- |
-| next    | 33 of 33 | 33 of 33 | 9 of 9               |
+| next    | 36 of 36 | 36 of 36 | 9 of 9               |
 
 ## Videos
 

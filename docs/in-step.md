@@ -58,6 +58,7 @@ is not there yet.
 | F31         | An optional sign-in for a site                    | yes     | yes    | from Settings          | from Settings                  | yes     |
 | F31         | After a bot check: ask again, or be reminded      | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F9, F26     | Updates of Grabmux and of the engine              | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F63         | Renew the engine without asking                   | yes     | yes    | from Settings          | from Settings                  | no (d)  |
 | F15         | Light and dark theme                              | yes     | yes    | no (e)                 | no (e)                         | no (d)  |
 | F17         | Notifications and sounds                          | yes     | yes    | no (f)                 | no (f)                         | GM-266  |
 | F16, F51    | Keep working in the background                    | yes     | yes    | ends by itself         | ends by itself                 | GM-266  |
@@ -141,6 +142,7 @@ A new action, setting, option or tool needs a place here.
 | An optional sign-in for a site                   | `getSession`, `addSession`, `deleteSignInFile`, `deleteSession`, `openExtension`                                                                                   |
 | After a bot check: ask again, or be reminded     | `forgetBotCheck`, `remindOfQueue`                                                                                                                                  |
 | Updates of Grabmux and of the engine             | `getAppUpdate`, `checkAppUpdate`, `downloadAppUpdate`, `installAppUpdate`, `getEngines`, `checkEngines`, `installEngines`, `usePreviousEngine`, `useEngineChannel` |
+| Renew the engine without asking                  | `renewsItself`, `renewalOffered`                                                                                                                                   |
 | Light and dark theme                             | `theme`                                                                                                                                                            |
 | Notifications and sounds                         | `notifications`, `sounds`, `onSound`                                                                                                                               |
 | Keep working in the background                   | `hiddenNoticeRead`, `whenClosed`                                                                                                                                   |

@@ -4,8 +4,16 @@ import { isWithoutStreams } from '@shared/facts/video/quality'
 import { shownTitle } from '@shared/facts/files/video-name'
 import type { JobLog } from '@platform/job-log'
 import { repairedSince, type Programs } from '@shared/backend/engines/programs'
+import type { Renewal } from '@shared/backend/engines/renewal'
+import { engineLine } from '@shared/backend/engines/version'
+import { siteOf } from '@shared/facts/sites/sites'
 import { detailsOfPart } from '@shared/backend/parts/cut-part'
-import { downloadVideo, type DownloadRequest, type DownloadRun } from './download-video'
+import {
+  downloadVideo,
+  type DownloadRequest,
+  type DownloadResult,
+  type DownloadRun,
+} from './download-video'
 import { titled } from '@shared/backend/files/file-details'
 import { saveFiles } from './save-files'
 import { REPORT_EVERY_MS } from '@shared/facts/downloads/pace'
@@ -32,6 +40,7 @@ interface JobRun {
   options: {
     /** Looks whether one of them is damaged, and repairs it. */
     programs: () => Promise<Programs>
+    renewal: Pick<Renewal, 'instead'>
     /** Replaces the waiting times after a lost connection in tests. */
     retrySleep?: string
   }
@@ -126,10 +135,21 @@ export function runJob(
         report()
       },
     })
-  const run = runRepaired(start, programs, async (output) => {
-    const repaired = isLive ? undefined : await repairedSince(programs, output, options.programs)
-    if (repaired) log.write('A program of Grabmux was damaged. It is repaired, and this goes on')
-    return repaired
+  const run = runTwice(start, programs, async (failed) => {
+    // A stream would be another one by now.
+    if (isLive) return undefined
+    const output = failed.step === 'check' ? '' : failed.output
+    const repaired = await repairedSince(programs, output, options.programs)
+    if (repaired) {
+      log.write('A program of Grabmux was damaged. It is repaired, and this goes on')
+      return { programs: repaired }
+    }
+    if (failed.step !== 'download') return undefined
+    const another = await options.renewal.instead(siteOf(details.id), output)
+    if (!another) return undefined
+    const now = await options.programs()
+    log.write(`${engineLine(now.ytDlp.version)}. This goes on with it`)
+    return { programs: now, ended: another.ended }
   })
   if (job.mergeOnly) tracker.merging()
   if (isWithoutStreams(job.quality)) tracker.savingFiles()
@@ -137,23 +157,32 @@ export function runJob(
   return { run, stopReports: () => clearInterval(timer) }
 }
 
-/** Goes on once more from its files if a program was damaged meanwhile. */
-function runRepaired(
+type Failed = Extract<DownloadResult, { status: 'failed' }>
+/** What to try once more with, and who wants to hear how that went. */
+type Again = { programs: Programs; ended?: (isGood: boolean) => Promise<void> }
+
+/** Goes on once more from its files if there are other programs now. */
+function runTwice(
   start: (programs: Programs, earlier?: { workFolder: string }) => DownloadRun,
   programs: Programs,
-  repaired: (output: string) => Promise<Programs | undefined>,
+  again: (failed: Failed) => Promise<Again | undefined>,
 ): DownloadRun {
   let isStopped = false
   let run = start(programs)
   const result = async () => {
     const first = await run.result
     if (first.status !== 'failed' || isStopped) return first
-    const now = await repaired(first.step === 'check' ? '' : first.output)
+    const now = await again(first)
     const { workFolder } = first
     if (!now) return first
-    if (isStopped) return { status: 'stopped' as const, workFolder }
-    run = start(now, { workFolder })
-    return run.result
+    if (isStopped) {
+      await now.ended?.(false)
+      return { status: 'stopped' as const, workFolder }
+    }
+    run = start(now.programs, { workFolder })
+    const second = await run.result
+    await now.ended?.(second.status === 'saved')
+    return second
   }
   return {
     result: result(),

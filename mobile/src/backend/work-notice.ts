@@ -117,6 +117,12 @@ export class WorkNotice {
     void engine.updateWork(title, message, null, null).catch(() => undefined)
   }
 
+  /** Nothing is being downloaded, but Grabmux has to look again later. */
+  waitToLook(isInLists: boolean): void {
+    const what = isInLists ? 'for new videos in your lists' : 'whether a stream has started'
+    this.wait(isInLists ? 'Grabmux looks' : 'Grabmux waits', `It looks ${what}.`)
+  }
+
   private name(): string {
     return this.title() ?? 'Downloading'
   }

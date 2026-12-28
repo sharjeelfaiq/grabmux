@@ -29,6 +29,7 @@ type DownloadOptions = Pick<
   | 'unfinished'
   | 'ownFolders'
   | 'retrySleep'
+  | 'renewal'
   | 'send'
 >
 

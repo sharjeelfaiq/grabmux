@@ -33,6 +33,8 @@ const settings: SettingsReply = {
   defaultContainer: 'mp4',
   noticeRead: !is('first'),
   storyNoticeRead: true,
+  renewsItself: true,
+  renewalOffered: true,
   aiApps: false,
   hiddenNoticeRead: false,
   whenClosed: 'ask',
@@ -266,6 +268,7 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
     problem: null,
   },
   testConnection: { isOk: true, text: 'It works.' },
+  getDevices: [],
   getSession: { saved: ['youtube'], isAdded: false, problem: null },
   takeLink: null,
   takeLinkFile: { status: 'closed' },
@@ -282,6 +285,9 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
     channel: 'stable',
     isChecking: false,
     checkedAt: Date.now(),
+    bytes: 3.1 * 1024 ** 2,
+    renewed: [{ name: 'yt-dlp', version: '2026.12.12', at: Date.now(), isBad: false }],
+    isOffered: false,
     problem: null,
   },
   getAbout: {
@@ -454,6 +460,10 @@ if (is('later')) {
 if (is('functions')) {
   const { useGuideStore } = await import('@shared/ui/guide/guide-store')
   useGuideStore.getState().show('settings', is('open') ? 'follow' : undefined)
+}
+if (is('offer')) {
+  const { useOfferStore } = await import('@shared/ui/engines/renewal-offer')
+  useOfferStore.setState({ isOffered: true })
 }
 if (is('hint')) {
   const { useGuideStore } = await import('@shared/ui/guide/guide-store')

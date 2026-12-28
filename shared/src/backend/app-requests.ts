@@ -55,13 +55,15 @@ export class AppRequests {
   'folder:reset': Answer<'folder:reset'> = () => resetSaveFolder(this.options)
   'list:space': Answer<'list:space'> = ({ bytes }) => spaceProblem(this.options, bytes)
 
-  'engines:get': Answer<'engines:get'> = () => this.options.updates.status()
-  'engines:check': Answer<'engines:check'> = () => this.options.updates.check()
-  'engines:install': Answer<'engines:install'> = () => this.options.updates.install()
+  'engines:get': Answer<'engines:get'> = () =>
+    this.options.renewal.tell(this.options.updates.status())
+  'engines:check': Answer<'engines:check'> = () => this.options.renewal.check()
+  'engines:install': Answer<'engines:install'> = () =>
+    this.options.renewal.tell(this.options.updates.install())
   'engines:use-previous': Answer<'engines:use-previous'> = ({ name }) =>
-    this.options.updates.usePrevious(name)
+    this.options.renewal.usePrevious(name)
   'engines:use-channel': Answer<'engines:use-channel'> = ({ channel }) =>
-    this.options.updates.useChannel(channel)
+    this.options.renewal.tell(this.options.updates.useChannel(channel))
 
   'app-update:get': Answer<'app-update:get'> = async () => this.options.appUpdates.status()
   'app-update:check': Answer<'app-update:check'> = () => this.options.appUpdates.check()

@@ -91,6 +91,7 @@ describe('EngineUpdates', () => {
       channel: 'stable',
       isChecking: false,
       checkedAt: expect.any(Number) as number,
+      bytes: expect.any(Number) as number,
       problem: null,
     })
   })

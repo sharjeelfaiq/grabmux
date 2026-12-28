@@ -21,6 +21,7 @@ import type { Picture } from '@shared/backend/files/fetch-picture'
 import type { SettingsStore } from './database/settings'
 import type { UnfinishedStore } from './database/unfinished'
 import type { Programs } from './engines/programs'
+import type { Renewal } from './engines/renewal'
 import type { EngineUpdates } from './engines/updates'
 import type { Notice } from '@shared/backend/app/notices'
 import type { OutageNotice } from '@shared/backend/problems/outage-notice'
@@ -94,6 +95,8 @@ export interface BackendOptions {
   engines: readonly EngineInfo[]
   licenceFiles: Partial<Record<LicenceName, string>>
   updates: EngineUpdates
+  /** The same without asking, while the user wants that. */
+  renewal: Renewal
   sessions: Sessions
   /** To and from another device. The PC and the phone have different sides of it. */
   sending: Sending

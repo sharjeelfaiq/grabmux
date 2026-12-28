@@ -55,6 +55,15 @@ const lists = {
   },
 } as unknown as KeptLists
 
+/** What the renewal of the engine finds when it is called. */
+let askedBefore: number[]
+const renewal = {
+  look: () => {
+    askedBefore.push(asked.length)
+    return Promise.resolve()
+  },
+} as unknown as ConstructorParameters<typeof FollowedLists>[0]['renewal']
+
 function start() {
   const queue = {
     state: () => ({ items }),
@@ -75,7 +84,7 @@ function start() {
     },
   } as unknown as ReturnType<ConstructorParameters<typeof FollowedLists>[2]>
   followed = new FollowedLists(
-    { kept, settings, mayStartQueue: () => mayStart },
+    { kept, settings, mayStartQueue: () => mayStart, renewal },
     lists,
     () => queue,
     { mayDownload: () => isFree },
@@ -91,6 +100,7 @@ beforeEach(() => {
   kept = new KeptListStore(database)
   settings = new SettingsStore(database, 'C:\\Videos')
   ;[told, added, items, asked, site, schedule] = [[], [], [], [], {}, null]
+  askedBefore = []
   ;[now, isFree, mayStart] = [NOON, true, true]
   start()
 })
@@ -125,6 +135,13 @@ async function follow(...videos: string[]): Promise<number> {
 }
 const of = (id: number) => kept.list().find((list) => list.id === id)!.follow
 const many = Array.from({ length: 11 }, (_, index) => `n${index}`)
+
+it('lets the engine be renewed before it asks a site', async () => {
+  await follow('old1')
+  await goTo(time(30, 18))
+  expect(askedBefore).toEqual([0, 1])
+  expect(asked).toHaveLength(2)
+})
 
 it('saves only what comes after it was switched on, once a day', async () => {
   const id = keep('kites', 'old1', 'old2')

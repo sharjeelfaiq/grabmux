@@ -28,6 +28,11 @@ export class LogFiles {
     return log
   }
 
+  /** How many jobs are writing one. */
+  get openNow(): number {
+    return this.running.filter(({ isOpen }) => isOpen).length
+  }
+
   private async tidyAll(): Promise<void> {
     this.isTidying = true
     while (this.isNew) {

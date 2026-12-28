@@ -59,6 +59,10 @@ export const settingsSchema = z.object({
   severalPieces: z.boolean(),
   /** Links of sites that nobody tested may be tried, after a notice. */
   untestedSites: z.boolean(),
+  /** yt-dlp, and on Windows Deno, are renewed without asking (GM-342). */
+  renewsItself: z.boolean(),
+  /** True once Grabmux has offered that. */
+  renewalOffered: z.boolean(),
   /** AI apps on this PC may save videos through Grabmux. Only the Windows app can do that. */
   aiApps: z.boolean(),
   /** For everything that is downloaded, except the recording of a stream. */

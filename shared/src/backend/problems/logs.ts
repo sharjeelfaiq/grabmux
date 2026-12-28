@@ -36,6 +36,11 @@ export class Logs {
     return this.files.open(plain.replace(/[^\w-]+/g, '_').slice(0, 60), words)
   }
 
+  /** Everything that is read or saved has a log until its end. */
+  get running(): number {
+    return this.files.openNow
+  }
+
   /** The window gets a name for the log. Where it is stays here. */
   async failure(kind: FailureKind, log: JobLog, videoId: string): Promise<Failure> {
     const site = siteOf(videoId)

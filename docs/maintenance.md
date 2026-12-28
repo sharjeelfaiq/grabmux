@@ -48,7 +48,8 @@ the app, without a new version of Grabmux.
      Settings, under "Download engine", choose "Preview". If that helps, users can do the same, and
      Grabmux offers it to them when a video cannot be read. "Stable" goes back.
    - Otherwise wait for yt-dlp's next stable release. Grabmux offers it by itself.
-   - If a new yt-dlp made it worse, users can go back with "Use version ..." in Settings.
+   - If a new yt-dlp made it worse, users can go back with "Use version ..." in Settings. With "Keep downloads working by
+     itself" on, Grabmux goes back once by itself if the version before still reads the site.
    - If only Grabmux has it, the fault is in Grabmux. Fix it and make a release.
    - On Android, a preview may need a newer Python than the app has. Grabmux then refuses it and says
      so. Only a new version of the app brings another Python.
@@ -719,6 +720,14 @@ Then look at the website:
 - The release notes page begins with the new version.
 - The texts are still true. Compare them with what is new: what Grabmux saves and leaves out, what
   the installer changes on the PC, the names of buttons, and which servers the app contacts.
+- With the first version that has "Keep downloads working by itself" (GM-342), change these texts, which the owner has
+  approved, and then delete this point:
+  - README.md, in place of "installs them when you say so": "installs them when you say so. If you allow it once, Grabmux
+    renews yt-dlp and Deno by itself. Before an update of Grabmux it always asks."
+  - Download page, Windows, in place of "The same goes for its download engine.": "Its download engine is renewed when you say
+    so, or by itself if you switch that on." Android gets the same sentence at the end of its updates.
+  - Privacy page, in place of "Looks for a new yt-dlp or Deno, at each start": "Looks for a new yt-dlp or Deno, at each
+    start. If you switched on that they renew themselves, also once a day".
 - The pictures still look like the app. New ones go into `docs/design/new`. The website and README.md
   show them.
 

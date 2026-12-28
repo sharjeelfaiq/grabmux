@@ -1,5 +1,5 @@
 import { keepPlayers } from '@shared/backend/engines/additions/keep-player'
-import { BrokenProgram, type Programs } from '@shared/backend/engines/programs'
+import { BrokenProgram, WrongFileError, type Programs } from '@shared/backend/engines/programs'
 import type { Release, Source } from '@shared/backend/engines/releases'
 import { compareVersions, isPreview } from '@shared/backend/engines/version'
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
@@ -84,7 +84,7 @@ export class EngineStore {
       const file = join(partial, FILE)
       const sum = await engine.download(release.url, file, release.bytes)
       if (sum !== release.sha256) {
-        throw new Error('The update does not match its published checksum')
+        throw new WrongFileError('The update does not match its published checksum')
       }
       await writeFile(join(partial, RECORD), sum)
       await rm(folder, REMOVE)

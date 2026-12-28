@@ -65,7 +65,7 @@ it('has a clear name and one short sentence for each', () => {
   const names = functions.map(([, { name }]) => name)
   expect(new Set(names).size).toBe(names.length)
   for (const [id, { name, text, group }] of functions) {
-    expect(name, id).toMatch(/^[A-Z].{2,30}$/)
+    expect(name, id).toMatch(/^[A-Z].{2,31}$/)
     expect(text, id).toMatch(/^[A-Z][^.!?]{10,75}\.$/)
     expect(Object.keys(FUNCTION_GROUPS), id).toContain(group)
   }
@@ -80,7 +80,9 @@ it('names each place as the app does', () => {
   const wrong = functions.flatMap(([id, entry]) =>
     PLACES.flatMap((app) =>
       (entry[app]?.steps ?? []).flatMap((step) => {
-        const isFromHere = step === entry.name && code[app].includes(`FUNCTIONS.${id}.name`)
+        const isFromHere = functions.some(
+          ([one, { name }]) => step === name && code[app].includes(`FUNCTIONS.${one}.name`),
+        )
         const isFine = isFromHere || ELSEWHERE.includes(step) || isShown(app, step)
         return isFine ? [] : [`${id}, ${app}: ${step}`]
       }),

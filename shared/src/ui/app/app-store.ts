@@ -59,6 +59,7 @@ interface AppState {
   setSeveralPieces: (severalPieces: boolean) => Promise<void>
   setUntestedSites: (untestedSites: boolean) => Promise<void>
   setAiApps: (aiApps: boolean) => Promise<void>
+  setRenewal: (wish: Partial<Pick<Settings, 'renewsItself' | 'renewalOffered'>>) => Promise<void>
   setWhenClosed: (whenClosed: Settings['whenClosed']) => Promise<void>
   setFileDetails: (fileDetails: boolean) => Promise<void>
   setChapters: (chapters: boolean) => Promise<void>
@@ -112,6 +113,7 @@ export const useAppStore = create<AppState>((set) => ({
     set({ settings: await grabmux.setSettings({ untestedSites }) }),
   setAiApps: async (aiApps) => set({ settings: await grabmux.setSettings({ aiApps }) }),
   setWhenClosed: async (whenClosed) => set({ settings: await grabmux.setSettings({ whenClosed }) }),
+  setRenewal: async (wish) => set({ settings: await grabmux.setSettings(wish) }),
   setSeveralPieces: async (severalPieces) =>
     set({ settings: await grabmux.setSettings({ severalPieces }) }),
   setFileDetails: async (fileDetails) =>

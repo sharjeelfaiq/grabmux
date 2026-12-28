@@ -254,6 +254,10 @@ connect to anything. No other program can open such an address, and playing need
   They are made automatically every day, so fewer people have tried them.
 - A new version is tested before it is used, and the previous one is kept. Every
   program is checked again when Grabmux starts.
+- Nothing is installed without a press unless the user allows it once (GM-342). `engines/renewal.ts` then renews yt-dlp and,
+  on Windows, Deno, with the same checks and the same test. A stable version has to be a day old, so that its makers can take
+  back a faulty one. Only when a site cannot be read is it installed sooner. A version that failed the test or did not match
+  its checksum is never tried again. Grabmux itself always asks.
 - FFmpeg changes only with a new version of Grabmux.
 - The checksum comes from GitHub as well, so it does not help if the yt-dlp or Deno
   account on GitHub is taken over.
@@ -362,6 +366,11 @@ Since GM-194, Grabmux asks `sponsor.ajay.app` (SponsorBlock) about videos of You
 cookies, and always asks for all kinds of parts. The answer is about every video with the same four characters, so the
 service does not learn which one it is. It is checked with Zod, and only times and known kinds are used. This is read
 from the code and tested in `desktop/tests/unit/parts/sponsors.test.ts`.
+
+Since GM-342, Grabmux also asks `api.github.com` once a day while it is open, before it looks into followed lists and after a
+video that it could not read, but only if the user allowed it to renew the engine by itself. GitHub is told nothing about the
+video. Grabmux remembers on the device with which version of yt-dlp each known site worked last. This is read from the code
+and tested in `desktop/tests/unit/engines/renewal.test.ts`.
 
 Since GM-229, Grabmux also asks `raw.githubusercontent.com` for the notice, at startup and after a
 failed download. This is read from the code and was not measured again.

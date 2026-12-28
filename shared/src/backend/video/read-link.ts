@@ -27,7 +27,11 @@ interface ReadLinkRequest {
 
 /** Reads one video, with the sign-in if there is one. Answers with nothing if it is not wanted. */
 export async function readLink(
-  { programs: loadPrograms, sessions }: Pick<BackendOptions, 'programs' | 'sessions'>,
+  {
+    programs: loadPrograms,
+    sessions,
+    renewal,
+  }: Pick<BackendOptions, 'programs' | 'sessions' | 'renewal'>,
   { url, site, withoutSignIn, password, isPlanned, log, isWanted, onRun }: ReadLinkRequest,
 ): Promise<ReadLink | undefined> {
   let usedSession = false
@@ -37,13 +41,26 @@ export async function readLink(
     log.write(output)
     return { usedSession, result: { status: 'failed', output } }
   }
-  /** If a program was damaged meanwhile, it is repaired by now, and the video is read once more. */
   const patiently = async (cookieFile?: string) => {
+    const answer = await twice(cookieFile)
+    if (answer?.result.status === 'ok') renewal.noteWorked(site, programs)
+    return answer
+  }
+  /** If a program was damaged meanwhile, it is repaired by now, and the video is read once more. */
+  const twice = async (cookieFile?: string) => {
     // A program that is not there gives an error in place of an answer.
     const first = await read(cookieFile).catch(failed)
     if (first?.result.status !== 'failed') return first
     const repaired = await repairedSince(programs, first.result.output, loadPrograms)
-    if (!repaired) return first
+    if (!repaired) {
+      const another = await renewal.instead(site, first.result.output)
+      if (!another) return first
+      programs = await loadPrograms()
+      log.write(`${engineLine(programs.ytDlp.version)}. The video is read again`)
+      const second = await read(cookieFile).catch(failed)
+      await another.ended(second?.result.status === 'ok')
+      return second
+    }
     log.write('A program of Grabmux was damaged. It is repaired, and the video is read again')
     programs = repaired
     return read(cookieFile)

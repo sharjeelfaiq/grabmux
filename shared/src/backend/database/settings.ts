@@ -12,6 +12,7 @@ import { siteSchema } from '@shared/facts/sites/site-schema'
 import { USUAL_SPONSORS } from '@shared/facts/parts/sponsors'
 import { DEFAULT_THEME } from '@shared/facts/app/theme'
 import { guideStateSchema, type GuideState } from '@shared/backend/guide/guide-state'
+import { renewalStateSchema, type RenewalState } from '@shared/backend/engines/renewal-state'
 import { placedSchema } from '@shared/backend/downloads/placed'
 import type { Database } from './database'
 
@@ -27,6 +28,7 @@ const CUT_OFF = 'cutOff'
 const PLACED = 'placed'
 const ENDS = 'ends'
 const GUIDE = 'guide'
+const RENEWAL = 'renewal'
 
 const botChecksSchema = z.partialRecord(
   siteSchema,
@@ -79,6 +81,8 @@ export class SettingsStore {
       onlyIPv4: false,
       severalPieces: true,
       untestedSites: true,
+      renewsItself: false,
+      renewalOffered: false,
       aiApps: false,
       hiddenNoticeRead: false,
       whenClosed: 'ask',
@@ -207,6 +211,15 @@ export class SettingsStore {
 
   set guide(state: GuideState) {
     this.save({ [GUIDE]: state })
+  }
+
+  /** What became of the last renewals, see engines/renewal.ts. */
+  get renewal(): RenewalState {
+    return renewalStateSchema.parse(parseJson(this.read(RENEWAL) ?? '{}') ?? {})
+  }
+
+  set renewal(state: RenewalState) {
+    this.save({ [RENEWAL]: state })
   }
 
   set(changes: Partial<Settings>): Settings {
