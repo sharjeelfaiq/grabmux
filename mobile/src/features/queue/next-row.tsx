@@ -13,6 +13,7 @@ import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { Text } from '../../ui/text'
+import { MENU, PictureRow } from '../../ui/rows/picture-row'
 import { useTravelPlace } from '../downloads/travelling-picture'
 import { LogEntries } from '../problems/failure-message'
 import { MoveButtons } from './move-buttons'
@@ -26,47 +27,52 @@ export function NextRow({ row }: { row: VideoRow }) {
   const { videoId, title, quality, subtitles, state, missingSubtitles } = item
   const { place, opacity } = useTravelPlace(videoId, 'row')
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-      {/* A video from a list has its title and its picture only after it was read. */}
-      <SavedPicture
-        key={title}
-        videoId={videoId}
-        place={place}
-        style={{ ...ROW_PICTURE, opacity: opacity * paleness(word) }}
-      />
-      <View style={{ flex: 1, minHeight: 63, justifyContent: 'center' }}>
-        <Text isBold numberOfLines={2} size="tile">
-          {title}
+    <PictureRow
+      beside={MENU}
+      style={{ minHeight: 63, justifyContent: 'center' }}
+      picture={
+        // A video from a list has its title and its picture only after it was read.
+        <SavedPicture
+          key={title}
+          videoId={videoId}
+          place={place}
+          style={{ ...ROW_PICTURE, opacity: opacity * paleness(word) }}
+        />
+      }
+      end={
+        <View style={{ marginRight: -12, marginLeft: -8, justifyContent: 'center' }}>
+          <ItemMenu row={row} />
+        </View>
+      }
+    >
+      <Text isBold numberOfLines={2} size="tile">
+        {title}
+      </Text>
+      {state === 'failed' ? (
+        <Text size="small" tone="error">
+          <Text isBold size="small">
+            {word}
+          </Text>
+          {`: ${explain(item.failure ?? 'unknown', siteOf(videoId)).title}`}
         </Text>
-        {state === 'failed' ? (
-          <Text size="small" tone="error">
-            <Text isBold size="small">
-              {word}
-            </Text>
-            {`: ${explain(item.failure ?? 'unknown', siteOf(videoId)).title}`}
-          </Text>
-        ) : (
-          <Text size="small" tone="muted">
-            <StateWords word={word} />
-            {nameWithSubtitles(quality, subtitles !== undefined)}
-            {isNext && word !== 'Next' && ', next'}
-          </Text>
-        )}
-        {missingSubtitles.length > 0 && (
-          <Text size="small">{missingSubtitlesMessage(missingSubtitles)}</Text>
-        )}
-        {item.isHeldBack && <Text size="small">{SAVED_LOW}</Text>}
-        {item.notes.map((note) => (
-          <Text key={note} size="small">
-            {SAVED_NOTES[note]}
-          </Text>
-        ))}
-        {state === 'failed' && <TryAgain item={item} />}
-      </View>
-      <View style={{ marginRight: -12, marginLeft: -8, justifyContent: 'center' }}>
-        <ItemMenu row={row} />
-      </View>
-    </View>
+      ) : (
+        <Text size="small" tone="muted">
+          <StateWords word={word} />
+          {nameWithSubtitles(quality, subtitles !== undefined)}
+          {isNext && word !== 'Next' && ', next'}
+        </Text>
+      )}
+      {missingSubtitles.length > 0 && (
+        <Text size="small">{missingSubtitlesMessage(missingSubtitles)}</Text>
+      )}
+      {item.isHeldBack && <Text size="small">{SAVED_LOW}</Text>}
+      {item.notes.map((note) => (
+        <Text key={note} size="small">
+          {SAVED_NOTES[note]}
+        </Text>
+      ))}
+      {state === 'failed' && <TryAgain item={item} />}
+    </PictureRow>
   )
 }
 

@@ -6,6 +6,7 @@ import type { VideoPlayer } from 'expo-video'
 import { useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { ON_PICTURE, RADIUS, TAG } from '../../ui/colours'
+import { lineRoom } from '../../ui/letters'
 import { Text } from '../../ui/text'
 
 /** The letter size of the phone is added to it. */
@@ -43,7 +44,7 @@ export function Subtitles({ player }: { player: VideoPlayer }) {
           <Text
             testID="subtitle"
             style={{
-              ...{ fontSize: size, lineHeight: Math.round(size * 1.45) },
+              ...{ fontSize: size, lineHeight: Math.round(size * 1.45 * lineRoom(text)) },
               ...{ color: ON_PICTURE, textAlign: 'center' },
             }}
           >

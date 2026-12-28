@@ -65,7 +65,8 @@ export function Button(props: ButtonProps) {
       accessibilityState={{ disabled: disabled === true, selected: isOn }}
       disabled={disabled}
       isDrawnInside
-      style={[{ minHeight: 48, justifyContent: 'center' }, style]}
+      // Its words go on in a second line before it gets wider than the page.
+      style={[{ minHeight: 48, maxWidth: '100%', justifyContent: 'center' }, style]}
       {...others}
     >
       {isBare ? (

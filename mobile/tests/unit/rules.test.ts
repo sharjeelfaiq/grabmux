@@ -97,6 +97,14 @@ describe('the source code', () => {
     expect(filesWith(/fontSize: ?[\d(]/)).toEqual(['text.tsx'])
   })
 
+  it('lets every text grow with the letters of the phone', () => {
+    // Only the bar at the bottom has no more room, and a heading keeps its longest word whole.
+    expect(filesWith(/maxFontSizeMultiplier|allowFontScaling/).sort()).toEqual([
+      'bottom-bar.tsx',
+      'text.tsx',
+    ])
+  })
+
   it('answers every press in the same way, from one place', () => {
     const own =
       /\bPressable\b[^}]*\} from 'react-native'|\bTouchable[A-Z]|android_ripple|<Text\b[^>]*onPress/

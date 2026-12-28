@@ -33,6 +33,7 @@ import { Sign } from '../../ui/progress/waiting'
 import { Heading, Status, Text } from '../../ui/text'
 import { FILL, Frame, LargeImage, Tag, useLargePicture, useSavedPicture } from '../../ui/picture'
 import { DiscardDialog, StopDialog } from './stop-dialog'
+import { useIsTight } from '../../ui/letters'
 import { useTravelPlace } from './travelling-picture'
 
 /** The video that is being saved now, whether from the queue or not. */
@@ -87,18 +88,22 @@ function QueuedDownload({ item, progress }: Queued) {
   )
 }
 
+/** So much room has how much is done, with the usual letters. */
+const AMOUNT = 75
+
 function Running(props: RunningCard) {
   const { title, about, progress, step, warnings, isStopping, hasFiles, onStop, onFinish } = props
   const { jobId } = props
   const Asking = onFinish ? DiscardDialog : StopDialog
   const [isAsking, setIsAsking] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
+  const isTight = useIsTight(56 + AMOUNT * useWindowDimensions().fontScale)
   return (
     <View>
       <SavingPicture {...props} />
       <View style={{ paddingHorizontal: 20, paddingTop: 14, gap: 4 }}>
-        <View style={{ flexDirection: 'row', gap: 16 }}>
-          <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: isTight ? 'column-reverse' : 'row', columnGap: 16 }}>
+          <View style={!isTight && { flex: 1 }}>
             <Text isBold size="large" numberOfLines={2}>
               {title}
             </Text>
@@ -106,7 +111,7 @@ function Running(props: RunningCard) {
               {isStopping ? 'Stopping' : (step ?? timeText(progress))}
             </Text>
           </View>
-          <Amount progress={progress} />
+          <Amount progress={progress} isAlone={isTight} />
         </View>
         <Line {...props} />
         <Wrap>
@@ -176,24 +181,24 @@ function Running(props: RunningCard) {
   )
 }
 
+interface AmountProps extends Pick<RunningCard, 'progress'> {
+  /** It has a line of its own. */
+  isAlone: boolean
+}
+
 /** How much is done, in large letters. Until somebody knows it, the sign for waiting stands in its place. */
-function Amount({ progress }: Pick<RunningCard, 'progress'>) {
+function Amount({ progress, isAlone }: AmountProps) {
   if (!progress || (progress.percent === null && !progress.recorded)) {
     // No higher than the two lines beside it, so that nothing moves when the number comes.
     return (
-      <View style={{ marginVertical: -4 }}>
+      <View style={{ marginVertical: isAlone ? 6 : -4 }}>
         <Sign />
       </View>
     )
   }
   if (progress.percent === null) return null
   return (
-    <Heading
-      accessibilityRole="none"
-      maxFontSizeMultiplier={1.3}
-      size="start"
-      style={{ fontVariant: ['tabular-nums'] }}
-    >
+    <Heading accessibilityRole="none" size="start" style={{ fontVariant: ['tabular-nums'] }}>
       {amountText(progress)}
     </Heading>
   )
@@ -224,6 +229,8 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
   const colours = useColours()
   const picture = useLargePicture(videoId, small)
   const [width, setWidth] = useState(0)
+  /** Large words would cover the whole picture. */
+  const isTight = useIsTight(48, 210)
   // A phone on its side would show nothing but the picture.
   const window = useWindowDimensions()
   const maxWidth = Math.max(260, window.height * 0.8)
@@ -281,7 +288,7 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
           style={FILL}
         >
           {percent === null && (
-            <Tag isLarge style={{ top: 12, left: 12 }}>
+            <Tag isLarge={!isTight} style={{ top: 12, left: 12 }}>
               {amountText(progress)}
             </Tag>
           )}

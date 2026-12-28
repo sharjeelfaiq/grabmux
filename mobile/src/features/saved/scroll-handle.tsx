@@ -121,7 +121,7 @@ export function ScrollHandle({ page, onGone }: { page: ListPage; onGone: () => v
             backgroundColor: colours.foreground,
           }}
         >
-          <Text isBold tone="onChosen" numberOfLines={1} maxFontSizeMultiplier={1.5}>
+          <Text isBold tone="onChosen" numberOfLines={1}>
             {words.month}
           </Text>
         </View>

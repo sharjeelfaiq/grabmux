@@ -18,6 +18,7 @@ import { Text } from '../../ui/text'
 import { useTravelPlace } from '../downloads/travelling-picture'
 import { MoveButtons } from './move-buttons'
 import { NextRow, paleness, StateWords } from './next-row'
+import { MENU, PictureRow } from '../../ui/rows/picture-row'
 import { Movable, useReorder } from './reorder'
 import { ROW_PICTURE, SavedPicture } from '../../ui/picture'
 
@@ -45,52 +46,56 @@ export function NextGroup({ row, queue }: NextGroupProps) {
   )
   return (
     <Card>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <SavedPicture
-          videoId={list.picture}
-          place={place}
-          style={{ ...ROW_PICTURE, opacity: opacity * paleness(row.word) }}
-        />
-        <View style={{ flex: 1 }}>
-          <Text isBold numberOfLines={2} size="tile">
-            {name}
-          </Text>
-          <Text size="small" tone="muted">
-            {row.word && !SAID_BY_COUNTS.includes(row.word) && <StateWords word={row.word} />}
-            {list.counts}
-          </Text>
-        </View>
-        <View style={{ marginRight: -12, marginLeft: -8 }}>
-          <MoreMenu
-            title={name}
-            facts={
-              <Text size="small" tone="muted">
-                {list.about}
-              </Text>
-            }
-          >
-            <MenuGroup name="Change">
-              {canMove(row) && <MoveButtons row={row} title={name} />}
-              {list.hasWaiting && (
+      <PictureRow
+        beside={MENU + 24}
+        picture={
+          <SavedPicture
+            videoId={list.picture}
+            place={place}
+            style={{ ...ROW_PICTURE, opacity: opacity * paleness(row.word) }}
+          />
+        }
+        end={
+          <View style={{ marginRight: -12, marginLeft: -8 }}>
+            <MoreMenu
+              title={name}
+              facts={
+                <Text size="small" tone="muted">
+                  {list.about}
+                </Text>
+              }
+            >
+              <MenuGroup name="Change">
+                {canMove(row) && <MoveButtons row={row} title={name} />}
+                {list.hasWaiting && (
+                  <MenuButton
+                    accessibilityLabel={`Change quality: ${name}`}
+                    onPress={list.changeQuality}
+                  >
+                    Change quality
+                  </MenuButton>
+                )}
+              </MenuGroup>
+              <MenuGroup name="Remove">
                 <MenuButton
-                  accessibilityLabel={`Change quality: ${name}`}
-                  onPress={list.changeQuality}
+                  accessibilityLabel={`Remove all: ${name}`}
+                  onPress={() => change('remove')}
                 >
-                  Change quality
+                  Remove all
                 </MenuButton>
-              )}
-            </MenuGroup>
-            <MenuGroup name="Remove">
-              <MenuButton
-                accessibilityLabel={`Remove all: ${name}`}
-                onPress={() => change('remove')}
-              >
-                Remove all
-              </MenuButton>
-            </MenuGroup>
-          </MoreMenu>
-        </View>
-      </View>
+              </MenuGroup>
+            </MoreMenu>
+          </View>
+        }
+      >
+        <Text isBold numberOfLines={2} size="tile">
+          {name}
+        </Text>
+        <Text size="small" tone="muted">
+          {row.word && !SAID_BY_COUNTS.includes(row.word) && <StateWords word={row.word} />}
+          {list.counts}
+        </Text>
+      </PictureRow>
       <Wrap style={{ marginLeft: -8 }}>
         {list.hasWaiting &&
           (list.isStarted

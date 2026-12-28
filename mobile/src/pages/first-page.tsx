@@ -1,6 +1,6 @@
 import { MAIN_SITES } from '@shared/facts/sites/sites'
 import { ScrollView, useWindowDimensions, View } from 'react-native'
-import { useBarSpace } from './bottom-bar'
+import { useBarSpace } from './bar/bottom-bar'
 import { Notices } from '../features/app/notices'
 import { PartButtons } from '../features/app/top-bar'
 import { LargeLines } from '../features/app/logo'
@@ -9,7 +9,7 @@ import { Heading, Text } from '../ui/text'
 /** Nothing was saved yet, so there is only one thing to do. */
 export function FirstPage() {
   const barSpace = useBarSpace()
-  const { height, width } = useWindowDimensions()
+  const { height, width, fontScale } = useWindowDimensions()
   const isWide = width > 560
   const hasRoom = height > 560 && height > width
   return (
@@ -44,8 +44,10 @@ export function FirstPage() {
         >
           <Heading
             size="start"
-            style={{ maxWidth: isWide ? undefined : 300 }}
-            maxFontSizeMultiplier={1.5}
+            // Beside the buttons at the right of a wide screen.
+            style={{
+              maxWidth: !isWide ? 300 * Math.max(fontScale, 1) : hasRoom ? undefined : width - 248,
+            }}
           >
             Save a video to this phone
           </Heading>
@@ -54,10 +56,11 @@ export function FirstPage() {
           </Text>
           <Notices />
         </View>
+        {/* They go with the page, or its words would pass below them. */}
+        <View style={{ position: 'absolute', top: 8, right: 8, flexDirection: 'row' }}>
+          <PartButtons />
+        </View>
       </ScrollView>
-      <View style={{ position: 'absolute', top: 8, right: 8, flexDirection: 'row' }}>
-        <PartButtons />
-      </View>
     </View>
   )
 }

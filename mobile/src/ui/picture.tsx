@@ -79,7 +79,7 @@ export function Frame({ hasPicture, isSmall, ref, style, children }: FrameProps)
       ]}
     >
       {!hasPicture && !isSmall && (
-        <Text size="small" tone="muted" maxFontSizeMultiplier={1.1}>
+        <Text size="small" tone="muted">
           No picture
         </Text>
       )}
@@ -111,7 +111,6 @@ export const Tag = ({ isLarge, style, children }: TagProps) => (
     <Text
       isBold
       size={isLarge ? 'page' : 'label'}
-      maxFontSizeMultiplier={1.3}
       style={{ color: '#ffffff', fontVariant: ['tabular-nums'] }}
     >
       {children}

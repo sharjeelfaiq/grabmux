@@ -97,7 +97,6 @@ export function PositionLine({ now, all, onSeek, onDrag, isOnPicture }: Position
       </View>
       <Text
         size="small"
-        maxFontSizeMultiplier={1.3}
         style={{ fontVariant: ['tabular-nums'], ...(isOnPicture && { color: ON_PICTURE }) }}
       >
         {texts.now} / {texts.all}

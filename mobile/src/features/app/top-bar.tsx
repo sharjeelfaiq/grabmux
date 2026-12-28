@@ -18,22 +18,26 @@ const LINE = {
   paddingVertical: 6,
 } as const
 
-/** The name of a part of Home, with what is there on each of them. */
+/** The name of a part of Home, with what is there on each of them. In large letters it has a line of its own. */
 export function PartTitle({ title }: { title: string }) {
   return (
     <View
       style={{
         flexDirection: 'row',
+        flexWrap: 'wrap-reverse',
         alignItems: 'center',
+        alignContent: 'center',
         minHeight: 64,
         paddingLeft: 20,
         paddingRight: 8,
       }}
     >
-      <Heading size="start" style={{ flex: 1 }} maxFontSizeMultiplier={1.5}>
+      <Heading size="start" beside={40} style={{ flexGrow: 1 }}>
         {title}
       </Heading>
-      <PartButtons />
+      <View style={{ flexDirection: 'row', marginLeft: 'auto' }}>
+        <PartButtons />
+      </View>
     </View>
   )
 }
@@ -83,8 +87,8 @@ export function RunningNow() {
         onPress={() => showPart('downloading')}
       >
         <View style={{ flex: 1, gap: 6 }}>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Text size="small" isBold numberOfLines={1} style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 }}>
+            <Text size="small" isBold numberOfLines={1} style={{ flex: 1, minWidth: 120 }}>
               {title}
             </Text>
             <Text size="small" tone="muted">

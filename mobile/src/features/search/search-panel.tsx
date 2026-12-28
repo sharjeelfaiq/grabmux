@@ -13,6 +13,7 @@ import { Status, Text } from '../../ui/text'
 import { FailureMessage } from '../problems/failure-message'
 import { closePanel, Footer, Simple } from '../video/panel-parts'
 import { AddLinksButton, UsualQuality } from '../sites/several-links'
+import { PictureRow, TICK } from '../../ui/rows/picture-row'
 import { ROW_PICTURE } from '../../ui/picture'
 
 /** What YouTube found for the words in the field. */
@@ -104,17 +105,21 @@ function Result({ entry }: { entry: ListEntry }) {
         isInList
         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}
       >
-        <View style={{ ...ROW_PICTURE, backgroundColor: raised }}>
-          {thumbnailUrl && <SoftPicture source={{ uri: thumbnailUrl }} />}
-        </View>
-        <View style={{ flex: 1 }}>
+        <PictureRow
+          beside={TICK}
+          picture={
+            <View style={{ ...ROW_PICTURE, backgroundColor: raised }}>
+              {thumbnailUrl && <SoftPicture source={{ uri: thumbnailUrl }} />}
+            </View>
+          }
+        >
           <Text isBold numberOfLines={2}>
             {title}
           </Text>
           <Text size="small" tone="muted" numberOfLines={2}>
             {facts}
           </Text>
-        </View>
+        </PictureRow>
       </Pressable>
     </View>
   )

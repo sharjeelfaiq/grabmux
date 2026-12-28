@@ -16,6 +16,7 @@ import { Stack, Wrap } from '../../ui/layout'
 import { LineButton } from '../../ui/rows/line-button'
 import { Sheet, SheetTitle } from '../../ui/above/sheet'
 import { Alert, Status, Text } from '../../ui/text'
+import { PictureRow, TICK } from '../../ui/rows/picture-row'
 import { TextField } from '../../ui/text-field'
 import { Chips } from '../../ui/chips'
 import { ROW_PICTURE, SavedPicture } from '../../ui/picture'
@@ -79,12 +80,14 @@ function OfVideos() {
         <Rows accessibilityLabel={COLLECTIONS}>
           {rows.map(({ id, name, count, isChosen, toggle }) => (
             <Choice key={id} isMany isChosen={isChosen} label={name} onChoose={toggle}>
-              <Text isBold style={{ flex: 1 }}>
-                {name}
-              </Text>
-              <Text size="small" tone="muted">
-                {count}
-              </Text>
+              <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
+                <Text isBold style={{ flexGrow: 1, flexShrink: 1, flexBasis: 130 }}>
+                  {name}
+                </Text>
+                <Text size="small" tone="muted">
+                  {count}
+                </Text>
+              </View>
             </Choice>
           ))}
         </Rows>
@@ -177,15 +180,17 @@ function One({ id }: { id: number }) {
             label={item.title}
             onChoose={() => one.toggle(item.id)}
           >
-            <SavedPicture videoId={item.videoId} isSmall style={ROW_PICTURE} />
-            <View style={{ flex: 1 }}>
+            <PictureRow
+              beside={TICK}
+              picture={<SavedPicture videoId={item.videoId} isSmall style={ROW_PICTURE} />}
+            >
               <Text isBold numberOfLines={2} size="tile">
                 {item.title}
               </Text>
               <Text size="small" tone="muted">
                 {shortFacts(item)}
               </Text>
-            </View>
+            </PictureRow>
           </Choice>
         ))}
       </Rows>

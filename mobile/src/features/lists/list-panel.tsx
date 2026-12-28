@@ -15,6 +15,7 @@ import { useRaised } from '../../ui/colours'
 import { Stack, Wrap } from '../../ui/layout'
 import { Sheet, SHEET_CONTENT, SheetTitle } from '../../ui/above/sheet'
 import { SoftPicture } from '../../ui/soft-picture'
+import { useIsShort } from '../../ui/letters'
 import { Alert, Status, Text } from '../../ui/text'
 import { Connected } from '../../ui/connected'
 import { FailureMessage } from '../problems/failure-message'
@@ -24,6 +25,7 @@ import { ListChoices, ListStepPage, type ListStep } from './list-choices'
 import { ReadingList } from './reading-list'
 import { BackToResults, closePanel, Footer, Simple } from '../video/panel-parts'
 import { ROW_PICTURE, useSavedPicture } from '../../ui/picture'
+import { LENGTH, PictureRow, TICK } from '../../ui/rows/picture-row'
 import { Pressable } from '../../ui/pressable'
 
 const ROW = 76
@@ -105,6 +107,7 @@ function Head({ title, open }: { title: string; open: (step: ListStep) => void }
   const { facts, progress, problem } = useListTexts()
   const { entries, isComplete, refusal, hasPlaylists } = useListStore()
   const { tab, choose } = useChannelStore()
+  const isShort = useIsShort()
   return (
     <Stack style={{ paddingBottom: 12 }}>
       <SheetTitle title={title} onClose={closePanel} />
@@ -122,6 +125,7 @@ function Head({ title, open }: { title: string; open: (step: ListStep) => void }
       {!refusal && !hasPlaylists && (!isComplete || entries.length > 0) && (
         <ListChoices open={open} />
       )}
+      {isShort && !hasPlaylists && <FolderNote />}
     </Stack>
   )
 }
@@ -150,6 +154,7 @@ function ChannelParts() {
 function SaveButtons() {
   const { count, canAdd, question } = useListTexts()
   const { asked, save, forgetAsked } = useListStore()
+  const isShort = useIsShort()
   const press = (start: boolean) =>
     void (start ? askForNotifications() : Promise.resolve()).then(() => save(start))
   if (asked && question) {
@@ -165,7 +170,7 @@ function SaveButtons() {
     )
   }
   return (
-    <Footer note={<FolderNote />}>
+    <Footer note={!isShort && <FolderNote />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Button
           variant="default"
@@ -243,17 +248,21 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
         isInList
         style={{ ...line, flexDirection: 'row', alignItems: 'center', gap: 12 }}
       >
-        {picture}
-        <Text style={{ flex: 1 }} numberOfLines={2}>
-          {title}
-        </Text>
+        <PictureRow beside={0} picture={picture}>
+          <Text numberOfLines={2}>{title}</Text>
+        </PictureRow>
       </Pressable>
     )
   }
   return (
     <Choice isMany isChosen={isTicked} onChoose={onTick} style={line}>
-      {picture}
-      <View style={{ flex: 1 }}>
+      <PictureRow
+        beside={TICK + LENGTH}
+        picture={picture}
+        end={
+          durationSeconds !== null && <Text tone="muted">{formatDuration(durationSeconds)}</Text>
+        }
+      >
         <Text numberOfLines={mark ? 1 : 2}>
           {place}. {title}
         </Text>
@@ -262,8 +271,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
             {mark}
           </Text>
         )}
-      </View>
-      {durationSeconds !== null && <Text tone="muted">{formatDuration(durationSeconds)}</Text>}
+      </PictureRow>
     </Choice>
   )
 }
