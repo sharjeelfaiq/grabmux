@@ -259,6 +259,13 @@ export async function start(wants = '', first = MAIN_PAGE) {
   )
   await waitFor(first, 60)
 }
+/** As just installed, with nothing saved or waiting. The files that it saved stay on the phone. */
+export async function startOver() {
+  shell(`pm clear ${APP}`)
+  allowNotifications()
+  await restart()
+  await touch('I understand')
+}
 /** The page Saved, from its top, without a panel. */
 export async function goHome() {
   for (let i = 0; i < 6; i++) {
@@ -268,10 +275,12 @@ export async function goHome() {
     if (screen.length > 0) shell('input keyevent KEYCODE_BACK')
     await sleep(1000)
   }
-  await waitFor(MAIN_PAGE, 60)
   // The versions before 1.2.0 have only one page. While something new is there, the bar says how much.
   const saved = /^Saved(, \d+ new)?$/
-  if (find(saved)) await touch(saved)
+  // One look can still find nothing, and then the part would stay as it is.
+  let screen = []
+  await until(() => (screen = look()).some(({ words }) => words.includes(MAIN_PAGE)), 'the bar', 60)
+  if (screen.some(({ words }) => words.some(matches(saved)))) await touch(saved)
   for (let i = 0; i < 4; i++) scroll('up')
   await sleep(1000)
 }
@@ -303,8 +312,20 @@ export const addToQueue = () => touch(/^(Later: )?Add to queue$/)
 export async function emptyQueue() {
   await openDownloads()
   for (let i = 0; i < 8 && find('Next'); i++) {
-    await touchBelow(/^More: (?!All waiting videos)/)
-    await touch(/^Remove( all)?: /)
+    const screen = look()
+    const next = screen.find(({ words }) => words.includes('Next'))
+    // What was just saved stands above it and has a menu too.
+    const more = screen.find(
+      ({ words, box }) =>
+        next &&
+        box.top > next.box.top &&
+        !isHidden(box) &&
+        words.some(matches(/^More: (?!All waiting videos)/)),
+    )
+    if (more) press(more.box)
+    else scroll()
+    await sleep(600)
+    if (more) await touch(/^Remove( all)?: /)
     await sleep(500)
   }
   check(!find('Next'), 'Something is still waiting')

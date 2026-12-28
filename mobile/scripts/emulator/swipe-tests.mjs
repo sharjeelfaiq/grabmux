@@ -124,7 +124,7 @@ test('swipes on a phone held sideways, and after it was turned', async () => {
 
 test('does not swipe while a panel is open', async () => {
   await goHome()
-  await touch(/^More: /)
+  await touch(/^More: Local: /)
   await waitFor(/^Show in folder/)
   // Beside its title, because a finger that stays on a line of the panel presses it.
   const { top, bottom } = find('Close').box
