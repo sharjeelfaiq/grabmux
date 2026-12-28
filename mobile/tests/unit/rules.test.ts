@@ -100,7 +100,7 @@ describe('the source code', () => {
   it('lets every text grow with the letters of the phone', () => {
     // Only the bar at the bottom has no more room, and a heading keeps its longest word whole.
     expect(filesWith(/maxFontSizeMultiplier|allowFontScaling/).sort()).toEqual([
-      'bottom-bar.tsx',
+      'tabs.tsx',
       'text.tsx',
     ])
   })
@@ -112,12 +112,12 @@ describe('the source code', () => {
     // A part that draws the answer further inside may not forget it.
     const inside = files.filter(({ text }) => /^ +isDrawnInside$/m.test(text))
     expect(inside.map(({ name }) => basename(name)).sort()).toEqual([
-      'bottom-bar.tsx',
       'button.tsx',
       'chips.tsx',
       'connected.tsx',
       'group.tsx',
       'play-buttons.tsx',
+      'tabs.tsx',
     ])
     expect(inside.every(({ text }) => /<(Answer|Ground|EndsGround)\b/.test(text))).toBe(true)
   })

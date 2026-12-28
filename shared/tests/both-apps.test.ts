@@ -25,8 +25,7 @@ const ONLY_ONE: Record<string, string> = {
   changeView: 'Both: Android uses it only through useHistoryList',
   WHOLE_HISTORY:
     'Windows: a field over the page shows a few saved videos, and Saved shows them all',
-  openGroup: 'Windows: Settings shows one group at a time',
-  SETTINGS_GROUPS: 'Windows: Settings shows one group at a time',
+  openGroup: 'Windows: Android opens Settings at a line, not at a group',
   STATUS_FILTERS: 'Android: WhatsApp on a PC keeps its statuses locked (GM-326)',
   openOthers: 'Android: the same, for a status that is not saved (GM-327)',
   openSeveral: 'Windows: a phone has the Share menu of Android for several files (GM-308)',

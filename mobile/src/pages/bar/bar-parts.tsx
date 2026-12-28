@@ -18,6 +18,7 @@ import { passBy, showBarPlace, usePassing, type BarPlace } from '../../features/
 import { useIsDragging } from '../../features/saved/drag-page'
 import { useStatusStore } from '../../features/statuses/status-store'
 import { useIsTyping } from '../../ui/keyboard'
+import { OwnWidth, RAIL_WIDTH, useWindowShape } from '../../ui/room'
 import { followFinger, markPart, usePartsInRow } from './bar-mark'
 import { DownloadingPage } from '../downloading-page'
 import { FirstPage } from '../first-page'
@@ -46,7 +47,8 @@ export function BarParts({ place }: { place: BarPlace }) {
   const insets = useSafeAreaInsets()
   const window = useWindowDimensions()
   const [measured, setMeasured] = useState<number | null>(null)
-  const width = measured ?? window.width - insets.left - insets.right
+  const beside = insets.left + insets.right + (useWindowShape().hasRail ? RAIL_WIDTH : 0)
+  const width = measured ?? window.width - beside
   const row = useRef<ComponentRef<typeof ScrollView>>(null)
   const isTouched = useRef(false)
   useEffect(() => {
@@ -114,7 +116,9 @@ export function BarParts({ place }: { place: BarPlace }) {
             <View key={name} style={{ width, direction: I18nManager.isRTL ? 'rtl' : 'ltr' }}>
               {(isShown || isReady) && (
                 <Activity mode={isShown ? 'visible' : 'hidden'}>
-                  <Part name={name} />
+                  <OwnWidth value={width}>
+                    <Part name={name} />
+                  </OwnWidth>
                 </Activity>
               )}
             </View>

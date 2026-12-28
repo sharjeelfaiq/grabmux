@@ -382,6 +382,25 @@ without a border. It follows the light or dark setting of the visitor.
   the app is. After a press it goes there with the spring Page.
 - While a video is downloaded, the other parts show the percentage in place of the arrow, with a line below it. Downloading
   itself shows its arrow, because the page says the same in large letters.
+- On a phone held sideways the bar is 48 high, with the name beside the icon, and the mark lies behind both. At most one line
+  stands above it: first what was just removed, then what is chosen, then what is heard.
+
+### Wide windows on the phone
+
+The app looks only at the size of its window, so a tablet, an unfolded phone and half of a screen follow the same rules. The
+widths are [those of Google's apps](https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes).
+
+| Window                                | What changes                                                                                   |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Less than 600 wide                    | Nothing. This is an upright phone                                                              |
+| From 600 wide                         | The parts stand in a column of 96 at the left edge, with Paste at its top, and nothing floats  |
+| From 840 wide                         | Settings has its groups at the left. Downloading has what runs at the left and the rest beside |
+| From 600 wide, but less than 480 high | A phone on its side: the low bar in place of the column, and one column                        |
+
+- A page with one column is at most 680 wide and stands in the middle. Saved, Statuses and a phone on its side use the whole width.
+- A change of the window takes nothing away. The page, an open panel, what was typed and the place on the page stay, because the
+  same parts are drawn in another order. Settings opens the group that was in view.
+- `mobile/src/ui/room.ts` has the widths, and `mobile/tests/unit/app/wide.test.tsx` turns, unfolds and resizes the app.
 
 ### Titles on the phone
 

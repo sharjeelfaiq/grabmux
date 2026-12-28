@@ -3,13 +3,16 @@ import { hiddenTicks, useStatusStore } from './status-store'
 import { DarkButton, DarkLine } from '../../ui/above/dark-line'
 import { Alert, Text } from '../../ui/text'
 
+/** Whether some are chosen, or were just saved. */
+export const useHasStatusNews = (): boolean =>
+  useStatusStore(({ ticked, note, problem }) => ticked.length > 0 || !!note || !!problem)
+
 /** Appears with the first tick, and says afterwards what was saved. */
 export function StatusSaveBar() {
   const status = useStatusStore()
   const { ticked, isSaving, note, problem, saveTicked } = status
   const hidden = hiddenTicks(status)
   const count = ticked.length
-  if (count === 0 && !note && !problem) return null
   return (
     <DarkLine>
       <View style={{ flex: 1, paddingVertical: 6 }}>

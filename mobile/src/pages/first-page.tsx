@@ -1,15 +1,16 @@
 import { MAIN_SITES } from '@shared/facts/sites/sites'
-import { ScrollView, useWindowDimensions, View } from 'react-native'
-import { useBarSpace } from './bar/bottom-bar'
+import { ScrollView, View } from 'react-native'
+import { useBarSpace } from './bar/lines'
 import { Notices } from '../features/app/notices'
 import { PartButtons } from '../features/app/top-bar'
 import { LargeLines } from '../features/app/logo'
 import { Heading, Text } from '../ui/text'
+import { useRoom } from '../ui/room'
 
 /** Nothing was saved yet, so there is only one thing to do. */
 export function FirstPage() {
   const barSpace = useBarSpace()
-  const { height, width, fontScale } = useWindowDimensions()
+  const { height, width, fontScale } = useRoom()
   const isWide = width > 560
   const hasRoom = height > 560 && height > width
   return (

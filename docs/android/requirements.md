@@ -254,7 +254,7 @@ built once, in `mobile/src/ui/above/sheet-room.tsx`, with the same `SwipeAway.kt
 | Progress on the taskbar button                 | The progress is in a notification                                                                                 |
 | A question when closing                        | Not needed. The download goes on when Grabmux is closed or swiped away, and can be cancelled there                |
 | An icon beside the clock for the hidden window | Its notification is there while something is being saved, recorded or converted. Without work, nothing has to run |
-| Sizes of the window                            | The screens fit from 320 dp width to a tablet, upright and sideways                                               |
+| Sizes of the window                            | The screens fit from 320 dp width to a tablet, upright and sideways. From 600 dp the parts stand at the left edge |
 | Any folder on any drive                        | Android's own folder picker does not offer every folder, for example not the top of the storage                   |
 | Replacing every program of the engine          | Only yt-dlp can be replaced by itself, see F9                                                                     |
 

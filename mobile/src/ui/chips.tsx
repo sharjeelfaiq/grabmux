@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
-import { useWindowDimensions, View, type HostInstance, type PressableProps } from 'react-native'
+import { View, type HostInstance, type PressableProps } from 'react-native'
 import { CHIP_GAP, chipsThatFit } from './chips-that-fit'
 import { Tick } from './choice'
 import { RADIUS, useColours } from './colours'
 import { Ground, Pressable } from './pressable'
 import { Text } from './text'
 import { useUnfolded } from './unfolded'
+import { useRoom } from './room'
 
 interface ChipsProps<T> {
   /** Names the group for screen readers. */
@@ -18,7 +19,7 @@ interface ChipsProps<T> {
 
 /** Words that change what is below them. More than two lines of them are behind one that says how many. */
 export function Chips<T>(props: ChipsProps<T>) {
-  const { width, fontScale } = useWindowDimensions()
+  const { width, fontScale } = useRoom()
   // They are measured again when the phone is turned, and when the words or their size change.
   const key = [width, fontScale, ...props.choices.map(({ label }) => label)].join()
   return <Measured key={key} {...props} fontScale={fontScale} />

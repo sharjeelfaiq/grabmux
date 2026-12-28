@@ -6,7 +6,7 @@ import { STILL_KNOWN } from '@shared/ui/saved/saved-before'
 import { useSendStore } from '@shared/ui/send/send-store'
 import { sendName } from '@shared/ui/send/send-view'
 import { memo, useState } from 'react'
-import { useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Dialog } from '../../ui/above/dialog'
 import { useIsTight } from '../../ui/letters'
@@ -20,12 +20,13 @@ import { OrderButton } from './history-order'
 import { LongList } from './long-list'
 import { RenameDialog } from './rename-dialog'
 import { FailedTile, SavedTile, tileHeight } from './saved-tile'
+import { useRoom } from '../../ui/room'
 
 const GAP = 16
 /** Beside the pictures. Each of them has half a gap on both sides too. */
 const EDGE = 20 - GAP / 2
 /** With more room, all pictures have the same size, because one alone would fill the screen. */
-const WIDE = 600
+const WIDE = 480
 
 /** Every saved video with its picture, and the downloads that failed for good. */
 export function Saved({ onPaste }: { onPaste: () => void }) {
@@ -33,7 +34,7 @@ export function Saved({ onPaste }: { onPaste: () => void }) {
   const { entries, search, nothing, filter, filters, total, isEmpty, emptyCollection } =
     useHistoryList()
   const [isAsking, setIsAsking] = useState(false)
-  const { width, fontScale } = useWindowDimensions()
+  const { width, fontScale } = useRoom()
   const isWide = width >= WIDE
   // Below a picture in the grid, the words have half of the page without its edges and the three dots.
   const isTight = useIsTight(width / 2 + 64, 85)

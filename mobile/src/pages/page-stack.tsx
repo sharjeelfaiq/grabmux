@@ -1,4 +1,5 @@
 import { useAppStore } from '@shared/ui/app/app-store'
+import { useListening } from '@shared/ui/listen/listen-view'
 import { useLayoutEffect, type ComponentType, type ReactNode } from 'react'
 import { Keyboard, View } from 'react-native'
 import { SwipeAway } from '../../modules/grabmux-engine/swipe-away'
@@ -17,9 +18,10 @@ import { Beneath } from '../ui/colours'
 import { Fade } from '../ui/fade'
 import { pulling } from '../ui/motion'
 import { IsCovered, MovingPage, PageName, useWay, WayContext } from '../ui/moving-page'
+import { useWindowShape } from '../ui/room'
 import { AboutPage } from './about-page'
 import { BarParts } from './bar/bar-parts'
-import { BottomBar } from './bar/bottom-bar'
+import { BottomBar, Rail } from './bar/bottom-bar'
 import { ListsPage, PlannedPage, UnfinishedPage } from './extra-pages'
 import { ClosingPicture, KeptProgress, OpeningContext, useVideoTurn } from './growing-picture'
 import { FunctionsPage } from './functions-page'
@@ -154,25 +156,40 @@ const Page = ({ foot, children }: { foot?: ReactNode; children: ReactNode }) => 
   </>
 )
 
-/** What goes on, on the pages that do not show it themselves. */
-const Foot = () => (
-  <View>
-    <Fade height={24} bottom="100%" solidAt="70%" />
-    {/* As wide as the rows of Settings and what is beside them. */}
-    <View style={{ width: '100%', maxWidth: 712 }}>
-      <RunningNow />
-      <ListenLine />
+/** What goes on, on the pages that do not show it themselves. A phone on its side has room for one of them. */
+function Foot() {
+  const { isLow } = useWindowShape()
+  const isHeard = useListening() !== null
+  return (
+    <View>
+      <Fade height={24} bottom="100%" solidAt="70%" />
+      {/* As wide as the rows of Settings and what is beside them. */}
+      <View style={{ width: '100%', maxWidth: 712, alignSelf: 'center' }}>
+        {!(isLow && isHeard) && <RunningNow />}
+        <ListenLine />
+      </View>
     </View>
-  </View>
-)
+  )
+}
+
+/** The same views in every window, so that nothing begins anew when a phone is turned or unfolded. */
+function Parts({ place }: { place: BarPlace }) {
+  const { hasRail } = useWindowShape()
+  return (
+    <View style={{ flex: 1, flexDirection: 'row' }}>
+      {hasRail && <Rail place={place} />}
+      <View style={{ flex: 1 }}>
+        <Page foot={<BottomBar place={place} />}>
+          <BarParts place={place} />
+        </Page>
+      </View>
+    </View>
+  )
+}
 
 function PlacePage({ place }: { place: Place }) {
   if (isInBar(place)) {
-    return (
-      <Page foot={<BottomBar place={place} />}>
-        <BarParts place={place} />
-      </Page>
-    )
+    return <Parts place={place} />
   }
   const Shown = PAGES[place]
   return (

@@ -1,5 +1,5 @@
 import { use, useEffect, useState, type ReactNode } from 'react'
-import { Animated, Modal, ScrollView, View } from 'react-native'
+import { Animated, Modal, ScrollView, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { create } from 'zustand'
 import { BACKDROP, RADIUS, useColours } from '../colours'
@@ -8,6 +8,7 @@ import { AboveKeyboard } from '../keyboard'
 import { hasMotion, springing } from '../motion'
 import { IsCovered } from '../moving-page'
 import { Pressable } from '../pressable'
+import { OwnWidth } from '../room'
 import { Heading } from '../text'
 
 /** The page below, darkened or as it is. A touch on it closes what lies above. */
@@ -66,7 +67,9 @@ function Window({ onBack, children }: WindowProps) {
       onRequestClose={onBack}
     >
       <Apart>
-        <AboveKeyboard>{children}</AboveKeyboard>
+        <OwnWidth value={null}>
+          <AboveKeyboard>{children}</AboveKeyboard>
+        </OwnWidth>
       </Apart>
     </Modal>
   )
@@ -78,10 +81,13 @@ interface DialogProps {
   children: ReactNode
 }
 
+const DIALOG = 520
+
 /** A question over the page. The back button and a touch beside it close it. */
 export function Dialog({ title, onClose, children }: DialogProps) {
   const { ground } = useColours()
   const insets = useSafeAreaInsets()
+  const room = Math.min(useWindowDimensions().width - 2 * 20, DIALOG)
   // It stands in the middle and belongs to no edge, so it only grows a little.
   const [scale] = useState(() => new Animated.Value(hasMotion() ? 0.96 : 1))
   useEffect(() => {
@@ -105,7 +111,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
           style={{
             transform: [{ scale }],
             width: '100%',
-            maxWidth: 520,
+            maxWidth: DIALOG,
             maxHeight: '100%',
             borderRadius: RADIUS.sheet,
             backgroundColor: ground,
@@ -116,8 +122,10 @@ export function Dialog({ title, onClose, children }: DialogProps) {
             // Otherwise the first touch on a button would only close the keyboard.
             keyboardShouldPersistTaps="handled"
           >
-            <Heading size="page">{title}</Heading>
-            {children}
+            <OwnWidth value={room}>
+              <Heading size="page">{title}</Heading>
+              {children}
+            </OwnWidth>
           </ScrollView>
         </Animated.View>
       </View>

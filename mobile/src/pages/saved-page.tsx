@@ -1,5 +1,5 @@
 import { View } from 'react-native'
-import { useBarSpace } from './bar/bottom-bar'
+import { useBarSpace } from './bar/lines'
 import { Notices } from '../features/app/notices'
 import { GuideLine } from '../features/guide/hint-line'
 import { Saved } from '../features/saved/saved'
