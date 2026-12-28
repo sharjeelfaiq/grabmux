@@ -78,6 +78,28 @@ paste the address, because pasting it is your approval of them.
 If you choose a mail address instead, these texts have to say so, and `REPORT_PAGE_FORM` has to allow it.
 Ask for that change first.
 
+## Every place that names a form
+
+The form at Tally comes first everywhere, and GitHub second (GM-346). Tests in `shared/tests/problems/reports.test.ts`
+and `website/tests/reports.test.tsx` fail when a place offers only GitHub.
+
+| Place                                     | What it offers                                                                    |
+| ----------------------------------------- | --------------------------------------------------------------------------------- |
+| Both apps: Settings, Help, Feedback       | "Report a problem", then "Use GitHub instead"                                     |
+| Both apps: Log and report below a message | The same                                                                          |
+| Both apps: the page after an error        | The same, beside the button that copies the errors                                |
+| Website: the end of Help                  | "Ask in our form", then the form on GitHub                                        |
+| Website: each page about a message        | "Tell us in our form", then the form on GitHub                                    |
+| Website: the download for Android         | The same                                                                          |
+| Website: the footer of every page         | The two names of the apps                                                         |
+| Website: privacy                          | Both, with what each company learns                                               |
+| `README.md`                               | Our form, then the form on GitHub                                                 |
+| Questions about privacy and copyright     | Only the public issues on GitHub. The owner chose it in GM-075, see `AGENTS.md`   |
+| `SECURITY.md`                             | GitHub's private form for weak points. For everything else our form, then GitHub  |
+| The command for the terminal, and AI apps | No form. They never ask anybody to report something, see [in-step.md](in-step.md) |
+
+If the browser does not open, both apps say so below the button, and what was typed or copied before stays.
+
 ## Read the reports
 
 Once a week, or when Tally sends you a mail:

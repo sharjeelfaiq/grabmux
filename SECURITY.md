@@ -23,5 +23,5 @@ offer it. Older versions get none.
 - An update of Grabmux could be replaced by something else.
 
 A fault in yt-dlp, FFmpeg or Deno is best told to its own makers. Tell us too if it matters in Grabmux. For everything
-else, like a download that fails, use the
-[public form](https://github.com/sharjeelfaiq/grabmux/issues/new?template=feedback.yml).
+else, like a download that fails, use [our form](https://tally.so/r/xVZbZd), which needs no account, or the
+[form on GitHub](https://github.com/sharjeelfaiq/grabmux/issues/new?template=feedback.yml), which is public.
