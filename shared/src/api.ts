@@ -95,7 +95,6 @@ export type NoticePage = 'download' | 'queue'
 
 /** What is on window.grabmux. */
 export interface GrabmuxApi extends SavedApi {
-  checkLink(text: string): Promise<RequestOutput<'link:check'>>
   takeLink(): Promise<string | null>
   copyLink(input: RequestInput<'link:copy'>): Promise<string | null>
   openLinkFile(): Promise<LinkFileReply>

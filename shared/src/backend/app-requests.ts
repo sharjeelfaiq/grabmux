@@ -1,5 +1,4 @@
 import { MAX_CLIPBOARD } from '@shared/api'
-import { checkVideoLink } from '@shared/video-link'
 import { describeApp, openLicence } from './about'
 import type { Handlers } from './answer-request'
 import { Backups } from './backup/backups'
@@ -35,7 +34,6 @@ export class AppRequests {
     this.backups = new Backups(options)
   }
 
-  'link:check': Answer<'link:check'> = async ({ text }) => checkVideoLink(text)
   'link:take': Answer<'link:take'> = async () => this.options.takeLink()
   'link:copy': Answer<'link:copy'> = ({ videoId }) => copyLink(this.options, videoId)
   'links:open': Answer<'links:open'> = () => openLinkFile(this.options)

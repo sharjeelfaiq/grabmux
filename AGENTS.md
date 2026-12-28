@@ -251,7 +251,7 @@ the limits from this table, names each place that breaks one, and GitHub runs it
 | ------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Length of a file    | 12,000 characters | Everywhere except `desktop/scripts/`. A longer file does more than one job, so split it                                                                               |
 | The same code twice | 75 words          | Everywhere, whatever the layout. What a screen draws is compared only inside one app, because React for Windows and for Android cannot share it. Imports do not count |
-| Code without a use  | none              | An export that no other file uses, tests included, and a method that nothing calls                                                                                    |
+| Code without a use  | none              | An export that no other file uses, tests included, a method that nothing calls, and a request to the backend that no screen sends. Also in `scripts/` and `.github/`  |
 
 Logic that both apps need goes into `shared/`, also when it is shorter than that. Raise a limit only
 with the owner's yes, never to get a change through.

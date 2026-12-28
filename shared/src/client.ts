@@ -27,7 +27,6 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
   const ask = <N extends RequestName>(name: N, input: RequestInput<N>) =>
     askBackend(name, input) as Promise<RequestOutput<N>>
   return {
-    checkLink: (text) => ask('link:check', { text }),
     takeLink: () => ask('link:take', undefined),
     copyLink: (input) => ask('link:copy', input),
     openLinkFile: () => ask('links:open', undefined),

@@ -145,7 +145,7 @@ function usedNames(files: SourceFile[]): Map<string, Set<string>> {
   return used
 }
 
-const place = ({ path, tree }: SourceFile, position: number): string =>
+export const place = ({ path, tree }: SourceFile, position: number): string =>
   `${path}:${tree.getLineAndCharacterOfPosition(position).line + 1}`
 
 /** Follows imports only, so it needs no packages and no types. */

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { findDoubles, findUnused, findUnusedMembers, parse } from '../scripts/code-rules'
+import { findUnsent } from '../scripts/message-rules'
 
 const files = (texts: Record<string, string>) =>
   Object.entries(texts).map(([path, text]) => parse(path, text))
@@ -40,4 +41,22 @@ it('names the same code in two files, but not the same picture on two systems', 
     'mobile/src/b.tsx:2 has 24 words in a row that are also at desktop/src/a.tsx:1',
   ])
   expect(findDoubles(both, 40)).toEqual([])
+})
+
+it('names a request that nothing sends, and a function that no screen calls', () => {
+  const messages = files({
+    'shared/src/messages/a.ts': "export const all = { 'list:get': {}, 'list:clear': {}, note: {} }",
+  })
+  const client = parse(
+    'shared/src/client.ts',
+    "const c = { getList: () => ask('list:get'), copy: 1 }",
+  )
+  const screens = files({ 'mobile/src/a.ts': 'grabmux.getList()\nother.copy()' })
+  expect(findUnsent(messages, client, screens)).toEqual([
+    'shared/src/messages/a.ts:1 has the request list:clear, which shared/src/client.ts does not send',
+    'shared/src/client.ts:1 offers copy, which no screen uses',
+  ])
+  // The name can be chosen while the app runs.
+  const chooses = files({ 'shared/src/ui/b.ts': "grabmux['copy'](); grabmux.getList()" })
+  expect(findUnsent(messages.slice(1), client, chooses)).toEqual([])
 })

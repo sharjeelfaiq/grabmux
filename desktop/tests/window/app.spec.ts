@@ -14,7 +14,6 @@ test('connects the page to the backend and refuses wrong messages', async () => 
         .then(() => 'accepted', String)
       return {
         names: Object.keys(grabmux).sort(),
-        link: await grabmux.checkLink('https://youtu.be/aqz-KE-bpKQ'),
         saved: await grabmux.setSettings({ defaultQuality: { kind: 'compatible' } }),
         refused,
         read: await grabmux.getSettings(),
@@ -38,7 +37,6 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'channelTabs',
       'checkAppUpdate',
       'checkEngines',
-      'checkLink',
       'checkSpace',
       'chooseSaveFolder',
       'clearHistory',
@@ -153,7 +151,6 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'usePreviousEngine',
       'waitForPlanned',
     ])
-    expect(result.link).toMatchObject({ ok: true, id: 'aqz-KE-bpKQ' })
     expect(result.saved).toEqual({
       saveFolder: expect.stringMatching(/^[A-Z]:\\/),
       defaultQuality: { kind: 'compatible' },

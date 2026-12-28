@@ -41,10 +41,12 @@ export const PARTS = {
     'mobile/app.config.ts',
     'mobile/index.ts',
     'mobile/modules',
-    'mobile/scripts/emulator',
+    'mobile/scripts',
     'mobile/src',
     'mobile/tests',
     'website/src',
+    'scripts',
+    '.github/scripts',
     // The table of dangers names tests that have to exist.
     'website/tests',
     '.prettierrc.json',

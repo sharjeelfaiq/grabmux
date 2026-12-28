@@ -73,11 +73,6 @@ export const videoSchema = z.object({
 })
 export type Video = z.infer<typeof videoSchema>
 
-const linkReply = z.discriminatedUnion('ok', [
-  z.object({ ok: z.literal(true), id: z.string(), url: z.string() }),
-  z.object({ ok: z.literal(false), problem: z.string(), message: z.string() }),
-])
-
 const detailsReply = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('ok'),
@@ -105,7 +100,6 @@ export type Post = NonNullable<Extract<DetailsReply, { status: 'ok' }>['post']>
 export type DetailsReply = z.infer<typeof detailsReply>
 
 export const videoRequests = {
-  'link:check': { input: z.strictObject({ text: pastedText }), output: linkReply },
   /** How the file of a video would be called with this name, or without one with its title. */
   'video:file-name': {
     input: z.strictObject({ videoId: videoIdSchema, name: z.string().max(MAX_VIDEO_NAME) }),
