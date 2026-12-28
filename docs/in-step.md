@@ -51,6 +51,7 @@ is not there yet.
 | F56         | Sort saved videos into collections                   | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F57         | Listen to saved sound, also with the screen off      | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F58         | A name of its own for a video                        | yes     | yes    | yes, before saving     | no (b)                         | no (d)  |
+| F60         | Mark favourites                                      | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F25         | Only on Wi-Fi or without a data limit                | yes     | yes    | from Settings          | from Settings                  | no (d)  |
 | F40         | Speed limit, several pieces, proxy, IPv4             | yes     | yes    | from Settings          | from Settings                  | no (d)  |
 | F30         | Websites that nobody tested                          | yes     | yes    | yes                    | no (b)                         | no (d)  |

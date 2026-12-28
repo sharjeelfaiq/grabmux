@@ -233,7 +233,7 @@ test('leaves nothing of a copy during which the app was ended', async () => {
   shell(`rm -f ${STATUSES}/large.mp4`)
 })
 
-test('has a folder of its own for WhatsApp Business', async () => {
+test('has a folder of its own for WhatsApp Business, and saves a status that is open', async () => {
   execFileSync('bash', [join(here, 'stand-in.sh'), 'com.whatsapp.w4b'], { stdio: 'inherit' })
   put(PHOTO, `${BUSINESS}/Media/.Statuses`, 'offer.jpg', '202612251000')
   await openStatuses()
@@ -241,6 +241,19 @@ test('has a folder of its own for WhatsApp Business', async () => {
   await allow()
   await until(() => tiles().length === 1, 'the status of WhatsApp Business', 30)
   picture('statuses-business')
+  // Only what is saved can be marked, shared and sorted.
+  await touch(tiles()[0])
+  await waitFor('Save')
+  check(!find('Favourite') && !find('Share'), 'There is more than Save')
+  picture('status-before-saving')
+  await touch('Save')
+  await touch('Favourite', 30)
+  await until(() => find('Favourite')?.isOn, 'the filled heart', 20)
+  for (const name of ['Share', 'Collections']) await waitFor(name)
+  // Only a video has them, as long as it is shown among the statuses.
+  check(!find('Options'), 'A photo has options')
+  check(!find('Save'), 'It can be saved again')
+  picture('status-after-saving')
 })
 
 test('explains a folder without statuses, one that is gone, and an access taken back', async () => {

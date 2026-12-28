@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, useWindowDimensions, View } from 'react-native'
 import engine, { type StatusFile } from '../../modules/grabmux-engine'
 import { openStatus, statusName } from '../store/open-status'
-import { isSavedStatus, isVideo, useStatusStore, wantedStatuses } from '../store/status-store'
+import { isVideo, savedStatus, useStatusStore, wantedStatuses } from '../store/status-store'
 import { Button } from '../ui/button'
 import { PictureMark } from '../ui/choice'
 import { useColours } from '../ui/colours'
@@ -43,7 +43,7 @@ export function StatusTiles() {
             <StatusTile
               status={status}
               isTicked={ticked.includes(status.uri)}
-              isSaved={isSavedStatus(saved, status.name)}
+              isSaved={savedStatus(saved, status.name) !== undefined}
               // Once one is chosen, the whole picture chooses.
               onPress={() => (ticked.length > 0 ? tick(status.uri) : openStatus(status))}
               onChoose={() => tick(status.uri)}

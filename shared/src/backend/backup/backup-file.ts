@@ -27,6 +27,7 @@ const videoSchema = memorySchema.extend({
   files: z.array(z.object({ title, place })).min(1).max(1000).optional(),
   /** The names of its collections. */
   collections: z.array(z.string()).max(MOST_COLLECTIONS).optional().catch(undefined),
+  isFavourite: z.literal(true).optional().catch(undefined),
 })
 
 const aboutSchema = z.object({

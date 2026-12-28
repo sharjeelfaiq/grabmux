@@ -30,6 +30,9 @@ arrangement of its device.
 - The newest video is large, from edge to edge. The others are two beside each other, or more where
   there is room. Below a picture stand the title and one line with the day and the size.
 - Three dots open everything else that can be done with a video.
+- On a video that is watched, Favourite, Share (Show in folder on Windows), Collections and Options stand on
+  the lower right, on dark circles. Nothing else is there: no numbers, no comments, and nothing that flies.
+- A small heart stands on the picture of a favourite. Nothing else is added to the pictures.
 - Lists that are seldom looked at, like Planned, are one line with a number and open a page.
 - A link opens a panel above the page, so the page never changes while the user chooses.
 - On Windows the parts, the field for links and words, and Settings are in the title bar, on every
@@ -217,7 +220,8 @@ without a border. It follows the light or dark setting of the visitor.
   with a name for screen readers, and everything is in one column.
 - Corners: 6 px for words on a picture, 8 px for what can be pressed, 12 px for pictures, groups and the
   main button of a panel, 20 px for panels.
-- Icons only for what everybody knows: search, settings, back, close, more and the parts in the bar. They
+- Icons only for what everybody knows: search, settings, back, close, more, the parts in the bar and the four
+  buttons on a video. They
   are Grabmux's own, in `shared/src/ui/icons.ts`, and each has a name for screen readers. Everywhere
   else a word is better. Nothing moves, grows or glows when pointed at. Only colours change. What
   moves otherwise is under [Motion](#motion).

@@ -7,7 +7,7 @@ import { Icon, IconButton } from '@/components/ui/icon'
 import { Position } from '@/components/ui/position'
 import { SavedPhoto } from '@/components/watch/saved-photo'
 import { SavedVideo } from '@/components/watch/saved-video'
-import { WatchOptions } from '@/components/watch/watch-options'
+import { SideButtons } from '@/components/watch/side-buttons'
 import { useWatchKeys } from '@/components/watch/watch-keys'
 
 /** After so long a press counts as holding. */
@@ -43,8 +43,8 @@ export function WatchPage() {
             onClick={() => change({ isMuted: !isMuted })}
           />
         )}
-        <WatchOptions now={now} seconds={time.now} />
       </div>
+      <SideButtons now={now} seconds={time.now} />
       <div className="absolute top-1/2 right-4 grid -translate-y-1/2 gap-2 md:right-7">
         <IconButton
           name="up"
@@ -125,7 +125,7 @@ export function WatchPage() {
         {note && (
           <p
             role="status"
-            className="absolute inset-x-0 bottom-18 mx-auto w-fit max-w-[80%] rounded-md bg-tag px-3 py-1.5 wrap-anywhere"
+            className="absolute inset-x-0 bottom-18 mx-auto w-fit max-w-[min(80%,calc(100%-10rem))] rounded-md bg-tag px-3 py-1.5 wrap-anywhere"
           >
             {note}
           </p>

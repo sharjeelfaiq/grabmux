@@ -83,8 +83,11 @@ for about 24 hours. Grabmux shows them on a page of its own and copies what the 
 A press on the picture of a saved video plays it, and one on a saved photo shows it whole. One fills the screen at a time, and an upright
 one fills all of it when at most a quarter of its picture is lost.
 
-A photo stays until the user goes on. It has only the options Collections, Share or Show in folder, Open in another
-app and Delete file.
+A photo stays until the user goes on. It has only the options Open in another app and Delete file.
+
+Favourite, Share, Collections and Options stand on the lower right, below each other, and beside each other in a low window. On
+Windows, Show in folder is in the place of Share, and the key H marks a favourite. A status that is not saved has Save there
+instead. The others come once it is saved.
 
 | What to do                     | On Windows                            | On Android                                    |
 | ------------------------------ | ------------------------------------- | --------------------------------------------- |
@@ -92,6 +95,7 @@ app and Delete file.
 | Pause and play                 | Click, space bar, button              | Tap, button of a headset or keyboard          |
 | Play at 2x                     | Hold the mouse at an edge, or Options | Hold an edge, or Options                      |
 | Options                        | Right click, or the three dots        | Hold the middle, or the three dots            |
+| Mark a favourite               | The heart, or the key H               | The heart                                     |
 | Move in the video              | The line, or arrows to the side       | The same                                      |
 | Bring the buttons back         | Right click, Escape                   | Hold the middle, Back                         |
 

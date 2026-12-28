@@ -17,6 +17,7 @@ import {
   test,
   touch,
   touchField,
+  until,
   waitFor,
   waitStill,
 } from './phone.mjs'
@@ -87,6 +88,47 @@ test('sorts a saved video into a collection, and shows only that one', async () 
   await touch('Yes, remove collection')
   await goHome()
   await waitFor('More: Local: second clip')
+})
+
+test('marks a favourite while it plays, and shares it', async () => {
+  await goHome()
+  await touch('Watch: Local: second clip')
+  await pausedOn('Local: second clip')
+  const { box, isOn } = await waitFor('Favourite')
+  check(!isOn, 'It is a favourite already')
+  // Beside the heart, holding plays as everywhere at the edge.
+  const beside = `${box.left - 30} ${(box.top + box.bottom) >> 1}`
+  shell(`input swipe ${beside} ${beside} 1500`)
+  await plays()
+  shell(`input tap ${(box.left + box.right) >> 1} ${(box.top + box.bottom) >> 1}`)
+  await sleep(1000)
+  check(isPlaying(), 'The heart has paused the video')
+  await pausedOn('Local: second clip')
+  check(find('Favourite').isOn, 'The heart is not filled')
+  picture('watch-favourite')
+  await touch('Share')
+  await until(
+    () => /ChooserActivity|ResolverActivity/.test(shell('dumpsys activity activities')),
+    "Android's page for sharing",
+    20,
+  )
+  await sleep(2000)
+  picture('watch-shared')
+  shell('input keyevent KEYCODE_BACK')
+  await waitFor('Favourite')
+  shell('input keyevent KEYCODE_BACK')
+
+  await touch('Favourites')
+  await waitFor('Watch: Local: second clip, favourite')
+  check(!find('More: Local: clip'), 'It shows more than the favourites')
+  picture('favourites')
+  await touch('More: Local: second clip')
+  await touch('Remove from favourites: Local: second clip')
+  // An empty list stays while it is chosen. The line goes away with the next choice.
+  await waitFor('Nothing is in this collection yet.')
+  await touch('Everything')
+  await waitFor('Watch: Local: second clip')
+  check(!find('Favourites'), 'The line is still there')
 })
 
 test('plays a saved video, and goes on with a swipe', async () => {

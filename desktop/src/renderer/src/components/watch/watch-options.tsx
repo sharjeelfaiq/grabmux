@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef } from 'react'
-import { COLLECTIONS, useCollectionStore } from '@shared/ui/collection-store'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { LISTEN_ONLY, useListenStore } from '@shared/ui/listen-store'
 import { READ_TEXT, showTextOf } from '@shared/ui/video-text-store'
@@ -9,8 +8,14 @@ import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon'
 import { RadioChoices } from '@/components/ui/radio-choices'
 
+interface WatchOptionsProps {
+  now: Watched
+  seconds: number
+  className: string
+}
+
 /** Everything that is seldom needed while watching. A right click opens it too. */
-export function WatchOptions({ now, seconds }: { now: Watched; seconds: number }) {
+export function WatchOptions({ now, seconds, className }: WatchOptionsProps) {
   const id = useId()
   const menu = useRef<HTMLDivElement>(null)
   const { speed, after, areOptionsOpen, change, openElsewhere } = useWatchStore()
@@ -35,7 +40,7 @@ export function WatchOptions({ now, seconds }: { now: Watched; seconds: number }
   )
   return (
     <>
-      <IconButton name="more" label="Options" popoverTarget={id} />
+      <IconButton name="more" label="Options" popoverTarget={id} className={className} />
       <div
         ref={menu}
         id={id}
@@ -43,7 +48,7 @@ export function WatchOptions({ now, seconds }: { now: Watched; seconds: number }
         aria-label="Options"
         popover="auto"
         onToggle={({ newState }) => change({ areOptionsOpen: newState === 'open' })}
-        className="menu m-0 mt-1 max-h-screen w-80 overflow-auto space-y-3 rounded-lg border border-border bg-card p-3 text-foreground [app-region:no-drag] [position-area:block-end_span-inline-start]"
+        className="menu m-0 mb-1 max-h-[calc(100%-0.5rem)] w-80 overflow-auto space-y-3 rounded-lg border border-border bg-card p-3 text-foreground [app-region:no-drag] [position-area:block-start_span-inline-start]"
       >
         {isVideo && (
           <>
@@ -73,9 +78,7 @@ export function WatchOptions({ now, seconds }: { now: Watched; seconds: number }
         )}
         <div className="-mx-1.5">
           {isVideo && entry(LISTEN_ONLY, () => listen(now.item, seconds, now.index))}
-          {entry(COLLECTIONS, () => useCollectionStore.getState().showFor(now.item))}
           {isVideo && !isStatus(now.item.videoId) && entry(READ_TEXT, () => showTextOf(now.item))}
-          {entry('Show in folder', () => void openElsewhere('show'))}
           {isVideo &&
             entry('Only the video', () =>
               change({ isBare: true, note: 'A right click brings the buttons back.' }),

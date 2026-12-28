@@ -1,6 +1,7 @@
 import { SLEEPS, STEP_SECONDS, TURNS, useListenStore } from '@shared/ui/listen-store'
 import { useListening } from '@shared/ui/listen-view'
 import { SPEEDS } from '@shared/ui/watch-store'
+import { FavouriteButton } from '@/components/favourite'
 import { SavedPicture } from '@/components/picture'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon'
@@ -60,6 +61,11 @@ function Large() {
       <SavedPicture videoId={now.item.videoId} className="shrink-0" />
       <div className="flex items-center gap-4">
         <Position now={seconds} all={all} onSeek={store.seek} />
+        <FavouriteButton
+          id={now.item.id}
+          onProblem={(note) => useListenStore.setState({ note })}
+          className="rounded-full bg-tag text-tag-foreground hover:bg-tag"
+        />
       </div>
       <div className="flex items-center justify-between gap-2">
         <IconButton

@@ -1,4 +1,3 @@
-import { COLLECTIONS, useCollectionStore } from '@shared/ui/collection-store'
 import { useHistoryStore } from '@shared/ui/history-store'
 import { LISTEN_ONLY, useListenStore } from '@shared/ui/listen-store'
 import { READ_TEXT, showTextOf } from '@shared/ui/video-text-store'
@@ -10,7 +9,6 @@ import { Button } from '../../ui/button'
 import { Sheet, SHEET_PADDING, SheetTitle } from '../../ui/sheet'
 import { Text } from '../../ui/text'
 import { WordTabs } from '../../ui/word-tabs'
-import { share } from '../share'
 
 /** Everything that is seldom needed while watching. Holding the middle of the picture opens it too. */
 export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer | null }) {
@@ -66,16 +64,10 @@ export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer 
         {saved &&
           isVideo &&
           entry(LISTEN_ONLY, () => listen(saved.item, player?.currentTime ?? 0, saved.index))}
-        {saved && entry(COLLECTIONS, () => useCollectionStore.getState().showFor(saved.item))}
         {saved &&
           isVideo &&
           !isStatus(saved.item.videoId) &&
           entry(READ_TEXT, () => showTextOf(saved.item))}
-        {saved &&
-          entry('Share', () => {
-            change({ isPaused: true })
-            void share(saved.file).then((problem) => problem && change({ note: problem }))
-          })}
         {isVideo &&
           entry('Only the video', () =>
             change({
