@@ -2,7 +2,7 @@ import { View } from 'react-native'
 import { Sheet, SheetTitle } from '../../ui/above/sheet'
 import { Button } from '../../ui/button'
 import { RADIUS, useRaised } from '../../ui/colours'
-import { WaitingLine } from '../../ui/progress'
+import { Waiting } from '../../ui/progress/waiting'
 import { QuietWords } from '../../ui/quiet'
 import { RowBox } from '../../ui/rows/group'
 import { Status } from '../../ui/text'
@@ -23,8 +23,9 @@ export const ReadingList = ({ title, reading }: { title: string; reading: string
     }
   >
     <SheetTitle title={title} onClose={closePanel} />
-    <Status tone="muted">{reading}</Status>
-    <WaitingLine />
+    <Waiting>
+      <Status tone="muted">{reading}</Status>
+    </Waiting>
     <BackToResults />
     <QuietVideos />
   </Sheet>

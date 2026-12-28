@@ -4,7 +4,7 @@ import { FlatList, useWindowDimensions, View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Stack, Wrap } from '../../ui/layout'
 import { Pressable } from '../../ui/pressable'
-import { WaitingLine } from '../../ui/progress'
+import { Waiting } from '../../ui/progress/waiting'
 import { Select } from '../../ui/select'
 import { Sheet, SHEET_CONTENT, SheetTitle } from '../../ui/above/sheet'
 import { Alert, Status, Text } from '../../ui/text'
@@ -49,10 +49,9 @@ function VideoText({ onBack, onClose }: VideoTextProps) {
         />
       )}
       {text.isLoading && (
-        <>
-          <WaitingLine />
+        <Waiting>
           <Status tone="muted">Loading the text</Status>
-        </>
+        </Waiting>
       )}
       {problem && (
         <>

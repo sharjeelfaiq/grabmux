@@ -12,6 +12,7 @@ export const COLOURS = {
   row: ['#ffffff', '#262a27'],
   chosen: ['#ffe7a3', '#4d3d0a'],
   border: ['#dfe3dc', '#2f3431'],
+  track: ['#6b736c', '#565e58'],
   input: ['#7a827b', '#737c76'],
   primary: ['#ffc629', '#ffc629'],
   'primary-foreground': ['#121512', '#121512'],

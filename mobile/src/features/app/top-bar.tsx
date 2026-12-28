@@ -5,7 +5,7 @@ import { View } from 'react-native'
 import { leavePage, openSearch, showPart } from './place-store'
 import { RowButton } from '../../ui/rows/group'
 import { IconButton } from '../../ui/icon'
-import { ProgressBar } from '../../ui/progress'
+import { ProgressBar } from '../../ui/progress/line'
 import { Heading, Text } from '../../ui/text'
 
 const LINE = {

@@ -95,24 +95,25 @@ user wants that, and Windows does it with its zoom.
 
 Grabmux follows the light or dark setting of the device. Settings can choose one of them.
 
-| Name        | Light     | Dark      | Used for                               |
-| ----------- | --------- | --------- | -------------------------------------- |
-| Foreground  | `#121512` | `#f4f6f2` | Text, and the ground of what is chosen |
-| Muted text  | `#565e58` | `#a9b1ab` | Secondary text                         |
-| Background  | `#ffffff` | `#0e100f` | The page                               |
-| Card        | `#ffffff` | `#181b19` | Panels above the page                  |
-| Muted       | `#eff1ed` | `#262a27` | What can be pressed                    |
-| Ground      | `#eff1ed` | `#181b19` | Behind groups of rows                  |
-| Row         | `#ffffff` | `#262a27` | A row of a group                       |
-| Row pressed | `#e6e9e4` | `#343935` | The same on Windows while pointed at   |
-| Chosen      | `#ffe7a3` | `#4d3d0a` | What is chosen in a group or a bar     |
-| Border      | `#dfe3dc` | `#2f3431` | Lines between parts                    |
-| Input       | `#7a827b` | `#737c76` | Borders of fields                      |
-| Primary     | `#ffc629` | `#ffc629` | The main button, progress and the logo |
-| Mark        | `#121512` | `#ffc629` | A switch that is on                    |
-| Destructive | `#a3261b` | `#ff9d90` | Problems                               |
-| Success     | `#1e6b43` | `#84d6a8` | A finished download                    |
-| Ring        | `#0a5bd3` | `#8bbcff` | Outline of the control in keyboard use |
+| Name        | Light     | Dark      | Used for                                 |
+| ----------- | --------- | --------- | ---------------------------------------- |
+| Foreground  | `#121512` | `#f4f6f2` | Text, and the ground of what is chosen   |
+| Muted text  | `#565e58` | `#a9b1ab` | Secondary text                           |
+| Background  | `#ffffff` | `#0e100f` | The page                                 |
+| Card        | `#ffffff` | `#181b19` | Panels above the page                    |
+| Muted       | `#eff1ed` | `#262a27` | What can be pressed                      |
+| Ground      | `#eff1ed` | `#181b19` | Behind groups of rows                    |
+| Row         | `#ffffff` | `#262a27` | A row of a group                         |
+| Row pressed | `#e6e9e4` | `#343935` | The same on Windows while pointed at     |
+| Chosen      | `#ffe7a3` | `#4d3d0a` | What is chosen in a group or a bar       |
+| Border      | `#dfe3dc` | `#2f3431` | Lines between parts                      |
+| Track       | `#6b736c` | `#565e58` | What is still missing on a progress line |
+| Input       | `#7a827b` | `#737c76` | Borders of fields                        |
+| Primary     | `#ffc629` | `#ffc629` | The main button, progress and the logo   |
+| Mark        | `#121512` | `#ffc629` | A switch that is on                      |
+| Destructive | `#a3261b` | `#ff9d90` | Problems                                 |
+| Success     | `#1e6b43` | `#84d6a8` | A finished download                      |
+| Ring        | `#0a5bd3` | `#8bbcff` | Outline of the control in keyboard use   |
 
 - The colours are in `desktop/src/renderer/src/styles.css`. The ones that Windows needs for the title
   bar are also in `desktop/src/main/window/window-colours.ts`, and those of the phone in
@@ -157,7 +158,7 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 | A row is added, moved, removed  | Appears, and the others glide                          | The same                                                             |
 | News, more rows, more choices   | Unfold or appear, and the rest gives way               | The same                                                             |
 | A waiting video is dragged      | It follows the mouse, and the others glide away for it | It follows the finger, and the others glide away for it              |
-| A download or a reading goes on | The line glides, or runs without an end                | The same                                                             |
+| A download or a reading goes on | The line glides, or runs without an end                | The line glides, and a sign turns while Grabmux waits                |
 | Another video while watching    | Comes a short way from below or above                  | The pages follow the finger                                          |
 | A saved video opens and closes  | Its picture grows, and goes back                       | The same                                                             |
 | A video is started or saved     | Its picture goes to its next place                     | The same                                                             |
@@ -166,6 +167,25 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 | A panel closes by a pull        | Has none                                               | It follows the finger, and the page around it becomes lighter        |
 | A switch, a loaded picture      | The knob springs, and the picture appears              | The same                                                             |
 | A press                         | The colour changes softly                              | The colour is there at once, and goes softly                         |
+
+### Progress and waiting on the phone
+
+Since GM-465 ([line](https://m3.material.io/components/progress-indicators/specs),
+[sign](https://m3.material.io/components/loading-indicator/specs)). The parts are in `mobile/src/ui/progress/`.
+
+- A line is 4 high, and 8 on the page that is about it. What is missing has the colour Track, on which yellow has more than 3
+  to 1, so the place where the yellow ends is seen in sunlight too. Between both are 4, and a small yellow point marks the end.
+- The download that runs has a soft wave: 3 high, 40 long, and it goes on by one length in a second. It is flat below 10 %,
+  above 95 %, and whenever the download waits or stops. A recording has no end, so its whole line is yellow.
+- While nobody knows how much is done, the sign for waiting stands in the place of the number.
+- The sign is a dark shape on a yellow circle of 48. Every 650 ms it becomes the next of seven shapes, and it turns meanwhile.
+  Its spring goes a little past the new shape, as Google's does. Words beside or below it say what Grabmux waits for.
+- For the first 200 ms of a wait, the sign and its words are not seen, because most answers of the phone are there by then.
+- At most one thing on a screen moves by itself. The wave stands still below a panel, a question or another page.
+- With less motion the line is flat, and the sign stands still.
+- How far a long video was watched stands on its picture as a yellow line on a dark one.
+
+### What moves
 
 - The values are in `desktop/src/renderer/src/motion.css` and `mobile/src/ui/motion.ts`. Tests compare
   them with this table.
@@ -329,8 +349,8 @@ without a border. It follows the light or dark setting of the visitor.
   a sentence is a plain word.
 - One yellow button for the main action of a place, and none where there is no main action.
 - In the panel of a video, the save folder and the Download button stay in view at every size.
-- The progress is a yellow line that crosses the picture of the video, with the percentage as text. The
-  bar of the phone shows both on the other parts.
+- The progress is a yellow line that crosses the picture of the video, with the percentage as text. The phone also has it as
+  a line below the title, and its bar shows both on the other parts.
 - What is seldom needed is behind the three dots.
 - A video is shown in one place only: now, next or saved.
 - Each error shows one plain message, one next step, and two plain words below them: "What this means", which opens its page

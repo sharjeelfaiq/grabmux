@@ -98,7 +98,7 @@ async function open() {
   await render(<App />)
   await waitFor(() => expect(screen.getByRole('tab', { name: 'WhatsApp Status' })).toBeTruthy())
   await press('WhatsApp Status', 'tab')
-  await waitFor(() => expect(screen.queryByText('Looking for statuses...')).toBeNull())
+  await waitFor(() => expect(screen.queryByText('Looking for statuses')).toBeNull())
 }
 const names = () =>
   screen

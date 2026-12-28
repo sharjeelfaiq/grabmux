@@ -6,7 +6,8 @@ import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Choice } from '../../ui/choice'
 import { Wrap } from '../../ui/layout'
-import { ProgressBar, WaitingLine } from '../../ui/progress'
+import { ProgressBar } from '../../ui/progress/line'
+import { Waiting } from '../../ui/progress/waiting'
 import { Sheet, SheetTitle } from '../../ui/above/sheet'
 import { Alert, Status, Text } from '../../ui/text'
 import { SavedPicture } from '../../ui/picture'
@@ -81,10 +82,11 @@ function Code() {
       <SheetTitle title={CODE_TITLE} onBack={again} onClose={close} />
       <Text>1. On the PC, open Saved in Grabmux and choose Send to phone.</Text>
       <Text>2. Point the camera of this phone at the code there and open the link.</Text>
-      <WaitingLine />
-      <Text size="small" tone="muted">
-        A PC that is paired already is found without the code, as soon as sending is open there.
-      </Text>
+      <Waiting>
+        <Text size="small" tone="muted">
+          A PC that is paired already is found without the code, as soon as sending is open there.
+        </Text>
+      </Waiting>
       <Text size="small" tone="muted">
         Both devices have to be in the same home network. Guest networks often keep devices apart.
       </Text>
@@ -127,9 +129,12 @@ function Step({ state }: { state: SendState }) {
           {state.digits}
         </Text>
       )}
-      {percent !== null && <ProgressBar percent={percent} />}
-      {view.isWaiting && <WaitingLine />}
-      {text && (view.isProblem ? <Alert>{text}</Alert> : <Status>{text}</Status>)}
+      {percent !== null && <ProgressBar isLarge percent={percent} />}
+      {view.isWaiting ? (
+        <Waiting>{text && <Status>{text}</Status>}</Waiting>
+      ) : (
+        text && (view.isProblem ? <Alert>{text}</Alert> : <Status>{text}</Status>)
+      )}
       {list.map(({ title, size }, index) => (
         <Wrap key={index}>
           <Text style={{ flex: 1 }}>{title}</Text>
