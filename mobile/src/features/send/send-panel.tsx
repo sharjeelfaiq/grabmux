@@ -56,7 +56,7 @@ function Choose() {
               <SavedPicture videoId={videoId} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text isBold numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>
+              <Text isBold numberOfLines={2} size="tile">
                 {title}
               </Text>
               <Text size="small" tone="muted">
@@ -122,7 +122,7 @@ function Step({ state }: { state: SendState }) {
     >
       <SheetTitle title={title} onClose={close} />
       {state.step === 'compare' && (
-        <Text isBold style={{ fontSize: 44, lineHeight: 54, letterSpacing: 4 }}>
+        <Text isBold size="number" style={{ letterSpacing: 4 }}>
           {state.digits}
         </Text>
       )}

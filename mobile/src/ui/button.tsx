@@ -57,10 +57,10 @@ export function Button(props: ButtonProps) {
           <Released isPressed={pressed} colour={ground(true)} radius={radius} />
           <Text
             isBold
+            size={isSmall && variant !== 'plain' ? 'tile' : 'normal'}
             tone={disabled ? 'muted' : isOn ? 'onChosen' : isMain ? 'onSignal' : 'normal'}
             style={[
               { textAlign: 'center' },
-              isSmall && variant !== 'plain' && { fontSize: 15, lineHeight: 20 },
               variant === 'link' && !disabled && { textDecorationLine: 'underline' },
             ]}
           >

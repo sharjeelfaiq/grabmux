@@ -40,10 +40,7 @@ export function FirstPage() {
             gap: 12,
           }}
         >
-          <Heading
-            style={{ fontSize: 34, lineHeight: 40, letterSpacing: -0.5, maxWidth: 300 }}
-            maxFontSizeMultiplier={1.5}
-          >
+          <Heading size="start" style={{ maxWidth: 300 }} maxFontSizeMultiplier={1.5}>
             Save a video to this phone
           </Heading>
           <Text tone="muted" style={{ marginBottom: 8 }}>

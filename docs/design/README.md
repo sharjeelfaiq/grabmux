@@ -74,6 +74,23 @@ Figtree for everything, in both apps. Its letters are open and stay easy to read
 below a picture. It has the SIL Open Font License and is part of the apps, so it looks the same on
 every device.
 
+The sizes are few, so that the same thing has the same size on every page (GM-451). Weight tells what is important, as in
+[Google's scale](https://m3.material.io/styles/typography/type-scale-tokens): 400 for text, 600 for names, 700 for
+headings. The first number is the size and the second one the height of the line. Android makes all of them larger when the
+user wants that, and Windows does it with its zoom.
+
+| Name    | Windows             | Android | Used for                                            |
+| ------- | ------------------- | ------- | --------------------------------------------------- |
+| Label   | `13` as `text-xs`   | `12/16` | Words on a picture and in the bar                   |
+| Small   | `14` as `text-sm`   | `14/20` | What stands below a name                            |
+| Tile    | -                   | `15/20` | Titles below small pictures. Windows has Normal     |
+| Normal  | `15` as `text-base` | `16/22` | Text, names and buttons                             |
+| Large   | `18` as `text-lg`   | `19/25` | The title of a large picture                        |
+| Heading | `20` as `text-xl`   | `22/28` | Panels, questions and groups                        |
+| Page    | `26` as `text-2xl`  | `24/32` | The name of a page                                  |
+| Number  | `40` as `text-4xl`  | `44/54` | The percentage on Windows, and the digits of a pair |
+| Start   | `52` as `text-5xl`  | `32/40` | The first page, and on the phone the three parts    |
+
 ## Colours
 
 Grabmux follows the light or dark setting of the device. Settings can choose one of them.
@@ -85,6 +102,10 @@ Grabmux follows the light or dark setting of the device. Settings can choose one
 | Background  | `#ffffff` | `#0e100f` | The page                               |
 | Card        | `#ffffff` | `#181b19` | Panels above the page                  |
 | Muted       | `#eff1ed` | `#262a27` | What can be pressed                    |
+| Ground      | `#eff1ed` | `#181b19` | Behind groups of rows                  |
+| Row         | `#ffffff` | `#262a27` | A row of a group                       |
+| Row pressed | `#e6e9e4` | `#343935` | The same while pressed or pointed at   |
+| Chosen      | `#ffe7a3` | `#4d3d0a` | What is chosen in a group or a bar     |
 | Border      | `#dfe3dc` | `#2f3431` | Lines between parts                    |
 | Input       | `#7a827b` | `#737c76` | Borders of fields                      |
 | Primary     | `#ffc629` | `#ffc629` | The main button, progress and the logo |
@@ -99,12 +120,23 @@ Grabmux follows the light or dark setting of the device. Settings can choose one
 - Text has a contrast of at least 4.5 to 1 in both themes, and borders of fields 3 to 1. A
   test checks this.
 - Text on yellow is always `#121512`. Yellow never carries meaning alone.
+- Rows that belong together stand on Ground, as in Google's apps ([source](https://m3.material.io/styles/color/roles)). So a
+  group is seen without lines and boxes. A group never stands inside another one.
 
 ## Motion
 
 The owner asked for it on 2026-12-26 (GM-251 to GM-258). Motion helps people understand where something
-came from and where it went. It is never a game or a decoration: nothing bounces, goes past its place or
-celebrates, and what explains nothing stays still.
+came from and where it went. It is never a game or a decoration: nothing celebrates, and what explains nothing stays
+still. Since GM-451, place and shape move with Google's springs
+([source](https://m3.material.io/styles/motion/overview/specs)):
+
+| Spring | Damping | Stiffness | Goes past its place | Used for                                                                                  |
+| ------ | ------- | --------- | ------------------- | ----------------------------------------------------------------------------------------- |
+| Press  | `0.6`   | `800`     | By 9.5%             | A small part that is pressed or chosen, like the knob of a switch, in both                |
+| Page   | `0.9`   | `700`     | By 0.2%, never seen | Pages, panels and questions on Android. Windows keeps the times below, as its own apps do |
+
+Only Press may go past its place, and by less than a tenth. Pages, panels, pictures, colours and words never do. On Windows
+Press is a curve of 21 points in `motion.css`, which a test calculates again.
 
 The same action moves in the same way in both apps, and each app has the times and curves of its system:
 Microsoft's Fluent on Windows and Google's Material on Android.
@@ -132,7 +164,7 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 | Another part of the app         | Changes at once                                        | The pages follow the finger, and a press on the bar changes at once  |
 | Back by a swipe                 | Has none                                               | The page follows the finger, and the one before lies still behind it |
 | A panel closes by a pull        | Has none                                               | It follows the finger, and the page around it becomes lighter        |
-| A switch, a loaded picture      | The knob slides, and the picture appears               | The same                                                             |
+| A switch, a loaded picture      | The knob springs, and the picture appears              | The same                                                             |
 | A press                         | The colour changes softly                              | The colour is there at once, and goes softly                         |
 
 - The values are in `desktop/src/renderer/src/motion.css` and `mobile/src/ui/motion.ts`. Tests compare
@@ -200,7 +232,7 @@ touches. So it needs no permission, and whoever has switched it off in the setti
 setting of its own for it. The code is `Feeling.kt`.
 
 How far, how fast and how long a finger has to go is in `mobile/src/ui/motion.ts`. What follows the finger has no time of its
-own. After letting go it glides with the times under [Motion](#motion), without a bounce, and with less motion it is at its
+own. After letting go it glides with the times under [Motion](#motion), without going past its place, and with less motion it is at its
 end at once.
 
 ## Sound
@@ -283,8 +315,9 @@ without a border. It follows the light or dark setting of the visitor.
 - The title bar of Windows is 64 px high, and the window moves with everything in it that cannot be
   pressed. Its right end stays free for the three buttons of Windows. Below 860 px the parts are icons
   with a name for screen readers, and everything is in one column.
-- Corners: 6 px for words on a picture, 8 px for what can be pressed, 12 px for pictures, groups and the
-  main button of a panel, 20 px for panels.
+- Corners: 4 px between the rows of a group, 8 px for words on a picture, 12 px for what can be pressed, 16 px for pictures,
+  groups and the main button of a panel, 28 px for panels. These are steps of
+  [Google's scale](https://m3.material.io/styles/shape/corner-radius-scale).
 - Icons only for what everybody knows: search, settings, back, close, more, the parts in the bar and the four
   buttons on a video. They
   are Grabmux's own, in `shared/src/ui/common/icons.ts`, and each has a name for screen readers. On Windows the

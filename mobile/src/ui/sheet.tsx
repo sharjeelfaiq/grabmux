@@ -17,7 +17,7 @@ import { SwipeAway } from '../../modules/grabmux-engine/swipe-away'
 import { RADIUS, useColours } from './colours'
 import { AboveWindow, Backdrop } from './dialog'
 import { IconButton } from './icon'
-import { hasMotion, pulling, sideOf, timing } from './motion'
+import { hasMotion, pulling, sideOf, springing } from './motion'
 import { Heading } from './text'
 
 /** A picture goes over it, from edge to edge. */
@@ -170,8 +170,8 @@ function useSheetMotion(room: Room, leave: Leave, rise: SheetRise | undefined) {
   useLayoutEffect(() => room.enter({ onClose, onBack, depth }), [room, onClose, onBack, depth])
   useEffect(() => {
     if (!motion) return
-    Animated.timing(motion.translateY, { toValue: 0, ...timing('long', 'comes') }).start()
-    Animated.timing(motion.progress, { toValue: 1, ...timing('long', 'comes') }).start()
+    Animated.spring(motion.translateY, { toValue: 0, ...springing('page') }).start()
+    Animated.spring(motion.progress, { toValue: 1, ...springing('page') }).start()
   }, [motion])
   return {
     sheet,

@@ -17,7 +17,7 @@ export function PasswordForm({ onSend }: { onSend: (password: string) => void })
       }}
     >
       <label className="min-w-48 flex-1">
-        <span className="mb-1 block text-[13px] text-muted-foreground">Password of the video</span>
+        <span className="mb-1 block text-xs text-muted-foreground">Password of the video</span>
         <TextField
           type="password"
           ref={field}

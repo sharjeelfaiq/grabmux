@@ -21,7 +21,7 @@ export function SeveralLinks({ found }: { found: Links }) {
       {facts && <p role="status">{facts}</p>}
       {found.links.length > 0 ? (
         <div className="space-y-2">
-          <h2 className="text-[19px] font-semibold">{heading}</h2>
+          <h2 className="text-xl font-semibold">{heading}</h2>
           {links.length > 0 && (
             <>
               <PresetBar choices={choices} isGeneral />
@@ -53,7 +53,7 @@ export function SeveralLinks({ found }: { found: Links }) {
           )}
         </div>
       ) : (
-        <h2 className="text-[19px] font-semibold">None of these links can be used</h2>
+        <h2 className="text-xl font-semibold">None of these links can be used</h2>
       )}
       {found.refused.length > 0 && (
         <div className="space-y-2">

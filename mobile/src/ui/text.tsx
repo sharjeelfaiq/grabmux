@@ -10,10 +10,17 @@ const TONES = {
   onChosen: 'background',
 } as const satisfies Record<string, ColourName>
 
-const SIZES = {
-  small: { fontSize: 14, lineHeight: 19 },
+/** The sizes of type from docs/design. A test compares them, and no other file has a size of its own. */
+export const SIZES = {
+  label: { fontSize: 12, lineHeight: 16 },
+  small: { fontSize: 14, lineHeight: 20 },
+  tile: { fontSize: 15, lineHeight: 20 },
   normal: { fontSize: 16, lineHeight: 22 },
   large: { fontSize: 19, lineHeight: 25 },
+  heading: { fontSize: 22, lineHeight: 28 },
+  page: { fontSize: 24, lineHeight: 32 },
+  start: { fontSize: 32, lineHeight: 40, letterSpacing: -0.5 },
+  number: { fontSize: 44, lineHeight: 54 },
 }
 
 interface TextProps extends NativeProps {
@@ -40,15 +47,17 @@ export function Text({ tone = 'normal', size = 'normal', isBold, style, ...props
   )
 }
 
-export function Heading({ tone = 'normal', style, ...props }: Omit<TextProps, 'size' | 'isBold'>) {
+export function Heading({
+  tone = 'normal',
+  size = 'heading',
+  style,
+  ...props
+}: Omit<TextProps, 'isBold'>) {
   const colours = useColours()
   return (
     <NativeText
       accessibilityRole="header"
-      style={[
-        { fontSize: 22, lineHeight: 28, fontFamily: 'Figtree-Bold', color: colours[TONES[tone]] },
-        style,
-      ]}
+      style={[SIZES[size], { fontFamily: 'Figtree-Bold', color: colours[TONES[tone]] }, style]}
       {...props}
     />
   )

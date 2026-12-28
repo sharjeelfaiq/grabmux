@@ -35,7 +35,7 @@ export function NextRow({ row }: { row: VideoRow }) {
         style={{ width: 112, borderRadius: RADIUS.medium, opacity }}
       />
       <View style={{ flex: 1, minHeight: 63, justifyContent: 'center' }}>
-        <Text isBold numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>
+        <Text isBold numberOfLines={2} size="tile">
           {title}
         </Text>
         {state === 'failed' ? (

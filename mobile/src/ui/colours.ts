@@ -8,6 +8,10 @@ export const COLOURS = {
   muted: ['#eff1ed', '#262a27'],
   'muted-hover': ['#e2e5df', '#343935'],
   'muted-foreground': ['#565e58', '#a9b1ab'],
+  ground: ['#eff1ed', '#181b19'],
+  row: ['#ffffff', '#262a27'],
+  'row-hover': ['#e6e9e4', '#343935'],
+  chosen: ['#ffe7a3', '#4d3d0a'],
   border: ['#dfe3dc', '#2f3431'],
   input: ['#7a827b', '#737c76'],
   primary: ['#ffc629', '#ffc629'],
@@ -31,8 +35,8 @@ const DARK = pick(1)
 /** Follows the phone, or the choice in Settings, which the backend applies. */
 export const useColours = (): Colours => (useColorScheme() === 'dark' ? DARK : LIGHT)
 
-/** Words on pictures, what can be pressed, pictures and groups, and what lies above the page. */
-export const RADIUS = { small: 6, medium: 8, large: 12, sheet: 20 } as const
+/** Between rows, words on pictures, what can be pressed, pictures and groups, and what lies above the page. */
+export const RADIUS = { inner: 4, small: 8, medium: 12, large: 16, sheet: 28 } as const
 
 /** The ground of words on a picture, and what darkens the page below a sheet. */
 export const TAG = 'rgba(10, 12, 11, 0.86)'

@@ -17,7 +17,7 @@ export function Switch({ label, isOn, onChange }: SwitchProps) {
       />
       <span
         aria-hidden
-        className="pointer-events-none absolute top-1 left-1 size-5 rounded-full bg-tag-foreground transition-[translate,background-color] duration-(--motion-short) ease-moves peer-checked:translate-x-4.5 peer-checked:bg-mark-foreground"
+        className="pointer-events-none absolute top-1 left-1 size-5 rounded-full bg-tag-foreground transition-[translate,background-color] duration-[var(--motion-press),var(--motion-short)] ease-press peer-checked:translate-x-4.5 peer-checked:bg-mark-foreground"
       />
     </span>
   )

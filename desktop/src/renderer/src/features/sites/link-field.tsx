@@ -56,7 +56,7 @@ export function LinkField({ isLarge }: { isLarge?: boolean }) {
       <div
         className={cn(
           'flex items-center rounded-lg bg-muted focus-within:outline-2 focus-within:outline-mark has-aria-invalid:outline-2 has-aria-invalid:outline-destructive',
-          isLarge ? 'h-14 text-[17px]' : 'h-11',
+          isLarge ? 'h-14 text-lg' : 'h-11',
         )}
       >
         <input

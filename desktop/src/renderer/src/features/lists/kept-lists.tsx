@@ -58,7 +58,7 @@ function KeptRow({ row }: { row: Row }) {
   return (
     <li className="space-y-1 py-3">
       <div className="text-sm">
-        <p className="line-clamp-2 text-[15px] font-semibold wrap-anywhere">{name}</p>
+        <p className="line-clamp-2 text-base font-semibold wrap-anywhere">{name}</p>
         <p className="text-muted-foreground wrap-anywhere">{facts}</p>
         <p className={isProblem ? 'text-destructive' : 'text-muted-foreground'}>{status}</p>
         {following && !isLooking && <p>{following}</p>}

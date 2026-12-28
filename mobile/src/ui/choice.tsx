@@ -14,7 +14,7 @@ export function Mark({ isChosen, isRound }: { isChosen: boolean; isRound: boolea
         width: 24,
         height: 24,
         borderWidth: isChosen ? 0 : 2,
-        borderRadius: isRound ? 12 : RADIUS.small,
+        borderRadius: isRound ? 12 : RADIUS.inner,
         borderColor: colours.input,
         backgroundColor: isChosen ? colours.mark : undefined,
         alignItems: 'center',

@@ -299,11 +299,7 @@ function Around({ shape, title, facts, picture, menu, isChoosing, children }: Ar
         }}
       >
         <View style={{ flex: 1, minHeight: shape === 'tile' ? WORDS * fontScale : 0 }}>
-          <Text
-            isBold
-            numberOfLines={2}
-            style={isLarge ? { fontSize: 19, lineHeight: 25 } : { fontSize: 15, lineHeight: 20 }}
-          >
+          <Text isBold numberOfLines={2} size={isLarge ? 'large' : 'tile'}>
             {title}
           </Text>
           {facts && (

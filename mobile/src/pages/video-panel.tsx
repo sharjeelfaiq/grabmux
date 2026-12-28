@@ -243,9 +243,7 @@ function VideoHead({ video }: { video: Video }) {
   const isLow = height < 500
   const about = (
     <View style={{ flexShrink: 1, flexGrow: 1 }}>
-      <Heading style={{ fontSize: 22, lineHeight: 28 }} numberOfLines={3}>
-        {title}
-      </Heading>
+      <Heading numberOfLines={3}>{title}</Heading>
       <Text size="small" tone="muted">
         {videoFacts(video)}
       </Text>

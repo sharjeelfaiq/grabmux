@@ -48,7 +48,7 @@ export function NextGroup({ row, queue }: NextGroupProps) {
           style={{ width: 112, borderRadius: RADIUS.medium, opacity }}
         />
         <View style={{ flex: 1 }}>
-          <Text isBold numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>
+          <Text isBold numberOfLines={2} size="tile">
             {name}
           </Text>
           <Text size="small" tone="muted">

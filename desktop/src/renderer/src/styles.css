@@ -16,6 +16,11 @@
   --color-muted: light-dark(#eff1ed, #262a27);
   --color-muted-hover: light-dark(#e2e5df, #343935);
   --color-muted-foreground: light-dark(#565e58, #a9b1ab);
+  /* The ground of a page or a panel with groups, a row of a group on it, and what is chosen there. */
+  --color-ground: light-dark(#eff1ed, #181b19);
+  --color-row: light-dark(#ffffff, #262a27);
+  --color-row-hover: light-dark(#e6e9e4, #343935);
+  --color-chosen: light-dark(#ffe7a3, #4d3d0a);
   --color-border: light-dark(#dfe3dc, #2f3431);
   --color-input: light-dark(#7a827b, #737c76);
   --color-primary: #ffc629;
@@ -36,12 +41,29 @@
 
   --font-sans: 'Figtree Variable', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
 
-  /* Words on pictures, what can be pressed, pictures and groups, and what lies above the page. */
+  /* The sizes of type from docs/design, under names that Tailwind knows. */
+  --text-*: initial;
+  --text-xs: 13px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 15px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+  --text-xl--line-height: 25px;
+  --text-2xl: 26px;
+  --text-2xl--line-height: 33px;
+  --text-4xl: 40px;
+  --text-4xl--line-height: 44px;
+  --text-5xl: 52px;
+  --text-5xl--line-height: 56px;
+
+  /* Between rows, words on pictures, what can be pressed, pictures and groups, and what lies above the page. */
   --radius-*: initial;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 20px;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 28px;
 }
 
 @layer base {
@@ -63,7 +85,7 @@
     height: 100%;
   }
   body {
-    @apply bg-background font-sans text-[15px] leading-normal text-foreground;
+    @apply bg-background font-sans text-base leading-normal text-foreground;
   }
   button:not(:disabled) {
     cursor: pointer;

@@ -218,9 +218,7 @@ const About = ({ title, menu, children }: AboutProps) => (
   <div className="group mt-2 flex items-start gap-1" inert={useIsChoosing()}>
     {/* With room for two lines of the title, so that all pictures stand in straight rows. */}
     <div className="min-h-15 min-w-0 flex-1 text-sm">
-      <p className="about line-clamp-2 text-[15px] leading-5 font-semibold wrap-anywhere">
-        {title}
-      </p>
+      <p className="about line-clamp-2 text-base leading-5 font-semibold wrap-anywhere">{title}</p>
       {children}
     </div>
     <div className="-mt-1.5 -mr-2 group-inert:invisible">{menu}</div>

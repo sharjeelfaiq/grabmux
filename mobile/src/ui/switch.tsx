@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Animated, Pressable, View } from 'react-native'
 import { useColours } from './colours'
-import { hasMotion, timing } from './motion'
+import { hasMotion, springing } from './motion'
 
 const TRACK = { width: 46, height: 28, borderRadius: 14 } as const
 const KNOB = {
@@ -28,7 +28,7 @@ export function Switch({ label, isOn, onChange }: SwitchProps) {
   const [on] = useState(() => new Animated.Value(Number(isOn)))
   useEffect(() => {
     const toValue = Number(isOn)
-    if (hasMotion()) Animated.timing(on, { ...timing('short', 'moves'), toValue }).start()
+    if (hasMotion()) Animated.spring(on, { ...springing('press'), toValue }).start()
     else on.setValue(toValue)
   }, [on, isOn])
   const slides = {

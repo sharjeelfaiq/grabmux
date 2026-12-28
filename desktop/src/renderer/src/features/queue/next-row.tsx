@@ -26,7 +26,7 @@ export function NextRow({ row, place }: { row: VideoRow; place: RowPlace }) {
       {/* A video from a list has its title and its picture only after it was read. */}
       <SavedPicture isRow key={title} videoId={videoId} className="w-28 shrink-0 rounded-md" />
       <div className="min-w-0 flex-1 text-sm">
-        <p className="line-clamp-2 text-[15px] leading-5 font-semibold wrap-anywhere">{title}</p>
+        <p className="line-clamp-2 text-base leading-5 font-semibold wrap-anywhere">{title}</p>
         <p className="text-muted-foreground">
           {nameWithSubtitles(quality, subtitles !== undefined)}
           {state === 'done' ? ', saved and checked' : isNext && ', next'}
