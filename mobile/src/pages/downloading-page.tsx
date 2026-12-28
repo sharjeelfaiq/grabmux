@@ -7,8 +7,10 @@ import { NextList, QueueNotices } from '../features/queue/next-list'
 import { DownloadingNow } from '../features/downloads/now'
 import { OtherLists } from '../features/lists/other-lists'
 import { DragPage } from '../features/saved/list-page'
+import { paste } from '../features/app/place-store'
 import { PartTitle } from '../features/app/top-bar'
-import { Stack } from '../ui/layout'
+import { Button } from '../ui/button'
+import { Notice, Stack } from '../ui/layout'
 import { Text } from '../ui/text'
 import { useScrollPlace } from './scroll-place'
 
@@ -32,7 +34,9 @@ export function DownloadingPage({ queue }: { queue: QueueState | null }) {
               {queue && <QueueNotices queue={queue} />}
               {queue && <NextList queue={queue} />}
               {isQuiet && (
-                <Text tone="muted">Nothing is being saved. Copy a link and press Paste.</Text>
+                <Notice action={<Button onPress={() => void paste()}>Paste a link</Button>}>
+                  <Text>What is being saved, and what waits, will be here.</Text>
+                </Notice>
               )}
               <OtherLists />
             </Stack>

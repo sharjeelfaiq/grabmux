@@ -953,7 +953,30 @@ if (is('statuses')) {
 }
 if (is('text')) showText({ title: 'Log', text: 'Grabmux 1.0.0\nyt-dlp 2026.12.12\n\nReady.' })
 
-AppRegistry.registerComponent('app', () => App)
+/** The pages that stand in for the whole app: "alone-crash", "alone-damaged" and "alone-start". */
+async function alonePage() {
+  if (is('alone-start')) {
+    const { StartProblem } = await import('../../src/features/app/start-problem')
+    return () => <StartProblem reason="SQLITE_CANTOPEN: unable to open database file" />
+  }
+  if (is('alone-damaged')) {
+    const { DamagedStart } = await import('../../src/features/problems/damaged-start')
+    const copy = is('none') ? undefined : { file: '', madeAt: Date.now() - 3 * day, videos: 212 }
+    return () => <DamagedStart copy={copy} begin={() => App} />
+  }
+  if (!is('alone-crash')) return null
+  const { CrashGate } = await import('../../src/features/problems/crash-page')
+  const Broken = (): never => {
+    throw new Error('Made up')
+  }
+  return () => (
+    <CrashGate>
+      <Broken />
+    </CrashGate>
+  )
+}
+const Alone = await alonePage()
+AppRegistry.registerComponent('app', () => Alone ?? App)
 AppRegistry.runApplication('app', {
   rootTag: document.getElementById('root'),
   initialProps: {},

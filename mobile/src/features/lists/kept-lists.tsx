@@ -4,7 +4,7 @@ import { useKeptStore } from '@shared/ui/lists/kept-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
-import { Stack, Wrap } from '../../ui/layout'
+import { Notice, Stack, Wrap } from '../../ui/layout'
 import { Entry } from '../../ui/rows/entry'
 import { Alert, Status, Text } from '../../ui/text'
 import { paste } from '../app/place-store'
@@ -19,12 +19,9 @@ export function KeptLists() {
   const { looking, failure, problem, look, lookOn, stop } = useKeptStore()
   if (rows.length === 0) {
     return (
-      <Stack>
-        <Text tone="muted">{FOLLOWING_EMPTY}</Text>
-        <Wrap>
-          <Button onPress={() => void paste()}>Paste a link</Button>
-        </Wrap>
-      </Stack>
+      <Notice action={<Button onPress={() => void paste()}>Paste a link</Button>}>
+        <Text>{FOLLOWING_EMPTY}</Text>
+      </Notice>
     )
   }
   const goOn = () => void lookOn()

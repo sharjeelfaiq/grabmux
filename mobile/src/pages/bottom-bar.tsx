@@ -1,3 +1,4 @@
+import { useAppStore } from '@shared/ui/app/app-store'
 import { STATUS_NAME } from '@shared/facts/statuses/status'
 import type { IconName } from '@shared/ui/common/icons'
 import { amountText, percentOf } from '@shared/ui/downloads/progress-text'
@@ -323,8 +324,10 @@ function DownloadingTab({ isOn, isOpen, onLayout }: PartProps) {
   )
 }
 
+/** Yellow, because it begins everything. Until the user has read what they agree to, that is the yellow button. */
 function PasteButton({ isNarrow }: { isNarrow: boolean }) {
   const colours = useColours()
+  const isMain = useAppStore(({ settings }) => settings?.noticeRead !== false)
   return (
     <Pressable
       accessibilityRole="button"
@@ -335,7 +338,7 @@ function PasteButton({ isNarrow }: { isNarrow: boolean }) {
       style={{ minHeight: HEIGHT }}
     >
       <Ground
-        ground="signal"
+        ground={isMain ? 'signal' : 'page'}
         radius={RADIUS.large}
         pressedRadius={RADIUS.medium}
         style={{
@@ -347,12 +350,17 @@ function PasteButton({ isNarrow }: { isNarrow: boolean }) {
           alignItems: 'center',
           justifyContent: 'center',
           gap: 6,
-          backgroundColor: colours.primary,
+          backgroundColor: isMain ? colours.primary : colours.ground,
           ...ABOVE,
         }}
       >
-        <Icon name="paste" colour="primary-foreground" />
-        <Text isBold tone="onSignal" numberOfLines={1} maxFontSizeMultiplier={useLargest()}>
+        <Icon name="paste" colour={isMain ? 'primary-foreground' : 'foreground'} />
+        <Text
+          isBold
+          tone={isMain ? 'onSignal' : 'normal'}
+          numberOfLines={1}
+          maxFontSizeMultiplier={useLargest()}
+        >
           {BAR_WORDS.paste}
         </Text>
       </Ground>

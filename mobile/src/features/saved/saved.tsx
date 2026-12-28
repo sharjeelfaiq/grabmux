@@ -9,6 +9,7 @@ import { memo, useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Dialog } from '../../ui/above/dialog'
+import { Notice } from '../../ui/layout'
 import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { Alert, Text } from '../../ui/text'
 import { Connected } from '../../ui/connected'
@@ -26,7 +27,7 @@ const EDGE = 20 - GAP / 2
 const WIDE = 600
 
 /** Every saved video with its picture, and the downloads that failed for good. */
-export function Saved() {
+export function Saved({ onPaste }: { onPaste: () => void }) {
   const { problem, show } = useHistoryStore()
   const { entries, search, nothing, filter, filters, total, isEmpty, emptyCollection } =
     useHistoryList()
@@ -67,17 +68,26 @@ export function Saved() {
       )}
       {problem && !isChoosing && <Alert style={{ paddingHorizontal: 20 }}>{problem}</Alert>}
       {entries.length === 0 && (
-        <Text tone="muted" style={{ paddingHorizontal: 20 }}>
-          {isEmpty ? 'Your videos will be here once they are saved.' : nothing}
-        </Text>
-      )}
-      {emptyCollection !== null && (
-        <Button
-          style={{ alignSelf: 'flex-start', marginLeft: 20 }}
-          onPress={() => useCollectionStore.getState().showOne(emptyCollection)}
-        >
-          Add videos
-        </Button>
+        <View style={{ width: '100%', maxWidth: 640, paddingHorizontal: 20 }}>
+          <Notice
+            action={
+              isEmpty ? (
+                <>
+                  <Button onPress={onPaste}>Paste a link</Button>
+                  <Button onPress={() => useSendStore.getState().show()}>{sendName()}</Button>
+                </>
+              ) : (
+                emptyCollection !== null && (
+                  <Button onPress={() => useCollectionStore.getState().showOne(emptyCollection)}>
+                    Add videos
+                  </Button>
+                )
+              )
+            }
+          >
+            <Text>{isEmpty ? 'Your videos will be here once they are saved.' : nothing}</Text>
+          </Notice>
+        </View>
       )}
       {entries.length > 0 && (
         <LongList
@@ -97,15 +107,6 @@ export function Saved() {
             <Tile entry={entry} isLarge={index === 0 && hasLead} onHold={hold} />
           )}
         />
-      )}
-      {isEmpty && (
-        <Button
-          variant="plain"
-          style={{ alignSelf: 'flex-start', marginLeft: 12 }}
-          onPress={() => useSendStore.getState().show()}
-        >
-          {sendName()}
-        </Button>
       )}
       <DeleteDialog />
       <RenameDialog />
