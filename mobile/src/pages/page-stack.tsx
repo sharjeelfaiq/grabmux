@@ -14,7 +14,7 @@ import type { ShownText } from '../features/app/text-store'
 import { RunningNow } from '../features/app/top-bar'
 import { ListenLine } from '../features/listen/listening'
 import { useColours } from '../ui/colours'
-import { CURVES, hasMotion, PULL, TIMES } from '../ui/motion'
+import { pulling } from '../ui/motion'
 import { IsCovered, MovingPage, useWay, WayContext } from '../ui/moving-page'
 import { AboutPage } from './about-page'
 import { BarParts } from './bar-parts'
@@ -65,9 +65,7 @@ export function PageStack({ path, text }: PageStackProps) {
       testID="pages"
       style={{ flex: 1 }}
       isOn={names.length > 1}
-      glideMs={hasMotion() ? TIMES.short : 0}
-      curve={CURVES.comes}
-      {...PULL}
+      {...pulling()}
       onAway={() => swipeBack(names.at(-2)!)}
     >
       {names.map((name, index) => {

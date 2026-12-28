@@ -57,6 +57,8 @@ class GrabmuxEngineModule : Module() {
     View(SwipeAway::class) {
       Events("onAway")
       Prop("isOn") { view: SwipeAway, isOn: Boolean -> view.isOn = isOn }
+      Prop("isDown") { view: SwipeAway, isDown: Boolean -> view.isDown = isDown }
+      Prop("round") { view: SwipeAway, round: Int -> view.setRound(round) }
       Prop("glideMs") { view: SwipeAway, ms: Int -> view.glideMs = ms }
       Prop("curve") { view: SwipeAway, points: List<Float> -> view.setCurve(points) }
       Prop("far") { view: SwipeAway, far: Float -> view.far = far }
