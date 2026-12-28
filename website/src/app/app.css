@@ -23,9 +23,12 @@
   }
   html {
     scroll-padding-top: 24px;
+    /* What the keyboard reaches is moved out from under the question about visits. */
+    scroll-padding-bottom: calc(var(--asked, 0px) + 8px);
     -webkit-text-size-adjust: 100%;
   }
   body {
+    padding-bottom: var(--asked, 0px);
     @apply bg-background font-sans text-[17px] leading-[1.55] text-foreground;
   }
   h1,

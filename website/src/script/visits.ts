@@ -21,6 +21,11 @@ const HALF_A_YEAR = 180 * 24 * 60 * 60
 
 let isCounting = false
 let question: HTMLElement | null = null
+/** The pages leave this much free at the bottom, see app.css and home.css. */
+const height = new ResizeObserver(([entry]) => {
+  const { style } = document.documentElement
+  style.setProperty('--asked', `${entry!.borderBoxSize[0]!.blockSize}px`)
+})
 
 /** Google's script wants the arguments object itself, and does not understand a list. */
 function tell(...facts: unknown[]): void
@@ -90,24 +95,26 @@ const TEXTS = {
 }
 
 function close() {
+  height.disconnect()
   question?.remove()
   question = null
-  document.documentElement.style.scrollPaddingBottom = ''
+  document.documentElement.style.removeProperty('--asked')
 }
 
-/** At the bottom of the window, and at the end of the page below everything. So it covers nothing for good. */
+/** At the bottom of the window. The page ends above it, so it covers nothing for good. */
 function ask(before: Answer | null, isRefused: boolean, whenDone?: () => void) {
   close()
   question = document.createElement('section')
   question.setAttribute('aria-label', 'Counting visits')
-  question.className = 'sticky bottom-0 z-10 border-t border-border bg-background print:hidden'
+  question.className =
+    'fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background print:hidden'
   const buttons: [string, Answer | null][] = isRefused
     ? [['Close', null]]
     : [
         ['Allow', 'yes'],
         ['No thanks', 'no'],
       ]
-  question.innerHTML = `<div class="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-10 gap-y-3 px-5 py-4 text-[15px] leading-snug">
+  question.innerHTML = `<div class="wide flex flex-wrap items-center justify-between gap-x-10 gap-y-3 py-4 text-[15px] leading-snug">
     <p class="max-w-[72ch] flex-[1_1_18rem]">${isRefused ? TEXTS.refused : TEXTS.question}</p>
     <div class="flex gap-2">${buttons.map(([name]) => `<button type="button" class="${BUTTON}">${name}</button>`).join('')}</div>
   </div>`
@@ -128,8 +135,7 @@ function ask(before: Answer | null, isRefused: boolean, whenDone?: () => void) {
     }),
   )
   document.body.append(question)
-  // What the keyboard reaches is moved out from under it.
-  document.documentElement.style.scrollPaddingBottom = `${question.offsetHeight + 8}px`
+  height.observe(question)
   if (whenDone) question.querySelector('button')!.focus()
 }
 

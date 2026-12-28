@@ -171,7 +171,7 @@
       width: auto;
       box-shadow: 0 120px 0 var(--color-background);
       min-height: 36svh;
-      padding: 22px var(--side) 28px;
+      padding: 22px var(--side) calc(28px + var(--asked, 0px));
       align-items: flex-start;
       background: var(--color-background);
     }
