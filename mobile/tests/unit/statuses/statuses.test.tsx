@@ -224,6 +224,34 @@ it('saves those with a tick unchanged, marks them, and keeps no link and no pers
   await act(async () => void goBack())
 })
 
+it('leaves room below the last row for the line with the ticks, and never takes it away while it is open', async () => {
+  whatsapp.folders.set('com.whatsapp', FOLDER)
+  await open()
+  const lines = (height: number) =>
+    fireEvent(screen.getByTestId('lines-above-bar'), 'layout', {
+      nativeEvent: { layout: { height } },
+    })
+  const room = () => {
+    let view = screen.getByText(/only text or a voice message/)
+    while (!view.props['contentContainerStyle']) view = view.parent!
+    return (view.props['contentContainerStyle'] as { paddingBottom: number }).paddingBottom
+  }
+  await lines(0)
+  const usual = room()
+  await press(/^Choose: Photo/, 'checkbox')
+  await lines(64)
+  expect(room()).toBe(usual + 64 + 8)
+  // The player for sound is open too, and the letters are large.
+  await lines(180)
+  expect(room()).toBe(usual + 180 + 8)
+  await press(/^Choose: Photo/, 'checkbox')
+  await lines(0)
+  expect(room()).toBe(usual + 180 + 8)
+  await press('Saved', 'tab')
+  await press('WhatsApp Status', 'tab')
+  await waitFor(() => expect(room()).toBe(usual))
+})
+
 it('never overwrites a file, also when the same status is saved again', async () => {
   whatsapp.folders.set('com.whatsapp', FOLDER)
   mkdirSync(SAVED, { recursive: true })

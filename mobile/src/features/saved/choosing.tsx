@@ -6,7 +6,6 @@ import {
   useIsChoosing,
   useIsChosen,
 } from '@shared/ui/saved/choice-store'
-import { create } from 'zustand'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { useSendStore } from '@shared/ui/send/send-store'
 import { sendName } from '@shared/ui/send/send-view'
@@ -71,13 +70,6 @@ export function ChosenMark({ id }: { id: string }) {
 
 const REMOVE = 'Remove from list'
 
-/** The dark line lies above the page, which leaves this much more room at its end. */
-const useHeight = create(() => 0)
-export const useChoiceRoom = (): number => {
-  const height = useHeight()
-  return useIsChoosing() ? height + 8 : 0
-}
-
 /** How many are chosen, how large they are, and what can be done with all of them. */
 export function ChoiceBar() {
   const choice = useChoice()
@@ -91,10 +83,7 @@ export function ChoiceBar() {
   }
   return (
     <DarkLine>
-      <View
-        onLayout={({ nativeEvent }) => useHeight.setState(nativeEvent.layout.height, true)}
-        style={{ flex: 1 }}
-      >
+      <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ flex: 1, paddingVertical: 6 }}>
             <Text isBold tone="onChosen">
