@@ -1,10 +1,11 @@
 import { STEP_SECONDS, useListenStore } from '@shared/ui/listen/listen-store'
 import type { useListening } from '@shared/ui/listen/listen-view'
-import { useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { PLAY_SIGN, RADIUS, useColours } from '../../ui/colours'
 import { Icon, IconButton } from '../../ui/icon'
 import { Ground, Pressable } from '../../ui/pressable'
+import { useRoom } from '../../ui/room'
 
 /** With less room for each letter, the two steps stand below the others. */
 const NARROW = 300
@@ -12,7 +13,7 @@ const NARROW = 300
 /** Playing and going on, in the large view of the player. */
 export function PlayButtons({ heard }: { heard: NonNullable<ReturnType<typeof useListening>> }) {
   const { at, show, step } = useListenStore()
-  const { width, fontScale } = useWindowDimensions()
+  const { width, fontScale } = useRoom()
   const isTight = width / fontScale < NARROW
   const back = (
     <Step label={`Back ${STEP_SECONDS} seconds`} onPress={() => step(-STEP_SECONDS)}>

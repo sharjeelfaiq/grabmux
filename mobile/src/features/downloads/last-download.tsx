@@ -28,12 +28,21 @@ import { share } from '../saved/share'
 import { MENU, PictureRow } from '../../ui/rows/picture-row'
 import { useTravelPlace } from './travelling-picture'
 
+/** Whether there is something to say about it. */
+export const useHasLast = (): boolean =>
+  useDownloadStore(
+    ({ download }) =>
+      download.status === 'finished' ||
+      download.status === 'failed' ||
+      (download.status === 'idle' && !!download.note),
+  )
+
 /** How the download ended that the user started, until it is closed or the next one starts. */
 export function LastDownload() {
   const { download, goBack, close } = useDownloadStore()
   if (download.status === 'finished') return <Finished download={download} />
   if (download.status === 'failed') return <Failed download={download} />
-  if (download.status !== 'idle' || !download.note) return null
+  if (download.status !== 'idle') return null
   return (
     <Notice
       action={

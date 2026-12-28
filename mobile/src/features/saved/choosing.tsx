@@ -17,6 +17,7 @@ import { DarkButton, DarkLine } from '../../ui/above/dark-line'
 import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { FILL } from '../../ui/picture'
 import { Pressable } from '../../ui/pressable'
+import { useRoom, useWindowShape } from '../../ui/room'
 import { Alert, Text } from '../../ui/text'
 import { share } from './share'
 
@@ -80,6 +81,10 @@ const REMOVE = 'Remove from list'
 /** How many are chosen, how large they are, and what can be done with all of them. */
 export function ChoiceBar() {
   const choice = useChoice()
+  // On its side, a phone has no height for a second one.
+  const { isLow } = useWindowShape()
+  const { fontScale } = useRoom()
+  const isOneLine = isLow && fontScale <= 1.3
   if (!choice) return null
   const { text, note, problem, saved, there, ids, askToDelete, removeAll, all, end } = choice
   const shareAll = () => {
@@ -88,57 +93,71 @@ export function ChoiceBar() {
     )
     void share(...files).then((problem) => useHistoryStore.setState({ problem }))
   }
+  const words = (
+    <View style={{ flex: 1, paddingVertical: 6 }}>
+      <Text isBold tone="onChosen">
+        {text}
+      </Text>
+      {note && (
+        <Text size="small" tone="onChosen">
+          {note}
+        </Text>
+      )}
+      {problem && <Alert tone="onChosen">{problem}</Alert>}
+    </View>
+  )
+  const ends = (
+    <>
+      {all && (
+        <DarkButton accessibilityLabel={CHOOSE_ALL} onPress={all}>
+          All
+        </DarkButton>
+      )}
+      <DarkButton onPress={end}>Cancel</DarkButton>
+    </>
+  )
+  const deeds = (
+    <>
+      {there.length > 0 && (
+        <>
+          <DarkButton onPress={shareAll}>Share</DarkButton>
+          <DarkButton onPress={askToDelete}>Delete files</DarkButton>
+        </>
+      )}
+      {saved.length === 0 ? (
+        <DarkButton onPress={removeAll}>{REMOVE}</DarkButton>
+      ) : (
+        <MoreMenu title={text} colour="background">
+          <MenuGroup name="Open and share">
+            {there.length > 0 && (
+              <MenuButton onPress={() => useSendStore.getState().show(ids)}>
+                {sendName()}
+              </MenuButton>
+            )}
+          </MenuGroup>
+          <MenuGroup name="Change">
+            <MenuButton onPress={() => useCollectionStore.getState().showFor(saved)}>
+              {COLLECTIONS}
+            </MenuButton>
+          </MenuGroup>
+          <MenuGroup name="Remove">
+            <MenuButton onPress={removeAll}>{REMOVE}</MenuButton>
+          </MenuGroup>
+        </MoreMenu>
+      )}
+    </>
+  )
   return (
     <DarkLine>
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ flex: 1, paddingVertical: 6 }}>
-            <Text isBold tone="onChosen">
-              {text}
-            </Text>
-            {note && (
-              <Text size="small" tone="onChosen">
-                {note}
-              </Text>
-            )}
-            {problem && <Alert tone="onChosen">{problem}</Alert>}
-          </View>
-          {all && (
-            <DarkButton accessibilityLabel={CHOOSE_ALL} onPress={all}>
-              All
-            </DarkButton>
-          )}
-          <DarkButton onPress={end}>Cancel</DarkButton>
+          {words}
+          {isOneLine && deeds}
+          {ends}
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginLeft: -12 }}>
-          {there.length > 0 && (
-            <>
-              <DarkButton onPress={shareAll}>Share</DarkButton>
-              <DarkButton onPress={askToDelete}>Delete files</DarkButton>
-            </>
-          )}
-          {saved.length === 0 ? (
-            <DarkButton onPress={removeAll}>{REMOVE}</DarkButton>
-          ) : (
-            <MoreMenu title={text} colour="background">
-              <MenuGroup name="Open and share">
-                {there.length > 0 && (
-                  <MenuButton onPress={() => useSendStore.getState().show(ids)}>
-                    {sendName()}
-                  </MenuButton>
-                )}
-              </MenuGroup>
-              <MenuGroup name="Change">
-                <MenuButton onPress={() => useCollectionStore.getState().showFor(saved)}>
-                  {COLLECTIONS}
-                </MenuButton>
-              </MenuGroup>
-              <MenuGroup name="Remove">
-                <MenuButton onPress={removeAll}>{REMOVE}</MenuButton>
-              </MenuGroup>
-            </MoreMenu>
-          )}
-        </View>
+        {!isOneLine && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginLeft: -12 }}>{deeds}</View>
+        )}
       </View>
     </DarkLine>
   )

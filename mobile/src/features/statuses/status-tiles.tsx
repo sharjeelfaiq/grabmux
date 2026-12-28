@@ -1,6 +1,6 @@
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { useEffect, useState } from 'react'
-import { useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 import engine, { type StatusFile } from '../../../modules/grabmux-engine'
 import { LongList } from '../saved/long-list'
 import { openStatus, statusName } from './open-status'
@@ -10,6 +10,7 @@ import { useColours } from '../../ui/colours'
 import { SoftPicture } from '../../ui/soft-picture'
 import { FILL, Frame, Tag } from '../../ui/picture'
 import { Pressable } from '../../ui/pressable'
+import { useRoom } from '../../ui/room'
 
 /** Only a thin line stands between the pictures. */
 const GAP = 3
@@ -19,7 +20,7 @@ export function StatusTiles() {
   const status = useStatusStore()
   const { found, ticked, tick } = status
   const saved = useHistoryStore((state) => state.items)
-  const { width } = useWindowDimensions()
+  const { width } = useRoom()
   const columns = Math.max(3, Math.floor(width / 150))
   const wanted = wantedStatuses(status)
   if (found?.state !== 'found') return null

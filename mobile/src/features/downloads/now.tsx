@@ -21,7 +21,7 @@ import {
   type RunningCard,
 } from '@shared/ui/downloads/running-now'
 import { use, useState } from 'react'
-import { Animated, useWindowDimensions, View } from 'react-native'
+import { Animated, View } from 'react-native'
 import { Button } from '../../ui/button'
 import { RADIUS, TAG, useColours } from '../../ui/colours'
 import { Wrap } from '../../ui/layout'
@@ -35,6 +35,7 @@ import { FILL, Frame, LargeImage, Tag, useLargePicture, useSavedPicture } from '
 import { DiscardDialog, StopDialog } from './stop-dialog'
 import { useIsTight } from '../../ui/letters'
 import { useTravelPlace } from './travelling-picture'
+import { useRoom, useWindowShape } from '../../ui/room'
 
 /** The video that is being saved now, whether from the queue or not. */
 export function DownloadingNow() {
@@ -97,11 +98,18 @@ function Running(props: RunningCard) {
   const Asking = onFinish ? DiscardDialog : StopDialog
   const [isAsking, setIsAsking] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
-  const isTight = useIsTight(56 + AMOUNT * useWindowDimensions().fontScale)
+  const isTight = useIsTight(56 + AMOUNT * useRoom().fontScale)
+  const { isLow } = useWindowShape()
   return (
-    <View>
+    <View style={isLow && { flexDirection: 'row' }}>
       <SavingPicture {...props} />
-      <View style={{ paddingHorizontal: 20, paddingTop: 14, gap: 4 }}>
+      <View
+        style={{
+          ...{ paddingHorizontal: 20, paddingTop: isLow ? 0 : 14, gap: 4 },
+          // On a phone on its side everything is beside the picture.
+          ...(isLow && { flex: 1 }),
+        }}
+      >
         <View style={{ flexDirection: isTight ? 'column-reverse' : 'row', columnGap: 16 }}>
           <View style={!isTight && { flex: 1 }}>
             <Text isBold size="large" numberOfLines={2}>
@@ -231,18 +239,23 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
   const [width, setWidth] = useState(0)
   /** Large words would cover the whole picture. */
   const isTight = useIsTight(48, 210)
-  // A phone on its side would show nothing but the picture.
-  const window = useWindowDimensions()
-  const maxWidth = Math.max(260, window.height * 0.8)
+  const { width: page, height } = useRoom()
+  const { isLow, hasRail } = useWindowShape()
+  // A low window would show nothing but the picture.
+  const maxWidth = Math.max(260, height * 0.8)
   // From one edge of a usual phone to the other.
-  const isWide = window.width > maxWidth || window.width > 640
+  const isWide = isLow || hasRail || page > maxWidth
   const percent = percentOf(progress)
   const { view, opacity } = useTravelPlace(videoId, 'now', picture.url)
   // Of a stream, everything so far is there.
   const { cover, content } = useGlide(progress?.recorded ? 100 : (percent ?? 0), width)
   return (
     <View
-      style={{ maxWidth, marginLeft: isWide ? 20 : 0 }}
+      style={{
+        maxWidth,
+        ...(isWide && { marginLeft: 20, marginRight: isLow ? 0 : 20 }),
+        ...(isLow && { width: Math.min(maxWidth, page * 0.4) }),
+      }}
       onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
     >
       <Frame

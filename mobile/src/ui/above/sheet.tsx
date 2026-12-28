@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { RADIUS, useColours } from '../colours'
 import { IconButton } from '../icon'
 import { hasMotion, sideOf, springing } from '../motion'
+import { OwnWidth } from '../room'
 import { Heading } from '../text'
 import { PullLine, SHEET_PADDING } from './pull-line'
 import {
@@ -151,7 +152,8 @@ function SheetInRoom(props: SheetProps) {
   const isLong = sizes.content > sizes.shown + 1
   // With large letters, the footer can need most of a small phone. Then it comes after the rest.
   const [footerHeight, setFooterHeight] = useState(0)
-  const isPinned = footerHeight < useWindowDimensions().height * MOST
+  const window = useWindowDimensions()
+  const isPinned = footerHeight < window.height * MOST
   const measure = ({ nativeEvent }: LayoutChangeEvent) => setFooterHeight(nativeEvent.layout.height)
   return (
     <Animated.View
@@ -192,47 +194,49 @@ function SheetInRoom(props: SheetProps) {
         <Animated.View style={[grows, content]}>
           {/* A menu or a question that opens from this sheet has a window of its own. */}
           <RoomContext value={null}>
-            {list ?? (
-              <ScrollView
-                style={grows}
-                onLayout={({ nativeEvent }) => {
-                  const shown = nativeEvent.layout.height
-                  setSizes((before) => ({ ...before, shown }))
-                }}
-                onContentSizeChange={(_width, content) =>
-                  setSizes((before) => ({ ...before, content }))
-                }
-                contentContainerStyle={{
-                  ...SHEET_CONTENT,
-                  ...(hasTopPicture && { paddingTop: 0 }),
-                  paddingBottom: footer && isPinned ? 12 : insets.bottom + 20,
-                  gap: 16,
-                }}
-                keyboardShouldPersistTaps="handled"
-              >
-                {children}
-                {footer && !isPinned && (
-                  <View onLayout={measure} style={{ gap: 8 }}>
-                    {footer}
-                  </View>
-                )}
-              </ScrollView>
-            )}
-            {footer && (isPinned || list) && (
-              <View
-                onLayout={measure}
-                style={{
-                  gap: 8,
-                  paddingHorizontal: SHEET_PADDING,
-                  paddingTop: 8,
-                  paddingBottom: insets.bottom + 12,
-                  borderTopWidth: 1,
-                  borderTopColor: isLong ? colours.border : 'transparent',
-                }}
-              >
-                {footer}
-              </View>
-            )}
+            <OwnWidth value={Math.min(window.width, SHEET_WIDTH)}>
+              {list ?? (
+                <ScrollView
+                  style={grows}
+                  onLayout={({ nativeEvent }) => {
+                    const shown = nativeEvent.layout.height
+                    setSizes((before) => ({ ...before, shown }))
+                  }}
+                  onContentSizeChange={(_width, content) =>
+                    setSizes((before) => ({ ...before, content }))
+                  }
+                  contentContainerStyle={{
+                    ...SHEET_CONTENT,
+                    ...(hasTopPicture && { paddingTop: 0 }),
+                    paddingBottom: footer && isPinned ? 12 : insets.bottom + 20,
+                    gap: 16,
+                  }}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  {children}
+                  {footer && !isPinned && (
+                    <View onLayout={measure} style={{ gap: 8 }}>
+                      {footer}
+                    </View>
+                  )}
+                </ScrollView>
+              )}
+              {footer && (isPinned || list) && (
+                <View
+                  onLayout={measure}
+                  style={{
+                    gap: 8,
+                    paddingHorizontal: SHEET_PADDING,
+                    paddingTop: 8,
+                    paddingBottom: insets.bottom + 12,
+                    borderTopWidth: 1,
+                    borderTopColor: isLong ? colours.border : 'transparent',
+                  }}
+                >
+                  {footer}
+                </View>
+              )}
+            </OwnWidth>
           </RoomContext>
         </Animated.View>
       </View>

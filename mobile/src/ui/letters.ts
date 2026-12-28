@@ -1,5 +1,5 @@
 import { Children, isValidElement, type ReactNode } from 'react'
-import { useWindowDimensions } from 'react-native'
+import { useRoom } from './room'
 
 /** Words need so much room to be read well, for letters of the normal size. */
 const LEAST = 95
@@ -9,13 +9,13 @@ const LEAST = 95
  * below what stands beside them. The rest of the line takes so much of the page.
  */
 export function useIsTight(rest: number, least = LEAST): boolean {
-  const { width, fontScale } = useWindowDimensions()
+  const { width, fontScale } = useRoom()
   return (width - rest) / fontScale < least
 }
 
 /** Whether so few lines are in view that nothing long may stay there while the rest scrolls. */
 export function useIsShort(): boolean {
-  const { height, fontScale } = useWindowDimensions()
+  const { height, fontScale } = useRoom()
   return height / fontScale < 420
 }
 
@@ -27,7 +27,7 @@ const BOLD = 0.72
  * broken for that. So much of the page is taken by what stands beside it.
  */
 export function useLargest(words: string, fontSize: number, beside: number): number {
-  const { width } = useWindowDimensions()
+  const { width } = useRoom()
   // Chinese and Japanese go on in the next line anywhere.
   const letters = Math.max(
     1,

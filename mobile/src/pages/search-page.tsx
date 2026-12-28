@@ -92,7 +92,7 @@ export function SearchPage() {
 }
 
 const Part = ({ title, children }: { title: string; children: ReactNode }) => (
-  <Stack style={{ width: '100%', maxWidth: 640 }}>
+  <Stack style={{ width: '100%', maxWidth: 640, alignSelf: 'center' }}>
     <Text isBold size="small" tone="muted" accessibilityRole="header">
       {title}
     </Text>

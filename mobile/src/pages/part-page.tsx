@@ -7,9 +7,10 @@ import { DragPage } from '../features/saved/list-page'
 import { useTitleGround } from '../ui/colours'
 import { hasMotion, springing, timing } from '../ui/motion'
 import { IsCovered } from '../ui/moving-page'
+import { RAIL_WIDTH, useWindowShape } from '../ui/room'
 import { useScreenReader } from '../ui/screen-reader'
 import { Heading } from '../ui/text'
-import { useBarSpace } from './bar/bottom-bar'
+import { useBarSpace } from './bar/lines'
 import type { useScrollPlace } from './scroll-place'
 import { START, TITLE, titleAt, type TitleWay } from './title-way'
 
@@ -70,7 +71,8 @@ function LowTitle({ title }: { title: string }) {
   })
   useEffect(() => page?.hear((news) => follow(news)), [page])
   const shown = isRead && isDown ? 'low' : wanted
-  useSeenGround(shown === 'low')
+  // The column with the parts keeps the ground of the page.
+  useSeenGround(shown === 'low', useWindowShape().hasRail ? RAIL_WIDTH : 0)
   const [isThere, setIsThere] = useState(false)
   if (shown === 'low' && !isThere) setIsThere(true)
   return isThere && <LowLine title={title} shown={shown} onGone={() => setIsThere(false)} />

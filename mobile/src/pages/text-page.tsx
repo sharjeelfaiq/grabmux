@@ -34,7 +34,10 @@ export function TextPage({ shown }: { shown: ShownText }) {
             data={lines}
             keyExtractor={(_line, index) => `${index}`}
             initialNumToRender={60}
-            contentContainerStyle={{ padding: 16, paddingTop: 8 }}
+            contentContainerStyle={{
+              ...{ padding: 16, paddingTop: 8 },
+              ...{ width: '100%', maxWidth: 712, alignSelf: 'center' },
+            }}
             renderItem={({ item }) => (
               <Text selectable size="small">
                 {item || ' '}

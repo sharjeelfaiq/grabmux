@@ -9,11 +9,12 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import { useWindowDimensions, View, type ViewStyle } from 'react-native'
+import { View, type ViewStyle } from 'react-native'
 import { useDragChoice } from './drag-choice'
 import { tellList, useDragPage, useIsDragging } from './drag-page'
 import { boxOf, type ShownView } from './picture-places'
 import { itemAt, rowAt, rowsOf, type Grid } from './rows'
+import { useRoom } from '../../ui/room'
 
 interface LongListProps<T, K extends string> extends Grid {
   label: string
@@ -44,7 +45,7 @@ export function LongList<T, K extends string>(props: LongListProps<T, K>) {
   const { label, items, keyOf, sortOf, heightOf, wordsOf, chosen, choose, draw } = props
   const { columns, gap, hasLead, edge, between } = props
   const page = useDragPage()
-  const window = useWindowDimensions()
+  const window = useRoom()
   const list = useRef<ShownView>(null)
   const [spots] = useState(() => new Map<string, RefObject<ShownView | null>>())
   /** The rows that were seen last are as high as they were, and not as high as they should be. */

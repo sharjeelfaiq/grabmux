@@ -14,18 +14,24 @@ import { IsCovered } from '../../ui/moving-page'
 const FILL: ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }
 
 /** The ground of the title that is seen now, with the page it is on. Android's own line has it too. */
-const useSeenStore = create<{ seen: { by: string; colour: string } | null }>(() => ({ seen: null }))
+interface Seen {
+  by: string
+  colour: string
+  /** So far from the left edge of the page it begins. */
+  from: number
+}
+const useSeenStore = create<{ seen: Seen | null }>(() => ({ seen: null }))
 
 /** Tells it to the place behind Android's line, for as long as nothing covers the page. */
-export function useSeenGround(isSeen: boolean): void {
+export function useSeenGround(isSeen: boolean, from = 0): void {
   const by = useId()
   const colour = useTitleGround()
   const isCovered = use(IsCovered)
   useLayoutEffect(() => {
     if (!isSeen || isCovered) return
-    useSeenStore.setState({ seen: { by, colour } })
+    useSeenStore.setState({ seen: { by, colour, from } })
     return () => useSeenStore.setState(({ seen }) => (seen?.by === by ? { seen: null } : { seen }))
-  }, [by, colour, isSeen, isCovered])
+  }, [by, colour, from, isSeen, isCovered])
 }
 
 /** Comes and goes softly, and at once with less motion. Nothing moves. */
@@ -52,14 +58,15 @@ function Tone({ colour, isShown, style }: { colour: string; isShown: boolean; st
 export function BehindAndroid({ top, left, right }: Record<'top' | 'left' | 'right', number>) {
   const ground = useGround()
   const seen = useSeenStore((state) => state.seen)
-  const [last, setLast] = useState(ground)
-  // Its colour stays while it goes.
-  if (seen && seen.colour !== last) setLast(seen.colour)
+  const [last, setLast] = useState({ colour: ground, from: 0 })
+  const { colour, from } = seen ?? last
+  // Its colour and its place stay while it goes.
+  if (colour !== last.colour || from !== last.from) setLast({ colour, from })
   return (
     <Tone
-      colour={seen?.colour ?? last}
+      colour={colour}
       isShown={seen !== null}
-      style={{ position: 'absolute', top: 0, left, right, height: top }}
+      style={{ position: 'absolute', top: 0, left: left + from, right, height: top }}
     />
   )
 }
