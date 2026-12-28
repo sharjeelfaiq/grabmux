@@ -4,10 +4,11 @@ import Svg, { Path } from 'react-native-svg'
 import { AtButton, placeOf, type Place } from './above/at-button'
 import { Sheet, SheetRoom, SheetTitle } from './above/sheet'
 import { Tick } from './choice'
-import { RADIUS, useColours, useRaised } from './colours'
+import { useColours, useRaised } from './colours'
 import { Pressable } from './pressable'
 import { RowButton, Rows } from './rows/group'
 import { Text } from './text'
+import { FIELD } from './text-field'
 
 interface FieldProps extends Pick<PressableProps, 'accessibilityRole' | 'accessibilityState'> {
   ref?: Ref<HostInstance>
@@ -22,16 +23,13 @@ export function ValueField({ label, value, ...others }: FieldProps) {
   return (
     <Pressable
       accessibilityLabel={`${label}: ${value}`}
-      radius={RADIUS.medium}
+      radius={FIELD.borderRadius}
       hasGround
       style={{
+        ...FIELD,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
-        minHeight: 48,
-        paddingHorizontal: 12,
-        borderWidth: 1,
-        borderRadius: RADIUS.medium,
         borderColor: colours.input,
         backgroundColor: useRaised(),
       }}

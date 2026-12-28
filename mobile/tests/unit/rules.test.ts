@@ -99,7 +99,7 @@ describe('the source code', () => {
 
   it('answers every press in the same way, from one place', () => {
     const own =
-      /\bPressable\b[^}]*\} from 'react-native'|\bTouchable[A-Z]|android_ripple|<Text[^>]*onPress/
+      /\bPressable\b[^}]*\} from 'react-native'|\bTouchable[A-Z]|android_ripple|<Text\b[^>]*onPress/
     expect(filesWith(own)).toEqual(['pressable.tsx'])
     // A part that draws the answer further inside may not forget it.
     const inside = files.filter(({ text }) => /^ +isDrawnInside$/m.test(text))

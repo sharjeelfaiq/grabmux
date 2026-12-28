@@ -29,7 +29,7 @@ export function FunctionList({ goTo, onFound }: FunctionListProps) {
   return (
     <>
       <TextField
-        accessibilityLabel="Search the functions"
+        label="Search the functions"
         placeholder={SEARCH_EXAMPLE}
         value={words}
         onChangeText={type}

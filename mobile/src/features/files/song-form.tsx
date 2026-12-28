@@ -14,15 +14,13 @@ export function SongForm({ video, choices }: { video: Video; choices: Choices })
   return (
     <Stack>
       {song.fields.map(({ label, value, change }) => (
-        <Stack key={label} gap={6}>
-          <Text isBold>{label}</Text>
-          <TextField
-            accessibilityLabel={label}
-            value={value}
-            maxLength={MAX_SONG_TEXT}
-            onChangeText={change}
-          />
-        </Stack>
+        <TextField
+          key={label}
+          label={label}
+          value={value}
+          maxLength={MAX_SONG_TEXT}
+          onChangeText={change}
+        />
       ))}
       <Text tone="muted">{SONG_NOTE}</Text>
       {song.reset && (

@@ -5,8 +5,6 @@ import { proxyModes, useProxyMode } from '@shared/ui/internet/proxy-form'
 import { PIECES, SPEED, startOf, typeSpeed } from '@shared/ui/downloads/speed-choice'
 import { UNTESTED_SETTING } from '@shared/ui/sites/untested'
 import { useState } from 'react'
-import { View } from 'react-native'
-import { Alert, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { Group, Rows } from '../../ui/rows/group'
 import { Note, SettingLine, SwitchLine, SwitchRow } from '../../ui/rows/line'
@@ -19,21 +17,18 @@ function SpeedLimit({ usual }: { usual: string }) {
   const [text, setText] = useState(usual)
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <TextField
-          accessibilityLabel={SPEED.label}
-          inputMode="decimal"
-          style={{ width: 120 }}
-          placeholder={SPEED.none}
-          value={text}
-          onChangeText={(typed) => {
-            setText(typed)
-            typeSpeed(typed)
-          }}
-        />
-        <Text>{SPEED.unit}</Text>
-      </View>
-      {readSpeedLimit(text) === undefined && <Alert>{SPEED.problem}</Alert>}
+      <TextField
+        label={SPEED.unit}
+        spoken={SPEED.label}
+        inputMode="decimal"
+        placeholder={SPEED.none}
+        value={text}
+        onChangeText={(typed) => {
+          setText(typed)
+          typeSpeed(typed)
+        }}
+        problem={readSpeedLimit(text) === undefined && SPEED.problem}
+      />
       <Note>{SPEED.note}</Note>
     </>
   )

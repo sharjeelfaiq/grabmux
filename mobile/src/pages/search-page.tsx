@@ -15,12 +15,10 @@ import { LinkField } from '../features/sites/link-field'
 import { FailedTile, SavedTile } from '../features/saved/saved-tile'
 import { TextMatches } from '../features/text/text-matches'
 import { closeSearch } from '../features/app/place-store'
-import { RADIUS } from '../ui/colours'
 import { Icon, IconButton } from '../ui/icon'
 import { Stack } from '../ui/layout'
-import { Rows } from '../ui/rows/group'
+import { RowButton, Rows } from '../ui/rows/group'
 import { LineButton } from '../ui/rows/line-button'
-import { Pressable } from '../ui/pressable'
 import { Alert, Status, Text } from '../ui/text'
 
 /** More are found with one more word. */
@@ -40,19 +38,23 @@ export function SearchPage() {
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          paddingLeft: 4,
-          paddingRight: 16,
+          paddingHorizontal: 4,
           paddingVertical: 8,
         }}
       >
         <IconButton name="back" label="Back" onPress={closeSearch} />
         <LinkField />
       </View>
+      {state.status === 'rejected' && (
+        // Below the words in the field.
+        <Alert size="small" style={{ paddingLeft: 72, paddingRight: 20, paddingBottom: 8 }}>
+          {state.message}
+        </Alert>
+      )}
       <ScrollView
         contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 28 }}
         keyboardShouldPersistTaps="handled"
       >
-        {state.status === 'rejected' && <Alert>{state.message}</Alert>}
         {words && <Matches words={words} />}
         {words && inTexts.length > 0 && (
           <Part title={IN_THE_TEXT}>
@@ -127,25 +129,16 @@ function OnYouTube({ words }: { words: string }) {
   const search = useSearchOffer()
   return (
     <Part title="YouTube">
-      <Pressable
+      <RowButton
         accessibilityRole="button"
         accessibilityLabel="Search YouTube"
         onPress={search ?? undefined}
-        radius={RADIUS.medium}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 14,
-          minHeight: 48,
-          marginHorizontal: -8,
-          paddingHorizontal: 8,
-        }}
       >
         <Icon name="search" />
         <Text isBold numberOfLines={2} style={{ flex: 1 }}>
           Search YouTube for “{words}”
         </Text>
-      </Pressable>
+      </RowButton>
       <Text size="small" tone="muted">
         {SEARCH_NOTE}
       </Text>
