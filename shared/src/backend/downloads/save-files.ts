@@ -77,8 +77,9 @@ export function saveFiles(request: DownloadRequest): DownloadRun {
   const start = async () => {
     // There is nothing in the folder of an earlier attempt that takes long to get again.
     if (request.workFolder) await deleteWorkFolder(request.workFolder)
-    const workFolder = await createWorkFolder(request.saveFolder)
-    request.onWorkFolder?.(workFolder)
+    const workFolder = await createWorkFolder(request.saveFolder, (folder) =>
+      request.onWorkFolder?.(folder, false),
+    )
     return run(workFolder)
   }
   return {

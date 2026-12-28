@@ -265,12 +265,12 @@ export class Downloads {
       readAgain: () => this.readAgain(id),
       onProgress: (progress) => this.options.send({ type: 'progress', jobId, progress }),
       onPlaced: (file) => notePlaced(this.options, job, running.workFolder ?? '', file),
-      onWorkFolder: (folder) => {
+      onWorkFolder: (folder, isThere) => {
         running.workFolder = folder
         const { quality, subtitles } = job
         const { title } = job.details
         this.options.unfinished.save({ videoId: id, title, quality, subtitles, folder })
-        if (job.details.isLive && !job.mergeOnly) {
+        if (isThere && job.details.isLive && !job.mergeOnly) {
           noteRecording(folder, job).catch((error: unknown) => log.write(errorText(error)))
         }
       },

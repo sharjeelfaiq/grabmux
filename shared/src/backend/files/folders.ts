@@ -1,4 +1,5 @@
-import { mkdtemp, readdir, stat, statfs } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { mkdir, mkdtemp, readdir, stat, statfs } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tempBase, workBase } from '@platform/saving'
 
@@ -49,9 +50,18 @@ export async function isAtFatLimit(folder: string): Promise<boolean> {
 export const isTooFull = async (folder: string): Promise<boolean> =>
   (await freeBytesIn(folder)) < (await sizeOf(folder))
 
-/** Creates the job's folder. On Windows it is in the save folder, so both are on one drive. */
-export function createWorkFolder(saveFolder: string): Promise<string> {
-  return mkdtemp(join(workBase(saveFolder), '.grabmux-'))
+/**
+ * Creates the job's folder. On Windows it is in the save folder, so both are on one drive. Its name is noted before
+ * it is there. If Grabmux ended between the two, nobody would ever delete the folder.
+ */
+export async function createWorkFolder(
+  saveFolder: string,
+  note?: (folder: string) => void,
+): Promise<string> {
+  const folder = join(workBase(saveFolder), `.grabmux-${randomUUID().slice(0, 8)}`)
+  note?.(folder)
+  await mkdir(folder)
+  return folder
 }
 
 export const createTempFolder = (): Promise<string> => mkdtemp(join(tempBase(), 'grabmux-'))

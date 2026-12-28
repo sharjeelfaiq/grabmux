@@ -2,13 +2,13 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { estimateSpaceNeeded } from '@shared/backend/video/estimate-size'
 import type { VideoDetails } from '@shared/backend/video/parse-details'
 import type { VideoFormat } from '@shared/backend/video/details-schema'
 import { classifyFailure } from '@shared/backend/engines/classify-failure'
-import { FAT_LIMIT, isAtFatLimit } from '@shared/backend/files/folders'
+import { createWorkFolder, FAT_LIMIT, isAtFatLimit } from '@shared/backend/files/folders'
 import { checkFileSize } from '@shared/backend/downloads/space'
 import { checkSaveFolder, takesLargeFiles } from '../../../src/main/platform/saving'
 import { formatBytes } from '../../../../shared/src/common/format-bytes'
@@ -21,6 +21,15 @@ beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 'grabmux-folder-'))
 })
 afterEach(() => rmSync(folder, { recursive: true, force: true }))
+
+it('notes the folder of a download before it is there, so that nobody forgets it', async () => {
+  const noted: string[] = []
+  const note = (one: string) => void (expect(readdirSync(folder)).toEqual([]), noted.push(one))
+  const made = await createWorkFolder(folder, note)
+  expect(noted).toEqual([made])
+  expect(readdirSync(folder)).toEqual([basename(made)])
+  await expect(createWorkFolder(join(folder, 'gone'))).rejects.toThrow('ENOENT')
+})
 
 describe('files over 4 GB', () => {
   it('asks the drive only about a large file, and names the reason', async () => {
