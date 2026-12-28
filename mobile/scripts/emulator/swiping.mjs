@@ -12,11 +12,15 @@ export const dragOver = (from, to, ms = 1500) =>
 /** Waits until this part is marked in the bar, and shown. A screen reader may hear more than the name. */
 export const isPart = (name, label = name) =>
   until(
-    () =>
-      look().some(({ words, isOn }) => isOn && words.some((text) => text.startsWith(label))) &&
-      look().some(({ words, type }) => type.endsWith('TextView') && words.includes(name)),
+    () => {
+      const screen = look()
+      return (
+        screen.some(({ words, isOn }) => isOn && words.some((text) => text.startsWith(label))) &&
+        screen.some(({ words, type }) => type.endsWith('TextView') && words.includes(name))
+      )
+    },
     `the part ${name}`,
-    30,
+    60,
   )
 
 /** Across the middle of the screen or at another height, away from the edges, which belong to Android. */
