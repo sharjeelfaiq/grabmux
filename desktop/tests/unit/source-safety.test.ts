@@ -20,9 +20,9 @@ const filesWith = (pattern: RegExp) =>
 
 it('starts programs in three reviewed places, and never through a shell', () => {
   expect(filesWith(/child_process/).sort()).toEqual([
+    'main/app/powershell.ts',
     'main/engines/install.ts',
     'main/platform/run-program.ts',
-    'app/powershell.ts',
   ])
   expect(filesWith(/shell: true|(?<!\.)\bexec\(|execSync|\beval\(|new Function/)).toEqual([])
 })
