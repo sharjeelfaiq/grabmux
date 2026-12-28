@@ -84,8 +84,7 @@ test('moves the filters under the finger when they do not fit, with large letter
     check(all && sound, 'The filters are missing')
     picture('swipe-large-letters')
     const { width } = size()
-    const y = (all.top + all.bottom) >> 1
-    shell(`input swipe ${Math.round(width * 0.75)} ${y} ${Math.round(width * 0.25)} ${y} 400`)
+    swipeAside('left', { y: (all.top + all.bottom) >> 1 })
     await sleep(1500)
     const isOnSaved = look().some(({ words, isOn }) => isOn && words.includes('Saved'))
     // Words that fit do not move, and then the swipe is one for the whole page.
@@ -127,7 +126,9 @@ test('does not swipe while a panel is open', async () => {
   await goHome()
   await touch(/^More: /)
   await waitFor(/^Show in folder/)
-  swipeAside('left')
+  // Beside its title, because a finger that stays on a line of the panel presses it.
+  const { top, bottom } = find('Close').box
+  swipeAside('left', { y: (top + bottom) >> 1 })
   await sleep(1000)
   shell('input keyevent KEYCODE_BACK')
   await isPart('Saved')
