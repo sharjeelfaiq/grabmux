@@ -1,7 +1,6 @@
 import { usePlannedList, type PlannedRow } from '@shared/ui/live/planned-list'
-import { View } from 'react-native'
-import { Button } from '../../ui/button'
-import { Lines, Stack, Wrap } from '../../ui/layout'
+import { Stack } from '../../ui/layout'
+import { Entry } from '../../ui/rows/entry'
 import { Status, Text } from '../../ui/text'
 import { AllowExactStart } from '../app/exact-start'
 
@@ -23,33 +22,19 @@ export function PlannedVideos() {
           <AllowExactStart />
         </>
       )}
-      <Lines>
-        {rows.map((row) => (
-          <Row key={row.videoId} {...row} />
-        ))}
-      </Lines>
+      {rows.map((row) => (
+        <Row key={row.videoId} {...row} />
+      ))}
     </Stack>
   )
 }
 
 const Row = ({ title, state, next, open, remove, removeLabel }: PlannedRow) => (
-  <View style={{ paddingVertical: 12, gap: 4 }}>
-    <View>
-      <Text isBold numberOfLines={2}>
-        {title}
-      </Text>
-      <Status>{state}</Status>
-      <Text tone="muted">{next}</Text>
-    </View>
-    <Wrap style={{ marginLeft: -8 }}>
-      {open && (
-        <Button variant="plain" accessibilityLabel={`Open: ${title}`} onPress={open}>
-          Open
-        </Button>
-      )}
-      <Button variant="plain" accessibilityLabel={`${removeLabel}: ${title}`} onPress={remove}>
-        {removeLabel}
-      </Button>
-    </Wrap>
-  </View>
+  <Entry
+    title={title}
+    deeds={[open && { name: 'Open', run: open }, { name: removeLabel, run: remove }]}
+  >
+    <Status>{state}</Status>
+    <Text tone="muted">{next}</Text>
+  </Entry>
 )

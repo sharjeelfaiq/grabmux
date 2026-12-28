@@ -110,12 +110,15 @@ it('saves new videos by itself when the user wants that, and lets Android call i
 
 it('changes and removes a list', async () => {
   await render(<App />)
+  // Two buttons are in view already: Look for new videos and Pause.
+  await press('More: Boats')
   await press('Change: Boats')
   const folder = screen.getByLabelText('Folder in the save folder')
   await act(async () => void (await fireEvent.changeText(folder, 'At sea')))
   await press('Save choice')
   expect(await screen.findByText(/, folder At sea$/)).toBeOnTheScreen()
 
+  await press('More: Boats')
   await press('Change: Boats')
   await press('Remove list')
   expect(screen.getByText(/Your files and the history stay\./)).toBeOnTheScreen()

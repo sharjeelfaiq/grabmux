@@ -1,12 +1,13 @@
 import { createContext, use, type ReactNode } from 'react'
-import { View, type PressableProps, type ViewStyle } from 'react-native'
+import { View, type PressableProps, type ViewProps, type ViewStyle } from 'react-native'
 import { Beneath, RADIUS, useColours, useRaised } from '../colours'
 import { Ground, Pressable } from '../pressable'
 import { Text } from '../text'
 
 /** Whether something is one of several rows. A row that stands alone is a group of one. */
 const InRows = createContext(false)
-const useCorners = (): number => (use(InRows) ? RADIUS.inner : RADIUS.large)
+export const useInRows = (): boolean => use(InRows)
+const useCorners = (): number => (useInRows() ? RADIUS.inner : RADIUS.large)
 
 /** For a window. It stands on its own ground, whatever it was opened from. */
 export const Apart = ({ children }: { children: ReactNode }) => (
@@ -16,9 +17,11 @@ export const Apart = ({ children }: { children: ReactNode }) => (
 )
 
 /** Rows that belong together: a small gap between them, and rounder corners around them all. */
-export const Rows = ({ children }: { children: ReactNode }) => (
+export const Rows = ({ children, ...about }: Omit<ViewProps, 'style'>) => (
   <InRows value>
-    <View style={{ gap: 2, borderRadius: RADIUS.large, overflow: 'hidden' }}>{children}</View>
+    <View {...about} style={{ gap: 2, borderRadius: RADIUS.large, overflow: 'hidden' }}>
+      {children}
+    </View>
   </InRows>
 )
 
@@ -95,11 +98,20 @@ export function RowButton({ children, isPart, ...others }: RowButtonProps) {
   )
 }
 
+interface RowWordsProps {
+  name: string
+  note?: string | null | undefined
+  /** So many lines of the name, for one that somebody else chose. */
+  lines?: number
+}
+
 /** The name of a row, and below it what is chosen or what it means. */
-export const RowWords = ({ name, note }: { name: string; note?: string | undefined }) => (
+export const RowWords = ({ name, note, lines }: RowWordsProps) => (
   <View style={{ flex: 1 }}>
-    <Text isBold>{name}</Text>
-    {note !== undefined && note !== '' && (
+    <Text isBold numberOfLines={lines}>
+      {name}
+    </Text>
+    {!!note && (
       <Text size="small" tone="muted">
         {note}
       </Text>

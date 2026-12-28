@@ -12,9 +12,9 @@ import type { TextInputProps } from 'react-native'
 import { Button } from '../../ui/button'
 import { Stack, Wrap } from '../../ui/layout'
 import { Select } from '../../ui/select'
-import { Switch } from '../../ui/switch'
 import { Alert, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
+import { SwitchRow } from '../../ui/rows/line'
 import { Row } from '../../ui/rows/row'
 
 /** Android would correct these words, or offer to keep them. */
@@ -78,16 +78,11 @@ export function ProxyRow() {
 export function OnlyIPv4Row() {
   const { settings, setConnection } = useAppStore()
   return (
-    <Row
+    <SwitchRow
       name={IPV4.name}
       note={IPV4.note}
-      control={
-        <Switch
-          label={IPV4.name}
-          isOn={settings?.onlyIPv4 === true}
-          onChange={(onlyIPv4) => void setConnection({ onlyIPv4 })}
-        />
-      }
+      isOn={settings?.onlyIPv4 === true}
+      onChange={(onlyIPv4) => void setConnection({ onlyIPv4 })}
     />
   )
 }

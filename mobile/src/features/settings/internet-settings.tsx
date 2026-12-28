@@ -6,12 +6,10 @@ import { PIECES, SPEED, startOf, typeSpeed } from '@shared/ui/downloads/speed-ch
 import { UNTESTED_SETTING } from '@shared/ui/sites/untested'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { Switch } from '../../ui/switch'
 import { Alert, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
-import { Row } from '../../ui/rows/row'
-import { Group } from '../../ui/rows/group'
-import { Note, SettingLine, SwitchLine } from '../../ui/rows/line'
+import { Group, Rows } from '../../ui/rows/group'
+import { Note, SettingLine, SwitchLine, SwitchRow } from '../../ui/rows/line'
 import { ConnectionTestRow, OnlyIPv4Row, ProxyRow } from './proxy-settings'
 
 const NOTE =
@@ -63,18 +61,15 @@ export function InternetSettings() {
       </SettingLine>
       <SettingLine name={FUNCTIONS.proxy.name} value={connection}>
         <ProxyRow />
-        <OnlyIPv4Row />
-        <Row
-          name={PIECES.name}
-          note={PIECES.note}
-          control={
-            <Switch
-              label={PIECES.name}
-              isOn={settings.severalPieces}
-              onChange={(several) => void setSeveralPieces(several)}
-            />
-          }
-        />
+        <Rows>
+          <OnlyIPv4Row />
+          <SwitchRow
+            name={PIECES.name}
+            note={PIECES.note}
+            isOn={settings.severalPieces}
+            onChange={(several) => void setSeveralPieces(several)}
+          />
+        </Rows>
         <ConnectionTestRow />
       </SettingLine>
       <SwitchLine

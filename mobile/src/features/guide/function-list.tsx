@@ -6,14 +6,13 @@ import {
   type FunctionRow,
   type Place,
 } from '@shared/ui/guide/function-list'
-import { useState, type ComponentRef } from 'react'
-import { View } from 'react-native'
+import { useEffect, useState, type ComponentRef } from 'react'
+import { Animated, View } from 'react-native'
 import { Button } from '../../ui/button'
-import { RADIUS } from '../../ui/colours'
 import { Icon } from '../../ui/icon'
 import { Wrap } from '../../ui/layout'
-import { Group } from '../../ui/rows/group'
-import { Pressable } from '../../ui/pressable'
+import { hasMotion, springing } from '../../ui/motion'
+import { Group, RowBox, RowButton, RowWords } from '../../ui/rows/group'
 import { WaysList } from '../watch/ways-list'
 import { Alert, Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
@@ -37,7 +36,7 @@ export function FunctionList({ goTo, onFound }: FunctionListProps) {
         autoCorrect={false}
       />
       {groups.length === 0 && <Status tone="muted">{NOTHING_FOUND}</Status>}
-      <View>
+      <View style={{ gap: 14 }}>
         {groups.map(({ title, rows }) => (
           <Group key={title} title={title}>
             {rows.map((row) => (
@@ -54,30 +53,34 @@ function FunctionLine({ row, goTo, onFound }: FunctionListProps & { row: Functio
   const { name, text, isOpen, toggle } = row
   const [wasOpen] = useState(isOpen)
   return (
-    <View ref={(line) => void (wasOpen && line && onFound(line))}>
-      <Pressable
+    <View style={{ gap: 2 }} ref={(line) => void (wasOpen && line && onFound(line))}>
+      <RowButton
         accessibilityRole="button"
         accessibilityLabel={`${name}. ${text}`}
         accessibilityState={{ expanded: isOpen }}
         onPress={toggle}
-        radius={RADIUS.medium}
-        style={{
-          ...{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
-          ...{ marginHorizontal: -8, paddingHorizontal: 8, paddingVertical: 8 },
-        }}
       >
-        <View style={{ flex: 1 }}>
-          <Text isBold>{name}</Text>
-          <Text size="small" tone="muted">
-            {text}
-          </Text>
-        </View>
-        <View style={isOpen && { transform: [{ rotate: '90deg' }] }}>
-          <Icon name="next" size={18} colour="muted-foreground" />
-        </View>
-      </Pressable>
+        <RowWords name={name} note={text} />
+        <TurningArrow isOpen={isOpen} />
+      </RowButton>
       {isOpen && <Where row={row} goTo={goTo} />}
     </View>
+  )
+}
+
+/** Shows to the side, and down while the row is open. */
+function TurningArrow({ isOpen }: { isOpen: boolean }) {
+  const [turn] = useState(() => new Animated.Value(Number(isOpen)))
+  useEffect(() => {
+    const toValue = Number(isOpen)
+    if (hasMotion()) Animated.spring(turn, { ...springing('page'), toValue }).start()
+    else turn.setValue(toValue)
+  }, [turn, isOpen])
+  const rotate = turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] })
+  return (
+    <Animated.View style={{ transform: [{ rotate }] }}>
+      <Icon name="next" size={18} colour="muted-foreground" />
+    </Animated.View>
   )
 }
 
@@ -87,7 +90,7 @@ function Where({ row: { id, steps, where, place, open }, goTo }: WhereProps) {
   const [problem, setProblem] = useState<string | null>(null)
   const openGuide = async () => setProblem(await grabmux.openWebsite({ page: 'help' }))
   return (
-    <View style={{ gap: 10, paddingTop: 4, paddingBottom: 16 }}>
+    <RowBox>
       {steps?.map((step, index) => (
         <View key={step} accessible style={{ flexDirection: 'row', gap: 14 }}>
           <Text isBold style={{ fontVariant: ['tabular-nums'] }}>
@@ -104,6 +107,6 @@ function Where({ row: { id, steps, where, place, open }, goTo }: WhereProps) {
         </Button>
       </Wrap>
       {problem && <Alert>{problem}</Alert>}
-    </View>
+    </RowBox>
   )
 }

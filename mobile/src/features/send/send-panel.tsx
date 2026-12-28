@@ -10,6 +10,7 @@ import { ProgressBar, WaitingLine } from '../../ui/progress'
 import { Sheet, SheetTitle } from '../../ui/sheet'
 import { Alert, Status, Text } from '../../ui/text'
 import { SavedPicture } from '../../ui/picture'
+import { Rows } from '../../ui/rows/group'
 
 /** Sends saved videos to a PC in the same home network, and gets some from there. */
 export function SendPanel() {
@@ -43,7 +44,7 @@ function Choose() {
       <Text size="small" tone="muted">
         {note}
       </Text>
-      <View accessibilityLabel="Saved videos">
+      <Rows accessibilityLabel="Saved videos">
         {items.map(({ id, videoId, title, bytes }) => (
           <Choice
             key={id}
@@ -65,7 +66,7 @@ function Choose() {
             </View>
           </Choice>
         ))}
-      </View>
+      </Rows>
     </Sheet>
   )
 }

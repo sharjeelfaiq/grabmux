@@ -2,7 +2,6 @@ import { presetText } from '@shared/facts/video/preset'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { firstPresetsMissing, PRESETS_NOTE } from '@shared/ui/video/preset-choices'
 import { usePresetStore } from '@shared/ui/video/preset-store'
-import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Wrap } from '../../ui/layout'
 import { LineButton } from '../../ui/rows/line-button'
@@ -11,6 +10,7 @@ import { Alert } from '../../ui/text'
 import { GeneralQuality } from '../video/general-quality'
 import { PresetName } from '../video/preset-bar'
 import { Note, SettingLine } from '../../ui/rows/line'
+import { Rows } from '../../ui/rows/group'
 
 /** The presets in Settings, where they get another name and are deleted. */
 export function PresetsLine() {
@@ -19,7 +19,7 @@ export function PresetsLine() {
   return (
     <SettingLine name="Presets" value={`${presets.length}`}>
       <Note>{PRESETS_NOTE}</Note>
-      <View>
+      <Rows>
         {presets.map((preset) => (
           <LineButton
             key={preset.id}
@@ -29,7 +29,7 @@ export function PresetsLine() {
             onPress={() => open(preset)}
           />
         ))}
-      </View>
+      </Rows>
       {firstPresetsMissing(presets).length > 0 && (
         <Wrap>
           <Button onPress={() => void bringBack()}>Bring back the first ones</Button>

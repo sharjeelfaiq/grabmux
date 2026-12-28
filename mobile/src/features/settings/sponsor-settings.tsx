@@ -13,6 +13,7 @@ import { Wrap } from '../../ui/layout'
 import { Select } from '../../ui/select'
 import { Status, Text } from '../../ui/text'
 import { Note, SettingLine } from '../../ui/rows/line'
+import { Rows } from '../../ui/rows/group'
 
 /** What happens with the parts of a video that viewers have marked. */
 export function SponsorSettings({ settings }: { settings: Settings }) {
@@ -41,11 +42,15 @@ export function SponsorSettings({ settings }: { settings: Settings }) {
           </Wrap>
         </>
       )}
-      {kinds.map(({ kind, name, isChosen, toggle }) => (
-        <Choice key={kind} isMany label={name} isChosen={isChosen} onChoose={toggle}>
-          <Text>{name}</Text>
-        </Choice>
-      ))}
+      {kinds.length > 0 && (
+        <Rows>
+          {kinds.map(({ kind, name, isChosen, toggle }) => (
+            <Choice key={kind} isMany label={name} isChosen={isChosen} onChoose={toggle}>
+              <Text>{name}</Text>
+            </Choice>
+          ))}
+        </Rows>
+      )}
       {kinds.length > 0 && (
         <Text size="small" tone="muted">
           {SPONSOR_CREDIT}

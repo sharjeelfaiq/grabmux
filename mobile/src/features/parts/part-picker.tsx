@@ -4,10 +4,11 @@ import { EXACT_NOTE, ONLY_WHOLE_NOTE, partChoices } from '@shared/ui/parts/part-
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Choice } from '../../ui/choice'
-import { Switch } from '../../ui/switch'
+import { SwitchRow } from '../../ui/rows/line'
 import { Alert, Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { PartRange } from './part-range'
+import { Rows } from '../../ui/rows/group'
 
 interface PartPickerProps {
   video: Video
@@ -58,7 +59,7 @@ export function PartPicker({ video, choices, hasSeveral }: PartPickerProps) {
       )}
       {add && <Button onPress={add}>Add another part</Button>}
       {chapters.length > 0 && (
-        <View accessibilityLabel="Chapters">
+        <Rows accessibilityLabel="Chapters">
           {chapters.map(({ key, title, times, isChosen, toggle }) => (
             <Choice key={key} isMany isChosen={isChosen} onChoose={toggle}>
               <Text style={{ flex: 1 }}>{title}</Text>
@@ -67,18 +68,15 @@ export function PartPicker({ video, choices, hasSeveral }: PartPickerProps) {
               </Text>
             </Choice>
           ))}
-        </View>
+        </Rows>
       )}
       {exact && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <View style={{ flex: 1 }}>
-            <Text isBold>Cut to the exact second</Text>
-            <Text size="small" tone="muted">
-              {EXACT_NOTE}
-            </Text>
-          </View>
-          <Switch label="Cut to the exact second" isOn={exact.isOn} onChange={exact.choose} />
-        </View>
+        <SwitchRow
+          name="Cut to the exact second"
+          note={EXACT_NOTE}
+          isOn={exact.isOn}
+          onChange={exact.choose}
+        />
       )}
       {video.isOnlyWhole && <Status>{ONLY_WHOLE_NOTE}</Status>}
     </>

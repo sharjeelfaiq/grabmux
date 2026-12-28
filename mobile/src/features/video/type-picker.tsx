@@ -1,12 +1,12 @@
 import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/video/choices'
 import { CODEC_NOTE, moreChoices, VERSIONS_NOTE } from '@shared/ui/video/picture-choices'
-import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Choice, RadioChoices } from '../../ui/choice'
 import { Select } from '../../ui/select'
 import { Status, Text } from '../../ui/text'
 import { useUnfolded } from '../../ui/unfolded'
+import { Rows } from '../../ui/rows/group'
 
 interface TypePickerProps {
   video: Video
@@ -43,11 +43,15 @@ export function TypePicker({ video, choices }: TypePickerProps) {
           <Note>{CODEC_NOTE}</Note>
         </>
       )}
-      {ticks.map(({ label, isChosen, toggle }) => (
-        <Choice key={label} isMany isChosen={isChosen} onChoose={toggle}>
-          <Text style={{ flex: 1 }}>{label}</Text>
-        </Choice>
-      ))}
+      {ticks.length > 0 && (
+        <Rows>
+          {ticks.map(({ label, isChosen, toggle }) => (
+            <Choice key={label} isMany isChosen={isChosen} onChoose={toggle}>
+              <Text style={{ flex: 1 }}>{label}</Text>
+            </Choice>
+          ))}
+        </Rows>
+      )}
       {more.problem && <Status>{more.problem}</Status>}
       {more.saves && <Status>{more.saves}</Status>}
       {versions.length > 0 && !isOpen && (
@@ -56,7 +60,7 @@ export function TypePicker({ video, choices }: TypePickerProps) {
       {isOpen && (
         <>
           <Note>{VERSIONS_NOTE}</Note>
-          <View accessibilityLabel="All versions">
+          <Rows accessibilityLabel="All versions">
             {versions.map(({ id, name, size, isChosen, choose }) => (
               <Choice key={id} isChosen={isChosen} onChoose={choose}>
                 <Text style={{ flex: 1 }}>{name}</Text>
@@ -65,7 +69,7 @@ export function TypePicker({ video, choices }: TypePickerProps) {
                 </Text>
               </Choice>
             ))}
-          </View>
+          </Rows>
         </>
       )}
     </>

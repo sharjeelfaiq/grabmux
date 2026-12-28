@@ -4,7 +4,8 @@ import { useKeptStore } from '@shared/ui/lists/kept-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
-import { Lines, Stack, Wrap } from '../../ui/layout'
+import { Stack, Wrap } from '../../ui/layout'
+import { Entry } from '../../ui/rows/entry'
 import { Alert, Status, Text } from '../../ui/text'
 import { paste } from '../app/place-store'
 import { FailureMessage } from '../problems/failure-message'
@@ -50,11 +51,9 @@ export function KeptLists() {
         />
       )}
       {problem && <Alert>{problem}</Alert>}
-      <Lines>
-        {rows.map((row) => (
-          <KeptRow key={row.list.id} row={row} />
-        ))}
-      </Lines>
+      {rows.map((row) => (
+        <KeptRow key={row.list.id} row={row} />
+      ))}
     </Stack>
   )
 }
@@ -63,49 +62,28 @@ function KeptRow({ row }: { row: Row }) {
   const { list, name, facts, status, isProblem, isLooking, following, pause: pauseName } = row
   const { looking, look, change, pause } = useKeptStore()
   const showNew = useVideoStore((state) => state.showNew)
+  const news = countNew(list.found)
   return (
-    <View style={{ paddingVertical: 12, gap: 4 }}>
-      <View>
-        <Text isBold numberOfLines={2}>
-          {name}
-        </Text>
-        <Text tone="muted">{facts}</Text>
-        {isProblem ? <Alert>{status}</Alert> : <Text tone="muted">{status}</Text>}
-        {following && !isLooking && <Text>{following}</Text>}
-      </View>
-      <Wrap style={{ marginLeft: -8 }}>
-        {list.found > 0 && (
-          <Button
-            variant="plain"
-            accessibilityLabel={`Show ${countNew(list.found)}: ${name}`}
-            disabled={looking !== null}
-            onPress={() => showNew(list)}
-          >
-            Show {countNew(list.found)}
-          </Button>
-        )}
-        <Button
-          variant="plain"
-          accessibilityLabel={`${LOOK_FOR_NEW}: ${name}`}
-          disabled={looking !== null}
-          onPress={() => void look([list.id])}
-        >
-          {LOOK_FOR_NEW}
-        </Button>
-        {pauseName && (
-          <Button
-            variant="plain"
-            accessibilityLabel={`${pauseName}: ${name}`}
-            onPress={() => void pause(list.id, !list.follow?.isPaused)}
-          >
-            {pauseName}
-          </Button>
-        )}
-        <Button variant="plain" accessibilityLabel={`Change: ${name}`} onPress={() => change(list)}>
-          Change
-        </Button>
-      </Wrap>
-    </View>
+    <Entry
+      title={name}
+      deeds={[
+        list.found > 0 && {
+          name: `Show ${news}`,
+          isOff: looking !== null,
+          run: () => showNew(list),
+        },
+        { name: LOOK_FOR_NEW, isOff: looking !== null, run: () => void look([list.id]) },
+        pauseName && {
+          name: pauseName,
+          run: () => void pause(list.id, !list.follow?.isPaused),
+        },
+        { name: 'Change', run: () => change(list) },
+      ]}
+    >
+      <Text tone="muted">{facts}</Text>
+      {isProblem ? <Alert>{status}</Alert> : <Text tone="muted">{status}</Text>}
+      {following && !isLooking && <Text>{following}</Text>}
+    </Entry>
   )
 }
 

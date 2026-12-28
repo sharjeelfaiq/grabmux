@@ -16,24 +16,10 @@ import {
 } from '@shared/ui/settings/settings-choices'
 import { Stack } from '../../ui/layout'
 import { Select } from '../../ui/select'
-import { Switch } from '../../ui/switch'
 import { Text } from '../../ui/text'
 import { Row } from '../../ui/rows/row'
-import { Note, SettingLine } from '../../ui/rows/line'
-
-interface SwitchRowProps {
-  name: string
-  note?: string
-  isOn: boolean
-  onChange: (isOn: boolean) => unknown
-}
-const SwitchRow = ({ name, note, isOn, onChange }: SwitchRowProps) => (
-  <Row
-    name={name}
-    note={note}
-    control={<Switch label={name} isOn={isOn} onChange={(isOn) => void onChange(isOn)} />}
-  />
-)
+import { Rows } from '../../ui/rows/group'
+import { Note, SettingLine, SwitchRow } from '../../ui/rows/line'
 
 /** How the files are called, and into which folders they go. */
 export function FileNames({ settings }: { settings: Settings }) {
@@ -51,15 +37,17 @@ export function FileNames({ settings }: { settings: Settings }) {
         <Text>{nameExample(settings)}</Text>
         <Note>{NAMES_NOTE}</Note>
       </Stack>
-      {NAMING_SWITCHES.map(({ setting, name, note }) => (
-        <SwitchRow
-          key={setting}
-          name={name}
-          note={note}
-          isOn={settings[setting]}
-          onChange={(isOn) => setNaming({ [setting]: isOn })}
-        />
-      ))}
+      <Rows>
+        {NAMING_SWITCHES.map(({ setting, name, note }) => (
+          <SwitchRow
+            key={setting}
+            name={name}
+            note={note}
+            isOn={settings[setting]}
+            onChange={(isOn) => setNaming({ [setting]: isOn })}
+          />
+        ))}
+      </Rows>
       <Row
         name="Date of the file"
         note="Android allows the day it was published only in Downloads. Elsewhere the file has the day of the download."
@@ -81,23 +69,25 @@ export function InTheFile({ settings }: { settings: Settings }) {
   const { fileDetails, chapters, soundCover, videoCover } = settings
   return (
     <SettingLine name="Inside the file" value={insideText(settings)}>
-      <SwitchRow
-        name="Details in the file"
-        note={FILE_DETAILS_NOTE}
-        isOn={fileDetails}
-        onChange={setFileDetails}
-      />
-      <SwitchRow
-        name="Chapters in the file"
-        note={CHAPTERS_NOTE}
-        isOn={chapters}
-        onChange={setChapters}
-      />
-      <SwitchRow
-        name="Cover of videos"
-        isOn={videoCover}
-        onChange={(videoCover) => setCover({ videoCover })}
-      />
+      <Rows>
+        <SwitchRow
+          name="Details in the file"
+          note={FILE_DETAILS_NOTE}
+          isOn={fileDetails}
+          onChange={setFileDetails}
+        />
+        <SwitchRow
+          name="Chapters in the file"
+          note={CHAPTERS_NOTE}
+          isOn={chapters}
+          onChange={setChapters}
+        />
+        <SwitchRow
+          name="Cover of videos"
+          isOn={videoCover}
+          onChange={(videoCover) => setCover({ videoCover })}
+        />
+      </Rows>
       <Row name="Cover of sound files" note={COVER_NOTE}>
         <Select
           label="Cover of sound files"

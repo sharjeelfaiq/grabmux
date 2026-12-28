@@ -1,9 +1,9 @@
 import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/video/choices'
 import { soundList } from '@shared/ui/video/sound-choices'
-import { View } from 'react-native'
 import { Choice } from '../../ui/choice'
 import { Text } from '../../ui/text'
+import { Rows } from '../../ui/rows/group'
 
 interface SoundPickerProps {
   video: Video
@@ -18,7 +18,7 @@ export function SoundPicker({ video, choices }: SoundPickerProps) {
       <Text size="small" tone="muted">
         {note}
       </Text>
-      <View accessibilityLabel="Languages of the sound">
+      <Rows accessibilityLabel="Languages of the sound">
         {rows.map(({ id, name, size, isChosen, toggle }) => (
           <Choice key={id} isMany={!isOne} isChosen={isChosen} onChoose={toggle}>
             <Text style={{ flex: 1 }}>{name}</Text>
@@ -27,7 +27,7 @@ export function SoundPicker({ video, choices }: SoundPickerProps) {
             </Text>
           </Choice>
         ))}
-      </View>
+      </Rows>
     </>
   )
 }

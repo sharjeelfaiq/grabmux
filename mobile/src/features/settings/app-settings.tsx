@@ -7,7 +7,7 @@ import { themeChoices } from '@shared/ui/settings/settings-choices'
 import { useMemory } from '@shared/ui/saved/saved-before'
 import { useAppUpdateStore } from '@shared/ui/app/app-update-store'
 import { useEffect, useState } from 'react'
-import { AppState, Linking, View } from 'react-native'
+import { AppState, Linking } from 'react-native'
 import { askForNotifications, canNotify } from '../app/notification-permission'
 import { Button } from '../../ui/button'
 import { Choice } from '../../ui/choice'
@@ -26,6 +26,7 @@ import { SettingLine, SwitchLine } from '../../ui/rows/line'
 import { LinkFileLine } from './link-file'
 import { SignInSettings } from './sign-in-settings'
 import { SoundSettings } from './sound-settings'
+import { Rows } from '../../ui/rows/group'
 
 const THEMES = themeChoices('Same as the phone')
 
@@ -36,7 +37,7 @@ export function AppSettings() {
   return (
     <Group title="App">
       <SettingLine name="Theme" value={THEMES.find(({ value }) => value === settings.theme)?.label}>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Theme">
+        <Rows accessibilityRole="radiogroup" accessibilityLabel="Theme">
           {THEMES.map(({ value, label }) => (
             <Choice
               key={value}
@@ -46,7 +47,7 @@ export function AppSettings() {
               <Text>{label}</Text>
             </Choice>
           ))}
-        </View>
+        </Rows>
       </SettingLine>
       <SwitchLine
         name="Use copied links"

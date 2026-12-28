@@ -19,6 +19,7 @@ import { Alert, Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { WordTabs } from '../../ui/word-tabs'
 import { SavedPicture } from '../../ui/picture'
+import { Rows } from '../../ui/rows/group'
 
 /** How many videos are drawn at first, and with each press. */
 const STEP = 30
@@ -73,7 +74,7 @@ function OfVideos() {
         {subject}
       </Text>
       {rows.length > 0 && (
-        <View accessibilityLabel={COLLECTIONS}>
+        <Rows accessibilityLabel={COLLECTIONS}>
           {rows.map(({ id, name, count, isChosen, toggle }) => (
             <Choice key={id} isMany isChosen={isChosen} label={name} onChoose={toggle}>
               <Text isBold style={{ flex: 1 }}>
@@ -84,7 +85,7 @@ function OfVideos() {
               </Text>
             </Choice>
           ))}
-        </View>
+        </Rows>
       )}
       <NewCollection action="Make and add" />
     </Sheet>
@@ -97,11 +98,11 @@ function All() {
   return (
     <Sheet label={COLLECTIONS} onClose={close}>
       <SheetTitle title={COLLECTIONS} onClose={close} />
-      <View accessibilityLabel={COLLECTIONS}>
+      <Rows accessibilityLabel={COLLECTIONS}>
         {rows.map(({ id, name, count }) => (
           <LineButton key={id} name={name} value={count} onPress={() => showOne(id)} />
         ))}
-      </View>
+      </Rows>
       <NewCollection action="Make" />
     </Sheet>
   )
@@ -179,7 +180,7 @@ function One({ id }: { id: number }) {
       {videos.length === 0 && (
         <Status>{one.hasVideos ? 'No title has these words.' : 'Nothing is saved yet.'}</Status>
       )}
-      <View accessibilityLabel="Saved videos">
+      <Rows accessibilityLabel="Saved videos">
         {videos.slice(0, count).map((item) => (
           <Choice
             key={item.id}
@@ -201,7 +202,7 @@ function One({ id }: { id: number }) {
             </View>
           </Choice>
         ))}
-      </View>
+      </Rows>
       {videos.length > count && <Button onPress={() => setCount(count + STEP)}>Show more</Button>}
     </Sheet>
   )

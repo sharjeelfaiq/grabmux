@@ -8,9 +8,7 @@ import {
 import { useEffect, type ReactNode } from 'react'
 import { Button } from '../../ui/button'
 import { Wrap } from '../../ui/layout'
-import { SettingLine } from '../../ui/rows/line'
-import { Row } from '../../ui/rows/row'
-import { Switch } from '../../ui/switch'
+import { SettingLine, SwitchRow } from '../../ui/rows/line'
 import { Alert, Status } from '../../ui/text'
 
 /** Whether what is said in saved videos is kept, and how much room it takes up. */
@@ -19,16 +17,11 @@ export function KeptTexts({ settings }: { settings: Settings }) {
   useEffect(watchKeptTexts, [])
   return (
     <SettingLine name="Text of saved videos" value={value}>
-      <Row
+      <SwitchRow
         name={KEEP_TEXTS}
         note={KEEP_TEXTS_NOTE}
-        control={
-          <Switch
-            label={KEEP_TEXTS}
-            isOn={settings.keepTexts}
-            onChange={(isOn) => void turn(isOn)}
-          />
-        }
+        isOn={settings.keepTexts}
+        onChange={(isOn) => void turn(isOn)}
       />
       {left && (
         <Offer text={left.text}>

@@ -12,12 +12,12 @@ import {
   type SizeLimitChoices,
 } from '@shared/ui/video/size-limit'
 import { useState } from 'react'
-import { View } from 'react-native'
 import { Choice } from '../../ui/choice'
 import { Named } from '../../ui/layout'
 import { Select } from '../../ui/select'
 import { Alert, Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
+import { Rows } from '../../ui/rows/group'
 
 /** The largest size of the file, among other choices. */
 export function SizeLimit(choices: SizeLimitChoices) {
@@ -43,13 +43,13 @@ export function LimitPicker({ video, choices }: { video: Video; choices: Choices
   const { problem, saves } = moreChoices(video, choices)
   return (
     <>
-      <View accessibilityRole="radiogroup" accessibilityLabel={FUNCTIONS.sizeLimit.name}>
+      <Rows accessibilityRole="radiogroup" accessibilityLabel={FUNCTIONS.sizeLimit.name}>
         {LIMIT_OPTIONS.map(({ value, label }) => (
           <Choice key={value} isChosen={value === limit.value} onChoose={() => limit.choose(value)}>
             <Text>{label}</Text>
           </Choice>
         ))}
-      </View>
+      </Rows>
       <OwnLimit limit={limit} />
       {problem && <Status>{problem}</Status>}
       {saves && <Status>{saves}</Status>}

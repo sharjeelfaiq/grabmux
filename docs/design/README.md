@@ -370,6 +370,9 @@ without a border. It follows the light or dark setting of the visitor.
   thin line parts the switch from the name, which opens a page.
 - A second button or a list to choose from is a step lighter or darker than what it stands on: Muted on the plain page and in panels, Row
   on the toned ground, and 8% of the text colour in a row.
+- Something with buttons of its own, like a channel that is followed, is a group: its title, its facts, then two buttons. More of them
+  are behind its three dots.
+- What unfolds is the next row of the same group.
 - What stays in view at the foot of such a page is a row of its own, and the page fades out above it.
 - `mobile/src/ui/rows/group.tsx` draws all of them.
 
