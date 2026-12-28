@@ -39,8 +39,16 @@ function lineStart() {
   const [width, height] = [shot.readUInt32LE(0), shot.readUInt32LE(4)]
   const pixels = shot.subarray(shot.length - width * height * 4)
   const isYellow = (at) => pixels[at] === 255 && pixels[at + 1] === 198 && pixels[at + 2] === 41
+  // It runs on a grey one, on which it never covers both ends. A button that a panel has half covered has none.
+  const isGrey = (at) => pixels[at] === 239 && pixels[at + 1] === 241 && pixels[at + 2] === 237
+  const isOnGrey = (from, y) => {
+    let end = from
+    while (end < width && isYellow((y * width + end) * 4)) end++
+    return [from - 4, end + 4].some((x) => x >= 0 && x < width && isGrey((y * width + x) * 4))
+  }
   let rows = 0
   let start = null
+  let hasGrey = false
   for (let y = 0; y < height; y++) {
     let x = 0
     while (x < width && !isYellow((y * width + x) * 4)) x++
@@ -49,11 +57,13 @@ function lineStart() {
     if (isLong) {
       rows++
       start = Math.min(start ?? width, x)
+      hasGrey ||= isOnGrey(x, y)
     } else {
       // A button is higher.
-      if (rows >= 6 && rows <= 16) return start
+      if (rows >= 6 && rows <= 16 && hasGrey) return start
       rows = 0
       start = null
+      hasGrey = false
     }
   }
   return null
