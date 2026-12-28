@@ -5,6 +5,7 @@ import { isWithoutStreams, withOwnPieces, withSplit } from '@shared/facts/video/
 import type { JobLog } from '@platform/job-log'
 import { savedBytes } from '@platform/saving'
 import { errorText } from '@shared/backend/common/error-text'
+import { folderExists } from '@shared/backend/files/folders'
 import type { Logs } from '@shared/backend/problems/logs'
 import type { BackendOptions } from '@shared/backend/options'
 import { classifyFailure } from '@shared/backend/engines/classify-failure'
@@ -63,8 +64,8 @@ export async function endOfJob(
     const output = errorText(error)
     log.write(output)
     const failure = await logs.failure(classifyFailure(output), log, job.details.id)
-    const canResume =
-      !job.details.isLive && options.unfinished.find(job.details.id, job.quality) !== undefined
+    const folder = options.unfinished.find(job.details.id, job.quality)?.folder
+    const canResume = !job.details.isLive && folder !== undefined && (await folderExists(folder))
     return { type: 'failed', jobId, failure, canResume, canMergeAgain: false }
   }
 }

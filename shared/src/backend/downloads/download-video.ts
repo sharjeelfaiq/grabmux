@@ -59,8 +59,8 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   mergeOnly?: boolean
   /** The video is a stream that is still running, and it is recorded until this or until it ends. */
   live?: Pick<RecordOptions, 'limit' | 'onRecorded' | 'onJoining'>
-  /** Called with the folder for the partial files, as soon as it is known. */
-  onWorkFolder?: (workFolder: string) => void
+  /** Called with the folder for the partial files before it is made, and when it is there. */
+  onWorkFolder?: (workFolder: string, isThere: boolean) => void
   /** Called at once when the finished file is in the save folder. */
   onPlaced?: (file: string) => void
   /** Called when the earlier files cannot be used and the download starts again. */
@@ -123,10 +123,11 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
   let finishRecording: (() => Promise<void>) | undefined
   let isFinishing = false
 
+  const noteFolder = (folder: string) => request.onWorkFolder?.(folder, false)
   const run = async (): Promise<DownloadResult> => {
     const { saveFolder, workFolder: earlier } = request
     let workFolder: string
-    if (!earlier) workFolder = await createWorkFolder(saveFolder)
+    if (!earlier) workFolder = await createWorkFolder(saveFolder, noteFolder)
     else if (isInside(earlier, saveFolder)) workFolder = earlier
     else {
       try {
@@ -137,7 +138,7 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
       }
     }
     try {
-      request.onWorkFolder?.(workFolder)
+      request.onWorkFolder?.(workFolder, true)
       if (!earlier || request.mergeOnly) return await downloadInto(workFolder)
       if (request.fetchesPart) {
         // FFmpeg cannot go on with half a part.

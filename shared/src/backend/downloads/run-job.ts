@@ -52,8 +52,7 @@ interface JobRun {
   onRefused: () => void
   readAgain: () => Promise<string | undefined>
   onProgress: (progress: Progress) => void
-  /** Called with the folder for the partial files, as soon as it is known. */
-  onWorkFolder: (folder: string) => void
+  onWorkFolder: NonNullable<DownloadRequest['onWorkFolder']>
   onPlaced: (file: string) => void
 }
 
