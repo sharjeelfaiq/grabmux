@@ -59,6 +59,15 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
     curve = PathInterpolator(points[0], points[1], points[2], points[3])
   }
 
+  /**
+   * React Native gives each view its size and place, and those in it may have theirs before this one. An ExpoView would
+   * then put them side by side. The upper page was out of sight after Android had made the window again.
+   */
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
+    setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
+
+  override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) = Unit
+
   override fun onViewAdded(child: View) {
     super.onViewAdded(child)
     child.addOnLayoutChangeListener(coverAgain)
