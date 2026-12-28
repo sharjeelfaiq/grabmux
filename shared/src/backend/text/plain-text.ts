@@ -25,7 +25,7 @@ interface Said {
  * Only the words of an SRT. Automatic captions show each line once more while the next one appears,
  * and real subtitles repeat something only if it is said again.
  */
-export function saidIn(srt: string, isAutomatic: boolean): Said[] {
+function saidIn(srt: string, isAutomatic: boolean): Said[] {
   const all: Said[] = []
   for (const { from, to, words } of linesOf(srt)) {
     const lines = words.split('\n').map(wordsIn).filter(Boolean)

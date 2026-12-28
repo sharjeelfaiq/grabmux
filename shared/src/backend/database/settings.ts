@@ -94,6 +94,7 @@ export class SettingsStore {
       subtitleLanguages: [],
       subtitleFormat: 'srt',
       embedSubtitles: false,
+      keepTexts: true,
       showSubtitles: false,
       watchLanguage: null,
       subtitleSize: 'normal',

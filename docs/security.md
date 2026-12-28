@@ -116,8 +116,8 @@ strangers (GM-268). [terminal.md](terminal.md) explains the command.
 - The options are a fixed list in `desktop/src/main/terminal/typed.ts`. Anything else is refused, and nothing is
   passed on to yt-dlp. A link goes through the same check as a pasted one.
 - The notices about permission and stories are shown in the window only. Without them nothing is saved.
-- Titles are written by strangers. Characters that command a terminal, or that turn the direction of a text, are
-  taken out before one is shown.
+- Titles, and what is said in videos, come from strangers. Characters that command a terminal, or that turn the direction of a
+  text, are taken out before anything is shown. `--find` only reads (GM-331).
 - The installer adds the command to the user's own list of folders only after a yes. `grabmux.exe` does this itself,
   because an installer script would cut off a long list.
 - A program that already runs as this Windows user can use the command too. It could do the same without Grabmux.
@@ -296,6 +296,9 @@ limits for size and time (`shared/src/backend/text/saved-subtitles.ts`).
   (GM-242). It is deleted when the site answers again.
 - For a recording or a video of 10 minutes or more, the history keeps where the user stopped (GM-286, GM-341). It goes with
   the entry and with Clear history, can be forgotten in the menu of a video, and is not in the copy for another device. What was played, and when, is written nowhere.
+- What is said in a saved video is kept as text on the device, in `texts.db` (GM-331), and goes nowhere. It goes with the entry of the
+  video, all of it can be deleted in Settings, and the copy for another device has it only if the user ticks that. The site of the
+  video is asked for its subtitles once more, unless they are saved too. What was searched for is written nowhere.
 - What a hint needs is counted on the device and sent nowhere (GM-338): how many links were pasted, whether they were single
   ones within ten minutes, the last choices if they were the user's own, whether a saved video was watched, and the days on which a hint was shown
   (`shared/src/backend/guide/guide-state.ts`). No link, title or time of watching is in it. The history keeps the name and address of the

@@ -8,6 +8,8 @@ import type {
   QueueState,
   SettingsReply,
   SponsorReply,
+  TextMatch,
+  KeptTextsState,
   VideoTextReply,
   Video,
 } from '@shared/api'
@@ -62,6 +64,7 @@ const settings: SettingsReply = {
   subtitleLanguages: is('files') ? ['en', 'hi'] : [],
   subtitleFormat: 'srt',
   embedSubtitles: false,
+  keepTexts: !is('no-keeping'),
   ...USUAL_SPONSORS,
   ...(is('sponsors') && { sponsorParts: 'remove' }),
   ...USUAL_NAMING,
@@ -448,6 +451,35 @@ answers.getText = is('none')
         paragraphs: said.map((text, index) => ({ seconds: index * 47.3, text })),
       },
     } satisfies VideoTextReply)
+const place = (id: number, seconds: number, text: string) => ({
+  ...{ id, seconds, text },
+  at: { index: 0, seconds },
+})
+answers.findInTexts = is('said')
+  ? ([
+      {
+        ...{ id: history[0]!.id, isAutomatic: false, more: 2 },
+        places: [
+          place(history[0]!.id, 95, said[0]!),
+          place(history[0]!.id, 742, 'Nobody had ever folded a telescope like this one before.'),
+          place(history[0]!.id, 4210, '…and that is why the next telescope will be larger…'),
+        ],
+      },
+      {
+        ...{ id: history[1]!.id, isAutomatic: true, more: 0 },
+        places: [
+          place(history[1]!.id, 31, 'you can see it with a small telescope from your garden'),
+        ],
+      },
+    ] satisfies TextMatch[])
+  : []
+answers.getKeptTexts = {
+  ...(is('no-texts') ? { videos: 0, bytes: 0 } : { videos: 312, bytes: 8.7e6 }),
+  copy: { videos: 312, bytes: 7.4e6 },
+  ...(is('no-older') ? { missing: 0, requests: 0 } : { missing: 41, requests: 82 }),
+  adding: is('adding') ? { done: 12, all: 41 } : null,
+  problem: null,
+} satisfies KeptTextsState
 answers.findSponsors = {
   status: 'found',
   parts: [
@@ -478,7 +510,7 @@ if (['queue', 'group', 'streams', 'planned', 'unfinished', 'kept', 'downloading'
 for (const extra of ['planned', 'unfinished', 'lists'] as const) {
   if (is(`only-${extra}`)) openExtra(extra)
 }
-if (is('find') || is('words')) openExtra('search')
+if (is('find') || is('words') || is('said')) openExtra('search')
 if (is('later')) {
   const { useScheduleStore } = await import('@shared/ui/queue/schedule-store')
   useScheduleStore.setState({ isOpen: true, pause: '07:00' })
@@ -504,12 +536,16 @@ if (is('backup')) {
     videos: 41,
     known: 3,
     collections: 2,
+    texts: 38,
   } as const
   useBackupStore.setState({ opened: { ...opened, settings: { theme: 'dark' } } })
 }
 for (const settingsGroup of SETTINGS_GROUPS) {
   if (is(settingsGroup.toLowerCase())) useAppStore.setState({ page: 'settings', settingsGroup })
 }
+if (is('texts-line')) useAppStore.getState().openSetting('Saving', 'Text of saved videos')
+if (is('copy-line')) useAppStore.getState().openSetting('Lists', 'Move to another device')
+if (is('said')) useVideoStore.getState().changeLink('telescope', true)
 if (is('words') || is('search')) useVideoStore.getState().changeLink('mars rover', true)
 if (is('search')) {
   const { useSearchStore } = await import('@shared/ui/search/search-store')

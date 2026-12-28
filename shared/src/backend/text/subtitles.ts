@@ -28,6 +28,8 @@ export interface WantedSubtitles {
   embed: boolean
   /** Of a file beside the video. */
   format?: SubtitleFormat
+  /** Hears those of the whole video, before they are cut or changed. */
+  onFetched?: (files: SubtitleFile[]) => Promise<void>
 }
 
 interface Options {
@@ -131,6 +133,7 @@ export async function fetchSubtitles(
     silent: [],
     output: messages.join('\n'),
   }
+  await wanted.onFetched?.(all.files)
   if (cuts) return cutFetched(all, options, wanted)
   return last === 'txt' ? asTexts(all) : all
 }

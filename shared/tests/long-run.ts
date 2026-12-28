@@ -92,7 +92,9 @@ export async function liveThroughAccidents(app: App) {
 
   Object.assign(world, { hasFaults: false, isBlocked: false, isOnline: true, hasRoom: true })
   let queue = await lookAt(app)
-  const isBusy = () => queue.items.some(({ state }) => state === 'waiting' || state === 'running')
+  const isBusy = () =>
+    queue.items.some(({ state }) => state === 'waiting' || state === 'running') ||
+    app.backend().keeping.isBusy
   for (let i = 0; i < 600 && isBusy(); i++) {
     await pass(app, MINUTE)
     queue = await lookAt(app)

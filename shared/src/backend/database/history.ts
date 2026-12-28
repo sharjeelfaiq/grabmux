@@ -3,6 +3,7 @@ import { FAVOURITES } from '@shared/messages/collections'
 import { placeSchema } from '@shared/messages/saved-videos'
 import type { QualityChoice } from '@shared/facts/video/quality'
 import { withoutName } from '@shared/facts/files/video-name'
+import { fileCutsSchema, type FileCuts } from '@shared/facts/parts/place-in-file'
 import { CollectionStore, collectionsColumn } from './collections'
 import type { Database } from './database'
 import { videoColumns, videoRowReader } from './video-rows'
@@ -11,17 +12,18 @@ import { letGoOfCopy } from './migrate'
 import { forgetRemembered, remember, remembered, type RememberedVideo } from './remembered'
 import { putBack, takeOut, type RemovedRow, type Which } from './removed-rows'
 
-/** Where the user stopped listening. One that cannot be read is none. */
-const placeColumn = z
-  .string()
-  .nullable()
-  .transform((text) => {
-    try {
-      return text === null ? undefined : placeSchema.parse(JSON.parse(text))
-    } catch {
-      return undefined
-    }
-  })
+/** What cannot be read is missing. */
+const jsonColumn = <T>(schema: z.ZodType<T>) =>
+  z
+    .string()
+    .nullable()
+    .transform((text) => {
+      try {
+        return text === null ? undefined : schema.parse(JSON.parse(text))
+      } catch {
+        return undefined
+      }
+    })
 
 const pieces = z.array(z.object({ title: z.string(), file: z.string() }))
 type Pieces = z.infer<typeof pieces>
@@ -34,7 +36,8 @@ const rowSchema = z.object({
   duration_seconds: z.number().nullable(),
   is_copied: z.number(),
   collections: collectionsColumn,
-  place: placeColumn,
+  place: jsonColumn(placeSchema),
+  cuts: jsonColumn(fileCutsSchema),
   files: z
     .string()
     .nullable()
@@ -59,6 +62,8 @@ interface SavedVideo {
   collections: number[]
   /** Where the user stopped listening to a long recording. It stays on this device. */
   place?: Place | undefined
+  /** Which pieces of the video each file has. Older ones do not say it. */
+  cuts?: FileCuts | undefined
 }
 
 /** The same video, saved in the same way at the same time. */
@@ -139,11 +144,12 @@ export class HistoryStore {
     file: string,
     files?: Pieces,
     finishedAt = new Date(),
+    cuts?: FileCuts,
   ): number {
     const { lastInsertRowid } = this.database
       .prepare(
-        `INSERT INTO downloads (video_id, title, quality, file_path, finished_at, duration_seconds, files, channel, channel_link)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO downloads (video_id, title, quality, file_path, finished_at, duration_seconds, files, channel, channel_link, cuts)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         video.id,
@@ -155,6 +161,7 @@ export class HistoryStore {
         files ? JSON.stringify(files) : null,
         video.channel ?? null,
         video.channelLink ?? null,
+        cuts ? JSON.stringify(cuts) : null,
       )
     return Number(lastInsertRowid)
   }
@@ -222,6 +229,7 @@ export class HistoryStore {
           title: video.title,
           duration_seconds: video.durationSeconds,
           files: video.files ? JSON.stringify(video.files) : null,
+          cuts: video.cuts ? JSON.stringify(video.cuts) : null,
           is_copied: 1,
         })
       }

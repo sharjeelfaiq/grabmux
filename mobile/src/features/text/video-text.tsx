@@ -9,6 +9,7 @@ import { Sheet, SHEET_PADDING, SheetTitle } from '../../ui/sheet'
 import { Alert, Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { closePanel } from '../video/panel-parts'
+import { Marked } from './marked'
 
 /** The text of a saved video, above the page or the player. */
 export function SavedText() {
@@ -33,7 +34,7 @@ function VideoText({ onBack, onClose }: VideoTextProps) {
   const text = useVideoText()
   const { load, search, words } = useVideoTextStore()
   if (!text) return null
-  const { title, problem, languages, about, found, jump } = text
+  const { title, problem, languages, about, found } = text
   const leave = { onClose, ...(onBack && { onBack }) }
   const head = (
     <Stack style={{ paddingBottom: 12 }}>
@@ -94,13 +95,9 @@ function VideoText({ onBack, onClose }: VideoTextProps) {
           keyExtractor={({ seconds }) => `${seconds}`}
           initialNumToRender={10}
           ListHeaderComponent={head}
-          renderItem={({ item: { seconds, time, parts } }) => (
-            <Paragraph time={time} onTime={jump && (() => jump(seconds))}>
-              {parts.map((part, index) => (
-                <Text key={index} isBold={index % 2 === 1}>
-                  {part}
-                </Text>
-              ))}
+          renderItem={({ item: { time, parts, jump } }) => (
+            <Paragraph time={time} onTime={jump}>
+              <Marked parts={parts} />
             </Paragraph>
           )}
         />

@@ -7,6 +7,8 @@ import { movedSettingsSchema, type MovedSettings } from '@shared/messages/backup
 import { hintIdSchema, type HintId } from '@shared/facts/guide/hints'
 import { qualityChoiceSchema } from '@shared/facts/video/quality'
 import { savedIdSchema } from '@shared/facts/saved/saved-id'
+import { fileCutsSchema } from '@shared/facts/parts/place-in-file'
+import { copiedTextSchema } from './copied-texts'
 
 /** Goes up when an older version of Grabmux could misunderstand the file. */
 const FORMAT = 1
@@ -29,6 +31,7 @@ const videoSchema = memorySchema.extend({
   /** The names of its collections. */
   collections: z.array(z.string()).max(MOST_COLLECTIONS).optional().catch(undefined),
   isFavourite: z.literal(true).optional().catch(undefined),
+  cuts: fileCutsSchema.optional().catch(undefined),
 })
 
 const aboutSchema = z.object({
@@ -43,6 +46,7 @@ const contentSchema = aboutSchema.extend({
   /** Older versions did not have them. */
   collections: z.array(z.unknown()).default([]),
   endedHints: z.array(z.unknown()).default([]).catch([]),
+  texts: z.array(z.unknown()).default([]).catch([]),
 })
 const fileSchema = z.object({
   app: z.literal(APP_NAME),
@@ -61,6 +65,8 @@ export interface Backup extends z.infer<typeof aboutSchema> {
   collections: string[]
   /** Hints that the user has answered. */
   endedHints: HintId[]
+  /** What is said in the videos, if the user wanted that. */
+  texts: z.infer<typeof copiedTextSchema>[]
 }
 
 /** Sign-ins, logs and pictures are not in it, because nothing here reads them. */
@@ -83,7 +89,7 @@ export async function readBackup(text: string): Promise<Backup | string> {
   const content = contentSchema.safeParse(file.data.content)
   const sum = await sha256(JSON.stringify(file.data.content))
   if (!content.success || sum !== file.data.sha256) return DAMAGED
-  const { settings, history, remembered, collections, endedHints, ...about } = content.data
+  const { settings, history, remembered, collections, endedHints, texts, ...about } = content.data
   return {
     ...about,
     settings: usableSettings(settings),
@@ -91,6 +97,7 @@ export async function readBackup(text: string): Promise<Backup | string> {
     remembered: usable(memorySchema, remembered),
     collections: usable(collectionNameSchema, collections).slice(0, MOST_COLLECTIONS),
     endedHints: usable(hintIdSchema, endedHints),
+    texts: usable(copiedTextSchema, texts),
   }
 }
 

@@ -2,6 +2,7 @@ import { rm } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { moveWithoutOverwriting, savedName, setFileDate, workBase } from '@platform/saving'
 import type { SubtitleResult, SubtitleTrack } from '@shared/facts/text/subtitles'
+import type { FileCuts } from '@shared/facts/parts/place-in-file'
 import { errorText } from '@shared/backend/common/error-text'
 import {
   checkFile,
@@ -40,6 +41,20 @@ export interface MergedVideo {
    */
   onStart: (stop: () => Promise<void>) => void
 }
+
+/** What is in the save folder now. */
+export interface SavedFiles {
+  file: string
+  /** All of them, if the video was split. */
+  files?: SavedPiece[]
+  /** Which pieces of the video each of them has. */
+  cuts?: FileCuts
+  subtitles?: SubtitleResult
+}
+
+/** Which pieces of the video such a file has. */
+export const cutsOf = ({ request: { cuts } }: Pick<MergedVideo, 'request'>): FileCuts[number] =>
+  cuts?.map(({ from, to }) => ({ from, to: Number.isFinite(to) ? to : null })) ?? null
 
 export interface AddedSubtitles {
   /** The video with the subtitles in it, or as it was. */
@@ -116,10 +131,7 @@ export async function moveVideo(
 }
 
 /** Moves everything into the save folder under a good name, and deletes the job's folder. */
-export async function saveVideo(
-  video: MergedVideo,
-  added: AddedSubtitles,
-): Promise<{ file: string; files?: SavedPiece[]; subtitles?: SubtitleResult }> {
+export async function saveVideo(video: MergedVideo, added: AddedSubtitles): Promise<SavedFiles> {
   const { request, workFolder, merged, parts } = video
   const { saveFolder, subtitles: wanted } = request
   // Copying needs room, and the separate streams have done their work.
@@ -133,6 +145,7 @@ export async function saveVideo(
     wanted && subtitleResult(wanted, tracks, added.file !== merged ? 'inside' : 'beside', added)
   return {
     file,
+    cuts: [cutsOf(video)],
     ...(others.length > 0 && { files: [{ title, file }, ...others] }),
     ...(subtitles && { subtitles }),
   }

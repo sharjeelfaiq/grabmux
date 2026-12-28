@@ -8,9 +8,10 @@ import { DeviceStore } from '@shared/backend/database/devices'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
 import { KeptListStore } from '@shared/backend/database/kept-lists'
+import { TextStore } from '@shared/backend/database/texts'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { OwnConnection } from '@shared/backend/internet/own-connection'
-import { openDatabase } from '../../src/main/database/open-database'
+import { openDatabase, textsIn } from '../../src/main/database/open-database'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { OutageNotice } from '@shared/backend/problems/outage-notice'
 import { SponsorBlock } from '@shared/backend/parts/sponsor-block'
@@ -46,6 +47,10 @@ export const testOptions = {
   keepAwake: () => undefined,
   notify: () => undefined,
   history: new HistoryStore(openDatabase(':memory:')),
+  // A new one each time, because many tests download the same video.
+  get texts() {
+    return new TextStore(textsIn(':memory:'))
+  },
   failed: new FailedStore(openDatabase(':memory:')),
   kept: new KeptListStore(openDatabase(':memory:')),
   pictures: new PictureStore(openDatabase(':memory:'), () => Promise.resolve(null)),

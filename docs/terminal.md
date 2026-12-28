@@ -25,6 +25,13 @@ With `--text` it prints what is said in the video, from its subtitles or automat
 grabmux "https://www.youtube.com/watch?v=aqz-KE-bpKQ" --text > text.txt
 ```
 
+With `--find` it lists the saved videos with these words in the title or in what is said, and changes nothing (GM-331). Each one
+has its file and the times, and it works without internet:
+
+```powershell
+grabmux --find "red kites"
+```
+
 ## Switching it on
 
 Settings, App, Terminal says whether it is on, and copies the first of the two lines below and an example (GM-336).
@@ -64,6 +71,10 @@ This changes only the list of folders of this Windows user. Uninstalling Grabmux
 
   With `--info`, each video has `title`, `channel`, `seconds`, `hasPicture`, `qualities` and `note` instead. With `--text`, it has
   `title`, `language`, `isAutomatic`, `languages` and `paragraphs`, and each of those has `seconds` and `text`.
+
+  With `--find`, each video has `title`, `link`, `file`, `isAutomatic`, `places` and `more`, the number of places that are left out.
+  Each place has `seconds` in the video, `secondsInFile` and `text`. `secondsInFile` is `null` if nobody knows how the file was cut.
+  If nothing is found, `videos` is empty and `ok` is `true`.
 
   Without success `ok` is `false`, `problem` is a short word such as `bot-check`, `private` or `network`, and
   `message` says it in a sentence. `videos` has what was saved before that.

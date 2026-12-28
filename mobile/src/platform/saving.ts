@@ -32,6 +32,7 @@ const chosenFolder = (folder: string) => (folder === DOWNLOADS ? null : folder)
 
 /** Programs cannot write to Downloads or a chosen folder, so they work in the app's own one. */
 export const workBase = (_saveFolder: string): string => engine.folders().work
+export const tempBase = (): string => engine.folders().work
 
 export async function saveFolderExists(folder: string): Promise<boolean> {
   const chosen = chosenFolder(folder)

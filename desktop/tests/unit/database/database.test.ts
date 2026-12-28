@@ -111,6 +111,7 @@ describe('openDatabase', () => {
       subtitleLanguages: [],
       subtitleFormat: 'srt',
       embedSubtitles: false,
+      keepTexts: true,
       ...USUAL_NAMING,
       storyNoticeRead: false,
       aiApps: false,

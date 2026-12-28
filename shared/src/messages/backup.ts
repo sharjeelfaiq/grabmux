@@ -24,6 +24,8 @@ const openReply = z.discriminatedUnion('status', [
     /** Those that the history of this device has already. */
     known: z.number(),
     collections: z.number(),
+    /** Texts of videos that this device does not have yet. */
+    texts: z.number(),
     settings: movedSettingsSchema,
   }),
 ])
@@ -42,13 +44,15 @@ const addReply = z.object({
   added: z.number(),
   /** Those of them whose file is not on this device. */
   missing: z.number(),
+  /** How many videos got their text. */
+  texts: z.number(),
 })
 export type BackupAddReply = z.infer<typeof addReply>
 
 /** One file with the history, the settings and the presets, for another device. */
 export const backupRequests = {
   /** The user chooses the place. The page never names a file. */
-  'backup:save': { input: z.undefined(), output: saveReply },
+  'backup:save': { input: z.strictObject({ withTexts: z.boolean() }), output: saveReply },
   /** Reads the file that the user chooses, and changes nothing. */
   'backup:open': { input: z.undefined(), output: openReply },
   /** Adds the videos of the file that was opened last. */

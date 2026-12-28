@@ -21,7 +21,10 @@ export const pageAbove = (page: Page): Page =>
 export const depthOf = (page: Page): number => (page === 'home' ? 0 : 1 + depthOf(pageAbove(page)))
 
 /** What Settings say about subtitles. */
-type SubtitleSettings = Pick<Settings, 'subtitleLanguages' | 'subtitleFormat' | 'embedSubtitles'>
+type SubtitleSettings = Pick<
+  Settings,
+  'subtitleLanguages' | 'subtitleFormat' | 'embedSubtitles' | 'keepTexts'
+>
 
 /** What they say about the parts that viewers have marked. */
 type SponsorSettings = Pick<Settings, 'sponsorParts' | 'sponsorKinds' | 'sponsorNoticeRead'>

@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { SavedPicture } from '@/ui/picture'
 import { Icon } from '@/ui/icon'
+import { TextMatches } from '@/features/text/text-matches'
 import { wordsIn } from '@shared/facts/search/search'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { shortFacts, useCollectionMatches, useMatches } from '@shared/ui/saved/history-list'
@@ -77,6 +78,7 @@ export function FoundBelow({ onDone }: { onDone: () => void }) {
           <span className="font-semibold">Show {found.length} in Saved</span>
         </Line>
       )}
+      <TextMatches key={words} onDone={onDone} />
       <Line aria-label="Search YouTube" onClick={search ?? undefined}>
         <Sign>
           <Icon name="search" />

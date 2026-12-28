@@ -3,6 +3,7 @@ import { dirname } from 'node:path'
 import SqliteDatabase, { type Database } from 'better-sqlite3'
 import type { DatabaseFiles } from '@shared/backend/database/good-copies'
 import { openSafely } from '@shared/backend/database/open-safely'
+import type { TextFile } from '@shared/backend/database/texts'
 import type { Migration } from '@shared/backend/database/migrations'
 
 export const databaseFiles: DatabaseFiles<Database> = {
@@ -20,6 +21,12 @@ export const databaseFiles: DatabaseFiles<Database> = {
     }
   },
 }
+
+/** What is said in the saved videos has a file of its own. */
+export const textsIn = (file: string): TextFile => ({
+  open: () => databaseFiles.open(file),
+  remove: () => databaseFiles.remove(file),
+})
 
 /** Opens the database file, creating or upgrading it first if needed. */
 export const openDatabase = (file: string, migrations?: readonly Migration[]): Database =>

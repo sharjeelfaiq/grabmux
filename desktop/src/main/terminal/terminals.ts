@@ -6,6 +6,7 @@ import { AiTexts } from '../ai/ai-texts'
 import type { Ai } from '../ai/serve-ai'
 import type { Outside } from '../outside/outside'
 import { Terminal } from './connection'
+import { findFor } from './find'
 import { infoFor } from './info'
 import { toJson } from '../outside/plain'
 import { refuse, SAVED, WRONG } from './refuse'
@@ -54,8 +55,10 @@ export class Terminals {
       this.open--
     }
     // An AI app may have gone before its videos were saved, and the user may have planned a recording.
+    // The text of what was saved may still be on its way.
     const { outside } = this
-    while (outside.isSaving || outside.around.backend.isDownloading) await sleep(500)
+    const { backend } = outside.around
+    while (outside.isSaving || backend.isDownloading || backend.keeping.isBusy) await sleep(500)
     if (this.open === 0 && !this.host.hasWindow()) this.host.quit()
   }
 
@@ -98,6 +101,8 @@ export class Terminals {
         return infoFor(terminal, outside, command)
       case 'text':
         return textFor(terminal, outside, command)
+      case 'find':
+        return findFor(terminal, outside, command)
       case 'save':
         return saveFor(terminal, outside, command)
     }

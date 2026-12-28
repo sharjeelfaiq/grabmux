@@ -8,6 +8,7 @@ import { Text } from '../../ui/text'
 import { ChangeFolderButton, SaveFolderPath, useSaveFolder } from '../files/save-folder'
 import { FileNames, InTheFile } from './file-settings'
 import { Group, Note, SettingLine } from '../../ui/line'
+import { KeptTexts } from './kept-texts'
 import { PresetsLine } from './preset-settings'
 import { SponsorSettings } from './sponsor-settings'
 import { SubtitleSettings } from './subtitle-settings'
@@ -55,6 +56,7 @@ export function SavingSettings() {
       <FileNames settings={settings} />
       <InTheFile settings={settings} />
       <SubtitleSettings settings={settings} />
+      <KeptTexts settings={settings} />
       <SponsorSettings settings={settings} />
     </Group>
   )
