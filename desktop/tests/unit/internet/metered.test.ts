@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { expect, it } from 'vitest'
 import type { Connection } from '@shared/backend/internet/connection'
-import { connectionOf, startWatching, watchMetered } from '../../../src/main/metered'
+import { connectionOf, startWatching, watchMetered } from '../../../src/main/internet/metered'
 
 it.each([
   ['0', 'unknown'],

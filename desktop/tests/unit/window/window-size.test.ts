@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { startSize } from '../../../src/main/window-size'
+import { startSize } from '../../../src/main/window/window-size'
 
 it('starts at the designed size, or smaller when the screen is small', () => {
   expect(startSize({ width: 1920, height: 1032 })).toEqual({ width: 1180, height: 800 })

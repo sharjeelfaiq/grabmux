@@ -6,7 +6,7 @@ import {
   askBeforeClosing,
   closeQuestion,
   type CloseAnswer,
-} from '../../../src/main/close-guard'
+} from '../../../src/main/window/close-guard'
 
 function setUp(isDownloading: boolean, answer: CloseAnswer = 'exit', choice: WhenClosed = 'ask') {
   const events = new EventEmitter()

@@ -57,7 +57,7 @@ When they are final, and before changing to them:
 
 1. Read their [guide for the change](https://www.electron.build/docs/migration/v27-breaking-changes/). They refuse
    Windows updates without a signature unless they are set up for them.
-2. Compare their check with `desktop/src/main/update-signature.ts`: number and file signed together, two keys, and never
+2. Compare their check with `desktop/src/main/app/update-signature.ts`: number and file signed together, two keys, and never
    an older version. Keep ours if one of these is missing.
 3. Copies that only know our signature have to find it in the first versions after the change too. So sign in both ways
    until the page of downloads shows that hardly anyone has an older version.
@@ -66,7 +66,7 @@ When they are final, and before changing to them:
 
 | What                                                         | Where                                                    |
 | ------------------------------------------------------------ | -------------------------------------------------------- |
-| The check in the app                                         | `desktop/src/main/update-signature.ts`                   |
+| The check in the app                                         | `desktop/src/main/app/update-signature.ts`               |
 | The commands of the owner                                    | `desktop/scripts/make-update-keys.ts`, `sign-release.ts` |
 | No, wrong, foreign or old signature, changed file, spare key | `desktop/tests/unit/app/update-signature.test.ts`        |
 | Locked keys, and signing of the right file only              | `desktop/tests/unit/app/update-keys.test.ts`             |

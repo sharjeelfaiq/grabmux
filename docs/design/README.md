@@ -93,7 +93,7 @@ Grabmux follows the light or dark setting of the device. Settings can choose one
 | Ring        | `#0a5bd3` | `#8bbcff` | Outline of the control in keyboard use |
 
 - The colours are in `desktop/src/renderer/src/styles.css`. The ones that Windows needs for the title
-  bar are also in `desktop/src/main/window-colours.ts`, and those of the phone in
+  bar are also in `desktop/src/main/window/window-colours.ts`, and those of the phone in
   `mobile/src/ui/colours.ts`. Tests compare them.
 - Text has a contrast of at least 4.5 to 1 in both themes, and borders of fields 3 to 1. A
   test checks this.

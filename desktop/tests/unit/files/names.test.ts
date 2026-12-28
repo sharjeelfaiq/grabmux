@@ -15,7 +15,7 @@ import { USUAL_NAMING } from '@shared/facts/files/naming'
 import type { QualityChoice } from '@shared/facts/video/quality'
 import { MAX_VIDEO_NAME, videoNameSchema } from '@shared/facts/files/video-name'
 import { openDatabase } from '../../../src/main/database/open-database'
-import { filesBeside, renameFile } from '../../../src/main/saved-file'
+import { filesBeside, renameFile } from '../../../src/main/saved/saved-file'
 
 let folder: string
 let history: HistoryStore

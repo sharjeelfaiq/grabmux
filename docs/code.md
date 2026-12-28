@@ -72,7 +72,7 @@ of the terminal and of AI apps to it.
 ## Listening
 
 `shared/src/ui/listen/listen-store.ts` decides what is heard, in which order and from which place. The players only do what it says:
-`desktop/src/renderer/src/lib/sound-output.ts` in the window, and on the phone `mobile/src/store/sound-output.ts` with
+`desktop/src/renderer/src/features/listen/sound-output.ts` in the window, and on the phone `mobile/src/store/sound-output.ts` with
 `Listening.kt` and `ListenService.kt`. The phone's player goes on to the next one by itself, because the page sleeps
 while the screen is off. `components/listening.tsx` of each app draws the line and the large view.
 
@@ -92,7 +92,7 @@ notes which line was pressed.
 `npm run sounds` in `shared/` draws them again. [design/README.md](design/README.md#sound) has the reasons.
 
 `shared/src/backend/app/teller.ts` decides whether a message is heard, and gives it to the app. On Windows
-`desktop/src/main/notifications.ts` shows it and the window plays the sound. On Android the sound belongs to
+`desktop/src/main/app/notifications.ts` shows it and the window plays the sound. On Android the sound belongs to
 a category of notifications, which `Sounds.kt` makes.
 
 ## Sending between the phone and the PC
@@ -105,7 +105,7 @@ says what stops strangers. `mobile/scripts/emulator/pc.mjs` is a PC without a wi
 ## The window on Windows
 
 `desktop/src/main/window/` makes the window and the icon beside the clock, and hides a minimised window.
-`desktop/src/main/close-guard.ts` decides what the close button does.
+`desktop/src/main/window/close-guard.ts` decides what the close button does.
 
 ## The terminal
 

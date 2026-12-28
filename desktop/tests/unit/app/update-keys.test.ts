@@ -7,7 +7,7 @@ import {
   readDescription,
   signDescription,
 } from '../../../scripts/update-keys'
-import { isSigned } from '../../../src/main/update-signature'
+import { isSigned } from '../../../src/main/app/update-signature'
 import { describeVersion } from '../../update-server'
 
 const PASSWORD = 'only for this test'

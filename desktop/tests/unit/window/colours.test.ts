@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { WINDOW_COLOURS } from '../../../src/main/window-colours'
+import { WINDOW_COLOURS } from '../../../src/main/window/window-colours'
 
 const styles = readFileSync(
   join(import.meta.dirname, '../../../src/renderer/src/styles.css'),

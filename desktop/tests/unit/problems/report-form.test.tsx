@@ -14,7 +14,7 @@ async function appWith(address: string) {
     ...(await original<object>()),
     REPORT_PAGE: address,
   }))
-  const { LogButtons } = await import('@/components/failure-message')
+  const { LogButtons } = await import('@/features/problems/failure-message')
   const { Backend } = await import('@shared/backend/backend')
   const openPage = vi.fn(() => Promise.resolve())
   const unused = () => Promise.reject(new Error('Not used in this test'))

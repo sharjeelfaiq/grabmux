@@ -39,11 +39,11 @@ with a right checksum. Another program that already runs as the same Windows use
   after `--`, so a link can never be read as an option. Each program gets a folder of its own for
   temporary files, which is deleted when it ends or is stopped.
 - `desktop/src/main/engines/install.ts` runs Windows' own `tar.exe` on a checked zip file.
-- `desktop/src/main/powershell.ts` runs the PowerShell of Windows. It gets one of two fixed scripts, and
+- `desktop/src/main/app/powershell.ts` runs the PowerShell of Windows. It gets one of two fixed scripts, and
   nothing from links or videos:
-  - `desktop/src/main/metered.ts` asks whether the connection is metered, only while the user wants
+  - `desktop/src/main/internet/metered.ts` asks whether the connection is metered, only while the user wants
     downloads to wait for one without a data limit (GM-215).
-  - `desktop/src/main/quiet.ts` asks before a sound whether Do not disturb is on and whether a program
+  - `desktop/src/main/app/quiet.ts` asks before a sound whether Do not disturb is on and whether a program
     is using the microphone, as in a call (GM-280). It does not learn or keep which program, and never
     listens. The answer is one word that stays in Grabmux.
 - yt-dlp ignores its settings files, plugins and shared cache on the PC. It starts Deno

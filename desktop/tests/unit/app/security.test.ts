@@ -4,7 +4,7 @@ import {
   contentSecurityPolicy,
   denyPermissions,
   secureWebPreferences,
-} from '../../../src/main/security'
+} from '../../../src/main/app/security'
 
 describe('window safety settings', () => {
   it('isolates and sandboxes the page', () => {

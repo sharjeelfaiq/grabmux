@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { createCopyWatch, newCopies } from '../../../src/main/copied-links'
+import { createCopyWatch, newCopies } from '../../../src/main/sites/copied-links'
 
 const LINK = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'
 

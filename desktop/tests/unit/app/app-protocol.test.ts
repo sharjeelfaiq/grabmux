@@ -2,7 +2,7 @@ import { join, resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ protocol: {} }))
-const { resolvePageFile } = await import('../../../src/main/app-protocol')
+const { resolvePageFile } = await import('../../../src/main/app/app-protocol')
 
 const root = resolve('page')
 

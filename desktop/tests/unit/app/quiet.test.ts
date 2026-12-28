@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { expect, it } from 'vitest'
-import { askWindows } from '../../../src/main/quiet'
+import { askWindows } from '../../../src/main/app/quiet'
 
 /** Asks a program that says this in place of Windows. */
 const ask = (script: string) =>

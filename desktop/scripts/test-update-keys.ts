@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { makeKey, openKey, signDescription } from './update-keys'
-import type { UpdateKeys } from '../src/main/update-signature'
+import type { UpdateKeys } from '../src/main/app/update-signature'
 
 const PASSWORD = 'for the tests'
 

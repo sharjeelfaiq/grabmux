@@ -8,7 +8,7 @@ import { SESSION_SITES } from '@shared/backend/sign-in/session-sites'
 import { Sessions } from '@shared/backend/sign-in/sessions'
 import { failureMessage } from '@shared/facts/problems/failures'
 import { SIGN_IN_SITES, type SignInSite } from '@shared/facts/sites/sites'
-import { encryptedFiles } from '../../../src/main/encrypted-files'
+import { encryptedFiles } from '../../../src/main/app/encrypted-files'
 import { openDatabase } from '../../../src/main/database/open-database'
 import { testOptions } from '../../engine/backend-options'
 

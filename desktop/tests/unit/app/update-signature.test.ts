@@ -12,7 +12,7 @@ import {
   signedText,
   type OfferedUpdate,
   type UpdateKeys,
-} from '../../../src/main/update-signature'
+} from '../../../src/main/app/update-signature'
 
 const pair = () => {
   const { publicKey, privateKey } = generateKeyPairSync('ed25519')

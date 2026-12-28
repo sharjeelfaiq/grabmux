@@ -23,7 +23,8 @@
     "playwright.packaged.config.ts",
     "playwright.installer.config.ts",
     "src/main",
-    "src/renderer/src/components",
+    "src/renderer/src/features",
+    "src/renderer/src/ui",
     "src/renderer/src/lib",
 
     "../shared/src",

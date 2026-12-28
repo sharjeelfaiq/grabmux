@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { createKeepAwake } from '../../../src/main/keep-awake'
+import { createKeepAwake } from '../../../src/main/app/keep-awake'
 
 it('keeps one request while there is work, and lets the screen turn off', () => {
   let next = 0

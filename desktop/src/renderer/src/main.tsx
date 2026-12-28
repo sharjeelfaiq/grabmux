@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
-import { CrashGate } from '@/components/crash-page'
+import { CrashGate } from '@/features/problems/crash-page'
 import { noteCrash } from '@shared/ui/problems/crash'
 import './styles.css'
 
