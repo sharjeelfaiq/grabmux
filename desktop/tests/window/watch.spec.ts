@@ -80,7 +80,8 @@ test('plays a saved video, and goes to the others with keys, buttons and the whe
 
   // One turn is one video, however far the wheel goes.
   await page.mouse.move(...(await middle()))
-  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -120)
+  // All at once, because a slow PC would rest between them, and that is a new turn.
+  await Promise.all(Array.from({ length: 6 }, () => page.mouse.wheel(0, -120)))
   await expect(title()).toHaveText('Second video')
   await page.waitForTimeout(400)
   await expect(title()).toHaveText('Second video')

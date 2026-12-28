@@ -55,12 +55,16 @@ interface MotionStore {
 export const useMotionStore = create<MotionStore>(() => ({ hasMotion: null }))
 export const hasMotion = () => useMotionStore.getState().hasMotion === true
 
+let isStill = false
+/** Somebody has put the parts by hand where the next change shows them, so nothing glides once more. */
+export const keepStill = (wanted: boolean) => void (isStill = wanted)
+
 /**
  * With the next change of the page, its parts glide to their new places, and what is new appears. Call
  * it before the change. What goes is gone at once, so that nothing waits for it.
  */
 export function moveNext(): void {
-  if (!hasMotion()) return
+  if (isStill || !hasMotion()) return
   const { linear, easeInEaseOut } = LayoutAnimation.Types
   LayoutAnimation.configureNext({
     duration: TIMES.long,

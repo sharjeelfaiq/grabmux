@@ -47,6 +47,7 @@ if has others; then
   node scripts/emulator/grow-tests.mjs || failed=1
   node scripts/emulator/travel-tests.mjs || failed=1
   node scripts/emulator/choose-tests.mjs || failed=1
+  node scripts/emulator/reorder-tests.mjs || failed=1
   node scripts/emulator/watch-tests.mjs || failed=1
   node scripts/emulator/listen-tests.mjs || failed=1
   node scripts/emulator/connection-tests.mjs || failed=1

@@ -89,6 +89,9 @@ function rowsOf(groups: QueueState['groups'], { rows, next }: ReturnType<typeof 
   })
 }
 
+/** Everything under Next while nothing else is being saved. */
+export const rowsIn = (queue: QueueState) => rowsOf(queue.groups, listedVideos(queue, false))
+
 /** What the list says and offers, besides the button that the user pressed to change it. */
 export function useNextList(queue: QueueState, shown: number) {
   const isPlaceTaken = useDownloadStore(({ download }) => download.status === 'running')
@@ -99,7 +102,7 @@ export function useNextList(queue: QueueState, shown: number) {
   // After a stop, the button is beside the explanation.
   const hasStart = needsStart && !(stop && !isRunning)
   return {
-    rows: rows.slice(0, shown),
+    rows,
     isMore: rows.length > shown,
     canChangeAll: waiting.length > 1,
     hasStart,

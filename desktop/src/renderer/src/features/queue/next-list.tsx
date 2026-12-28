@@ -4,7 +4,8 @@ import { blockedTexts, stopOffer } from '@shared/ui/sign-in/blocked'
 import { useChangeStore } from '@shared/ui/queue/change-store'
 import { useAdded } from '@shared/ui/download-page'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/queue/hold'
-import { SHOWN_ROWS, useNextList, type GroupRow, type VideoRow } from '@shared/ui/queue/queue-view'
+import { keyOf } from '@shared/ui/queue/order'
+import { SHOWN_ROWS, useNextList } from '@shared/ui/queue/queue-view'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { useScheduleStore } from '@shared/ui/queue/schedule-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
@@ -13,13 +14,12 @@ import { CutOffNotice } from '@/features/problems/cut-off'
 import { FailureReport } from '@/features/problems/failure-message'
 import { NextGroup } from './next-group'
 import { NextRow } from './next-row'
+import { useMoved, useReorder } from './reorder'
 import { ScheduleDialog, ScheduleNotice } from './schedule'
 import { Button } from '@/ui/button'
 import { MenuButton, MoreMenu } from '@/ui/more-menu'
 import { Moving } from '@/ui/moving'
 import { NOTICE } from '@/ui/notice'
-
-const keyOf = (row: VideoRow | GroupRow) => ('group' in row ? `list ${row.group.id}` : row.item.id)
 
 /** The videos that wait for their turn, and what became of some that did. */
 export function NextList({ queue }: { queue: QueueState }) {
@@ -27,7 +27,9 @@ export function NextList({ queue }: { queue: QueueState }) {
   const changeAll = useChangeStore((store) => store.open)
   const plan = useScheduleStore((store) => store.open)
   const [count, setCount] = useState(SHOWN_ROWS)
-  const { rows, isMore, canChangeAll, hasStart, hasPlan } = useNextList(queue, count)
+  const { rows: all, isMore, canChangeAll, hasStart, hasPlan } = useNextList(queue, count)
+  const { rows, list, place } = useReorder(all, count)
+  const moved = useMoved((state) => state.place)
   if (rows.length === 0) return null
   return (
     <section aria-labelledby="next" className="min-w-0 space-y-3">
@@ -49,20 +51,19 @@ export function NextList({ queue }: { queue: QueueState }) {
           </MoreMenu>
         )}
       </div>
-      <Moving
-        as="ol"
-        order={rows.map(keyOf).join()}
-        aria-label="Videos in the queue"
-        className="space-y-4"
-      >
+      <Moving as="ol" {...list} aria-label="Videos in the queue" className="relative space-y-4">
         {rows.map((row) =>
           'group' in row ? (
-            <NextGroup key={keyOf(row)} row={row} queue={queue} />
+            <NextGroup key={keyOf(row)} row={row} queue={queue} place={place(row)} />
           ) : (
-            <NextRow key={keyOf(row)} {...row} />
+            <NextRow key={keyOf(row)} row={row} place={place(row)} />
           ),
         )}
       </Moving>
+      {/* For screen readers, which do not see where it went. */}
+      <p role="status" className={moved ? 'sr-only' : 'hidden'}>
+        {moved}
+      </p>
       {isMore && <Button onClick={() => setCount(count + SHOWN_ROWS)}>Show more</Button>}
     </section>
   )

@@ -21,6 +21,7 @@ import {
   usePassing,
   type BarPlace,
 } from '../features/app/place-store'
+import { useIsDragging } from '../features/saved/drag-page'
 import { useStatusStore } from '../features/statuses/status-store'
 import { useIsTyping } from '../ui/keyboard'
 import { DownloadingPage } from './downloading-page'
@@ -47,7 +48,8 @@ export function BarParts({ place }: { place: BarPlace }) {
   const isTyping = useIsTyping()
   // A finger that chooses stays on its page.
   const hasTicks = useStatusStore(({ ticked }) => ticked.length > 0)
-  const isChoosing = useIsChoosing() || hasTicks
+  const isDragging = useIsDragging()
+  const isHeld = useIsChoosing() || hasTicks || isDragging
   const insets = useSafeAreaInsets()
   const window = useWindowDimensions()
   const [measured, setMeasured] = useState<number | null>(null)
@@ -93,7 +95,7 @@ export function BarParts({ place }: { place: BarPlace }) {
         testID="parts"
         horizontal
         pagingEnabled
-        scrollEnabled={!isTyping && !isChoosing}
+        scrollEnabled={!isTyping && !isHeld}
         showsHorizontalScrollIndicator={false}
         // Nothing lies beyond the first and the last one, and nothing bounces.
         overScrollMode="never"

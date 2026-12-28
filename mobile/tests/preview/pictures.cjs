@@ -32,7 +32,7 @@ void app.whenReady().then(async () => {
       if (level === 'error') console.log(name, message)
     })
     await window.loadFile(page, { hash: name, query: photos ? { photos } : {} })
-    await new Promise((resolve) => setTimeout(resolve, 700))
+    await new Promise((resolve) => setTimeout(resolve, name.includes('held') ? 3000 : 700))
     const picture = await window.webContents.capturePage()
     writeFileSync(join(folder, `${name}-${theme}-${width}.png`), picture.toPNG())
     window.destroy()

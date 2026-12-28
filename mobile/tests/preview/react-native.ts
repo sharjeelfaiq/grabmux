@@ -15,3 +15,14 @@ const listen = AppState.addEventListener.bind(AppState) as (...input: unknown[])
 AppState.addEventListener = (name: string, listener: () => void) =>
   name === 'focus' ? { remove: () => undefined } : listen(name, listener)
 AccessibilityInfo.getRecommendedTimeoutMillis = (usual: number) => Promise.resolve(usual)
+// It answers later there, and React Native at once.
+type Answer = (x: number, y: number, width: number, height: number) => void
+Object.defineProperty(HTMLElement.prototype, 'measureInWindow', {
+  set: () => undefined,
+  get(this: HTMLElement) {
+    return (answer: Answer) => {
+      const { x, y, width, height } = this.getBoundingClientRect()
+      answer(x, y, width, height)
+    }
+  },
+})

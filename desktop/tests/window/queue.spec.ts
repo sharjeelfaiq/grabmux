@@ -80,6 +80,7 @@ test('shows, moves and removes waiting videos, and saves the rest in order', asy
   await expect(button(page, 'Move up: First video')).toHaveCount(0)
   await press('More: First video')
   await expect(button(page, 'Move up: First video')).toBeDisabled()
+  await page.keyboard.press('Escape')
   await press('More: Third video')
   await expect(button(page, 'Move down: Third video')).toBeDisabled()
 

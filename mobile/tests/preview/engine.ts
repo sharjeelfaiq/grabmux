@@ -1,4 +1,5 @@
 export default {
+  feel: () => undefined,
   canStartOnTime: () => Promise.resolve(!location.search.includes('refused')),
   addListener: () => ({ remove: () => undefined }),
   folders: () => ({ files: '/files', work: '/work', cache: '/cache', programs: '/programs' }),

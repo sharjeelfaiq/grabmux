@@ -11,15 +11,18 @@ import type { VideoRow } from '@shared/ui/queue/queue-view'
 import { LogButtons } from '@/features/problems/failure-message'
 import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
-import { MenuButton, MoreMenu, StayingButton } from '@/ui/more-menu'
+import { MenuButton, MoreMenu } from '@/ui/more-menu'
+import { cn } from '@/lib/utils'
+import { MOVABLE, MoveButtons, type RowPlace } from './reorder'
 
 type Item = QueueState['items'][number]
 
 /** A video in the list, with everything that can be done with it in its menu. */
-export function NextRow({ item, isFirst, isLast, isNext }: VideoRow) {
+export function NextRow({ row, place }: { row: VideoRow; place: RowPlace }) {
+  const { item, isNext } = row
   const { videoId, title, quality, subtitles, state, missingSubtitles } = item
   return (
-    <li className="flex items-center gap-3.5">
+    <li className={cn('flex items-center gap-3.5', MOVABLE)} {...place}>
       {/* A video from a list has its title and its picture only after it was read. */}
       <SavedPicture isRow key={title} videoId={videoId} className="w-28 shrink-0 rounded-md" />
       <div className="min-w-0 flex-1 text-sm">
@@ -40,7 +43,7 @@ export function NextRow({ item, isFirst, isLast, isNext }: VideoRow) {
         ))}
         {state === 'failed' && <TryAgain item={item} />}
       </div>
-      <ItemMenu item={item} isFirst={isFirst} isLast={isLast} />
+      <ItemMenu row={row} />
     </li>
   )
 }
@@ -60,9 +63,10 @@ function TryAgain({ item: { id, title, failure } }: { item: Item }) {
   )
 }
 
-function ItemMenu({ item, ...place }: { item: Item; isFirst: boolean; isLast: boolean }) {
+function ItemMenu({ row }: { row: VideoRow }) {
+  const { item } = row
   const { id, title, state, log } = item
-  const { move, remove, cancel } = useQueueStore()
+  const { remove, cancel } = useQueueStore()
   const change = useChangeStore((store) => store.open)
   const entry = (name: string, run: () => Promise<unknown>) => (
     <MenuButton aria-label={`${name}: ${title}`} onClick={() => void run()}>
@@ -71,24 +75,7 @@ function ItemMenu({ item, ...place }: { item: Item; isFirst: boolean; isLast: bo
   )
   return (
     <MoreMenu title={title} className="-mr-2">
-      {state === 'waiting' && (
-        <>
-          <StayingButton
-            aria-label={`Move up: ${title}`}
-            disabled={place.isFirst}
-            run={() => move({ id, to: 'up' })}
-          >
-            Move up
-          </StayingButton>
-          <StayingButton
-            aria-label={`Move down: ${title}`}
-            disabled={place.isLast}
-            run={() => move({ id, to: 'down' })}
-          >
-            Move down
-          </StayingButton>
-        </>
-      )}
+      <MoveButtons row={row} title={title} />
       {canChange(item) && entry('Change quality', () => change(item))}
       {state === 'running'
         ? entry('Cancel', () => cancel({ id, keepPartialFiles: false }))

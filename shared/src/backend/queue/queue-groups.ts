@@ -24,8 +24,6 @@ export class QueueGroups {
       case 'remove':
         this.remove(groupId)
         return this.stopRunning(groupId, true)
-      default:
-        return this.queue.move({ groupId }, action)
     }
   }
 

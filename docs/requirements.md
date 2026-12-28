@@ -103,6 +103,7 @@ is left out.
 | F64 | Show the saved subtitles while a video plays, in three sizes                                                  | GM-341                                     |
 | F65 | Go on where a long video was stopped, also when it is only listened to                                        | GM-341                                     |
 | F66 | Choose several saved videos at once, and share, sort, send, remove or delete all of them                      | GM-308                                     |
+| F67 | Drag waiting videos and whole lists into another order                                                        | GM-311                                     |
 
 These rules hold for all of them:
 

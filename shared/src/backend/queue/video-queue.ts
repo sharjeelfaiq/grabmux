@@ -207,8 +207,8 @@ export class VideoQueue {
     return this.queue.state()
   }
 
-  move({ id, to }: RequestInput<'queue:move'>): QueueState {
-    this.queue.move({ id }, to)
+  move(input: RequestInput<'queue:move'>): QueueState {
+    this.queue.move(input)
     return this.queue.state()
   }
 
