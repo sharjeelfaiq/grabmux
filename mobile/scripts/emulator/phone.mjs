@@ -86,7 +86,7 @@ const matches = (wanted) => (words) =>
 export const find = (wanted) => look().find(({ words }) => words.some(matches(wanted)))
 
 const isHidden = ({ left, top, right, bottom }) => right <= left || bottom <= top
-const press = ({ left, top, right, bottom }) =>
+export const press = ({ left, top, right, bottom }) =>
   shell(`input tap ${(left + right) >> 1} ${(top + bottom) >> 1}`)
 /**
  * Another app of the phone can crash or hang, for example Messages when the phone is full, and Android

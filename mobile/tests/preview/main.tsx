@@ -815,6 +815,15 @@ if (menu) {
   const dots = `[role="button"][aria-label^="More: ${menu}"]`
   setTimeout(() => document.querySelector<HTMLElement>(dots)?.click(), 500)
 }
+// The list of a field whose name begins like that.
+const field = scene
+  .find((name) => name.startsWith('field-'))
+  ?.slice(6)
+  .replaceAll('_', ' ')
+if (field) {
+  const box = `[role="combobox"][aria-label^="${field}"]`
+  setTimeout(() => document.querySelector<HTMLElement>(box)?.click(), 1000)
+}
 if (is('filter')) {
   const { useListStore } = await import('@shared/ui/lists/list-store')
   setTimeout(() => useListStore.getState().changeFilter({ words: 'the', period: '2025' }), 300)

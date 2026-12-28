@@ -7,8 +7,8 @@ import {
   type ComponentProps,
   type ReactNode,
 } from 'react'
-import { ScrollView, View, type HostInstance, type PressableProps } from 'react-native'
-import { FADED, RADIUS, useColours } from '../colours'
+import { View, type HostInstance, type PressableProps } from 'react-native'
+import { FADED, useColours } from '../colours'
 import { IconButton } from '../icon'
 import { Stack } from '../layout'
 import { RowButton, Rows } from '../rows/group'
@@ -53,18 +53,13 @@ export function MoreMenu({ title, facts, colour, children }: MoreMenuProps) {
       />
       {opened?.place ? (
         <AtButton place={opened.place} label={label} onClose={close}>
-          <ScrollView
-            style={{ flexGrow: 0, borderRadius: RADIUS.large }}
-            contentContainerStyle={{ gap: 8 }}
-          >
-            <Stack gap={4} style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }}>
-              <Heading size="normal" numberOfLines={2}>
-                {title}
-              </Heading>
-              {facts}
-            </Stack>
-            {groups}
-          </ScrollView>
+          <Stack gap={4} style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }}>
+            <Heading size="normal" numberOfLines={2}>
+              {title}
+            </Heading>
+            {facts}
+          </Stack>
+          {groups}
         </AtButton>
       ) : (
         opened && (

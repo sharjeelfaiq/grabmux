@@ -1,3 +1,4 @@
+import { setClock } from '@shared/ui/common/date-text'
 import { targetIn } from '@shared/facts/send/send-address'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { offerCopiedLink } from '@shared/ui/sites/copied-link'
@@ -48,6 +49,10 @@ export function App() {
   )
 }
 
+/** The user can change it in Android at any time. */
+const readClock = () => setClock(engine.has24Hours())
+readClock()
+
 function useConnections(): void {
   const loadSettings = useAppStore((state) => state.loadSettings)
   useEffect(() => {
@@ -55,7 +60,9 @@ function useConnections(): void {
     void useStatusStore.getState().lookForApps()
     // The folder may have been moved or restored while another app was in front.
     const change = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void loadSettings()
+      if (state !== 'active') return
+      readClock()
+      void loadSettings()
     })
     return () => change.remove()
   }, [loadSettings])

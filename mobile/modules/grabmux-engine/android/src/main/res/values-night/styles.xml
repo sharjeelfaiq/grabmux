@@ -1,0 +1,5 @@
+<resources>
+  <style name="GrabmuxClock" parent="@android:style/Theme.DeviceDefault.Dialog.Alert">
+    <item name="android:colorAccent">#f4f6f2</item>
+  </style>
+</resources>

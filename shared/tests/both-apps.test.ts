@@ -31,6 +31,8 @@ const ONLY_ONE: Record<string, string> = {
   openOthers: 'Android: the same, for a status that is not saved (GM-327)',
   openSeveral: 'Windows: a phone has the Share menu of Android for several files (GM-308)',
   savedAmong: 'Windows: dragging several files into another program (GM-308)',
+  setClock: 'Android: the clock with 12 or 24 hours is a setting of its own there (GM-462)',
+  timeOfDayText: 'Android: Windows writes the time into a field of its own (GM-462)',
   hearEnd: 'Android: it ends a player some time after a pause. A window keeps its own',
 }
 
