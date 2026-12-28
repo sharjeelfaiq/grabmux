@@ -11,10 +11,11 @@ import { Button } from '../../ui/button'
 import { IconButton } from '../../ui/icon'
 import { LineButton } from '../../ui/line-button'
 import { Frame, LargeImage, Tag, useLargePicture } from '../../ui/picture'
-import { WaitingLine } from '../../ui/progress'
+import { ProgressBar, WaitingLine } from '../../ui/progress'
 import { Sheet } from '../../ui/sheet'
 import { Text } from '../../ui/text'
 import { askForNotifications } from '../app/notification-permission'
+import { QuickChoices } from './quick-choices'
 import { DownloadButtons } from '../video/download-buttons'
 
 interface SharePanelProps {
@@ -48,19 +49,45 @@ export function SharePanel({ onClose, onOpenApp }: SharePanelProps) {
       }
     >
       {isReady ? <About video={state.video} onClose={onClose} /> : <Reading onClose={onClose} />}
-      <View>
-        <LineButton
-          name="Options"
-          value={settings ? usualName(settings) : ''}
-          label="Options, opens Grabmux"
-          onPress={onOpenApp}
-        />
-        <Text size="small" tone="muted">
-          Options opens Grabmux.
-        </Text>
-      </View>
+      {isReady && !state.video.isPhoto && <QuickChoices video={state.video} />}
+      <LineButton
+        name="More options"
+        value={isReady ? 'In Grabmux' : settings ? usualName(settings) : ''}
+        label="More options, opens Grabmux"
+        onPress={onOpenApp}
+      />
     </Sheet>
   )
+}
+
+/** After the press. It closes by itself, and the download goes on. */
+export function SavingPanel({ title, folder, percent, onCancel, onClose }: SavingPanelProps) {
+  return (
+    <Sheet label="Saving" onClose={onClose}>
+      <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 12 }}>
+        <View style={{ flex: 1, gap: 4, paddingTop: 8 }}>
+          <Text isBold style={TITLE}>
+            Saving
+          </Text>
+          <Text numberOfLines={1}>{title}</Text>
+          <Text size="small" tone="muted">
+            {`To ${folder}. Grabmux tells you when it is done.`}
+          </Text>
+        </View>
+        <Button onPress={onCancel}>Undo</Button>
+      </View>
+      <ProgressBar percent={percent} />
+    </Sheet>
+  )
+}
+
+interface SavingPanelProps {
+  title: string
+  folder: string
+  percent: number
+  /** Stops it and leaves no file. */
+  onCancel: () => void
+  onClose: () => void
 }
 
 function About({ video, onClose }: { video: Video; onClose: () => void }) {

@@ -493,7 +493,7 @@ answers.findSponsors = {
 rewordFailures({})
 
 const { App } = await import('../../src/app')
-const { SharePanel } = await import('../../src/features/share/share-panel')
+const { SavingPanel, SharePanel } = await import('../../src/features/share/share-panel')
 const { useAppStore } = await import('@shared/ui/app/app-store')
 const { useVideoStore } = await import('@shared/ui/video/video-store')
 const { useDownloadStore } = await import('@shared/ui/downloads/download-store')
@@ -561,6 +561,7 @@ if (is('untested')) {
 }
 if (is('video'))
   useVideoStore.setState({ link, parts: [video.id], state: { status: 'ready', video } })
+if (is('share')) useVideoStore.getState().chooseQuality({ kind: 'compatible' })
 if (is('extras')) useVideoStore.setState({ extras: ['picture'] })
 if (is('alone')) useVideoStore.setState({ isWithoutVideo: true })
 if (is('texts')) useVideoStore.setState({ languages: ['en'], subtitleFormat: 'txt' })
@@ -880,7 +881,17 @@ function OtherApp() {
           {grey('100%', 120)}
         </View>
       </View>
-      <SharePanel onClose={() => undefined} onOpenApp={() => undefined} />
+      {is('saving') ? (
+        <SavingPanel
+          title={video.title}
+          folder="Download/Grabmux"
+          percent={18}
+          onCancel={() => undefined}
+          onClose={() => undefined}
+        />
+      ) : (
+        <SharePanel onClose={() => undefined} onOpenApp={() => undefined} />
+      )}
     </SafeAreaProvider>
   )
 }
