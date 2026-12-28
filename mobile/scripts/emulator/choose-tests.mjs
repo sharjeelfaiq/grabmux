@@ -13,6 +13,7 @@ import {
   shell,
   showClip,
   sleep,
+  startOver,
   test,
   touch,
   touchInMenu,
@@ -21,7 +22,8 @@ import {
   waitStill,
 } from './phone.mjs'
 import { isSilent } from './playing.mjs'
-import { dragOver, isPart, placeOf, swipeAside } from './swiping.mjs'
+import { dragOver } from './fingers.mjs'
+import { isPart, placeOf, swipeAside } from './swiping.mjs'
 
 const FIRST = 'Local: clip'
 const SECOND = 'Local: second clip'
@@ -31,6 +33,8 @@ const count = () =>
 const isOver = () => until(() => !count(), 'the end of choosing', 20)
 
 test('saves two videos to choose', async () => {
+  // The tests before have saved some too.
+  await startOver()
   for (const wants of ['', '/second']) {
     await restart(wants)
     await showClip()
