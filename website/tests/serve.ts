@@ -1,6 +1,6 @@
 /** Serves out/ with the addresses and headers of vercel.json, for the tests on this PC. */
 import { readFile } from 'node:fs/promises'
-import { createServer } from 'node:http'
+import { createServer, type IncomingMessage } from 'node:http'
 import path from 'node:path'
 import { TEST_HOST, TEST_PORT, TEST_SERVER } from '../scripts/test-server.ts'
 import { allowVisits, type Hosting } from '../src/lib/visits.ts'
@@ -26,13 +26,23 @@ const TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 }
 
+/**
+ * On a busy machine, the engine of Safari sometimes never opens a page that comes with this header, a known
+ * fault of WebKit on Linux: 4 of 1,300 pages on GitHub, and none of 2,300 without the header (GM-438). So only a
+ * page that it opens goes without. The test of the headers asks for them itself and gets all of them. Take this
+ * out once https://bugs.webkit.org/show_bug.cgi?id=325840 is repaired.
+ */
+const isLeftOut = (header: string, { headers }: IncomingMessage) =>
+  header === 'Cross-Origin-Opener-Policy' &&
+  /AppleWebKit(?!.*Chrome)/.test(headers['user-agent'] ?? '')
+
 const server = createServer(async (request, response) => {
   const { pathname } = new URL(request.url!, TEST_SERVER)
   for (const { source, headers: list } of headers) {
     if (!new RegExp(`^${source}$`).test(pathname)) continue
     for (const { key, value } of list) {
       // A test on http:// must not be sent to https://.
-      if (key === 'Strict-Transport-Security') continue
+      if (key === 'Strict-Transport-Security' || isLeftOut(key, request)) continue
       response.setHeader(key, value.replace('; upgrade-insecure-requests', ''))
     }
   }
