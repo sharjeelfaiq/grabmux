@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import { useWatchStore } from '@shared/ui/watch/watch-store'
 
 /** On the whole screen, the buttons and the pointer go after so long without a move. */
@@ -31,18 +31,37 @@ export function leaveStep(): void {
   else close()
 }
 
+/** Whether the keys have brought the user to a button. One that was clicked has the keyboard too, but nobody needs it. */
+function useIsByKeys(): RefObject<boolean> {
+  const isByKeys = useRef(false)
+  useEffect(() => {
+    const press = ({ key }: KeyboardEvent) => {
+      if (key === 'Tab') isByKeys.current = true
+    }
+    const click = () => void (isByKeys.current = false)
+    window.addEventListener('keydown', press, true)
+    window.addEventListener('pointerdown', click, true)
+    return () => {
+      window.removeEventListener('keydown', press, true)
+      window.removeEventListener('pointerdown', click, true)
+    }
+  }, [])
+  return isByKeys
+}
+
 /** Whether the user only watches now, so that nothing should lie on the picture. */
 export function useIsQuiet(page: RefObject<HTMLElement | null>): boolean {
   const isWhole = useIsWhole()
   const mayRest = useWatchStore((state) => !state.isPaused && !state.areOptionsOpen)
   const [isQuiet, setIsQuiet] = useState(false)
+  const isByKeys = useIsByKeys()
   const canBe = isWhole && mayRest
   useEffect(() => {
     const room = page.current
     if (!canBe || !room) return
     const isBusy = () =>
       document.querySelector('dialog[open], [popover=auto]:popover-open') !== null ||
-      room.querySelector(':focus-visible') !== null
+      (isByKeys.current && document.activeElement !== room)
     let timer: ReturnType<typeof setTimeout>
     const rest = () => {
       if (isBusy()) wake()
@@ -66,6 +85,6 @@ export function useIsQuiet(page: RefObject<HTMLElement | null>): boolean {
       room.removeEventListener('pointermove', move)
       room.removeEventListener('focusin', wake)
     }
-  }, [canBe, page])
+  }, [canBe, page, isByKeys])
   return isQuiet
 }

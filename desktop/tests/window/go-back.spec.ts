@@ -105,7 +105,7 @@ test('comes back to the part where the user was, and closes a question as its No
 })
 
 test('never loses what was typed', async () => {
-  await useMenu(page, 'Kites', 'Rename')
+  await useMenu(page, 'Kites', 'Change name')
   const name = panel(page).getByRole('textbox', { name: 'Name' })
   await name.fill('Kites in the wind')
   await button(page, 'Cancel').focus()
@@ -117,7 +117,7 @@ test('never loses what was typed', async () => {
   await expect(button(page, 'Watch: Kites in the wind')).toBeVisible()
 
   // Without a change there is nothing to lose.
-  await useMenu(page, 'Kites in the wind', 'Rename')
+  await useMenu(page, 'Kites in the wind', 'Change name')
   await byKeys()
   await expect(panel(page)).toHaveCount(0)
 })

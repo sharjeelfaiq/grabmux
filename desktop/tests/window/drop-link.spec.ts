@@ -74,7 +74,6 @@ test('takes a link on every page and above a panel, and only shows the video', a
   await drop(link(linkOf('works_00002')))
   await expect(videoTitle(page)).toHaveText('Boats')
   await button(page, 'Close').click()
-  await button(page, 'About and licences').isVisible()
   await button(page, 'Watch: Kites').click()
   await expect(page.getByRole('main', { name: 'Watch' })).toBeVisible()
   await drop(link(linkOf('works_00002')))
@@ -111,7 +110,7 @@ test('shows several links as a list', async () => {
 test('leaves words to the field below them, and what began on its own page alone', async () => {
   await download(page, 'works_00001')
   await expect(await savedTiles(page)).toHaveCount(1)
-  await useMenu(page, 'Kites', 'Rename')
+  await useMenu(page, 'Kites', 'Change name')
   const isTaken = (type: string, data: Data, on: string) =>
     dataOf(data).then((dataTransfer) =>
       page

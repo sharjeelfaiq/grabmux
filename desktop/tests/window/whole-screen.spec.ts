@@ -89,6 +89,8 @@ test('has a second way in Options, which names the key', async () => {
 
 test('hides the buttons and the pointer while nobody moves it', async () => {
   const buttons = watch().locator('.quiet')
+  // A button that was clicked has the keyboard, and is no reason to stay.
+  await button(page, 'Sound off').click()
   await page.keyboard.press('f')
   await expect.poll(isWhole).toBe(true)
   await expect(buttons).toHaveCSS('opacity', '0', { timeout: 10_000 })
@@ -102,9 +104,9 @@ test('hides the buttons and the pointer while nobody moves it', async () => {
     await page.waitForTimeout(4000)
     await expect(buttons).toHaveCSS('opacity', '1')
   }
-  await page.keyboard.press(' ')
+  await page.mouse.click(...(await middle()))
   await stays()
-  await page.keyboard.press(' ')
+  await page.mouse.click(...(await middle()))
   await page.mouse.click(...(await middle()), { button: 'right' })
   await expect(options()).toBeVisible()
   await stays()
@@ -113,6 +115,12 @@ test('hides the buttons and the pointer while nobody moves it', async () => {
   // Escape has closed only the menu.
   expect(await isWhole()).toBe(true)
   await page.keyboard.press('Tab')
+  await stays()
+  // Also after the same button has paused the video and played it again.
+  await button(page, 'Pause').focus()
+  await page.keyboard.press(' ')
+  await page.keyboard.press(' ')
+  await expect.poll(isPlaying).toBe(true)
   await stays()
 })
 
@@ -149,11 +157,22 @@ test('opens a question there, and ends when the page is left', async () => {
   await expect.poll(async () => (await window()).bounds).toEqual(before.bounds)
 })
 
-test('closes from the whole screen', async () => {
+test('hides and closes from the whole screen', async () => {
+  const close = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close())
+  const whenClosed = (whenClosed: 'hide' | 'exit') =>
+    page.evaluate((whenClosed) => grabmux.setSettings({ whenClosed }), whenClosed)
+  await whenClosed('hide')
   await page.keyboard.press('f')
   await expect.poll(isWhole).toBe(true)
+  await close()
+  const isVisible = () =>
+    app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isVisible())
+  await expect.poll(isVisible).toBe(false)
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.show())
+  await expect.poll(isVisible).toBe(true)
+  await whenClosed('exit')
   const closed = page.waitForEvent('close')
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close())
+  await close()
   await closed
 })
 
