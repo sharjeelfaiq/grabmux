@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test'
+import { TEST_PORT, TEST_SERVER } from './scripts/test-server'
 
 const browser = process.env.BROWSER_FILE
 export default defineConfig({
@@ -8,7 +9,7 @@ export default defineConfig({
   workers: 3,
   reporter: 'list',
   use: {
-    baseURL: 'http://localhost:4180',
+    baseURL: TEST_SERVER,
     // Rarely, a page does not open on GitHub. This shows which request it waited for.
     trace: 'retain-on-failure',
     launchOptions: browser
@@ -19,5 +20,5 @@ export default defineConfig({
   projects: (process.env.CI ? ['chromium', 'firefox', 'webkit'] : ['chromium']).map(
     (browserName) => ({ name: browserName, use: { browserName: browserName as 'chromium' } }),
   ),
-  webServer: { command: 'node tests/serve.ts', port: 4180, reuseExistingServer: true },
+  webServer: { command: 'node tests/serve.ts', port: TEST_PORT, reuseExistingServer: true },
 })
